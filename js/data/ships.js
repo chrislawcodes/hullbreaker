@@ -62,7 +62,8 @@
         { x: 18, y: -11, mountSize: 'small' },
         { x: 18, y: 11, mountSize: 'small' }
       ],
-      weaponLoadout: ['plasma_cannon', 'dumbfire_rocket'],
+      // Default 2-slot loadout (Primary LMB + Secondary RMB); overridden by Pre-Round Picker
+      weaponLoadout: ['plasma_cannon', 'swarm_missile'],
 
       // Reserved for Phase 4 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []

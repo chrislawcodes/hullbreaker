@@ -4,9 +4,9 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   /**
-   * Tactical HUD & Overlay Controller.
-   * Dynamically renders weapon slots from the player's data-driven loadout
-   * and updates live telemetry without rebuilding DOM nodes each frame.
+   * Tactical HUD & Pre-Round Loadout Picker Controller.
+   * Manages the 2-slot dual-trigger HUD ([LMB] Primary + [RMB] Secondary),
+   * Enemy Loadout & Aspect readout, and Pre-Round Loadout Picker cards.
    */
   class HUDController {
     constructor() {
@@ -35,6 +35,7 @@
 
       // Enemy telemetry
       this.elEnemyName = document.getElementById('enemy-name');
+      this.elEnemyLoadout = document.getElementById('enemy-loadout-text');
       this.elEnemyAspect = document.getElementById('enemy-aspect');
       this.elEnemyHullText = document.getElementById('enemy-hull-text');
       this.elEnemyHullFill = document.getElementById('enemy-hull-fill');
@@ -43,9 +44,14 @@
       this.elEnemyRange = document.getElementById('enemy-range');
       this.elEnemyState = document.getElementById('enemy-state');
 
-      // Weapon container
+      // Dual-trigger weapon container
       this.elWeaponSlots = document.getElementById('weapon-slots');
       this.weaponSlotRefs = [];
+
+      // Pre-round Loadout Picker containers
+      this.elPickerPrimary = document.getElementById('picker-primary');
+      this.elPickerSecondary = document.getElementById('picker-secondary');
+      this.elPickerEnemy = document.getElementById('picker-enemy');
 
       // End screen elements
       this.elEndEyebrow = document.getElementById('end-eyebrow');
@@ -54,21 +60,73 @@
       this.elStatDuration = document.getElementById('stat-duration');
       this.elStatDamageDealt = document.getElementById('stat-damage-dealt');
       this.elStatFlankHits = document.getElementById('stat-flank-hits');
-      this.elStatShieldBlocked = document.getElementById('stat-shield-blocked');
+      this.elStatMissilesShot = document.getElementById('stat-missiles-shot');
     }
 
-    /** Build weapon slot cards dynamically from a ship's modular weapon array */
+    /** Populate the Pre-Round Loadout Picker directly from WEAPONS data */
+    initLoadoutPicker(initialPrimary, initialSecondary, initialEnemyPreset, callbacks) {
+      const weapons = HB.Data.getWeaponList();
+      const renderSlotList = (container, slotType, selectedId, onPick) => {
+        if (!container) return;
+        container.innerHTML = '';
+        weapons.forEach((w) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'picker-option';
+          btn.dataset.weaponId = w.id;
+          if (w.id === selectedId) {
+            btn.classList.add(slotType === 'primary' ? 'selected-primary' : 'selected-secondary');
+          }
+          btn.innerHTML = `
+            <div class="picker-opt-top">
+              <span class="picker-opt-name">
+                <span class="weapon-swatch" style="background:${w.color}"></span>
+                ${w.name}
+              </span>
+              <span class="picker-opt-stats">${w.energyCost} EN · ${w.cooldown.toFixed(1)}s</span>
+            </div>
+            <div class="picker-opt-desc">${w.summary}</div>
+          `;
+          btn.addEventListener('click', () => {
+            container.querySelectorAll('.picker-option').forEach((el) => {
+              el.classList.remove('selected-primary', 'selected-secondary');
+            });
+            btn.classList.add(slotType === 'primary' ? 'selected-primary' : 'selected-secondary');
+            onPick(w.id);
+          });
+          container.appendChild(btn);
+        });
+      };
+
+      renderSlotList(this.elPickerPrimary, 'primary', initialPrimary, callbacks.onPickPrimary);
+      renderSlotList(this.elPickerSecondary, 'secondary', initialSecondary, callbacks.onPickSecondary);
+
+      if (this.elPickerEnemy) {
+        const pills = this.elPickerEnemy.querySelectorAll('.preset-pill');
+        pills.forEach((pill) => {
+          pill.classList.toggle('selected', pill.dataset.preset === initialEnemyPreset);
+          pill.addEventListener('click', () => {
+            pills.forEach((p) => p.classList.remove('selected'));
+            pill.classList.add('selected');
+            callbacks.onPickEnemyPreset(pill.dataset.preset);
+          });
+        });
+      }
+    }
+
+    /** Build the 2-slot dual-trigger weapon cards ([LMB] Primary + [RMB] Secondary) */
     bindPlayerWeapons(playerShip) {
       this.elWeaponSlots.innerHTML = '';
       this.weaponSlotRefs = [];
 
+      const triggerLabels = ['LMB / SPACE', 'RMB / F'];
       playerShip.weapons.forEach((slot, idx) => {
         const card = document.createElement('div');
-        card.className = 'weapon-slot';
+        card.className = `weapon-slot ${idx === 1 ? 'slot-secondary-hud' : ''}`;
         card.id = `weapon-slot-${idx + 1}`;
         card.innerHTML = `
           <div class="weapon-slot-top">
-            <span class="weapon-hotkey">[${idx + 1}]</span>
+            <span class="weapon-hotkey">${triggerLabels[idx] || `SLOT ${idx + 1}`}</span>
             <span class="weapon-cost">${slot.def.energyCost} EN</span>
           </div>
           <div class="weapon-name">${slot.def.shortName}</div>
@@ -98,15 +156,17 @@
         this.elEndHeading.textContent = won ? 'VICTORY' : 'DEFEAT';
         this.elEndHeading.className = `overlay-subtitle ${won ? 'victory' : 'defeat'}`;
         this.elEndSummary.textContent = won
-          ? 'Hostile fighter neutralized. Reactor and frame telemetry logged.'
-          : 'Your fighter was destroyed. Re-engage and protect your flank arcs.';
+          ? 'Hostile fighter neutralized. Swap loadouts or launch an immediate rematch.'
+          : 'Your fighter was destroyed. Adapt your loadout or protect your flank arcs.';
 
         const mins = Math.floor(matchStats.duration / 60);
         const secs = Math.floor(matchStats.duration % 60);
         this.elStatDuration.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
         this.elStatDamageDealt.textContent = String(Math.round(matchStats.playerDamageDealt));
         this.elStatFlankHits.textContent = String(matchStats.playerFlankHits);
-        this.elStatShieldBlocked.textContent = String(Math.round(matchStats.playerDamageBlocked));
+        if (this.elStatMissilesShot) {
+          this.elStatMissilesShot.textContent = String(matchStats.playerMissilesShotDown || 0);
+        }
       }
     }
 
@@ -116,8 +176,7 @@
       if (!player || !enemy) return;
 
       // Top-left flight telemetry
-      const speed = Math.round(player.body.getSpeed());
-      this.elSpeed.textContent = String(speed);
+      this.elSpeed.textContent = String(Math.round(player.body.getSpeed()));
       this.elZoom.textContent = camera.zoom.toFixed(2);
       const sx = Math.round(player.body.x / 100);
       const sy = Math.round(player.body.y / 100);
@@ -175,26 +234,40 @@
         this.elBoostState.textContent = 'READY';
       }
 
-      // Weapon Slot Cards
+      // Dual-trigger weapon cards (independent cooldown + Railgun charge progress)
       for (let i = 0; i < player.weapons.length; i++) {
         const slot = player.weapons[i];
         const ref = this.weaponSlotRefs[i];
         if (!ref) continue;
 
-        const isSelected = i === player.activeWeaponIndex;
-        const lowEnergy = player.energy < slot.def.energyCost;
-        ref.card.classList.toggle('selected', isSelected);
+        const isCharging = Boolean(player.weaponCharge && player.weaponCharge.slot === slot);
+        const lowEnergy = !isCharging && player.energy < slot.def.energyCost;
+
+        ref.card.classList.toggle('charging', isCharging);
         ref.card.classList.toggle('low-energy', lowEnergy);
 
-        const readyRatio =
-          slot.def.cooldown > 0
-            ? HB.Math.clamp(1 - slot.cooldownTimer / slot.def.cooldown, 0, 1)
-            : 1;
-        ref.cdFill.style.width = `${(readyRatio * 100).toFixed(1)}%`;
+        if (isCharging) {
+          const pct = HB.Math.clamp(
+            player.weaponCharge.elapsed / Math.max(player.weaponCharge.duration, 0.001),
+            0,
+            1
+          );
+          ref.cdFill.style.width = `${(pct * 100).toFixed(1)}%`;
+        } else {
+          const readyRatio =
+            slot.def.cooldown > 0
+              ? HB.Math.clamp(1 - slot.cooldownTimer / slot.def.cooldown, 0, 1)
+              : 1;
+          ref.cdFill.style.width = `${(readyRatio * 100).toFixed(1)}%`;
+        }
       }
 
       // Enemy Target Telemetry
       this.elEnemyName.textContent = enemy.name;
+      if (this.elEnemyLoadout) {
+        this.elEnemyLoadout.textContent = enemy.weapons.map((sl) => sl.def.shortName).join(' · ');
+      }
+
       const eHullPct = HB.Math.clamp(enemy.hull / enemy.maxHull, 0, 1);
       this.elEnemyHullText.textContent = `${Math.ceil(enemy.hull)} / ${enemy.maxHull}`;
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
@@ -208,7 +281,6 @@
       );
       this.elEnemyRange.textContent = `${range}m`;
 
-      // Show which arc of the enemy is currently exposed to the player!
       if (enemy.alive) {
         const enemyExposedArc = enemy.classifyHitArc(player.body.x, player.body.y);
         if (enemyExposedArc === 'REAR') {

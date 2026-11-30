@@ -87,35 +87,124 @@
       });
     }
 
-    spawnRocketTrail(x, y, backAngle) {
+    spawnRocketIgnitionFlash(x, y, backAngle) {
+      this.spawnRing(x, y, 4, 28, '#ff8a3d', 0.24, 2.4);
+      for (let i = 0; i < 12; i++) {
+        const a = backAngle + HB.Math.randRange(-0.55, 0.55);
+        const spd = HB.Math.randRange(90, 240);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.4,
+          size: HB.Math.randRange(2.5, 5.2),
+          endSize: 0.6,
+          life: HB.Math.randRange(0.18, 0.34),
+          color: i % 3 === 0 ? '#fff4c2' : '#ff6b35',
+          alpha: 0.95
+        });
+      }
+    }
+
+    spawnRocketTrail(x, y, backAngle, ignited) {
       const a = backAngle + HB.Math.randRange(-0.22, 0.22);
-      const spd = HB.Math.randRange(30, 80);
-      // Warm ember core
+      if (!ignited) {
+        // Subtle cold-launch drift puff before Stage-2 ignition
+        const spd = HB.Math.randRange(15, 40);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 1.8,
+          size: HB.Math.randRange(2.0, 3.2),
+          endSize: 5.0,
+          life: HB.Math.randRange(0.22, 0.34),
+          color: '#8899ad',
+          alpha: 0.28
+        });
+        return;
+      }
+
+      const spd = HB.Math.randRange(65, 140);
+      // Blazing fiery booster core
+      this.spawnParticle({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        drag: 2.6,
+        size: HB.Math.randRange(3.2, 5.2),
+        endSize: 0.8,
+        life: HB.Math.randRange(0.16, 0.28),
+        color: Math.random() < 0.35 ? '#fff1b5' : '#ff7b3a',
+        alpha: 0.92
+      });
+      // Thick billowing military smoke plume
+      this.spawnParticle({
+        x,
+        y,
+        vx: Math.cos(a) * (spd * 0.45),
+        vy: Math.sin(a) * (spd * 0.45),
+        drag: 1.35,
+        size: HB.Math.randRange(4.4, 6.8),
+        endSize: 12.5,
+        life: HB.Math.randRange(0.45, 0.78),
+        color: '#6e7e94',
+        alpha: 0.36
+      });
+    }
+
+    spawnSwarmContrail(x, y, backAngle, accentColor) {
+      const a = backAngle + HB.Math.randRange(-0.15, 0.15);
+      const spd = HB.Math.randRange(16, 48);
+      // Tiny crisp thruster spark
       this.spawnParticle({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
         drag: 2.2,
-        size: HB.Math.randRange(2.4, 3.8),
-        endSize: 0.6,
-        life: HB.Math.randRange(0.16, 0.28),
-        color: '#ffb74d',
+        size: HB.Math.randRange(1.6, 2.5),
+        endSize: 0.4,
+        life: HB.Math.randRange(0.14, 0.24),
+        color: accentColor || '#52e5b7',
         alpha: 0.85
       });
-      // Subtle exhaust smoke puff
+      // Long lingering pale-silver Robotech smoke puff
       this.spawnParticle({
         x,
         y,
-        vx: Math.cos(a) * (spd * 0.5),
-        vy: Math.sin(a) * (spd * 0.5),
-        drag: 1.5,
-        size: HB.Math.randRange(3.2, 5.2),
-        endSize: 8.0,
-        life: HB.Math.randRange(0.35, 0.58),
-        color: '#6b7b92',
-        alpha: 0.32
+        vx: Math.cos(a) * (spd * 0.32),
+        vy: Math.sin(a) * (spd * 0.32),
+        drag: 1.2,
+        size: HB.Math.randRange(2.2, 3.4),
+        endSize: 6.2,
+        life: HB.Math.randRange(0.55, 0.88),
+        color: '#b8c8dc',
+        alpha: 0.3
       });
+    }
+
+    spawnInterceptPop(x, y) {
+      this.spawnRing(x, y, 4, 26, '#52e5b7', 0.22, 2.2);
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(50, 175);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.2,
+          size: HB.Math.randRange(2.0, 3.8),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.18, 0.34),
+          color: i % 2 === 0 ? '#fff3c4' : '#52e5b7',
+          alpha: 0.95
+        });
+      }
     }
 
     spawnMuzzleFlash(x, y, angle, color, size) {

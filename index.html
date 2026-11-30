@@ -9,7 +9,7 @@
 </head>
 <body>
   <main id="game-shell" class="game-shell">
-    <canvas id="game-canvas" aria-label="Hullbreaker combat arena"></canvas>
+    <canvas id="game-canvas" tabindex="0" aria-label="Hullbreaker combat arena"></canvas>
 
     <!-- HUD Layer (visible during combat) -->
     <div id="hud-layer" class="hud-layer hidden" aria-live="polite">
@@ -18,7 +18,7 @@
         <div class="hud-brand">
           <span class="brand-mark">HULLBREAKER</span>
           <div class="brand-right">
-            <span class="brand-phase">PH-1 // 1v1</span>
+            <span class="brand-phase">PH-2 // ARSENAL</span>
             <button id="btn-toggle-audio" class="btn-hud-audio" type="button" title="Toggle Sound (M)">SFX ON</button>
           </div>
         </div>
@@ -49,6 +49,7 @@
           </div>
           <span id="enemy-aspect" class="aspect-tag aspect-front">FRONT</span>
         </div>
+        <div id="enemy-loadout-text" class="enemy-loadout-line">PLASMA · ROCKETS</div>
         <div class="meter-group compact">
           <div class="meter-label-row">
             <span class="meter-label">HULL</span>
@@ -73,7 +74,7 @@
         </div>
       </section>
 
-      <!-- Bottom-Center: Player Command Strip -->
+      <!-- Bottom-Center: Player Command Strip (2-Slot Dual-Trigger Layout) -->
       <section class="hud-panel hud-bottom-center" aria-label="Player ship systems">
         <div class="systems-grid">
           <!-- Hull & Unified Reactor Energy -->
@@ -120,53 +121,68 @@
             </div>
           </div>
 
-          <!-- Modular Weapon Slots -->
+          <!-- Dual-Trigger Weapon Slots (LMB Primary + RMB Secondary) -->
           <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems">
-            <!-- Populated dynamically from WEAPONS data -->
+            <!-- Populated dynamically from equipped 2-slot loadout -->
           </div>
         </div>
       </section>
 
-      <!-- Bottom-Left: Minimal Controls Legend -->
+      <!-- Bottom Controls Strip -->
       <aside class="hud-controls-bar" aria-label="Controls reference">
         <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
         <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
         <span><kbd>Q</kbd> Toggle Shield</span>
         <span><kbd>Shift</kbd> Boost</span>
-        <span><kbd>Space</kbd> / <kbd>LMB</kbd> Fire</span>
-        <span><kbd>1</kbd><kbd>2</kbd> Weapons</span>
+        <span><kbd>LMB</kbd> / <kbd>Space</kbd> Primary</span>
+        <span><kbd>RMB</kbd> / <kbd>F</kbd> Secondary</span>
         <span><kbd>Wheel</kbd> Zoom</span>
         <span><kbd>M</kbd> Mute</span>
         <span><kbd>P</kbd> Pause</span>
       </aside>
     </div>
 
-    <!-- Title / Launch Overlay -->
+    <!-- Pre-Round Loadout Picker / Title Overlay -->
     <section id="overlay-title" class="overlay-screen" role="dialog" aria-labelledby="title-heading">
-      <div class="overlay-card">
-        <div class="overlay-eyebrow">PHASE 1 // TACTICAL 1v1 SANDBOX</div>
-        <h1 id="title-heading" class="overlay-title">HULLBREAKER</h1>
-        <p class="overlay-lead">
-          Force-driven warship combat. Commit to your momentum, angle your front shield against incoming ordnance,
-          manage one shared reactor, and punish exposed flanks.
-        </p>
+      <div class="overlay-card loadout-card">
+        <div class="title-header-row">
+          <div>
+            <div class="overlay-eyebrow">PHASE 2 // PRE-ROUND LOADOUT</div>
+            <h1 id="title-heading" class="overlay-title">HULLBREAKER</h1>
+          </div>
+          <div class="pillars-mini">
+            <span><kbd>Q</kbd> Toggle Front Shield</span>
+            <span>Sides <strong>1.35x</strong> · Rear <strong>1.75x</strong></span>
+            <span>Shoot down Swarm Missiles mid-flight</span>
+          </div>
+        </div>
 
-        <div class="briefing-grid">
-          <div class="briefing-item">
-            <span class="briefing-label">ANGLES MATTER</span>
-            <p>Press <kbd>Q</kbd> to toggle your <strong>Front Shield</strong> on/off (blocks hits using Reactor Energy). Unshielded <strong>Sides take 1.35x</strong> and exposed <strong>Rears take 1.75x</strong> damage.</p>
+        <div class="loadout-picker-grid">
+          <div class="loadout-column">
+            <div class="loadout-col-header">
+              <span class="slot-badge slot-primary">LMB / SPACE</span>
+              <span class="loadout-col-title">PRIMARY WEAPON</span>
+            </div>
+            <div id="picker-primary" class="picker-list" role="radiogroup" aria-label="Primary weapon"></div>
           </div>
-          <div class="briefing-item">
-            <span class="briefing-label">UNIFIED REACTOR</span>
-            <p><strong>Weapons</strong>, <strong>Q-Shield</strong>, and <strong>Shift Boost</strong> all draw from one shared energy bar. Blocking with zero reserve triggers a brief shield overload.</p>
+
+          <div class="loadout-column">
+            <div class="loadout-col-header">
+              <span class="slot-badge slot-secondary">RMB / F</span>
+              <span class="loadout-col-title">SECONDARY WEAPON</span>
+            </div>
+            <div id="picker-secondary" class="picker-list" role="radiogroup" aria-label="Secondary weapon"></div>
           </div>
-          <div class="briefing-item">
-            <span class="briefing-label">STARTER ARSENAL</span>
-            <p><kbd>1</kbd> <strong>Plasma Cannon</strong> pressures shields steadily. <kbd>2</kbd> <strong>Salvo Rockets</strong> fire twin heavy warheads that shatter unshielded flanks.</p>
-          </div>
-          <div class="briefing-item">
-            <span class="briefing-label">UNBOUNDED SCALE</span>
-            <p>Scroll <kbd>Mouse Wheel</kbd> at any time to zoom smoothly from fighter closeup to capital-ship scale across the adaptive world grid.</p>
+        </div>
+
+        <div class="enemy-preset-bar">
+          <span class="enemy-preset-label">ENEMY LOADOUT</span>
+          <div id="picker-enemy" class="preset-pills" role="radiogroup" aria-label="Enemy loadout">
+            <button type="button" class="preset-pill selected" data-preset="random">RANDOM</button>
+            <button type="button" class="preset-pill" data-preset="plasma_rockets">PLASMA + ROCKETS</button>
+            <button type="button" class="preset-pill" data-preset="plasma_swarm">PLASMA + SWARM</button>
+            <button type="button" class="preset-pill" data-preset="rail_swarm">RAILGUN + SWARM</button>
+            <button type="button" class="preset-pill" data-preset="mirror">MIRROR MINE</button>
           </div>
         </div>
 
@@ -183,7 +199,8 @@
         <h2 id="pause-heading" class="overlay-subtitle">TACTICAL HOLD</h2>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
-          <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART DUEL</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
+          <button id="btn-pause-loadout" class="btn-secondary" type="button">LOADOUT</button>
         </div>
       </div>
     </section>
@@ -209,15 +226,16 @@
             <span id="stat-flank-hits" class="stat-value">0</span>
           </div>
           <div class="stat-box">
-            <span class="stat-label">SHIELD BLOCKED</span>
-            <span id="stat-shield-blocked" class="stat-value">0</span>
+            <span class="stat-label">MISSILES SHOT DOWN</span>
+            <span id="stat-missiles-shot" class="stat-value">0</span>
           </div>
         </div>
 
         <div class="overlay-actions">
           <button id="btn-restart-match" class="btn-primary" type="button">PLAY AGAIN</button>
+          <button id="btn-change-loadout" class="btn-secondary" type="button">CHANGE LOADOUT</button>
         </div>
-        <p class="overlay-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> for immediate relaunch</p>
+        <p class="overlay-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> for immediate rematch</p>
       </div>
     </section>
   </main>

@@ -215,6 +215,118 @@
       this.engineNodes.shieldGain.gain.setTargetAtTime(targetShieldGain, now, 0.04);
     }
 
+    /** Rising electromagnetic capacitor whine during Railgun charge telegraph */
+    playRailgunCharge(scale, worldX, worldY, camera, duration) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const dur = duration || 0.38;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      const pitch = this._scalePitch(scale);
+      const out = this._createOutNode(spatial.pan, 0.2 * spatial.gain);
+
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(1280 * pitch, now + dur);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(420 * pitch, now);
+      filter.frequency.exponentialRampToValueAtTime(2200 * pitch, now + dur);
+      filter.Q.setValueAtTime(2.6, now);
+
+      g.gain.setValueAtTime(0.01, now);
+      g.gain.linearRampToValueAtTime(0.65, now + dur * 0.85);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.02);
+
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+
+    /** Dramatic booster ignition roar when Two-Stage Salvo Rockets light their main motor */
+    playRocketIgnition(scale, worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
+      const out = this._createOutNode(spatial.pan, 0.34 * spatial.gain);
+
+      // Low ignition punch
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(115 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(52 * pitch, now + 0.22);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(480, now);
+      g.gain.setValueAtTime(0.55, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(flt);
+      flt.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.25);
+
+      // Fierce rocket booster exhaust roar
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const nf = this.ctx.createBiquadFilter();
+      nf.type = 'bandpass';
+      nf.frequency.setValueAtTime(520 * pitch, now);
+      nf.frequency.exponentialRampToValueAtTime(1950 * pitch, now + 0.14);
+      nf.frequency.exponentialRampToValueAtTime(750 * pitch, now + 0.32);
+      nf.Q.setValueAtTime(0.85, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.01, now);
+      ng.gain.linearRampToValueAtTime(0.75, now + 0.03);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      noise.connect(nf);
+      nf.connect(ng);
+      ng.connect(out);
+      noise.start(now);
+      noise.stop(now + 0.36);
+    }
+
+    /** Crisp mid-air shootdown crack + chime when a Swarm Missile is intercepted by gunfire */
+    playMissileIntercept(worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      const out = this._createOutNode(spatial.pan, 0.26 * spatial.gain);
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(1500, now);
+      flt.frequency.exponentialRampToValueAtTime(420, now + 0.11);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.65, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      noise.connect(flt);
+      flt.connect(ng);
+      ng.connect(out);
+      noise.start(now);
+      noise.stop(now + 0.13);
+
+      const ping = this.ctx.createOscillator();
+      const pg = this.ctx.createGain();
+      ping.type = 'sine';
+      ping.frequency.setValueAtTime(1060, now + 0.01);
+      ping.frequency.exponentialRampToValueAtTime(1540, now + 0.08);
+      pg.gain.setValueAtTime(0.38, now + 0.01);
+      pg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      ping.connect(pg);
+      pg.connect(out);
+      ping.start(now + 0.01);
+      ping.stop(now + 0.14);
+    }
+
     /** Modular weapon firing audio driven by weapon.category / id */
     playWeaponFire(weaponDef, scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
@@ -222,41 +334,108 @@
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
 
-      if (weaponDef.category === 'ordnance' || weaponDef.id === 'dumbfire_rocket') {
-        const out = this._createOutNode(spatial.pan, 0.32 * spatial.gain);
+      if (weaponDef.category === 'kinetic' || weaponDef.id === 'railgun') {
+        // Thunderous electromagnetic railgun crack + sub punch + metallic ring
+        const out = this._createOutNode(spatial.pan, 0.44 * spatial.gain);
 
-        // Launch tube thump
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'triangle';
+        sub.frequency.setValueAtTime(220 * pitch, now);
+        sub.frequency.exponentialRampToValueAtTime(36 * pitch, now + 0.24);
+        subG.gain.setValueAtTime(0.95, now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        sub.connect(subG);
+        subG.connect(out);
+        sub.start(now);
+        sub.stop(now + 0.27);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const nFlt = this.ctx.createBiquadFilter();
+        nFlt.type = 'highpass';
+        nFlt.frequency.setValueAtTime(1100, now);
+        const nG = this.ctx.createGain();
+        nG.gain.setValueAtTime(0.85, now);
+        nG.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        noise.connect(nFlt);
+        nFlt.connect(nG);
+        nG.connect(out);
+        noise.start(now);
+        noise.stop(now + 0.15);
+
+        const ring = this.ctx.createOscillator();
+        const rG = this.ctx.createGain();
+        ring.type = 'sine';
+        ring.frequency.setValueAtTime(1680 * pitch, now);
+        ring.frequency.exponentialRampToValueAtTime(640 * pitch, now + 0.22);
+        rG.gain.setValueAtTime(0.32, now);
+        rG.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        ring.connect(rG);
+        rG.connect(out);
+        ring.start(now);
+        ring.stop(now + 0.25);
+      } else if (weaponDef.category === 'missile' || weaponDef.id === 'swarm_missile') {
+        // Staccato Robotech micro-missile pod ripple hiss + tiny seeker chirp
+        const out = this._createOutNode(spatial.pan, 0.21 * spatial.gain);
+
+        const chirp = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        chirp.type = 'sine';
+        chirp.frequency.setValueAtTime(1320 * pitch, now);
+        chirp.frequency.exponentialRampToValueAtTime(1760 * pitch, now + 0.045);
+        cg.gain.setValueAtTime(0.24, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        chirp.connect(cg);
+        cg.connect(out);
+        chirp.start(now);
+        chirp.stop(now + 0.06);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(1550 * pitch, now);
+        flt.frequency.exponentialRampToValueAtTime(2800 * pitch, now + 0.13);
+        flt.Q.setValueAtTime(1.6, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.01, now);
+        ng.gain.linearRampToValueAtTime(0.48, now + 0.015);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        noise.connect(flt);
+        flt.connect(ng);
+        ng.connect(out);
+        noise.start(now);
+        noise.stop(now + 0.16);
+      } else if (weaponDef.category === 'ordnance' || weaponDef.id === 'dumbfire_rocket') {
+        // Stage-1 pneumatic pod cold-launch clunk + short hiss (before Stage-2 ignition roar!)
+        const out = this._createOutNode(spatial.pan, 0.24 * spatial.gain);
+
         const osc = this.ctx.createOscillator();
         const oscGain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(165 * pitch, now);
-        osc.frequency.exponentialRampToValueAtTime(48 * pitch, now + 0.14);
-        oscGain.gain.setValueAtTime(0.75, now);
-        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.frequency.setValueAtTime(195 * pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(72 * pitch, now + 0.09);
+        oscGain.gain.setValueAtTime(0.72, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
         osc.connect(oscGain);
         oscGain.connect(out);
         osc.start(now);
-        osc.stop(now + 0.16);
+        osc.stop(now + 0.11);
 
-        // Rocket motor ignition whoosh
         const noise = this.ctx.createBufferSource();
         noise.buffer = this.noiseBuffer;
         const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(620 * pitch, now);
-        filter.frequency.exponentialRampToValueAtTime(1650 * pitch, now + 0.18);
-        filter.Q.setValueAtTime(1.1, now);
-
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1100, now);
         const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.01, now);
-        nGain.gain.linearRampToValueAtTime(0.55, now + 0.025);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
+        nGain.gain.setValueAtTime(0.28, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         noise.connect(filter);
         filter.connect(nGain);
         nGain.connect(out);
         noise.start(now);
-        noise.stop(now + 0.25);
+        noise.stop(now + 0.1);
       } else {
         // Plasma / energy pulse bolt
         const out = this._createOutNode(spatial.pan, 0.22 * spatial.gain);
@@ -273,7 +452,6 @@
         osc.start(now);
         osc.stop(now + 0.13);
 
-        // Crisp harmonic bite
         const snap = this.ctx.createOscillator();
         const snapGain = this.ctx.createGain();
         snap.type = 'sine';

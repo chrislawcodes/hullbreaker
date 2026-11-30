@@ -55,8 +55,13 @@
       this.hitFlashTimer = 0;
       this.thrusterParticleTimer = 0;
 
-      // Modular Weapon Slots built from ShipDef.weaponLoadout
-      this.weapons = this.def.weaponLoadout.map((weaponId) => ({
+      // Modular Weapon Slots built from custom Pre-Round Loadout or ShipDef default
+      const loadoutIds =
+        Array.isArray(config.weaponLoadout) && config.weaponLoadout.length > 0
+          ? config.weaponLoadout
+          : this.def.weaponLoadout;
+
+      this.weapons = loadoutIds.map((weaponId) => ({
         weaponId,
         def: HB.Data.getWeapon(weaponId),
         cooldownTimer: 0
@@ -64,17 +69,25 @@
       this.activeWeaponIndex = 0;
       this.hardpointCursor = 0;
 
-      // Pending burst shots (e.g., twin Salvo Rockets)
+      // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles)
       this.burstQueue = [];
 
-      // Control inputs applied each tick by Player or AI
+      // Active weapon charge telegraph (e.g., Railgun 0.38s magnetic spool-up)
+      this.weaponCharge = null; // { slot, slotIndex, weaponDef, elapsed, duration, targetShip }
+
+      // Dual-trigger control inputs applied each tick by Player or AI
       this.controls = {
         thrust: 0, // -1 (retro) to +1 (forward)
         turn: 0, // -1 (left/CCW) to +1 (right/CW)
         boost: false,
         shield: false,
-        fire: false
+        firePrimary: false, // Slot 0 (LMB / Space)
+        fireSecondary: false // Slot 1 (RMB / F)
       };
+    }
+
+    getWeaponSlot(index) {
+      return this.weapons[index] || null;
     }
 
     getActiveWeaponSlot() {
@@ -85,10 +98,6 @@
       if (index >= 0 && index < this.weapons.length) {
         this.activeWeaponIndex = index;
       }
-    }
-
-    cycleWeapon() {
-      this.activeWeaponIndex = (this.activeWeaponIndex + 1) % this.weapons.length;
     }
 
     /** Spend from the Unified Reactor Energy pool */
@@ -130,12 +139,10 @@
       const weapon = hitInfo.weapon;
       const arc = this.classifyHitArc(hitX, hitY);
 
-      // Apply physical impact impulse along projectile direction
       if (hitInfo.impulseX || hitInfo.impulseY) {
         this.body.applyImpulse(hitInfo.impulseX || 0, hitInfo.impulseY || 0);
       }
 
-      // Check Front Shield interception
       if (arc === 'FRONT' && this.shieldActive && this.shieldOverloadTimer <= 0 && this.energy > 0) {
         const shieldScaledDmg = baseDamage * (weapon ? weapon.shieldDamageMult : 1.0);
         const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage;
@@ -151,7 +158,6 @@
         this.energyRegenDelayTimer = this.def.energyRegenDelay;
 
         if (this.energy >= energyCost) {
-          // Clean full shield block!
           this.energy -= energyCost;
           return {
             arc,
@@ -164,7 +170,6 @@
             y: hitY
           };
         } else {
-          // Shield breaks under load: absorb partial damage, bleed remainder into hull, trigger lockout
           const absorbRatio = this.energy / Math.max(energyCost, 0.001);
           const damageBlocked = baseDamage * absorbRatio;
           const bleedDamage = Math.max(1, Math.round(baseDamage * (1 - absorbRatio)));
@@ -190,7 +195,6 @@
         }
       }
 
-      // Unshielded hull hit with directional multiplier
       let mult = this.def.damageMultipliers[arc] || 1.0;
       if (weapon && weapon.flankBonusAllowed === false) {
         mult = 1.0;
@@ -218,36 +222,52 @@
       };
     }
 
-    /** Spawn a single projectile from the next alternating hardpoint */
-    _spawnWeaponShot(weaponDef, projectiles, effects, audio, camera) {
+    /** Spawn a single projectile from alternating wing pods (or prow centerline for Railgun) */
+    _spawnWeaponShot(weaponDef, projectiles, effects, audio, camera, targetShip, shotIndex) {
       const hardpoints = this.def.hardpoints;
-      const hp = hardpoints[this.hardpointCursor % hardpoints.length];
+      const idx = shotIndex || 0;
+      const hp =
+        weaponDef.launchFanAngles
+          ? hardpoints[idx % hardpoints.length]
+          : hardpoints[this.hardpointCursor % hardpoints.length];
       this.hardpointCursor = (this.hardpointCursor + 1) % hardpoints.length;
+
+      const localX = weaponDef.category === 'kinetic' ? 25 : hp.x;
+      const localY = weaponDef.category === 'kinetic' ? 0 : hp.y;
 
       const worldPos = HB.Math.localToWorld(
         this.body.x,
         this.body.y,
         this.body.angle,
-        hp.x * this.def.scale,
-        hp.y * this.def.scale
+        localX * this.def.scale,
+        localY * this.def.scale
       );
 
-      const spread = HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+      let spread = HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+      if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
+        // Wide Robotech fan bloom off port/starboard pods
+        spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
+      } else if (weaponDef.launchSpreadBias) {
+        const sideSign = (idx % 2 === 0 ? -1 : 1) * (hp.y < 0 ? 1 : -1);
+        spread += sideSign * weaponDef.launchSpreadBias;
+      }
       const fireAngle = this.body.angle + spread;
 
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
         weapon: weaponDef,
+        target: weaponDef.homingTurnRate > 0 ? targetShip : null,
         x: worldPos.x,
         y: worldPos.y,
         angle: fireAngle,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
-        inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
+        inheritVy: this.body.vy * weaponDef.inheritVelocityFactor,
+        swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),
+        swirlSign: idx % 2 === 0 ? 1 : -1
       });
       projectiles.push(proj);
 
-      // Force-based weapon recoil impulse
       if (weaponDef.recoilImpulse > 0) {
         this.body.applyImpulse(
           -Math.cos(fireAngle) * weaponDef.recoilImpulse,
@@ -270,8 +290,10 @@
       }
     }
 
-    tryFire(projectiles, effects, audio, camera) {
-      const slot = this.getActiveWeaponSlot();
+    /** Fire a specific weapon slot (0 = Primary LMB, 1 = Secondary RMB) */
+    tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
+      if (this.weaponCharge) return false;
+      const slot = this.weapons[slotIndex];
       if (!slot || slot.cooldownTimer > 0) return false;
 
       const weaponDef = slot.def;
@@ -279,14 +301,38 @@
         return false;
       }
 
-      slot.cooldownTimer = weaponDef.cooldown;
-      this._spawnWeaponShot(weaponDef, projectiles, effects, audio, camera);
+      // Charged telegraph weapon (e.g., MK-I Railgun)
+      if (weaponDef.chargeTime > 0) {
+        this.weaponCharge = {
+          slot,
+          slotIndex,
+          weaponDef,
+          elapsed: 0,
+          duration: weaponDef.chargeTime,
+          targetShip
+        };
+        if (audio) {
+          audio.playRailgunCharge(
+            this.def.scale,
+            this.body.x,
+            this.body.y,
+            camera,
+            weaponDef.chargeTime
+          );
+        }
+        return true;
+      }
 
-      // Queue follow-up shots for multi-round salvos (e.g., twin rockets)
+      slot.cooldownTimer = weaponDef.cooldown;
+      this._spawnWeaponShot(weaponDef, projectiles, effects, audio, camera, targetShip, 0);
+
+      // Queue follow-up shots for multi-round salvos (Salvo Rockets, 4x Swarm Missiles)
       const extraShots = (weaponDef.burstCount || 1) - 1;
       for (let i = 1; i <= extraShots; i++) {
         this.burstQueue.push({
           weaponDef,
+          targetShip,
+          shotIndex: i,
           timer: i * (weaponDef.burstInterval || 0.12)
         });
       }
@@ -294,10 +340,9 @@
       return true;
     }
 
-    update(dt, projectiles, effects, gravitySources, audio, camera) {
+    update(dt, projectiles, effects, gravitySources, audio, camera, targetShip) {
       if (!this.alive) return;
 
-      // Cooldown & status timers
       if (this.hitFlashTimer > 0) {
         this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
       }
@@ -314,11 +359,30 @@
         }
       }
 
-      // Decay shield ripple rings
       for (let i = this.shieldImpactRipples.length - 1; i >= 0; i--) {
         this.shieldImpactRipples[i].life -= dt;
         if (this.shieldImpactRipples[i].life <= 0) {
           this.shieldImpactRipples.splice(i, 1);
+        }
+      }
+
+      // Advance active weapon charge telegraph (e.g., Railgun)
+      if (this.weaponCharge) {
+        this.weaponCharge.elapsed += dt;
+        this.energyRegenDelayTimer = this.def.energyRegenDelay;
+        if (this.weaponCharge.elapsed >= this.weaponCharge.duration) {
+          const ch = this.weaponCharge;
+          this.weaponCharge = null;
+          ch.slot.cooldownTimer = ch.weaponDef.cooldown;
+          this._spawnWeaponShot(
+            ch.weaponDef,
+            projectiles,
+            effects,
+            audio,
+            camera,
+            ch.targetShip || targetShip,
+            0
+          );
         }
       }
 
@@ -328,7 +392,15 @@
         if (this.burstQueue[i].timer <= 0) {
           const item = this.burstQueue[i];
           this.burstQueue.splice(i, 1);
-          this._spawnWeaponShot(item.weaponDef, projectiles, effects, audio, camera);
+          this._spawnWeaponShot(
+            item.weaponDef,
+            projectiles,
+            effects,
+            audio,
+            camera,
+            item.targetShip || targetShip,
+            item.shotIndex
+          );
         }
       }
 
@@ -391,26 +463,26 @@
           this.body.applyForce(cos * f, sin * f);
         } else if (thrustInput < -0.01) {
           this.thrustingReverse = true;
-          const f = this.def.retroForce * thrustInput; // negative -> reverse force
+          const f = this.def.retroForce * thrustInput;
           this.body.applyForce(cos * f, sin * f);
         }
       }
 
-      // --- Weapon Firing ---
-      if (this.controls.fire) {
-        this.tryFire(projectiles, effects, audio, camera);
+      // --- Dual-Trigger Weapon Firing (Primary LMB / Space + Secondary RMB / F) ---
+      if (this.controls.firePrimary) {
+        this.tryFireSlot(0, projectiles, effects, audio, camera, targetShip);
+      }
+      if (this.controls.fireSecondary) {
+        this.tryFireSlot(1, projectiles, effects, audio, camera, targetShip);
       }
 
       // --- Unified Reactor Energy Regeneration ---
-      // Regenerates only when not actively holding shield or boost and after brief spend delay
-      if (!this.shieldActive && !this.boosting && this.energyRegenDelayTimer <= 0) {
+      if (!this.shieldActive && !this.boosting && !this.weaponCharge && this.energyRegenDelayTimer <= 0) {
         this.energy = Math.min(this.maxEnergy, this.energy + this.def.energyRegenPerSec * dt);
       }
 
-      // Integrate Newtonian force-based physics
       this.body.integrate(dt, gravitySources);
 
-      // Thruster exhaust particles
       if (effects && (this.thrustingForward || this.boosting)) {
         this.thrusterParticleTimer += dt;
         const interval = this.boosting ? 0.016 : 0.032;

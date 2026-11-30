@@ -27,9 +27,9 @@
 
 ---
 
-## 5-Phase Roadmap
+## Phased Roadmap
 
-### Phase 1 (Current — Playable 1v1 Fighter Sandbox)
+### Phase 1 (Complete — Playable 1v1 Fighter Sandbox)
 - Unbounded 2D world-space arena with a subtle multi-scale parallax grid and starfield.
 - Real 2D world-space camera with smooth player follow, velocity look-ahead, and mouse-wheel zoom testing across wide scale ranges.
 - Strictly force-based movement physics (`mass`, `force`, `acceleration`, `velocity`, angular inertia, impulse collisions).
@@ -38,25 +38,34 @@
 - Unified Reactor Energy bar shared across Weapons, Q-Shield (upkeep + impact absorption + overload lockout), and Boost (`Shift`).
 - 2 starter weapons: **MK-I Plasma Cannon** (steady shield-pressuring bolts) and **MK-I Dumbfire Rockets** (slower high-impact warheads with exhaust trails & knockback).
 - Tactical 1v1 Fighter AI capable of flanking, lead-aiming, energy budgeting, and reactive shield angling.
-- Clean tactical HUD (Hull, Energy, Weapons, Enemy telemetry, Off-screen radar marker, Controls) and full Match / Restart loop.
+- Zero-dependency procedural Web Audio SFX (`js/engine/audio.js`), clean tactical HUD, and full Match / Restart loop.
 
-### Phase 2 (Later — Medium Warships & Abilities)
-- **Ship Classes:** Corvettes & Frigates (`3x–8x` fighter scale, heavier mass and inertia, multi-hardpoint layouts).
-- **+3 Modular Weapons:** Railgun (high-velocity piercing slug), Flak Cannon (proximity-detonated area defense), Homing Missiles (guided pursuit ordnance).
+### Phase 2 (Current — Weapon Arsenal Expansion & Pre-Round Loadouts)
+- **4-Weapon Modular Fighter Arsenal** selectable via a **Pre-Round Loadout Picker** (2 simultaneous mounts per Fighter: **Primary `LMB / Space`** + **Secondary `RMB / F`**):
+  - **MK-I Plasma Cannon:** Steady shield-pressuring energy bolts; also effective for shooting down incoming Swarm Missiles mid-flight.
+  - **MK-I Salvo Rockets:** Heavy armored twin warheads with **two-stage propulsion**—slow cold-launch pod drop (`0.28s`) followed by fiery booster ignition accelerating hard with dense smoke trails and strong hull/flank knockback.
+  - **MK-I Railgun:** High-velocity kinetic lance with a readable `0.38s` aiming sightline + capacitor charge whine, heavy recoil impulse, and strong shield-breaking punch.
+  - **MK-I Swarm Missiles (Robotech-Style):** Rapid staggered volley of 4 swirling micro-missiles launching in a wide outward fan before corkscrewing toward the target with long smoke ribbons; fragile and **shootable mid-flight** by opposing gunfire.
+- **Pre-Round Loadout & Matchup Picker:** Choose your Primary and Secondary weapons (plus Enemy AI preset or Random) before launching or between rounds.
+- **Arsenal-Aware 1v1 AI:** Adapts tactics to any 2-weapon loadout, shoots down incoming Swarm Missiles with direct-fire weapons, and angles `Q`-Shield against telegraphed Railguns and Rockets.
+
+### Phase 3 (Later — Corvettes/Frigates, Flak & Cooldown Abilities)
+- **Ship Classes:** Corvettes & Frigates (`3x–8x` fighter scale, heavier mass and inertia, 3+ hardpoint layouts, matchup selector).
+- **Point-Defense Arsenal:** Dedicated **Flak Cannon** proximity-airburst turrets suited to larger escort hulls.
 - **Active Abilities:** 2–3 League-style cooldown abilities bound to `E` / `R` (e.g., Overcharge Capacitor, Directional Afterburn Dash, Point-Defense Pulse).
-- **Smarter AI:** Class-aware spacing, ability usage, coordinated flanking, and dodge maneuvers.
+- **Class-Aware AI:** Spacing, turning-arc awareness, and ability timing tailored to heavier hulls.
 
-### Phase 3 (Later — Capital Escorts & Progression)
+### Phase 4 (Later — Cruisers/Destroyers & Progression)
 - **Ship Classes:** Cruisers & Destroyers (`15x–30x` fighter scale, broadside arcs, heavy armor belts).
 - **+3 Modular Weapons:** Heavy Beam (sustained thermal lance), Broadside Battery (multi-gun lateral volley), EMP Torpedo (slow reactor-draining ordnance).
 - **Progression:** Between-round Ship and Pilot upgrades (hull plating, reactor output, thruster tuning, weapon loadouts).
 
-### Phase 4 (Later — Colossal Dreadnoughts & Fleet Skirmishes)
-- **Ship Classes:** Colossal Dreadnoughts (`~1,000x` fighter mass/area) constructed from modular hull hulls with **destructible turrets, shield generators, and engines (sub-systems)**.
+### Phase 5 (Later — Colossal Dreadnoughts & Fleet Skirmishes)
+- **Ship Classes:** Colossal Dreadnoughts (`~1,000x` fighter mass/area) constructed with **destructible turrets, shield generators, and engines (sub-systems)**.
 - **Capital Weapons:** Capital Lances, Siege Torpedoes, and independent AI-tracked point-defense turrets.
 - **Multi-Ship Skirmishes:** Wingmen, escort formations, and dynamic camera auto-framing for multi-scale battles.
 
-### Phase 5 (Long-Term — Planetary Gravity & Celestial Arenas)
+### Phase 6 (Long-Term — Planetary Gravity & Celestial Arenas)
 - **Celestial Bodies:** Massive-scale planets and moons occupying the unbounded world space.
 - **Gravity Wells:** Newtonian gravitational forces (`F = G * m1 * m2 / r^2`) applied directly through the existing force accumulator to pull both ships and projectiles into orbital slingshots and curved fire arcs.
 

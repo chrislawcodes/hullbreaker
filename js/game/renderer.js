@@ -424,6 +424,40 @@
         }
       }
 
+      // 5b. Active Weapon Charge Telegraph (e.g., MK-I Railgun aiming laser + converging core)
+      if (ship.weaponCharge) {
+        const pct = HB.Math.clamp(ship.weaponCharge.elapsed / ship.weaponCharge.duration, 0, 1);
+        const noseX = 26 * scale;
+        const beamLen = ship.weaponCharge.weaponDef.range * 0.72;
+        const beamColor = ship.isPlayer ? '184, 236, 255' : '255, 132, 118';
+
+        ctx.save();
+        // Readable converging aiming sightline so opponent can angle Q-shield or dodge!
+        ctx.strokeStyle = `rgba(${beamColor}, ${(0.18 + pct * 0.58).toFixed(3)})`;
+        ctx.lineWidth = (2.6 - pct * 1.4) / Math.max(camera.zoom, 0.45);
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath();
+        ctx.moveTo(noseX, 0);
+        ctx.lineTo(noseX + beamLen, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Converging magnetic charge ring + bright core at barrel muzzle
+        const ringR = (16 - pct * 11) * scale;
+        ctx.strokeStyle = `rgba(${beamColor}, ${(0.35 + pct * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(noseX, 0, Math.max(2, ringR), 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.45 + pct * 0.55;
+        ctx.beginPath();
+        ctx.arc(noseX, 0, (2.2 + pct * 4.2) * scale, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
       ctx.restore();
 
       // 6. Compact world-space Hull & Energy bar above Enemy ship (and scale-independent readability)
@@ -462,52 +496,196 @@
         if (!p.alive) continue;
         const w = p.weapon;
 
-        // Tapered tracer ribbon
+        // 1. Contrails & tracer ribbons
         if (p.trail.length > 1) {
           ctx.save();
-          ctx.strokeStyle = w.glowColor;
-          ctx.lineWidth = w.projectileRadius * 1.15;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(p.trail[0].x, p.trail[0].y);
-          for (let t = 1; t < p.trail.length; t++) {
-            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+          if (w.trailStyle === 'swarm') {
+            // Iconic Robotech swirling tapered silver-white contrail ribbon
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const total = p.trail.length;
+            for (let t = 1; t < total; t++) {
+              const frac = t / total;
+              ctx.strokeStyle = `rgba(216, 232, 248, ${(frac * 0.52).toFixed(3)})`;
+              ctx.lineWidth = 1.0 + frac * 2.6;
+              ctx.beginPath();
+              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = w.glowColor;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          } else if (w.trailStyle === 'rocket') {
+            // Heavy flaming wake only once Stage-2 booster ignites
+            ctx.strokeStyle = p.ignited ? 'rgba(255, 134, 58, 0.55)' : 'rgba(150, 168, 190, 0.25)';
+            ctx.lineWidth = p.ignited ? 6.2 : 2.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) {
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+            }
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = w.glowColor;
+            ctx.lineWidth = w.trailStyle === 'rail' ? w.projectileRadius * 1.65 : w.projectileRadius * 1.15;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) {
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+            }
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+
+            if (w.trailStyle === 'rail') {
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+              ctx.lineWidth = 2.0;
+              ctx.stroke();
+            }
           }
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
           ctx.restore();
         }
 
+        // 2. Projectile body silhouettes
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
 
-        if (w.trailStyle === 'rocket') {
-          // Readable heavy warhead silhouette
+        if (w.trailStyle === 'rail') {
+          // Hypervelocity kinetic railgun lance
           ctx.fillStyle = w.glowColor;
           ctx.beginPath();
-          ctx.arc(-4, 0, w.projectileRadius * 1.65, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, w.projectileLength * 0.65, w.projectileRadius * 1.65, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          ctx.fillStyle = '#e6eef7';
+          ctx.fillStyle = w.color;
           ctx.beginPath();
-          ctx.moveTo(w.projectileLength * 0.55, 0);
-          ctx.lineTo(w.projectileLength * 0.1, w.projectileRadius * 0.65);
-          ctx.lineTo(-w.projectileLength * 0.45, w.projectileRadius * 0.65);
-          ctx.lineTo(-w.projectileLength * 0.45, -w.projectileRadius * 0.65);
-          ctx.lineTo(w.projectileLength * 0.1, -w.projectileRadius * 0.65);
+          ctx.moveTo(w.projectileLength * 0.58, 0);
+          ctx.lineTo(-w.projectileLength * 0.45, w.projectileRadius * 0.75);
+          ctx.lineTo(-w.projectileLength * 0.32, 0);
+          ctx.lineTo(-w.projectileLength * 0.45, -w.projectileRadius * 0.75);
           ctx.closePath();
           ctx.fill();
 
-          // Warhead nose band & thruster ember
-          ctx.fillStyle = w.color;
-          ctx.fillRect(1, -w.projectileRadius * 0.62, 4, w.projectileRadius * 1.24);
           ctx.fillStyle = w.coreColor;
+          ctx.fillRect(-w.projectileLength * 0.25, -1.4, w.projectileLength * 0.72, 2.8);
+        } else if (w.trailStyle === 'swarm') {
+          // Compact Robotech micro-missile dart
+          ctx.fillStyle = w.glowColor;
           ctx.beginPath();
-          ctx.arc(-w.projectileLength * 0.5, 0, w.projectileRadius * 0.72, 0, HB.Math.TWO_PI);
+          ctx.arc(-2, 0, w.projectileRadius * 1.65, 0, HB.Math.TWO_PI);
           ctx.fill();
+
+          ctx.fillStyle = '#e7eef7';
+          ctx.beginPath();
+          ctx.moveTo(w.projectileLength * 0.6, 0);
+          ctx.lineTo(0, w.projectileRadius * 0.52);
+          ctx.lineTo(-w.projectileLength * 0.48, w.projectileRadius * 0.9);
+          ctx.lineTo(-w.projectileLength * 0.32, 0);
+          ctx.lineTo(-w.projectileLength * 0.48, -w.projectileRadius * 0.9);
+          ctx.lineTo(0, -w.projectileRadius * 0.52);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glowing thruster tip & seeker nose
+          ctx.fillStyle = w.color;
+          ctx.beginPath();
+          ctx.arc(w.projectileLength * 0.3, 0, 2.0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-w.projectileLength * 0.42, 0, 2.1, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Crisp shootable target diamond on hostile Swarm Missiles
+          if (p.team !== 'player') {
+            const pulse = 0.5 + 0.5 * Math.sin(p.age * 16 + p.swirlPhase);
+            ctx.strokeStyle = `rgba(255, 118, 76, ${(0.34 + pulse * 0.5).toFixed(3)})`;
+            ctx.lineWidth = 1.25;
+            const d = 10.5 + pulse * 2.5;
+            ctx.beginPath();
+            ctx.moveTo(d, 0);
+            ctx.lineTo(0, d);
+            ctx.lineTo(-d, 0);
+            ctx.lineTo(0, -d);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        } else if (w.trailStyle === 'rocket') {
+          // Chunky military Two-Stage Salvo Rocket (dramatically distinct from Plasma!)
+          const halfL = w.projectileLength * 0.52;
+          const bodyW = 4.4;
+
+          // Stage-2 blazing booster flame jet (or tiny amber pilot spark during Stage-1 drop)
+          if (p.ignited) {
+            const flameLen = 18 + Math.random() * 10;
+            ctx.fillStyle = 'rgba(255, 108, 42, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(-halfL, -5.2);
+            ctx.lineTo(-halfL - flameLen, 0);
+            ctx.lineTo(-halfL, 5.2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#fff5cc';
+            ctx.beginPath();
+            ctx.moveTo(-halfL, -2.5);
+            ctx.lineTo(-halfL - flameLen * 0.58, 0);
+            ctx.lineTo(-halfL, 2.5);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(255, 180, 90, 0.7)';
+            ctx.beginPath();
+            ctx.arc(-halfL - 2, 0, 2.6, 0, HB.Math.TWO_PI);
+            ctx.fill();
+          }
+
+          // Swept stabilizer tail fins
+          ctx.fillStyle = '#6d7f96';
+          ctx.beginPath();
+          ctx.moveTo(-halfL + 6, bodyW * 0.6);
+          ctx.lineTo(-halfL - 1, bodyW * 1.95);
+          ctx.lineTo(-halfL - 2, bodyW * 0.7);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(-halfL + 6, -bodyW * 0.6);
+          ctx.lineTo(-halfL - 1, -bodyW * 1.95);
+          ctx.lineTo(-halfL - 2, -bodyW * 0.7);
+          ctx.closePath();
+          ctx.fill();
+
+          // Armored metallic rocket fuselage
+          ctx.fillStyle = '#dce6f2';
+          ctx.beginPath();
+          ctx.moveTo(halfL, 0);
+          ctx.lineTo(halfL * 0.35, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.85);
+          ctx.lineTo(-halfL, -bodyW * 0.85);
+          ctx.lineTo(halfL * 0.35, -bodyW);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bold high-visibility crimson-orange warhead cone & stripe
+          ctx.fillStyle = w.color;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 1, 0);
+          ctx.lineTo(halfL * 0.32, bodyW * 0.98);
+          ctx.lineTo(halfL * 0.32, -bodyW * 0.98);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(-2, -bodyW * 0.85, 3, bodyW * 1.7);
         } else {
-          // Elongated glowing plasma bolt
+          // Sleek glowing plasma bolt
           ctx.fillStyle = w.glowColor;
           ctx.beginPath();
           ctx.ellipse(0, 0, w.projectileLength * 0.72, w.projectileRadius * 1.55, 0, 0, HB.Math.TWO_PI);

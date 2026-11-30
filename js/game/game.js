@@ -3,10 +3,17 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
+  const ENEMY_LOADOUT_PRESETS = {
+    plasma_rockets: ['plasma_cannon', 'dumbfire_rocket'],
+    plasma_swarm: ['plasma_cannon', 'swarm_missile'],
+    rail_swarm: ['railgun', 'swarm_missile'],
+    rail_rockets: ['railgun', 'dumbfire_rocket']
+  };
+
   /**
-   * Main Game Controller for Hullbreaker Phase 1 (1v1 Fighter Sandbox).
-   * Runs a clean fixed-timestep simulation (1/60s) decoupled from render FPS,
-   * manages inputs, projectiles, directional hit events, match stats, and restart loop.
+   * Main Game Controller for Hullbreaker Phase 2 (Weapon Arsenal & Pre-Round Loadouts).
+   * Fixed-timestep simulation (1/60s), Pre-Round Loadout Picker, dual-trigger LMB/RMB firing,
+   * Q-toggle Front Shield, Two-Stage Rockets, and gunfire interception of Robotech Swarm Missiles.
    */
   class Game {
     constructor(canvas) {
@@ -29,7 +36,12 @@
       this.lastFrameTime = 0;
       this.endDelayTimer = 0;
 
-      // World state (gravitySources reserved for Phase 5 planets/moons)
+      // Pre-round selected loadouts
+      this.selectedPrimary = 'plasma_cannon';
+      this.selectedSecondary = 'swarm_missile';
+      this.enemyPreset = 'random';
+
+      // World state (gravitySources reserved for Phase 6 planets/moons)
       this.world = {
         ships: [],
         player: null,
@@ -42,10 +54,36 @@
 
       this.matchStats = this._createEmptyStats();
 
-      // Input state
+      // Input state (dual-trigger LMB Primary + RMB Secondary)
       this.keys = new Set();
       this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.pendingPrimaryShot = false;
+      this.pendingSecondaryShot = false;
       this.playerShieldToggled = false;
+
+      this.hud.initLoadoutPicker(
+        this.selectedPrimary,
+        this.selectedSecondary,
+        this.enemyPreset,
+        {
+          onPickPrimary: (id) => {
+            this.audio.unlock();
+            this.selectedPrimary = id;
+            this.audio.playWeaponSwitch();
+          },
+          onPickSecondary: (id) => {
+            this.audio.unlock();
+            this.selectedSecondary = id;
+            this.audio.playWeaponSwitch();
+          },
+          onPickEnemyPreset: (preset) => {
+            this.audio.unlock();
+            this.enemyPreset = preset;
+            this.audio.playWeaponSwitch();
+          }
+        }
+      );
 
       this._bindEvents();
       this._handleResize();
@@ -58,8 +96,27 @@
         duration: 0,
         playerDamageDealt: 0,
         playerFlankHits: 0,
-        playerDamageBlocked: 0
+        playerDamageBlocked: 0,
+        playerMissilesShotDown: 0
       };
+    }
+
+    _resolveEnemyLoadout() {
+      if (this.enemyPreset === 'mirror') {
+        return [this.selectedPrimary, this.selectedSecondary];
+      }
+      if (ENEMY_LOADOUT_PRESETS[this.enemyPreset]) {
+        return ENEMY_LOADOUT_PRESETS[this.enemyPreset].slice();
+      }
+      // Random balanced 2-weapon combo (always at least one direct gun + distinct secondary)
+      const combos = [
+        ['plasma_cannon', 'dumbfire_rocket'],
+        ['plasma_cannon', 'swarm_missile'],
+        ['plasma_cannon', 'railgun'],
+        ['railgun', 'swarm_missile'],
+        ['railgun', 'dumbfire_rocket']
+      ];
+      return combos[Math.floor(Math.random() * combos.length)].slice();
     }
 
     _initMatchEntities() {
@@ -69,15 +126,17 @@
       this.matchStats = this._createEmptyStats();
       this.endDelayTimer = 0;
       this.playerShieldToggled = false;
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
 
-      // Spawn Player Fighter (left) and Enemy Fighter (right) facing each other
       const player = new HB.Ship({
         id: 'player_fighter',
         name: 'KESTREL-01',
         team: 'player',
         isPlayer: true,
         shipDefId: 'fighter_mk1',
-        x: -340,
+        weaponLoadout: [this.selectedPrimary, this.selectedSecondary],
+        x: -360,
         y: 0,
         angle: 0,
         colors: {
@@ -94,7 +153,8 @@
         team: 'enemy',
         isPlayer: false,
         shipDefId: 'fighter_mk1',
-        x: 340,
+        weaponLoadout: this._resolveEnemyLoadout(),
+        x: 360,
         y: 0,
         angle: Math.PI,
         colors: {
@@ -120,6 +180,17 @@
       this._initMatchEntities();
       this.state = 'PLAYING';
       this.hud.setScreenState('PLAYING', this.matchStats);
+      this.canvas.focus();
+    }
+
+    openLoadoutScreen() {
+      this.state = 'TITLE';
+      this.keys.clear();
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.playerShieldToggled = false;
+      this.audio.updateContinuous(this.world.player, false);
+      this.hud.setScreenState('TITLE', this.matchStats);
     }
 
     togglePause() {
@@ -127,11 +198,13 @@
         this.state = 'PAUSED';
         this.keys.clear();
         this.mouseLeftDown = false;
+        this.mouseRightDown = false;
         this.audio.updateContinuous(this.world.player, false);
         this.hud.setScreenState('PAUSED', this.matchStats);
       } else if (this.state === 'PAUSED') {
         this.state = 'PLAYING';
         this.hud.setScreenState('PLAYING', this.matchStats);
+        this.canvas.focus();
       }
     }
 
@@ -162,7 +235,6 @@
     _tick(dt) {
       if (this.state === 'TITLE') {
         this.audio.updateContinuous(this.world.player, false);
-        // Gentle ambient camera frame on title screen
         this.camera.update(dt, { x: 0, y: 0, vx: 0, vy: 0 });
         return;
       }
@@ -172,7 +244,6 @@
         return;
       }
 
-      // Run fixed-step simulation while playing or during post-explosion settle
       this.accumulator += dt;
       while (this.accumulator >= this.fixedDt) {
         this._fixedUpdate(this.fixedDt);
@@ -181,7 +252,6 @@
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING');
 
-      // Smooth camera follows player (or explosion focus if destroyed)
       const camTarget = this.world.player.alive
         ? this.world.player.body
         : { x: this.world.player.body.x, y: this.world.player.body.y, vx: 0, vy: 0 };
@@ -198,27 +268,29 @@
         this._applyPlayerInputs(player);
         this.world.enemyAI.update(dt, player, this.world.projectiles);
       } else {
-        // End-of-match coasting after destruction
         player.controls.thrust = 0;
         player.controls.turn = 0;
         player.controls.boost = false;
         player.controls.shield = false;
-        player.controls.fire = false;
+        player.controls.firePrimary = false;
+        player.controls.fireSecondary = false;
       }
 
-      // Update ships (force-based physics, unified reactor, weapons)
+      // Update ships (force-based physics, unified reactor, dual-trigger weapons)
       for (let i = 0; i < this.world.ships.length; i++) {
-        this.world.ships[i].update(
+        const ship = this.world.ships[i];
+        const targetShip = ship.team === 'player' ? enemy : player;
+        ship.update(
           dt,
           this.world.projectiles,
           this.effects,
           this.world.gravitySources,
           this.audio,
-          this.camera
+          this.camera,
+          targetShip
         );
       }
 
-      // Auto-disengage Q toggle if shield runs out of energy or enters overload lockout
       if (this.playerShieldToggled && (!player.shieldActive || player.shieldOverloadTimer > 0)) {
         this.playerShieldToggled = false;
       }
@@ -233,18 +305,15 @@
         }
       }
 
-      // Update projectiles & resolve directional hits
+      // Update projectiles, resolve mid-air missile shootdowns & directional ship hits
       this._updateProjectiles(dt);
 
-      // Also sync toggle off if a projectile hit caused a shield break
       if (this.playerShieldToggled && (!player.shieldActive || player.shieldOverloadTimer > 0)) {
         this.playerShieldToggled = false;
       }
 
-      // Update particles, rings, floating callouts
       this.effects.update(dt);
 
-      // Check match conclusion with brief dramatic pause so player sees the explosion
       if (this.state === 'PLAYING') {
         if (!enemy.alive || !player.alive) {
           this.endDelayTimer += dt;
@@ -272,27 +341,64 @@
       player.controls.turn = turn;
       player.controls.boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
       player.controls.shield = this.playerShieldToggled;
-      player.controls.fire = this.keys.has('Space') || this.mouseLeftDown;
+      player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
+      player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+      this.pendingPrimaryShot = false;
+      this.pendingSecondaryShot = false;
     }
 
     _updateProjectiles(dt) {
       const projectiles = this.world.projectiles;
       const ships = this.world.ships;
 
+      // 1. Advance all projectiles
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
-        p.update(dt, this.effects, this.world.gravitySources);
-
         if (!p.alive) {
-          // Rockets fizzle with a tiny puff at max range
-          if (p.weapon.splashRadius > 0) {
-            this.effects.spawnRing(p.x, p.y, 4, p.weapon.splashRadius * 0.6, p.weapon.color, 0.22, 1.5);
-          }
           projectiles.splice(i, 1);
           continue;
         }
+        p.update(dt, this.effects, this.world.gravitySources, this.audio, this.camera);
+        if (!p.alive) {
+          if (p.weapon.splashRadius > 0) {
+            this.effects.spawnRing(p.x, p.y, 3, p.weapon.splashRadius * 0.55, p.weapon.color, 0.2, 1.4);
+          }
+          projectiles.splice(i, 1);
+        }
+      }
 
-        // Check direct / shield hit against opposing ships
+      // 2. Active mid-air shootdown of Robotech Swarm Missiles by opposing gunfire!
+      for (let i = 0; i < projectiles.length; i++) {
+        const shooterProj = projectiles[i];
+        if (!shooterProj.alive || shooterProj.isInterceptable()) continue;
+
+        for (let j = 0; j < projectiles.length; j++) {
+          const missile = projectiles[j];
+          if (!missile.alive || !missile.isInterceptable()) continue;
+          if (shooterProj.checkInterceptMissile(missile)) {
+            missile.alive = false;
+            // Heavy Railgun slugs pierce right through tiny micro-missiles; Plasma bolts stop on intercept
+            if (shooterProj.weapon.category !== 'kinetic') {
+              shooterProj.alive = false;
+            }
+            if (shooterProj.owner && shooterProj.owner.isPlayer) {
+              this.matchStats.playerMissilesShotDown += 1;
+            }
+            this.effects.spawnInterceptPop(missile.x, missile.y);
+            this.effects.spawnCallout(missile.x, missile.y, 'INTERCEPT', '#52e5b7', 0.92);
+            this.audio.playMissileIntercept(missile.x, missile.y, this.camera);
+            if (!shooterProj.alive) break;
+          }
+        }
+      }
+
+      // 3. Direct / shield hits against opposing ships
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        if (!p.alive) {
+          projectiles.splice(i, 1);
+          continue;
+        }
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const target = ships[sIdx];
           if (p.checkHitShip(target)) {
@@ -324,7 +430,6 @@
 
       const sparkNormal = projectile.angle + Math.PI;
 
-      // Record match telemetry
       if (projectile.owner && projectile.owner.isPlayer) {
         this.matchStats.playerDamageDealt += result.hullDamage;
         if (!result.blocked && (result.arc === 'SIDE' || result.arc === 'REAR')) {
@@ -335,7 +440,6 @@
         this.matchStats.playerDamageBlocked += result.damageBlocked;
       }
 
-      // Visual & Audio feedback tailored to directional hit outcome
       if (result.blocked) {
         this.effects.spawnHitBurst(
           result.x,
@@ -343,13 +447,11 @@
           sparkNormal,
           target.colors.shield,
           10,
-          w.splashRadius > 0 ? 34 : 20
+          w.splashRadius > 0 ? 32 : 20
         );
-        this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#7be0ff', 0.92);
+        this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#7be0ff', 0.9);
         this.audio.playShieldBlock(target.def.scale, result.x, result.y, this.camera);
-        if (target.isPlayer) {
-          this.camera.addShake(0.14);
-        }
+        if (target.isPlayer) this.camera.addShake(0.13);
       } else if (result.shieldBreak) {
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
         this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
@@ -360,30 +462,36 @@
         const isSide = result.arc === 'SIDE';
         const hitColor = isRear ? '#ff7043' : isSide ? '#f4b942' : w.color;
         const burstCount = isRear ? 18 : isSide ? 14 : 10;
-        const ringR = w.splashRadius > 0 ? w.splashRadius : isRear ? 32 : 20;
+        const ringR =
+          w.category === 'kinetic'
+            ? 38
+            : w.splashRadius > 0
+              ? w.splashRadius
+              : isRear
+                ? 32
+                : 20;
 
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
         if (isRear) {
-          this.effects.spawnCallout(result.x, result.y, `REAR -${result.hullDamage}`, '#ff7043', 1.15);
+          this.effects.spawnCallout(result.x, result.y, `REAR -${result.hullDamage}`, '#ff7043', 1.12);
         } else if (isSide) {
-          this.effects.spawnCallout(result.x, result.y, `FLANK -${result.hullDamage}`, '#f4b942', 1.05);
+          this.effects.spawnCallout(result.x, result.y, `FLANK -${result.hullDamage}`, '#f4b942', 1.04);
         } else {
-          this.effects.spawnCallout(result.x, result.y, `-${result.hullDamage}`, '#dce8f5', 0.92);
+          this.effects.spawnCallout(result.x, result.y, `-${result.hullDamage}`, '#dce8f5', 0.9);
         }
 
         const shakeAmt = target.isPlayer
           ? isRear
-            ? 0.38
-            : 0.24
+            ? 0.36
+            : 0.22
           : isRear
-            ? 0.22
-            : 0.12;
+            ? 0.2
+            : 0.11;
         this.camera.addShake(shakeAmt);
       }
 
-      // Ship destruction explosion
       if (result.killed) {
         this.effects.spawnShipExplosion(target.body.x, target.body.y, target.colors.trim);
         this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
@@ -402,7 +510,6 @@
       window.addEventListener('keydown', (e) => {
         this.audio.unlock();
 
-        // Prevent browser scrolling on gameplay keys
         if (
           e.code === 'Space' ||
           e.code === 'ArrowUp' ||
@@ -418,7 +525,7 @@
           return;
         }
 
-        if (this.state === 'TITLE' && (e.code === 'Enter' || e.code === 'Space')) {
+        if (this.state === 'TITLE' && e.code === 'Enter') {
           this.startNewMatch();
           return;
         }
@@ -454,21 +561,7 @@
           return;
         }
 
-        // Modular weapon selection hotkeys (1, 2, ... and F to cycle)
-        if (e.code === 'Digit1') {
-          if (this.world.player.activeWeaponIndex !== 0) {
-            this.world.player.selectWeapon(0);
-            this.audio.playWeaponSwitch();
-          }
-        } else if (e.code === 'Digit2') {
-          if (this.world.player.activeWeaponIndex !== 1) {
-            this.world.player.selectWeapon(1);
-            this.audio.playWeaponSwitch();
-          }
-        } else if (e.code === 'KeyF') {
-          this.world.player.cycleWeapon();
-          this.audio.playWeaponSwitch();
-        } else if (e.code === 'Digit0') {
+        if (e.code === 'Digit0') {
           this.camera.resetZoom();
         }
       });
@@ -480,9 +573,9 @@
       window.addEventListener('blur', () => {
         this.keys.clear();
         this.mouseLeftDown = false;
+        this.mouseRightDown = false;
       });
 
-      // Mouse wheel smooth camera zoom (works during combat to test massive scale!)
       this.canvas.addEventListener(
         'wheel',
         (e) => {
@@ -492,15 +585,18 @@
         { passive: false }
       );
 
-      // Left-click fire, Right-click quick weapon cycle, Middle-click reset zoom
+      // Dual-trigger mouse controls: LMB = Primary, RMB = Secondary, Middle = Reset Zoom
       this.canvas.addEventListener('mousedown', (e) => {
         this.audio.unlock();
+        this.canvas.focus();
         if (this.state !== 'PLAYING') return;
         if (e.button === 0) {
           this.mouseLeftDown = true;
+          this.pendingPrimaryShot = true;
         } else if (e.button === 2) {
-          this.world.player.cycleWeapon();
-          this.audio.playWeaponSwitch();
+          e.preventDefault();
+          this.mouseRightDown = true;
+          this.pendingSecondaryShot = true;
         } else if (e.button === 1) {
           e.preventDefault();
           this.camera.resetZoom();
@@ -510,21 +606,31 @@
       window.addEventListener('mouseup', (e) => {
         if (e.button === 0) {
           this.mouseLeftDown = false;
+        } else if (e.button === 2) {
+          this.mouseRightDown = false;
         }
       });
 
-      this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      window.addEventListener('contextmenu', (e) => {
+        if (this.state === 'PLAYING' || e.target === this.canvas) {
+          e.preventDefault();
+        }
+      });
 
       // UI overlay buttons
       const btnStart = document.getElementById('btn-start-match');
       const btnResume = document.getElementById('btn-resume-match');
       const btnPauseRestart = document.getElementById('btn-pause-restart');
+      const btnPauseLoadout = document.getElementById('btn-pause-loadout');
       const btnRestart = document.getElementById('btn-restart-match');
+      const btnChangeLoadout = document.getElementById('btn-change-loadout');
 
       if (btnStart) btnStart.addEventListener('click', () => this.startNewMatch());
       if (btnResume) btnResume.addEventListener('click', () => this.togglePause());
       if (btnPauseRestart) btnPauseRestart.addEventListener('click', () => this.startNewMatch());
+      if (btnPauseLoadout) btnPauseLoadout.addEventListener('click', () => this.openLoadoutScreen());
       if (btnRestart) btnRestart.addEventListener('click', () => this.startNewMatch());
+      if (btnChangeLoadout) btnChangeLoadout.addEventListener('click', () => this.openLoadoutScreen());
       if (this.btnToggleAudio) {
         this.btnToggleAudio.addEventListener('click', (e) => {
           e.stopPropagation();

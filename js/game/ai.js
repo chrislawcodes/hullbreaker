@@ -4,29 +4,59 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   /**
-   * Tactical 1v1 Fighter AI ("Vanguard-01").
-   * Respects the exact same force-based physics, unified reactor energy,
-   * weapon cooldowns, and directional shield rules as the player.
+   * Loadout-Aware Tactical 1v1 Fighter AI ("Vanguard-01").
+   * Operates any 2-weapon loadout via dual-trigger controls (firePrimary / fireSecondary),
+   * shoots down incoming Robotech Swarm Missiles with direct-fire weapons when possible,
+   * and angles its Q-Shield against telegraphed Railguns and heavy Rockets.
    */
   class FighterAI {
     constructor(ship) {
       this.ship = ship;
-      this.state = 'APPROACH'; // 'APPROACH' | 'FLANK' | 'DEFEND' | 'RECHARGE'
+      this.state = 'APPROACH';
       this.orbitDir = Math.random() < 0.5 ? 1 : -1;
       this.orbitSwapTimer = HB.Math.randRange(3.2, 5.8);
-      this.decisionTimer = 0;
       this.shieldHoldTimer = 0;
+    }
+
+    _findSlotByCategoryOrId(predicate) {
+      for (let i = 0; i < this.ship.weapons.length; i++) {
+        if (predicate(this.ship.weapons[i])) return i;
+      }
+      return -1;
+    }
+
+    _isSlotReady(index, energyBuffer) {
+      if (index < 0 || index >= this.ship.weapons.length) return false;
+      const slot = this.ship.weapons[index];
+      return slot.cooldownTimer <= 0.05 && this.ship.energy >= slot.def.energyCost + (energyBuffer || 14);
     }
 
     /** Scan for incoming hostile projectiles likely to strike soon */
     _findIncomingThreat(projectiles) {
       const s = this.ship;
       let mostUrgent = null;
-      let minTimeToHit = 0.85; // seconds lookahead
+      let minTimeToHit = 1.05;
 
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
         if (!p.alive || p.team === s.team) continue;
+
+        const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
+
+        // Homing Swarm Missiles curve inward even if currently angled off-axis
+        if (p.isInterceptable() && d < 360) {
+          const estTime = d / Math.max(p.weapon.maxProjectileSpeed || 380, 200);
+          if (estTime < minTimeToHit) {
+            minTimeToHit = estTime;
+            mostUrgent = {
+              projectile: p,
+              timeToHit: estTime,
+              distance: d,
+              threatAngle: Math.atan2(p.y - s.body.y, p.x - s.body.x)
+            };
+          }
+          continue;
+        }
 
         const rx = s.body.x - p.x;
         const ry = s.body.y - p.y;
@@ -35,7 +65,6 @@
         const relSpeedSq = rvx * rvx + rvy * rvy;
         if (relSpeedSq < 100) continue;
 
-        // Time of closest approach
         const tClosest = (rx * rvx + ry * rvy) / relSpeedSq;
         if (tClosest < 0.02 || tClosest > minTimeToHit) continue;
 
@@ -43,12 +72,13 @@
         const closestY = p.y + rvy * tClosest;
         const missDist = HB.Math.dist(s.body.x, s.body.y, closestX, closestY);
 
-        const threatRadius = s.def.shieldRadius + p.radius + 20;
+        const threatRadius = s.def.shieldRadius + p.radius + 22;
         if (missDist <= threatRadius) {
           minTimeToHit = tClosest;
           mostUrgent = {
             projectile: p,
             timeToHit: tClosest,
+            distance: d,
             threatAngle: Math.atan2(p.y - s.body.y, p.x - s.body.x)
           };
         }
@@ -57,26 +87,62 @@
       return mostUrgent;
     }
 
-    /** First-order intercept angle toward a moving target */
     _computeLeadAngle(target, projectileSpeed) {
       const s = this.ship;
       const dx = target.body.x - s.body.x;
       const dy = target.body.y - s.body.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
-      const timeToTarget = HB.Math.clamp(distance / Math.max(projectileSpeed, 150), 0, 1.8);
+      const effSpeed = Math.max(projectileSpeed, 260);
+      const timeToTarget = HB.Math.clamp(distance / effSpeed, 0, 1.7);
 
       const leadX = target.body.x + (target.body.vx - s.body.vx * 0.25) * timeToTarget;
       const leadY = target.body.y + (target.body.vy - s.body.vy * 0.25) * timeToTarget;
       return Math.atan2(leadY - s.body.y, leadX - s.body.x);
     }
 
-    /** Steer ship smoothly toward a desired heading using angular inertia */
     _steerToward(desiredAngle) {
       const s = this.ship;
       const delta = HB.Math.angleDelta(s.body.angle, desiredAngle);
-      // PD-style damping to avoid overshooting with rotational inertia
       const desiredTurn = delta * 3.2 - s.body.angularVelocity * 0.42;
       return HB.Math.clamp(desiredTurn, -1, 1);
+    }
+
+    /** Score each of the AI's 2 equipped weapon slots for the current tactical situation */
+    _pickBestSlot(distance, playerExposedArc, target) {
+      const s = this.ship;
+      let bestIdx = 0;
+      let bestScore = -1;
+
+      for (let i = 0; i < s.weapons.length; i++) {
+        const slot = s.weapons[i];
+        const w = slot.def;
+        let score = 0;
+
+        if (w.id === 'plasma_cannon') {
+          score = distance <= 820 ? 55 : 20;
+          if (target.shieldActive) score += 20;
+        } else if (w.id === 'dumbfire_rocket') {
+          score = distance > 170 && distance < 720 ? 60 : 18;
+          if (playerExposedArc === 'SIDE' || playerExposedArc === 'REAR') score += 32;
+          if (!target.shieldActive) score += 12;
+        } else if (w.id === 'railgun') {
+          score = distance > 360 && distance < 1180 ? 78 : 25;
+          if (target.shieldActive) score += 16;
+        } else if (w.id === 'swarm_missile') {
+          score = distance > 280 && distance < 980 ? 74 : 25;
+        }
+
+        // Strongly prefer slots that are off cooldown and affordable
+        if (slot.cooldownTimer > 0.2) score -= 50;
+        if (s.energy < w.energyCost + 16) score -= 60;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+
+      return bestIdx;
     }
 
     update(dt, target, projectiles) {
@@ -86,7 +152,8 @@
         s.controls.turn = 0;
         s.controls.boost = false;
         s.controls.shield = false;
-        s.controls.fire = false;
+        s.controls.firePrimary = false;
+        s.controls.fireSecondary = false;
         return;
       }
 
@@ -104,31 +171,71 @@
       const dy = target.body.y - s.body.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
       const angleToTarget = Math.atan2(dy, dx);
-
-      // Which arc of the player are we currently positioned to hit?
       const playerExposedArc = target.classifyHitArc(s.body.x, s.body.y);
 
-      // 1. Check incoming projectile threat for reactive Q-Shield defense
+      // Keep tracking target cleanly while charging a Railgun
+      if (s.weaponCharge) {
+        this.state = 'RAIL LOCK';
+        const leadAngle = this._computeLeadAngle(target, s.weaponCharge.weaponDef.projectileSpeed);
+        s.controls.turn = this._steerToward(leadAngle);
+        s.controls.thrust = 0.2;
+        s.controls.boost = false;
+        s.controls.shield = false;
+        s.controls.firePrimary = false;
+        s.controls.fireSecondary = false;
+        return;
+      }
+
       const threat = this._findIncomingThreat(projectiles);
       const canShield = s.shieldOverloadTimer <= 0 && s.energy > 22;
+      const plasmaSlotIdx = this._findSlotByCategoryOrId((sl) => sl.weaponId === 'plasma_cannon');
 
-      // Default control state
+      const playerChargingRail =
+        target.weaponCharge &&
+        Math.abs(
+          HB.Math.angleDelta(
+            target.body.angle,
+            Math.atan2(s.body.y - target.body.y, s.body.x - target.body.x)
+          )
+        ) < 0.36;
+
       let desiredAngle = angleToTarget;
       let thrust = 0;
       let boost = false;
       let shield = false;
-      let fire = false;
+      let fireSlot = -1;
 
-      if (threat && canShield && threat.timeToHit < 0.58) {
+      // 1. Active shootdown of incoming Robotech Swarm Missiles with Plasma Cannon!
+      if (
+        threat &&
+        threat.projectile.isInterceptable() &&
+        threat.distance > 110 &&
+        threat.distance < 340 &&
+        this._isSlotReady(plasmaSlotIdx, 12)
+      ) {
+        this.state = 'INTERCEPT';
+        desiredAngle = threat.threatAngle;
+        const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
+        thrust = 0.35;
+        if (aimErr <= 0.22) {
+          fireSlot = plasmaSlotIdx;
+        }
+      } else if (playerChargingRail && canShield) {
+        this.state = 'DEFEND';
+        desiredAngle = angleToTarget;
+        if (Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) <= s.def.frontArcHalfAngle * 0.9) {
+          shield = true;
+          this.shieldHoldTimer = 0.22;
+        }
+        thrust = 0.5;
+      } else if (threat && canShield && threat.timeToHit < 0.62) {
         this.state = 'DEFEND';
         desiredAngle = threat.threatAngle;
         const angleErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
-        // Raise shield once our nose is angled within front arc of the incoming round
-        if (angleErr <= s.def.frontArcHalfAngle * 0.92 && threat.timeToHit < 0.42) {
+        if (angleErr <= s.def.frontArcHalfAngle * 0.92 && threat.timeToHit < 0.45) {
           shield = true;
           this.shieldHoldTimer = 0.16;
         }
-        // Keep slight evasive thrust while angling
         thrust = 0.45;
       } else if (this.shieldHoldTimer > 0 && canShield) {
         this.state = 'DEFEND';
@@ -136,68 +243,58 @@
         desiredAngle = angleToTarget;
         thrust = 0.35;
       } else {
-        // 2. Manage Unified Reactor Energy state
+        // 2. Unified Reactor Energy state
         if (s.energy < 22) {
           this.state = 'RECHARGE';
-        } else if (this.state === 'RECHARGE' && s.energy > 56) {
+        } else if (this.state === 'RECHARGE' && s.energy > 58) {
           this.state = 'FLANK';
-        } else if (distance > 560) {
+        } else if (distance > 620) {
           this.state = 'APPROACH';
         } else if (this.state !== 'RECHARGE') {
           this.state = 'FLANK';
         }
 
-        // 3. Choose weapon situationally (Plasma vs. Salvo Rockets)
-        const rocketSlot = s.weapons[1];
-        const rocketReady = rocketSlot && rocketSlot.cooldownTimer <= 0.05;
-        const goodRocketAngle =
-          (playerExposedArc === 'SIDE' || playerExposedArc === 'REAR' || !target.shieldActive) &&
-          distance > 180 &&
-          distance < 720 &&
-          s.energy >= 42;
-
-        if (rocketReady && goodRocketAngle) {
-          s.selectWeapon(1);
-        } else {
-          s.selectWeapon(0);
-        }
-
-        const activeWeapon = s.getActiveWeaponSlot().def;
-        const leadAngle = this._computeLeadAngle(target, activeWeapon.projectileSpeed);
+        const chosenSlotIdx = this._pickBestSlot(distance, playerExposedArc, target);
+        const chosenSlot = s.weapons[chosenSlotIdx];
+        const activeWeapon = chosenSlot.def;
+        const leadSpeed =
+          activeWeapon.id === 'dumbfire_rocket' ? 430 : activeWeapon.projectileSpeed;
+        const leadAngle = this._computeLeadAngle(target, leadSpeed);
 
         if (this.state === 'RECHARGE') {
-          // Keep front arc angled toward player while drifting safely at medium range
           desiredAngle = angleToTarget;
-          if (distance < 320) {
-            thrust = -0.65;
-          } else if (distance > 640) {
-            thrust = 0.5;
-          } else {
-            thrust = 0.25;
-          }
+          if (distance < 320) thrust = -0.65;
+          else if (distance > 640) thrust = 0.5;
+          else thrust = 0.25;
         } else if (this.state === 'APPROACH') {
-          // Close distance with slight offset to avoid pure head-on jousting
           desiredAngle = angleToTarget + this.orbitDir * 0.22;
           thrust = 1.0;
-          if (distance > 780 && s.energy > 68) {
-            boost = true;
+          if (distance > 820 && s.energy > 70) boost = true;
+
+          if (
+            (activeWeapon.id === 'railgun' || activeWeapon.id === 'swarm_missile') &&
+            distance <= activeWeapon.range * 0.8 &&
+            this._isSlotReady(chosenSlotIdx, 18)
+          ) {
+            desiredAngle = activeWeapon.id === 'swarm_missile' ? angleToTarget : leadAngle;
+            const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
+            if (aimErr <= (activeWeapon.id === 'railgun' ? 0.11 : 0.34)) {
+              fireSlot = chosenSlotIdx;
+            }
           }
         } else {
-          // FLANK / DOGFIGHT: Orbit toward the player's side/rear arc and swing in to fire
+          // FLANK / DOGFIGHT
           const flankOffset = distance < 240 ? 1.15 : distance < 420 ? 0.62 : 0.28;
           const flankNavAngle = angleToTarget + this.orbitDir * flankOffset;
-
-          // When weapon is ready and we have reactor budget, swing nose onto lead solution
-          const slot = s.getActiveWeaponSlot();
-          const readyToAttack = slot.cooldownTimer <= 0.22 && s.energy >= activeWeapon.energyCost + 18;
+          const readyToAttack =
+            chosenSlot.cooldownTimer <= 0.22 && s.energy >= activeWeapon.energyCost + 16;
 
           if (readyToAttack && distance < activeWeapon.range * 0.88) {
-            desiredAngle = leadAngle;
+            desiredAngle = activeWeapon.id === 'swarm_missile' ? angleToTarget : leadAngle;
             thrust = distance < 220 ? -0.35 : distance > 460 ? 0.9 : 0.55;
           } else {
             desiredAngle = flankNavAngle;
             thrust = 0.95;
-            // Occasional flanking boost burst when player is facing us directly
             if (
               playerExposedArc === 'FRONT' &&
               distance > 220 &&
@@ -209,15 +306,22 @@
             }
           }
 
-          // Fire if lined up with lead target and respecting reactor reserve
-          const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, leadAngle));
-          const aimTolerance = activeWeapon.id === 'dumbfire_rocket' ? 0.14 : 0.19;
+          const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
+          const aimTolerance =
+            activeWeapon.id === 'railgun'
+              ? 0.1
+              : activeWeapon.id === 'dumbfire_rocket'
+                ? 0.15
+                : activeWeapon.id === 'swarm_missile'
+                  ? 0.38
+                  : 0.2;
+
           if (
             aimErr <= aimTolerance &&
             distance <= activeWeapon.range * 0.86 &&
             s.energy >= activeWeapon.energyCost + 16
           ) {
-            fire = true;
+            fireSlot = chosenSlotIdx;
           }
         }
       }
@@ -226,7 +330,8 @@
       s.controls.thrust = thrust;
       s.controls.boost = boost;
       s.controls.shield = shield;
-      s.controls.fire = fire;
+      s.controls.firePrimary = fireSlot === 0;
+      s.controls.fireSecondary = fireSlot === 1;
     }
   }
 
