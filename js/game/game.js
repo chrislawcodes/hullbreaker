@@ -1006,132 +1006,188 @@
       };
       this.world.convoy = convoy;
 
-      let player;
-      if (isEscort) {
-        // Player defends Convoy + 1 Allied Escort (Corvette if player is Fighter; Fighter if player is Corvette/Frigate)
-        const escortSpawnX = this.convoyHull === 'frigate_mk1' ? 240 : 170;
-        player = this._createPlayerShip(this.convoyHull, escortSpawnX, 0, 0, playerColors);
-        this.world.ships.push(player);
+      const allyFleet = {
+        fighter_mk1: Math.max(0, Math.min(4, Math.floor((this.allyFleet && this.allyFleet.fighter_mk1) || 0))),
+        corvette_mk1: Math.max(0, Math.min(2, Math.floor((this.allyFleet && this.allyFleet.corvette_mk1) || 0))),
+        frigate_mk1: Math.max(0, Math.min(1, Math.floor((this.allyFleet && this.allyFleet.frigate_mk1) || 0)))
+      };
+      const enemyFleet = {
+        fighter_mk1: Math.max(0, Math.min(6, Math.floor((this.enemyFleet && this.enemyFleet.fighter_mk1) || 0))),
+        corvette_mk1: Math.max(0, Math.min(3, Math.floor((this.enemyFleet && this.enemyFleet.corvette_mk1) || 0))),
+        frigate_mk1: Math.max(0, Math.min(2, Math.floor((this.enemyFleet && this.enemyFleet.frigate_mk1) || 0)))
+      };
+      if (enemyFleet.fighter_mk1 + enemyFleet.corvette_mk1 + enemyFleet.frigate_mk1 <= 0) {
+        enemyFleet.fighter_mk1 = 1;
+      }
 
-        if (this.convoyHull === 'corvette_mk1' || this.convoyHull === 'frigate_mk1') {
-          const allyF = new HB.Ship({
-            id: 'ally_escort_1',
-            name: 'ESCORT-02',
-            team: 'player',
+      const allyFighterTemplates = [
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'wide_arc', armor: 'standard' } },
+        { weapons: ['arc_lightning', 'ballistic_stream'], subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' } },
+        { weapons: ['energy_orb', 'shrapnel_cone'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'light' } }
+      ];
+
+      const spawnConvoyFleetGroup = (fleetMap, opts) => {
+        const team = opts.team;
+        const role = opts.role;
+        const colors = opts.colors;
+        const angle = opts.angle;
+        const dirX = Math.cos(angle);
+        const ax = opts.anchorX;
+        const ay = opts.anchorY;
+        const isEnemyGroup = Boolean(opts.isEnemy);
+        const prefix = opts.namePrefix || (isEnemyGroup ? 'HOSTILE' : 'ALLY');
+        const idPrefix = opts.idPrefix || (isEnemyGroup ? 'convoy_enemy' : 'convoy_ally');
+
+        for (let i = 0; i < fleetMap.frigate_mk1; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const x = ax - dirX * (85 + i * 70);
+          const y = ay + side * (225 + Math.floor(i / 2) * 140);
+          let mountConfigs;
+          let subsystems;
+          if (isEnemyGroup) {
+            const fb = this._resolveEnemyFrigateBuild(i);
+            mountConfigs = fb.mountConfigs;
+            subsystems = fb.subsystems;
+          } else {
+            const pIds = ['broadside_brawler', 'lance_escort', 'beam_guardian'];
+            const pId = pIds[i % pIds.length];
+            const pDef = HB.Data.FRIGATE_PRESETS && HB.Data.FRIGATE_PRESETS[pId];
+            mountConfigs = HB.Data.cloneFrigatePresetMounts(pId);
+            subsystems = pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+          }
+          const sh = new HB.Ship({
+            id: `${idPrefix}_frig_${i + 1}`,
+            name: `${prefix}-FRIG-${i + 1}`,
+            team,
             isPlayer: false,
-            shipDefId: 'fighter_mk1',
-            weaponLoadout: ['plasma_cannon', 'ballistic_stream'],
-            subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' },
-            x: 70,
-            y: -185,
-            angle: 0,
-            colors: allyColors
+            shipDefId: 'frigate_mk1',
+            mountConfigs,
+            autoSafetyFloor: 0.25,
+            subsystems,
+            x,
+            y,
+            angle,
+            colors
           });
-          this.world.ships.push(allyF);
-          this.world.ais.push(this._createAI(allyF, { role: 'escort' }));
-        } else {
-          const allyCorv = new HB.Ship({
-            id: 'ally_escort_corv',
-            name: 'ESCORT-VANGUARD',
-            team: 'player',
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role }));
+        }
+
+        for (let i = 0; i < fleetMap.corvette_mk1; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const tier = Math.floor(i / 2);
+          const x = ax + dirX * (45 - tier * 110);
+          const y = ay + side * (170 + tier * 125);
+          let mountConfigs;
+          let subsystems;
+          if (isEnemyGroup) {
+            const cb = this._resolveEnemyCorvetteBuild(i);
+            mountConfigs = cb.mountConfigs;
+            subsystems = cb.subsystems;
+          } else {
+            const pIds = ['escort_flak', 'beam_repulsor', 'lance_rotary'];
+            const pId = pIds[i % pIds.length];
+            const pDef = HB.Data.CORVETTE_PRESETS && HB.Data.CORVETTE_PRESETS[pId];
+            mountConfigs = HB.Data.cloneCorvettePresetMounts(pId);
+            subsystems = pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+          }
+          const sh = new HB.Ship({
+            id: `${idPrefix}_corv_${i + 1}`,
+            name: `${prefix}-CORV-${i + 1}`,
+            team,
             isPlayer: false,
             shipDefId: 'corvette_mk1',
-            mountConfigs: HB.Data.cloneCorvettePresetMounts('escort_flak'),
+            mountConfigs,
             autoSafetyFloor: 0.25,
-            subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' },
-            x: 110,
-            y: 165,
-            angle: 0,
-            colors: allyColors
+            subsystems,
+            x,
+            y,
+            angle,
+            colors
           });
-          this.world.ships.push(allyCorv);
-          this.world.ais.push(this._createAI(allyCorv, { role: 'escort' }));
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role }));
         }
 
-        // Initial Raider ambush wave ahead of the convoy
-        this._spawnConvoyRaiderWave(convoy, enemyColors, true);
-      } else {
-        // Player RAIDS Convoy (+2 AI Raider Wingmen) vs 3 Freighters + 1 Escort Corvette + 2 Escort Fighters
-        const raidX = this.convoyHull === 'frigate_mk1' ? 980 : 920;
-        const raidY = this.convoyHull === 'frigate_mk1' ? -230 : -210;
-        player = this._createPlayerShip(this.convoyHull, raidX, raidY, Math.PI, playerColors);
+        for (let i = 0; i < fleetMap.fighter_mk1; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const tier = Math.floor(i / 2);
+          const x = ax + dirX * (75 - tier * 90);
+          const y = ay + side * (145 + tier * 95);
+          const build = isEnemyGroup
+            ? this._resolveEnemyFighterBuild(i)
+            : allyFighterTemplates[i % allyFighterTemplates.length];
+          const sh = new HB.Ship({
+            id: `${idPrefix}_f_${i + 1}`,
+            name: `${prefix}-0${i + 1}`,
+            team,
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: build.weapons,
+            subsystems: build.subsystems,
+            x,
+            y,
+            angle,
+            colors
+          });
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role }));
+        }
+      };
+
+      const playerHull = this.playerShipClass || this.convoyHull || 'corvette_mk1';
+      let player;
+      if (isEscort) {
+        // Player defends 3 Freighters with their chosen allyFleet vs Raider waves matching enemyFleet
+        const escortSpawnX = playerHull === 'frigate_mk1' ? 240 : 170;
+        player = this._createPlayerShip(playerHull, escortSpawnX, 0, 0, playerColors);
         this.world.ships.push(player);
 
-        const wingSpecs = [
-          {
-            id: 'raider_wing_1',
-            name: 'RAIDER-W2',
-            x: 1030,
-            y: -340,
-            weapons: ['energy_orb', 'dumbfire_rocket']
-          },
-          {
-            id: 'raider_wing_2',
-            name: 'RAIDER-W3',
-            x: 1030,
-            y: -80,
-            weapons: ['plasma_cannon', 'ballistic_stream']
-          }
-        ];
-        for (let i = 0; i < wingSpecs.length; i++) {
-          const ws = wingSpecs[i];
-          const wing = new HB.Ship({
-            id: ws.id,
-            name: ws.name,
-            team: raiderTeam,
-            isPlayer: false,
-            shipDefId: 'fighter_mk1',
-            weaponLoadout: ws.weapons,
-            subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' },
-            x: ws.x,
-            y: ws.y,
-            angle: Math.PI,
-            colors: allyColors
-          });
-          this.world.ships.push(wing);
-          this.world.ais.push(this._createAI(wing, { role: 'raider' }));
-        }
-
-        // Convoy Escort Force (1 Escort Corvette + 2 Escort Fighters protecting Freighters)
-        const escortCorv = new HB.Ship({
-          id: 'enemy_escort_corv',
-          name: 'ESCORT-VANGUARD',
-          team: convoyTeam,
-          isPlayer: false,
-          shipDefId: 'corvette_mk1',
-          mountConfigs: HB.Data.cloneCorvettePresetMounts('escort_flak'),
-          autoSafetyFloor: 0.25,
-          subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
-          x: 155,
-          y: 0,
+        spawnConvoyFleetGroup(allyFleet, {
+          team: 'player',
+          role: 'escort',
+          colors: allyColors,
+          anchorX: 70,
+          anchorY: 0,
           angle: 0,
-          colors: enemyColors
+          isEnemy: false,
+          namePrefix: 'ESCORT',
+          idPrefix: 'ally_escort'
         });
-        this.world.ships.push(escortCorv);
-        this.world.ais.push(this._createAI(escortCorv, { role: 'escort' }));
 
-        const escorts = [
-          { id: 'enemy_escort_1', name: 'ESCORT-01', x: 55, y: -190, weapons: ['plasma_cannon', 'ballistic_stream'] },
-          { id: 'enemy_escort_2', name: 'ESCORT-02', x: 55, y: 190, weapons: ['arc_lightning', 'shrapnel_cone'] }
-        ];
-        for (let i = 0; i < escorts.length; i++) {
-          const es = escorts[i];
-          const ef = new HB.Ship({
-            id: es.id,
-            name: es.name,
-            team: convoyTeam,
-            isPlayer: false,
-            shipDefId: 'fighter_mk1',
-            weaponLoadout: es.weapons,
-            subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' },
-            x: es.x,
-            y: es.y,
-            angle: 0,
-            colors: enemyColors
-          });
-          this.world.ships.push(ef);
-          this.world.ais.push(this._createAI(ef, { role: 'escort' }));
-        }
+        // Initial Raider ambush wave ahead of the convoy matching chosen enemyFleet
+        this._spawnConvoyRaiderWave(convoy, enemyColors, true);
+      } else {
+        // Player RAIDS Convoy with their chosen allyFleet vs 3 Freighters + chosen enemyFleet Escort Guard
+        const raidX = playerHull === 'frigate_mk1' ? 980 : 920;
+        const raidY = playerHull === 'frigate_mk1' ? -230 : -210;
+        player = this._createPlayerShip(playerHull, raidX, raidY, Math.PI, playerColors);
+        this.world.ships.push(player);
+
+        spawnConvoyFleetGroup(allyFleet, {
+          team: raiderTeam,
+          role: 'raider',
+          colors: allyColors,
+          anchorX: raidX + 90,
+          anchorY: raidY,
+          angle: Math.PI,
+          isEnemy: false,
+          namePrefix: 'RAIDER',
+          idPrefix: 'raider_ally'
+        });
+
+        spawnConvoyFleetGroup(enemyFleet, {
+          team: convoyTeam,
+          role: 'escort',
+          colors: enemyColors,
+          anchorX: 110,
+          anchorY: 0,
+          angle: 0,
+          isEnemy: true,
+          namePrefix: 'GUARD',
+          idPrefix: 'enemy_escort'
+        });
       }
 
       if (planet) {
@@ -1238,22 +1294,73 @@
         return { x: sx, y: sy };
       };
 
-      const spawnCorvetteWave = !isInitial && convoy.waveCount % 2 === 0;
-      const waveIdx = convoy.waveCount;
+      const targetFleet = {
+        frigate_mk1: Math.max(0, Math.min(2, Math.floor((this.enemyFleet && this.enemyFleet.frigate_mk1) || 0))),
+        corvette_mk1: Math.max(0, Math.min(3, Math.floor((this.enemyFleet && this.enemyFleet.corvette_mk1) || 0))),
+        fighter_mk1: Math.max(0, Math.min(6, Math.floor((this.enemyFleet && this.enemyFleet.fighter_mk1) || 0)))
+      };
+      if (targetFleet.frigate_mk1 + targetFleet.corvette_mk1 + targetFleet.fighter_mk1 <= 0) {
+        targetFleet.fighter_mk1 = 1;
+      }
 
-      if (spawnCorvetteWave) {
-        const pos = findClearSpot(baseX, baseY, 56);
-        const presets = ['escort_flak', 'gravity_brawler', 'siphon_duelist', 'lance_rotary', 'siege_barrage', 'storm_mortar'];
-        const pId = presets[waveIdx % presets.length];
+      const liveCounts = { frigate_mk1: 0, corvette_mk1: 0, fighter_mk1: 0 };
+      if (!isInitial) {
+        for (let i = 0; i < this.world.ships.length; i++) {
+          const sh = this.world.ships[i];
+          if (!sh || !sh.alive || sh.team !== 'enemy' || sh.isOrbitalBase) continue;
+          const id = sh.def && sh.def.id;
+          if (liveCounts[id] !== undefined) liveCounts[id]++;
+        }
+      }
+
+      const toSpawn = {
+        frigate_mk1: isInitial ? targetFleet.frigate_mk1 : Math.max(0, targetFleet.frigate_mk1 - liveCounts.frigate_mk1),
+        corvette_mk1: isInitial ? targetFleet.corvette_mk1 : Math.max(0, targetFleet.corvette_mk1 - liveCounts.corvette_mk1),
+        fighter_mk1: isInitial ? targetFleet.fighter_mk1 : Math.max(0, targetFleet.fighter_mk1 - liveCounts.fighter_mk1)
+      };
+      if (!isInitial && toSpawn.frigate_mk1 + toSpawn.corvette_mk1 + toSpawn.fighter_mk1 === 0) {
+        toSpawn.fighter_mk1 = 1;
+      }
+
+      const waveIdx = convoy.waveCount;
+      let slotCounter = 0;
+
+      for (let i = 0; i < toSpawn.frigate_mk1; i++) {
+        const sOff = (i % 2 === 0 ? -1 : 1) * (135 + Math.floor(i / 2) * 165);
+        const pos = findClearSpot(baseX + fwdX * (160 + i * 90) + latX * sOff, baseY + fwdY * (160 + i * 90) + latY * sOff, 108);
+        const fb = this._resolveEnemyFrigateBuild(waveIdx + i);
+        const frig = new HB.Ship({
+          id: `raider_frig_w${waveIdx}_${i + 1}`,
+          name: `RAIDER-FRIG-${waveIdx}${i + 1}`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'frigate_mk1',
+          mountConfigs: fb.mountConfigs,
+          autoSafetyFloor: 0.25,
+          subsystems: fb.subsystems,
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
+          colors: enemyColors
+        });
+        this.world.ships.push(frig);
+        this.world.ais.push(this._createAI(frig, { role: 'raider' }));
+        slotCounter++;
+      }
+
+      for (let i = 0; i < toSpawn.corvette_mk1; i++) {
+        const sOff = (slotCounter % 2 === 0 ? -1 : 1) * (120 + Math.floor(i / 2) * 145);
+        const pos = findClearSpot(baseX + fwdX * (80 + i * 65) + latX * sOff, baseY + fwdY * (80 + i * 65) + latY * sOff, 58);
+        const cb = this._resolveEnemyCorvetteBuild(waveIdx + i);
         const corv = new HB.Ship({
-          id: `raider_corv_w${waveIdx}`,
-          name: `RAIDER-CORV-${waveIdx}`,
+          id: `raider_corv_w${waveIdx}_${i + 1}`,
+          name: `RAIDER-CORV-${waveIdx}${i + 1}`,
           team: 'enemy',
           isPlayer: false,
           shipDefId: 'corvette_mk1',
-          mountConfigs: HB.Data.cloneCorvettePresetMounts(pId),
+          mountConfigs: cb.mountConfigs,
           autoSafetyFloor: 0.25,
-          subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
+          subsystems: cb.subsystems,
           x: pos.x,
           y: pos.y,
           angle: faceAngle,
@@ -1261,55 +1368,46 @@
         });
         this.world.ships.push(corv);
         this.world.ais.push(this._createAI(corv, { role: 'raider' }));
+        slotCounter++;
+      }
 
-        const fPos = findClearSpot(baseX + fwdX * 110 - latX * sideSign * 165, baseY + fwdY * 110 - latY * sideSign * 165, 22);
-        const fBuild = this._resolveEnemyFighterBuild(waveIdx);
-        const f = new HB.Ship({
-          id: `raider_f_w${waveIdx}_1`,
-          name: `RAIDER-${waveIdx}A`,
+      for (let i = 0; i < toSpawn.fighter_mk1; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const tier = Math.floor(i / 2);
+        const pos = findClearSpot(
+          baseX + fwdX * (tier * 95) + latX * (side * (95 + tier * 70)),
+          baseY + fwdY * (tier * 95) + latY * (side * (95 + tier * 70)),
+          24
+        );
+        const build = this._resolveEnemyFighterBuild(waveIdx + i);
+        const raider = new HB.Ship({
+          id: `raider_w${waveIdx}_${i + 1}`,
+          name: `RAIDER-${waveIdx}${String.fromCharCode(65 + (i % 26))}`,
           team: 'enemy',
           isPlayer: false,
           shipDefId: 'fighter_mk1',
-          weaponLoadout: fBuild.weapons,
-          subsystems: fBuild.subsystems,
-          x: fPos.x,
-          y: fPos.y,
-          angle: Math.PI,
+          weaponLoadout: build.weapons,
+          subsystems: build.subsystems,
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
           colors: enemyColors
         });
-        this.world.ships.push(f);
-        this.world.ais.push(this._createAI(f, { role: 'raider' }));
-      } else {
-        const offsets = [
-          { dx: 0, dy: -115 },
-          { dx: 95, dy: 115 }
-        ];
-        for (let i = 0; i < offsets.length; i++) {
-          const pos = findClearSpot(baseX + offsets[i].dx, baseY + offsets[i].dy, 22);
-          const build = this._resolveEnemyFighterBuild(waveIdx + i);
-          const raider = new HB.Ship({
-            id: `raider_w${waveIdx}_${i + 1}`,
-            name: `RAIDER-${waveIdx}${i === 0 ? 'A' : 'B'}`,
-            team: 'enemy',
-            isPlayer: false,
-            shipDefId: 'fighter_mk1',
-            weaponLoadout: build.weapons,
-            subsystems: build.subsystems,
-            x: pos.x,
-            y: pos.y,
-            angle: Math.PI,
-            colors: enemyColors
-          });
-          this.world.ships.push(raider);
-          this.world.ais.push(this._createAI(raider, { role: 'raider' }));
-        }
+        this.world.ships.push(raider);
+        this.world.ais.push(this._createAI(raider, { role: 'raider' }));
       }
 
       if (!isInitial && this.world.player && this.world.player.alive) {
+        const heavyLabel =
+          toSpawn.frigate_mk1 > 0
+            ? 'RAIDER FRIGATE INBOUND!'
+            : toSpawn.corvette_mk1 > 0
+              ? 'RAIDER CORVETTE INBOUND!'
+              : 'RAIDER WAVE INBOUND!';
         this.effects.spawnCallout(
           this.world.player.body.x,
           this.world.player.body.y - 45,
-          spawnCorvetteWave ? 'RAIDER CORVETTE INBOUND!' : 'RAIDER WAVE INBOUND!',
+          heavyLabel,
           '#ff7043',
           1.15
         );

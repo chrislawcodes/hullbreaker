@@ -1233,8 +1233,10 @@
       this.elPickerPlayerHull = document.getElementById('picker-player-hull');
       this.elPilotingHullSub = document.getElementById('piloting-hull-sub');
       this.elSkirmishAllySection = document.getElementById('skirmish-ally-section');
+      this.elAllyShipsSubLabel = document.getElementById('ally-ships-sub-label');
       this.elConvoyAllyRoster = document.getElementById('convoy-ally-roster');
       this.elSkirmishEnemySection = document.getElementById('skirmish-enemy-section');
+      this.elEnemyShipsSubLabel = document.getElementById('enemy-ships-sub-label');
       this.elConvoyEnemyRoster = document.getElementById('convoy-enemy-roster');
       this.elPickerAllyFleet = document.getElementById('picker-ally-fleet');
       this.elPickerEnemyFleet = document.getElementById('picker-enemy-fleet');
@@ -2093,17 +2095,14 @@
       }
 
       if (this.elBtnResetAllies) {
-        this.elBtnResetAllies.classList.toggle('hidden', isConvoy || allyTotalExtra <= 0);
+        this.elBtnResetAllies.classList.toggle('hidden', allyTotalExtra <= 0);
       }
 
       if (this.elYourForceCountBadge) {
-        if (isConvoy) {
-          this.elYourForceCountBadge.textContent =
-            this.convoySide === 'raid' ? 'RAID WING' : 'CONVOY + ESCORT';
-        } else {
-          this.elYourForceCountBadge.textContent =
-            allyTotalExtra <= 0 ? 'SOLO' : formatFleetBadgeText(this.allyFleet, true, 'SOLO');
-        }
+        const allyTxt =
+          allyTotalExtra <= 0 ? 'SOLO' : formatFleetBadgeText(this.allyFleet, true, 'SOLO');
+        this.elYourForceCountBadge.textContent =
+          isConvoy && this.convoySide !== 'raid' ? `${allyTxt} · 3 CVY` : allyTxt;
         this.elYourForceCountBadge.title = this.elYourForceCountBadge.textContent;
       }
 
@@ -2114,11 +2113,9 @@
       }
 
       if (this.elEnemyForceCountBadge) {
-        const badgeText = isConvoy
-          ? this.convoySide === 'raid'
-            ? 'CONVOY GUARD'
-            : 'RAIDER WAVES'
-          : formatFleetBadgeText(this.enemyFleet, false, '1 FIGHTER');
+        const enemyTxt = formatFleetBadgeText(this.enemyFleet, false, '1 FIGHTER');
+        const badgeText =
+          isConvoy && this.convoySide === 'raid' ? `${enemyTxt} · 3 CVY` : enemyTxt;
         this.elEnemyForceCountBadge.textContent = badgeText;
         this.elEnemyForceCountBadge.title = badgeText;
       }
@@ -2167,45 +2164,23 @@
       const hullId = this._getActivePlayerHullId();
       const powerOf = (h) => (h === 'frigate_mk1' ? 6 : h === 'corvette_mk1' ? 3 : h === 'fighter_mk1' ? 1 : 0);
 
-      // Build concrete visual rosters for Left (YOUR FLEET) and Right (ENEMY FLEET)
-      const leftShips = [];
+      // Build concrete visual rosters from live YOUR FLEET & ENEMY FLEET (plus 3 Freighters on defending side in Convoy)
+      const leftShips = [{ kind: hullId, isPlayer: true }];
       const rightShips = [];
-      leftShips.push({ kind: hullId, isPlayer: true });
 
-      if (isConvoy) {
-        if (isRaid) {
-          leftShips.push({ kind: 'fighter_mk1' }, { kind: 'fighter_mk1' });
-          rightShips.push(
-            { kind: 'freighter_mk1' },
-            { kind: 'freighter_mk1' },
-            { kind: 'freighter_mk1' },
-            { kind: 'corvette_mk1' },
-            { kind: 'fighter_mk1' },
-            { kind: 'fighter_mk1' }
-          );
-        } else {
-          leftShips.push(
-            { kind: 'freighter_mk1' },
-            { kind: 'freighter_mk1' },
-            { kind: 'freighter_mk1' },
-            { kind: hullId === 'fighter_mk1' ? 'corvette_mk1' : 'fighter_mk1' }
-          );
-          rightShips.push(
-            { kind: 'corvette_mk1' },
-            { kind: 'fighter_mk1' },
-            { kind: 'fighter_mk1' },
-            { kind: 'fighter_mk1' }
-          );
-        }
-      } else {
-        for (let i = 0; i < (this.allyFleet.frigate_mk1 || 0); i++) leftShips.push({ kind: 'frigate_mk1' });
-        for (let i = 0; i < (this.allyFleet.corvette_mk1 || 0); i++) leftShips.push({ kind: 'corvette_mk1' });
-        for (let i = 0; i < (this.allyFleet.fighter_mk1 || 0); i++) leftShips.push({ kind: 'fighter_mk1' });
-
-        for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
-        for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
-        for (let i = 0; i < (this.enemyFleet.fighter_mk1 || 0); i++) rightShips.push({ kind: 'fighter_mk1' });
+      if (isConvoy && !isRaid) {
+        leftShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
       }
+      for (let i = 0; i < (this.allyFleet.frigate_mk1 || 0); i++) leftShips.push({ kind: 'frigate_mk1' });
+      for (let i = 0; i < (this.allyFleet.corvette_mk1 || 0); i++) leftShips.push({ kind: 'corvette_mk1' });
+      for (let i = 0; i < (this.allyFleet.fighter_mk1 || 0); i++) leftShips.push({ kind: 'fighter_mk1' });
+
+      if (isConvoy && isRaid) {
+        rightShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
+      }
+      for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
+      for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
+      for (let i = 0; i < (this.enemyFleet.fighter_mk1 || 0); i++) rightShips.push({ kind: 'fighter_mk1' });
 
       const allyPower = leftShips.reduce((s, sh) => s + powerOf(sh.kind), 0);
       const enemyPower = Math.max(1, rightShips.reduce((s, sh) => s + powerOf(sh.kind), 0));
@@ -2222,8 +2197,8 @@
       if (this.elPowerLabelRatio) {
         this.elPowerLabelRatio.textContent = isConvoy
           ? isRaid
-            ? '3 FREIGHTER TARGETS'
-            : 'DEFEND 3 FREIGHTERS'
+            ? `${allyPct}% vs ${enemyPct}% · 3 TARGETS`
+            : `${allyPct}% vs ${enemyPct}% · DEFEND 3`
           : `${allyPct}% vs ${enemyPct}%`;
       }
       if (this.elFleetPowerFillAlly) {
@@ -2455,45 +2430,29 @@
       if (this.elSkirmishModeBar) this.elSkirmishModeBar.classList.toggle('hidden', isConvoy);
       if (this.elConvoyModeBar) this.elConvoyModeBar.classList.toggle('hidden', !isConvoy);
 
-      if (this.elSkirmishAllySection) this.elSkirmishAllySection.classList.toggle('hidden', isConvoy);
-      if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.toggle('hidden', !isConvoy);
-      if (this.elSkirmishEnemySection) this.elSkirmishEnemySection.classList.toggle('hidden', isConvoy);
-      if (this.elConvoyEnemyRoster) this.elConvoyEnemyRoster.classList.toggle('hidden', !isConvoy);
-      if (this.elEnemyPresetBar) this.elEnemyPresetBar.classList.toggle('hidden', isConvoy);
+      if (this.elSkirmishAllySection) this.elSkirmishAllySection.classList.remove('hidden');
+      if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.add('hidden');
+      if (this.elSkirmishEnemySection) this.elSkirmishEnemySection.classList.remove('hidden');
+      if (this.elConvoyEnemyRoster) this.elConvoyEnemyRoster.classList.add('hidden');
+      if (this.elEnemyPresetBar) this.elEnemyPresetBar.classList.remove('hidden');
 
-      if (isConvoy) {
-        const isRaid = this.convoySide === 'raid';
-        if (this.elConvoyAllyRoster) {
-          this.elConvoyAllyRoster.innerHTML = isRaid
-            ? `
-                <div class="roster-sec-label">MISSION ALLIES</div>
-                <div class="roster-item"><span class="stepper-dot dot-fighter"></span><strong>2× Raider Wingmen</strong><span>Flanking escorts</span></div>
-                <div class="roster-note">Orders [1][2][3] command wingmen live</div>
-              `
-            : `
-                <div class="roster-sec-label">MISSION ASSETS</div>
-                <div class="roster-item"><span class="stepper-dot dot-corvette"></span><strong>3× Cargo Freighters</strong><span>Must reach Starbase</span></div>
-                <div class="roster-item"><span class="stepper-dot dot-fighter"></span><strong>1× Allied Escort</strong><span>${hullId === 'fighter_mk1' ? 'Vanguard Corvette' : 'Kestrel Fighter'}</span></div>
-              `;
-        }
-        if (this.elConvoyEnemyRoster) {
-          this.elConvoyEnemyRoster.innerHTML = isRaid
-            ? `
-                <div class="roster-sec-label">CONVOY TARGETS</div>
-                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>3× Cargo Freighters</strong><span>+1 Pt / Destroyed</span></div>
-                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>1× Escort Corvette</strong><span>Flak + PD screen</span></div>
-                <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>2× Escort Fighters</strong><span>Intercept raiders</span></div>
-              `
-            : `
-                <div class="roster-sec-label">INBOUND THREATS</div>
-                <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>Raider Fighter Waves</strong><span>Staggered ambushes</span></div>
-                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>Raider Corvettes</strong><span>Heavy ambush waves</span></div>
-                <div class="roster-note">Starbase defense ring protects docking zone</div>
-              `;
-        }
+      const isRaid = isConvoy && this.convoySide === 'raid';
+      if (this.elAllyShipsSubLabel) {
+        this.elAllyShipsSubLabel.textContent = isConvoy
+          ? isRaid
+            ? 'RAIDER WINGMEN'
+            : 'ALLIED ESCORTS (+ 3 FREIGHTERS)'
+          : 'ALLIED ESCORTS';
+      }
+      if (this.elEnemyShipsSubLabel) {
+        this.elEnemyShipsSubLabel.textContent = isConvoy
+          ? isRaid
+            ? 'ESCORT GUARD (+ 3 FREIGHTERS)'
+            : 'RAIDER WAVE SHIPS'
+          : 'HOSTILE SHIPS';
       }
 
-      // Sync shared Sector Environment buttons (disable Open Space cleanly during Convoy)
+      // Sync shared Terrain buttons (disable Open Space cleanly during Convoy)
       if (this.elPickerArena) {
         const activeSector = isConvoy ? this.convoyArena : this.arenaMode;
         const btns = this.elPickerArena.querySelectorAll('.seg-btn');
@@ -2510,9 +2469,7 @@
       if (this.elCorvettePanel) this.elCorvettePanel.classList.toggle('hidden', !isWarship);
 
       this._syncForceBuilderUI();
-      if (!isConvoy) {
-        this._syncEnemyPresetDropdown();
-      }
+      this._syncEnemyPresetDropdown();
       this._renderFleetMatchupVisual();
 
       if (this.elBtnStartMatch) {
