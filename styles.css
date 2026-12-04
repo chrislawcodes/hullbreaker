@@ -4505,6 +4505,52 @@ body {
   border: 1px solid rgba(255, 107, 74, 0.24);
 }
 
+/* Per-Fleet Symmetrical AI Pilot Skill Footer */
+.fleet-ai-section {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid rgba(148, 175, 206, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fleet-ai-ally {
+  border-top-color: rgba(76, 201, 240, 0.24);
+}
+
+.fleet-ai-enemy {
+  border-top-color: rgba(255, 107, 74, 0.24);
+}
+
+.fleet-skill-toggle .seg-btn {
+  padding: 5px 4px;
+  font-size: 10px;
+}
+
+.fleet-ai-ally .fleet-skill-toggle .seg-btn.selected {
+  background: rgba(76, 201, 240, 0.18);
+  border-color: rgba(76, 201, 240, 0.68);
+  color: #d6f7ff;
+}
+
+.fleet-ai-enemy .fleet-skill-toggle .seg-btn.selected {
+  background: rgba(255, 107, 74, 0.18);
+  border-color: rgba(255, 107, 74, 0.68);
+  color: #ffd7cc;
+}
+
+/* Clean Full-Width 3. SECTOR ENVIRONMENT Row */
+.sector-only-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sector-header-tight {
+  margin-bottom: 0;
+}
+
 
 
 

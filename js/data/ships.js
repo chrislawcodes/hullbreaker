@@ -503,12 +503,12 @@
     railgun_sniper: {
       id: 'railgun_sniper',
       label: 'RAILGUN SNIPER',
-      summary: 'Twin Railgun bow · Twin Focus Laser wing turrets · Auto Autocannon stern PD',
+      summary: 'Twin Railgun bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
         bow_stbd: { weaponId: 'railgun', group: 'primary' },
-        wing_port: { weaponId: 'channeled_laser', group: 'secondary' },
-        wing_stbd: { weaponId: 'channeled_laser', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -517,14 +517,14 @@
     siphon_duelist: {
       id: 'siphon_duelist',
       label: 'SIPHON DUELIST',
-      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Repulsor stern PD',
+      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Arc stern PD',
       mounts: {
         bow_port: { weaponId: 'siphon_tether', group: 'primary' },
         bow_stbd: { weaponId: 'siphon_tether', group: 'primary' },
         wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
         wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        stern_port: { weaponId: 'repulsor_cone', group: 'auto' },
-        stern_stbd: { weaponId: 'repulsor_cone', group: 'auto' }
+        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
+        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
@@ -545,14 +545,14 @@
     siege_barrage: {
       id: 'siege_barrage',
       label: 'SIEGE BARRAGE',
-      summary: 'MLRS Barrage + Siege Torpedo bow · Twin Plasma Orb wing turrets · Auto Repulsor stern PD',
+      summary: 'MLRS Barrage + Siege Torpedo bow · Twin Plasma Orb wing turrets · Auto Shrapnel stern PD',
       mounts: {
         bow_port: { weaponId: 'mlrs_barrage', group: 'primary' },
         bow_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
         wing_port: { weaponId: 'energy_orb', group: 'primary' },
         wing_stbd: { weaponId: 'energy_orb', group: 'primary' },
-        stern_port: { weaponId: 'repulsor_cone', group: 'auto' },
-        stern_stbd: { weaponId: 'repulsor_cone', group: 'auto' }
+        stern_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        stern_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
     },
@@ -569,6 +569,20 @@
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
+    },
+    beam_repulsor: {
+      id: 'beam_repulsor',
+      label: 'BEAM & REPULSOR',
+      summary: 'Focus Laser + Repulsor Wave bow · Twin Autocannon wing turrets · Auto Arc stern PD',
+      mounts: {
+        bow_port: { weaponId: 'channeled_laser', group: 'primary' },
+        bow_stbd: { weaponId: 'repulsor_cone', group: 'secondary' },
+        wing_port: { weaponId: 'ballistic_stream', group: 'primary' },
+        wing_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
+        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
+        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
     }
   };
 
@@ -611,33 +625,50 @@
     siege_artillery: {
       id: 'siege_artillery',
       label: 'SIEGE ARTILLERY',
-      summary: 'Dorsal Plasma Mortar + MLRS Barrage · Broadside Siege Torpedoes · Repulsor/Autocannon/Laser PD',
+      summary: 'Dorsal Plasma Mortar + MLRS Barrage · Broadside Siege Torpedoes · Shrapnel/Autocannon/Plasma PD',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_mortar', group: 'primary' },
         dorsal_mid: { weaponId: 'mlrs_barrage', group: 'primary' },
         broad_port: { weaponId: 'siege_torpedo', group: 'secondary' },
         broad_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
-        pd_bow_port: { weaponId: 'repulsor_cone', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'repulsor_cone', group: 'auto' },
+        pd_bow_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'channeled_laser', group: 'auto' }
+        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
     },
     siphon_fortress: {
       id: 'siphon_fortress',
       label: 'SIPHON FORTRESS',
-      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Focus Laser/Autocannon/Arc PD',
+      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Plasma/Autocannon/Arc PD',
       mounts: {
         dorsal_fore: { weaponId: 'siphon_tether', group: 'primary' },
         dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
         broad_port: { weaponId: 'flak_cannon', group: 'secondary' },
         broad_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
-        pd_bow_port: { weaponId: 'channeled_laser', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'channeled_laser', group: 'auto' },
+        pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+    },
+    beam_guardian: {
+      id: 'beam_guardian',
+      label: 'BEAM GUARDIAN',
+      summary: 'Twin Dorsal Focus Lasers · Broadside Repulsor Waves · Autocannon/Shrapnel/Arc PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
+        dorsal_mid: { weaponId: 'channeled_laser', group: 'primary' },
+        broad_port: { weaponId: 'repulsor_cone', group: 'secondary' },
+        broad_stbd: { weaponId: 'repulsor_cone', group: 'secondary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }

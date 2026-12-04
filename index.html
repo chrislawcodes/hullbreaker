@@ -452,6 +452,16 @@
                     <div id="convoy-ally-roster" class="convoy-roster-box hidden">
                       <!-- Populated dynamically for Defense vs Offense -->
                     </div>
+
+                    <!-- Bottom Symmetrical Slot: Allied AI Pilot Skill -->
+                    <div class="fleet-ai-section fleet-ai-ally">
+                      <span class="field-label">ALLY AI SKILL</span>
+                      <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Allied AI Pilot Skill">
+                        <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts with relaxed aim &amp; shield timing">ROOKIE</button>
+                        <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts with smart weapon &amp; shield discipline">VETERAN</button>
+                        <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts with crisp aim, shield timing &amp; fleet obedience">ACE</button>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- Right Roster: ENEMY FLEET (Top Aligned Loadout Box + 3 Aligned Enemy Steppers) -->
@@ -524,28 +534,31 @@
                     <div id="convoy-enemy-roster" class="convoy-roster-box hidden">
                       <!-- Populated dynamically for Defense vs Offense -->
                     </div>
+
+                    <!-- Bottom Symmetrical Slot: Enemy AI Pilot Skill -->
+                    <div class="fleet-ai-section fleet-ai-enemy">
+                      <span class="field-label">ENEMY AI SKILL</span>
+                      <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
+                        <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields — ideal for learning momentum &amp; arcs">ROOKIE</button>
+                        <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI with smart weapon &amp; shield discipline">VETERAN</button>
+                        <button type="button" class="seg-btn" data-difficulty="ace" title="Evolved Neural Ace pilots with orbital &amp; asteroid safety rails">ACE</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- STEP 3: SHARED SECTOR & AI SKILL (Applies cleanly to ALL missions) -->
+              <!-- STEP 3: SECTOR ENVIRONMENT (Applies cleanly to ALL missions) -->
               <div class="deck-card sector-ai-card">
-                <div class="sector-ai-grid">
-                  <div class="sector-ai-block">
-                    <span class="field-label">3. SECTOR ENVIRONMENT</span>
-                    <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Sector Environment">
-                      <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
-                      <button type="button" class="seg-btn" data-arena="open">OPEN SPACE</button>
-                      <button type="button" class="seg-btn" data-arena="planet">PLANET ORBIT</button>
-                    </div>
+                <div class="sector-only-row">
+                  <div class="deck-card-header sector-header-tight">
+                    <h2 class="deck-heading">3. SECTOR ENVIRONMENT</h2>
+                    <span class="deck-subnote">Terrain &amp; gravity</span>
                   </div>
-                  <div class="sector-ai-block">
-                    <span class="field-label">AI PILOT SKILL</span>
-                    <div id="picker-ai-difficulty" class="segmented-toggle skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
-                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields — ideal for learning momentum &amp; arcs">ROOKIE</button>
-                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI with smart weapon &amp; shield discipline">VETERAN</button>
-                      <button type="button" class="seg-btn" data-difficulty="ace" title="Evolved Neural Ace pilots with orbital &amp; asteroid safety rails">ACE</button>
-                    </div>
+                  <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Sector Environment">
+                    <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
+                    <button type="button" class="seg-btn" data-arena="open">OPEN SPACE</button>
+                    <button type="button" class="seg-btn" data-arena="planet">PLANET ORBIT</button>
                   </div>
                 </div>
               </div>
@@ -641,8 +654,8 @@
                   </div>
                 </div>
 
-                <div id="weapon-armory-grid" class="unified-armory-grid" aria-label="10-Weapon Fighter Armory">
-                  <!-- Populated dynamically: 5 Energy left, 5 Kinetic/Explosive right -->
+                <div id="weapon-armory-grid" class="unified-armory-grid" aria-label="8-Weapon Fighter Armory">
+                  <!-- Populated dynamically: 3 Energy left, 5 Kinetic/Explosive right -->
                 </div>
 
                 <div id="fighter-weapon-detail" class="weapon-detail-footer" aria-live="polite">
@@ -705,7 +718,7 @@
                   </div>
 
                   <div id="inspector-weapon-list" class="inspector-weapon-list" aria-label="Compatible Weapons">
-                    <!-- Populated dynamically: ONLY 10 Medium for Medium mounts, ONLY 10 Small for Small mounts -->
+                    <!-- Populated dynamically: ONLY 12 Medium for Medium mounts, ONLY 8 Small for Small mounts -->
                   </div>
 
                   <div id="warship-weapon-detail" class="weapon-detail-footer" aria-live="polite">

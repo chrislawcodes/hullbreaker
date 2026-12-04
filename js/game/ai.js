@@ -431,15 +431,15 @@
       return { x: sepX, y: sepY };
     }
 
-    /** Pick best manual slot for intercepting incoming Swarm Missile or Drift Mine (Fighters) */
+    /** Pick best manual slot for intercepting incoming Swarm Missile or Drift Mine */
     _findBestInterceptSlot(threatDist) {
       const priority = [
-        { id: 'repulsor_cone', maxRange: 285, buffer: 10 },
+        { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
         { id: 'shrapnel_cone', maxRange: 315, buffer: 10 },
         { id: 'arc_lightning', maxRange: 305, buffer: 10 },
         { id: 'flak_cannon', maxRange: 700, buffer: 12 },
         { id: 'ballistic_stream', maxRange: 440, buffer: 8 },
-        { id: 'channeled_laser', maxRange: 435, buffer: 12 },
+        { id: 'channeled_laser', maxRange: 620, buffer: 14 },
         { id: 'plasma_cannon', maxRange: 420, buffer: 10 }
       ];
 
@@ -468,11 +468,10 @@
         const sl = s.weapons[i];
         if (isWarship && sl.controlGroup === 'auto') continue;
         const id = sl.weaponId;
-        if (id === 'repulsor_cone') sum += 205;
-        else if (id === 'shrapnel_cone') sum += 235;
+        if (id === 'shrapnel_cone') sum += 235;
         else if (id === 'arc_lightning') sum += 245;
         else if (id === 'siphon_tether') sum += 325;
-        else if (id === 'channeled_laser') sum += 340;
+        else if (id === 'repulsor_cone') sum += 340;
         else if (id === 'drift_mine') sum += 520; // Layer 3 proven: kiting at ~480-640m quadruples mine value
         else if (id === 'ballistic_stream') sum += 365;
         else if (id === 'dumbfire_rocket') sum += 380;
@@ -481,6 +480,7 @@
         else if (id === 'plasma_cannon') sum += 460;
         else if (id === 'swarm_missile') sum += 470;
         else if (id === 'heavy_rotary') sum += 480;
+        else if (id === 'channeled_laser') sum += 500;
         else if (id === 'gravity_vortex') sum += 510;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 560;
@@ -674,10 +674,10 @@
 
         if (w.id === 'plasma_cannon') score = distance <= 820 ? 54 : 22;
         else if (w.id === 'repulsor_cone') {
-          score = distance <= 290 ? 84 : 6;
-          if (hittingFrontShield && distance <= 290) score += 14 * smartW;
+          score = distance <= 435 ? 86 : 6;
+          if (hittingFrontShield && distance <= 435) score += 14 * smartW;
         } else if (w.id === 'channeled_laser') {
-          score = distance <= 445 ? (slot.beamActive ? 94 : 74) : 10;
+          score = distance <= 650 ? (slot.beamActive ? 94 : 78) : 10;
         } else if (w.id === 'siphon_tether') {
           score = distance <= 430 ? (hittingFrontShield ? 104 : 64) : 10;
         } else if (w.id === 'gravity_vortex') {
@@ -949,11 +949,13 @@
                 ? 0.62
                 : w.fireMode === 'arc'
                   ? 0.48
-                  : w.id === 'railgun'
-                    ? 0.12
-                    : w.id === 'flak_cannon'
-                      ? 0.22
-                      : 0.24;
+                  : w.fireMode === 'beam'
+                    ? 0.14
+                    : w.id === 'railgun'
+                      ? 0.12
+                      : w.id === 'flak_cannon'
+                        ? 0.22
+                        : 0.24;
 
           if (aimErr <= tol) {
             if (sl.controlGroup === 'primary') firePrimary = true;
@@ -1188,7 +1190,7 @@
                 ? 0.62
                 : w.fireMode === 'arc'
                   ? 0.52
-                  : w.fireMode === 'flash_lance' || w.id === 'railgun'
+                  : w.fireMode === 'beam' || w.fireMode === 'flash_lance' || w.id === 'railgun'
                     ? 0.14
                     : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
                       ? 0.28

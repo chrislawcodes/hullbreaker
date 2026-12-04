@@ -126,7 +126,7 @@
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' }
     },
     knife_fighter: {
-      weapons: ['repulsor_cone', 'shrapnel_cone'],
+      weapons: ['arc_lightning', 'shrapnel_cone'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
     },
     zoner: {
@@ -134,11 +134,11 @@
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', shield: 'focused', armor: 'light' }
     },
     sweeper: {
-      weapons: ['channeled_laser', 'ballistic_stream'],
+      weapons: ['plasma_cannon', 'ballistic_stream'],
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'wide_arc', armor: 'standard' }
     },
     flanker: {
-      weapons: ['channeled_laser', 'swarm_missile'],
+      weapons: ['energy_orb', 'swarm_missile'],
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'focused', armor: 'light' }
     }
   };
@@ -146,8 +146,8 @@
   /**
    * Main Game Controller for Hullbreaker Phase 3 Complete:
    * - 1x Fighter, 3x Corvette (6 Mounts), 6x Frigate (9 Rotating Medium & Small Turrets + Broadsides)
-   * - Flexible Force Builder (YOUR FORCE vs ENEMY FORCE) + Quick Presets + 3-Freighter Convoy Escort
-   * - Complete 20-Weapon Modular Arsenal (10 Small + 10 Medium, strict 1.5x / 0.75x Shield vs. Hull).
+   * - Flexible Force Builder (YOUR FLEET vs ENEMY FLEET) + 3-Freighter Convoy Escort
+   * - Complete 20-Weapon Modular Arsenal (8 Small + 12 Medium, strict 1.5x / 0.75x Shield vs. Hull).
    */
   class Game {
     constructor(canvas) {
@@ -182,7 +182,8 @@
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.convoyDuration = '3m'; // '3m' | '10m'
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
-      this.aiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
 
       // Mixed-Fleet Dogfight / Skirmish Force Builder State (Default: 1v1 Fighter Duel for smooth onboarding)
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
@@ -213,7 +214,9 @@
         gameMode: this.gameMode,
         arenaMode: this.arenaMode,
         convoyArena: this.convoyArena,
-        aiDifficulty: this.aiDifficulty,
+        allyAiDifficulty: this.allyAiDifficulty,
+        enemyAiDifficulty: this.enemyAiDifficulty,
+        aiDifficulty: this.enemyAiDifficulty,
         matchupMode: this.matchupMode,
         ships: [],
         ais: [],
@@ -254,7 +257,9 @@
           convoyHull: this.convoyHull,
           convoyDuration: this.convoyDuration,
           convoyArena: this.convoyArena,
-          aiDifficulty: this.aiDifficulty,
+          allyAiDifficulty: this.allyAiDifficulty,
+          enemyAiDifficulty: this.enemyAiDifficulty,
+          aiDifficulty: this.enemyAiDifficulty,
           playerShipClass: this.playerShipClass,
           allyFleet: Object.assign({}, this.allyFleet),
           enemyFleet: Object.assign({}, this.enemyFleet),
@@ -302,10 +307,26 @@
             this.convoyArena = arena === 'planet' ? 'planet' : 'asteroids';
             this.audio.playWeaponSwitch();
           },
+          onPickAllyAiDifficulty: (diff) => {
+            this.audio.unlock();
+            this.allyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
+            this.world.allyAiDifficulty = this.allyAiDifficulty;
+            this.audio.playWeaponSwitch();
+          },
+          onPickEnemyAiDifficulty: (diff) => {
+            this.audio.unlock();
+            this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
+            this.aiDifficulty = this.enemyAiDifficulty;
+            this.world.enemyAiDifficulty = this.enemyAiDifficulty;
+            this.world.aiDifficulty = this.enemyAiDifficulty;
+            this.audio.playWeaponSwitch();
+          },
           onPickAiDifficulty: (diff) => {
             this.audio.unlock();
-            this.aiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
-            this.world.aiDifficulty = this.aiDifficulty;
+            this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
+            this.aiDifficulty = this.enemyAiDifficulty;
+            this.world.enemyAiDifficulty = this.enemyAiDifficulty;
+            this.world.aiDifficulty = this.enemyAiDifficulty;
             this.audio.playWeaponSwitch();
           },
           onUpdateForceConfig: (forceCfg) => {
@@ -524,12 +545,12 @@
       const combos = [
         ['plasma_cannon', 'dumbfire_rocket'],
         ['plasma_cannon', 'swarm_missile'],
-        ['repulsor_cone', 'shrapnel_cone'],
+        ['arc_lightning', 'shrapnel_cone'],
         ['energy_orb', 'drift_mine'],
         ['arc_lightning', 'ballistic_stream'],
-        ['channeled_laser', 'ballistic_stream'],
-        ['channeled_laser', 'swarm_missile'],
-        ['repulsor_cone', 'dumbfire_rocket'],
+        ['plasma_cannon', 'ballistic_stream'],
+        ['energy_orb', 'swarm_missile'],
+        ['arc_lightning', 'dumbfire_rocket'],
         ['energy_orb', 'shrapnel_cone'],
         ['arc_lightning', 'drift_mine']
       ];
@@ -945,7 +966,7 @@
             name: 'RAIDER-W2',
             x: 1030,
             y: -340,
-            weapons: ['channeled_laser', 'dumbfire_rocket']
+            weapons: ['energy_orb', 'dumbfire_rocket']
           },
           {
             id: 'raider_wing_2',
@@ -1023,15 +1044,21 @@
       return player;
     }
 
-    /** Create a skill-aware AI controller (using NeuralPilot when weights are loaded for enemy skirmishers) */
+    get aiDifficulty() {
+      return this.enemyAiDifficulty || 'veteran';
+    }
+
+    set aiDifficulty(val) {
+      this.enemyAiDifficulty = val === 'rookie' || val === 'ace' ? val : 'veteran';
+    }
+
+    /** Create a skill-aware AI controller (per-fleet allyAiDifficulty vs enemyAiDifficulty; NeuralPilot for Ace enemy skirmishers) */
     _createAI(ship, opts) {
       const base = opts ? Object.assign({}, opts) : {};
       const isEnemy = ship.team !== 'player';
       base.difficulty = isEnemy
-        ? this.aiDifficulty || 'veteran'
-        : this.aiDifficulty === 'ace'
-          ? 'ace'
-          : 'veteran';
+        ? this.enemyAiDifficulty || 'veteran'
+        : this.allyAiDifficulty || 'veteran';
       base.useNeural = isEnemy && (!base.role || base.role === 'skirmish');
       return HB.createShipAI ? HB.createShipAI(ship, base) : new HB.FighterAI(ship, base);
     }
@@ -1429,7 +1456,9 @@
       this.world.gameMode = this.gameMode;
       this.world.arenaMode = this.arenaMode;
       this.world.convoyArena = this.convoyArena;
-      this.world.aiDifficulty = this.aiDifficulty;
+      this.world.allyAiDifficulty = this.allyAiDifficulty;
+      this.world.enemyAiDifficulty = this.enemyAiDifficulty;
+      this.world.aiDifficulty = this.enemyAiDifficulty;
 
       const playerColors = {
         hull: '#dce8f5',
@@ -1552,7 +1581,7 @@
         // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
         const allyFighterTemplates = [
           {
-            weapons: ['channeled_laser', 'swarm_missile'],
+            weapons: ['plasma_cannon', 'swarm_missile'],
             subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' }
           },
           {

@@ -10,10 +10,8 @@
    * - Energy (Anti-Shield):            shieldDamageMult = 1.5,  hullDamageMult = 0.75 (Cool palette: cyan / blue / violet)
    * - Kinetic & Explosive (Anti-Hull): shieldDamageMult = 0.75, hullDamageMult = 1.5  (Warm palette: amber / orange / white-hot steel)
    *
-   * Complete 10-Weapon Tier 1 Fighter Arsenal (mountSize: 'small' — 5 Energy / 5 Kinetic-Explosive):
+   * Complete 8-Weapon Tier 1 Fighter Arsenal (mountSize: 'small' — 3 Energy / 5 Kinetic-Explosive):
    * - plasma_cannon    : Steady pulse bolts & PD (Anti-Shield)
-   * - repulsor_cone    : Wide ±42° close shockwave; shoves ships off-angle & wipes missiles/mines (Anti-Shield)
-   * - channeled_laser  : Mid-close continuous beam while held (Anti-Shield)
    * - energy_orb       : Slow, large crackling zoning plasma sphere with 56m burst (Anti-Shield)
    * - arc_lightning    : Close-range forgiving-cone chain lightning (Anti-Shield)
    * - ballistic_stream : High-ROF kinetic tracer stream & missile sweeper (Anti-Hull)
@@ -22,8 +20,8 @@
    * - swarm_missile    : 4x Robotech swirling micro-missiles wrapping around Front Shields (Anti-Hull)
    * - drift_mine       : Floating proximity mines capped at 3 active per ship (Anti-Hull)
    *
-   * Phase 3+ Escort Arsenal (mountSize: 'medium'):
-   * - railgun          : Charged hypervelocity kinetic lance (preserved for Corvettes / Frigates)
+   * Complete 12-Weapon Tier 2 Medium Warship Arsenal (mountSize: 'medium' — 7 Energy / 5 Kinetic-Explosive):
+   * Includes MK-II Repulsor Wave (repulsor_cone) and MK-II Focus Laser (channeled_laser) for Corvettes & Frigates.
    */
   const WEAPONS = {
     plasma_cannon: {
@@ -72,91 +70,91 @@
 
     repulsor_cone: {
       id: 'repulsor_cone',
-      name: 'MK-I Repulsor Wave',
+      name: 'MK-II Repulsor Wave',
       shortName: 'REPULSOR',
-      roleLabel: 'Shock Cone · PD',
-      summary: 'Wide ±42° close shockwave (300m). Strips shields, shoves & spins ships off-angle, and wipes missiles/mines.',
+      roleLabel: 'Medium Shock · PD',
+      summary: 'Wide ±48° warship shockwave (440m). Strips shields, shoves & spins flankers off-angle, and wipes missiles/torpedoes/mines.',
       category: 'cone',
       damageType: 'energy',
       fireMode: 'cone',
-      mountSize: 'small',
-      centerlineMount: true,
+      mountSize: 'medium',
+      centerlineMount: false,
 
-      energyCost: 18, // Raised from 16
-      cooldown: 1.32, // Raised from 1.15 to curb 75% L2 win rate
+      energyCost: 24,
+      cooldown: 1.7,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 300,
-      coneHalfAngle: 42 * HB.Math.DEG_TO_RAD,
-      coneDuration: 0.24,
+      range: 440,
+      coneHalfAngle: 48 * HB.Math.DEG_TO_RAD,
+      coneDuration: 0.28,
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 14, // 21 vs Shield (1.5x), 11 vs Hull (0.75x)
+      damage: 30, // 45 vs Shield (1.5x), 22.5 vs Hull (0.75x); clears Missiles, MLRS, Mines & 22-HP Torpedoes
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
       interceptable: false,
 
-      recoilImpulse: 1200,
-      impactImpulse: 9500,
-      spinKick: 3.6, // Trimmed from 4.8 so spin-off-angle isn't an instant free kill
+      recoilImpulse: 2200,
+      impactImpulse: 24000,
+      spinKick: 4.2,
 
-      projectileRadius: 6,
+      projectileRadius: 8,
       projectileLength: 0,
       color: '#48d6ff',
       coreColor: '#ebfcff',
-      glowColor: 'rgba(72, 214, 255, 0.54)',
+      glowColor: 'rgba(72, 214, 255, 0.58)',
       trailStyle: 'cone',
-      muzzleFlashSize: 14
+      muzzleFlashSize: 18
     },
 
     channeled_laser: {
       id: 'channeled_laser',
-      name: 'MK-I Focus Laser',
-      shortName: 'LASER',
-      roleLabel: 'Channeled Beam',
-      summary: 'Hold trigger for a continuous beam (520m). Melts shields efficiently and slices missiles.',
+      name: 'MK-II Focus Laser',
+      shortName: 'FOCUS LASER',
+      roleLabel: 'Medium Beam · PD',
+      summary: 'Hold trigger for a heavy continuous turret beam (680m). Melts shields steadily and slices incoming missiles.',
       category: 'beam',
       damageType: 'energy',
       fireMode: 'beam',
-      mountSize: 'small',
-      centerlineMount: true,
+      mountSize: 'medium',
+      centerlineMount: false,
 
-      energyCost: 2, // Trimmed activation pulse from 4 -> 2 for smoother burst feathering
-      energyPerSec: 20, // Continuous reactor drain while held (buffed from 26)
-      cooldown: 0.28, // Brief spin-down cooldown after release or depletion
+      energyCost: 4,
+      energyPerSec: 24,
+      cooldown: 0.35,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 520,
+      range: 680,
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 33, // Reference base DPS
-      damagePerSec: 33, // 49.5 DPS vs Shield (1.5x), 24.8 DPS vs Hull (0.75x)
+      damage: 36, // Reference base DPS
+      damagePerSec: 36, // 54 DPS vs Shield (1.5x), 27 DPS vs Hull (0.75x)
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
       interceptable: false,
 
-      beamWidth: 3.4,
-      recoilForce: 1600,
+      beamWidth: 5.0,
+      recoilForce: 2200,
       impactImpulse: 0,
-      impactImpulsePerSec: 950,
+      impactImpulsePerSec: 1500,
 
-      projectileRadius: 3.5,
+      projectileRadius: 4.5,
       projectileLength: 0,
       color: '#38c6ff',
       coreColor: '#ffffff',
-      glowColor: 'rgba(56, 198, 255, 0.56)',
+      glowColor: 'rgba(56, 198, 255, 0.58)',
       trailStyle: 'beam',
-      muzzleFlashSize: 11
+      muzzleFlashSize: 15
     },
 
     energy_orb: {
@@ -974,10 +972,8 @@
   };
 
   const WEAPON_ORDER = [
-    // 10 Small Fighter Weapons (5 Energy + 5 Kinetic/Explosive)
+    // 8 Small Fighter Weapons (3 Energy + 5 Kinetic/Explosive)
     'plasma_cannon',
-    'repulsor_cone',
-    'channeled_laser',
     'energy_orb',
     'arc_lightning',
     'ballistic_stream',
@@ -985,8 +981,10 @@
     'dumbfire_rocket',
     'swarm_missile',
     'drift_mine',
-    // 10 Medium Warship Weapons (5 Energy + 5 Kinetic/Explosive)
+    // 12 Medium Warship Weapons (7 Energy + 5 Kinetic/Explosive)
     'particle_lance',
+    'channeled_laser',
+    'repulsor_cone',
     'gravity_vortex',
     'multi_arc_cannon',
     'plasma_mortar',

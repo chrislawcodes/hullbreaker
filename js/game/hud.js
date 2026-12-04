@@ -19,10 +19,10 @@
     { value: 'random', label: 'Random Fighter Build' },
     { value: 'skirmisher', label: 'Skirmisher (Plasma + Rockets)' },
     { value: 'brawler', label: 'Brawler (Arc + Autocannon)' },
-    { value: 'knife_fighter', label: 'Knife-Fighter (Repulsor + Shrapnel)' },
+    { value: 'knife_fighter', label: 'Knife-Fighter (Arc + Shrapnel)' },
     { value: 'zoner', label: 'Zoner (Plasma Orb + Drift Mines)' },
-    { value: 'sweeper', label: 'Sweeper (Laser + Autocannon)' },
-    { value: 'flanker', label: 'Flanker (Laser + Swarm Missiles)' },
+    { value: 'sweeper', label: 'Sweeper (Plasma + Autocannon)' },
+    { value: 'flanker', label: 'Flanker (Plasma Orb + Swarm Missiles)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -35,6 +35,7 @@
     { value: 'lance_rotary', label: 'Lance & Rotary' },
     { value: 'siege_barrage', label: 'Siege Barrage' },
     { value: 'storm_mortar', label: 'Arc & Mortar' },
+    { value: 'beam_repulsor', label: 'Beam & Repulsor' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -44,6 +45,7 @@
     { value: 'lance_escort', label: 'Lance Escort' },
     { value: 'siege_artillery', label: 'Siege Artillery' },
     { value: 'siphon_fortress', label: 'Siphon Fortress' },
+    { value: 'beam_guardian', label: 'Beam Guardian' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -1263,7 +1265,10 @@
       this.elMissionPresetSelect = document.getElementById('mission-preset-select');
       this.elMissionWeaponsSummary = document.getElementById('mission-weapons-summary');
       this.elMissionSubBadges = document.getElementById('mission-subsystems-badges');
-      this.elPickerAiDifficulty = document.getElementById('picker-ai-difficulty');
+      this.elPickerAllyAiDifficulty = document.getElementById('picker-ally-ai-difficulty');
+      this.elPickerEnemyAiDifficulty =
+        document.getElementById('picker-enemy-ai-difficulty') ||
+        document.getElementById('picker-ai-difficulty');
       this.elEnemySkillBadge = document.getElementById('enemy-skill-badge');
       this.elBtnStartMatch = document.getElementById('btn-start-match');
 
@@ -1304,7 +1309,9 @@
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.convoyDuration = '3m'; // '3m' | '10m'
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
-      this.aiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.aiDifficulty = this.enemyAiDifficulty;
 
       // Mixed-Fleet Skirmish Force Builder State
       this.playerShipClass = 'fighter_mk1';
@@ -2872,7 +2879,9 @@
       this.convoyHull = cfg.convoyHull || 'corvette_mk1';
       this.convoyDuration = cfg.convoyDuration || '3m';
       this.convoyArena = cfg.convoyArena || 'asteroids';
-      this.aiDifficulty = cfg.aiDifficulty || 'veteran';
+      this.allyAiDifficulty = cfg.allyAiDifficulty || 'veteran';
+      this.enemyAiDifficulty = cfg.enemyAiDifficulty || cfg.aiDifficulty || 'veteran';
+      this.aiDifficulty = this.enemyAiDifficulty;
 
       const presetFallback =
         LEGACY_MATCHUP_PRESETS[cfg.matchupMode] || LEGACY_MATCHUP_PRESETS.fighter_1v1;
@@ -3162,18 +3171,34 @@
         this._convoyDurBound = true;
       }
 
-      if (this.elPickerAiDifficulty && !this._aiDifficultyBound) {
-        const btns = this.elPickerAiDifficulty.querySelectorAll('.seg-btn');
+      if (this.elPickerAllyAiDifficulty && !this._allyAiDifficultyBound) {
+        const btns = this.elPickerAllyAiDifficulty.querySelectorAll('.seg-btn');
         btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.difficulty === this.aiDifficulty);
+          btn.classList.toggle('selected', btn.dataset.difficulty === this.allyAiDifficulty);
           btn.addEventListener('click', () => {
             const diff = btn.dataset.difficulty || 'veteran';
-            this.aiDifficulty = diff;
+            this.allyAiDifficulty = diff;
             btns.forEach((b) => b.classList.toggle('selected', b === btn));
-            if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
+            if (cbs.onPickAllyAiDifficulty) cbs.onPickAllyAiDifficulty(diff);
           });
         });
-        this._aiDifficultyBound = true;
+        this._allyAiDifficultyBound = true;
+      }
+
+      if (this.elPickerEnemyAiDifficulty && !this._enemyAiDifficultyBound) {
+        const btns = this.elPickerEnemyAiDifficulty.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.difficulty === this.enemyAiDifficulty);
+          btn.addEventListener('click', () => {
+            const diff = btn.dataset.difficulty || 'veteran';
+            this.enemyAiDifficulty = diff;
+            this.aiDifficulty = diff;
+            btns.forEach((b) => b.classList.toggle('selected', b === btn));
+            if (cbs.onPickEnemyAiDifficulty) cbs.onPickEnemyAiDifficulty(diff);
+            else if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
+          });
+        });
+        this._enemyAiDifficultyBound = true;
       }
 
       // 4. Quick Warship Preset <select> bindings (Tab 1 & Tab 2 stay synced)
@@ -3189,7 +3214,7 @@
         this._presetSelectsBound = true;
       }
 
-      // 5. Fighter Interactive Blueprint + Unified 10-Weapon Armory
+      // 5. Fighter Interactive Blueprint + Unified 8-Weapon Fighter Armory
       const smallWeapons = HB.Data.getWeaponsForMountSize('small');
       const energyWeapons = smallWeapons.filter((w) => w.damageType === 'energy');
       const hullWeapons = smallWeapons.filter((w) => w.damageType !== 'energy');
