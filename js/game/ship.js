@@ -20,6 +20,7 @@
 
       this.isFreighter = Boolean(this.def.isFreighter);
       this.isOrbitalBase = Boolean(this.def.isOrbitalBase);
+      this.isSiegeBastion = Boolean(this.def.isSiegeBastion);
       this.dualShieldArcs = Boolean(this.def.dualShieldArcs);
       this.orbitalRail = config.orbitalRail || null;
       this.dockedSafe = false;
@@ -1024,7 +1025,8 @@
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
           if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
-          const score = !this.isOrbitalBase && sh.isOrbitalBase ? d + 260 : d;
+          const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion;
+          const score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
           if (score < bestScore) {
             bestScore = score;
             bestDist = d;
@@ -1179,7 +1181,7 @@
         }
       }
 
-      // --- Orbital Base Station-Keeping, Spinning Shield Control & Crippled De-Orbit ---
+      // --- Orbital Base / Siege Bastion Station-Keeping, Spinning Shield Control & Crippled Failure ---
       if (this.isOrbitalBase) {
         const rail = this.orbitalRail;
         if (rail && !rail.failed && this.hull <= this.maxHull * 0.25) {
@@ -1208,8 +1210,20 @@
           const spinRate = rail.spinRate !== undefined ? rail.spinRate : this.def.spinRate || 0.35;
           const angAcc = (spinRate - this.body.angularVelocity) * 4.5;
           this.body.applyAngularAccel(angAcc);
+        } else if (rail && !rail.failed && rail.anchorX !== undefined) {
+          // Deep-space / Asteroid Belt Siege Bastion anchor: holds station while spinning dual shield arcs!
+          this.controls.shield = true;
+          const kPos = 2.6;
+          const kVel = 2.4;
+          const ax = (rail.anchorX - this.body.x) * kPos - this.body.vx * kVel;
+          const ay = (rail.anchorY - this.body.y) * kPos - this.body.vy * kVel;
+          this.body.applyForce(ax * this.body.mass, ay * this.body.mass);
+
+          const spinRate = rail.spinRate !== undefined ? rail.spinRate : this.def.spinRate || 0.22;
+          const angAcc = (spinRate - this.body.angularVelocity) * 4.5;
+          this.body.applyAngularAccel(angAcc);
         } else {
-          // Crippled / off-rail base loses shields & falls under real Newtonian gravity into the atmosphere!
+          // Crippled base (<25% hull) loses shields & station-keeping (de-orbits into planet atmosphere!)
           this.controls.shield = false;
         }
       }

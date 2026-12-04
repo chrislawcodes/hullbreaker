@@ -736,15 +736,23 @@
         const cueR = ship.def.shieldRadius;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
         ctx.save();
-        ctx.strokeStyle = ship.isOrbitalBase
-          ? ship.shieldActive
-            ? 'rgba(192, 132, 252, 0.34)'
-            : 'rgba(192, 132, 252, 0.16)'
-          : ship.shieldActive
-            ? 'rgba(76, 201, 240, 0.28)'
-            : ship.isPlayer
-              ? 'rgba(148, 175, 206, 0.2)'
-              : 'rgba(239, 83, 80, 0.17)';
+        ctx.strokeStyle = ship.isSiegeBastion
+          ? ship.team === 'player'
+            ? ship.shieldActive
+              ? 'rgba(76, 201, 240, 0.36)'
+              : 'rgba(76, 201, 240, 0.16)'
+            : ship.shieldActive
+              ? 'rgba(255, 112, 67, 0.36)'
+              : 'rgba(255, 112, 67, 0.16)'
+          : ship.isOrbitalBase
+            ? ship.shieldActive
+              ? 'rgba(192, 132, 252, 0.34)'
+              : 'rgba(192, 132, 252, 0.16)'
+            : ship.shieldActive
+              ? 'rgba(76, 201, 240, 0.28)'
+              : ship.isPlayer
+                ? 'rgba(148, 175, 206, 0.2)'
+                : 'rgba(239, 83, 80, 0.17)';
         ctx.lineWidth = 1.25;
         const tickIn = cueR - 3.5;
         const tickOut = cueR + 2.5;
@@ -1640,23 +1648,58 @@
     _drawOrbitalBaseHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
       const tier = ship.def.baseTier || 'satellite';
+      const isSiege = Boolean(ship.isSiegeBastion);
+      const isPlayerSiege = isSiege && ship.team === 'player';
       const failed = Boolean(ship.orbitalRail && ship.orbitalRail.failed);
       const tNow = performance.now();
       const pulse = 0.65 + 0.35 * Math.sin(tNow * 0.006);
       const blink = Math.floor(tNow / 520) % 2 === 0;
 
-      const baseFill = isFlashing ? '#ffffff' : '#25263a';
-      const darkFill = isFlashing ? '#ffffff' : '#161727';
-      const trimStroke = isFlashing ? '#ffffff' : failed ? '#ff6b4a' : '#ffb347';
-      const hullStroke = isFlashing ? '#ffffff' : '#a8a6c8';
-      const emitterColor = isFlashing ? '#ffffff' : failed ? '#ff6b4a' : '#c084fc';
+      const baseFill = isFlashing
+        ? '#ffffff'
+        : isSiege
+          ? isPlayerSiege
+            ? '#1c2d42'
+            : '#382026'
+          : '#25263a';
+      const darkFill = isFlashing
+        ? '#ffffff'
+        : isSiege
+          ? isPlayerSiege
+            ? '#111d2e'
+            : '#241318'
+          : '#161727';
+      const trimStroke = isFlashing
+        ? '#ffffff'
+        : failed
+          ? '#ff6b4a'
+          : isSiege
+            ? ship.colors.trim
+            : '#ffb347';
+      const hullStroke = isFlashing
+        ? '#ffffff'
+        : isSiege
+          ? ship.colors.hull
+          : '#a8a6c8';
+      const emitterColor = isFlashing
+        ? '#ffffff'
+        : failed
+          ? '#ff6b4a'
+          : isSiege
+            ? ship.colors.shield
+            : '#c084fc';
+
+      ctx.save();
+      if (isSiege) {
+        ctx.scale(1.12, 1.12);
+      }
 
       if (tier === 'bastion') {
-        // --- FRIGATE-SIZED (6x) GSO DEFENSE BASTION (r = 96) ---
+        // --- FRIGATE-SIZED (6x) GSO DEFENSE BASTION / FORTRESS SIEGE BASTION ---
         // Outer industrial octagonal superstructure ring
         ctx.fillStyle = darkFill;
         ctx.strokeStyle = hullStroke;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = isSiege ? 2.8 : 2.4;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
@@ -1701,7 +1744,13 @@
         ctx.stroke();
 
         if (!isFlashing) {
-          ctx.fillStyle = failed ? `rgba(255, 107, 74, ${pulse.toFixed(2)})` : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
+          ctx.fillStyle = failed
+            ? `rgba(255, 107, 74, ${pulse.toFixed(2)})`
+            : isSiege
+              ? isPlayerSiege
+                ? `rgba(76, 201, 240, ${pulse.toFixed(2)})`
+                : `rgba(255, 112, 67, ${pulse.toFixed(2)})`
+              : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(0, 0, 12, 0, HB.Math.TWO_PI);
           ctx.fill();
@@ -1791,14 +1840,16 @@
       // Blinking orbital navigation strobes
       if (!isFlashing && tier !== 'satellite') {
         const bOff = tier === 'bastion' ? 70 : 34;
-        ctx.fillStyle = blink ? '#ffb347' : 'rgba(255, 179, 71, 0.25)';
+        ctx.fillStyle = blink ? trimStroke : 'rgba(255, 255, 255, 0.18)';
         ctx.beginPath();
         ctx.arc(0, -bOff, 2.6, 0, HB.Math.TWO_PI);
         ctx.arc(0, bOff, 2.6, 0, HB.Math.TWO_PI);
         ctx.fill();
       }
 
-      // Rotating Base Turrets (drawn on top of station pods!)
+      ctx.restore();
+
+      // Rotating Base Turrets (drawn on top of station pods at exact mount coordinates!)
       for (let i = 0; i < ship.weapons.length; i++) {
         const sl = ship.weapons[i];
         const m = sl.mount;
@@ -1810,8 +1861,8 @@
         ctx.rotate(sl.localAimAngle || 0);
 
         if (isMed) {
-          ctx.fillStyle = isFlashing ? '#ffffff' : '#2d2b44';
-          ctx.strokeStyle = isFlashing ? '#ffffff' : '#ffb347';
+          ctx.fillStyle = isFlashing ? '#ffffff' : baseFill;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : trimStroke;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(10, -6.5);
@@ -1831,8 +1882,8 @@
           ctx.fillStyle = sl.def.color;
           ctx.fillRect(-3, -2.8, 7.5, 5.6);
         } else {
-          ctx.fillStyle = isFlashing ? '#ffffff' : '#2b2a40';
-          ctx.strokeStyle = isFlashing ? '#ffffff' : '#ffb347';
+          ctx.fillStyle = isFlashing ? '#ffffff' : baseFill;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : trimStroke;
           ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.arc(0, 0, 6.2, 0, HB.Math.TWO_PI);
@@ -1855,21 +1906,44 @@
       const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
       const isCorvette = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
       const isFreighter = Boolean(ship.isFreighter);
+      const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
-      const barW = (isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
-      const barH = (isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
-      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 12) + 16 * invZoom);
+      const barW = (isSiege ? 132 : isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
+      const barH = (isSiege ? 7 : isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
+      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 12) + 18 * invZoom);
       const x = ship.body.x - barW * 0.5;
       const y = ship.body.y + yOffset;
 
       ctx.save();
+      // Pulsing tactical objective perimeter ring + header callout on Fortress Siege Bastion
+      if (isSiege) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
+        const isAllyBastion = ship.team === 'player';
+        const ringR = (ship.def.shieldRadius || 146) + 22;
+        ctx.strokeStyle = isAllyBastion
+          ? `rgba(76, 201, 240, ${(0.28 + pulse * 0.25).toFixed(3)})`
+          : `rgba(255, 112, 67, ${(0.34 + pulse * 0.3).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.8, 2.2 * invZoom);
+        ctx.setLineDash([14 * invZoom, 10 * invZoom]);
+        ctx.beginPath();
+        ctx.arc(ship.body.x, ship.body.y, ringR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const tagText = isAllyBastion ? `DEFEND · ${ship.name}` : `OBJECTIVE · ${ship.name}`;
+        ctx.font = `800 ${Math.round(10.5 * Math.min(invZoom, 1.8))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isAllyBastion ? '#8ce8ff' : '#ffab91';
+        ctx.fillText(tagText, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
+      }
+
       ctx.fillStyle = 'rgba(7, 11, 18, 0.78)';
       ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (isFreighter ? 2 : 5) * invZoom);
 
       const hullPct = HB.Math.clamp(ship.hull / ship.maxHull, 0, 1);
       ctx.fillStyle = isFreighter
         ? '#f4b942'
-        : isBase
+        : isBase && !isSiege
           ? '#ffb347'
           : ship.team === 'player'
             ? '#52e5b7'
@@ -1878,7 +1952,13 @@
 
       if (!isFreighter) {
         const energyPct = HB.Math.clamp(ship.energy / ship.maxEnergy, 0, 1);
-        ctx.fillStyle = isBase ? '#c084fc' : '#f4b942';
+        ctx.fillStyle = isSiege
+          ? ship.team === 'player'
+            ? '#4cc9f0'
+            : '#ff9442'
+          : isBase
+            ? '#c084fc'
+            : '#f4b942';
         ctx.fillRect(x, y + barH + 1 * invZoom, barW * energyPct, 2 * invZoom);
       }
       ctx.restore();
@@ -3523,9 +3603,10 @@
       ctx.restore();
     }
 
-    /** Screen-edge directional chevron whenever an enemy or allied wingman leaves the viewport */
+    /** Screen-edge directional chevron whenever an enemy, Siege Bastion, or allied wingman leaves the viewport */
     _drawOffscreenTargetIndicator(ctx, player, targetShip, camera, world) {
-      if (targetShip.isOrbitalBase && (!world || world.lockedTarget !== targetShip)) {
+      const isSiegeBastion = Boolean(targetShip.isSiegeBastion);
+      if (targetShip.isOrbitalBase && !isSiegeBastion && (!world || world.lockedTarget !== targetShip)) {
         return;
       }
       const screenPos = camera.worldToScreen(targetShip.body.x, targetShip.body.y);
@@ -3533,7 +3614,7 @@
       const isRaidObjective = Boolean(
         isFreighter && world && world.convoy && world.convoy.active && world.convoy.side === 'raid'
       );
-      const margin = isRaidObjective ? 54 : 44;
+      const margin = isRaidObjective || isSiegeBastion ? 54 : 44;
 
       if (
         screenPos.x >= margin &&
@@ -3561,6 +3642,71 @@
       const distance = Math.round(
         HB.Math.dist(player.body.x, player.body.y, targetShip.body.x, targetShip.body.y)
       );
+
+      // Orbital Siege: prominent faction-colored Bastion objective indicator
+      if (isSiegeBastion) {
+        const isAllyB = targetShip.team === player.team;
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.0075);
+        const colMain = isAllyB ? '#4cc9f0' : '#ff7043';
+        const colLight = isAllyB ? '#a6f0ff' : '#ffbfa8';
+        ctx.save();
+        ctx.translate(ix, iy);
+
+        const haloR = 13 + pulse * 3.5;
+        ctx.strokeStyle = isAllyB
+          ? `rgba(76, 201, 240, ${(0.35 + pulse * 0.45).toFixed(3)})`
+          : `rgba(255, 112, 67, ${(0.38 + pulse * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+          const ox = Math.cos(a) * haloR;
+          const oy = Math.sin(a) * haloR;
+          if (k === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.fillStyle = isAllyB ? 'rgba(76, 201, 240, 0.25)' : 'rgba(255, 112, 67, 0.28)';
+        ctx.strokeStyle = colMain;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+          const ox = Math.cos(a) * 8.5;
+          const oy = Math.sin(a) * 8.5;
+          if (k === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.fillStyle = colMain;
+        ctx.beginPath();
+        ctx.moveTo(16.5, 0);
+        ctx.lineTo(9.5, 4.5);
+        ctx.lineTo(11.5, 0);
+        ctx.lineTo(9.5, -4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        const labelY = iy > this.height - 76 ? -24 : 21;
+        ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = colLight;
+        ctx.fillText(isAllyB ? 'DEFEND · BASTION' : 'TARGET · BASTION', 0, labelY);
+        ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.fillStyle = '#e7eef7';
+        ctx.fillText(`${distance}m`, 0, labelY + (iy > this.height - 76 ? -12 : 12));
+        ctx.restore();
+        return;
+      }
 
       // Convoy RAID mode: pulsing amber TARGET · CONVOY diamond chevron + distance readout
       if (isRaidObjective) {
@@ -4167,14 +4313,15 @@
         ctx.stroke();
       }
 
-      // 4. Ships (Freighters = gold squares, Neutral Bases = violet-amber diamonds, Allies = cyan, Enemies = red)
+      // 4. Ships (Freighters = gold squares, Siege Bastion = faction octagon, Neutral Bases = violet-amber diamonds, Allies = cyan, Enemies = red)
       const ships = world.ships || [];
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
         if (!sh || !sh.alive || sh.isPlayer) continue;
         const rawPt = toRadar(sh.body.x, sh.body.y);
-        const pt = sh.isFreighter ? clampToEdge(rawPt.x, rawPt.y, 5) : rawPt;
-        if (!sh.isFreighter && HB.Math.distSq(pt.x, pt.y, cx, cy) > (rRad - 2) * (rRad - 2)) {
+        const shouldClamp = Boolean(sh.isFreighter || sh.isSiegeBastion);
+        const pt = shouldClamp ? clampToEdge(rawPt.x, rawPt.y, 6) : rawPt;
+        if (!shouldClamp && HB.Math.distSq(pt.x, pt.y, cx, cy) > (rRad - 2) * (rRad - 2)) {
           continue;
         }
 
@@ -4184,6 +4331,23 @@
           ctx.lineWidth = 1;
           ctx.fillRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
           ctx.strokeRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
+        } else if (sh.isSiegeBastion) {
+          const isAllyB = sh.team === player.team;
+          const octR = pt.clamped ? 4.8 : 6.0;
+          ctx.fillStyle = isAllyB ? '#4cc9f0' : '#ff5c4d';
+          ctx.strokeStyle = isAllyB ? '#d9fbff' : '#ffd8cc';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+            const ox = pt.x + Math.cos(a) * octR;
+            const oy = pt.y + Math.sin(a) * octR;
+            if (k === 0) ctx.moveTo(ox, oy);
+            else ctx.lineTo(ox, oy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         } else if (sh.isOrbitalBase) {
           const dSz =
             sh.def.baseTier === 'bastion' ? 5.2 : sh.def.baseTier === 'outpost' ? 3.8 : 2.7;

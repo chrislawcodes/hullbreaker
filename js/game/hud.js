@@ -1202,6 +1202,7 @@
       this.elConvoySideBadge = document.getElementById('convoy-side-badge');
       this.elConvoyRaidScore = document.getElementById('convoy-raid-score');
       this.elConvoyWaveBadge = document.getElementById('convoy-wave-badge');
+      this.elConvoyEtaLabel = document.getElementById('convoy-eta-label');
       this.elConvoyEta = document.getElementById('convoy-eta');
       this.elConvoyProgressFill = document.getElementById('convoy-progress-fill');
       this.elConvoyProgressPct = document.getElementById('convoy-progress-pct');
@@ -1227,6 +1228,9 @@
       this.elPickerGameMode = document.getElementById('picker-game-mode');
       this.elPickerMissionType = document.getElementById('picker-mission-type');
       this.elConvoyRouteStrip = document.getElementById('convoy-route-strip');
+      this.elSiegeOptionsStrip = document.getElementById('siege-options-strip');
+      this.elPickerSiegeSide = document.getElementById('picker-siege-side');
+      this.elPickerSiegeDuration = document.getElementById('picker-siege-duration');
       this.elSkirmishModeBar = document.getElementById('skirmish-mode-bar');
       this.elConvoyModeBar = document.getElementById('convoy-mode-bar');
       this.elPickerQuickPresets = document.getElementById('picker-quick-presets');
@@ -1305,12 +1309,14 @@
       this.activeTab = 'mission'; // 'mission' | 'weapons' | 'subsystems'
       this.guideOpen = false;
       this.controlsBarVisible = true;
-      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy'
+      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege'
       this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
       this.convoySide = 'escort'; // 'escort' | 'raid'
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.convoyDuration = '3m'; // '3m' | '10m'
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
+      this.siegeSide = 'defense'; // 'defense' | 'offense'
+      this.siegeDuration = '3m'; // '3m' | '5m'
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.aiDifficulty = this.enemyAiDifficulty;
@@ -2098,11 +2104,18 @@
         this.elBtnResetAllies.classList.toggle('hidden', allyTotalExtra <= 0);
       }
 
+      const isSiege = this.gameMode === 'siege';
+      const isSiegeOffense = isSiege && this.siegeSide === 'offense';
+
       if (this.elYourForceCountBadge) {
         const allyTxt =
           allyTotalExtra <= 0 ? 'SOLO' : formatFleetBadgeText(this.allyFleet, true, 'SOLO');
         this.elYourForceCountBadge.textContent =
-          isConvoy && this.convoySide !== 'raid' ? `${allyTxt} · 3 CVY` : allyTxt;
+          isConvoy && this.convoySide !== 'raid'
+            ? `${allyTxt} · 3 CVY`
+            : isSiege && !isSiegeOffense
+              ? `${allyTxt} · BASTION`
+              : allyTxt;
         this.elYourForceCountBadge.title = this.elYourForceCountBadge.textContent;
       }
 
@@ -2115,7 +2128,11 @@
       if (this.elEnemyForceCountBadge) {
         const enemyTxt = formatFleetBadgeText(this.enemyFleet, false, '1 FIGHTER');
         const badgeText =
-          isConvoy && this.convoySide === 'raid' ? `${enemyTxt} · 3 CVY` : enemyTxt;
+          isConvoy && this.convoySide === 'raid'
+            ? `${enemyTxt} · 3 CVY`
+            : isSiege && isSiegeOffense
+              ? `${enemyTxt} · BASTION`
+              : enemyTxt;
         this.elEnemyForceCountBadge.textContent = badgeText;
         this.elEnemyForceCountBadge.title = badgeText;
       }
@@ -2161,15 +2178,29 @@
     _renderFleetMatchupVisual() {
       const isConvoy = this.gameMode === 'convoy';
       const isRaid = isConvoy && this.convoySide === 'raid';
+      const isSiege = this.gameMode === 'siege';
+      const isSiegeOffense = isSiege && this.siegeSide === 'offense';
       const hullId = this._getActivePlayerHullId();
-      const powerOf = (h) => (h === 'frigate_mk1' ? 6 : h === 'corvette_mk1' ? 3 : h === 'fighter_mk1' ? 1 : 0);
+      const powerOf = (h) =>
+        h === 'siege_bastion_mk1'
+          ? 8
+          : h === 'frigate_mk1'
+            ? 6
+            : h === 'corvette_mk1'
+              ? 3
+              : h === 'fighter_mk1'
+                ? 1
+                : 0;
 
-      // Build concrete visual rosters from live YOUR FLEET & ENEMY FLEET (plus 3 Freighters on defending side in Convoy)
+      // Build concrete visual rosters from live YOUR FLEET & ENEMY FLEET (+ 3 Freighters in Convoy or Fortress Bastion in Siege)
       const leftShips = [{ kind: hullId, isPlayer: true }];
       const rightShips = [];
 
       if (isConvoy && !isRaid) {
         leftShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
+      }
+      if (isSiege && !isSiegeOffense) {
+        leftShips.push({ kind: 'siege_bastion_mk1' });
       }
       for (let i = 0; i < (this.allyFleet.frigate_mk1 || 0); i++) leftShips.push({ kind: 'frigate_mk1' });
       for (let i = 0; i < (this.allyFleet.corvette_mk1 || 0); i++) leftShips.push({ kind: 'corvette_mk1' });
@@ -2177,6 +2208,9 @@
 
       if (isConvoy && isRaid) {
         rightShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
+      }
+      if (isSiege && isSiegeOffense) {
+        rightShips.push({ kind: 'siege_bastion_mk1' });
       }
       for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
       for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
@@ -2199,7 +2233,11 @@
           ? isRaid
             ? `${allyPct}% vs ${enemyPct}% · 3 TARGETS`
             : `${allyPct}% vs ${enemyPct}% · DEFEND 3`
-          : `${allyPct}% vs ${enemyPct}%`;
+          : isSiege
+            ? isSiegeOffense
+              ? `${allyPct}% vs ${enemyPct}% · ASSAULT BASTION`
+              : `${allyPct}% vs ${enemyPct}% · DEFEND BASTION`
+            : `${allyPct}% vs ${enemyPct}%`;
       }
       if (this.elFleetPowerFillAlly) {
         this.elFleetPowerFillAlly.style.width = `${HB.Math.clamp(allyPct, 6, 94)}%`;
@@ -2295,7 +2333,36 @@
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = isPlayer ? 1.65 : 1.3;
         ctx.beginPath();
-        if (kind === 'frigate_mk1') {
+        if (kind === 'siege_bastion_mk1') {
+          // Octagonal Fortress Bastion with dual opposing shield arcs
+          const r = 15.5;
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+            const px = Math.cos(a) * r;
+            const py = Math.sin(a) * r;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = colors.accent;
+          ctx.fillRect(-16, -3.5, 32, 7);
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Opposing dual spinning shield arcs preview
+          ctx.strokeStyle = colors.stroke;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20.5, -0.85, 0.85);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 20.5, Math.PI - 0.85, Math.PI + 0.85);
+          ctx.stroke();
+        } else if (kind === 'frigate_mk1') {
           // Capital broadside Frigate (~6x visual presence)
           ctx.moveTo(26, 0);
           ctx.lineTo(14, -9);
@@ -2363,17 +2430,24 @@
           const yOff = kind === 'frigate_mk1' ? 22 : kind === 'corvette_mk1' ? 18 : 15;
           ctx.fillText('YOU', x, Math.min(h - 5, y + yOff));
           ctx.restore();
+        } else if (kind === 'siege_bastion_mk1') {
+          ctx.save();
+          ctx.fillStyle = colors.stroke;
+          ctx.font = '800 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('BASTION', x, Math.min(h - 4, y + 26));
+          ctx.restore();
         }
       };
 
-      // Lay out a fleet into clean tiered echelons (Frigates rear, Corvettes/Freighters mid, Fighters vanguard)
+      // Lay out a fleet into clean tiered echelons (Bastion/Frigates rear, Corvettes/Freighters mid, Fighters vanguard)
       const layoutFleet = (ships, isLeft) => {
         const dir = isLeft ? 1 : -1;
-        const frigates = ships.filter((s) => s.kind === 'frigate_mk1');
+        const heavies = ships.filter((s) => s.kind === 'siege_bastion_mk1' || s.kind === 'frigate_mk1');
         const mids = ships.filter((s) => s.kind === 'corvette_mk1' || s.kind === 'freighter_mk1');
         const fighters = ships.filter((s) => s.kind === 'fighter_mk1');
         const tiers = [];
-        if (frigates.length) tiers.push(frigates);
+        if (heavies.length) tiers.push(heavies);
         if (mids.length) tiers.push(mids);
         if (fighters.length) tiers.push(fighters);
 
@@ -2399,8 +2473,12 @@
             const palette = isLeft
               ? sh.isPlayer
                 ? { fill: '#225978', stroke: '#6ee2ff', accent: '#7ceaff' }
-                : { fill: '#1c4d57', stroke: '#52e5b7', accent: '#7cf2ce' }
-              : { fill: '#5b2626', stroke: '#ff7b5c', accent: '#ffa185' };
+                : sh.kind === 'siege_bastion_mk1'
+                  ? { fill: '#1b3e5c', stroke: '#4cc9f0', accent: '#52e5b7' }
+                  : { fill: '#1c4d57', stroke: '#52e5b7', accent: '#7cf2ce' }
+              : sh.kind === 'siege_bastion_mk1'
+                ? { fill: '#4f1e24', stroke: '#ff7043', accent: '#ef5350' }
+                : { fill: '#5b2626', stroke: '#ff7b5c', accent: '#ffa185' };
             drawMiniShip(x + stagger, y, sh.kind, dir, palette, Boolean(sh.isPlayer));
           });
         });
@@ -2412,6 +2490,8 @@
 
     _syncMatchupModeUI() {
       const isConvoy = this.gameMode === 'convoy';
+      const isSiege = this.gameMode === 'siege';
+      const isSiegeOffense = isSiege && this.siegeSide === 'offense';
       const hullId = this._getActivePlayerHullId();
       const isWarship = this._isWarshipHull(hullId);
       const isFrigate = hullId === 'frigate_mk1';
@@ -2426,6 +2506,19 @@
       }
       if (this.elConvoyRouteStrip) {
         this.elConvoyRouteStrip.classList.toggle('hidden', !isConvoy);
+      }
+      if (this.elSiegeOptionsStrip) {
+        this.elSiegeOptionsStrip.classList.toggle('hidden', !isSiege);
+      }
+      if (this.elPickerSiegeSide) {
+        const btns = this.elPickerSiegeSide.querySelectorAll('.seg-btn');
+        btns.forEach((b) => b.classList.toggle('selected', b.dataset.siegeSide === this.siegeSide));
+      }
+      if (this.elPickerSiegeDuration) {
+        const btns = this.elPickerSiegeDuration.querySelectorAll('.seg-btn');
+        btns.forEach((b) =>
+          b.classList.toggle('selected', b.dataset.siegeDuration === this.siegeDuration)
+        );
       }
       if (this.elSkirmishModeBar) this.elSkirmishModeBar.classList.toggle('hidden', isConvoy);
       if (this.elConvoyModeBar) this.elConvoyModeBar.classList.toggle('hidden', !isConvoy);
@@ -2442,17 +2535,25 @@
           ? isRaid
             ? 'RAIDER WINGMEN'
             : 'ALLIED ESCORTS (+ 3 FREIGHTERS)'
-          : 'ALLIED ESCORTS';
+          : isSiege
+            ? isSiegeOffense
+              ? 'SIEGE ASSAULT FLEET'
+              : 'ALLIED DEFENDERS (+ BASTION)'
+            : 'ALLIED ESCORTS';
       }
       if (this.elEnemyShipsSubLabel) {
         this.elEnemyShipsSubLabel.textContent = isConvoy
           ? isRaid
             ? 'ESCORT GUARD (+ 3 FREIGHTERS)'
             : 'RAIDER WAVE SHIPS'
-          : 'HOSTILE SHIPS';
+          : isSiege
+            ? isSiegeOffense
+              ? 'FORTRESS GUARD (+ BASTION)'
+              : 'SIEGE ATTACKERS'
+            : 'HOSTILE SHIPS';
       }
 
-      // Sync shared Terrain buttons (disable Open Space cleanly during Convoy)
+      // Sync shared Terrain buttons (disable Open Space cleanly during Convoy only; Siege supports all 3!)
       if (this.elPickerArena) {
         const activeSector = isConvoy ? this.convoyArena : this.arenaMode;
         const btns = this.elPickerArena.querySelectorAll('.seg-btn');
@@ -2476,6 +2577,9 @@
         if (isConvoy) {
           const sideTxt = this.convoySide === 'raid' ? 'CONVOY RAID' : 'CONVOY ESCORT';
           this.elBtnStartMatch.textContent = `LAUNCH ${sideTxt} (${this.convoyDuration})`;
+        } else if (isSiege) {
+          const sideTxt = isSiegeOffense ? 'ASSAULT' : 'DEFEND';
+          this.elBtnStartMatch.textContent = `LAUNCH ORBITAL SIEGE · ${sideTxt} (${this.siegeDuration})`;
         } else {
           this.elBtnStartMatch.textContent = formatSkirmishLaunchLabel({
             playerShipClass: this.playerShipClass,
@@ -2823,6 +2927,8 @@
       this.convoyHull = cfg.convoyHull || 'corvette_mk1';
       this.convoyDuration = cfg.convoyDuration || '3m';
       this.convoyArena = cfg.convoyArena || 'asteroids';
+      this.siegeSide = cfg.siegeSide || 'defense';
+      this.siegeDuration = cfg.siegeDuration || '3m';
       this.allyAiDifficulty = cfg.allyAiDifficulty || 'veteran';
       this.enemyAiDifficulty = cfg.enemyAiDifficulty || cfg.aiDifficulty || 'veteran';
       this.aiDifficulty = this.enemyAiDifficulty;
@@ -2929,7 +3035,7 @@
         this._tabsBound = true;
       }
 
-      // 1. Unified Mission Picker (Skirmish | Convoy Escort)
+      // 1. Unified Mission Picker (Skirmish | Convoy Escort | Orbital Siege)
       if (this.elPickerMissionType && !this._missionTypeBound) {
         const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
         cards.forEach((card) => {
@@ -2945,6 +3051,9 @@
               if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
               if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
               if (cbs.onPickGameMode) cbs.onPickGameMode('convoy');
+            } else if (m === 'siege') {
+              this.gameMode = 'siege';
+              if (cbs.onPickGameMode) cbs.onPickGameMode('siege');
             } else {
               this.gameMode = 'skirmish';
               if (cbs.onPickGameMode) cbs.onPickGameMode('skirmish');
@@ -2953,6 +3062,32 @@
           });
         });
         this._missionTypeBound = true;
+      }
+
+      if (this.elPickerSiegeSide && !this._siegeSideBound) {
+        const btns = this.elPickerSiegeSide.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.siegeSide === this.siegeSide);
+          btn.addEventListener('click', () => {
+            this.siegeSide = btn.dataset.siegeSide === 'offense' ? 'offense' : 'defense';
+            if (cbs.onPickSiegeSide) cbs.onPickSiegeSide(this.siegeSide);
+            this._syncMatchupModeUI();
+          });
+        });
+        this._siegeSideBound = true;
+      }
+
+      if (this.elPickerSiegeDuration && !this._siegeDurationBound) {
+        const btns = this.elPickerSiegeDuration.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.siegeDuration === this.siegeDuration);
+          btn.addEventListener('click', () => {
+            this.siegeDuration = btn.dataset.siegeDuration === '5m' ? '5m' : '3m';
+            if (cbs.onPickSiegeDuration) cbs.onPickSiegeDuration(this.siegeDuration);
+            this._syncMatchupModeUI();
+          });
+        });
+        this._siegeDurationBound = true;
       }
 
       if (this.elPickerConvoySide && !this._convoySideBound) {
@@ -3735,16 +3870,23 @@
         this.setControlsBarVisible(world.showControlsBar);
       }
 
-      // Top-Center Convoy Telemetry Bar
+      // Top-Center Mission Objective Telemetry Bar (Convoy Escort OR Orbital Siege)
       const convoy = world.convoy;
       const hasConvoy = Boolean(convoy && convoy.active);
+      const siege = world.siege;
+      const hasSiege = Boolean(siege && siege.active);
+      const showTopBar = hasConvoy || hasSiege;
       if (this.elTacticalPauseBanner) {
-        this.elTacticalPauseBanner.classList.toggle('below-convoy', hasConvoy);
+        this.elTacticalPauseBanner.classList.toggle('below-convoy', showTopBar);
       }
       if (this.elConvoyHud) {
-        this.elConvoyHud.classList.toggle('hidden', !hasConvoy);
+        this.elConvoyHud.classList.toggle('hidden', !showTopBar);
         if (hasConvoy) {
           const isRaid = convoy.side === 'raid';
+          if (this.elConvoyFreighterPips) {
+            this.elConvoyFreighterPips.classList.remove('hidden');
+          }
+          if (this.elConvoyEtaLabel) this.elConvoyEtaLabel.textContent = 'ETA';
           if (this.elConvoySideBadge) {
             this.elConvoySideBadge.textContent = isRaid ? 'CONVOY RAID' : 'CONVOY ESCORT';
             this.elConvoySideBadge.className = `convoy-side-badge ${isRaid ? 'side-raid' : 'side-escort'}`;
@@ -3782,7 +3924,10 @@
             this.elConvoyEta.textContent = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
           }
           const pct = Math.round(HB.Math.clamp(convoy.progress || 0, 0, 1) * 100);
-          if (this.elConvoyProgressFill) this.elConvoyProgressFill.style.width = `${pct}%`;
+          if (this.elConvoyProgressFill) {
+            this.elConvoyProgressFill.className = 'convoy-route-fill';
+            this.elConvoyProgressFill.style.width = `${pct}%`;
+          }
           if (this.elConvoyProgressPct) this.elConvoyProgressPct.textContent = `${pct}%`;
 
           for (let i = 0; i < this.freighterPipRefs.length; i++) {
@@ -3805,12 +3950,67 @@
               pip.fillEl.style.width = `${hpPct}%`;
             }
           }
+        } else if (hasSiege) {
+          const isDef = siege.side === 'defense';
+          const b = siege.bastion;
+          const bAlive = Boolean(b && b.alive);
+          const bPct = bAlive ? Math.max(1, Math.round(HB.Math.clamp(b.hull / b.maxHull, 0, 1) * 100)) : 0;
+          const bFailed = Boolean(b && b.orbitalRail && b.orbitalRail.failed);
+          const isPlanet = Boolean(b && b.orbitalRail && b.orbitalRail.planet);
+
+          if (this.elConvoyFreighterPips) {
+            this.elConvoyFreighterPips.classList.add('hidden');
+          }
+          if (this.elConvoyEtaLabel) this.elConvoyEtaLabel.textContent = 'TIME';
+          if (this.elConvoySideBadge) {
+            this.elConvoySideBadge.textContent = isDef ? 'SIEGE · DEFEND' : 'SIEGE · ASSAULT';
+            this.elConvoySideBadge.className = `convoy-side-badge ${isDef ? 'side-siege-def' : 'side-siege-off'}`;
+          }
+          if (this.elConvoyRaidScore) {
+            const bName = (b && b.name) || 'BASTION';
+            this.elConvoyRaidScore.textContent = bAlive
+              ? `${bName}: ${Math.ceil(b.hull)} / ${b.maxHull}`
+              : `${bName}: DESTROYED`;
+          }
+          if (this.elConvoyWaveBadge) {
+            this.elConvoyWaveBadge.classList.remove('hidden');
+            if (!bAlive) {
+              this.elConvoyWaveBadge.textContent = 'DESTROYED';
+              this.elConvoyWaveBadge.className = 'convoy-wave-badge is-soon';
+            } else if (bFailed) {
+              this.elConvoyWaveBadge.textContent = isPlanet ? 'DE-ORBITING' : 'SHIELDS FAILED';
+              this.elConvoyWaveBadge.className = 'convoy-wave-badge is-soon';
+            } else if (b.shieldActive) {
+              this.elConvoyWaveBadge.textContent = 'SHIELDS ONLINE';
+              this.elConvoyWaveBadge.className = 'convoy-wave-badge is-final';
+            } else {
+              this.elConvoyWaveBadge.textContent = 'SHIELDS RECHARGING';
+              this.elConvoyWaveBadge.className = 'convoy-wave-badge';
+            }
+          }
+          if (this.elConvoyEta) {
+            const rem = Math.max(0, Math.ceil(siege.timeRemaining || 0));
+            const m = Math.floor(rem / 60);
+            const s = rem % 60;
+            this.elConvoyEta.textContent = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+          }
+          if (this.elConvoyProgressFill) {
+            const fillCls =
+              bFailed || bPct <= 25
+                ? 'siege-fill-crit'
+                : isDef
+                  ? 'siege-fill-ally'
+                  : 'siege-fill-enemy';
+            this.elConvoyProgressFill.className = `convoy-route-fill ${fillCls}`;
+            this.elConvoyProgressFill.style.width = `${bPct}%`;
+          }
+          if (this.elConvoyProgressPct) this.elConvoyProgressPct.textContent = `${bPct}%`;
         }
       }
 
-      // Bottom-Right Sector Radar visibility (always on in Convoy Escort, Asteroid Field & Planetary Orbit)
+      // Bottom-Right Sector Radar visibility (always on in Convoy Escort, Orbital Siege, Asteroid Field & Planetary Orbit)
       const showRadar =
-        hasConvoy || hasPlanets || Boolean(world.asteroids && world.asteroids.length > 0);
+        hasConvoy || hasSiege || hasPlanets || Boolean(world.asteroids && world.asteroids.length > 0);
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
         if (showRadar && this.elRadarRangeLabel) {
@@ -4053,9 +4253,16 @@
           this.elEnemySkillBadge.className = 'enemy-skill-badge';
         } else if (isBase) {
           const rail = enemy.orbitalRail;
+          const failLabel = rail && rail.planet ? 'DE-ORBITING' : 'SHIELDS DOWN';
           this.elEnemySkillBadge.textContent =
-            rail && rail.failed ? 'DE-ORBITING' : (rail && rail.orbitLabel) || 'NEUTRAL BASE';
-          this.elEnemySkillBadge.className = 'enemy-skill-badge';
+            rail && rail.failed
+              ? failLabel
+              : enemy.isSiegeBastion
+                ? 'SIEGE BASTION'
+                : (rail && rail.orbitLabel) || 'NEUTRAL BASE';
+          this.elEnemySkillBadge.className = enemy.isSiegeBastion
+            ? 'enemy-skill-badge skill-ace'
+            : 'enemy-skill-badge';
         } else {
           const baseLabel = diff === 'rookie' ? 'ROOKIE' : diff === 'ace' ? 'ACE' : 'VETERAN';
           this.elEnemySkillBadge.textContent = ai && ai.isNeural ? `NEURAL ${baseLabel}` : baseLabel;
@@ -4081,11 +4288,13 @@
       if (this.elEnemySubsystems) {
         this.elEnemySubsystems.textContent = enemy.isFreighter
           ? 'CONVOY OBJECTIVE (+1 RAID PT)'
-          : enemy.isOrbitalBase
-            ? 'NEUTRAL DEFENSE · DUAL SPINNING SHIELDS'
-            : enemy.subsystems
-              ? enemy.subsystems.summary
-              : 'STANDARD FIT';
+          : enemy.isSiegeBastion
+            ? 'SIEGE OBJECTIVE · DUAL SPINNING SHIELDS'
+            : enemy.isOrbitalBase
+              ? 'NEUTRAL DEFENSE · DUAL SPINNING SHIELDS'
+              : enemy.subsystems
+                ? enemy.subsystems.summary
+                : 'STANDARD FIT';
       }
 
       const eHullPct = HB.Math.clamp(enemy.hull / enemy.maxHull, 0, 1);

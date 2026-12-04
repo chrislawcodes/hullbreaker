@@ -176,12 +176,14 @@
       this.showControlsBar = true;
 
       // Game Mode, Arena & Pre-Round Refit State
-      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy'
+      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege'
       this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
       this.convoySide = 'escort'; // 'escort' | 'raid'
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.convoyDuration = '3m'; // '3m' | '10m'
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
+      this.siegeSide = 'defense'; // 'defense' | 'offense'
+      this.siegeDuration = '3m'; // '3m' | '5m'
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
 
@@ -209,7 +211,7 @@
         : {};
       this.autoSafetyFloor = 0.25; // Configurable 0% / 25% / 50%
 
-      // Multi-ship World State (including Asteroids, True-to-Scale Planets & Convoy Mission)
+      // Multi-ship World State (including Asteroids, True-to-Scale Planets, Convoy & Orbital Siege)
       this.world = {
         gameMode: this.gameMode,
         arenaMode: this.arenaMode,
@@ -223,6 +225,7 @@
         asteroids: [],
         planets: [],
         convoy: null,
+        siege: null,
         player: null,
         enemy: null,
         lockedTarget: null,
@@ -257,6 +260,8 @@
           convoyHull: this.convoyHull,
           convoyDuration: this.convoyDuration,
           convoyArena: this.convoyArena,
+          siegeSide: this.siegeSide,
+          siegeDuration: this.siegeDuration,
           allyAiDifficulty: this.allyAiDifficulty,
           enemyAiDifficulty: this.enemyAiDifficulty,
           aiDifficulty: this.enemyAiDifficulty,
@@ -279,7 +284,7 @@
         {
           onPickGameMode: (gm) => {
             this.audio.unlock();
-            this.gameMode = gm === 'convoy' ? 'convoy' : 'skirmish';
+            this.gameMode = gm === 'convoy' ? 'convoy' : gm === 'siege' ? 'siege' : 'skirmish';
             this.audio.playWeaponSwitch();
           },
           onPickArena: (arena) => {
@@ -305,6 +310,16 @@
           onPickConvoyArena: (arena) => {
             this.audio.unlock();
             this.convoyArena = arena === 'planet' ? 'planet' : 'asteroids';
+            this.audio.playWeaponSwitch();
+          },
+          onPickSiegeSide: (side) => {
+            this.audio.unlock();
+            this.siegeSide = side === 'offense' ? 'offense' : 'defense';
+            this.audio.playWeaponSwitch();
+          },
+          onPickSiegeDuration: (dur) => {
+            this.audio.unlock();
+            this.siegeDuration = dur === '5m' ? '5m' : '3m';
             this.audio.playWeaponSwitch();
           },
           onPickAllyAiDifficulty: (diff) => {
@@ -799,6 +814,7 @@
       if (!planet) return [];
       const opts = options || {};
       const isConvoy = Boolean(opts.isConvoy);
+      const isSiege = Boolean(opts.isSiege);
       const spawnZones = opts.spawnZones || [];
       const gsoR = planet.geoSyncRadius || 5280;
       const midR = Math.round((planet.atmosphereRadius + gsoR) * 0.5 + 320); // ~4,700m
@@ -820,17 +836,25 @@
             { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 180, angle: north + 32 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
             { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 360, angle: north - 8 * deg, spinDir: 1, orbitLabel: 'HIGH ORBIT' }
           ]
-        : [
-            // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (5,280m — locked to planet spin!)
-            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north, spinDir: 1, orbitLabel: 'GSO ORBIT' },
-            { id: 'base_gso_2', name: 'BASTION-GSO-2', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + Math.PI, spinDir: -1, orbitLabel: 'GSO ORBIT' },
-            // 2x Corvette-sized Aegis Outposts in Mid Orbit (4,700m — faster than GSO)
-            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 17 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
-            { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 17 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-            // 2x Fighter-sized Sentinel Satellites in Low Orbit (4,160m — fastest inner orbit!)
-            { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 24 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
-            { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
-          ];
+        : isSiege
+          ? [
+              // Keep Northern GSO ring clear for the Fortress Siege Bastion; frame lower orbits with neutral sentries
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 22 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 22 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 15 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 15 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+            ]
+          : [
+              // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (5,280m — locked to planet spin!)
+              { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north, spinDir: 1, orbitLabel: 'GSO ORBIT' },
+              { id: 'base_gso_2', name: 'BASTION-GSO-2', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + Math.PI, spinDir: -1, orbitLabel: 'GSO ORBIT' },
+              // 2x Corvette-sized Aegis Outposts in Mid Orbit (4,700m — faster than GSO)
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 17 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 17 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+              // 2x Fighter-sized Sentinel Satellites in Low Orbit (4,160m — fastest inner orbit!)
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 24 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+            ];
 
       const spawned = [];
       for (let i = 0; i < specs.length; i++) {
@@ -1434,6 +1458,12 @@
             : 0.65;
       this.camera.addShake(shakeAmt);
 
+      if (target.isSiegeBastion) {
+        this.camera.addShake(1.25);
+        this.effects.spawnRing(target.body.x, target.body.y, 40, 290, target.colors.trim || '#ff7043', 0.65, 5);
+        this.effects.spawnCallout(target.body.x, target.body.y - 40, 'BASTION DESTROYED!', '#ff7043', 1.45);
+      }
+
       if (target.isFreighter && this.world.convoy && this.world.convoy.active && !target._convoyResolved) {
         target._convoyResolved = true;
         target.convoyStatus = 'LOST';
@@ -1445,6 +1475,451 @@
             : `FREIGHTER LOST! (${score}/3)`;
         this.effects.spawnCallout(target.body.x, target.body.y - 24, txt, '#ff7043', 1.25);
       }
+    }
+
+    /** Initialize an ORBITAL SIEGE mission (DEFENSE · HOLD or OFFENSE · SIEGE across all 3 Terrains) */
+    _initSiegeMission(playerColors, allyColors, enemyColors) {
+      const isDefense = this.siegeSide !== 'offense';
+      const timeTotal = this.siegeDuration === '5m' ? 300 : 180;
+      const isPlanet = this.arenaMode === 'planet' && Boolean(HB.Planet);
+      const bastionTeam = isDefense ? 'player' : 'enemy';
+      const bastionColors = isDefense
+        ? { hull: '#d2eaf8', trim: '#4cc9f0', engine: '#52e5b7', shield: '#4cc9f0' }
+        : { hull: '#f0d8d8', trim: '#ff7043', engine: '#ef5350', shield: '#f07167' };
+
+      let planet = null;
+      let bx = isDefense ? -520 : 520;
+      let by = 0;
+      let bVx = 0;
+      let bVy = 0;
+      let orbitalRail = {
+        anchorX: bx,
+        anchorY: by,
+        spinRate: 0.22,
+        orbitLabel: 'SIEGE BASTION',
+        failed: false
+      };
+
+      let defAnchorX = isDefense ? -210 : 210;
+      let defAnchorY = 0;
+      let atkAnchorX = isDefense ? 680 : -680;
+      let atkAnchorY = 0;
+      let defAngle = isDefense ? 0 : Math.PI;
+      let atkAngle = isDefense ? Math.PI : 0;
+
+      if (isPlanet) {
+        planet = new HB.Planet({
+          x: 0,
+          y: 4150,
+          radius: 3200,
+          atmosphereRadius: 3480,
+          gravityWellRadius: 9600,
+          gravityConstant: 1.0,
+          mass: 4.6e8,
+          sunAngle: -0.68
+        });
+        this.world.planets = [planet];
+        this.world.gravitySources = [planet];
+
+        const gsoR = planet.geoSyncRadius || 5280;
+        const north = -Math.PI * 0.5;
+        const deg = HB.Math.DEG_TO_RAD;
+        const bastionAngle = north + (isDefense ? -5 : 5) * deg;
+        bx = planet.x + Math.cos(bastionAngle) * gsoR;
+        by = planet.y + Math.sin(bastionAngle) * gsoR;
+
+        const orbitSpeed =
+          typeof planet.getStationOrbitSpeed === 'function'
+            ? planet.getStationOrbitSpeed(gsoR)
+            : 82;
+        const angularSpeed = orbitSpeed / Math.max(gsoR, 1);
+        bVx = -Math.sin(bastionAngle) * orbitSpeed;
+        bVy = Math.cos(bastionAngle) * orbitSpeed;
+
+        orbitalRail = {
+          planet,
+          radius: gsoR,
+          angle: bastionAngle,
+          angularSpeed,
+          spinRate: 0.22,
+          orbitLabel: 'GSO FORTRESS',
+          failed: false
+        };
+
+        const defFleetAng = north + (isDefense ? -1.5 : 1.5) * deg;
+        const atkFleetAng = north + (isDefense ? 8.5 : -8.5) * deg;
+        const defR = gsoR - 80;
+        const atkR = gsoR - 140;
+        defAnchorX = planet.x + Math.cos(defFleetAng) * defR;
+        defAnchorY = planet.y + Math.sin(defFleetAng) * defR;
+        atkAnchorX = planet.x + Math.cos(atkFleetAng) * atkR;
+        atkAnchorY = planet.y + Math.sin(atkFleetAng) * atkR;
+        defAngle = Math.atan2(atkAnchorY - defAnchorY, atkAnchorX - defAnchorX);
+        atkAngle = Math.atan2(by - atkAnchorY, bx - atkAnchorX);
+      }
+
+      const bastion = new HB.Ship({
+        id: 'siege_bastion',
+        name: isDefense ? 'CITADEL AEGIS' : 'IRON BASTION',
+        team: bastionTeam,
+        isPlayer: false,
+        shipDefId: 'siege_bastion_mk1',
+        autoSafetyFloor: 0.1,
+        x: bx,
+        y: by,
+        vx: bVx,
+        vy: bVy,
+        angle: defAngle + Math.PI * 0.25,
+        colors: bastionColors,
+        orbitalRail
+      });
+      bastion.controls.shield = true;
+      bastion.shieldActive = true;
+      this.world.ships.push(bastion);
+
+      const playerClass = normalizeShipClassId(this.playerShipClass);
+      const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
+      const enemyFleet = normalizeFleetMap(this.enemyFleet, ENEMY_FLEET_MAX, true, 'fighter_mk1');
+      this.playerShipClass = playerClass;
+      this.allyFleet = allyFleet;
+      this.enemyFleet = enemyFleet;
+
+      const playerAnchorX = isDefense ? defAnchorX : atkAnchorX;
+      const playerAnchorY = isDefense ? defAnchorY : atkAnchorY;
+      const playerAngle = isDefense ? defAngle : atkAngle;
+      const enemyAnchorX = isDefense ? atkAnchorX : defAnchorX;
+      const enemyAnchorY = isDefense ? atkAnchorY : defAnchorY;
+      const enemyAngle = isDefense ? atkAngle : defAngle;
+
+      const player = this._createPlayerShip(
+        playerClass,
+        playerAnchorX,
+        playerAnchorY,
+        playerAngle,
+        playerColors
+      );
+      this.world.ships.push(player);
+
+      const allyFighterTemplates = [
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'wide_arc', armor: 'standard' } },
+        { weapons: ['arc_lightning', 'ballistic_stream'], subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' } },
+        { weapons: ['energy_orb', 'shrapnel_cone'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'light' } }
+      ];
+
+      const spawnSiegeFleet = (fleetMap, opts) => {
+        const fwdX = Math.cos(opts.angle);
+        const fwdY = Math.sin(opts.angle);
+        const latX = -fwdY;
+        const latY = fwdX;
+        const ax = opts.anchorX;
+        const ay = opts.anchorY;
+        const isEnemyGroup = Boolean(opts.isEnemy);
+        const prefix = opts.namePrefix;
+        const idPrefix = opts.idPrefix;
+
+        for (let i = 0; i < fleetMap.frigate_mk1; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const x = ax - fwdX * (110 + i * 75) + latX * (side * (235 + Math.floor(i / 2) * 140));
+          const y = ay - fwdY * (110 + i * 75) + latY * (side * (235 + Math.floor(i / 2) * 140));
+          let mountConfigs;
+          let subsystems;
+          if (isEnemyGroup) {
+            const fb = this._resolveEnemyFrigateBuild(i);
+            mountConfigs = fb.mountConfigs;
+            subsystems = fb.subsystems;
+          } else {
+            const pIds = ['broadside_brawler', 'lance_escort', 'beam_guardian'];
+            const pId = pIds[i % pIds.length];
+            const pDef = HB.Data.FRIGATE_PRESETS && HB.Data.FRIGATE_PRESETS[pId];
+            mountConfigs = HB.Data.cloneFrigatePresetMounts(pId);
+            subsystems = pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+          }
+          const sh = new HB.Ship({
+            id: `${idPrefix}_frig_${i + 1}`,
+            name: `${prefix}-FRIG-${i + 1}`,
+            team: opts.team,
+            isPlayer: false,
+            shipDefId: 'frigate_mk1',
+            mountConfigs,
+            autoSafetyFloor: 0.25,
+            subsystems,
+            x,
+            y,
+            angle: opts.angle,
+            colors: opts.colors
+          });
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role: opts.role }));
+        }
+
+        for (let i = 0; i < fleetMap.corvette_mk1; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const tier = Math.floor(i / 2);
+          const x = ax + fwdX * (40 - tier * 100) + latX * (side * (175 + tier * 120));
+          const y = ay + fwdY * (40 - tier * 100) + latY * (side * (175 + tier * 120));
+          let mountConfigs;
+          let subsystems;
+          if (isEnemyGroup) {
+            const cb = this._resolveEnemyCorvetteBuild(i);
+            mountConfigs = cb.mountConfigs;
+            subsystems = cb.subsystems;
+          } else {
+            const pIds = ['escort_flak', 'beam_repulsor', 'lance_rotary'];
+            const pId = pIds[i % pIds.length];
+            const pDef = HB.Data.CORVETTE_PRESETS && HB.Data.CORVETTE_PRESETS[pId];
+            mountConfigs = HB.Data.cloneCorvettePresetMounts(pId);
+            subsystems = pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+          }
+          const sh = new HB.Ship({
+            id: `${idPrefix}_corv_${i + 1}`,
+            name: `${prefix}-CORV-${i + 1}`,
+            team: opts.team,
+            isPlayer: false,
+            shipDefId: 'corvette_mk1',
+            mountConfigs,
+            autoSafetyFloor: 0.25,
+            subsystems,
+            x,
+            y,
+            angle: opts.angle,
+            colors: opts.colors
+          });
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role: opts.role }));
+        }
+
+        for (let i = 0; i < fleetMap.fighter_mk1; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const tier = Math.floor(i / 2);
+          const x = ax + fwdX * (85 - tier * 95) + latX * (side * (135 + tier * 90));
+          const y = ay + fwdY * (85 - tier * 95) + latY * (side * (135 + tier * 90));
+          const build = isEnemyGroup
+            ? this._resolveEnemyFighterBuild(i)
+            : allyFighterTemplates[i % allyFighterTemplates.length];
+          const sh = new HB.Ship({
+            id: `${idPrefix}_f_${i + 1}`,
+            name: `${prefix}-0${i + 1}`,
+            team: opts.team,
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: build.weapons,
+            subsystems: build.subsystems,
+            x,
+            y,
+            angle: opts.angle,
+            colors: opts.colors
+          });
+          this.world.ships.push(sh);
+          this.world.ais.push(this._createAI(sh, { role: opts.role }));
+        }
+      };
+
+      spawnSiegeFleet(allyFleet, {
+        team: 'player',
+        role: isDefense ? 'siege_defender' : 'siege_attacker',
+        colors: allyColors,
+        anchorX: playerAnchorX,
+        anchorY: playerAnchorY,
+        angle: playerAngle,
+        isEnemy: false,
+        namePrefix: isDefense ? 'WARDEN' : 'STRIKER',
+        idPrefix: 'siege_ally'
+      });
+
+      spawnSiegeFleet(enemyFleet, {
+        team: 'enemy',
+        role: isDefense ? 'siege_attacker' : 'siege_defender',
+        colors: enemyColors,
+        anchorX: enemyAnchorX,
+        anchorY: enemyAnchorY,
+        angle: enemyAngle,
+        isEnemy: true,
+        namePrefix: isDefense ? 'SIEGE' : 'GARRISON',
+        idPrefix: 'siege_enemy'
+      });
+
+      // Keep ships cleanly separated from each other and from the Fortress Bastion
+      const separateShips = () => {
+        const ships = this.world.ships;
+        for (let pass = 0; pass < 6; pass++) {
+          for (let i = 0; i < ships.length; i++) {
+            const a = ships[i];
+            const ra = a.body.radius || 24;
+            for (let j = i + 1; j < ships.length; j++) {
+              const b = ships[j];
+              const rb = b.body.radius || 24;
+              const dx = b.body.x - a.body.x;
+              const dy = b.body.y - a.body.y;
+              const d = Math.hypot(dx, dy);
+              const minD = ra + rb + 78;
+              if (d < minD) {
+                const nx = d > 1e-4 ? dx / d : b.team === 'enemy' ? 1 : -1;
+                const ny = d > 1e-4 ? dy / d : j % 2 === 0 ? -1 : 1;
+                const push = minD - d;
+                const aFixed = a.isOrbitalBase || a.isPlayer;
+                const bFixed = b.isOrbitalBase || b.isPlayer;
+                if (aFixed && !bFixed) {
+                  b.body.x += nx * push;
+                  b.body.y += ny * push;
+                } else if (bFixed && !aFixed) {
+                  a.body.x -= nx * push;
+                  a.body.y -= ny * push;
+                } else if (!aFixed && !bFixed) {
+                  a.body.x -= nx * push * 0.5;
+                  a.body.y -= ny * push * 0.5;
+                  b.body.x += nx * push * 0.5;
+                  b.body.y += ny * push * 0.5;
+                }
+              }
+            }
+          }
+        }
+      };
+      separateShips();
+
+      const spawnZones = [
+        { x: bx, y: by, clearRadius: 360 },
+        { x: playerAnchorX, y: playerAnchorY, clearRadius: 380 },
+        { x: enemyAnchorX, y: enemyAnchorY, clearRadius: 380 }
+      ];
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        spawnZones.push({
+          x: sh.body.x,
+          y: sh.body.y,
+          clearRadius: (sh.body.radius || 30) + 210
+        });
+      }
+
+      if (planet) {
+        // Push any mobile ship safely above the atmosphere before orbital drift
+        for (let i = 0; i < this.world.ships.length; i++) {
+          const sh = this.world.ships[i];
+          if (sh.isOrbitalBase) continue;
+          const dx = sh.body.x - planet.x;
+          const dy = sh.body.y - planet.y;
+          const d = Math.hypot(dx, dy);
+          const minD = (planet.atmosphereRadius || 3480) + (sh.body.radius || 24) + 280;
+          if (d < minD) {
+            const ang = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+            sh.body.x = planet.x + Math.cos(ang) * minD;
+            sh.body.y = planet.y + Math.sin(ang) * minD;
+          }
+        }
+        separateShips();
+        this._applyInitialOrbitalDrift(this.world.ships, planet, 76);
+        this._spawnOrbitalBases(planet, { isSiege: true, spawnZones });
+        if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
+          this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, { spawnZones });
+        }
+      } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
+        this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({ spawnZones });
+        for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
+          const sh = this.world.ships[sIdx];
+          if (!sh || sh.isOrbitalBase) continue;
+          const shRad = sh.body.radius || 24;
+          for (let pass = 0; pass < 3; pass++) {
+            for (let aIdx = 0; aIdx < this.world.asteroids.length; aIdx++) {
+              const ast = this.world.asteroids[aIdx];
+              if (!ast || !ast.alive) continue;
+              const dx = sh.body.x - ast.body.x;
+              const dy = sh.body.y - ast.body.y;
+              const d = Math.hypot(dx, dy);
+              const minD = ast.radius + shRad + 70;
+              if (d < minD) {
+                const pushAng = d > 1 ? Math.atan2(dy, dx) : 0;
+                sh.body.x = ast.body.x + Math.cos(pushAng) * minD;
+                sh.body.y = ast.body.y + Math.sin(pushAng) * minD;
+              }
+            }
+          }
+        }
+        separateShips();
+      }
+
+      this.world.siege = {
+        active: true,
+        side: isDefense ? 'defense' : 'offense',
+        durationPreset: this.siegeDuration,
+        bastion,
+        bastionTeam,
+        timeTotal,
+        timeRemaining: timeTotal,
+        deorbitAlerted: false
+      };
+
+      return player;
+    }
+
+    /** Advance Orbital Siege timer and crippled Bastion station-keeping alerts */
+    _updateSiege(dt) {
+      const s = this.world.siege;
+      if (!s || !s.active) return;
+      s.timeRemaining = Math.max(0, s.timeRemaining - dt);
+
+      const b = s.bastion;
+      if (b && b.alive && b.orbitalRail && b.orbitalRail.failed && !s.deorbitAlerted) {
+        s.deorbitAlerted = true;
+        const msg = b.orbitalRail.planet
+          ? 'STATION-KEEPING LOST · DE-ORBITING!'
+          : 'BASTION SHIELDS FAILED!';
+        this.effects.spawnCallout(b.body.x, b.body.y - 68, msg, '#ff7043', 1.32);
+        this.camera.addShake(0.45);
+      }
+    }
+
+    /** Build detailed Victory/Defeat summary for Orbital Siege missions */
+    _buildSiegeOutcome(won) {
+      const s = this.world.siege;
+      if (!s) return null;
+      const b = s.bastion;
+      const hullPct = b && b.alive ? Math.max(1, Math.round((b.hull / b.maxHull) * 100)) : 0;
+      const remSec = Math.max(0, Math.ceil(s.timeRemaining || 0));
+      const mins = Math.floor(remSec / 60);
+      const secs = remSec % 60;
+      const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      const playerAlive = this.world.player && this.world.player.alive;
+
+      if (!playerAlive) {
+        return {
+          eyebrow: s.side === 'defense' ? 'COMMANDER LOST' : 'ASSAULT FLAGSHIP LOST',
+          heading: 'DEFEAT',
+          summary: `Your flagship was destroyed. Bastion integrity: ${hullPct}% · Clock remaining: ${timeStr}.`
+        };
+      }
+
+      if (s.side === 'defense') {
+        if (won) {
+          const byTimer = remSec <= 0;
+          return {
+            eyebrow: byTimer ? 'BASTION HELD · SIEGE BROKEN' : 'SIEGE FLEET ANNIHILATED',
+            heading: 'VICTORY',
+            summary: byTimer
+              ? `${b.name} survived the assault with ${hullPct}% hull integrity.`
+              : `All hostile siege ships destroyed with ${timeStr} left on the clock (${b.name} at ${hullPct}% hull).`
+          };
+        }
+        return {
+          eyebrow: 'FORTRESS BASTION LOST',
+          heading: 'DEFEAT',
+          summary: `${b ? b.name : 'Citadel Aegis'} was destroyed with ${timeStr} remaining in the siege.`
+        };
+      }
+
+      // OFFENSE · SIEGE
+      if (won) {
+        return {
+          eyebrow: 'FORTRESS BASTION DESTROYED',
+          heading: 'VICTORY',
+          summary: `${b ? b.name : 'Iron Bastion'} neutralized with ${timeStr} to spare!`
+        };
+      }
+      return {
+        eyebrow: 'SIEGE TIMER EXPIRED',
+        heading: 'DEFEAT',
+        summary: `${b ? b.name : 'Iron Bastion'} held out at ${hullPct}% hull integrity when reinforcements arrived.`
+      };
     }
 
     /** Build detailed Victory/Defeat summary for Convoy Escort missions */
@@ -1638,6 +2113,7 @@
       this.world.planets = [];
       this.world.gravitySources = [];
       this.world.convoy = null;
+      this.world.siege = null;
       this.matchStats = this._createEmptyStats();
       this.endDelayTimer = 0;
       this.playerShieldToggled = false;
@@ -1687,6 +2163,21 @@
             : this.convoyHull === 'corvette_mk1'
               ? 0.7
               : 0.92;
+      } else if (this.gameMode === 'siege') {
+        this.world.matchupMode = `siege_${this.siegeSide}`;
+        player = this._initSiegeMission(playerColors, allyColors, enemyColors);
+        defaultZoom =
+          this.arenaMode === 'planet'
+            ? this.playerShipClass === 'frigate_mk1'
+              ? 0.44
+              : this.playerShipClass === 'corvette_mk1'
+                ? 0.64
+                : 0.84
+            : this.playerShipClass === 'frigate_mk1'
+              ? 0.48
+              : this.playerShipClass === 'corvette_mk1'
+                ? 0.7
+                : 0.9;
       } else {
         const playerClass = normalizeShipClassId(this.playerShipClass);
         const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
@@ -2191,7 +2682,8 @@
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
         if (!sh || sh.team === playerTeam) continue;
-        if (!sh.isOrbitalBase) anyHostile = anyHostile || sh;
+        const isNeutralBase = Boolean(sh.isOrbitalBase && !sh.isSiegeBastion);
+        if (!isNeutralBase) anyHostile = anyHostile || sh;
         if (!sh.alive) continue;
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
           lockedAlive = sh;
@@ -2199,7 +2691,7 @@
         const d = player
           ? HB.Math.dist(player.body.x, player.body.y, sh.body.x, sh.body.y)
           : 0;
-        if (!sh.isOrbitalBase && d < nearestEnemyDist) {
+        if (!isNeutralBase && d < nearestEnemyDist) {
           nearestEnemyDist = d;
           nearestEnemyAlive = sh;
         }
@@ -2229,7 +2721,8 @@
       let bestDist = Infinity;
       for (let i = 0; i < this.world.ships.length; i++) {
         const cand = this.world.ships[i];
-        if (!cand || !cand.alive || cand.team === ship.team || cand.isOrbitalBase) continue;
+        if (!cand || !cand.alive || cand.team === ship.team) continue;
+        if (cand.isOrbitalBase && !cand.isSiegeBastion) continue;
         const d = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
         if (d < bestDist) {
           bestDist = d;
@@ -2244,7 +2737,14 @@
       if (!player) return false;
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
-        if (sh && sh.alive && !sh.isPlayer && !sh.isFreighter && sh.team === player.team) {
+        if (
+          sh &&
+          sh.alive &&
+          !sh.isPlayer &&
+          !sh.isFreighter &&
+          !sh.isOrbitalBase &&
+          sh.team === player.team
+        ) {
           return true;
         }
       }
@@ -2309,6 +2809,11 @@
           totalFoes++;
           if (sh.alive) aliveFoes++;
         }
+      }
+      if (this.world.siege && this.world.siege.active) {
+        const b = this.world.siege.bastion;
+        const bPct = b && b.alive ? `${Math.max(1, Math.round((b.hull / b.maxHull) * 100))}%` : 'LOST';
+        return `BASTION ${bPct} · ALLIES ${aliveAllies}/${totalAllies} · FOES ${aliveFoes}/${totalFoes}`;
       }
       return `ALLIES ${aliveAllies}/${totalAllies} · FOES ${aliveFoes}/${totalFoes}`;
     }
@@ -2786,7 +3291,9 @@
         const fleetCtx = {
           fleetOrder: this.world.fleetOrder || 'engage',
           player: this.world.player,
-          lockedTarget: this.world.lockedTarget
+          lockedTarget: this.world.lockedTarget,
+          siegeBastion:
+            this.world.siege && this.world.siege.active ? this.world.siege.bastion : null
         };
         for (let i = 0; i < this.world.ais.length; i++) {
           this.world.ais[i].update(
@@ -2874,6 +3381,11 @@
         this._updateConvoy(dt);
       }
 
+      // Update Orbital Siege Mission (countdown clock & station-keeping failure alert)
+      if (this.state === 'PLAYING' && this.world.siege && this.world.siege.active) {
+        this._updateSiege(dt);
+      }
+
       if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
@@ -2881,7 +3393,7 @@
       this._syncPrimaryEnemyRef();
       this.effects.update(dt);
 
-      // Multi-ship Victory / Defeat evaluation (Convoy Escort vs Dogfight/Skirmish)
+      // Multi-ship Victory / Defeat evaluation (Convoy Escort vs Orbital Siege vs Skirmish)
       if (this.state === 'PLAYING') {
         if (this.world.convoy && this.world.convoy.active) {
           const c = this.world.convoy;
@@ -2897,6 +3409,44 @@
               this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
               this.audio.playMatchResult(won);
               this.hud.setScreenState(this.state, this.matchStats, this._buildConvoyOutcome(won));
+            }
+          }
+        } else if (this.world.siege && this.world.siege.active) {
+          const s = this.world.siege;
+          const b = s.bastion;
+          const bastionAlive = Boolean(b && b.alive);
+          let aliveEnemyShips = 0;
+          for (let i = 0; i < ships.length; i++) {
+            if (ships[i].team === 'enemy' && ships[i].alive && !ships[i].isOrbitalBase) {
+              aliveEnemyShips++;
+            }
+          }
+          let resolved = false;
+          let won = false;
+          if (s.side === 'defense') {
+            if (!player.alive || !bastionAlive) {
+              resolved = true;
+              won = false;
+            } else if (s.timeRemaining <= 0 || aliveEnemyShips === 0) {
+              resolved = true;
+              won = true;
+            }
+          } else {
+            if (!bastionAlive && player.alive) {
+              resolved = true;
+              won = true;
+            } else if (!player.alive || s.timeRemaining <= 0) {
+              resolved = true;
+              won = false;
+            }
+          }
+          if (resolved) {
+            this.endDelayTimer += dt;
+            if (this.endDelayTimer >= 0.85) {
+              this.state = won ? 'VICTORY' : 'DEFEAT';
+              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+              this.audio.playMatchResult(won);
+              this.hud.setScreenState(this.state, this.matchStats, this._buildSiegeOutcome(won));
             }
           }
         } else {

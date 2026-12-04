@@ -59,7 +59,7 @@
           <span id="convoy-side-badge" class="convoy-side-badge side-escort">CONVOY ESCORT</span>
           <span id="convoy-raid-score" class="convoy-score-badge">RAID SCORE: 0 / 3</span>
           <span id="convoy-wave-badge" class="convoy-wave-badge hidden">NEXT WAVE 0:45</span>
-          <span class="convoy-eta-wrap">ETA <strong id="convoy-eta">03:00</strong></span>
+          <span class="convoy-eta-wrap"><span id="convoy-eta-label">ETA</span> <strong id="convoy-eta">03:00</strong></span>
         </div>
         <div class="convoy-route-row">
           <div class="convoy-route-track">
@@ -309,14 +309,18 @@
                   <h2 class="deck-heading">1. MISSION</h2>
                   <span class="deck-subnote">Select operation</span>
                 </div>
-                <div id="picker-mission-type" class="mission-type-grid cols-2" role="radiogroup" aria-label="Mission Type">
+                <div id="picker-mission-type" class="mission-type-grid cols-3" role="radiogroup" aria-label="Mission Type">
                   <button type="button" class="mode-card selected" data-mission="skirmish">
                     <strong>SKIRMISH</strong>
                     <span>Open Fleet Combat</span>
                   </button>
                   <button type="button" class="mode-card" data-mission="convoy">
                     <strong>CONVOY ESCORT</strong>
-                    <span>3 Freighters · Defense or Offense</span>
+                    <span>3 Freighters · Escort / Raid</span>
+                  </button>
+                  <button type="button" class="mode-card" data-mission="siege">
+                    <strong>ORBITAL SIEGE</strong>
+                    <span>Bastion · Defend / Assault</span>
                   </button>
                 </div>
 
@@ -340,6 +344,26 @@
                   </div>
                   <div id="convoy-objective-line" class="convoy-objective-inline">
                     Escort 3 Freighters safely to the Starbase through hostile ambush waves
+                  </div>
+                </div>
+
+                <!-- Compact Orbital Siege Options Strip (only visible in Orbital Siege) -->
+                <div id="siege-options-strip" class="convoy-route-strip hidden">
+                  <div class="convoy-options-grid">
+                    <div class="convoy-opt-col">
+                      <span class="field-label">SIDE</span>
+                      <div id="picker-siege-side" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Siege Side">
+                        <button type="button" class="seg-btn selected" data-siege-side="defense">DEFENSE · HOLD</button>
+                        <button type="button" class="seg-btn" data-siege-side="offense">OFFENSE · SIEGE</button>
+                      </div>
+                    </div>
+                    <div class="convoy-opt-col">
+                      <span class="field-label">TIMER</span>
+                      <div id="picker-siege-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Siege Timer">
+                        <button type="button" class="seg-btn selected" data-siege-duration="3m">3m BLITZ</button>
+                        <button type="button" class="seg-btn" data-siege-duration="5m">5m SIEGE</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

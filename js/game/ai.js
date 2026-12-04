@@ -209,12 +209,18 @@
       }
 
       const convoyCenter = this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
+      const siegeBastion =
+        fleetCtx && fleetCtx.siegeBastion && fleetCtx.siegeBastion.alive
+          ? fleetCtx.siegeBastion
+          : null;
       const followPlayer = isAllied && order === 'follow' ? fleetCtx.player : null;
       let best = null;
       let bestScore = Infinity;
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
-        if (!cand || !cand.alive || cand.team === s.team || cand.isOrbitalBase) continue;
+        if (!cand || !cand.alive || cand.team === s.team) continue;
+        // Skip neutral orbital bases, but DO allow targeting faction-owned Siege Bastions!
+        if (cand.isOrbitalBase && !cand.isSiegeBastion) continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
         if (followPlayer) {
           // Follow mode prioritizes threats closest to the player ship
@@ -225,6 +231,18 @@
             cand.body.y
           );
           score = score * 0.45 + distToPlayer * 0.65;
+        } else if (this.role === 'siege_attacker' && cand.isSiegeBastion) {
+          // Siege attackers actively push in and assault the enemy Fortress Bastion
+          score *= 0.68;
+        } else if (this.role === 'siege_defender' && siegeBastion) {
+          // Siege defenders prioritize attackers closest to their Fortress Bastion
+          const distToBastion = HB.Math.dist(
+            siegeBastion.body.x,
+            siegeBastion.body.y,
+            cand.body.x,
+            cand.body.y
+          );
+          score = score * 0.48 + distToBastion * 0.58;
         } else if (this.role === 'raider' && cand.isFreighter) {
           // Raiders prioritize hunting the Convoy Freighters unless an escort is right on top of them
           score *= 0.62;

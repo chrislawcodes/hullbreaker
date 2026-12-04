@@ -712,6 +712,106 @@
       ],
       weaponLoadout: ['flak_cannon', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
       subParts: []
+    },
+
+    siege_bastion_mk1: {
+      id: 'siege_bastion_mk1',
+      name: 'Siege Bastion',
+      shipClass: 'Bastion',
+      isOrbitalBase: true,
+      isSiegeBastion: true,
+      dualShieldArcs: true,
+      baseTier: 'bastion',
+      baseEngagementCap: 680,
+      spinRate: 0.22,
+
+      // Hardened Fortress Bastion objective for Orbital Siege (Defense / Offense)
+      scale: 6.2,
+      radius: 108,
+      mass: 1650,
+
+      maxHull: 2400,
+      maxEnergy: 520,
+      energyRegenPerSec: 52,
+      energyRegenDelay: 1.9,
+
+      thrustForce: 0,
+      retroForce: 0,
+      boostForce: 0,
+      boostEnergyPerSec: 999,
+      linearDrag: 0.05,
+      maxCruiseSpeed: 110,
+      maxBoostSpeed: 110,
+      overspeedDrag: 1.0,
+
+      turnAccel: 0,
+      maxTurnRate: 1.0,
+      angularDrag: 0.25,
+
+      // Dual opposing 106° spinning heavy shield arcs (212° shielded, 148° exposed flank weapon bays)
+      frontArcHalfAngle: 53 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 146,
+      shieldUpkeepPerSec: 0,
+      shieldEnergyPerDamage: 0.72,
+      shieldMinActivateEnergy: 70,
+
+      hardpoints: [{ x: 0, y: 0 }],
+      mounts: [
+        {
+          id: 'pod_north',
+          label: 'NORTH FLAK',
+          size: 'medium',
+          kind: 'turret',
+          x: 0,
+          y: -58,
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pod_south',
+          label: 'SOUTH REPULSOR',
+          size: 'medium',
+          kind: 'turret',
+          x: 0,
+          y: 58,
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.1,
+          defaultWeapon: 'repulsor_cone',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_east',
+          label: 'EAST PD',
+          size: 'small',
+          kind: 'turret',
+          x: 74,
+          y: 0,
+          arcCenter: 0,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.2,
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_west',
+          label: 'WEST PD',
+          size: 'small',
+          kind: 'turret',
+          x: -74,
+          y: 0,
+          arcCenter: Math.PI,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.2,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['flak_cannon', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
+      subParts: []
     }
   };
 
