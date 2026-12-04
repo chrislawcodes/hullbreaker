@@ -4127,8 +4127,12 @@ body {
   gap: 8px;
 }
 
+.mission-type-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .mission-type-grid .mode-card {
-  padding: 9px 11px;
+  padding: 9px 12px;
 }
 
 .mission-type-grid .mode-card strong {
@@ -4145,21 +4149,33 @@ body {
   border-top: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
-.convoy-route-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.convoy-options-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
   gap: 10px;
+  align-items: end;
 }
 
+.convoy-opt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.side-toggle,
 .route-toggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  flex: 1;
+  gap: 5px;
+}
+
+.side-toggle .seg-btn[data-convoy-side="raid"].selected {
+  background: rgba(255, 107, 74, 0.22);
+  border-color: rgba(255, 118, 92, 0.88);
+  color: #ffd5ca;
 }
 
 .convoy-objective-inline {

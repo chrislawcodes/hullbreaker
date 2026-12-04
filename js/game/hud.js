@@ -2149,18 +2149,17 @@
 
     _syncMatchupModeUI() {
       const isConvoy = this.gameMode === 'convoy';
-      const activeMission = isConvoy
-        ? this.convoySide === 'raid'
-          ? 'convoy_raid'
-          : 'convoy_escort'
-        : 'skirmish';
       const hullId = this._getActivePlayerHullId();
       const isWarship = this._isWarshipHull(hullId);
       const isFrigate = hullId === 'frigate_mk1';
 
       if (this.elPickerMissionType) {
         const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
-        cards.forEach((c) => c.classList.toggle('selected', c.dataset.mission === activeMission));
+        cards.forEach((c) => c.classList.toggle('selected', c.dataset.mission === this.gameMode));
+      }
+      if (this.elPickerConvoySide) {
+        const btns = this.elPickerConvoySide.querySelectorAll('.seg-btn, .convoy-card');
+        btns.forEach((b) => b.classList.toggle('selected', b.dataset.convoySide === this.convoySide));
       }
       if (this.elConvoyRouteStrip) {
         this.elConvoyRouteStrip.classList.toggle('hidden', !isConvoy);
@@ -2680,19 +2679,18 @@
         this._tabsBound = true;
       }
 
-      // 1. Unified 3-Way Mission Picker (Skirmish | Convoy Escort | Convoy Raid)
+      // 1. Unified Mission Picker (Skirmish | Convoy Escort)
       if (this.elPickerMissionType && !this._missionTypeBound) {
         const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
         cards.forEach((card) => {
           card.addEventListener('click', () => {
             const m = card.dataset.mission;
-            if (m === 'convoy_escort' || m === 'convoy_raid') {
+            if (m === 'convoy' || m === 'convoy_escort' || m === 'convoy_raid') {
               this.gameMode = 'convoy';
-              this.convoySide = m === 'convoy_raid' ? 'raid' : 'escort';
-              // Keep piloted hull consistent when switching into Convoy!
+              if (m === 'convoy_raid') this.convoySide = 'raid';
+              else if (m === 'convoy_escort') this.convoySide = 'escort';
               this.convoyHull = this.playerShipClass;
-              if (this.arenaMode === 'planet') this.convoyArena = 'planet';
-              else this.convoyArena = 'asteroids';
+              this.convoyArena = this.arenaMode === 'planet' ? 'planet' : 'asteroids';
               if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(this.convoyHull);
               if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
               if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
@@ -2705,6 +2703,19 @@
           });
         });
         this._missionTypeBound = true;
+      }
+
+      if (this.elPickerConvoySide && !this._convoySideBound) {
+        const btns = this.elPickerConvoySide.querySelectorAll('.seg-btn, .convoy-card');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.convoySide === this.convoySide);
+          btn.addEventListener('click', () => {
+            this.convoySide = btn.dataset.convoySide === 'raid' ? 'raid' : 'escort';
+            if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
+            this._syncMatchupModeUI();
+          });
+        });
+        this._convoySideBound = true;
       }
 
       if (this.elPickerGameMode) {

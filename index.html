@@ -303,34 +303,39 @@
           <div class="tab-panel-content mission-layout">
             <!-- Left Column: Unified 3-Step Mission Deck -->
             <div class="mission-setup-col">
-              <!-- STEP 1: MISSION (Skirmish | Convoy Escort | Convoy Raid) -->
+              <!-- STEP 1: MISSION (Skirmish | Convoy Escort with Defense/Offense toggle) -->
               <div class="deck-card operation-mode-card">
                 <div class="deck-card-header">
                   <h2 class="deck-heading">1. MISSION</h2>
-                  <span class="deck-subnote">Select operation type</span>
+                  <span class="deck-subnote">Select operation</span>
                 </div>
-                <div id="picker-mission-type" class="mission-type-grid" role="radiogroup" aria-label="Mission Type">
+                <div id="picker-mission-type" class="mission-type-grid cols-2" role="radiogroup" aria-label="Mission Type">
                   <button type="button" class="mode-card selected" data-mission="skirmish">
                     <strong>SKIRMISH</strong>
-                    <span>Custom Fleet Combat</span>
+                    <span>Open Fleet Combat</span>
                   </button>
-                  <button type="button" class="mode-card" data-mission="convoy_escort">
+                  <button type="button" class="mode-card" data-mission="convoy">
                     <strong>CONVOY ESCORT</strong>
-                    <span>Defend 3 Freighters</span>
-                  </button>
-                  <button type="button" class="mode-card" data-mission="convoy_raid">
-                    <strong>CONVOY RAID</strong>
-                    <span>Hunt Freighters · +1/Kill</span>
+                    <span>3 Freighters · Defense or Offense</span>
                   </button>
                 </div>
 
-                <!-- Compact Convoy Route Row (only visible in Convoy Escort / Raid) -->
+                <!-- Compact Convoy Options Strip (only visible in Convoy Escort) -->
                 <div id="convoy-route-strip" class="convoy-route-strip hidden">
-                  <div class="convoy-route-controls">
-                    <span class="field-label">ROUTE</span>
-                    <div id="picker-convoy-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Convoy Route Length">
-                      <button type="button" class="seg-btn selected" data-convoy-duration="3m">3m QUICK (~9.2km)</button>
-                      <button type="button" class="seg-btn" data-convoy-duration="10m">10m FULL (~29km)</button>
+                  <div class="convoy-options-grid">
+                    <div class="convoy-opt-col">
+                      <span class="field-label">SIDE</span>
+                      <div id="picker-convoy-side" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Mission Side">
+                        <button type="button" class="seg-btn selected" data-convoy-side="escort">DEFENSE · ESCORT</button>
+                        <button type="button" class="seg-btn" data-convoy-side="raid">OFFENSE · RAID</button>
+                      </div>
+                    </div>
+                    <div class="convoy-opt-col">
+                      <span class="field-label">ROUTE</span>
+                      <div id="picker-convoy-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Convoy Route Length">
+                        <button type="button" class="seg-btn selected" data-convoy-duration="3m">3m QUICK</button>
+                        <button type="button" class="seg-btn" data-convoy-duration="10m">10m FULL</button>
+                      </div>
                     </div>
                   </div>
                   <div id="convoy-objective-line" class="convoy-objective-inline">
@@ -339,17 +344,11 @@
                 </div>
               </div>
 
-              <!-- STEP 2: FLEET MATCHUP (Unified Your Fleet vs Enemy Fleet — works for ALL missions) -->
+              <!-- STEP 2: FLEET MATCHUP (Clean Side-by-Side Your Fleet vs Enemy Fleet) -->
               <div class="deck-card mission-config-card">
                 <div class="deck-card-header fleet-matchup-head">
                   <h2 class="deck-heading">2. FLEET MATCHUP</h2>
-                  <!-- Compact 1-click Skirmish quick presets (hidden in Convoy) -->
-                  <div id="picker-quick-presets" class="quick-preset-pills" role="radiogroup" aria-label="Quick Matchup Presets">
-                    <button type="button" class="preset-pill selected" data-preset="fighter_1v1" title="1 Fighter vs 1 Fighter">1v1 Duel</button>
-                    <button type="button" class="preset-pill" data-preset="corvette_1v1" title="1 Corvette vs 1 Corvette">Corvette</button>
-                    <button type="button" class="preset-pill" data-preset="corvette_1v3" title="1 Corvette vs 3 Fighters">1v3 Squad</button>
-                    <button type="button" class="preset-pill" data-preset="frigate_1v1" title="1 Frigate vs 1 Frigate">Frigate</button>
-                  </div>
+                  <span class="deck-subnote">Side-by-side force roster</span>
                 </div>
 
                 <div class="force-builder-grid unified-fleet-grid">
