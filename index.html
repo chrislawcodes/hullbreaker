@@ -298,11 +298,11 @@
           </div>
         </aside>
 
-        <!-- TAB 1: 1. MISSION (Default Landing Tab — ONLY Tab with LAUNCH CTA) -->
+        <!-- TAB 1: 1. MISSION (Default Landing Tab — Zero-Scroll Widescreen Layout, ONLY Tab with LAUNCH CTA) -->
         <section id="tab-mission" class="deck-tab-panel" role="tabpanel" aria-labelledby="tab-btn-mission" data-tab-panel="mission">
-          <div class="tab-panel-content mission-layout">
-            <!-- Left Column: Unified 3-Step Mission Deck -->
-            <div class="mission-setup-col">
+          <div class="tab-panel-content mission-layout mission-layout-single">
+            <!-- Top Row: 1. MISSION + 2. SECTOR ENVIRONMENT side by side -->
+            <div class="mission-top-row">
               <!-- STEP 1: MISSION (Skirmish | Convoy Escort with Defense/Offense toggle) -->
               <div class="deck-card operation-mode-card">
                 <div class="deck-card-header">
@@ -344,215 +344,11 @@
                 </div>
               </div>
 
-              <!-- STEP 2: FLEET MATCHUP (Visual Order-of-Battle + Symmetrical Side-by-Side Rosters) -->
-              <div class="deck-card mission-config-card">
-                <div class="deck-card-header fleet-matchup-head">
-                  <h2 class="deck-heading">2. FLEET MATCHUP</h2>
-                  <span id="matchup-balance-pill" class="matchup-balance-pill balance-even">EVEN MATCHUP</span>
-                </div>
-
-                <!-- Live Visual Order-of-Battle Strip (Scaled Top-Down Silhouettes Facing Off) -->
-                <div class="fleet-visual-stage">
-                  <canvas id="fleet-matchup-canvas" width="640" height="114" aria-label="Visual fleet matchup formation preview"></canvas>
-                  <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
-                    <div class="fleet-power-labels">
-                      <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
-                      <span id="power-label-ratio" class="power-label power-center">50% vs 50%</span>
-                      <span id="power-label-enemy" class="power-label power-enemy">1 · ENEMY POWER</span>
-                    </div>
-                    <div class="fleet-power-track">
-                      <div id="fleet-power-fill-ally" class="fleet-power-fill-ally" style="width: 50%;"></div>
-                      <div class="fleet-power-midtick" aria-hidden="true"></div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="force-builder-grid unified-fleet-grid symmetrical-grid">
-                  <!-- Left Roster: YOUR FLEET (Top Flagship Box + 3 Aligned Escort Steppers) -->
-                  <div class="force-card force-ally-card">
-                    <div class="force-card-head">
-                      <span class="force-card-title">
-                        <span class="force-pip pip-ally" aria-hidden="true"></span>
-                        YOUR FLEET
-                      </span>
-                      <div class="force-head-right">
-                        <button type="button" id="btn-reset-allies" class="btn-fleet-reset hidden" title="Clear allied escorts back to Solo">CLEAR</button>
-                        <span id="your-force-count-badge" class="force-count-badge badge-ally">SOLO</span>
-                      </div>
-                    </div>
-
-                    <!-- Top Aligned Slot: Piloted Flagship -->
-                    <div class="fleet-top-slot piloted-flagship-box">
-                      <div class="flagship-label-row">
-                        <span class="field-label">PILOTING</span>
-                        <span id="piloting-hull-sub" class="flagship-meta">Kestrel · 2 Mounts</span>
-                      </div>
-                      <div id="picker-player-hull" class="flagship-pills" role="radiogroup" aria-label="Your Piloted Ship">
-                        <button type="button" class="flagship-pill selected" data-hull="fighter_mk1">
-                          <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
-                          <span>Fighter</span>
-                        </button>
-                        <button type="button" class="flagship-pill" data-hull="corvette_mk1">
-                          <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
-                          <span>Corvette</span>
-                        </button>
-                        <button type="button" class="flagship-pill" data-hull="frigate_mk1">
-                          <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
-                          <span>Frigate</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Skirmish Allied Escorts (Horizontally Aligned with Enemy Steppers) -->
-                    <div id="skirmish-ally-section" class="escorts-sub-block">
-                      <span class="field-label escorts-sub-label">ALLIED ESCORTS</span>
-                      <div id="picker-ally-fleet" class="fleet-stepper-list compact-steppers" aria-label="Allied Escort Fleet">
-                        <div class="fleet-stepper-row" data-fleet="ally" data-hull="fighter_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
-                            <span class="stepper-name">Fighters</span>
-                            <span class="stepper-cap">1pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove allied Fighter">−</button>
-                            <span class="stepper-val" data-count-for="ally:fighter_mk1">0</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="fighter_mk1" data-delta="1" aria-label="Add allied Fighter">+</button>
-                          </div>
-                        </div>
-
-                        <div class="fleet-stepper-row" data-fleet="ally" data-hull="corvette_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
-                            <span class="stepper-name">Corvettes</span>
-                            <span class="stepper-cap">3pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove allied Corvette">−</button>
-                            <span class="stepper-val" data-count-for="ally:corvette_mk1">0</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="corvette_mk1" data-delta="1" aria-label="Add allied Corvette">+</button>
-                          </div>
-                        </div>
-
-                        <div class="fleet-stepper-row" data-fleet="ally" data-hull="frigate_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
-                            <span class="stepper-name">Frigates</span>
-                            <span class="stepper-cap">6pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove allied Frigate">−</button>
-                            <span class="stepper-val" data-count-for="ally:frigate_mk1">0</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="frigate_mk1" data-delta="1" aria-label="Add allied Frigate">+</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Convoy Mission Allied Roster -->
-                    <div id="convoy-ally-roster" class="convoy-roster-box hidden">
-                      <!-- Populated dynamically for Defense vs Offense -->
-                    </div>
-
-                    <!-- Bottom Symmetrical Slot: Allied AI Pilot Skill -->
-                    <div class="fleet-ai-section fleet-ai-ally">
-                      <span class="field-label">ALLY AI SKILL</span>
-                      <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Allied AI Pilot Skill">
-                        <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts with relaxed aim &amp; shield timing">ROOKIE</button>
-                        <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts with smart weapon &amp; shield discipline">VETERAN</button>
-                        <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts with crisp aim, shield timing &amp; fleet obedience">ACE</button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Right Roster: ENEMY FLEET (Top Aligned Loadout Box + 3 Aligned Enemy Steppers) -->
-                  <div class="force-card force-enemy-card">
-                    <div class="force-card-head">
-                      <span class="force-card-title">
-                        <span class="force-pip pip-enemy" aria-hidden="true"></span>
-                        ENEMY FLEET
-                      </span>
-                      <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
-                    </div>
-
-                    <!-- Top Aligned Slot: Enemy Doctrine / Loadout (Mirrors Left Piloting Box Height!) -->
-                    <div id="enemy-preset-bar" class="fleet-top-slot enemy-fit-slot">
-                      <div class="flagship-label-row">
-                        <label id="enemy-preset-label" class="field-label" for="select-enemy-preset">ENEMY FIGHTER FIT</label>
-                        <span class="flagship-meta">AI Loadout</span>
-                      </div>
-                      <select id="select-enemy-preset" class="deck-select compact-select" aria-label="Enemy Loadout Preset">
-                        <!-- Dynamically populated for heaviest enemy ship class -->
-                      </select>
-                    </div>
-
-                    <!-- Skirmish Enemy Composition (Horizontally Aligned with Allied Escorts) -->
-                    <div id="skirmish-enemy-section" class="escorts-sub-block">
-                      <span class="field-label escorts-sub-label">HOSTILE SHIPS</span>
-                      <div id="picker-enemy-fleet" class="fleet-stepper-list compact-steppers" aria-label="Enemy Fleet Composition">
-                        <div class="fleet-stepper-row is-active" data-fleet="enemy" data-hull="fighter_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-enemy-fighter" aria-hidden="true"></span>
-                            <span class="stepper-name">Fighters</span>
-                            <span class="stepper-cap">1pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove enemy Fighter">−</button>
-                            <span class="stepper-val" data-count-for="enemy:fighter_mk1">1</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="fighter_mk1" data-delta="1" aria-label="Add enemy Fighter">+</button>
-                          </div>
-                        </div>
-
-                        <div class="fleet-stepper-row" data-fleet="enemy" data-hull="corvette_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-enemy-corvette" aria-hidden="true"></span>
-                            <span class="stepper-name">Corvettes</span>
-                            <span class="stepper-cap">3pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove enemy Corvette">−</button>
-                            <span class="stepper-val" data-count-for="enemy:corvette_mk1">0</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="corvette_mk1" data-delta="1" aria-label="Add enemy Corvette">+</button>
-                          </div>
-                        </div>
-
-                        <div class="fleet-stepper-row" data-fleet="enemy" data-hull="frigate_mk1">
-                          <div class="stepper-ship-info">
-                            <span class="stepper-dot dot-enemy-frigate" aria-hidden="true"></span>
-                            <span class="stepper-name">Frigates</span>
-                            <span class="stepper-cap">6pt</span>
-                          </div>
-                          <div class="stepper-control">
-                            <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove enemy Frigate">−</button>
-                            <span class="stepper-val" data-count-for="enemy:frigate_mk1">0</span>
-                            <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="frigate_mk1" data-delta="1" aria-label="Add enemy Frigate">+</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Convoy Mission Enemy Roster -->
-                    <div id="convoy-enemy-roster" class="convoy-roster-box hidden">
-                      <!-- Populated dynamically for Defense vs Offense -->
-                    </div>
-
-                    <!-- Bottom Symmetrical Slot: Enemy AI Pilot Skill -->
-                    <div class="fleet-ai-section fleet-ai-enemy">
-                      <span class="field-label">ENEMY AI SKILL</span>
-                      <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
-                        <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields — ideal for learning momentum &amp; arcs">ROOKIE</button>
-                        <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI with smart weapon &amp; shield discipline">VETERAN</button>
-                        <button type="button" class="seg-btn" data-difficulty="ace" title="Evolved Neural Ace pilots with orbital &amp; asteroid safety rails">ACE</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- STEP 3: SECTOR ENVIRONMENT (Applies cleanly to ALL missions) -->
+              <!-- STEP 2: SECTOR ENVIRONMENT (Applies cleanly to ALL missions) -->
               <div class="deck-card sector-ai-card">
                 <div class="sector-only-row">
                   <div class="deck-card-header sector-header-tight">
-                    <h2 class="deck-heading">3. SECTOR ENVIRONMENT</h2>
+                    <h2 class="deck-heading">2. SECTOR ENVIRONMENT</h2>
                     <span class="deck-subnote">Terrain &amp; gravity</span>
                   </div>
                   <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Sector Environment">
@@ -564,51 +360,226 @@
               </div>
             </div>
 
-            <!-- Right Column: Readiness & Launch Card -->
-            <div class="mission-readiness-col">
-              <div class="deck-card readiness-card">
-                <div class="readiness-head">
-                  <div>
-                    <div class="field-label">ACTIVE VESSEL</div>
-                    <h2 id="mission-hull-title" class="deck-heading">KESTREL MK-I · FIGHTER</h2>
+            <!-- STEP 3: FULL-WIDTH FLEET MATCHUP (Visual Order-of-Battle + Symmetrical Side-by-Side Rosters) -->
+            <div class="deck-card mission-config-card">
+              <div class="deck-card-header fleet-matchup-head">
+                <h2 class="deck-heading">3. FLEET MATCHUP</h2>
+                <span id="matchup-balance-pill" class="matchup-balance-pill balance-even">EVEN MATCHUP</span>
+              </div>
+
+              <!-- Live Visual Order-of-Battle Strip (Full-Width Scaled Top-Down Silhouettes Facing Off) -->
+              <div class="fleet-visual-stage">
+                <canvas id="fleet-matchup-canvas" width="1040" height="96" aria-label="Visual fleet matchup formation preview"></canvas>
+                <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
+                  <div class="fleet-power-labels">
+                    <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
+                    <span id="power-label-ratio" class="power-label power-center">50% vs 50%</span>
+                    <span id="power-label-enemy" class="power-label power-enemy">1 · ENEMY POWER</span>
                   </div>
-                  <span id="mission-hull-vitals" class="vitals-badge">160 HULL · 100 EN · 180°</span>
+                  <div class="fleet-power-track">
+                    <div id="fleet-power-fill-ally" class="fleet-power-fill-ally" style="width: 50%;"></div>
+                    <div class="fleet-power-midtick" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="force-builder-grid unified-fleet-grid symmetrical-grid">
+                <!-- Left Roster: YOUR FLEET (Top Flagship Box + 3 Aligned Escort Steppers + Ally AI Skill) -->
+                <div class="force-card force-ally-card">
+                  <div class="force-card-head">
+                    <span class="force-card-title">
+                      <span class="force-pip pip-ally" aria-hidden="true"></span>
+                      YOUR FLEET
+                    </span>
+                    <div class="force-head-right">
+                      <button type="button" id="btn-reset-allies" class="btn-fleet-reset hidden" title="Clear allied escorts back to Solo">CLEAR</button>
+                      <span id="your-force-count-badge" class="force-count-badge badge-ally">SOLO</span>
+                    </div>
+                  </div>
+
+                  <!-- Top Aligned Slot: Piloted Flagship -->
+                  <div class="fleet-top-slot piloted-flagship-box">
+                    <div class="flagship-label-row">
+                      <span class="field-label">PILOTING</span>
+                      <span id="piloting-hull-sub" class="flagship-meta">Kestrel · 2 Mounts</span>
+                    </div>
+                    <div id="picker-player-hull" class="flagship-pills" role="radiogroup" aria-label="Your Piloted Ship">
+                      <button type="button" class="flagship-pill selected" data-hull="fighter_mk1">
+                        <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
+                        <span>Fighter</span>
+                      </button>
+                      <button type="button" class="flagship-pill" data-hull="corvette_mk1">
+                        <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
+                        <span>Corvette</span>
+                      </button>
+                      <button type="button" class="flagship-pill" data-hull="frigate_mk1">
+                        <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
+                        <span>Frigate</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Skirmish Allied Escorts (Horizontally Aligned with Enemy Steppers) -->
+                  <div id="skirmish-ally-section" class="escorts-sub-block">
+                    <span class="field-label escorts-sub-label">ALLIED ESCORTS</span>
+                    <div id="picker-ally-fleet" class="fleet-stepper-list compact-steppers" aria-label="Allied Escort Fleet">
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="fighter_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
+                          <span class="stepper-name">Fighters</span>
+                          <span class="stepper-cap">1pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove allied Fighter">−</button>
+                          <span class="stepper-val" data-count-for="ally:fighter_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="fighter_mk1" data-delta="1" aria-label="Add allied Fighter">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="corvette_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
+                          <span class="stepper-name">Corvettes</span>
+                          <span class="stepper-cap">3pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove allied Corvette">−</button>
+                          <span class="stepper-val" data-count-for="ally:corvette_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="corvette_mk1" data-delta="1" aria-label="Add allied Corvette">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="frigate_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
+                          <span class="stepper-name">Frigates</span>
+                          <span class="stepper-cap">6pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove allied Frigate">−</button>
+                          <span class="stepper-val" data-count-for="ally:frigate_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="frigate_mk1" data-delta="1" aria-label="Add allied Frigate">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Convoy Mission Allied Roster -->
+                  <div id="convoy-ally-roster" class="convoy-roster-box hidden">
+                    <!-- Populated dynamically for Defense vs Offense -->
+                  </div>
+
+                  <!-- Bottom Symmetrical Slot: Allied AI Pilot Skill -->
+                  <div class="fleet-ai-section fleet-ai-ally">
+                    <span class="field-label">ALLY AI SKILL</span>
+                    <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Allied AI Pilot Skill">
+                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts with relaxed aim &amp; shield timing">ROOKIE</button>
+                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts with smart weapon &amp; shield discipline">VETERAN</button>
+                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts with crisp aim, shield timing &amp; fleet obedience">ACE</button>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="mission-preview-wrap">
-                  <canvas id="mission-ship-canvas" width="420" height="236" aria-label="Active ship readiness blueprint"></canvas>
-                </div>
+                <!-- Right Roster: ENEMY FLEET (Top Aligned Loadout Box + 3 Aligned Enemy Steppers + Enemy AI Skill) -->
+                <div class="force-card force-enemy-card">
+                  <div class="force-card-head">
+                    <span class="force-card-title">
+                      <span class="force-pip pip-enemy" aria-hidden="true"></span>
+                      ENEMY FLEET
+                    </span>
+                    <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
+                  </div>
 
-                <div class="readiness-fit-box">
-                  <div id="mission-preset-row" class="readiness-preset-row hidden">
-                    <label class="field-label" for="mission-preset-select">QUICK PRESET</label>
-                    <select id="mission-preset-select" class="deck-select compact-select" aria-label="Quick Warship Preset">
-                      <!-- Populated dynamically for Corvette / Frigate -->
+                  <!-- Top Aligned Slot: Enemy Doctrine / Loadout (Mirrors Left Piloting Box Height!) -->
+                  <div id="enemy-preset-bar" class="fleet-top-slot enemy-fit-slot">
+                    <div class="flagship-label-row">
+                      <label id="enemy-preset-label" class="field-label" for="select-enemy-preset">ENEMY FIGHTER FIT</label>
+                      <span class="flagship-meta">AI Loadout</span>
+                    </div>
+                    <select id="select-enemy-preset" class="deck-select compact-select" aria-label="Enemy Loadout Preset">
+                      <!-- Dynamically populated for heaviest enemy ship class -->
                     </select>
                   </div>
 
-                  <div class="readiness-row">
-                    <span class="field-label">WEAPONS</span>
-                    <div id="mission-weapons-summary" class="mission-weapons-summary"></div>
+                  <!-- Skirmish Enemy Composition (Horizontally Aligned with Allied Escorts) -->
+                  <div id="skirmish-enemy-section" class="escorts-sub-block">
+                    <span class="field-label escorts-sub-label">HOSTILE SHIPS</span>
+                    <div id="picker-enemy-fleet" class="fleet-stepper-list compact-steppers" aria-label="Enemy Fleet Composition">
+                      <div class="fleet-stepper-row is-active" data-fleet="enemy" data-hull="fighter_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-fighter" aria-hidden="true"></span>
+                          <span class="stepper-name">Fighters</span>
+                          <span class="stepper-cap">1pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove enemy Fighter">−</button>
+                          <span class="stepper-val" data-count-for="enemy:fighter_mk1">1</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="fighter_mk1" data-delta="1" aria-label="Add enemy Fighter">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="corvette_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-corvette" aria-hidden="true"></span>
+                          <span class="stepper-name">Corvettes</span>
+                          <span class="stepper-cap">3pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove enemy Corvette">−</button>
+                          <span class="stepper-val" data-count-for="enemy:corvette_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="corvette_mk1" data-delta="1" aria-label="Add enemy Corvette">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="frigate_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-frigate" aria-hidden="true"></span>
+                          <span class="stepper-name">Frigates</span>
+                          <span class="stepper-cap">6pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove enemy Frigate">−</button>
+                          <span class="stepper-val" data-count-for="enemy:frigate_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="frigate_mk1" data-delta="1" aria-label="Add enemy Frigate">+</button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div class="readiness-row">
-                    <span class="field-label">SUBSYSTEMS</span>
-                    <div id="mission-subsystems-badges" class="mission-sub-badges"></div>
+                  <!-- Convoy Mission Enemy Roster -->
+                  <div id="convoy-enemy-roster" class="convoy-roster-box hidden">
+                    <!-- Populated dynamically for Defense vs Offense -->
                   </div>
-                </div>
 
-                <div class="readiness-actions">
-                  <button type="button" id="btn-goto-weapons" class="btn-secondary btn-refit-cta" data-goto-tab="weapons">
-                    REFIT WEAPONS →
-                  </button>
-                  <button id="btn-start-match" class="btn-primary btn-launch-cta" type="button">
-                    LAUNCH 1v1 FIGHTER DUEL
-                  </button>
+                  <!-- Bottom Symmetrical Slot: Enemy AI Pilot Skill -->
+                  <div class="fleet-ai-section fleet-ai-enemy">
+                    <span class="field-label">ENEMY AI SKILL</span>
+                    <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
+                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields — ideal for learning momentum &amp; arcs">ROOKIE</button>
+                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI with smart weapon &amp; shield discipline">VETERAN</button>
+                      <button type="button" class="seg-btn" data-difficulty="ace" title="Evolved Neural Ace pilots with orbital &amp; asteroid safety rails">ACE</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <!-- Pinned Bottom Launch Bar (Always Visible Without Scrolling) -->
+          <footer class="tab-footer mission-launch-footer">
+            <div class="mission-footer-loadout">
+              <span id="mission-hull-vitals" class="vitals-badge">160 HULL · 100 EN · 180°</span>
+              <div id="mission-weapons-summary" class="mission-weapons-summary mission-footer-chips"></div>
+            </div>
+            <div class="mission-footer-actions">
+              <button type="button" id="btn-goto-weapons" class="btn-secondary btn-refit-cta" data-goto-tab="weapons">
+                REFIT WEAPONS →
+              </button>
+              <button id="btn-start-match" class="btn-primary btn-launch-cta" type="button">
+                LAUNCH 1v1 FIGHTER DUEL
+              </button>
+            </div>
+          </footer>
         </section>
 
         <!-- TAB 2: 2. WEAPONS (Ship-on-Left / Armory-on-Right for Fighter, Corvette & Frigate · NO Launch Button) -->

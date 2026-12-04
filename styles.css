@@ -4551,6 +4551,148 @@ body {
   margin-bottom: 0;
 }
 
+/* Zero-Scroll Widescreen Tab 1 Mission Layout (Active Vessel Column Removed) */
+.mission-layout.mission-layout-single {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 10px;
+}
+
+.mission-top-row {
+  display: grid;
+  grid-template-columns: 1.38fr 0.88fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.mission-top-row .operation-mode-card {
+  padding: 9px 13px;
+  gap: 6px;
+}
+
+.mission-top-row .sector-ai-card {
+  padding: 9px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mission-top-row .mode-card {
+  padding: 7px 11px;
+}
+
+.mission-layout-single .mission-config-card {
+  flex: 1;
+  padding: 10px 14px 12px;
+  gap: 8px;
+  justify-content: flex-start;
+}
+
+.mission-layout-single .fleet-visual-stage {
+  margin-bottom: 2px;
+}
+
+.mission-layout-single #fleet-matchup-canvas {
+  height: 92px;
+}
+
+.mission-layout-single .fleet-power-bar-wrap {
+  padding: 5px 10px 6px;
+  gap: 4px;
+}
+
+.mission-layout-single .force-builder-grid {
+  gap: 12px;
+  flex: 1;
+}
+
+.mission-layout-single .force-card {
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.mission-layout-single .fleet-top-slot {
+  min-height: 56px;
+  padding: 7px 8px;
+  margin-bottom: 4px;
+}
+
+.mission-layout-single .fleet-stepper-row {
+  padding: 5px 9px;
+}
+
+.mission-layout-single .fleet-ai-section {
+  padding-top: 7px;
+  gap: 4px;
+}
+
+/* Pinned Bottom Launch Bar on Tab 1 */
+.mission-launch-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+  background: rgba(8, 13, 22, 0.94);
+  border-top: 1px solid rgba(148, 175, 206, 0.22);
+}
+
+.mission-footer-loadout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.mission-footer-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.mission-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mission-launch-footer .btn-refit-cta {
+  width: auto;
+  padding: 10px 15px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mission-launch-footer .btn-launch-cta {
+  width: auto;
+  min-width: 245px;
+  padding: 11px 22px;
+  font-size: 13.5px;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .mission-top-row {
+    grid-template-columns: 1fr;
+  }
+
+  .mission-launch-footer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mission-footer-loadout {
+    display: none;
+  }
+}
+
 
 
 
