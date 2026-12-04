@@ -19,6 +19,9 @@
       this.subsystems = this.def.subsystems;
 
       this.isFreighter = Boolean(this.def.isFreighter);
+      this.isOrbitalBase = Boolean(this.def.isOrbitalBase);
+      this.dualShieldArcs = Boolean(this.def.dualShieldArcs);
+      this.orbitalRail = config.orbitalRail || null;
       this.dockedSafe = false;
       this.convoyStatus = 'ACTIVE';
 
@@ -311,10 +314,14 @@
       const relToCenter = HB.Math.angleDelta(center, desiredLocal);
       slot.canBearOnCursor = desiredWorldAngle === null ? true : Math.abs(relToCenter) <= halfArc + 0.002;
 
-      const clampedOffset = HB.Math.clamp(relToCenter, -halfArc, halfArc);
+      const isFull360 = (mount.arcWidth || Math.PI) >= HB.Math.TWO_PI - 0.02;
+      const clampedOffset = isFull360 ? relToCenter : HB.Math.clamp(relToCenter, -halfArc, halfArc);
       const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
       const maxStep = (mount.turnRate || 3.4) * dt;
-      const nextOffset = curOffset + HB.Math.clamp(clampedOffset - curOffset, -maxStep, maxStep);
+      const delta = isFull360
+        ? HB.Math.angleDelta(curOffset, clampedOffset)
+        : clampedOffset - curOffset;
+      const nextOffset = curOffset + HB.Math.clamp(delta, -maxStep, maxStep);
 
       slot.localAimAngle = HB.Math.normalizeAngle(center + nextOffset);
       slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
@@ -330,7 +337,8 @@
     }
 
     /**
-     * Classify whether the given world point falls inside this ship's Front Shield arc.
+     * Classify whether the given world point falls inside this ship's active Shield arc(s).
+     * Supports single Front Shield (ships) and Dual Opposing Spinning Shields (orbital bases).
      * Strictly returns 'FRONT' | 'EXPOSED' (NO Flank/Rear multipliers).
      */
     classifyHitArc(worldX, worldY) {
@@ -339,6 +347,12 @@
 
       if (rel <= this.def.frontArcHalfAngle) {
         return 'FRONT';
+      }
+      if (this.dualShieldArcs) {
+        const oppRel = Math.abs(HB.Math.angleDelta(this.body.angle + Math.PI, impactAngle));
+        if (oppRel <= this.def.frontArcHalfAngle) {
+          return 'FRONT';
+        }
       }
       return 'EXPOSED';
     }
@@ -959,12 +973,16 @@
       const mount = slot.mount;
       const w = slot.def;
       const origin = this.getMountWorldPos(slot);
-      const maxRange = w.range || 600;
+      const rawMaxRange = w.range || 600;
+      const maxRange = this.isOrbitalBase
+        ? Math.min(rawMaxRange, this.def.baseEngagementCap || 580)
+        : rawMaxRange;
       const isPD = HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false;
 
       let bestTarget = null;
       let targetIsProjectile = false;
       let bestDist = Infinity;
+      let bestScore = Infinity;
 
       const blockedByPlanet = (tx, ty) =>
         Boolean(
@@ -987,24 +1005,28 @@
           if (blockedByPlanet(p.x, p.y)) continue;
           if (d < bestDist) {
             bestDist = d;
+            bestScore = d;
             bestTarget = p;
             targetIsProjectile = true;
           }
         }
       }
 
-      // 2. Otherwise acquire nearest opposing ship in arc & range
+      // 2. Otherwise acquire nearest opposing ship in arc & range (bases shoot both teams; combat ships prefer real enemies first)
       if (!bestTarget && allShips && allShips.length > 0) {
         for (let i = 0; i < allShips.length; i++) {
           const sh = allShips[i];
           if (!sh || !sh.alive || sh.team === this.team) continue;
+          if (this.isOrbitalBase && (sh.isOrbitalBase || sh.isFreighter)) continue;
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
           if (d > maxRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
           if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
-          if (d < bestDist) {
+          const score = !this.isOrbitalBase && sh.isOrbitalBase ? d + 260 : d;
+          if (score < bestScore) {
+            bestScore = score;
             bestDist = d;
             bestTarget = sh;
             targetIsProjectile = false;
@@ -1157,6 +1179,41 @@
         }
       }
 
+      // --- Orbital Base Station-Keeping, Spinning Shield Control & Crippled De-Orbit ---
+      if (this.isOrbitalBase) {
+        const rail = this.orbitalRail;
+        if (rail && !rail.failed && this.hull <= this.maxHull * 0.25) {
+          rail.failed = true;
+          this.controls.shield = false;
+        }
+        if (rail && !rail.failed && rail.planet) {
+          this.controls.shield = true;
+          rail.angle = HB.Math.normalizeAngle(rail.angle + rail.angularSpeed * dt);
+          const pl = rail.planet;
+          const targetX = pl.x + Math.cos(rail.angle) * rail.radius;
+          const targetY = pl.y + Math.sin(rail.angle) * rail.radius;
+          const tangSpd = rail.radius * rail.angularSpeed;
+          const targetVx = -Math.sin(rail.angle) * tangSpd;
+          const targetVy = Math.cos(rail.angle) * tangSpd;
+
+          // Cancel gravity & apply damped spring station-keeping so bases orbit crisply while flexing slightly on impact
+          const g = pl.getGravityAccelAt(this.body.x, this.body.y);
+          const kPos = 3.2;
+          const kVel = 2.6;
+          const ax = -g.ax + (targetX - this.body.x) * kPos + (targetVx - this.body.vx) * kVel;
+          const ay = -g.ay + (targetY - this.body.y) * kPos + (targetVy - this.body.vy) * kVel;
+          this.body.applyForce(ax * this.body.mass, ay * this.body.mass);
+
+          // Hold steady axial spin so the dual opposing shield arcs sweep smoothly
+          const spinRate = rail.spinRate !== undefined ? rail.spinRate : this.def.spinRate || 0.35;
+          const angAcc = (spinRate - this.body.angularVelocity) * 4.5;
+          this.body.applyAngularAccel(angAcc);
+        } else {
+          // Crippled / off-rail base loses shields & falls under real Newtonian gravity into the atmosphere!
+          this.controls.shield = false;
+        }
+      }
+
       // --- Directional Q-Shield (Unified Reactor Energy — no overload lockout) ---
       const wasShieldActive = this.shieldActive;
       const wantsShield = Boolean(this.controls.shield);
@@ -1164,11 +1221,13 @@
         const minThreshold = this.shieldActive ? 0.5 : this.def.shieldMinActivateEnergy;
         if (this.energy >= minThreshold) {
           this.shieldActive = true;
-          const drain = this.def.shieldUpkeepPerSec * dt;
-          this.energy = Math.max(0, this.energy - drain);
-          this.energyRegenDelayTimer = this.def.energyRegenDelay;
-          if (this.energy <= 0.1) {
-            this.shieldActive = false;
+          if (!this.isOrbitalBase) {
+            const drain = this.def.shieldUpkeepPerSec * dt;
+            this.energy = Math.max(0, this.energy - drain);
+            this.energyRegenDelayTimer = this.def.energyRegenDelay;
+            if (this.energy <= 0.1) {
+              this.shieldActive = false;
+            }
           }
         } else {
           this.shieldActive = false;
@@ -1177,7 +1236,7 @@
         this.shieldActive = false;
       }
 
-      if (this.shieldActive && !wasShieldActive && audio) {
+      if (this.shieldActive && !wasShieldActive && audio && !this.isOrbitalBase) {
         audio.playShieldEngage(this.def.scale, this.body.x, this.body.y, camera);
       }
 
@@ -1279,7 +1338,7 @@
 
       // --- Unified Reactor Energy Regeneration ---
       if (
-        !this.shieldActive &&
+        (!this.shieldActive || this.isOrbitalBase) &&
         !this.boosting &&
         !this.isAnyCharging() &&
         !this.isFiringBeam() &&

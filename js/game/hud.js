@@ -4038,6 +4038,7 @@
       let aliveAlliedCombat = 0;
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
+        if (!sh || sh.isOrbitalBase) continue;
         if (sh.team !== player.team) {
           totalHostiles++;
           if (sh.alive) aliveHostiles++;
@@ -4089,8 +4090,14 @@
         const ai = world.enemyAI;
         const diff = (ai && ai.difficulty) || world.aiDifficulty || 'veteran';
         const isFreighter = Boolean(enemy && enemy.isFreighter);
+        const isBase = Boolean(enemy && enemy.isOrbitalBase);
         if (isFreighter) {
           this.elEnemySkillBadge.textContent = 'CARGO';
+          this.elEnemySkillBadge.className = 'enemy-skill-badge';
+        } else if (isBase) {
+          const rail = enemy.orbitalRail;
+          this.elEnemySkillBadge.textContent =
+            rail && rail.failed ? 'DE-ORBITING' : (rail && rail.orbitLabel) || 'NEUTRAL BASE';
           this.elEnemySkillBadge.className = 'enemy-skill-badge';
         } else {
           const baseLabel = diff === 'rookie' ? 'ROOKIE' : diff === 'ace' ? 'ACE' : 'VETERAN';
@@ -4117,9 +4124,11 @@
       if (this.elEnemySubsystems) {
         this.elEnemySubsystems.textContent = enemy.isFreighter
           ? 'CONVOY OBJECTIVE (+1 RAID PT)'
-          : enemy.subsystems
-            ? enemy.subsystems.summary
-            : 'STANDARD FIT';
+          : enemy.isOrbitalBase
+            ? 'NEUTRAL DEFENSE · DUAL SPINNING SHIELDS'
+            : enemy.subsystems
+              ? enemy.subsystems.summary
+              : 'STANDARD FIT';
       }
 
       const eHullPct = HB.Math.clamp(enemy.hull / enemy.maxHull, 0, 1);

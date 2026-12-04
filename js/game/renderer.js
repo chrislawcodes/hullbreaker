@@ -353,6 +353,43 @@
           ctx.restore();
         }
 
+        // 1b. Geosynchronous Orbit (GSO · 2,080m) & Lower Orbital Shell Hairlines
+        const gsoR = pl.geoSyncRadius || 5280;
+        if (gsoR > atmR + 300) {
+          ctx.save();
+          // Faint Mid-Orbit & Low-Orbit altitude tracks
+          const midR = Math.round((atmR + gsoR) * 0.5 + 320);
+          const lowR = r + 960;
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.09)';
+          ctx.lineWidth = Math.max(1.2, 0.9 * Math.min(invZoom, 5));
+          ctx.setLineDash([14 * Math.min(invZoom, 6), 18 * Math.min(invZoom, 6)]);
+          ctx.beginPath();
+          ctx.arc(0, 0, lowR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, midR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          // Crisp Geosynchronous Orbit (GSO) Ring
+          ctx.strokeStyle = 'rgba(255, 196, 94, 0.24)';
+          ctx.lineWidth = Math.max(1.8, 1.35 * Math.min(invZoom, 6));
+          ctx.setLineDash([24 * Math.min(invZoom, 8), 16 * Math.min(invZoom, 8)]);
+          ctx.beginPath();
+          ctx.arc(0, 0, gsoR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Subtle tactical GSO callout label on the northern horizon
+          const gsoAlt = Math.round(gsoR - r);
+          const fontPx = HB.Math.clamp(11 * invZoom, 11, 88);
+          ctx.font = `700 ${fontPx.toFixed(1)}px monospace`;
+          ctx.fillStyle = 'rgba(255, 206, 118, 0.55)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`GSO · ${gsoAlt}m`, 0, -gsoR - Math.max(10, 6 * invZoom));
+          ctx.restore();
+        }
+
         // 2. Multi-Layer Outer Rayleigh Atmospheric Glow (3,200m -> 3,620m)
         const haloOuterR = r + 420;
         const haloGrad = ctx.createRadialGradient(0, 0, r * 0.96, 0, 0, haloOuterR);
@@ -406,7 +443,9 @@
         ctx.fillStyle = baseGrad;
         ctx.fillRect(-r, -r, r * 2, r * 2);
 
-        // 3b. Deterministic Continental Landmasses & Highland Basins (ochre / teal / slate)
+        // 3b & 3c. Deterministic Continents & Craters (rotating in exact geosynchronous lockstep with GSO!)
+        ctx.save();
+        ctx.rotate(pl.surfacePhase || 0);
         if (pl.continents && pl.continents.length > 0) {
           for (let c = 0; c < pl.continents.length; c++) {
             const cont = pl.continents[c];
@@ -438,7 +477,6 @@
           }
         }
 
-        // 3c. Crisp Impact Craters (dark basins + sunlit rim crescents)
         if (pl.craters && pl.craters.length > 0) {
           for (let c = 0; c < pl.craters.length; c++) {
             const cr = pl.craters[c];
@@ -458,6 +496,7 @@
             ctx.stroke();
           }
         }
+        ctx.restore();
 
         // 3d. Subtle Curved Drifting Atmospheric Cloud Strata Bands
         if (pl.cloudBands && pl.cloudBands.length > 0) {
@@ -692,34 +731,43 @@
 
       ctx.rotate(b.angle);
 
-      // 2. Subtle Front Shield arc coverage guide (dynamically matches 120° / 180° / 240° subsystem!)
+      // 2. Subtle Front Shield arc coverage guide (dynamically matches 120° / 180° / 240° subsystem or Dual Opposing Base Shields!)
       if (!ship.isFreighter) {
         const cueR = ship.def.shieldRadius;
+        const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
         ctx.save();
-        ctx.strokeStyle = ship.shieldActive
-          ? 'rgba(76, 201, 240, 0.28)'
-          : ship.isPlayer
-            ? 'rgba(148, 175, 206, 0.2)'
-            : 'rgba(239, 83, 80, 0.17)';
+        ctx.strokeStyle = ship.isOrbitalBase
+          ? ship.shieldActive
+            ? 'rgba(192, 132, 252, 0.34)'
+            : 'rgba(192, 132, 252, 0.16)'
+          : ship.shieldActive
+            ? 'rgba(76, 201, 240, 0.28)'
+            : ship.isPlayer
+              ? 'rgba(148, 175, 206, 0.2)'
+              : 'rgba(239, 83, 80, 0.17)';
         ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.arc(0, 0, cueR, -frontHalf, frontHalf);
-        ctx.stroke();
-
-        // Tiny boundary ticks at -frontHalf and +frontHalf so arc width is immediately readable
         const tickIn = cueR - 3.5;
         const tickOut = cueR + 2.5;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(-frontHalf) * tickIn, Math.sin(-frontHalf) * tickIn);
-        ctx.lineTo(Math.cos(-frontHalf) * tickOut, Math.sin(-frontHalf) * tickOut);
-        ctx.moveTo(Math.cos(frontHalf) * tickIn, Math.sin(frontHalf) * tickIn);
-        ctx.lineTo(Math.cos(frontHalf) * tickOut, Math.sin(frontHalf) * tickOut);
-        ctx.stroke();
+        for (let ai = 0; ai < arcOffsets.length; ai++) {
+          const baseA = arcOffsets[ai];
+          ctx.beginPath();
+          ctx.arc(0, 0, cueR, baseA - frontHalf, baseA + frontHalf);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(baseA - frontHalf) * tickIn, Math.sin(baseA - frontHalf) * tickIn);
+          ctx.lineTo(Math.cos(baseA - frontHalf) * tickOut, Math.sin(baseA - frontHalf) * tickOut);
+          ctx.moveTo(Math.cos(baseA + frontHalf) * tickIn, Math.sin(baseA + frontHalf) * tickIn);
+          ctx.lineTo(Math.cos(baseA + frontHalf) * tickOut, Math.sin(baseA + frontHalf) * tickOut);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
-      // 3 & 4. Hull Geometry + Thrusters (Frigate 6x Capital vs Corvette 3x Warship vs Freighter 2x vs Fighter 1x)
-      if (ship.def.shipClass === 'Frigate') {
+      // 3 & 4. Hull Geometry + Thrusters (Orbital Bases, Frigate 6x, Corvette 3x, Freighter 2x, Fighter 1x)
+      if (ship.isOrbitalBase) {
+        this._drawOrbitalBaseHull(ctx, ship);
+      } else if (ship.def.shipClass === 'Frigate') {
         this._drawFrigateHull(ctx, ship);
       } else if (ship.def.shipClass === 'Corvette') {
         this._drawCorvetteHull(ctx, ship);
@@ -815,41 +863,54 @@
         ctx.fillRect(-20.5 * scale, -3.5 * scale, 3 * scale, 7 * scale);
       }
 
-      // 5. Active Front Shield Arc (Q-Shield)
+      // 5. Active Shield Arc(s) (Q-Shield or Dual Opposing Spinning Base Shields)
       if (ship.shieldActive) {
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
+        const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
+        const isLargeHull =
+          ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+        const isMidHull =
+          ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
 
         ctx.save();
-        ctx.strokeStyle = shieldColor;
-        ctx.globalAlpha = 0.25;
-        ctx.lineWidth =
-          ship.def.shipClass === 'Frigate' ? 16 : ship.def.shipClass === 'Corvette' ? 12 : 9;
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(0, 0, sr, -frontHalf, frontHalf);
-        ctx.stroke();
+        for (let ai = 0; ai < arcOffsets.length; ai++) {
+          const baseA = arcOffsets[ai];
+          ctx.strokeStyle = shieldColor;
+          ctx.globalAlpha = 0.25;
+          ctx.lineWidth = isLargeHull ? 16 : isMidHull ? 12 : 9;
+          ctx.beginPath();
+          ctx.arc(0, 0, sr, baseA - frontHalf, baseA + frontHalf);
+          ctx.stroke();
 
-        ctx.globalAlpha = 0.92;
-        ctx.lineWidth =
-          ship.def.shipClass === 'Frigate' ? 4.8 : ship.def.shipClass === 'Corvette' ? 3.8 : 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, sr, -frontHalf, frontHalf);
-        ctx.stroke();
+          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = isLargeHull ? 4.8 : isMidHull ? 3.8 : 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, sr, baseA - frontHalf, baseA + frontHalf);
+          ctx.stroke();
 
-        ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = '#e8fbff';
-        ctx.beginPath();
-        ctx.arc(0, 0, sr - 4.5, -frontHalf * 0.92, frontHalf * 0.92);
-        ctx.stroke();
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = '#e8fbff';
+          ctx.beginPath();
+          ctx.arc(0, 0, sr - 4.5, baseA - frontHalf * 0.92, baseA + frontHalf * 0.92);
+          ctx.stroke();
+        }
 
         for (let i = 0; i < ship.shieldImpactRipples.length; i++) {
           const rip = ship.shieldImpactRipples[i];
           const progress = 1 - rip.life / rip.maxLife;
           const span = (rip.resisted ? 0.16 : 0.24) + progress * (rip.resisted ? 0.24 : 0.38);
-          const aStart = HB.Math.clamp(rip.localAngle - span, -frontHalf, frontHalf);
-          const aEnd = HB.Math.clamp(rip.localAngle + span, -frontHalf, frontHalf);
+          // Clamp ripple cleanly to whichever shield arc (front 0 or opposing PI) was struck
+          const hitOpp =
+            ship.dualShieldArcs &&
+            Math.abs(HB.Math.angleDelta(Math.PI, rip.localAngle)) <
+              Math.abs(HB.Math.angleDelta(0, rip.localAngle));
+          const centerA = hitOpp ? Math.PI : 0;
+          const relLocal = HB.Math.angleDelta(centerA, rip.localAngle);
+          const aStart = centerA + HB.Math.clamp(relLocal - span, -frontHalf, frontHalf);
+          const aEnd = centerA + HB.Math.clamp(relLocal + span, -frontHalf, frontHalf);
           ctx.globalAlpha = (1 - progress) * (rip.resisted ? 0.72 : 0.96);
           ctx.strokeStyle = rip.resisted ? '#d4bc94' : '#ffffff';
           ctx.lineWidth = (rip.resisted ? 3.2 : 4.8) * (1 - progress * 0.5);
@@ -1570,11 +1631,231 @@
       }
     }
 
+    /**
+     * Render Neutral Multi-Size Orbiting Defense Bases:
+     * - satellite (1x Fighter size): Compact octagonal sentry + radiator vanes + central turret
+     * - outpost   (3x Corvette size): Armored cross-truss relay + shield emitter booms + core medium turret + flank PD
+     * - bastion   (6x Frigate size): Massive hex-ring GSO fortress + dual heavy emitter pylons + dorsal Flak/Repulsor pods + flank PD
+     */
+    _drawOrbitalBaseHull(ctx, ship) {
+      const isFlashing = ship.hitFlashTimer > 0;
+      const tier = ship.def.baseTier || 'satellite';
+      const failed = Boolean(ship.orbitalRail && ship.orbitalRail.failed);
+      const tNow = performance.now();
+      const pulse = 0.65 + 0.35 * Math.sin(tNow * 0.006);
+      const blink = Math.floor(tNow / 520) % 2 === 0;
+
+      const baseFill = isFlashing ? '#ffffff' : '#25263a';
+      const darkFill = isFlashing ? '#ffffff' : '#161727';
+      const trimStroke = isFlashing ? '#ffffff' : failed ? '#ff6b4a' : '#ffb347';
+      const hullStroke = isFlashing ? '#ffffff' : '#a8a6c8';
+      const emitterColor = isFlashing ? '#ffffff' : failed ? '#ff6b4a' : '#c084fc';
+
+      if (tier === 'bastion') {
+        // --- FRIGATE-SIZED (6x) GSO DEFENSE BASTION (r = 96) ---
+        // Outer industrial octagonal superstructure ring
+        ctx.fillStyle = darkFill;
+        ctx.strokeStyle = hullStroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+          const rr = k % 2 === 0 ? 86 : 78;
+          const px = Math.cos(a) * rr;
+          const py = Math.sin(a) * rr;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Heavy armored East/West Shield Projector Booms (aligned to 0 and PI spinning shield arcs!)
+        ctx.fillStyle = baseFill;
+        ctx.strokeStyle = trimStroke;
+        ctx.lineWidth = 2.0;
+        ctx.fillRect(-94, -22, 188, 44);
+        ctx.strokeRect(-94, -22, 188, 44);
+
+        // Glowing dual shield emitter dishes at +X and -X tips
+        ctx.fillStyle = emitterColor;
+        ctx.globalAlpha = ship.shieldActive ? 0.92 : 0.32;
+        ctx.fillRect(88, -16, 7, 32);
+        ctx.fillRect(-95, -16, 7, 32);
+        ctx.globalAlpha = 1;
+
+        // Open North/South weapon bay platforms (visually readable exposed flanks between spinning shields!)
+        ctx.fillStyle = baseFill;
+        ctx.strokeStyle = hullStroke;
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-26, -74, 52, 148);
+        ctx.strokeRect(-26, -74, 52, 148);
+
+        // Central Reactor Core Drum
+        ctx.fillStyle = darkFill;
+        ctx.strokeStyle = trimStroke;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+
+        if (!isFlashing) {
+          ctx.fillStyle = failed ? `rgba(255, 107, 74, ${pulse.toFixed(2)})` : `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.fillStyle = '#fff5e0';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        }
+      } else if (tier === 'outpost') {
+        // --- CORVETTE-SIZED (3x) MID-ORBIT AEGIS OUTPOST (r = 50) ---
+        // Recessed hexagonal deck
+        ctx.fillStyle = darkFill;
+        ctx.strokeStyle = hullStroke;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * HB.Math.TWO_PI;
+          const px = Math.cos(a) * 44;
+          const py = Math.sin(a) * 44;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Twin Shield Emitter Booms aligned to 0 and PI
+        ctx.fillStyle = baseFill;
+        ctx.strokeStyle = trimStroke;
+        ctx.lineWidth = 1.7;
+        ctx.fillRect(-50, -13, 100, 26);
+        ctx.strokeRect(-50, -13, 100, 26);
+
+        ctx.fillStyle = emitterColor;
+        ctx.globalAlpha = ship.shieldActive ? 0.9 : 0.3;
+        ctx.fillRect(46, -10, 5, 20);
+        ctx.fillRect(-51, -10, 5, 20);
+        ctx.globalAlpha = 1;
+
+        // Exposed transverse truss bar
+        ctx.fillStyle = baseFill;
+        ctx.strokeStyle = hullStroke;
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-13, -38, 26, 76);
+        ctx.strokeRect(-13, -38, 26, 76);
+
+        // Central turret ring
+        ctx.fillStyle = darkFill;
+        ctx.strokeStyle = trimStroke;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // --- FIGHTER-SIZED (1x) LOW-ORBIT SENTINEL SATELLITE (r = 22) ---
+        // Transverse solar/radiator vanes (exposed flanks)
+        ctx.fillStyle = isFlashing ? '#ffffff' : '#1d2d44';
+        ctx.strokeStyle = isFlashing ? '#ffffff' : '#6488b0';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-5, -22, 10, 44);
+        ctx.strokeRect(-5, -22, 10, 44);
+
+        // Octagonal armored sentry chassis + twin shield emitter fins along 0 / PI
+        ctx.fillStyle = baseFill;
+        ctx.strokeStyle = trimStroke;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(21, -5);
+        ctx.lineTo(21, 5);
+        ctx.lineTo(9, 13);
+        ctx.lineTo(-9, 13);
+        ctx.lineTo(-21, 5);
+        ctx.lineTo(-21, -5);
+        ctx.lineTo(-9, -13);
+        ctx.lineTo(9, -13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = emitterColor;
+        ctx.globalAlpha = ship.shieldActive ? 0.9 : 0.3;
+        ctx.fillRect(19, -5, 3, 10);
+        ctx.fillRect(-22, -5, 3, 10);
+        ctx.globalAlpha = 1;
+      }
+
+      // Blinking orbital navigation strobes
+      if (!isFlashing && tier !== 'satellite') {
+        const bOff = tier === 'bastion' ? 70 : 34;
+        ctx.fillStyle = blink ? '#ffb347' : 'rgba(255, 179, 71, 0.25)';
+        ctx.beginPath();
+        ctx.arc(0, -bOff, 2.6, 0, HB.Math.TWO_PI);
+        ctx.arc(0, bOff, 2.6, 0, HB.Math.TWO_PI);
+        ctx.fill();
+      }
+
+      // Rotating Base Turrets (drawn on top of station pods!)
+      for (let i = 0; i < ship.weapons.length; i++) {
+        const sl = ship.weapons[i];
+        const m = sl.mount;
+        if (!m) continue;
+        const isMed = m.size === 'medium';
+
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(sl.localAimAngle || 0);
+
+        if (isMed) {
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#2d2b44';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : '#ffb347';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(10, -6.5);
+          ctx.lineTo(12, 0);
+          ctx.lineTo(10, 6.5);
+          ctx.lineTo(-8, 9.5);
+          ctx.lineTo(-11, 4.5);
+          ctx.lineTo(-11, -4.5);
+          ctx.lineTo(-8, -9.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#d2d4e8';
+          ctx.fillRect(7, -5.5, 17, 3.2);
+          ctx.fillRect(7, 2.3, 17, 3.2);
+          ctx.fillStyle = sl.def.color;
+          ctx.fillRect(-3, -2.8, 7.5, 5.6);
+        } else {
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#2b2a40';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : '#ffb347';
+          ctx.lineWidth = 1.45;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.2, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#d4d8ec';
+          ctx.fillRect(2, -1.7, 10.5, 3.4);
+          ctx.fillStyle = sl.def.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.3, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     _drawWorldMiniBars(ctx, ship, camera) {
       const invZoom = 1 / Math.max(camera.zoom, 0.28);
-      const isFrigate = ship.def.shipClass === 'Frigate';
-      const isCorvette = ship.def.shipClass === 'Corvette';
+      const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const isCorvette = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
       const isFreighter = Boolean(ship.isFreighter);
+      const isBase = Boolean(ship.isOrbitalBase);
       const barW = (isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
       const barH = (isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
       const yOffset = -((ship.def.shieldRadius || ship.body.radius + 12) + 16 * invZoom);
@@ -1586,12 +1867,18 @@
       ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (isFreighter ? 2 : 5) * invZoom);
 
       const hullPct = HB.Math.clamp(ship.hull / ship.maxHull, 0, 1);
-      ctx.fillStyle = isFreighter ? '#f4b942' : ship.team === 'player' ? '#52e5b7' : '#ef5350';
+      ctx.fillStyle = isFreighter
+        ? '#f4b942'
+        : isBase
+          ? '#ffb347'
+          : ship.team === 'player'
+            ? '#52e5b7'
+            : '#ef5350';
       ctx.fillRect(x, y, barW * hullPct, barH);
 
       if (!isFreighter) {
         const energyPct = HB.Math.clamp(ship.energy / ship.maxEnergy, 0, 1);
-        ctx.fillStyle = '#f4b942';
+        ctx.fillStyle = isBase ? '#c084fc' : '#f4b942';
         ctx.fillRect(x, y + barH + 1 * invZoom, barW * energyPct, 2 * invZoom);
       }
       ctx.restore();
@@ -3238,6 +3525,9 @@
 
     /** Screen-edge directional chevron whenever an enemy or allied wingman leaves the viewport */
     _drawOffscreenTargetIndicator(ctx, player, targetShip, camera, world) {
+      if (targetShip.isOrbitalBase && (!world || world.lockedTarget !== targetShip)) {
+        return;
+      }
       const screenPos = camera.worldToScreen(targetShip.body.x, targetShip.body.y);
       const isFreighter = Boolean(targetShip.isFreighter);
       const isRaidObjective = Boolean(
@@ -3877,7 +4167,7 @@
         ctx.stroke();
       }
 
-      // 4. Ships (Freighters = gold squares, Allies = cyan, Enemies = red)
+      // 4. Ships (Freighters = gold squares, Neutral Bases = violet-amber diamonds, Allies = cyan, Enemies = red)
       const ships = world.ships || [];
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
@@ -3894,6 +4184,20 @@
           ctx.lineWidth = 1;
           ctx.fillRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
           ctx.strokeRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
+        } else if (sh.isOrbitalBase) {
+          const dSz =
+            sh.def.baseTier === 'bastion' ? 5.2 : sh.def.baseTier === 'outpost' ? 3.8 : 2.7;
+          ctx.fillStyle = '#c084fc';
+          ctx.strokeStyle = '#ffb347';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y - dSz);
+          ctx.lineTo(pt.x + dSz, pt.y);
+          ctx.lineTo(pt.x, pt.y + dSz);
+          ctx.lineTo(pt.x - dSz, pt.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         } else if (sh.team === player.team) {
           ctx.fillStyle = '#4cc9f0';
           ctx.beginPath();

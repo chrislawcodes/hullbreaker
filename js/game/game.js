@@ -773,7 +773,7 @@
       const spd = speedMag !== undefined ? speedMag : 90;
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
-        if (!sh || !sh.body) continue;
+        if (!sh || !sh.body || sh.isOrbitalBase) continue;
         const dx = sh.body.x - planet.x;
         const dy = sh.body.y - planet.y;
         const d = Math.max(1, Math.hypot(dx, dy));
@@ -786,6 +786,103 @@
         sh.body.vx = tx * useSpd;
         sh.body.vy = ty * useSpd;
       }
+    }
+
+    /**
+     * Spawn neutral multi-altitude orbiting defense bases around a planet:
+     * - Low Orbit (~4,160m, alt 960m): Fighter-sized Sentinel Satellites (fast orbit, 2x 76° spinning shields)
+     * - Mid Orbit (~4,700m, alt 1,500m): Corvette-sized Aegis Outposts (medium orbit, 2x 90° spinning shields)
+     * - Geosynchronous Orbit (5,280m, alt 2,080m): Frigate-sized GSO Bastions (locked to planet spin, 2x 104° spinning shields)
+     * Neutral ('neutral') bases fire at BOTH teams and lose station-keeping (de-orbiting!) below 25% hull.
+     */
+    _spawnOrbitalBases(planet, options) {
+      if (!planet) return [];
+      const opts = options || {};
+      const isConvoy = Boolean(opts.isConvoy);
+      const spawnZones = opts.spawnZones || [];
+      const gsoR = planet.geoSyncRadius || 5280;
+      const midR = Math.round((planet.atmosphereRadius + gsoR) * 0.5 + 320); // ~4,700m
+      const lowR = planet.radius + 960; // ~4,160m
+
+      const neutralColors = {
+        hull: '#d6d2e8',
+        trim: '#ffb347',
+        engine: '#ffb347',
+        shield: '#c084fc'
+      };
+
+      const north = -Math.PI * 0.5;
+      const deg = HB.Math.DEG_TO_RAD;
+      const specs = isConvoy
+        ? [
+            // High-orbit GSO Bastion & Mid-Orbit Outpost framing the orbital corridor (clear of Freighter lane)
+            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + 14 * deg, spinDir: 1, orbitLabel: 'GSO ORBIT' },
+            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 180, angle: north + 32 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+            { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 360, angle: north - 8 * deg, spinDir: 1, orbitLabel: 'HIGH ORBIT' }
+          ]
+        : [
+            // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (5,280m — locked to planet spin!)
+            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north, spinDir: 1, orbitLabel: 'GSO ORBIT' },
+            { id: 'base_gso_2', name: 'BASTION-GSO-2', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + Math.PI, spinDir: -1, orbitLabel: 'GSO ORBIT' },
+            // 2x Corvette-sized Aegis Outposts in Mid Orbit (4,700m — faster than GSO)
+            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 17 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
+            { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 17 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+            // 2x Fighter-sized Sentinel Satellites in Low Orbit (4,160m — fastest inner orbit!)
+            { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 24 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
+            { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+          ];
+
+      const spawned = [];
+      for (let i = 0; i < specs.length; i++) {
+        const sp = specs[i];
+        const x = planet.x + Math.cos(sp.angle) * sp.radius;
+        const y = planet.y + Math.sin(sp.angle) * sp.radius;
+        const orbitSpeed =
+          typeof planet.getStationOrbitSpeed === 'function'
+            ? planet.getStationOrbitSpeed(sp.radius)
+            : 82;
+        const angularSpeed = orbitSpeed / Math.max(sp.radius, 1);
+        const vx = -Math.sin(sp.angle) * orbitSpeed;
+        const vy = Math.cos(sp.angle) * orbitSpeed;
+        const baseDef = HB.Data.getShipDef(sp.shipDefId);
+        const spinRate = (baseDef.spinRate || 0.35) * (sp.spinDir || 1);
+
+        const baseShip = new HB.Ship({
+          id: sp.id,
+          name: sp.name,
+          team: 'neutral',
+          isPlayer: false,
+          shipDefId: sp.shipDefId,
+          autoSafetyFloor: 0.12,
+          x,
+          y,
+          vx,
+          vy,
+          angle: sp.angle + Math.PI * 0.25,
+          colors: neutralColors,
+          orbitalRail: {
+            planet,
+            radius: sp.radius,
+            angle: sp.angle,
+            angularSpeed,
+            spinRate,
+            orbitLabel: sp.orbitLabel || 'ORBITAL',
+            failed: false
+          }
+        });
+        baseShip.controls.shield = true;
+        baseShip.shieldActive = true;
+        this.world.ships.push(baseShip);
+        spawned.push(baseShip);
+
+        // Keep asteroids clear of each station's starting footprint
+        spawnZones.push({
+          x,
+          y,
+          clearRadius: baseShip.body.radius + 170
+        });
+      }
+      return spawned;
     }
 
     _initConvoyMission(playerColors, allyColors, enemyColors) {
@@ -1038,6 +1135,7 @@
       }
 
       if (planet) {
+        this._spawnOrbitalBases(planet, { isConvoy: true });
         this._applyInitialOrbitalDrift(this.world.ships, planet, 75);
       }
 
@@ -1838,6 +1936,9 @@
           // Gentle initial tangential orbital drift (~90 u/s) so orbital pull & glide feel immediate
           this._applyInitialOrbitalDrift(this.world.ships, planet, 90);
 
+          // Spawn neutral multi-altitude orbiting defense bases (Satellites, Outposts, GSO Bastions)
+          this._spawnOrbitalBases(planet, { spawnZones });
+
           if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
             this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, {
               spawnZones
@@ -1857,6 +1958,7 @@
         if (this.world.asteroids.length > 0) {
           for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
             const sh = this.world.ships[sIdx];
+            if (!sh || sh.isOrbitalBase) continue;
             const shRad = sh.radius || sh.def.radius || 24;
             for (let pass = 0; pass < 3; pass++) {
               for (let aIdx = 0; aIdx < this.world.asteroids.length; aIdx++) {
@@ -1982,14 +2084,16 @@
       const player = this.world.player;
       const playerTeam = player ? player.team : 'player';
       let lockedAlive = null;
-      let nearestAlive = null;
-      let nearestDist = Infinity;
+      let nearestEnemyAlive = null;
+      let nearestEnemyDist = Infinity;
+      let nearestAnyAlive = null;
+      let nearestAnyDist = Infinity;
       let anyHostile = null;
 
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
         if (!sh || sh.team === playerTeam) continue;
-        anyHostile = anyHostile || sh;
+        if (!sh.isOrbitalBase) anyHostile = anyHostile || sh;
         if (!sh.alive) continue;
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
           lockedAlive = sh;
@@ -1997,13 +2101,17 @@
         const d = player
           ? HB.Math.dist(player.body.x, player.body.y, sh.body.x, sh.body.y)
           : 0;
-        if (d < nearestDist) {
-          nearestDist = d;
-          nearestAlive = sh;
+        if (!sh.isOrbitalBase && d < nearestEnemyDist) {
+          nearestEnemyDist = d;
+          nearestEnemyAlive = sh;
+        }
+        if (d < nearestAnyDist) {
+          nearestAnyDist = d;
+          nearestAnyAlive = sh;
         }
       }
 
-      const activeTarget = lockedAlive || nearestAlive || null;
+      const activeTarget = lockedAlive || nearestEnemyAlive || nearestAnyAlive || null;
       this.lockedTargetId = activeTarget ? activeTarget.id : null;
       this.world.lockedTarget = activeTarget;
       this.world.enemy = activeTarget || anyHostile;
@@ -2023,7 +2131,7 @@
       let bestDist = Infinity;
       for (let i = 0; i < this.world.ships.length; i++) {
         const cand = this.world.ships[i];
-        if (!cand || !cand.alive || cand.team === ship.team) continue;
+        if (!cand || !cand.alive || cand.team === ship.team || cand.isOrbitalBase) continue;
         const d = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
         if (d < bestDist) {
           bestDist = d;
@@ -2095,7 +2203,7 @@
       let aliveFoes = 0;
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
-        if (!sh || sh.isFreighter) continue;
+        if (!sh || sh.isFreighter || sh.isOrbitalBase) continue;
         if (sh.team === playerTeam) {
           totalAllies++;
           if (sh.alive) aliveAllies++;

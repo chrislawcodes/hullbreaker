@@ -214,7 +214,7 @@
       let bestScore = Infinity;
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
-        if (!cand || !cand.alive || cand.team === s.team) continue;
+        if (!cand || !cand.alive || cand.team === s.team || cand.isOrbitalBase) continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
         if (followPlayer) {
           // Follow mode prioritizes threats closest to the player ship
@@ -409,21 +409,25 @@
       );
     }
 
-    /** Gentle repulsion vector away from nearby same-team allies so squadrons don't clump */
+    /** Gentle repulsion vector away from nearby same-team allies & neutral orbital base hulls */
     _computeAllySeparation(allShips) {
       if (!Array.isArray(allShips) || allShips.length <= 2) return { x: 0, y: 0 };
       const s = this.ship;
       let sepX = 0;
       let sepY = 0;
       for (let i = 0; i < allShips.length; i++) {
-        const ally = allShips[i];
-        if (!ally || !ally.alive || ally === s || ally.team !== s.team) continue;
-        const dx = s.body.x - ally.body.x;
-        const dy = s.body.y - ally.body.y;
+        const other = allShips[i];
+        if (!other || !other.alive || other === s) continue;
+        const isBase = Boolean(other.isOrbitalBase);
+        if (!isBase && other.team !== s.team) continue;
+        const dx = s.body.x - other.body.x;
+        const dy = s.body.y - other.body.y;
         const d = Math.hypot(dx, dy);
-        const minSpace = (s.body.radius + ally.body.radius) * 2.4 + 65;
+        const minSpace = isBase
+          ? s.body.radius + other.body.radius + 110
+          : (s.body.radius + other.body.radius) * 2.4 + 65;
         if (d > 1 && d < minSpace) {
-          const weight = (minSpace - d) / minSpace;
+          const weight = ((minSpace - d) / minSpace) * (isBase ? 1.85 : 1.0);
           sepX += (dx / d) * weight;
           sepY += (dy / d) * weight;
         }

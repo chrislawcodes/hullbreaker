@@ -33,6 +33,7 @@
       this.atmosphereRadius =
         cfg.atmosphereRadius !== undefined ? cfg.atmosphereRadius : this.radius + 280;
       this.atmosphereHeight = Math.max(1, this.atmosphereRadius - this.radius);
+      this.geoSyncRadius = cfg.geoSyncRadius !== undefined ? cfg.geoSyncRadius : 5280;
       this.gravityWellRadius =
         cfg.gravityWellRadius !== undefined ? cfg.gravityWellRadius : 9600;
 
@@ -40,6 +41,10 @@
       this.gravityConstant = cfg.gravityConstant !== undefined ? cfg.gravityConstant : 1.0;
       this.mass = cfg.mass !== undefined ? cfg.mass : 4.6e8;
       this.mu = this.gravityConstant * this.mass;
+
+      // Axial spin locked to Geosynchronous Orbit (72 m/s at r = 5,280m -> 0.01364 rad/s)
+      this.geoSyncSpeed = cfg.geoSyncSpeed !== undefined ? cfg.geoSyncSpeed : 72;
+      this.geoSyncAngularSpeed = this.geoSyncSpeed / Math.max(this.geoSyncRadius, 1);
 
       // Upper-left solar illumination angle (-0.68 rad relative to north -> dramatic sunlit NW limb & SE terminator)
       this.sunAngle = cfg.sunAngle !== undefined ? cfg.sunAngle : -0.68;
@@ -49,6 +54,7 @@
       this.sunDirY = Math.sin(this.sunDirAngle);
 
       this.seed = cfg.seed !== undefined ? cfg.seed : 42073;
+      this.surfacePhase = cfg.surfacePhase || 0;
       this.cloudPhase = cfg.cloudPhase || 0;
 
       this._buildProceduralFeatures();
@@ -155,8 +161,9 @@
       }
     }
 
-    /** Advance slow axial cloud rotation */
+    /** Advance axial planetary rotation (locked to GSO) & upper cloud drift */
     update(dt) {
+      this.surfacePhase = (this.surfacePhase + dt * this.geoSyncAngularSpeed) % HB.Math.TWO_PI;
       this.cloudPhase = (this.cloudPhase + dt * 0.008) % (HB.Math.TWO_PI * 100);
     }
 
@@ -206,6 +213,18 @@
     getCircularOrbitSpeed(distFromCenter) {
       const r = Math.max(this.radius, distFromCenter || this.radius + 950);
       return Math.sqrt(this.mu / r);
+    }
+
+    /**
+     * Playable Kepler-ordered orbital speed for orbiting bases at radius r:
+     * - Exactly matches planetary rotation at geoSyncRadius (72 m/s at 5,280m)
+     * - Scales faster in lower orbits (~92 m/s Mid Orbit, ~118 m/s Low Orbit)
+     *   so inner satellites visibly overtake outer bastions while remaining fightable by all hull classes.
+     */
+    getStationOrbitSpeed(distFromCenter) {
+      const r = Math.max(this.atmosphereRadius + 200, distFromCenter || this.geoSyncRadius);
+      const ratio = this.geoSyncRadius / r;
+      return HB.Math.clamp(this.geoSyncSpeed * Math.pow(ratio, 2.05), 48, 132);
     }
 
     /** Raycast against planetary solid surface (radius) for beam/lance/sightline horizon occlusion */

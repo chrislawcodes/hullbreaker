@@ -467,6 +467,251 @@
       mounts: [],
       weaponLoadout: [],
       subParts: []
+    },
+
+    orbital_sat_mk1: {
+      id: 'orbital_sat_mk1',
+      name: 'Sentinel Satellite',
+      shipClass: 'Satellite',
+      isOrbitalBase: true,
+      dualShieldArcs: true,
+      baseTier: 'satellite',
+      baseEngagementCap: 490,
+      spinRate: 0.56,
+
+      // Fighter-sized (1x) low-orbit defense satellite
+      scale: 1.0,
+      radius: 22,
+      mass: 115,
+
+      maxHull: 200,
+      maxEnergy: 120,
+      energyRegenPerSec: 20,
+      energyRegenDelay: 1.5,
+
+      thrustForce: 0,
+      retroForce: 0,
+      boostForce: 0,
+      boostEnergyPerSec: 999,
+      linearDrag: 0.08,
+      maxCruiseSpeed: 150,
+      maxBoostSpeed: 150,
+      overspeedDrag: 1.0,
+
+      turnAccel: 0,
+      maxTurnRate: 2.2,
+      angularDrag: 0.25,
+
+      // Dual opposing 76° spinning shield arcs (152° total shield, 208° exposed hull gap!)
+      frontArcHalfAngle: 38 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 34,
+      shieldUpkeepPerSec: 1.2,
+      shieldEnergyPerDamage: 0.78,
+      shieldMinActivateEnergy: 24,
+
+      hardpoints: [{ x: 0, y: 0 }],
+      mounts: [
+        {
+          id: 'dorsal_turret',
+          label: 'DORSAL SENTRY',
+          size: 'small',
+          kind: 'turret',
+          x: 0,
+          y: 0,
+          arcCenter: 0,
+          arcWidth: HB.Math.TWO_PI,
+          turnRate: 3.4,
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['plasma_cannon'],
+      subParts: []
+    },
+
+    orbital_outpost_mk1: {
+      id: 'orbital_outpost_mk1',
+      name: 'Aegis Outpost',
+      shipClass: 'Outpost',
+      isOrbitalBase: true,
+      dualShieldArcs: true,
+      baseTier: 'outpost',
+      baseEngagementCap: 560,
+      spinRate: 0.36,
+
+      // Corvette-sized (3x) mid-orbit defense relay platform
+      scale: 2.8,
+      radius: 50,
+      mass: 430,
+
+      maxHull: 620,
+      maxEnergy: 230,
+      energyRegenPerSec: 30,
+      energyRegenDelay: 1.65,
+
+      thrustForce: 0,
+      retroForce: 0,
+      boostForce: 0,
+      boostEnergyPerSec: 999,
+      linearDrag: 0.06,
+      maxCruiseSpeed: 130,
+      maxBoostSpeed: 130,
+      overspeedDrag: 1.0,
+
+      turnAccel: 0,
+      maxTurnRate: 1.6,
+      angularDrag: 0.25,
+
+      // Dual opposing 90° spinning shield arcs (180° total shield, 180° exposed docking trench!)
+      frontArcHalfAngle: 45 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 72,
+      shieldUpkeepPerSec: 1.8,
+      shieldEnergyPerDamage: 0.74,
+      shieldMinActivateEnergy: 38,
+
+      hardpoints: [{ x: 0, y: 0 }],
+      mounts: [
+        {
+          id: 'dorsal_core',
+          label: 'CORE FLAK',
+          size: 'medium',
+          kind: 'turret',
+          x: 0,
+          y: 0,
+          arcCenter: 0,
+          arcWidth: HB.Math.TWO_PI,
+          turnRate: 2.3,
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_east',
+          label: 'EAST PD',
+          size: 'small',
+          kind: 'turret',
+          x: 34,
+          y: 0,
+          arcCenter: 0,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.0,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_west',
+          label: 'WEST PD',
+          size: 'small',
+          kind: 'turret',
+          x: -34,
+          y: 0,
+          arcCenter: Math.PI,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.0,
+          defaultWeapon: 'arc_lightning',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['flak_cannon', 'ballistic_stream', 'arc_lightning'],
+      subParts: []
+    },
+
+    orbital_bastion_mk1: {
+      id: 'orbital_bastion_mk1',
+      name: 'GSO Bastion',
+      shipClass: 'Bastion',
+      isOrbitalBase: true,
+      dualShieldArcs: true,
+      baseTier: 'bastion',
+      baseEngagementCap: 640,
+      spinRate: 0.24,
+
+      // Frigate-sized (6x) geosynchronous orbital defense fortress
+      scale: 5.5,
+      radius: 96,
+      mass: 1200,
+
+      maxHull: 1450,
+      maxEnergy: 400,
+      energyRegenPerSec: 44,
+      energyRegenDelay: 1.8,
+
+      thrustForce: 0,
+      retroForce: 0,
+      boostForce: 0,
+      boostEnergyPerSec: 999,
+      linearDrag: 0.05,
+      maxCruiseSpeed: 110,
+      maxBoostSpeed: 110,
+      overspeedDrag: 1.0,
+
+      turnAccel: 0,
+      maxTurnRate: 1.1,
+      angularDrag: 0.25,
+
+      // Dual opposing 104° spinning heavy shield arcs (208° shield, 152° exposed flank bays!)
+      frontArcHalfAngle: 52 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 132,
+      shieldUpkeepPerSec: 2.4,
+      shieldEnergyPerDamage: 0.70,
+      shieldMinActivateEnergy: 56,
+
+      hardpoints: [{ x: 0, y: 0 }],
+      mounts: [
+        {
+          id: 'pod_north',
+          label: 'NORTH FLAK',
+          size: 'medium',
+          kind: 'turret',
+          x: 0,
+          y: -52,
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pod_south',
+          label: 'SOUTH REPULSOR',
+          size: 'medium',
+          kind: 'turret',
+          x: 0,
+          y: 52,
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.1,
+          defaultWeapon: 'repulsor_cone',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_east',
+          label: 'EAST PD',
+          size: 'small',
+          kind: 'turret',
+          x: 68,
+          y: 0,
+          arcCenter: 0,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.2,
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_west',
+          label: 'WEST PD',
+          size: 'small',
+          kind: 'turret',
+          x: -68,
+          y: 0,
+          arcCenter: Math.PI,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.2,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['flak_cannon', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
+      subParts: []
     }
   };
 
@@ -725,7 +970,7 @@
 
     const roundClean = (v) => Math.round(v * 10000) / 10000;
     const frontArcHalfDeg =
-      sMods.frontArcDeg !== undefined
+      !base.isOrbitalBase && sMods.frontArcDeg !== undefined
         ? sMods.frontArcDeg
         : Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG);
 
