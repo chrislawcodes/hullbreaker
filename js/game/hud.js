@@ -1253,6 +1253,12 @@
       this.elMissionHullTitle = document.getElementById('mission-hull-title');
       this.elMissionHullVitals = document.getElementById('mission-hull-vitals');
       this.elMissionShipCanvas = document.getElementById('mission-ship-canvas');
+      this.elFleetMatchupCanvas = document.getElementById('fleet-matchup-canvas');
+      this.elMatchupBalancePill = document.getElementById('matchup-balance-pill');
+      this.elPowerLabelAlly = document.getElementById('power-label-ally');
+      this.elPowerLabelRatio = document.getElementById('power-label-ratio');
+      this.elPowerLabelEnemy = document.getElementById('power-label-enemy');
+      this.elFleetPowerFillAlly = document.getElementById('fleet-power-fill-ally');
       this.elMissionPresetRow = document.getElementById('mission-preset-row');
       this.elMissionPresetSelect = document.getElementById('mission-preset-select');
       this.elMissionWeaponsSummary = document.getElementById('mission-weapons-summary');
@@ -2147,6 +2153,294 @@
       this.elSelectEnemyPreset.value = currentVal || 'random';
     }
 
+    /** Render live top-down scaled Order-of-Battle silhouettes & Fleet Power tug-of-war meter */
+    _renderFleetMatchupVisual() {
+      const isConvoy = this.gameMode === 'convoy';
+      const isRaid = isConvoy && this.convoySide === 'raid';
+      const hullId = this._getActivePlayerHullId();
+      const powerOf = (h) => (h === 'frigate_mk1' ? 6 : h === 'corvette_mk1' ? 3 : h === 'fighter_mk1' ? 1 : 0);
+
+      // Build concrete visual rosters for Left (YOUR FLEET) and Right (ENEMY FLEET)
+      const leftShips = [];
+      const rightShips = [];
+      leftShips.push({ kind: hullId, isPlayer: true });
+
+      if (isConvoy) {
+        if (isRaid) {
+          leftShips.push({ kind: 'fighter_mk1' }, { kind: 'fighter_mk1' });
+          rightShips.push(
+            { kind: 'freighter_mk1' },
+            { kind: 'freighter_mk1' },
+            { kind: 'freighter_mk1' },
+            { kind: 'corvette_mk1' },
+            { kind: 'fighter_mk1' },
+            { kind: 'fighter_mk1' }
+          );
+        } else {
+          leftShips.push(
+            { kind: 'freighter_mk1' },
+            { kind: 'freighter_mk1' },
+            { kind: 'freighter_mk1' },
+            { kind: hullId === 'fighter_mk1' ? 'corvette_mk1' : 'fighter_mk1' }
+          );
+          rightShips.push(
+            { kind: 'corvette_mk1' },
+            { kind: 'fighter_mk1' },
+            { kind: 'fighter_mk1' },
+            { kind: 'fighter_mk1' }
+          );
+        }
+      } else {
+        for (let i = 0; i < (this.allyFleet.frigate_mk1 || 0); i++) leftShips.push({ kind: 'frigate_mk1' });
+        for (let i = 0; i < (this.allyFleet.corvette_mk1 || 0); i++) leftShips.push({ kind: 'corvette_mk1' });
+        for (let i = 0; i < (this.allyFleet.fighter_mk1 || 0); i++) leftShips.push({ kind: 'fighter_mk1' });
+
+        for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
+        for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
+        for (let i = 0; i < (this.enemyFleet.fighter_mk1 || 0); i++) rightShips.push({ kind: 'fighter_mk1' });
+      }
+
+      const allyPower = leftShips.reduce((s, sh) => s + powerOf(sh.kind), 0);
+      const enemyPower = Math.max(1, rightShips.reduce((s, sh) => s + powerOf(sh.kind), 0));
+      const totalPower = Math.max(1, allyPower + enemyPower);
+      const allyPct = Math.round((allyPower / totalPower) * 100);
+      const enemyPct = 100 - allyPct;
+
+      if (this.elPowerLabelAlly) {
+        this.elPowerLabelAlly.textContent = `YOUR POWER · ${allyPower}`;
+      }
+      if (this.elPowerLabelEnemy) {
+        this.elPowerLabelEnemy.textContent = `${enemyPower} · ENEMY POWER`;
+      }
+      if (this.elPowerLabelRatio) {
+        this.elPowerLabelRatio.textContent = isConvoy
+          ? isRaid
+            ? '3 FREIGHTER TARGETS'
+            : 'DEFEND 3 FREIGHTERS'
+          : `${allyPct}% vs ${enemyPct}%`;
+      }
+      if (this.elFleetPowerFillAlly) {
+        this.elFleetPowerFillAlly.style.width = `${HB.Math.clamp(allyPct, 6, 94)}%`;
+      }
+      if (this.elMatchupBalancePill) {
+        const ratio = allyPower / enemyPower;
+        let label = 'EVEN MATCHUP';
+        let cls = 'balance-even';
+        if (ratio >= 1.45) {
+          label = 'STRONG ADVANTAGE';
+          cls = 'balance-favored';
+        } else if (ratio >= 1.15) {
+          label = 'SLIGHT EDGE';
+          cls = 'balance-favored';
+        } else if (ratio <= 0.45) {
+          label = 'EXTREME ODDS';
+          cls = 'balance-extreme';
+        } else if (ratio <= 0.78) {
+          label = 'OUTGUNNED';
+          cls = 'balance-hard';
+        }
+        this.elMatchupBalancePill.textContent = label;
+        this.elMatchupBalancePill.className = `matchup-balance-pill ${cls}`;
+      }
+
+      const canvas = this.elFleetMatchupCanvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width || 640;
+      const h = canvas.height || 114;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle faction ambient gradients
+      const gLeft = ctx.createRadialGradient(w * 0.22, h * 0.5, 10, w * 0.22, h * 0.5, w * 0.34);
+      gLeft.addColorStop(0, 'rgba(76, 201, 240, 0.13)');
+      gLeft.addColorStop(1, 'rgba(76, 201, 240, 0)');
+      ctx.fillStyle = gLeft;
+      ctx.fillRect(0, 0, w * 0.5, h);
+
+      const gRight = ctx.createRadialGradient(w * 0.78, h * 0.5, 10, w * 0.78, h * 0.5, w * 0.34);
+      gRight.addColorStop(0, 'rgba(255, 107, 74, 0.13)');
+      gRight.addColorStop(1, 'rgba(255, 107, 74, 0)');
+      ctx.fillStyle = gRight;
+      ctx.fillRect(w * 0.5, 0, w * 0.5, h);
+
+      // Fine tactical grid
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.065)';
+      ctx.lineWidth = 1;
+      for (let gx = 24; gx < w; gx += 24) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 22; gy < h; gy += 22) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Center VS divider
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.22)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 10);
+      ctx.lineTo(w * 0.5, h - 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(11, 17, 27, 0.95)';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.5, 13, 0, HB.Math.TWO_PI);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.36)';
+      ctx.stroke();
+      ctx.fillStyle = '#9db4cc';
+      ctx.font = '700 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VS', w * 0.5, h * 0.5 + 0.5);
+      ctx.restore();
+
+      // Draw one true-scale top-down ship silhouette (pointing +X when dir === 1, -X when dir === -1)
+      const drawMiniShip = (x, y, kind, dir, colors, isPlayer) => {
+        ctx.save();
+        ctx.translate(x, y);
+        if (dir < 0) ctx.scale(-1, 1);
+
+        if (isPlayer) {
+          const br = kind === 'frigate_mk1' ? 27 : kind === 'corvette_mk1' ? 19 : 13;
+          ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(br + 4, 0);
+          ctx.lineTo(0, -br * 0.78);
+          ctx.lineTo(-br - 2, 0);
+          ctx.lineTo(0, br * 0.78);
+          ctx.closePath();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = colors.fill;
+        ctx.strokeStyle = colors.stroke;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        if (kind === 'frigate_mk1') {
+          // Capital broadside Frigate (~6x visual presence)
+          ctx.moveTo(26, 0);
+          ctx.lineTo(14, -9);
+          ctx.lineTo(-4, -14);
+          ctx.lineTo(-22, -11);
+          ctx.lineTo(-26, -5);
+          ctx.lineTo(-23, 0);
+          ctx.lineTo(-26, 5);
+          ctx.lineTo(-22, 11);
+          ctx.lineTo(-4, 14);
+          ctx.lineTo(14, 9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Dorsal spine & turret pips
+          ctx.fillStyle = colors.accent;
+          ctx.fillRect(-10, -2.5, 22, 5);
+          ctx.beginPath();
+          ctx.arc(4, 0, 3, 0, HB.Math.TWO_PI);
+          ctx.arc(-8, -9, 2.2, 0, HB.Math.TWO_PI);
+          ctx.arc(-8, 9, 2.2, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (kind === 'corvette_mk1') {
+          // Armored twin-prow Corvette (~3x visual presence)
+          ctx.moveTo(18, 0);
+          ctx.lineTo(9, -6);
+          ctx.lineTo(-5, -10);
+          ctx.lineTo(-16, -7);
+          ctx.lineTo(-13, 0);
+          ctx.lineTo(-16, 7);
+          ctx.lineTo(-5, 10);
+          ctx.lineTo(9, 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = colors.accent;
+          ctx.fillRect(-6, -1.8, 15, 3.6);
+        } else if (kind === 'freighter_mk1') {
+          // Cargo Freighter barge
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#f4b942';
+          ctx.rect(-13, -6.5, 24, 13);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f4b942';
+          ctx.fillRect(-9, -4, 6, 8);
+          ctx.fillRect(0, -4, 6, 8);
+        } else {
+          // Agile Fighter dart (1x)
+          ctx.moveTo(10, 0);
+          ctx.lineTo(-7, -7);
+          ctx.lineTo(-4, 0);
+          ctx.lineTo(-7, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (isPlayer) {
+          ctx.save();
+          ctx.fillStyle = '#6ee2ff';
+          ctx.font = '800 8.5px monospace';
+          ctx.textAlign = 'center';
+          const yOff = kind === 'frigate_mk1' ? 24 : kind === 'corvette_mk1' ? 19 : 15;
+          ctx.fillText('YOU', x, Math.min(h - 6, y + yOff));
+          ctx.restore();
+        }
+      };
+
+      // Lay out a fleet into clean tiered echelons (Frigates rear, Corvettes/Freighters mid, Fighters vanguard)
+      const layoutFleet = (ships, isLeft) => {
+        const dir = isLeft ? 1 : -1;
+        const frigates = ships.filter((s) => s.kind === 'frigate_mk1');
+        const mids = ships.filter((s) => s.kind === 'corvette_mk1' || s.kind === 'freighter_mk1');
+        const fighters = ships.filter((s) => s.kind === 'fighter_mk1');
+        const tiers = [];
+        if (frigates.length) tiers.push(frigates);
+        if (mids.length) tiers.push(mids);
+        if (fighters.length) tiers.push(fighters);
+
+        const padOuter = 44;
+        const padCenter = 48;
+        const halfW = w * 0.5;
+        const spanX = halfW - padOuter - padCenter;
+        const nTiers = tiers.length;
+
+        tiers.forEach((tierShips, tIdx) => {
+          const frac = nTiers === 1 ? 0.56 : tIdx / (nTiers - 1);
+          const x = isLeft
+            ? padOuter + frac * spanX
+            : w - padOuter - frac * spanX;
+          const count = tierShips.length;
+          const usableH = h - 28;
+          tierShips.forEach((sh, i) => {
+            const y =
+              count === 1
+                ? h * 0.5
+                : 18 + (usableH * i) / Math.max(1, count - 1);
+            const stagger = count > 2 && i % 2 === 1 ? -12 * dir : 0;
+            const palette = isLeft
+              ? sh.isPlayer
+                ? { fill: '#225978', stroke: '#6ee2ff', accent: '#7ceaff' }
+                : { fill: '#1c4d57', stroke: '#52e5b7', accent: '#7cf2ce' }
+              : { fill: '#5b2626', stroke: '#ff7b5c', accent: '#ffa185' };
+            drawMiniShip(x + stagger, y, sh.kind, dir, palette, Boolean(sh.isPlayer));
+          });
+        });
+      };
+
+      layoutFleet(leftShips, true);
+      layoutFleet(rightShips, false);
+    }
+
     _syncMatchupModeUI() {
       const isConvoy = this.gameMode === 'convoy';
       const hullId = this._getActivePlayerHullId();
@@ -2171,6 +2465,7 @@
       if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.toggle('hidden', !isConvoy);
       if (this.elSkirmishEnemySection) this.elSkirmishEnemySection.classList.toggle('hidden', isConvoy);
       if (this.elConvoyEnemyRoster) this.elConvoyEnemyRoster.classList.toggle('hidden', !isConvoy);
+      if (this.elEnemyPresetBar) this.elEnemyPresetBar.classList.toggle('hidden', isConvoy);
 
       if (isConvoy) {
         const isRaid = this.convoySide === 'raid';
@@ -2224,6 +2519,7 @@
       if (!isConvoy) {
         this._syncEnemyPresetDropdown();
       }
+      this._renderFleetMatchupVisual();
 
       if (this.elBtnStartMatch) {
         if (isConvoy) {
@@ -2338,6 +2634,7 @@
     }
 
     redrawAllBlueprints() {
+      this._renderFleetMatchupVisual();
       this.redrawMissionPreview();
       this.redrawFighterBlueprint();
       this.redrawWarshipBlueprint();

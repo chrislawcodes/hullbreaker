@@ -344,15 +344,31 @@
                 </div>
               </div>
 
-              <!-- STEP 2: FLEET MATCHUP (Clean Side-by-Side Your Fleet vs Enemy Fleet) -->
+              <!-- STEP 2: FLEET MATCHUP (Visual Order-of-Battle + Symmetrical Side-by-Side Rosters) -->
               <div class="deck-card mission-config-card">
                 <div class="deck-card-header fleet-matchup-head">
                   <h2 class="deck-heading">2. FLEET MATCHUP</h2>
-                  <span class="deck-subnote">Side-by-side force roster</span>
+                  <span id="matchup-balance-pill" class="matchup-balance-pill balance-even">EVEN MATCHUP</span>
                 </div>
 
-                <div class="force-builder-grid unified-fleet-grid">
-                  <!-- Left Roster: YOUR FLEET (Piloted Flagship + Optional Escorts or Convoy Allies) -->
+                <!-- Live Visual Order-of-Battle Strip (Scaled Top-Down Silhouettes Facing Off) -->
+                <div class="fleet-visual-stage">
+                  <canvas id="fleet-matchup-canvas" width="640" height="114" aria-label="Visual fleet matchup formation preview"></canvas>
+                  <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
+                    <div class="fleet-power-labels">
+                      <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
+                      <span id="power-label-ratio" class="power-label power-center">50% vs 50%</span>
+                      <span id="power-label-enemy" class="power-label power-enemy">1 · ENEMY POWER</span>
+                    </div>
+                    <div class="fleet-power-track">
+                      <div id="fleet-power-fill-ally" class="fleet-power-fill-ally" style="width: 50%;"></div>
+                      <div class="fleet-power-midtick" aria-hidden="true"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="force-builder-grid unified-fleet-grid symmetrical-grid">
+                  <!-- Left Roster: YOUR FLEET (Top Flagship Box + 3 Aligned Escort Steppers) -->
                   <div class="force-card force-ally-card">
                     <div class="force-card-head">
                       <span class="force-card-title">
@@ -365,8 +381,8 @@
                       </div>
                     </div>
 
-                    <!-- Piloted Flagship lives directly inside YOUR FLEET (shared across Skirmish & Convoy!) -->
-                    <div class="piloted-flagship-box">
+                    <!-- Top Aligned Slot: Piloted Flagship -->
+                    <div class="fleet-top-slot piloted-flagship-box">
                       <div class="flagship-label-row">
                         <span class="field-label">PILOTING</span>
                         <span id="piloting-hull-sub" class="flagship-meta">Kestrel · 2 Mounts</span>
@@ -387,7 +403,7 @@
                       </div>
                     </div>
 
-                    <!-- Skirmish Allied Escorts -->
+                    <!-- Skirmish Allied Escorts (Horizontally Aligned with Enemy Steppers) -->
                     <div id="skirmish-ally-section" class="escorts-sub-block">
                       <span class="field-label escorts-sub-label">ALLIED ESCORTS</span>
                       <div id="picker-ally-fleet" class="fleet-stepper-list compact-steppers" aria-label="Allied Escort Fleet">
@@ -395,7 +411,7 @@
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
                             <span class="stepper-name">Fighters</span>
-                            <span class="stepper-cap">0–4</span>
+                            <span class="stepper-cap">1pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove allied Fighter">−</button>
@@ -408,7 +424,7 @@
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
                             <span class="stepper-name">Corvettes</span>
-                            <span class="stepper-cap">0–2</span>
+                            <span class="stepper-cap">3pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove allied Corvette">−</button>
@@ -421,7 +437,7 @@
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
                             <span class="stepper-name">Frigates</span>
-                            <span class="stepper-cap">0–1</span>
+                            <span class="stepper-cap">6pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove allied Frigate">−</button>
@@ -432,13 +448,13 @@
                       </div>
                     </div>
 
-                    <!-- Convoy Mission Allied Roster (replaces steppers cleanly in Convoy Escort/Raid) -->
+                    <!-- Convoy Mission Allied Roster -->
                     <div id="convoy-ally-roster" class="convoy-roster-box hidden">
-                      <!-- Populated dynamically for Escort vs Raid -->
+                      <!-- Populated dynamically for Defense vs Offense -->
                     </div>
                   </div>
 
-                  <!-- Right Roster: ENEMY FLEET -->
+                  <!-- Right Roster: ENEMY FLEET (Top Aligned Loadout Box + 3 Aligned Enemy Steppers) -->
                   <div class="force-card force-enemy-card">
                     <div class="force-card-head">
                       <span class="force-card-title">
@@ -448,14 +464,26 @@
                       <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
                     </div>
 
-                    <!-- Skirmish Enemy Composition -->
-                    <div id="skirmish-enemy-section" class="enemy-skirmish-wrap">
+                    <!-- Top Aligned Slot: Enemy Doctrine / Loadout (Mirrors Left Piloting Box Height!) -->
+                    <div id="enemy-preset-bar" class="fleet-top-slot enemy-fit-slot">
+                      <div class="flagship-label-row">
+                        <label id="enemy-preset-label" class="field-label" for="select-enemy-preset">ENEMY FIGHTER FIT</label>
+                        <span class="flagship-meta">AI Loadout</span>
+                      </div>
+                      <select id="select-enemy-preset" class="deck-select compact-select" aria-label="Enemy Loadout Preset">
+                        <!-- Dynamically populated for heaviest enemy ship class -->
+                      </select>
+                    </div>
+
+                    <!-- Skirmish Enemy Composition (Horizontally Aligned with Allied Escorts) -->
+                    <div id="skirmish-enemy-section" class="escorts-sub-block">
+                      <span class="field-label escorts-sub-label">HOSTILE SHIPS</span>
                       <div id="picker-enemy-fleet" class="fleet-stepper-list compact-steppers" aria-label="Enemy Fleet Composition">
                         <div class="fleet-stepper-row is-active" data-fleet="enemy" data-hull="fighter_mk1">
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-enemy-fighter" aria-hidden="true"></span>
                             <span class="stepper-name">Fighters</span>
-                            <span class="stepper-cap">0–6</span>
+                            <span class="stepper-cap">1pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove enemy Fighter">−</button>
@@ -468,7 +496,7 @@
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-enemy-corvette" aria-hidden="true"></span>
                             <span class="stepper-name">Corvettes</span>
-                            <span class="stepper-cap">0–3</span>
+                            <span class="stepper-cap">3pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove enemy Corvette">−</button>
@@ -481,7 +509,7 @@
                           <div class="stepper-ship-info">
                             <span class="stepper-dot dot-enemy-frigate" aria-hidden="true"></span>
                             <span class="stepper-name">Frigates</span>
-                            <span class="stepper-cap">0–2</span>
+                            <span class="stepper-cap">6pt</span>
                           </div>
                           <div class="stepper-control">
                             <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove enemy Frigate">−</button>
@@ -490,18 +518,11 @@
                           </div>
                         </div>
                       </div>
-
-                      <div id="enemy-preset-bar" class="force-card-foot">
-                        <label id="enemy-preset-label" class="field-label" for="select-enemy-preset">ENEMY FIGHTER FIT</label>
-                        <select id="select-enemy-preset" class="deck-select compact-select" aria-label="Enemy Loadout Preset">
-                          <!-- Dynamically populated for heaviest enemy ship class -->
-                        </select>
-                      </div>
                     </div>
 
-                    <!-- Convoy Mission Enemy Roster (replaces steppers cleanly in Convoy Escort/Raid) -->
+                    <!-- Convoy Mission Enemy Roster -->
                     <div id="convoy-enemy-roster" class="convoy-roster-box hidden">
-                      <!-- Populated dynamically for Escort vs Raid -->
+                      <!-- Populated dynamically for Defense vs Offense -->
                     </div>
                   </div>
                 </div>
