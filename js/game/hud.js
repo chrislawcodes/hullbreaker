@@ -1221,12 +1221,19 @@
       this.elBtnCloseGuide = document.getElementById('btn-close-guide');
       this.elGuidePopover = document.getElementById('guide-popover');
 
-      // Tab 1: Mission Controls & Readiness Card
+      // Tab 1: Unified 3-Step Mission Deck & Readiness Card
       this.elPickerGameMode = document.getElementById('picker-game-mode');
+      this.elPickerMissionType = document.getElementById('picker-mission-type');
+      this.elConvoyRouteStrip = document.getElementById('convoy-route-strip');
       this.elSkirmishModeBar = document.getElementById('skirmish-mode-bar');
       this.elConvoyModeBar = document.getElementById('convoy-mode-bar');
       this.elPickerQuickPresets = document.getElementById('picker-quick-presets');
       this.elPickerPlayerHull = document.getElementById('picker-player-hull');
+      this.elPilotingHullSub = document.getElementById('piloting-hull-sub');
+      this.elSkirmishAllySection = document.getElementById('skirmish-ally-section');
+      this.elConvoyAllyRoster = document.getElementById('convoy-ally-roster');
+      this.elSkirmishEnemySection = document.getElementById('skirmish-enemy-section');
+      this.elConvoyEnemyRoster = document.getElementById('convoy-enemy-roster');
       this.elPickerAllyFleet = document.getElementById('picker-ally-fleet');
       this.elPickerEnemyFleet = document.getElementById('picker-enemy-fleet');
       this.elBtnResetAllies = document.getElementById('btn-reset-allies');
@@ -2007,19 +2014,32 @@
       this.allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
       this.enemyFleet = normalizeFleetMap(this.enemyFleet, ENEMY_FLEET_MAX, true, 'corvette_mk1');
       const activeQuickPreset = this._resolveMatchingPresetId(true);
+      const isConvoy = this.gameMode === 'convoy';
+      const activeHull = this._getActivePlayerHullId();
 
       if (this.elPickerQuickPresets) {
-        const btns = this.elPickerQuickPresets.querySelectorAll('.quick-preset-btn');
+        this.elPickerQuickPresets.classList.toggle('hidden', isConvoy);
+        const btns = this.elPickerQuickPresets.querySelectorAll('.preset-pill, .quick-preset-btn');
         btns.forEach((btn) => {
           btn.classList.toggle('selected', btn.dataset.preset === activeQuickPreset);
         });
       }
 
       if (this.elPickerPlayerHull) {
-        const cards = this.elPickerPlayerHull.querySelectorAll('.ship-class-card');
+        const cards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
         cards.forEach((card) => {
-          card.classList.toggle('selected', card.dataset.hull === this.playerShipClass);
+          card.classList.toggle('selected', card.dataset.hull === activeHull);
         });
+      }
+
+      if (this.elPilotingHullSub) {
+        const meta =
+          activeHull === 'frigate_mk1'
+            ? 'Aegis · Heavy · 9 Mounts'
+            : activeHull === 'corvette_mk1'
+              ? 'Vanguard · Medium · 6 Mounts'
+              : 'Kestrel · Light · 2 Mounts';
+        this.elPilotingHullSub.textContent = meta;
       }
 
       const allyTotalExtra = sumFleetMap(this.allyFleet);
@@ -2060,12 +2080,17 @@
       }
 
       if (this.elBtnResetAllies) {
-        this.elBtnResetAllies.classList.toggle('hidden', allyTotalExtra <= 0);
+        this.elBtnResetAllies.classList.toggle('hidden', isConvoy || allyTotalExtra <= 0);
       }
 
       if (this.elYourForceCountBadge) {
-        this.elYourForceCountBadge.textContent =
-          allyTotalExtra <= 0 ? 'SOLO' : formatFleetBadgeText(this.allyFleet, true, 'SOLO');
+        if (isConvoy) {
+          this.elYourForceCountBadge.textContent =
+            this.convoySide === 'raid' ? 'RAID WING' : 'CONVOY + ESCORT';
+        } else {
+          this.elYourForceCountBadge.textContent =
+            allyTotalExtra <= 0 ? 'SOLO' : formatFleetBadgeText(this.allyFleet, true, 'SOLO');
+        }
         this.elYourForceCountBadge.title = this.elYourForceCountBadge.textContent;
       }
 
@@ -2076,7 +2101,11 @@
       }
 
       if (this.elEnemyForceCountBadge) {
-        const badgeText = formatFleetBadgeText(this.enemyFleet, false, '1 CORVETTE');
+        const badgeText = isConvoy
+          ? this.convoySide === 'raid'
+            ? 'CONVOY GUARD'
+            : 'RAIDER WAVES'
+          : formatFleetBadgeText(this.enemyFleet, false, '1 FIGHTER');
         this.elEnemyForceCountBadge.textContent = badgeText;
         this.elEnemyForceCountBadge.title = badgeText;
       }
@@ -2120,18 +2149,80 @@
 
     _syncMatchupModeUI() {
       const isConvoy = this.gameMode === 'convoy';
+      const activeMission = isConvoy
+        ? this.convoySide === 'raid'
+          ? 'convoy_raid'
+          : 'convoy_escort'
+        : 'skirmish';
       const hullId = this._getActivePlayerHullId();
       const isWarship = this._isWarshipHull(hullId);
       const isFrigate = hullId === 'frigate_mk1';
 
+      if (this.elPickerMissionType) {
+        const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
+        cards.forEach((c) => c.classList.toggle('selected', c.dataset.mission === activeMission));
+      }
+      if (this.elConvoyRouteStrip) {
+        this.elConvoyRouteStrip.classList.toggle('hidden', !isConvoy);
+      }
       if (this.elSkirmishModeBar) this.elSkirmishModeBar.classList.toggle('hidden', isConvoy);
       if (this.elConvoyModeBar) this.elConvoyModeBar.classList.toggle('hidden', !isConvoy);
+
+      if (this.elSkirmishAllySection) this.elSkirmishAllySection.classList.toggle('hidden', isConvoy);
+      if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.toggle('hidden', !isConvoy);
+      if (this.elSkirmishEnemySection) this.elSkirmishEnemySection.classList.toggle('hidden', isConvoy);
+      if (this.elConvoyEnemyRoster) this.elConvoyEnemyRoster.classList.toggle('hidden', !isConvoy);
+
+      if (isConvoy) {
+        const isRaid = this.convoySide === 'raid';
+        if (this.elConvoyAllyRoster) {
+          this.elConvoyAllyRoster.innerHTML = isRaid
+            ? `
+                <div class="roster-sec-label">MISSION ALLIES</div>
+                <div class="roster-item"><span class="stepper-dot dot-fighter"></span><strong>2× Raider Wingmen</strong><span>Flanking escorts</span></div>
+                <div class="roster-note">Orders [1][2][3] command wingmen live</div>
+              `
+            : `
+                <div class="roster-sec-label">MISSION ASSETS</div>
+                <div class="roster-item"><span class="stepper-dot dot-corvette"></span><strong>3× Cargo Freighters</strong><span>Must reach Starbase</span></div>
+                <div class="roster-item"><span class="stepper-dot dot-fighter"></span><strong>1× Allied Escort</strong><span>${hullId === 'fighter_mk1' ? 'Vanguard Corvette' : 'Kestrel Fighter'}</span></div>
+              `;
+        }
+        if (this.elConvoyEnemyRoster) {
+          this.elConvoyEnemyRoster.innerHTML = isRaid
+            ? `
+                <div class="roster-sec-label">CONVOY TARGETS</div>
+                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>3× Cargo Freighters</strong><span>+1 Pt / Destroyed</span></div>
+                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>1× Escort Corvette</strong><span>Flak + PD screen</span></div>
+                <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>2× Escort Fighters</strong><span>Intercept raiders</span></div>
+              `
+            : `
+                <div class="roster-sec-label">INBOUND THREATS</div>
+                <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>Raider Fighter Waves</strong><span>Staggered ambushes</span></div>
+                <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>Raider Corvettes</strong><span>Heavy ambush waves</span></div>
+                <div class="roster-note">Starbase defense ring protects docking zone</div>
+              `;
+        }
+      }
+
+      // Sync shared Sector Environment buttons (disable Open Space cleanly during Convoy)
+      if (this.elPickerArena) {
+        const activeSector = isConvoy ? this.convoyArena : this.arenaMode;
+        const btns = this.elPickerArena.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          const isOpen = btn.dataset.arena === 'open';
+          btn.disabled = isConvoy && isOpen;
+          btn.title =
+            isConvoy && isOpen ? 'Convoy routes run through Asteroid Belts or Planetary Orbit' : '';
+          btn.classList.toggle('selected', btn.dataset.arena === activeSector);
+        });
+      }
 
       if (this.elFighterPanel) this.elFighterPanel.classList.toggle('hidden', isWarship);
       if (this.elCorvettePanel) this.elCorvettePanel.classList.toggle('hidden', !isWarship);
 
+      this._syncForceBuilderUI();
       if (!isConvoy) {
-        this._syncForceBuilderUI();
         this._syncEnemyPresetDropdown();
       }
 
@@ -2589,7 +2680,33 @@
         this._tabsBound = true;
       }
 
-      // 1. Tab 1 Mission Mode Switcher (Skirmish vs Convoy)
+      // 1. Unified 3-Way Mission Picker (Skirmish | Convoy Escort | Convoy Raid)
+      if (this.elPickerMissionType && !this._missionTypeBound) {
+        const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
+        cards.forEach((card) => {
+          card.addEventListener('click', () => {
+            const m = card.dataset.mission;
+            if (m === 'convoy_escort' || m === 'convoy_raid') {
+              this.gameMode = 'convoy';
+              this.convoySide = m === 'convoy_raid' ? 'raid' : 'escort';
+              // Keep piloted hull consistent when switching into Convoy!
+              this.convoyHull = this.playerShipClass;
+              if (this.arenaMode === 'planet') this.convoyArena = 'planet';
+              else this.convoyArena = 'asteroids';
+              if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(this.convoyHull);
+              if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
+              if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
+              if (cbs.onPickGameMode) cbs.onPickGameMode('convoy');
+            } else {
+              this.gameMode = 'skirmish';
+              if (cbs.onPickGameMode) cbs.onPickGameMode('skirmish');
+            }
+            this._syncMatchupModeUI();
+          });
+        });
+        this._missionTypeBound = true;
+      }
+
       if (this.elPickerGameMode) {
         const cards = this.elPickerGameMode.querySelectorAll('.mode-card');
         cards.forEach((card) => {
@@ -2603,26 +2720,31 @@
         });
       }
 
-      // 2. Skirmish Mixed-Fleet Force Builder: Quick Presets + Piloted Ship + Allied & Enemy Steppers
+      // 2. Unified Fleet Matchup: Quick Presets + Piloted Flagship + Allied & Enemy Steppers
       if (this.elPickerQuickPresets && !this._forceBuilderBound) {
-        const presetBtns = this.elPickerQuickPresets.querySelectorAll('.quick-preset-btn');
+        const presetBtns = this.elPickerQuickPresets.querySelectorAll('.preset-pill, .quick-preset-btn');
         presetBtns.forEach((btn) => {
           btn.addEventListener('click', () => {
             const p = FORCE_QUICK_PRESETS[btn.dataset.preset];
             if (!p) return;
             this.playerShipClass = p.playerShipClass;
+            this.convoyHull = p.playerShipClass;
             this.allyFleet = normalizeFleetMap(p.allyFleet, ALLY_FLEET_MAX, false);
             this.enemyFleet = normalizeFleetMap(p.enemyFleet, ENEMY_FLEET_MAX, true, 'corvette_mk1');
+            if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(this.convoyHull);
             this._notifyForceChanged();
           });
         });
       }
 
       if (this.elPickerPlayerHull && !this._forceBuilderBound) {
-        const hullCards = this.elPickerPlayerHull.querySelectorAll('.ship-class-card');
+        const hullCards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
         hullCards.forEach((card) => {
           card.addEventListener('click', () => {
-            this.playerShipClass = this._normalizeShipClass(card.dataset.hull);
+            const nextHull = this._normalizeShipClass(card.dataset.hull);
+            this.playerShipClass = nextHull;
+            this.convoyHull = nextHull;
+            if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(nextHull);
             this._notifyForceChanged();
           });
         });
@@ -2673,16 +2795,24 @@
 
       this._forceBuilderBound = true;
 
-      if (this.elPickerArena) {
+      // 3. Shared Sector Environment Selector (applies cleanly to both Skirmish & Convoy)
+      if (this.elPickerArena && !this._arenaBound) {
         const btns = this.elPickerArena.querySelectorAll('.seg-btn');
         btns.forEach((btn) => {
           btn.classList.toggle('selected', btn.dataset.arena === this.arenaMode);
           btn.addEventListener('click', () => {
-            this.arenaMode = btn.dataset.arena;
-            btns.forEach((b) => b.classList.toggle('selected', b === btn));
+            if (btn.disabled) return;
+            const chosen = btn.dataset.arena;
+            this.arenaMode = chosen;
+            if (chosen === 'planet' || chosen === 'asteroids') {
+              this.convoyArena = chosen;
+              if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
+            }
             if (cbs.onPickArena) cbs.onPickArena(this.arenaMode);
+            this._syncMatchupModeUI();
           });
         });
+        this._arenaBound = true;
       }
 
       if (this.elSelectEnemyPreset && !this._enemySelectBound) {
@@ -2709,57 +2839,19 @@
         this._enemySelectBound = true;
       }
 
-      // 3. Convoy Config Cards (Side, Ship Class, Route)
-      if (this.elPickerConvoySide) {
-        const cards = this.elPickerConvoySide.querySelectorAll('.convoy-card');
-        cards.forEach((card) => {
-          card.classList.toggle('selected', card.dataset.convoySide === this.convoySide);
-          card.addEventListener('click', () => {
-            this.convoySide = card.dataset.convoySide;
-            cards.forEach((c) => c.classList.toggle('selected', c === card));
-            this._syncMatchupModeUI();
-            if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
-          });
-        });
-      }
-
-      if (this.elPickerConvoyHull) {
-        const cards = this.elPickerConvoyHull.querySelectorAll('.convoy-card');
-        cards.forEach((card) => {
-          card.classList.toggle('selected', card.dataset.convoyHull === this.convoyHull);
-          card.addEventListener('click', () => {
-            this.convoyHull = card.dataset.convoyHull;
-            cards.forEach((c) => c.classList.toggle('selected', c === card));
-            this._syncMatchupModeUI();
-            if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(this.convoyHull);
-          });
-        });
-      }
-
-      if (this.elPickerConvoyDuration) {
-        const cards = this.elPickerConvoyDuration.querySelectorAll('.convoy-card');
-        cards.forEach((card) => {
-          card.classList.toggle('selected', card.dataset.convoyDuration === this.convoyDuration);
-          card.addEventListener('click', () => {
-            this.convoyDuration = card.dataset.convoyDuration;
-            cards.forEach((c) => c.classList.toggle('selected', c === card));
+      // Convoy Route Duration toggle (3m Quick | 10m Full)
+      if (this.elPickerConvoyDuration && !this._convoyDurBound) {
+        const btns = this.elPickerConvoyDuration.querySelectorAll('.seg-btn, .convoy-card');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.convoyDuration === this.convoyDuration);
+          btn.addEventListener('click', () => {
+            this.convoyDuration = btn.dataset.convoyDuration;
+            btns.forEach((b) => b.classList.toggle('selected', b === btn));
             this._syncMatchupModeUI();
             if (cbs.onPickConvoyDuration) cbs.onPickConvoyDuration(this.convoyDuration);
           });
         });
-      }
-
-      if (this.elPickerConvoyArena) {
-        const btns = this.elPickerConvoyArena.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.convoyArena === this.convoyArena);
-          btn.addEventListener('click', () => {
-            this.convoyArena = btn.dataset.convoyArena;
-            btns.forEach((b) => b.classList.toggle('selected', b === btn));
-            this._syncMatchupModeUI();
-            if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
-          });
-        });
+        this._convoyDurBound = true;
       }
 
       if (this.elPickerAiDifficulty && !this._aiDifficultyBound) {
