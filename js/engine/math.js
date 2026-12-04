@@ -81,6 +81,35 @@
     return distSq(px, py, cx, cy);
   }
 
+  /**
+   * Ray-vs-circle intersection from origin (ox, oy) along unit vector (dx, dy) up to maxDist.
+   * Returns the nearest non-negative hit distance t in [0, maxDist], or null if no hit.
+   */
+  function rayCircleIntersect(ox, oy, dx, dy, maxDist, cx, cy, radius) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - radius * radius;
+
+    if (c <= 0) {
+      return 0;
+    }
+
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+
+    const sqrtDisc = Math.sqrt(disc);
+    const t1 = (-b - sqrtDisc) * 0.5;
+    if (t1 >= 0 && t1 <= maxDist) {
+      return t1;
+    }
+    const t2 = (-b + sqrtDisc) * 0.5;
+    if (t2 >= 0 && t2 <= maxDist) {
+      return t2;
+    }
+    return null;
+  }
+
   HB.Math = {
     TWO_PI,
     DEG_TO_RAD,
@@ -95,6 +124,7 @@
     dist,
     randRange,
     localToWorld,
-    pointToSegmentDistSq
+    pointToSegmentDistSq,
+    rayCircleIntersect
   };
 })(window);

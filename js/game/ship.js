@@ -4,9 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   /**
-   * Modular Warship Entity.
+   * Modular Warship Entity (Phase 3A: Unified Starsector Mounts + Turrets + AUTO Floor).
    * Built strictly on PhysicsBody force accumulation, Unified Reactor Energy,
-   * directional Front Shield & Side/Rear armor arcs, and data-driven weapon slots.
+   * directional Front Shield arc, strict 1.5x / 0.75x Shield vs. Hull combat law,
+   * and Starsector-style fixed hardpoints + slewing turrets with LMB / RMB / AUTO groups.
    */
   class Ship {
     constructor(config) {
@@ -14,7 +15,12 @@
       this.name = config.name || 'Fighter';
       this.team = config.team || 'player';
       this.isPlayer = Boolean(config.isPlayer);
-      this.def = HB.Data.getShipDef(config.shipDefId || 'fighter_mk1');
+      this.def = HB.Data.buildEffectiveShipDef(config.shipDefId || 'fighter_mk1', config.subsystems);
+      this.subsystems = this.def.subsystems;
+
+      this.isFreighter = Boolean(this.def.isFreighter);
+      this.dockedSafe = false;
+      this.convoyStatus = 'ACTIVE';
 
       this.colors = config.colors || {
         hull: '#dce6f2',
@@ -23,7 +29,7 @@
         shield: '#4cc9f0'
       };
 
-      // Force-based rigid body
+      // Force-based rigid body with Space Glide Momentum
       this.body = new HB.Physics.PhysicsBody({
         x: config.x || 0,
         y: config.y || 0,
@@ -33,6 +39,9 @@
         mass: this.def.mass,
         radius: this.def.radius,
         linearDrag: this.def.linearDrag,
+        maxCruiseSpeed: this.def.maxCruiseSpeed,
+        maxBoostSpeed: this.def.maxBoostSpeed,
+        overspeedDrag: this.def.overspeedDrag,
         maxTurnRate: this.def.maxTurnRate,
         angularDrag: this.def.angularDrag
       });
@@ -45,44 +54,125 @@
       this.energyRegenDelayTimer = 0;
       this.alive = true;
 
-      // Active states
+      // Active states (no shield overload lockout — Q-Shield drops cleanly at 0 EN)
       this.thrustingForward = false;
       this.thrustingReverse = false;
       this.boosting = false;
       this.shieldActive = false;
-      this.shieldOverloadTimer = 0;
-      this.shieldImpactRipples = []; // { localAngle, life, maxLife }
+      this.shieldImpactRipples = []; // { localAngle, life, maxLife, resisted }
       this.hitFlashTimer = 0;
       this.thrusterParticleTimer = 0;
 
-      // Modular Weapon Slots built from custom Pre-Round Loadout or ShipDef default
+      // Planetary upper-atmosphere re-entry & surface impact telemetry
+      this.inAtmosphere = false;
+      this.atmosphereIntensity = 0;
+      this.planetSurfaceCooldown = 0;
+      this.reentryParticleTimer = 0;
+
+      // AUTO Turret state & Configurable Reactor Safety Floor (default 25%, selectable 0/25/50%)
+      this.autoEnabled = config.autoEnabled !== undefined ? Boolean(config.autoEnabled) : true;
+      this.autoSafetyFloor =
+        config.autoSafetyFloor !== undefined ? HB.Math.clamp(config.autoSafetyFloor, 0, 0.9) : 0.25;
+
+      // Unified Starsector Mounts -> Weapon Slots
+      const baseMounts =
+        Array.isArray(this.def.mounts) && this.def.mounts.length > 0
+          ? this.def.mounts
+          : (this.def.hardpoints || []).map((hp, idx) => ({
+              id: `hp_${idx}`,
+              label: `MOUNT ${idx + 1}`,
+              x: hp.x,
+              y: hp.y,
+              kind: 'hardpoint',
+              size: hp.mountSize || 'small',
+              arcCenter: 0,
+              arcWidth: 0,
+              turnRate: 0,
+              pairId: null,
+              defaultWeapon: (this.def.weaponLoadout && this.def.weaponLoadout[idx]) || 'plasma_cannon',
+              defaultGroup: idx === 1 ? 'secondary' : 'primary'
+            }));
+
+      const mountConfigs = config.mountConfigs || null;
       const loadoutIds =
         Array.isArray(config.weaponLoadout) && config.weaponLoadout.length > 0
           ? config.weaponLoadout
           : this.def.weaponLoadout;
 
-      this.weapons = loadoutIds.map((weaponId) => ({
-        weaponId,
-        def: HB.Data.getWeapon(weaponId),
-        cooldownTimer: 0
-      }));
+      this.weapons = baseMounts.map((mount, idx) => {
+        let weaponId = mount.defaultWeapon || 'plasma_cannon';
+        let controlGroup = mount.defaultGroup || (idx === 1 ? 'secondary' : 'primary');
+
+        if (mountConfigs) {
+          const mc = Array.isArray(mountConfigs) ? mountConfigs[idx] : mountConfigs[mount.id];
+          if (mc) {
+            if (mc.weaponId) weaponId = mc.weaponId;
+            if (mc.group || mc.controlGroup) controlGroup = mc.group || mc.controlGroup;
+          }
+        } else if (Array.isArray(loadoutIds) && loadoutIds[idx]) {
+          weaponId = loadoutIds[idx];
+        }
+
+        const localAim = mount.arcCenter || 0;
+        return {
+          index: idx,
+          mount: Object.assign({}, mount),
+          weaponId,
+          def: HB.Data.getWeapon(weaponId),
+          controlGroup,
+          localAimAngle: localAim,
+          worldAimAngle: HB.Math.normalizeAngle(this.body.angle + localAim),
+          canBearOnCursor: true,
+          cooldownTimer: 0,
+          charge: null, // { elapsed, duration, targetShip }
+          beamActive: false,
+          beamData: null,
+          beamSparkTimer: 0,
+          beamRippleTimer: 0,
+          beamCalloutTimer: 0,
+          beamCalloutDamage: 0,
+          beamCalloutArc: 'FRONT',
+          beamCalloutBlocked: false,
+          beamCalloutResisted: false,
+          beamCalloutX: 0,
+          beamCalloutY: 0,
+          tetherActive: false,
+          tetherTarget: null,
+          tetherData: null,
+          tetherSparkTimer: 0,
+          tetherRippleTimer: 0,
+          tetherCalloutTimer: 0,
+          tetherCalloutDamage: 0,
+          spoolLevel: 0,
+          rotarySpinSoundTimer: 0
+        };
+      });
+
       this.activeWeaponIndex = 0;
       this.hardpointCursor = 0;
 
-      // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles)
+      // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles, 6x MLRS Barrage)
       this.burstQueue = [];
 
-      // Active weapon charge telegraph (e.g., Railgun 0.38s magnetic spool-up)
-      this.weaponCharge = null; // { slot, slotIndex, weaponDef, elapsed, duration, targetShip }
+      // Pending instant Arc Emitter, Repulsor Wave & Particle Lance discharges resolved by Game on the same fixed tick
+      this.pendingArcDischarges = [];
+      this.pendingConeDischarges = [];
+      this.pendingLanceDischarges = [];
+      this.mineDeploySide = 1;
 
-      // Dual-trigger control inputs applied each tick by Player or AI
+      // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
+      this.weaponCharge = null;
+
+      // Control inputs applied each tick by Player or AI
       this.controls = {
         thrust: 0, // -1 (retro) to +1 (forward)
         turn: 0, // -1 (left/CCW) to +1 (right/CW)
         boost: false,
         shield: false,
-        firePrimary: false, // Slot 0 (LMB / Space)
-        fireSecondary: false // Slot 1 (RMB / F)
+        firePrimary: false, // Fires all 'primary' slots (LMB / Space)
+        fireSecondary: false, // Fires all 'secondary' slots (RMB / F)
+        aimWorldX: null, // Mouse cursor world X (or AI target aim X) for slewing turrets
+        aimWorldY: null
       };
     }
 
@@ -100,6 +190,136 @@
       }
     }
 
+    hasTurrets() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].mount && this.weapons[i].mount.kind === 'turret') return true;
+      }
+      return false;
+    }
+
+    hasAutoMounts() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].controlGroup === 'auto') return true;
+      }
+      return false;
+    }
+
+    isFiringBeam() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].beamActive) return true;
+      }
+      return false;
+    }
+
+    isFiringTether() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].tetherActive) return true;
+      }
+      return false;
+    }
+
+    isAnyCharging() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].charge) return true;
+      }
+      return false;
+    }
+
+    _syncWeaponChargeRef() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (sl.charge) {
+          this.weaponCharge = {
+            slot: sl,
+            slotIndex: i,
+            weaponDef: sl.def,
+            elapsed: sl.charge.elapsed,
+            duration: sl.charge.duration,
+            targetShip: sl.charge.targetShip
+          };
+          return;
+        }
+      }
+      this.weaponCharge = null;
+    }
+
+    _clearActiveChannels() {
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        sl.beamActive = false;
+        sl.beamData = null;
+        sl.tetherActive = false;
+        sl.tetherTarget = null;
+        sl.tetherData = null;
+        sl.charge = null;
+        sl.spoolLevel = 0;
+      }
+      this.weaponCharge = null;
+    }
+
+    /** Compute world position for a weapon slot's mount (preserves alternating Fighter pods) */
+    getMountWorldPos(slot, shotIndex) {
+      const m = slot && slot.mount ? slot.mount : { x: 18, y: 0 };
+      const w = slot ? slot.def : null;
+
+      if (this.def.shipClass === 'Fighter') {
+        if (w && w.centerlineMount) {
+          return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, 25, 0);
+        }
+        if (shotIndex !== undefined && this.def.hardpoints && this.def.hardpoints.length > 0) {
+          const hps = this.def.hardpoints;
+          const hp =
+            w && w.launchFanAngles
+              ? hps[shotIndex % hps.length]
+              : hps[this.hardpointCursor % hps.length];
+          return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, hp.x, hp.y);
+        }
+      }
+
+      return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, m.x, m.y);
+    }
+
+    /** Test whether a ship-local angle lies within a mount's firing arc */
+    isLocalAngleInMountArc(mount, localAngle, extraSlack) {
+      const slack = extraSlack || 0;
+      const center = mount.arcCenter || 0;
+      if (mount.kind !== 'turret') {
+        return Math.abs(HB.Math.angleDelta(center, localAngle)) <= 0.14 + slack;
+      }
+      const halfArc = (mount.arcWidth || Math.PI) * 0.5;
+      return Math.abs(HB.Math.angleDelta(center, localAngle)) <= halfArc + slack;
+    }
+
+    /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
+    _slewMountToward(slot, desiredWorldAngle, dt) {
+      const mount = slot.mount;
+      if (!mount || mount.kind !== 'turret') {
+        slot.localAimAngle = (mount && mount.arcCenter) || 0;
+        slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
+        slot.canBearOnCursor =
+          desiredWorldAngle === null
+            ? true
+            : Math.abs(HB.Math.angleDelta(slot.worldAimAngle, desiredWorldAngle)) <= 0.28;
+        return;
+      }
+
+      const center = mount.arcCenter || 0;
+      const halfArc = (mount.arcWidth || Math.PI) * 0.5;
+      const desiredLocal =
+        desiredWorldAngle === null ? center : HB.Math.angleDelta(this.body.angle, desiredWorldAngle);
+
+      const relToCenter = HB.Math.angleDelta(center, desiredLocal);
+      slot.canBearOnCursor = desiredWorldAngle === null ? true : Math.abs(relToCenter) <= halfArc + 0.002;
+
+      const clampedOffset = HB.Math.clamp(relToCenter, -halfArc, halfArc);
+      const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
+      const maxStep = (mount.turnRate || 3.4) * dt;
+      const nextOffset = curOffset + HB.Math.clamp(clampedOffset - curOffset, -maxStep, maxStep);
+
+      slot.localAimAngle = HB.Math.normalizeAngle(center + nextOffset);
+      slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
+    }
+
     /** Spend from the Unified Reactor Energy pool */
     consumeEnergy(amount) {
       if (amount <= 0) return true;
@@ -110,8 +330,8 @@
     }
 
     /**
-     * Classify which directional arc of this ship faces the given world point.
-     * Returns 'FRONT' | 'SIDE' | 'REAR'.
+     * Classify whether the given world point falls inside this ship's Front Shield arc.
+     * Strictly returns 'FRONT' | 'EXPOSED' (NO Flank/Rear multipliers).
      */
     classifyHitArc(worldX, worldY) {
       const impactAngle = Math.atan2(worldY - this.body.y, worldX - this.body.x);
@@ -120,15 +340,14 @@
       if (rel <= this.def.frontArcHalfAngle) {
         return 'FRONT';
       }
-      if (rel >= this.def.rearArcStartAngle) {
-        return 'REAR';
-      }
-      return 'SIDE';
+      return 'EXPOSED';
     }
 
     /**
-     * Unified directional damage & shield resolver.
-     * Returns a structured telemetry event so HUD, particles, and match stats stay decoupled.
+     * Unified shield & hull damage resolver.
+     * Enforces strict 1.5x / 0.75x Shield vs. Hull multipliers (no Flank/Rear multipliers):
+     * - Energy:            1.5x Shield / 0.75x Hull
+     * - Kinetic/Explosive: 0.75x Shield (RESISTED) / 1.5x Hull
      */
     applyHit(hitInfo) {
       if (!this.alive) return null;
@@ -138,22 +357,36 @@
       const baseDamage = hitInfo.damage;
       const weapon = hitInfo.weapon;
       const arc = this.classifyHitArc(hitX, hitY);
+      const isContinuous = Boolean(hitInfo.continuous);
+
+      const shieldMult =
+        weapon && weapon.shieldDamageMult !== undefined ? weapon.shieldDamageMult : 1.0;
+      const hullMult =
+        weapon && weapon.hullDamageMult !== undefined ? weapon.hullDamageMult : 1.0;
 
       if (hitInfo.impulseX || hitInfo.impulseY) {
         this.body.applyImpulse(hitInfo.impulseX || 0, hitInfo.impulseY || 0);
       }
+      if (hitInfo.angularImpulse) {
+        this.body.applyAngularImpulse(hitInfo.angularImpulse);
+      }
 
-      if (arc === 'FRONT' && this.shieldActive && this.shieldOverloadTimer <= 0 && this.energy > 0) {
-        const shieldScaledDmg = baseDamage * (weapon ? weapon.shieldDamageMult : 1.0);
+      if (arc === 'FRONT' && this.shieldActive && this.energy > 0) {
+        const shieldScaledDmg = baseDamage * shieldMult;
         const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage;
-        const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
-        const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+        const resisted = shieldMult < 1.0;
+        const shieldEffective = shieldMult > 1.0;
 
-        this.shieldImpactRipples.push({
-          localAngle: localImpactAngle,
-          life: 0.34,
-          maxLife: 0.34
-        });
+        if (!hitInfo.suppressRipple) {
+          const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
+          const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+          this.shieldImpactRipples.push({
+            localAngle: localImpactAngle,
+            life: 0.34,
+            maxLife: 0.34,
+            resisted
+          });
+        }
 
         this.energyRegenDelayTimer = this.def.energyRegenDelay;
 
@@ -162,32 +395,45 @@
           return {
             arc,
             blocked: true,
+            resisted,
+            shieldEffective,
             shieldBreak: false,
             damageBlocked: baseDamage,
+            shieldEnergyDrained: energyCost,
             hullDamage: 0,
             killed: false,
             x: hitX,
             y: hitY
           };
         } else {
-          const absorbRatio = this.energy / Math.max(energyCost, 0.001);
+          const prevEnergy = this.energy;
+          const absorbRatio = prevEnergy / Math.max(energyCost, 0.001);
           const damageBlocked = baseDamage * absorbRatio;
-          const bleedDamage = Math.max(1, Math.round(baseDamage * (1 - absorbRatio)));
+          const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
+          const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+
+          // Clean shield drop with ZERO overload lockout — re-engages as soon as energy regens to min threshold
           this.energy = 0;
           this.shieldActive = false;
-          this.shieldOverloadTimer = this.def.shieldOverloadDuration;
 
           this.hull = Math.max(0, this.hull - bleedDamage);
           this.hitFlashTimer = 0.18;
           const killed = this.hull <= 0;
-          if (killed) this.alive = false;
+          if (killed) {
+            this.alive = false;
+            this._clearActiveChannels();
+          }
 
           return {
             arc,
             blocked: false,
+            resisted,
+            shieldEffective,
             shieldBreak: true,
             damageBlocked,
+            shieldEnergyDrained: prevEnergy,
             hullDamage: bleedDamage,
+            hullMultiplier: hullMult,
             killed,
             x: hitX,
             y: hitY
@@ -195,63 +441,127 @@
         }
       }
 
-      let mult = this.def.damageMultipliers[arc] || 1.0;
-      if (weapon && weapon.flankBonusAllowed === false) {
-        mult = 1.0;
-      }
+      const rawDamage = baseDamage * hullMult;
+      const finalDamage = isContinuous ? rawDamage : Math.max(1, Math.round(rawDamage));
 
-      const finalDamage = Math.max(1, Math.round(baseDamage * mult));
       this.hull = Math.max(0, this.hull - finalDamage);
-      this.hitFlashTimer = 0.16;
+      if (!isContinuous) {
+        this.hitFlashTimer = 0.16;
+      } else if (this.hitFlashTimer <= 0.02) {
+        this.hitFlashTimer = 0.06;
+      }
 
       const killed = this.hull <= 0;
       if (killed) {
         this.alive = false;
+        this._clearActiveChannels();
       }
 
       return {
         arc,
         blocked: false,
+        resisted: false,
+        shieldEffective: false,
         shieldBreak: false,
         damageBlocked: 0,
+        shieldEnergyDrained: 0,
         hullDamage: finalDamage,
-        multiplier: mult,
+        multiplier: hullMult,
+        hullMultiplier: hullMult,
         killed,
         x: hitX,
         y: hitY
       };
     }
 
-    /** Spawn a single projectile from alternating wing pods (or prow centerline for Railgun) */
-    _spawnWeaponShot(weaponDef, projectiles, effects, audio, camera, targetShip, shotIndex) {
-      const hardpoints = this.def.hardpoints;
+    /** Spawn projectile(s) from the slot's exact mount world pos & live worldAimAngle */
+    _spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, shotIndex) {
+      const weaponDef = slot.def;
       const idx = shotIndex || 0;
-      const hp =
-        weaponDef.launchFanAngles
-          ? hardpoints[idx % hardpoints.length]
-          : hardpoints[this.hardpointCursor % hardpoints.length];
-      this.hardpointCursor = (this.hardpointCursor + 1) % hardpoints.length;
+      const worldPos = this.getMountWorldPos(slot, idx);
 
-      const localX = weaponDef.category === 'kinetic' ? 25 : hp.x;
-      const localY = weaponDef.category === 'kinetic' ? 0 : hp.y;
+      if (this.def.shipClass === 'Fighter' && this.def.hardpoints && this.def.hardpoints.length > 0) {
+        this.hardpointCursor = (this.hardpointCursor + 1) % this.def.hardpoints.length;
+      }
 
-      const worldPos = HB.Math.localToWorld(
-        this.body.x,
-        this.body.y,
-        this.body.angle,
-        localX * this.def.scale,
-        localY * this.def.scale
-      );
+      const baseAngle = slot.worldAimAngle;
+      const sideSignForMount = slot.mount && slot.mount.y < 0 ? -1 : 1;
 
-      let spread = HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+      // Simultaneous multi-pellet scatter burst (MK-I Shrapnel Cone — 7 pellets across ±19°)
+      if (weaponDef.pelletCount && weaponDef.pelletCount > 1) {
+        const count = weaponDef.pelletCount;
+        const coneHalf = weaponDef.coneSpreadHalfAngle || 19 * HB.Math.DEG_TO_RAD;
+        const jitter = weaponDef.pelletSpeedJitter || 0;
+
+        for (let pIdx = 0; pIdx < count; pIdx++) {
+          const frac = count > 1 ? (pIdx / (count - 1)) * 2 - 1 : 0;
+          const pelletSpread =
+            frac * coneHalf + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+          const pelletAngle = baseAngle + pelletSpread;
+          const speedOverride =
+            weaponDef.projectileSpeed + (jitter > 0 ? HB.Math.randRange(-jitter, jitter) : 0);
+
+          const pellet = new HB.Projectile({
+            owner: this,
+            team: this.team,
+            weapon: weaponDef,
+            target: null,
+            x: worldPos.x,
+            y: worldPos.y,
+            angle: pelletAngle,
+            speedOverride,
+            inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
+            inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
+          });
+          projectiles.push(pellet);
+        }
+
+        if (weaponDef.recoilImpulse > 0) {
+          this.body.applyImpulse(
+            -Math.cos(baseAngle) * weaponDef.recoilImpulse,
+            -Math.sin(baseAngle) * weaponDef.recoilImpulse
+          );
+        }
+
+        if (effects) {
+          if (typeof effects.spawnShrapnelMuzzle === 'function') {
+            effects.spawnShrapnelMuzzle(worldPos.x, worldPos.y, baseAngle, coneHalf);
+          } else {
+            effects.spawnMuzzleFlash(
+              worldPos.x,
+              worldPos.y,
+              baseAngle,
+              weaponDef.color,
+              weaponDef.muzzleFlashSize
+            );
+          }
+        }
+
+        if (audio) {
+          audio.playWeaponFire(weaponDef, this.def.scale, worldPos.x, worldPos.y, camera);
+        }
+        return;
+      }
+
+      let effSpread = weaponDef.spreadRad || 0;
+      if (weaponDef.fireMode === 'rotary') {
+        const minSp = weaponDef.minSpreadRad !== undefined ? weaponDef.minSpreadRad : effSpread * 0.45;
+        effSpread = HB.Math.lerp(minSp, effSpread, HB.Math.clamp(slot.spoolLevel || 0, 0, 1));
+      }
+
+      let spread = HB.Math.randRange(-effSpread, effSpread);
       if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
-        // Wide Robotech fan bloom off port/starboard pods
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
+      } else if (weaponDef.category === 'mlrs' && (weaponDef.burstCount || 1) > 1) {
+        // Fan 6 MLRS rockets across a corridor with alternating wave sweep + natural scatter
+        const count = weaponDef.burstCount || 6;
+        const frac = count > 1 ? (idx / (count - 1)) * 2 - 1 : 0;
+        spread += frac * 0.055;
       } else if (weaponDef.launchSpreadBias) {
-        const sideSign = (idx % 2 === 0 ? -1 : 1) * (hp.y < 0 ? 1 : -1);
+        const sideSign = (idx % 2 === 0 ? -1 : 1) * (sideSignForMount < 0 ? 1 : -1);
         spread += sideSign * weaponDef.launchSpreadBias;
       }
-      const fireAngle = this.body.angle + spread;
+      const fireAngle = baseAngle + spread;
 
       const proj = new HB.Projectile({
         owner: this,
@@ -276,10 +586,121 @@
       }
 
       if (effects) {
+        if (weaponDef.category === 'rotary' && typeof effects.spawnRotaryMuzzle === 'function') {
+          effects.spawnRotaryMuzzle(
+            worldPos.x,
+            worldPos.y,
+            fireAngle,
+            this.body.vx,
+            this.body.vy,
+            sideSignForMount,
+            slot.spoolLevel || 0
+          );
+        } else if (
+          (weaponDef.category === 'ballistic' || weaponDef.category === 'rotary') &&
+          typeof effects.spawnBallisticMuzzle === 'function'
+        ) {
+          effects.spawnBallisticMuzzle(
+            worldPos.x,
+            worldPos.y,
+            fireAngle,
+            this.body.vx,
+            this.body.vy,
+            sideSignForMount
+          );
+        } else {
+          effects.spawnMuzzleFlash(
+            worldPos.x,
+            worldPos.y,
+            fireAngle,
+            weaponDef.color,
+            weaponDef.muzzleFlashSize
+          );
+        }
+      }
+
+      if (audio) {
+        audio.playWeaponFire(
+          weaponDef,
+          this.def.scale,
+          worldPos.x,
+          worldPos.y,
+          camera,
+          weaponDef.fireMode === 'rotary' ? slot.spoolLevel || 0 : undefined
+        );
+      }
+    }
+
+    /**
+     * Deploy a floating MK-I Drift Mine while enforcing the strict per-ship active cap (3).
+     */
+    _spawnDriftMine(slot, projectiles, effects, audio, camera) {
+      const weaponDef = slot.def;
+      const maxMines = weaponDef.maxActiveMines || 3;
+      const ownedMines = [];
+      for (let i = 0; i < projectiles.length; i++) {
+        const p = projectiles[i];
+        if (p.alive && p.isMine && p.owner === this) {
+          ownedMines.push(p);
+        }
+      }
+
+      while (ownedMines.length >= maxMines) {
+        const oldest = ownedMines.shift();
+        oldest.alive = false;
+        oldest.fizzled = true;
+        if (effects && typeof effects.spawnMineFizzle === 'function') {
+          effects.spawnMineFizzle(oldest.x, oldest.y);
+        }
+      }
+
+      let worldPos;
+      let deployAngle;
+      if (this.def.shipClass === 'Fighter') {
+        this.mineDeploySide = -(this.mineDeploySide || 1);
+        const side = this.mineDeploySide;
+        worldPos = HB.Math.localToWorld(
+          this.body.x,
+          this.body.y,
+          this.body.angle,
+          -22 * this.def.scale,
+          side * 13 * this.def.scale
+        );
+        deployAngle =
+          this.body.angle +
+          Math.PI +
+          side * 0.42 +
+          HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+      } else {
+        worldPos = this.getMountWorldPos(slot);
+        deployAngle = slot.worldAimAngle + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+      }
+
+      const mine = new HB.Projectile({
+        owner: this,
+        team: this.team,
+        weapon: weaponDef,
+        target: null,
+        x: worldPos.x,
+        y: worldPos.y,
+        angle: deployAngle,
+        inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
+        inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
+      });
+      projectiles.push(mine);
+
+      if (weaponDef.recoilImpulse > 0) {
+        this.body.applyImpulse(
+          -Math.cos(deployAngle) * weaponDef.recoilImpulse,
+          -Math.sin(deployAngle) * weaponDef.recoilImpulse
+        );
+      }
+
+      if (effects) {
         effects.spawnMuzzleFlash(
           worldPos.x,
           worldPos.y,
-          fireAngle,
+          deployAngle,
           weaponDef.color,
           weaponDef.muzzleFlashSize
         );
@@ -290,46 +711,234 @@
       }
     }
 
-    /** Fire a specific weapon slot (0 = Primary LMB, 1 = Secondary RMB) */
+    /** Manage hold-to-fire Channeled Laser slot state & continuous reactor drain */
+    _updateBeamSlot(slot, wantsFire, dt) {
+      const w = slot.def;
+
+      if (wantsFire && !slot.charge) {
+        if (!slot.beamActive) {
+          const minActivate = Math.max(w.energyCost || 4, 6);
+          if (slot.cooldownTimer <= 0 && this.energy >= minActivate) {
+            this.consumeEnergy(w.energyCost || 4);
+            slot.beamActive = true;
+            slot.beamCalloutTimer = 0;
+            slot.beamCalloutDamage = 0;
+          }
+        }
+
+        if (slot.beamActive) {
+          const drain = (w.energyPerSec || 24) * dt;
+          if (this.energy <= 0.05) {
+            slot.beamActive = false;
+            slot.beamData = null;
+            slot.cooldownTimer = w.cooldown || 0.28;
+          } else {
+            this.energy = Math.max(0, this.energy - drain);
+            this.energyRegenDelayTimer = this.def.energyRegenDelay;
+            if (w.recoilForce > 0) {
+              this.body.applyForce(
+                -Math.cos(slot.worldAimAngle) * w.recoilForce,
+                -Math.sin(slot.worldAimAngle) * w.recoilForce
+              );
+            }
+          }
+        }
+      } else if (slot.beamActive) {
+        slot.beamActive = false;
+        slot.beamData = null;
+        slot.cooldownTimer = w.cooldown || 0.28;
+      }
+    }
+
+    /** Manage hold-to-fire Siphon Tether slot state & continuous reactor drain */
+    _updateTetherSlot(slot, wantsFire, dt) {
+      const w = slot.def;
+
+      if (wantsFire && !slot.charge) {
+        if (!slot.tetherActive) {
+          const minActivate = Math.max(w.energyCost || 5, 6);
+          if (slot.cooldownTimer <= 0 && this.energy >= minActivate) {
+            this.consumeEnergy(w.energyCost || 5);
+            slot.tetherActive = true;
+            slot.tetherTarget = null;
+            slot.tetherCalloutTimer = 0;
+            slot.tetherCalloutDamage = 0;
+          }
+        }
+
+        if (slot.tetherActive) {
+          const drain = (w.energyPerSec || 22) * dt;
+          if (this.energy <= 0.05) {
+            slot.tetherActive = false;
+            slot.tetherTarget = null;
+            slot.tetherData = null;
+            slot.cooldownTimer = w.cooldown || 0.35;
+          } else {
+            this.energy = Math.max(0, this.energy - drain);
+            this.energyRegenDelayTimer = this.def.energyRegenDelay;
+          }
+        }
+      } else if (slot.tetherActive) {
+        slot.tetherActive = false;
+        slot.tetherTarget = null;
+        slot.tetherData = null;
+        slot.cooldownTimer = w.cooldown || 0.35;
+      }
+    }
+
+    /** Manage hold-to-spool MK-II Heavy Rotary Cannon (0.26s -> 0.075s over 0.65s; decays over 0.7s) */
+    _updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip) {
+      const w = slot.def;
+      const upTime = Math.max(0.05, w.spoolUpTime || 0.65);
+      const decayTime = Math.max(0.05, w.spoolDecayTime || 0.7);
+      const baseCd = w.cooldown || 0.26;
+      const minCd = w.minCooldown || 0.075;
+      slot.rotarySpinSoundTimer = Math.max(0, (slot.rotarySpinSoundTimer || 0) - dt);
+
+      if (wantsFire && !slot.charge && this.energy >= w.energyCost) {
+        const prevSpool = slot.spoolLevel || 0;
+        slot.spoolLevel = Math.min(1, prevSpool + dt / upTime);
+
+        if (
+          prevSpool < 0.06 &&
+          slot.rotarySpinSoundTimer <= 0 &&
+          audio &&
+          typeof audio.playRotarySpinUp === 'function'
+        ) {
+          const pos = this.getMountWorldPos(slot);
+          audio.playRotarySpinUp(this.def.scale, pos.x, pos.y, camera);
+          slot.rotarySpinSoundTimer = 0.55;
+        }
+
+        if (slot.cooldownTimer <= 0 && this.consumeEnergy(w.energyCost)) {
+          const curCd = HB.Math.lerp(baseCd, minCd, slot.spoolLevel);
+          slot.cooldownTimer = curCd;
+          this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
+        }
+      } else {
+        slot.spoolLevel = Math.max(0, (slot.spoolLevel || 0) - dt / decayTime);
+      }
+    }
+
+    /** Fire a specific weapon slot */
     tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
-      if (this.weaponCharge) return false;
       const slot = this.weapons[slotIndex];
-      if (!slot || slot.cooldownTimer > 0) return false;
+      if (!slot || slot.charge) return false;
 
       const weaponDef = slot.def;
+
+      if (weaponDef.fireMode === 'beam') {
+        if (!slot.beamActive) {
+          const minActivate = Math.max(weaponDef.energyCost || 4, 6);
+          if (slot.cooldownTimer > 0 || this.energy < minActivate) return false;
+          this.consumeEnergy(weaponDef.energyCost || 4);
+          slot.beamActive = true;
+          slot.beamCalloutTimer = 0;
+          slot.beamCalloutDamage = 0;
+          return true;
+        }
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'tether') {
+        if (!slot.tetherActive) {
+          const minActivate = Math.max(weaponDef.energyCost || 5, 6);
+          if (slot.cooldownTimer > 0 || this.energy < minActivate) return false;
+          this.consumeEnergy(weaponDef.energyCost || 5);
+          slot.tetherActive = true;
+          slot.tetherTarget = null;
+          slot.tetherCalloutTimer = 0;
+          slot.tetherCalloutDamage = 0;
+          return true;
+        }
+        return true;
+      }
+
+      if (slot.cooldownTimer > 0) return false;
       if (!this.consumeEnergy(weaponDef.energyCost)) {
         return false;
       }
 
-      // Charged telegraph weapon (e.g., MK-I Railgun)
-      if (weaponDef.chargeTime > 0) {
-        this.weaponCharge = {
+      if (weaponDef.fireMode === 'rotary') {
+        const curCd = HB.Math.lerp(
+          weaponDef.cooldown || 0.26,
+          weaponDef.minCooldown || 0.075,
+          HB.Math.clamp(slot.spoolLevel || 0, 0, 1)
+        );
+        slot.cooldownTimer = curCd;
+        this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'arc') {
+        slot.cooldownTimer = weaponDef.cooldown;
+        if (weaponDef.recoilImpulse > 0) {
+          this.body.applyImpulse(
+            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
+            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
+          );
+        }
+        this.pendingArcDischarges.push({
           slot,
           slotIndex,
           weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'cone') {
+        slot.cooldownTimer = weaponDef.cooldown;
+        if (weaponDef.recoilImpulse > 0) {
+          this.body.applyImpulse(
+            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
+            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
+          );
+        }
+        this.pendingConeDischarges.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'mine' || weaponDef.isMine) {
+        slot.cooldownTimer = weaponDef.cooldown;
+        this._spawnDriftMine(slot, projectiles, effects, audio, camera);
+        return true;
+      }
+
+      // Per-slot charged telegraph weapon (Railgun & Particle Lance charge independently per mount!)
+      if (weaponDef.chargeTime > 0) {
+        slot.charge = {
           elapsed: 0,
           duration: weaponDef.chargeTime,
           targetShip
         };
+        this._syncWeaponChargeRef();
         if (audio) {
-          audio.playRailgunCharge(
-            this.def.scale,
-            this.body.x,
-            this.body.y,
-            camera,
-            weaponDef.chargeTime
-          );
+          const pos = this.getMountWorldPos(slot);
+          if (
+            weaponDef.fireMode === 'flash_lance' &&
+            typeof audio.playLanceCharge === 'function'
+          ) {
+            audio.playLanceCharge(this.def.scale, pos.x, pos.y, camera, weaponDef.chargeTime);
+          } else {
+            audio.playRailgunCharge(this.def.scale, pos.x, pos.y, camera, weaponDef.chargeTime);
+          }
         }
         return true;
       }
 
       slot.cooldownTimer = weaponDef.cooldown;
-      this._spawnWeaponShot(weaponDef, projectiles, effects, audio, camera, targetShip, 0);
+      this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
 
-      // Queue follow-up shots for multi-round salvos (Salvo Rockets, 4x Swarm Missiles)
       const extraShots = (weaponDef.burstCount || 1) - 1;
       for (let i = 1; i <= extraShots; i++) {
         this.burstQueue.push({
+          slot,
           weaponDef,
           targetShip,
           shotIndex: i,
@@ -340,14 +949,142 @@
       return true;
     }
 
-    update(dt, projectiles, effects, gravitySources, audio, camera, targetShip) {
-      if (!this.alive) return;
+    /**
+     * Simple, predictable AUTO turret controller:
+     * - PD weapons prioritize incoming hostile Swarm Missiles, Siege Torpedoes & Drift Mines in arc & range.
+     * - Otherwise lead-aims and fires at nearest hostile ship in arc & range.
+     * - Strictly holds fire whenever !autoEnabled or energy / maxEnergy < autoSafetyFloor!
+     */
+    _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
+      const mount = slot.mount;
+      const w = slot.def;
+      const origin = this.getMountWorldPos(slot);
+      const maxRange = w.range || 600;
+      const isPD = HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false;
+
+      let bestTarget = null;
+      let targetIsProjectile = false;
+      let bestDist = Infinity;
+
+      const blockedByPlanet = (tx, ty) =>
+        Boolean(
+          gravitySources &&
+            gravitySources.length > 0 &&
+            HB.PlanetUtils &&
+            HB.PlanetUtils.segmentBlockedByPlanet(origin.x, origin.y, tx, ty, gravitySources)
+        );
+
+      // 1. PD weapons prioritize incoming hostile Swarm Missiles, Siege Torpedoes & Drift Mines in arc & range
+      if (isPD && projectiles && projectiles.length > 0) {
+        for (let i = 0; i < projectiles.length; i++) {
+          const p = projectiles[i];
+          if (!p.alive || p.team === this.team || !p.isInterceptable()) continue;
+          const d = HB.Math.dist(origin.x, origin.y, p.x, p.y);
+          if (d > maxRange) continue;
+          const worldAng = Math.atan2(p.y - origin.y, p.x - origin.x);
+          const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
+          if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
+          if (blockedByPlanet(p.x, p.y)) continue;
+          if (d < bestDist) {
+            bestDist = d;
+            bestTarget = p;
+            targetIsProjectile = true;
+          }
+        }
+      }
+
+      // 2. Otherwise acquire nearest opposing ship in arc & range
+      if (!bestTarget && allShips && allShips.length > 0) {
+        for (let i = 0; i < allShips.length; i++) {
+          const sh = allShips[i];
+          if (!sh || !sh.alive || sh.team === this.team) continue;
+          const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
+          if (d > maxRange + sh.body.radius) continue;
+          const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
+          const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
+          if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
+          if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
+          if (d < bestDist) {
+            bestDist = d;
+            bestTarget = sh;
+            targetIsProjectile = false;
+          }
+        }
+      }
+
+      const energyRatio = this.energy / Math.max(this.maxEnergy, 1);
+      const aboveSafetyFloor = this.autoEnabled && energyRatio >= this.autoSafetyFloor;
+
+      if (!bestTarget) {
+        this._slewMountToward(slot, null, dt);
+        if (w.fireMode === 'beam') this._updateBeamSlot(slot, false, dt);
+        else if (w.fireMode === 'tether') this._updateTetherSlot(slot, false, dt);
+        else if (w.fireMode === 'rotary') {
+          this._updateRotarySlot(slot, false, dt, projectiles, effects, audio, camera, null);
+        }
+        return;
+      }
+
+      // First-order lead aim for ballistic/projectile/rotary weapons; direct aim for beams/lances/cones/arcs/tethers
+      const tx = targetIsProjectile ? bestTarget.x : bestTarget.body.x;
+      const ty = targetIsProjectile ? bestTarget.y : bestTarget.body.y;
+      const tvx = targetIsProjectile ? bestTarget.vx : bestTarget.body.vx;
+      const tvy = targetIsProjectile ? bestTarget.vy : bestTarget.body.vy;
+
+      let aimWorldAngle = Math.atan2(ty - origin.y, tx - origin.x);
+      if (
+        (w.fireMode === 'projectile' || w.fireMode === 'rotary') &&
+        w.projectileSpeed > 0 &&
+        w.projectileSpeed < 5000
+      ) {
+        const effSpd = Math.max(w.projectileSpeed, 220);
+        const leadT = HB.Math.clamp(bestDist / effSpd, 0, 1.3);
+        const leadX = tx + (tvx - this.body.vx * (w.inheritVelocityFactor || 0)) * leadT;
+        const leadY = ty + (tvy - this.body.vy * (w.inheritVelocityFactor || 0)) * leadT;
+        aimWorldAngle = Math.atan2(leadY - origin.y, leadX - origin.x);
+      }
+
+      this._slewMountToward(slot, aimWorldAngle, dt);
+
+      const aimErr = Math.abs(HB.Math.angleDelta(slot.worldAimAngle, aimWorldAngle));
+      const fireTol =
+        w.fireMode === 'cone'
+          ? 0.52
+          : w.fireMode === 'arc'
+            ? 0.42
+            : w.fireMode === 'tether'
+              ? 0.48
+              : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
+                ? 0.16
+                : w.fireMode === 'rotary'
+                  ? 0.28
+                  : 0.24;
+
+      const wantsAutoFire = aboveSafetyFloor && aimErr <= fireTol;
+      const targetShipForShot = targetIsProjectile ? null : bestTarget;
+
+      if (w.fireMode === 'beam') {
+        this._updateBeamSlot(slot, wantsAutoFire, dt);
+      } else if (w.fireMode === 'tether') {
+        this._updateTetherSlot(slot, wantsAutoFire, dt);
+      } else if (w.fireMode === 'rotary') {
+        this._updateRotarySlot(slot, wantsAutoFire, dt, projectiles, effects, audio, camera, targetShipForShot);
+      } else if (wantsAutoFire) {
+        this.tryFireSlot(slot.index, projectiles, effects, audio, camera, targetShipForShot);
+      }
+    }
+
+    update(dt, projectiles, effects, gravitySources, audio, camera, targetShip, allShips) {
+      if (!this.alive) {
+        this._clearActiveChannels();
+        return;
+      }
 
       if (this.hitFlashTimer > 0) {
         this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
       }
-      if (this.shieldOverloadTimer > 0) {
-        this.shieldOverloadTimer = Math.max(0, this.shieldOverloadTimer - dt);
+      if (this.planetSurfaceCooldown > 0) {
+        this.planetSurfaceCooldown = Math.max(0, this.planetSurfaceCooldown - dt);
       }
       if (this.energyRegenDelayTimer > 0) {
         this.energyRegenDelayTimer = Math.max(0, this.energyRegenDelayTimer - dt);
@@ -366,25 +1103,37 @@
         }
       }
 
-      // Advance active weapon charge telegraph (e.g., Railgun)
-      if (this.weaponCharge) {
-        this.weaponCharge.elapsed += dt;
+      // Advance per-slot active weapon charge telegraphs (Railguns & Particle Lances!)
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (!sl.charge) continue;
+        sl.charge.elapsed += dt;
         this.energyRegenDelayTimer = this.def.energyRegenDelay;
-        if (this.weaponCharge.elapsed >= this.weaponCharge.duration) {
-          const ch = this.weaponCharge;
-          this.weaponCharge = null;
-          ch.slot.cooldownTimer = ch.weaponDef.cooldown;
-          this._spawnWeaponShot(
-            ch.weaponDef,
-            projectiles,
-            effects,
-            audio,
-            camera,
-            ch.targetShip || targetShip,
-            0
-          );
+        if (sl.charge.elapsed >= sl.charge.duration) {
+          const chTarget = sl.charge.targetShip || targetShip;
+          sl.charge = null;
+          sl.cooldownTimer = sl.def.cooldown;
+          // Ensure worldAimAngle reflects latest ship/turret heading at release
+          sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
+          if (sl.def.fireMode === 'flash_lance') {
+            if (sl.def.recoilImpulse > 0) {
+              this.body.applyImpulse(
+                -Math.cos(sl.worldAimAngle) * sl.def.recoilImpulse,
+                -Math.sin(sl.worldAimAngle) * sl.def.recoilImpulse
+              );
+            }
+            this.pendingLanceDischarges.push({
+              slot: sl,
+              slotIndex: i,
+              weaponDef: sl.def,
+              targetShip: chTarget
+            });
+          } else {
+            this._spawnWeaponShot(sl, projectiles, effects, audio, camera, chTarget, 0);
+          }
         }
       }
+      this._syncWeaponChargeRef();
 
       // Process queued burst follow-up shots
       for (let i = this.burstQueue.length - 1; i >= 0; i--) {
@@ -392,21 +1141,25 @@
         if (this.burstQueue[i].timer <= 0) {
           const item = this.burstQueue[i];
           this.burstQueue.splice(i, 1);
-          this._spawnWeaponShot(
-            item.weaponDef,
-            projectiles,
-            effects,
-            audio,
-            camera,
-            item.targetShip || targetShip,
-            item.shotIndex
-          );
+          const burstSlot = item.slot || this.weapons[0];
+          if (burstSlot) {
+            burstSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + burstSlot.localAimAngle);
+            this._spawnWeaponShot(
+              burstSlot,
+              projectiles,
+              effects,
+              audio,
+              camera,
+              item.targetShip || targetShip,
+              item.shotIndex
+            );
+          }
         }
       }
 
-      // --- Directional Q-Shield (Unified Reactor Energy) ---
+      // --- Directional Q-Shield (Unified Reactor Energy — no overload lockout) ---
       const wasShieldActive = this.shieldActive;
-      const wantsShield = Boolean(this.controls.shield) && this.shieldOverloadTimer <= 0;
+      const wantsShield = Boolean(this.controls.shield);
       if (wantsShield) {
         const minThreshold = this.shieldActive ? 0.5 : this.def.shieldMinActivateEnergy;
         if (this.energy >= minThreshold) {
@@ -468,42 +1221,180 @@
         }
       }
 
-      // --- Dual-Trigger Weapon Firing (Primary LMB / Space + Secondary RMB / F) ---
-      if (this.controls.firePrimary) {
-        this.tryFireSlot(0, projectiles, effects, audio, camera, targetShip);
-      }
-      if (this.controls.fireSecondary) {
-        this.tryFireSlot(1, projectiles, effects, audio, camera, targetShip);
+      // --- Starsector Turret Slew & Multi-Group Firing (LMB / RMB / AUTO) ---
+      const hasAimPoint =
+        typeof this.controls.aimWorldX === 'number' &&
+        typeof this.controls.aimWorldY === 'number' &&
+        isFinite(this.controls.aimWorldX) &&
+        isFinite(this.controls.aimWorldY);
+
+      const shipsList = Array.isArray(allShips) ? allShips : targetShip ? [this, targetShip] : [this];
+
+      for (let i = 0; i < this.weapons.length; i++) {
+        const slot = this.weapons[i];
+        const group = slot.controlGroup || (i === 1 ? 'secondary' : 'primary');
+
+        if (group === 'auto') {
+          this._updateAutoMount(slot, dt, shipsList, projectiles, effects, audio, camera, gravitySources);
+          continue;
+        }
+
+        // Manual group ('primary' or 'secondary'): slew turrets toward mouse/AI aim point
+        let canFireOnAim = true;
+        if (slot.mount && slot.mount.kind === 'turret') {
+          const mountPos = this.getMountWorldPos(slot);
+          const desiredWorld = hasAimPoint
+            ? Math.atan2(this.controls.aimWorldY - mountPos.y, this.controls.aimWorldX - mountPos.x)
+            : null;
+          this._slewMountToward(slot, desiredWorld, dt);
+          if (desiredWorld !== null) {
+            // Broadside-friendly arc guard: if cursor is well outside this turret's arc (e.g. opposite side of hull), hold fire cleanly
+            const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
+            const relToCenter = Math.abs(HB.Math.angleDelta(slot.mount.arcCenter || 0, desiredLocal));
+            const halfArc = (slot.mount.arcWidth || Math.PI) * 0.5;
+            canFireOnAim = relToCenter <= halfArc + 0.28;
+          }
+        } else {
+          slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;
+          slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
+          slot.canBearOnCursor = true;
+        }
+
+        const wantsFire =
+          canFireOnAim &&
+          (group === 'primary'
+            ? Boolean(this.controls.firePrimary)
+            : Boolean(this.controls.fireSecondary));
+
+        if (slot.def.fireMode === 'beam') {
+          this._updateBeamSlot(slot, wantsFire, dt);
+        } else if (slot.def.fireMode === 'tether') {
+          this._updateTetherSlot(slot, wantsFire, dt);
+        } else if (slot.def.fireMode === 'rotary') {
+          this._updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip);
+        } else if (wantsFire) {
+          this.tryFireSlot(i, projectiles, effects, audio, camera, targetShip);
+        }
       }
 
       // --- Unified Reactor Energy Regeneration ---
-      if (!this.shieldActive && !this.boosting && !this.weaponCharge && this.energyRegenDelayTimer <= 0) {
+      if (
+        !this.shieldActive &&
+        !this.boosting &&
+        !this.isAnyCharging() &&
+        !this.isFiringBeam() &&
+        !this.isFiringTether() &&
+        this.energyRegenDelayTimer <= 0
+      ) {
         this.energy = Math.min(this.maxEnergy, this.energy + this.def.energyRegenPerSec * dt);
       }
 
+      // Update soft cruise/boost speed cap before force integration
+      this.body.activeSpeedCap = this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed;
       this.body.integrate(dt, gravitySources);
 
+      // Keep worldAimAngle fresh after angular integration
+      for (let i = 0; i < this.weapons.length; i++) {
+        const slot = this.weapons[i];
+        slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
+      }
+
+      // Thruster plumes
       if (effects && (this.thrustingForward || this.boosting)) {
         this.thrusterParticleTimer += dt;
-        const interval = this.boosting ? 0.016 : 0.032;
+        const interval = this.boosting ? 0.016 : this.isFreighter ? 0.065 : 0.032;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
-          const stern = HB.Math.localToWorld(
-            this.body.x,
-            this.body.y,
-            this.body.angle,
-            -21 * this.def.scale,
-            0
-          );
-          effects.spawnThrusterPlume(
-            stern.x,
-            stern.y,
-            this.body.angle + Math.PI,
-            this.body.vx,
-            this.body.vy,
-            this.boosting,
-            this.colors.engine
-          );
+          if (this.def.shipClass === 'Frigate') {
+            const offsets = [
+              { x: -102, y: -32 },
+              { x: -106, y: -12 },
+              { x: -106, y: 12 },
+              { x: -102, y: 32 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                this.boosting,
+                this.colors.engine
+              );
+            }
+          } else if (this.def.shipClass === 'Corvette') {
+            const offsets = [
+              { x: -56, y: -16 },
+              { x: -58, y: 0 },
+              { x: -56, y: 16 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                this.boosting,
+                this.colors.engine
+              );
+            }
+          } else if (this.isFreighter) {
+            const offsets = [
+              { x: -38, y: -11 },
+              { x: -38, y: 11 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                false,
+                this.colors.engine || '#f4b942'
+              );
+            }
+          } else {
+            const stern = HB.Math.localToWorld(
+              this.body.x,
+              this.body.y,
+              this.body.angle,
+              -21 * this.def.scale,
+              0
+            );
+            effects.spawnThrusterPlume(
+              stern.x,
+              stern.y,
+              this.body.angle + Math.PI,
+              this.body.vx,
+              this.body.vy,
+              this.boosting,
+              this.colors.engine
+            );
+          }
         }
       }
     }

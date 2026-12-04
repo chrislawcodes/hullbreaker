@@ -6,7 +6,9 @@
   /**
    * Data-driven Projectile entity.
    * Supports:
-   * - Constant-velocity Plasma bolts & Railgun hypervelocity lances
+   * - Constant-velocity Plasma bolts, Autocannon tracers, Shrapnel pellets, & Railgun lances
+   * - Large crackling drifting Plasma Orbs with proximity burst & plasma wake
+   * - Floating proximity Drift Mines (heavy drag, arming delay, shootable mid-flight)
    * - Two-Stage Salvo Rockets (slow pod drop -> booster ignition flash & hard acceleration)
    * - Robotech-style Swirling Swarm Missiles (sinusoidal weave + bounded homing, shootable mid-flight)
    * - Optional Phase 6 gravity well deflection
@@ -25,18 +27,47 @@
 
       this.launchAngle = config.angle;
       this.angle = config.angle;
-      this.speed = config.weapon.projectileSpeed;
+      this.speed =
+        config.speedOverride !== undefined ? config.speedOverride : config.weapon.projectileSpeed;
       this.vx = Math.cos(this.angle) * this.speed + (config.inheritVx || 0);
       this.vy = Math.sin(this.angle) * this.speed + (config.inheritVy || 0);
-      this.angle = Math.atan2(this.vy, this.vx);
+      if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
+        this.angle = Math.atan2(this.vy, this.vx);
+      }
 
-      this.mass = config.weapon.category === 'ordnance' || config.weapon.category === 'missile' ? 6 : 1;
+      this.mass =
+        config.weapon.category === 'torpedo'
+          ? 16
+          : config.weapon.category === 'ordnance' ||
+              config.weapon.category === 'missile' ||
+              config.weapon.category === 'mlrs' ||
+              config.weapon.category === 'mine'
+            ? 6
+            : 1;
       this.radius = config.weapon.projectileRadius;
       this.distanceTraveled = 0;
       this.maxRange = config.weapon.range;
       this.maxLifetime = config.weapon.maxLifetime || 4.0;
       this.age = 0;
       this.alive = true;
+
+      // Armored interceptable HP (1 for Swarm Missiles / Mines, 28 for Siege Torpedoes)
+      this.maxInterceptHp =
+        config.weapon.interceptHp !== undefined
+          ? config.weapon.interceptHp
+          : config.weapon.interceptable
+            ? 1
+            : 0;
+      this.interceptHp = this.maxInterceptHp;
+      this.hitFlashTimer = 0;
+
+      // Drift Mine state (arming delay, heavy drag settle, gentle spin)
+      this.isMine = Boolean(config.weapon.isMine);
+      this.armDelay = config.weapon.armDelay || 0;
+      this.armed = !this.isMine || this.armDelay <= 0;
+      this.mineSpin = Math.random() * HB.Math.TWO_PI;
+      this.mineSpinRate = (Math.random() < 0.5 ? 1 : -1) * HB.Math.randRange(0.75, 1.35);
+      this.fizzled = false;
 
       // Two-stage rocket ignition state (starts false when ignitionDelay > 0)
       this.ignited = !(config.weapon.ignitionDelay > 0);
@@ -46,7 +77,7 @@
         config.swirlPhase !== undefined ? config.swirlPhase : Math.random() * HB.Math.TWO_PI;
       this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : Math.random() < 0.5 ? 1 : -1;
 
-      this.trail = [{ x: this.x, y: this.y }];
+      this.trail = this.isMine ? [] : [{ x: this.x, y: this.y }];
       this.trailSampleTimer = 0;
       this.smokeTimer = 0;
     }
@@ -55,12 +86,89 @@
       return Boolean(this.weapon.interceptable);
     }
 
+    /** Apply interception damage to shootable ordnance (1-HP missiles die instantly; 28-HP Siege Torpedoes take sustained hits/Flak) */
+    applyInterceptDamage(amount) {
+      if (!this.alive || !this.isInterceptable()) {
+        return { destroyed: false, remainingHp: 0 };
+      }
+      const dmg = Math.max(0.01, amount || 1);
+      this.interceptHp = Math.max(0, this.interceptHp - dmg);
+      this.hitFlashTimer = 0.09;
+      if (this.interceptHp <= 0.001) {
+        this.interceptHp = 0;
+        this.alive = false;
+        return { destroyed: true, remainingHp: 0 };
+      }
+      return { destroyed: false, remainingHp: this.interceptHp };
+    }
+
+    /** Weapon-class planetary gravity multiplier so ordnance visibly curves around the horizon */
+    _getGravityFactor() {
+      if (this.weapon.projectileGravityFactor !== undefined) {
+        return this.weapon.projectileGravityFactor;
+      }
+      if (this.weapon.id === 'railgun' || this.weapon.trailStyle === 'rail') {
+        return 0.55;
+      }
+      if (this.weapon.id === 'swarm_missile' || this.weapon.trailStyle === 'swarm') {
+        return 1.2;
+      }
+      return 1.85;
+    }
+
     update(dt, effects, gravitySources, audio, camera) {
       if (!this.alive) return;
 
       this.prevX = this.x;
       this.prevY = this.y;
       this.age += dt;
+      if (this.hitFlashTimer > 0) {
+        this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+      }
+
+      // 0. Drift Mine physics (heavy drag settle, slow spin, arming transition + planetary gravity)
+      if (this.isMine) {
+        if (gravitySources && gravitySources.length > 0) {
+          const gFactor = this._getGravityFactor();
+          for (let i = 0; i < gravitySources.length; i++) {
+            const well = gravitySources[i];
+            const dx = well.x - this.x;
+            const dy = well.y - this.y;
+            const rSq = dx * dx + dy * dy;
+            const minR = well.radius * 0.5;
+            if (rSq > minR * minR) {
+              const r = Math.sqrt(rSq);
+              const accel = ((well.gravityConstant * well.mass) / rSq) * gFactor;
+              this.vx += (dx / r) * accel * dt;
+              this.vy += (dy / r) * accel * dt;
+            }
+          }
+        }
+        const drag = this.weapon.mineDrag || 2.8;
+        const damp = Math.exp(-drag * dt);
+        this.vx *= damp;
+        this.vy *= damp;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.mineSpin = HB.Math.normalizeAngle(this.mineSpin + this.mineSpinRate * dt);
+        this.angle = this.mineSpin;
+
+        if (!this.armed && this.age >= this.armDelay) {
+          this.armed = true;
+          if (effects) {
+            effects.spawnRing(this.x, this.y, 10, this.weapon.triggerRadius || 56, 'rgba(255, 140, 68, 0.72)', 0.28, 1.6);
+          }
+          if (audio && typeof audio.playMineArm === 'function') {
+            audio.playMineArm(this.x, this.y, camera);
+          }
+        }
+
+        if (this.age >= this.maxLifetime) {
+          this.alive = false;
+          this.fizzled = true;
+        }
+        return;
+      }
 
       // 1. Two-Stage Rocket Booster Ignition (slow cold-launch drop -> explosive acceleration)
       if (!this.ignited && this.age >= (this.weapon.ignitionDelay || 0)) {
@@ -138,16 +246,18 @@
         }
       }
 
-      // 4. Phase 6 hook: planetary gravity bends projectile trajectories
+      // 4. Real Newtonian planetary gravity bends projectile trajectories around the horizon
       if (gravitySources && gravitySources.length > 0) {
+        const gFactor = this._getGravityFactor();
         for (let i = 0; i < gravitySources.length; i++) {
           const well = gravitySources[i];
           const dx = well.x - this.x;
           const dy = well.y - this.y;
           const rSq = dx * dx + dy * dy;
-          if (rSq > well.radius * well.radius) {
+          const minR = well.radius * 0.5;
+          if (rSq > minR * minR) {
             const r = Math.sqrt(rSq);
-            const accel = (well.gravityConstant * well.mass) / rSq;
+            const accel = ((well.gravityConstant * well.mass) / rSq) * gFactor;
             this.vx += (dx / r) * accel * dt;
             this.vy += (dy / r) * accel * dt;
           }
@@ -158,10 +268,12 @@
       const stepY = this.vy * dt;
       this.x += stepX;
       this.y += stepY;
-      this.angle = Math.atan2(this.vy, this.vx);
+      if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
+        this.angle = Math.atan2(this.vy, this.vx);
+      }
       this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
 
-      // Record trail samples (long curving smoke ribbons for Swarm Missiles & Railgun wakes)
+      // Record trail samples (long curving smoke ribbons for Swarm Missiles, Torpedoes, MLRS, Plasma Mortar, Vortex & Railgun wakes)
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
         this.trailSampleTimer = 0;
@@ -169,28 +281,97 @@
         const maxPoints =
           this.weapon.trailStyle === 'swarm'
             ? 28
-            : this.weapon.trailStyle === 'rail'
-              ? 20
-              : this.weapon.trailStyle === 'rocket'
-                ? 18
-                : 8;
+            : this.weapon.trailStyle === 'torpedo'
+              ? 24
+              : this.weapon.trailStyle === 'mlrs'
+                ? 22
+                : this.weapon.trailStyle === 'rail'
+                  ? 20
+                  : this.weapon.trailStyle === 'rocket'
+                    ? 18
+                    : this.weapon.trailStyle === 'orb' ||
+                        this.weapon.trailStyle === 'vortex' ||
+                        this.weapon.trailStyle === 'mortar'
+                      ? 14
+                      : this.weapon.trailStyle === 'flak'
+                        ? 9
+                        : this.weapon.trailStyle === 'rotary'
+                          ? 6
+                          : this.weapon.trailStyle === 'ballistic'
+                            ? 5
+                            : this.weapon.trailStyle === 'shrapnel'
+                              ? 4
+                              : 8;
         if (this.trail.length > maxPoints) {
           this.trail.shift();
         }
       }
 
-      // Exhaust & contrail particles
-      if (effects && (this.weapon.trailStyle === 'rocket' || this.weapon.trailStyle === 'swarm')) {
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs plumes & plasma orb wake particles
+      if (
+        effects &&
+        (this.weapon.trailStyle === 'rocket' ||
+          this.weapon.trailStyle === 'torpedo' ||
+          this.weapon.trailStyle === 'mlrs' ||
+          this.weapon.trailStyle === 'swarm' ||
+          this.weapon.trailStyle === 'orb' ||
+          this.weapon.trailStyle === 'mortar' ||
+          this.weapon.trailStyle === 'vortex' ||
+          this.weapon.trailStyle === 'flak')
+      ) {
         this.smokeTimer += dt;
-        const interval = this.weapon.trailStyle === 'rocket' ? (this.ignited ? 0.018 : 0.055) : 0.022;
+        const ts = this.weapon.trailStyle;
+        const interval =
+          ts === 'rocket' || ts === 'mlrs'
+            ? this.ignited
+              ? 0.018
+              : 0.055
+            : ts === 'torpedo'
+              ? this.ignited
+                ? 0.02
+                : 0.055
+              : ts === 'orb' || ts === 'vortex' || ts === 'mortar'
+                ? 0.036
+                : ts === 'flak'
+                  ? 0.035
+                  : 0.022;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.5);
-          const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.5);
-          if (this.weapon.trailStyle === 'swarm') {
-            effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
+          if (ts === 'orb' || ts === 'vortex') {
+            if (typeof effects.spawnOrbWake === 'function') {
+              effects.spawnOrbWake(this.x, this.y, this.weapon.color, this.radius);
+            }
+          } else if (ts === 'mortar') {
+            if (typeof effects.spawnMortarEmber === 'function') {
+              effects.spawnMortarEmber(this.x, this.y, this.angle + Math.PI, this.weapon.color);
+            } else if (typeof effects.spawnOrbWake === 'function') {
+              effects.spawnOrbWake(this.x, this.y, this.weapon.color, this.radius);
+            }
+          } else if (ts === 'flak') {
+            effects.spawnParticle({
+              x: this.x,
+              y: this.y,
+              vx: -Math.cos(this.angle) * 28 + HB.Math.randRange(-14, 14),
+              vy: -Math.sin(this.angle) * 28 + HB.Math.randRange(-14, 14),
+              drag: 2.2,
+              size: HB.Math.randRange(2.4, 3.8),
+              endSize: 6.2,
+              life: HB.Math.randRange(0.22, 0.36),
+              color: '#5a5047',
+              alpha: 0.38
+            });
           } else {
-            effects.spawnRocketTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
+            const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.5);
+            const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.5);
+            if (ts === 'swarm') {
+              effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
+            } else if (ts === 'torpedo' && typeof effects.spawnTorpedoTrail === 'function') {
+              effects.spawnTorpedoTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
+            } else if (ts === 'mlrs' && typeof effects.spawnMlrsTrail === 'function') {
+              effects.spawnMlrsTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
+            } else {
+              effects.spawnRocketTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
+            }
           }
         }
       }
@@ -200,7 +381,7 @@
       }
     }
 
-    /** Check if this projectile shoots down an opposing interceptable Swarm Missile */
+    /** Check if this projectile shoots down an opposing interceptable Swarm Missile, Torpedo, or Drift Mine */
     checkInterceptMissile(missile) {
       if (!this.alive || !missile.alive || this.team === missile.team) return false;
       if (!missile.isInterceptable() || this.isInterceptable()) return false;
@@ -217,9 +398,73 @@
       return dSq <= hitR * hitR;
     }
 
+    /** Check if a Flak shell comes within its proximity airburst radius of an opposing Swarm Missile, Siege Torpedo, or Drift Mine */
+    checkFlakProximityMissile(missile) {
+      if (!this.alive || !missile.alive || this.team === missile.team) return false;
+      if (!this.weapon.airburstFlak || !missile.isInterceptable()) return false;
+      const trigR = (this.weapon.proximityTriggerRadius || 56) + (missile.radius || 0);
+      const dSq = HB.Math.pointToSegmentDistSq(
+        missile.x,
+        missile.y,
+        this.prevX,
+        this.prevY,
+        this.x,
+        this.y
+      );
+      return dSq <= trigR * trigR;
+    }
+
+    /** Check if an armed Drift Mine, Plasma Orb, Plasma Mortar, Flak shell, or Gravity Vortex proximity-triggers on a hostile ship */
+    checkProximityTrigger(ship) {
+      if (!this.alive || !ship.alive || ship.team === this.team) return false;
+      if (this.isMine) {
+        if (!this.armed) return false;
+        const trigR = this.weapon.triggerRadius || 56;
+        return HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y) <= trigR * trigR;
+      }
+      if (this.weapon.proximityTriggerRadius > 0) {
+        const trigR =
+          this.weapon.proximityTriggerRadius +
+          (this.weapon.airburstFlak ? ship.body.radius * 0.55 : ship.body.radius);
+        return HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y) <= trigR * trigR;
+      }
+      return false;
+    }
+
+    /** Swept segment-vs-circle intersection against an Asteroid */
+    checkHitAsteroid(asteroid) {
+      if (!this.alive || !asteroid || !asteroid.alive) return false;
+      const hitRadius = asteroid.radius + this.radius;
+      const dSq = HB.Math.pointToSegmentDistSq(
+        asteroid.body.x,
+        asteroid.body.y,
+        this.prevX,
+        this.prevY,
+        this.x,
+        this.y
+      );
+      return dSq <= hitRadius * hitRadius;
+    }
+
+    /** Swept segment-vs-circle intersection against a Planet surface */
+    checkHitPlanet(planet) {
+      if (!this.alive || !planet) return false;
+      const hitRadius = planet.radius + this.radius * 0.5;
+      const dSq = HB.Math.pointToSegmentDistSq(
+        planet.x,
+        planet.y,
+        this.prevX,
+        this.prevY,
+        this.x,
+        this.y
+      );
+      return dSq <= hitRadius * hitRadius;
+    }
+
     /** Swept segment-vs-circle intersection against a target ship */
     checkHitShip(ship) {
       if (!this.alive || !ship.alive || ship.team === this.team) return false;
+      if (this.isMine && !this.armed) return false;
       const hitRadius = ship.body.radius + this.radius;
       const dSq = HB.Math.pointToSegmentDistSq(
         ship.body.x,

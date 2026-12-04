@@ -22,13 +22,23 @@
       this.fx = 0;
       this.fy = 0;
 
-      this.mass = Math.max(0.001, config.mass || 100);
-      this.invMass = 1 / this.mass;
+      if (config.mass === Infinity || config.mass === 0 && config.isStatic) {
+        this.mass = Infinity;
+        this.invMass = 0;
+      } else {
+        this.mass = Math.max(0.001, config.mass || 100);
+        this.invMass = 1 / this.mass;
+      }
       this.radius = config.radius || 20;
 
-      // Gentle linear space-arcade drag coefficient (F_drag = -linearDrag * mass * v)
-      // Keeps high-drift momentum while providing readable tactical top speed.
-      this.linearDrag = config.linearDrag !== undefined ? config.linearDrag : 0.75;
+      // Low coasting linear drag (F_drag = -linearDrag * mass * v) preserves real space glide momentum.
+      this.linearDrag = config.linearDrag !== undefined ? config.linearDrag : 0.24;
+
+      // Soft cruise-speed governor: gentle opposing drag applied ONLY to speed exceeding activeSpeedCap.
+      this.maxCruiseSpeed = config.maxCruiseSpeed !== undefined ? config.maxCruiseSpeed : Infinity;
+      this.maxBoostSpeed = config.maxBoostSpeed !== undefined ? config.maxBoostSpeed : Infinity;
+      this.overspeedDrag = config.overspeedDrag !== undefined ? config.overspeedDrag : 2.8;
+      this.activeSpeedCap = this.maxCruiseSpeed;
 
       // Rotational dynamics with inertia
       this.angle = config.angle || 0;
@@ -40,12 +50,14 @@
 
     /** Accumulate a continuous force vector (Newtons / world force units) */
     applyForce(fx, fy) {
+      if (this.invMass === 0) return;
       this.fx += fx;
       this.fy += fy;
     }
 
     /** Apply an instantaneous momentum change (J = m * dv) */
     applyImpulse(ix, iy) {
+      if (this.invMass === 0) return;
       this.vx += ix * this.invMass;
       this.vy += iy * this.invMass;
     }
@@ -55,23 +67,45 @@
       this.angularAccel += alpha;
     }
 
+    /** Apply an instantaneous rotational spin kick (rad/s), e.g., from Repulsor Wave */
+    applyAngularImpulse(deltaOmega) {
+      if (this.invMass === 0) return;
+      const hardCap = this.maxTurnRate * 2.4;
+      this.angularVelocity = HB.Math.clamp(
+        this.angularVelocity + deltaOmega,
+        -hardCap,
+        hardCap
+      );
+    }
+
     getSpeed() {
       return Math.sqrt(this.vx * this.vx + this.vy * this.vy);
     }
 
     /**
      * Semi-implicit Euler integration of forces -> acceleration -> velocity -> position.
-     * Optional gravitySources array is accepted for Phase 5 planetary gravity wells.
+     * Optional gravitySources array is accepted for Phase 6 planetary gravity wells.
      */
     integrate(dt, gravitySources) {
-      // Phase 5 hook: Newtonian gravity wells applied cleanly as forces
+      // Immovable static bodies (e.g., Giant Monolith asteroids) only rotate cleanly
+      if (this.invMass === 0) {
+        if (Math.abs(this.angularVelocity) > 1e-6) {
+          this.angle = HB.Math.normalizeAngle(this.angle + this.angularVelocity * dt);
+        }
+        this.fx = 0;
+        this.fy = 0;
+        this.angularAccel = 0;
+        return;
+      }
+
+      // Phase 6 Newtonian gravity wells applied cleanly as forces (F = G * M * m / r^2)
       if (gravitySources && gravitySources.length > 0) {
         for (let i = 0; i < gravitySources.length; i++) {
           const well = gravitySources[i];
           const dx = well.x - this.x;
           const dy = well.y - this.y;
           const rSq = dx * dx + dy * dy;
-          const minR = well.radius + this.radius;
+          const minR = well.radius * 0.5;
           if (rSq > minR * minR) {
             const r = Math.sqrt(rSq);
             const forceMag = (well.gravityConstant * well.mass * this.mass) / rSq;
@@ -81,10 +115,22 @@
         }
       }
 
-      // Linear space-drag as a genuine opposing force proportional to velocity & mass
+      // 1. Low coasting linear drag (preserves ~78% speed after 1s when stepping off throttle)
       if (this.linearDrag > 0) {
         this.fx += -this.vx * this.linearDrag * this.mass;
         this.fy += -this.vy * this.linearDrag * this.mass;
+      }
+
+      // 2. Soft cruise-speed governor above activeSpeedCap (caps runaway speed smoothly without killing glide)
+      const cap = this.activeSpeedCap !== undefined ? this.activeSpeedCap : this.maxCruiseSpeed;
+      if (isFinite(cap) && cap > 0 && this.overspeedDrag > 0) {
+        const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        if (speed > cap) {
+          const excess = speed - cap;
+          const oppMag = excess * this.overspeedDrag * this.mass;
+          this.fx += -(this.vx / speed) * oppMag;
+          this.fy += -(this.vy / speed) * oppMag;
+        }
       }
 
       // F = m * a => a = F / m
@@ -97,13 +143,15 @@
       this.x += this.vx * dt;
       this.y += this.vy * dt;
 
-      // Rotational integration with damping so turning has weight
+      // Rotational integration with damping so turning has weight while external spin kicks damp cleanly
+      const prevAbsOmega = Math.abs(this.angularVelocity);
       const netAlpha = this.angularAccel - this.angularVelocity * this.angularDrag;
       this.angularVelocity += netAlpha * dt;
+      const effectiveCap = Math.min(Math.max(this.maxTurnRate, prevAbsOmega), this.maxTurnRate * 2.4);
       this.angularVelocity = HB.Math.clamp(
         this.angularVelocity,
-        -this.maxTurnRate,
-        this.maxTurnRate
+        -effectiveCap,
+        effectiveCap
       );
       this.angle = HB.Math.normalizeAngle(this.angle + this.angularVelocity * dt);
 

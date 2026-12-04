@@ -3,26 +3,160 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
-  const ENEMY_LOADOUT_PRESETS = {
-    plasma_rockets: ['plasma_cannon', 'dumbfire_rocket'],
-    plasma_swarm: ['plasma_cannon', 'swarm_missile'],
-    rail_swarm: ['railgun', 'swarm_missile'],
-    rail_rockets: ['railgun', 'dumbfire_rocket']
+  const ALLY_FLEET_MAX = {
+    fighter_mk1: 4,
+    corvette_mk1: 2,
+    frigate_mk1: 1
+  };
+
+  const ENEMY_FLEET_MAX = {
+    fighter_mk1: 6,
+    corvette_mk1: 3,
+    frigate_mk1: 2
+  };
+
+  function normalizeShipClassId(shipClass) {
+    if (shipClass === 'fighter_mk1' || shipClass === 'frigate_mk1') return shipClass;
+    return 'corvette_mk1';
+  }
+
+  function normalizeFleetMap(fleet, maxMap, ensureAtLeastOne, fallbackClass) {
+    const src = fleet && typeof fleet === 'object' ? fleet : {};
+    const out = {
+      fighter_mk1: HB.Math.clamp(Math.round(src.fighter_mk1 || 0), 0, maxMap.fighter_mk1),
+      corvette_mk1: HB.Math.clamp(Math.round(src.corvette_mk1 || 0), 0, maxMap.corvette_mk1),
+      frigate_mk1: HB.Math.clamp(Math.round(src.frigate_mk1 || 0), 0, maxMap.frigate_mk1)
+    };
+    if (ensureAtLeastOne && out.fighter_mk1 + out.corvette_mk1 + out.frigate_mk1 <= 0) {
+      out[normalizeShipClassId(fallbackClass || 'corvette_mk1')] = 1;
+    }
+    return out;
+  }
+
+  function sumFleetMap(fleet) {
+    if (!fleet) return 0;
+    return (fleet.fighter_mk1 || 0) + (fleet.corvette_mk1 || 0) + (fleet.frigate_mk1 || 0);
+  }
+
+  function fleetsEqual(a, b) {
+    if (!a || !b) return false;
+    return (
+      (a.fighter_mk1 || 0) === (b.fighter_mk1 || 0) &&
+      (a.corvette_mk1 || 0) === (b.corvette_mk1 || 0) &&
+      (a.frigate_mk1 || 0) === (b.frigate_mk1 || 0)
+    );
+  }
+
+  function getPrimaryEnemyClass(enemyFleet) {
+    if (enemyFleet && enemyFleet.frigate_mk1 > 0) return 'frigate_mk1';
+    if (enemyFleet && enemyFleet.corvette_mk1 > 0) return 'corvette_mk1';
+    return 'fighter_mk1';
+  }
+
+  const MATCHUP_MODES = {
+    fighter_1v1: {
+      id: 'fighter_1v1',
+      label: 'FIGHTER DUEL',
+      playerHull: 'fighter_mk1',
+      playerShipClass: 'fighter_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 },
+      defaultZoom: 1.0,
+      launchText: 'LAUNCH 1v1 FIGHTER DUEL'
+    },
+    corvette_1v1: {
+      id: 'corvette_1v1',
+      label: 'CORVETTE CLASH',
+      playerHull: 'corvette_mk1',
+      playerShipClass: 'corvette_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0 },
+      defaultZoom: 0.72,
+      launchText: 'LAUNCH 1v1 CORVETTE CLASH'
+    },
+    corvette_1v3: {
+      id: 'corvette_1v3',
+      label: 'SQUADRON 1v3',
+      playerHull: 'corvette_mk1',
+      playerShipClass: 'corvette_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 },
+      defaultZoom: 0.72,
+      launchText: 'LAUNCH 1v3 CORVETTE vs 3 FIGHTERS'
+    },
+    fighters_3v1: {
+      id: 'fighters_3v1',
+      label: '3v1 RAID',
+      playerHull: 'fighter_mk1',
+      playerShipClass: 'fighter_mk1',
+      allyFleet: { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0 },
+      defaultZoom: 1.0,
+      launchText: 'LAUNCH 3v1 FLEET BATTLE'
+    },
+    frigate_1v1: {
+      id: 'frigate_1v1',
+      label: 'FRIGATE BATTLE',
+      playerHull: 'frigate_mk1',
+      playerShipClass: 'frigate_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 1 },
+      defaultZoom: 0.48,
+      launchText: 'LAUNCH 1v1 FRIGATE BATTLE'
+    },
+    frigate_1v2_corvettes: {
+      id: 'frigate_1v2_corvettes',
+      label: 'FRIGATE vs 2 CORVETTES',
+      playerHull: 'frigate_mk1',
+      playerShipClass: 'frigate_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 2, frigate_mk1: 0 },
+      defaultZoom: 0.48,
+      launchText: 'LAUNCH 1v2 FRIGATE vs 2 CORVETTES'
+    }
+  };
+
+  const ENEMY_BUILD_PRESETS = {
+    skirmisher: {
+      weapons: ['plasma_cannon', 'dumbfire_rocket'],
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    brawler: {
+      weapons: ['arc_lightning', 'ballistic_stream'],
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' }
+    },
+    knife_fighter: {
+      weapons: ['repulsor_cone', 'shrapnel_cone'],
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
+    },
+    zoner: {
+      weapons: ['energy_orb', 'drift_mine'],
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', shield: 'focused', armor: 'light' }
+    },
+    sweeper: {
+      weapons: ['channeled_laser', 'ballistic_stream'],
+      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'wide_arc', armor: 'standard' }
+    },
+    flanker: {
+      weapons: ['channeled_laser', 'swarm_missile'],
+      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'focused', armor: 'light' }
+    }
   };
 
   /**
-   * Main Game Controller for Hullbreaker Phase 2 (Weapon Arsenal & Pre-Round Loadouts).
-   * Fixed-timestep simulation (1/60s), Pre-Round Loadout Picker, dual-trigger LMB/RMB firing,
-   * Q-toggle Front Shield, Two-Stage Rockets, and gunfire interception of Robotech Swarm Missiles.
+   * Main Game Controller for Hullbreaker Phase 3 Complete:
+   * - 1x Fighter, 3x Corvette (6 Mounts), 6x Frigate (9 Rotating Medium & Small Turrets + Broadsides)
+   * - Flexible Force Builder (YOUR FORCE vs ENEMY FORCE) + Quick Presets + 3-Freighter Convoy Escort
+   * - Complete 20-Weapon Modular Arsenal (10 Small + 10 Medium, strict 1.5x / 0.75x Shield vs. Hull).
    */
   class Game {
     constructor(canvas) {
       this.canvas = canvas;
       this.renderer = new HB.Renderer(canvas);
       this.camera = new HB.Camera2D({
-        zoom: 0.95,
-        defaultZoom: 0.95,
-        minZoom: 0.1,
+        zoom: 1.0,
+        defaultZoom: 1.0,
+        minZoom: 0.025,
         maxZoom: 2.0
       });
       this.hud = new HB.HUDController();
@@ -30,43 +164,162 @@
       this.audio = new HB.AudioEngine();
       this.btnToggleAudio = document.getElementById('btn-toggle-audio');
 
-      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
+      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
       this.fixedDt = 1 / 60;
       this.accumulator = 0;
       this.lastFrameTime = 0;
       this.endDelayTimer = 0;
 
-      // Pre-round selected loadouts
-      this.selectedPrimary = 'plasma_cannon';
-      this.selectedSecondary = 'swarm_missile';
-      this.enemyPreset = 'random';
+      // Pass 1 & Pass 2 Tactical UX State
+      this.lockedTargetId = null;
+      this.showTacticalArcs = false;
+      this.showControlsBar = true;
 
-      // World state (gravitySources reserved for Phase 6 planets/moons)
+      // Game Mode, Arena & Pre-Round Refit State
+      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy'
+      this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
+      this.convoySide = 'escort'; // 'escort' | 'raid'
+      this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
+      this.convoyDuration = '3m'; // '3m' | '10m'
+      this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
+      this.aiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+
+      // Mixed-Fleet Dogfight / Skirmish Force Builder State (Default: 1v1 Fighter Duel for smooth onboarding)
+      this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
+      this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+      this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
+      this.selectedPrimary = 'plasma_cannon';
+      this.selectedSecondary = 'ballistic_stream';
+      this.selectedSubsystems = HB.Data.normalizeSubsystems
+        ? HB.Data.normalizeSubsystems()
+        : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+      this.enemyPreset = 'random';
+      this.enemyCorvettePreset = 'random';
+      this.enemyFrigatePreset = 'random';
+
+      // Warship Blueprint Refit State (Corvette 6 mounts & Frigate 9 rotating turrets)
+      this.corvettePreset = 'escort_flak';
+      this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
+        ? HB.Data.cloneCorvettePresetMounts('escort_flak')
+        : {};
+      this.frigatePreset = 'broadside_brawler';
+      this.frigateMounts = HB.Data.cloneFrigatePresetMounts
+        ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        : {};
+      this.autoSafetyFloor = 0.25; // Configurable 0% / 25% / 50%
+
+      // Multi-ship World State (including Asteroids, True-to-Scale Planets & Convoy Mission)
       this.world = {
+        gameMode: this.gameMode,
+        arenaMode: this.arenaMode,
+        convoyArena: this.convoyArena,
+        aiDifficulty: this.aiDifficulty,
+        matchupMode: this.matchupMode,
         ships: [],
+        ais: [],
+        asteroids: [],
+        planets: [],
+        convoy: null,
         player: null,
         enemy: null,
+        lockedTarget: null,
         enemyAI: null,
+        showTacticalArcs: false,
+        showControlsBar: true,
+        tacticalPaused: false,
+        fleetOrder: 'engage', // 'follow' | 'engage' | 'focus'
         projectiles: [],
+        vortices: [],
         effects: this.effects,
         gravitySources: []
       };
 
       this.matchStats = this._createEmptyStats();
 
-      // Input state (dual-trigger LMB Primary + RMB Secondary)
+      // Input state (WASD + Q Shield + Shift Boost + T AUTO toggle + LMB/RMB + Mouse Aim)
       this.keys = new Set();
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
+      this.mouseScreenX = null;
+      this.mouseScreenY = null;
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
       this.playerShieldToggled = false;
 
       this.hud.initLoadoutPicker(
-        this.selectedPrimary,
-        this.selectedSecondary,
-        this.enemyPreset,
         {
+          gameMode: this.gameMode,
+          arenaMode: this.arenaMode,
+          convoySide: this.convoySide,
+          convoyHull: this.convoyHull,
+          convoyDuration: this.convoyDuration,
+          convoyArena: this.convoyArena,
+          aiDifficulty: this.aiDifficulty,
+          playerShipClass: this.playerShipClass,
+          allyFleet: Object.assign({}, this.allyFleet),
+          enemyFleet: Object.assign({}, this.enemyFleet),
+          matchupMode: this.matchupMode,
+          primary: this.selectedPrimary,
+          secondary: this.selectedSecondary,
+          enemyPreset: this.enemyPreset,
+          enemyCorvettePreset: this.enemyCorvettePreset,
+          enemyFrigatePreset: this.enemyFrigatePreset,
+          subsystems: this.selectedSubsystems,
+          corvettePreset: this.corvettePreset,
+          corvetteMounts: this.corvetteMounts,
+          frigatePreset: this.frigatePreset,
+          frigateMounts: this.frigateMounts,
+          autoSafetyFloor: this.autoSafetyFloor
+        },
+        {
+          onPickGameMode: (gm) => {
+            this.audio.unlock();
+            this.gameMode = gm === 'convoy' ? 'convoy' : 'skirmish';
+            this.audio.playWeaponSwitch();
+          },
+          onPickArena: (arena) => {
+            this.audio.unlock();
+            this.arenaMode = arena || 'asteroids';
+            this.audio.playWeaponSwitch();
+          },
+          onPickConvoySide: (side) => {
+            this.audio.unlock();
+            this.convoySide = side === 'raid' ? 'raid' : 'escort';
+            this.audio.playWeaponSwitch();
+          },
+          onPickConvoyHull: (hullId) => {
+            this.audio.unlock();
+            this.convoyHull = normalizeShipClassId(hullId);
+            this.audio.playWeaponSwitch();
+          },
+          onPickConvoyDuration: (dur) => {
+            this.audio.unlock();
+            this.convoyDuration = dur === '10m' ? '10m' : '3m';
+            this.audio.playWeaponSwitch();
+          },
+          onPickConvoyArena: (arena) => {
+            this.audio.unlock();
+            this.convoyArena = arena === 'planet' ? 'planet' : 'asteroids';
+            this.audio.playWeaponSwitch();
+          },
+          onPickAiDifficulty: (diff) => {
+            this.audio.unlock();
+            this.aiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
+            this.world.aiDifficulty = this.aiDifficulty;
+            this.audio.playWeaponSwitch();
+          },
+          onUpdateForceConfig: (forceCfg) => {
+            this.audio.unlock();
+            this.setForceConfig(forceCfg, false);
+            this.audio.playWeaponSwitch();
+          },
+          onPickMatchup: (modeId) => {
+            this.audio.unlock();
+            if (MATCHUP_MODES[modeId]) {
+              this.applyMatchupPreset(modeId, false);
+              this.audio.playWeaponSwitch();
+            }
+          },
           onPickPrimary: (id) => {
             this.audio.unlock();
             this.selectedPrimary = id;
@@ -77,10 +330,54 @@
             this.selectedSecondary = id;
             this.audio.playWeaponSwitch();
           },
+          onPickSubsystem: (slotId, optionId, allSubsystems) => {
+            this.audio.unlock();
+            this.selectedSubsystems = Object.assign({}, allSubsystems);
+            this.audio.playWeaponSwitch();
+          },
           onPickEnemyPreset: (preset) => {
             this.audio.unlock();
             this.enemyPreset = preset;
             this.audio.playWeaponSwitch();
+          },
+          onPickEnemyCorvettePreset: (preset) => {
+            this.audio.unlock();
+            this.enemyCorvettePreset = preset;
+            this.audio.playWeaponSwitch();
+          },
+          onPickEnemyFrigatePreset: (preset) => {
+            this.audio.unlock();
+            this.enemyFrigatePreset = preset;
+            this.audio.playWeaponSwitch();
+          },
+          onUpdateCorvetteMounts: (mountsMap, presetId) => {
+            this.audio.unlock();
+            this.corvetteMounts = mountsMap;
+            if (presetId !== undefined) this.corvettePreset = presetId;
+            this.audio.playWeaponSwitch();
+          },
+          onUpdateFrigateMounts: (mountsMap, presetId) => {
+            this.audio.unlock();
+            this.frigateMounts = mountsMap;
+            if (presetId !== undefined) this.frigatePreset = presetId;
+            this.audio.playWeaponSwitch();
+          },
+          onPickAutoFloor: (floorVal) => {
+            this.audio.unlock();
+            this.autoSafetyFloor = floorVal;
+            this.audio.playWeaponSwitch();
+          },
+          onToggleAutoLive: () => {
+            this.toggleAutoTurrets();
+          },
+          onToggleArcs: () => {
+            this.toggleTacticalArcs();
+          },
+          onToggleKeys: () => {
+            this.toggleControlsBar();
+          },
+          onSetFleetOrder: (order) => {
+            this.setFleetOrder(order);
           }
         }
       );
@@ -89,120 +386,1804 @@
       this._handleResize();
       this._initMatchEntities();
       this.hud.setScreenState('TITLE', this.matchStats);
+      this.hud.redrawAllBlueprints();
+    }
+
+    get allyWingmenCount() {
+      return sumFleetMap(this.allyFleet);
+    }
+
+    set allyWingmenCount(n) {
+      this.allyFleet = normalizeFleetMap(
+        { fighter_mk1: n, corvette_mk1: 0, frigate_mk1: 0 },
+        ALLY_FLEET_MAX,
+        false
+      );
+    }
+
+    get enemyShipClass() {
+      return getPrimaryEnemyClass(this.enemyFleet);
+    }
+
+    set enemyShipClass(cls) {
+      const norm = normalizeShipClassId(cls);
+      const cnt = Math.max(1, sumFleetMap(this.enemyFleet));
+      const map = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+      map[norm] = cnt;
+      this.enemyFleet = normalizeFleetMap(map, ENEMY_FLEET_MAX, true, norm);
+    }
+
+    get enemyCount() {
+      return sumFleetMap(this.enemyFleet);
+    }
+
+    set enemyCount(n) {
+      const cls = getPrimaryEnemyClass(this.enemyFleet);
+      const map = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+      map[cls] = n;
+      this.enemyFleet = normalizeFleetMap(map, ENEMY_FLEET_MAX, true, cls);
+    }
+
+    get matchupMode() {
+      const keys = Object.keys(MATCHUP_MODES);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const m = MATCHUP_MODES[k];
+        if (
+          m.playerShipClass === this.playerShipClass &&
+          fleetsEqual(m.allyFleet, this.allyFleet) &&
+          fleetsEqual(m.enemyFleet, this.enemyFleet)
+        ) {
+          return k;
+        }
+      }
+      return 'custom';
+    }
+
+    set matchupMode(modeId) {
+      if (MATCHUP_MODES[modeId]) {
+        this.applyMatchupPreset(modeId, true);
+      }
+    }
+
+    setForceConfig(forceCfg, syncHud) {
+      if (!forceCfg) return;
+      if (forceCfg.playerShipClass !== undefined) {
+        this.playerShipClass = normalizeShipClassId(forceCfg.playerShipClass);
+      }
+      if (forceCfg.allyFleet && typeof forceCfg.allyFleet === 'object') {
+        this.allyFleet = normalizeFleetMap(forceCfg.allyFleet, ALLY_FLEET_MAX, false);
+      } else if (forceCfg.allyWingmenCount !== undefined) {
+        this.allyFleet = normalizeFleetMap(
+          { fighter_mk1: forceCfg.allyWingmenCount, corvette_mk1: 0, frigate_mk1: 0 },
+          ALLY_FLEET_MAX,
+          false
+        );
+      }
+      if (forceCfg.enemyFleet && typeof forceCfg.enemyFleet === 'object') {
+        this.enemyFleet = normalizeFleetMap(forceCfg.enemyFleet, ENEMY_FLEET_MAX, true, 'fighter_mk1');
+      } else if (forceCfg.enemyShipClass !== undefined || forceCfg.enemyCount !== undefined) {
+        const cls = normalizeShipClassId(
+          forceCfg.enemyShipClass || getPrimaryEnemyClass(this.enemyFleet)
+        );
+        const cnt = forceCfg.enemyCount !== undefined ? forceCfg.enemyCount : sumFleetMap(this.enemyFleet) || 1;
+        const map = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+        map[cls] = cnt;
+        this.enemyFleet = normalizeFleetMap(map, ENEMY_FLEET_MAX, true, cls);
+      }
+
+      if (syncHud !== false && this.hud && typeof this.hud.syncForceConfig === 'function') {
+        this.hud.syncForceConfig({
+          playerShipClass: this.playerShipClass,
+          allyFleet: Object.assign({}, this.allyFleet),
+          enemyFleet: Object.assign({}, this.enemyFleet)
+        });
+      }
+    }
+
+    applyMatchupPreset(modeId, syncHud) {
+      const mode = MATCHUP_MODES[modeId];
+      if (!mode) return false;
+      this.setForceConfig(
+        {
+          playerShipClass: mode.playerShipClass,
+          allyFleet: Object.assign({}, mode.allyFleet),
+          enemyFleet: Object.assign({}, mode.enemyFleet)
+        },
+        syncHud !== false
+      );
+      return true;
     }
 
     _createEmptyStats() {
       return {
         duration: 0,
         playerDamageDealt: 0,
+        playerShieldDamageDealt: 0,
         playerFlankHits: 0,
         playerDamageBlocked: 0,
-        playerMissilesShotDown: 0
+        playerMissilesShotDown: 0,
+        fleetSurvivorsText: 'ALLIES 1/1 · FOES 0/1'
       };
     }
 
-    _resolveEnemyLoadout() {
-      if (this.enemyPreset === 'mirror') {
-        return [this.selectedPrimary, this.selectedSecondary];
+    _resolveEnemyFighterBuild(variantIndex) {
+      if (this.enemyPreset === 'mirror' && this.playerShipClass === 'fighter_mk1') {
+        return {
+          weapons: [this.selectedPrimary, this.selectedSecondary],
+          subsystems: Object.assign({}, this.selectedSubsystems)
+        };
       }
-      if (ENEMY_LOADOUT_PRESETS[this.enemyPreset]) {
-        return ENEMY_LOADOUT_PRESETS[this.enemyPreset].slice();
+      if (ENEMY_BUILD_PRESETS[this.enemyPreset]) {
+        const preset = ENEMY_BUILD_PRESETS[this.enemyPreset];
+        return {
+          weapons: preset.weapons.slice(),
+          subsystems: Object.assign({}, preset.subsystems)
+        };
       }
-      // Random balanced 2-weapon combo (always at least one direct gun + distinct secondary)
       const combos = [
         ['plasma_cannon', 'dumbfire_rocket'],
         ['plasma_cannon', 'swarm_missile'],
-        ['plasma_cannon', 'railgun'],
-        ['railgun', 'swarm_missile'],
-        ['railgun', 'dumbfire_rocket']
+        ['repulsor_cone', 'shrapnel_cone'],
+        ['energy_orb', 'drift_mine'],
+        ['arc_lightning', 'ballistic_stream'],
+        ['channeled_laser', 'ballistic_stream'],
+        ['channeled_laser', 'swarm_missile'],
+        ['repulsor_cone', 'dumbfire_rocket'],
+        ['energy_orb', 'shrapnel_cone'],
+        ['arc_lightning', 'drift_mine']
       ];
-      return combos[Math.floor(Math.random() * combos.length)].slice();
+      const idx =
+        variantIndex !== undefined
+          ? (Math.floor(Math.random() * combos.length) + variantIndex * 3) % combos.length
+          : Math.floor(Math.random() * combos.length);
+      return {
+        weapons: combos[idx].slice(),
+        subsystems: HB.Data.getRandomSubsystems
+          ? HB.Data.getRandomSubsystems()
+          : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      };
     }
 
-    _initMatchEntities() {
-      this.effects.clear();
-      this.world.projectiles.length = 0;
-      this.world.ships.length = 0;
-      this.matchStats = this._createEmptyStats();
-      this.endDelayTimer = 0;
-      this.playerShieldToggled = false;
-      this.mouseLeftDown = false;
-      this.mouseRightDown = false;
+    _resolveEnemyCorvetteBuild(variantIndex) {
+      const presets = HB.Data.CORVETTE_PRESETS || {};
+      if (this.enemyCorvettePreset === 'mirror' && this.playerShipClass === 'corvette_mk1') {
+        const copy = {};
+        const keys = Object.keys(this.corvetteMounts);
+        for (let i = 0; i < keys.length; i++) {
+          copy[keys[i]] = Object.assign({}, this.corvetteMounts[keys[i]]);
+        }
+        return {
+          mountConfigs: copy,
+          subsystems: Object.assign({}, this.selectedSubsystems)
+        };
+      }
+      if (presets[this.enemyCorvettePreset]) {
+        const p = presets[this.enemyCorvettePreset];
+        return {
+          mountConfigs: HB.Data.cloneCorvettePresetMounts(p.id),
+          subsystems: Object.assign({}, p.subsystems)
+        };
+      }
+      const ids = Object.keys(presets);
+      const chosenIdx =
+        ids.length > 0
+          ? variantIndex !== undefined
+            ? (Math.floor(Math.random() * ids.length) + variantIndex * 2) % ids.length
+            : Math.floor(Math.random() * ids.length)
+          : 0;
+      const chosenId = ids.length > 0 ? ids[chosenIdx] : 'escort_flak';
+      const chosen = presets[chosenId];
+      return {
+        mountConfigs: HB.Data.cloneCorvettePresetMounts(chosenId),
+        subsystems: chosen ? Object.assign({}, chosen.subsystems) : HB.Data.normalizeSubsystems()
+      };
+    }
 
-      const player = new HB.Ship({
+    _resolveEnemyFrigateBuild(variantIndex) {
+      const presets = HB.Data.FRIGATE_PRESETS || {};
+      if (this.enemyFrigatePreset === 'mirror' && this.playerShipClass === 'frigate_mk1') {
+        const copy = {};
+        const keys = Object.keys(this.frigateMounts);
+        for (let i = 0; i < keys.length; i++) {
+          copy[keys[i]] = Object.assign({}, this.frigateMounts[keys[i]]);
+        }
+        return {
+          mountConfigs: copy,
+          subsystems: Object.assign({}, this.selectedSubsystems)
+        };
+      }
+      if (presets[this.enemyFrigatePreset]) {
+        const p = presets[this.enemyFrigatePreset];
+        return {
+          mountConfigs: HB.Data.cloneFrigatePresetMounts(p.id),
+          subsystems: Object.assign({}, p.subsystems)
+        };
+      }
+      const ids = Object.keys(presets);
+      const chosenIdx =
+        ids.length > 0
+          ? variantIndex !== undefined
+            ? (Math.floor(Math.random() * ids.length) + variantIndex) % ids.length
+            : Math.floor(Math.random() * ids.length)
+          : 0;
+      const chosenId = ids.length > 0 ? ids[chosenIdx] : 'broadside_brawler';
+      const chosen = presets[chosenId];
+      return {
+        mountConfigs: HB.Data.cloneFrigatePresetMounts(chosenId),
+        subsystems: chosen ? Object.assign({}, chosen.subsystems) : HB.Data.normalizeSubsystems()
+      };
+    }
+
+    _createPlayerShip(hullId, x, y, angle, colors) {
+      if (hullId === 'frigate_mk1') {
+        return new HB.Ship({
+          id: 'player_frigate',
+          name: 'AEGIS MK-I',
+          team: 'player',
+          isPlayer: true,
+          shipDefId: 'frigate_mk1',
+          mountConfigs: this.frigateMounts,
+          autoSafetyFloor: this.autoSafetyFloor,
+          subsystems: Object.assign({}, this.selectedSubsystems),
+          x,
+          y,
+          angle,
+          colors
+        });
+      }
+      if (hullId === 'corvette_mk1') {
+        return new HB.Ship({
+          id: 'player_corvette',
+          name: 'VANGUARD MK-I',
+          team: 'player',
+          isPlayer: true,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: this.corvetteMounts,
+          autoSafetyFloor: this.autoSafetyFloor,
+          subsystems: Object.assign({}, this.selectedSubsystems),
+          x,
+          y,
+          angle,
+          colors
+        });
+      }
+      return new HB.Ship({
         id: 'player_fighter',
         name: 'KESTREL-01',
         team: 'player',
         isPlayer: true,
         shipDefId: 'fighter_mk1',
         weaponLoadout: [this.selectedPrimary, this.selectedSecondary],
-        x: -360,
-        y: 0,
-        angle: 0,
-        colors: {
-          hull: '#dce8f5',
-          trim: '#4cc9f0',
-          engine: '#4cc9f0',
-          shield: '#4cc9f0'
-        }
+        subsystems: Object.assign({}, this.selectedSubsystems),
+        x,
+        y,
+        angle,
+        colors
       });
+    }
 
-      const enemy = new HB.Ship({
-        id: 'enemy_fighter',
-        name: 'VANGUARD-01',
-        team: 'enemy',
-        isPlayer: false,
-        shipDefId: 'fighter_mk1',
-        weaponLoadout: this._resolveEnemyLoadout(),
-        x: 360,
-        y: 0,
-        angle: Math.PI,
-        colors: {
-          hull: '#e8d8d8',
-          trim: '#ef5350',
-          engine: '#ff8a4c',
-          shield: '#f07167'
+    _buildConvoyWaypoints(durationPreset) {
+      const isFull = durationPreset === '10m';
+      const totalLen = isFull ? 29000 : 9200;
+      const segments = isFull ? 14 : 6;
+      const stepX = totalLen / segments;
+      const wps = [{ x: 0, y: 0 }];
+      for (let i = 1; i <= segments; i++) {
+        const frac = i / segments;
+        const curveY =
+          i === segments
+            ? 0
+            : Math.round(Math.sin(frac * Math.PI * (isFull ? 3.5 : 2.0)) * 540);
+        wps.push({ x: Math.round(i * stepX), y: curveY });
+      }
+      // Compute exact polyline length
+      let routeLength = 0;
+      for (let i = 0; i < wps.length - 1; i++) {
+        routeLength += HB.Math.dist(wps[i].x, wps[i].y, wps[i + 1].x, wps[i + 1].y);
+      }
+      return { waypoints: wps, routeLength };
+    }
+
+    /**
+     * Build a dramatic curved Orbital Slingshot Convoy arc around the 3,200m Planet:
+     * - Starts at (0, 0) ~1,050m above the northern sunlit horizon and curves clockwise
+     *   around the northern & eastern planetary limb toward an Orbital Starbase!
+     */
+    _buildOrbitalConvoyWaypoints(planet, durationPreset) {
+      const isFull = durationPreset === '10m';
+      const startAlt = 1050;
+      const startOrbitR = planet.radius + startAlt; // 4,250m
+      const startAngle = -Math.PI * 0.5; // (0, 0) when planet is at (0, 4250)
+      const totalArcAngle = isFull ? 5.65 : 2.16; // ~324° (~25km) or ~124° (~9.2km)
+      const segments = isFull ? 24 : 12;
+      const wps = [];
+
+      for (let i = 0; i <= segments; i++) {
+        const frac = i / segments;
+        const ang = startAngle + frac * totalArcAngle;
+        // Gentle outward slingshot altitude climb on the 10m full orbit so Starbase stays clear of launch
+        const orbitR = startOrbitR + (isFull ? frac * 220 : Math.sin(frac * Math.PI) * 90);
+        wps.push({
+          x: Math.round(planet.x + Math.cos(ang) * orbitR),
+          y: Math.round(planet.y + Math.sin(ang) * orbitR)
+        });
+      }
+
+      let routeLength = 0;
+      for (let i = 0; i < wps.length - 1; i++) {
+        routeLength += HB.Math.dist(wps[i].x, wps[i].y, wps[i + 1].x, wps[i + 1].y);
+      }
+      return { waypoints: wps, routeLength };
+    }
+
+    /** Compute normalized [0..1] polyline arc-length progress of point (x,y) along convoy waypoints */
+    _computeConvoyPointProgress(convoy, x, y) {
+      const wps = convoy.waypoints;
+      if (!wps || wps.length < 2 || !convoy.routeLength) return 0;
+      let bestDistSq = Infinity;
+      let bestCum = 0;
+      let cum = 0;
+      for (let i = 0; i < wps.length - 1; i++) {
+        const ax = wps[i].x;
+        const ay = wps[i].y;
+        const bx = wps[i + 1].x;
+        const by = wps[i + 1].y;
+        const abx = bx - ax;
+        const aby = by - ay;
+        const segLenSq = abx * abx + aby * aby;
+        const segLen = Math.sqrt(segLenSq);
+        const t = segLenSq > 1e-6 ? HB.Math.clamp(((x - ax) * abx + (y - ay) * aby) / segLenSq, 0, 1) : 0;
+        const cx = ax + abx * t;
+        const cy = ay + aby * t;
+        const dSq = HB.Math.distSq(x, y, cx, cy);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestCum = cum + segLen * t;
         }
-      });
+        cum += segLen;
+      }
+      return HB.Math.clamp(bestCum / Math.max(convoy.routeLength, 1), 0, 0.995);
+    }
+
+    /** Give ships a gentle initial clockwise orbital drift tangent to the planet */
+    _applyInitialOrbitalDrift(ships, planet, speedMag) {
+      if (!planet || !ships || !ships.length) return;
+      const spd = speedMag !== undefined ? speedMag : 90;
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || !sh.body) continue;
+        const dx = sh.body.x - planet.x;
+        const dy = sh.body.y - planet.y;
+        const d = Math.max(1, Math.hypot(dx, dy));
+        const rx = dx / d;
+        const ry = dy / d;
+        // Clockwise orbital tangent (eastward along northern horizon)
+        const tx = -ry;
+        const ty = rx;
+        const useSpd = sh.isFreighter ? Math.min(spd, 48) : spd;
+        sh.body.vx = tx * useSpd;
+        sh.body.vy = ty * useSpd;
+      }
+    }
+
+    _initConvoyMission(playerColors, allyColors, enemyColors) {
+      const isEscort = this.convoySide !== 'raid';
+      const isFull = this.convoyDuration === '10m';
+      const isPlanetConvoy = this.convoyArena === 'planet' && Boolean(HB.Planet);
+      const cruiseSpeed = isFull ? 50 : 52;
+      const targetDurationSec = isFull ? 600 : 180;
+
+      let planet = null;
+      if (isPlanetConvoy) {
+        planet = new HB.Planet({
+          x: 0,
+          y: 4250,
+          radius: 3200,
+          atmosphereRadius: 3480,
+          gravityWellRadius: 9600,
+          gravityConstant: 1.0,
+          mass: 4.6e8,
+          sunAngle: -0.68
+        });
+        this.world.planets = [planet];
+        this.world.gravitySources = [planet];
+      }
+
+      const route = isPlanetConvoy
+        ? this._buildOrbitalConvoyWaypoints(planet, this.convoyDuration)
+        : this._buildConvoyWaypoints(this.convoyDuration);
+      const wps = route.waypoints;
+      const endPt = wps[wps.length - 1];
+      const convoyTeam = isEscort ? 'player' : 'enemy';
+      const raiderTeam = isEscort ? 'enemy' : 'player';
+
+      // Friendly Starbase at end of convoy corridor (260m safety ring + 2 automated defense turrets)
+      const starbase = {
+        x: endPt.x,
+        y: endPt.y,
+        radius: 150,
+        safetyRadius: 260,
+        team: convoyTeam,
+        isOrbital: isPlanetConvoy,
+        body: new HB.Physics.PhysicsBody({
+          x: endPt.x,
+          y: endPt.y,
+          mass: Infinity,
+          isStatic: true,
+          radius: 150
+        }),
+        turrets: [
+          { localX: -32, localY: -102, angle: Math.PI, cooldown: 0 },
+          { localX: -32, localY: 102, angle: Math.PI, cooldown: 0 }
+        ]
+      };
+
+      // Generate Asteroid Corridor framing the Convoy route (respecting planet atmosphere when orbital!)
+      this.world.asteroids =
+        HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateConvoyField
+          ? HB.AsteroidFieldGenerator.generateConvoyField(wps, starbase, {
+              planets: this.world.planets
+            })
+          : [];
+
+      const freighterColors = {
+        hull: '#e8dfc8',
+        trim: '#f4b942',
+        engine: '#f4b942',
+        shield: '#ffd166'
+      };
+
+      // Spawn 3 smaller Freighters in tight staggered formation
+      const freighterSpecs = [
+        { id: 'convoy_f1', name: 'CONVOY-1', shortTag: 'C-1', x: 0, y: 0, lat: 0 },
+        { id: 'convoy_f2', name: 'CONVOY-2', shortTag: 'C-2', x: -145, y: -110, lat: -105 },
+        { id: 'convoy_f3', name: 'CONVOY-3', shortTag: 'C-3', x: -145, y: 110, lat: 105 }
+      ];
+
+      const freighters = [];
+      for (let i = 0; i < freighterSpecs.length; i++) {
+        const sp = freighterSpecs[i];
+        const f = new HB.Ship({
+          id: sp.id,
+          name: sp.name,
+          team: convoyTeam,
+          isPlayer: false,
+          shipDefId: 'freighter_mk1',
+          x: sp.x,
+          y: sp.y,
+          angle: 0,
+          colors: freighterColors
+        });
+        f.shortTag = sp.shortTag;
+        this.world.ships.push(f);
+        freighters.push(f);
+        this.world.ais.push(
+          new HB.FreighterAI(f, {
+            formationLateral: sp.lat,
+            targetCruiseSpeed: cruiseSpeed
+          })
+        );
+      }
+
+      const convoy = {
+        active: true,
+        side: isEscort ? 'escort' : 'raid',
+        durationPreset: this.convoyDuration,
+        targetDurationSec,
+        cruiseSpeed,
+        routeLength: route.routeLength,
+        waypoints: wps,
+        freighters,
+        starbase,
+        attackerScore: 0, // +1 for each Freighter destroyed (0..3)
+        freightersSafe: 0, // +1 for each Freighter docked safe (0..3)
+        freightersTotal: freighters.length,
+        waveTimer: 45,
+        nextWaveTimer: 45,
+        finalApproach: false,
+        waveCount: 1,
+        progress: 0,
+        estTimeRemaining: targetDurationSec
+      };
+      this.world.convoy = convoy;
+
+      let player;
+      if (isEscort) {
+        // Player defends Convoy + 1 Allied Escort (Corvette if player is Fighter; Fighter if player is Corvette/Frigate)
+        const escortSpawnX = this.convoyHull === 'frigate_mk1' ? 240 : 170;
+        player = this._createPlayerShip(this.convoyHull, escortSpawnX, 0, 0, playerColors);
+        this.world.ships.push(player);
+
+        if (this.convoyHull === 'corvette_mk1' || this.convoyHull === 'frigate_mk1') {
+          const allyF = new HB.Ship({
+            id: 'ally_escort_1',
+            name: 'ESCORT-02',
+            team: 'player',
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: ['plasma_cannon', 'ballistic_stream'],
+            subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' },
+            x: 70,
+            y: -185,
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyF);
+          this.world.ais.push(this._createAI(allyF, { role: 'escort' }));
+        } else {
+          const allyCorv = new HB.Ship({
+            id: 'ally_escort_corv',
+            name: 'ESCORT-VANGUARD',
+            team: 'player',
+            isPlayer: false,
+            shipDefId: 'corvette_mk1',
+            mountConfigs: HB.Data.cloneCorvettePresetMounts('escort_flak'),
+            autoSafetyFloor: 0.25,
+            subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' },
+            x: 110,
+            y: 165,
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyCorv);
+          this.world.ais.push(this._createAI(allyCorv, { role: 'escort' }));
+        }
+
+        // Initial Raider ambush wave ahead of the convoy
+        this._spawnConvoyRaiderWave(convoy, enemyColors, true);
+      } else {
+        // Player RAIDS Convoy (+2 AI Raider Wingmen) vs 3 Freighters + 1 Escort Corvette + 2 Escort Fighters
+        const raidX = this.convoyHull === 'frigate_mk1' ? 980 : 920;
+        const raidY = this.convoyHull === 'frigate_mk1' ? -230 : -210;
+        player = this._createPlayerShip(this.convoyHull, raidX, raidY, Math.PI, playerColors);
+        this.world.ships.push(player);
+
+        const wingSpecs = [
+          {
+            id: 'raider_wing_1',
+            name: 'RAIDER-W2',
+            x: 1030,
+            y: -340,
+            weapons: ['channeled_laser', 'dumbfire_rocket']
+          },
+          {
+            id: 'raider_wing_2',
+            name: 'RAIDER-W3',
+            x: 1030,
+            y: -80,
+            weapons: ['plasma_cannon', 'ballistic_stream']
+          }
+        ];
+        for (let i = 0; i < wingSpecs.length; i++) {
+          const ws = wingSpecs[i];
+          const wing = new HB.Ship({
+            id: ws.id,
+            name: ws.name,
+            team: raiderTeam,
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: ws.weapons,
+            subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' },
+            x: ws.x,
+            y: ws.y,
+            angle: Math.PI,
+            colors: allyColors
+          });
+          this.world.ships.push(wing);
+          this.world.ais.push(this._createAI(wing, { role: 'raider' }));
+        }
+
+        // Convoy Escort Force (1 Escort Corvette + 2 Escort Fighters protecting Freighters)
+        const escortCorv = new HB.Ship({
+          id: 'enemy_escort_corv',
+          name: 'ESCORT-VANGUARD',
+          team: convoyTeam,
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: HB.Data.cloneCorvettePresetMounts('escort_flak'),
+          autoSafetyFloor: 0.25,
+          subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
+          x: 155,
+          y: 0,
+          angle: 0,
+          colors: enemyColors
+        });
+        this.world.ships.push(escortCorv);
+        this.world.ais.push(this._createAI(escortCorv, { role: 'escort' }));
+
+        const escorts = [
+          { id: 'enemy_escort_1', name: 'ESCORT-01', x: 55, y: -190, weapons: ['plasma_cannon', 'ballistic_stream'] },
+          { id: 'enemy_escort_2', name: 'ESCORT-02', x: 55, y: 190, weapons: ['arc_lightning', 'shrapnel_cone'] }
+        ];
+        for (let i = 0; i < escorts.length; i++) {
+          const es = escorts[i];
+          const ef = new HB.Ship({
+            id: es.id,
+            name: es.name,
+            team: convoyTeam,
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: es.weapons,
+            subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' },
+            x: es.x,
+            y: es.y,
+            angle: 0,
+            colors: enemyColors
+          });
+          this.world.ships.push(ef);
+          this.world.ais.push(this._createAI(ef, { role: 'escort' }));
+        }
+      }
+
+      if (planet) {
+        this._applyInitialOrbitalDrift(this.world.ships, planet, 75);
+      }
+
+      return player;
+    }
+
+    /** Create a skill-aware AI controller (using NeuralPilot when weights are loaded for enemy skirmishers) */
+    _createAI(ship, opts) {
+      const base = opts ? Object.assign({}, opts) : {};
+      const isEnemy = ship.team !== 'player';
+      base.difficulty = isEnemy
+        ? this.aiDifficulty || 'veteran'
+        : this.aiDifficulty === 'ace'
+          ? 'ace'
+          : 'veteran';
+      base.useNeural = isEnemy && (!base.role || base.role === 'skirmish');
+      return HB.createShipAI ? HB.createShipAI(ship, base) : new HB.FighterAI(ship, base);
+    }
+
+    /** Spawn a staggered Raider ambush wave ahead/flanking the Convoy in ESCORT mode */
+    _spawnConvoyRaiderWave(convoy, enemyColors, isInitial) {
+      if (!convoy || !convoy.active) return;
+
+      // Find lead living freighter along the convoy route polyline
+      let lead = null;
+      let leadProg = -1;
+      for (let i = 0; i < convoy.freighters.length; i++) {
+        const f = convoy.freighters[i];
+        if (!f || !f.alive) continue;
+        const prog = this._computeConvoyPointProgress(convoy, f.body.x, f.body.y);
+        if (prog > leadProg) {
+          leadProg = prog;
+          lead = f;
+        }
+      }
+      if (!lead) return;
+
+      const sb = convoy.starbase;
+      const distToBase = HB.Math.dist(lead.body.x, lead.body.y, sb.x, sb.y);
+      if (!isInitial && distToBase < sb.safetyRadius + 420) return;
+
+      const aheadDist = isInitial ? 860 : Math.min(980, distToBase - sb.safetyRadius - 220);
+      const sideSign = convoy.waveCount % 2 === 0 ? -1 : 1;
+
+      // Compute forward route tangent (curves around planet in PLANETARY ORBIT!)
+      let fwdX = 1;
+      let fwdY = 0;
+      if (this.world.planets && this.world.planets.length > 0) {
+        const pl = this.world.planets[0];
+        const rdx = lead.body.x - pl.x;
+        const rdy = lead.body.y - pl.y;
+        const rd = Math.max(1, Math.hypot(rdx, rdy));
+        const rx = rdx / rd;
+        const ry = rdy / rd;
+        fwdX = -ry;
+        fwdY = rx;
+      }
+      const latX = -fwdY;
+      const latY = fwdX;
+      const spawnDist = Math.max(460, aheadDist);
+      const baseX = lead.body.x + fwdX * spawnDist + latX * (sideSign * 260);
+      const baseY = lead.body.y + fwdY * spawnDist + latY * (sideSign * 260);
+      const faceAngle = Math.atan2(-fwdY, -fwdX);
+
+      // Push spawn point gently clear of any overlapping asteroid AND planet atmosphere
+      const findClearSpot = (x, y, rad) => {
+        let sx = x;
+        let sy = y;
+        for (let pass = 0; pass < 3; pass++) {
+          if (this.world.planets && this.world.planets.length > 0) {
+            for (let p = 0; p < this.world.planets.length; p++) {
+              const pl = this.world.planets[p];
+              const d = HB.Math.dist(sx, sy, pl.x, pl.y);
+              const minD = (pl.atmosphereRadius || pl.radius + 280) + rad + 260;
+              if (d < minD) {
+                const a = d > 1 ? Math.atan2(sy - pl.y, sx - pl.x) : -Math.PI * 0.5;
+                sx = pl.x + Math.cos(a) * minD;
+                sy = pl.y + Math.sin(a) * minD;
+              }
+            }
+          }
+          for (let i = 0; i < this.world.asteroids.length; i++) {
+            const ast = this.world.asteroids[i];
+            if (!ast || !ast.alive) continue;
+            const d = HB.Math.dist(sx, sy, ast.body.x, ast.body.y);
+            const minD = ast.radius + rad + 65;
+            if (d < minD) {
+              const a = d > 1 ? Math.atan2(sy - ast.body.y, sx - ast.body.x) : sideSign * Math.PI * 0.5;
+              sx = ast.body.x + Math.cos(a) * minD;
+              sy = ast.body.y + Math.sin(a) * minD;
+            }
+          }
+        }
+        return { x: sx, y: sy };
+      };
+
+      const spawnCorvetteWave = !isInitial && convoy.waveCount % 2 === 0;
+      const waveIdx = convoy.waveCount;
+
+      if (spawnCorvetteWave) {
+        const pos = findClearSpot(baseX, baseY, 56);
+        const presets = ['escort_flak', 'gravity_brawler', 'siphon_duelist', 'lance_rotary', 'siege_barrage', 'storm_mortar'];
+        const pId = presets[waveIdx % presets.length];
+        const corv = new HB.Ship({
+          id: `raider_corv_w${waveIdx}`,
+          name: `RAIDER-CORV-${waveIdx}`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: HB.Data.cloneCorvettePresetMounts(pId),
+          autoSafetyFloor: 0.25,
+          subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
+          colors: enemyColors
+        });
+        this.world.ships.push(corv);
+        this.world.ais.push(this._createAI(corv, { role: 'raider' }));
+
+        const fPos = findClearSpot(baseX + fwdX * 110 - latX * sideSign * 165, baseY + fwdY * 110 - latY * sideSign * 165, 22);
+        const fBuild = this._resolveEnemyFighterBuild(waveIdx);
+        const f = new HB.Ship({
+          id: `raider_f_w${waveIdx}_1`,
+          name: `RAIDER-${waveIdx}A`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'fighter_mk1',
+          weaponLoadout: fBuild.weapons,
+          subsystems: fBuild.subsystems,
+          x: fPos.x,
+          y: fPos.y,
+          angle: Math.PI,
+          colors: enemyColors
+        });
+        this.world.ships.push(f);
+        this.world.ais.push(this._createAI(f, { role: 'raider' }));
+      } else {
+        const offsets = [
+          { dx: 0, dy: -115 },
+          { dx: 95, dy: 115 }
+        ];
+        for (let i = 0; i < offsets.length; i++) {
+          const pos = findClearSpot(baseX + offsets[i].dx, baseY + offsets[i].dy, 22);
+          const build = this._resolveEnemyFighterBuild(waveIdx + i);
+          const raider = new HB.Ship({
+            id: `raider_w${waveIdx}_${i + 1}`,
+            name: `RAIDER-${waveIdx}${i === 0 ? 'A' : 'B'}`,
+            team: 'enemy',
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: build.weapons,
+            subsystems: build.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+          this.world.ships.push(raider);
+          this.world.ais.push(this._createAI(raider, { role: 'raider' }));
+        }
+      }
+
+      if (!isInitial && this.world.player && this.world.player.alive) {
+        this.effects.spawnCallout(
+          this.world.player.body.x,
+          this.world.player.body.y - 45,
+          spawnCorvetteWave ? 'RAIDER CORVETTE INBOUND!' : 'RAIDER WAVE INBOUND!',
+          '#ff7043',
+          1.15
+        );
+      }
+      convoy.waveCount += 1;
+    }
+
+    /** Centralized ship destruction handler (explosions + Convoy Freighter +1 Raid scoring) */
+    _onShipDestroyed(target) {
+      if (!target || target._deathHandled) return;
+      target._deathHandled = true;
+      this.effects.spawnShipExplosion(
+        target.body.x,
+        target.body.y,
+        target.colors.trim,
+        target.def.scale
+      );
+      this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
+      const shakeAmt =
+        target.def.shipClass === 'Frigate'
+          ? 1.0
+          : target.def.shipClass === 'Corvette'
+            ? 0.8
+            : 0.65;
+      this.camera.addShake(shakeAmt);
+
+      if (target.isFreighter && this.world.convoy && this.world.convoy.active && !target._convoyResolved) {
+        target._convoyResolved = true;
+        target.convoyStatus = 'LOST';
+        this.world.convoy.attackerScore += 1;
+        const score = this.world.convoy.attackerScore;
+        const txt =
+          this.world.convoy.side === 'raid'
+            ? `CONVOY KILL! RAID ${score}/3`
+            : `FREIGHTER LOST! (${score}/3)`;
+        this.effects.spawnCallout(target.body.x, target.body.y - 24, txt, '#ff7043', 1.25);
+      }
+    }
+
+    /** Build detailed Victory/Defeat summary for Convoy Escort missions */
+    _buildConvoyOutcome(won) {
+      const c = this.world.convoy;
+      if (!c) return null;
+      const raidScore = c.attackerScore;
+      const saved = c.freightersSafe;
+      const playerAlive = this.world.player && this.world.player.alive;
+
+      if (!playerAlive) {
+        return {
+          eyebrow: c.side === 'raid' ? 'RAIDER DESTROYED' : 'ESCORT DESTROYED',
+          heading: 'DEFEAT',
+          summary: `Your ship was lost. RAID SCORE: ${raidScore} / 3 Freighters Destroyed · ${saved} / 3 Docked Safe.`
+        };
+      }
+
+      if (c.side === 'raid') {
+        if (raidScore >= 3) {
+          return {
+            eyebrow: 'TOTAL RAID VICTORY (3 / 3)',
+            heading: 'VICTORY',
+            summary: `All 3 Convoy Freighters destroyed! RAID SCORE: 3 / 3 FREIGHTERS DESTROYED.`
+          };
+        }
+        if (raidScore === 2) {
+          return {
+            eyebrow: 'PARTIAL RAID VICTORY (2 / 3)',
+            heading: 'VICTORY',
+            summary: `Convoy crippled! RAID SCORE: 2 / 3 FREIGHTERS DESTROYED · 1 / 3 Escaped to Starbase.`
+          };
+        }
+        return {
+          eyebrow: `CONVOY ESCAPED (${raidScore} / 3)`,
+          heading: 'DEFEAT',
+          summary: `The convoy reached the Starbase sanctuary. RAID SCORE: ${raidScore} / 3 DESTROYED · ${saved} / 3 Docked Safe.`
+        };
+      }
+
+      // ESCORT side
+      if (won) {
+        return {
+          eyebrow: saved === 3 ? 'PERFECT ESCORT (3 / 3 SAVED)' : `CONVOY SAVED (${saved} / 3 DOCKED)`,
+          heading: 'VICTORY',
+          summary: `CONVOY SAVED: ${saved} / 3 DOCKED SAFE · RAID SCORE: ${raidScore} / 3.`
+        };
+      }
+      return {
+        eyebrow: 'CONVOY WIPED OUT',
+        heading: 'DEFEAT',
+        summary: `All 3 Freighters were lost before reaching the Starbase. RAID SCORE: ${raidScore} / 3.`
+      };
+    }
+
+    /** Advance Convoy docking, progress telemetry, Starbase defense turrets, and Escort Raider waves */
+    _updateConvoy(dt) {
+      const convoy = this.world.convoy;
+      if (!convoy || !convoy.active) return;
+
+      const sb = convoy.starbase;
+      const ships = this.world.ships;
+
+      // 1. Check Freighter docking into Friendly Starbase safety perimeter (260m)
+      let maxProgress = 0;
+      let anyAliveFreighter = false;
+      let leadDistToBase = Infinity;
+
+      for (let i = 0; i < convoy.freighters.length; i++) {
+        const f = convoy.freighters[i];
+        if (!f) continue;
+        if (!f.alive) {
+          if (f.dockedSafe) maxProgress = Math.max(maxProgress, 1);
+          continue;
+        }
+        anyAliveFreighter = true;
+        const distToBase = HB.Math.dist(f.body.x, f.body.y, sb.x, sb.y);
+        if (distToBase < leadDistToBase) {
+          leadDistToBase = distToBase;
+        }
+        if (distToBase <= sb.safetyRadius) {
+          f.dockedSafe = true;
+          f.alive = false;
+          f._convoyResolved = true;
+          f.convoyStatus = 'SAFE';
+          convoy.freightersSafe += 1;
+          this.effects.spawnDockWarpFlash(f.body.x, f.body.y);
+          this.effects.spawnCallout(f.body.x, f.body.y, 'DOCKED SAFE!', '#52e5b7', 1.25);
+          this.audio.playDockSafe(f.body.x, f.body.y, this.camera);
+          maxProgress = 1;
+        } else {
+          const p = this._computeConvoyPointProgress(convoy, f.body.x, f.body.y);
+          if (p > maxProgress) maxProgress = p;
+        }
+      }
+
+      convoy.finalApproach = Boolean(anyAliveFreighter && leadDistToBase < sb.safetyRadius + 420);
+      convoy.progress = anyAliveFreighter ? maxProgress : convoy.freightersSafe > 0 ? 1 : convoy.progress;
+      const remainingDist = Math.max(0, (1 - convoy.progress) * convoy.routeLength);
+      convoy.estTimeRemaining = anyAliveFreighter
+        ? remainingDist / Math.max(convoy.cruiseSpeed || 50, 1)
+        : 0;
+
+      // 2. Automated Starbase Defense Turrets (2 turrets, 520m range vs Raiders near the Starbase!)
+      if (sb && sb.turrets) {
+        const baseWeapon = HB.Data.getWeapon('plasma_cannon');
+        for (let tIdx = 0; tIdx < sb.turrets.length; tIdx++) {
+          const tur = sb.turrets[tIdx];
+          tur.cooldown = Math.max(0, tur.cooldown - dt);
+          const wx = sb.x + tur.localX;
+          const wy = sb.y + tur.localY;
+
+          let bestRaider = null;
+          let bestDist = 520;
+          for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+            const sh = ships[sIdx];
+            if (!sh.alive || sh.team === sb.team) continue;
+            const d = HB.Math.dist(wx, wy, sh.body.x, sh.body.y);
+            if (d < bestDist) {
+              bestDist = d;
+              bestRaider = sh;
+            }
+          }
+
+          if (bestRaider) {
+            const leadT = HB.Math.clamp(bestDist / 580, 0, 0.9);
+            const aimX = bestRaider.body.x + bestRaider.body.vx * leadT;
+            const aimY = bestRaider.body.y + bestRaider.body.vy * leadT;
+            const targetAngle = Math.atan2(aimY - wy, aimX - wx);
+            const delta = HB.Math.angleDelta(tur.angle, targetAngle);
+            tur.angle = HB.Math.normalizeAngle(tur.angle + HB.Math.clamp(delta, -3.5 * dt, 3.5 * dt));
+
+            if (tur.cooldown <= 0 && Math.abs(delta) < 0.28) {
+              tur.cooldown = 0.72;
+              const proj = new HB.Projectile({
+                owner: null,
+                team: sb.team,
+                weapon: baseWeapon,
+                target: null,
+                x: wx + Math.cos(tur.angle) * 20,
+                y: wy + Math.sin(tur.angle) * 20,
+                angle: tur.angle,
+                inheritVx: 0,
+                inheritVy: 0
+              });
+              this.world.projectiles.push(proj);
+              this.effects.spawnMuzzleFlash(wx + Math.cos(tur.angle) * 20, wy + Math.sin(tur.angle) * 20, tur.angle, '#52e5b7', 12);
+              this.audio.playWeaponFire(baseWeapon, 1.5, wx, wy, this.camera);
+            }
+          }
+        }
+      }
+
+      // 3. Staggered Raider Ambush Waves (in ESCORT mode)
+      if (convoy.side === 'escort' && anyAliveFreighter && !convoy.finalApproach) {
+        const curTimer =
+          convoy.nextWaveTimer !== undefined ? convoy.nextWaveTimer : convoy.waveTimer || 0;
+        const nextVal = curTimer - dt;
+        convoy.nextWaveTimer = nextVal;
+        convoy.waveTimer = nextVal;
+        if (convoy.nextWaveTimer <= 0) {
+          let aliveEnemies = 0;
+          for (let i = 0; i < ships.length; i++) {
+            if (ships[i].team === 'enemy' && ships[i].alive) aliveEnemies++;
+          }
+          if (aliveEnemies < 4) {
+            const enemyColors = {
+              hull: '#e8d8d8',
+              trim: '#ef5350',
+              engine: '#ff8a4c',
+              shield: '#f07167'
+            };
+            this._spawnConvoyRaiderWave(convoy, enemyColors, false);
+            convoy.nextWaveTimer = 46;
+            convoy.waveTimer = 46;
+          } else {
+            convoy.nextWaveTimer = 10;
+            convoy.waveTimer = 10;
+          }
+        }
+      }
+    }
+
+    _initMatchEntities() {
+      this.effects.clear();
+      this.world.projectiles.length = 0;
+      this.world.vortices.length = 0;
+      this.world.ships.length = 0;
+      this.world.ais.length = 0;
+      this.world.asteroids = [];
+      this.world.planets = [];
+      this.world.gravitySources = [];
+      this.world.convoy = null;
+      this.matchStats = this._createEmptyStats();
+      this.endDelayTimer = 0;
+      this.playerShieldToggled = false;
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.lockedTargetId = null;
+      this.world.lockedTarget = null;
+      this.world.fleetOrder = 'engage';
+      this.world.tacticalPaused = false;
+      this.world.showTacticalArcs = this.showTacticalArcs;
+
+      this.world.gameMode = this.gameMode;
+      this.world.arenaMode = this.arenaMode;
+      this.world.convoyArena = this.convoyArena;
+      this.world.aiDifficulty = this.aiDifficulty;
+
+      const playerColors = {
+        hull: '#dce8f5',
+        trim: '#4cc9f0',
+        engine: '#4cc9f0',
+        shield: '#4cc9f0'
+      };
+      const allyColors = {
+        hull: '#cfe6f5',
+        trim: '#52e5b7',
+        engine: '#52e5b7',
+        shield: '#52e5b7'
+      };
+      const enemyColors = {
+        hull: '#e8d8d8',
+        trim: '#ef5350',
+        engine: '#ff8a4c',
+        shield: '#f07167'
+      };
+
+      let player;
+      let defaultZoom = 1.0;
+
+      if (this.gameMode === 'convoy') {
+        this.world.matchupMode = `convoy_${this.convoySide}`;
+        player = this._initConvoyMission(playerColors, allyColors, enemyColors);
+        defaultZoom =
+          this.convoyHull === 'frigate_mk1'
+            ? 0.48
+            : this.convoyHull === 'corvette_mk1'
+              ? 0.7
+              : 0.92;
+      } else {
+        const playerClass = normalizeShipClassId(this.playerShipClass);
+        const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
+        const enemyFleet = normalizeFleetMap(this.enemyFleet, ENEMY_FLEET_MAX, true, 'corvette_mk1');
+
+        this.playerShipClass = playerClass;
+        this.allyFleet = allyFleet;
+        this.enemyFleet = enemyFleet;
+        this.world.matchupMode = this.matchupMode;
+
+        defaultZoom =
+          playerClass === 'frigate_mk1' ? 0.48 : playerClass === 'corvette_mk1' ? 0.72 : 1.0;
+
+        const playerDef = HB.Data.getShipDef(playerClass);
+        const hasAnyFrigate =
+          playerClass === 'frigate_mk1' ||
+          allyFleet.frigate_mk1 > 0 ||
+          enemyFleet.frigate_mk1 > 0;
+        const hasAnyCorvette =
+          playerClass === 'corvette_mk1' ||
+          allyFleet.corvette_mk1 > 0 ||
+          enemyFleet.corvette_mk1 > 0;
+        const maxScale = hasAnyFrigate ? 6 : hasAnyCorvette ? 3 : 1;
+
+        // Scale start distance cleanly by largest hull & fleet presence in engagement
+        const baseX = maxScale >= 6 ? 780 : maxScale >= 3 ? 580 : 480;
+
+        // 1. Spawn Player Flagship on the left facing East (angle 0)
+        player = this._createPlayerShip(playerClass, -baseX, 0, 0, playerColors);
+        this.world.ships.push(player);
+
+        const playerRad = playerDef.radius || 24;
+
+        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Frigates, Corvettes, Fighters)
+        // 2a. Allied Frigates (0..1) astern-center support
+        const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
+        for (let i = 0; i < allyFleet.frigate_mk1; i++) {
+          const pId = allyFrigPresets[i % allyFrigPresets.length];
+          const pDef = HB.Data.FRIGATE_PRESETS && HB.Data.FRIGATE_PRESETS[pId];
+          const allyFrig = new HB.Ship({
+            id: `ally_frigate_${i + 1}`,
+            name: `AEGIS-A${i + 1}`,
+            team: 'player',
+            isPlayer: false,
+            shipDefId: 'frigate_mk1',
+            mountConfigs: HB.Data.cloneFrigatePresetMounts(pId),
+            autoSafetyFloor: 0.25,
+            subsystems: pDef
+              ? Object.assign({}, pDef.subsystems)
+              : { reactor: 'balanced', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' },
+            x: -baseX - (playerRad + 220),
+            y: i === 0 ? 0 : (i % 2 === 1 ? -340 : 340),
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyFrig);
+          this.world.ais.push(this._createAI(allyFrig));
+        }
+
+        // 2b. Allied Corvettes (0..2) flanking upper/lower mid-line
+        const allyCorvPresets = ['escort_flak', 'lance_rotary'];
+        const allyCorvY = Math.max(245, playerRad + 165);
+        const allyCorvX = -baseX - Math.max(150, playerRad + 70);
+        for (let i = 0; i < allyFleet.corvette_mk1; i++) {
+          const pId = allyCorvPresets[i % allyCorvPresets.length];
+          const pDef = HB.Data.CORVETTE_PRESETS && HB.Data.CORVETTE_PRESETS[pId];
+          const sideSign = i % 2 === 0 ? -1 : 1;
+          const allyCorv = new HB.Ship({
+            id: `ally_corvette_${i + 1}`,
+            name: `VANGUARD-A${i + 1}`,
+            team: 'player',
+            isPlayer: false,
+            shipDefId: 'corvette_mk1',
+            mountConfigs: HB.Data.cloneCorvettePresetMounts(pId),
+            autoSafetyFloor: 0.25,
+            subsystems: pDef
+              ? Object.assign({}, pDef.subsystems)
+              : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
+            x: allyCorvX,
+            y: sideSign * allyCorvY,
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyCorv);
+          this.world.ais.push(this._createAI(allyCorv));
+        }
+
+        // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
+        const allyFighterTemplates = [
+          {
+            weapons: ['channeled_laser', 'swarm_missile'],
+            subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' }
+          },
+          {
+            weapons: ['plasma_cannon', 'dumbfire_rocket'],
+            subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'wide_arc', armor: 'standard' }
+          },
+          {
+            weapons: ['arc_lightning', 'ballistic_stream'],
+            subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' }
+          },
+          {
+            weapons: ['energy_orb', 'shrapnel_cone'],
+            subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'light' }
+          }
+        ];
+        const fLatBase = Math.max(150, playerRad + 112);
+        const allyFighterSlots = [
+          { x: -baseX - 30, y: -fLatBase },
+          { x: -baseX - 30, y: fLatBase },
+          { x: -baseX - 185, y: -(fLatBase + 160) },
+          { x: -baseX - 185, y: fLatBase + 160 }
+        ];
+        for (let i = 0; i < allyFleet.fighter_mk1; i++) {
+          const tpl = allyFighterTemplates[i % allyFighterTemplates.length];
+          const slot = allyFighterSlots[i] || { x: -baseX - 240, y: (i % 2 === 0 ? -1 : 1) * 380 };
+          const wing = new HB.Ship({
+            id: `ally_wing_${i + 1}`,
+            name: `WINGMAN-0${i + 1}`,
+            team: 'player',
+            isPlayer: false,
+            shipDefId: 'fighter_mk1',
+            weaponLoadout: tpl.weapons.slice(),
+            subsystems: Object.assign({}, tpl.subsystems),
+            x: slot.x,
+            y: slot.y,
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(wing);
+          this.world.ais.push(this._createAI(wing));
+        }
+
+        // 3. Spawn ALL Enemy Ships from this.enemyFleet in tiered battle formation facing West (Math.PI)
+        const nEnemyFrig = enemyFleet.frigate_mk1;
+        const nEnemyCorv = enemyFleet.corvette_mk1;
+        const nEnemyFight = enemyFleet.fighter_mk1;
+        const totalEnemies = nEnemyFrig + nEnemyCorv + nEnemyFight;
+        const hasEnemyWarships = nEnemyFrig > 0 || nEnemyCorv > 0;
+
+        // 3a. Enemy Frigates (0..2) — Anchor core / rear battle line
+        if (nEnemyFrig > 0) {
+          const frigX = baseX + (nEnemyCorv > 0 || nEnemyFight > 0 ? 230 : 0);
+          const frigPositions =
+            nEnemyFrig === 1
+              ? [{ x: frigX, y: 0 }]
+              : [
+                  { x: frigX, y: -215 },
+                  { x: frigX, y: 215 }
+                ];
+          for (let i = 0; i < frigPositions.length; i++) {
+            const pos = frigPositions[i];
+            const eBuild = this._resolveEnemyFrigateBuild(i);
+            const enemyShip = new HB.Ship({
+              id: nEnemyFrig === 1 ? 'enemy_frigate' : `enemy_frigate_${i + 1}`,
+              name: nEnemyFrig === 1 ? 'AEGIS-REX' : `AEGIS-0${i + 1}`,
+              team: 'enemy',
+              isPlayer: false,
+              shipDefId: 'frigate_mk1',
+              mountConfigs: eBuild.mountConfigs,
+              autoSafetyFloor: 0.25,
+              subsystems: eBuild.subsystems,
+              x: pos.x,
+              y: pos.y,
+              angle: Math.PI,
+              colors: enemyColors
+            });
+            this.world.ships.push(enemyShip);
+            this.world.ais.push(this._createAI(enemyShip));
+          }
+        }
+
+        // 3b. Enemy Corvettes (0..3) — Mid-line assault / flankers
+        if (nEnemyCorv > 0) {
+          const corvX = baseX + (nEnemyFrig > 0 ? -45 : nEnemyFight > 0 ? 85 : 0);
+          let corvPositions;
+          if (nEnemyCorv === 1) {
+            corvPositions = [{ x: corvX, y: 0 }];
+          } else if (nEnemyCorv === 2) {
+            corvPositions = [
+              { x: corvX, y: -165 },
+              { x: corvX, y: 165 }
+            ];
+          } else {
+            corvPositions = [
+              { x: corvX - 75, y: 0 },
+              { x: corvX + 70, y: -255 },
+              { x: corvX + 70, y: 255 }
+            ];
+          }
+          for (let i = 0; i < corvPositions.length; i++) {
+            const pos = corvPositions[i];
+            const eBuild = this._resolveEnemyCorvetteBuild(i);
+            const enemyShip = new HB.Ship({
+              id: nEnemyCorv === 1 ? 'enemy_corvette' : `enemy_corv_${i + 1}`,
+              name: `IRONCLAD-0${i + 1}`,
+              team: 'enemy',
+              isPlayer: false,
+              shipDefId: 'corvette_mk1',
+              mountConfigs: eBuild.mountConfigs,
+              autoSafetyFloor: 0.25,
+              subsystems: eBuild.subsystems,
+              x: pos.x,
+              y: pos.y,
+              angle: Math.PI,
+              colors: enemyColors
+            });
+            this.world.ships.push(enemyShip);
+            this.world.ais.push(this._createAI(enemyShip));
+          }
+        }
+
+        // 3c. Enemy Fighters (0..6) — Vanguard screen / flanking echelons
+        if (nEnemyFight > 0) {
+          const fightX = baseX - (hasEnemyWarships ? 210 : 0);
+          const fightPositions = [];
+          if (nEnemyFight === 1) {
+            fightPositions.push({ x: fightX, y: 0 });
+          } else if (nEnemyFight === 2) {
+            fightPositions.push({ x: fightX, y: -100 }, { x: fightX, y: 100 });
+          } else if (nEnemyFight === 3) {
+            fightPositions.push(
+              { x: fightX - 55, y: 0 },
+              { x: fightX + 65, y: -150 },
+              { x: fightX + 65, y: 150 }
+            );
+          } else {
+            // 4..6 Fighters: crisp 2-rank staggered vanguard screen
+            const frontCount = Math.ceil(nEnemyFight / 2);
+            const rearCount = nEnemyFight - frontCount;
+            const spacingY = 140;
+            for (let i = 0; i < frontCount; i++) {
+              const offset = (i - (frontCount - 1) * 0.5) * spacingY;
+              fightPositions.push({ x: fightX - 55, y: offset });
+            }
+            for (let i = 0; i < rearCount; i++) {
+              const offset = (i - (rearCount - 1) * 0.5) * spacingY;
+              fightPositions.push({ x: fightX + 80, y: offset + (rearCount === frontCount ? 0 : 0) });
+            }
+          }
+          for (let i = 0; i < fightPositions.length; i++) {
+            const pos = fightPositions[i];
+            const eBuild = this._resolveEnemyFighterBuild(i);
+            const enemyShip = new HB.Ship({
+              id: totalEnemies === 1 ? 'enemy_fighter' : `enemy_raider_${i + 1}`,
+              name: totalEnemies === 1 ? 'VANGUARD-01' : `RAIDER-0${i + 1}`,
+              team: 'enemy',
+              isPlayer: false,
+              shipDefId: 'fighter_mk1',
+              weaponLoadout: eBuild.weapons,
+              subsystems: eBuild.subsystems,
+              x: pos.x,
+              y: pos.y,
+              angle: Math.PI,
+              colors: enemyColors
+            });
+            this.world.ships.push(enemyShip);
+            this.world.ais.push(this._createAI(enemyShip));
+          }
+        }
+
+        // 3d. Guaranteed Ship-vs-Ship Non-Overlap Separation Pass (keep player fixed)
+        const separateOverlappingShips = () => {
+          const ships = this.world.ships;
+          for (let pass = 0; pass < 6; pass++) {
+            for (let i = 0; i < ships.length; i++) {
+              const a = ships[i];
+              const ra = a.radius || a.def.radius || 24;
+              for (let j = i + 1; j < ships.length; j++) {
+                const b = ships[j];
+                const rb = b.radius || b.def.radius || 24;
+                const dx = b.body.x - a.body.x;
+                const dy = b.body.y - a.body.y;
+                const d = Math.hypot(dx, dy);
+                const minD = ra + rb + 78;
+                if (d < minD) {
+                  const nx = d > 1e-4 ? dx / d : b.team === 'enemy' ? 1 : -1;
+                  const ny = d > 1e-4 ? dy / d : (j % 2 === 0 ? -1 : 1);
+                  const push = minD - d;
+                  if (a.isPlayer) {
+                    b.body.x += nx * push;
+                    b.body.y += ny * push;
+                  } else if (b.isPlayer) {
+                    a.body.x -= nx * push;
+                    a.body.y -= ny * push;
+                  } else {
+                    a.body.x -= nx * push * 0.5;
+                    a.body.y -= ny * push * 0.5;
+                    b.body.x += nx * push * 0.5;
+                    b.body.y += ny * push * 0.5;
+                  }
+                }
+              }
+            }
+          }
+        };
+        separateOverlappingShips();
+
+        // 4. Build generous spawn clearance bubbles covering every spawned ship & both team zones
+        const teamBubbleR = maxScale >= 6 ? 480 : 380;
+        const spawnZones = [
+          { x: -baseX, y: 0, clearRadius: teamBubbleR },
+          { x: baseX, y: 0, clearRadius: teamBubbleR }
+        ];
+        for (let i = 0; i < this.world.ships.length; i++) {
+          const sh = this.world.ships[i];
+          spawnZones.push({
+            x: sh.body.x,
+            y: sh.body.y,
+            clearRadius: (sh.radius || sh.def.radius || 30) + 215
+          });
+        }
+
+        // 5. Generate Terrain: Size-Tiered Asteroid Field OR True-to-Scale PLANETARY ORBIT Arena
+        if (this.arenaMode === 'planet' && HB.Planet) {
+          const planet = new HB.Planet({
+            x: 0,
+            y: 4150,
+            radius: 3200,
+            atmosphereRadius: 3480,
+            gravityWellRadius: 9600,
+            gravityConstant: 1.0,
+            mass: 4.6e8,
+            sunAngle: -0.68
+          });
+          this.world.planets = [planet];
+          this.world.gravitySources = [planet];
+
+          // Push any large fleet flanker cleanly above planet atmosphere before orbital drift
+          for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
+            const sh = this.world.ships[sIdx];
+            const shRad = sh.radius || sh.def.radius || 24;
+            const dx = sh.body.x - planet.x;
+            const dy = sh.body.y - planet.y;
+            const d = Math.hypot(dx, dy);
+            const minD = (planet.atmosphereRadius || 3480) + shRad + 260;
+            if (d < minD) {
+              const ang = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+              sh.body.x = planet.x + Math.cos(ang) * minD;
+              sh.body.y = planet.y + Math.sin(ang) * minD;
+            }
+          }
+          separateOverlappingShips();
+
+          // Gentle initial tangential orbital drift (~90 u/s) so orbital pull & glide feel immediate
+          this._applyInitialOrbitalDrift(this.world.ships, planet, 90);
+
+          if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
+            this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, {
+              spawnZones
+            });
+          }
+
+          // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
+          defaultZoom =
+            playerClass === 'frigate_mk1' ? 0.44 : playerClass === 'corvette_mk1' ? 0.64 : 0.86;
+        } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
+          this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
+            spawnZones
+          });
+        }
+
+        // Safety clearance pass: push any ship gently clear if any asteroid sits too close
+        if (this.world.asteroids.length > 0) {
+          for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
+            const sh = this.world.ships[sIdx];
+            const shRad = sh.radius || sh.def.radius || 24;
+            for (let pass = 0; pass < 3; pass++) {
+              for (let aIdx = 0; aIdx < this.world.asteroids.length; aIdx++) {
+                const ast = this.world.asteroids[aIdx];
+                if (!ast || !ast.alive) continue;
+                const dx = sh.body.x - ast.body.x;
+                const dy = sh.body.y - ast.body.y;
+                const d = Math.hypot(dx, dy);
+                const minD = ast.radius + shRad + 70;
+                if (d < minD) {
+                  const pushAng =
+                    d > 1 ? Math.atan2(dy, dx) : sh.team === 'enemy' ? 0 : Math.PI;
+                  sh.body.x = ast.body.x + Math.cos(pushAng) * minD;
+                  sh.body.y = ast.body.y + Math.sin(pushAng) * minD;
+                }
+              }
+            }
+          }
+          separateOverlappingShips();
+        }
+      }
 
       this.world.player = player;
-      this.world.enemy = enemy;
-      this.world.ships.push(player, enemy);
-      this.world.enemyAI = new HB.FighterAI(enemy);
+      this._syncPrimaryEnemyRef();
 
-      this.camera.snapTo(player.body.x, player.body.y, this.camera.defaultZoom);
+      this.camera.defaultZoom = defaultZoom;
+      this.camera.snapTo(player.body.x, player.body.y, defaultZoom);
       this.hud.bindPlayerWeapons(player);
+      if (typeof this.hud.bindConvoyHud === 'function') {
+        this.hud.bindConvoyHud(this.world.convoy);
+      }
       this.hud.update(this.world, this.camera);
+    }
+
+    _getLivingHostiles() {
+      const playerTeam = this.world.player ? this.world.player.team : 'player';
+      const hostiles = [];
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (sh && sh.alive && sh.team !== playerTeam) {
+          hostiles.push(sh);
+        }
+      }
+      hostiles.sort((a, b) => String(a.id || '').localeCompare(String(b.id || '')));
+      return hostiles;
+    }
+
+    setLockedTarget(ship, options) {
+      const opts = options || {};
+      const playerTeam = this.world.player ? this.world.player.team : 'player';
+      if (ship && ship.alive && ship.team !== playerTeam) {
+        this.lockedTargetId = ship.id;
+      } else {
+        this.lockedTargetId = null;
+      }
+      this._syncPrimaryEnemyRef();
+      if (!opts.silent && this.world.lockedTarget) {
+        this.audio.unlock();
+        if (typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(1.16);
+        } else {
+          this.audio.playWeaponSwitch();
+        }
+      }
+      if (this.hud && this.world.player) {
+        this.hud.update(this.world, this.camera);
+      }
+      return this.world.lockedTarget;
+    }
+
+    cycleLockedTarget(reverse) {
+      const hostiles = this._getLivingHostiles();
+      if (hostiles.length === 0) {
+        this.lockedTargetId = null;
+        this._syncPrimaryEnemyRef();
+        return null;
+      }
+      let currIdx = -1;
+      for (let i = 0; i < hostiles.length; i++) {
+        if (hostiles[i].id === this.lockedTargetId) {
+          currIdx = i;
+          break;
+        }
+      }
+      const step = reverse ? -1 : 1;
+      const nextIdx = currIdx === -1 ? 0 : (currIdx + step + hostiles.length) % hostiles.length;
+      return this.setLockedTarget(hostiles[nextIdx]);
+    }
+
+    lockHostileNearestPoint(worldX, worldY, maxPickDist) {
+      const hostiles = this._getLivingHostiles();
+      if (hostiles.length === 0) return null;
+      let best = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < hostiles.length; i++) {
+        const sh = hostiles[i];
+        const d = HB.Math.dist(worldX, worldY, sh.body.x, sh.body.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = sh;
+        }
+      }
+      if (!best) return null;
+      if (typeof maxPickDist === 'number') {
+        const effectivePickR = Math.max(maxPickDist, (best.body.radius || 22) * 1.65);
+        if (bestDist > effectivePickR) return null;
+      }
+      return this.setLockedTarget(best);
+    }
+
+    lockHostileNearestCursor(maxPickDist) {
+      let wx = this.world.player ? this.world.player.body.x : 0;
+      let wy = this.world.player ? this.world.player.body.y : 0;
+      if (this.mouseScreenX !== null && this.mouseScreenY !== null) {
+        const pt = this.camera.screenToWorld(this.mouseScreenX, this.mouseScreenY);
+        wx = pt.x;
+        wy = pt.y;
+      }
+      return this.lockHostileNearestPoint(wx, wy, maxPickDist);
+    }
+
+    _syncPrimaryEnemyRef() {
+      const player = this.world.player;
+      const playerTeam = player ? player.team : 'player';
+      let lockedAlive = null;
+      let nearestAlive = null;
+      let nearestDist = Infinity;
+      let anyHostile = null;
+
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (!sh || sh.team === playerTeam) continue;
+        anyHostile = anyHostile || sh;
+        if (!sh.alive) continue;
+        if (this.lockedTargetId && sh.id === this.lockedTargetId) {
+          lockedAlive = sh;
+        }
+        const d = player
+          ? HB.Math.dist(player.body.x, player.body.y, sh.body.x, sh.body.y)
+          : 0;
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestAlive = sh;
+        }
+      }
+
+      const activeTarget = lockedAlive || nearestAlive || null;
+      this.lockedTargetId = activeTarget ? activeTarget.id : null;
+      this.world.lockedTarget = activeTarget;
+      this.world.enemy = activeTarget || anyHostile;
+      this.world.enemyAI = null;
+      if (this.world.enemy) {
+        for (let i = 0; i < this.world.ais.length; i++) {
+          if (this.world.ais[i].ship === this.world.enemy) {
+            this.world.enemyAI = this.world.ais[i];
+            break;
+          }
+        }
+      }
+    }
+
+    _findNearestHostileFor(ship) {
+      let best = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const cand = this.world.ships[i];
+        if (!cand || !cand.alive || cand.team === ship.team) continue;
+        const d = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = cand;
+        }
+      }
+      return best;
+    }
+
+    _hasAlliedCombatShips() {
+      const player = this.world.player;
+      if (!player) return false;
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (sh && sh.alive && !sh.isPlayer && !sh.isFreighter && sh.team === player.team) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    toggleAutoTurrets() {
+      const p = this.world.player;
+      if (!p) return;
+      p.autoEnabled = !p.autoEnabled;
+      this.audio.unlock();
+      this.audio.playWeaponSwitch();
+      this.hud.update(this.world, this.camera);
+    }
+
+    toggleTacticalArcs() {
+      this.showTacticalArcs = !this.showTacticalArcs;
+      this.world.showTacticalArcs = this.showTacticalArcs;
+      this.audio.unlock();
+      if (typeof this.audio.playUiBlip === 'function') {
+        this.audio.playUiBlip(this.showTacticalArcs ? 1.15 : 0.86);
+      } else {
+        this.audio.playWeaponSwitch();
+      }
+      if (this.hud && this.world.player) {
+        this.hud.update(this.world, this.camera);
+      }
+    }
+
+    toggleControlsBar() {
+      this.showControlsBar = !this.showControlsBar;
+      this.world.showControlsBar = this.showControlsBar;
+      this.audio.unlock();
+      if (typeof this.audio.playUiBlip === 'function') {
+        this.audio.playUiBlip(this.showControlsBar ? 1.08 : 0.84);
+      } else {
+        this.audio.playWeaponSwitch();
+      }
+      if (this.hud && typeof this.hud.setControlsBarVisible === 'function') {
+        this.hud.setControlsBarVisible(this.showControlsBar);
+      }
+    }
+
+    _computeFleetSurvivorsSummary() {
+      if (this.world.convoy && this.world.convoy.active) {
+        const c = this.world.convoy;
+        return `SAFE ${c.freightersSafe}/${c.freightersTotal} · RAID ${c.attackerScore}/${c.freightersTotal}`;
+      }
+      const ships = this.world.ships || [];
+      const playerTeam = (this.world.player && this.world.player.team) || 'player';
+      let totalAllies = 0;
+      let aliveAllies = 0;
+      let totalFoes = 0;
+      let aliveFoes = 0;
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || sh.isFreighter) continue;
+        if (sh.team === playerTeam) {
+          totalAllies++;
+          if (sh.alive) aliveAllies++;
+        } else {
+          totalFoes++;
+          if (sh.alive) aliveFoes++;
+        }
+      }
+      return `ALLIES ${aliveAllies}/${totalAllies} · FOES ${aliveFoes}/${totalFoes}`;
+    }
+
+    setFleetOrder(order) {
+      if (order !== 'follow' && order !== 'engage' && order !== 'focus') return;
+      this.world.fleetOrder = order;
+      const hasAllies = this._hasAlliedCombatShips();
+
+      if (hasAllies) {
+        this.audio.unlock();
+        if (typeof this.audio.playRadioChirp === 'function') {
+          this.audio.playRadioChirp(order);
+        } else {
+          this.audio.playWeaponSwitch();
+        }
+        const player = this.world.player;
+        if (player && player.alive && this.effects) {
+          const locked = this.world.lockedTarget;
+          const label =
+            order === 'follow'
+              ? 'FLEET: FOLLOW ME'
+              : order === 'focus'
+                ? locked && locked.alive
+                  ? `FLEET: FOCUS ${locked.name}`
+                  : 'FLEET: FOCUS TARGET'
+                : 'FLEET: FREE ENGAGE';
+          const col =
+            order === 'follow' ? '#5ce1ff' : order === 'focus' ? '#ffb86b' : '#52e5b7';
+          this.effects.spawnCallout(
+            player.body.x,
+            player.body.y - (player.body.radius + 26),
+            label,
+            col,
+            1.04
+          );
+        }
+      }
+
+      if (this.hud && this.world.player) {
+        this.hud.update(this.world, this.camera);
+      }
     }
 
     startNewMatch() {
       this.audio.unlock();
       this._initMatchEntities();
       this.state = 'PLAYING';
+      this.world.tacticalPaused = false;
       this.hud.setScreenState('PLAYING', this.matchStats);
       this.canvas.focus();
     }
 
     openLoadoutScreen() {
       this.state = 'TITLE';
+      this.world.tacticalPaused = false;
       this.keys.clear();
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
       this.playerShieldToggled = false;
-      this.audio.updateContinuous(this.world.player, false);
+      this.audio.updateContinuous(this.world.player, false, this.world);
       this.hud.setScreenState('TITLE', this.matchStats);
+      if (typeof this.hud.redrawCorvetteBlueprint === 'function') {
+        this.hud.redrawCorvetteBlueprint();
+      }
     }
 
-    togglePause() {
+    /** Transparent Tactical Pause ([P]): freezes simulation while keeping canvas live, zoomable, and clickable */
+    toggleTacticalPause() {
       if (this.state === 'PLAYING') {
-        this.state = 'PAUSED';
+        this.state = 'TACTICAL_PAUSE';
+        this.world.tacticalPaused = true;
         this.keys.clear();
         this.mouseLeftDown = false;
         this.mouseRightDown = false;
-        this.audio.updateContinuous(this.world.player, false);
+        this.pendingPrimaryShot = false;
+        this.pendingSecondaryShot = false;
+        this.audio.updateContinuous(this.world.player, false, this.world);
+        if (typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(0.92);
+        }
+        this.hud.setScreenState('TACTICAL_PAUSE', this.matchStats);
+        this.hud.update(this.world, this.camera);
+      } else if (this.state === 'TACTICAL_PAUSE') {
+        this.state = 'PLAYING';
+        this.world.tacticalPaused = false;
+        if (typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(1.12);
+        }
+        this.hud.setScreenState('PLAYING', this.matchStats);
+        this.hud.update(this.world, this.camera);
+        this.canvas.focus();
+      }
+    }
+
+    /** Pause Menu Modal ([Esc]): opens full pause modal (RESUME / RESTART / LOADOUT) */
+    togglePause() {
+      if (this.state === 'PLAYING' || this.state === 'TACTICAL_PAUSE') {
+        this.state = 'PAUSED';
+        this.world.tacticalPaused = false;
+        this.keys.clear();
+        this.mouseLeftDown = false;
+        this.mouseRightDown = false;
+        this.pendingPrimaryShot = false;
+        this.pendingSecondaryShot = false;
+        this.audio.updateContinuous(this.world.player, false, this.world);
         this.hud.setScreenState('PAUSED', this.matchStats);
       } else if (this.state === 'PAUSED') {
         this.state = 'PLAYING';
+        this.world.tacticalPaused = false;
         this.hud.setScreenState('PLAYING', this.matchStats);
         this.canvas.focus();
       }
@@ -215,7 +2196,7 @@
         this.btnToggleAudio.textContent = muted ? 'SFX OFF' : 'SFX ON';
         this.btnToggleAudio.classList.toggle('muted', muted);
       }
-      this.audio.updateContinuous(this.world.player, this.state === 'PLAYING');
+      this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
     }
 
     start() {
@@ -227,6 +2208,9 @@
 
         this._tick(clampedDt);
         this.renderer.render(this.world, this.camera);
+        if (this.state !== 'TITLE' && this.hud && this.hud.elRadarCanvas) {
+          this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
+        }
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
@@ -234,13 +2218,26 @@
 
     _tick(dt) {
       if (this.state === 'TITLE') {
-        this.audio.updateContinuous(this.world.player, false);
+        this.audio.updateContinuous(this.world.player, false, this.world);
         this.camera.update(dt, { x: 0, y: 0, vx: 0, vy: 0 });
         return;
       }
 
       if (this.state === 'PAUSED') {
-        this.audio.updateContinuous(this.world.player, false);
+        this.audio.updateContinuous(this.world.player, false, this.world);
+        return;
+      }
+
+      if (this.state === 'TACTICAL_PAUSE') {
+        this.audio.updateContinuous(this.world.player, false, this.world);
+        // Physics, AI, projectiles & timers stay frozen; wheel zoom & cursor inspection stay 100% live!
+        this.camera.update(dt, null);
+        if (this.world.player && this.mouseScreenX !== null && this.mouseScreenY !== null) {
+          const worldPt = this.camera.screenToWorld(this.mouseScreenX, this.mouseScreenY);
+          this.world.player.controls.aimWorldX = worldPt.x;
+          this.world.player.controls.aimWorldY = worldPt.y;
+        }
+        this.hud.update(this.world, this.camera);
         return;
       }
 
@@ -250,7 +2247,7 @@
         this.accumulator -= this.fixedDt;
       }
 
-      this.audio.updateContinuous(this.world.player, this.state === 'PLAYING');
+      this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
 
       const camTarget = this.world.player.alive
         ? this.world.player.body
@@ -259,27 +2256,334 @@
       this.hud.update(this.world, this.camera);
     }
 
+    /** Apply weapon damage to an Asteroid; spawns 2 Split Chunks on first split or shatters cleanly */
+    _resolveAsteroidHit(asteroid, weapon, hitX, hitY, dirX, dirY, baseDamage, isContinuous) {
+      if (!asteroid || !asteroid.alive) return null;
+      const result = asteroid.applyHit({
+        x: hitX,
+        y: hitY,
+        dirX,
+        dirY,
+        damage: baseDamage,
+        weapon,
+        continuous: Boolean(isContinuous),
+        impulseX: dirX * ((weapon && weapon.impactImpulse) || 0) * (isContinuous ? 0.04 : 0.85),
+        impulseY: dirY * ((weapon && weapon.impactImpulse) || 0) * (isContinuous ? 0.04 : 0.85)
+      });
+      if (!result) return null;
+
+      if (!isContinuous) {
+        const normalAngle = Math.atan2(-dirY, -dirX);
+        this.effects.spawnRockImpact(hitX, hitY, normalAngle, result.indestructible);
+        this.audio.playRockHit(result.indestructible, hitX, hitY, this.camera);
+      }
+
+      if (result.destroyed) {
+        if (result.splitChildren && result.splitChildren.length > 0) {
+          for (let c = 0; c < result.splitChildren.length; c++) {
+            this.world.asteroids.push(result.splitChildren[c]);
+          }
+          this.effects.spawnAsteroidSplit(asteroid.body.x, asteroid.body.y, asteroid.radius);
+          this.audio.playAsteroidShatter(true, asteroid.body.x, asteroid.body.y, this.camera);
+          this.camera.addShake(0.28);
+        } else {
+          this.effects.spawnAsteroidShatter(asteroid.body.x, asteroid.body.y, asteroid.radius);
+          this.audio.playAsteroidShatter(false, asteroid.body.x, asteroid.body.y, this.camera);
+          this.camera.addShake(0.18);
+        }
+      }
+
+      return result;
+    }
+
+    /** Update asteroids, Ship-vs-Asteroid forgiving collisions, Chunk-vs-Rock separation, and Starbase hull collision */
+    _updateAsteroids(dt) {
+      const asteroids = this.world.asteroids;
+      const ships = this.world.ships;
+
+      if (asteroids && asteroids.length > 0) {
+        // 1. Remove dead rocks and integrate live ones (orbital ring rocks hold orbit until split; split chunks fall!)
+        for (let i = asteroids.length - 1; i >= 0; i--) {
+          const ast = asteroids[i];
+          if (!ast || !ast.alive) {
+            asteroids.splice(i, 1);
+            continue;
+          }
+          ast.update(dt, ast.inOrbitRing ? null : this.world.gravitySources);
+        }
+
+        // 2. Keep moving rocks/chunks separated cleanly from other asteroids
+        for (let i = 0; i < asteroids.length; i++) {
+          const a = asteroids[i];
+          if (!a.alive) continue;
+          for (let j = i + 1; j < asteroids.length; j++) {
+            const b = asteroids[j];
+            if (!b.alive) continue;
+            if (a.body.invMass === 0 && b.body.invMass === 0) continue;
+            HB.Physics.resolveCircleCollision(a.body, b.body, 0.35);
+          }
+        }
+
+        // 3. Ship-vs-Asteroid forgiving Newtonian bounce (0 dmg < 160 u/s, modest scaled dmg >= 160 u/s)
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const ship = ships[sIdx];
+          if (!ship.alive) continue;
+          for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+            const ast = asteroids[aIdx];
+            if (!ast.alive) continue;
+            const col = HB.Physics.resolveCircleCollision(ship.body, ast.body, 0.35);
+            if (!col) continue;
+
+            if (col.impactSpeed >= 160) {
+              const slamDmg = HB.Math.clamp(Math.round((col.impactSpeed - 150) * 0.045), 4, 18);
+              ship.hull = Math.max(0, ship.hull - slamDmg);
+              ship.hitFlashTimer = 0.16;
+              this.effects.spawnRockImpact(col.x, col.y, Math.random() * HB.Math.TWO_PI, ast.indestructible);
+              this.effects.spawnCallout(col.x, col.y, `IMPACT -${slamDmg}`, '#ff9f43', 0.94);
+              this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
+              if (ship.isPlayer) {
+                this.camera.addShake(HB.Math.clamp(col.impactSpeed / 450, 0.18, 0.42));
+              }
+              if (ship.hull <= 0) {
+                ship.alive = false;
+                ship._clearActiveChannels();
+                this._onShipDestroyed(ship);
+              }
+            } else if (col.impactSpeed > 32) {
+              this.effects.spawnRockImpact(col.x, col.y, Math.random() * HB.Math.TWO_PI, ast.indestructible);
+              if (ship.isPlayer) {
+                this.camera.addShake(HB.Math.clamp(col.impactSpeed / 900, 0.04, 0.14));
+              }
+              this.audio.playShipCollision(col.impactSpeed * 0.7, col.x, col.y, this.camera);
+            }
+          }
+        }
+      }
+
+      // 4. Solid hull collision against Starbase for combat ships (Freighters dock cleanly in safety ring!)
+      if (this.world.convoy && this.world.convoy.active && this.world.convoy.starbase) {
+        const sb = this.world.convoy.starbase;
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const ship = ships[sIdx];
+          if (!ship.alive || ship.isFreighter) continue;
+          const col = HB.Physics.resolveCircleCollision(ship.body, sb.body, 0.4);
+          if (col && col.impactSpeed > 40) {
+            this.effects.spawnHitBurst(col.x, col.y, Math.random() * HB.Math.TWO_PI, '#7bf5ce', 8, 22);
+            this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
+          }
+        }
+      }
+    }
+
+    /**
+     * Advance planetary axial cloud rotation and apply upper-atmosphere re-entry drag
+     * + fiery orange-white plasma streaks via pure PhysicsBody.applyForce.
+     */
+    _updatePlanetAtmosphere(dt) {
+      const planets = this.world.planets;
+      const ships = this.world.ships;
+
+      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+        ships[sIdx].inAtmosphere = false;
+        ships[sIdx].atmosphereIntensity = 0;
+      }
+
+      if (!planets || planets.length === 0) return;
+
+      for (let pIdx = 0; pIdx < planets.length; pIdx++) {
+        const planet = planets[pIdx];
+        if (!planet) continue;
+        planet.update(dt);
+
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const ship = ships[sIdx];
+          if (!ship || !ship.alive) continue;
+          const dx = ship.body.x - planet.x;
+          const dy = ship.body.y - planet.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < planet.atmosphereRadius) {
+            const altitude = Math.max(0, dist - planet.radius);
+            const atmosFactor = HB.Math.clamp(1 - altitude / Math.max(planet.atmosphereHeight, 1), 0, 1);
+            ship.inAtmosphere = true;
+            if (atmosFactor > ship.atmosphereIntensity) {
+              ship.atmosphereIntensity = atmosFactor;
+            }
+
+            // Gentle atmospheric braking force proportional to velocity & depth
+            const dragCoeff = 0.55 + atmosFactor * 1.45;
+            ship.body.applyForce(
+              -ship.body.vx * dragCoeff * ship.body.mass,
+              -ship.body.vy * dragCoeff * ship.body.mass
+            );
+
+            // Spawn glowing orange-white re-entry plasma streaks off leading velocity edge
+            const speed = ship.body.getSpeed();
+            if (speed > 45 && this.effects && typeof this.effects.spawnReentryStreak === 'function') {
+              ship.reentryParticleTimer = (ship.reentryParticleTimer || 0) + dt;
+              const interval = HB.Math.lerp(0.055, 0.018, atmosFactor);
+              if (ship.reentryParticleTimer >= interval) {
+                ship.reentryParticleTimer = 0;
+                const velAngle = Math.atan2(ship.body.vy, ship.body.vx);
+                this.effects.spawnReentryStreak(
+                  ship.body.x,
+                  ship.body.y,
+                  velAngle,
+                  ship.body.vx,
+                  ship.body.vy,
+                  ship.body.radius,
+                  atmosFactor
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Resolve planetary solid surface impacts:
+     * - Cleanly pushes ship back out to planet.radius + ship.body.radius
+     * - Reflects inward radial velocity upward with strong bounce impulse (zero trapping / zero NaN)
+     * - Deals scaled impact/re-entry hull damage (24–58 dmg, 0.45s cooldown) with scorch burst & rumble SFX
+     * - Shatters dynamic asteroid chunks that burn into the surface
+     */
+    _resolvePlanetSurfaceCollisions() {
+      const planets = this.world.planets;
+      if (!planets || planets.length === 0) return;
+
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+
+      for (let pIdx = 0; pIdx < planets.length; pIdx++) {
+        const planet = planets[pIdx];
+        if (!planet) continue;
+
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const ship = ships[sIdx];
+          if (!ship || !ship.alive) continue;
+
+          const dx = ship.body.x - planet.x;
+          const dy = ship.body.y - planet.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = planet.radius + ship.body.radius;
+
+          if (dist < minDist) {
+            const nx = dist > 1e-4 ? dx / dist : 0;
+            const ny = dist > 1e-4 ? dy / dist : -1;
+
+            // Push ship cleanly onto safe surface boundary
+            ship.body.x = planet.x + nx * minDist;
+            ship.body.y = planet.y + ny * minDist;
+            ship.inAtmosphere = true;
+            ship.atmosphereIntensity = 1.0;
+
+            const vRad = ship.body.vx * nx + ship.body.vy * ny;
+            const inwardSpeed = Math.max(0, -vRad);
+            const targetOutSpeed = Math.max(120, inwardSpeed * 0.72 + 88);
+
+            if (vRad < targetOutSpeed) {
+              const deltaV = targetOutSpeed - vRad;
+              ship.body.applyImpulse(nx * deltaV * ship.body.mass, ny * deltaV * ship.body.mass);
+            }
+
+            // Light tangential surface friction
+            const tx = -ny;
+            const ty = nx;
+            const vTang = ship.body.vx * tx + ship.body.vy * ty;
+            ship.body.applyImpulse(-tx * vTang * 0.12 * ship.body.mass, -ty * vTang * 0.12 * ship.body.mass);
+
+            if ((ship.planetSurfaceCooldown || 0) <= 0) {
+              ship.planetSurfaceCooldown = 0.45;
+              const dmg = HB.Math.clamp(Math.round(24 + inwardSpeed * 0.13), 24, 58);
+              ship.hull = Math.max(0, ship.hull - dmg);
+              ship.hitFlashTimer = 0.22;
+
+              const contactX = planet.x + nx * planet.radius;
+              const contactY = planet.y + ny * planet.radius;
+              const outAngle = Math.atan2(ny, nx);
+
+              if (typeof this.effects.spawnPlanetSurfaceImpact === 'function') {
+                this.effects.spawnPlanetSurfaceImpact(contactX, contactY, outAngle, ship.def.scale);
+              }
+              this.effects.spawnCallout(contactX, contactY, `SURFACE -${dmg}`, '#ff7b38', 1.08);
+              if (typeof this.audio.playPlanetImpact === 'function') {
+                this.audio.playPlanetImpact(ship.def.scale, contactX, contactY, this.camera);
+              }
+              this.camera.addShake(ship.isPlayer ? 0.5 : 0.22);
+
+              if (ship.hull <= 0) {
+                ship.alive = false;
+                ship._clearActiveChannels();
+                this._onShipDestroyed(ship);
+              }
+            }
+          }
+        }
+
+        // Dynamic split asteroid chunks burning up on the planetary surface
+        if (asteroids && asteroids.length > 0) {
+          for (let aIdx = asteroids.length - 1; aIdx >= 0; aIdx--) {
+            const ast = asteroids[aIdx];
+            if (!ast || !ast.alive || ast.indestructible) continue;
+            const dx = ast.body.x - planet.x;
+            const dy = ast.body.y - planet.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < planet.radius + ast.radius) {
+              ast.alive = false;
+              const outAngle = dist > 1e-4 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+              if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
+                this.effects.spawnPlanetEntryBurn(ast.body.x, ast.body.y, outAngle, '#d6bf9e');
+              }
+              this.effects.spawnAsteroidShatter(ast.body.x, ast.body.y, ast.radius);
+            }
+          }
+        }
+      }
+    }
+
     _fixedUpdate(dt) {
       const player = this.world.player;
-      const enemy = this.world.enemy;
+      const ships = this.world.ships;
 
       if (this.state === 'PLAYING') {
         this.matchStats.duration += dt;
         this._applyPlayerInputs(player);
-        this.world.enemyAI.update(dt, player, this.world.projectiles);
+        const fleetCtx = {
+          fleetOrder: this.world.fleetOrder || 'engage',
+          player: this.world.player,
+          lockedTarget: this.world.lockedTarget
+        };
+        for (let i = 0; i < this.world.ais.length; i++) {
+          this.world.ais[i].update(
+            dt,
+            ships,
+            this.world.projectiles,
+            this.world.asteroids,
+            this.world.convoy,
+            this.world.planets,
+            fleetCtx
+          );
+        }
       } else {
-        player.controls.thrust = 0;
-        player.controls.turn = 0;
-        player.controls.boost = false;
-        player.controls.shield = false;
-        player.controls.firePrimary = false;
-        player.controls.fireSecondary = false;
+        for (let i = 0; i < ships.length; i++) {
+          const sh = ships[i];
+          sh.controls.thrust = 0;
+          sh.controls.turn = 0;
+          sh.controls.boost = false;
+          sh.controls.shield = false;
+          sh.controls.firePrimary = false;
+          sh.controls.fireSecondary = false;
+        }
       }
 
-      // Update ships (force-based physics, unified reactor, dual-trigger weapons)
-      for (let i = 0; i < this.world.ships.length; i++) {
-        const ship = this.world.ships[i];
-        const targetShip = ship.team === 'player' ? enemy : player;
+      // Active Gravity Vortices & Planetary Upper Atmosphere drag apply forces BEFORE ship integration
+      this._updateVortices(dt);
+      this._updatePlanetAtmosphere(dt);
+
+      // Update all ships (force-based physics, Newtonian gravity wells, space glide, unified reactor, turrets)
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        const nearestHostile = this._findNearestHostileFor(ship);
         ship.update(
           dt,
           this.world.projectiles,
@@ -287,40 +2591,92 @@
           this.world.gravitySources,
           this.audio,
           this.camera,
-          targetShip
+          nearestHostile,
+          ships
         );
       }
 
-      if (this.playerShieldToggled && (!player.shieldActive || player.shieldOverloadTimer > 0)) {
+      // Planetary surface bounce & re-entry impact resolution
+      this._resolvePlanetSurfaceCollisions();
+
+      if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
 
-      // Ship-to-ship physical momentum collision
-      if (player.alive && enemy.alive) {
-        const col = HB.Physics.resolveCircleCollision(player.body, enemy.body, 0.5);
-        if (col && col.impactSpeed > 40) {
-          this.effects.spawnHitBurst(col.x, col.y, Math.random() * HB.Math.TWO_PI, '#dce8f5', 8, 22);
-          this.camera.addShake(HB.Math.clamp(col.impactSpeed / 550, 0.1, 0.35));
-          this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
+      // Pairwise ship-to-ship physical momentum collisions across all alive ships
+      for (let i = 0; i < ships.length; i++) {
+        const a = ships[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < ships.length; j++) {
+          const b = ships[j];
+          if (!b.alive) continue;
+          const col = HB.Physics.resolveCircleCollision(a.body, b.body, 0.5);
+          if (col && col.impactSpeed > 40) {
+            this.effects.spawnHitBurst(col.x, col.y, Math.random() * HB.Math.TWO_PI, '#dce8f5', 8, 22);
+            if (a.isPlayer || b.isPlayer) {
+              this.camera.addShake(HB.Math.clamp(col.impactSpeed / 550, 0.1, 0.35));
+            }
+            this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
+          }
         }
       }
 
-      // Update projectiles, resolve mid-air missile shootdowns & directional ship hits
+      // Update Asteroid Field physics & Ship-vs-Asteroid / Starbase collisions
+      this._updateAsteroids(dt);
+
+      // Resolve continuous beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
+      this._updateActiveBeams(dt);
+      this._updateLanceDischarges();
+      this._updateActiveTethers(dt);
+      this._updateConeDischarges();
+      this._updateArcDischarges();
+
+      // Update projectiles, Flak airbursts, Gravity Vortex blooms, missile shootdowns, asteroid & ship hits
       this._updateProjectiles(dt);
 
-      if (this.playerShieldToggled && (!player.shieldActive || player.shieldOverloadTimer > 0)) {
+      // Update Convoy Escort Mission (Freighter docking, Starbase defense turrets, Raider waves)
+      if (this.state === 'PLAYING' && this.world.convoy && this.world.convoy.active) {
+        this._updateConvoy(dt);
+      }
+
+      if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
 
+      this._syncPrimaryEnemyRef();
       this.effects.update(dt);
 
+      // Multi-ship Victory / Defeat evaluation (Convoy Escort vs Dogfight/Skirmish)
       if (this.state === 'PLAYING') {
-        if (!enemy.alive || !player.alive) {
-          this.endDelayTimer += dt;
-          if (this.endDelayTimer >= 0.85) {
-            this.state = enemy.alive ? 'DEFEAT' : 'VICTORY';
-            this.audio.playMatchResult(this.state === 'VICTORY');
-            this.hud.setScreenState(this.state, this.matchStats);
+        if (this.world.convoy && this.world.convoy.active) {
+          const c = this.world.convoy;
+          const allResolved = c.attackerScore + c.freightersSafe >= c.freightersTotal;
+          if (!player.alive || allResolved) {
+            this.endDelayTimer += dt;
+            if (this.endDelayTimer >= 0.85) {
+              let won = false;
+              if (player.alive && allResolved) {
+                won = c.side === 'raid' ? c.attackerScore >= 2 : c.freightersSafe >= 1;
+              }
+              this.state = won ? 'VICTORY' : 'DEFEAT';
+              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+              this.audio.playMatchResult(won);
+              this.hud.setScreenState(this.state, this.matchStats, this._buildConvoyOutcome(won));
+            }
+          }
+        } else {
+          let aliveEnemies = 0;
+          for (let i = 0; i < ships.length; i++) {
+            if (ships[i].team === 'enemy' && ships[i].alive) aliveEnemies++;
+          }
+          if (aliveEnemies === 0 || !player.alive) {
+            this.endDelayTimer += dt;
+            if (this.endDelayTimer >= 0.85) {
+              this.state = aliveEnemies === 0 ? 'VICTORY' : 'DEFEAT';
+              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+              this.audio.playMatchResult(this.state === 'VICTORY');
+              this.hud.setScreenState(this.state, this.matchStats);
+            }
           }
         }
       }
@@ -343,15 +2699,1500 @@
       player.controls.shield = this.playerShieldToggled;
       player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
       player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+
+      if (this.mouseScreenX !== null && this.mouseScreenY !== null) {
+        const worldPt = this.camera.screenToWorld(this.mouseScreenX, this.mouseScreenY);
+        player.controls.aimWorldX = worldPt.x;
+        player.controls.aimWorldY = worldPt.y;
+      }
+
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
+    }
+
+    /** Spawn a swirling Gravity Vortex singularity in world space */
+    _spawnGravityVortex(proj) {
+      const w = proj.weapon;
+      const radius = w.vortexRadius || 145;
+      const duration = w.vortexDuration || 2.3;
+      this.world.vortices.push({
+        x: proj.x,
+        y: proj.y,
+        owner: proj.owner,
+        team: proj.team,
+        weapon: w,
+        radius,
+        pullForce: w.vortexPullForce || 54000,
+        life: duration,
+        maxLife: duration,
+        spin: Math.random() * HB.Math.TWO_PI,
+        calloutTimer: 0,
+        rippleTimer: 0
+      });
+
+      if (typeof this.effects.spawnVortexBloom === 'function') {
+        this.effects.spawnVortexBloom(proj.x, proj.y, radius);
+      } else {
+        this.effects.spawnRing(proj.x, proj.y, 8, radius, w.color, 0.35, 3.0);
+      }
+      if (typeof this.audio.playVortexBloom === 'function') {
+        this.audio.playVortexBloom(proj.owner ? proj.owner.def.scale : 1, proj.x, proj.y, this.camera);
+      }
+      this.camera.addShake(0.24);
+    }
+
+    /** Update active Gravity Vortices: real applyForce pull + shield-burning Energy DPS + missile/mine crush */
+    _updateVortices(dt) {
+      const vortices = this.world.vortices;
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+
+      for (let i = vortices.length - 1; i >= 0; i--) {
+        const v = vortices[i];
+        v.life -= dt;
+        v.spin += dt * 3.8;
+        v.calloutTimer = Math.max(0, v.calloutTimer - dt);
+        v.rippleTimer = Math.max(0, v.rippleTimer - dt);
+
+        if (v.life <= 0) {
+          vortices.splice(i, 1);
+          continue;
+        }
+
+        const w = v.weapon;
+        const dps = w.damagePerSec || w.damage || 18;
+
+        // 1. Pull hostile ships inward via real PhysicsBody.applyForce & burn shields (1.5x Shield / 0.75x Hull)
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const target = ships[sIdx];
+          if (!target.alive || target.team === v.team) continue;
+
+          const dx = v.x - target.body.x;
+          const dy = v.y - target.body.y;
+          const d = Math.hypot(dx, dy);
+          const effR = v.radius + target.body.radius;
+          if (d > effR) continue;
+
+          if (d > 8) {
+            const distFactor = 0.48 + 0.52 * HB.Math.clamp(1 - d / effR, 0, 1);
+            const forceMag = v.pullForce * distFactor;
+            target.body.applyForce((dx / d) * forceMag, (dy / d) * forceMag);
+          }
+
+          // Continuous shield-melting Energy damage inside vortex well
+          const toCoreAngle = Math.atan2(v.y - target.body.y, v.x - target.body.x);
+          const hitArc = target.classifyHitArc(v.x, v.y);
+          const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
+          const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+          const hitX = target.body.x + Math.cos(toCoreAngle) * contactR;
+          const hitY = target.body.y + Math.sin(toCoreAngle) * contactR;
+
+          const suppressRipple = v.rippleTimer > 0;
+          const result = target.applyHit({
+            x: hitX,
+            y: hitY,
+            damage: dps * dt,
+            weapon: w,
+            continuous: true,
+            suppressRipple
+          });
+
+          if (result) {
+            if (v.owner && v.owner.isPlayer) {
+              this.matchStats.playerDamageDealt += result.hullDamage;
+              if (result.shieldEnergyDrained > 0) {
+                this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
+              }
+            }
+            if (target.isPlayer && result.damageBlocked > 0) {
+              this.matchStats.playerDamageBlocked += result.damageBlocked;
+            }
+            if (result.blocked && !suppressRipple) {
+              v.rippleTimer = 0.18;
+            }
+            if (result.shieldBreak) {
+              this.effects.spawnHitBurst(result.x, result.y, toCoreAngle + Math.PI, '#ef5350', 18, 46);
+              this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
+              this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
+              this.camera.addShake(0.42);
+            } else if (v.calloutTimer <= 0) {
+              if (result.blocked) {
+                this.effects.spawnCallout(result.x, result.y, 'VORTEX', '#b59bff', 0.85);
+              }
+              v.calloutTimer = 0.38;
+            }
+            if (result.killed) {
+              this._onShipDestroyed(target);
+            }
+          }
+        }
+
+        // 1b. Tug light Split Chunks & movable asteroids inward via real PhysicsBody.applyForce!
+        const asteroids = this.world.asteroids;
+        if (asteroids && asteroids.length > 0) {
+          for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+            const ast = asteroids[aIdx];
+            if (!ast || !ast.alive || ast.indestructible || ast.body.invMass === 0) continue;
+            const dx = v.x - ast.body.x;
+            const dy = v.y - ast.body.y;
+            const d = Math.hypot(dx, dy);
+            const effR = v.radius + ast.radius;
+            if (d > effR || d < 8) continue;
+            const distFactor = 0.45 + 0.55 * HB.Math.clamp(1 - d / effR, 0, 1);
+            const forceMag = v.pullForce * 0.9 * distFactor;
+            ast.body.applyForce((dx / d) * forceMag, (dy / d) * forceMag);
+          }
+        }
+
+        // 2. Pull hostile Swarm Missiles, Siege Torpedoes & Drift Mines inward and crush them at the singularity core!
+        for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+          const m = projectiles[mIdx];
+          if (!m.alive || m.team === v.team || !m.isInterceptable()) continue;
+          const dx = v.x - m.x;
+          const dy = v.y - m.y;
+          const d = Math.hypot(dx, dy);
+          if (d > v.radius) continue;
+
+          if (d <= 26) {
+            const crushDmg = m.maxInterceptHp > 1 ? dps * 2.4 * dt : 99;
+            this._damageInterceptable(
+              m,
+              crushDmg,
+              v.owner,
+              '#9b7bff',
+              m.isMine ? 'CRUSHED' : 'VORTEX PD',
+              m.maxInterceptHp > 1
+            );
+          } else {
+            const pullAccel = m.weapon.category === 'torpedo' ? 680 : 1150;
+            m.vx += (dx / d) * pullAccel * dt;
+            m.vy += (dy / d) * pullAccel * dt;
+          }
+        }
+      }
+    }
+
+    /**
+     * Resolve continuous Guarded Siphon Tethers with ALL 3 STRICT GUARDRAILS + ASTEROID OCCLUSION:
+     * 1. Shield-Only Leech: energy returned ONLY when hitting an active enemy Front Shield (0 on bare hull).
+     * 2. Disabled While Own Q-Shield Active: if ship.shieldActive === true, 0 energy returned.
+     * 3. Breakable Leash (440m / ±42° hold arc / Asteroid cover): snaps immediately if broken or occluded!
+     */
+    _updateActiveTethers(dt) {
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      const isOccluded = (x1, y1, x2, y2) =>
+        Boolean(
+          (asteroids &&
+            asteroids.length > 0 &&
+            HB.AsteroidUtils &&
+            HB.AsteroidUtils.segmentBlockedByAsteroid(x1, y1, x2, y2, asteroids)) ||
+            (planets &&
+              planets.length > 0 &&
+              HB.PlanetUtils &&
+              HB.PlanetUtils.segmentBlockedByPlanet(x1, y1, x2, y2, planets))
+        );
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive) continue;
+
+        for (let s = 0; s < ship.weapons.length; s++) {
+          const slot = ship.weapons[s];
+          if (!slot.tetherActive) {
+            slot.tetherData = null;
+            slot.tetherTarget = null;
+            continue;
+          }
+
+          const w = slot.def;
+          const origin = ship.getMountWorldPos(slot);
+          const aimAngle = slot.worldAimAngle;
+          const maxRange = w.range || 440;
+          const acquireCone = w.tetherConeHalfAngle || 35 * HB.Math.DEG_TO_RAD;
+          const holdCone = w.tetherHoldHalfAngle || 42 * HB.Math.DEG_TO_RAD;
+
+          // Validate existing latch against Guardrail 3 (breakable 440m leash, hold arc & Asteroid/Planet occlusion!)
+          if (slot.tetherTarget) {
+            const t = slot.tetherTarget;
+            const d = t.alive ? HB.Math.dist(origin.x, origin.y, t.body.x, t.body.y) : Infinity;
+            const angTo = t.alive ? Math.atan2(t.body.y - origin.y, t.body.x - origin.x) : 0;
+            const relAng = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
+            const occluded = t.alive && isOccluded(origin.x, origin.y, t.body.x, t.body.y);
+            if (!t.alive || d > maxRange || relAng > holdCone || occluded) {
+              // Snap tether cleanly!
+              if (typeof this.effects.spawnTetherSnap === 'function') {
+                this.effects.spawnTetherSnap(origin.x, origin.y);
+              }
+              if (typeof this.audio.playTetherSnap === 'function') {
+                this.audio.playTetherSnap(origin.x, origin.y, this.camera);
+              }
+              slot.tetherActive = false;
+              slot.tetherTarget = null;
+              slot.tetherData = null;
+              slot.cooldownTimer = w.cooldown || 0.35;
+              continue;
+            }
+          }
+
+          // Acquire best unoccluded hostile ship inside range & ±35° cone if not yet latched
+          if (!slot.tetherTarget) {
+            let bestTarget = null;
+            let bestDist = Infinity;
+            for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+              const cand = ships[tIdx];
+              if (!cand.alive || cand.team === ship.team) continue;
+              const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
+              if (d > maxRange) continue;
+              const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
+              if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) <= acquireCone && d < bestDist) {
+                if (isOccluded(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
+                bestDist = d;
+                bestTarget = cand;
+              }
+            }
+            slot.tetherTarget = bestTarget;
+          }
+
+          const target = slot.tetherTarget;
+          if (!target) {
+            // Unlatched searching filament out along aimAngle (clamped by asteroids & planets)
+            let probeLen = Math.min(maxRange * 0.45, 190);
+            const pdx = Math.cos(aimAngle);
+            const pdy = Math.sin(aimAngle);
+            if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+              const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, pdx, pdy, probeLen, planets);
+              if (pHit) probeLen = pHit.t;
+            }
+            if (asteroids && asteroids.length > 0 && HB.AsteroidUtils) {
+              const hit = HB.AsteroidUtils.raycastAsteroids(
+                origin.x,
+                origin.y,
+                pdx,
+                pdy,
+                probeLen,
+                asteroids
+              );
+              if (hit) probeLen = hit.t;
+            }
+            slot.tetherData = {
+              startX: origin.x,
+              startY: origin.y,
+              endX: origin.x + pdx * probeLen,
+              endY: origin.y + pdy * probeLen,
+              hitTarget: null,
+              isLeeching: false,
+              leechedAmount: 0
+            };
+            continue;
+          }
+
+          // Determine contact point on target Front Shield or Hull
+          const toOriginAngle = Math.atan2(origin.y - target.body.y, origin.x - target.body.x);
+          const hitArc = target.classifyHitArc(origin.x, origin.y);
+          const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
+          const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+          const endX = target.body.x + Math.cos(toOriginAngle) * contactR;
+          const endY = target.body.y + Math.sin(toOriginAngle) * contactR;
+
+          slot.tetherSparkTimer = Math.max(0, slot.tetherSparkTimer - dt);
+          slot.tetherRippleTimer = Math.max(0, slot.tetherRippleTimer - dt);
+          slot.tetherCalloutTimer = Math.max(0, slot.tetherCalloutTimer - dt);
+
+          const suppressRipple = slot.tetherRippleTimer > 0;
+          const tickDmg = (w.damagePerSec || w.damage || 30) * dt;
+          const result = target.applyHit({
+            x: endX,
+            y: endY,
+            damage: tickDmg,
+            weapon: w,
+            continuous: true,
+            suppressRipple
+          });
+
+          let isLeeching = false;
+          let leechedAmount = 0;
+
+          if (result) {
+            if (ship.isPlayer) {
+              this.matchStats.playerDamageDealt += result.hullDamage;
+              if (result.shieldEnergyDrained > 0) {
+                this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
+              }
+            }
+            if (target.isPlayer && result.damageBlocked > 0) {
+              this.matchStats.playerDamageBlocked += result.damageBlocked;
+            }
+
+            // ENFORCE GUARDRAIL 1 (Shield-Only) & GUARDRAIL 2 (Own Q-Shield Must Be OFF)
+            const hitActiveEnemyShield = Boolean(
+              (result.blocked || result.shieldBreak) && result.shieldEnergyDrained > 0
+            );
+            const ownShieldDown = !ship.shieldActive;
+
+            if (hitActiveEnemyShield && ownShieldDown) {
+              const blockFrac = result.blocked
+                ? 1.0
+                : HB.Math.clamp(result.damageBlocked / Math.max(tickDmg, 0.0001), 0, 1);
+              leechedAmount =
+                tickDmg * (w.shieldDamageMult || 1.5) * (w.leechReturnRatio || 0.55) * blockFrac;
+              ship.energy = Math.min(ship.maxEnergy, ship.energy + leechedAmount);
+              isLeeching = leechedAmount > 0;
+            }
+
+            if (result.blocked && !suppressRipple) {
+              slot.tetherRippleTimer = 0.14;
+            }
+
+            if (slot.tetherSparkTimer <= 0) {
+              this.effects.spawnBeamSizzle(
+                endX,
+                endY,
+                toOriginAngle,
+                isLeeching ? '#7ee8ff' : '#9b7bff'
+              );
+              slot.tetherSparkTimer = 0.04;
+            }
+
+            if (result.shieldBreak) {
+              this.effects.spawnHitBurst(result.x, result.y, toOriginAngle, '#ef5350', 18, 46);
+              this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
+              this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
+              this.camera.addShake(0.42);
+              slot.tetherCalloutDamage = 0;
+              slot.tetherCalloutTimer = 0.28;
+            } else {
+              slot.tetherCalloutDamage += result.hullDamage;
+              if (slot.tetherCalloutTimer <= 0) {
+                if (isLeeching) {
+                  this.effects.spawnCallout(result.x, result.y, 'SIPHON +EN', '#7ee8ff', 0.86);
+                } else if (result.blocked && ship.shieldActive) {
+                  this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#9b7bff', 0.84);
+                } else if (slot.tetherCalloutDamage >= 1) {
+                  this.effects.spawnCallout(
+                    result.x,
+                    result.y,
+                    `-${Math.round(slot.tetherCalloutDamage)}`,
+                    '#b8d4e8',
+                    0.85
+                  );
+                  slot.tetherCalloutDamage = 0;
+                }
+                slot.tetherCalloutTimer = 0.34;
+              }
+            }
+
+            if (result.killed) {
+              this._onShipDestroyed(target);
+              slot.tetherTarget = null;
+            }
+          }
+
+          slot.tetherData = {
+            startX: origin.x,
+            startY: origin.y,
+            endX,
+            endY,
+            hitTarget: target,
+            isLeeching,
+            leechedAmount
+          };
+        }
+      }
+    }
+
+    /** Raycast active Channeled Focus Laser beams from each slot's exact mount & worldAimAngle (occluded by Planets & Asteroids!) */
+    _updateActiveBeams(dt) {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive) continue;
+
+        for (let s = 0; s < ship.weapons.length; s++) {
+          const slot = ship.weapons[s];
+          if (!slot.beamActive) {
+            slot.beamData = null;
+            continue;
+          }
+
+          const w = slot.def;
+          const origin = ship.getMountWorldPos(slot);
+          const aimAngle = slot.worldAimAngle;
+          const dx = Math.cos(aimAngle);
+          const dy = Math.sin(aimAngle);
+          const maxDist = w.range || 460;
+
+          let bestDist = maxDist;
+          let hitTarget = null;
+          let hitAsteroid = null;
+          let hitPlanet = null;
+          let hitType = 'none';
+
+          // 0. Planet horizon occlusion first!
+          if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+            const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, bestDist, planets);
+            if (pHit) {
+              bestDist = pHit.t;
+              hitPlanet = pHit.planet;
+              hitType = 'planet';
+            }
+          }
+
+          // 1. Check Asteroid occlusion closer than planet horizon
+          if (asteroids && asteroids.length > 0 && HB.AsteroidUtils) {
+            const astHit = HB.AsteroidUtils.raycastAsteroids(
+              origin.x,
+              origin.y,
+              dx,
+              dy,
+              bestDist,
+              asteroids
+            );
+            if (astHit) {
+              bestDist = astHit.t;
+              hitAsteroid = astHit.asteroid;
+              hitPlanet = null;
+              hitType = 'asteroid';
+            }
+          }
+
+          // 2. Check hostile ships closer than blocking asteroid/planet
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const target = ships[tIdx];
+            if (!target.alive || target.team === ship.team) continue;
+
+            let shipHitT = null;
+            let shipHitType = 'none';
+
+            if (target.shieldActive && target.energy > 0) {
+              const tShield = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                bestDist,
+                target.body.x,
+                target.body.y,
+                target.def.shieldRadius
+              );
+              if (tShield !== null) {
+                const sx = origin.x + dx * tShield;
+                const sy = origin.y + dy * tShield;
+                if (target.classifyHitArc(sx, sy) === 'FRONT') {
+                  shipHitT = tShield;
+                  shipHitType = 'shield';
+                }
+              }
+            }
+
+            if (shipHitT === null) {
+              const tHull = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                bestDist,
+                target.body.x,
+                target.body.y,
+                target.body.radius
+              );
+              if (tHull !== null) {
+                shipHitT = tHull;
+                shipHitType = 'ship';
+              }
+            }
+
+            if (shipHitT !== null && shipHitT <= bestDist) {
+              bestDist = shipHitT;
+              hitTarget = target;
+              hitAsteroid = null;
+              hitPlanet = null;
+              hitType = shipHitType;
+            }
+          }
+
+          const endX = origin.x + dx * bestDist;
+          const endY = origin.y + dy * bestDist;
+
+          slot.beamData = {
+            startX: origin.x,
+            startY: origin.y,
+            endX,
+            endY,
+            angle: aimAngle,
+            hitType,
+            hitTarget,
+            hitAsteroid,
+            hitPlanet
+          };
+
+          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+            const missile = projectiles[mIdx];
+            if (!missile.alive || missile.team === ship.team || !missile.isInterceptable()) continue;
+            const sliceR = (missile.weapon.interceptRadius || 15) + 4;
+            const dSq = HB.Math.pointToSegmentDistSq(
+              missile.x,
+              missile.y,
+              origin.x,
+              origin.y,
+              endX,
+              endY
+            );
+            if (dSq <= sliceR * sliceR) {
+              const sliceDmg =
+                missile.maxInterceptHp > 1 ? (w.damagePerSec || 28) * 1.45 * dt : 99;
+              this._damageInterceptable(
+                missile,
+                sliceDmg,
+                ship,
+                missile.isMine ? '#ff9f43' : w.color,
+                missile.isMine ? 'MINE CLEAR' : 'INTERCEPT',
+                missile.maxInterceptHp > 1
+              );
+            }
+          }
+
+          slot.beamSparkTimer = Math.max(0, slot.beamSparkTimer - dt);
+          slot.beamRippleTimer = Math.max(0, slot.beamRippleTimer - dt);
+          slot.beamCalloutTimer = Math.max(0, slot.beamCalloutTimer - dt);
+
+          if (hitPlanet) {
+            if (slot.beamSparkTimer <= 0) {
+              const outAng = Math.atan2(endY - hitPlanet.y, endX - hitPlanet.x);
+              this.effects.spawnBeamSizzle(endX, endY, outAng, '#ff9848');
+              slot.beamSparkTimer = 0.04;
+            }
+          } else if (hitAsteroid && hitAsteroid.alive) {
+            const tickDmg = (w.damagePerSec || w.damage || 28) * dt;
+            this._resolveAsteroidHit(hitAsteroid, w, endX, endY, dx, dy, tickDmg, true);
+            if (slot.beamSparkTimer <= 0) {
+              this.effects.spawnBeamSizzle(endX, endY, aimAngle + Math.PI, '#c8b498');
+              slot.beamSparkTimer = 0.04;
+            }
+          } else if (hitTarget && hitTarget.alive) {
+            const suppressRipple = slot.beamRippleTimer > 0;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * dt;
+            const result = hitTarget.applyHit({
+              x: endX,
+              y: endY,
+              damage: tickDmg,
+              weapon: w,
+              impulseX: dx * (w.impactImpulsePerSec || 0) * dt,
+              impulseY: dy * (w.impactImpulsePerSec || 0) * dt,
+              continuous: true,
+              suppressRipple
+            });
+
+            if (result) {
+              if (ship.isPlayer) {
+                this.matchStats.playerDamageDealt += result.hullDamage;
+                if (result.shieldEnergyDrained > 0) {
+                  this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
+                }
+              }
+              if (hitTarget.isPlayer && result.damageBlocked > 0) {
+                this.matchStats.playerDamageBlocked += result.damageBlocked;
+              }
+
+              if (result.blocked && !suppressRipple) {
+                slot.beamRippleTimer = 0.13;
+              }
+
+              if (slot.beamSparkTimer <= 0) {
+                this.effects.spawnBeamSizzle(
+                  endX,
+                  endY,
+                  aimAngle + Math.PI,
+                  result.blocked ? '#7be0ff' : w.color
+                );
+                slot.beamSparkTimer = 0.032;
+              }
+
+              if (result.shieldBreak) {
+                this.effects.spawnHitBurst(
+                  result.x,
+                  result.y,
+                  aimAngle + Math.PI,
+                  '#ef5350',
+                  18,
+                  46
+                );
+                this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
+                this.audio.playShieldBreak(hitTarget.def.scale, result.x, result.y, this.camera);
+                this.camera.addShake(0.42);
+                slot.beamCalloutDamage = 0;
+                slot.beamCalloutTimer = 0.25;
+              } else {
+                slot.beamCalloutDamage += result.hullDamage;
+                slot.beamCalloutArc = result.arc;
+                slot.beamCalloutBlocked = result.blocked;
+                slot.beamCalloutResisted = result.resisted;
+                slot.beamCalloutX = result.x;
+                slot.beamCalloutY = result.y;
+
+                if (slot.beamCalloutTimer <= 0) {
+                  if (result.blocked) {
+                    const txt = result.resisted ? 'RESISTED' : 'SHIELD';
+                    const col = result.resisted ? '#d0b892' : '#5ce1ff';
+                    this.effects.spawnCallout(result.x, result.y, txt, col, 0.86);
+                  } else if (slot.beamCalloutDamage >= 1) {
+                    const shown = Math.round(slot.beamCalloutDamage);
+                    const isAntiHull = w.hullDamageMult > 1.0;
+                    const dmgCol = isAntiHull ? '#ffb84d' : '#b8d4e8';
+                    this.effects.spawnCallout(result.x, result.y, `-${shown}`, dmgCol, isAntiHull ? 0.96 : 0.86);
+                    slot.beamCalloutDamage = 0;
+                  }
+                  slot.beamCalloutTimer = 0.26;
+                }
+              }
+
+              if (result.killed) {
+                this._onShipDestroyed(hitTarget);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Unified interceptable ordnance damage helper:
+     * - 1-HP Swarm Missiles & Drift Mines pop immediately as before.
+     * - 28-HP Armored Siege Torpedoes spark/chip on light hits and explode once HP reaches 0!
+     */
+    _damageInterceptable(missile, damage, attacker, accentColor, labelOverride, isContinuous) {
+      if (!missile || !missile.alive || !missile.isInterceptable()) return { destroyed: false };
+      const res = missile.applyInterceptDamage(damage);
+      const isTorp = missile.weapon.category === 'torpedo';
+
+      if (res.destroyed) {
+        if (attacker && attacker.isPlayer && !missile.isMine) {
+          this.matchStats.playerMissilesShotDown += 1;
+        }
+        if (isTorp) {
+          this.effects.spawnInterceptPop(missile.x, missile.y, '#ff7b38');
+          this.effects.spawnRing(missile.x, missile.y, 6, 46, '#ffb84d', 0.28, 2.8);
+          this.effects.spawnCallout(
+            missile.x,
+            missile.y,
+            labelOverride || 'TORP KILL',
+            '#ffd166',
+            1.02
+          );
+        } else {
+          this.effects.spawnInterceptPop(
+            missile.x,
+            missile.y,
+            missile.isMine ? '#ff9f43' : accentColor || '#ffd166'
+          );
+          this.effects.spawnCallout(
+            missile.x,
+            missile.y,
+            labelOverride || (missile.isMine ? 'MINE CLEAR' : 'INTERCEPT'),
+            missile.isMine ? '#ffb84d' : accentColor || '#ffd166',
+            0.9
+          );
+        }
+        this.audio.playMissileIntercept(missile.x, missile.y, this.camera);
+        return res;
+      }
+
+      // Armored torpedo survived hit: spark off armor without destroying it
+      if (!isContinuous) {
+        this.effects.spawnHitBurst(
+          missile.x,
+          missile.y,
+          Math.random() * HB.Math.TWO_PI,
+          '#ffd18a',
+          6,
+          16
+        );
+        this.audio.playRockHit(true, missile.x, missile.y, this.camera);
+      } else if (Math.random() < 0.3) {
+        this.effects.spawnBeamSizzle(missile.x, missile.y, Math.random() * HB.Math.TWO_PI, '#ffd18a');
+      }
+      return res;
+    }
+
+    /**
+     * Resolve instant charged MK-II Particle Lance flash beams (1,400m raycast):
+     * - Clipped by nearest Asteroid (0.75x Energy on fractured rock / stopped by monolith) or hostile Ship
+     * - Strict 1.5x Shield / 0.75x Hull damage via _resolveDirectHit
+     * - Slices through all hostile Swarm Missiles, Drift Mines & Siege Torpedoes along the ray
+     */
+    _updateLanceDischarges() {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive || !ship.pendingLanceDischarges || ship.pendingLanceDischarges.length === 0) {
+          continue;
+        }
+
+        while (ship.pendingLanceDischarges.length > 0) {
+          const req = ship.pendingLanceDischarges.shift();
+          const w = req.weaponDef;
+          const slot = req.slot;
+          const origin = ship.getMountWorldPos(slot);
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const dx = Math.cos(aimAngle);
+          const dy = Math.sin(aimAngle);
+          const maxDist = w.range || 1400;
+
+          let bestDist = maxDist;
+          let hitTarget = null;
+          let hitAsteroid = null;
+          let hitPlanet = null;
+          let hitType = 'none';
+
+          // 0. Planet horizon occlusion first!
+          if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+            const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, bestDist, planets);
+            if (pHit) {
+              bestDist = pHit.t;
+              hitPlanet = pHit.planet;
+              hitType = 'planet';
+            }
+          }
+
+          // 1. Asteroid occlusion closer than planet horizon
+          if (asteroids && asteroids.length > 0 && HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
+            const astHit = HB.AsteroidUtils.raycastAsteroids(
+              origin.x,
+              origin.y,
+              dx,
+              dy,
+              bestDist,
+              asteroids
+            );
+            if (astHit) {
+              bestDist = astHit.t;
+              hitAsteroid = astHit.asteroid;
+              hitPlanet = null;
+              hitType = 'asteroid';
+            }
+          }
+
+          // 2. Hostile ships closer than any blocking asteroid/planet
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const target = ships[tIdx];
+            if (!target.alive || target.team === ship.team) continue;
+
+            let shipHitT = null;
+            let shipHitType = 'none';
+
+            if (target.shieldActive && target.energy > 0) {
+              const tShield = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                bestDist,
+                target.body.x,
+                target.body.y,
+                target.def.shieldRadius
+              );
+              if (tShield !== null) {
+                const sx = origin.x + dx * tShield;
+                const sy = origin.y + dy * tShield;
+                if (target.classifyHitArc(sx, sy) === 'FRONT') {
+                  shipHitT = tShield;
+                  shipHitType = 'shield';
+                }
+              }
+            }
+
+            if (shipHitT === null) {
+              const tHull = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                bestDist,
+                target.body.x,
+                target.body.y,
+                target.body.radius
+              );
+              if (tHull !== null) {
+                shipHitT = tHull;
+                shipHitType = 'ship';
+              }
+            }
+
+            if (shipHitT !== null && shipHitT <= bestDist) {
+              bestDist = shipHitT;
+              hitTarget = target;
+              hitAsteroid = null;
+              hitPlanet = null;
+              hitType = shipHitType;
+            }
+          }
+
+          const endX = origin.x + dx * bestDist;
+          const endY = origin.y + dy * bestDist;
+
+          // 3. Slice through every hostile Swarm Missile, Drift Mine & Siege Torpedo along the flash ray!
+          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+            const m = projectiles[mIdx];
+            if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+            const sliceR = (m.weapon.interceptRadius || 15) + 8;
+            const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
+            if (dSq <= sliceR * sliceR) {
+              this._damageInterceptable(
+                m,
+                w.damage || 32,
+                ship,
+                w.color,
+                m.isMine ? 'MINE CLEAR' : 'LANCE PD',
+                false
+              );
+            }
+          }
+
+          // 4. Visual flash lance trail + radial lens bursts + tachyon crack SFX
+          if (typeof this.effects.spawnFlashLance === 'function') {
+            this.effects.spawnFlashLance(
+              origin.x,
+              origin.y,
+              endX,
+              endY,
+              w.color,
+              w.coreColor,
+              w.lanceTrailDuration || 0.28,
+              w.beamWidth || 9.0,
+              hitType
+            );
+          }
+          if (typeof this.audio.playParticleLanceFire === 'function') {
+            this.audio.playParticleLanceFire(ship.def.scale, origin.x, origin.y, this.camera);
+          }
+          this.camera.addShake(ship.isPlayer ? 0.28 : 0.14);
+
+          // 5. Resolve impact on clipped Planet, Asteroid or Ship
+          if (hitPlanet) {
+            const outAng = Math.atan2(endY - hitPlanet.y, endX - hitPlanet.x);
+            if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
+              this.effects.spawnPlanetEntryBurn(endX, endY, outAng, w.color);
+            }
+            if (typeof this.audio.playPlanetBurn === 'function') {
+              this.audio.playPlanetBurn(endX, endY, this.camera);
+            }
+          } else if (hitAsteroid && hitAsteroid.alive) {
+            this._resolveAsteroidHit(hitAsteroid, w, endX, endY, dx, dy, w.damage, false);
+          } else if (hitTarget && hitTarget.alive) {
+            this._resolveDirectHit(ship, w, hitTarget, endX, endY, dx, dy, w.damage, 0);
+          }
+        }
+      }
+    }
+
+    /**
+     * Resolve instant Arc Emitter & MK-II Multi-Arc Cannon discharges (occluded by Planets & Asteroids!):
+     * - Small `arc_lightning`: hits 1 ship + chains across hostile missiles/mines.
+     * - Medium `multi_arc_cannon` (`chainsToShips: true`): jumps across MULTIPLE hostile ships (75% hop dmg)
+     *   AND missiles/mines/torpedoes up to `arcChainCount` (5) hops within `arcChainRange` (210m)!
+     */
+    _updateArcDischarges() {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive || !ship.pendingArcDischarges || ship.pendingArcDischarges.length === 0) {
+          continue;
+        }
+
+        while (ship.pendingArcDischarges.length > 0) {
+          const req = ship.pendingArcDischarges.shift();
+          const w = req.weaponDef;
+          const slot = req.slot;
+          const origin = ship.getMountWorldPos(slot);
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const range = w.range || 320;
+          const cone = w.arcConeHalfAngle || 32 * HB.Math.DEG_TO_RAD;
+          const maxChains = w.arcChainCount || 4;
+          const chainRange = w.arcChainRange || 135;
+          const boltLife = w.arcDuration || 0.16;
+          const chainsToShips = Boolean(w.chainsToShips);
+          const isHeavy = w.mountSize === 'medium';
+          const primaryBoltWidth = isHeavy ? 4.4 : 3.0;
+          const chainBoltWidth = isHeavy ? 3.5 : 2.1;
+
+          this.effects.spawnMuzzleFlash(origin.x, origin.y, aimAngle, w.color, w.muzzleFlashSize);
+
+          const hasLOS = (x1, y1, x2, y2) =>
+            !(
+              (asteroids &&
+                asteroids.length > 0 &&
+                HB.AsteroidUtils &&
+                HB.AsteroidUtils.segmentBlockedByAsteroid(x1, y1, x2, y2, asteroids)) ||
+              (planets &&
+                planets.length > 0 &&
+                HB.PlanetUtils &&
+                HB.PlanetUtils.segmentBlockedByPlanet(x1, y1, x2, y2, planets))
+            );
+
+          const hitShips = new Set();
+          const hitProjs = new Set();
+
+          let bestTarget = null;
+          let bestTargetDist = Infinity;
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const candidate = ships[tIdx];
+            if (!candidate.alive || candidate.team === ship.team) continue;
+            const d = HB.Math.dist(origin.x, origin.y, candidate.body.x, candidate.body.y);
+            const effRange = range + (candidate.shieldActive ? candidate.def.shieldRadius : candidate.body.radius);
+            if (d > effRange) continue;
+            const angTo = Math.atan2(candidate.body.y - origin.y, candidate.body.x - origin.x);
+            if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) <= cone && d < bestTargetDist) {
+              if (!hasLOS(origin.x, origin.y, candidate.body.x, candidate.body.y)) continue;
+              bestTarget = candidate;
+              bestTargetDist = d;
+            }
+          }
+
+          let chainFromX = null;
+          let chainFromY = null;
+          let chainHits = 0;
+
+          if (bestTarget) {
+            const toOriginAngle = Math.atan2(origin.y - bestTarget.body.y, origin.x - bestTarget.body.x);
+            const hitArc = bestTarget.classifyHitArc(origin.x, origin.y);
+            const onShield = hitArc === 'FRONT' && bestTarget.shieldActive && bestTarget.energy > 0;
+            const contactR = onShield ? bestTarget.def.shieldRadius : bestTarget.body.radius;
+            const hitX = bestTarget.body.x + Math.cos(toOriginAngle) * contactR;
+            const hitY = bestTarget.body.y + Math.sin(toOriginAngle) * contactR;
+
+            const dirDist = Math.max(1, HB.Math.dist(origin.x, origin.y, hitX, hitY));
+            const dirX = (hitX - origin.x) / dirDist;
+            const dirY = (hitY - origin.y) / dirDist;
+
+            this.effects.spawnLightningBolt(
+              origin.x,
+              origin.y,
+              hitX,
+              hitY,
+              w.color,
+              w.coreColor,
+              boltLife,
+              primaryBoltWidth,
+              false
+            );
+            this._resolveDirectHit(ship, w, bestTarget, hitX, hitY, dirX, dirY, w.damage);
+            hitShips.add(bestTarget);
+            chainFromX = hitX;
+            chainFromY = hitY;
+          } else {
+            let firstMissile = null;
+            let bestMDist = Infinity;
+            for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+              const m = projectiles[mIdx];
+              if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+              const d = HB.Math.dist(origin.x, origin.y, m.x, m.y);
+              if (d > range + 16) continue;
+              const angTo = Math.atan2(m.y - origin.y, m.x - origin.x);
+              if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) <= cone && d < bestMDist) {
+                if (!hasLOS(origin.x, origin.y, m.x, m.y)) continue;
+                firstMissile = m;
+                bestMDist = d;
+              }
+            }
+
+            if (firstMissile) {
+              hitProjs.add(firstMissile);
+              chainHits += 1;
+              this.effects.spawnLightningBolt(
+                origin.x,
+                origin.y,
+                firstMissile.x,
+                firstMissile.y,
+                w.color,
+                w.coreColor,
+                boltLife,
+                primaryBoltWidth,
+                false
+              );
+              this._damageInterceptable(
+                firstMissile,
+                w.damage,
+                ship,
+                w.color,
+                firstMissile.isMine ? 'MINE CLEAR' : 'ZAP',
+                false
+              );
+              chainFromX = firstMissile.x;
+              chainFromY = firstMissile.y;
+            } else {
+              // Whiff bolt — clips cleanly against any blocking Planet or Asteroid!
+              let whiffLen = range * 0.85;
+              let whiffAst = null;
+              const adx = Math.cos(aimAngle);
+              const ady = Math.sin(aimAngle);
+              if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+                const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, adx, ady, whiffLen, planets);
+                if (pHit) whiffLen = pHit.t;
+              }
+              if (asteroids && asteroids.length > 0 && HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
+                const aHit = HB.AsteroidUtils.raycastAsteroids(origin.x, origin.y, adx, ady, whiffLen, asteroids);
+                if (aHit) {
+                  whiffLen = aHit.t;
+                  whiffAst = aHit.asteroid;
+                }
+              }
+              const endX = origin.x + adx * whiffLen;
+              const endY = origin.y + ady * whiffLen;
+              this.effects.spawnLightningBolt(
+                origin.x,
+                origin.y,
+                endX,
+                endY,
+                w.color,
+                w.coreColor,
+                boltLife * 0.88,
+                isHeavy ? 3.4 : 2.4,
+                false
+              );
+              if (whiffAst && whiffAst.alive) {
+                this._resolveAsteroidHit(whiffAst, w, endX, endY, adx, ady, w.damage, false);
+              }
+            }
+          }
+
+          if (chainFromX !== null) {
+            let curX = chainFromX;
+            let curY = chainFromY;
+            const remainingJumps = bestTarget ? maxChains : Math.max(0, maxChains - 1);
+            const shipHopDmg = w.damage * (w.shipChainDamageMult !== undefined ? w.shipChainDamageMult : 0.75);
+
+            for (let jump = 0; jump < remainingJumps; jump++) {
+              let nextKind = null;
+              let nextTarget = null;
+              let nextDist = Infinity;
+
+              // Check unhit hostile ships when weapon supports ship-to-ship chaining (MK-II Multi-Arc Cannon!)
+              if (chainsToShips) {
+                for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+                  const cand = ships[sIdx];
+                  if (!cand.alive || cand.team === ship.team || hitShips.has(cand)) continue;
+                  const d = HB.Math.dist(curX, curY, cand.body.x, cand.body.y);
+                  const effMax = chainRange + (cand.shieldActive ? cand.def.shieldRadius : cand.body.radius);
+                  if (d <= effMax && d < nextDist) {
+                    if (!hasLOS(curX, curY, cand.body.x, cand.body.y)) continue;
+                    nextDist = d;
+                    nextKind = 'ship';
+                    nextTarget = cand;
+                  }
+                }
+              }
+
+              // Check unhit hostile interceptables (Swarm Missiles, Drift Mines, Siege Torpedoes)
+              for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+                const m = projectiles[mIdx];
+                if (!m.alive || m.team === ship.team || !m.isInterceptable() || hitProjs.has(m)) continue;
+                const d = HB.Math.dist(curX, curY, m.x, m.y);
+                if (d <= chainRange + (m.weapon.interceptRadius || 15) && d < nextDist) {
+                  if (!hasLOS(curX, curY, m.x, m.y)) continue;
+                  nextDist = d;
+                  nextKind = 'projectile';
+                  nextTarget = m;
+                }
+              }
+
+              if (!nextTarget) break;
+
+              if (nextKind === 'ship') {
+                hitShips.add(nextTarget);
+                chainHits += 1;
+                const toCurAngle = Math.atan2(curY - nextTarget.body.y, curX - nextTarget.body.x);
+                const hitArc = nextTarget.classifyHitArc(curX, curY);
+                const onShield = hitArc === 'FRONT' && nextTarget.shieldActive && nextTarget.energy > 0;
+                const contactR = onShield ? nextTarget.def.shieldRadius : nextTarget.body.radius;
+                const hx = nextTarget.body.x + Math.cos(toCurAngle) * contactR;
+                const hy = nextTarget.body.y + Math.sin(toCurAngle) * contactR;
+                const hDist = Math.max(1, HB.Math.dist(curX, curY, hx, hy));
+
+                this.effects.spawnLightningBolt(
+                  curX,
+                  curY,
+                  hx,
+                  hy,
+                  w.color,
+                  w.coreColor,
+                  boltLife,
+                  chainBoltWidth,
+                  true
+                );
+                this._resolveDirectHit(
+                  ship,
+                  w,
+                  nextTarget,
+                  hx,
+                  hy,
+                  (hx - curX) / hDist,
+                  (hy - curY) / hDist,
+                  shipHopDmg
+                );
+                curX = hx;
+                curY = hy;
+              } else {
+                hitProjs.add(nextTarget);
+                chainHits += 1;
+                this.effects.spawnLightningBolt(
+                  curX,
+                  curY,
+                  nextTarget.x,
+                  nextTarget.y,
+                  w.color,
+                  w.coreColor,
+                  boltLife,
+                  chainBoltWidth,
+                  true
+                );
+                this._damageInterceptable(
+                  nextTarget,
+                  w.damage,
+                  ship,
+                  w.color,
+                  nextTarget.isMine ? 'MINE CLEAR' : 'CHAIN ZAP',
+                  false
+                );
+                curX = nextTarget.x;
+                curY = nextTarget.y;
+              }
+            }
+          }
+
+          this.audio.playArcDischarge(
+            ship.def.scale,
+            origin.x,
+            origin.y,
+            this.camera,
+            chainHits > 0,
+            isHeavy
+          );
+          if (isHeavy && ship.isPlayer) {
+            this.camera.addShake(0.16);
+          }
+        }
+      }
+    }
+
+    /** Resolve instant Repulsor Wave cones from mount world pos & worldAimAngle (with Planet & Asteroid occlusion & shove!) */
+    _updateConeDischarges() {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive || !ship.pendingConeDischarges || ship.pendingConeDischarges.length === 0) {
+          continue;
+        }
+
+        while (ship.pendingConeDischarges.length > 0) {
+          const req = ship.pendingConeDischarges.shift();
+          const w = req.weaponDef;
+          const slot = req.slot;
+          const origin = ship.getMountWorldPos(slot);
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const range = w.range || 300;
+          const coneHalf = w.coneHalfAngle || 42 * HB.Math.DEG_TO_RAD;
+          const waveLife = w.coneDuration || 0.24;
+
+          this.effects.spawnConeWave(
+            origin.x,
+            origin.y,
+            aimAngle,
+            coneHalf,
+            range,
+            w.color,
+            w.coreColor,
+            waveLife
+          );
+          this.audio.playRepulsorWave(ship.def.scale, origin.x, origin.y, this.camera);
+          if (ship.isPlayer) {
+            this.camera.addShake(0.18);
+          }
+
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const target = ships[tIdx];
+            if (!target.alive || target.team === ship.team) continue;
+
+            const d = HB.Math.dist(origin.x, origin.y, target.body.x, target.body.y);
+            const effRange = range + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+            if (d > effRange) continue;
+
+            const angTo = Math.atan2(target.body.y - origin.y, target.body.x - origin.x);
+            const relAng = HB.Math.angleDelta(aimAngle, angTo);
+            const angularSlack = Math.atan2(target.body.radius * 0.65, Math.max(d, 24));
+            if (Math.abs(relAng) > coneHalf + angularSlack) continue;
+
+            if (
+              (asteroids &&
+                asteroids.length > 0 &&
+                HB.AsteroidUtils &&
+                HB.AsteroidUtils.segmentBlockedByAsteroid(origin.x, origin.y, target.body.x, target.body.y, asteroids)) ||
+              (planets &&
+                planets.length > 0 &&
+                HB.PlanetUtils &&
+                HB.PlanetUtils.segmentBlockedByPlanet(origin.x, origin.y, target.body.x, target.body.y, planets))
+            ) {
+              continue;
+            }
+
+            const pushDx = target.body.x - origin.x;
+            const pushDy = target.body.y - origin.y;
+            const pushDist = Math.max(1, Math.hypot(pushDx, pushDy));
+            const dirX = pushDx / pushDist;
+            const dirY = pushDy / pushDist;
+
+            const toOriginAngle = Math.atan2(origin.y - target.body.y, origin.x - target.body.x);
+            const hitArc = target.classifyHitArc(origin.x, origin.y);
+            const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
+            const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+            const hitX = target.body.x + Math.cos(toOriginAngle) * contactR;
+            const hitY = target.body.y + Math.sin(toOriginAngle) * contactR;
+
+            const spinSign = relAng >= 0 ? 1 : -1;
+            const spinKick = spinSign * (w.spinKick || 4.8);
+
+            this._resolveDirectHit(ship, w, target, hitX, hitY, dirX, dirY, w.damage, spinKick);
+            this.camera.addShake(target.isPlayer ? 0.34 : 0.22);
+          }
+
+          // Shove movable asteroids/chunks inside cone (0.75x Energy)
+          if (asteroids && asteroids.length > 0) {
+            for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+              const ast = asteroids[aIdx];
+              if (!ast || !ast.alive) continue;
+              const d = HB.Math.dist(origin.x, origin.y, ast.body.x, ast.body.y);
+              if (d > range + ast.radius) continue;
+              const angTo = Math.atan2(ast.body.y - origin.y, ast.body.x - origin.x);
+              if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) > coneHalf + 0.12) continue;
+              const len = Math.max(1, d);
+              const dirX = (ast.body.x - origin.x) / len;
+              const dirY = (ast.body.y - origin.y) / len;
+              this._resolveAsteroidHit(
+                ast,
+                w,
+                ast.body.x - dirX * ast.radius,
+                ast.body.y - dirY * ast.radius,
+                dirX,
+                dirY,
+                w.damage,
+                false
+              );
+            }
+          }
+
+          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+            const m = projectiles[mIdx];
+            if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+            const d = HB.Math.dist(origin.x, origin.y, m.x, m.y);
+            if (d > range + (m.weapon.interceptRadius || 16)) continue;
+            const angTo = Math.atan2(m.y - origin.y, m.x - origin.x);
+            if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) <= coneHalf + 0.08) {
+              const res = this._damageInterceptable(
+                m,
+                w.damage || 14,
+                ship,
+                w.color,
+                m.isMine ? 'MINE SWEPT' : 'SWEPT',
+                false
+              );
+              // If an armored Siege Torpedo survived, shove it away with the Repulsor wave!
+              if (!res.destroyed && m.alive) {
+                const len = Math.max(1, d);
+                m.vx += ((m.x - origin.x) / len) * 210;
+                m.vy += ((m.y - origin.y) / len) * 210;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    /** Detonate a MK-II Flak Cannon proximity airburst: 90m shrapnel damage + bonus anti-ordnance pop (kills Swarm Missiles, Mines & 28-HP Siege Torpedoes!) */
+    _detonateFlakAirburst(p, skipAsteroid) {
+      const w = p.weapon;
+      const splashR = w.splashRadius || 90;
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+
+      if (typeof this.effects.spawnFlakAirburst === 'function') {
+        this.effects.spawnFlakAirburst(p.x, p.y, splashR);
+      } else {
+        this.effects.spawnRing(p.x, p.y, 6, splashR, w.color, 0.3, 3.0);
+      }
+      if (typeof this.audio.playFlakAirburst === 'function') {
+        this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
+      }
+      this.camera.addShake(0.16);
+
+      // 1. Damage hostile ships inside 90m airburst radius (0.75x RESISTED Shield / 1.5x Hull)
+      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+        const target = ships[sIdx];
+        if (!target.alive || target.team === p.team) continue;
+
+        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
+        const effR = splashR + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        if (d > effR) continue;
+
+        const dx = target.body.x - p.x;
+        const dy = target.body.y - p.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const dirX = dx / len;
+        const dirY = dy / len;
+
+        const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
+        const hitArc = target.classifyHitArc(p.x, p.y);
+        const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
+        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+        const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
+        const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
+
+        this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
+      }
+
+      // 2. Bonus anti-ordnance pop inside 90m: wipes Swarm Missiles, Drift Mines AND 28-HP Siege Torpedoes!
+      for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+        const m = projectiles[mIdx];
+        if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
+        const d = HB.Math.dist(p.x, p.y, m.x, m.y);
+        if (d <= splashR + (m.weapon.interceptRadius || 15)) {
+          this._damageInterceptable(
+            m,
+            32,
+            p.owner,
+            '#ffb84d',
+            m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD',
+            false
+          );
+        }
+      }
+
+      // 3. Chip nearby destructible asteroids inside blast radius (1.5x Explosive)
+      if (asteroids && asteroids.length > 0) {
+        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+          const ast = asteroids[aIdx];
+          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
+          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
+          if (d <= splashR + ast.radius) {
+            const len = Math.max(1, d);
+            const dirX = (ast.body.x - p.x) / len;
+            const dirY = (ast.body.y - p.y) / len;
+            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, w.damage * 0.85, false);
+          }
+        }
+      }
+    }
+
+    /** Detonate a splash-based projectile (Plasma Mortar, Siege Torpedo, MLRS, Plasma Orb, or armed Drift Mine) */
+    _detonateSplashProjectile(p, skipAsteroid) {
+      const w = p.weapon;
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const splashR = w.splashRadius || 56;
+      const scale = p.owner ? p.owner.def.scale : 1;
+
+      if (p.isMine) {
+        this.effects.spawnMineExplosion(p.x, p.y, splashR);
+        this.audio.playMineExplosion(scale, p.x, p.y, this.camera);
+        this.camera.addShake(0.32);
+      } else if (w.category === 'mortar') {
+        if (typeof this.effects.spawnPlasmaMortarBurst === 'function') {
+          this.effects.spawnPlasmaMortarBurst(p.x, p.y, splashR, w.color);
+        } else {
+          this.effects.spawnPlasmaOrbBurst(p.x, p.y, splashR, w.color);
+        }
+        if (typeof this.audio.playPlasmaMortarBurst === 'function') {
+          this.audio.playPlasmaMortarBurst(scale, p.x, p.y, this.camera);
+        }
+        this.camera.addShake(0.28);
+      } else if (w.category === 'torpedo') {
+        if (typeof this.effects.spawnSiegeTorpedoExplosion === 'function') {
+          this.effects.spawnSiegeTorpedoExplosion(p.x, p.y, splashR);
+        } else {
+          this.effects.spawnMineExplosion(p.x, p.y, splashR);
+        }
+        if (typeof this.audio.playSiegeTorpedoExplosion === 'function') {
+          this.audio.playSiegeTorpedoExplosion(scale, p.x, p.y, this.camera);
+        }
+        this.camera.addShake(0.52);
+      } else if (w.category === 'mlrs') {
+        if (typeof this.effects.spawnMlrsExplosion === 'function') {
+          this.effects.spawnMlrsExplosion(p.x, p.y, splashR);
+        } else {
+          this.effects.spawnRing(p.x, p.y, 4, splashR, w.color, 0.28, 2.4);
+        }
+        this.camera.addShake(0.12);
+      } else if (w.category === 'orb') {
+        this.effects.spawnPlasmaOrbBurst(p.x, p.y, splashR, w.color);
+        this.audio.playPlasmaOrbBurst(scale, p.x, p.y, this.camera);
+        this.camera.addShake(0.24);
+      } else {
+        this.effects.spawnRing(p.x, p.y, 4, splashR, w.color, 0.28, 2.4);
+      }
+
+      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+        const target = ships[sIdx];
+        if (!target.alive || target.team === p.team) continue;
+
+        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
+        const effR = splashR + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        if (d > effR) continue;
+
+        const dx = target.body.x - p.x;
+        const dy = target.body.y - p.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const dirX = dx / len;
+        const dirY = dy / len;
+
+        const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
+        const hitArc = target.classifyHitArc(p.x, p.y);
+        const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
+        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+        const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
+        const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
+
+        this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
+      }
+
+      // Splash damage against nearby destructible asteroids (strict 1.5x Explosive vs 0.75x Energy!)
+      if (asteroids && asteroids.length > 0) {
+        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+          const ast = asteroids[aIdx];
+          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
+          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
+          if (d <= splashR + ast.radius) {
+            const len = Math.max(1, d);
+            const dirX = (ast.body.x - p.x) / len;
+            const dirY = (ast.body.y - p.y) / len;
+            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, w.damage, false);
+          }
+        }
+      }
     }
 
     _updateProjectiles(dt) {
       const projectiles = this.world.projectiles;
       const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
 
-      // 1. Advance all projectiles
+      // 1. Advance all projectiles (and trigger max-range airbursts / mortar waves / vortex blooms)
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
         if (!p.alive) {
@@ -360,39 +4201,160 @@
         }
         p.update(dt, this.effects, this.world.gravitySources, this.audio, this.camera);
         if (!p.alive) {
-          if (p.weapon.splashRadius > 0) {
+          if (p.isMine) {
+            this.effects.spawnMineFizzle(p.x, p.y);
+          } else if (p.weapon.airburstFlak) {
+            this._detonateFlakAirburst(p);
+          } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
+            this._spawnGravityVortex(p);
+          } else if (p.weapon.category === 'orb' || p.weapon.category === 'mortar') {
+            this._detonateSplashProjectile(p);
+          } else if (p.weapon.splashRadius > 0) {
             this.effects.spawnRing(p.x, p.y, 3, p.weapon.splashRadius * 0.55, p.weapon.color, 0.2, 1.4);
           }
           projectiles.splice(i, 1);
         }
       }
 
-      // 2. Active mid-air shootdown of Robotech Swarm Missiles by opposing gunfire!
+      // 2. Flak proximity airbursts against hostile Swarm Missiles, Siege Torpedoes & Drift Mines + direct gunfire intercepts
       for (let i = 0; i < projectiles.length; i++) {
         const shooterProj = projectiles[i];
         if (!shooterProj.alive || shooterProj.isInterceptable()) continue;
+
+        if (shooterProj.weapon.airburstFlak) {
+          let triggeredFlak = false;
+          for (let j = 0; j < projectiles.length; j++) {
+            const missile = projectiles[j];
+            if (!missile.alive || !missile.isInterceptable()) continue;
+            if (shooterProj.checkFlakProximityMissile(missile)) {
+              triggeredFlak = true;
+              break;
+            }
+          }
+          if (triggeredFlak) {
+            shooterProj.alive = false;
+            this._detonateFlakAirburst(shooterProj);
+            continue;
+          }
+        }
 
         for (let j = 0; j < projectiles.length; j++) {
           const missile = projectiles[j];
           if (!missile.alive || !missile.isInterceptable()) continue;
           if (shooterProj.checkInterceptMissile(missile)) {
-            missile.alive = false;
-            // Heavy Railgun slugs pierce right through tiny micro-missiles; Plasma bolts stop on intercept
-            if (shooterProj.weapon.category !== 'kinetic') {
+            if (!shooterProj.weapon.piercesMissiles) {
               shooterProj.alive = false;
             }
-            if (shooterProj.owner && shooterProj.owner.isPlayer) {
-              this.matchStats.playerMissilesShotDown += 1;
-            }
-            this.effects.spawnInterceptPop(missile.x, missile.y);
-            this.effects.spawnCallout(missile.x, missile.y, 'INTERCEPT', '#52e5b7', 0.92);
-            this.audio.playMissileIntercept(missile.x, missile.y, this.camera);
+            this._damageInterceptable(
+              missile,
+              shooterProj.weapon.damage || 10,
+              shooterProj.owner,
+              shooterProj.weapon.color,
+              null,
+              false
+            );
             if (!shooterProj.alive) break;
           }
         }
       }
 
-      // 3. Direct / shield hits against opposing ships
+      // 2b. Swept Projectile-vs-Asteroid impacts (Monoliths block all shots; Fractured/Chunks take 1.5x Kinetic/Exp, 0.75x Energy)
+      if (asteroids && asteroids.length > 0) {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          if (!p.alive) {
+            projectiles.splice(i, 1);
+            continue;
+          }
+          for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+            const ast = asteroids[aIdx];
+            if (!ast || !ast.alive) continue;
+            if (p.checkHitAsteroid(ast)) {
+              const spd = Math.max(1, Math.hypot(p.vx, p.vy));
+              const dirX = p.vx / spd;
+              const dirY = p.vy / spd;
+              p.alive = false;
+
+              if (p.weapon.airburstFlak) {
+                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
+                this._detonateFlakAirburst(p, ast);
+              } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
+                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage * 0.5, false);
+                this._spawnGravityVortex(p);
+              } else if (
+                p.isMine ||
+                p.weapon.isSplashDetonator ||
+                p.weapon.category === 'orb' ||
+                p.weapon.category === 'mortar' ||
+                p.weapon.category === 'torpedo' ||
+                p.weapon.category === 'mlrs'
+              ) {
+                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
+                this._detonateSplashProjectile(p, ast);
+              } else {
+                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
+              }
+
+              projectiles.splice(i, 1);
+              break;
+            }
+          }
+        }
+      }
+
+      // 2c. Swept Projectile-vs-Planet surface impacts (burn up with atmospheric flash & trigger splash weapons!)
+      const planets = this.world.planets;
+      if (planets && planets.length > 0) {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          if (!p.alive) {
+            projectiles.splice(i, 1);
+            continue;
+          }
+          for (let plIdx = 0; plIdx < planets.length; plIdx++) {
+            const pl = planets[plIdx];
+            if (!pl) continue;
+            if (p.checkHitPlanet(pl)) {
+              const dx = p.x - pl.x;
+              const dy = p.y - pl.y;
+              const d = Math.hypot(dx, dy);
+              const nx = d > 1e-4 ? dx / d : 0;
+              const ny = d > 1e-4 ? dy / d : -1;
+              p.x = pl.x + nx * pl.radius;
+              p.y = pl.y + ny * pl.radius;
+              p.alive = false;
+
+              const outAng = Math.atan2(ny, nx);
+              if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
+                this.effects.spawnPlanetEntryBurn(p.x, p.y, outAng, p.weapon.color);
+              }
+              if (typeof this.audio.playPlanetBurn === 'function') {
+                this.audio.playPlanetBurn(p.x, p.y, this.camera);
+              }
+
+              if (p.weapon.airburstFlak) {
+                this._detonateFlakAirburst(p);
+              } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
+                this._spawnGravityVortex(p);
+              } else if (
+                p.isMine ||
+                p.weapon.isSplashDetonator ||
+                p.weapon.category === 'orb' ||
+                p.weapon.category === 'mortar' ||
+                p.weapon.category === 'torpedo' ||
+                p.weapon.category === 'mlrs'
+              ) {
+                this._detonateSplashProjectile(p);
+              }
+
+              projectiles.splice(i, 1);
+              break;
+            }
+          }
+        }
+      }
+
+      // 3. Direct / shield / proximity hits against all opposing ships
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const p = projectiles[i];
         if (!p.alive) {
@@ -401,7 +4363,35 @@
         }
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const target = ships[sIdx];
-          if (p.checkHitShip(target)) {
+          if (p.weapon.airburstFlak) {
+            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
+              p.alive = false;
+              this._detonateFlakAirburst(p);
+              projectiles.splice(i, 1);
+              break;
+            }
+          } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
+            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
+              p.alive = false;
+              this._spawnGravityVortex(p);
+              projectiles.splice(i, 1);
+              break;
+            }
+          } else if (p.isMine || p.weapon.category === 'orb' || p.weapon.category === 'mortar') {
+            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
+              this._detonateSplashProjectile(p);
+              p.alive = false;
+              projectiles.splice(i, 1);
+              break;
+            }
+          } else if (p.weapon.category === 'torpedo' || p.weapon.category === 'mlrs') {
+            if (p.checkHitShip(target)) {
+              this._detonateSplashProjectile(p);
+              p.alive = false;
+              projectiles.splice(i, 1);
+              break;
+            }
+          } else if (p.checkHitShip(target)) {
             this._resolveProjectileHit(p, target);
             p.alive = false;
             projectiles.splice(i, 1);
@@ -416,24 +4406,29 @@
       const spd = Math.max(1, Math.hypot(projectile.vx, projectile.vy));
       const dirX = projectile.vx / spd;
       const dirY = projectile.vy / spd;
+      this._resolveDirectHit(projectile.owner, w, target, projectile.x, projectile.y, dirX, dirY, w.damage, 0);
+    }
 
+    /** Unified discrete hit resolver for Projectiles, Flak, Repulsor Wave, and Arc Lightning */
+    _resolveDirectHit(attacker, w, target, hitX, hitY, dirX, dirY, baseDamage, angularImpulse) {
       const result = target.applyHit({
-        x: projectile.x,
-        y: projectile.y,
-        damage: w.damage,
+        x: hitX,
+        y: hitY,
+        damage: baseDamage,
         weapon: w,
         impulseX: dirX * (w.impactImpulse || 0),
-        impulseY: dirY * (w.impactImpulse || 0)
+        impulseY: dirY * (w.impactImpulse || 0),
+        angularImpulse: angularImpulse || 0
       });
 
-      if (!result) return;
+      if (!result) return null;
 
-      const sparkNormal = projectile.angle + Math.PI;
+      const sparkNormal = Math.atan2(-dirY, -dirX);
 
-      if (projectile.owner && projectile.owner.isPlayer) {
+      if (attacker && attacker.isPlayer) {
         this.matchStats.playerDamageDealt += result.hullDamage;
-        if (!result.blocked && (result.arc === 'SIDE' || result.arc === 'REAR')) {
-          this.matchStats.playerFlankHits += 1;
+        if (result.shieldEnergyDrained > 0) {
+          this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
         }
       }
       if (target.isPlayer && result.damageBlocked > 0) {
@@ -441,62 +4436,80 @@
       }
 
       if (result.blocked) {
-        this.effects.spawnHitBurst(
+        const ringR = w.splashRadius > 0 ? 32 : w.category === 'ballistic' ? 14 : 20;
+        this.effects.spawnShieldDeflect(
           result.x,
           result.y,
           sparkNormal,
+          result.resisted,
           target.colors.shield,
-          10,
-          w.splashRadius > 0 ? 32 : 20
+          ringR
         );
-        this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#7be0ff', 0.9);
-        this.audio.playShieldBlock(target.def.scale, result.x, result.y, this.camera);
-        if (target.isPlayer) this.camera.addShake(0.13);
+        if (result.resisted) {
+          this.effects.spawnCallout(result.x, result.y, 'RESISTED', '#d0b892', 0.84);
+        } else {
+          this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
+        }
+        this.audio.playShieldBlock(
+          target.def.scale,
+          result.x,
+          result.y,
+          this.camera,
+          result.resisted
+        );
+        if (target.isPlayer) this.camera.addShake(result.resisted ? 0.08 : 0.14);
       } else if (result.shieldBreak) {
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
         this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
         this.camera.addShake(0.42);
       } else {
-        const isRear = result.arc === 'REAR';
-        const isSide = result.arc === 'SIDE';
-        const hitColor = isRear ? '#ff7043' : isSide ? '#f4b942' : w.color;
-        const burstCount = isRear ? 18 : isSide ? 14 : 10;
+        const isAntiHull = w.hullDamageMult > 1.0;
+        const isHeavy =
+          w.category === 'ordnance' ||
+          w.category === 'kinetic' ||
+          w.category === 'flak' ||
+          w.category === 'torpedo' ||
+          w.category === 'mlrs' ||
+          w.category === 'lance';
+        const isRapid = w.category === 'ballistic' || w.category === 'rotary';
+        const hitColor = isAntiHull ? '#ffb84d' : w.color;
+        const burstCount = isHeavy ? 15 : isRapid ? 6 : 10;
         const ringR =
-          w.category === 'kinetic'
+          w.id === 'railgun' || w.id === 'particle_lance'
             ? 38
             : w.splashRadius > 0
-              ? w.splashRadius
-              : isRear
-                ? 32
+              ? Math.min(w.splashRadius, 48)
+              : isRapid
+                ? 12
                 : 20;
 
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
-        if (isRear) {
-          this.effects.spawnCallout(result.x, result.y, `REAR -${result.hullDamage}`, '#ff7043', 1.12);
-        } else if (isSide) {
-          this.effects.spawnCallout(result.x, result.y, `FLANK -${result.hullDamage}`, '#f4b942', 1.04);
-        } else {
-          this.effects.spawnCallout(result.x, result.y, `-${result.hullDamage}`, '#dce8f5', 0.9);
-        }
+        const dmgColor = isAntiHull ? '#ffb84d' : '#b8d4e8';
+        const dmgScale = isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
+        this.effects.spawnCallout(result.x, result.y, `-${result.hullDamage}`, dmgColor, dmgScale);
 
         const shakeAmt = target.isPlayer
-          ? isRear
-            ? 0.36
-            : 0.22
-          : isRear
-            ? 0.2
-            : 0.11;
+          ? isHeavy
+            ? 0.3
+            : isRapid
+              ? 0.1
+              : 0.19
+          : isHeavy
+            ? 0.16
+            : isRapid
+              ? 0.05
+              : 0.1;
         this.camera.addShake(shakeAmt);
       }
 
       if (result.killed) {
-        this.effects.spawnShipExplosion(target.body.x, target.body.y, target.colors.trim);
-        this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
-        this.camera.addShake(0.75);
+        this._onShipDestroyed(target);
       }
+
+      return result;
     }
 
     _handleResize() {
@@ -510,12 +4523,15 @@
       window.addEventListener('keydown', (e) => {
         this.audio.unlock();
 
+        const inTacticalView = this.state === 'PLAYING' || this.state === 'TACTICAL_PAUSE';
+
         if (
           e.code === 'Space' ||
           e.code === 'ArrowUp' ||
           e.code === 'ArrowDown' ||
           e.code === 'ArrowLeft' ||
-          e.code === 'ArrowRight'
+          e.code === 'ArrowRight' ||
+          (e.code === 'Tab' && inTacticalView)
         ) {
           e.preventDefault();
         }
@@ -535,11 +4551,63 @@
           return;
         }
 
-        if (e.code === 'KeyP' || e.code === 'Escape') {
-          if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+        // [P] = Transparent Tactical Pause (inspect battlefield without modal!)
+        if (e.code === 'KeyP') {
+          if (inTacticalView && !e.repeat) {
+            this.toggleTacticalPause();
+          }
+          return;
+        }
+
+        // [Esc] = Full Pause Menu Modal (from PLAYING or TACTICAL_PAUSE; Esc again resumes)
+        if (e.code === 'Escape') {
+          if ((inTacticalView || this.state === 'PAUSED') && !e.repeat) {
             this.togglePause();
           }
           return;
+        }
+
+        // Tactical commands that work during BOTH active combat (PLAYING) and TACTICAL_PAUSE
+        if (inTacticalView) {
+          if (e.code === 'Tab' && !e.repeat) {
+            this.cycleLockedTarget(e.shiftKey);
+            return;
+          }
+
+          if (e.code === 'KeyR' && !e.repeat) {
+            this.lockHostileNearestCursor();
+            return;
+          }
+
+          if (e.code === 'KeyV' && !e.repeat) {
+            this.toggleTacticalArcs();
+            return;
+          }
+
+          if (e.code === 'KeyH' && !e.repeat) {
+            this.toggleControlsBar();
+            return;
+          }
+
+          if (e.code === 'Digit1' && !e.repeat) {
+            this.setFleetOrder('follow');
+            return;
+          }
+
+          if (e.code === 'Digit2' && !e.repeat) {
+            this.setFleetOrder('engage');
+            return;
+          }
+
+          if (e.code === 'Digit3' && !e.repeat) {
+            this.setFleetOrder('focus');
+            return;
+          }
+
+          if (e.code === 'Digit0') {
+            this.camera.resetZoom();
+            return;
+          }
         }
 
         if (this.state !== 'PLAYING') return;
@@ -550,19 +4618,15 @@
           const p = this.world.player;
           if (this.playerShieldToggled) {
             this.playerShieldToggled = false;
-          } else if (
-            p &&
-            p.alive &&
-            p.shieldOverloadTimer <= 0 &&
-            p.energy >= p.def.shieldMinActivateEnergy
-          ) {
+          } else if (p && p.alive && p.energy >= p.def.shieldMinActivateEnergy) {
             this.playerShieldToggled = true;
           }
           return;
         }
 
-        if (e.code === 'Digit0') {
-          this.camera.resetZoom();
+        if (e.code === 'KeyT' && !e.repeat) {
+          this.toggleAutoTurrets();
+          return;
         }
       });
 
@@ -585,10 +4649,33 @@
         { passive: false }
       );
 
-      // Dual-trigger mouse controls: LMB = Primary, RMB = Secondary, Middle = Reset Zoom
+      // Track mouse coordinates in canvas space for Starsector turret tracking & cursor target lock
+      this.canvas.addEventListener('mousemove', (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouseScreenX = e.clientX - rect.left;
+        this.mouseScreenY = e.clientY - rect.top;
+      });
+
       this.canvas.addEventListener('mousedown', (e) => {
         this.audio.unlock();
         this.canvas.focus();
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouseScreenX = e.clientX - rect.left;
+        this.mouseScreenY = e.clientY - rect.top;
+
+        // In Transparent Tactical Pause: Left-Click locks clicked hostile WITHOUT firing weapons!
+        if (this.state === 'TACTICAL_PAUSE') {
+          const worldPt = this.camera.screenToWorld(this.mouseScreenX, this.mouseScreenY);
+          if (e.button === 0) {
+            const pickRadius = 34 / Math.max(this.camera.zoom, 0.05);
+            this.lockHostileNearestPoint(worldPt.x, worldPt.y, pickRadius);
+          } else if (e.button === 1) {
+            e.preventDefault();
+            this.lockHostileNearestPoint(worldPt.x, worldPt.y);
+          }
+          return;
+        }
+
         if (this.state !== 'PLAYING') return;
         if (e.button === 0) {
           this.mouseLeftDown = true;
@@ -599,7 +4686,7 @@
           this.pendingSecondaryShot = true;
         } else if (e.button === 1) {
           e.preventDefault();
-          this.camera.resetZoom();
+          this.lockHostileNearestCursor();
         }
       });
 
@@ -612,7 +4699,7 @@
       });
 
       window.addEventListener('contextmenu', (e) => {
-        if (this.state === 'PLAYING' || e.target === this.canvas) {
+        if (this.state === 'PLAYING' || this.state === 'TACTICAL_PAUSE' || e.target === this.canvas) {
           e.preventDefault();
         }
       });
@@ -640,5 +4727,6 @@
     }
   }
 
+  HB.MATCHUP_MODES = MATCHUP_MODES;
   HB.Game = Game;
 })(window);

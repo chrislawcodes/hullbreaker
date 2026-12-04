@@ -27,46 +27,620 @@
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
 
-      // Strictly force-based thruster profile (a = F / m)
+      // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 27000, // 270 u/s^2
-      retroForce: 14500, // 145 u/s^2
+      retroForce: 20000, // 200 u/s^2 punchy retro braking against real space glide
       boostForce: 56000, // 560 u/s^2 total when boosting
       boostEnergyPerSec: 27,
-      linearDrag: 0.78, // Preserves drift while capping cruise speed (~345 u/s)
+      linearDrag: 0.24, // Low coasting drag (~78% retained after 1s, ~61% after 2s)
+      maxCruiseSpeed: 350, // Soft cruise-speed governor onset
+      maxBoostSpeed: 540, // Soft boost-speed governor onset
+      overspeedDrag: 2.8, // Smooth governor drag strictly above active speed cap
 
       // Rotational weight & turn cap
       turnAccel: 17.5, // rad/s^2
       maxTurnRate: 2.55, // rad/s
       angularDrag: 6.2,
 
-      // Directional Combat ("Angles Matter")
-      // Front shield covers +/-55 deg (110 deg total front arc)
-      frontArcHalfAngle: 55 * HB.Math.DEG_TO_RAD,
-      // Rear stern vulnerability covers beyond 130 deg from nose (100 deg stern cone)
-      rearArcStartAngle: 130 * HB.Math.DEG_TO_RAD,
-      damageMultipliers: {
-        FRONT: 1.0,
-        SIDE: 1.35,
-        REAR: 1.75
-      },
+      // Directional Front Shield Arc ("Angles Matter" via Shield Arc & Firing Arcs)
+      // Default covers +/-90 deg (180 deg full front hemisphere); hits outside bypass shield completely
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      // Q-Shield reactor economics
+      // Q-Shield reactor economics (no overload lockout — drops cleanly at 0 EN, re-engages at min energy)
       shieldRadius: 34,
-      shieldUpkeepPerSec: 11,
-      shieldEnergyPerDamage: 0.78, // Energy absorbed per point of blocked damage
+      shieldUpkeepPerSec: 13,
+      shieldEnergyPerDamage: 0.88, // Energy absorbed per point of blocked damage
       shieldMinActivateEnergy: 10,
-      shieldOverloadDuration: 1.45, // Lockout when shield breaks from zero energy
 
       // Weapon mount offsets in ship-local space (x = forward, y = starboard)
       hardpoints: [
         { x: 18, y: -11, mountSize: 'small' },
         { x: 18, y: 11, mountSize: 'small' }
       ],
+      // Unified Starsector-style mounts array (preserved alongside hardpoints compatibility)
+      mounts: [
+        {
+          id: 'wing_port',
+          label: 'PORT POD',
+          x: 18,
+          y: -11,
+          kind: 'hardpoint',
+          size: 'small',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          pairId: 'wing_stbd',
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'wing_stbd',
+          label: 'STBD POD',
+          x: 18,
+          y: 11,
+          kind: 'hardpoint',
+          size: 'small',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          pairId: 'wing_port',
+          defaultWeapon: 'swarm_missile',
+          defaultGroup: 'secondary'
+        }
+      ],
       // Default 2-slot loadout (Primary LMB + Secondary RMB); overridden by Pre-Round Picker
       weaponLoadout: ['plasma_cannon', 'swarm_missile'],
 
-      // Reserved for Phase 4 multi-part Dreadnoughts (turrets, shield gens, engines)
+      // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []
+    },
+
+    corvette_mk1: {
+      id: 'corvette_mk1',
+      name: 'Vanguard MK-I',
+      shipClass: 'Corvette',
+
+      // 3x Fighter linear scale, heavy escort warship momentum
+      scale: 3.0,
+      radius: 56,
+      mass: 480,
+
+      // Survival & Unified Reactor Energy
+      maxHull: 520,
+      maxEnergy: 185,
+      energyRegenPerSec: 32,
+      energyRegenDelay: 0.4,
+
+      // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
+      thrustForce: 72000, // 150 u/s^2
+      retroForce: 54000, // ~112.5 u/s^2 punchy retro braking
+      boostForce: 145000, // ~302 u/s^2
+      boostEnergyPerSec: 40,
+      linearDrag: 0.26, // Low coasting drag (~77% retained after 1s)
+      maxCruiseSpeed: 225,
+      maxBoostSpeed: 350,
+      overspeedDrag: 2.8,
+
+      // Rotational weight & turn cap
+      turnAccel: 6.2,
+      maxTurnRate: 1.25,
+      angularDrag: 5.2,
+
+      // Directional Front Shield Arc (180 deg full front hemisphere by default)
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+
+      // Q-Shield reactor economics (no overload lockout)
+      shieldRadius: 82,
+      shieldUpkeepPerSec: 17,
+      shieldEnergyPerDamage: 0.72,
+      shieldMinActivateEnergy: 18,
+
+      // Legacy hardpoints reference kept in sync with bow mounts
+      hardpoints: [
+        { x: 52, y: -18, mountSize: 'medium' },
+        { x: 52, y: 18, mountSize: 'medium' }
+      ],
+
+      // 6 Starsector-style Mounts (Exact Size Only: 2 Medium Bow Hardpoints + 4 Small Turrets)
+      mounts: [
+        {
+          id: 'bow_port',
+          label: 'BOW PORT',
+          x: 52,
+          y: -18,
+          kind: 'hardpoint',
+          size: 'medium',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          pairId: 'bow_stbd',
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'bow_stbd',
+          label: 'BOW STBD',
+          x: 52,
+          y: 18,
+          kind: 'hardpoint',
+          size: 'medium',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          pairId: 'bow_port',
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'wing_port',
+          label: 'WING PORT',
+          x: 10,
+          y: -38,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: -0.68,
+          arcWidth: 2.75,
+          turnRate: 3.4,
+          pairId: 'wing_stbd',
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'wing_stbd',
+          label: 'WING STBD',
+          x: 10,
+          y: 38,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: 0.68,
+          arcWidth: 2.75,
+          turnRate: 3.4,
+          pairId: 'wing_port',
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'stern_port',
+          label: 'BACK PORT',
+          x: -34,
+          y: -24,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: -2.42,
+          arcWidth: 2.8,
+          turnRate: 3.6,
+          pairId: 'stern_stbd',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'stern_stbd',
+          label: 'BACK STBD',
+          x: -34,
+          y: 24,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: 2.42,
+          arcWidth: 2.8,
+          turnRate: 3.6,
+          pairId: 'stern_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: [
+        'flak_cannon',
+        'flak_cannon',
+        'plasma_cannon',
+        'plasma_cannon',
+        'ballistic_stream',
+        'ballistic_stream'
+      ],
+
+      // Reserved for Phase 5 multi-part Dreadnoughts
+      subParts: []
+    },
+
+    frigate_mk1: {
+      id: 'frigate_mk1',
+      name: 'Aegis MK-I',
+      shipClass: 'Frigate',
+
+      // 2x Corvette linear scale = 6.0x Fighter; first ship with Rotating Medium Turrets & Broadsides
+      scale: 6.0,
+      radius: 108,
+      mass: 1800,
+
+      // Survival & Unified Reactor Energy
+      maxHull: 1450,
+      maxEnergy: 320,
+      energyRegenPerSec: 52,
+      energyRegenDelay: 0.45,
+
+      // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum
+      thrustForce: 195000,
+      retroForce: 135000,
+      boostForce: 360000,
+      boostEnergyPerSec: 65,
+      linearDrag: 0.28,
+      maxCruiseSpeed: 165,
+      maxBoostSpeed: 265,
+      overspeedDrag: 2.2,
+
+      // Rotational weight & turn cap
+      turnAccel: 3.1,
+      maxTurnRate: 0.72,
+      angularDrag: 4.4,
+
+      // Directional Front Shield Arc (180 deg default, cleanly scaled by Layer 1 Subsystems 120°/180°/240°)
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+
+      // Q-Shield reactor economics (no overload lockout)
+      shieldRadius: 148,
+      shieldUpkeepPerSec: 26,
+      shieldEnergyPerDamage: 0.68,
+      shieldMinActivateEnergy: 28,
+
+      // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)
+      hardpoints: [],
+
+      // 9 Starsector-style Mounts (Exact Size Only: 4 Rotating Medium Turrets + 5 Small PD Turrets)
+      mounts: [
+        {
+          id: 'dorsal_fore',
+          label: 'FORE DORSAL',
+          x: 58,
+          y: 0,
+          kind: 'turret',
+          size: 'medium',
+          arcCenter: 0,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.0,
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'dorsal_mid',
+          label: 'MID DORSAL',
+          x: -16,
+          y: 0,
+          kind: 'turret',
+          size: 'medium',
+          arcCenter: 0,
+          arcWidth: 240 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          defaultWeapon: 'gravity_vortex',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_port',
+          label: 'PORT BROADSIDE',
+          x: 8,
+          y: -64,
+          kind: 'turret',
+          size: 'medium',
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 145 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.85,
+          pairId: 'broad_stbd',
+          defaultWeapon: 'heavy_rotary',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'broad_stbd',
+          label: 'STBD BROADSIDE',
+          x: 8,
+          y: 64,
+          kind: 'turret',
+          size: 'medium',
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 145 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.85,
+          pairId: 'broad_port',
+          defaultWeapon: 'heavy_rotary',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'pd_bow_port',
+          label: 'BOW PORT PD',
+          x: 66,
+          y: -36,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: -0.7,
+          arcWidth: 175 * HB.Math.DEG_TO_RAD,
+          turnRate: 3.8,
+          pairId: 'pd_bow_stbd',
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_bow_stbd',
+          label: 'BOW STBD PD',
+          x: 66,
+          y: 36,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: 0.7,
+          arcWidth: 175 * HB.Math.DEG_TO_RAD,
+          turnRate: 3.8,
+          pairId: 'pd_bow_port',
+          defaultWeapon: 'plasma_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_port',
+          label: 'AFT PORT PD',
+          x: -56,
+          y: -48,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: -2.35,
+          arcWidth: 175 * HB.Math.DEG_TO_RAD,
+          turnRate: 3.8,
+          pairId: 'pd_aft_stbd',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_stbd',
+          label: 'AFT STBD PD',
+          x: -56,
+          y: 48,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: 2.35,
+          arcWidth: 175 * HB.Math.DEG_TO_RAD,
+          turnRate: 3.8,
+          pairId: 'pd_aft_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_stern',
+          label: 'STERN PD',
+          x: -86,
+          y: 0,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: Math.PI,
+          arcWidth: 205 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.0,
+          defaultWeapon: 'arc_lightning',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: [
+        'flak_cannon',
+        'gravity_vortex',
+        'heavy_rotary',
+        'heavy_rotary',
+        'plasma_cannon',
+        'plasma_cannon',
+        'ballistic_stream',
+        'ballistic_stream',
+        'arc_lightning'
+      ],
+
+      // Reserved for Phase 5 multi-part Dreadnoughts
+      subParts: []
+    },
+
+    freighter_mk1: {
+      id: 'freighter_mk1',
+      name: 'Hauler MK-I',
+      shipClass: 'Freighter',
+      isFreighter: true,
+
+      // Compact industrial cargo transport (3-ship Convoy Escort objective)
+      scale: 2.0,
+      radius: 36,
+      mass: 320,
+
+      // Survival & Reactor (unarmed industrial transport)
+      maxHull: 240,
+      maxEnergy: 60,
+      energyRegenPerSec: 10,
+      energyRegenDelay: 0.45,
+
+      // Steady convoy cruise propulsion (~50-52 u/s)
+      thrustForce: 11800,
+      retroForce: 14000,
+      boostForce: 11800,
+      boostEnergyPerSec: 999,
+      linearDrag: 0.34,
+      maxCruiseSpeed: 48,
+      maxBoostSpeed: 48,
+      overspeedDrag: 3.4,
+
+      turnAccel: 4.8,
+      maxTurnRate: 1.15,
+      angularDrag: 5.2,
+
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 48,
+      shieldUpkeepPerSec: 12,
+      shieldEnergyPerDamage: 0.9,
+      shieldMinActivateEnergy: 20,
+
+      hardpoints: [],
+      mounts: [],
+      weaponLoadout: [],
+      subParts: []
+    }
+  };
+
+  /** Ready-to-fly Corvette Blueprint Presets (shared by Refit UI & Enemy Corvette AI) */
+  const CORVETTE_PRESETS = {
+    escort_flak: {
+      id: 'escort_flak',
+      label: 'ESCORT FLAK',
+      summary: 'Twin Flak bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
+      mounts: {
+        bow_port: { weaponId: 'flak_cannon', group: 'primary' },
+        bow_stbd: { weaponId: 'flak_cannon', group: 'primary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    gravity_brawler: {
+      id: 'gravity_brawler',
+      label: 'GRAVITY BRAWLER',
+      summary: 'Twin Gravity Vortex bow · Twin Shrapnel wing turrets · Auto Arc stern PD',
+      mounts: {
+        bow_port: { weaponId: 'gravity_vortex', group: 'primary' },
+        bow_stbd: { weaponId: 'gravity_vortex', group: 'primary' },
+        wing_port: { weaponId: 'shrapnel_cone', group: 'secondary' },
+        wing_stbd: { weaponId: 'shrapnel_cone', group: 'secondary' },
+        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
+        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+    },
+    railgun_sniper: {
+      id: 'railgun_sniper',
+      label: 'RAILGUN SNIPER',
+      summary: 'Twin Railgun bow · Twin Focus Laser wing turrets · Auto Autocannon stern PD',
+      mounts: {
+        bow_port: { weaponId: 'railgun', group: 'primary' },
+        bow_stbd: { weaponId: 'railgun', group: 'primary' },
+        wing_port: { weaponId: 'channeled_laser', group: 'secondary' },
+        wing_stbd: { weaponId: 'channeled_laser', group: 'secondary' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
+    },
+    siphon_duelist: {
+      id: 'siphon_duelist',
+      label: 'SIPHON DUELIST',
+      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Repulsor stern PD',
+      mounts: {
+        bow_port: { weaponId: 'siphon_tether', group: 'primary' },
+        bow_stbd: { weaponId: 'siphon_tether', group: 'primary' },
+        wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        stern_port: { weaponId: 'repulsor_cone', group: 'auto' },
+        stern_stbd: { weaponId: 'repulsor_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
+    },
+    lance_rotary: {
+      id: 'lance_rotary',
+      label: 'LANCE & ROTARY',
+      summary: 'Particle Lance + Heavy Rotary bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
+      mounts: {
+        bow_port: { weaponId: 'particle_lance', group: 'primary' },
+        bow_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
+    },
+    siege_barrage: {
+      id: 'siege_barrage',
+      label: 'SIEGE BARRAGE',
+      summary: 'MLRS Barrage + Siege Torpedo bow · Twin Plasma Orb wing turrets · Auto Repulsor stern PD',
+      mounts: {
+        bow_port: { weaponId: 'mlrs_barrage', group: 'primary' },
+        bow_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
+        wing_port: { weaponId: 'energy_orb', group: 'primary' },
+        wing_stbd: { weaponId: 'energy_orb', group: 'primary' },
+        stern_port: { weaponId: 'repulsor_cone', group: 'auto' },
+        stern_stbd: { weaponId: 'repulsor_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
+    },
+    storm_mortar: {
+      id: 'storm_mortar',
+      label: 'ARC & MORTAR',
+      summary: 'Plasma Mortar + Multi-Arc bow · Twin Shrapnel wing turrets · Auto Autocannon stern PD',
+      mounts: {
+        bow_port: { weaponId: 'plasma_mortar', group: 'primary' },
+        bow_stbd: { weaponId: 'multi_arc_cannon', group: 'secondary' },
+        wing_port: { weaponId: 'shrapnel_cone', group: 'primary' },
+        wing_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
+    }
+  };
+
+  /** Ready-to-fly 6x Frigate Blueprint Presets (shared by Refit UI & Enemy Frigate AI) */
+  const FRIGATE_PRESETS = {
+    broadside_brawler: {
+      id: 'broadside_brawler',
+      label: 'BROADSIDE BRAWLER',
+      summary: 'Dorsal Flak + Gravity Vortex · Broadside Heavy Rotary · Plasma/Autocannon/Arc PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'flak_cannon', group: 'primary' },
+        dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
+        broad_port: { weaponId: 'heavy_rotary', group: 'secondary' },
+        broad_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
+        pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    lance_escort: {
+      id: 'lance_escort',
+      label: 'LANCE ESCORT',
+      summary: 'Dorsal Particle Lance + Multi-Arc · Broadside Railguns · Autocannon/Shrapnel/Arc PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'particle_lance', group: 'primary' },
+        dorsal_mid: { weaponId: 'multi_arc_cannon', group: 'primary' },
+        broad_port: { weaponId: 'railgun', group: 'secondary' },
+        broad_stbd: { weaponId: 'railgun', group: 'secondary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
+    },
+    siege_artillery: {
+      id: 'siege_artillery',
+      label: 'SIEGE ARTILLERY',
+      summary: 'Dorsal Plasma Mortar + MLRS Barrage · Broadside Siege Torpedoes · Repulsor/Autocannon/Laser PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'plasma_mortar', group: 'primary' },
+        dorsal_mid: { weaponId: 'mlrs_barrage', group: 'primary' },
+        broad_port: { weaponId: 'siege_torpedo', group: 'secondary' },
+        broad_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
+        pd_bow_port: { weaponId: 'repulsor_cone', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'repulsor_cone', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'channeled_laser', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
+    },
+    siphon_fortress: {
+      id: 'siphon_fortress',
+      label: 'SIPHON FORTRESS',
+      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Focus Laser/Autocannon/Arc PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'siphon_tether', group: 'primary' },
+        dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
+        broad_port: { weaponId: 'flak_cannon', group: 'secondary' },
+        broad_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
+        pd_bow_port: { weaponId: 'channeled_laser', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'channeled_laser', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
   };
 
@@ -74,7 +648,118 @@
     return SHIPS[shipId] || SHIPS.fighter_mk1;
   }
 
+  function cloneCorvettePresetMounts(presetId) {
+    const preset = CORVETTE_PRESETS[presetId] || CORVETTE_PRESETS.escort_flak;
+    const out = {};
+    const keys = Object.keys(preset.mounts);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = Object.assign({}, preset.mounts[k]);
+    }
+    return out;
+  }
+
+  function cloneFrigatePresetMounts(presetId) {
+    const preset = FRIGATE_PRESETS[presetId] || FRIGATE_PRESETS.broadside_brawler;
+    const out = {};
+    const keys = Object.keys(preset.mounts);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = Object.assign({}, preset.mounts[k]);
+    }
+    return out;
+  }
+
+  /**
+   * Pure helper: returns a fresh computed ShipDef combining SHIPS[baseDefId]
+   * with the selected Layer 1 Subsystems ({ reactor, engine, shield, armor }).
+   * Never mutates the base SHIPS registry entry.
+   */
+  function buildEffectiveShipDef(baseDefId, subsystemSelection) {
+    const base = getShipDef(baseDefId);
+    const hasSubsystems = Boolean(HB.Data && HB.Data.SUBSYSTEMS && HB.Data.normalizeSubsystems);
+    const norm = hasSubsystems
+      ? HB.Data.normalizeSubsystems(subsystemSelection)
+      : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+
+    const reactorOpt = hasSubsystems ? HB.Data.getSubsystemOption('reactor', norm.reactor) : null;
+    const engineOpt = hasSubsystems ? HB.Data.getSubsystemOption('engine', norm.engine) : null;
+    const shieldOpt = hasSubsystems ? HB.Data.getSubsystemOption('shield', norm.shield) : null;
+    const armorOpt = hasSubsystems ? HB.Data.getSubsystemOption('armor', norm.armor) : null;
+
+    const rMods = (reactorOpt && reactorOpt.mods) || {};
+    const eMods = (engineOpt && engineOpt.mods) || {};
+    const sMods = (shieldOpt && shieldOpt.mods) || {};
+    const aMods = (armorOpt && armorOpt.mods) || {};
+
+    const roundClean = (v) => Math.round(v * 10000) / 10000;
+    const frontArcHalfDeg =
+      sMods.frontArcDeg !== undefined
+        ? sMods.frontArcDeg
+        : Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG);
+
+    const effective = Object.assign({}, base, {
+      hardpoints: base.hardpoints.map((hp) => Object.assign({}, hp)),
+      mounts: (base.mounts || []).map((m) => Object.assign({}, m)),
+      weaponLoadout: base.weaponLoadout.slice(),
+      subParts: base.subParts.slice(),
+
+      // Armor (physical mass feeds straight into PhysicsBody F = m * a)
+      maxHull: Math.round(base.maxHull * (aMods.maxHullMult || 1.0)),
+      mass: Math.round(base.mass * (aMods.massMult || 1.0)),
+
+      // Reactor
+      maxEnergy: Math.round(base.maxEnergy * (rMods.maxEnergyMult || 1.0)),
+      energyRegenPerSec: roundClean(base.energyRegenPerSec * (rMods.energyRegenMult || 1.0)),
+      energyRegenDelay: roundClean(base.energyRegenDelay * (rMods.energyRegenDelayMult || 1.0)),
+
+      // Engine & Space Glide Momentum
+      thrustForce: roundClean(base.thrustForce * (eMods.thrustMult || 1.0)),
+      boostForce: roundClean(base.boostForce * (eMods.boostForceMult || 1.0)),
+      boostEnergyPerSec: roundClean(base.boostEnergyPerSec * (eMods.boostEnergyMult || 1.0)),
+      linearDrag: roundClean(base.linearDrag * (eMods.linearDragMult || 1.0)),
+      maxCruiseSpeed: roundClean(
+        (base.maxCruiseSpeed || 350) * (eMods.maxCruiseSpeedMult || 1.0)
+      ),
+      maxBoostSpeed: roundClean(
+        (base.maxBoostSpeed || 540) * (eMods.maxBoostSpeedMult || 1.0)
+      ),
+      overspeedDrag: base.overspeedDrag !== undefined ? base.overspeedDrag : 2.8,
+      turnAccel: roundClean(base.turnAccel * (eMods.turnAccelMult || 1.0)),
+      maxTurnRate: roundClean(base.maxTurnRate * (eMods.maxTurnRateMult || 1.0)),
+
+      // Shield (120° / 180° / 240° total arcs, no overload lockout)
+      frontArcHalfAngle: frontArcHalfDeg * HB.Math.DEG_TO_RAD,
+      frontArcDeg: frontArcHalfDeg,
+      frontArcTotalDeg: frontArcHalfDeg * 2,
+      shieldEnergyPerDamage: roundClean(
+        base.shieldEnergyPerDamage * (sMods.shieldEnergyPerDamageMult || 1.0)
+      ),
+      shieldUpkeepPerSec: roundClean(base.shieldUpkeepPerSec * (sMods.shieldUpkeepMult || 1.0)),
+
+      // Active Layer 1 subsystem metadata for HUD, AI & telemetry
+      subsystems: {
+        ids: Object.assign({}, norm),
+        reactor: reactorOpt ? reactorOpt.name : 'Balanced',
+        engine: engineOpt ? engineOpt.name : 'Balanced',
+        shield: shieldOpt ? shieldOpt.name : 'Standard',
+        armor: armorOpt ? armorOpt.name : 'Standard',
+        summary:
+          hasSubsystems && HB.Data.formatSubsystemSummary
+            ? HB.Data.formatSubsystemSummary(norm)
+            : 'STANDARD FIT'
+      }
+    });
+
+    return effective;
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.SHIPS = SHIPS;
+  HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
+  HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
   HB.Data.getShipDef = getShipDef;
+  HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
+  HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;
+  HB.Data.buildEffectiveShipDef = buildEffectiveShipDef;
 })(window);

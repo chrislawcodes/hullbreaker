@@ -1,0 +1,289 @@
+(function (global) {
+  'use strict';
+
+  const HB = (global.Hullbreaker = global.Hullbreaker || {});
+
+  const N_IN = 18;
+  const N_HID = 16;
+  const N_OUT = 7;
+  const GENOME_LEN = N_IN * N_HID + N_HID + N_HID * N_OUT + N_OUT; // 423 floats
+
+  /**
+   * Runtime Evolved Neural Pilot Controller (18 -> 16 -> 7 tanh MLP, 423 floats).
+   * - Bit-for-bit compatible with genomes trained by tools/balance/overnight_evolve.js.
+   * - Wrapped with hard production safety rails borrowed from HB.FighterAI:
+   *   1. Planetary Orbital Flight Safety (never crashes into Aurelia-IV).
+   *   2. Asteroid & Starbase obstacle avoidance steering (never gets stuck on rocks).
+   *   3. Allied Fleet Order compliance ([1] FOLLOW / [3] FOCUS TARGET) and Convoy role awareness.
+   */
+  class NeuralPilot {
+    constructor(ship, genome, options) {
+      const opts = options || {};
+      this.ship = ship;
+      this.genome = genome instanceof Float32Array ? genome : new Float32Array(genome);
+      this.difficulty = opts.difficulty || 'ace';
+      this.role = opts.role || 'skirmish';
+      this.isNeural = true;
+      this.state =
+        this.difficulty === 'rookie'
+          ? 'NEURAL ROOKIE'
+          : this.difficulty === 'veteran'
+            ? 'NEURAL VET'
+            : 'NEURAL ACE';
+      this.inputs = new Float32Array(N_IN);
+      this.hidden = new Float32Array(N_HID);
+      this.outputs = new Float32Array(N_OUT);
+      // Lightweight safety & target-acquisition delegate
+      this.helper = new HB.FighterAI(ship, {
+        role: this.role,
+        difficulty: this.difficulty
+      });
+    }
+
+    _evalNet() {
+      const w = this.genome;
+      const x = this.inputs;
+      const h = this.hidden;
+      const y = this.outputs;
+      let off = 0;
+
+      for (let j = 0; j < N_HID; j++) {
+        let sum = w[N_IN * N_HID + j];
+        for (let i = 0; i < N_IN; i++) {
+          sum += x[i] * w[off + i];
+        }
+        off += N_IN;
+        h[j] = Math.tanh(sum);
+      }
+
+      let outWOff = N_IN * N_HID + N_HID;
+      const outBOff = outWOff + N_HID * N_OUT;
+      for (let k = 0; k < N_OUT; k++) {
+        let sum = w[outBOff + k];
+        for (let j = 0; j < N_HID; j++) {
+          sum += h[j] * w[outWOff + j];
+        }
+        outWOff += N_HID;
+        y[k] = Math.tanh(sum);
+      }
+    }
+
+    update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx) {
+      const s = this.ship;
+      if (!s || !s.alive) {
+        s.controls.thrust = 0;
+        s.controls.turn = 0;
+        s.controls.boost = false;
+        s.controls.shield = false;
+        s.controls.firePrimary = false;
+        s.controls.fireSecondary = false;
+        return;
+      }
+
+      // Delegate non-combat formation holding ([1] FOLLOW far from player) or missing targets to FighterAI
+      const target = this.helper._acquireTarget(shipsOrTarget, convoy, fleetCtx);
+      const isAlliedFollow =
+        this.helper._isAlliedCombatShip(fleetCtx) && fleetCtx.fleetOrder === 'follow';
+      if (!target || !target.alive) {
+        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        this.state = this.helper.state;
+        return;
+      }
+      if (isAlliedFollow && fleetCtx && fleetCtx.player) {
+        const distToPlayer = HB.Math.dist(
+          s.body.x,
+          s.body.y,
+          fleetCtx.player.body.x,
+          fleetCtx.player.body.y
+        );
+        if (distToPlayer > 360) {
+          this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+          this.state = 'FOLLOW';
+          return;
+        }
+      }
+
+      // Hard Safety Rail 1: Planetary Orbital Emergency Climb
+      const planetSafe = this.helper._computePlanetSafety(planets);
+      if (planetSafe.active && (planetSafe.emergency || planetSafe.urgency > 0.45)) {
+        this.state = 'ORBIT CLIMB';
+        s.controls.turn = this.helper._steerToward(planetSafe.climbAngle);
+        s.controls.thrust = 1.0;
+        s.controls.boost = Boolean(planetSafe.forceBoost);
+        s.controls.shield = false;
+        s.controls.firePrimary = false;
+        s.controls.fireSecondary = false;
+        return;
+      }
+
+      const dx = target.body.x - s.body.x;
+      const dy = target.body.y - s.body.y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const angleToTarget = Math.atan2(dy, dx);
+      const relBearing = HB.Math.angleDelta(s.body.angle, angleToTarget);
+      const enemyToMe = Math.atan2(-dy, -dx);
+      const enemyFacingRel = HB.Math.angleDelta(target.body.angle, enemyToMe);
+
+      const cosA = Math.cos(-s.body.angle);
+      const sinA = Math.sin(-s.body.angle);
+      const myLocalVx = s.body.vx * cosA - s.body.vy * sinA;
+      const myLocalVy = s.body.vx * sinA + s.body.vy * cosA;
+
+      const rvx = target.body.vx - s.body.vx;
+      const rvy = target.body.vy - s.body.vy;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const closingSpeed = -(rvx * ux + rvy * uy);
+      const lateralSpeed = -rvx * uy + rvy * ux;
+
+      let threat = 0;
+      const projs = projectiles || [];
+      for (let i = 0; i < projs.length; i++) {
+        const p = projs[i];
+        if (!p.alive || p.team === s.team) continue;
+        const pdx = s.body.x - p.x;
+        const pdy = s.body.y - p.y;
+        const pd = Math.hypot(pdx, pdy);
+        if (pd < 360) {
+          const dot =
+            (p.vx * pdx + p.vy * pdy) / (Math.max(1, Math.hypot(p.vx, p.vy)) * Math.max(1, pd));
+          if (dot > 0.72) threat = Math.max(threat, 1 - pd / 360);
+        }
+      }
+
+      let priReady = -1;
+      let secReady = -1;
+      for (let i = 0; i < s.weapons.length; i++) {
+        const sl = s.weapons[i];
+        const ready = sl.cooldownTimer <= 0.05 ? 1 : -1;
+        if (sl.controlGroup === 'primary') priReady = Math.max(priReady, ready);
+        if (sl.controlGroup === 'secondary') secReady = Math.max(secReady, ready);
+      }
+
+      const x = this.inputs;
+      x[0] = Math.min(1.5, dist / 900);
+      x[1] = Math.sin(relBearing);
+      x[2] = Math.cos(relBearing);
+      x[3] = Math.sin(enemyFacingRel);
+      x[4] = Math.cos(enemyFacingRel);
+      x[5] = Math.max(-1.5, Math.min(1.5, myLocalVx / 350));
+      x[6] = Math.max(-1.5, Math.min(1.5, myLocalVy / 350));
+      x[7] = Math.max(-1.5, Math.min(1.5, closingSpeed / 350));
+      x[8] = Math.max(-1.5, Math.min(1.5, lateralSpeed / 350));
+      x[9] = (s.energy / Math.max(1, s.maxEnergy)) * 2 - 1;
+      x[10] = (target.energy / Math.max(1, target.maxEnergy)) * 2 - 1;
+      x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
+      x[12] = (target.hull / Math.max(1, target.maxHull)) * 2 - 1;
+      x[13] = target.shieldActive ? 1 : -1;
+      x[14] = s.shieldActive ? 1 : -1;
+      x[15] = threat * 2 - 1;
+      x[16] = priReady;
+      x[17] = secReady;
+
+      this._evalNet();
+      const y = this.outputs;
+
+      let thrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -1 : 0;
+      let turn = HB.Math.clamp(y[1], -1, 1);
+      let boost = y[2] > 0.42 && thrust > 0;
+
+      if (y[3] > 0.18) s.controls.shield = true;
+      else if (y[3] < -0.18) s.controls.shield = false;
+
+      let firePrimary = y[4] > 0.05;
+      let fireSecondary = y[5] > 0.05;
+
+      const leadT = Math.max(0, Math.min(1.2, (dist / 580) * (0.5 + 0.5 * y[6])));
+      s.controls.aimWorldX = target.body.x + target.body.vx * leadT;
+      s.controls.aimWorldY = target.body.y + target.body.vy * leadT;
+
+      // Hard Safety Rail 2: Asteroid & Starbase Obstacle Avoidance Override
+      const starbase = convoy ? convoy.starbase : null;
+      const avoid = this.helper._computeObstacleAvoidance(asteroids, starbase);
+      const avoidMag = Math.hypot(avoid.x, avoid.y);
+      if (avoidMag > 0.28) {
+        const avoidAngle = Math.atan2(avoid.y, avoid.x);
+        const avoidTurn = this.helper._steerToward(avoidAngle);
+        const blend = HB.Math.clamp(avoidMag * 0.72, 0.35, 0.94);
+        turn = turn * (1 - blend) + avoidTurn * blend;
+        thrust = Math.max(thrust, 0.72);
+        if (avoidMag > 0.85) {
+          firePrimary = false;
+          fireSecondary = false;
+        }
+      }
+
+      // Gentle Planetary Pull-Up Blend when dipping near safe orbital floor
+      if (planetSafe.active) {
+        const climbTurn = this.helper._steerToward(planetSafe.climbAngle);
+        const blend = HB.Math.clamp(0.4 + planetSafe.urgency * 0.55, 0.4, 0.9);
+        turn = turn * (1 - blend) + climbTurn * blend;
+        thrust = Math.max(thrust, 0.85);
+        if (planetSafe.forceBoost) boost = true;
+      }
+
+      // Hold expensive shots if blocked squarely by asteroid/planet horizon
+      if ((firePrimary || fireSecondary) && !this.helper._hasClearLOS(target, asteroids, planets)) {
+        firePrimary = false;
+        fireSecondary = false;
+      }
+
+      s.controls.turn = HB.Math.clamp(turn, -1, 1);
+      s.controls.thrust = thrust;
+      s.controls.boost = boost;
+      s.controls.firePrimary = firePrimary;
+      s.controls.fireSecondary = fireSecondary;
+
+      this.state =
+        this.difficulty === 'rookie'
+          ? 'NEURAL ROOKIE'
+          : this.difficulty === 'veteran'
+            ? 'NEURAL VET'
+            : 'NEURAL ACE';
+    }
+  }
+
+  /**
+   * Look up a matching trained genome from HB.Data.NEURAL_PILOT_WEIGHTS (if loaded).
+   * Returns Float32Array(423) or null.
+   */
+  function findTrainedGenome(ship, difficulty) {
+    const bank = HB.Data && HB.Data.NEURAL_PILOT_WEIGHTS;
+    if (!bank || !ship || !ship.weapons || ship.weapons.length === 0) return null;
+    if (ship.def.shipClass === 'Frigate') return null; // Frigates use broadside turret controller
+
+    const tier = difficulty === 'rookie' || difficulty === 'veteran' ? difficulty : 'ace';
+    for (let i = 0; i < ship.weapons.length; i++) {
+      const sl = ship.weapons[i];
+      if (sl.controlGroup === 'auto') continue;
+      const entry = bank[sl.weaponId];
+      if (entry && entry[tier] && entry[tier].length === GENOME_LEN) {
+        return new Float32Array(entry[tier]);
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Unified Ship AI Factory:
+   * - Automatically uses a trained HB.NeuralPilot (with hard obstacle/planet safety rails)
+   *   when exported weights exist for the ship's loadout & difficulty tier in skirmish mode.
+   * - Otherwise cleanly returns HB.FighterAI configured with the selected ROOKIE / VETERAN / ACE tier.
+   */
+  function createShipAI(ship, options) {
+    const opts = options || {};
+    const diff = opts.difficulty || 'veteran';
+    const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));
+    const allowNeural = wantNeural && (!opts.role || opts.role === 'skirmish');
+    if (allowNeural) {
+      const genome = findTrainedGenome(ship, diff);
+      if (genome) {
+        return new NeuralPilot(ship, genome, opts);
+      }
+    }
+    return new HB.FighterAI(ship, opts);
+  }
+
+  HB.NeuralPilot = NeuralPilot;
+  HB.createShipAI = createShipAI;
+})(window);

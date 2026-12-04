@@ -1,0 +1,387 @@
+{
+  "generatedAt": "2026-12-03T08:11:07.354Z",
+  "totalMatchesRun": 342,
+  "elapsedSec": 161.6,
+  "smallEnergySummary": [
+    {
+      "id": "repulsor_cone",
+      "elo": 1687,
+      "winPct": 75,
+      "record": "20-4-8",
+      "avgTTK": 52,
+      "timeoutPct": 69,
+      "starvedPct": 3.3,
+      "avgHullRem": 55.6
+    },
+    {
+      "id": "plasma_cannon",
+      "elo": 1572,
+      "winPct": 60.9,
+      "record": "15-8-9",
+      "avgTTK": 53.9,
+      "timeoutPct": 88,
+      "starvedPct": 2,
+      "avgHullRem": 51.7
+    },
+    {
+      "id": "energy_orb",
+      "elo": 1535,
+      "winPct": 54.7,
+      "record": "16-13-3",
+      "avgTTK": 54,
+      "timeoutPct": 88,
+      "starvedPct": 2.3,
+      "avgHullRem": 47.3
+    },
+    {
+      "id": "arc_lightning",
+      "elo": 1461,
+      "winPct": 43.8,
+      "record": "8-12-12",
+      "avgTTK": 53.1,
+      "timeoutPct": 75,
+      "starvedPct": 3.2,
+      "avgHullRem": 43.6
+    },
+    {
+      "id": "channeled_laser",
+      "elo": 1244,
+      "winPct": 15.6,
+      "record": "2-24-6",
+      "avgTTK": 51.3,
+      "timeoutPct": 69,
+      "starvedPct": 3.6,
+      "avgHullRem": 27.1
+    }
+  ],
+  "smallHullSummary": [
+    {
+      "id": "swarm_missile",
+      "elo": 1659,
+      "winPct": 76.6,
+      "record": "23-6-3",
+      "avgTTK": 47.3,
+      "timeoutPct": 47,
+      "starvedPct": 1.6,
+      "avgHullRem": 54.3
+    },
+    {
+      "id": "ballistic_stream",
+      "elo": 1604,
+      "winPct": 62.5,
+      "record": "16-8-8",
+      "avgTTK": 48.9,
+      "timeoutPct": 63,
+      "starvedPct": 2,
+      "avgHullRem": 64.9
+    },
+    {
+      "id": "shrapnel_cone",
+      "elo": 1545,
+      "winPct": 56.3,
+      "record": "17-13-2",
+      "avgTTK": 53.3,
+      "timeoutPct": 84,
+      "starvedPct": 3.9,
+      "avgHullRem": 54.5
+    },
+    {
+      "id": "dumbfire_rocket",
+      "elo": 1355,
+      "winPct": 29.7,
+      "record": "6-19-7",
+      "avgTTK": 50.8,
+      "timeoutPct": 69,
+      "starvedPct": 2.8,
+      "avgHullRem": 37.4
+    },
+    {
+      "id": "drift_mine",
+      "elo": 1338,
+      "winPct": 25,
+      "record": "5-21-6",
+      "avgTTK": 46.9,
+      "timeoutPct": 44,
+      "starvedPct": 3.1,
+      "avgHullRem": 26.3
+    }
+  ],
+  "medium1v1Summary": [
+    {
+      "id": "mlrs_barrage",
+      "elo": 2048,
+      "winPct": 100,
+      "record": "18-0-0",
+      "avgTTK": 20.3,
+      "timeoutPct": 0,
+      "starvedPct": 29.1,
+      "avgHullRem": 19.4
+    },
+    {
+      "id": "railgun",
+      "elo": 1854,
+      "winPct": 86.1,
+      "record": "15-2-1",
+      "avgTTK": 18.7,
+      "timeoutPct": 0,
+      "starvedPct": 38.3,
+      "avgHullRem": 17.5
+    },
+    {
+      "id": "flak_cannon",
+      "elo": 1618,
+      "winPct": 63.9,
+      "record": "11-6-1",
+      "avgTTK": 20.2,
+      "timeoutPct": 0,
+      "starvedPct": 10.6,
+      "avgHullRem": 10.5
+    },
+    {
+      "id": "heavy_rotary",
+      "elo": 1613,
+      "winPct": 63.9,
+      "record": "10-5-3",
+      "avgTTK": 22.5,
+      "timeoutPct": 0,
+      "starvedPct": 13.5,
+      "avgHullRem": 7.1
+    },
+    {
+      "id": "particle_lance",
+      "elo": 1519,
+      "winPct": 52.8,
+      "record": "9-8-1",
+      "avgTTK": 20.5,
+      "timeoutPct": 0,
+      "starvedPct": 36.2,
+      "avgHullRem": 8.8
+    },
+    {
+      "id": "plasma_mortar",
+      "elo": 1479,
+      "winPct": 47.2,
+      "record": "6-7-5",
+      "avgTTK": 25.9,
+      "timeoutPct": 0,
+      "starvedPct": 11.3,
+      "avgHullRem": 3
+    },
+    {
+      "id": "multi_arc_cannon",
+      "elo": 1412,
+      "winPct": 38.9,
+      "record": "6-10-2",
+      "avgTTK": 23.3,
+      "timeoutPct": 0,
+      "starvedPct": 18.2,
+      "avgHullRem": 4.9
+    },
+    {
+      "id": "siege_torpedo",
+      "elo": 1386,
+      "winPct": 36.1,
+      "record": "6-11-1",
+      "avgTTK": 32.9,
+      "timeoutPct": 0,
+      "starvedPct": 27.2,
+      "avgHullRem": 12.3
+    },
+    {
+      "id": "gravity_vortex",
+      "elo": 1112,
+      "winPct": 11.1,
+      "record": "2-16-0",
+      "avgTTK": 24.3,
+      "timeoutPct": 0,
+      "starvedPct": 26.1,
+      "avgHullRem": 1.7
+    },
+    {
+      "id": "siphon_tether",
+      "elo": 959,
+      "winPct": 0,
+      "record": "0-18-0",
+      "avgTTK": 23.1,
+      "timeoutPct": 0,
+      "starvedPct": 21.9,
+      "avgHullRem": 0
+    }
+  ],
+  "med1v3Summary": [
+    {
+      "id": "siege_torpedo",
+      "winPct": 75,
+      "avgTTK": 44.5,
+      "avgHullRem": 37.4,
+      "avgOrdCleared": 0.5
+    },
+    {
+      "id": "multi_arc_cannon",
+      "winPct": 75,
+      "avgTTK": 31.2,
+      "avgHullRem": 30.5,
+      "avgOrdCleared": 6
+    },
+    {
+      "id": "gravity_vortex",
+      "winPct": 50,
+      "avgTTK": 39.8,
+      "avgHullRem": 15.1,
+      "avgOrdCleared": 4.8
+    },
+    {
+      "id": "flak_cannon",
+      "winPct": 50,
+      "avgTTK": 34.7,
+      "avgHullRem": 13,
+      "avgOrdCleared": 4.5
+    },
+    {
+      "id": "siphon_tether",
+      "winPct": 25,
+      "avgTTK": 34.8,
+      "avgHullRem": 5.3,
+      "avgOrdCleared": 0.8
+    },
+    {
+      "id": "mlrs_barrage",
+      "winPct": 0,
+      "avgTTK": 58.1,
+      "avgHullRem": 12.2,
+      "avgOrdCleared": 1.5
+    },
+    {
+      "id": "particle_lance",
+      "winPct": 0,
+      "avgTTK": 45.5,
+      "avgHullRem": 0,
+      "avgOrdCleared": 3.8
+    },
+    {
+      "id": "plasma_mortar",
+      "winPct": 0,
+      "avgTTK": 40.6,
+      "avgHullRem": 0,
+      "avgOrdCleared": 4
+    },
+    {
+      "id": "railgun",
+      "winPct": 0,
+      "avgTTK": 42.4,
+      "avgHullRem": 0,
+      "avgOrdCleared": 6.5
+    },
+    {
+      "id": "heavy_rotary",
+      "winPct": 0,
+      "avgTTK": 36,
+      "avgHullRem": 0,
+      "avgOrdCleared": 3.8
+    }
+  ],
+  "medFrigSummary": [
+    {
+      "id": "heavy_rotary",
+      "winPct": 100,
+      "avgHullRem": 46.5,
+      "avgTTK": 85
+    },
+    {
+      "id": "multi_arc_cannon",
+      "winPct": 100,
+      "avgHullRem": 32.6,
+      "avgTTK": 60
+    },
+    {
+      "id": "plasma_mortar",
+      "winPct": 100,
+      "avgHullRem": 22.8,
+      "avgTTK": 54.5
+    },
+    {
+      "id": "flak_cannon",
+      "winPct": 100,
+      "avgHullRem": 22.6,
+      "avgTTK": 43.8
+    },
+    {
+      "id": "mlrs_barrage",
+      "winPct": 50,
+      "avgHullRem": 17.6,
+      "avgTTK": 70.2
+    },
+    {
+      "id": "gravity_vortex",
+      "winPct": 0,
+      "avgHullRem": 37.8,
+      "avgTTK": 85
+    },
+    {
+      "id": "siege_torpedo",
+      "winPct": 0,
+      "avgHullRem": 35.7,
+      "avgTTK": 85
+    },
+    {
+      "id": "railgun",
+      "winPct": 0,
+      "avgHullRem": 32.9,
+      "avgTTK": 85
+    },
+    {
+      "id": "particle_lance",
+      "winPct": 0,
+      "avgHullRem": 23,
+      "avgTTK": 85
+    },
+    {
+      "id": "siphon_tether",
+      "winPct": 0,
+      "avgHullRem": 0.5,
+      "avgTTK": 84.7
+    }
+  ],
+  "subSummary": [
+    {
+      "id": "shield:focused",
+      "winPct": 87.5,
+      "avgHullRem": 62
+    },
+    {
+      "id": "reactor:fast_recharge",
+      "winPct": 62.5,
+      "avgHullRem": 62.3
+    },
+    {
+      "id": "armor:heavy",
+      "winPct": 62.5,
+      "avgHullRem": 65.6
+    },
+    {
+      "id": "shield:wide_arc",
+      "winPct": 50,
+      "avgHullRem": 51.7
+    },
+    {
+      "id": "engine:agile",
+      "winPct": 37.5,
+      "avgHullRem": 38
+    },
+    {
+      "id": "armor:light",
+      "winPct": 37.5,
+      "avgHullRem": 59.8
+    },
+    {
+      "id": "reactor:high_capacity",
+      "winPct": 25,
+      "avgHullRem": 73.9
+    },
+    {
+      "id": "engine:high_speed",
+      "winPct": 0,
+      "avgHullRem": 55.2
+    }
+  ]
+}
