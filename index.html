@@ -344,14 +344,13 @@
                 </div>
               </div>
 
-              <!-- STEP 2: SECTOR ENVIRONMENT (Applies cleanly to ALL missions) -->
+              <!-- STEP 2: TERRAIN (Applies cleanly to ALL missions) -->
               <div class="deck-card sector-ai-card">
                 <div class="sector-only-row">
                   <div class="deck-card-header sector-header-tight">
-                    <h2 class="deck-heading">2. SECTOR ENVIRONMENT</h2>
-                    <span class="deck-subnote">Terrain &amp; gravity</span>
+                    <h2 class="deck-heading">2. TERRAIN</h2>
                   </div>
-                  <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Sector Environment">
+                  <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Terrain">
                     <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
                     <button type="button" class="seg-btn" data-arena="open">OPEN SPACE</button>
                     <button type="button" class="seg-btn" data-arena="planet">PLANET ORBIT</button>
@@ -369,7 +368,7 @@
 
               <!-- Live Visual Order-of-Battle Strip (Full-Width Scaled Top-Down Silhouettes Facing Off) -->
               <div class="fleet-visual-stage">
-                <canvas id="fleet-matchup-canvas" width="1040" height="96" aria-label="Visual fleet matchup formation preview"></canvas>
+                <canvas id="fleet-matchup-canvas" width="1040" height="76" aria-label="Visual fleet matchup formation preview"></canvas>
                 <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
                   <div class="fleet-power-labels">
                     <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
@@ -565,20 +564,11 @@
             </div>
           </div>
 
-          <!-- Pinned Bottom Launch Bar (Always Visible Without Scrolling) -->
+          <!-- Pinned Bottom Launch Bar (Clean Launch CTA Only) -->
           <footer class="tab-footer mission-launch-footer">
-            <div class="mission-footer-loadout">
-              <span id="mission-hull-vitals" class="vitals-badge">160 HULL · 100 EN · 180°</span>
-              <div id="mission-weapons-summary" class="mission-weapons-summary mission-footer-chips"></div>
-            </div>
-            <div class="mission-footer-actions">
-              <button type="button" id="btn-goto-weapons" class="btn-secondary btn-refit-cta" data-goto-tab="weapons">
-                REFIT WEAPONS →
-              </button>
-              <button id="btn-start-match" class="btn-primary btn-launch-cta" type="button">
-                LAUNCH 1v1 FIGHTER DUEL
-              </button>
-            </div>
+            <button id="btn-start-match" class="btn-primary btn-launch-cta" type="button">
+              LAUNCH 1v1 FIGHTER DUEL
+            </button>
           </footer>
         </section>
 

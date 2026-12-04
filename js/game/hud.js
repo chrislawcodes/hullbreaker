@@ -2316,22 +2316,9 @@
         ctx.translate(x, y);
         if (dir < 0) ctx.scale(-1, 1);
 
-        if (isPlayer) {
-          const br = kind === 'frigate_mk1' ? 27 : kind === 'corvette_mk1' ? 19 : 13;
-          ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.moveTo(br + 4, 0);
-          ctx.lineTo(0, -br * 0.78);
-          ctx.lineTo(-br - 2, 0);
-          ctx.lineTo(0, br * 0.78);
-          ctx.closePath();
-          ctx.stroke();
-        }
-
         ctx.fillStyle = colors.fill;
         ctx.strokeStyle = colors.stroke;
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = isPlayer ? 1.65 : 1.3;
         ctx.beginPath();
         if (kind === 'frigate_mk1') {
           // Capital broadside Frigate (~6x visual presence)
@@ -2398,8 +2385,8 @@
           ctx.fillStyle = '#6ee2ff';
           ctx.font = '800 8.5px monospace';
           ctx.textAlign = 'center';
-          const yOff = kind === 'frigate_mk1' ? 24 : kind === 'corvette_mk1' ? 19 : 15;
-          ctx.fillText('YOU', x, Math.min(h - 6, y + yOff));
+          const yOff = kind === 'frigate_mk1' ? 22 : kind === 'corvette_mk1' ? 18 : 15;
+          ctx.fillText('YOU', x, Math.min(h - 5, y + yOff));
           ctx.restore();
         }
       };

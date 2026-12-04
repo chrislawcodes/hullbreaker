@@ -4555,127 +4555,140 @@ body {
 .mission-layout.mission-layout-single {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px 10px;
+  gap: 8px;
+  padding: 9px 16px 8px;
+  overflow-y: hidden;
 }
 
 .mission-top-row {
   display: grid;
-  grid-template-columns: 1.38fr 0.88fr;
-  gap: 12px;
+  grid-template-columns: 1.42fr 0.88fr;
+  gap: 10px;
   align-items: stretch;
+  flex-shrink: 0;
 }
 
 .mission-top-row .operation-mode-card {
-  padding: 9px 13px;
-  gap: 6px;
+  padding: 8px 12px;
+  gap: 5px;
 }
 
 .mission-top-row .sector-ai-card {
-  padding: 9px 13px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 .mission-top-row .mode-card {
-  padding: 7px 11px;
+  padding: 6px 10px;
+  gap: 1px;
+}
+
+.mission-top-row .mode-card strong {
+  font-size: 12px;
+}
+
+.mission-top-row .mode-card span {
+  font-size: 10.5px;
+}
+
+.mission-top-row .convoy-route-strip {
+  margin-top: 2px;
+  padding-top: 6px;
+  gap: 4px;
+}
+
+.mission-top-row .convoy-objective-inline {
+  display: none;
 }
 
 .mission-layout-single .mission-config-card {
   flex: 1;
-  padding: 10px 14px 12px;
-  gap: 8px;
+  min-height: 0;
+  padding: 8px 13px 10px;
+  gap: 6px;
   justify-content: flex-start;
 }
 
 .mission-layout-single .fleet-visual-stage {
-  margin-bottom: 2px;
-}
-
-.mission-layout-single #fleet-matchup-canvas {
-  height: 92px;
-}
-
-.mission-layout-single .fleet-power-bar-wrap {
-  padding: 5px 10px 6px;
-  gap: 4px;
-}
-
-.mission-layout-single .force-builder-grid {
-  gap: 12px;
-  flex: 1;
-}
-
-.mission-layout-single .force-card {
-  padding: 10px 12px;
-  gap: 6px;
-}
-
-.mission-layout-single .fleet-top-slot {
-  min-height: 56px;
-  padding: 7px 8px;
-  margin-bottom: 4px;
-}
-
-.mission-layout-single .fleet-stepper-row {
-  padding: 5px 9px;
-}
-
-.mission-layout-single .fleet-ai-section {
-  padding-top: 7px;
-  gap: 4px;
-}
-
-/* Pinned Bottom Launch Bar on Tab 1 */
-.mission-launch-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 16px;
-  background: rgba(8, 13, 22, 0.94);
-  border-top: 1px solid rgba(148, 175, 206, 0.22);
-}
-
-.mission-footer-loadout {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-}
-
-.mission-footer-chips {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 6px;
-  overflow: hidden;
-}
-
-.mission-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  margin-bottom: 0;
   flex-shrink: 0;
 }
 
-.mission-launch-footer .btn-refit-cta {
-  width: auto;
-  padding: 10px 15px;
-  font-size: 12px;
-  white-space: nowrap;
+.mission-layout-single #fleet-matchup-canvas {
+  height: 76px;
+}
+
+.mission-layout-single .fleet-power-bar-wrap {
+  padding: 4px 10px 5px;
+  gap: 3px;
+}
+
+.mission-layout-single .force-builder-grid {
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.mission-layout-single .force-card {
+  padding: 8px 11px;
+  gap: 5px;
+}
+
+.mission-layout-single .fleet-top-slot {
+  min-height: 48px;
+  padding: 5px 8px;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.mission-layout-single .escorts-sub-block {
+  gap: 3px;
+}
+
+.mission-layout-single .fleet-stepper-list {
+  gap: 4px;
+}
+
+.mission-layout-single .fleet-stepper-row {
+  padding: 4px 8px;
+}
+
+.mission-layout-single .stepper-btn {
+  width: 24px;
+  height: 22px;
+}
+
+.mission-layout-single .fleet-ai-section {
+  padding-top: 6px;
+  gap: 4px;
+}
+
+/* Pinned Bottom Launch Bar on Tab 1 (Clean Centered Launch CTA) */
+.mission-launch-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  background: rgba(8, 13, 22, 0.94);
+  border-top: 1px solid rgba(148, 175, 206, 0.22);
+  flex-shrink: 0;
 }
 
 .mission-launch-footer .btn-launch-cta {
   width: auto;
-  min-width: 245px;
-  padding: 11px 22px;
+  min-width: 310px;
+  padding: 10px 32px;
   font-size: 13.5px;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.12em;
   white-space: nowrap;
+}
+
+@media (max-width: 860px), (max-height: 640px) {
+  .mission-layout.mission-layout-single {
+    overflow-y: auto;
+  }
 }
 
 @media (max-width: 860px) {
@@ -4683,13 +4696,9 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .mission-launch-footer {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .mission-footer-loadout {
-    display: none;
+  .mission-launch-footer .btn-launch-cta {
+    width: 100%;
+    min-width: 0;
   }
 }
 
