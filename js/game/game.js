@@ -254,7 +254,6 @@
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
       this.playerShieldToggled = false;
-      this.playerEvadeBufferTimer = 0;
 
       this.hud.initLoadoutPicker(
         {
@@ -2594,7 +2593,6 @@
       this.matchStats = this._createEmptyStats();
       this.endDelayTimer = 0;
       this.playerShieldToggled = false;
-      this.playerEvadeBufferTimer = 0;
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
       this.lockedTargetId = null;
@@ -3372,7 +3370,6 @@
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
       this.playerShieldToggled = false;
-      this.playerEvadeBufferTimer = 0;
       this.audio.updateContinuous(this.world.player, false, this.world);
       this.hud.setScreenState('TITLE', this.matchStats);
       if (typeof this.hud.redrawCorvetteBlueprint === 'function') {
@@ -3837,21 +3834,11 @@
         );
       }
 
-      // Resolve Shield-Free Fighter Chaff Flare pulses immediately so nearby missiles are cleared before hitting
-      this._updateChaffDischarges();
-
       // Planetary surface bounce & re-entry impact resolution
       this._resolvePlanetSurfaceCollisions();
 
       if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
-      }
-      if (this.playerEvadeBufferTimer > 0) {
-        if (player && player.evadeActiveTimer >= 0.25) {
-          this.playerEvadeBufferTimer = 0;
-        } else {
-          this.playerEvadeBufferTimer = Math.max(0, this.playerEvadeBufferTimer - dt);
-        }
       }
 
       // Pairwise ship-to-ship physical momentum collisions across all alive ships
@@ -4009,11 +3996,8 @@
       player.controls.thrust = thrust;
       player.controls.turn = turn;
       player.controls.boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-      if (player.def && player.def.hasShield === false) {
-        player.controls.shield = this.playerEvadeBufferTimer > 0;
-      } else {
-        player.controls.shield = this.playerShieldToggled;
-      }
+      player.controls.shield =
+        player.def && player.def.hasShield === false ? false : this.playerShieldToggled;
       player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
       player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
 
@@ -4025,46 +4009,6 @@
 
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
-    }
-
-    /**
-     * Resolve Shield-Free Fighter Chaff Flare pulses:
-     * - Immediately disrupts/detonates nearby hostile interceptable ordnance (Swarm Missiles, MLRS, Drift Mines;
-     *   chips armored Siege Torpedoes) inside chaffRadius.
-     * - Breaks homing lock on nearby hostile missiles targeting this Fighter.
-     */
-    _updateChaffDischarges() {
-      const ships = this.world.ships;
-      const projectiles = this.world.projectiles;
-
-      for (let i = 0; i < ships.length; i++) {
-        const ship = ships[i];
-        if (!ship || !ship.pendingChaffDischarges || ship.pendingChaffDischarges.length === 0) continue;
-
-        while (ship.pendingChaffDischarges.length > 0) {
-          const req = ship.pendingChaffDischarges.shift();
-          if (!ship.alive) continue;
-          const chaffR = req.chaffRadius || 120;
-          const breakR = chaffR * 2.25;
-
-          for (let j = 0; j < projectiles.length; j++) {
-            const m = projectiles[j];
-            if (!m || !m.alive || m.team === ship.team) continue;
-
-            const d = HB.Math.dist(req.x, req.y, m.x, m.y);
-            if (m.isInterceptable() && d <= chaffR + (m.radius || 0)) {
-              // 8 intercept dmg instantly clears Swarm Missiles (1 HP), Drift Mines (1 HP) & MLRS (6 HP),
-              // while chipping armored 22-HP Siege Torpedoes and breaking their homing lock!
-              this._damageInterceptable(m, 8, ship, '#ffe08a', 'CHAFF', false);
-              if (m.alive && m.target === ship) {
-                m.target = null;
-              }
-            } else if (m.target === ship && m.weapon && m.weapon.homingTurnRate > 0 && d <= breakR) {
-              m.target = null;
-            }
-          }
-        }
-      }
     }
 
     /** Spawn a swirling Gravity Vortex singularity in world space */
@@ -5973,8 +5917,8 @@
 
         if (e.code === 'KeyQ' && !e.repeat) {
           const p = this.world.player;
-          if (p && p.alive && p.def && p.def.hasShield === false) {
-            this.playerEvadeBufferTimer = 0.14;
+          if (p && p.def && p.def.hasShield === false) {
+            this.playerShieldToggled = false;
             return;
           }
           if (this.playerShieldToggled) {

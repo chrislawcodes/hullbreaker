@@ -782,134 +782,132 @@
       } else if (ship.isFreighter) {
         this._drawFreighterHull(ctx, ship);
       } else {
-        // Lateral RCS Evade Thruster Flare (opposite the dodge side during Q-Evade snap!)
-        if (ship.evadeActiveTimer > 0) {
-          const jetSide = -(ship.evadeDirSign || 1);
-          const frac = HB.Math.clamp(ship.evadeActiveTimer / 0.28, 0, 1);
-          const jetLen = (14 + frac * 18) * scale;
+        const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, ship.bankVisual || 0);
+        if (ovaSpr) {
+          const bank = ship.bankVisual || 0;
+          // Gentle cos(14°) whisper so hand-inked ±20° roll frames shine without double-squashing
+          const rollRad = bank * (14 * HB.Math.DEG_TO_RAD);
           ctx.save();
-          ctx.globalAlpha = 0.55 + frac * 0.45;
-          ctx.fillStyle = '#ffe29a';
-          ctx.beginPath();
-          ctx.moveTo(4 * scale, jetSide * 13 * scale);
-          ctx.lineTo(-2 * scale, jetSide * (13 * scale + jetLen));
-          ctx.lineTo(-8 * scale, jetSide * 13 * scale);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(2 * scale, jetSide * 13 * scale);
-          ctx.lineTo(-2 * scale, jetSide * (13 * scale + jetLen * 0.58));
-          ctx.lineTo(-6 * scale, jetSide * 13 * scale);
-          ctx.closePath();
-          ctx.fill();
+          ctx.scale(1, Math.cos(rollRad));
+
+          // Twin 1980s OVA additive afterburner plumes behind rear engine bells
+          const exhaustCol = ship.boosting
+            ? '#ffd166'
+            : ship.team === 'enemy'
+              ? '#f97316'
+              : '#38bdf8';
+          const thrustScale = ship.boosting ? 1.45 : ship.thrustingForward ? 0.95 : 0.38;
+          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, 22 * thrustScale * scale, 4.4 * scale, exhaustCol);
+          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, 22 * thrustScale * scale, 4.4 * scale, exhaustCol);
+
+          if (ship.thrustingReverse) {
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+            ctx.fillRect(14 * scale, -13 * scale, 5 * scale, 2.2 * scale);
+            ctx.fillRect(14 * scale, 10.8 * scale, 5 * scale, 2.2 * scale);
+          }
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          const half = ovaSpr.size * 0.5;
+          ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+
+          if (ship.hitFlashTimer > 0) {
+            this._drawAnamorphicFlare(ctx, 0, 0, 26 * scale, '#fff7ed', Math.min(0.85, ship.hitFlashTimer * 6));
+          }
           ctx.restore();
-        }
+        } else {
+          // Fallback procedural Fighter hull if sprite hasn't finished decoding
+          if (ship.thrustingForward || ship.boosting) {
+            const flameLen = (ship.boosting ? 26 : 14) * scale + Math.random() * 6;
+            const flameW = (ship.boosting ? 7.5 : 5) * scale;
+            ctx.save();
+            ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
+            ctx.beginPath();
+            ctx.moveTo(-18 * scale, -flameW);
+            ctx.lineTo(-18 * scale - flameLen, 0);
+            ctx.lineTo(-18 * scale, flameW);
+            ctx.closePath();
+            ctx.fill();
 
-        // Main Thruster Flame Glow (Fighter)
-        if (ship.thrustingForward || ship.boosting) {
-          const flameLen = (ship.boosting ? 26 : 14) * scale + Math.random() * 6;
-          const flameW = (ship.boosting ? 7.5 : 5) * scale;
-          ctx.save();
-          ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
-          ctx.beginPath();
-          ctx.moveTo(-18 * scale, -flameW);
-          ctx.lineTo(-18 * scale - flameLen, 0);
-          ctx.lineTo(-18 * scale, flameW);
-          ctx.closePath();
-          ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-18 * scale, -flameW * 0.45);
+            ctx.lineTo(-18 * scale - flameLen * 0.55, 0);
+            ctx.lineTo(-18 * scale, flameW * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          } else if (ship.thrustingReverse) {
+            ctx.fillStyle = 'rgba(230, 240, 255, 0.65)';
+            ctx.fillRect(14 * scale, -13 * scale, 5 * scale, 2.2 * scale);
+            ctx.fillRect(14 * scale, 10.8 * scale, 5 * scale, 2.2 * scale);
+          }
 
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(-18 * scale, -flameW * 0.45);
-          ctx.lineTo(-18 * scale - flameLen * 0.55, 0);
-          ctx.lineTo(-18 * scale, flameW * 0.45);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        } else if (ship.thrustingReverse) {
-          ctx.fillStyle = 'rgba(230, 240, 255, 0.65)';
-          ctx.fillRect(14 * scale, -13 * scale, 5 * scale, 2.2 * scale);
-          ctx.fillRect(14 * scale, 10.8 * scale, 5 * scale, 2.2 * scale);
-        }
+          const isFlashing = ship.hitFlashTimer > 0;
+          const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
+          const hullFill = isFlashing ? '#ffffff' : '#1b2638';
+          const hullStroke = isFlashing ? '#ffffff' : ship.colors.hull;
+          const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
 
-        const isFlashing = ship.hitFlashTimer > 0;
-        const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
-        const hullFill = isFlashing ? '#ffffff' : '#1b2638';
-        const hullStroke = isFlashing ? '#ffffff' : ship.colors.hull;
-        const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
-
-        ctx.fillStyle = hullFill;
-        ctx.strokeStyle = hullStroke;
-        ctx.lineWidth = armorId === 'heavy' ? 2.4 : armorId === 'light' ? 1.45 : 1.8;
-        ctx.beginPath();
-        ctx.moveTo(26 * scale, 0);
-        ctx.lineTo(10 * scale, 8 * scale);
-        ctx.lineTo(-4 * scale, 21 * scale);
-        ctx.lineTo(-17 * scale, 17 * scale);
-        ctx.lineTo(-13 * scale, 7 * scale);
-        ctx.lineTo(-20 * scale, 5 * scale);
-        ctx.lineTo(-20 * scale, -5 * scale);
-        ctx.lineTo(-13 * scale, -7 * scale);
-        ctx.lineTo(-17 * scale, -17 * scale);
-        ctx.lineTo(-4 * scale, -21 * scale);
-        ctx.lineTo(10 * scale, -8 * scale);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        if (armorId === 'heavy' && !isFlashing) {
+          ctx.fillStyle = hullFill;
           ctx.strokeStyle = hullStroke;
-          ctx.lineWidth = 2.0;
+          ctx.lineWidth = armorId === 'heavy' ? 2.4 : armorId === 'light' ? 1.45 : 1.8;
           ctx.beginPath();
-          ctx.moveTo(11 * scale, -9 * scale);
-          ctx.lineTo(-3 * scale, -19 * scale);
-          ctx.moveTo(11 * scale, 9 * scale);
-          ctx.lineTo(-3 * scale, 19 * scale);
+          ctx.moveTo(26 * scale, 0);
+          ctx.lineTo(10 * scale, 8 * scale);
+          ctx.lineTo(-4 * scale, 21 * scale);
+          ctx.lineTo(-17 * scale, 17 * scale);
+          ctx.lineTo(-13 * scale, 7 * scale);
+          ctx.lineTo(-20 * scale, 5 * scale);
+          ctx.lineTo(-20 * scale, -5 * scale);
+          ctx.lineTo(-13 * scale, -7 * scale);
+          ctx.lineTo(-17 * scale, -17 * scale);
+          ctx.lineTo(-4 * scale, -21 * scale);
+          ctx.lineTo(10 * scale, -8 * scale);
+          ctx.closePath();
+          ctx.fill();
           ctx.stroke();
+
+          if (armorId === 'heavy' && !isFlashing) {
+            ctx.strokeStyle = hullStroke;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(11 * scale, -9 * scale);
+            ctx.lineTo(-3 * scale, -19 * scale);
+            ctx.moveTo(11 * scale, 9 * scale);
+            ctx.lineTo(-3 * scale, 19 * scale);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = trimColor;
+          ctx.beginPath();
+          ctx.moveTo(25 * scale, 0);
+          ctx.lineTo(9 * scale, 5.5 * scale);
+          ctx.lineTo(13 * scale, 0);
+          ctx.lineTo(9 * scale, -5.5 * scale);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#9bb0ca';
+          ctx.fillRect(11 * scale, -12.5 * scale, 8 * scale, 2.5 * scale);
+          ctx.fillRect(11 * scale, 10 * scale, 8 * scale, 2.5 * scale);
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : '#0a1220';
+          ctx.beginPath();
+          ctx.moveTo(9 * scale, 0);
+          ctx.lineTo(1 * scale, 3.2 * scale);
+          ctx.lineTo(-4 * scale, 0);
+          ctx.lineTo(1 * scale, -3.2 * scale);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ff8a4c';
+          ctx.fillRect(-20.5 * scale, -3.5 * scale, 3 * scale, 7 * scale);
         }
-
-        ctx.fillStyle = trimColor;
-        ctx.beginPath();
-        ctx.moveTo(25 * scale, 0);
-        ctx.lineTo(9 * scale, 5.5 * scale);
-        ctx.lineTo(13 * scale, 0);
-        ctx.lineTo(9 * scale, -5.5 * scale);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#9bb0ca';
-        ctx.fillRect(11 * scale, -12.5 * scale, 8 * scale, 2.5 * scale);
-        ctx.fillRect(11 * scale, 10 * scale, 8 * scale, 2.5 * scale);
-
-        ctx.fillStyle = isFlashing ? '#ffffff' : '#0a1220';
-        ctx.beginPath();
-        ctx.moveTo(9 * scale, 0);
-        ctx.lineTo(1 * scale, 3.2 * scale);
-        ctx.lineTo(-4 * scale, 0);
-        ctx.lineTo(1 * scale, -3.2 * scale);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#ff8a4c';
-        ctx.fillRect(-20.5 * scale, -3.5 * scale, 3 * scale, 7 * scale);
       }
 
-      // 5. Active Shield Arc(s) (Warships/Bases) OR Chaff Lock-Break Halo (Shield-Free Fighters)
-      if (ship.def.hasShield === false && ship.chaffTimer > 0) {
-        const maxLock = Math.max(0.2, ship.def.chaffLockBreakDuration || 0.65);
-        const frac = HB.Math.clamp(ship.chaffTimer / maxLock, 0, 1);
-        const haloR = (b.radius + 9) * (1 + (1 - frac) * 0.16);
-        ctx.save();
-        ctx.strokeStyle = `rgba(255, 222, 128, ${(0.28 + frac * 0.48).toFixed(2)})`;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        ctx.arc(0, 0, haloR, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      } else if (ship.def.hasShield !== false && ship.shieldActive) {
+      // 5. Active Shield Arc(s) (Q-Shield on Warships or Dual Opposing Spinning Base Shields)
+      if (ship.def.hasShield !== false && ship.shieldActive) {
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
@@ -1097,147 +1095,246 @@
       }
     }
 
-    /** Crisp 3x Corvette warship hull + triple thrusters + 6 live weapon mounts (2 Bow ▲ + 4 Rotating Turrets ●) */
+    /** Classic 1980s Macross OVA additive thruster plume with crisp white Mach needle */
+    _drawOVAThrusterPlume(ctx, x, y, len, halfW, color) {
+      if (len <= 1) return;
+      const flick = 0.88 + Math.random() * 0.24;
+      const l = len * flick;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x - l * 0.15, y, 0.5, x - l * 0.35, y, l * 0.95);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      g.addColorStop(0.35, color);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x - l * 0.35, y, l * 0.92, halfW * 1.45, 0, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(x, y - halfW * 0.55);
+      ctx.lineTo(x - l * 0.92, y);
+      ctx.lineTo(x, y + halfW * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** Subtle 1984 Macross OVA film horizontal anamorphic lens flare */
+    _drawAnamorphicFlare(ctx, x, y, radius, color, alpha) {
+      const a = HB.Math.clamp(alpha === undefined ? 0.85 : alpha, 0, 1);
+      if (a <= 0.02 || radius <= 1) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, color);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      const span = radius * 2.2;
+      const lg = ctx.createLinearGradient(x - span, y, x + span, y);
+      lg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      lg.addColorStop(0.38, color);
+      lg.addColorStop(0.5, '#ffffff');
+      lg.addColorStop(0.62, color);
+      lg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = lg;
+      const h = Math.max(1.4, radius * 0.1);
+      ctx.fillRect(x - span, y - h * 0.5, span * 2, h);
+      ctx.restore();
+    }
+
+    /** Crisp 3x Corvette warship hull (80s OVA HD Sprite + live rotating turrets, with vector fallback) */
     _drawCorvetteHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
-      const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
-      const hullFill = isFlashing ? '#ffffff' : '#182334';
-      const deckFill = isFlashing ? '#ffffff' : '#223149';
-      const hullStroke = isFlashing ? '#ffffff' : ship.colors.hull;
-      const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
 
-      // Triple Main Thruster Plumes
-      if (ship.thrustingForward || ship.boosting) {
-        const nozzles = [
-          { x: -53, y: -16, w: 6.5, lenScale: 0.85 },
-          { x: -56, y: 0, w: 9.0, lenScale: 1.15 },
-          { x: -53, y: 16, w: 6.5, lenScale: 0.85 }
-        ];
+      if (ovaSpr) {
+        const leanRad = (ship.bankVisual || 0) * (8 * HB.Math.DEG_TO_RAD);
         ctx.save();
-        for (let i = 0; i < nozzles.length; i++) {
-          const n = nozzles[i];
-          const fLen = (ship.boosting ? 42 : 24) * n.lenScale + Math.random() * 9;
-          const fW = n.w * (ship.boosting ? 1.25 : 0.92);
-          ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - fW);
-          ctx.lineTo(n.x - fLen, n.y);
-          ctx.lineTo(n.x, n.y + fW);
-          ctx.closePath();
-          ctx.fill();
+        ctx.scale(1, Math.cos(leanRad));
 
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - fW * 0.45);
-          ctx.lineTo(n.x - fLen * 0.56, n.y);
-          ctx.lineTo(n.x, n.y + fW * 0.45);
-          ctx.closePath();
-          ctx.fill();
+        const exhaustCol = ship.boosting
+          ? '#ffd166'
+          : ship.team === 'enemy'
+            ? '#f97316'
+            : '#38bdf8';
+        const tScale = ship.boosting ? 1.48 : ship.thrustingForward ? 0.96 : 0.34;
+        const nozzles =
+          ship.team === 'enemy'
+            ? [
+                { x: -64, y: -17, w: 6.2 },
+                { x: -64, y: 17, w: 6.2 }
+              ]
+            : [
+                { x: -64, y: -22, w: 4.8 },
+                { x: -64, y: -8, w: 5.5 },
+                { x: -64, y: 8, w: 5.5 },
+                { x: -64, y: 22, w: 4.8 }
+              ];
+        for (let i = 0; i < nozzles.length; i++) {
+          this._drawOVAThrusterPlume(ctx, nozzles[i].x, nozzles[i].y, 34 * tScale, nozzles[i].w, exhaustCol);
+        }
+        if (ship.thrustingReverse) {
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+          ctx.fillRect(46, -26, 9, 3.5);
+          ctx.fillRect(46, 22.5, 9, 3.5);
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const half = ovaSpr.size * 0.5;
+        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        if (isFlashing) {
+          this._drawAnamorphicFlare(ctx, 0, 0, 44, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
         }
         ctx.restore();
-      } else if (ship.thrustingReverse) {
-        ctx.fillStyle = 'rgba(230, 240, 255, 0.68)';
-        ctx.fillRect(46, -26, 9, 3.5);
-        ctx.fillRect(46, 22.5, 9, 3.5);
-      }
+      } else {
+        const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
+        const hullFill = isFlashing ? '#ffffff' : '#182334';
+        const deckFill = isFlashing ? '#ffffff' : '#223149';
+        const hullStroke = isFlashing ? '#ffffff' : ship.colors.hull;
+        const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
 
-      // Main Armored Corvette Hull Silhouette (length ~126, span ~104)
-      ctx.fillStyle = hullFill;
-      ctx.strokeStyle = hullStroke;
-      ctx.lineWidth = armorId === 'heavy' ? 3.0 : armorId === 'light' ? 1.8 : 2.3;
-      ctx.beginPath();
-      ctx.moveTo(68, 0); // Heavy armored prow tip
-      ctx.lineTo(54, 15);
-      ctx.lineTo(54, 24); // Starboard bow weapon cheek
-      ctx.lineTo(28, 30);
-      ctx.lineTo(14, 51); // Starboard swept wing sponson
-      ctx.lineTo(-14, 48);
-      ctx.lineTo(-24, 34);
-      ctx.lineTo(-46, 31); // Starboard stern quarter
-      ctx.lineTo(-54, 21);
-      ctx.lineTo(-56, 8);
-      ctx.lineTo(-56, -8);
-      ctx.lineTo(-54, -21);
-      ctx.lineTo(-46, -31); // Port stern quarter
-      ctx.lineTo(-24, -34);
-      ctx.lineTo(-14, -48);
-      ctx.lineTo(14, -51); // Port swept wing sponson
-      ctx.lineTo(28, -30);
-      ctx.lineTo(54, -24); // Port bow weapon cheek
-      ctx.lineTo(54, -15);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+        // Triple Main Thruster Plumes
+        if (ship.thrustingForward || ship.boosting) {
+          const nozzles = [
+            { x: -53, y: -16, w: 6.5, lenScale: 0.85 },
+            { x: -56, y: 0, w: 9.0, lenScale: 1.15 },
+            { x: -53, y: 16, w: 6.5, lenScale: 0.85 }
+          ];
+          ctx.save();
+          for (let i = 0; i < nozzles.length; i++) {
+            const n = nozzles[i];
+            const fLen = (ship.boosting ? 42 : 24) * n.lenScale + Math.random() * 9;
+            const fW = n.w * (ship.boosting ? 1.25 : 0.92);
+            ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y - fW);
+            ctx.lineTo(n.x - fLen, n.y);
+            ctx.lineTo(n.x, n.y + fW);
+            ctx.closePath();
+            ctx.fill();
 
-      // Secondary Armored Center Deck & Shoulder Bulkheads
-      ctx.fillStyle = deckFill;
-      ctx.strokeStyle = isFlashing ? '#ffffff' : 'rgba(155, 180, 212, 0.35)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(56, 0);
-      ctx.lineTo(36, 13);
-      ctx.lineTo(-34, 16);
-      ctx.lineTo(-48, 9);
-      ctx.lineTo(-48, -9);
-      ctx.lineTo(-34, -16);
-      ctx.lineTo(36, -13);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y - fW * 0.45);
+            ctx.lineTo(n.x - fLen * 0.56, n.y);
+            ctx.lineTo(n.x, n.y + fW * 0.45);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        } else if (ship.thrustingReverse) {
+          ctx.fillStyle = 'rgba(230, 240, 255, 0.68)';
+          ctx.fillRect(46, -26, 9, 3.5);
+          ctx.fillRect(46, 22.5, 9, 3.5);
+        }
 
-      // Reinforced shoulder belt ribs when Heavy Armor fitted
-      if (armorId === 'heavy' && !isFlashing) {
+        // Main Armored Corvette Hull Silhouette (length ~126, span ~104)
+        ctx.fillStyle = hullFill;
         ctx.strokeStyle = hullStroke;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = armorId === 'heavy' ? 3.0 : armorId === 'light' ? 1.8 : 2.3;
         ctx.beginPath();
-        ctx.moveTo(26, -31);
-        ctx.lineTo(12, -48);
-        ctx.lineTo(-12, -45);
-        ctx.moveTo(26, 31);
-        ctx.lineTo(12, 48);
-        ctx.lineTo(-12, 45);
+        ctx.moveTo(68, 0);
+        ctx.lineTo(54, 15);
+        ctx.lineTo(54, 24);
+        ctx.lineTo(28, 30);
+        ctx.lineTo(14, 51);
+        ctx.lineTo(-14, 48);
+        ctx.lineTo(-24, 34);
+        ctx.lineTo(-46, 31);
+        ctx.lineTo(-54, 21);
+        ctx.lineTo(-56, 8);
+        ctx.lineTo(-56, -8);
+        ctx.lineTo(-54, -21);
+        ctx.lineTo(-46, -31);
+        ctx.lineTo(-24, -34);
+        ctx.lineTo(-14, -48);
+        ctx.lineTo(14, -51);
+        ctx.lineTo(28, -30);
+        ctx.lineTo(54, -24);
+        ctx.lineTo(54, -15);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
+
+        // Secondary Armored Center Deck & Shoulder Bulkheads
+        ctx.fillStyle = deckFill;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : 'rgba(155, 180, 212, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(56, 0);
+        ctx.lineTo(36, 13);
+        ctx.lineTo(-34, 16);
+        ctx.lineTo(-48, 9);
+        ctx.lineTo(-48, -9);
+        ctx.lineTo(-34, -16);
+        ctx.lineTo(36, -13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Reinforced shoulder belt ribs when Heavy Armor fitted
+        if (armorId === 'heavy' && !isFlashing) {
+          ctx.strokeStyle = hullStroke;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(26, -31);
+          ctx.lineTo(12, -48);
+          ctx.lineTo(-12, -45);
+          ctx.moveTo(26, 31);
+          ctx.lineTo(12, 48);
+          ctx.lineTo(-12, 45);
+          ctx.stroke();
+        }
+
+        // Prow Armored Chevron & Tactical Stripe
+        ctx.fillStyle = trimColor;
+        ctx.beginPath();
+        ctx.moveTo(66, 0);
+        ctx.lineTo(44, 10);
+        ctx.lineTo(50, 0);
+        ctx.lineTo(44, -10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Recessed Command Bridge Superstructure
+        ctx.fillStyle = isFlashing ? '#ffffff' : '#0b1424';
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(10, 7.5);
+        ctx.lineTo(-12, 6);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-12, -6);
+        ctx.lineTo(10, -7.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Reactor Spine Vents
+        if (!isFlashing) {
+          ctx.fillStyle = ship.colors.engine;
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(-30, -3.5, 11, 2.4);
+          ctx.fillRect(-30, 1.1, 11, 2.4);
+          ctx.globalAlpha = 1;
+        }
+
+        // Triple Stern Engine Nozzle Cores
+        ctx.fillStyle = '#ff8a4c';
+        ctx.fillRect(-56.5, -19.5, 4, 7);
+        ctx.fillRect(-58, -4.5, 4.5, 9);
+        ctx.fillRect(-56.5, 12.5, 4, 7);
       }
-
-      // Prow Armored Chevron & Tactical Stripe
-      ctx.fillStyle = trimColor;
-      ctx.beginPath();
-      ctx.moveTo(66, 0);
-      ctx.lineTo(44, 10);
-      ctx.lineTo(50, 0);
-      ctx.lineTo(44, -10);
-      ctx.closePath();
-      ctx.fill();
-
-      // Recessed Command Bridge Superstructure
-      ctx.fillStyle = isFlashing ? '#ffffff' : '#0b1424';
-      ctx.strokeStyle = trimColor;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(24, 0);
-      ctx.lineTo(10, 7.5);
-      ctx.lineTo(-12, 6);
-      ctx.lineTo(-16, 0);
-      ctx.lineTo(-12, -6);
-      ctx.lineTo(10, -7.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing Reactor Spine Vents
-      if (!isFlashing) {
-        ctx.fillStyle = ship.colors.engine;
-        ctx.globalAlpha = 0.72;
-        ctx.fillRect(-30, -3.5, 11, 2.4);
-        ctx.fillRect(-30, 1.1, 11, 2.4);
-        ctx.globalAlpha = 1;
-      }
-
-      // Triple Stern Engine Nozzle Cores
-      ctx.fillStyle = '#ff8a4c';
-      ctx.fillRect(-56.5, -19.5, 4, 7);
-      ctx.fillRect(-58, -4.5, 4.5, 9);
-      ctx.fillRect(-56.5, 12.5, 4, 7);
 
       // Live 6 Weapon Mounts (Bow Fixed Medium Cannons + 4 Rotating Small Turrets)
       for (let i = 0; i < ship.weapons.length; i++) {
@@ -1297,9 +1394,46 @@
       }
     }
 
-    /** Epic 6x Frigate capital hull: twin-prow armor, broadside sponsons, command citadel, 4 thrusters & 9 rotating turrets */
+    /** Epic 6x Frigate capital hull (80s OVA HD Sprite + 9 live rotating turrets, with vector fallback) */
     _drawFrigateHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
+      if (ovaSpr) {
+        const exhaustCol = ship.boosting
+          ? '#ffd166'
+          : ship.team === 'enemy'
+            ? '#f97316'
+            : '#38bdf8';
+        const tScale = ship.boosting ? 1.55 : ship.thrustingForward ? 1.0 : 0.36;
+        const nozzles =
+          ship.team === 'enemy'
+            ? [
+                { x: -126, y: -38, w: 10.5 },
+                { x: -126, y: 38, w: 10.5 }
+              ]
+            : [
+                { x: -124, y: -42, w: 8.2 },
+                { x: -128, y: -16, w: 9.5 },
+                { x: -128, y: 16, w: 9.5 },
+                { x: -124, y: 42, w: 8.2 }
+              ];
+        for (let i = 0; i < nozzles.length; i++) {
+          this._drawOVAThrusterPlume(ctx, nozzles[i].x, nozzles[i].y, 56 * tScale, nozzles[i].w, exhaustCol);
+        }
+        if (ship.thrustingReverse) {
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+          ctx.fillRect(92, -40, 14, 5.5);
+          ctx.fillRect(92, 34.5, 14, 5.5);
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const half = ovaSpr.size * 0.5;
+        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        if (isFlashing) {
+          this._drawAnamorphicFlare(ctx, 0, 0, 74, '#fff7ed', Math.min(0.75, ship.hitFlashTimer * 5.0));
+        }
+      } else {
       const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
       const hullFill = isFlashing ? '#ffffff' : '#141e2e';
       const deckFill = isFlashing ? '#ffffff' : '#1f2e45';
@@ -1493,6 +1627,7 @@
       ctx.fillRect(-106, -18.5, 6.5, 13);
       ctx.fillRect(-106, 5.5, 6.5, 13);
       ctx.fillRect(-102, 26.5, 6, 11);
+      }
 
       // 8. Live 9 Rotating Weapon Turrets (4 Heavy Twin-Barrel Medium Turrets + 5 Small PD Turrets)
       for (let i = 0; i < ship.weapons.length; i++) {
@@ -1575,11 +1710,32 @@
       }
     }
 
-    /** Compact 2x industrial Convoy Freighter with twin amber cargo pods, armored prow & blinking nav beacons */
+    /** Compact 2x industrial Convoy Freighter (80s OVA HD Sprite + amber thrusters & nav beacons) */
     _drawFreighterHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
       const nowSec = performance.now() * 0.001;
       const blink = Math.sin(nowSec * 5.2 + (ship.body.x * 0.01)) > 0;
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
+
+      if (ovaSpr) {
+        const tScale = ship.thrustingForward ? 0.95 : 0.35;
+        this._drawOVAThrusterPlume(ctx, -44, -14, 22 * tScale, 4.6, '#f4b942');
+        this._drawOVAThrusterPlume(ctx, -44, 14, 22 * tScale, 4.6, '#f4b942');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const half = ovaSpr.size * 0.5;
+        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        if (isFlashing) {
+          this._drawAnamorphicFlare(ctx, 0, 0, 32, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
+        } else {
+          ctx.fillStyle = blink ? '#ffd166' : 'rgba(255, 209, 102, 0.28)';
+          ctx.beginPath();
+          ctx.arc(22, -24, 2.3, 0, HB.Math.TWO_PI);
+          ctx.arc(22, 24, 2.3, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        }
+        return;
+      }
 
       // Twin industrial utility thrusters
       if (ship.thrustingForward) {
@@ -2011,70 +2167,82 @@
         if (p.trail.length > 1) {
           ctx.save();
           if (w.trailStyle === 'swarm') {
-            // Iconic Robotech swirling tapered silver-white contrail ribbon
+            // Crisp slender Robotech swirling tapered silver-white anime contrail ribbon
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             const total = p.trail.length;
             for (let t = 1; t < total; t++) {
               const frac = t / total;
-              ctx.strokeStyle = `rgba(216, 232, 248, ${(frac * 0.52).toFixed(3)})`;
-              ctx.lineWidth = 1.0 + frac * 2.6;
+              ctx.strokeStyle = `rgba(220, 236, 250, ${(frac * 0.34).toFixed(3)})`;
+              ctx.lineWidth = 0.6 + frac * 1.45;
               ctx.beginPath();
               ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
               ctx.lineTo(p.trail[t].x, p.trail[t].y);
               ctx.stroke();
             }
             ctx.strokeStyle = w.glowColor;
-            ctx.lineWidth = 2.6;
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
             ctx.lineTo(p.x, p.y);
             ctx.stroke();
           } else if (w.trailStyle === 'rocket') {
-            // Heavy flaming wake only once Stage-2 booster ignites
-            ctx.strokeStyle = p.ignited ? 'rgba(255, 134, 58, 0.55)' : 'rgba(150, 168, 190, 0.25)';
-            ctx.lineWidth = p.ignited ? 6.2 : 2.2;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(p.trail[0].x, p.trail[0].y);
-            for (let t = 1; t < p.trail.length; t++) {
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-            }
-            ctx.lineTo(p.x, p.y);
-            ctx.stroke();
-          } else if (w.trailStyle === 'torpedo') {
-            // Thick billowing orange-white booster smoke ribbon for Siege Torpedo
+            // Slender tapered booster contrail once Stage-2 ignites
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             const total = p.trail.length;
             for (let t = 1; t < total; t++) {
               const frac = t / total;
               ctx.strokeStyle = p.ignited
-                ? `rgba(255, 118, 56, ${(frac * 0.58).toFixed(3)})`
-                : `rgba(170, 184, 200, ${(frac * 0.3).toFixed(3)})`;
-              ctx.lineWidth = (p.ignited ? 4.0 : 2.0) + frac * (p.ignited ? 6.5 : 2.0);
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
-            }
-          } else if (w.trailStyle === 'mlrs') {
-            // Crisp white-orange corridor saturation smoke ribbon for MLRS rockets
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = `rgba(235, 224, 208, ${(frac * 0.48).toFixed(3)})`;
-              ctx.lineWidth = 1.4 + frac * 3.8;
+                ? `rgba(255, 148, 74, ${(frac * 0.36).toFixed(3)})`
+                : `rgba(165, 182, 202, ${(frac * 0.16).toFixed(3)})`;
+              ctx.lineWidth = p.ignited ? 0.9 + frac * 2.1 : 0.7 + frac * 1.0;
               ctx.beginPath();
               ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
               ctx.lineTo(p.trail[t].x, p.trail[t].y);
               ctx.stroke();
             }
             if (p.ignited) {
-              ctx.strokeStyle = 'rgba(255, 134, 58, 0.72)';
-              ctx.lineWidth = 3.2;
+              ctx.strokeStyle = 'rgba(255, 188, 112, 0.62)';
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
+              ctx.lineTo(p.x, p.y);
+              ctx.stroke();
+            }
+          } else if (w.trailStyle === 'torpedo') {
+            // Crisp slender orange-white booster contrail for Siege Torpedo
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const total = p.trail.length;
+            for (let t = 1; t < total; t++) {
+              const frac = t / total;
+              ctx.strokeStyle = p.ignited
+                ? `rgba(255, 132, 72, ${(frac * 0.38).toFixed(3)})`
+                : `rgba(175, 190, 206, ${(frac * 0.18).toFixed(3)})`;
+              ctx.lineWidth = (p.ignited ? 1.5 : 1.0) + frac * (p.ignited ? 3.0 : 1.2);
+              ctx.beginPath();
+              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+              ctx.stroke();
+            }
+          } else if (w.trailStyle === 'mlrs') {
+            // Slender readable silver-orange contrail ribbon for MLRS rockets
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const total = p.trail.length;
+            for (let t = 1; t < total; t++) {
+              const frac = t / total;
+              ctx.strokeStyle = `rgba(235, 226, 214, ${(frac * 0.3).toFixed(3)})`;
+              ctx.lineWidth = 0.7 + frac * 1.8;
+              ctx.beginPath();
+              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+              ctx.stroke();
+            }
+            if (p.ignited) {
+              ctx.strokeStyle = 'rgba(255, 146, 72, 0.58)';
+              ctx.lineWidth = 1.9;
               ctx.beginPath();
               ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
               ctx.lineTo(p.x, p.y);
@@ -2277,41 +2445,50 @@
           ctx.fillStyle = w.coreColor;
           ctx.fillRect(-1, -0.85, halfL * 0.9, 1.7);
         } else if (w.trailStyle === 'orb') {
-          // Large pulsing electric-cyan Plasma Orb with bright white core & orbiting crackle arcs
-          const pulse = 1 + 0.1 * Math.sin(p.age * 14);
+          // Restrained 1980s OVA deep-teal Plasma Orb (rich silhouette, toned-down glow, calm orbiting arcs)
+          const pulse = 1 + 0.06 * Math.sin(p.age * 11);
           const r = w.projectileRadius * pulse;
 
-          // Outer plasma halo
-          const grad = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
-          grad.addColorStop(0, 'rgba(235, 253, 255, 0.92)');
-          grad.addColorStop(0.4, 'rgba(43, 228, 255, 0.62)');
-          grad.addColorStop(1, 'rgba(43, 228, 255, 0)');
+          // Subtle soft outer halation (toned down — never blinding white-out)
+          const grad = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.48);
+          grad.addColorStop(0, 'rgba(56, 217, 255, 0.36)');
+          grad.addColorStop(0.55, 'rgba(14, 165, 233, 0.18)');
+          grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(0, 0, r * 1.9, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, r * 1.48, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          // Saturated plasma body
-          ctx.fillStyle = w.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 0.88, 0, HB.Math.TWO_PI);
-          ctx.fill();
-
-          // Bright white-hot plasma core
-          ctx.fillStyle = w.coreColor;
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 0.48, 0, HB.Math.TWO_PI);
-          ctx.fill();
-
-          // Orbiting crackling electric arcs around the sphere
-          ctx.strokeStyle = '#c8f8ff';
+          // Dark-inked deep-cyan plasma body
+          ctx.fillStyle = '#0e6d8a';
+          ctx.strokeStyle = '#081421';
           ctx.lineWidth = 1.6;
-          for (let k = 0; k < 3; k++) {
-            const baseA = p.age * (k % 2 === 0 ? 4.6 : -3.8) + k * 2.1;
-            const arcR = r * (1.05 + 0.14 * Math.sin(p.age * 18 + k * 2));
-            ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.84, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#25b8d9';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.64, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Modest soft pale-cyan inner core
+          ctx.fillStyle = '#d4f7ff';
+          ctx.globalAlpha = 0.86;
+          ctx.beginPath();
+          ctx.arc(-r * 0.12, -r * 0.12, r * 0.32, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Two calm slender electric arcs orbiting the shell
+          ctx.strokeStyle = '#9beeff';
+          ctx.lineWidth = 1.25;
+          for (let k = 0; k < 2; k++) {
+            const baseA = p.age * (k === 0 ? 4.2 : -3.4) + k * Math.PI;
+            const arcR = r * 1.04;
+            ctx.globalAlpha = 0.56;
             ctx.beginPath();
-            ctx.arc(0, 0, arcR, baseA, baseA + 1.05);
+            ctx.arc(0, 0, arcR, baseA, baseA + 1.25);
             ctx.stroke();
           }
           ctx.globalAlpha = 1;
@@ -2697,21 +2874,23 @@
           ctx.fillStyle = w.coreColor;
           ctx.fillRect(-halfL * 0.25, -1.0, halfL * 1.15, 2.0);
         } else {
-          // Sleek glowing plasma bolt
-          ctx.fillStyle = w.glowColor;
+          // 1984 80s OVA Film plasma bolt (soft additive cyan halation + crisp white core filament)
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, w.projectileLength * 0.78);
+          pg.addColorStop(0, '#ffffff');
+          pg.addColorStop(0.38, w.color);
+          pg.addColorStop(1, 'rgba(56, 217, 255, 0)');
+          ctx.fillStyle = pg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, w.projectileLength * 0.72, w.projectileRadius * 1.55, 0, 0, HB.Math.TWO_PI);
-          ctx.fill();
-
-          ctx.fillStyle = w.color;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, w.projectileLength * 0.5, w.projectileRadius * 0.85, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, w.projectileLength * 0.82, w.projectileRadius * 1.45, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           ctx.fillStyle = w.coreColor;
           ctx.beginPath();
-          ctx.ellipse(1.5, 0, w.projectileLength * 0.28, w.projectileRadius * 0.42, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(1.5, 0, w.projectileLength * 0.44, w.projectileRadius * 0.44, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.restore();
         }
 
         ctx.restore();
@@ -3019,6 +3198,12 @@
         const r = rings[i];
         const progress = 1 - r.life / r.maxLife;
         const radius = HB.Math.lerp(r.startRadius, r.endRadius, progress);
+        // Crisp 1984 OVA film anamorphic lens flash on fresh explosions & heavy ordnance impacts
+        if (progress < 0.38 && r.endRadius >= 26) {
+          const flashAlpha = (1 - progress / 0.38) * 0.62;
+          const flareR = Math.min(54, r.endRadius * 0.42);
+          this._drawAnamorphicFlare(ctx, r.x, r.y, flareR, r.color || '#fb923c', flashAlpha);
+        }
         ctx.save();
         ctx.globalAlpha = (1 - progress) * 0.8;
         ctx.strokeStyle = r.color;

@@ -21,8 +21,8 @@
       radius: 22,
       mass: 100,
 
-      // Survival & Unified Reactor Energy (Shield-Free Fighter: agile hull + Q Evade/Chaff)
-      maxHull: 150,
+      // Survival & Unified Reactor Energy (Shield-Free Agile Dogfighter)
+      maxHull: 170,
       maxEnergy: 100,
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
@@ -42,20 +42,13 @@
       maxTurnRate: 2.55, // rad/s
       angularDrag: 6.2,
 
-      // Shield-Free Fighter Architecture: Q triggers Evasive Thruster Snap + Chaff Flare
+      // Shield-Free Fighter Architecture: pure agile dogfighter (no Q shield/ability)
       hasShield: false,
       frontArcHalfAngle: 0,
       shieldRadius: 0,
       shieldUpkeepPerSec: 0,
       shieldEnergyPerDamage: 0,
       shieldMinActivateEnergy: 0,
-
-      // Evasive Thruster + Chaff Flare (Q) baseline stats (modified by Layer 1 Countermeasure slot)
-      evadeEnergyCost: 22,
-      evadeCooldown: 1.8,
-      evadeImpulse: 24000, // 240 u/s lateral snap on 100-mass hull (scales naturally via F = m*a)
-      chaffRadius: 120,
-      chaffLockBreakDuration: 0.65,
 
       // Weapon mount offsets in ship-local space (x = forward, y = starboard)
       hardpoints: [
@@ -111,7 +104,7 @@
       mass: 480,
 
       // Survival & Unified Reactor Energy
-      maxHull: 590,
+      maxHull: 620,
       maxEnergy: 205,
       energyRegenPerSec: 36,
       energyRegenDelay: 0.38,
@@ -1099,11 +1092,8 @@
 
     const reactorOpt = hasSubsystems ? HB.Data.getSubsystemOption('reactor', norm.reactor) : null;
     const engineOpt = hasSubsystems ? HB.Data.getSubsystemOption('engine', norm.engine) : null;
-    const shieldOpt = hasSubsystems
-      ? HB.Data.getSubsystemOptionForShip
-        ? HB.Data.getSubsystemOptionForShip('shield', norm.shield, base)
-        : HB.Data.getSubsystemOption('shield', norm.shield)
-      : null;
+    const shieldOpt =
+      hasSubsystems && hasShield ? HB.Data.getSubsystemOption('shield', norm.shield) : null;
     const armorOpt = hasSubsystems ? HB.Data.getSubsystemOption('armor', norm.armor) : null;
 
     const rMods = (reactorOpt && reactorOpt.mods) || {};
@@ -1148,7 +1138,7 @@
       turnAccel: roundClean(base.turnAccel * (eMods.turnAccelMult || 1.0)),
       maxTurnRate: roundClean(base.maxTurnRate * (eMods.maxTurnRateMult || 1.0)),
 
-      // Defense: Front Shield (Warships/Bases) OR Evasive Thruster + Chaff Flare (Shield-Free Fighters)
+      // Directional Front Shield (Warships/Bases) — Shield-Free Fighters have zero shield stats
       hasShield,
       frontArcHalfAngle: hasShield ? frontArcHalfDeg * HB.Math.DEG_TO_RAD : 0,
       frontArcDeg: hasShield ? frontArcHalfDeg : 0,
@@ -1162,28 +1152,12 @@
         : 0,
       shieldMinActivateEnergy: hasShield ? base.shieldMinActivateEnergy : 0,
 
-      evadeEnergyCost: hasShield
-        ? 0
-        : Math.round((base.evadeEnergyCost || 22) * (sMods.evadeEnergyMult || 1.0)),
-      evadeCooldown: hasShield
-        ? 0
-        : roundClean((base.evadeCooldown || 1.8) * (sMods.evadeCooldownMult || 1.0)),
-      evadeImpulse: hasShield
-        ? 0
-        : roundClean((base.evadeImpulse || 28000) * (sMods.evadeImpulseMult || 1.0)),
-      chaffRadius: hasShield
-        ? 0
-        : Math.round((base.chaffRadius || 120) * (sMods.chaffRadiusMult || 1.0)),
-      chaffLockBreakDuration: hasShield
-        ? 0
-        : roundClean((base.chaffLockBreakDuration || 0.65) * (sMods.chaffLockBreakMult || 1.0)),
-
       // Active Layer 1 subsystem metadata for HUD, AI & telemetry
       subsystems: {
         ids: Object.assign({}, norm),
         reactor: reactorOpt ? reactorOpt.name : 'Balanced',
         engine: engineOpt ? engineOpt.name : 'Balanced',
-        shield: shieldOpt ? shieldOpt.name : hasShield ? 'Standard' : 'Balanced Evade',
+        shield: hasShield ? (shieldOpt ? shieldOpt.name : 'Standard') : 'None',
         armor: armorOpt ? armorOpt.name : 'Standard',
         summary:
           hasSubsystems && HB.Data.formatSubsystemSummary

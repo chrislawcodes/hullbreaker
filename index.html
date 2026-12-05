@@ -210,7 +210,7 @@
       <!-- Bottom Controls Strip (Collapsible via [H] or [H] KEYS button) -->
       <aside id="hud-controls-bar" class="hud-controls-bar" aria-label="Controls reference">
         <span><kbd>WASD</kbd> Fly</span>
-        <span id="hud-ctrl-q"><kbd>Q</kbd> Evade / Chaff</span>
+        <span id="hud-ctrl-q"><kbd>Q</kbd> Front Shield</span>
         <span><kbd>Shift</kbd> Boost</span>
         <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
         <span><kbd>Tab</kbd>/<kbd>R</kbd> Lock</span>
@@ -275,9 +275,9 @@
               </div>
             </div>
             <div class="guide-pop-section">
-              <div class="guide-sec-label">Q-DEFENSE: FIGHTER EVADE vs. WARSHIP SHIELDS</div>
+              <div class="guide-sec-label">DIRECTIONAL FRONT SHIELDS (WARSHIPS)</div>
               <p class="guide-text">
-                <strong>Fighters</strong> are shield-free — press <kbd>Q</kbd> for a snappy <strong>Evasive Thruster + Chaff Flare</strong> that sidesteps fire, clears nearby missiles/mines, and breaks homing lock. <strong>Corvettes &amp; Frigates</strong> press <kbd>Q</kbd> to toggle their <strong>120° / 180° / 240°</strong> front shield arc (zero overload lockout).
+                <strong>Fighters</strong> are shield-free agile dogfighters — survive with speed, boost-drifting, and flanking. <strong>Corvettes &amp; Frigates</strong> press <kbd>Q</kbd> to toggle their <strong>120° / 180° / 240°</strong> front shield arc (blocking drains unified reactor energy with zero overload lockout).
               </p>
             </div>
             <div class="guide-pop-section">
@@ -285,7 +285,7 @@
               <div class="guide-keys-grid">
                 <span><kbd>W</kbd><kbd>S</kbd> Thrust / Retro</span>
                 <span><kbd>A</kbd><kbd>D</kbd> Turn Ship</span>
-                <span><kbd>Q</kbd> Evade / Shield</span>
+                <span><kbd>Q</kbd> Toggle Shield (Warships)</span>
                 <span><kbd>Shift</kbd> Thrust Boost</span>
                 <span><kbd>LMB</kbd>/<kbd>Space</kbd> Primary</span>
                 <span><kbd>RMB</kbd>/<kbd>F</kbd> Secondary</span>
@@ -843,6 +843,7 @@
   <script src="js/data/weapons.js"></script>
   <script src="js/data/subsystems.js"></script>
   <script src="js/data/ships.js"></script>
+  <script src="js/data/sprites.js"></script>
   <script src="js/data/neural_weights.js"></script>
   <script src="js/game/particles.js"></script>
   <script src="js/game/projectile.js"></script>

@@ -1383,11 +1383,6 @@
       const hasShield = s.def.hasShield !== false;
       const canShield =
         hasShield && s.energy > s.maxEnergy * (this.skill ? this.skill.shieldMinEnergyRatio : 0.2);
-      const evadeCost = s.def.evadeEnergyCost || 22;
-      const evadeReserve = this.skill && this.skill.id === 'rookie' ? 24 : 8;
-      const canEvade =
-        !hasShield && s.evadeCooldownTimer <= 0 && s.energy >= evadeCost + evadeReserve;
-      const chaffR = s.def.chaffRadius || 120;
       const mineSlotIdx = this._findSlotByPredicate((sl) => sl.weaponId === 'drift_mine');
       const hasMineKiter = mineSlotIdx >= 0;
 
@@ -1407,48 +1402,8 @@
       let thrust = 0;
       let boost = false;
       let shield = false;
-      let triggerEvade = false;
       let firePrimary = false;
       let fireSecondary = false;
-
-      // Shield-Free Fighter reactive Q (Evasive Thruster + Chaff Flare) — never holds Q to shield-tank!
-      if (canEvade) {
-        const isRookie = Boolean(this.skill && this.skill.id === 'rookie');
-        const closeMissile = Boolean(
-          threat && threat.projectile.isInterceptable() && threat.distance <= chaffR * 0.96
-        );
-        const closeMine = Boolean(mineHazard && mineHazard.distance <= Math.min(chaffR * 0.92, 115));
-        const railAboutToFire = Boolean(
-          !isRookie &&
-            targetChargingRail &&
-            target.weaponCharge &&
-            target.weaponCharge.elapsed / Math.max(target.weaponCharge.duration, 0.01) >= 0.72
-        );
-        const heavyIncoming = Boolean(
-          threat &&
-            !threat.projectile.isInterceptable() &&
-            threat.timeToHit < (isRookie ? 0.22 : 0.34) &&
-            (threat.projectile.weapon.category === 'flak' ||
-              threat.projectile.weapon.category === 'ordnance' ||
-              threat.projectile.weapon.category === 'kinetic' ||
-              threat.projectile.weapon.category === 'orb' ||
-              threat.projectile.weapon.category === 'vortex' ||
-              threat.projectile.weapon.category === 'mortar' ||
-              threat.projectile.weapon.category === 'torpedo' ||
-              (threat.projectile.weapon.damage || 0) >= 15)
-        );
-        const takingRapidFire = Boolean(
-          !isRookie &&
-            s.hitFlashTimer > 0.08 &&
-            s.hull < s.maxHull * 0.55 &&
-            distance < 400 &&
-            s.energy >= evadeCost + 24
-        );
-
-        if (closeMissile || closeMine || railAboutToFire || heavyIncoming || takingRapidFire) {
-          triggerEvade = true;
-        }
-      }
 
       const triggerSlot = (idx) => {
         const sl = s.weapons[idx];
@@ -1464,13 +1419,7 @@
       const mineClearSlotIdx =
         allowIntercept && mineHazard ? this._findBestInterceptSlot(mineHazard.distance) : -1;
 
-      // If Chaff Flare is popping on a close missile/mine right now, stay aggressive instead of turning away!
-      const chaffClearingThreat = Boolean(
-        triggerEvade && threat && threat.projectile.isInterceptable() && threat.distance <= chaffR * 0.96
-      );
-
       if (
-        !chaffClearingThreat &&
         threat &&
         threat.projectile.isInterceptable() &&
         threat.distance > 65 &&
@@ -1494,7 +1443,7 @@
         if (aimErr <= interceptTol) {
           triggerSlot(interceptSlotIdx);
         }
-      } else if (!triggerEvade && mineHazard && mineClearSlotIdx >= 0) {
+      } else if (mineHazard && mineClearSlotIdx >= 0) {
         const mDef = s.weapons[mineClearSlotIdx].def;
         this.state = 'MINE CLEAR';
         desiredAngle = mineHazard.threatAngle;
@@ -1807,7 +1756,7 @@
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
       s.controls.boost = boost;
-      s.controls.shield = hasShield ? shield : triggerEvade;
+      s.controls.shield = hasShield ? shield : false;
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
     }

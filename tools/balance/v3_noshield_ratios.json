@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T17:02:46.169Z",
+  "generatedAt": "2026-12-05T17:35:02.721Z",
   "only": "ratios",
   "fastMode": false,
   "smallEnergy": null,
@@ -15,53 +15,53 @@
       "capWinPct": 100,
       "swmWinPct": 0,
       "drawPct": 0,
-      "capAvgHull": 51.7,
+      "capAvgHull": 58.1,
       "swmAvgHull": 0,
-      "avgDur": 22.7
+      "avgDur": 22.4
     },
     {
       "label": "3 Fighters vs 1 Corvette (TARGET)",
       "target": true,
       "trials": 12,
-      "capWinPct": 45.8,
-      "swmWinPct": 54.2,
-      "drawPct": 8,
-      "capAvgHull": 15.5,
-      "swmAvgHull": 17.1,
-      "avgDur": 29.4
+      "capWinPct": 41.7,
+      "swmWinPct": 58.3,
+      "drawPct": 0,
+      "capAvgHull": 16.7,
+      "swmAvgHull": 15.3,
+      "avgDur": 27.2
     },
     {
       "label": "4 Fighters vs 1 Corvette",
       "target": false,
       "trials": 12,
-      "capWinPct": 8.3,
-      "swmWinPct": 91.7,
-      "drawPct": 0,
-      "capAvgHull": 2.9,
-      "swmAvgHull": 41,
-      "avgDur": 20.9
+      "capWinPct": 20.8,
+      "swmWinPct": 79.2,
+      "drawPct": 8,
+      "capAvgHull": 5.3,
+      "swmAvgHull": 35.9,
+      "avgDur": 21.2
     },
     {
       "label": "2 Corvettes vs 1 Frigate",
       "target": false,
       "trials": 12,
-      "capWinPct": 91.7,
-      "swmWinPct": 8.3,
+      "capWinPct": 100,
+      "swmWinPct": 0,
       "drawPct": 0,
-      "capAvgHull": 68.3,
-      "swmAvgHull": 1.8,
-      "avgDur": 39.9
+      "capAvgHull": 67.3,
+      "swmAvgHull": 0,
+      "avgDur": 38.1
     },
     {
       "label": "3 Corvettes vs 1 Frigate (TARGET)",
       "target": true,
       "trials": 12,
-      "capWinPct": 58.3,
-      "swmWinPct": 41.7,
+      "capWinPct": 41.7,
+      "swmWinPct": 58.3,
       "drawPct": 0,
-      "capAvgHull": 14.9,
-      "swmAvgHull": 10.8,
-      "avgDur": 61.4
+      "capAvgHull": 10.7,
+      "swmAvgHull": 13.8,
+      "avgDur": 63.2
     },
     {
       "label": "4 Corvettes vs 1 Frigate",
@@ -70,45 +70,45 @@
       "capWinPct": 8.3,
       "swmWinPct": 91.7,
       "drawPct": 0,
-      "capAvgHull": 1.2,
-      "swmAvgHull": 50.1,
-      "avgDur": 45.8
+      "capAvgHull": 2.5,
+      "swmAvgHull": 51.6,
+      "avgDur": 43.2
     },
     {
       "label": "6 Fighters vs 1 Frigate",
       "target": false,
       "trials": 12,
-      "capWinPct": 100,
-      "swmWinPct": 0,
+      "capWinPct": 91.7,
+      "swmWinPct": 8.3,
       "drawPct": 0,
-      "capAvgHull": 64.9,
-      "swmAvgHull": 0,
-      "avgDur": 41.8
+      "capAvgHull": 48.2,
+      "swmAvgHull": 1.5,
+      "avgDur": 46.3
     },
     {
       "label": "9 Fighters vs 1 Frigate (TARGET)",
       "target": true,
       "trials": 12,
-      "capWinPct": 58.3,
-      "swmWinPct": 41.7,
+      "capWinPct": 50,
+      "swmWinPct": 50,
       "drawPct": 0,
-      "capAvgHull": 14.6,
-      "swmAvgHull": 13.9,
-      "avgDur": 51.5
+      "capAvgHull": 18.2,
+      "swmAvgHull": 19.5,
+      "avgDur": 46
     },
     {
       "label": "12 Fighters vs 1 Frigate",
       "target": false,
       "trials": 12,
-      "capWinPct": 16.7,
-      "swmWinPct": 83.3,
+      "capWinPct": 0,
+      "swmWinPct": 100,
       "drawPct": 0,
-      "capAvgHull": 2.2,
-      "swmAvgHull": 41.5,
-      "avgDur": 39.1
+      "capAvgHull": 0,
+      "swmAvgHull": 40.3,
+      "avgDur": 37.1
     }
   ],
   "missions": {},
   "totalMatches": 108,
-  "elapsedSec": 123.3
+  "elapsedSec": 97.2
 }

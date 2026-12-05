@@ -114,82 +114,82 @@
     }
 
     spawnRocketTrail(x, y, backAngle, ignited) {
-      const a = backAngle + HB.Math.randRange(-0.22, 0.22);
+      const a = backAngle + HB.Math.randRange(-0.14, 0.14);
       if (!ignited) {
-        // Subtle cold-launch drift puff before Stage-2 ignition
-        const spd = HB.Math.randRange(15, 40);
+        // Subtle cold-launch drift wisp before Stage-2 ignition
+        const spd = HB.Math.randRange(12, 30);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 1.8,
-          size: HB.Math.randRange(2.0, 3.2),
-          endSize: 5.0,
-          life: HB.Math.randRange(0.22, 0.34),
-          color: '#8899ad',
-          alpha: 0.28
+          drag: 2.0,
+          size: HB.Math.randRange(1.4, 2.2),
+          endSize: 3.0,
+          life: HB.Math.randRange(0.16, 0.24),
+          color: '#9aaac0',
+          alpha: 0.15
         });
         return;
       }
 
-      const spd = HB.Math.randRange(65, 140);
-      // Blazing fiery booster core
+      const spd = HB.Math.randRange(55, 115);
+      // Crisp fiery booster spark
       this.spawnParticle({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        drag: 2.6,
-        size: HB.Math.randRange(3.2, 5.2),
-        endSize: 0.8,
-        life: HB.Math.randRange(0.16, 0.28),
+        drag: 3.0,
+        size: HB.Math.randRange(2.0, 3.2),
+        endSize: 0.5,
+        life: HB.Math.randRange(0.11, 0.18),
         color: Math.random() < 0.35 ? '#fff1b5' : '#ff7b3a',
-        alpha: 0.92
+        alpha: 0.85
       });
-      // Thick billowing military smoke plume
+      // Slender wispy anime contrail puff
       this.spawnParticle({
         x,
         y,
-        vx: Math.cos(a) * (spd * 0.45),
-        vy: Math.sin(a) * (spd * 0.45),
-        drag: 1.35,
-        size: HB.Math.randRange(4.4, 6.8),
-        endSize: 12.5,
-        life: HB.Math.randRange(0.45, 0.78),
-        color: '#6e7e94',
-        alpha: 0.36
+        vx: Math.cos(a) * (spd * 0.36),
+        vy: Math.sin(a) * (spd * 0.36),
+        drag: 1.8,
+        size: HB.Math.randRange(2.2, 3.4),
+        endSize: 5.5,
+        life: HB.Math.randRange(0.26, 0.42),
+        color: '#8fa0b5',
+        alpha: 0.18
       });
     }
 
     spawnSwarmContrail(x, y, backAngle, accentColor) {
-      const a = backAngle + HB.Math.randRange(-0.15, 0.15);
-      const spd = HB.Math.randRange(16, 48);
+      const a = backAngle + HB.Math.randRange(-0.1, 0.1);
+      const spd = HB.Math.randRange(12, 36);
       // Tiny crisp thruster spark
       this.spawnParticle({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        drag: 2.2,
-        size: HB.Math.randRange(1.6, 2.5),
-        endSize: 0.4,
-        life: HB.Math.randRange(0.14, 0.24),
+        drag: 2.6,
+        size: HB.Math.randRange(1.2, 1.9),
+        endSize: 0.3,
+        life: HB.Math.randRange(0.1, 0.17),
         color: accentColor || '#52e5b7',
-        alpha: 0.85
+        alpha: 0.78
       });
-      // Long lingering pale-silver Robotech smoke puff
+      // Slender pale-silver anime contrail wisp
       this.spawnParticle({
         x,
         y,
-        vx: Math.cos(a) * (spd * 0.32),
-        vy: Math.sin(a) * (spd * 0.32),
-        drag: 1.2,
-        size: HB.Math.randRange(2.2, 3.4),
-        endSize: 6.2,
-        life: HB.Math.randRange(0.55, 0.88),
-        color: '#b8c8dc',
-        alpha: 0.3
+        vx: Math.cos(a) * (spd * 0.28),
+        vy: Math.sin(a) * (spd * 0.28),
+        drag: 1.6,
+        size: HB.Math.randRange(1.3, 2.1),
+        endSize: 3.2,
+        life: HB.Math.randRange(0.3, 0.48),
+        color: '#c4d4e6',
+        alpha: 0.15
       });
     }
 
@@ -923,50 +923,50 @@
       });
     }
 
-    /** Thick billowing booster plume for MK-II Siege Torpedo */
+    /** Crisp slender booster contrail for MK-II Siege Torpedo */
     spawnTorpedoTrail(x, y, backAngle, ignited) {
-      const a = backAngle + HB.Math.randRange(-0.24, 0.24);
+      const a = backAngle + HB.Math.randRange(-0.15, 0.15);
       if (!ignited) {
-        const spd = HB.Math.randRange(16, 44);
+        const spd = HB.Math.randRange(12, 32);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 1.6,
-          size: HB.Math.randRange(3.2, 4.8),
-          endSize: 7.5,
-          life: HB.Math.randRange(0.28, 0.45),
-          color: '#93a2b5',
-          alpha: 0.34
+          drag: 1.9,
+          size: HB.Math.randRange(2.0, 3.0),
+          endSize: 4.5,
+          life: HB.Math.randRange(0.18, 0.3),
+          color: '#9aaac0',
+          alpha: 0.18
         });
         return;
       }
 
-      const spd = HB.Math.randRange(75, 165);
+      const spd = HB.Math.randRange(60, 130);
       this.spawnParticle({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        drag: 2.4,
-        size: HB.Math.randRange(4.8, 7.2),
-        endSize: 1.2,
-        life: HB.Math.randRange(0.18, 0.32),
+        drag: 2.8,
+        size: HB.Math.randRange(3.0, 4.4),
+        endSize: 0.8,
+        life: HB.Math.randRange(0.14, 0.22),
         color: Math.random() < 0.38 ? '#fff4c8' : '#ff662e',
-        alpha: 0.95
+        alpha: 0.88
       });
       this.spawnParticle({
         x,
         y,
-        vx: Math.cos(a) * (spd * 0.4),
-        vy: Math.sin(a) * (spd * 0.4),
-        drag: 1.15,
-        size: HB.Math.randRange(6.4, 9.6),
-        endSize: 18.0,
-        life: HB.Math.randRange(0.55, 0.96),
-        color: '#677487',
-        alpha: 0.42
+        vx: Math.cos(a) * (spd * 0.34),
+        vy: Math.sin(a) * (spd * 0.34),
+        drag: 1.6,
+        size: HB.Math.randRange(3.4, 5.0),
+        endSize: 8.5,
+        life: HB.Math.randRange(0.32, 0.52),
+        color: '#8090a4',
+        alpha: 0.2
       });
     }
 
@@ -997,35 +997,35 @@
       }
     }
 
-    /** Crisp white-orange smoke ribbon exhaust for MK-II MLRS Barrage */
+    /** Crisp slender white-orange contrail exhaust for MK-II MLRS Barrage */
     spawnMlrsTrail(x, y, backAngle, ignited) {
-      const a = backAngle + HB.Math.randRange(-0.18, 0.18);
-      const spd = ignited ? HB.Math.randRange(55, 115) : HB.Math.randRange(16, 36);
+      const a = backAngle + HB.Math.randRange(-0.12, 0.12);
+      const spd = ignited ? HB.Math.randRange(45, 95) : HB.Math.randRange(12, 28);
       if (ignited) {
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 2.8,
-          size: HB.Math.randRange(2.4, 3.8),
-          endSize: 0.6,
-          life: HB.Math.randRange(0.14, 0.24),
+          drag: 3.1,
+          size: HB.Math.randRange(1.6, 2.6),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.1, 0.17),
           color: Math.random() < 0.4 ? '#fff5d4' : '#ff7a33',
-          alpha: 0.92
+          alpha: 0.82
         });
       }
       this.spawnParticle({
         x,
         y,
-        vx: Math.cos(a) * (spd * 0.35),
-        vy: Math.sin(a) * (spd * 0.35),
-        drag: 1.25,
-        size: HB.Math.randRange(3.2, 5.2),
-        endSize: 10.5,
-        life: HB.Math.randRange(0.45, 0.8),
-        color: '#c2ccd8',
-        alpha: ignited ? 0.34 : 0.24
+        vx: Math.cos(a) * (spd * 0.3),
+        vy: Math.sin(a) * (spd * 0.3),
+        drag: 1.7,
+        size: HB.Math.randRange(1.8, 2.8),
+        endSize: 4.8,
+        life: HB.Math.randRange(0.25, 0.42),
+        color: '#c6d2e0',
+        alpha: ignited ? 0.16 : 0.12
       });
     }
 
@@ -1126,53 +1126,6 @@
           life: HB.Math.randRange(0.16, 0.38),
           color: i % 3 === 0 ? '#fff5d6' : i % 2 === 0 ? '#ff8438' : accentColor || '#ffb84d',
           alpha: 0.92
-        });
-      }
-    }
-
-    /** Crisp Fighter Evasive Thruster RCS burst + shimmering Chaff Flare countermeasure cloud */
-    spawnEvadeChaffBurst(x, y, dodgeAngle, chaffRadius, accentColor) {
-      const r = chaffRadius || 120;
-      const jetAngle = dodgeAngle + Math.PI;
-
-      // 1. Expanding warm silver-gold Chaff Flare shock ring showing exact disruption radius
-      this.spawnRing(x, y, 10, r, 'rgba(255, 224, 138, 0.72)', 0.34, 2.2);
-      this.spawnRing(x, y, 6, r * 0.54, '#fff4cc', 0.22, 1.8);
-
-      // 2. Shimmering metallic chaff flare cloud drifting in space
-      const flareCount = r >= 160 ? 22 : r <= 90 ? 12 : 16;
-      for (let i = 0; i < flareCount; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(45, r * 1.45);
-        this.spawnParticle({
-          x: x + HB.Math.randRange(-8, 8),
-          y: y + HB.Math.randRange(-8, 8),
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          drag: 3.1,
-          size: HB.Math.randRange(2.0, 4.2),
-          endSize: 0.6,
-          life: HB.Math.randRange(0.45, 0.78),
-          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffd166' : '#dce8f8',
-          alpha: 0.92
-        });
-      }
-
-      // 3. Punchy lateral RCS vernier thruster jet shooting opposite the dodge vector
-      for (let i = 0; i < 12; i++) {
-        const a = jetAngle + HB.Math.randRange(-0.34, 0.34);
-        const spd = HB.Math.randRange(180, 380);
-        this.spawnParticle({
-          x: x + Math.cos(jetAngle) * 10,
-          y: y + Math.sin(jetAngle) * 10,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          drag: 3.6,
-          size: HB.Math.randRange(2.4, 4.8),
-          endSize: 0.4,
-          life: HB.Math.randRange(0.16, 0.3),
-          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? accentColor || '#4cc9f0' : '#ffe29a',
-          alpha: 0.95
         });
       }
     }

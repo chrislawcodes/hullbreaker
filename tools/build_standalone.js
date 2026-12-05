@@ -31,10 +31,26 @@ function buildBundle() {
 
   // Inline every ordered <script src="..."></script> as plain uncompressed JS
   let scriptCount = 0;
+  let spriteCount = 0;
   out = out.replace(/<script\s+src="([^"]+)"><\/script>/g, (_m, relPath) => {
     const absPath = path.join(ROOT, relPath);
     const code = fs.readFileSync(absPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
     scriptCount++;
+    if (relPath === 'js/data/sprites.js') {
+      const spriteDir = path.join(ROOT, 'assets', 'sprites');
+      const inlineMap = {};
+      if (fs.existsSync(spriteDir)) {
+        for (const f of fs.readdirSync(spriteDir).sort()) {
+          if (!f.endsWith('.png')) continue;
+          const key = f.replace(/\.png$/i, '');
+          const b64 = fs.readFileSync(path.join(spriteDir, f)).toString('base64');
+          inlineMap[key] = `data:image/png;base64,${b64}`;
+          spriteCount++;
+        }
+      }
+      const inject = `<script data-module="inline-sprites">\n(function(g){var HB=g.Hullbreaker=g.Hullbreaker||{};HB.INLINE_SPRITE_URLS=${JSON.stringify(inlineMap)};})(window);\n  </script>\n  `;
+      return `${inject}<script data-module="${relPath}">\n${code}\n  </script>`;
+    }
     return `<script data-module="${relPath}">\n${code}\n  </script>`;
   });
 

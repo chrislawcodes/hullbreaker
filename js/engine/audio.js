@@ -1631,59 +1631,6 @@
       noise.stop(now + 0.24);
     }
 
-    /** Crisp lateral RCS thruster whoosh + metallic Chaff Flare pop for Shield-Free Fighters */
-    playEvadeChaff(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const now = this.ctx.currentTime;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale || 1);
-      const out = this._createOutNode(spatial.pan, 0.34 * spatial.gain);
-
-      // Lateral RCS thruster burst (swept bandpass air/plasma jet)
-      const jet = this.ctx.createBufferSource();
-      jet.buffer = this.noiseBuffer;
-      const jFilter = this.ctx.createBiquadFilter();
-      jFilter.type = 'bandpass';
-      jFilter.frequency.setValueAtTime(2150 * pitch, now);
-      jFilter.frequency.exponentialRampToValueAtTime(480 * pitch, now + 0.19);
-      jFilter.Q.setValueAtTime(1.2, now);
-      const jGain = this.ctx.createGain();
-      jGain.gain.setValueAtTime(0.75, now);
-      jGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      jet.connect(jFilter);
-      jFilter.connect(jGain);
-      jGain.connect(out);
-      jet.start(now);
-      jet.stop(now + 0.22);
-
-      // Crisp metallic chaff canister pop + shimmer ping
-      const pop = this.ctx.createOscillator();
-      const popG = this.ctx.createGain();
-      pop.type = 'triangle';
-      pop.frequency.setValueAtTime(1040 * pitch, now);
-      pop.frequency.exponentialRampToValueAtTime(1620 * pitch, now + 0.055);
-      popG.gain.setValueAtTime(0.32, now);
-      popG.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-      pop.connect(popG);
-      popG.connect(out);
-      pop.start(now);
-      pop.stop(now + 0.095);
-
-      const crackle = this.ctx.createBufferSource();
-      crackle.buffer = this.noiseBuffer;
-      const cFilter = this.ctx.createBiquadFilter();
-      cFilter.type = 'highpass';
-      cFilter.frequency.setValueAtTime(2600, now);
-      const cGain = this.ctx.createGain();
-      cGain.gain.setValueAtTime(0.38, now + 0.02);
-      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      crackle.connect(cFilter);
-      cFilter.connect(cGain);
-      cGain.connect(out);
-      crackle.start(now + 0.015);
-      crackle.stop(now + 0.18);
-    }
-
     /** Hull impact audio: Anti-Hull Kinetic/Explosive (1.5x heavy armor crack) vs Energy hull chip (0.75x lighter tap) */
     playHullHit(arc, weaponDef, scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;

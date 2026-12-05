@@ -195,13 +195,12 @@
         }
       }
 
-      // 2. Robotech-Style Swirling Homing Guidance (broken while target Chaff Flare is active)
+      // 2. Robotech-Style Swirling Homing Guidance
       if (
         this.weapon.homingTurnRate > 0 &&
         this.age >= (this.weapon.homingDelay || 0) &&
         this.target &&
-        this.target.alive &&
-        !(this.target.chaffTimer > 0)
+        this.target.alive
       ) {
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
@@ -274,22 +273,22 @@
       }
       this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
 
-      // Record trail samples (long curving smoke ribbons for Swarm Missiles, Torpedoes, MLRS, Plasma Mortar, Vortex & Railgun wakes)
+      // Record trail samples (crisp slender anime contrails for Swarm Missiles, Torpedoes, MLRS, Rockets, Orbs & Railgun wakes)
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
         this.trailSampleTimer = 0;
         this.trail.push({ x: this.x, y: this.y });
         const maxPoints =
           this.weapon.trailStyle === 'swarm'
-            ? 28
+            ? 22
             : this.weapon.trailStyle === 'torpedo'
-              ? 24
+              ? 18
               : this.weapon.trailStyle === 'mlrs'
-                ? 22
+                ? 16
                 : this.weapon.trailStyle === 'rail'
                   ? 20
                   : this.weapon.trailStyle === 'rocket'
-                    ? 18
+                    ? 13
                     : this.weapon.trailStyle === 'orb' ||
                         this.weapon.trailStyle === 'vortex' ||
                         this.weapon.trailStyle === 'mortar'
@@ -325,17 +324,17 @@
         const interval =
           ts === 'rocket' || ts === 'mlrs'
             ? this.ignited
-              ? 0.018
-              : 0.055
+              ? 0.048
+              : 0.11
             : ts === 'torpedo'
               ? this.ignited
-                ? 0.02
-                : 0.055
+                ? 0.045
+                : 0.1
               : ts === 'orb' || ts === 'vortex' || ts === 'mortar'
                 ? 0.036
                 : ts === 'flak'
                   ? 0.035
-                  : 0.022;
+                  : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
           if (ts === 'orb' || ts === 'vortex') {

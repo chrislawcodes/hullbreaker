@@ -300,7 +300,7 @@
       name: 'MK-I Salvo Rockets',
       shortName: 'ROCKETS',
       roleLabel: '2-Stage Heavy',
-      summary: 'Twin warheads cold-drop then ignite boosters hard. Heavy hull-breaker; shootable mid-flight by PD & Chaff.',
+      summary: 'Twin warheads cold-drop then ignite boosters hard. Heavy hull-breaker; shootable mid-flight by gunfire & PD.',
       category: 'ordnance',
       damageType: 'explosive',
       fireMode: 'projectile',
@@ -327,7 +327,7 @@
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 36,
-      interceptable: true, // Shootable mid-flight by opposing gunfire, PD turrets, beams, flak & Fighter Chaff
+      interceptable: true, // Shootable mid-flight by opposing gunfire, PD turrets, beams & flak
       interceptHp: 8,
       interceptRadius: 14,
 
