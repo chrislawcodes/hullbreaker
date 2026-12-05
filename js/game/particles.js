@@ -44,8 +44,13 @@
         life: opts.life || 0.4,
         maxLife: opts.life || 0.4,
         color: opts.color || '#ffffff',
+        coreColor: opts.coreColor || null,
+        strokeColor: opts.strokeColor || null,
         alpha: opts.alpha !== undefined ? opts.alpha : 1,
-        shape: opts.shape || 'circle'
+        shape: opts.shape || 'circle',
+        angle: opts.angle !== undefined ? opts.angle : Math.random() * HB.Math.TWO_PI,
+        spin: opts.spin || 0,
+        additive: Boolean(opts.additive)
       });
     }
 
@@ -414,18 +419,21 @@
     spawnHitBurst(x, y, normalAngle, color, count, ringRadius) {
       for (let i = 0; i < count; i++) {
         const a = normalAngle + HB.Math.randRange(-1.1, 1.1);
-        const spd = HB.Math.randRange(75, 250);
+        const spd = HB.Math.randRange(85, 275);
+        const isSpark = i % 2 === 0;
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 3.0,
-          size: HB.Math.randRange(2.0, 4.2),
+          drag: isSpark ? 3.6 : 3.0,
+          size: isSpark ? HB.Math.randRange(2.2, 4.0) : HB.Math.randRange(2.0, 4.0),
           endSize: 0.4,
-          life: HB.Math.randRange(0.2, 0.48),
-          color,
-          alpha: 0.95
+          life: HB.Math.randRange(0.18, 0.42),
+          color: i % 4 === 0 ? '#fff6d6' : color,
+          alpha: 0.96,
+          shape: isSpark ? 'spark' : 'circle',
+          additive: isSpark
         });
       }
       if (ringRadius > 0) {
@@ -436,30 +444,78 @@
     spawnShipExplosion(x, y, primaryColor, shipScale) {
       const sc = HB.Math.clamp(shipScale || 1.0, 1.0, 6.0);
       const radMult = 1 + (sc - 1) * 0.42; // 1.0x Fighter, 1.84x Corvette, 3.1x Frigate
-      const count = Math.round(46 + (sc - 1) * 14);
+      const sparkCount = Math.round(28 + (sc - 1) * 9);
+      const puffCount = Math.round(11 + (sc - 1) * 4);
+      const debrisCount = Math.round(10 + (sc - 1) * 4);
 
-      this.spawnRing(x, y, 10 * radMult, 110 * radMult, '#ffd166', 0.55 + (sc - 1) * 0.06, 3.5 + (sc - 1) * 0.45);
-      this.spawnRing(x, y, 6 * radMult, 75 * radMult, primaryColor || '#ef5350', 0.42 + (sc - 1) * 0.05, 2.5 + (sc - 1) * 0.35);
+      this.spawnRing(x, y, 10 * radMult, 114 * radMult, '#ffd166', 0.56 + (sc - 1) * 0.06, 3.6 + (sc - 1) * 0.45);
+      this.spawnRing(x, y, 6 * radMult, 76 * radMult, primaryColor || '#ef5350', 0.42 + (sc - 1) * 0.05, 2.6 + (sc - 1) * 0.35);
       if (sc >= 3.0) {
-        this.spawnRing(x, y, 16 * radMult, 148 * radMult, '#fff5d6', 0.72, 4.2);
+        this.spawnRing(x, y, 16 * radMult, 154 * radMult, '#fff5d6', 0.72, 4.4);
       }
 
-      const colors = ['#fff3c4', '#ffb74d', '#ff7043', primaryColor || '#ef5350', '#98abc4'];
-      const spread = 8 * radMult;
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(45, 340) * (1 + (sc - 1) * 0.14);
+      // 1. Classic 1984 OVA billowing dark-inked cel-shaded fireball puffs (warm cream -> amber -> vermilion)
+      const spread = 9 * radMult;
+      for (let i = 0; i < puffCount; i++) {
+        const a = (i / puffCount) * HB.Math.TWO_PI + HB.Math.randRange(-0.28, 0.28);
+        const spd = HB.Math.randRange(22, 128) * (1 + (sc - 1) * 0.18);
+        const isHot = i % 3 !== 2;
         this.spawnParticle({
           x: x + HB.Math.randRange(-spread, spread),
           y: y + HB.Math.randRange(-spread, spread),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(1.0, 2.2),
-          size: HB.Math.randRange(2.5, 7.5) * (1 + (sc - 1) * 0.16),
-          endSize: 0.6,
-          life: HB.Math.randRange(0.45, 1.15) * (1 + (sc - 1) * 0.12),
-          color: colors[i % colors.length],
-          alpha: 0.95
+          drag: HB.Math.randRange(2.1, 3.2),
+          size: HB.Math.randRange(8.5, 16) * (1 + (sc - 1) * 0.28),
+          endSize: HB.Math.randRange(14, 24) * (1 + (sc - 1) * 0.3),
+          life: HB.Math.randRange(0.46, 0.96) * (1 + (sc - 1) * 0.14),
+          color: isHot ? (i % 2 === 0 ? '#ff8b38' : '#ef4b3c') : '#454856',
+          coreColor: isHot ? '#fff3c4' : '#9499a8',
+          strokeColor: '#0b0e16',
+          alpha: isHot ? 0.92 : 0.68,
+          shape: 'cel_puff'
+        });
+      }
+
+      // 2. Blazing additive 1980s Macross radial velocity sparks
+      const sparkColors = ['#fff5cc', '#ffd166', '#ff8c38', primaryColor || '#ff5c4d'];
+      for (let i = 0; i < sparkCount; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(95, 390) * (1 + (sc - 1) * 0.16);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-spread * 0.6, spread * 0.6),
+          y: y + HB.Math.randRange(-spread * 0.6, spread * 0.6),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: HB.Math.randRange(1.4, 2.6),
+          size: HB.Math.randRange(2.4, 5.2) * (1 + (sc - 1) * 0.14),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.32, 0.84) * (1 + (sc - 1) * 0.12),
+          color: sparkColors[i % sparkColors.length],
+          alpha: 0.98,
+          shape: 'spark',
+          additive: true
+        });
+      }
+
+      // 3. Tumbling hand-inked angular hull plating shards
+      for (let i = 0; i < debrisCount; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(55, 225) * (1 + (sc - 1) * 0.14);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-spread * 0.8, spread * 0.8),
+          y: y + HB.Math.randRange(-spread * 0.8, spread * 0.8),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: HB.Math.randRange(0.85, 1.55),
+          size: HB.Math.randRange(3.2, 6.8) * (1 + (sc - 1) * 0.18),
+          endSize: HB.Math.randRange(1.6, 3.2),
+          life: HB.Math.randRange(0.65, 1.35) * (1 + (sc - 1) * 0.1),
+          color: i % 3 === 0 ? (primaryColor || '#b8c4d4') : i % 2 === 0 ? '#cfd9e6' : '#586475',
+          strokeColor: '#090d16',
+          alpha: 0.94,
+          shape: 'debris',
+          spin: HB.Math.randRange(-9, 9)
         });
       }
     }
@@ -469,18 +525,20 @@
       this.spawnRing(x, y, 4, 24, '#ffd27d', 0.14, 2.2);
       for (let i = 0; i < 14; i++) {
         const a = angle + HB.Math.randRange(-half * 1.05, half * 1.05);
-        const spd = HB.Math.randRange(130, 340);
+        const spd = HB.Math.randRange(140, 350);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 7.2,
-          size: HB.Math.randRange(2.0, 4.4),
+          drag: 7.0,
+          size: HB.Math.randRange(2.0, 4.2),
           endSize: 0.3,
           life: HB.Math.randRange(0.07, 0.16),
           color: i % 3 === 0 ? '#fff9e0' : i % 2 === 0 ? '#ffaa44' : '#ff7b38',
-          alpha: 0.96
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -513,7 +571,9 @@
           endSize: 0.3,
           life: HB.Math.randRange(0.16, 0.32),
           color: i % 3 === 0 ? '#ffffff' : color || '#48d6ff',
-          alpha: 0.9
+          alpha: 0.92,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -521,41 +581,43 @@
     spawnOrbWake(x, y, color, radius) {
       const r = radius || 15;
       const a = Math.random() * HB.Math.TWO_PI;
-      const offsetR = HB.Math.randRange(0, r * 0.65);
-      const spd = HB.Math.randRange(12, 42);
+      const offsetR = HB.Math.randRange(0, r * 0.6);
+      const spd = HB.Math.randRange(10, 36);
       this.spawnParticle({
         x: x + Math.cos(a) * offsetR,
         y: y + Math.sin(a) * offsetR,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        drag: 2.2,
-        size: HB.Math.randRange(2.2, 4.4),
-        endSize: 0.4,
-        life: HB.Math.randRange(0.24, 0.46),
-        color: Math.random() < 0.3 ? '#e8fdff' : color || '#2be4ff',
-        alpha: 0.72
+        drag: 2.3,
+        size: HB.Math.randRange(1.8, 3.4),
+        endSize: 0.3,
+        life: HB.Math.randRange(0.2, 0.38),
+        color: Math.random() < 0.25 ? '#b8f3ff' : color || '#25b8d9',
+        alpha: 0.56
       });
     }
 
     spawnPlasmaOrbBurst(x, y, splashRadius, color) {
       const r = splashRadius || 56;
-      const c = color || '#2be4ff';
-      this.spawnRing(x, y, 8, r, c, 0.34, 3.2);
-      this.spawnRing(x, y, 4, r * 0.62, '#ffffff', 0.22, 2.0);
-      for (let i = 0; i < 20; i++) {
+      const c = color || '#25b8d9';
+      this.spawnRing(x, y, 8, r, c, 0.34, 3.0);
+      this.spawnRing(x, y, 4, r * 0.58, '#b8f3ff', 0.22, 1.9);
+      for (let i = 0; i < 18; i++) {
         const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(65, 270);
+        const spd = HB.Math.randRange(65, 255);
         this.spawnParticle({
           x: x + HB.Math.randRange(-6, 6),
           y: y + HB.Math.randRange(-6, 6),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 3.0,
-          size: HB.Math.randRange(2.4, 5.4),
+          drag: 3.1,
+          size: HB.Math.randRange(2.2, 4.6),
           endSize: 0.4,
-          life: HB.Math.randRange(0.22, 0.48),
-          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? c : '#7ef0ff',
-          alpha: 0.95
+          life: HB.Math.randRange(0.2, 0.44),
+          color: i % 3 === 0 ? '#d8f9ff' : i % 2 === 0 ? c : '#5ce1ff',
+          alpha: 0.88,
+          shape: i % 2 === 0 ? 'spark' : 'circle',
+          additive: true
         });
       }
     }
@@ -564,21 +626,43 @@
       const r = splashRadius || 72;
       this.spawnRing(x, y, 8, r, '#ff7b38', 0.38, 3.6);
       this.spawnRing(x, y, 5, r * 0.58, '#fff0b8', 0.24, 2.2);
-      const colors = ['#fff5cc', '#ffb84d', '#ff7b38', '#ef5350', '#8b99ac'];
-      for (let i = 0; i < 24; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(60, 290);
+      // Cel-inked fireball puffs
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * HB.Math.TWO_PI + HB.Math.randRange(-0.3, 0.3);
+        const spd = HB.Math.randRange(26, 98);
         this.spawnParticle({
           x: x + HB.Math.randRange(-5, 5),
           y: y + HB.Math.randRange(-5, 5),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(2.0, 3.6),
-          size: HB.Math.randRange(2.2, 6.2),
-          endSize: 0.5,
-          life: HB.Math.randRange(0.26, 0.62),
+          drag: 2.5,
+          size: HB.Math.randRange(7, 12),
+          endSize: HB.Math.randRange(12, 18),
+          life: HB.Math.randRange(0.32, 0.58),
+          color: i % 2 === 0 ? '#ff7b38' : '#ef5350',
+          coreColor: '#fff5cc',
+          strokeColor: '#0b0e16',
+          alpha: 0.9,
+          shape: 'cel_puff'
+        });
+      }
+      const colors = ['#fff5cc', '#ffb84d', '#ff7b38', '#ef5350'];
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(75, 310);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-5, 5),
+          y: y + HB.Math.randRange(-5, 5),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: HB.Math.randRange(2.2, 3.6),
+          size: HB.Math.randRange(2.2, 4.8),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.24, 0.54),
           color: colors[i % colors.length],
-          alpha: 0.95
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -609,8 +693,8 @@
       this.spawnRing(x, y, 8, r, 'rgba(255, 168, 72, 0.9)', 0.34, 3.4);
       this.spawnRing(x, y, 4, r * 0.56, '#fff3d0', 0.18, 2.4);
 
-      // Billowing dark-amber flak smoke cloud puffs
-      for (let i = 0; i < 12; i++) {
+      // Billowing 1984 OVA dark-inked flak cel cloud puffs
+      for (let i = 0; i < 10; i++) {
         const a = Math.random() * HB.Math.TWO_PI;
         const distOff = HB.Math.randRange(0, r * 0.35);
         const spd = HB.Math.randRange(22, 95);
@@ -620,11 +704,14 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.6,
-          size: HB.Math.randRange(7, 13),
-          endSize: HB.Math.randRange(14, 22),
-          life: HB.Math.randRange(0.42, 0.72),
+          size: HB.Math.randRange(6.5, 11.5),
+          endSize: HB.Math.randRange(12, 19),
+          life: HB.Math.randRange(0.38, 0.66),
           color: i % 3 === 0 ? '#5b4c42' : '#3a3c44',
-          alpha: 0.44
+          coreColor: i % 2 === 0 ? '#ffb14a' : '#736c68',
+          strokeColor: '#0a0d14',
+          alpha: 0.56,
+          shape: 'cel_puff'
         });
       }
 
@@ -642,7 +729,9 @@
           endSize: 0.4,
           life: HB.Math.randRange(0.18, 0.36),
           color: i % 3 === 0 ? '#fff7dc' : i % 2 === 0 ? '#ffb14a' : '#ff7b38',
-          alpha: 0.96
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -667,7 +756,9 @@
           endSize: 0.4,
           life: HB.Math.randRange(0.28, 0.56),
           color: i % 3 === 0 ? '#f0e8ff' : i % 2 === 0 ? '#9b7bff' : '#5ce1ff',
-          alpha: 0.9
+          alpha: 0.9,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -687,7 +778,9 @@
           endSize: 0.3,
           life: HB.Math.randRange(0.16, 0.3),
           color: i % 2 === 0 ? '#b8f4ff' : '#9b7bff',
-          alpha: 0.92
+          alpha: 0.92,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -700,17 +793,22 @@
       for (let i = 0; i < count; i++) {
         const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
         const spd = HB.Math.randRange(55, 195);
+        const isChip = i % 2 === 0;
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 3.2,
-          size: HB.Math.randRange(1.8, 3.8),
-          endSize: 0.5,
-          life: HB.Math.randRange(0.18, 0.42),
+          drag: isChip ? 2.4 : 3.4,
+          size: isChip ? HB.Math.randRange(2.4, 4.4) : HB.Math.randRange(1.8, 3.4),
+          endSize: 0.6,
+          life: HB.Math.randRange(0.2, 0.46),
           color: colors[i % colors.length],
-          alpha: 0.9
+          strokeColor: isChip ? '#0a0d14' : null,
+          alpha: 0.92,
+          shape: isChip ? 'debris' : 'spark',
+          spin: isChip ? HB.Math.randRange(-8, 8) : 0,
+          additive: !isChip
         });
       }
       this.spawnRing(x, y, 3, isMonolith ? 18 : 22, isMonolith ? '#8b99ac' : '#c9b498', 0.18, 1.6);
@@ -729,12 +827,16 @@
           y: y + HB.Math.randRange(-r * 0.35, r * 0.35),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: isDust ? 1.4 : 2.1,
-          size: isDust ? HB.Math.randRange(6, 12) : HB.Math.randRange(2.4, 5.2),
-          endSize: isDust ? HB.Math.randRange(14, 22) : 0.6,
-          life: isDust ? HB.Math.randRange(0.55, 1.05) : HB.Math.randRange(0.35, 0.72),
+          drag: isDust ? 1.5 : 1.7,
+          size: isDust ? HB.Math.randRange(6, 11) : HB.Math.randRange(3.2, 6.2),
+          endSize: isDust ? HB.Math.randRange(13, 20) : 1.2,
+          life: isDust ? HB.Math.randRange(0.55, 1.0) : HB.Math.randRange(0.45, 0.88),
           color: colors[i % colors.length],
-          alpha: isDust ? 0.38 : 0.92
+          coreColor: isDust ? '#d8c5aa' : null,
+          strokeColor: '#0a0d14',
+          alpha: isDust ? 0.42 : 0.94,
+          shape: isDust ? 'cel_puff' : 'debris',
+          spin: isDust ? 0 : HB.Math.randRange(-7, 7)
         });
       }
     }
@@ -752,12 +854,16 @@
           y: y + HB.Math.randRange(-r * 0.3, r * 0.3),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: isDust ? 1.5 : 2.2,
-          size: isDust ? HB.Math.randRange(5, 10) : HB.Math.randRange(2.0, 4.2),
-          endSize: isDust ? HB.Math.randRange(12, 18) : 0.5,
-          life: isDust ? HB.Math.randRange(0.5, 0.92) : HB.Math.randRange(0.32, 0.65),
+          drag: isDust ? 1.6 : 1.9,
+          size: isDust ? HB.Math.randRange(5, 9.5) : HB.Math.randRange(2.6, 5.2),
+          endSize: isDust ? HB.Math.randRange(11, 17) : 1.0,
+          life: isDust ? HB.Math.randRange(0.48, 0.88) : HB.Math.randRange(0.38, 0.72),
           color: colors[i % colors.length],
-          alpha: isDust ? 0.36 : 0.88
+          coreColor: isDust ? '#d4c0a4' : null,
+          strokeColor: '#0a0d14',
+          alpha: isDust ? 0.4 : 0.92,
+          shape: isDust ? 'cel_puff' : 'debris',
+          spin: isDust ? 0 : HB.Math.randRange(-8, 8)
         });
       }
     }
@@ -977,22 +1083,45 @@
       this.spawnRing(x, y, 8, r * 0.72, '#ffb347', 0.42, 3.6);
       this.spawnRing(x, y, 5, r * 0.42, '#fff7d6', 0.26, 2.8);
 
-      const colors = ['#fff8dc', '#ffd166', '#ff8c38', '#ff5232', '#6e7b8c'];
-      for (let i = 0; i < 40; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const isSmoke = i % 5 === 4;
-        const spd = isSmoke ? HB.Math.randRange(28, 125) : HB.Math.randRange(80, 380);
+      // Iconic 1984 OVA dark-inked billowing cel fireballs
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * HB.Math.TWO_PI + HB.Math.randRange(-0.25, 0.25);
+        const spd = HB.Math.randRange(28, 138);
+        const isSmoke = i % 3 === 2;
         this.spawnParticle({
           x: x + HB.Math.randRange(-10, 10),
           y: y + HB.Math.randRange(-10, 10),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: isSmoke ? 1.4 : HB.Math.randRange(1.8, 3.2),
-          size: isSmoke ? HB.Math.randRange(9, 15) : HB.Math.randRange(3.2, 7.8),
-          endSize: isSmoke ? HB.Math.randRange(20, 28) : 0.6,
-          life: isSmoke ? HB.Math.randRange(0.6, 1.05) : HB.Math.randRange(0.32, 0.78),
+          drag: isSmoke ? 1.8 : 2.3,
+          size: isSmoke ? HB.Math.randRange(10, 16) : HB.Math.randRange(9, 15),
+          endSize: isSmoke ? HB.Math.randRange(18, 26) : HB.Math.randRange(14, 22),
+          life: isSmoke ? HB.Math.randRange(0.55, 0.95) : HB.Math.randRange(0.42, 0.78),
+          color: isSmoke ? '#494d5c' : i % 2 === 0 ? '#ff7a33' : '#ef4444',
+          coreColor: isSmoke ? '#9ea5b8' : '#fff5cc',
+          strokeColor: '#0b0e16',
+          alpha: isSmoke ? 0.62 : 0.94,
+          shape: 'cel_puff'
+        });
+      }
+
+      const colors = ['#fff8dc', '#ffd166', '#ff8c38', '#ff5232'];
+      for (let i = 0; i < 28; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(95, 410);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-8, 8),
+          y: y + HB.Math.randRange(-8, 8),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: HB.Math.randRange(1.8, 3.2),
+          size: HB.Math.randRange(2.8, 5.8),
+          endSize: 0.5,
+          life: HB.Math.randRange(0.3, 0.72),
           color: colors[i % colors.length],
-          alpha: isSmoke ? 0.44 : 0.96
+          alpha: 0.98,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -1034,21 +1163,43 @@
       const r = splashRadius || 42;
       this.spawnRing(x, y, 5, r, '#ff7a33', 0.28, 2.8);
       this.spawnRing(x, y, 3, r * 0.56, '#fff4cc', 0.18, 1.8);
-      const colors = ['#fff5d4', '#ffb84d', '#ff7a33', '#ef5350', '#7e8b9c'];
-      for (let i = 0; i < 14; i++) {
+      // Compact OVA cel puff core
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * HB.Math.TWO_PI + HB.Math.randRange(-0.4, 0.4);
+        const spd = HB.Math.randRange(18, 65);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-3, 3),
+          y: y + HB.Math.randRange(-3, 3),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 2.8,
+          size: HB.Math.randRange(5, 8.5),
+          endSize: HB.Math.randRange(8.5, 13),
+          life: HB.Math.randRange(0.24, 0.42),
+          color: i % 2 === 0 ? '#ff7a33' : '#ef5350',
+          coreColor: '#fff5d4',
+          strokeColor: '#0b0e16',
+          alpha: 0.88,
+          shape: 'cel_puff'
+        });
+      }
+      const colors = ['#fff5d4', '#ffb84d', '#ff7a33', '#ef5350'];
+      for (let i = 0; i < 11; i++) {
         const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(45, 220);
+        const spd = HB.Math.randRange(60, 240);
         this.spawnParticle({
           x: x + HB.Math.randRange(-4, 4),
           y: y + HB.Math.randRange(-4, 4),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 2.9,
-          size: HB.Math.randRange(2.0, 4.8),
-          endSize: 0.5,
-          life: HB.Math.randRange(0.2, 0.46),
+          drag: 3.1,
+          size: HB.Math.randRange(2.0, 4.2),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.18, 0.42),
           color: colors[i % colors.length],
-          alpha: 0.94
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -1079,7 +1230,9 @@
           endSize: 0.4,
           life: HB.Math.randRange(0.16, 0.34),
           color: i === 0 ? '#fff5d6' : Math.random() < 0.5 ? '#ffaa44' : '#ff6b2b',
-          alpha: 0.82 + inten * 0.16
+          alpha: 0.82 + inten * 0.16,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -1104,7 +1257,11 @@
           endSize: 0.5,
           life: HB.Math.randRange(0.28, 0.72),
           color: colors[i % colors.length],
-          alpha: 0.94
+          alpha: 0.94,
+          shape: i % 3 === 0 ? 'cel_puff' : 'spark',
+          coreColor: i % 3 === 0 ? '#fff5d6' : null,
+          strokeColor: i % 3 === 0 ? '#0b0e16' : null,
+          additive: i % 3 !== 0
         });
       }
     }
@@ -1125,7 +1282,9 @@
           endSize: 0.4,
           life: HB.Math.randRange(0.16, 0.38),
           color: i % 3 === 0 ? '#fff5d6' : i % 2 === 0 ? '#ff8438' : accentColor || '#ffb84d',
-          alpha: 0.92
+          alpha: 0.92,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -1143,6 +1302,9 @@
         p.vy *= damp;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        if (p.spin) {
+          p.angle += p.spin * dt;
+        }
       }
 
       for (let i = this.rings.length - 1; i >= 0; i--) {

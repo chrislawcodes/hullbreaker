@@ -400,9 +400,15 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Tactical Blueprint Grid + Centerline Axis
+    // 1. 1984 OVA Mecha Technical Manual (Settei) Grid, Centerline & Corner Registration Ticks
     ctx.save();
-    ctx.strokeStyle = 'rgba(138, 174, 214, 0.075)';
+    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, 'rgba(7, 13, 26, 0.92)');
+    bgGrad.addColorStop(1, 'rgba(11, 18, 34, 0.88)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(138, 174, 214, 0.08)';
     ctx.lineWidth = 1;
     const gridStep = 24;
     for (let gx = gridStep; gx < w; gx += gridStep) {
@@ -417,13 +423,33 @@
       ctx.lineTo(w, gy);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(76, 201, 240, 0.14)';
+    ctx.strokeStyle = 'rgba(76, 201, 240, 0.16)';
     ctx.setLineDash([4, 5]);
     ctx.beginPath();
     ctx.moveTo(xform.cx, 10);
     ctx.lineTo(xform.cx, h - 10);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Crisp 1984 anime cel registration corner ticks
+    ctx.strokeStyle = 'rgba(126, 212, 248, 0.34)';
+    ctx.lineWidth = 1.4;
+    const cPad = 8;
+    const cLen = 11;
+    ctx.beginPath();
+    ctx.moveTo(cPad, cPad + cLen);
+    ctx.lineTo(cPad, cPad);
+    ctx.lineTo(cPad + cLen, cPad);
+    ctx.moveTo(w - cPad - cLen, cPad);
+    ctx.lineTo(w - cPad, cPad);
+    ctx.lineTo(w - cPad, cPad + cLen);
+    ctx.moveTo(w - cPad, h - cPad - cLen);
+    ctx.lineTo(w - cPad, h - cPad);
+    ctx.lineTo(w - cPad - cLen, h - cPad);
+    ctx.moveTo(cPad + cLen, h - cPad);
+    ctx.lineTo(cPad, h - cPad);
+    ctx.lineTo(cPad, h - cPad - cLen);
+    ctx.stroke();
     ctx.restore();
 
     // 2. Shield Arc Guide / Real-Time Subsystem Shield Preview (Warships only; Fighters are shield-free)
@@ -498,7 +524,7 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeText, xform.cx, by + 0.5);
       } else {
-        // Clean subtle shield arc on Mission & Fighter Weapons canvases
+        // Clean subtle shield arc on Mission & Weapons canvases
         ctx.strokeStyle = 'rgba(76, 201, 240, 0.16)';
         ctx.lineWidth = 7;
         ctx.lineCap = 'round';
@@ -515,22 +541,35 @@
       ctx.restore();
     }
 
-    // 3. Engine Thruster Plumes & Agile Vernier Jets (Under Hull)
+    // 3. 1984 OVA Additive Engine Thruster Plumes & Agile Vernier Jets (Under Hull)
     const engineId = subsystems.engine || 'balanced';
     const drawPlume = (lx, ly, halfW, len, isHighSpeed) => {
+      const base = pt(lx, ly);
       const baseL = pt(lx, ly - halfW);
       const baseR = pt(lx, ly + halfW);
       const tip = pt(lx - len, ly);
-      const innerL = pt(lx, ly - halfW * 0.45);
-      const innerR = pt(lx, ly + halfW * 0.45);
-      const innerTip = pt(lx - len * 0.58, ly);
+      const innerL = pt(lx, ly - halfW * 0.48);
+      const innerR = pt(lx, ly + halfW * 0.48);
+      const innerTip = pt(lx - len * 0.62, ly);
+      const pLenPx = Math.hypot(tip.x - base.x, tip.y - base.y);
+      const pW = Math.hypot(baseR.x - baseL.x, baseR.y - baseL.y) * 0.5;
 
-      ctx.fillStyle = isHighSpeed ? 'rgba(255, 204, 92, 0.86)' : 'rgba(76, 201, 240, 0.72)';
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(
+        base.x,
+        base.y + pLenPx * 0.25,
+        1,
+        base.x,
+        base.y + pLenPx * 0.45,
+        Math.max(4, pLenPx * 0.95)
+      );
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      glow.addColorStop(0.38, isHighSpeed ? 'rgba(255, 209, 102, 0.85)' : 'rgba(56, 189, 248, 0.82)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(baseL.x, baseL.y);
-      ctx.lineTo(tip.x, tip.y);
-      ctx.lineTo(baseR.x, baseR.y);
-      ctx.closePath();
+      ctx.ellipse(base.x, base.y + pLenPx * 0.42, pW * 1.5, Math.max(3, pLenPx * 0.82), 0, 0, HB.Math.TWO_PI);
       ctx.fill();
 
       ctx.fillStyle = '#ffffff';
@@ -540,13 +579,14 @@
       ctx.lineTo(innerR.x, innerR.y);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     };
 
     const drawVernierJet = (lx, ly, dirSide, len) => {
       const baseA = pt(lx + 3, ly);
       const baseB = pt(lx - 3, ly);
       const tip = pt(lx, ly + dirSide * len);
-      ctx.fillStyle = 'rgba(82, 229, 183, 0.85)';
+      ctx.fillStyle = 'rgba(82, 229, 183, 0.88)';
       ctx.beginPath();
       ctx.moveTo(baseA.x, baseA.y);
       ctx.lineTo(tip.x, tip.y);
@@ -555,14 +595,23 @@
       ctx.fill();
     };
 
-    if (showSubsystemVisuals || mode === 'mission') {
+    const ovaSpr = HB.Sprites && HB.Sprites.getPreviewSprite
+      ? HB.Sprites.getPreviewSprite(id, 'ally')
+      : null;
+
+    if (showSubsystemVisuals || mode === 'mission' || ovaSpr) {
       ctx.save();
       const isHi = engineId === 'high_speed';
       const isAgile = engineId === 'agile';
-      const lenMult = showSubsystemVisuals ? (isHi ? 1.75 : isAgile ? 0.78 : 1.05) : 0.72;
+      const lenMult = showSubsystemVisuals ? (isHi ? 1.7 : isAgile ? 0.78 : 1.05) : 0.68;
 
       if (isFighter) {
-        drawPlume(-20, 0, isHi ? 4.4 : 3.2, 13 * lenMult, isHi);
+        if (ovaSpr) {
+          drawPlume(-22, -7.2, isHi ? 3.8 : 2.9, 14 * lenMult, isHi);
+          drawPlume(-22, 7.2, isHi ? 3.8 : 2.9, 14 * lenMult, isHi);
+        } else {
+          drawPlume(-20, 0, isHi ? 4.4 : 3.2, 13 * lenMult, isHi);
+        }
         if (showSubsystemVisuals && isAgile) {
           drawVernierJet(8, -11, -1, 9);
           drawVernierJet(8, 11, 1, 9);
@@ -570,10 +619,11 @@
           drawVernierJet(-10, 18, 1, 8);
         }
       } else if (isFrigate) {
-        const engYs = [-32, -12, 12, 32];
+        const engYs = ovaSpr ? [-42, -16, 16, 42] : [-32, -12, 12, 32];
+        const engX = ovaSpr ? -122 : -104;
         for (let i = 0; i < engYs.length; i++) {
-          const center = Math.abs(engYs[i]) < 20;
-          drawPlume(-104, engYs[i], (center ? 7.5 : 5.8) * (isHi ? 1.25 : 1.0), (center ? 30 : 22) * lenMult, isHi);
+          const center = Math.abs(engYs[i]) < 24;
+          drawPlume(engX, engYs[i], (center ? 7.8 : 6.0) * (isHi ? 1.2 : 1.0), (center ? 32 : 24) * lenMult, isHi);
         }
         if (showSubsystemVisuals && isAgile) {
           drawVernierJet(68, -54, -1, 20);
@@ -582,9 +632,16 @@
           drawVernierJet(-64, 58, 1, 18);
         }
       } else {
-        drawPlume(-53, -16, isHi ? 6.4 : 4.8, 18 * lenMult, isHi);
-        drawPlume(-56, 0, isHi ? 8.2 : 6.4, 24 * lenMult, isHi);
-        drawPlume(-53, 16, isHi ? 6.4 : 4.8, 18 * lenMult, isHi);
+        if (ovaSpr) {
+          drawPlume(-62, -22, isHi ? 5.2 : 4.0, 18 * lenMult, isHi);
+          drawPlume(-62, -8, isHi ? 6.2 : 4.8, 22 * lenMult, isHi);
+          drawPlume(-62, 8, isHi ? 6.2 : 4.8, 22 * lenMult, isHi);
+          drawPlume(-62, 22, isHi ? 5.2 : 4.0, 18 * lenMult, isHi);
+        } else {
+          drawPlume(-53, -16, isHi ? 6.4 : 4.8, 18 * lenMult, isHi);
+          drawPlume(-56, 0, isHi ? 8.2 : 6.4, 24 * lenMult, isHi);
+          drawPlume(-53, 16, isHi ? 6.4 : 4.8, 18 * lenMult, isHi);
+        }
         if (showSubsystemVisuals && isAgile) {
           drawVernierJet(32, -29, -1, 14);
           drawVernierJet(32, 29, 1, 14);
@@ -632,7 +689,7 @@
       }
     }
 
-    // 5. Upward-Pointing Vector Hull Silhouette (Fighter / Corvette / Frigate) + Armor Preview
+    // 5. Upward-Pointing 1984 OVA HD Ship Sprite (with Vector Blueprint Fallback) + Armor Preview
     const armorId = subsystems.armor || 'standard';
     const armorStrokeBoost = showSubsystemVisuals
       ? armorId === 'heavy'
@@ -649,7 +706,38 @@
           : '#9bb6d6';
 
     ctx.save();
-    if (isFighter) {
+    if (ovaSpr) {
+      const drawPx = ovaSpr.drawSize * xform.scale;
+      ctx.save();
+      ctx.translate(xform.cx, xform.cy);
+      ctx.rotate(-Math.PI * 0.5); // Rotate nose (+X in sprite) cleanly UP (-Y on blueprint canvas)
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(ovaSpr.img, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
+      ctx.restore();
+
+      // Clean Subsystem Armor Overlay Ring / Brackets on top of OVA sprite
+      if (showSubsystemVisuals && armorId === 'heavy') {
+        const rArm = (shipDef.radius || 28) * xform.scale * 1.12;
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      } else if (showSubsystemVisuals && armorId === 'light') {
+        const rArm = (shipDef.radius || 28) * xform.scale * 1.06;
+        ctx.strokeStyle = 'rgba(82, 229, 183, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    } else if (isFighter) {
       const fighterHull = [
         [26, 0],
         [10, 8],
@@ -1378,6 +1466,12 @@
       this.elStatShieldBlocked = document.getElementById('stat-shield-blocked');
       this.elStatMissilesShot = document.getElementById('stat-missiles-shot');
       this.elStatFleetSurvivors = document.getElementById('stat-fleet-survivors');
+
+      if (HB.Sprites && HB.Sprites.onReady) {
+        HB.Sprites.onReady(() => {
+          this.redrawAllBlueprints();
+        });
+      }
     }
 
     drawShipBlueprintCanvas(canvas, hullId, options) {
@@ -2342,29 +2436,55 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle faction ambient gradients
+      // 1984 OVA deep-indigo star-chart banner backdrop with cobalt & vermilion faction washes
+      const baseBg = ctx.createLinearGradient(0, 0, w, 0);
+      baseBg.addColorStop(0, 'rgba(9, 20, 42, 0.92)');
+      baseBg.addColorStop(0.5, 'rgba(7, 11, 24, 0.94)');
+      baseBg.addColorStop(1, 'rgba(34, 12, 20, 0.92)');
+      ctx.fillStyle = baseBg;
+      ctx.fillRect(0, 0, w, h);
+
       const gLeft = ctx.createRadialGradient(w * 0.22, h * 0.5, 10, w * 0.22, h * 0.5, w * 0.34);
-      gLeft.addColorStop(0, 'rgba(76, 201, 240, 0.13)');
-      gLeft.addColorStop(1, 'rgba(76, 201, 240, 0)');
+      gLeft.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+      gLeft.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = gLeft;
       ctx.fillRect(0, 0, w * 0.5, h);
 
       const gRight = ctx.createRadialGradient(w * 0.78, h * 0.5, 10, w * 0.78, h * 0.5, w * 0.34);
-      gRight.addColorStop(0, 'rgba(255, 107, 74, 0.13)');
-      gRight.addColorStop(1, 'rgba(255, 107, 74, 0)');
+      gRight.addColorStop(0, 'rgba(239, 68, 68, 0.16)');
+      gRight.addColorStop(1, 'rgba(239, 68, 68, 0)');
       ctx.fillStyle = gRight;
       ctx.fillRect(w * 0.5, 0, w * 0.5, h);
+
+      // Subtle deterministic anime starfield specks & 4-point hero glints
+      ctx.fillStyle = 'rgba(220, 236, 255, 0.32)';
+      for (let s = 0; s < 28; s++) {
+        const sx = ((s * 173 + 41) % 997) / 997 * w;
+        const sy = ((s * 97 + 19) % 101) / 101 * h;
+        if (s % 7 === 0) {
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(sx - 3.2, sy);
+          ctx.lineTo(sx + 3.2, sy);
+          ctx.moveTo(sx, sy - 3.2);
+          ctx.lineTo(sx, sy + 3.2);
+          ctx.stroke();
+        } else {
+          ctx.fillRect(sx, sy, 1.3, 1.3);
+        }
+      }
 
       // Fine tactical grid
       ctx.strokeStyle = 'rgba(148, 175, 206, 0.065)';
       ctx.lineWidth = 1;
-      for (let gx = 24; gx < w; gx += 24) {
+      for (let gx = 28; gx < w; gx += 28) {
         ctx.beginPath();
         ctx.moveTo(gx, 0);
         ctx.lineTo(gx, h);
         ctx.stroke();
       }
-      for (let gy = 22; gy < h; gy += 22) {
+      for (let gy = 24; gy < h; gy += 24) {
         ctx.beginPath();
         ctx.moveTo(0, gy);
         ctx.lineTo(w, gy);
@@ -2373,39 +2493,76 @@
 
       // Center VS divider
       ctx.save();
-      ctx.strokeStyle = 'rgba(148, 175, 206, 0.22)';
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.24)';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(w * 0.5, 10);
-      ctx.lineTo(w * 0.5, h - 10);
+      ctx.moveTo(w * 0.5, 8);
+      ctx.lineTo(w * 0.5, h - 8);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(11, 17, 27, 0.95)';
+      ctx.fillStyle = '#090f1d';
       ctx.beginPath();
-      ctx.arc(w * 0.5, h * 0.5, 13, 0, HB.Math.TWO_PI);
+      ctx.arc(w * 0.5, h * 0.5, 13.5, 0, HB.Math.TWO_PI);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 175, 206, 0.36)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.48)';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
-      ctx.fillStyle = '#9db4cc';
-      ctx.font = '700 9px monospace';
+      ctx.fillStyle = '#e2edf8';
+      ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('VS', w * 0.5, h * 0.5 + 0.5);
       ctx.restore();
 
-      // Draw one true-scale top-down ship silhouette (pointing +X when dir === 1, -X when dir === -1)
-      const drawMiniShip = (x, y, kind, dir, colors, isPlayer) => {
+      // Draw one true-scale 1984 OVA ship sprite (or hand-inked cel Bastion) facing +X (dir===1) or -X (dir===-1)
+      const drawMiniShip = (x, y, kind, dir, colors, isPlayer, isLeft) => {
+        const variant = !isLeft ? 'enemy' : isPlayer ? 'ally' : 'wing';
+        const previewSpr =
+          kind !== 'siege_bastion_mk1' && HB.Sprites && HB.Sprites.getPreviewSprite
+            ? HB.Sprites.getPreviewSprite(kind, variant)
+            : null;
+
         ctx.save();
         ctx.translate(x, y);
         if (dir < 0) ctx.scale(-1, 1);
 
-        ctx.fillStyle = colors.fill;
-        ctx.strokeStyle = colors.stroke;
-        ctx.lineWidth = isPlayer ? 1.65 : 1.3;
-        ctx.beginPath();
-        if (kind === 'siege_bastion_mk1') {
-          // Octagonal Fortress Bastion with dual opposing shield arcs
-          const r = 15.5;
+        if (previewSpr) {
+          const drawPx =
+            kind === 'frigate_mk1'
+              ? 60
+              : kind === 'corvette_mk1'
+                ? 44
+                : kind === 'freighter_mk1'
+                  ? 38
+                  : 27;
+
+          // Subtle faction backlight under player flagship
+          if (isPlayer) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const pg = ctx.createRadialGradient(0, 0, 2, 0, 0, drawPx * 0.55);
+            pg.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+            pg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = pg;
+            ctx.beginPath();
+            ctx.arc(0, 0, drawPx * 0.55, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(previewSpr.img, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
+        } else if (kind === 'siege_bastion_mk1') {
+          // 1984 OVA Hand-Inked Cel Octagonal Fortress Bastion with dual opposing shield arcs
+          const ink = '#090d16';
+          const lit = isLeft ? '#e2eaf3' : '#4a505d';
+          const shade = isLeft ? '#7b94b2' : '#262b35';
+          const trim = isLeft ? '#2563eb' : '#dc2626';
+          const shield = isLeft ? '#38bdf8' : '#fb7145';
+          const r = 16.5;
+
+          ctx.beginPath();
           for (let k = 0; k < 8; k++) {
             const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
             const px = Math.cos(a) * r;
@@ -2414,96 +2571,104 @@
             else ctx.lineTo(px, py);
           }
           ctx.closePath();
+          ctx.fillStyle = lit;
           ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = shade;
+          ctx.fillRect(-r, 1, r * 2, r);
+          ctx.restore();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 1.8;
           ctx.stroke();
 
-          ctx.fillStyle = colors.accent;
-          ctx.fillRect(-16, -3.5, 32, 7);
+          // Shield emitter boom + reactor lens
+          ctx.fillStyle = lit;
+          ctx.fillRect(-17.5, -4, 35, 8);
+          ctx.strokeRect(-17.5, -4, 35, 8);
+          ctx.fillStyle = trim;
+          ctx.fillRect(-15, -3.5, 5, 7);
+          ctx.fillRect(10, -3.5, 5, 7);
+
+          ctx.fillStyle = shield;
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.arc(0, 0, 5.2, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.stroke();
 
-          // Opposing dual spinning shield arcs preview
-          ctx.strokeStyle = colors.stroke;
-          ctx.lineWidth = 2.0;
+          // Opposing dual spinning shield arcs
+          ctx.strokeStyle = shield;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(0, 0, 20.5, -0.85, 0.85);
+          ctx.arc(0, 0, 21.5, -0.82, 0.82);
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(0, 0, 20.5, Math.PI - 0.85, Math.PI + 0.85);
+          ctx.arc(0, 0, 21.5, Math.PI - 0.82, Math.PI + 0.82);
           ctx.stroke();
-        } else if (kind === 'frigate_mk1') {
-          // Capital broadside Frigate (~6x visual presence)
-          ctx.moveTo(26, 0);
-          ctx.lineTo(14, -9);
-          ctx.lineTo(-4, -14);
-          ctx.lineTo(-22, -11);
-          ctx.lineTo(-26, -5);
-          ctx.lineTo(-23, 0);
-          ctx.lineTo(-26, 5);
-          ctx.lineTo(-22, 11);
-          ctx.lineTo(-4, 14);
-          ctx.lineTo(14, 9);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          // Dorsal spine & turret pips
-          ctx.fillStyle = colors.accent;
-          ctx.fillRect(-10, -2.5, 22, 5);
-          ctx.beginPath();
-          ctx.arc(4, 0, 3, 0, HB.Math.TWO_PI);
-          ctx.arc(-8, -9, 2.2, 0, HB.Math.TWO_PI);
-          ctx.arc(-8, 9, 2.2, 0, HB.Math.TWO_PI);
-          ctx.fill();
-        } else if (kind === 'corvette_mk1') {
-          // Armored twin-prow Corvette (~3x visual presence)
-          ctx.moveTo(18, 0);
-          ctx.lineTo(9, -6);
-          ctx.lineTo(-5, -10);
-          ctx.lineTo(-16, -7);
-          ctx.lineTo(-13, 0);
-          ctx.lineTo(-16, 7);
-          ctx.lineTo(-5, 10);
-          ctx.lineTo(9, 6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = colors.accent;
-          ctx.fillRect(-6, -1.8, 15, 3.6);
-        } else if (kind === 'freighter_mk1') {
-          // Cargo Freighter barge
-          ctx.fillStyle = '#334155';
-          ctx.strokeStyle = '#f4b942';
-          ctx.rect(-13, -6.5, 24, 13);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#f4b942';
-          ctx.fillRect(-9, -4, 6, 8);
-          ctx.fillRect(0, -4, 6, 8);
         } else {
-          // Agile Fighter dart (1x)
-          ctx.moveTo(10, 0);
-          ctx.lineTo(-7, -7);
-          ctx.lineTo(-4, 0);
-          ctx.lineTo(-7, 7);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
+          // Graceful vector fallback while sprites decode
+          ctx.fillStyle = colors.fill;
+          ctx.strokeStyle = colors.stroke;
+          ctx.lineWidth = isPlayer ? 1.65 : 1.3;
+          ctx.beginPath();
+          if (kind === 'frigate_mk1') {
+            ctx.moveTo(26, 0);
+            ctx.lineTo(14, -9);
+            ctx.lineTo(-4, -14);
+            ctx.lineTo(-22, -11);
+            ctx.lineTo(-26, -5);
+            ctx.lineTo(-23, 0);
+            ctx.lineTo(-26, 5);
+            ctx.lineTo(-22, 11);
+            ctx.lineTo(-4, 14);
+            ctx.lineTo(14, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (kind === 'corvette_mk1') {
+            ctx.moveTo(18, 0);
+            ctx.lineTo(9, -6);
+            ctx.lineTo(-5, -10);
+            ctx.lineTo(-16, -7);
+            ctx.lineTo(-13, 0);
+            ctx.lineTo(-16, 7);
+            ctx.lineTo(-5, 10);
+            ctx.lineTo(9, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (kind === 'freighter_mk1') {
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#f4b942';
+            ctx.rect(-13, -6.5, 24, 13);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.moveTo(10, 0);
+            ctx.lineTo(-7, -7);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-7, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
         }
         ctx.restore();
 
         if (isPlayer) {
           ctx.save();
-          ctx.fillStyle = '#6ee2ff';
-          ctx.font = '800 8.5px monospace';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '800 8.5px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'center';
-          const yOff = kind === 'frigate_mk1' ? 22 : kind === 'corvette_mk1' ? 18 : 15;
-          ctx.fillText('YOU', x, Math.min(h - 5, y + yOff));
+          const yOff = kind === 'frigate_mk1' ? 24 : kind === 'corvette_mk1' ? 20 : 16;
+          ctx.fillText('YOU', x, Math.min(h - 4, y + yOff));
           ctx.restore();
         } else if (kind === 'siege_bastion_mk1') {
           ctx.save();
-          ctx.fillStyle = colors.stroke;
-          ctx.font = '800 8px monospace';
+          ctx.fillStyle = isLeft ? '#7dd3fc' : '#fca5a5';
+          ctx.font = '800 8px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'center';
           ctx.fillText('BASTION', x, Math.min(h - 4, y + 26));
           ctx.restore();
@@ -2549,7 +2714,7 @@
               : sh.kind === 'siege_bastion_mk1'
                 ? { fill: '#4f1e24', stroke: '#ff7043', accent: '#ef5350' }
                 : { fill: '#5b2626', stroke: '#ff7b5c', accent: '#ffa185' };
-            drawMiniShip(x + stagger, y, sh.kind, dir, palette, Boolean(sh.isPlayer));
+            drawMiniShip(x + stagger, y, sh.kind, dir, palette, Boolean(sh.isPlayer), isLeft);
           });
         });
       };

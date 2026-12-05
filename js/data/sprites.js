@@ -37,7 +37,41 @@
   };
 
   const images = {};
+  const readyListeners = [];
   let initialized = false;
+  let notifyScheduled = false;
+
+  function notifyListeners() {
+    if (notifyScheduled || readyListeners.length === 0) return;
+    notifyScheduled = true;
+    const flush = () => {
+      notifyScheduled = false;
+      for (let i = 0; i < readyListeners.length; i++) {
+        try {
+          readyListeners[i]();
+        } catch (_) {
+          // Keep remaining UI listeners resilient
+        }
+      }
+    };
+    if (typeof Promise === 'function') {
+      Promise.resolve().then(flush);
+    } else {
+      setTimeout(flush, 0);
+    }
+  }
+
+  function areAllLoaded() {
+    if (typeof global.Image !== 'function') return false;
+    const keys = Object.keys(SPRITE_MANIFEST);
+    let anyLoaded = false;
+    for (let i = 0; i < keys.length; i++) {
+      const im = images[keys[i]];
+      if (!im || !im.complete) return false;
+      if (im.naturalWidth > 0) anyLoaded = true;
+    }
+    return anyLoaded;
+  }
 
   function init() {
     if (initialized) return;
@@ -50,8 +84,33 @@
       const src = inlineMap && inlineMap[k] ? inlineMap[k] : SPRITE_MANIFEST[k];
       const im = new global.Image();
       im.decoding = 'async';
+      im.onload = () => {
+        notifyListeners();
+      };
       im.src = src;
       images[k] = im;
+    }
+  }
+
+  function onReady(callback) {
+    if (typeof callback !== 'function') return;
+    if (!initialized) init();
+    if (readyListeners.indexOf(callback) === -1) {
+      readyListeners.push(callback);
+    }
+    if (areAllLoaded()) {
+      const invoke = () => {
+        try {
+          callback();
+        } catch (_) {
+          // Ignore callback error
+        }
+      };
+      if (typeof Promise === 'function') {
+        Promise.resolve().then(invoke);
+      } else {
+        setTimeout(invoke, 0);
+      }
     }
   }
 
@@ -62,11 +121,40 @@
     return im;
   }
 
+  function getSpriteByKey(key) {
+    return getImage(key);
+  }
+
   function resolveTeamVariant(ship) {
     if (!ship) return 'ally';
     if (ship.team === 'enemy') return 'enemy';
     if (ship.isPlayer) return 'ally';
     return 'wing';
+  }
+
+  /**
+   * Returns { img, drawSize, key } for UI preview & blueprint canvases.
+   * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1'
+   * and variant: 'ally' | 'wing' | 'enemy'.
+   */
+  function getPreviewSprite(hullId, variant) {
+    const drawSize = HULL_DRAW_SIZE[hullId];
+    if (!drawSize) return null;
+    const v = variant === 'enemy' ? 'enemy' : variant === 'wing' ? 'wing' : 'ally';
+    let key = null;
+    if (hullId === 'freighter_mk1') {
+      key = 'freighter';
+    } else if (hullId === 'fighter_mk1') {
+      key = `fighter_${v}_0`;
+    } else if (hullId === 'corvette_mk1') {
+      key = `corvette_${v}`;
+    } else if (hullId === 'frigate_mk1') {
+      key = `frigate_${v}`;
+    }
+    if (!key) return null;
+    const img = getImage(key);
+    if (!img) return null;
+    return { img, drawSize, key };
   }
 
   /**
@@ -107,7 +195,10 @@
     MANIFEST: SPRITE_MANIFEST,
     HULL_DRAW_SIZE,
     init,
+    onReady,
     getImage,
+    getSpriteByKey,
+    getPreviewSprite,
     getShipSprite
   };
 })(window);
