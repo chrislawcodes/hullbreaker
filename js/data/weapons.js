@@ -36,7 +36,7 @@
       mountSize: 'small',
 
       energyCost: 8,
-      cooldown: 0.4,
+      cooldown: 0.44,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
@@ -80,8 +80,8 @@
       mountSize: 'medium',
       centerlineMount: false,
 
-      energyCost: 24,
-      cooldown: 1.7,
+      energyCost: 26,
+      cooldown: 1.82,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
@@ -117,7 +117,7 @@
       name: 'MK-II Focus Laser',
       shortName: 'FOCUS LASER',
       roleLabel: 'Medium Beam · PD',
-      summary: 'Hold trigger for a heavy continuous turret beam (680m). Melts shields steadily and slices incoming missiles.',
+      summary: 'Hold trigger for a heavy continuous beam (780m). Melts shields efficiently and slices incoming missiles.',
       category: 'beam',
       damageType: 'energy',
       fireMode: 'beam',
@@ -125,26 +125,26 @@
       centerlineMount: false,
 
       energyCost: 4,
-      energyPerSec: 24,
-      cooldown: 0.35,
+      energyPerSec: 16,
+      cooldown: 0.3,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 680,
+      range: 780,
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 36, // Reference base DPS
-      damagePerSec: 36, // 54 DPS vs Shield (1.5x), 27 DPS vs Hull (0.75x)
+      damage: 44, // Reference base DPS
+      damagePerSec: 44, // 66 DPS vs Shield (1.5x), 33 DPS vs Hull (0.75x)
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
       interceptable: false,
 
-      beamWidth: 5.0,
-      recoilForce: 2200,
+      beamWidth: 6.5,
+      recoilForce: 1800,
       impactImpulse: 0,
       impactImpulsePerSec: 1500,
 
@@ -209,29 +209,29 @@
       name: 'MK-I Arc Emitter',
       shortName: 'ARC ZAP',
       roleLabel: 'Close Chain Cone',
-      summary: 'Short-range (320m) lightning fork with ±26° snap cone. Strips shields and chains through Swarm Missiles.',
+      summary: 'Short-range (375m) lightning fork with ±28° snap cone. Strips shields and chains through Swarm Missiles.',
       category: 'arc',
       damageType: 'energy',
       fireMode: 'arc',
       mountSize: 'small',
       centerlineMount: true,
 
-      energyCost: 13,
-      cooldown: 0.62,
+      energyCost: 12,
+      cooldown: 0.6,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 320,
-      arcConeHalfAngle: 26 * HB.Math.DEG_TO_RAD,
+      range: 375,
+      arcConeHalfAngle: 28 * HB.Math.DEG_TO_RAD,
       arcChainCount: 4,
-      arcChainRange: 135,
+      arcChainRange: 145,
       arcDuration: 0.16,
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 13.5, // 20.25 vs Shield (1.5x), 10.1 vs Hull (0.75x)
+      damage: 14.8, // 22.2 vs Shield (1.5x), 11.1 vs Hull (0.75x)
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
@@ -352,8 +352,8 @@
       fireMode: 'projectile',
       mountSize: 'small',
 
-      energyCost: 21, // Buffed from 24
-      cooldown: 1.55, // Buffed from 1.7
+      energyCost: 20,
+      cooldown: 1.38,
       chargeTime: 0,
       burstCount: 2,
       burstInterval: 0.15,
@@ -369,7 +369,7 @@
       maxLifetime: 3.3,
       spreadRad: 0.024,
 
-      damage: 14, // x2 salvo = 28 base -> 21 vs Shield (0.75x RESISTED), 42 vs Hull (1.5x)
+      damage: 16.5, // x2 salvo = 33 base -> 24.75 vs Shield (0.75x RESISTED), 49.5 vs Hull (1.5x)
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 36,
@@ -398,8 +398,8 @@
       fireMode: 'projectile',
       mountSize: 'small',
 
-      energyCost: 30, // Raised from 28 (double-layer outlier: 76.6% L2 & 75% L3 Ace-vs-Ace)
-      cooldown: 2.85, // Raised from 2.6
+      energyCost: 32,
+      cooldown: 3.05,
       chargeTime: 0,
       burstCount: 4,
       burstInterval: 0.065,
@@ -422,7 +422,7 @@
       maxLifetime: 3.3,
       spreadRad: 0.04,
 
-      damage: 6, // x4 = 24 base -> 18 vs Shield (0.75x RESISTED), 36 vs Hull (1.5x)
+      damage: 5.6, // x4 = 22.4 base -> 16.8 vs Shield (0.75x RESISTED), 33.6 vs Hull (1.5x)
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 20,
@@ -461,7 +461,7 @@
 
       maxActiveMines: 3,
       armDelay: 0.5,
-      triggerRadius: 64,
+      triggerRadius: 70,
       mineDrag: 2.8,
 
       projectileSpeed: 88,
@@ -473,7 +473,7 @@
       maxLifetime: 16.0,
       spreadRad: 0.18,
 
-      damage: 22, // 16.5 vs Shield (0.75x RESISTED), 33 vs Hull (1.5x)
+      damage: 24, // 18 vs Shield (0.75x RESISTED), 36 vs Hull (1.5x)
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 72,
@@ -506,8 +506,8 @@
       centerlineMount: false,
       piercesMissiles: true,
 
-      energyCost: 35, // Raised from 32 (double-layer outlier: 86.1% L2 & #1 72.2% L3 Ace-vs-Ace)
-      cooldown: 2.45, // Raised from 2.15
+      energyCost: 34,
+      cooldown: 2.4,
       chargeTime: 0.38,
       burstCount: 1,
       burstInterval: 0,
@@ -521,7 +521,7 @@
       maxLifetime: 1.8,
       spreadRad: 0.004,
 
-      damage: 24, // 18 vs Shield (0.75x RESISTED), 36 vs Hull (1.5x)
+      damage: 24.5, // 18.4 vs Shield (0.75x RESISTED), 36.8 vs Hull (1.5x)
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 0,
@@ -597,8 +597,8 @@
       mountSize: 'medium',
       isVortexLauncher: true,
 
-      energyCost: 28, // Partial restore from 32 -> 28 after v1 over-nerf
-      cooldown: 2.5, // Partial restore from 2.8 -> 2.5
+      energyCost: 26,
+      cooldown: 2.4,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
@@ -612,14 +612,14 @@
       maxLifetime: 3.1,
       spreadRad: 0.014,
 
-      damage: 16.5, // 24.75 Shield DPS (1.5x), 12.4 Hull DPS (0.75x) while vortex active
-      damagePerSec: 16.5,
+      damage: 18, // 27 Shield DPS (1.5x), 13.5 Hull DPS (0.75x) while vortex active
+      damagePerSec: 18,
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       proximityTriggerRadius: 75,
       splashRadius: 0,
       vortexDuration: 2.3,
-      vortexRadius: 145,
+      vortexRadius: 148,
       vortexPullForce: 54000,
       interceptable: false,
 
@@ -640,31 +640,31 @@
       name: 'MK-II Siphon Tether',
       shortName: 'SIPHON',
       roleLabel: 'Guarded Leech · Shield',
-      summary: 'Curved energy tether (520m). Drinks energy ONLY from active enemy Front Shields while your own Q-Shield is OFF.',
+      summary: 'Curved energy tether (570m). Drinks energy ONLY from active enemy Front Shields while your own Q-Shield is OFF.',
       category: 'tether',
       damageType: 'energy',
       fireMode: 'tether',
       mountSize: 'medium',
 
       energyCost: 4,
-      energyPerSec: 19, // Reduced from 22 -> 19 to reward risky shield-down brawling
+      energyPerSec: 16,
       cooldown: 0.35,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 520, // Extended from 440 to match warship engagement distance
+      range: 570,
       tetherConeHalfAngle: 35 * HB.Math.DEG_TO_RAD,
       tetherHoldHalfAngle: 42 * HB.Math.DEG_TO_RAD,
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 38, // 57 Shield DPS (1.5x), 28.5 Hull DPS (0.75x)
-      damagePerSec: 38,
+      damage: 42, // 63 Shield DPS (1.5x), 31.5 Hull DPS (0.75x)
+      damagePerSec: 42,
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
-      leechReturnRatio: 0.65, // Raised from 0.55 -> 0.65
+      leechReturnRatio: 0.78,
       splashRadius: 0,
       interceptable: false,
 
@@ -735,21 +735,21 @@
       name: 'MK-II Multi-Arc Cannon',
       shortName: 'MULTI-ARC',
       roleLabel: 'Heavy Chain · Anti-Squad',
-      summary: 'Heavy chain lightning (480m, ±35°) jumping across up to 5 hostile ships & missiles at once.',
+      summary: 'Heavy chain lightning (520m, ±35°) jumping across up to 5 hostile ships & missiles at once.',
       category: 'arc',
       damageType: 'energy',
       fireMode: 'arc',
       mountSize: 'medium',
       centerlineMount: false,
 
-      energyCost: 19, // Buffed from 22
-      cooldown: 1.05,
+      energyCost: 17,
+      cooldown: 0.94,
       chargeTime: 0,
       burstCount: 1,
       burstInterval: 0,
 
       projectileSpeed: 9999,
-      range: 480,
+      range: 520,
       arcConeHalfAngle: 35 * HB.Math.DEG_TO_RAD,
       arcChainCount: 5,
       arcChainRange: 210,
@@ -759,7 +759,7 @@
       maxLifetime: 0,
       spreadRad: 0,
 
-      damage: 24, // 36 vs Shield (1.5x), 18 vs Hull (0.75x); subsequent ship hops deal 75%
+      damage: 27, // 40.5 vs Shield (1.5x), 20.25 vs Hull (0.75x); subsequent ship hops deal 75%
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
@@ -828,15 +828,15 @@
       name: 'MK-II Heavy Rotary',
       shortName: 'ROTARY',
       roleLabel: 'Spool Gatling · Spread',
-      summary: 'Spools up over 0.65s into a blistering 13 rps shell storm with ±7.7° ballistic spread. Shreds hulls & intercepts missiles.',
+      summary: 'Spools up over 0.65s into a blistering 9.5 rps shell storm with ±7.7° ballistic spread. Shreds hulls & intercepts missiles.',
       category: 'rotary',
       damageType: 'kinetic',
       fireMode: 'rotary',
       mountSize: 'medium',
 
-      energyCost: 4.5,
+      energyCost: 5.0,
       cooldown: 0.26, // Base cooldown before spool-up
-      minCooldown: 0.075, // Full-spool cooldown (~13.3 rounds/sec)
+      minCooldown: 0.105, // Full-spool cooldown (~9.5 rounds/sec)
       spoolUpTime: 0.65,
       spoolDecayTime: 0.7,
       chargeTime: 0,
@@ -853,7 +853,7 @@
       minSpreadRad: 0.055,
       spreadRad: 0.135, // Real ±7.7° Gatling cone once spooled up
 
-      damage: 5, // 7.5->8 vs Hull (1.5x), 3.75 vs Shield (0.75x RESISTED)
+      damage: 5, // 7.5 vs Hull (1.5x), 3.75 vs Shield (0.75x RESISTED)
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 0,
@@ -935,8 +935,8 @@
       mountSize: 'medium',
       isSplashDetonator: true,
 
-      energyCost: 38, // Raised from 30 to balance 6-warhead splash efficiency
-      cooldown: 3.25, // Raised from 3.1
+      energyCost: 40,
+      cooldown: 3.65,
       chargeTime: 0,
       burstCount: 6,
       burstInterval: 0.085,
@@ -950,7 +950,7 @@
       maxLifetime: 2.9,
       spreadRad: 0.095,
 
-      damage: 5.5, // 8.25 vs Hull (1.5x) x 6 = 49.5 max, 4.1 vs Shield (0.75x RESISTED) each
+      damage: 5.0, // 7.5 vs Hull (1.5x) x 6 = 45 max, 3.75 vs Shield (0.75x RESISTED) each
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 34, // Trimmed from 42 -> 34

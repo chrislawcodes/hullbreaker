@@ -244,8 +244,8 @@
           );
           score = score * 0.48 + distToBastion * 0.58;
         } else if (this.role === 'raider' && cand.isFreighter) {
-          // Raiders prioritize hunting the Convoy Freighters unless an escort is right on top of them
-          score *= 0.62;
+          // Raiders prioritize hunting the Convoy Freighters while still engaging nearby escorts
+          score *= 0.78;
         } else if (this.role === 'escort' && convoyCenter) {
           // Escorts prioritize Raiders threatening the Convoy
           const distToConvoy = HB.Math.dist(convoyCenter.x, convoyCenter.y, cand.body.x, cand.body.y);
@@ -972,7 +972,9 @@
                 : w.fireMode === 'arc'
                   ? 0.48
                   : w.fireMode === 'beam'
-                    ? 0.14
+                    ? sl.mount && sl.mount.kind === 'hardpoint'
+                      ? 0.08
+                      : 0.14
                     : w.id === 'railgun'
                       ? 0.12
                       : w.id === 'flak_cannon'

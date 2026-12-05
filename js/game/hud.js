@@ -2194,9 +2194,9 @@
       const hullId = this._getActivePlayerHullId();
       const powerOf = (h) =>
         h === 'siege_bastion_mk1'
-          ? 8
+          ? 9
           : h === 'frigate_mk1'
-            ? 6
+            ? 9
             : h === 'corvette_mk1'
               ? 3
               : h === 'fighter_mk1'
@@ -2219,8 +2219,8 @@
 
       if (isSurvival) {
         // Preview Wave 1 hostiles (escalates every wave!)
-        if (isBrutal) rightShips.push({ kind: 'corvette_mk1' });
-        rightShips.push({ kind: 'fighter_mk1' }, { kind: 'fighter_mk1' }, { kind: 'fighter_mk1' });
+        rightShips.push({ kind: 'fighter_mk1' }, { kind: 'fighter_mk1' });
+        if (isBrutal) rightShips.push({ kind: 'fighter_mk1' });
       } else {
         if (isConvoy && isRaid) {
           rightShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
@@ -2258,8 +2258,8 @@
               : `${allyPct}% vs ${enemyPct}% · DEFEND BASTION`
             : isSurvival
               ? this.survivalMode === 'endless'
-                ? 'WAVE 1 → ∞ · +35% HULL RESUPPLY'
-                : 'WAVE 1 → 5 · +35% HULL RESUPPLY'
+                ? 'WAVE 1 → ∞ · +50% HULL RESUPPLY'
+                : 'WAVE 1 → 5 · +50% HULL RESUPPLY'
               : `${allyPct}% vs ${enemyPct}%`;
       }
       if (this.elFleetPowerFillAlly) {
@@ -2583,13 +2583,13 @@
       if (this.elConvoyEnemyRoster) {
         this.elConvoyEnemyRoster.classList.toggle('hidden', !isSurvival);
         if (isSurvival) {
-          const w1 = isBrutal ? '3 Fighters + 1 Corvette' : '3 Fighters';
-          const w3 = isBrutal ? '2 Fighters + 1 Corv + 1 Frigate' : '3 Fighters + 2 Corvettes';
-          const w5 = isBrutal ? '3 Fighters + 2 Corv + 2 Frigates' : '3 Fighters + 2 Corv + 1 Frigate';
+          const w1 = isBrutal ? '3 Fighters' : '2 Fighters';
+          const w3 = isBrutal ? '3 Fighters + 2 Corvettes' : '2 Fighters + 1 Corvette';
+          const w5 = isBrutal ? '2 Fighters + 1 Corv + 1 Frigate' : '2 Fighters + 1 Frigate';
           const tail =
             this.survivalMode === 'endless'
-              ? 'Wave 6+: Endless scaling fleets · +35% Hull Resupply between waves'
-              : 'Clear Wave 5 to win · +35% Hull & full Reactor Resupply between waves';
+              ? 'Wave 6+: Endless scaling fleets · +50% Hull Resupply between waves'
+              : 'Clear Wave 5 to win · +50% Hull & full Reactor Resupply between waves';
           this.elConvoyEnemyRoster.innerHTML = `
             <span class="roster-sec-label">WAVE ESCALATION (${isBrutal ? 'BRUTAL' : 'STANDARD'})</span>
             <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>WAVE 1</strong><span>${w1}</span></div>
@@ -4136,7 +4136,7 @@
           if (this.elConvoyRaidScore) {
             if (isInter) {
               const sec = Math.max(1, Math.ceil(survival.intermissionTimer || 0));
-              this.elConvoyRaidScore.textContent = `RESUPPLY +35% HULL · NEXT WAVE IN ${sec}s`;
+              this.elConvoyRaidScore.textContent = `RESUPPLY +50% HULL · NEXT WAVE IN ${sec}s`;
             } else {
               this.elConvoyRaidScore.textContent = `${survival.waveName || 'HOSTILES'} · LEFT: ${wRemaining}`;
             }

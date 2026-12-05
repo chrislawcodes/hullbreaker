@@ -106,10 +106,10 @@
       mass: 480,
 
       // Survival & Unified Reactor Energy
-      maxHull: 520,
-      maxEnergy: 185,
-      energyRegenPerSec: 32,
-      energyRegenDelay: 0.4,
+      maxHull: 590,
+      maxEnergy: 205,
+      energyRegenPerSec: 36,
+      energyRegenDelay: 0.38,
 
       // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 72000, // 150 u/s^2
@@ -132,7 +132,7 @@
       // Q-Shield reactor economics (no overload lockout)
       shieldRadius: 82,
       shieldUpkeepPerSec: 17,
-      shieldEnergyPerDamage: 0.72,
+      shieldEnergyPerDamage: 0.68,
       shieldMinActivateEnergy: 18,
 
       // Legacy hardpoints reference kept in sync with bow mounts
@@ -246,30 +246,30 @@
       name: 'Aegis MK-I',
       shipClass: 'Frigate',
 
-      // 2x Corvette linear scale = 6.0x Fighter; first ship with Rotating Medium Turrets & Broadsides
+      // 2x Corvette linear scale = 6.0x Fighter; capital warship balanced to 1 Frigate ≈ 3 Corvettes ≈ 9 Fighters
       scale: 6.0,
       radius: 108,
       mass: 1800,
 
       // Survival & Unified Reactor Energy
-      maxHull: 1450,
-      maxEnergy: 320,
-      energyRegenPerSec: 52,
-      energyRegenDelay: 0.45,
+      maxHull: 3200,
+      maxEnergy: 620,
+      energyRegenPerSec: 120,
+      energyRegenDelay: 0.35,
 
       // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum
-      thrustForce: 195000,
-      retroForce: 135000,
-      boostForce: 360000,
+      thrustForce: 215000,
+      retroForce: 155000,
+      boostForce: 390000,
       boostEnergyPerSec: 65,
       linearDrag: 0.28,
-      maxCruiseSpeed: 165,
-      maxBoostSpeed: 265,
+      maxCruiseSpeed: 180,
+      maxBoostSpeed: 280,
       overspeedDrag: 2.2,
 
       // Rotational weight & turn cap
-      turnAccel: 3.1,
-      maxTurnRate: 0.72,
+      turnAccel: 4.0,
+      maxTurnRate: 0.9,
       angularDrag: 4.4,
 
       // Directional Front Shield Arc (180 deg default, cleanly scaled by Layer 1 Subsystems 120°/180°/240°)
@@ -277,8 +277,8 @@
 
       // Q-Shield reactor economics (no overload lockout)
       shieldRadius: 148,
-      shieldUpkeepPerSec: 26,
-      shieldEnergyPerDamage: 0.68,
+      shieldUpkeepPerSec: 20,
+      shieldEnergyPerDamage: 0.38,
       shieldMinActivateEnergy: 28,
 
       // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)
@@ -294,8 +294,8 @@
           kind: 'turret',
           size: 'medium',
           arcCenter: 0,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.0,
+          arcWidth: 265 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.8,
           defaultWeapon: 'flak_cannon',
           defaultGroup: 'primary'
         },
@@ -307,8 +307,8 @@
           kind: 'turret',
           size: 'medium',
           arcCenter: 0,
-          arcWidth: 240 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          arcWidth: 310 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.8,
           defaultWeapon: 'gravity_vortex',
           defaultGroup: 'primary'
         },
@@ -320,8 +320,8 @@
           kind: 'turret',
           size: 'medium',
           arcCenter: -Math.PI * 0.5,
-          arcWidth: 145 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.85,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.8,
           pairId: 'broad_stbd',
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary'
@@ -334,8 +334,8 @@
           kind: 'turret',
           size: 'medium',
           arcCenter: Math.PI * 0.5,
-          arcWidth: 145 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.85,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.8,
           pairId: 'broad_port',
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary'
@@ -348,8 +348,8 @@
           kind: 'turret',
           size: 'small',
           arcCenter: -0.7,
-          arcWidth: 175 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.8,
+          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          turnRate: 6.0,
           pairId: 'pd_bow_stbd',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
@@ -362,8 +362,8 @@
           kind: 'turret',
           size: 'small',
           arcCenter: 0.7,
-          arcWidth: 175 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.8,
+          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          turnRate: 6.0,
           pairId: 'pd_bow_port',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
@@ -376,8 +376,8 @@
           kind: 'turret',
           size: 'small',
           arcCenter: -2.35,
-          arcWidth: 175 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.8,
+          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          turnRate: 6.0,
           pairId: 'pd_aft_stbd',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -390,8 +390,8 @@
           kind: 'turret',
           size: 'small',
           arcCenter: 2.35,
-          arcWidth: 175 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.8,
+          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          turnRate: 6.0,
           pairId: 'pd_aft_port',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -404,8 +404,8 @@
           kind: 'turret',
           size: 'small',
           arcCenter: Math.PI,
-          arcWidth: 205 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.0,
+          arcWidth: 270 * HB.Math.DEG_TO_RAD,
+          turnRate: 6.2,
           defaultWeapon: 'arc_lightning',
           defaultGroup: 'auto'
         }
@@ -432,25 +432,25 @@
       shipClass: 'Freighter',
       isFreighter: true,
 
-      // Compact industrial cargo transport (3-ship Convoy Escort objective)
+      // Compact armored industrial cargo transport (3-ship Convoy Escort objective)
       scale: 2.0,
       radius: 36,
       mass: 320,
 
-      // Survival & Reactor (unarmed industrial transport)
-      maxHull: 240,
-      maxEnergy: 60,
-      energyRegenPerSec: 10,
+      // Survival & Reactor (armored unarmed transport — survives initial raid bursts so escorts can intercept)
+      maxHull: 560,
+      maxEnergy: 160,
+      energyRegenPerSec: 22,
       energyRegenDelay: 0.45,
 
-      // Steady convoy cruise propulsion (~50-52 u/s)
-      thrustForce: 11800,
-      retroForce: 14000,
-      boostForce: 11800,
+      // Steady convoy cruise propulsion (~60-68 u/s)
+      thrustForce: 16500,
+      retroForce: 17000,
+      boostForce: 16500,
       boostEnergyPerSec: 999,
       linearDrag: 0.34,
-      maxCruiseSpeed: 48,
-      maxBoostSpeed: 48,
+      maxCruiseSpeed: 68,
+      maxBoostSpeed: 68,
       overspeedDrag: 3.4,
 
       turnAccel: 4.8,
@@ -459,8 +459,8 @@
 
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
       shieldRadius: 48,
-      shieldUpkeepPerSec: 12,
-      shieldEnergyPerDamage: 0.9,
+      shieldUpkeepPerSec: 10,
+      shieldEnergyPerDamage: 0.68,
       shieldMinActivateEnergy: 20,
 
       hardpoints: [],
@@ -730,10 +730,10 @@
       radius: 108,
       mass: 1650,
 
-      maxHull: 2400,
-      maxEnergy: 520,
-      energyRegenPerSec: 52,
-      energyRegenDelay: 1.9,
+      maxHull: 4150,
+      maxEnergy: 750,
+      energyRegenPerSec: 105,
+      energyRegenDelay: 1.4,
 
       thrustForce: 0,
       retroForce: 0,
@@ -752,7 +752,7 @@
       frontArcHalfAngle: 53 * HB.Math.DEG_TO_RAD,
       shieldRadius: 146,
       shieldUpkeepPerSec: 0,
-      shieldEnergyPerDamage: 0.72,
+      shieldEnergyPerDamage: 0.42,
       shieldMinActivateEnergy: 70,
 
       hardpoints: [{ x: 0, y: 0 }],
@@ -765,8 +765,8 @@
           x: 0,
           y: -58,
           arcCenter: -Math.PI * 0.5,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          arcWidth: 250 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.3,
           defaultWeapon: 'flak_cannon',
           defaultGroup: 'auto'
         },
@@ -778,9 +778,35 @@
           x: 0,
           y: 58,
           arcCenter: Math.PI * 0.5,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.1,
+          arcWidth: 250 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.4,
           defaultWeapon: 'repulsor_cone',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pod_ne',
+          label: 'DORSAL LANCE',
+          size: 'medium',
+          kind: 'turret',
+          x: 42,
+          y: -38,
+          arcCenter: -Math.PI * 0.25,
+          arcWidth: 240 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.2,
+          defaultWeapon: 'particle_lance',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pod_sw',
+          label: 'VENTRAL MORTAR',
+          size: 'medium',
+          kind: 'turret',
+          x: -42,
+          y: 38,
+          arcCenter: Math.PI * 0.75,
+          arcWidth: 240 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.2,
+          defaultWeapon: 'plasma_mortar',
           defaultGroup: 'auto'
         },
         {
@@ -791,8 +817,8 @@
           x: 74,
           y: 0,
           arcCenter: 0,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.2,
+          arcWidth: 240 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
         },
@@ -804,13 +830,20 @@
           x: -74,
           y: 0,
           arcCenter: Math.PI,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.2,
+          arcWidth: 240 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['flak_cannon', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
+      weaponLoadout: [
+        'flak_cannon',
+        'repulsor_cone',
+        'particle_lance',
+        'plasma_mortar',
+        'plasma_cannon',
+        'ballistic_stream'
+      ],
       subParts: []
     }
   };

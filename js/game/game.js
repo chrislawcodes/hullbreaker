@@ -935,7 +935,7 @@
       const isEscort = this.convoySide !== 'raid';
       const isFull = this.convoyDuration === '10m';
       const isPlanetConvoy = this.convoyArena === 'planet' && Boolean(HB.Planet);
-      const cruiseSpeed = isFull ? 50 : 52;
+      const cruiseSpeed = isFull ? 60 : 68;
       const targetDurationSec = isFull ? 600 : 180;
 
       let planet = null;
@@ -1043,8 +1043,8 @@
         attackerScore: 0, // +1 for each Freighter destroyed (0..3)
         freightersSafe: 0, // +1 for each Freighter docked safe (0..3)
         freightersTotal: freighters.length,
-        waveTimer: 45,
-        nextWaveTimer: 45,
+        waveTimer: 55,
+        nextWaveTimer: 55,
         finalApproach: false,
         waveCount: 1,
         progress: 0,
@@ -1186,7 +1186,7 @@
       let player;
       if (isEscort) {
         // Player defends 3 Freighters with their chosen allyFleet vs Raider waves matching enemyFleet
-        const escortSpawnX = playerHull === 'frigate_mk1' ? 240 : 170;
+        const escortSpawnX = playerHull === 'frigate_mk1' ? 180 : 120;
         player = this._createPlayerShip(playerHull, escortSpawnX, 0, 0, playerColors);
         this.world.ships.push(player);
 
@@ -1194,7 +1194,7 @@
           team: 'player',
           role: 'escort',
           colors: allyColors,
-          anchorX: 70,
+          anchorX: escortSpawnX + 20,
           anchorY: 0,
           angle: 0,
           isEnemy: false,
@@ -1215,7 +1215,7 @@
           team: raiderTeam,
           role: 'raider',
           colors: allyColors,
-          anchorX: raidX + 90,
+          anchorX: raidX - 30,
           anchorY: raidY,
           angle: Math.PI,
           isEnemy: false,
@@ -1359,10 +1359,17 @@
         }
       }
 
+      // Wave 1 spawns the full chosen enemyFleet; subsequent ambush waves send light harassing flights
+      // instead of respawning killed capital ships 1-for-1 (so escorts are rewarded for wiping the main force!)
+      const reinfCap = {
+        frigate_mk1: 0,
+        corvette_mk1: targetFleet.corvette_mk1 >= 2 ? 1 : 0,
+        fighter_mk1: Math.min(2, Math.max(1, targetFleet.fighter_mk1))
+      };
       const toSpawn = {
-        frigate_mk1: isInitial ? targetFleet.frigate_mk1 : Math.max(0, targetFleet.frigate_mk1 - liveCounts.frigate_mk1),
-        corvette_mk1: isInitial ? targetFleet.corvette_mk1 : Math.max(0, targetFleet.corvette_mk1 - liveCounts.corvette_mk1),
-        fighter_mk1: isInitial ? targetFleet.fighter_mk1 : Math.max(0, targetFleet.fighter_mk1 - liveCounts.fighter_mk1)
+        frigate_mk1: isInitial ? targetFleet.frigate_mk1 : 0,
+        corvette_mk1: isInitial ? targetFleet.corvette_mk1 : Math.max(0, reinfCap.corvette_mk1 - liveCounts.corvette_mk1),
+        fighter_mk1: isInitial ? targetFleet.fighter_mk1 : Math.max(0, reinfCap.fighter_mk1 - liveCounts.fighter_mk1)
       };
       if (!isInitial && toSpawn.frigate_mk1 + toSpawn.corvette_mk1 + toSpawn.fighter_mk1 === 0) {
         toSpawn.fighter_mk1 = 1;
@@ -1515,18 +1522,18 @@
       const brutal = intensity === 'brutal';
       const presets = brutal
         ? [
-            { name: 'VANGUARD RAID', fighter_mk1: 3, corvette_mk1: 1, frigate_mk1: 0 },
-            { name: 'HUNTER PACK', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 0 },
-            { name: 'HEAVY BREACH', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 },
-            { name: 'IRON SPEARHEAD', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 },
-            { name: 'DREAD ARMADA', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 2 }
+            { name: 'VANGUARD RAID', fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 },
+            { name: 'HUNTER PACK', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
+            { name: 'ASSAULT ECHELON', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 0 },
+            { name: 'SPEARHEAD PACK', fighter_mk1: 2, corvette_mk1: 3, frigate_mk1: 0 },
+            { name: 'DREAD ARMADA', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 }
           ]
         : [
-            { name: 'SCOUT SCREEN', fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 },
+            { name: 'SCOUT SCREEN', fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 },
+            { name: 'RAIDER FLIGHT', fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 },
             { name: 'INTERCEPTOR PACK', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
-            { name: 'ASSAULT ECHELON', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 0 },
-            { name: 'CAPITAL VANGUARD', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 },
-            { name: 'IRON ARMADA', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 }
+            { name: 'ASSAULT ECHELON', fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
+            { name: 'CAPITAL VANGUARD', fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 1 }
           ];
       if (w <= presets.length) {
         return Object.assign({ wave: w }, presets[w - 1]);
@@ -1843,13 +1850,13 @@
       }
     }
 
-    /** Between-wave Field Resupply: restore +35% Max Hull & 100% Reactor to Player + surviving Allies */
+    /** Between-wave Field Resupply: restore +50% Max Hull & 100% Reactor to Player + surviving Allies */
     _triggerSurvivalResupply() {
       const ships = this.world.ships || [];
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
         if (!sh || !sh.alive || sh.team !== 'player' || sh.isOrbitalBase) continue;
-        const healAmt = Math.round(sh.maxHull * 0.35);
+        const healAmt = Math.round(sh.maxHull * 0.5);
         const prevHull = sh.hull;
         sh.hull = Math.min(sh.maxHull, sh.hull + healAmt);
         sh.energy = sh.maxEnergy;
@@ -1968,7 +1975,7 @@
         failed: false
       };
 
-      let defAnchorX = isDefense ? -210 : 210;
+      let defAnchorX = isDefense ? -320 : 320;
       let defAnchorY = 0;
       let atkAnchorX = isDefense ? 680 : -680;
       let atkAnchorY = 0;
@@ -2014,7 +2021,7 @@
           failed: false
         };
 
-        const defFleetAng = north + (isDefense ? -1.5 : 1.5) * deg;
+        const defFleetAng = north + (isDefense ? -3.0 : 3.0) * deg;
         const atkFleetAng = north + (isDefense ? 8.5 : -8.5) * deg;
         const defR = gsoR - 80;
         const atkR = gsoR - 140;
@@ -2561,8 +2568,8 @@
               shield: '#f07167'
             };
             this._spawnConvoyRaiderWave(convoy, enemyColors, false);
-            convoy.nextWaveTimer = 46;
-            convoy.waveTimer = 46;
+            convoy.nextWaveTimer = 56;
+            convoy.waveTimer = 56;
           } else {
             convoy.nextWaveTimer = 10;
             convoy.waveTimer = 10;

@@ -1,0 +1,548 @@
+{
+  "generatedAt": "2026-12-05T08:23:20.773Z",
+  "only": "all",
+  "fastMode": false,
+  "smallEnergy": [
+    {
+      "id": "energy_orb",
+      "elo": 1551,
+      "winPct": 62.5,
+      "record": "9-5-2",
+      "avgTTK": 53.8,
+      "timeoutPct": 81,
+      "starvedPct": 2.9,
+      "avgHullRem": 41.2
+    },
+    {
+      "id": "arc_lightning",
+      "elo": 1504,
+      "winPct": 50,
+      "record": "7-7-2",
+      "avgTTK": 53.8,
+      "timeoutPct": 69,
+      "starvedPct": 5.8,
+      "avgHullRem": 30.1
+    },
+    {
+      "id": "plasma_cannon",
+      "elo": 1445,
+      "winPct": 37.5,
+      "record": "5-9-2",
+      "avgTTK": 53.8,
+      "timeoutPct": 75,
+      "starvedPct": 3.5,
+      "avgHullRem": 36
+    }
+  ],
+  "smallHull": [
+    {
+      "id": "shrapnel_cone",
+      "elo": 1548,
+      "winPct": 59.4,
+      "record": "16-10-6",
+      "avgTTK": 52.3,
+      "timeoutPct": 88,
+      "starvedPct": 4,
+      "avgHullRem": 49.6
+    },
+    {
+      "id": "ballistic_stream",
+      "elo": 1530,
+      "winPct": 53.1,
+      "record": "13-11-8",
+      "avgTTK": 53.9,
+      "timeoutPct": 81,
+      "starvedPct": 2.7,
+      "avgHullRem": 40.4
+    },
+    {
+      "id": "swarm_missile",
+      "elo": 1482,
+      "winPct": 51.6,
+      "record": "14-13-5",
+      "avgTTK": 47.5,
+      "timeoutPct": 50,
+      "starvedPct": 4.9,
+      "avgHullRem": 31.7
+    },
+    {
+      "id": "dumbfire_rocket",
+      "elo": 1471,
+      "winPct": 45.3,
+      "record": "13-16-3",
+      "avgTTK": 49,
+      "timeoutPct": 56,
+      "starvedPct": 4.6,
+      "avgHullRem": 27
+    },
+    {
+      "id": "drift_mine",
+      "elo": 1469,
+      "winPct": 40.6,
+      "record": "12-18-2",
+      "avgTTK": 48.8,
+      "timeoutPct": 50,
+      "starvedPct": 5,
+      "avgHullRem": 34.7
+    }
+  ],
+  "medium1v1": [
+    {
+      "id": "gravity_vortex",
+      "elo": 1608,
+      "winPct": 68.2,
+      "record": "13-5-4",
+      "avgTTK": 23.4,
+      "timeoutPct": 0,
+      "starvedPct": 8.7,
+      "avgHullRem": 4.3
+    },
+    {
+      "id": "mlrs_barrage",
+      "elo": 1583,
+      "winPct": 61.4,
+      "record": "13-8-1",
+      "avgTTK": 31.8,
+      "timeoutPct": 0,
+      "starvedPct": 11.5,
+      "avgHullRem": 20.1
+    },
+    {
+      "id": "railgun",
+      "elo": 1570,
+      "winPct": 59.1,
+      "record": "10-6-6",
+      "avgTTK": 24,
+      "timeoutPct": 0,
+      "starvedPct": 32.3,
+      "avgHullRem": 6.9
+    },
+    {
+      "id": "channeled_laser",
+      "elo": 1568,
+      "winPct": 56.8,
+      "record": "9-6-7",
+      "avgTTK": 27.9,
+      "timeoutPct": 0,
+      "starvedPct": 22.2,
+      "avgHullRem": 7.6
+    },
+    {
+      "id": "flak_cannon",
+      "elo": 1531,
+      "winPct": 54.5,
+      "record": "10-8-4",
+      "avgTTK": 27.4,
+      "timeoutPct": 0,
+      "starvedPct": 19,
+      "avgHullRem": 7.6
+    },
+    {
+      "id": "multi_arc_cannon",
+      "elo": 1524,
+      "winPct": 54.5,
+      "record": "8-6-8",
+      "avgTTK": 24.5,
+      "timeoutPct": 0,
+      "starvedPct": 13.1,
+      "avgHullRem": 2.5
+    },
+    {
+      "id": "siege_torpedo",
+      "elo": 1492,
+      "winPct": 47.7,
+      "record": "10-11-1",
+      "avgTTK": 34.9,
+      "timeoutPct": 0,
+      "starvedPct": 21,
+      "avgHullRem": 9.9
+    },
+    {
+      "id": "heavy_rotary",
+      "elo": 1461,
+      "winPct": 45.5,
+      "record": "8-10-4",
+      "avgTTK": 28.1,
+      "timeoutPct": 0,
+      "starvedPct": 7,
+      "avgHullRem": 2.5
+    },
+    {
+      "id": "siphon_tether",
+      "elo": 1441,
+      "winPct": 40.9,
+      "record": "7-11-4",
+      "avgTTK": 27.2,
+      "timeoutPct": 0,
+      "starvedPct": 22.3,
+      "avgHullRem": 3.1
+    },
+    {
+      "id": "particle_lance",
+      "elo": 1436,
+      "winPct": 38.6,
+      "record": "7-12-3",
+      "avgTTK": 25.4,
+      "timeoutPct": 0,
+      "starvedPct": 31.4,
+      "avgHullRem": 3.1
+    },
+    {
+      "id": "plasma_mortar",
+      "elo": 1408,
+      "winPct": 38.6,
+      "record": "4-9-9",
+      "avgTTK": 25.8,
+      "timeoutPct": 0,
+      "starvedPct": 18.2,
+      "avgHullRem": 0.5
+    },
+    {
+      "id": "repulsor_cone",
+      "elo": 1379,
+      "winPct": 34.1,
+      "record": "7-14-1",
+      "avgTTK": 24.7,
+      "timeoutPct": 0,
+      "starvedPct": 16.7,
+      "avgHullRem": 2.9
+    }
+  ],
+  "medium1v3": [
+    {
+      "id": "multi_arc_cannon",
+      "winPct": 100,
+      "avgHullRem": 46.4,
+      "avgTTK": 31.9
+    },
+    {
+      "id": "siege_torpedo",
+      "winPct": 75,
+      "avgHullRem": 48.6,
+      "avgTTK": 39
+    },
+    {
+      "id": "repulsor_cone",
+      "winPct": 75,
+      "avgHullRem": 34.8,
+      "avgTTK": 36.7
+    },
+    {
+      "id": "plasma_mortar",
+      "winPct": 75,
+      "avgHullRem": 15.2,
+      "avgTTK": 56.7
+    },
+    {
+      "id": "gravity_vortex",
+      "winPct": 50,
+      "avgHullRem": 15.5,
+      "avgTTK": 38.8
+    },
+    {
+      "id": "mlrs_barrage",
+      "winPct": 50,
+      "avgHullRem": 10.3,
+      "avgTTK": 57.7
+    },
+    {
+      "id": "flak_cannon",
+      "winPct": 50,
+      "avgHullRem": 6.4,
+      "avgTTK": 36.7
+    },
+    {
+      "id": "railgun",
+      "winPct": 25,
+      "avgHullRem": 11.1,
+      "avgTTK": 55.4
+    },
+    {
+      "id": "channeled_laser",
+      "winPct": 25,
+      "avgHullRem": 10.5,
+      "avgTTK": 36.4
+    },
+    {
+      "id": "siphon_tether",
+      "winPct": 25,
+      "avgHullRem": 9.4,
+      "avgTTK": 45
+    },
+    {
+      "id": "particle_lance",
+      "winPct": 25,
+      "avgHullRem": 7.9,
+      "avgTTK": 38.1
+    },
+    {
+      "id": "heavy_rotary",
+      "winPct": 25,
+      "avgHullRem": 2.1,
+      "avgTTK": 35.5
+    }
+  ],
+  "mediumFrigate": [
+    {
+      "id": "gravity_vortex",
+      "winPct": 50,
+      "avgHullRem": 75.6,
+      "avgTTK": 90
+    },
+    {
+      "id": "mlrs_barrage",
+      "winPct": 0,
+      "avgHullRem": 91.8,
+      "avgTTK": 90
+    },
+    {
+      "id": "particle_lance",
+      "winPct": 0,
+      "avgHullRem": 90.6,
+      "avgTTK": 90
+    },
+    {
+      "id": "railgun",
+      "winPct": 0,
+      "avgHullRem": 89.9,
+      "avgTTK": 90
+    },
+    {
+      "id": "siege_torpedo",
+      "winPct": 0,
+      "avgHullRem": 89,
+      "avgTTK": 90
+    },
+    {
+      "id": "multi_arc_cannon",
+      "winPct": 0,
+      "avgHullRem": 86.4,
+      "avgTTK": 90
+    },
+    {
+      "id": "repulsor_cone",
+      "winPct": 0,
+      "avgHullRem": 86.3,
+      "avgTTK": 90
+    },
+    {
+      "id": "siphon_tether",
+      "winPct": 0,
+      "avgHullRem": 80.8,
+      "avgTTK": 90
+    },
+    {
+      "id": "channeled_laser",
+      "winPct": 0,
+      "avgHullRem": 79.7,
+      "avgTTK": 90
+    },
+    {
+      "id": "heavy_rotary",
+      "winPct": 0,
+      "avgHullRem": 76.5,
+      "avgTTK": 90
+    },
+    {
+      "id": "plasma_mortar",
+      "winPct": 0,
+      "avgHullRem": 59.7,
+      "avgTTK": 90
+    },
+    {
+      "id": "flak_cannon",
+      "winPct": 0,
+      "avgHullRem": 40.2,
+      "avgTTK": 90
+    }
+  ],
+  "shipRatios": [
+    {
+      "label": "2 Fighters vs 1 Corvette",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 100,
+      "swmWinPct": 0,
+      "drawPct": 0,
+      "capAvgHull": 64.4,
+      "swmAvgHull": 0,
+      "avgDur": 27.7
+    },
+    {
+      "label": "3 Fighters vs 1 Corvette (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 50,
+      "swmWinPct": 50,
+      "drawPct": 0,
+      "capAvgHull": 11.9,
+      "swmAvgHull": 17,
+      "avgDur": 35
+    },
+    {
+      "label": "4 Fighters vs 1 Corvette",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 0,
+      "swmWinPct": 100,
+      "drawPct": 0,
+      "capAvgHull": 0,
+      "swmAvgHull": 62.3,
+      "avgDur": 26.5
+    },
+    {
+      "label": "2 Corvettes vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 100,
+      "swmWinPct": 0,
+      "drawPct": 0,
+      "capAvgHull": 68.6,
+      "swmAvgHull": 0,
+      "avgDur": 38
+    },
+    {
+      "label": "3 Corvettes vs 1 Frigate (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 41.7,
+      "swmWinPct": 58.3,
+      "drawPct": 0,
+      "capAvgHull": 10.4,
+      "swmAvgHull": 13.4,
+      "avgDur": 57.3
+    },
+    {
+      "label": "4 Corvettes vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 0,
+      "swmWinPct": 100,
+      "drawPct": 0,
+      "capAvgHull": 0,
+      "swmAvgHull": 52.1,
+      "avgDur": 44.5
+    },
+    {
+      "label": "6 Fighters vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 91.7,
+      "swmWinPct": 8.3,
+      "drawPct": 0,
+      "capAvgHull": 54.3,
+      "swmAvgHull": 2.9,
+      "avgDur": 59.4
+    },
+    {
+      "label": "9 Fighters vs 1 Frigate (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 50,
+      "swmWinPct": 50,
+      "drawPct": 0,
+      "capAvgHull": 14.6,
+      "swmAvgHull": 21.9,
+      "avgDur": 53.8
+    },
+    {
+      "label": "12 Fighters vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 8.3,
+      "swmWinPct": 91.7,
+      "drawPct": 0,
+      "capAvgHull": 4.3,
+      "swmAvgHull": 49.5,
+      "avgDur": 39.8
+    }
+  ],
+  "missions": {
+    "convoy_escort_ast": {
+      "label": "Convoy ESCORT (Ast, C+2F vs C+2F)",
+      "trials": 6,
+      "winPct": 66.7,
+      "avgDur": 113.9,
+      "detail": "Raid 0.83/3 · Safe 1.67/3"
+    },
+    "convoy_escort_pl": {
+      "label": "Convoy ESCORT (Planet, C+2F vs C+2F)",
+      "trials": 6,
+      "winPct": 16.7,
+      "avgDur": 71.1,
+      "detail": "Raid 0.50/3 · Safe 0.33/3"
+    },
+    "convoy_raid_ast": {
+      "label": "Convoy RAID (Ast, C+2F vs C+2F)",
+      "trials": 6,
+      "winPct": 33.3,
+      "avgDur": 52,
+      "detail": "Raid 1.00/3 · Safe 0.00/3"
+    },
+    "convoy_raid_pl": {
+      "label": "Convoy RAID (Planet, C+2F vs C+2F)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 41.6,
+      "detail": "Raid 0.00/3 · Safe 0.00/3"
+    },
+    "siege_def_ast": {
+      "label": "Siege DEFEND (Ast, C+2F+B vs 1Fr+1C+2F)",
+      "trials": 6,
+      "winPct": 16.7,
+      "avgDur": 39.5,
+      "detail": "BastionAlive 100% · AvgHull 86%"
+    },
+    "siege_def_pl": {
+      "label": "Siege DEFEND (Planet, C+2F+B vs 1Fr+1C+2F)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 34.3,
+      "detail": "BastionAlive 100% · AvgHull 87%"
+    },
+    "siege_off_ast": {
+      "label": "Siege ASSAULT (Ast, 1Fr+1C+2F vs C+2F+B)",
+      "trials": 6,
+      "winPct": 33.3,
+      "avgDur": 162.7,
+      "detail": "BastionAlive 67% · AvgHull 13%"
+    },
+    "siege_off_pl": {
+      "label": "Siege ASSAULT (Planet, 1Fr+1C+2F vs C+2F+B)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 180.8,
+      "detail": "BastionAlive 100% · AvgHull 28%"
+    },
+    "surv_std_corv": {
+      "label": "Last Stand 5W STD (Ast, C+2F)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 108.1,
+      "detail": "AvgWaves 2.17/5 · AvgKills 6.5"
+    },
+    "surv_std_frig": {
+      "label": "Last Stand 5W STD (Ast, 1Fr+2F)",
+      "trials": 6,
+      "winPct": 16.7,
+      "avgDur": 346.6,
+      "detail": "AvgWaves 4.17/5 · AvgKills 14.2"
+    },
+    "surv_bru_frig": {
+      "label": "Last Stand 5W BRUTAL (Ast, 1Fr+1C+2F)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 186.3,
+      "detail": "AvgWaves 3.50/5 · AvgKills 16.0"
+    },
+    "surv_std_planet": {
+      "label": "Last Stand 5W STD (Planet, 1Fr+2F)",
+      "trials": 6,
+      "winPct": 0,
+      "avgDur": 340.7,
+      "detail": "AvgWaves 4.00/5 · AvgKills 14.0"
+    }
+  },
+  "totalMatches": 488,
+  "elapsedSec": 394.5
+}
