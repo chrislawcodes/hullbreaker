@@ -481,6 +481,11 @@ body {
   border-color: rgba(76, 201, 240, 0.55);
 }
 
+.sys-chip.active-evade {
+  background: rgba(255, 209, 102, 0.2);
+  border-color: rgba(255, 224, 138, 0.65);
+}
+
 .sys-chip.active-boost {
   background: rgba(244, 185, 66, 0.16);
   border-color: rgba(244, 185, 66, 0.55);

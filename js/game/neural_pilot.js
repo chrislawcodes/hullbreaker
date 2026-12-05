@@ -175,7 +175,14 @@
       x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
       x[12] = (target.hull / Math.max(1, target.maxHull)) * 2 - 1;
       x[13] = target.shieldActive ? 1 : -1;
-      x[14] = s.shieldActive ? 1 : -1;
+      x[14] =
+        s.def.hasShield === false
+          ? s.evadeCooldownTimer <= 0
+            ? 1
+            : -1
+          : s.shieldActive
+            ? 1
+            : -1;
       x[15] = threat * 2 - 1;
       x[16] = priReady;
       x[17] = secReady;
@@ -187,8 +194,12 @@
       let turn = HB.Math.clamp(y[1], -1, 1);
       let boost = y[2] > 0.42 && thrust > 0;
 
-      if (y[3] > 0.18) s.controls.shield = true;
-      else if (y[3] < -0.18) s.controls.shield = false;
+      if (s.def.hasShield === false) {
+        s.controls.shield = Boolean(y[3] > 0.35 && threat > 0.35);
+      } else {
+        if (y[3] > 0.18) s.controls.shield = true;
+        else if (y[3] < -0.18) s.controls.shield = false;
+      }
 
       let firePrimary = y[4] > 0.05;
       let fireSecondary = y[5] > 0.05;

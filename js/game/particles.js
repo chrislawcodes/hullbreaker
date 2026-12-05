@@ -1130,6 +1130,53 @@
       }
     }
 
+    /** Crisp Fighter Evasive Thruster RCS burst + shimmering Chaff Flare countermeasure cloud */
+    spawnEvadeChaffBurst(x, y, dodgeAngle, chaffRadius, accentColor) {
+      const r = chaffRadius || 120;
+      const jetAngle = dodgeAngle + Math.PI;
+
+      // 1. Expanding warm silver-gold Chaff Flare shock ring showing exact disruption radius
+      this.spawnRing(x, y, 10, r, 'rgba(255, 224, 138, 0.72)', 0.34, 2.2);
+      this.spawnRing(x, y, 6, r * 0.54, '#fff4cc', 0.22, 1.8);
+
+      // 2. Shimmering metallic chaff flare cloud drifting in space
+      const flareCount = r >= 160 ? 22 : r <= 90 ? 12 : 16;
+      for (let i = 0; i < flareCount; i++) {
+        const a = Math.random() * HB.Math.TWO_PI;
+        const spd = HB.Math.randRange(45, r * 1.45);
+        this.spawnParticle({
+          x: x + HB.Math.randRange(-8, 8),
+          y: y + HB.Math.randRange(-8, 8),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.1,
+          size: HB.Math.randRange(2.0, 4.2),
+          endSize: 0.6,
+          life: HB.Math.randRange(0.45, 0.78),
+          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffd166' : '#dce8f8',
+          alpha: 0.92
+        });
+      }
+
+      // 3. Punchy lateral RCS vernier thruster jet shooting opposite the dodge vector
+      for (let i = 0; i < 12; i++) {
+        const a = jetAngle + HB.Math.randRange(-0.34, 0.34);
+        const spd = HB.Math.randRange(180, 380);
+        this.spawnParticle({
+          x: x + Math.cos(jetAngle) * 10,
+          y: y + Math.sin(jetAngle) * 10,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.6,
+          size: HB.Math.randRange(2.4, 4.8),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.16, 0.3),
+          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? accentColor || '#4cc9f0' : '#ffe29a',
+          alpha: 0.95
+        });
+      }
+    }
+
     update(dt) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];

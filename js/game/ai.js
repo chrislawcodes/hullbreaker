@@ -458,7 +458,7 @@
       const priority = [
         { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
         { id: 'shrapnel_cone', maxRange: 315, buffer: 10 },
-        { id: 'arc_lightning', maxRange: 305, buffer: 10 },
+        { id: 'multi_arc_cannon', maxRange: 430, buffer: 12 },
         { id: 'flak_cannon', maxRange: 700, buffer: 12 },
         { id: 'ballistic_stream', maxRange: 440, buffer: 8 },
         { id: 'channeled_laser', maxRange: 620, buffer: 14 },
@@ -491,7 +491,6 @@
         if (isWarship && sl.controlGroup === 'auto') continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
-        else if (id === 'arc_lightning') sum += 245;
         else if (id === 'siphon_tether') sum += 325;
         else if (id === 'repulsor_cone') sum += 340;
         else if (id === 'drift_mine') sum += 520; // Layer 3 proven: kiting at ~480-640m quadruples mine value
@@ -596,8 +595,9 @@
         const closestY = p.y + rvy * tClosest;
         const missDist = HB.Math.dist(s.body.x, s.body.y, closestX, closestY);
 
+        const baseThreatR = s.def.hasShield !== false ? s.def.shieldRadius : s.body.radius + 10;
         const threatRadius =
-          s.def.shieldRadius + p.radius + (p.weapon.category === 'orb' || p.weapon.category === 'vortex' ? 42 : 22);
+          baseThreatR + p.radius + (p.weapon.category === 'orb' || p.weapon.category === 'vortex' ? 42 : 22);
         if (missDist <= threatRadius) {
           minTimeToHit = tClosest;
           mostUrgent = {
@@ -708,8 +708,8 @@
           score = distance <= 840 ? 76 : 18;
         } else if (w.id === 'energy_orb') {
           score = distance >= 140 && distance <= 780 ? 72 : 20;
-        } else if (w.id === 'arc_lightning') {
-          score = distance <= 310 ? 80 : 6;
+        } else if (w.id === 'multi_arc_cannon') {
+          score = distance <= 430 ? 80 : 8;
         } else if (w.id === 'ballistic_stream') {
           score = distance <= 560 ? 64 : 16;
         } else if (w.id === 'shrapnel_cone') {
@@ -1380,7 +1380,14 @@
 
       const threat = this._findIncomingThreat(projectiles);
       const mineHazard = this._findMineHazard(projectiles);
-      const canShield = s.energy > s.maxEnergy * (this.skill ? this.skill.shieldMinEnergyRatio : 0.2);
+      const hasShield = s.def.hasShield !== false;
+      const canShield =
+        hasShield && s.energy > s.maxEnergy * (this.skill ? this.skill.shieldMinEnergyRatio : 0.2);
+      const evadeCost = s.def.evadeEnergyCost || 22;
+      const evadeReserve = this.skill && this.skill.id === 'rookie' ? 24 : 8;
+      const canEvade =
+        !hasShield && s.evadeCooldownTimer <= 0 && s.energy >= evadeCost + evadeReserve;
+      const chaffR = s.def.chaffRadius || 120;
       const mineSlotIdx = this._findSlotByPredicate((sl) => sl.weaponId === 'drift_mine');
       const hasMineKiter = mineSlotIdx >= 0;
 
@@ -1400,8 +1407,48 @@
       let thrust = 0;
       let boost = false;
       let shield = false;
+      let triggerEvade = false;
       let firePrimary = false;
       let fireSecondary = false;
+
+      // Shield-Free Fighter reactive Q (Evasive Thruster + Chaff Flare) — never holds Q to shield-tank!
+      if (canEvade) {
+        const isRookie = Boolean(this.skill && this.skill.id === 'rookie');
+        const closeMissile = Boolean(
+          threat && threat.projectile.isInterceptable() && threat.distance <= chaffR * 0.96
+        );
+        const closeMine = Boolean(mineHazard && mineHazard.distance <= Math.min(chaffR * 0.92, 115));
+        const railAboutToFire = Boolean(
+          !isRookie &&
+            targetChargingRail &&
+            target.weaponCharge &&
+            target.weaponCharge.elapsed / Math.max(target.weaponCharge.duration, 0.01) >= 0.72
+        );
+        const heavyIncoming = Boolean(
+          threat &&
+            !threat.projectile.isInterceptable() &&
+            threat.timeToHit < (isRookie ? 0.22 : 0.34) &&
+            (threat.projectile.weapon.category === 'flak' ||
+              threat.projectile.weapon.category === 'ordnance' ||
+              threat.projectile.weapon.category === 'kinetic' ||
+              threat.projectile.weapon.category === 'orb' ||
+              threat.projectile.weapon.category === 'vortex' ||
+              threat.projectile.weapon.category === 'mortar' ||
+              threat.projectile.weapon.category === 'torpedo' ||
+              (threat.projectile.weapon.damage || 0) >= 15)
+        );
+        const takingRapidFire = Boolean(
+          !isRookie &&
+            s.hitFlashTimer > 0.08 &&
+            s.hull < s.maxHull * 0.55 &&
+            distance < 400 &&
+            s.energy >= evadeCost + 24
+        );
+
+        if (closeMissile || closeMine || railAboutToFire || heavyIncoming || takingRapidFire) {
+          triggerEvade = true;
+        }
+      }
 
       const triggerSlot = (idx) => {
         const sl = s.weapons[idx];
@@ -1417,7 +1464,13 @@
       const mineClearSlotIdx =
         allowIntercept && mineHazard ? this._findBestInterceptSlot(mineHazard.distance) : -1;
 
+      // If Chaff Flare is popping on a close missile/mine right now, stay aggressive instead of turning away!
+      const chaffClearingThreat = Boolean(
+        triggerEvade && threat && threat.projectile.isInterceptable() && threat.distance <= chaffR * 0.96
+      );
+
       if (
+        !chaffClearingThreat &&
         threat &&
         threat.projectile.isInterceptable() &&
         threat.distance > 65 &&
@@ -1441,7 +1494,7 @@
         if (aimErr <= interceptTol) {
           triggerSlot(interceptSlotIdx);
         }
-      } else if (mineHazard && mineClearSlotIdx >= 0) {
+      } else if (!triggerEvade && mineHazard && mineClearSlotIdx >= 0) {
         const mDef = s.weapons[mineClearSlotIdx].def;
         this.state = 'MINE CLEAR';
         desiredAngle = mineHazard.threatAngle;
@@ -1471,38 +1524,44 @@
           this.shieldHoldTimer = 0.22;
         }
         thrust = 0.5;
+      } else if (targetChargingRail && !hasShield) {
+        // Shield-free Fighter jukes hard perpendicular instead of nose-tanking Railguns/Lances
+        this.state = 'EVADE';
+        desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.orbitDir * (Math.PI * 0.52));
+        thrust = 1.0;
+        if (s.energy > s.maxEnergy * Math.min(0.58, boostThresh)) boost = true;
       } else if (
         allowDodgeOrbs &&
         targetBeamingUs &&
         s.energy > s.maxEnergy * 0.35 &&
-        Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.7
+        (!hasShield || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.7)
       ) {
         this.state = 'EVADE';
         desiredAngle = angleToTarget + this.orbitDir * 1.15;
         thrust = 1.0;
         if (s.energy > s.maxEnergy * Math.min(0.62, boostThresh)) boost = true;
-      } else if (threat && canShield && threat.timeToHit < shieldWin + 0.12) {
-        if (
-          allowDodgeOrbs &&
-          (threat.projectile.weapon.category === 'orb' || threat.projectile.weapon.category === 'vortex') &&
-          s.energy > s.maxEnergy * 0.42 &&
-          threat.distance > 110
-        ) {
-          this.state = 'EVADE ORB';
-          desiredAngle = threat.threatAngle + this.orbitDir * (Math.PI * 0.55);
-          thrust = 1.0;
-          if (threat.distance < 210 && s.energy > s.maxEnergy * boostThresh) boost = true;
-        } else {
-          this.state = 'DEFEND';
-          desiredAngle = threat.threatAngle;
-          const angleErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
-          if (angleErr <= s.def.frontArcHalfAngle * 0.92 && threat.timeToHit < shieldWin) {
-            shield = true;
-            this.shieldHoldTimer = 0.16;
-          }
-          thrust = 0.45;
+      } else if (
+        allowDodgeOrbs &&
+        threat &&
+        (threat.projectile.weapon.category === 'orb' || threat.projectile.weapon.category === 'vortex') &&
+        s.energy > s.maxEnergy * 0.38 &&
+        threat.distance > 95 &&
+        threat.timeToHit < 0.65
+      ) {
+        this.state = 'EVADE ORB';
+        desiredAngle = threat.threatAngle + this.orbitDir * (Math.PI * 0.55);
+        thrust = 1.0;
+        if (threat.distance < 210 && s.energy > s.maxEnergy * boostThresh) boost = true;
+      } else if (hasShield && threat && canShield && threat.timeToHit < shieldWin + 0.12) {
+        this.state = 'DEFEND';
+        desiredAngle = threat.threatAngle;
+        const angleErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
+        if (angleErr <= s.def.frontArcHalfAngle * 0.92 && threat.timeToHit < shieldWin) {
+          shield = true;
+          this.shieldHoldTimer = 0.16;
         }
-      } else if (this.shieldHoldTimer > 0 && canShield) {
+        thrust = 0.45;
+      } else if (hasShield && this.shieldHoldTimer > 0 && canShield) {
         this.state = 'DEFEND';
         shield = true;
         desiredAngle = angleToTarget;
@@ -1748,7 +1807,7 @@
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
       s.controls.boost = boost;
-      s.controls.shield = shield;
+      s.controls.shield = hasShield ? shield : triggerEvade;
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
     }

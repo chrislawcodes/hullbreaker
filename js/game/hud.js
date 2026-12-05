@@ -426,8 +426,86 @@
     ctx.setLineDash([]);
     ctx.restore();
 
-    // 2. Shield Arc Guide / Real-Time Subsystem Shield Preview
-    if (showShieldArc) {
+    // 2. Shield Arc Guide (Warships) OR Countermeasure Chaff/Evade Schematic (Shield-Free Fighters)
+    if (showShieldArc && shipDef.hasShield === false) {
+      if (showSubsystemVisuals) {
+        const cmId = subsystems.shield || 'standard';
+        const cmOpt = HB.Data.getSubsystemOptionForShip
+          ? HB.Data.getSubsystemOptionForShip('shield', cmId, shipDef)
+          : null;
+        const chaffR = shipDef.chaffRadius || 120;
+        const ringScale = cmId === 'wide_arc' ? 1.16 : cmId === 'focused' ? 0.72 : 0.94;
+        const ringR = Math.min(w, h) * 0.36 * ringScale;
+        const impScale = cmId === 'focused' ? 1.32 : cmId === 'wide_arc' ? 0.78 : 1.0;
+
+        ctx.save();
+        // Translucent Chaff Flare disruption ring
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, ringR, 0, HB.Math.TWO_PI);
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.06)';
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 214, 112, 0.52)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, ringR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Shimmering metallic chaff ticks around disruption perimeter
+        const tickCount = cmId === 'wide_arc' ? 14 : cmId === 'focused' ? 8 : 10;
+        ctx.strokeStyle = 'rgba(255, 240, 190, 0.72)';
+        ctx.lineWidth = 1.4;
+        for (let ti = 0; ti < tickCount; ti++) {
+          const a = (ti / tickCount) * HB.Math.TWO_PI + 0.25;
+          const rIn = ringR - 4;
+          const rOut = ringR + 4;
+          ctx.beginPath();
+          ctx.moveTo(xform.cx + Math.cos(a) * rIn, xform.cy + Math.sin(a) * rIn);
+          ctx.lineTo(xform.cx + Math.cos(a) * rOut, xform.cy + Math.sin(a) * rOut);
+          ctx.stroke();
+        }
+
+        // Lateral Evade Snap chevrons (port & starboard, scaled by impulse)
+        const chevBase = 34 * xform.scale;
+        const chevStep = 9 * impScale;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let side = -1; side <= 1; side += 2) {
+          const count = cmId === 'focused' ? 3 : cmId === 'wide_arc' ? 1 : 2;
+          for (let ci = 0; ci < count; ci++) {
+            const ox = xform.cx + side * (chevBase + ci * chevStep);
+            const sz = 6 + (cmId === 'focused' ? 1.5 : 0);
+            ctx.globalAlpha = 0.92 - ci * 0.24;
+            ctx.beginPath();
+            ctx.moveTo(ox - side * sz * 0.65, xform.cy - sz);
+            ctx.lineTo(ox + side * sz * 0.45, xform.cy);
+            ctx.lineTo(ox - side * sz * 0.65, xform.cy + sz);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Crisp Countermeasure schematic badge at top
+        const badgeText = `${(cmOpt ? cmOpt.name : 'BALANCED EVADE').toUpperCase()} · ${chaffR}m CHAFF`;
+        ctx.font = '800 10.5px ui-monospace, Menlo, Consolas, monospace';
+        const bw = ctx.measureText(badgeText).width + 14;
+        const by = Math.max(14, xform.cy - Math.max(ringR, 58) - 13);
+        ctx.fillStyle = 'rgba(20, 16, 7, 0.9)';
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(xform.cx - bw * 0.5, by - 9, bw, 18);
+        ctx.strokeRect(xform.cx - bw * 0.5, by - 9, bw, 18);
+        ctx.fillStyle = '#ffe6a3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, xform.cx, by + 0.5);
+        ctx.restore();
+      }
+    } else if (showShieldArc) {
       const sr = (shipDef.shieldRadius || 60) * xform.scale;
       const frontHalf = shipDef.frontArcHalfAngle || Math.PI * 0.5;
       const arcDeg =
@@ -1165,6 +1243,7 @@
       this.elShieldChip = document.getElementById('status-shield');
       this.elShieldName = document.getElementById('status-shield-name');
       this.elShieldState = document.getElementById('status-shield-state');
+      this.elCtrlQ = document.getElementById('hud-ctrl-q');
       this.elBoostChip = document.getElementById('status-boost');
       this.elBoostState = document.getElementById('status-boost-state');
 
@@ -1748,10 +1827,15 @@
       }
 
       if (this.elMissionSubBadges && HB.Data.SUBSYSTEM_ORDER && HB.Data.SUBSYSTEMS) {
+        const baseShip = HB.Data.getShipDef(this._getActivePlayerHullId());
         this.elMissionSubBadges.innerHTML = HB.Data.SUBSYSTEM_ORDER.map((slotId) => {
-          const slotDef = HB.Data.SUBSYSTEMS[slotId];
+          const slotDef = HB.Data.getSubsystemSlotForShip
+            ? HB.Data.getSubsystemSlotForShip(slotId, baseShip)
+            : HB.Data.SUBSYSTEMS[slotId];
           const chosenId = this.selectedSubsystems[slotId];
-          const opt = HB.Data.getSubsystemOption(slotId, chosenId);
+          const opt = HB.Data.getSubsystemOptionForShip
+            ? HB.Data.getSubsystemOptionForShip(slotId, chosenId, baseShip)
+            : HB.Data.getSubsystemOption(slotId, chosenId);
           const isMod = chosenId !== slotDef.defaultId;
           return `<span class="sub-badge-pill ${isMod ? 'is-mod' : ''}" title="${slotDef.label}: ${opt.name}">${opt.shortName}</span>`;
         }).join('');
@@ -1803,6 +1887,7 @@
         `;
         this.elSubsystemsStatBars.appendChild(row);
         this.statBarRefs[d.key] = {
+          labelEl: row.querySelector('.stat-bar-label'),
           valEl: row.querySelector('.stat-bar-value'),
           deltaEl: row.querySelector('.stat-bar-delta'),
           fillEl: row.querySelector('.stat-bar-fill'),
@@ -1823,7 +1908,7 @@
         this.elSubsystemsHullHeading.textContent = `${base.name.toUpperCase()} SCHEMATIC`;
       }
       if (this.elSubsystemsFitTag && HB.Data.formatSubsystemSummary) {
-        this.elSubsystemsFitTag.textContent = HB.Data.formatSubsystemSummary(this.selectedSubsystems);
+        this.elSubsystemsFitTag.textContent = HB.Data.formatSubsystemSummary(this.selectedSubsystems, base);
       }
 
       const baseArc = Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
@@ -1877,24 +1962,54 @@
         `${Math.round(eff.maxCruiseSpeed)} / ${Math.round(eff.maxBoostSpeed)} m/s`
       );
       updateBar('turn', effTurn, baseTurn, baseTurn * 1.35, `${effTurn}°/s`);
-      updateBar(
-        'shieldArc',
-        effArc,
-        baseArc,
-        240,
-        `${effArc}° (±${Math.round(effArc / 2)}°)`,
-        effArc === baseArc ? '' : effArc > baseArc ? `+${effArc - baseArc}°` : `${effArc - baseArc}°`
-      );
+
+      const shieldRef = this.statBarRefs.shieldArc;
+      if (base.hasShield === false) {
+        if (shieldRef && shieldRef.labelEl) shieldRef.labelEl.textContent = 'EVADE / CHAFF';
+        const baseChaff = base.chaffRadius || 120;
+        const effChaff = eff.chaffRadius || 120;
+        const effCd = Math.round((eff.evadeCooldown || 1.8) * 100) / 100;
+        const cmId = this.selectedSubsystems.shield || 'standard';
+        const deltaTxt = cmId === 'focused' ? '-25% CD' : cmId === 'wide_arc' ? '+67% CHAFF' : '';
+        updateBar(
+          'shieldArc',
+          effChaff,
+          baseChaff,
+          220,
+          `${effCd}s CD · ${effChaff}m`,
+          deltaTxt
+        );
+      } else {
+        if (shieldRef && shieldRef.labelEl) shieldRef.labelEl.textContent = 'SHIELD ARC';
+        updateBar(
+          'shieldArc',
+          effArc,
+          baseArc,
+          240,
+          `${effArc}° (±${Math.round(effArc / 2)}°)`,
+          effArc === baseArc ? '' : effArc > baseArc ? `+${effArc - baseArc}°` : `${effArc - baseArc}°`
+        );
+      }
     }
 
     _syncSubsystemGroupUI(slotId) {
       const ref = this.subsystemGroupRefs[slotId];
       if (!ref || !HB.Data.SUBSYSTEMS) return;
-      const slotDef = HB.Data.SUBSYSTEMS[slotId];
-      const selectedId = this.selectedSubsystems[slotId];
       const baseShip = HB.Data.getShipDef(this._getActivePlayerHullId());
-      const activeOpt = HB.Data.getSubsystemOption(slotId, selectedId);
+      const slotDef = HB.Data.getSubsystemSlotForShip
+        ? HB.Data.getSubsystemSlotForShip(slotId, baseShip)
+        : HB.Data.SUBSYSTEMS[slotId];
+      const selectedId = this.selectedSubsystems[slotId];
+      const activeOpt = HB.Data.getSubsystemOptionForShip
+        ? HB.Data.getSubsystemOptionForShip(slotId, selectedId, baseShip)
+        : HB.Data.getSubsystemOption(slotId, selectedId);
 
+      if (ref.labelEl && slotDef) {
+        ref.labelEl.textContent = slotDef.label;
+      }
+      if (ref.optGrid && slotDef) {
+        ref.optGrid.setAttribute('aria-label', slotDef.label);
+      }
       if (ref.activeTagEl && activeOpt) {
         ref.activeTagEl.textContent = activeOpt.name.toUpperCase();
       }
@@ -1902,14 +2017,21 @@
       ref.cards.forEach((entry) => {
         const isSel = entry.optionId === selectedId;
         entry.btn.classList.toggle('selected', isSel);
+        const optDef = HB.Data.getSubsystemOptionForShip
+          ? HB.Data.getSubsystemOptionForShip(slotId, entry.optionId, baseShip)
+          : HB.Data.getSubsystemOption(slotId, entry.optionId);
         const formatted = HB.Data.formatSubsystemOptionForShip
           ? HB.Data.formatSubsystemOptionForShip(slotId, entry.optionId, baseShip)
-          : HB.Data.getSubsystemOption(slotId, entry.optionId);
+          : optDef;
         if (formatted) {
           const isTradeoff = entry.optionId !== slotDef.defaultId;
+          if (entry.nameEl && (formatted.name || (optDef && optDef.name))) {
+            entry.nameEl.textContent = formatted.name || optDef.name;
+          }
           entry.proEl.textContent = formatted.proText;
           entry.conEl.textContent = formatted.conText;
           entry.conEl.classList.toggle('is-tradeoff', isTradeoff);
+          entry.btn.title = `${slotDef.label}: ${formatted.name || (optDef ? optDef.name : '')} — ${formatted.summary}`;
         }
       });
     }
@@ -3630,6 +3752,7 @@
             <span class="subsystem-group-label">${slotDef.label}</span>
             <span class="subsystem-active-tag"></span>
           `;
+          const labelEl = head.querySelector('.subsystem-group-label');
           const activeTagEl = head.querySelector('.subsystem-active-tag');
           groupCard.appendChild(head);
 
@@ -3651,6 +3774,7 @@
               <span class="sub-opt-pro">${opt.proText}</span>
               <span class="sub-opt-con">${opt.conText}</span>
             `;
+            const nameEl = btn.querySelector('.sub-opt-name');
             const proEl = btn.querySelector('.sub-opt-pro');
             const conEl = btn.querySelector('.sub-opt-con');
 
@@ -3668,12 +3792,12 @@
             });
 
             optGrid.appendChild(btn);
-            cards.push({ optionId: opt.id, btn, proEl, conEl });
+            cards.push({ optionId: opt.id, btn, nameEl, proEl, conEl });
           });
 
           groupCard.appendChild(optGrid);
           this.elPickerSubsystems.appendChild(groupCard);
-          this.subsystemGroupRefs[slotId] = { groupCard, activeTagEl, cards };
+          this.subsystemGroupRefs[slotId] = { groupCard, labelEl, activeTagEl, optGrid, cards };
         });
       }
 
@@ -3741,11 +3865,21 @@
       this.weaponSlotRefs = [];
       this.corvetteHudRefs = null;
 
+      const isShieldFree = Boolean(playerShip && playerShip.def && playerShip.def.hasShield === false);
       if (this.elShieldName && playerShip && playerShip.def) {
-        const arcTotalDeg =
-          playerShip.def.frontArcTotalDeg ||
-          Math.round(playerShip.def.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
-        this.elShieldName.textContent = `FRONT SHIELD ${arcTotalDeg}°`;
+        if (isShieldFree) {
+          this.elShieldName.textContent = 'EVADE / CHAFF';
+        } else {
+          const arcTotalDeg =
+            playerShip.def.frontArcTotalDeg ||
+            Math.round(playerShip.def.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
+          this.elShieldName.textContent = `FRONT SHIELD ${arcTotalDeg}°`;
+        }
+      }
+      if (this.elCtrlQ) {
+        this.elCtrlQ.innerHTML = isShieldFree
+          ? '<kbd>Q</kbd> Evade / Chaff'
+          : '<kbd>Q</kbd> Front Shield';
       }
 
       const isWarship =
@@ -3909,7 +4043,7 @@
           this.elEndHeading.className = `overlay-subtitle ${won ? 'victory' : 'defeat'}`;
           this.elEndSummary.textContent = won
             ? 'Opposing force destroyed. Adjust your blueprint mounts, subsystems, or matchup for another sortie.'
-            : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or Q-Shield angles.';
+            : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or Q-Evade / Q-Shield timing.';
         }
 
         const mins = Math.floor(matchStats.duration / 60);
@@ -4215,9 +4349,20 @@
         this.elReactorTag.textContent = 'STABLE';
       }
 
-      // Shield & Boost Chips (no overload lockout)
+      // Shield / Evade-Chaff & Boost Chips (no overload lockout)
       this.elShieldChip.className = 'sys-chip';
-      if (player.shieldActive) {
+      if (player.def && player.def.hasShield === false) {
+        if (player.evadeActiveTimer > 0 || player.chaffTimer > 0) {
+          this.elShieldChip.classList.add('active-evade');
+          this.elShieldState.textContent = player.chaffTimer > 0 ? 'CHAFF' : 'EVADING';
+        } else if (player.evadeCooldownTimer > 0) {
+          this.elShieldState.textContent = `${player.evadeCooldownTimer.toFixed(1)}s CD`;
+        } else if (player.energy < (player.def.evadeEnergyCost || 22)) {
+          this.elShieldState.textContent = 'LOW EN';
+        } else {
+          this.elShieldState.textContent = 'READY';
+        }
+      } else if (player.shieldActive) {
         this.elShieldChip.classList.add('active-shield');
         this.elShieldState.textContent = 'ACTIVE';
       } else if (player.energy < player.def.shieldMinActivateEnergy) {
@@ -4484,6 +4629,9 @@
         if (enemy.isFreighter) {
           this.elEnemyAspect.textContent = 'CONVOY';
           this.elEnemyAspect.className = 'aspect-tag aspect-flank';
+        } else if (enemy.def && enemy.def.hasShield === false) {
+          this.elEnemyAspect.textContent = enemy.chaffTimer > 0 ? 'CHAFF ACTIVE' : 'UNSHIELDED';
+          this.elEnemyAspect.className = `aspect-tag ${enemy.chaffTimer > 0 ? 'aspect-front' : 'aspect-flank'}`;
         } else if (enemyExposedArc !== 'FRONT') {
           this.elEnemyAspect.textContent = 'EXPOSED';
           this.elEnemyAspect.className = 'aspect-tag aspect-flank';

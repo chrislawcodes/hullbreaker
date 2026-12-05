@@ -58,12 +58,18 @@
       this.energyRegenDelayTimer = 0;
       this.alive = true;
 
-      // Active states (no shield overload lockout — Q-Shield drops cleanly at 0 EN)
+      // Active states (no shield overload lockout — Q-Shield drops cleanly at 0 EN; Fighters use Q Evade/Chaff)
+      this.hasShield = this.def.hasShield !== false;
       this.thrustingForward = false;
       this.thrustingReverse = false;
       this.boosting = false;
       this.shieldActive = false;
       this.shieldImpactRipples = []; // { localAngle, life, maxLife, resisted }
+      this.evadeCooldownTimer = 0;
+      this.evadeActiveTimer = 0;
+      this.evadeDirSign = 1;
+      this.chaffTimer = 0;
+      this.evadeFlip = 1;
       this.hitFlashTimer = 0;
       this.thrusterParticleTimer = 0;
 
@@ -158,10 +164,11 @@
       // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles, 6x MLRS Barrage)
       this.burstQueue = [];
 
-      // Pending instant Arc Emitter, Repulsor Wave & Particle Lance discharges resolved by Game on the same fixed tick
+      // Pending instant Arc Emitter, Repulsor Wave, Particle Lance & Fighter Chaff discharges resolved by Game on the same fixed tick
       this.pendingArcDischarges = [];
       this.pendingConeDischarges = [];
       this.pendingLanceDischarges = [];
+      this.pendingChaffDischarges = [];
       this.mineDeploySide = 1;
 
       // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
@@ -343,6 +350,9 @@
      * Strictly returns 'FRONT' | 'EXPOSED' (NO Flank/Rear multipliers).
      */
     classifyHitArc(worldX, worldY) {
+      if (this.def.hasShield === false) {
+        return 'EXPOSED';
+      }
       const impactAngle = Math.atan2(worldY - this.body.y, worldX - this.body.x);
       const rel = Math.abs(HB.Math.angleDelta(this.body.angle, impactAngle));
 
@@ -386,7 +396,7 @@
         this.body.applyAngularImpulse(hitInfo.angularImpulse);
       }
 
-      if (arc === 'FRONT' && this.shieldActive && this.energy > 0) {
+      if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
         const shieldScaledDmg = baseDamage * shieldMult;
         const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage;
         const resisted = shieldMult < 1.0;
@@ -1098,6 +1108,77 @@
       }
     }
 
+    /**
+     * Compute crisp lateral dodge direction for Shield-Free Fighter Q-Evade:
+     * - Honors player/AI steer input (A = port / D = starboard) when actively steering.
+     * - Otherwise smartly sidesteps perpendicular AWAY from the nearest incoming hostile projectile or threat.
+     */
+    _computeEvadeDirection(projectiles, targetShip) {
+      const turn = this.controls.turn || 0;
+      let dodgeSide = 0;
+
+      if (Math.abs(turn) > 0.15) {
+        dodgeSide = turn > 0 ? 1 : -1;
+      } else if (projectiles && projectiles.length > 0) {
+        let bestProj = null;
+        let bestDist = 560;
+        for (let i = 0; i < projectiles.length; i++) {
+          const p = projectiles[i];
+          if (!p || !p.alive || p.team === this.team) continue;
+          const dx = this.body.x - p.x;
+          const dy = this.body.y - p.y;
+          const d = Math.hypot(dx, dy);
+          if (d >= bestDist || d < 1) continue;
+          const pSpd = Math.hypot(p.vx, p.vy);
+          if (pSpd > 20) {
+            const closing = (p.vx * dx + p.vy * dy) / (pSpd * d);
+            if (closing < 0.25 && !p.isMine) continue;
+          }
+          bestDist = d;
+          bestProj = p;
+        }
+
+        if (bestProj) {
+          // Pick port (-1) vs starboard (+1) lateral impulse that increases separation from threat trajectory
+          const leftAng = this.body.angle - Math.PI * 0.5;
+          const rightAng = this.body.angle + Math.PI * 0.5;
+          const step = 60;
+          const pSpd = Math.hypot(bestProj.vx, bestProj.vy);
+          const predX = pSpd > 20 ? bestProj.x + (bestProj.vx / pSpd) * Math.min(bestDist, 140) : bestProj.x;
+          const predY = pSpd > 20 ? bestProj.y + (bestProj.vy / pSpd) * Math.min(bestDist, 140) : bestProj.y;
+          const dLeft = HB.Math.distSq(
+            this.body.x + Math.cos(leftAng) * step,
+            this.body.y + Math.sin(leftAng) * step,
+            predX,
+            predY
+          );
+          const dRight = HB.Math.distSq(
+            this.body.x + Math.cos(rightAng) * step,
+            this.body.y + Math.sin(rightAng) * step,
+            predX,
+            predY
+          );
+          dodgeSide = dRight >= dLeft ? 1 : -1;
+        }
+      }
+
+      if (dodgeSide === 0) {
+        this.evadeFlip = -(this.evadeFlip || 1);
+        if (targetShip && targetShip.alive) {
+          const toTarget = Math.atan2(targetShip.body.y - this.body.y, targetShip.body.x - this.body.x);
+          const rel = HB.Math.angleDelta(this.body.angle, toTarget);
+          dodgeSide = Math.abs(rel) > 0.2 ? (rel > 0 ? -1 : 1) : this.evadeFlip;
+        } else {
+          dodgeSide = this.evadeFlip;
+        }
+      }
+
+      return {
+        dodgeSide,
+        dodgeAngle: HB.Math.normalizeAngle(this.body.angle + dodgeSide * (Math.PI * 0.5))
+      };
+    }
+
     update(dt, projectiles, effects, gravitySources, audio, camera, targetShip, allShips) {
       if (!this.alive) {
         this._clearActiveChannels();
@@ -1106,6 +1187,15 @@
 
       if (this.hitFlashTimer > 0) {
         this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+      }
+      if (this.evadeCooldownTimer > 0) {
+        this.evadeCooldownTimer = Math.max(0, this.evadeCooldownTimer - dt);
+      }
+      if (this.evadeActiveTimer > 0) {
+        this.evadeActiveTimer = Math.max(0, this.evadeActiveTimer - dt);
+      }
+      if (this.chaffTimer > 0) {
+        this.chaffTimer = Math.max(0, this.chaffTimer - dt);
       }
       if (this.planetSurfaceCooldown > 0) {
         this.planetSurfaceCooldown = Math.max(0, this.planetSurfaceCooldown - dt);
@@ -1228,30 +1318,71 @@
         }
       }
 
-      // --- Directional Q-Shield (Unified Reactor Energy — no overload lockout) ---
-      const wasShieldActive = this.shieldActive;
-      const wantsShield = Boolean(this.controls.shield);
-      if (wantsShield) {
-        const minThreshold = this.shieldActive ? 0.5 : this.def.shieldMinActivateEnergy;
-        if (this.energy >= minThreshold) {
-          this.shieldActive = true;
-          if (!this.isOrbitalBase) {
-            const drain = this.def.shieldUpkeepPerSec * dt;
-            this.energy = Math.max(0, this.energy - drain);
-            this.energyRegenDelayTimer = this.def.energyRegenDelay;
-            if (this.energy <= 0.1) {
-              this.shieldActive = false;
+      // --- Q-Defense: Evasive Thruster + Chaff Flare (Fighters) OR Directional Q-Shield (Warships/Bases) ---
+      if (this.def.hasShield === false) {
+        this.shieldActive = false;
+        const wantsEvade = Boolean(this.controls.shield);
+        const evadeCost = this.def.evadeEnergyCost || 22;
+        if (wantsEvade && this.evadeCooldownTimer <= 0 && this.energy >= evadeCost) {
+          this.consumeEnergy(evadeCost);
+          this.evadeCooldownTimer = this.def.evadeCooldown || 1.8;
+          this.evadeActiveTimer = 0.28;
+          const lockBreak = this.def.chaffLockBreakDuration || 0.65;
+          this.chaffTimer = Math.max(this.chaffTimer, lockBreak);
+
+          const dir = this._computeEvadeDirection(projectiles, targetShip);
+          this.evadeDirSign = dir.dodgeSide;
+          const imp = this.def.evadeImpulse || 28000;
+          this.body.applyImpulse(Math.cos(dir.dodgeAngle) * imp, Math.sin(dir.dodgeAngle) * imp);
+
+          const chaffRadius = this.def.chaffRadius || 120;
+          this.pendingChaffDischarges.push({
+            x: this.body.x,
+            y: this.body.y,
+            dodgeAngle: dir.dodgeAngle,
+            dodgeSide: dir.dodgeSide,
+            chaffRadius,
+            lockBreakDuration: lockBreak
+          });
+
+          if (effects && typeof effects.spawnEvadeChaffBurst === 'function') {
+            effects.spawnEvadeChaffBurst(
+              this.body.x,
+              this.body.y,
+              dir.dodgeAngle,
+              chaffRadius,
+              this.colors.engine
+            );
+          }
+          if (audio && typeof audio.playEvadeChaff === 'function') {
+            audio.playEvadeChaff(this.def.scale, this.body.x, this.body.y, camera);
+          }
+        }
+      } else {
+        const wasShieldActive = this.shieldActive;
+        const wantsShield = Boolean(this.controls.shield);
+        if (wantsShield) {
+          const minThreshold = this.shieldActive ? 0.5 : this.def.shieldMinActivateEnergy;
+          if (this.energy >= minThreshold) {
+            this.shieldActive = true;
+            if (!this.isOrbitalBase) {
+              const drain = this.def.shieldUpkeepPerSec * dt;
+              this.energy = Math.max(0, this.energy - drain);
+              this.energyRegenDelayTimer = this.def.energyRegenDelay;
+              if (this.energy <= 0.1) {
+                this.shieldActive = false;
+              }
             }
+          } else {
+            this.shieldActive = false;
           }
         } else {
           this.shieldActive = false;
         }
-      } else {
-        this.shieldActive = false;
-      }
 
-      if (this.shieldActive && !wasShieldActive && audio && !this.isOrbitalBase) {
-        audio.playShieldEngage(this.def.scale, this.body.x, this.body.y, camera);
+        if (this.shieldActive && !wasShieldActive && audio && !this.isOrbitalBase) {
+          audio.playShieldEngage(this.def.scale, this.body.x, this.body.y, camera);
+        }
       }
 
       // --- Rotational Force / Angular Acceleration ---
@@ -1362,8 +1493,11 @@
         this.energy = Math.min(this.maxEnergy, this.energy + this.def.energyRegenPerSec * dt);
       }
 
-      // Update soft cruise/boost speed cap before force integration
-      this.body.activeSpeedCap = this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed;
+      // Update soft cruise/boost speed cap before force integration (evade snap briefly unlocks boost speed cap)
+      this.body.activeSpeedCap =
+        this.boosting || this.evadeActiveTimer > 0
+          ? this.def.maxBoostSpeed
+          : this.def.maxCruiseSpeed;
       this.body.integrate(dt, gravitySources);
 
       // Keep worldAimAngle fresh after angular integration

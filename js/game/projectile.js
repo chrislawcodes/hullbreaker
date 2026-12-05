@@ -195,12 +195,13 @@
         }
       }
 
-      // 2. Robotech-Style Swirling Homing Guidance
+      // 2. Robotech-Style Swirling Homing Guidance (broken while target Chaff Flare is active)
       if (
         this.weapon.homingTurnRate > 0 &&
         this.age >= (this.weapon.homingDelay || 0) &&
         this.target &&
-        this.target.alive
+        this.target.alive &&
+        !(this.target.chaffTimer > 0)
       ) {
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
@@ -478,7 +479,7 @@
         return true;
       }
 
-      if (ship.shieldActive) {
+      if (ship.def.hasShield !== false && ship.shieldActive) {
         const shieldHitRadius = ship.def.shieldRadius + this.radius;
         if (dSq <= shieldHitRadius * shieldHitRadius) {
           const hitArc = ship.classifyHitArc(this.x, this.y);

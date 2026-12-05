@@ -1,0 +1,114 @@
+{
+  "generatedAt": "2026-12-05T17:02:46.169Z",
+  "only": "ratios",
+  "fastMode": false,
+  "smallEnergy": null,
+  "smallHull": null,
+  "medium1v1": null,
+  "medium1v3": null,
+  "mediumFrigate": null,
+  "shipRatios": [
+    {
+      "label": "2 Fighters vs 1 Corvette",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 100,
+      "swmWinPct": 0,
+      "drawPct": 0,
+      "capAvgHull": 51.7,
+      "swmAvgHull": 0,
+      "avgDur": 22.7
+    },
+    {
+      "label": "3 Fighters vs 1 Corvette (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 45.8,
+      "swmWinPct": 54.2,
+      "drawPct": 8,
+      "capAvgHull": 15.5,
+      "swmAvgHull": 17.1,
+      "avgDur": 29.4
+    },
+    {
+      "label": "4 Fighters vs 1 Corvette",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 8.3,
+      "swmWinPct": 91.7,
+      "drawPct": 0,
+      "capAvgHull": 2.9,
+      "swmAvgHull": 41,
+      "avgDur": 20.9
+    },
+    {
+      "label": "2 Corvettes vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 91.7,
+      "swmWinPct": 8.3,
+      "drawPct": 0,
+      "capAvgHull": 68.3,
+      "swmAvgHull": 1.8,
+      "avgDur": 39.9
+    },
+    {
+      "label": "3 Corvettes vs 1 Frigate (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 58.3,
+      "swmWinPct": 41.7,
+      "drawPct": 0,
+      "capAvgHull": 14.9,
+      "swmAvgHull": 10.8,
+      "avgDur": 61.4
+    },
+    {
+      "label": "4 Corvettes vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 8.3,
+      "swmWinPct": 91.7,
+      "drawPct": 0,
+      "capAvgHull": 1.2,
+      "swmAvgHull": 50.1,
+      "avgDur": 45.8
+    },
+    {
+      "label": "6 Fighters vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 100,
+      "swmWinPct": 0,
+      "drawPct": 0,
+      "capAvgHull": 64.9,
+      "swmAvgHull": 0,
+      "avgDur": 41.8
+    },
+    {
+      "label": "9 Fighters vs 1 Frigate (TARGET)",
+      "target": true,
+      "trials": 12,
+      "capWinPct": 58.3,
+      "swmWinPct": 41.7,
+      "drawPct": 0,
+      "capAvgHull": 14.6,
+      "swmAvgHull": 13.9,
+      "avgDur": 51.5
+    },
+    {
+      "label": "12 Fighters vs 1 Frigate",
+      "target": false,
+      "trials": 12,
+      "capWinPct": 16.7,
+      "swmWinPct": 83.3,
+      "drawPct": 0,
+      "capAvgHull": 2.2,
+      "swmAvgHull": 41.5,
+      "avgDur": 39.1
+    }
+  ],
+  "missions": {},
+  "totalMatches": 108,
+  "elapsedSec": 123.3
+}

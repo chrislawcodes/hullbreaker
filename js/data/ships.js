@@ -21,8 +21,8 @@
       radius: 22,
       mass: 100,
 
-      // Survival & Unified Reactor Energy
-      maxHull: 160,
+      // Survival & Unified Reactor Energy (Shield-Free Fighter: agile hull + Q Evade/Chaff)
+      maxHull: 150,
       maxEnergy: 100,
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
@@ -42,15 +42,20 @@
       maxTurnRate: 2.55, // rad/s
       angularDrag: 6.2,
 
-      // Directional Front Shield Arc ("Angles Matter" via Shield Arc & Firing Arcs)
-      // Default covers +/-90 deg (180 deg full front hemisphere); hits outside bypass shield completely
-      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+      // Shield-Free Fighter Architecture: Q triggers Evasive Thruster Snap + Chaff Flare
+      hasShield: false,
+      frontArcHalfAngle: 0,
+      shieldRadius: 0,
+      shieldUpkeepPerSec: 0,
+      shieldEnergyPerDamage: 0,
+      shieldMinActivateEnergy: 0,
 
-      // Q-Shield reactor economics (no overload lockout — drops cleanly at 0 EN, re-engages at min energy)
-      shieldRadius: 34,
-      shieldUpkeepPerSec: 13,
-      shieldEnergyPerDamage: 0.88, // Energy absorbed per point of blocked damage
-      shieldMinActivateEnergy: 10,
+      // Evasive Thruster + Chaff Flare (Q) baseline stats (modified by Layer 1 Countermeasure slot)
+      evadeEnergyCost: 22,
+      evadeCooldown: 1.8,
+      evadeImpulse: 24000, // 240 u/s lateral snap on 100-mass hull (scales naturally via F = m*a)
+      chaffRadius: 120,
+      chaffLockBreakDuration: 0.65,
 
       // Weapon mount offsets in ship-local space (x = forward, y = starboard)
       hardpoints: [
@@ -406,7 +411,7 @@
           arcCenter: Math.PI,
           arcWidth: 270 * HB.Math.DEG_TO_RAD,
           turnRate: 6.2,
-          defaultWeapon: 'arc_lightning',
+          defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         }
       ],
@@ -419,7 +424,7 @@
         'plasma_cannon',
         'ballistic_stream',
         'ballistic_stream',
-        'arc_lightning'
+        'shrapnel_cone'
       ],
 
       // Reserved for Phase 5 multi-part Dreadnoughts
@@ -607,11 +612,11 @@
           arcCenter: Math.PI,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: 4.0,
-          defaultWeapon: 'arc_lightning',
+          defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['flak_cannon', 'ballistic_stream', 'arc_lightning'],
+      weaponLoadout: ['flak_cannon', 'ballistic_stream', 'plasma_cannon'],
       subParts: []
     },
 
@@ -867,14 +872,14 @@
     gravity_brawler: {
       id: 'gravity_brawler',
       label: 'GRAVITY BRAWLER',
-      summary: 'Twin Gravity Vortex bow · Twin Shrapnel wing turrets · Auto Arc stern PD',
+      summary: 'Twin Gravity Vortex bow · Twin Shrapnel wing turrets · Auto Autocannon stern PD',
       mounts: {
         bow_port: { weaponId: 'gravity_vortex', group: 'primary' },
         bow_stbd: { weaponId: 'gravity_vortex', group: 'primary' },
         wing_port: { weaponId: 'shrapnel_cone', group: 'secondary' },
         wing_stbd: { weaponId: 'shrapnel_cone', group: 'secondary' },
-        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
-        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
@@ -895,14 +900,14 @@
     siphon_duelist: {
       id: 'siphon_duelist',
       label: 'SIPHON DUELIST',
-      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Arc stern PD',
+      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Autocannon stern PD',
       mounts: {
         bow_port: { weaponId: 'siphon_tether', group: 'primary' },
         bow_stbd: { weaponId: 'siphon_tether', group: 'primary' },
         wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
         wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
-        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
@@ -951,14 +956,14 @@
     beam_repulsor: {
       id: 'beam_repulsor',
       label: 'BEAM & REPULSOR',
-      summary: 'Focus Laser + Repulsor Wave bow · Twin Autocannon wing turrets · Auto Arc stern PD',
+      summary: 'Focus Laser + Repulsor Wave bow · Twin Autocannon wing turrets · Auto Plasma stern PD',
       mounts: {
         bow_port: { weaponId: 'channeled_laser', group: 'primary' },
         bow_stbd: { weaponId: 'repulsor_cone', group: 'secondary' },
         wing_port: { weaponId: 'ballistic_stream', group: 'primary' },
         wing_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
-        stern_port: { weaponId: 'arc_lightning', group: 'auto' },
-        stern_stbd: { weaponId: 'arc_lightning', group: 'auto' }
+        stern_port: { weaponId: 'plasma_cannon', group: 'auto' },
+        stern_stbd: { weaponId: 'plasma_cannon', group: 'auto' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
     }
@@ -969,7 +974,7 @@
     broadside_brawler: {
       id: 'broadside_brawler',
       label: 'BROADSIDE BRAWLER',
-      summary: 'Dorsal Flak + Gravity Vortex · Broadside Heavy Rotary · Plasma/Autocannon/Arc PD',
+      summary: 'Dorsal Flak + Gravity Vortex · Broadside Heavy Rotary · Plasma/Autocannon/Shrapnel PD',
       mounts: {
         dorsal_fore: { weaponId: 'flak_cannon', group: 'primary' },
         dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
@@ -979,14 +984,14 @@
         pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     lance_escort: {
       id: 'lance_escort',
       label: 'LANCE ESCORT',
-      summary: 'Dorsal Particle Lance + Multi-Arc · Broadside Railguns · Autocannon/Shrapnel/Arc PD',
+      summary: 'Dorsal Particle Lance + Multi-Arc · Broadside Railguns · Autocannon/Shrapnel/Plasma PD',
       mounts: {
         dorsal_fore: { weaponId: 'particle_lance', group: 'primary' },
         dorsal_mid: { weaponId: 'multi_arc_cannon', group: 'primary' },
@@ -996,7 +1001,7 @@
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
     },
@@ -1020,7 +1025,7 @@
     siphon_fortress: {
       id: 'siphon_fortress',
       label: 'SIPHON FORTRESS',
-      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Plasma/Autocannon/Arc PD',
+      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Plasma/Autocannon/Shrapnel PD',
       mounts: {
         dorsal_fore: { weaponId: 'siphon_tether', group: 'primary' },
         dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
@@ -1030,14 +1035,14 @@
         pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
     beam_guardian: {
       id: 'beam_guardian',
       label: 'BEAM GUARDIAN',
-      summary: 'Twin Dorsal Focus Lasers · Broadside Repulsor Waves · Autocannon/Shrapnel/Arc PD',
+      summary: 'Twin Dorsal Focus Lasers · Broadside Repulsor Waves · Autocannon/Shrapnel/Plasma PD',
       mounts: {
         dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
         dorsal_mid: { weaponId: 'channeled_laser', group: 'primary' },
@@ -1047,7 +1052,7 @@
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
@@ -1086,6 +1091,7 @@
    */
   function buildEffectiveShipDef(baseDefId, subsystemSelection) {
     const base = getShipDef(baseDefId);
+    const hasShield = base.hasShield !== false;
     const hasSubsystems = Boolean(HB.Data && HB.Data.SUBSYSTEMS && HB.Data.normalizeSubsystems);
     const norm = hasSubsystems
       ? HB.Data.normalizeSubsystems(subsystemSelection)
@@ -1093,7 +1099,11 @@
 
     const reactorOpt = hasSubsystems ? HB.Data.getSubsystemOption('reactor', norm.reactor) : null;
     const engineOpt = hasSubsystems ? HB.Data.getSubsystemOption('engine', norm.engine) : null;
-    const shieldOpt = hasSubsystems ? HB.Data.getSubsystemOption('shield', norm.shield) : null;
+    const shieldOpt = hasSubsystems
+      ? HB.Data.getSubsystemOptionForShip
+        ? HB.Data.getSubsystemOptionForShip('shield', norm.shield, base)
+        : HB.Data.getSubsystemOption('shield', norm.shield)
+      : null;
     const armorOpt = hasSubsystems ? HB.Data.getSubsystemOption('armor', norm.armor) : null;
 
     const rMods = (reactorOpt && reactorOpt.mods) || {};
@@ -1102,8 +1112,9 @@
     const aMods = (armorOpt && armorOpt.mods) || {};
 
     const roundClean = (v) => Math.round(v * 10000) / 10000;
-    const frontArcHalfDeg =
-      !base.isOrbitalBase && sMods.frontArcDeg !== undefined
+    const frontArcHalfDeg = !hasShield
+      ? 0
+      : !base.isOrbitalBase && sMods.frontArcDeg !== undefined
         ? sMods.frontArcDeg
         : Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG);
 
@@ -1137,25 +1148,46 @@
       turnAccel: roundClean(base.turnAccel * (eMods.turnAccelMult || 1.0)),
       maxTurnRate: roundClean(base.maxTurnRate * (eMods.maxTurnRateMult || 1.0)),
 
-      // Shield (120° / 180° / 240° total arcs, no overload lockout)
-      frontArcHalfAngle: frontArcHalfDeg * HB.Math.DEG_TO_RAD,
-      frontArcDeg: frontArcHalfDeg,
-      frontArcTotalDeg: frontArcHalfDeg * 2,
-      shieldEnergyPerDamage: roundClean(
-        base.shieldEnergyPerDamage * (sMods.shieldEnergyPerDamageMult || 1.0)
-      ),
-      shieldUpkeepPerSec: roundClean(base.shieldUpkeepPerSec * (sMods.shieldUpkeepMult || 1.0)),
+      // Defense: Front Shield (Warships/Bases) OR Evasive Thruster + Chaff Flare (Shield-Free Fighters)
+      hasShield,
+      frontArcHalfAngle: hasShield ? frontArcHalfDeg * HB.Math.DEG_TO_RAD : 0,
+      frontArcDeg: hasShield ? frontArcHalfDeg : 0,
+      frontArcTotalDeg: hasShield ? frontArcHalfDeg * 2 : 0,
+      shieldRadius: hasShield ? base.shieldRadius : 0,
+      shieldEnergyPerDamage: hasShield
+        ? roundClean(base.shieldEnergyPerDamage * (sMods.shieldEnergyPerDamageMult || 1.0))
+        : 0,
+      shieldUpkeepPerSec: hasShield
+        ? roundClean(base.shieldUpkeepPerSec * (sMods.shieldUpkeepMult || 1.0))
+        : 0,
+      shieldMinActivateEnergy: hasShield ? base.shieldMinActivateEnergy : 0,
+
+      evadeEnergyCost: hasShield
+        ? 0
+        : Math.round((base.evadeEnergyCost || 22) * (sMods.evadeEnergyMult || 1.0)),
+      evadeCooldown: hasShield
+        ? 0
+        : roundClean((base.evadeCooldown || 1.8) * (sMods.evadeCooldownMult || 1.0)),
+      evadeImpulse: hasShield
+        ? 0
+        : roundClean((base.evadeImpulse || 28000) * (sMods.evadeImpulseMult || 1.0)),
+      chaffRadius: hasShield
+        ? 0
+        : Math.round((base.chaffRadius || 120) * (sMods.chaffRadiusMult || 1.0)),
+      chaffLockBreakDuration: hasShield
+        ? 0
+        : roundClean((base.chaffLockBreakDuration || 0.65) * (sMods.chaffLockBreakMult || 1.0)),
 
       // Active Layer 1 subsystem metadata for HUD, AI & telemetry
       subsystems: {
         ids: Object.assign({}, norm),
         reactor: reactorOpt ? reactorOpt.name : 'Balanced',
         engine: engineOpt ? engineOpt.name : 'Balanced',
-        shield: shieldOpt ? shieldOpt.name : 'Standard',
+        shield: shieldOpt ? shieldOpt.name : hasShield ? 'Standard' : 'Balanced Evade',
         armor: armorOpt ? armorOpt.name : 'Standard',
         summary:
           hasSubsystems && HB.Data.formatSubsystemSummary
-            ? HB.Data.formatSubsystemSummary(norm)
+            ? HB.Data.formatSubsystemSummary(norm, base)
             : 'STANDARD FIT'
       }
     });

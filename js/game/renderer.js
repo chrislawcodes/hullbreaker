@@ -732,7 +732,7 @@
       ctx.rotate(b.angle);
 
       // 2. Subtle Front Shield arc coverage guide (dynamically matches 120° / 180° / 240° subsystem or Dual Opposing Base Shields!)
-      if (!ship.isFreighter) {
+      if (!ship.isFreighter && ship.def.hasShield !== false) {
         const cueR = ship.def.shieldRadius;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
         ctx.save();
@@ -782,6 +782,30 @@
       } else if (ship.isFreighter) {
         this._drawFreighterHull(ctx, ship);
       } else {
+        // Lateral RCS Evade Thruster Flare (opposite the dodge side during Q-Evade snap!)
+        if (ship.evadeActiveTimer > 0) {
+          const jetSide = -(ship.evadeDirSign || 1);
+          const frac = HB.Math.clamp(ship.evadeActiveTimer / 0.28, 0, 1);
+          const jetLen = (14 + frac * 18) * scale;
+          ctx.save();
+          ctx.globalAlpha = 0.55 + frac * 0.45;
+          ctx.fillStyle = '#ffe29a';
+          ctx.beginPath();
+          ctx.moveTo(4 * scale, jetSide * 13 * scale);
+          ctx.lineTo(-2 * scale, jetSide * (13 * scale + jetLen));
+          ctx.lineTo(-8 * scale, jetSide * 13 * scale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(2 * scale, jetSide * 13 * scale);
+          ctx.lineTo(-2 * scale, jetSide * (13 * scale + jetLen * 0.58));
+          ctx.lineTo(-6 * scale, jetSide * 13 * scale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
         // Main Thruster Flame Glow (Fighter)
         if (ship.thrustingForward || ship.boosting) {
           const flameLen = (ship.boosting ? 26 : 14) * scale + Math.random() * 6;
@@ -871,8 +895,21 @@
         ctx.fillRect(-20.5 * scale, -3.5 * scale, 3 * scale, 7 * scale);
       }
 
-      // 5. Active Shield Arc(s) (Q-Shield or Dual Opposing Spinning Base Shields)
-      if (ship.shieldActive) {
+      // 5. Active Shield Arc(s) (Warships/Bases) OR Chaff Lock-Break Halo (Shield-Free Fighters)
+      if (ship.def.hasShield === false && ship.chaffTimer > 0) {
+        const maxLock = Math.max(0.2, ship.def.chaffLockBreakDuration || 0.65);
+        const frac = HB.Math.clamp(ship.chaffTimer / maxLock, 0, 1);
+        const haloR = (b.radius + 9) * (1 + (1 - frac) * 0.16);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 222, 128, ${(0.28 + frac * 0.48).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, haloR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else if (ship.def.hasShield !== false && ship.shieldActive) {
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];

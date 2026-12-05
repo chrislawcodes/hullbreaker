@@ -203,7 +203,7 @@ function makeControlFrigateMounts(mediumWeaponId) {
     pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
     pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
     pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-    pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
+    pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
   };
 }
 
@@ -675,12 +675,12 @@ function main() {
       }
     }
     report.smallEnergy = summarizeTracker(sEnergyTracker, sEnergyMatches);
-    printRankTable('SUITE A1: SMALL ENERGY WEAPONS (3 Small, 1v1 Fighter)', report.smallEnergy);
+    printRankTable('SUITE A1: SMALL ANTI-SHIELD WEAPONS (2 Small, 1v1 Fighter)', report.smallEnergy);
 
     // A2: Small Hull (5 weapons)
     const sHullTracker = makeTracker(smallHull);
     const sHullMatches = [];
-    const energyPartners = FAST_MODE ? ['plasma_cannon'] : ['plasma_cannon', 'arc_lightning'];
+    const energyPartners = FAST_MODE ? ['plasma_cannon'] : ['plasma_cannon', 'energy_orb'];
     for (const partner of energyPartners) {
       for (const arena of arenas) {
         for (let i = 0; i < smallHull.length; i++) {

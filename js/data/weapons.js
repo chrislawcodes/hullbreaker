@@ -10,10 +10,9 @@
    * - Energy (Anti-Shield):            shieldDamageMult = 1.5,  hullDamageMult = 0.75 (Cool palette: cyan / blue / violet)
    * - Kinetic & Explosive (Anti-Hull): shieldDamageMult = 0.75, hullDamageMult = 1.5  (Warm palette: amber / orange / white-hot steel)
    *
-   * Complete 8-Weapon Tier 1 Fighter Arsenal (mountSize: 'small' — 3 Energy / 5 Kinetic-Explosive):
-   * - plasma_cannon    : Steady pulse bolts & PD (Anti-Shield)
-   * - energy_orb       : Slow, large crackling zoning plasma sphere with 56m burst (Anti-Shield)
-   * - arc_lightning    : Close-range forgiving-cone chain lightning (Anti-Shield)
+   * Complete 7-Weapon Tier 1 Small Arsenal (mountSize: 'small' — 2 Anti-Shield / 5 Anti-Hull):
+   * - plasma_cannon    : Fast steady plasma bolts & PD (Anti-Shield — strips Corvette, Frigate & Bastion shields)
+   * - energy_orb       : Slow heavy crackling plasma sphere with 64m splash (Anti-Shield — heavy capital shield-breaker)
    * - ballistic_stream : High-ROF kinetic tracer stream & missile sweeper (Anti-Hull)
    * - shrapnel_cone    : 7-pellet close-range kinetic scatter cone & snap PD clear (Anti-Hull)
    * - dumbfire_rocket  : Two-stage heavy warheads (Anti-Hull)
@@ -28,8 +27,8 @@
       id: 'plasma_cannon',
       name: 'MK-I Plasma Cannon',
       shortName: 'PLASMA',
-      roleLabel: 'Pulse Bolt · PD',
-      summary: 'Reliable cyan energy bolts. Pressures Front Shields and intercepts Swarm Missiles.',
+      roleLabel: 'Anti-Shield · Rapid',
+      summary: 'Fast cyan plasma bolts (1.5x vs Shields). Strips Corvette, Frigate & Bastion shields and intercepts missiles.',
       category: 'energy',
       damageType: 'energy',
       fireMode: 'projectile',
@@ -50,7 +49,7 @@
       maxLifetime: 1.9,
       spreadRad: 0.02,
 
-      damage: 14, // 21 vs Shield (1.5x), 11 vs Hull (0.75x)
+      damage: 14, // 21 vs Shield (1.5x), 10.5 vs Hull (0.75x)
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
       splashRadius: 0,
@@ -161,8 +160,8 @@
       id: 'energy_orb',
       name: 'MK-I Plasma Orb',
       shortName: 'PLASMA ORB',
-      roleLabel: 'Zoning Sphere',
-      summary: 'Slow, large crackling plasma sphere (245 u/s). Melts Front Shields in a 56m burst and zones drift lanes.',
+      roleLabel: 'Anti-Shield · Heavy Splash',
+      summary: 'Slow heavy plasma sphere (245 u/s, 64m blast). Punishes Corvette, Frigate & Bastion shields (1.5x) and zones lanes.',
       category: 'orb',
       damageType: 'energy',
       fireMode: 'projectile',
@@ -185,11 +184,11 @@
       maxLifetime: 3.8,
       spreadRad: 0.012,
 
-      damage: 20, // 30 vs Shield (1.5x), 15 vs Hull (0.75x)
+      damage: 22, // 33 vs Shield (1.5x), 16.5 vs Hull (0.75x)
       shieldDamageMult: 1.5,
       hullDamageMult: 0.75,
-      splashRadius: 56,
-      proximityTriggerRadius: 24,
+      splashRadius: 64,
+      proximityTriggerRadius: 26,
       interceptable: false,
 
       recoilImpulse: 750,
@@ -202,51 +201,6 @@
       glowColor: 'rgba(43, 228, 255, 0.58)',
       trailStyle: 'orb',
       muzzleFlashSize: 15
-    },
-
-    arc_lightning: {
-      id: 'arc_lightning',
-      name: 'MK-I Arc Emitter',
-      shortName: 'ARC ZAP',
-      roleLabel: 'Close Chain Cone',
-      summary: 'Short-range (375m) lightning fork with ±28° snap cone. Strips shields and chains through Swarm Missiles.',
-      category: 'arc',
-      damageType: 'energy',
-      fireMode: 'arc',
-      mountSize: 'small',
-      centerlineMount: true,
-
-      energyCost: 12,
-      cooldown: 0.6,
-      chargeTime: 0,
-      burstCount: 1,
-      burstInterval: 0,
-
-      projectileSpeed: 9999,
-      range: 375,
-      arcConeHalfAngle: 28 * HB.Math.DEG_TO_RAD,
-      arcChainCount: 4,
-      arcChainRange: 145,
-      arcDuration: 0.16,
-      maxLifetime: 0,
-      spreadRad: 0,
-
-      damage: 14.8, // 22.2 vs Shield (1.5x), 11.1 vs Hull (0.75x)
-      shieldDamageMult: 1.5,
-      hullDamageMult: 0.75,
-      splashRadius: 0,
-      interceptable: false,
-
-      recoilImpulse: 300,
-      impactImpulse: 1050,
-
-      projectileRadius: 4.0,
-      projectileLength: 0,
-      color: '#9b7bff',
-      coreColor: '#f2f6ff',
-      glowColor: 'rgba(138, 112, 255, 0.62)',
-      trailStyle: 'arc',
-      muzzleFlashSize: 12
     },
 
     ballistic_stream: {
@@ -346,7 +300,7 @@
       name: 'MK-I Salvo Rockets',
       shortName: 'ROCKETS',
       roleLabel: '2-Stage Heavy',
-      summary: 'Twin warheads cold-drop then ignite boosters hard. Heavy hull-breaker, resisted by Front Shields.',
+      summary: 'Twin warheads cold-drop then ignite boosters hard. Heavy hull-breaker; shootable mid-flight by PD & Chaff.',
       category: 'ordnance',
       damageType: 'explosive',
       fireMode: 'projectile',
@@ -373,7 +327,9 @@
       shieldDamageMult: 0.75,
       hullDamageMult: 1.5,
       splashRadius: 36,
-      interceptable: false, // Armored heavy warheads—must be blocked with Q or dodged
+      interceptable: true, // Shootable mid-flight by opposing gunfire, PD turrets, beams, flak & Fighter Chaff
+      interceptHp: 8,
+      interceptRadius: 14,
 
       recoilImpulse: 1700,
       impactImpulse: 4500,
@@ -972,10 +928,9 @@
   };
 
   const WEAPON_ORDER = [
-    // 8 Small Fighter Weapons (3 Energy + 5 Kinetic/Explosive)
+    // 7 Small Weapons (2 Anti-Shield + 5 Anti-Hull)
     'plasma_cannon',
     'energy_orb',
-    'arc_lightning',
     'ballistic_stream',
     'shrapnel_cone',
     'dumbfire_rocket',
@@ -1001,7 +956,6 @@
     'ballistic_stream',
     'shrapnel_cone',
     'repulsor_cone',
-    'arc_lightning',
     'channeled_laser',
     'plasma_cannon',
     'flak_cannon',
