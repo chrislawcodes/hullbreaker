@@ -4372,6 +4372,7 @@ body {
   .mission-type-grid,
   .mission-type-grid.cols-2,
   .mission-type-grid.cols-3,
+  .mission-type-grid.cols-4,
   .convoy-options-grid,
   .sector-ai-grid {
     grid-template-columns: 1fr;
@@ -4556,6 +4557,11 @@ body {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.mission-type-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
 .mode-card[data-mission="siege"].selected {
   background: rgba(192, 132, 252, 0.17);
   border-color: rgba(192, 132, 252, 0.88);
@@ -4564,6 +4570,16 @@ body {
 
 .mode-card[data-mission="siege"].selected span {
   color: #e9d5ff;
+}
+
+.mode-card[data-mission="survival"].selected {
+  background: rgba(255, 112, 67, 0.18);
+  border-color: rgba(255, 138, 76, 0.9);
+  box-shadow: inset 3px 0 0 #ff7043, 0 0 18px rgba(255, 112, 67, 0.18);
+}
+
+.mode-card[data-mission="survival"].selected span {
+  color: #ffd3c2;
 }
 
 .convoy-side-badge.side-siege-def {
@@ -4578,7 +4594,14 @@ body {
   color: #ffd1c2;
 }
 
-.convoy-route-fill.siege-fill-ally {
+.convoy-side-badge.side-survival {
+  background: rgba(255, 138, 76, 0.22);
+  border-color: rgba(255, 138, 76, 0.8);
+  color: #ffdac4;
+}
+
+.convoy-route-fill.siege-fill-ally,
+.convoy-route-fill.survival-fill-resupply {
   background: linear-gradient(90deg, #32b8e8, #52e5b7);
 }
 
@@ -4601,35 +4624,36 @@ body {
 
 .mission-top-row {
   display: grid;
-  grid-template-columns: 1.62fr 0.86fr;
+  grid-template-columns: 1.88fr 0.78fr;
   gap: 10px;
   align-items: stretch;
   flex-shrink: 0;
 }
 
 .mission-top-row .operation-mode-card {
-  padding: 8px 12px;
+  padding: 8px 11px;
   gap: 5px;
 }
 
 .mission-top-row .sector-ai-card {
-  padding: 8px 12px;
+  padding: 8px 11px;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 .mission-top-row .mode-card {
-  padding: 6px 9px;
+  padding: 6px 8px;
   gap: 1px;
 }
 
 .mission-top-row .mode-card strong {
-  font-size: 11.5px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
 }
 
 .mission-top-row .mode-card span {
-  font-size: 10px;
+  font-size: 9.5px;
 }
 
 .mission-top-row .convoy-route-strip {

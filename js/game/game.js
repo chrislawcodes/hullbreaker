@@ -176,7 +176,7 @@
       this.showControlsBar = true;
 
       // Game Mode, Arena & Pre-Round Refit State
-      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege'
+      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege' | 'survival'
       this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
       this.convoySide = 'escort'; // 'escort' | 'raid'
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
@@ -184,6 +184,8 @@
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
       this.siegeSide = 'defense'; // 'defense' | 'offense'
       this.siegeDuration = '3m'; // '3m' | '5m'
+      this.survivalMode = 'gauntlet'; // 'gauntlet' (5 Waves) | 'endless'
+      this.survivalIntensity = 'standard'; // 'standard' | 'brutal'
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
 
@@ -211,7 +213,7 @@
         : {};
       this.autoSafetyFloor = 0.25; // Configurable 0% / 25% / 50%
 
-      // Multi-ship World State (including Asteroids, True-to-Scale Planets, Convoy & Orbital Siege)
+      // Multi-ship World State (including Asteroids, True-to-Scale Planets, Convoy, Orbital Siege & Last Stand)
       this.world = {
         gameMode: this.gameMode,
         arenaMode: this.arenaMode,
@@ -226,6 +228,7 @@
         planets: [],
         convoy: null,
         siege: null,
+        survival: null,
         player: null,
         enemy: null,
         lockedTarget: null,
@@ -262,6 +265,8 @@
           convoyArena: this.convoyArena,
           siegeSide: this.siegeSide,
           siegeDuration: this.siegeDuration,
+          survivalMode: this.survivalMode,
+          survivalIntensity: this.survivalIntensity,
           allyAiDifficulty: this.allyAiDifficulty,
           enemyAiDifficulty: this.enemyAiDifficulty,
           aiDifficulty: this.enemyAiDifficulty,
@@ -284,7 +289,14 @@
         {
           onPickGameMode: (gm) => {
             this.audio.unlock();
-            this.gameMode = gm === 'convoy' ? 'convoy' : gm === 'siege' ? 'siege' : 'skirmish';
+            this.gameMode =
+              gm === 'convoy'
+                ? 'convoy'
+                : gm === 'siege'
+                  ? 'siege'
+                  : gm === 'survival'
+                    ? 'survival'
+                    : 'skirmish';
             this.audio.playWeaponSwitch();
           },
           onPickArena: (arena) => {
@@ -320,6 +332,16 @@
           onPickSiegeDuration: (dur) => {
             this.audio.unlock();
             this.siegeDuration = dur === '5m' ? '5m' : '3m';
+            this.audio.playWeaponSwitch();
+          },
+          onPickSurvivalMode: (mode) => {
+            this.audio.unlock();
+            this.survivalMode = mode === 'endless' ? 'endless' : 'gauntlet';
+            this.audio.playWeaponSwitch();
+          },
+          onPickSurvivalIntensity: (inten) => {
+            this.audio.unlock();
+            this.survivalIntensity = inten === 'brutal' ? 'brutal' : 'standard';
             this.audio.playWeaponSwitch();
           },
           onPickAllyAiDifficulty: (diff) => {
@@ -1464,6 +1486,16 @@
         this.effects.spawnCallout(target.body.x, target.body.y - 40, 'BASTION DESTROYED!', '#ff7043', 1.45);
       }
 
+      if (
+        this.world.survival &&
+        this.world.survival.active &&
+        target.team === 'enemy' &&
+        !target.isOrbitalBase
+      ) {
+        this.world.survival.kills += 1;
+        this.world.survival.waveKills += 1;
+      }
+
       if (target.isFreighter && this.world.convoy && this.world.convoy.active && !target._convoyResolved) {
         target._convoyResolved = true;
         target.convoyStatus = 'LOST';
@@ -1475,6 +1507,442 @@
             : `FREIGHTER LOST! (${score}/3)`;
         this.effects.spawnCallout(target.body.x, target.body.y - 24, txt, '#ff7043', 1.25);
       }
+    }
+
+    /** Compute wave name and ship composition for LAST STAND wave number & intensity */
+    _getSurvivalWaveSpec(waveNum, intensity) {
+      const w = Math.max(1, Math.floor(waveNum || 1));
+      const brutal = intensity === 'brutal';
+      const presets = brutal
+        ? [
+            { name: 'VANGUARD RAID', fighter_mk1: 3, corvette_mk1: 1, frigate_mk1: 0 },
+            { name: 'HUNTER PACK', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 0 },
+            { name: 'HEAVY BREACH', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 },
+            { name: 'IRON SPEARHEAD', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 },
+            { name: 'DREAD ARMADA', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 2 }
+          ]
+        : [
+            { name: 'SCOUT SCREEN', fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 },
+            { name: 'INTERCEPTOR PACK', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
+            { name: 'ASSAULT ECHELON', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 0 },
+            { name: 'CAPITAL VANGUARD', fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 },
+            { name: 'IRON ARMADA', fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 }
+          ];
+      if (w <= presets.length) {
+        return Object.assign({ wave: w }, presets[w - 1]);
+      }
+      const extra = w - 5;
+      const frig = Math.min(3, (brutal ? 2 : 1) + Math.floor(extra / 2));
+      const corv = Math.min(4, (brutal ? 2 : 2) + (extra % 2));
+      const fight = Math.min(6, (brutal ? 4 : 3) + (extra % 3));
+      const names = ['OVERLOAD WAVE', 'SIEGE ARMADA', 'APEX STRIKE', 'DOOMSDAY FLEET'];
+      return {
+        wave: w,
+        name: names[(extra - 1) % names.length],
+        fighter_mk1: fight,
+        corvette_mk1: corv,
+        frigate_mk1: frig
+      };
+    }
+
+    /** Initialize a LAST STAND survival mission (5-Wave Gauntlet or Endless across all 3 Terrains) */
+    _initSurvivalMission(playerColors, allyColors, enemyColors) {
+      const playerClass = normalizeShipClassId(this.playerShipClass);
+      const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
+      this.playerShipClass = playerClass;
+      this.allyFleet = allyFleet;
+
+      const isPlanet = this.arenaMode === 'planet' && Boolean(HB.Planet);
+      const player = this._createPlayerShip(playerClass, 0, 0, 0, playerColors);
+      this.world.ships.push(player);
+
+      const playerRad = player.body.radius || 24;
+      const allyFighterTemplates = [
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'wide_arc', armor: 'standard' } },
+        { weapons: ['arc_lightning', 'ballistic_stream'], subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'heavy' } },
+        { weapons: ['energy_orb', 'shrapnel_cone'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'light' } }
+      ];
+
+      for (let i = 0; i < allyFleet.frigate_mk1; i++) {
+        const pIds = ['lance_escort', 'broadside_brawler', 'beam_guardian'];
+        const pId = pIds[i % pIds.length];
+        const pDef = HB.Data.FRIGATE_PRESETS && HB.Data.FRIGATE_PRESETS[pId];
+        const sh = new HB.Ship({
+          id: `surv_ally_frig_${i + 1}`,
+          name: `AEGIS-A${i + 1}`,
+          team: 'player',
+          isPlayer: false,
+          shipDefId: 'frigate_mk1',
+          mountConfigs: HB.Data.cloneFrigatePresetMounts(pId),
+          autoSafetyFloor: 0.25,
+          subsystems: pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' },
+          x: -(playerRad + 220),
+          y: i === 0 ? 0 : i % 2 === 1 ? -320 : 320,
+          angle: 0,
+          colors: allyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+      }
+
+      for (let i = 0; i < allyFleet.corvette_mk1; i++) {
+        const pIds = ['escort_flak', 'beam_repulsor', 'lance_rotary'];
+        const pId = pIds[i % pIds.length];
+        const pDef = HB.Data.CORVETTE_PRESETS && HB.Data.CORVETTE_PRESETS[pId];
+        const sideSign = i % 2 === 0 ? -1 : 1;
+        const sh = new HB.Ship({
+          id: `surv_ally_corv_${i + 1}`,
+          name: `VANGUARD-A${i + 1}`,
+          team: 'player',
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: HB.Data.cloneCorvettePresetMounts(pId),
+          autoSafetyFloor: 0.25,
+          subsystems: pDef ? Object.assign({}, pDef.subsystems) : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
+          x: -Math.max(145, playerRad + 70),
+          y: sideSign * Math.max(220, playerRad + 155),
+          angle: 0,
+          colors: allyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+      }
+
+      for (let i = 0; i < allyFleet.fighter_mk1; i++) {
+        const tpl = allyFighterTemplates[i % allyFighterTemplates.length];
+        const side = i % 2 === 0 ? -1 : 1;
+        const tier = Math.floor(i / 2);
+        const sh = new HB.Ship({
+          id: `surv_ally_f_${i + 1}`,
+          name: `WINGMAN-0${i + 1}`,
+          team: 'player',
+          isPlayer: false,
+          shipDefId: 'fighter_mk1',
+          weaponLoadout: tpl.weapons.slice(),
+          subsystems: Object.assign({}, tpl.subsystems),
+          x: -40 - tier * 140,
+          y: side * (Math.max(135, playerRad + 100) + tier * 135),
+          angle: 0,
+          colors: allyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+      }
+
+      const spawnZones = [{ x: 0, y: 0, clearRadius: 520 }];
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        spawnZones.push({ x: sh.body.x, y: sh.body.y, clearRadius: (sh.body.radius || 30) + 210 });
+      }
+
+      if (isPlanet) {
+        const planet = new HB.Planet({
+          x: 0,
+          y: 4150,
+          radius: 3200,
+          atmosphereRadius: 3480,
+          gravityWellRadius: 9600,
+          gravityConstant: 1.0,
+          mass: 4.6e8,
+          sunAngle: -0.68
+        });
+        this.world.planets = [planet];
+        this.world.gravitySources = [planet];
+        this._applyInitialOrbitalDrift(this.world.ships, planet, 85);
+        this._spawnOrbitalBases(planet, { spawnZones });
+        if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
+          this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, { spawnZones });
+        }
+      } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
+        this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({ spawnZones });
+      }
+
+      this.world.survival = {
+        active: true,
+        mode: this.survivalMode === 'endless' ? 'endless' : 'gauntlet',
+        intensity: this.survivalIntensity === 'brutal' ? 'brutal' : 'standard',
+        maxWaves: this.survivalMode === 'endless' ? null : 5,
+        wave: 0,
+        wavesCleared: 0,
+        kills: 0,
+        waveKills: 0,
+        waveTotal: 0,
+        waveName: '',
+        phase: 'combat', // 'combat' | 'intermission' | 'complete'
+        intermissionTimer: 0,
+        intermissionDuration: 6.5,
+        elapsed: 0
+      };
+
+      // Spawn Wave 1 immediately on mission start
+      this.world.player = player;
+      this._spawnSurvivalWave(1, enemyColors);
+      return player;
+    }
+
+    /** Spawn an escalating hostile wave at a safe perimeter bearing around the player */
+    _spawnSurvivalWave(waveNum, enemyColorsOverride) {
+      const surv = this.world.survival;
+      if (!surv || !surv.active) return;
+      const player = this.world.player;
+      if (!player) return;
+
+      const enemyColors = enemyColorsOverride || {
+        hull: '#e8d8d8',
+        trim: '#ef5350',
+        engine: '#ff8a4c',
+        shield: '#f07167'
+      };
+      const spec = this._getSurvivalWaveSpec(waveNum, surv.intensity);
+      const px = player.body.x;
+      const py = player.body.y;
+      const planet = this.world.planets && this.world.planets[0] ? this.world.planets[0] : null;
+
+      // Choose a clean perimeter approach direction (always safely above horizon in Planet Orbit!)
+      let approachAngle;
+      if (planet) {
+        const upAng = Math.atan2(py - planet.y, px - planet.x);
+        const tangentSign = waveNum % 2 === 1 ? 1 : -1;
+        approachAngle = upAng + tangentSign * (Math.PI * 0.42);
+      } else {
+        const bearings = [0, Math.PI * 0.65, -Math.PI * 0.65, Math.PI, Math.PI * 0.35, -Math.PI * 0.35];
+        approachAngle = bearings[(waveNum - 1) % bearings.length];
+      }
+
+      const distRing = spec.frigate_mk1 > 0 ? 1160 : 980;
+      let baseX = px + Math.cos(approachAngle) * distRing;
+      let baseY = py + Math.sin(approachAngle) * distRing;
+
+      const findClearSpot = (x, y, rad) => {
+        let sx = x;
+        let sy = y;
+        for (let pass = 0; pass < 4; pass++) {
+          if (planet) {
+            const d = HB.Math.dist(sx, sy, planet.x, planet.y);
+            const minD = (planet.atmosphereRadius || planet.radius + 280) + rad + 300;
+            if (d < minD) {
+              const a = d > 1 ? Math.atan2(sy - planet.y, sx - planet.x) : -Math.PI * 0.5;
+              sx = planet.x + Math.cos(a) * minD;
+              sy = planet.y + Math.sin(a) * minD;
+            }
+          }
+          for (let i = 0; i < this.world.asteroids.length; i++) {
+            const ast = this.world.asteroids[i];
+            if (!ast || !ast.alive) continue;
+            const d = HB.Math.dist(sx, sy, ast.body.x, ast.body.y);
+            const minD = ast.radius + rad + 72;
+            if (d < minD) {
+              const a = d > 1 ? Math.atan2(sy - ast.body.y, sx - ast.body.x) : approachAngle;
+              sx = ast.body.x + Math.cos(a) * minD;
+              sy = ast.body.y + Math.sin(a) * minD;
+            }
+          }
+        }
+        return { x: sx, y: sy };
+      };
+
+      const faceAngle = Math.atan2(py - baseY, px - baseX);
+      const fwdX = Math.cos(faceAngle);
+      const fwdY = Math.sin(faceAngle);
+      const latX = -fwdY;
+      const latY = fwdX;
+      const spawned = [];
+
+      for (let i = 0; i < spec.frigate_mk1; i++) {
+        const sOff = (i - (spec.frigate_mk1 - 1) * 0.5) * 280;
+        const pos = findClearSpot(baseX - fwdX * 150 + latX * sOff, baseY - fwdY * 150 + latY * sOff, 108);
+        const fb = this._resolveEnemyFrigateBuild(waveNum + i);
+        const sh = new HB.Ship({
+          id: `surv_w${waveNum}_frig_${i + 1}`,
+          name: `W${waveNum}-AEGIS-${i + 1}`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'frigate_mk1',
+          mountConfigs: fb.mountConfigs,
+          autoSafetyFloor: 0.25,
+          subsystems: fb.subsystems,
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
+          colors: enemyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+        spawned.push(sh);
+      }
+
+      for (let i = 0; i < spec.corvette_mk1; i++) {
+        const sOff = (i - (spec.corvette_mk1 - 1) * 0.5) * 190;
+        const pos = findClearSpot(baseX + latX * sOff, baseY + latY * sOff, 58);
+        const cb = this._resolveEnemyCorvetteBuild(waveNum + i);
+        const sh = new HB.Ship({
+          id: `surv_w${waveNum}_corv_${i + 1}`,
+          name: `W${waveNum}-CORV-${i + 1}`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: cb.mountConfigs,
+          autoSafetyFloor: 0.25,
+          subsystems: cb.subsystems,
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
+          colors: enemyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+        spawned.push(sh);
+      }
+
+      for (let i = 0; i < spec.fighter_mk1; i++) {
+        const sOff = (i - (spec.fighter_mk1 - 1) * 0.5) * 125;
+        const tier = i % 2;
+        const pos = findClearSpot(
+          baseX + fwdX * (135 - tier * 75) + latX * sOff,
+          baseY + fwdY * (135 - tier * 75) + latY * sOff,
+          24
+        );
+        const build = this._resolveEnemyFighterBuild(waveNum + i);
+        const sh = new HB.Ship({
+          id: `surv_w${waveNum}_f_${i + 1}`,
+          name: `W${waveNum}-RAIDER-${i + 1}`,
+          team: 'enemy',
+          isPlayer: false,
+          shipDefId: 'fighter_mk1',
+          weaponLoadout: build.weapons,
+          subsystems: build.subsystems,
+          x: pos.x,
+          y: pos.y,
+          angle: faceAngle,
+          colors: enemyColors
+        });
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+        spawned.push(sh);
+      }
+
+      if (planet && spawned.length > 0) {
+        this._applyInitialOrbitalDrift(spawned, planet, 78);
+      }
+
+      surv.wave = waveNum;
+      surv.waveName = spec.name;
+      surv.waveTotal = spawned.length;
+      surv.waveKills = 0;
+      surv.phase = 'combat';
+
+      if (player.alive && this.effects) {
+        const label = surv.maxWaves
+          ? `WAVE ${waveNum}/${surv.maxWaves} · ${spec.name}`
+          : `WAVE ${waveNum} · ${spec.name}`;
+        this.effects.spawnCallout(px, py - (player.body.radius + 46), label, '#ff8a4c', 1.25);
+      }
+      if (waveNum > 1 && this.audio && typeof this.audio.playUiBlip === 'function') {
+        this.audio.playUiBlip(0.88);
+      }
+    }
+
+    /** Between-wave Field Resupply: restore +35% Max Hull & 100% Reactor to Player + surviving Allies */
+    _triggerSurvivalResupply() {
+      const ships = this.world.ships || [];
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || !sh.alive || sh.team !== 'player' || sh.isOrbitalBase) continue;
+        const healAmt = Math.round(sh.maxHull * 0.35);
+        const prevHull = sh.hull;
+        sh.hull = Math.min(sh.maxHull, sh.hull + healAmt);
+        sh.energy = sh.maxEnergy;
+        const gained = Math.round(sh.hull - prevHull);
+        if (this.effects) {
+          this.effects.spawnRing(sh.body.x, sh.body.y, sh.body.radius * 0.6, sh.body.radius * 2.4, '#52e5b7', 0.55, 3.2);
+          if (gained > 0) {
+            this.effects.spawnCallout(sh.body.x, sh.body.y - (sh.body.radius + 22), `+${gained} HULL`, '#52e5b7', 1.12);
+          } else if (sh.isPlayer) {
+            this.effects.spawnCallout(sh.body.x, sh.body.y - (sh.body.radius + 22), 'REACTOR FULL', '#52e5b7', 1.05);
+          }
+        }
+      }
+      const p = this.world.player;
+      if (p && p.alive && this.audio && typeof this.audio.playDockSafe === 'function') {
+        this.audio.playDockSafe(p.body.x, p.body.y, this.camera);
+      }
+    }
+
+    /** Advance Last Stand waves, intermission resupply countdown, and next wave spawns */
+    _updateSurvival(dt) {
+      const surv = this.world.survival;
+      if (!surv || !surv.active) return;
+      surv.elapsed += dt;
+
+      if (surv.phase === 'combat') {
+        let aliveHostiles = 0;
+        const ships = this.world.ships;
+        for (let i = 0; i < ships.length; i++) {
+          const sh = ships[i];
+          if (sh && sh.alive && sh.team === 'enemy' && !sh.isOrbitalBase) {
+            aliveHostiles++;
+          }
+        }
+        if (aliveHostiles === 0 && surv.wave > 0) {
+          surv.wavesCleared = Math.max(surv.wavesCleared, surv.wave);
+          if (surv.mode === 'gauntlet' && surv.wave >= (surv.maxWaves || 5)) {
+            surv.phase = 'complete';
+            return;
+          }
+          surv.phase = 'intermission';
+          surv.intermissionTimer = surv.intermissionDuration || 6.5;
+          this._triggerSurvivalResupply();
+          const p = this.world.player;
+          if (p && p.alive && this.effects) {
+            this.effects.spawnCallout(
+              p.body.x,
+              p.body.y - (p.body.radius + 52),
+              `WAVE ${surv.wave} CLEARED · RESUPPLY`,
+              '#52e5b7',
+              1.28
+            );
+          }
+        }
+      } else if (surv.phase === 'intermission') {
+        surv.intermissionTimer = Math.max(0, surv.intermissionTimer - dt);
+        if (surv.intermissionTimer <= 0) {
+          this._spawnSurvivalWave(surv.wave + 1);
+        }
+      }
+    }
+
+    /** Build detailed Victory/Defeat summary for Last Stand missions */
+    _buildSurvivalOutcome(won) {
+      const s = this.world.survival;
+      if (!s) return null;
+      const mins = Math.floor(s.elapsed / 60);
+      const secs = Math.floor(s.elapsed % 60);
+      const tStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      const intenLabel = s.intensity === 'brutal' ? 'BRUTAL' : 'STANDARD';
+
+      if (s.mode === 'gauntlet') {
+        if (won) {
+          return {
+            eyebrow: `GAUNTLET CLEARED · ${intenLabel}`,
+            heading: 'VICTORY',
+            summary: `All 5 escalating waves defeated! ${s.kills} hostiles destroyed in ${tStr}.`
+          };
+        }
+        return {
+          eyebrow: `FALLEN ON WAVE ${s.wave} / ${s.maxWaves} · ${intenLabel}`,
+          heading: 'DEFEAT',
+          summary: `Your flagship fell during ${s.waveName || `Wave ${s.wave}`}. Waves cleared: ${s.wavesCleared} / ${s.maxWaves} · Hostiles destroyed: ${s.kills}.`
+        };
+      }
+
+      // ENDLESS mode
+      const milestone = s.wavesCleared >= 5;
+      return {
+        eyebrow: `ENDLESS LAST STAND · ${intenLabel}`,
+        heading: milestone ? 'LEGENDARY STAND' : 'STAND ENDED',
+        summary: `Reached Wave ${s.wave} (${s.wavesCleared} cleared) · ${s.kills} hostiles destroyed over ${tStr}.`
+      };
     }
 
     /** Initialize an ORBITAL SIEGE mission (DEFENSE · HOLD or OFFENSE · SIEGE across all 3 Terrains) */
@@ -2114,6 +2582,7 @@
       this.world.gravitySources = [];
       this.world.convoy = null;
       this.world.siege = null;
+      this.world.survival = null;
       this.matchStats = this._createEmptyStats();
       this.endDelayTimer = 0;
       this.playerShieldToggled = false;
@@ -2178,6 +2647,21 @@
               : this.playerShipClass === 'corvette_mk1'
                 ? 0.7
                 : 0.9;
+      } else if (this.gameMode === 'survival') {
+        this.world.matchupMode = `survival_${this.survivalMode}`;
+        player = this._initSurvivalMission(playerColors, allyColors, enemyColors);
+        defaultZoom =
+          this.arenaMode === 'planet'
+            ? this.playerShipClass === 'frigate_mk1'
+              ? 0.44
+              : this.playerShipClass === 'corvette_mk1'
+                ? 0.64
+                : 0.86
+            : this.playerShipClass === 'frigate_mk1'
+              ? 0.48
+              : this.playerShipClass === 'corvette_mk1'
+                ? 0.72
+                : 0.96;
       } else {
         const playerClass = normalizeShipClassId(this.playerShipClass);
         const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
@@ -2793,6 +3277,11 @@
         const c = this.world.convoy;
         return `SAFE ${c.freightersSafe}/${c.freightersTotal} · RAID ${c.attackerScore}/${c.freightersTotal}`;
       }
+      if (this.world.survival && this.world.survival.active) {
+        const sv = this.world.survival;
+        const wText = sv.maxWaves ? `${sv.wavesCleared}/${sv.maxWaves}` : `${sv.wavesCleared}`;
+        return `WAVES ${wText} · KILLS ${sv.kills}`;
+      }
       const ships = this.world.ships || [];
       const playerTeam = (this.world.player && this.world.player.team) || 'player';
       let totalAllies = 0;
@@ -3386,6 +3875,11 @@
         this._updateSiege(dt);
       }
 
+      // Update Last Stand Survival Mission (waves, intermission resupply, next wave spawn)
+      if (this.state === 'PLAYING' && this.world.survival && this.world.survival.active) {
+        this._updateSurvival(dt);
+      }
+
       if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
@@ -3393,7 +3887,7 @@
       this._syncPrimaryEnemyRef();
       this.effects.update(dt);
 
-      // Multi-ship Victory / Defeat evaluation (Convoy Escort vs Orbital Siege vs Skirmish)
+      // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Skirmish)
       if (this.state === 'PLAYING') {
         if (this.world.convoy && this.world.convoy.active) {
           const c = this.world.convoy;
@@ -3447,6 +3941,20 @@
               this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
               this.audio.playMatchResult(won);
               this.hud.setScreenState(this.state, this.matchStats, this._buildSiegeOutcome(won));
+            }
+          }
+        } else if (this.world.survival && this.world.survival.active) {
+          const sv = this.world.survival;
+          const gauntletWon = Boolean(sv.mode === 'gauntlet' && sv.phase === 'complete' && player.alive);
+          const resolved = !player.alive || gauntletWon;
+          if (resolved) {
+            this.endDelayTimer += dt;
+            if (this.endDelayTimer >= 0.85) {
+              const won = gauntletWon || (sv.mode === 'endless' && sv.wavesCleared >= 5);
+              this.state = won ? 'VICTORY' : 'DEFEAT';
+              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+              this.audio.playMatchResult(won);
+              this.hud.setScreenState(this.state, this.matchStats, this._buildSurvivalOutcome(gauntletWon));
             }
           }
         } else {

@@ -1231,6 +1231,9 @@
       this.elSiegeOptionsStrip = document.getElementById('siege-options-strip');
       this.elPickerSiegeSide = document.getElementById('picker-siege-side');
       this.elPickerSiegeDuration = document.getElementById('picker-siege-duration');
+      this.elSurvivalOptionsStrip = document.getElementById('survival-options-strip');
+      this.elPickerSurvivalMode = document.getElementById('picker-survival-mode');
+      this.elPickerSurvivalIntensity = document.getElementById('picker-survival-intensity');
       this.elSkirmishModeBar = document.getElementById('skirmish-mode-bar');
       this.elConvoyModeBar = document.getElementById('convoy-mode-bar');
       this.elPickerQuickPresets = document.getElementById('picker-quick-presets');
@@ -1309,7 +1312,7 @@
       this.activeTab = 'mission'; // 'mission' | 'weapons' | 'subsystems'
       this.guideOpen = false;
       this.controlsBarVisible = true;
-      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege'
+      this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege' | 'survival'
       this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
       this.convoySide = 'escort'; // 'escort' | 'raid'
       this.convoyHull = 'corvette_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
@@ -1317,6 +1320,8 @@
       this.convoyArena = 'asteroids'; // 'asteroids' | 'planet'
       this.siegeSide = 'defense'; // 'defense' | 'offense'
       this.siegeDuration = '3m'; // '3m' | '5m'
+      this.survivalMode = 'gauntlet'; // 'gauntlet' | 'endless'
+      this.survivalIntensity = 'standard'; // 'standard' | 'brutal'
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.aiDifficulty = this.enemyAiDifficulty;
@@ -2106,6 +2111,7 @@
 
       const isSiege = this.gameMode === 'siege';
       const isSiegeOffense = isSiege && this.siegeSide === 'offense';
+      const isSurvival = this.gameMode === 'survival';
 
       if (this.elYourForceCountBadge) {
         const allyTxt =
@@ -2127,8 +2133,11 @@
 
       if (this.elEnemyForceCountBadge) {
         const enemyTxt = formatFleetBadgeText(this.enemyFleet, false, '1 FIGHTER');
-        const badgeText =
-          isConvoy && this.convoySide === 'raid'
+        const badgeText = isSurvival
+          ? this.survivalMode === 'endless'
+            ? 'ENDLESS WAVES'
+            : '5 WAVES'
+          : isConvoy && this.convoySide === 'raid'
             ? `${enemyTxt} · 3 CVY`
             : isSiege && isSiegeOffense
               ? `${enemyTxt} · BASTION`
@@ -2180,6 +2189,8 @@
       const isRaid = isConvoy && this.convoySide === 'raid';
       const isSiege = this.gameMode === 'siege';
       const isSiegeOffense = isSiege && this.siegeSide === 'offense';
+      const isSurvival = this.gameMode === 'survival';
+      const isBrutal = this.survivalIntensity === 'brutal';
       const hullId = this._getActivePlayerHullId();
       const powerOf = (h) =>
         h === 'siege_bastion_mk1'
@@ -2192,7 +2203,7 @@
                 ? 1
                 : 0;
 
-      // Build concrete visual rosters from live YOUR FLEET & ENEMY FLEET (+ 3 Freighters in Convoy or Fortress Bastion in Siege)
+      // Build concrete visual rosters from live YOUR FLEET & ENEMY FLEET (+ Convoy Freighters / Siege Bastion / Wave 1)
       const leftShips = [{ kind: hullId, isPlayer: true }];
       const rightShips = [];
 
@@ -2206,15 +2217,21 @@
       for (let i = 0; i < (this.allyFleet.corvette_mk1 || 0); i++) leftShips.push({ kind: 'corvette_mk1' });
       for (let i = 0; i < (this.allyFleet.fighter_mk1 || 0); i++) leftShips.push({ kind: 'fighter_mk1' });
 
-      if (isConvoy && isRaid) {
-        rightShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
+      if (isSurvival) {
+        // Preview Wave 1 hostiles (escalates every wave!)
+        if (isBrutal) rightShips.push({ kind: 'corvette_mk1' });
+        rightShips.push({ kind: 'fighter_mk1' }, { kind: 'fighter_mk1' }, { kind: 'fighter_mk1' });
+      } else {
+        if (isConvoy && isRaid) {
+          rightShips.push({ kind: 'freighter_mk1' }, { kind: 'freighter_mk1' }, { kind: 'freighter_mk1' });
+        }
+        if (isSiege && isSiegeOffense) {
+          rightShips.push({ kind: 'siege_bastion_mk1' });
+        }
+        for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
+        for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
+        for (let i = 0; i < (this.enemyFleet.fighter_mk1 || 0); i++) rightShips.push({ kind: 'fighter_mk1' });
       }
-      if (isSiege && isSiegeOffense) {
-        rightShips.push({ kind: 'siege_bastion_mk1' });
-      }
-      for (let i = 0; i < (this.enemyFleet.frigate_mk1 || 0); i++) rightShips.push({ kind: 'frigate_mk1' });
-      for (let i = 0; i < (this.enemyFleet.corvette_mk1 || 0); i++) rightShips.push({ kind: 'corvette_mk1' });
-      for (let i = 0; i < (this.enemyFleet.fighter_mk1 || 0); i++) rightShips.push({ kind: 'fighter_mk1' });
 
       const allyPower = leftShips.reduce((s, sh) => s + powerOf(sh.kind), 0);
       const enemyPower = Math.max(1, rightShips.reduce((s, sh) => s + powerOf(sh.kind), 0));
@@ -2226,7 +2243,9 @@
         this.elPowerLabelAlly.textContent = `YOUR POWER · ${allyPower}`;
       }
       if (this.elPowerLabelEnemy) {
-        this.elPowerLabelEnemy.textContent = `${enemyPower} · ENEMY POWER`;
+        this.elPowerLabelEnemy.textContent = isSurvival
+          ? `W1 POWER · ${enemyPower}+`
+          : `${enemyPower} · ENEMY POWER`;
       }
       if (this.elPowerLabelRatio) {
         this.elPowerLabelRatio.textContent = isConvoy
@@ -2237,30 +2256,46 @@
             ? isSiegeOffense
               ? `${allyPct}% vs ${enemyPct}% · ASSAULT BASTION`
               : `${allyPct}% vs ${enemyPct}% · DEFEND BASTION`
-            : `${allyPct}% vs ${enemyPct}%`;
+            : isSurvival
+              ? this.survivalMode === 'endless'
+                ? 'WAVE 1 → ∞ · +35% HULL RESUPPLY'
+                : 'WAVE 1 → 5 · +35% HULL RESUPPLY'
+              : `${allyPct}% vs ${enemyPct}%`;
       }
       if (this.elFleetPowerFillAlly) {
         this.elFleetPowerFillAlly.style.width = `${HB.Math.clamp(allyPct, 6, 94)}%`;
       }
       if (this.elMatchupBalancePill) {
-        const ratio = allyPower / enemyPower;
-        let label = 'EVEN MATCHUP';
-        let cls = 'balance-even';
-        if (ratio >= 1.45) {
-          label = 'STRONG ADVANTAGE';
-          cls = 'balance-favored';
-        } else if (ratio >= 1.15) {
-          label = 'SLIGHT EDGE';
-          cls = 'balance-favored';
-        } else if (ratio <= 0.45) {
-          label = 'EXTREME ODDS';
-          cls = 'balance-extreme';
-        } else if (ratio <= 0.78) {
-          label = 'OUTGUNNED';
-          cls = 'balance-hard';
+        if (isSurvival) {
+          const isEnd = this.survivalMode === 'endless';
+          this.elMatchupBalancePill.textContent = isBrutal
+            ? isEnd
+              ? 'BRUTAL ENDLESS'
+              : 'BRUTAL 5-WAVE'
+            : isEnd
+              ? 'ENDLESS WAVES'
+              : '5-WAVE GAUNTLET';
+          this.elMatchupBalancePill.className = `matchup-balance-pill ${isBrutal ? 'balance-extreme' : 'balance-hard'}`;
+        } else {
+          const ratio = allyPower / enemyPower;
+          let label = 'EVEN MATCHUP';
+          let cls = 'balance-even';
+          if (ratio >= 1.45) {
+            label = 'STRONG ADVANTAGE';
+            cls = 'balance-favored';
+          } else if (ratio >= 1.15) {
+            label = 'SLIGHT EDGE';
+            cls = 'balance-favored';
+          } else if (ratio <= 0.45) {
+            label = 'EXTREME ODDS';
+            cls = 'balance-extreme';
+          } else if (ratio <= 0.78) {
+            label = 'OUTGUNNED';
+            cls = 'balance-hard';
+          }
+          this.elMatchupBalancePill.textContent = label;
+          this.elMatchupBalancePill.className = `matchup-balance-pill ${cls}`;
         }
-        this.elMatchupBalancePill.textContent = label;
-        this.elMatchupBalancePill.className = `matchup-balance-pill ${cls}`;
       }
 
       const canvas = this.elFleetMatchupCanvas;
@@ -2492,6 +2527,8 @@
       const isConvoy = this.gameMode === 'convoy';
       const isSiege = this.gameMode === 'siege';
       const isSiegeOffense = isSiege && this.siegeSide === 'offense';
+      const isSurvival = this.gameMode === 'survival';
+      const isBrutal = this.survivalIntensity === 'brutal';
       const hullId = this._getActivePlayerHullId();
       const isWarship = this._isWarshipHull(hullId);
       const isFrigate = hullId === 'frigate_mk1';
@@ -2520,13 +2557,48 @@
           b.classList.toggle('selected', b.dataset.siegeDuration === this.siegeDuration)
         );
       }
+      if (this.elSurvivalOptionsStrip) {
+        this.elSurvivalOptionsStrip.classList.toggle('hidden', !isSurvival);
+      }
+      if (this.elPickerSurvivalMode) {
+        const btns = this.elPickerSurvivalMode.querySelectorAll('.seg-btn');
+        btns.forEach((b) =>
+          b.classList.toggle('selected', b.dataset.survivalMode === this.survivalMode)
+        );
+      }
+      if (this.elPickerSurvivalIntensity) {
+        const btns = this.elPickerSurvivalIntensity.querySelectorAll('.seg-btn');
+        btns.forEach((b) =>
+          b.classList.toggle('selected', b.dataset.survivalIntensity === this.survivalIntensity)
+        );
+      }
       if (this.elSkirmishModeBar) this.elSkirmishModeBar.classList.toggle('hidden', isConvoy);
       if (this.elConvoyModeBar) this.elConvoyModeBar.classList.toggle('hidden', !isConvoy);
 
       if (this.elSkirmishAllySection) this.elSkirmishAllySection.classList.remove('hidden');
       if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.add('hidden');
-      if (this.elSkirmishEnemySection) this.elSkirmishEnemySection.classList.remove('hidden');
-      if (this.elConvoyEnemyRoster) this.elConvoyEnemyRoster.classList.add('hidden');
+      if (this.elSkirmishEnemySection) {
+        this.elSkirmishEnemySection.classList.toggle('hidden', isSurvival);
+      }
+      if (this.elConvoyEnemyRoster) {
+        this.elConvoyEnemyRoster.classList.toggle('hidden', !isSurvival);
+        if (isSurvival) {
+          const w1 = isBrutal ? '3 Fighters + 1 Corvette' : '3 Fighters';
+          const w3 = isBrutal ? '2 Fighters + 1 Corv + 1 Frigate' : '3 Fighters + 2 Corvettes';
+          const w5 = isBrutal ? '3 Fighters + 2 Corv + 2 Frigates' : '3 Fighters + 2 Corv + 1 Frigate';
+          const tail =
+            this.survivalMode === 'endless'
+              ? 'Wave 6+: Endless scaling fleets · +35% Hull Resupply between waves'
+              : 'Clear Wave 5 to win · +35% Hull & full Reactor Resupply between waves';
+          this.elConvoyEnemyRoster.innerHTML = `
+            <span class="roster-sec-label">WAVE ESCALATION (${isBrutal ? 'BRUTAL' : 'STANDARD'})</span>
+            <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>WAVE 1</strong><span>${w1}</span></div>
+            <div class="roster-item"><span class="stepper-dot dot-enemy-corvette"></span><strong>WAVE 3</strong><span>${w3}</span></div>
+            <div class="roster-item"><span class="stepper-dot dot-enemy-frigate"></span><strong>WAVE 5</strong><span>${w5}</span></div>
+            <div class="roster-note">${tail}</div>
+          `;
+        }
+      }
       if (this.elEnemyPresetBar) this.elEnemyPresetBar.classList.remove('hidden');
 
       const isRaid = isConvoy && this.convoySide === 'raid';
@@ -2539,7 +2611,9 @@
             ? isSiegeOffense
               ? 'SIEGE ASSAULT FLEET'
               : 'ALLIED DEFENDERS (+ BASTION)'
-            : 'ALLIED ESCORTS';
+            : isSurvival
+              ? 'DEFENSE WINGMEN'
+              : 'ALLIED ESCORTS';
       }
       if (this.elEnemyShipsSubLabel) {
         this.elEnemyShipsSubLabel.textContent = isConvoy
@@ -2553,7 +2627,7 @@
             : 'HOSTILE SHIPS';
       }
 
-      // Sync shared Terrain buttons (disable Open Space cleanly during Convoy only; Siege supports all 3!)
+      // Sync shared Terrain buttons (disable Open Space cleanly during Convoy only; Siege & Last Stand support all 3!)
       if (this.elPickerArena) {
         const activeSector = isConvoy ? this.convoyArena : this.arenaMode;
         const btns = this.elPickerArena.querySelectorAll('.seg-btn');
@@ -2580,6 +2654,10 @@
         } else if (isSiege) {
           const sideTxt = isSiegeOffense ? 'ASSAULT' : 'DEFEND';
           this.elBtnStartMatch.textContent = `LAUNCH ORBITAL SIEGE · ${sideTxt} (${this.siegeDuration})`;
+        } else if (isSurvival) {
+          const modeTxt = this.survivalMode === 'endless' ? 'ENDLESS' : '5 WAVES';
+          const intTxt = isBrutal ? 'BRUTAL' : 'STANDARD';
+          this.elBtnStartMatch.textContent = `LAUNCH LAST STAND · ${modeTxt} (${intTxt})`;
         } else {
           this.elBtnStartMatch.textContent = formatSkirmishLaunchLabel({
             playerShipClass: this.playerShipClass,
@@ -2929,6 +3007,8 @@
       this.convoyArena = cfg.convoyArena || 'asteroids';
       this.siegeSide = cfg.siegeSide || 'defense';
       this.siegeDuration = cfg.siegeDuration || '3m';
+      this.survivalMode = cfg.survivalMode || 'gauntlet';
+      this.survivalIntensity = cfg.survivalIntensity || 'standard';
       this.allyAiDifficulty = cfg.allyAiDifficulty || 'veteran';
       this.enemyAiDifficulty = cfg.enemyAiDifficulty || cfg.aiDifficulty || 'veteran';
       this.aiDifficulty = this.enemyAiDifficulty;
@@ -3035,7 +3115,7 @@
         this._tabsBound = true;
       }
 
-      // 1. Unified Mission Picker (Skirmish | Convoy Escort | Orbital Siege)
+      // 1. Unified Mission Picker (Skirmish | Convoy Escort | Orbital Siege | Last Stand)
       if (this.elPickerMissionType && !this._missionTypeBound) {
         const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
         cards.forEach((card) => {
@@ -3054,6 +3134,9 @@
             } else if (m === 'siege') {
               this.gameMode = 'siege';
               if (cbs.onPickGameMode) cbs.onPickGameMode('siege');
+            } else if (m === 'survival') {
+              this.gameMode = 'survival';
+              if (cbs.onPickGameMode) cbs.onPickGameMode('survival');
             } else {
               this.gameMode = 'skirmish';
               if (cbs.onPickGameMode) cbs.onPickGameMode('skirmish');
@@ -3088,6 +3171,32 @@
           });
         });
         this._siegeDurationBound = true;
+      }
+
+      if (this.elPickerSurvivalMode && !this._survivalModeBound) {
+        const btns = this.elPickerSurvivalMode.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.survivalMode === this.survivalMode);
+          btn.addEventListener('click', () => {
+            this.survivalMode = btn.dataset.survivalMode === 'endless' ? 'endless' : 'gauntlet';
+            if (cbs.onPickSurvivalMode) cbs.onPickSurvivalMode(this.survivalMode);
+            this._syncMatchupModeUI();
+          });
+        });
+        this._survivalModeBound = true;
+      }
+
+      if (this.elPickerSurvivalIntensity && !this._survivalIntensityBound) {
+        const btns = this.elPickerSurvivalIntensity.querySelectorAll('.seg-btn');
+        btns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.survivalIntensity === this.survivalIntensity);
+          btn.addEventListener('click', () => {
+            this.survivalIntensity = btn.dataset.survivalIntensity === 'brutal' ? 'brutal' : 'standard';
+            if (cbs.onPickSurvivalIntensity) cbs.onPickSurvivalIntensity(this.survivalIntensity);
+            this._syncMatchupModeUI();
+          });
+        });
+        this._survivalIntensityBound = true;
       }
 
       if (this.elPickerConvoySide && !this._convoySideBound) {
@@ -3870,12 +3979,14 @@
         this.setControlsBarVisible(world.showControlsBar);
       }
 
-      // Top-Center Mission Objective Telemetry Bar (Convoy Escort OR Orbital Siege)
+      // Top-Center Mission Objective Telemetry Bar (Convoy Escort OR Orbital Siege OR Last Stand)
       const convoy = world.convoy;
       const hasConvoy = Boolean(convoy && convoy.active);
       const siege = world.siege;
       const hasSiege = Boolean(siege && siege.active);
-      const showTopBar = hasConvoy || hasSiege;
+      const survival = world.survival;
+      const hasSurvival = Boolean(survival && survival.active);
+      const showTopBar = hasConvoy || hasSiege || hasSurvival;
       if (this.elTacticalPauseBanner) {
         this.elTacticalPauseBanner.classList.toggle('below-convoy', showTopBar);
       }
@@ -4005,12 +4116,70 @@
             this.elConvoyProgressFill.style.width = `${bPct}%`;
           }
           if (this.elConvoyProgressPct) this.elConvoyProgressPct.textContent = `${bPct}%`;
+        } else if (hasSurvival) {
+          const isInter = survival.phase === 'intermission';
+          const wTotal = Math.max(1, survival.waveTotal || 1);
+          const wKilled = Math.min(wTotal, survival.waveKills || 0);
+          const wRemaining = Math.max(0, wTotal - wKilled);
+          const waveTag = survival.maxWaves
+            ? `WAVE ${survival.wave} / ${survival.maxWaves}`
+            : `WAVE ${survival.wave}`;
+
+          if (this.elConvoyFreighterPips) {
+            this.elConvoyFreighterPips.classList.add('hidden');
+          }
+          if (this.elConvoyEtaLabel) this.elConvoyEtaLabel.textContent = 'TIME';
+          if (this.elConvoySideBadge) {
+            this.elConvoySideBadge.textContent = `LAST STAND · ${waveTag}`;
+            this.elConvoySideBadge.className = 'convoy-side-badge side-survival';
+          }
+          if (this.elConvoyRaidScore) {
+            if (isInter) {
+              const sec = Math.max(1, Math.ceil(survival.intermissionTimer || 0));
+              this.elConvoyRaidScore.textContent = `RESUPPLY +35% HULL · NEXT WAVE IN ${sec}s`;
+            } else {
+              this.elConvoyRaidScore.textContent = `${survival.waveName || 'HOSTILES'} · LEFT: ${wRemaining}`;
+            }
+          }
+          if (this.elConvoyWaveBadge) {
+            this.elConvoyWaveBadge.classList.remove('hidden');
+            this.elConvoyWaveBadge.textContent = `KILLS ${survival.kills}`;
+            this.elConvoyWaveBadge.className = `convoy-wave-badge ${isInter ? 'is-final' : ''}`;
+          }
+          if (this.elConvoyEta) {
+            const elSec = Math.max(0, Math.floor(survival.elapsed || 0));
+            const m = Math.floor(elSec / 60);
+            const s = elSec % 60;
+            this.elConvoyEta.textContent = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+          }
+          const barPct = isInter
+            ? Math.round(
+                HB.Math.clamp(
+                  1 - (survival.intermissionTimer || 0) / Math.max(survival.intermissionDuration || 6.5, 0.1),
+                  0,
+                  1
+                ) * 100
+              )
+            : Math.round(HB.Math.clamp(wKilled / wTotal, 0, 1) * 100);
+          if (this.elConvoyProgressFill) {
+            this.elConvoyProgressFill.className = `convoy-route-fill ${
+              isInter ? 'survival-fill-resupply' : 'siege-fill-enemy'
+            }`;
+            this.elConvoyProgressFill.style.width = `${barPct}%`;
+          }
+          if (this.elConvoyProgressPct) {
+            this.elConvoyProgressPct.textContent = isInter ? 'REPAIR' : `${barPct}%`;
+          }
         }
       }
 
-      // Bottom-Right Sector Radar visibility (always on in Convoy Escort, Orbital Siege, Asteroid Field & Planetary Orbit)
+      // Bottom-Right Sector Radar visibility (always on in Convoy, Orbital Siege, Last Stand, Asteroid Field & Planet Orbit)
       const showRadar =
-        hasConvoy || hasSiege || hasPlanets || Boolean(world.asteroids && world.asteroids.length > 0);
+        hasConvoy ||
+        hasSiege ||
+        hasSurvival ||
+        hasPlanets ||
+        Boolean(world.asteroids && world.asteroids.length > 0);
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
         if (showRadar && this.elRadarRangeLabel) {

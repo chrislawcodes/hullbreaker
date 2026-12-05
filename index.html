@@ -309,7 +309,7 @@
                   <h2 class="deck-heading">1. MISSION</h2>
                   <span class="deck-subnote">Select operation</span>
                 </div>
-                <div id="picker-mission-type" class="mission-type-grid cols-3" role="radiogroup" aria-label="Mission Type">
+                <div id="picker-mission-type" class="mission-type-grid cols-4" role="radiogroup" aria-label="Mission Type">
                   <button type="button" class="mode-card selected" data-mission="skirmish">
                     <strong>SKIRMISH</strong>
                     <span>Open Fleet Combat</span>
@@ -321,6 +321,10 @@
                   <button type="button" class="mode-card" data-mission="siege">
                     <strong>ORBITAL SIEGE</strong>
                     <span>Bastion · Defend / Assault</span>
+                  </button>
+                  <button type="button" class="mode-card" data-mission="survival">
+                    <strong>LAST STAND</strong>
+                    <span>Escalating Waves · Resupply</span>
                   </button>
                 </div>
 
@@ -362,6 +366,26 @@
                       <div id="picker-siege-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Siege Timer">
                         <button type="button" class="seg-btn selected" data-siege-duration="3m">3m BLITZ</button>
                         <button type="button" class="seg-btn" data-siege-duration="5m">5m SIEGE</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compact Last Stand Options Strip (only visible in Last Stand) -->
+                <div id="survival-options-strip" class="convoy-route-strip hidden">
+                  <div class="convoy-options-grid">
+                    <div class="convoy-opt-col">
+                      <span class="field-label">MODE</span>
+                      <div id="picker-survival-mode" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Last Stand Mode">
+                        <button type="button" class="seg-btn selected" data-survival-mode="gauntlet">5-WAVE GAUNTLET</button>
+                        <button type="button" class="seg-btn" data-survival-mode="endless">ENDLESS</button>
+                      </div>
+                    </div>
+                    <div class="convoy-opt-col">
+                      <span class="field-label">INTENSITY</span>
+                      <div id="picker-survival-intensity" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Wave Intensity">
+                        <button type="button" class="seg-btn selected" data-survival-intensity="standard">STANDARD</button>
+                        <button type="button" class="seg-btn" data-survival-intensity="brutal">BRUTAL</button>
                       </div>
                     </div>
                   </div>
