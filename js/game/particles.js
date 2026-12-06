@@ -81,20 +81,20 @@
     }
 
     spawnThrusterPlume(x, y, backAngle, shipVx, shipVy, isBoosting, accentColor) {
-      const spread = isBoosting ? 0.28 : 0.18;
+      const spread = isBoosting ? 0.22 : 0.14;
       const angle = backAngle + HB.Math.randRange(-spread, spread);
-      const speed = isBoosting ? HB.Math.randRange(160, 290) : HB.Math.randRange(80, 160);
+      const speed = isBoosting ? HB.Math.randRange(130, 230) : HB.Math.randRange(65, 130);
       this.spawnParticle({
         x,
         y,
         vx: shipVx * 0.35 + Math.cos(angle) * speed,
         vy: shipVy * 0.35 + Math.sin(angle) * speed,
-        drag: 2.6,
-        size: isBoosting ? HB.Math.randRange(3.5, 6.2) : HB.Math.randRange(2.2, 4.0),
-        endSize: 0.5,
-        life: isBoosting ? HB.Math.randRange(0.22, 0.38) : HB.Math.randRange(0.14, 0.26),
+        drag: 3.0,
+        size: isBoosting ? HB.Math.randRange(1.8, 3.1) : HB.Math.randRange(1.2, 2.2),
+        endSize: 0.35,
+        life: isBoosting ? HB.Math.randRange(0.14, 0.24) : HB.Math.randRange(0.09, 0.16),
         color: isBoosting ? '#ffd166' : accentColor || '#4cc9f0',
-        alpha: isBoosting ? 0.92 : 0.72
+        alpha: isBoosting ? 0.42 : 0.26
       });
     }
 
