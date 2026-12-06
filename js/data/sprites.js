@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v5';
+  const ASSET_VERSION = 'v6';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -237,9 +237,9 @@
     }
     if (!levels || levels.length <= 1) return base;
 
-    // Pick the smallest mip whose resolution is still >= targetDevicePx * 1.08
-    // (gives crisp supersampling without ever exceeding a ~2x downscale ratio)
-    const desired = targetDevicePx * 1.08;
+    // Pick the smallest mip whose resolution is still >= targetDevicePx * 1.32
+    // (gives crisp supersampling on rotated diagonals without ever crushing 4x-6x in one pass)
+    const desired = targetDevicePx * 1.32;
     let best = levels[0].source;
     for (let i = 1; i < levels.length; i++) {
       if (levels[i].size >= desired) {
