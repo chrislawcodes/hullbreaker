@@ -1297,8 +1297,8 @@
         } else {
           const omega = this.body.angularVelocity || 0;
           const maxT = Math.max(0.45, this.def.maxTurnRate || 2.5);
-          if (Math.abs(omega) > maxT * 0.18) {
-            targetTurnVis = -HB.Math.clamp(omega / maxT, -0.42, 0.42);
+          if (Math.abs(omega) > maxT * 0.16) {
+            targetTurnVis = -HB.Math.clamp(omega / maxT, -0.50, 0.50);
           }
         }
       }
@@ -1374,21 +1374,21 @@
 
       // Smooth main-engine throttle & retro vernier animation envelopes
       if (this.boosting && !wasBoosting) {
-        this.boostIgniteTimer = 0.22;
-        this.thrustVisual = Math.max(this.thrustVisual || 0, 1.36);
+        this.boostIgniteTimer = 0.23;
+        this.thrustVisual = Math.max(this.thrustVisual || 0, 1.52);
       } else if (this.boostIgniteTimer > 0) {
         this.boostIgniteTimer = Math.max(0, this.boostIgniteTimer - dt);
       }
 
       const targetThrustVis = this.boosting
-        ? 1.24
+        ? 1.38
         : this.thrustingForward
-          ? 0.45 + Math.max(0.42, thrustInput) * 0.43
+          ? 0.50 + Math.max(0.44, thrustInput) * 0.47
           : this.thrustingReverse
-            ? 0.08
-            : 0.16;
+            ? 0.10
+            : 0.21;
       const throttleRate = targetThrustVis > (this.thrustVisual || 0) ? 16 : 9;
-      this.thrustVisual += (targetThrustVis - (this.thrustVisual || 0.16)) * Math.min(1, dt * throttleRate);
+      this.thrustVisual += (targetThrustVis - (this.thrustVisual || 0.21)) * Math.min(1, dt * throttleRate);
 
       const targetRetroVis = this.thrustingReverse ? Math.max(0.65, Math.abs(thrustInput)) : 0;
       this.retroVisual += (targetRetroVis - (this.retroVisual || 0)) * Math.min(1, dt * 16);
@@ -1478,7 +1478,7 @@
       // Thruster plumes
       if (effects && (this.thrustingForward || this.boosting)) {
         this.thrusterParticleTimer += dt;
-        const interval = this.boosting ? 0.032 : this.isFreighter ? 0.095 : 0.068;
+        const interval = this.boosting ? 0.024 : this.isFreighter ? 0.080 : 0.048;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
           if (this.def.shipClass === 'Frigate') {
