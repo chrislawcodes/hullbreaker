@@ -168,8 +168,20 @@
       // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
       this.weaponCharge = null;
 
-      // Smooth normalized bank factor (-1 left .. +1 right) for subtle 20° OVA wing-dip animation
+      // Smooth normalized bank factor (-1 left .. +1 right) for 30° OVA wing-dip animation
       this.bankVisual = 0;
+      // Active rotational thruster drive (-1 left/CCW .. +1 right/CW) for RCS side verniers & differential main thrust
+      this.turnVisual = 0;
+      // Smooth engine throttle envelope (0.12 retro .. 0.26 idle .. 1.0 cruise .. 1.65 boost)
+      this.thrustVisual = 0.26;
+      // Smooth retro-brake thruster envelope (0..1)
+      this.retroVisual = 0;
+      // Brief afterburner Mach shock-ring flare timer when boost ignites
+      this.boostIgniteTimer = 0;
+      // Subtle damped hull recoil kickback (0..1) when weapons discharge
+      this.recoilVisual = 0;
+      // Per-ship phase offset so thruster shimmer & Mach diamonds don't pulse in lockstep
+      this.animPhase = Math.random() * HB.Math.TWO_PI;
 
       // Control inputs applied each tick by Player or AI
       this.controls = {
@@ -543,6 +555,7 @@
             -Math.cos(baseAngle) * weaponDef.recoilImpulse,
             -Math.sin(baseAngle) * weaponDef.recoilImpulse
           );
+          this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.72));
         }
 
         if (effects) {
@@ -605,6 +618,10 @@
           -Math.cos(fireAngle) * weaponDef.recoilImpulse,
           -Math.sin(fireAngle) * weaponDef.recoilImpulse
         );
+        const kick = HB.Math.clamp(weaponDef.recoilImpulse / 1400, 0.24, 1.0);
+        this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, kick));
+      } else {
+        this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.18));
       }
 
       if (effects) {
@@ -1270,6 +1287,26 @@
       if (Math.abs(turnInput) > 0.01) {
         this.body.applyAngularAccel(turnInput * this.def.turnAccel);
       }
+
+      // Compute active rotational torque visual for side RCS verniers & differential main engines:
+      // fires immediately on steer input, plus brief counter-rotation stabilization puffs when releasing turn!
+      let targetTurnVis = 0;
+      if (!this.isOrbitalBase) {
+        if (Math.abs(turnInput) > 0.02) {
+          targetTurnVis = turnInput;
+        } else {
+          const omega = this.body.angularVelocity || 0;
+          const maxT = Math.max(0.45, this.def.maxTurnRate || 2.5);
+          if (Math.abs(omega) > maxT * 0.14) {
+            targetTurnVis = -HB.Math.clamp(omega / maxT, -0.58, 0.58);
+          }
+        }
+      }
+      this.turnVisual += (targetTurnVis - (this.turnVisual || 0)) * Math.min(1, dt * 18);
+      if (Math.abs(this.turnVisual) < 0.015 && targetTurnVis === 0) {
+        this.turnVisual = 0;
+      }
+
       if (
         !this.isOrbitalBase &&
         !this.isFreighter &&
@@ -1303,6 +1340,7 @@
       // --- Force-Based Thrust & Boost (Unified Reactor Energy) ---
       const thrustInput = HB.Math.clamp(this.controls.thrust, -1, 1);
       const wantsBoost = Boolean(this.controls.boost) && thrustInput >= 0;
+      const wasBoosting = this.boosting;
 
       this.boosting = false;
       this.thrustingForward = false;
@@ -1332,6 +1370,31 @@
           const f = this.def.retroForce * thrustInput;
           this.body.applyForce(cos * f, sin * f);
         }
+      }
+
+      // Smooth main-engine throttle & retro vernier animation envelopes
+      if (this.boosting && !wasBoosting) {
+        this.boostIgniteTimer = 0.24;
+        this.thrustVisual = Math.max(this.thrustVisual || 0, 1.78);
+      } else if (this.boostIgniteTimer > 0) {
+        this.boostIgniteTimer = Math.max(0, this.boostIgniteTimer - dt);
+      }
+
+      const targetThrustVis = this.boosting
+        ? 1.54
+        : this.thrustingForward
+          ? 0.55 + Math.max(0.45, thrustInput) * 0.52
+          : this.thrustingReverse
+            ? 0.12
+            : 0.28;
+      const throttleRate = targetThrustVis > (this.thrustVisual || 0) ? 16 : 9;
+      this.thrustVisual += (targetThrustVis - (this.thrustVisual || 0.28)) * Math.min(1, dt * throttleRate);
+
+      const targetRetroVis = this.thrustingReverse ? Math.max(0.65, Math.abs(thrustInput)) : 0;
+      this.retroVisual += (targetRetroVis - (this.retroVisual || 0)) * Math.min(1, dt * 16);
+
+      if (this.recoilVisual > 0) {
+        this.recoilVisual = Math.max(0, this.recoilVisual - dt * 6.5);
       }
 
       // --- Starsector Turret Slew & Multi-Group Firing (LMB / RMB / AUTO) ---

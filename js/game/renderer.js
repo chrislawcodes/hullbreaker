@@ -892,6 +892,10 @@
         if (ovaSpr) {
           const bank = ship.bankVisual || 0;
           const absB = Math.abs(bank);
+          const turnV = ship.turnVisual || 0;
+          const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.54 : ship.thrustingForward ? 1.0 : 0.28;
+          const recoilX = -(ship.recoilVisual || 0) * 2.4 * scale;
+
           // True 30° roll into turns: combine hand-inked ±20°/±30° art with continuous smooth
           // perspective foreshortening & subtle wing-dip shift so turning feels immediately physical.
           const bakedDeg = ovaSpr.bankStage || 0;
@@ -901,23 +905,43 @@
           const skewY = bank * (bakedDeg >= 30 ? 0.045 : 0.085);
           const dipOffsetY = bank * 1.6 * scale;
           ctx.save();
-          ctx.transform(1, 0, skewY, ySquash, 0, dipOffsetY);
+          ctx.transform(1, 0, skewY, ySquash, recoilX, dipOffsetY);
 
-          // Twin 1980s OVA additive afterburner plumes behind rear engine bells
+          // Twin 1984 OVA differential thrust-vectoring main engines (outer engine flares hotter on turns!)
           const exhaustCol = ship.boosting
             ? '#ffd166'
             : ship.team === 'enemy'
               ? '#f97316'
               : '#38bdf8';
-          const thrustScale = ship.boosting ? 1.45 : ship.thrustingForward ? 0.95 : 0.38;
-          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, 22 * thrustScale * scale, 4.4 * scale, exhaustCol);
-          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, 22 * thrustScale * scale, 4.4 * scale, exhaustCol);
+          const portMult = HB.Math.clamp(1 + turnV * 0.42, 0.58, 1.48);
+          const stbdMult = HB.Math.clamp(1 - turnV * 0.42, 0.58, 1.48);
+          const gimbalRad = -turnV * (10 * HB.Math.DEG_TO_RAD);
+          const baseLen = 23 * thrustV * scale;
+          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, baseLen * portMult, 4.4 * scale, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0));
+          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, baseLen * stbdMult, 4.4 * scale, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + 1.9);
 
-          if (ship.thrustingReverse) {
-            ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
-            ctx.fillRect(14 * scale, -13 * scale, 5 * scale, 2.2 * scale);
-            ctx.fillRect(14 * scale, 10.8 * scale, 5 * scale, 2.2 * scale);
-          }
+          // Boost ignition Mach shockwave ring + wingtip speed streaks
+          this._drawBoostAndBankFX(ctx, ship, {
+            nozzleX: -26 * scale,
+            ringR: 13 * scale,
+            wingX: -12 * scale,
+            wingY: 23 * scale,
+            streakLen: 26 * scale,
+            color: exhaustCol
+          });
+
+          // 1984 OVA pressurized RCS side vernier jets (bow/stern turning couple + twin retro brakes)
+          this._drawShipVernierRCS(ctx, ship, {
+            bowX: 14.5 * scale,
+            bowY: 5.5 * scale,
+            sternX: -17.5 * scale,
+            sternY: 12.5 * scale,
+            retroX: 15 * scale,
+            retroY: 8.5 * scale,
+            len: 15 * scale,
+            halfW: 2.3 * scale,
+            retroLen: 15.5 * scale
+          });
 
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
@@ -1255,29 +1279,184 @@
       }
     }
 
-    /** Classic 1980s Macross OVA additive thruster plume with crisp white Mach needle */
-    _drawOVAThrusterPlume(ctx, x, y, len, halfW, color) {
+    /** Classic 1984 Macross OVA additive thruster plume with gimbal vectoring, tapered plasma cone & Mach diamonds */
+    _drawOVAThrusterPlume(ctx, x, y, len, halfW, color, gimbalRad, isBoosting, phase) {
       if (len <= 1) return;
-      const flick = 0.88 + Math.random() * 0.24;
-      const l = len * flick;
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+      const ph = phase || 0;
+      const wave = Math.sin(nowSec * 44 + ph) * 0.08 + Math.sin(nowSec * 97 + ph * 1.7) * 0.04;
+      const l = len * (0.96 + wave);
+      const w = halfW * (isBoosting ? 1.16 : 1.0);
+
       ctx.save();
+      ctx.translate(x, y);
+      if (gimbalRad) ctx.rotate(gimbalRad);
       ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(x - l * 0.15, y, 0.5, x - l * 0.35, y, l * 0.95);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-      g.addColorStop(0.35, color);
+
+      // 1. Soft colored ambient plasma glow
+      const g = ctx.createRadialGradient(-l * 0.14, 0, 0.5, -l * 0.36, 0, l * 0.98);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.86)');
+      g.addColorStop(0.34, color);
       g.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(x - l * 0.35, y, l * 0.92, halfW * 1.45, 0, 0, HB.Math.TWO_PI);
+      ctx.ellipse(-l * 0.36, 0, l * 0.94, w * 1.48, 0, 0, HB.Math.TWO_PI);
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      // 2. Crisp tapered colored jet silhouette
+      ctx.fillStyle = color;
+      ctx.globalAlpha = isBoosting ? 0.85 : 0.68;
       ctx.beginPath();
-      ctx.moveTo(x, y - halfW * 0.55);
-      ctx.lineTo(x - l * 0.92, y);
-      ctx.lineTo(x, y + halfW * 0.55);
+      ctx.moveTo(0, -w * 0.86);
+      ctx.quadraticCurveTo(-l * 0.32, -w * 0.68, -l * 1.04, 0);
+      ctx.quadraticCurveTo(-l * 0.32, w * 0.68, 0, w * 0.86);
       ctx.closePath();
       ctx.fill();
+
+      // 3. Incandescent white-hot inner Mach needle
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, -w * 0.52);
+      ctx.lineTo(-l * 0.88, 0);
+      ctx.lineTo(0, w * 0.52);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. Pulsing 1984 anime Mach-diamond shock rings inside active/boosted plumes
+      if (l > 16) {
+        const ringCount = isBoosting ? 3 : 2;
+        const speed = isBoosting ? 5.8 : 3.6;
+        for (let r = 0; r < ringCount; r++) {
+          const frac = ((nowSec * speed + ph * 0.2 + r / ringCount) % 1);
+          const rx = -l * (0.14 + frac * 0.68);
+          const rw = w * (0.62 - frac * 0.42);
+          if (rw <= 0.6) continue;
+          ctx.globalAlpha = (1 - frac) * (isBoosting ? 0.78 : 0.45);
+          ctx.strokeStyle = isBoosting ? '#fff7d6' : '#e0f7ff';
+          ctx.lineWidth = Math.max(1.0, w * 0.22);
+          ctx.beginPath();
+          ctx.ellipse(rx, 0, Math.max(1.2, rw * 0.38), rw, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    /** Crisp 1984 Gundam/Macross pressurized RCS side/retro vernier thruster jet */
+    _drawOVAVernierJet(ctx, x, y, angleRad, len, halfW, intensity, isEnemy) {
+      const inten = HB.Math.clamp(intensity || 0, 0, 1);
+      if (inten <= 0.05 || len <= 1) return;
+      const flick = 0.88 + Math.random() * 0.24;
+      const l = len * (0.42 + inten * 0.68) * flick;
+      const w = halfW * (0.72 + inten * 0.36);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angleRad);
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Outer pressurized gas cone (ice-cyan for allies, warm amber-white for hostiles)
+      const outerCol = isEnemy ? 'rgba(253, 186, 116, ' : 'rgba(125, 211, 252, ';
+      const tipGrad = ctx.createLinearGradient(0, 0, l, 0);
+      tipGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.88 * inten).toFixed(3)})`);
+      tipGrad.addColorStop(0.45, `${outerCol}${(0.62 * inten).toFixed(3)})`);
+      tipGrad.addColorStop(1, `${outerCol}0)`);
+      ctx.fillStyle = tipGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -w * 0.42);
+      ctx.lineTo(l, -w * 1.38);
+      ctx.lineTo(l * 1.14, 0);
+      ctx.lineTo(l, w * 1.38);
+      ctx.lineTo(0, w * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      // Razor-bright white core needle right out of the RCS port
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.92 * inten).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -w * 0.32);
+      ctx.lineTo(l * 0.56, 0);
+      ctx.lineTo(0, w * 0.32);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny bright ignition pip at the vernier nozzle exit
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1.2, w * 0.55), 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /** Opposing bow/stern RCS rotational verniers + angled twin retro-braking jets */
+    _drawShipVernierRCS(ctx, ship, ports) {
+      if (!ports) return;
+      const turnV = ship.turnVisual || 0;
+      const absTurn = Math.abs(turnV);
+      const isEnemy = ship.team === 'enemy';
+
+      // Rotational torque couple:
+      // Turning right (CW, +Y) -> Bow Port fires -Y, Stern Starboard fires +Y!
+      // Turning left (CCW, -Y) -> Bow Starboard fires +Y, Stern Port fires -Y!
+      if (absTurn > 0.06) {
+        const dir = turnV > 0 ? 1 : -1;
+        const inten = HB.Math.clamp(absTurn * 1.15, 0.15, 1);
+        if (dir > 0) {
+          this._drawOVAVernierJet(ctx, ports.bowX, -ports.bowY, -Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
+          this._drawOVAVernierJet(ctx, ports.sternX, ports.sternY, Math.PI * 0.48, ports.len * 0.9, ports.halfW * 0.92, inten * 0.92, isEnemy);
+        } else {
+          this._drawOVAVernierJet(ctx, ports.bowX, ports.bowY, Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
+          this._drawOVAVernierJet(ctx, ports.sternX, -ports.sternY, -Math.PI * 0.48, ports.len * 0.9, ports.halfW * 0.92, inten * 0.92, isEnemy);
+        }
+      }
+
+      // Twin angled forward retro-braking verniers when reversing (S)
+      const retroV = ship.retroVisual !== undefined ? ship.retroVisual : ship.thrustingReverse ? 1 : 0;
+      if (retroV > 0.05) {
+        const rLen = ports.retroLen || ports.len * 1.05;
+        this._drawOVAVernierJet(ctx, ports.retroX, -ports.retroY, -0.34, rLen, ports.halfW * 1.08, retroV, isEnemy);
+        this._drawOVAVernierJet(ctx, ports.retroX, ports.retroY, 0.34, rLen, ports.halfW * 1.08, retroV, isEnemy);
+      }
+    }
+
+    /** Afterburner Mach expansion ring on boost ignition + sleek wingtip speed streaks */
+    _drawBoostAndBankFX(ctx, ship, cfg) {
+      if (!cfg) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // 1. Snappy Mach-cone shock ring when Shift Boost first ignites
+      if (ship.boostIgniteTimer > 0) {
+        const prog = 1 - HB.Math.clamp(ship.boostIgniteTimer / 0.24, 0, 1);
+        const rx = cfg.nozzleX - prog * cfg.ringR * 1.1;
+        const ry = cfg.ringR * (0.55 + prog * 0.95);
+        ctx.globalAlpha = (1 - prog) * 0.78;
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = Math.max(1.2, (1 - prog) * 2.8);
+        ctx.beginPath();
+        ctx.ellipse(rx, 0, Math.max(1.6, ry * 0.28), ry, 0, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+      }
+
+      // 2. Crisp tapered wingtip plasma speed streaks while actively boosting
+      if (ship.boosting && cfg.wingY) {
+        const sl = cfg.streakLen * (0.85 + Math.random() * 0.28);
+        const g = ctx.createLinearGradient(cfg.wingX, 0, cfg.wingX - sl, 0);
+        g.addColorStop(0, 'rgba(255, 251, 235, 0.72)');
+        g.addColorStop(0.4, cfg.color || '#ffd166');
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = Math.max(1.2, cfg.ringR * 0.11);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cfg.wingX, -cfg.wingY);
+        ctx.lineTo(cfg.wingX - sl, -cfg.wingY * 1.06);
+        ctx.moveTo(cfg.wingX, cfg.wingY);
+        ctx.lineTo(cfg.wingX - sl, cfg.wingY * 1.06);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
 
@@ -1546,9 +1725,12 @@
       const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
       const bank = ship.bankVisual || 0;
+      const turnV = ship.turnVisual || 0;
+      const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.52 : ship.thrustingForward ? 1.0 : 0.3;
+      const recoilX = -(ship.recoilVisual || 0) * 3.4;
       const leanRad = bank * (30 * HB.Math.DEG_TO_RAD);
       ctx.save();
-      ctx.transform(1, 0, bank * 0.09, Math.cos(leanRad), 0, bank * 2.6);
+      ctx.transform(1, 0, bank * 0.09, Math.cos(leanRad), recoilX, bank * 2.6);
 
       if (ovaSpr) {
         const exhaustCol = ship.boosting
@@ -1556,7 +1738,7 @@
           : ship.team === 'enemy'
             ? '#f97316'
             : '#38bdf8';
-        const tScale = ship.boosting ? 1.48 : ship.thrustingForward ? 0.96 : 0.34;
+        const gimbalRad = -turnV * (7 * HB.Math.DEG_TO_RAD);
         const nozzles =
           ship.team === 'enemy'
             ? [
@@ -1570,13 +1752,46 @@
                 { x: -64, y: 22, w: 4.8 }
               ];
         for (let i = 0; i < nozzles.length; i++) {
-          this._drawOVAThrusterPlume(ctx, nozzles[i].x, nozzles[i].y, 34 * tScale, nozzles[i].w, exhaustCol);
+          const nz = nozzles[i];
+          // Outer-turn nozzles flare hotter & longer to visually drive the Corvette's turn torque
+          const sideBias = nz.y < 0 ? 1 : -1;
+          const lever = Math.abs(nz.y) > 12 ? 0.38 : 0.22;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.62, 1.44);
+          this._drawOVAThrusterPlume(
+            ctx,
+            nz.x,
+            nz.y,
+            34 * thrustV * diffMult,
+            nz.w,
+            exhaustCol,
+            gimbalRad,
+            ship.boosting,
+            (ship.animPhase || 0) + i * 1.3
+          );
         }
-        if (ship.thrustingReverse) {
-          ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
-          ctx.fillRect(46, -26, 9, 3.5);
-          ctx.fillRect(46, 22.5, 9, 3.5);
-        }
+
+        // Boost Mach shockwave ring + sponson speed streaks
+        this._drawBoostAndBankFX(ctx, ship, {
+          nozzleX: -70,
+          ringR: 28,
+          wingX: -12,
+          wingY: 42,
+          streakLen: 48,
+          color: exhaustCol
+        });
+
+        // Bow & stern RCS side vernier jets + angled twin forward retro-brake verniers
+        this._drawShipVernierRCS(ctx, ship, {
+          bowX: 46,
+          bowY: 18,
+          sternX: -52,
+          sternY: 26,
+          retroX: 48,
+          retroY: 21,
+          len: 26,
+          halfW: 3.6,
+          retroLen: 28
+        });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
@@ -1742,9 +1957,12 @@
       const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
       const bank = ship.bankVisual || 0;
+      const turnV = ship.turnVisual || 0;
+      const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.56 : ship.thrustingForward ? 1.0 : 0.34;
+      const recoilX = -(ship.recoilVisual || 0) * 4.2;
       const rollRad = bank * (22 * HB.Math.DEG_TO_RAD);
       ctx.save();
-      ctx.transform(1, 0, bank * 0.065, Math.cos(rollRad), 0, bank * 3.8);
+      ctx.transform(1, 0, bank * 0.065, Math.cos(rollRad), recoilX, bank * 3.8);
 
       if (ovaSpr) {
         const exhaustCol = ship.boosting
@@ -1752,7 +1970,7 @@
           : ship.team === 'enemy'
             ? '#f97316'
             : '#38bdf8';
-        const tScale = ship.boosting ? 1.55 : ship.thrustingForward ? 1.0 : 0.36;
+        const gimbalRad = -turnV * (5 * HB.Math.DEG_TO_RAD);
         const nozzles =
           ship.team === 'enemy'
             ? [
@@ -1766,13 +1984,45 @@
                 { x: -124, y: 42, w: 8.2 }
               ];
         for (let i = 0; i < nozzles.length; i++) {
-          this._drawOVAThrusterPlume(ctx, nozzles[i].x, nozzles[i].y, 56 * tScale, nozzles[i].w, exhaustCol);
+          const nz = nozzles[i];
+          const sideBias = nz.y < 0 ? 1 : -1;
+          const lever = Math.abs(nz.y) > 25 ? 0.34 : 0.18;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.68, 1.38);
+          this._drawOVAThrusterPlume(
+            ctx,
+            nz.x,
+            nz.y,
+            56 * thrustV * diffMult,
+            nz.w,
+            exhaustCol,
+            gimbalRad,
+            ship.boosting,
+            (ship.animPhase || 0) + i * 1.1
+          );
         }
-        if (ship.thrustingReverse) {
-          ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
-          ctx.fillRect(92, -40, 14, 5.5);
-          ctx.fillRect(92, 34.5, 14, 5.5);
-        }
+
+        // Capital afterburner Mach shock ring + broadside wingtip speed streaks
+        this._drawBoostAndBankFX(ctx, ship, {
+          nozzleX: -136,
+          ringR: 52,
+          wingX: -24,
+          wingY: 82,
+          streakLen: 88,
+          color: exhaustCol
+        });
+
+        // Heavy capital bow & stern RCS vernier thruster clusters + twin retro-braking cones
+        this._drawShipVernierRCS(ctx, ship, {
+          bowX: 94,
+          bowY: 33,
+          sternX: -98,
+          sternY: 50,
+          retroX: 96,
+          retroY: 36,
+          len: 44,
+          halfW: 5.8,
+          retroLen: 46
+        });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
