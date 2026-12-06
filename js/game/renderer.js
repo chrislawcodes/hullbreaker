@@ -11,13 +11,14 @@
   class Renderer {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
+      this.ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
       this.dpr = 1;
       this.scaleX = 1;
       this.scaleY = 1;
       this.width = 1280;
       this.height = 720;
       this._currentZoom = 1;
+      this._bgCache = null;
 
       // Pre-seeded deterministic 1984 OVA cel parallax star layers (tinted starlight + hero 4-point glints)
       this.starLayers = [
@@ -53,27 +54,22 @@
       return { parallax, tileSize, color, stars };
     }
 
-    resize(exactBackingW, exactBackingH) {
+    resize() {
       const rect = this.canvas.getBoundingClientRect();
       const rawW = Math.max(1, rect.width || this.width || 1280);
       const rawH = Math.max(1, rect.height || this.height || 720);
-      this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+      // True native Retina up to 2x (caps 3x mobile/zoom fill-rate while guaranteeing full Retina crispness)
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.width = rawW;
       this.height = rawH;
 
-      // Exact physical device-pixel backing store: eliminates fractional CSS compositor stretch blur
-      const targetW =
-        exactBackingW && exactBackingW > 0
-          ? Math.max(1, Math.round(exactBackingW))
-          : Math.max(1, Math.round(rawW * this.dpr));
-      const targetH =
-        exactBackingH && exactBackingH > 0
-          ? Math.max(1, Math.round(exactBackingH))
-          : Math.max(1, Math.round(rawH * this.dpr));
+      const targetW = Math.max(1, Math.round(rawW * this.dpr));
+      const targetH = Math.max(1, Math.round(rawH * this.dpr));
 
       if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
         this.canvas.width = targetW;
         this.canvas.height = targetH;
+        this._bgCache = null;
       }
       this.scaleX = targetW / rawW;
       this.scaleY = targetH / rawH;
@@ -89,22 +85,15 @@
       ctx.save();
       ctx.setTransform(sx, 0, 0, sy, 0, 0);
 
-      // 1. Deep void backdrop (1984 OVA hand-painted cel indigo-nebula wash)
+      // 1. Deep void backdrop (cached 1984 OVA hand-painted cel indigo-nebula wash)
       this._drawBackground(ctx, camera);
 
       // 2. Multi-layer parallax starfield (screen-wrapped with 4-point anime cross-star glints)
       this._drawStarfield(ctx, camera);
 
-      // 3. World-space render pass (device-pixel snapped origin to eliminate sub-pixel shimmer)
+      // 3. World-space render pass (silky smooth continuous camera transform)
       ctx.save();
-      const originX =
-        Math.round((camera.viewportWidth * 0.5 + camera.shakeOffsetX - camera.x * camera.zoom) * sx) /
-        sx;
-      const originY =
-        Math.round((camera.viewportHeight * 0.5 + camera.shakeOffsetY - camera.y * camera.zoom) * sy) /
-        sy;
-      ctx.translate(originX, originY);
-      ctx.scale(camera.zoom, camera.zoom);
+      camera.applyTransform(ctx);
 
       // Zoom-adaptive subtle world grid (scales smoothly from fighter to planetary 0.025x zoom)
       this._drawAdaptiveWorldGrid(ctx, camera);
@@ -196,7 +185,7 @@
 
       ctx.restore();
 
-      // 4. Screen-space tactical overlays (multi-ship off-screen indicators, vignette)
+      // 4. Screen-space tactical overlays (multi-ship off-screen indicators)
       if (world.player && world.player.alive) {
         for (let i = 0; i < world.ships.length; i++) {
           const sh = world.ships[i];
@@ -208,54 +197,60 @@
         }
       }
 
-      this._drawVignette(ctx);
       ctx.restore();
     }
 
-    _drawBackground(ctx, camera) {
-      // 1984 OVA painted deep-space cel indigo base
-      const bgGrad = ctx.createLinearGradient(0, 0, this.width, this.height);
-      bgGrad.addColorStop(0, '#050914');
-      bgGrad.addColorStop(0.52, '#081022');
-      bgGrad.addColorStop(1, '#0b0e1e');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, this.width, this.height);
+    _ensureBackdropCaches() {
+      if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return;
+      }
+      const cw = Math.max(64, Math.round(this.width * 0.25));
+      const ch = Math.max(64, Math.round(this.height * 0.25));
 
-      // Ultra-slow parallax painted cobalt & dusty-violet cel nebula bands (Macross / Gundam 0083 space film feel)
-      const camX = camera ? camera.x : 0;
-      const camY = camera ? camera.y : 0;
-      const pX = ((camX * -0.014) % this.width + this.width) % this.width;
-      const pY = ((camY * -0.014) % this.height + this.height) % this.height;
-      const radA = Math.max(this.width, this.height) * 0.56;
+      if (!this._bgCache || this._bgCache.width !== cw || this._bgCache.height !== ch) {
+        const bg = document.createElement('canvas');
+        bg.width = cw;
+        bg.height = ch;
+        const bctx = bg.getContext && bg.getContext('2d');
+        if (bctx) {
+          const bgGrad = bctx.createLinearGradient(0, 0, cw, ch);
+          bgGrad.addColorStop(0, '#050914');
+          bgGrad.addColorStop(0.52, '#081022');
+          bgGrad.addColorStop(1, '#0b0e1e');
+          bctx.fillStyle = bgGrad;
+          bctx.fillRect(0, 0, cw, ch);
 
-      const neb1X = ((this.width * 0.24 + pX * 0.35) % (this.width * 1.2)) - this.width * 0.1;
-      const neb1Y = ((this.height * 0.28 + pY * 0.35) % (this.height * 1.2)) - this.height * 0.1;
-      const g1 = ctx.createRadialGradient(neb1X, neb1Y, radA * 0.06, neb1X, neb1Y, radA);
-      g1.addColorStop(0, 'rgba(34, 82, 148, 0.17)');
-      g1.addColorStop(0.45, 'rgba(24, 54, 112, 0.08)');
-      g1.addColorStop(1, 'rgba(10, 20, 46, 0)');
-      ctx.fillStyle = g1;
-      ctx.fillRect(0, 0, this.width, this.height);
+          const radA = Math.max(cw, ch) * 0.56;
+          const g1 = bctx.createRadialGradient(cw * 0.26, ch * 0.3, radA * 0.06, cw * 0.26, ch * 0.3, radA);
+          g1.addColorStop(0, 'rgba(34, 82, 148, 0.17)');
+          g1.addColorStop(0.45, 'rgba(24, 54, 112, 0.08)');
+          g1.addColorStop(1, 'rgba(10, 20, 46, 0)');
+          bctx.fillStyle = g1;
+          bctx.fillRect(0, 0, cw, ch);
 
-      const neb2X = ((this.width * 0.78 + pX * 0.25) % (this.width * 1.2)) - this.width * 0.1;
-      const neb2Y = ((this.height * 0.74 + pY * 0.25) % (this.height * 1.2)) - this.height * 0.1;
-      const g2 = ctx.createRadialGradient(neb2X, neb2Y, radA * 0.04, neb2X, neb2Y, radA * 0.88);
-      g2.addColorStop(0, 'rgba(116, 52, 118, 0.11)');
-      g2.addColorStop(0.5, 'rgba(54, 34, 92, 0.06)');
-      g2.addColorStop(1, 'rgba(10, 14, 34, 0)');
-      ctx.fillStyle = g2;
-      ctx.fillRect(0, 0, this.width, this.height);
+          const g2 = bctx.createRadialGradient(cw * 0.78, ch * 0.74, radA * 0.04, cw * 0.78, ch * 0.74, radA * 0.88);
+          g2.addColorStop(0, 'rgba(116, 52, 118, 0.11)');
+          g2.addColorStop(0.5, 'rgba(54, 34, 92, 0.06)');
+          g2.addColorStop(1, 'rgba(10, 14, 34, 0)');
+          bctx.fillStyle = g2;
+          bctx.fillRect(0, 0, cw, ch);
+          this._bgCache = bg;
+        }
+      }
     }
 
-    _drawVignette(ctx) {
-      const cx = this.width * 0.5;
-      const cy = this.height * 0.5;
-      const outerR = Math.max(this.width, this.height) * 0.74;
-      const grad = ctx.createRadialGradient(cx, cy, outerR * 0.48, cx, cy, outerR);
-      grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      grad.addColorStop(1, 'rgba(3, 5, 12, 0.52)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, this.width, this.height);
+    _drawBackground(ctx) {
+      this._ensureBackdropCaches();
+      if (this._bgCache) {
+        ctx.drawImage(this._bgCache, 0, 0, this.width, this.height);
+      } else {
+        ctx.fillStyle = '#070e1d';
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
+    }
+
+    _drawVignette() {
+      // Handled with zero 2D-canvas overdraw by CSS .game-shell::after
     }
 
     _drawStarfield(ctx, camera) {

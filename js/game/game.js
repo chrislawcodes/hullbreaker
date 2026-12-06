@@ -3443,13 +3443,124 @@
         const clampedDt = Math.min(rawDt, 0.1);
 
         this._tick(clampedDt);
-        this.renderer.render(this.world, this.camera);
+        this._renderFrame();
         if (this.state !== 'TITLE' && this.hud && this.hud.elRadarCanvas) {
           this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
         }
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);
+    }
+
+    _snapshotRenderState() {
+      const cam = this.camera;
+      cam._prevX = cam.x;
+      cam._prevY = cam.y;
+      cam._prevZoom = cam.zoom;
+
+      const ships = this.world.ships;
+      for (let i = 0; i < ships.length; i++) {
+        const b = ships[i] && ships[i].body;
+        if (!b) continue;
+        b._prevX = b.x;
+        b._prevY = b.y;
+        b._prevAngle = b.angle;
+      }
+      const projs = this.world.projectiles;
+      for (let i = 0; i < projs.length; i++) {
+        const p = projs[i];
+        if (!p) continue;
+        p._prevX = p.x;
+        p._prevY = p.y;
+      }
+      const asts = this.world.asteroids;
+      for (let i = 0; i < asts.length; i++) {
+        const b = asts[i] && asts[i].body;
+        if (!b) continue;
+        b._prevX = b.x;
+        b._prevY = b.y;
+        b._prevAngle = b.angle;
+      }
+    }
+
+    _renderFrame() {
+      const canInterp =
+        (this.state === 'PLAYING' || this.state === 'VICTORY' || this.state === 'DEFEAT') &&
+        this.fixedDt > 0;
+      if (!canInterp) {
+        this.renderer.render(this.world, this.camera);
+        return;
+      }
+
+      const alpha = HB.Math.clamp(this.accumulator / this.fixedDt, 0, 1);
+      const cam = this.camera;
+      const savedCamX = cam.x;
+      const savedCamY = cam.y;
+      const savedCamZ = cam.zoom;
+      if (typeof cam._prevX === 'number') {
+        cam.x = cam._prevX + (savedCamX - cam._prevX) * alpha;
+        cam.y = cam._prevY + (savedCamY - cam._prevY) * alpha;
+        cam.zoom = cam._prevZoom + (savedCamZ - cam._prevZoom) * alpha;
+      }
+
+      const ships = this.world.ships;
+      for (let i = 0; i < ships.length; i++) {
+        const b = ships[i] && ships[i].body;
+        if (!b || typeof b._prevX !== 'number') continue;
+        b._currX = b.x;
+        b._currY = b.y;
+        b._currAngle = b.angle;
+        b.x = b._prevX + (b._currX - b._prevX) * alpha;
+        b.y = b._prevY + (b._currY - b._prevY) * alpha;
+        b.angle = b._prevAngle + HB.Math.angleDelta(b._prevAngle, b._currAngle) * alpha;
+      }
+      const projs = this.world.projectiles;
+      for (let i = 0; i < projs.length; i++) {
+        const p = projs[i];
+        if (!p || typeof p._prevX !== 'number') continue;
+        p._currX = p.x;
+        p._currY = p.y;
+        p.x = p._prevX + (p._currX - p._prevX) * alpha;
+        p.y = p._prevY + (p._currY - p._prevY) * alpha;
+      }
+      const asts = this.world.asteroids;
+      for (let i = 0; i < asts.length; i++) {
+        const b = asts[i] && asts[i].body;
+        if (!b || typeof b._prevX !== 'number') continue;
+        b._currX = b.x;
+        b._currY = b.y;
+        b._currAngle = b.angle;
+        b.x = b._prevX + (b._currX - b._prevX) * alpha;
+        b.y = b._prevY + (b._currY - b._prevY) * alpha;
+        b.angle = b._prevAngle + HB.Math.angleDelta(b._prevAngle, b._currAngle) * alpha;
+      }
+
+      this.renderer.render(this.world, this.camera);
+
+      // Restore exact authoritative physics state
+      cam.x = savedCamX;
+      cam.y = savedCamY;
+      cam.zoom = savedCamZ;
+      for (let i = 0; i < ships.length; i++) {
+        const b = ships[i] && ships[i].body;
+        if (!b || typeof b._currX !== 'number') continue;
+        b.x = b._currX;
+        b.y = b._currY;
+        b.angle = b._currAngle;
+      }
+      for (let i = 0; i < projs.length; i++) {
+        const p = projs[i];
+        if (!p || typeof p._currX !== 'number') continue;
+        p.x = p._currX;
+        p.y = p._currY;
+      }
+      for (let i = 0; i < asts.length; i++) {
+        const b = asts[i] && asts[i].body;
+        if (!b || typeof b._currX !== 'number') continue;
+        b.x = b._currX;
+        b.y = b._currY;
+        b.angle = b._currAngle;
+      }
     }
 
     _tick(dt) {
@@ -3479,16 +3590,16 @@
 
       this.accumulator += dt;
       while (this.accumulator >= this.fixedDt) {
+        this._snapshotRenderState();
         this._fixedUpdate(this.fixedDt);
+        const camTarget = this.world.player.alive
+          ? this.world.player.body
+          : { x: this.world.player.body.x, y: this.world.player.body.y, vx: 0, vy: 0 };
+        this.camera.update(this.fixedDt, camTarget);
         this.accumulator -= this.fixedDt;
       }
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
-
-      const camTarget = this.world.player.alive
-        ? this.world.player.body
-        : { x: this.world.player.body.x, y: this.world.player.body.y, vx: 0, vy: 0 };
-      this.camera.update(dt, camTarget);
       this.hud.update(this.world, this.camera);
     }
 
@@ -5813,8 +5924,8 @@
       return result;
     }
 
-    _handleResize(exactBackingW, exactBackingH) {
-      this.renderer.resize(exactBackingW, exactBackingH);
+    _handleResize() {
+      this.renderer.resize();
       this.camera.setViewport(this.renderer.width, this.renderer.height);
     }
 
@@ -5843,21 +5954,10 @@
 
       if (typeof window.ResizeObserver === 'function' && this.canvas) {
         try {
-          const ro = new window.ResizeObserver((entries) => {
-            const entry = entries && entries[0];
-            if (!entry) return;
-            const dpb = entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0];
-            if (dpb && dpb.inlineSize > 0 && dpb.blockSize > 0) {
-              this._handleResize(dpb.inlineSize, dpb.blockSize);
-            } else {
-              this._handleResize();
-            }
+          const ro = new window.ResizeObserver(() => {
+            this._handleResize();
           });
-          try {
-            ro.observe(this.canvas, { box: 'device-pixel-content-box' });
-          } catch (_) {
-            ro.observe(this.canvas);
-          }
+          ro.observe(this.canvas);
         } catch (_) {
           // Fallback to window resize listener
         }
