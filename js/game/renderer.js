@@ -52,7 +52,7 @@
 
     resize() {
       const rect = this.canvas.getBoundingClientRect();
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, 3);
       this.width = Math.max(1, Math.floor(rect.width));
       this.height = Math.max(1, Math.floor(rect.height));
 
@@ -4976,8 +4976,26 @@
       const ctx = radarCanvas.getContext('2d');
       if (!ctx) return;
 
-      const w = radarCanvas.width;
-      const h = radarCanvas.height;
+      const dpr = Math.min(
+        typeof global.devicePixelRatio === 'number' && global.devicePixelRatio > 0
+          ? global.devicePixelRatio
+          : 1,
+        3
+      );
+      const baseW = Number(radarCanvas._logicalW || radarCanvas.width) || 168;
+      const baseH = Number(radarCanvas._logicalH || radarCanvas.height) || 168;
+      radarCanvas._logicalW = baseW;
+      radarCanvas._logicalH = baseH;
+      const targetW = Math.round(baseW * dpr);
+      const targetH = Math.round(baseH * dpr);
+      if (radarCanvas.width !== targetW || radarCanvas.height !== targetH) {
+        radarCanvas.width = targetW;
+        radarCanvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = baseW;
+      const h = baseH;
       const cx = w * 0.5;
       const cy = h * 0.5;
       const rRad = Math.min(cx, cy) - 6;

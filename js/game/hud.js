@@ -288,12 +288,40 @@
   }
 
   /**
+   * Ensure a UI <canvas> has Retina HiDPI backing pixels (up to 3x DPR) while preserving
+   * exact logical coordinates for drawing & mouse hit-testing.
+   */
+  function ensureHiDPICanvas(canvas, fallbackW, fallbackH) {
+    const dpr = Math.min(
+      typeof global.devicePixelRatio === 'number' && global.devicePixelRatio > 0
+        ? global.devicePixelRatio
+        : 1,
+      3
+    );
+    const w = Number(canvas._logicalW || canvas.width) || fallbackW || 400;
+    const h = Number(canvas._logicalH || canvas.height) || fallbackH || 300;
+    canvas._logicalW = w;
+    canvas._logicalH = h;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext('2d');
+    if (ctx && typeof ctx.setTransform === 'function') {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return { ctx, w, h, dpr };
+  }
+
+  /**
    * Compute centered upward-pointing local-to-canvas transform for any hull & canvas size.
    * Local coords: lx = forward (maps to -Y), ly = starboard (maps to +X).
    */
   function computeBlueprintTransform(canvas, hullId, mode) {
-    const w = canvas.width || 400;
-    const h = canvas.height || 300;
+    const w = Number(canvas._logicalW || canvas.width) || 400;
+    const h = Number(canvas._logicalH || canvas.height) || 300;
     const cx = w * 0.5;
     let cy = h * 0.52;
     let scale = 1.0;
@@ -345,7 +373,7 @@
   }
 
   /**
-   * Shared Vector Blueprint / Schematic Renderer for ALL 3 Ship Classes
+   * Shared Blueprint / Schematic Renderer for ALL 3 Ship Classes
    * (`fighter_mk1`, `corvette_mk1`, `frigate_mk1`) across all 3 Command Deck tabs:
    * - mode: 'mission' | 'weapons' | 'subsystems'
    * - subsystems: { reactor, engine, shield, armor }
@@ -356,11 +384,10 @@
    */
   function drawShipBlueprintCanvas(canvas, hullId, options) {
     if (!canvas) return;
-    if (!canvas.width || !canvas.height) {
-      canvas.width = canvas.id === 'mission-ship-canvas' ? 420 : 400;
-      canvas.height = canvas.id === 'mission-ship-canvas' ? 236 : 320;
-    }
-    const ctx = canvas.getContext('2d');
+    const defW = canvas.id === 'mission-ship-canvas' ? 420 : 400;
+    const defH = canvas.id === 'mission-ship-canvas' ? 236 : 320;
+    const hi = ensureHiDPICanvas(canvas, defW, defH);
+    const ctx = hi.ctx;
     if (!ctx) return;
 
     const opts = options || {};
@@ -377,8 +404,8 @@
       : HB.Data.getShipDef(id);
     const mounts = shipDef.mounts || [];
     const xform = computeBlueprintTransform(canvas, id, mode);
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = hi.w;
+    const h = hi.h;
 
     const showSubsystemVisuals = Boolean(opts.showSubsystemVisuals || mode === 'subsystems');
     const showShieldArc = opts.showShieldArc !== undefined ? opts.showShieldArc : true;
@@ -2429,10 +2456,11 @@
 
       const canvas = this.elFleetMatchupCanvas;
       if (!canvas) return;
-      const ctx = canvas.getContext('2d');
+      const hi = ensureHiDPICanvas(canvas, 1040, 76);
+      const ctx = hi.ctx;
       if (!ctx) return;
-      const w = canvas.width || 640;
-      const h = canvas.height || 114;
+      const w = hi.w;
+      const h = hi.h;
 
       ctx.clearRect(0, 0, w, h);
 
@@ -3625,8 +3653,10 @@
       if (this.elFighterBlueprint && !this._fighterBpBound) {
         const getFighterPt = (e) => {
           const rect = this.elFighterBlueprint.getBoundingClientRect();
-          const sx = this.elFighterBlueprint.width / Math.max(rect.width, 1);
-          const sy = this.elFighterBlueprint.height / Math.max(rect.height, 1);
+          const lw = this.elFighterBlueprint._logicalW || this.elFighterBlueprint.width;
+          const lh = this.elFighterBlueprint._logicalH || this.elFighterBlueprint.height;
+          const sx = lw / Math.max(rect.width, 1);
+          const sy = lh / Math.max(rect.height, 1);
           return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
         };
         this.elFighterBlueprint.addEventListener('mousemove', (e) => {
@@ -3773,8 +3803,10 @@
       if (this.elBlueprintCanvas && !this._blueprintBound) {
         const getCanvasPt = (e) => {
           const rect = this.elBlueprintCanvas.getBoundingClientRect();
-          const sx = this.elBlueprintCanvas.width / Math.max(rect.width, 1);
-          const sy = this.elBlueprintCanvas.height / Math.max(rect.height, 1);
+          const lw = this.elBlueprintCanvas._logicalW || this.elBlueprintCanvas.width;
+          const lh = this.elBlueprintCanvas._logicalH || this.elBlueprintCanvas.height;
+          const sx = lw / Math.max(rect.width, 1);
+          const sy = lh / Math.max(rect.height, 1);
           return {
             x: (e.clientX - rect.left) * sx,
             y: (e.clientY - rect.top) * sy
