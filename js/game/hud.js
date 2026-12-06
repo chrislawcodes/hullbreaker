@@ -735,12 +735,16 @@
     ctx.save();
     if (ovaSpr) {
       const drawPx = ovaSpr.drawSize * xform.scale;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const mipImg =
+        (HB.Sprites && HB.Sprites.getMipImage && HB.Sprites.getMipImage(ovaSpr.key, drawPx * dpr)) ||
+        ovaSpr.img;
       ctx.save();
       ctx.translate(xform.cx, xform.cy);
       ctx.rotate(-Math.PI * 0.5); // Rotate nose (+X in sprite) cleanly UP (-Y on blueprint canvas)
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(ovaSpr.img, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
+      ctx.drawImage(mipImg, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
       ctx.restore();
 
       // Clean Subsystem Armor Overlay Ring / Brackets on top of OVA sprite
@@ -2578,9 +2582,15 @@
             ctx.restore();
           }
 
+          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          const mipImg =
+            (HB.Sprites &&
+              HB.Sprites.getMipImage &&
+              HB.Sprites.getMipImage(previewSpr.key, drawPx * dpr)) ||
+            previewSpr.img;
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(previewSpr.img, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
+          ctx.drawImage(mipImg, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
         } else if (kind === 'siege_bastion_mk1') {
           // 1984 OVA Hand-Inked Cel Octagonal Fortress Bastion with dual opposing shield arcs
           const ink = '#090d16';

@@ -5813,13 +5813,55 @@
       return result;
     }
 
-    _handleResize() {
-      this.renderer.resize();
+    _handleResize(exactBackingW, exactBackingH) {
+      this.renderer.resize(exactBackingW, exactBackingH);
       this.camera.setViewport(this.renderer.width, this.renderer.height);
+    }
+
+    _watchDprChanges() {
+      if (typeof window.matchMedia !== 'function') return;
+      const dpr = window.devicePixelRatio || 1;
+      try {
+        const mq = window.matchMedia(`(resolution: ${dpr}dppx)`);
+        const onChange = () => {
+          this._handleResize();
+          this._watchDprChanges();
+        };
+        if (typeof mq.addEventListener === 'function') {
+          mq.addEventListener('change', onChange, { once: true });
+        } else if (typeof mq.addListener === 'function') {
+          mq.addListener(onChange);
+        }
+      } catch (_) {
+        // Ignore in headless/legacy environments
+      }
     }
 
     _bindEvents() {
       window.addEventListener('resize', () => this._handleResize());
+      this._watchDprChanges();
+
+      if (typeof window.ResizeObserver === 'function' && this.canvas) {
+        try {
+          const ro = new window.ResizeObserver((entries) => {
+            const entry = entries && entries[0];
+            if (!entry) return;
+            const dpb = entry.devicePixelContentBoxSize && entry.devicePixelContentBoxSize[0];
+            if (dpb && dpb.inlineSize > 0 && dpb.blockSize > 0) {
+              this._handleResize(dpb.inlineSize, dpb.blockSize);
+            } else {
+              this._handleResize();
+            }
+          });
+          try {
+            ro.observe(this.canvas, { box: 'device-pixel-content-box' });
+          } catch (_) {
+            ro.observe(this.canvas);
+          }
+        } catch (_) {
+          // Fallback to window resize listener
+        }
+      }
 
       window.addEventListener('keydown', (e) => {
         this.audio.unlock();

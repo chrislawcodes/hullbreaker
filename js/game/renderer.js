@@ -13,8 +13,11 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.dpr = 1;
+      this.scaleX = 1;
+      this.scaleY = 1;
       this.width = 1280;
       this.height = 720;
+      this._currentZoom = 1;
 
       // Pre-seeded deterministic 1984 OVA cel parallax star layers (tinted starlight + hero 4-point glints)
       this.starLayers = [
@@ -50,21 +53,41 @@
       return { parallax, tileSize, color, stars };
     }
 
-    resize() {
+    resize(exactBackingW, exactBackingH) {
       const rect = this.canvas.getBoundingClientRect();
+      const rawW = Math.max(1, rect.width || this.width || 1280);
+      const rawH = Math.max(1, rect.height || this.height || 720);
       this.dpr = Math.min(window.devicePixelRatio || 1, 3);
-      this.width = Math.max(1, Math.floor(rect.width));
-      this.height = Math.max(1, Math.floor(rect.height));
+      this.width = rawW;
+      this.height = rawH;
 
-      this.canvas.width = Math.floor(this.width * this.dpr);
-      this.canvas.height = Math.floor(this.height * this.dpr);
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      // Exact physical device-pixel backing store: eliminates fractional CSS compositor stretch blur
+      const targetW =
+        exactBackingW && exactBackingW > 0
+          ? Math.max(1, Math.round(exactBackingW))
+          : Math.max(1, Math.round(rawW * this.dpr));
+      const targetH =
+        exactBackingH && exactBackingH > 0
+          ? Math.max(1, Math.round(exactBackingH))
+          : Math.max(1, Math.round(rawH * this.dpr));
+
+      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+      }
+      this.scaleX = targetW / rawW;
+      this.scaleY = targetH / rawH;
+      this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     }
 
     render(world, camera) {
       const ctx = this.ctx;
+      const sx = this.scaleX || this.dpr || 1;
+      const sy = this.scaleY || this.dpr || 1;
+      this._currentZoom = camera ? camera.zoom || 1 : 1;
+
       ctx.save();
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.setTransform(sx, 0, 0, sy, 0, 0);
 
       // 1. Deep void backdrop (1984 OVA hand-painted cel indigo-nebula wash)
       this._drawBackground(ctx, camera);
@@ -72,9 +95,16 @@
       // 2. Multi-layer parallax starfield (screen-wrapped with 4-point anime cross-star glints)
       this._drawStarfield(ctx, camera);
 
-      // 3. World-space render pass
+      // 3. World-space render pass (device-pixel snapped origin to eliminate sub-pixel shimmer)
       ctx.save();
-      camera.applyTransform(ctx);
+      const originX =
+        Math.round((camera.viewportWidth * 0.5 + camera.shakeOffsetX - camera.x * camera.zoom) * sx) /
+        sx;
+      const originY =
+        Math.round((camera.viewportHeight * 0.5 + camera.shakeOffsetY - camera.y * camera.zoom) * sy) /
+        sy;
+      ctx.translate(originX, originY);
+      ctx.scale(camera.zoom, camera.zoom);
 
       // Zoom-adaptive subtle world grid (scales smoothly from fighter to planetary 0.025x zoom)
       this._drawAdaptiveWorldGrid(ctx, camera);
@@ -860,13 +890,23 @@
       } else if (ship.isFreighter) {
         this._drawFreighterHull(ctx, ship);
       } else {
-        const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, ship.bankVisual || 0);
+        const baseDrawSize =
+          (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 68;
+        const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+        const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, ship.bankVisual || 0, targetDevPx);
         if (ovaSpr) {
           const bank = ship.bankVisual || 0;
-          // Gentle cos(14°) whisper so hand-inked ±20° roll frames shine without double-squashing
-          const rollRad = bank * (14 * HB.Math.DEG_TO_RAD);
+          const absB = Math.abs(bank);
+          // True 30° roll into turns: combine hand-inked ±20°/±30° art with continuous smooth
+          // perspective foreshortening & subtle wing-dip shift so turning feels immediately physical.
+          const bakedDeg = ovaSpr.bankStage || 0;
+          const extraDeg = Math.max(10, 30 - bakedDeg * 0.55);
+          const rollRad = absB * (extraDeg * HB.Math.DEG_TO_RAD);
+          const ySquash = Math.cos(rollRad);
+          const skewY = bank * (bakedDeg >= 30 ? 0.045 : 0.085);
+          const dipOffsetY = bank * 1.6 * scale;
           ctx.save();
-          ctx.scale(1, Math.cos(rollRad));
+          ctx.transform(1, 0, skewY, ySquash, 0, dipOffsetY);
 
           // Twin 1980s OVA additive afterburner plumes behind rear engine bells
           const exhaustCol = ship.boosting
@@ -1505,13 +1545,17 @@
     /** Crisp 3x Corvette warship hull (80s OVA HD Sprite + live rotating turrets, with vector fallback) */
     _drawCorvetteHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
+      const baseDrawSize =
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 164;
+      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+
+      const bank = ship.bankVisual || 0;
+      const leanRad = bank * (30 * HB.Math.DEG_TO_RAD);
+      ctx.save();
+      ctx.transform(1, 0, bank * 0.09, Math.cos(leanRad), 0, bank * 2.6);
 
       if (ovaSpr) {
-        const leanRad = (ship.bankVisual || 0) * (8 * HB.Math.DEG_TO_RAD);
-        ctx.save();
-        ctx.scale(1, Math.cos(leanRad));
-
         const exhaustCol = ship.boosting
           ? '#ffd166'
           : ship.team === 'enemy'
@@ -1546,7 +1590,6 @@
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 44, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
         }
-        ctx.restore();
       } else {
         const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
         const hullFill = isFlashing ? '#ffffff' : '#182334';
@@ -1692,12 +1735,22 @@
       for (let i = 0; i < ship.weapons.length; i++) {
         this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
       }
+      ctx.restore();
     }
 
     /** Epic 6x Frigate capital hull (80s OVA HD Sprite + 9 live rotating turrets, with vector fallback) */
     _drawFrigateHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
+      const baseDrawSize =
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 312;
+      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+
+      const bank = ship.bankVisual || 0;
+      const rollRad = bank * (22 * HB.Math.DEG_TO_RAD);
+      ctx.save();
+      ctx.transform(1, 0, bank * 0.065, Math.cos(rollRad), 0, bank * 3.8);
+
       if (ovaSpr) {
         const exhaustCol = ship.boosting
           ? '#ffd166'
@@ -1933,6 +1986,7 @@
       for (let i = 0; i < ship.weapons.length; i++) {
         this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
       }
+      ctx.restore();
     }
 
     /** Compact 2x industrial Convoy Freighter (80s OVA HD Sprite + amber thrusters & nav beacons) */
@@ -1940,7 +1994,10 @@
       const isFlashing = ship.hitFlashTimer > 0;
       const nowSec = performance.now() * 0.001;
       const blink = Math.sin(nowSec * 5.2 + (ship.body.x * 0.01)) > 0;
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0);
+      const baseDrawSize =
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 108;
+      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
       if (ovaSpr) {
         const tScale = ship.thrustingForward ? 0.95 : 0.35;

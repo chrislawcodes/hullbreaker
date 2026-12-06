@@ -23,16 +23,17 @@ function buildBundle() {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
 
-  // Inline stylesheet
+  // Inline stylesheet (supports optional ?v=... cache-buster query string)
   let out = indexHtml.replace(
-    /<link\s+rel="stylesheet"\s+href="styles\.css"\s*\/?>/i,
+    /<link\s+rel="stylesheet"\s+href="styles\.css(?:\?[^"]*)?"\s*\/?>/i,
     () => `<style>\n${css}\n  </style>`
   );
 
   // Inline every ordered <script src="..."></script> as plain uncompressed JS
   let scriptCount = 0;
   let spriteCount = 0;
-  out = out.replace(/<script\s+src="([^"]+)"><\/script>/g, (_m, relPath) => {
+  out = out.replace(/<script\s+src="([^"]+)"><\/script>/g, (_m, rawPath) => {
+    const relPath = rawPath.split('?')[0];
     const absPath = path.join(ROOT, relPath);
     const code = fs.readFileSync(absPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
     scriptCount++;

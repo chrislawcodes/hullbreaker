@@ -1270,10 +1270,32 @@
       if (Math.abs(turnInput) > 0.01) {
         this.body.applyAngularAccel(turnInput * this.def.turnAccel);
       }
-      if (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Corvette') {
-        const refTurn = Math.max(0.8, (this.def.maxTurnRate || 2.5) * 0.72);
-        const targetBank = HB.Math.clamp((this.body.angularVelocity || 0) / refTurn, -1, 1);
-        this.bankVisual += (targetBank - (this.bankVisual || 0)) * Math.min(1, dt * 10);
+      if (
+        !this.isOrbitalBase &&
+        !this.isFreighter &&
+        (this.def.shipClass === 'Fighter' ||
+          this.def.shipClass === 'Corvette' ||
+          this.def.shipClass === 'Frigate')
+      ) {
+        // Blend immediate turnInput with angularVelocity so banking initiates the instant
+        // the pilot steers and sustains cleanly through tight 30° turns.
+        const refTurn = Math.max(0.45, (this.def.maxTurnRate || 2.5) * 0.56);
+        const velBank = HB.Math.clamp((this.body.angularVelocity || 0) / refTurn, -1, 1);
+        const targetBank = HB.Math.clamp(turnInput * 0.62 + velBank * 0.68, -1, 1);
+        const isLeaningIn = Math.abs(targetBank) > Math.abs(this.bankVisual || 0);
+        const bankRate =
+          this.def.shipClass === 'Frigate'
+            ? isLeaningIn
+              ? 4.8
+              : 3.4
+            : this.def.shipClass === 'Corvette'
+              ? isLeaningIn
+                ? 8.5
+                : 5.8
+              : isLeaningIn
+                ? 13.0
+                : 8.2;
+        this.bankVisual += (targetBank - (this.bankVisual || 0)) * Math.min(1, dt * bankRate);
       } else {
         this.bankVisual = 0;
       }

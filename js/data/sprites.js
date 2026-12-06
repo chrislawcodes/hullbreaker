@@ -9,13 +9,19 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
+  const ASSET_VERSION = 'v4';
+
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
     fighter_ally_l20: 'assets/sprites/fighter_ally_l20.png',
     fighter_ally_r20: 'assets/sprites/fighter_ally_r20.png',
+    fighter_ally_l30: 'assets/sprites/fighter_ally_l30.png',
+    fighter_ally_r30: 'assets/sprites/fighter_ally_r30.png',
     fighter_wing_0: 'assets/sprites/fighter_wing_0.png',
     fighter_wing_l20: 'assets/sprites/fighter_wing_l20.png',
     fighter_wing_r20: 'assets/sprites/fighter_wing_r20.png',
+    fighter_wing_l30: 'assets/sprites/fighter_wing_l30.png',
+    fighter_wing_r30: 'assets/sprites/fighter_wing_r30.png',
     fighter_enemy_0: 'assets/sprites/fighter_enemy_0.png',
     fighter_enemy_l20: 'assets/sprites/fighter_enemy_l20.png',
     fighter_enemy_r20: 'assets/sprites/fighter_enemy_r20.png',
@@ -37,9 +43,99 @@
   };
 
   const images = {};
+  const mipPyramids = {};
   const readyListeners = [];
   let initialized = false;
   let notifyScheduled = false;
+
+  /**
+   * Applies a light, alpha-safe 3x3 unsharp kernel to a downscaled mip canvas so
+   * hand-inked 1984 OVA outlines stay razor crisp instead of turning hazy.
+   */
+  function sharpenMipCanvas(canvas, ctx, strength) {
+    if (!ctx || typeof ctx.getImageData !== 'function' || typeof ctx.putImageData !== 'function') {
+      return;
+    }
+    const w = canvas.width;
+    const h = canvas.height;
+    if (w < 8 || h < 8) return;
+    let imgData;
+    try {
+      imgData = ctx.getImageData(0, 0, w, h);
+    } catch (_) {
+      // Cross-origin or tainted canvas safeguard
+      return;
+    }
+    const src = imgData.data;
+    if (!src || src.length !== w * h * 4) return;
+    const out = new Uint8ClampedArray(src);
+    const s = strength || 0.28;
+
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const idx = (row + x) * 4;
+        const a = src[idx + 3];
+        // Only sharpen interior opaque/near-opaque pixels to avoid any transparent edge halo
+        if (a < 180) continue;
+        const aL = src[idx - 1];
+        const aR = src[idx + 7];
+        const aU = src[idx - w * 4 + 3];
+        const aD = src[idx + w * 4 + 3];
+        if (aL < 140 || aR < 140 || aU < 140 || aD < 140) continue;
+
+        for (let c = 0; c < 3; c++) {
+          const center = src[idx + c];
+          const avg =
+            (src[idx - 4 + c] +
+              src[idx + 4 + c] +
+              src[idx - w * 4 + c] +
+              src[idx + w * 4 + c]) *
+            0.25;
+          const v = center + (center - avg) * s;
+          out[idx + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+        }
+      }
+    }
+    imgData.data.set(out);
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  /**
+   * Builds a progressive 50% step-down mipmap pyramid for a loaded sprite so
+   * HTML5 2D Canvas never crushes 4x-6x in a single blurry drawImage pass.
+   */
+  function buildMipPyramid(key, img) {
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    if (typeof global.document === 'undefined' || typeof global.document.createElement !== 'function') {
+      return;
+    }
+    const levels = [{ source: img, size: Math.max(img.naturalWidth, img.naturalHeight) }];
+    let prevSource = img;
+    let curW = img.naturalWidth;
+    let curH = img.naturalHeight;
+
+    while (curW >= 96 && curH >= 96) {
+      const nextW = Math.max(48, Math.round(curW * 0.5));
+      const nextH = Math.max(48, Math.round(curH * 0.5));
+      const c = global.document.createElement('canvas');
+      c.width = nextW;
+      c.height = nextH;
+      const cctx = c.getContext && c.getContext('2d');
+      if (!cctx || typeof cctx.drawImage !== 'function') break;
+      cctx.imageSmoothingEnabled = true;
+      cctx.imageSmoothingQuality = 'high';
+      cctx.clearRect(0, 0, nextW, nextH);
+      cctx.drawImage(prevSource, 0, 0, nextW, nextH);
+      // Preserve crisp black anime ink lines at smaller mip levels
+      sharpenMipCanvas(c, cctx, nextW <= 120 ? 0.34 : 0.24);
+      levels.push({ source: c, size: Math.max(nextW, nextH) });
+      prevSource = c;
+      curW = nextW;
+      curH = nextH;
+    }
+    mipPyramids[key] = levels;
+  }
 
   function notifyListeners() {
     if (notifyScheduled || readyListeners.length === 0) return;
@@ -81,14 +177,19 @@
     const keys = Object.keys(SPRITE_MANIFEST);
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
-      const src = inlineMap && inlineMap[k] ? inlineMap[k] : SPRITE_MANIFEST[k];
+      const hasInline = Boolean(inlineMap && inlineMap[k]);
+      const src = hasInline ? inlineMap[k] : `${SPRITE_MANIFEST[k]}?v=${ASSET_VERSION}`;
       const im = new global.Image();
       im.decoding = 'async';
       im.onload = () => {
+        buildMipPyramid(k, im);
         notifyListeners();
       };
       im.src = src;
       images[k] = im;
+      if (im.complete && im.naturalWidth > 0) {
+        buildMipPyramid(k, im);
+      }
     }
   }
 
@@ -121,8 +222,37 @@
     return im;
   }
 
-  function getSpriteByKey(key) {
-    return getImage(key);
+  /**
+   * Selects the sharpest mipmap level for the requested on-screen device pixel size
+   * so drawImage always samples near 1.0x-1.75x instead of crushing 4x-6x in one pass.
+   */
+  function getMipImage(key, targetDevicePx) {
+    const base = getImage(key);
+    if (!base) return null;
+    if (!targetDevicePx || targetDevicePx <= 0) return base;
+    let levels = mipPyramids[key];
+    if (!levels) {
+      buildMipPyramid(key, base);
+      levels = mipPyramids[key];
+    }
+    if (!levels || levels.length <= 1) return base;
+
+    // Pick the smallest mip whose resolution is still >= targetDevicePx * 1.08
+    // (gives crisp supersampling without ever exceeding a ~2x downscale ratio)
+    const desired = targetDevicePx * 1.08;
+    let best = levels[0].source;
+    for (let i = 1; i < levels.length; i++) {
+      if (levels[i].size >= desired) {
+        best = levels[i].source;
+      } else {
+        break;
+      }
+    }
+    return best;
+  }
+
+  function getSpriteByKey(key, targetDevicePx) {
+    return targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
   }
 
   function resolveTeamVariant(ship) {
@@ -137,7 +267,7 @@
    * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1'
    * and variant: 'ally' | 'wing' | 'enemy'.
    */
-  function getPreviewSprite(hullId, variant) {
+  function getPreviewSprite(hullId, variant, targetDevicePx) {
     const drawSize = HULL_DRAW_SIZE[hullId];
     if (!drawSize) return null;
     const v = variant === 'enemy' ? 'enemy' : variant === 'wing' ? 'wing' : 'ally';
@@ -152,30 +282,48 @@
       key = `frigate_${v}`;
     }
     if (!key) return null;
-    const img = getImage(key);
+    const img = targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
     if (!img) return null;
     return { img, drawSize, key };
   }
 
   /**
-   * Returns { img, size, key } for the given ship & normalized bank (-1..+1),
+   * Returns { img, size, key, bankStage } for the given ship & normalized bank (-1..+1),
    * or null if the ship uses procedural OVA rendering (e.g. Orbital Bases) or sprite isn't ready.
+   * Pass targetDevicePx = size * camera.zoom * renderer.dpr for crisp mipmapped rendering.
    */
-  function getShipSprite(ship, bankNorm) {
+  function getShipSprite(ship, bankNorm, targetDevicePx) {
     if (!ship || !ship.def) return null;
     const defId = ship.def.id;
     const size = HULL_DRAW_SIZE[defId];
     if (!size) return null;
 
     let key = null;
+    let bankStage = 0; // 0 | 20 | 30 degrees baked into sprite art
     if (defId === 'freighter_mk1') {
       key = 'freighter';
     } else {
       const variant = resolveTeamVariant(ship);
       if (defId === 'fighter_mk1') {
         const b = bankNorm || 0;
-        const suffix = b < -0.32 ? 'l20' : b > 0.32 ? 'r20' : '0';
-        key = `fighter_${variant}_${suffix}`;
+        const absB = Math.abs(b);
+        const dir = b < 0 ? 'l' : 'r';
+        if (absB >= 0.56) {
+          const key30 = `fighter_${variant}_${dir}30`;
+          if (SPRITE_MANIFEST[key30] && getImage(key30)) {
+            key = key30;
+            bankStage = 30;
+          } else {
+            key = `fighter_${variant}_${dir}20`;
+            bankStage = 20;
+          }
+        } else if (absB >= 0.2) {
+          key = `fighter_${variant}_${dir}20`;
+          bankStage = 20;
+        } else {
+          key = `fighter_${variant}_0`;
+          bankStage = 0;
+        }
       } else if (defId === 'corvette_mk1') {
         key = `corvette_${variant}`;
       } else if (defId === 'frigate_mk1') {
@@ -183,20 +331,22 @@
       }
     }
     if (!key) return null;
-    const img = getImage(key);
+    const img = targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
     if (!img) return null;
-    return { img, size, key };
+    return { img, size, key, bankStage };
   }
 
   // Eagerly begin loading in browser environments
   init();
 
   HB.Sprites = {
+    ASSET_VERSION,
     MANIFEST: SPRITE_MANIFEST,
     HULL_DRAW_SIZE,
     init,
     onReady,
     getImage,
+    getMipImage,
     getSpriteByKey,
     getPreviewSprite,
     getShipSprite
