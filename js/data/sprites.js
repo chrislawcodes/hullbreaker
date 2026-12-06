@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v6';
+  const ASSET_VERSION = 'v9';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -31,7 +31,13 @@
     frigate_ally: 'assets/sprites/frigate_ally.png',
     frigate_wing: 'assets/sprites/frigate_wing.png',
     frigate_enemy: 'assets/sprites/frigate_enemy.png',
-    freighter: 'assets/sprites/freighter.png'
+    freighter: 'assets/sprites/freighter.png',
+    asteroid_monolith_1: 'assets/sprites/asteroid_monolith_1.png',
+    asteroid_monolith_2: 'assets/sprites/asteroid_monolith_2.png',
+    asteroid_fractured_1: 'assets/sprites/asteroid_fractured_1.png',
+    asteroid_fractured_2: 'assets/sprites/asteroid_fractured_2.png',
+    asteroid_chunk_1: 'assets/sprites/asteroid_chunk_1.png',
+    asteroid_chunk_2: 'assets/sprites/asteroid_chunk_2.png'
   };
 
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
@@ -336,6 +342,27 @@
     return { img, size, key, bankStage };
   }
 
+  /**
+   * Returns { img, key, flipX, drawScale } for the given Asteroid tier & deterministic seed,
+   * using the mipmap pyramid for crisp rendering at any zoom level.
+   */
+  function getAsteroidSprite(asteroid, targetDevicePx) {
+    if (!asteroid) return null;
+    const tier = asteroid.indestructible
+      ? 'monolith'
+      : asteroid.tier === 'chunk'
+        ? 'chunk'
+        : 'fractured';
+    const seed = Math.abs(Math.floor(asteroid.seed || 1));
+    const variant = (seed % 2) + 1;
+    const flipX = ((seed >> 2) & 1) === 1 ? -1 : 1;
+    const key = `asteroid_${tier}_${variant}`;
+    const img = targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
+    if (!img) return null;
+    const drawScale = tier === 'monolith' && variant === 2 ? 2.34 : tier === 'chunk' ? 2.24 : 2.16;
+    return { img, key, flipX, drawScale };
+  }
+
   // Eagerly begin loading in browser environments
   init();
 
@@ -349,6 +376,7 @@
     getMipImage,
     getSpriteByKey,
     getPreviewSprite,
-    getShipSprite
+    getShipSprite,
+    getAsteroidSprite
   };
 })(window);

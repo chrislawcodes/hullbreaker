@@ -4866,8 +4866,140 @@
         const isMonolith = ast.indestructible;
         const isFlashing = ast.hitFlashTimer > 0;
         const dmgFrac = ast.getDamageFraction();
+        const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
-        // Palette: 3 hard cel tones (lit facet / mid rock / deep shadow) + bold dark ink
+        // Try crisp mipmapped 1984 OVA hand-inked asteroid sprite first
+        const approxDevPx = r * 2.2 * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+        const astSpr =
+          HB.Sprites && typeof HB.Sprites.getAsteroidSprite === 'function'
+            ? HB.Sprites.getAsteroidSprite(ast, approxDevPx)
+            : null;
+
+        if (astSpr) {
+          const drawSize = r * astSpr.drawScale;
+          const half = drawSize * 0.5;
+
+          ctx.save();
+          ctx.translate(ax, ay);
+
+          // 1 & 2. Hand-inked 1984 OVA Asteroid Sprite + exact silhouette-masked world-space NW sun shading
+          // Using a reusable scratch canvas with 'source-atop' ensures zero glow/shadow bleeds into empty space!
+          let drawnShaded = false;
+          if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+            const bufPx = Math.max(64, Math.min(384, Math.round(approxDevPx)));
+            if (!this._astShadeCanvas) {
+              this._astShadeCanvas = document.createElement('canvas');
+            }
+            const sc = this._astShadeCanvas;
+            if (sc.width !== bufPx || sc.height !== bufPx) {
+              sc.width = bufPx;
+              sc.height = bufPx;
+            }
+            const sctx = sc.getContext && sc.getContext('2d');
+            if (sctx) {
+              const sHalf = bufPx * 0.5;
+              sctx.setTransform(1, 0, 0, 1, 0, 0);
+              sctx.globalCompositeOperation = 'source-over';
+              sctx.clearRect(0, 0, bufPx, bufPx);
+
+              // Draw rock sprite rotated into its current tumble angle
+              sctx.save();
+              sctx.translate(sHalf, sHalf);
+              sctx.rotate(ast.body.angle);
+              if (astSpr.flipX < 0) sctx.scale(-1, 1);
+              sctx.imageSmoothingEnabled = true;
+              sctx.imageSmoothingQuality = 'high';
+              sctx.drawImage(astSpr.img, -sHalf, -sHalf, bufPx, bufPx);
+              sctx.restore();
+
+              // Apply subtle world-space NW sun glaze & SE terminator shadow strictly ON rock pixels only
+              sctx.save();
+              sctx.globalCompositeOperation = 'source-atop';
+              sctx.translate(sHalf, sHalf);
+              sctx.rotate(sunAngleWorld);
+
+              const shadowGrad = sctx.createLinearGradient(sHalf * 0.55, 0, -sHalf * 0.92, 0);
+              shadowGrad.addColorStop(0, isMonolith ? 'rgba(204, 232, 255, 0.14)' : 'rgba(255, 224, 168, 0.12)');
+              shadowGrad.addColorStop(0.35, 'rgba(0, 0, 0, 0)');
+              shadowGrad.addColorStop(0.68, 'rgba(4, 9, 20, 0.16)');
+              shadowGrad.addColorStop(1, 'rgba(3, 7, 16, 0.44)');
+              sctx.fillStyle = shadowGrad;
+              sctx.fillRect(-sHalf, -sHalf, bufPx, bufPx);
+              sctx.restore();
+
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(sc, -half, -half, drawSize, drawSize);
+              drawnShaded = true;
+            }
+          }
+
+          if (!drawnShaded) {
+            ctx.save();
+            ctx.rotate(ast.body.angle);
+            if (astSpr.flipX < 0) ctx.scale(-1, 1);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(astSpr.img, -half, -half, drawSize, drawSize);
+            ctx.restore();
+          }
+
+          // 3. Dynamic Progressive Glowing Molten Fracture Cracks on damaged destructible asteroids!
+          if (!isMonolith && dmgFrac > 0.04 && ast.cracks && ast.cracks.length > 0) {
+            ctx.save();
+            ctx.rotate(ast.body.angle);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const pulse = dmgFrac > 0.55 ? 0.8 + 0.25 * Math.sin(nowSec * 9.5 + (ast.seed || 0)) : 1;
+
+            for (let k = 0; k < ast.cracks.length; k++) {
+              const crack = ast.cracks[k];
+              if (dmgFrac < crack.threshold * 0.62) continue;
+              const inten = HB.Math.clamp((dmgFrac - crack.threshold * 0.48) / 0.44, 0.28, 1);
+
+              // Charred black ink fissure border
+              ctx.strokeStyle = `rgba(9, 10, 16, ${(0.92 * inten).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2.6, r * 0.055);
+              ctx.beginPath();
+              ctx.moveTo(crack.pts[0].x, crack.pts[0].y);
+              for (let p = 1; p < crack.pts.length; p++) {
+                ctx.lineTo(crack.pts[p].x, crack.pts[p].y);
+              }
+              ctx.stroke();
+
+              // Glowing molten-amber heat seam
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.strokeStyle = `rgba(255, 132, 42, ${(0.78 * inten * pulse).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2.4, r * 0.045);
+              ctx.stroke();
+
+              // White-hot molten inner core when heavily fractured
+              if (dmgFrac > 0.35) {
+                ctx.strokeStyle = `rgba(255, 244, 204, ${(0.82 * inten * pulse).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1.2, r * 0.018);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // 4. Crisp OVA Hit Flash Flare when struck
+          if (isFlashing) {
+            this._drawAnamorphicFlare(
+              ctx,
+              0,
+              0,
+              Math.min(72, r * 0.72),
+              isMonolith ? '#bae6fd' : '#fed7aa',
+              Math.min(0.65, ast.hitFlashTimer * 5.2)
+            );
+          }
+
+          ctx.restore();
+        } else {
+        // Fallback procedural 3-tone cel rock while sprites decode or in headless simulations
         const pal = isMonolith
           ? {
               lit: isFlashing ? '#9ab0c8' : '#657a94',
@@ -5019,6 +5151,7 @@
         ctx.stroke();
 
         ctx.restore();
+        }
 
         // Compact hull integrity bar above damaged destructible rocks
         if (!isMonolith && dmgFrac > 0.01) {
