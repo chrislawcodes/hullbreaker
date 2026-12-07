@@ -146,6 +146,13 @@
         }
       }
 
+      if (world.perimeter && world.perimeter.active) {
+        this._drawCampaignPerimeterRing(ctx, world.perimeter, camera);
+      }
+      if (world.capture && world.capture.active) {
+        this._drawCaptureObjectiveOverlay(ctx, world.capture, camera);
+      }
+
       // Continuous Channeled Laser beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning
       this._drawActiveBeams(ctx, world.ships);
       this._drawFlashLances(ctx, world.effects.flashLances);
@@ -197,6 +204,89 @@
         }
       }
 
+      ctx.restore();
+    }
+
+    /** Phase 2: Bounded Planetary Sector Tactical Perimeter Ring (fly outside 3s to emergency-jump out) */
+    _drawCampaignPerimeterRing(ctx, perim, camera) {
+      if (!perim || !perim.active) return;
+      const invZoom = 1 / Math.max(camera.zoom || 1, 0.2);
+      const warning = perim.timer > 0.05;
+      const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.008);
+      ctx.save();
+      ctx.strokeStyle = warning
+        ? `rgba(245, 158, 11, ${(0.55 + pulse * 0.35).toFixed(3)})`
+        : 'rgba(148, 175, 206, 0.16)';
+      ctx.lineWidth = Math.max(1.8, (warning ? 3.0 : 1.6) * invZoom);
+      ctx.setLineDash([28 * invZoom, 18 * invZoom]);
+      ctx.beginPath();
+      ctx.arc(0, 0, perim.radius || 2500, 0, HB.Math.TWO_PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    /** Phase 2: Intact Station Capture Ring, Suppression Prompt & Radial Boarding Progress Arc */
+    _drawCaptureObjectiveOverlay(ctx, cap, camera) {
+      if (!cap || !cap.active || !cap.station || !cap.station.alive) return;
+      const st = cap.station;
+      const invZoom = 1 / Math.max(camera.zoom || 1, 0.25);
+      const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.007);
+      const r = cap.radius || 270;
+
+      ctx.save();
+      // Outer boarding zone circle
+      if (cap.state === 'captured') {
+        ctx.strokeStyle = 'rgba(82, 229, 183, 0.55)';
+      } else if (cap.state === 'suppressed') {
+        ctx.strokeStyle = cap.playerInside
+          ? `rgba(56, 189, 248, ${(0.72 + pulse * 0.24).toFixed(3)})`
+          : `rgba(56, 189, 248, ${(0.38 + pulse * 0.25).toFixed(3)})`;
+      } else {
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.24 + pulse * 0.14).toFixed(3)})`;
+      }
+      ctx.lineWidth = Math.max(1.8, 2.2 * invZoom);
+      ctx.setLineDash([14 * invZoom, 10 * invZoom]);
+      ctx.beginPath();
+      ctx.arc(st.body.x, st.body.y, r, 0, HB.Math.TWO_PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Radial capture fill arc when suppressed / boarding
+      if (cap.state === 'suppressed' && cap.progress > 0.01) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(3.5, 4.5 * invZoom);
+        ctx.beginPath();
+        ctx.arc(
+          st.body.x,
+          st.body.y,
+          r - 6 * invZoom,
+          -Math.PI * 0.5,
+          -Math.PI * 0.5 + HB.Math.TWO_PI * Math.min(1, cap.progress)
+        );
+        ctx.stroke();
+      }
+
+      // Crisp overhead tactical objective tag
+      const label =
+        cap.state === 'captured'
+          ? `${cap.name} · CAPTURED INTACT`
+          : cap.state === 'suppressed'
+            ? cap.playerInside
+              ? `BOARDING ${cap.name} · ${Math.round(cap.progress * 100)}%`
+              : `${cap.name} DISABLED — ENTER RING TO CAPTURE`
+            : `${cap.name} · SUPPRESS <35% HULL TO BOARD`;
+      const col =
+        cap.state === 'captured'
+          ? '#6ee7b7'
+          : cap.state === 'suppressed'
+            ? '#7dd3fc'
+            : '#fde68a';
+      ctx.font = `800 ${Math.round(11 * Math.min(invZoom, 1.5))}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = col;
+      ctx.fillText(label, st.body.x, st.body.y + r + 10 * Math.min(invZoom, 1.4));
       ctx.restore();
     }
 

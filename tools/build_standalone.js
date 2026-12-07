@@ -219,8 +219,42 @@ function verifyStrictCSP(htmlContent) {
   game.startNewMatch();
   for (let t = 0; t < 60; t++) game._fixedUpdate(1 / 60);
 
+  // Phase 2 & Phase 3 Sanity: Verify Aravel System Campaign, 8 Act 1 missions, Intact Station Capture & 5-Resource Economy
+  if (!HB.CampaignData || HB.CampaignData.SECTORS.length !== 14 || HB.CampaignData.ACT1_MISSIONS.length !== 8) {
+    throw new Error('Expected 14 Aravel sectors and 8 Act 1 Bellar Treaty missions in HB.CampaignData!');
+  }
+  if (!game.campaign) {
+    throw new Error('Expected game.campaign CampaignManager instance!');
+  }
+  const m4 = HB.CampaignData.getMission('m4_rost_gantry');
+  game.launchCampaignSortie(m4);
+  if (!game.world.capture || !game.world.capture.active || !game.world.capture.station) {
+    throw new Error('Expected M4 Rost Iron Gantry to spawn an active Intact Capture station!');
+  }
+  // Suppress station below threshold (verify hull clamps intact instead of exploding!)
+  const capSt = game.world.capture.station;
+  capSt.shieldActive = false;
+  capSt.applyHit({ damage: 9999, x: capSt.body.x, y: capSt.body.y });
+  if (!capSt.alive || capSt.captureState !== 'suppressed') {
+    throw new Error('Expected capturable station to clamp intact in suppressed state!');
+  }
+  // Fly player inside boarding ring and verify capture completes intact
+  game.world.player.body.x = capSt.body.x + 120;
+  game.world.player.body.y = capSt.body.y;
+  for (let t = 0; t < 440; t++) game._updateCaptureObjective(1 / 60);
+  if (game.world.capture.state !== 'captured' || capSt.team !== 'player') {
+    throw new Error('Expected holding inside capture ring to flip station intact to Bellar Treaty!');
+  }
+  const debrief = game.campaign.completeSortie({ victory: true, capturedIntact: true });
+  const modsAfterRost = game.campaign.getEnemyCombatModifiers('concord');
+  if (!debrief || game.campaign.state.sectorOwners.rost !== 'treaty' || modsAfterRost.hullMult >= 1.0) {
+    throw new Error('Expected M4 victory to flip Rost to Treaty and trigger Concord Heavy Metals shortage!');
+  }
+  game.campaign.reset();
+  game.exitCampaignToSkirmish();
+
   console.log(
-    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Convoy ships=${game.world.ships.length}`
+    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Campaign=8 Ops + 5-Res Economy + Intact Capture OK`
   );
 }
 

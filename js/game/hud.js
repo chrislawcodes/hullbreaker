@@ -1364,10 +1364,26 @@
       this.elTopbarHullTag = document.getElementById('topbar-hull-tag');
       this.elCommandTabs = document.getElementById('command-tabs');
       this.elTabPanels = {
+        campaign: document.getElementById('tab-campaign'),
         mission: document.getElementById('tab-mission'),
         weapons: document.getElementById('tab-weapons'),
         subsystems: document.getElementById('tab-subsystems')
       };
+
+      // Phase 2 & Phase 3: Aravel System Campaign Map & Debrief DOM Refs
+      this.campaign = null;
+      this.campaignSelectedSectorId = 'osteron';
+      this.campaignHoveredSectorId = null;
+      this.campaignShowLanes = true;
+      this.campaignMapAnimTime = 0;
+      this._lastScreenWasCampaign = false;
+      this.elCampaignCanvas = document.getElementById('campaign-map-canvas');
+      this.elCampObjBanner = document.getElementById('campaign-objective-banner');
+      this.elCampObjCode = document.getElementById('camp-obj-code');
+      this.elCampObjText = document.getElementById('camp-obj-text');
+      this.elEndCampaignDebrief = document.getElementById('end-campaign-debrief');
+      this.elBtnChangeLoadout = document.getElementById('btn-change-loadout');
+      this.elBtnRestartMatch = document.getElementById('btn-restart-match');
       this.elBtnGuide = document.getElementById('btn-toggle-guide');
       this.elBtnCloseGuide = document.getElementById('btn-close-guide');
       this.elGuidePopover = document.getElementById('guide-popover');
@@ -1643,7 +1659,9 @@
     }
 
     setActiveTab(tabId) {
-      const valid = tabId === 'weapons' || tabId === 'subsystems' ? tabId : 'mission';
+      const valid =
+        tabId === 'campaign' || tabId === 'weapons' || tabId === 'subsystems' ? tabId : 'mission';
+      const prevTab = this.activeTab;
       this.activeTab = valid;
       this.setGuideOpen(false);
 
@@ -1660,6 +1678,19 @@
         const panel = this.elTabPanels[key];
         if (panel) panel.classList.toggle('hidden', key !== valid);
       });
+
+      if (valid === 'campaign') {
+        this._lastScreenWasCampaign = true;
+        if (this.callbacks && typeof this.callbacks.onSwitchAppMode === 'function') {
+          this.callbacks.onSwitchAppMode('campaign');
+        }
+        this.syncCampaignUI();
+      } else if (valid === 'mission' && prevTab === 'campaign') {
+        this._lastScreenWasCampaign = false;
+        if (this.callbacks && typeof this.callbacks.onSwitchAppMode === 'function') {
+          this.callbacks.onSwitchAppMode('skirmish');
+        }
+      }
 
       this._renderWeaponsReactorLoad();
       this.redrawAllBlueprints();
@@ -4391,18 +4422,21 @@
       const isEnd = state === 'VICTORY' || state === 'DEFEAT';
       this.overlayEnd.classList.toggle('hidden', !isEnd);
       this.hudLayer.classList.toggle('hidden', state === 'TITLE');
+      if (this.elCampObjBanner && state === 'TITLE') {
+        this.elCampObjBanner.classList.add('hidden');
+      }
 
       if (state === 'TITLE') {
-        this.setActiveTab('mission');
+        this.setActiveTab(this._lastScreenWasCampaign ? 'campaign' : 'mission');
       }
 
       if (isEnd && matchStats) {
         const won = state === 'VICTORY';
         if (convoyOutcome) {
-          this.elEndEyebrow.textContent = convoyOutcome.eyebrow;
-          this.elEndHeading.textContent = convoyOutcome.heading;
+          this.elEndEyebrow.textContent = convoyOutcome.eyebrow || 'ENGAGEMENT COMPLETE';
+          this.elEndHeading.textContent = convoyOutcome.heading || (won ? 'VICTORY' : 'DEFEAT');
           this.elEndHeading.className = `overlay-subtitle ${won ? 'victory' : 'defeat'}`;
-          this.elEndSummary.textContent = convoyOutcome.summary;
+          this.elEndSummary.textContent = convoyOutcome.summary || convoyOutcome.subtitle || '';
         } else {
           this.elEndEyebrow.textContent = won ? 'HOSTILES NEUTRALIZED' : 'HULL BREACHED';
           this.elEndHeading.textContent = won ? 'VICTORY' : 'DEFEAT';
@@ -4410,6 +4444,31 @@
           this.elEndSummary.textContent = won
             ? 'Opposing force destroyed. Adjust your blueprint mounts, subsystems, or matchup for another sortie.'
             : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or flanking & Q-Shield angles.';
+        }
+
+        // Phase 2 & 3 Campaign Debrief summary box
+        if (this.elEndCampaignDebrief) {
+          const debrief = convoyOutcome && convoyOutcome.campaignDebrief;
+          if (debrief && Array.isArray(debrief.notes) && debrief.notes.length > 0) {
+            this.elEndCampaignDebrief.classList.remove('hidden');
+            this.elEndCampaignDebrief.innerHTML = debrief.notes
+              .map(
+                (n) =>
+                  `<div class="debrief-line ${n.type || 'info'}"><span>▸</span><span>${n.text}</span></div>`
+              )
+              .join('');
+          } else {
+            this.elEndCampaignDebrief.classList.add('hidden');
+            this.elEndCampaignDebrief.innerHTML = '';
+          }
+        }
+        if (this.elBtnChangeLoadout) {
+          this.elBtnChangeLoadout.textContent =
+            convoyOutcome && convoyOutcome.isCampaign ? 'RETURN TO ARAVEL MAP' : 'CHANGE LOADOUT';
+        }
+        if (this.elBtnRestartMatch) {
+          this.elBtnRestartMatch.textContent =
+            convoyOutcome && convoyOutcome.isCampaign ? 'REPLAY SORTIE' : 'PLAY AGAIN';
         }
 
         const mins = Math.floor(matchStats.duration / 60);
@@ -4431,6 +4490,488 @@
       }
     }
 
+    /** Phase 2 & Phase 3: Bind CampaignManager and interactive Aravel System Map controls */
+    bindCampaignManager(campaignMgr) {
+      this.campaign = campaignMgr;
+      if (!this.campaign) return;
+      const next = this.campaign.getNextMission();
+      if (next && next.sectorId) {
+        this.campaignSelectedSectorId = next.sectorId;
+      }
+      this._bindCampaignControls();
+      this.syncCampaignUI();
+    }
+
+    setPlayerHullClass(hullId) {
+      if (!hullId) return;
+      this.playerShipClass = hullId;
+      if (typeof this._syncMatchupModeUI === 'function') {
+        this._syncMatchupModeUI();
+      }
+    }
+
+    syncFromGameState(game) {
+      if (!game) return;
+      this.playerFaction = game.playerFaction || 'treaty';
+      this.enemyFaction = game.enemyFaction || 'concord';
+      this.unionPresence = game.unionPresence || 'none';
+      this.playerShipClass = game.playerShipClass || 'fighter_mk1';
+      if (typeof this._syncFactionPickersUI === 'function') this._syncFactionPickersUI();
+      if (typeof this._syncMatchupModeUI === 'function') this._syncMatchupModeUI();
+    }
+
+    _bindCampaignControls() {
+      if (this._campaignControlsBound) return;
+      this._campaignControlsBound = true;
+
+      const btnLanes = document.getElementById('btn-camp-toggle-lanes');
+      if (btnLanes) {
+        btnLanes.addEventListener('click', () => {
+          this.campaignShowLanes = !this.campaignShowLanes;
+          btnLanes.classList.toggle('active', this.campaignShowLanes);
+          this.redrawCampaignMap();
+        });
+      }
+
+      const btnReset = document.getElementById('btn-camp-reset');
+      if (btnReset) {
+        btnReset.addEventListener('click', () => {
+          if (this.callbacks && this.callbacks.onResetCampaign) {
+            this.callbacks.onResetCampaign();
+          }
+        });
+      }
+
+      const btnRefit = document.getElementById('btn-camp-refit');
+      if (btnRefit) {
+        btnRefit.addEventListener('click', () => {
+          this.setActiveTab('weapons');
+        });
+      }
+
+      const hullPills = document.getElementById('camp-hull-pills');
+      if (hullPills) {
+        hullPills.querySelectorAll('.camp-hull-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const hullId = btn.dataset.hull;
+            if (!this.campaign || !this.campaign.isHullUnlocked(hullId)) return;
+            this.playerShipClass = hullId;
+            if (this.callbacks && this.callbacks.onPickPlayerShipClass) {
+              this.callbacks.onPickPlayerShipClass(hullId);
+            }
+            this.syncCampaignUI();
+          });
+        });
+      }
+
+      const btnLaunch = document.getElementById('btn-launch-campaign-mission');
+      if (btnLaunch) {
+        btnLaunch.addEventListener('click', () => {
+          if (!this.campaign || !this.callbacks || !this.callbacks.onLaunchCampaignSortie) return;
+          const m = this._getSelectedOrNextCampaignMission();
+          if (m) {
+            this.callbacks.onLaunchCampaignSortie(m);
+          }
+        });
+      }
+
+      const btnRaid = document.getElementById('btn-launch-convoy-raid');
+      if (btnRaid) {
+        btnRaid.addEventListener('click', () => {
+          if (!this.campaign || !this.callbacks || !this.callbacks.onLaunchCampaignSortie) return;
+          const lane = this.campaign.getActiveRaidLane();
+          const raidMission = lane ? this.campaign.buildConvoyRaidMission(lane.id) : null;
+          if (raidMission) {
+            this.callbacks.onLaunchCampaignSortie(raidMission);
+          }
+        });
+      }
+
+      if (this.elCampaignCanvas) {
+        const hitSector = (clientX, clientY) => {
+          const cd = HB.CampaignData;
+          if (!cd || !cd.SECTORS) return null;
+          const rect = this.elCampaignCanvas.getBoundingClientRect();
+          const mx = clientX - rect.left;
+          const my = clientY - rect.top;
+          const cx = rect.width * 0.5;
+          const cy = rect.height * 0.52;
+          const rx = rect.width * 0.43;
+          const ry = rect.height * 0.41;
+          let best = null;
+          let bestDist = 30;
+          for (let i = 0; i < cd.SECTORS.length; i++) {
+            const s = cd.SECTORS[i];
+            const px = cx + Math.cos(s.a) * s.r * rx;
+            const py = cy + Math.sin(s.a) * s.r * ry;
+            const d = Math.hypot(mx - px, my - py);
+            if (d < bestDist) {
+              bestDist = d;
+              best = s.id;
+            }
+          }
+          return best;
+        };
+
+        this.elCampaignCanvas.addEventListener('mousemove', (e) => {
+          const hit = hitSector(e.clientX, e.clientY);
+          if (hit !== this.campaignHoveredSectorId) {
+            this.campaignHoveredSectorId = hit;
+            this.redrawCampaignMap();
+          }
+        });
+
+        this.elCampaignCanvas.addEventListener('click', (e) => {
+          const hit = hitSector(e.clientX, e.clientY);
+          if (hit) {
+            this.campaignSelectedSectorId = hit;
+            this.syncCampaignUI();
+          }
+        });
+      }
+
+      // Gentle 20fps animation pulse for freighters & mission beacons while Campaign tab is open
+      if (!this._campaignAnimTimer && typeof setInterval === 'function') {
+        this._campaignAnimTimer = setInterval(() => {
+          if (this.activeTab === 'campaign' && !this.overlayTitle.classList.contains('hidden')) {
+            this.campaignMapAnimTime += 0.05;
+            this.redrawCampaignMap();
+          }
+        }, 50);
+      }
+    }
+
+    _getSelectedOrNextCampaignMission() {
+      if (!this.campaign) return null;
+      const secMission = this.campaign.getMissionForSector(this.campaignSelectedSectorId);
+      if (secMission && this.campaign.isMissionAvailable(secMission)) {
+        return secMission;
+      }
+      const next = this.campaign.getNextMission();
+      if (next) return next;
+      return secMission || (HB.CampaignData && HB.CampaignData.ACT1_MISSIONS[0]);
+    }
+
+    syncCampaignUI() {
+      if (!this.campaign || !HB.CampaignData) return;
+      const st = this.campaign.state;
+      const cd = HB.CampaignData;
+      const next = this.campaign.getNextMission();
+      const doneCount = (st.completedMissions || []).length;
+      const totalOps = cd.ACT1_MISSIONS.length;
+
+      const elActPill = document.getElementById('camp-act-pill');
+      const elProg = document.getElementById('camp-progress-text');
+      if (elActPill) {
+        elActPill.textContent = st.act1Completed ? 'ACT 1 COMPLETE · FREEPLAY' : 'ACT 1 · COLD PEACE';
+      }
+      if (elProg) {
+        elProg.textContent = `${doneCount} / ${totalOps} OPS COMPLETE · TURN ${st.turn || 1}`;
+      }
+
+      // Union 3-Stage Trust Strip
+      const uStage = this.campaign.getUnionStage();
+      const elUStage = document.getElementById('camp-union-stage-tag');
+      const elUFill = document.getElementById('camp-union-trust-fill');
+      const elUDesc = document.getElementById('camp-union-desc');
+      if (elUStage) {
+        elUStage.textContent = `${uStage.code} · ${uStage.label} (${Math.round(st.unionTrust)}%)`;
+        elUStage.className = `camp-union-stage stage-${uStage.stage}`;
+      }
+      if (elUFill) elUFill.style.width = `${Math.round(st.unionTrust)}%`;
+      if (elUDesc) elUDesc.textContent = uStage.desc;
+
+      // Phase 3 Behind-the-Scenes 5-Resource Supply Strip (Concord)
+      const elSupply = document.getElementById('camp-supply-pills');
+      if (elSupply) {
+        const sup = this.campaign.getFactionSupplyState('concord');
+        elSupply.innerHTML = cd.RESOURCE_IDS.map((rid) => {
+          const r = sup[rid];
+          if (!r) return '';
+          const status = r.shortage
+            ? r.disruptedTurns > 0
+              ? `CUT (${r.disruptedTurns}t)`
+              : 'LOW'
+            : 'OK';
+          return `<span class="camp-res-pill${r.shortage ? ' is-shortage' : ''}" title="${r.name}: ${r.combatEffectDesc}">${r.shortName}: ${status}</span>`;
+        }).join('');
+      }
+
+      // Selected Sector Briefing
+      const sec = cd.getSector(this.campaignSelectedSectorId) || cd.SECTORS[0];
+      const revealed = Boolean(st.revealedSectors[sec.id]);
+      const owner = revealed ? st.sectorOwners[sec.id] || sec.initialOwner : 'unclaimed';
+      const ownerLabels = {
+        treaty: 'BELLAR TREATY',
+        concord: 'MERIDIAN CONCORD',
+        freehold: 'THE FREEHOLD',
+        union: 'ARAVEL UNION',
+        unclaimed: 'UNCHARTED / FOG'
+      };
+      const elZone = document.getElementById('camp-sec-zone');
+      const elName = document.getElementById('camp-sec-name');
+      const elOwner = document.getElementById('camp-sec-owner');
+      const elPass = document.getElementById('camp-sec-passage');
+      const elDesc = document.getElementById('camp-sec-desc');
+      if (elZone) elZone.textContent = sec.zone;
+      if (elName) elName.textContent = revealed ? sec.name : `? ${sec.name} (Uncharted)`;
+      if (elOwner) elOwner.textContent = ownerLabels[owner] || owner.toUpperCase();
+      if (elPass) {
+        if (sec.beltPassage) {
+          let passTxt = sec.beltPassage;
+          if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
+            passTxt = 'DIPLOMATIC BERTH · LOCKED (Union Stage 2+ Paranoia)';
+          }
+          elPass.textContent = passTxt;
+          elPass.classList.remove('hidden');
+        } else {
+          elPass.classList.add('hidden');
+        }
+      }
+      if (elDesc) elDesc.textContent = sec.desc;
+
+      // Active or Selected Mission Briefing
+      const m = this._getSelectedOrNextCampaignMission();
+      const elCode = document.getElementById('camp-mission-code');
+      const elTeach = document.getElementById('camp-mission-teach');
+      const elMTitle = document.getElementById('camp-mission-title');
+      const elMBrief = document.getElementById('camp-mission-brief');
+      const elComms = document.getElementById('camp-mission-comms');
+      const elMods = document.getElementById('camp-enemy-mods');
+      const btnLaunch = document.getElementById('btn-launch-campaign-mission');
+
+      if (m) {
+        const isDone = this.campaign.isMissionCompleted(m.id);
+        if (elCode) elCode.textContent = isDone ? `${m.code} · COMPLETE (REPLAYABLE)` : `${m.code} · ACTIVE OPERATION`;
+        if (elTeach) elTeach.textContent = m.teachingTag || 'TACTICAL SORTIE';
+        if (elMTitle) elMTitle.textContent = m.title;
+        if (elMBrief) elMBrief.textContent = m.briefing;
+        if (elComms) elComms.textContent = m.commsQuote || '';
+
+        const enemyMods = this.campaign.getEnemyCombatModifiers(m.enemyFaction);
+        if (elMods) {
+          if (enemyMods.activeTags.length > 0) {
+            elMods.classList.remove('hidden');
+            elMods.innerHTML = enemyMods.activeTags
+              .map((t) => `<span class="camp-mod-chip">${t.label}</span>`)
+              .join('');
+          } else {
+            elMods.classList.add('hidden');
+            elMods.innerHTML = '';
+          }
+        }
+        if (btnLaunch) {
+          btnLaunch.textContent = `${isDone ? 'REPLAY' : 'LAUNCH'} ${m.code} · ${m.title.toUpperCase()}`;
+        }
+      }
+
+      // Unlocked Treaty Flagship Hull Selector
+      const hullPills = document.getElementById('camp-hull-pills');
+      if (hullPills) {
+        const names = {
+          fighter_mk1: 'Kestrel Fighter',
+          corvette_mk1: 'Vanguard Corvette',
+          frigate_mk1: 'Aegis Frigate'
+        };
+        hullPills.querySelectorAll('.camp-hull-btn').forEach((btn) => {
+          const hid = btn.dataset.hull;
+          const unlocked = this.campaign.isHullUnlocked(hid);
+          btn.classList.toggle('locked', !unlocked);
+          btn.classList.toggle('selected', unlocked && this.playerShipClass === hid);
+          btn.textContent = unlocked ? names[hid] : `${names[hid]} 🔒`;
+        });
+      }
+
+      // Live Supply Lane Raid Opportunity
+      const lane = this.campaign.getActiveRaidLane();
+      const elRaidDesc = document.getElementById('camp-raid-desc');
+      if (lane && elRaidDesc) {
+        const res = cd.RESOURCES[lane.resource];
+        elRaidDesc.textContent = `${lane.name}: ${lane.raidDesc} (${res ? res.shortName : ''} · ${res ? res.shortageLabel : ''})`;
+      }
+
+      this.redrawCampaignMap();
+    }
+
+    redrawCampaignMap() {
+      const canvas = this.elCampaignCanvas;
+      if (!canvas || !this.campaign || !HB.CampaignData) return;
+      const ctx = canvas.getContext && canvas.getContext('2d');
+      if (!ctx) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(360, Math.round(rect.width || canvas.width || 720));
+      const h = Math.max(240, Math.round(rect.height || canvas.height || 440));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const rx = w * 0.43;
+      const ry = h * 0.41;
+      const cd = HB.CampaignData;
+      const st = this.campaign.state;
+      const nextMission = this.campaign.getNextMission();
+      const activeRaidLane = this.campaign.getActiveRaidLane();
+
+      const FACTION_COLS = {
+        treaty: '#38bdf8',
+        concord: '#e11d48',
+        freehold: '#f59e0b',
+        union: '#34d399',
+        unclaimed: '#64748b'
+      };
+
+      const posOf = (s) => ({
+        x: cx + Math.cos(s.a) * s.r * rx,
+        y: cy + Math.sin(s.a) * s.r * ry
+      });
+
+      // Space backdrop & subtle tactical grid
+      ctx.fillStyle = '#060c18';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.055)';
+      ctx.lineWidth = 1;
+      for (let gx = 32; gx < w; gx += 32) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 32; gy < h; gy += 32) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // Middle Cinder Belt dust band
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.085)';
+      ctx.lineWidth = Math.max(16, Math.min(28, w * 0.036));
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.51, ry * 0.51, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3 Concentric Zone Rings
+      const rings = [
+        { r: 0.32, label: 'INNER CORE' },
+        { r: 0.58, label: 'MIDDLE BELT · CINDER BELT' },
+        { r: 0.93, label: 'OUTER RIM' }
+      ];
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      rings.forEach((ring) => {
+        ctx.strokeStyle = 'rgba(148, 175, 206, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * ring.r, ry * ring.r, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 175, 206, 0.42)';
+        ctx.fillText(ring.label, cx, cy - ry * ring.r - 4);
+      });
+      ctx.restore();
+
+      // Animated Freighter Trade Lanes (Phase 3 Living Economy)
+      if (this.campaignShowLanes) {
+        cd.TRADE_LANES.forEach((lane, lIdx) => {
+          const isRaidLane = activeRaidLane && activeRaidLane.id === lane.id;
+          ctx.save();
+          ctx.strokeStyle = lane.color + (isRaidLane ? 'aa' : '50');
+          ctx.lineWidth = isRaidLane ? 2.2 : 1.4;
+          if (lane.dashed) ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          const pts = lane.nodes.map((nid) => posOf(cd.getSector(nid)));
+          pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (let s = 0; s < pts.length - 1; s++) {
+            const t = (this.campaignMapAnimTime * 0.18 + lIdx * 0.29 + s * 0.33) % 1;
+            const fx = pts[s].x + (pts[s + 1].x - pts[s].x) * t;
+            const fy = pts[s].y + (pts[s + 1].y - pts[s].y) * t;
+            ctx.fillStyle = isRaidLane ? '#fde68a' : lane.color;
+            ctx.beginPath();
+            ctx.arc(fx, fy, isRaidLane ? 3.2 : 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Central Star: ARAVEL
+      const starGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 28);
+      starGrad.addColorStop(0, '#fff7ed');
+      starGrad.addColorStop(0.35, '#fbbf24');
+      starGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = starGrad;
+      ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('ARAVEL', cx, cy + 19);
+
+      // 14 Aravel System Sectors
+      cd.SECTORS.forEach((s) => {
+        const p = posOf(s);
+        const revealed = Boolean(st.revealedSectors[s.id]);
+        const owner = revealed ? st.sectorOwners[s.id] || s.initialOwner : 'unclaimed';
+        const fCol = FACTION_COLS[owner] || '#64748b';
+        const isSel = s.id === this.campaignSelectedSectorId;
+        const isHov = s.id === this.campaignHoveredSectorId;
+        const isNextTarget = nextMission && nextMission.sectorId === s.id;
+
+        ctx.save();
+        if (!revealed) ctx.globalAlpha = 0.42;
+
+        // Pulsing Cyan Beacon on the Active Next Act 1 Mission Sector
+        if (isNextTarget) {
+          const pulse = 0.5 + 0.5 * Math.sin(this.campaignMapAnimTime * 4.2);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.globalAlpha = 0.4 + pulse * 0.5;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s.size + 6 + pulse * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = revealed ? 1 : 0.42;
+        }
+
+        if (isSel || isHov) {
+          ctx.strokeStyle = isSel ? '#f8fafc' : fCol;
+          ctx.lineWidth = isSel ? 2.0 : 1.4;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, s.size + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (s.isGate) {
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 0.75, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = fCol;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 1.12, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.strokeStyle = fCol;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.arc(p.x, p.y, s.size + 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = revealed ? s.color : '#475569';
+          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 0.78, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.font = (isSel || isNextTarget ? '800' : '700') + ' 10.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isNextTarget ? '#7dd3fc' : '#e2e8f0';
+        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x, p.y + s.size + 18);
+        ctx.restore();
+      });
+    }
+
     update(world, camera) {
       const player = world.player;
       const enemy = world.enemy;
@@ -4443,6 +4984,40 @@
       const sx = Math.round(player.body.x / 100);
       const sy = Math.round(player.body.y / 100);
       this.elCoords.textContent = `${sx >= 0 ? '+' : ''}${sx}, ${sy >= 0 ? '+' : ''}${sy}`;
+
+      // Phase 2: Live Campaign Objective / Intact Capture / Emergency Jump Perimeter Banner
+      if (this.elCampObjBanner && this.elCampObjCode && this.elCampObjText) {
+        const perim = world.perimeter;
+        const cap = world.capture;
+        const sortie = world.campaignSortie;
+        if (perim && perim.active && perim.timer > 0.05) {
+          const left = Math.max(0, (perim.maxTimer || 3.0) - perim.timer).toFixed(1);
+          this.elCampObjBanner.className = 'campaign-objective-banner is-warn';
+          this.elCampObjCode.textContent = 'JUMP OUT';
+          this.elCampObjText.textContent = `LEAVING SECTOR PERIMETER · EMERGENCY JUMP IN ${left}s`;
+        } else if (cap && cap.active) {
+          this.elCampObjBanner.className =
+            cap.state === 'captured'
+              ? 'campaign-objective-banner is-success'
+              : 'campaign-objective-banner';
+          this.elCampObjCode.textContent = sortie && sortie.mission ? sortie.mission.code : 'CAPTURE';
+          if (cap.state === 'captured') {
+            this.elCampObjText.textContent = `${cap.name} CAPTURED INTACT · CLEAR REMAINING HOSTILES`;
+          } else if (cap.state === 'suppressed') {
+            this.elCampObjText.textContent = cap.playerInside
+              ? `BOARDING ${cap.name} INTACT · ${Math.round(cap.progress * 100)}%`
+              : `${cap.name} DISABLED — FLY INSIDE CYAN RING TO CAPTURE INTACT`;
+          } else {
+            this.elCampObjText.textContent = `SUPPRESS ${cap.name} BELOW 35% HULL TO BOARD INTACT`;
+          }
+        } else if (sortie && sortie.mission && !(world.convoy && world.convoy.active)) {
+          this.elCampObjBanner.className = 'campaign-objective-banner';
+          this.elCampObjCode.textContent = sortie.mission.code;
+          this.elCampObjText.textContent = `${sortie.mission.title.toUpperCase()} · ${sortie.mission.teachingTag || 'CAMPAIGN SORTIE'}`;
+        } else {
+          this.elCampObjBanner.classList.add('hidden');
+        }
+      }
 
       // Planetary Orbital Telemetry (ALT & local gravity pull + LOW ALTITUDE · ATMOSPHERE alert)
       const hasPlanets = Boolean(world.planets && world.planets.length > 0);

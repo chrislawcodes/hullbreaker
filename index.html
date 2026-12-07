@@ -80,6 +80,12 @@
         <span class="tp-hint">CLICK ENEMY TO LOCK · WHEEL ZOOM · <kbd>P</kbd> RESUME · <kbd>ESC</kbd> MENU</span>
       </div>
 
+      <!-- Campaign Objective / Capture Progress / Emergency Jump Banner -->
+      <div id="campaign-objective-banner" class="campaign-objective-banner hidden" role="status" aria-live="polite">
+        <span id="camp-obj-code" class="camp-obj-code">OP-04</span>
+        <span id="camp-obj-text" class="camp-obj-text">SUPPRESS ROST ORE GANTRY BELOW 35% HULL TO BOARD INTACT</span>
+      </div>
+
       <!-- Top-Right: Enemy Target Telemetry & Multi-Ship Force Status -->
       <section class="hud-panel hud-top-right" aria-label="Enemy target status">
         <div id="force-status-row" class="force-status-row hidden">
@@ -235,9 +241,13 @@
           </div>
 
           <nav id="command-tabs" class="command-tabs" role="tablist" aria-label="Hangar Command Deck">
+            <button type="button" id="tab-btn-campaign" class="cmd-tab cmd-tab-campaign" role="tab" aria-selected="false" aria-controls="tab-campaign" data-tab="campaign">
+              <span class="cmd-tab-num">★</span>
+              <span>CAMPAIGN</span>
+            </button>
             <button type="button" id="tab-btn-mission" class="cmd-tab selected" role="tab" aria-selected="true" aria-controls="tab-mission" data-tab="mission">
               <span class="cmd-tab-num">1</span>
-              <span>MISSION</span>
+              <span>SKIRMISH</span>
             </button>
             <button type="button" id="tab-btn-weapons" class="cmd-tab" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons">
               <span class="cmd-tab-num">2</span>
@@ -298,6 +308,106 @@
             </div>
           </div>
         </aside>
+
+        <!-- TAB 0: CAMPAIGN — Aravel System Tactical Map (Act 1 Bellar Treaty + Behind-the-Scenes 5-Resource Economy) -->
+        <section id="tab-campaign" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-campaign" data-tab-panel="campaign">
+          <div class="tab-panel-content campaign-layout">
+            <!-- Left Column: Live Aravel System Map Canvas + Union Trust + Economy Intel -->
+            <div class="campaign-map-col">
+              <div class="deck-card campaign-map-card">
+                <div class="campaign-map-head">
+                  <div class="campaign-title-group">
+                    <span class="campaign-act-pill" id="camp-act-pill">ACT 1 · COLD PEACE</span>
+                    <span class="campaign-progress-text" id="camp-progress-text">0 / 8 OPS COMPLETE · TURN 1</span>
+                  </div>
+                  <div class="campaign-map-toggles">
+                    <button type="button" id="btn-camp-toggle-lanes" class="camp-mini-btn active">LANES</button>
+                    <button type="button" id="btn-camp-reset" class="camp-mini-btn warn" title="Reset Act 1 Campaign progress">RESET</button>
+                  </div>
+                </div>
+                <div class="campaign-canvas-wrap">
+                  <canvas id="campaign-map-canvas" width="760" height="460"></canvas>
+                </div>
+                <!-- Bottom Strip: Union 3-Stage Trust + Behind-the-Scenes Enemy Supply Intel -->
+                <div class="campaign-bottom-strips">
+                  <div class="camp-union-box">
+                    <div class="camp-strip-head">
+                      <span class="field-label">ARAVEL UNION TRUST</span>
+                      <span id="camp-union-stage-tag" class="camp-union-stage stage-1">STAGE 1 · OPEN DOORS (74%)</span>
+                    </div>
+                    <div class="camp-trust-track">
+                      <div id="camp-union-trust-fill" class="camp-trust-fill" style="width:74%"></div>
+                    </div>
+                    <div id="camp-union-desc" class="camp-strip-sub">Dusk Yard diplomatic passage open · Union stays neutral unless provoked</div>
+                  </div>
+                  <div class="camp-econ-box">
+                    <div class="camp-strip-head">
+                      <span class="field-label">CONCORD SUPPLY LINES (LIVE ECONOMY)</span>
+                      <span class="camp-strip-sub-right">No micromanagement</span>
+                    </div>
+                    <div id="camp-supply-pills" class="camp-supply-pills"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Selected Sector Briefing, Active Act 1 Mission, Live Convoy Raid & Hull Selector -->
+            <div class="campaign-brief-col">
+              <div class="deck-card campaign-brief-card">
+                <div class="camp-brief-head">
+                  <div>
+                    <div id="camp-sec-zone" class="camp-zone-tag">OUTER RIM</div>
+                    <h2 id="camp-sec-name" class="camp-sec-title">Osteron</h2>
+                  </div>
+                  <span id="camp-sec-owner" class="camp-owner-pill">BELLAR TREATY</span>
+                </div>
+                <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
+                <p id="camp-sec-desc" class="camp-sec-desc"></p>
+
+                <!-- Active Mission Box -->
+                <div id="camp-mission-box" class="camp-mission-box">
+                  <div class="camp-mission-meta">
+                    <span id="camp-mission-code" class="camp-op-code">OP-01</span>
+                    <span id="camp-mission-teach" class="camp-teach-pill">FLIGHT · BANKING</span>
+                  </div>
+                  <h3 id="camp-mission-title" class="camp-mission-title">Storm Skimmer Defense</h3>
+                  <p id="camp-mission-brief" class="camp-mission-brief"></p>
+                  <div id="camp-mission-comms" class="camp-comms-quote"></div>
+                  <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
+                </div>
+
+                <!-- Campaign Piloted Hull Picker (Unlocked Bellar Treaty Hulls) -->
+                <div class="camp-hull-row">
+                  <div class="camp-strip-head">
+                    <span class="field-label">BELLAR TREATY FLAGSHIP</span>
+                    <button type="button" id="btn-camp-refit" class="camp-refit-link">REFIT WEAPONS / SUBSYSTEMS →</button>
+                  </div>
+                  <div id="camp-hull-pills" class="camp-hull-pills">
+                    <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
+                    <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Vanguard Corvette 🔒</button>
+                    <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Aegis Frigate 🔒</button>
+                  </div>
+                </div>
+
+                <!-- Live Phase 3 Supply Convoy Raid Opportunity -->
+                <div id="camp-raid-box" class="camp-raid-box">
+                  <div class="camp-raid-head">
+                    <span class="camp-raid-eyebrow">⚡ LIVE SUPPLY LANE OPPORTUNITY</span>
+                    <button type="button" id="btn-launch-convoy-raid" class="camp-raid-btn">INTERCEPT CONVOY</button>
+                  </div>
+                  <div id="camp-raid-desc" class="camp-raid-desc"></div>
+                </div>
+
+                <!-- Primary Launch Sortie CTA -->
+                <div class="camp-launch-bar">
+                  <button type="button" id="btn-launch-campaign-mission" class="btn-primary camp-launch-btn">
+                    LAUNCH OP-01 · STORM SKIMMER DEFENSE
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- TAB 1: 1. MISSION (Default Landing Tab — Zero-Scroll Widescreen Layout, ONLY Tab with LAUNCH CTA) -->
         <section id="tab-mission" class="deck-tab-panel" role="tabpanel" aria-labelledby="tab-btn-mission" data-tab-panel="mission">
@@ -880,6 +990,8 @@
           </div>
         </div>
 
+        <div id="end-campaign-debrief" class="campaign-debrief-box hidden"></div>
+
         <div class="overlay-actions">
           <button id="btn-restart-match" class="btn-primary" type="button">PLAY AGAIN</button>
           <button id="btn-change-loadout" class="btn-secondary" type="button">CHANGE LOADOUT</button>
@@ -895,21 +1007,23 @@
   <script src="js/engine/camera.js?v=4"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=4"></script>
-  <script src="js/data/factions.js?v=1"></script>
-  <script src="js/data/subsystems.js?v=5"></script>
-  <script src="js/data/ships.js?v=5"></script>
+  <script src="js/data/factions.js?v=2"></script>
+  <script src="js/data/campaign.js?v=1"></script>
+  <script src="js/data/subsystems.js?v=6"></script>
+  <script src="js/data/ships.js?v=6"></script>
   <script src="js/data/sprites.js?v=10"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=6"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=11"></script>
+  <script src="js/game/ship.js?v=12"></script>
   <script src="js/game/asteroid.js?v=4"></script>
   <script src="js/game/planet.js?v=4"></script>
   <script src="js/game/ai.js?v=5"></script>
   <script src="js/game/neural_pilot.js?v=4"></script>
-  <script src="js/game/renderer.js?v=12"></script>
-  <script src="js/game/hud.js?v=8"></script>
-  <script src="js/game/game.js?v=8"></script>
+  <script src="js/game/campaign.js?v=1"></script>
+  <script src="js/game/renderer.js?v=13"></script>
+  <script src="js/game/hud.js?v=9"></script>
+  <script src="js/game/game.js?v=9"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

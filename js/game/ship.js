@@ -528,8 +528,16 @@
           this.shieldActive = false;
           this._checkReactorRedline();
 
-          this.hull = Math.max(0, this.hull - bleedDamage);
+          const minHullFloor = this.isCaptureTarget && this.captureState !== 'captured'
+            ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+            : 0;
+          this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
           this.hitFlashTimer = 0.18;
+          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
+            this.captureState = 'suppressed';
+            this.shieldActive = false;
+            this._clearActiveChannels();
+          }
           const killed = this.hull <= 0;
           if (killed) {
             this.alive = false;
@@ -556,7 +564,15 @@
       const rawDamage = baseDamage * hullMult;
       const finalDamage = isContinuous ? rawDamage : Math.max(1, Math.round(rawDamage));
 
-      this.hull = Math.max(0, this.hull - finalDamage);
+      const minHullFloor = this.isCaptureTarget && this.captureState !== 'captured'
+        ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+        : 0;
+      this.hull = Math.max(minHullFloor, this.hull - finalDamage);
+      if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
+        this.captureState = 'suppressed';
+        this.shieldActive = false;
+        this._clearActiveChannels();
+      }
       if (!isContinuous) {
         this.hitFlashTimer = 0.16;
       } else if (this.hitFlashTimer <= 0.02) {
@@ -1085,6 +1101,11 @@
      * - Strictly holds fire whenever !autoEnabled or energy / maxEnergy < autoSafetyFloor!
      */
     _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
+      if (this.isCaptureTarget && this.captureState === 'suppressed') {
+        slot.beamActive = false;
+        slot.tetherActive = false;
+        return;
+      }
       const mount = slot.mount;
       const w = slot.def;
       const origin = this.getMountWorldPos(slot);

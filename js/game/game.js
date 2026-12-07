@@ -195,6 +195,12 @@
       this.unionPresence = 'none'; // 'none' | 'neutral' | 'hostile'
       this.unlockAllWeapons = false;
 
+      // Phase 2 + Phase 3: Aravel System Campaign & Behind-the-Scenes 5-Resource Economy
+      this.campaign = HB.CampaignManager ? new HB.CampaignManager() : null;
+      this.campaignActive = false;
+      this.activeCampaignSortie = null;
+      this._skirmishBackup = null;
+
       // Mixed-Fleet Dogfight / Skirmish Force Builder State (Default: 1v1 Fighter Duel for smooth onboarding)
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
@@ -237,6 +243,9 @@
           unionPerimeterRadius: 460
         },
         unionPlatform: null,
+        capture: null,
+        perimeter: null,
+        campaignSortie: null,
         allyAiDifficulty: this.allyAiDifficulty,
         enemyAiDifficulty: this.enemyAiDifficulty,
         aiDifficulty: this.enemyAiDifficulty,
@@ -480,9 +489,31 @@
           },
           onSetFleetOrder: (order) => {
             this.setFleetOrder(order);
+          },
+          onLaunchCampaignSortie: (mission) => {
+            this.launchCampaignSortie(mission);
+          },
+          onResetCampaign: () => {
+            if (this.campaign) {
+              this.campaign.reset();
+              if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
+                this.hud.syncCampaignUI();
+              }
+            }
+          },
+          onSwitchAppMode: (mode) => {
+            if (mode === 'skirmish') {
+              this.exitCampaignToSkirmish();
+            } else if (mode === 'campaign') {
+              this.enterCampaignDeck();
+            }
           }
         }
       );
+
+      if (this.hud && typeof this.hud.bindCampaignManager === 'function' && this.campaign) {
+        this.hud.bindCampaignManager(this.campaign);
+      }
 
       this._bindEvents();
       this._handleResize();
@@ -3205,6 +3236,23 @@
         }
       }
 
+      // Phase 2 + Phase 3: Campaign Sortie Hooks (Intact Station Capture, Economy Modifiers & Bounded Perimeter)
+      this.world.capture = null;
+      this.world.perimeter = null;
+      this.world.campaignSortie = this.campaignActive ? this.activeCampaignSortie : null;
+      if (this.campaignActive && this.activeCampaignSortie) {
+        this._applyCampaignEnemyModifiers(this.activeCampaignSortie.enemyMods);
+        if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.captureTarget) {
+          this._spawnCaptureObjective(this.activeCampaignSortie.mission);
+        }
+        this.world.perimeter = {
+          active: true,
+          radius: 2500,
+          timer: 0,
+          maxTimer: 3.0
+        };
+      }
+
       // Universal pass: attach diplomacy ref to every spawned ship across all modes
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
@@ -3221,6 +3269,309 @@
         this.hud.bindConvoyHud(this.world.convoy);
       }
       this.hud.update(this.world, this.camera);
+    }
+
+    /** Enter Campaign Deck (forces Bellar Treaty faction for Act 1 refits & syncs unlocked hull) */
+    enterCampaignDeck() {
+      if (!this._skirmishBackup) {
+        this._skirmishBackup = {
+          playerFaction: this.playerFaction,
+          enemyFaction: this.enemyFaction,
+          unionPresence: this.unionPresence,
+          gameMode: this.gameMode,
+          arenaMode: this.arenaMode,
+          convoySide: this.convoySide,
+          convoyArena: this.convoyArena,
+          playerShipClass: this.playerShipClass,
+          allyFleet: Object.assign({}, this.allyFleet),
+          enemyFleet: Object.assign({}, this.enemyFleet),
+          enemyAiDifficulty: this.enemyAiDifficulty,
+          allyAiDifficulty: this.allyAiDifficulty
+        };
+      }
+      if (this.playerFaction !== 'treaty') {
+        this._applyPlayerFactionSelection('treaty');
+      }
+      if (this.campaign && !this.campaign.isHullUnlocked(this.playerShipClass)) {
+        const unlocked = this.campaign.state.unlockedHulls || ['fighter_mk1'];
+        this.playerShipClass = unlocked[unlocked.length - 1] || 'fighter_mk1';
+        if (this.hud && typeof this.hud.setPlayerHullClass === 'function') {
+          this.hud.setPlayerHullClass(this.playerShipClass);
+        }
+      }
+    }
+
+    /** Return cleanly to Skirmish mode restoring the player's Skirmish fleet configuration */
+    exitCampaignToSkirmish() {
+      this.campaignActive = false;
+      this.activeCampaignSortie = null;
+      if (this._skirmishBackup) {
+        const b = this._skirmishBackup;
+        this._skirmishBackup = null;
+        this.playerFaction = b.playerFaction;
+        this.enemyFaction = b.enemyFaction;
+        this.unionPresence = b.unionPresence;
+        this.gameMode = b.gameMode;
+        this.arenaMode = b.arenaMode;
+        this.convoySide = b.convoySide;
+        this.convoyArena = b.convoyArena;
+        this.playerShipClass = b.playerShipClass;
+        this.allyFleet = Object.assign({}, b.allyFleet);
+        this.enemyFleet = Object.assign({}, b.enemyFleet);
+        this.enemyAiDifficulty = b.enemyAiDifficulty;
+        this.allyAiDifficulty = b.allyAiDifficulty;
+        if (this.hud && typeof this.hud.syncFromGameState === 'function') {
+          this.hud.syncFromGameState(this);
+        }
+      }
+    }
+
+    /** Launch a Phase 2/3 Aravel Campaign mission or live Trade Lane Convoy Raid */
+    launchCampaignSortie(mission) {
+      if (!this.campaign || !mission) return;
+      this.enterCampaignDeck();
+      const sortie = this.campaign.startSortie(mission);
+      this.campaignActive = true;
+      this.activeCampaignSortie = sortie;
+
+      this.playerFaction = 'treaty';
+      this.enemyFaction = mission.enemyFaction || 'concord';
+      this.gameMode = mission.mode === 'convoy' ? 'convoy' : 'skirmish';
+      this.convoySide = mission.convoySide || 'raid';
+      this.arenaMode = mission.arena || 'asteroids';
+      this.convoyArena = mission.arena || 'asteroids';
+
+      if (mission.unionPresence === 'dynamic') {
+        const stage = this.campaign.getUnionStage();
+        this.unionPresence = stage.stage >= 3 ? 'hostile' : 'neutral';
+      } else {
+        this.unionPresence = mission.unionPresence || 'none';
+      }
+
+      if (mission.forcePlayerHull) {
+        this.playerShipClass = mission.forcePlayerHull;
+      } else if (!this.campaign.isHullUnlocked(this.playerShipClass)) {
+        this.playerShipClass = mission.recommendedHull || 'fighter_mk1';
+      } else if (mission.recommendedHull && this.campaign.isHullUnlocked(mission.recommendedHull)) {
+        // Auto-step up if player hasn't manually picked a bigger unlocked hull yet
+        const rank = { fighter_mk1: 1, corvette_mk1: 2, frigate_mk1: 3 };
+        if ((rank[this.playerShipClass] || 1) < (rank[mission.recommendedHull] || 1)) {
+          this.playerShipClass = mission.recommendedHull;
+        }
+      }
+
+      this.allyFleet = Object.assign(
+        { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+        mission.allyFleet || {}
+      );
+      this.enemyFleet = Object.assign(
+        { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 },
+        mission.enemyFleet || {}
+      );
+      this.enemyAiDifficulty = mission.enemySkill || 'veteran';
+      this.allyAiDifficulty = mission.allySkill || 'veteran';
+
+      this.startNewMatch();
+      if (this.effects && this.world.player && mission.commsQuote) {
+        this.effects.spawnCallout(
+          this.world.player.body.x,
+          this.world.player.body.y - 68,
+          `${mission.code} · ${mission.title.toUpperCase()}`,
+          '#38bdf8',
+          1.22
+        );
+      }
+    }
+
+    /** Phase 3: Apply behind-the-scenes 5-resource supply shortage modifiers to enemy combat ships */
+    _applyCampaignEnemyModifiers(mods) {
+      if (!mods) return;
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (!sh || sh.team !== 'enemy' || sh.isFreighter || sh.isOrbitalBase) continue;
+        if (mods.hullMult && mods.hullMult !== 1.0) {
+          sh.maxHull = Math.max(40, Math.round(sh.maxHull * mods.hullMult));
+          sh.hull = sh.maxHull;
+        }
+        if (mods.boostSpeedMult && mods.boostSpeedMult !== 1.0 && sh.def) {
+          sh.def.maxBoostSpeed = Math.round((sh.def.maxBoostSpeed || 460) * mods.boostSpeedMult);
+          sh.def.boostForce = Math.round((sh.def.boostForce || 48000) * mods.boostSpeedMult);
+        }
+        if (mods.fireRateMult && mods.fireRateMult !== 1.0 && sh.def) {
+          sh.def.weaponFireRateMult = (sh.def.weaponFireRateMult || 1.0) * mods.fireRateMult;
+        }
+        if (mods.shieldDrainMult && mods.shieldDrainMult !== 1.0 && sh.def && sh.def.hasShield) {
+          sh.def.shieldEnergyPerDamage = (sh.def.shieldEnergyPerDamage || 0.72) * mods.shieldDrainMult;
+        }
+        if (mods.regenMult && mods.regenMult !== 1.0 && sh.def) {
+          sh.def.energyRegenPerSec = (sh.def.energyRegenPerSec || 17) * mods.regenMult;
+        }
+      }
+    }
+
+    /** Phase 2: Spawn an Intact-Capture Orbital Outpost objective (suppress below threshold, then board inside ring) */
+    _spawnCaptureObjective(mission) {
+      const ct = mission && mission.captureTarget;
+      if (!ct) return;
+      const eFac = HB.Factions ? HB.Factions.getFaction(this.enemyFaction) : null;
+      const eCols = (eFac && eFac.colors) || {};
+      const stX = 640;
+      const stY = this.arenaMode === 'planet' ? -440 : -360;
+      const station = new HB.Ship({
+        id: 'campaign_capture_station',
+        name: ct.name || 'ORBITAL OUTPOST',
+        team: 'enemy',
+        factionId: this.enemyFaction || 'concord',
+        diplomacy: this.world.diplomacy,
+        isPlayer: false,
+        shipDefId: ct.defId || 'orbital_outpost_mk1',
+        autoSafetyFloor: 0.15,
+        x: stX,
+        y: stY,
+        angle: Math.PI,
+        colors: {
+          hull: '#ffe4e6',
+          trim: eCols.accent || '#eab308',
+          engine: eCols.engine || '#f59e0b',
+          boost: eCols.boost || '#fef08a',
+          shield: eCols.shield || '#f59e0b'
+        }
+      });
+      station.isOrbitalBase = true;
+      station.isCaptureTarget = true;
+      station.captureState = 'hostile'; // 'hostile' | 'suppressed' | 'captured'
+      station.captureSuppressHull = Math.max(
+        40,
+        Math.round(station.maxHull * (ct.suppressRatio || 0.35))
+      );
+      this.world.ships.push(station);
+      this.world.capture = {
+        active: true,
+        station,
+        name: ct.name || 'ORBITAL OUTPOST',
+        state: 'hostile',
+        progress: 0,
+        radius: ct.captureRadius || 270,
+        duration: ct.captureDuration || 6.5,
+        playerInside: false,
+        announcedSuppress: false
+      };
+    }
+
+    /** Phase 2: Update Intact Station Capture suppression & boarding progress */
+    _updateCaptureObjective(dt) {
+      const cap = this.world.capture;
+      if (!cap || !cap.active || !cap.station || !cap.station.alive) return;
+      const st = cap.station;
+      const player = this.world.player;
+      if (st.captureState === 'suppressed' && cap.state === 'hostile') {
+        cap.state = 'suppressed';
+        if (!cap.announcedSuppress) {
+          cap.announcedSuppress = true;
+          this.effects.spawnCallout(
+            st.body.x,
+            st.body.y - 68,
+            `${cap.name} DISABLED — FLY IN TO CAPTURE INTACT!`,
+            '#38bdf8',
+            1.28
+          );
+          if (typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.24);
+        }
+      }
+
+      if (cap.state === 'suppressed' && player && player.alive) {
+        const d = HB.Math.dist(player.body.x, player.body.y, st.body.x, st.body.y);
+        cap.playerInside = d <= cap.radius;
+        if (cap.playerInside) {
+          cap.progress = Math.min(1, cap.progress + dt / Math.max(1, cap.duration));
+          if (cap.progress >= 1) {
+            cap.state = 'captured';
+            st.captureState = 'captured';
+            st.team = 'player';
+            st.factionId = 'treaty';
+            st.colors.trim = '#38bdf8';
+            st.colors.shield = '#38bdf8';
+            st.energy = st.maxEnergy * 0.75;
+            st.hull = Math.max(st.hull, Math.round(st.maxHull * 0.45));
+            this.effects.spawnCallout(
+              st.body.x,
+              st.body.y - 72,
+              `${cap.name} CAPTURED INTACT!`,
+              '#52e5b7',
+              1.35
+            );
+            if (typeof this.audio.playMatchResult === 'function') {
+              this.audio.playMatchResult(true);
+            }
+          }
+        } else {
+          cap.progress = Math.max(0, cap.progress - dt * 0.12);
+        }
+      } else {
+        cap.playerInside = false;
+      }
+    }
+
+    /** Phase 2: Bounded Planetary Sector Perimeter Disengage (fly past outer ring for 3s to emergency-jump out) */
+    _updateCampaignPerimeter(dt) {
+      const perim = this.world.perimeter;
+      const player = this.world.player;
+      if (!perim || !perim.active || !player || !player.alive || !this.campaignActive) return;
+      const dist = Math.hypot(player.body.x, player.body.y);
+      if (dist > perim.radius) {
+        perim.timer += dt;
+        if (perim.timer >= perim.maxTimer) {
+          this._finishMatch(false, {
+            eyebrow: 'EMERGENCY JUMP COMPLETE',
+            heading: 'DISENGAGED',
+            subtitle: 'Fleet jumped clear of the orbital perimeter intact.'
+          }, true);
+        }
+      } else {
+        perim.timer = Math.max(0, perim.timer - dt * 2.0);
+      }
+    }
+
+    /** Unified match completion router (handles both Skirmish & Campaign Debrief cleanly) */
+    _finishMatch(won, customOutcome, disengaged) {
+      this.state = won ? 'VICTORY' : 'DEFEAT';
+      this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+      this.audio.playMatchResult(Boolean(won));
+
+      let outcome = customOutcome ? Object.assign({}, customOutcome) : null;
+      if (this.campaignActive && this.campaign) {
+        const sortie = this.activeCampaignSortie;
+        const m = sortie && sortie.mission;
+        const initUnionHostile = m && m.unionPresence === 'hostile';
+        const provokedUnion = Boolean(
+          this.world.diplomacy &&
+            this.world.diplomacy.unionHostileToPlayer &&
+            this.world.unionPlatform &&
+            !initUnionHostile
+        );
+        const capturedIntact = Boolean(this.world.capture && this.world.capture.state === 'captured');
+        const debrief = this.campaign.completeSortie({
+          victory: Boolean(won),
+          disengaged: Boolean(disengaged),
+          provokedUnion,
+          capturedIntact
+        });
+        if (!outcome) {
+          outcome = {
+            eyebrow: `${m ? m.code : 'SORTIE'} · ${m ? m.title.toUpperCase() : 'CAMPAIGN'}`,
+            heading: won ? 'SORTIE VICTORY' : 'SORTIE FAILED',
+            subtitle: won
+              ? 'Objective achieved. Aravel System map & supply lines updated.'
+              : 'Regroup at Osteron, refit your hull, and retry the operation.'
+          };
+        }
+        outcome.isCampaign = true;
+        outcome.campaignDebrief = debrief;
+        if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
+          this.hud.syncCampaignUI();
+        }
+      }
+      this.hud.setScreenState(this.state, this.matchStats, outcome);
     }
 
     /** Spawn Aravel Union 3rd-Team Orbital Defense Platform + short-range Frontier Patrol */
@@ -4330,6 +4681,14 @@
         this._updateSurvival(dt);
       }
 
+      // Phase 2: Update Intact Station Capture & Bounded Tactical Perimeter Disengage
+      if (this.state === 'PLAYING' && this.world.capture && this.world.capture.active) {
+        this._updateCaptureObjective(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.perimeter && this.world.perimeter.active) {
+        this._updateCampaignPerimeter(dt);
+      }
+
       if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
@@ -4337,7 +4696,7 @@
       this._syncPrimaryEnemyRef();
       this.effects.update(dt);
 
-      // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Skirmish)
+      // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Capture vs Skirmish)
       if (this.state === 'PLAYING') {
         if (this.world.convoy && this.world.convoy.active) {
           const c = this.world.convoy;
@@ -4349,10 +4708,7 @@
               if (player.alive && allResolved) {
                 won = c.side === 'raid' ? c.attackerScore >= 2 : c.freightersSafe >= 1;
               }
-              this.state = won ? 'VICTORY' : 'DEFEAT';
-              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
-              this.audio.playMatchResult(won);
-              this.hud.setScreenState(this.state, this.matchStats, this._buildConvoyOutcome(won));
+              this._finishMatch(won, this._buildConvoyOutcome(won), false);
             }
           }
         } else if (this.world.siege && this.world.siege.active) {
@@ -4387,10 +4743,7 @@
           if (resolved) {
             this.endDelayTimer += dt;
             if (this.endDelayTimer >= 0.85) {
-              this.state = won ? 'VICTORY' : 'DEFEAT';
-              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
-              this.audio.playMatchResult(won);
-              this.hud.setScreenState(this.state, this.matchStats, this._buildSiegeOutcome(won));
+              this._finishMatch(won, this._buildSiegeOutcome(won), false);
             }
           }
         } else if (this.world.survival && this.world.survival.active) {
@@ -4401,10 +4754,32 @@
             this.endDelayTimer += dt;
             if (this.endDelayTimer >= 0.85) {
               const won = gauntletWon || (sv.mode === 'endless' && sv.wavesCleared >= 5);
-              this.state = won ? 'VICTORY' : 'DEFEAT';
-              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
-              this.audio.playMatchResult(won);
-              this.hud.setScreenState(this.state, this.matchStats, this._buildSurvivalOutcome(gauntletWon));
+              this._finishMatch(won, this._buildSurvivalOutcome(gauntletWon), false);
+            }
+          }
+        } else if (this.world.capture && this.world.capture.active) {
+          let aliveEnemyEscorts = 0;
+          for (let i = 0; i < ships.length; i++) {
+            if (ships[i].team === 'enemy' && ships[i].alive && !ships[i].isCaptureTarget) {
+              aliveEnemyEscorts++;
+            }
+          }
+          const captured = this.world.capture.state === 'captured';
+          if (!player.alive || (captured && aliveEnemyEscorts === 0)) {
+            this.endDelayTimer += dt;
+            if (this.endDelayTimer >= 0.85) {
+              const won = Boolean(player.alive && captured);
+              this._finishMatch(
+                won,
+                {
+                  eyebrow: won ? 'INTACT CAPTURE COMPLETE' : 'ASSAULT REPELLED',
+                  heading: won ? 'STATION CAPTURED' : 'DEFEAT',
+                  subtitle: won
+                    ? `${this.world.capture.name} boarded and secured intact for The Bellar Treaty.`
+                    : 'Your flagship was lost before securing the orbital station.'
+                },
+                false
+              );
             }
           }
         } else {
@@ -4415,10 +4790,7 @@
           if (aliveEnemies === 0 || !player.alive) {
             this.endDelayTimer += dt;
             if (this.endDelayTimer >= 0.85) {
-              this.state = aliveEnemies === 0 ? 'VICTORY' : 'DEFEAT';
-              this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
-              this.audio.playMatchResult(this.state === 'VICTORY');
-              this.hud.setScreenState(this.state, this.matchStats);
+              this._finishMatch(aliveEnemies === 0, null, false);
             }
           }
         }
