@@ -56,16 +56,6 @@
         shieldEnergyPerDamageMult: 0.84,
         frontArcDeltaDeg: 0
       },
-      thermal: {
-        maxHeat: 100,
-        coolRatePerSec: 26,
-        coolDelay: 0.30,
-        energyWeaponHeatMult: 0.78,
-        kineticWeaponHeatMult: 1.06,
-        boostHeatPerSec: 15,
-        shieldHitHeatFactor: 0.13,
-        overheatResumeRatio: 0.50
-      },
       defaultSubsystems: {
         reactor: 'harmonic_grid',
         engine: 'balanced',
@@ -73,9 +63,9 @@
         armor: 'standard'
       },
       allowedSubsystems: {
-        reactor: ['harmonic_grid', 'balanced', 'fast_recharge', 'high_capacity'],
+        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'harmonic_grid'],
         engine: ['balanced', 'agile', 'high_speed'],
-        shield: ['phase_aegis', 'standard', 'focused', 'wide_arc'],
+        shield: ['standard', 'focused', 'wide_arc', 'phase_aegis'],
         armor: ['standard', 'light', 'heavy']
       },
       weapons: {
@@ -147,16 +137,6 @@
         shieldEnergyPerDamageMult: 0.94,
         frontArcDeltaDeg: 20
       },
-      thermal: {
-        maxHeat: 122,
-        coolRatePerSec: 17,
-        coolDelay: 0.50,
-        energyWeaponHeatMult: 1.16,
-        kineticWeaponHeatMult: 1.12,
-        boostHeatPerSec: 20,
-        shieldHitHeatFactor: 0.18,
-        overheatResumeRatio: 0.58
-      },
       defaultSubsystems: {
         reactor: 'liturgical_core',
         engine: 'balanced',
@@ -164,9 +144,9 @@
         armor: 'heavy'
       },
       allowedSubsystems: {
-        reactor: ['liturgical_core', 'balanced', 'high_capacity', 'fast_recharge'],
+        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'liturgical_core'],
         engine: ['balanced', 'agile', 'high_speed'],
-        shield: ['bastion_barrier', 'standard', 'wide_arc', 'focused'],
+        shield: ['standard', 'focused', 'wide_arc', 'bastion_barrier'],
         armor: ['heavy', 'standard', 'light']
       },
       weapons: {
@@ -238,16 +218,6 @@
         shieldEnergyPerDamageMult: 1.22,
         frontArcDeltaDeg: -25
       },
-      thermal: {
-        maxHeat: 88,
-        coolRatePerSec: 19,
-        coolDelay: 0.44,
-        energyWeaponHeatMult: 1.22,
-        kineticWeaponHeatMult: 0.80,
-        boostHeatPerSec: 21,
-        shieldHitHeatFactor: 0.24,
-        overheatResumeRatio: 0.54
-      },
       defaultSubsystems: {
         reactor: 'surge_capacitor',
         engine: 'high_speed',
@@ -255,9 +225,9 @@
         armor: 'standard'
       },
       allowedSubsystems: {
-        reactor: ['surge_capacitor', 'balanced', 'fast_recharge', 'high_capacity'],
+        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'surge_capacitor'],
         engine: ['high_speed', 'balanced', 'agile'],
-        shield: ['scrap_baffle', 'standard', 'focused', 'wide_arc'],
+        shield: ['standard', 'focused', 'wide_arc', 'scrap_baffle'],
         armor: ['standard', 'heavy', 'light']
       },
       weapons: {
@@ -329,16 +299,6 @@
         shieldEnergyPerDamageMult: 1.0,
         frontArcDeltaDeg: -10
       },
-      thermal: {
-        maxHeat: 112,
-        coolRatePerSec: 23,
-        coolDelay: 0.36,
-        energyWeaponHeatMult: 1.04,
-        kineticWeaponHeatMult: 0.86,
-        boostHeatPerSec: 16,
-        shieldHitHeatFactor: 0.15,
-        overheatResumeRatio: 0.50
-      },
       defaultSubsystems: {
         reactor: 'balanced',
         engine: 'agile',
@@ -346,7 +306,7 @@
         armor: 'heavy'
       },
       allowedSubsystems: {
-        reactor: ['balanced', 'high_capacity', 'fast_recharge'],
+        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked'],
         engine: ['balanced', 'agile'],
         shield: ['standard', 'focused'],
         armor: ['heavy', 'standard']
@@ -457,7 +417,6 @@
       out.frontArcHalfAngle = clampedDeg * (Math.PI / 180);
     }
 
-    out.thermal = Object.assign({}, f.thermal);
     return out;
   }
 

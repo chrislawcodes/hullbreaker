@@ -27,45 +27,58 @@
           id: 'balanced',
           name: 'Balanced',
           shortName: 'BAL REACTOR',
-          proText: '100 EN · 17/s · Std Cooling',
+          proText: '100 EN · 17/s Regen',
           conText: 'Standard baseline',
-          summary: '100 EN · 17/s Regen · Standard thermal dissipation',
+          summary: '100 EN · 17/s Regen · Standard balanced core',
           mods: {
             maxEnergyMult: 1.0,
             energyRegenMult: 1.0,
-            energyRegenDelayMult: 1.0,
-            maxHeatMult: 1.0,
-            coolRateMult: 1.0
+            energyRegenDelayMult: 1.0
           }
         },
         {
           id: 'high_capacity',
           name: 'High Capacity',
           shortName: 'HI-CAP',
-          proText: '+45% EN · +18% Heat Cap',
-          conText: '-6% Regen · -10% Cooling',
-          summary: '+45% Energy · +18% Thermal Ceiling · -6% Regen · -10% Cooling',
+          proText: '+45% EN',
+          conText: '-6% Regen',
+          summary: '+45% Energy · -6% Regen',
           mods: {
             maxEnergyMult: 1.45,
             energyRegenMult: 0.94,
-            energyRegenDelayMult: 1.0,
-            maxHeatMult: 1.18,
-            coolRateMult: 0.90
+            energyRegenDelayMult: 1.0
           }
         },
         {
           id: 'fast_recharge',
           name: 'Fast Recharge',
           shortName: 'FAST CHG',
-          proText: '+22% Regen · +20% Cooling',
-          conText: '-20% EN · -12% Heat Cap',
-          summary: '+22% Regen · -25% Delay · +20% Cooling · -20% Energy',
+          proText: '+22% Regen · -25% Delay',
+          conText: '-20% EN',
+          summary: '+22% Regen · -25% Delay · -20% Energy',
           mods: {
             maxEnergyMult: 0.8,
             energyRegenMult: 1.22,
-            energyRegenDelayMult: 0.75,
-            maxHeatMult: 0.88,
-            coolRateMult: 1.20
+            energyRegenDelayMult: 0.75
+          }
+        },
+        {
+          id: 'overclocked',
+          name: 'Overclocked',
+          shortName: 'RUN HOT',
+          proText: '+24% Regen · +16% RoF · Hot <35% EN',
+          conText: '-15% EN · Overheats at 0 EN',
+          summary: 'Run Hot Core: +24% Regen · +16% Fire Rate (+14% more below 35% EN) · -15% EN · Vents if drained to 0 EN',
+          mods: {
+            maxEnergyMult: 0.85,
+            energyRegenMult: 1.24,
+            energyRegenDelayMult: 0.82,
+            weaponFireRateMult: 1.16,
+            runHot: true,
+            hotThreshold: 0.35,
+            hotFireRateBonus: 0.14,
+            overheatStallSec: 1.15,
+            overheatResumeRatio: 0.32
           }
         },
         {
@@ -74,16 +87,14 @@
           shortName: 'HARMONIC',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '+30% Cooling · -20% Energy Heat · +10% Regen',
-          conText: '-10% Max EN',
-          summary: 'Bellar Treaty Smart-Grid: +30% Cooling · -20% Energy Weapon Heat · +10% Regen · -10% Max EN',
+          proText: '+16% Regen · -32% Delay · -12% Energy Wpn EN',
+          conText: '-12% Max EN',
+          summary: 'Bellar Treaty Smart-Grid: +16% Regen · -32% Regen Delay · -12% Energy Weapon Cost · -12% Max EN',
           mods: {
-            maxEnergyMult: 0.90,
-            energyRegenMult: 1.10,
-            energyRegenDelayMult: 0.88,
-            maxHeatMult: 1.05,
-            coolRateMult: 1.30,
-            energyHeatMult: 0.80
+            maxEnergyMult: 0.88,
+            energyRegenMult: 1.16,
+            energyRegenDelayMult: 0.68,
+            energyWeaponCostMult: 0.88
           }
         },
         {
@@ -92,17 +103,19 @@
           shortName: 'LITURGICAL',
           factionId: 'concord',
           factionBadge: 'CONCORD',
-          proText: '+35% EN · +32% Heat Cap',
-          conText: '-22% Cooling · +14% Wpn Heat',
-          summary: 'Meridian Concord Heavy-Core: +35% Energy · +32% Heat Ceiling · -22% Cooling · +14% Weapon Heat',
+          proText: '+52% EN · -15% Shield Hit Drain',
+          conText: '-14% Regen · Overheats at 0 EN',
+          summary: 'Meridian Concord Heavy-Core: +52% Energy · -15% Shield Hit Drain · -14% Regen · Aging core overheats if drained to 0 EN',
           mods: {
-            maxEnergyMult: 1.35,
-            energyRegenMult: 0.96,
-            energyRegenDelayMult: 1.05,
-            maxHeatMult: 1.32,
-            coolRateMult: 0.78,
-            energyHeatMult: 1.14,
-            kineticHeatMult: 1.14
+            maxEnergyMult: 1.52,
+            energyRegenMult: 0.86,
+            energyRegenDelayMult: 1.08,
+            shieldEnergyPerDamageMult: 0.85,
+            runHot: true,
+            hotThreshold: 0.20,
+            hotFireRateBonus: 0.0,
+            overheatStallSec: 1.25,
+            overheatResumeRatio: 0.28
           }
         },
         {
@@ -111,17 +124,21 @@
           shortName: 'SURGE CAP',
           factionId: 'freehold',
           factionBadge: 'FREEHOLD',
-          proText: '+18% Boost · -20% Kinetic/Msl Heat',
-          conText: '-15% Heat Cap · -10% Regen',
-          summary: 'Freehold Jury-Rigged Surge: +18% Boost Force · -20% Kinetic & Missile Heat · -15% Heat Cap · -10% Regen',
+          proText: '+20% Boost · -18% Boost EN · +12% RoF',
+          conText: '-15% EN · Overheats at 0 EN',
+          summary: 'Freehold Surge Capacitor: +20% Boost · -18% Boost Cost · +12% Fire Rate (Runs Hot <35% EN) · -15% EN · Overheats at 0 EN',
           mods: {
-            maxEnergyMult: 0.95,
-            energyRegenMult: 0.90,
-            energyRegenDelayMult: 0.92,
-            maxHeatMult: 0.85,
-            coolRateMult: 1.04,
-            kineticHeatMult: 0.80,
-            boostForceMult: 1.18
+            maxEnergyMult: 0.85,
+            energyRegenMult: 1.02,
+            energyRegenDelayMult: 0.90,
+            boostForceMult: 1.20,
+            boostEnergyMult: 0.82,
+            weaponFireRateMult: 1.12,
+            runHot: true,
+            hotThreshold: 0.35,
+            hotFireRateBonus: 0.12,
+            overheatStallSec: 1.10,
+            overheatResumeRatio: 0.30
           }
         }
       ]
@@ -239,14 +256,15 @@
           shortName: 'PHASE AEGIS',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '180° Arc · -22% Hit Drain · -20% Upkeep',
-          conText: '+18% Shield Hit Heat',
-          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° arc · -22% hit drain · -20% upkeep · +18% shield thermal load',
+          proText: '180° Arc · -22% Energy Hit Drain · -18% Upkeep',
+          conText: '+14% Kinetic Hit Drain',
+          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° arc · -22% energy hit drain · -18% upkeep · +14% kinetic hit drain',
           mods: {
             frontArcDeg: 90,
-            shieldEnergyPerDamageMult: 0.78,
-            shieldUpkeepMult: 0.80,
-            shieldHeatMult: 1.18
+            shieldEnergyPerDamageMult: 0.94,
+            shieldEnergyHitMult: 0.78,
+            shieldKineticHitMult: 1.14,
+            shieldUpkeepMult: 0.82
           }
         },
         {
@@ -255,14 +273,13 @@
           shortName: 'BASTION 220°',
           factionId: 'concord',
           factionBadge: 'CONCORD',
-          proText: '220° Fortress Arc · -12% Hit Drain',
-          conText: '+24% Upkeep · +20% Shield Heat',
-          summary: 'Meridian Concord Bastion Barrier: 220° armored frontal barrier · -12% hit drain · +24% upkeep',
+          proText: '220° Fortress Arc · -16% Hit Drain',
+          conText: '+26% Upkeep',
+          summary: 'Meridian Concord Bastion Barrier: 220° armored frontal barrier · -16% hit drain · +26% upkeep',
           mods: {
             frontArcDeg: 110,
-            shieldEnergyPerDamageMult: 0.88,
-            shieldUpkeepMult: 1.24,
-            shieldHeatMult: 1.20
+            shieldEnergyPerDamageMult: 0.84,
+            shieldUpkeepMult: 1.26
           }
         },
         {
@@ -271,14 +288,15 @@
           shortName: 'BAFFLE 130°',
           factionId: 'freehold',
           factionBadge: 'FREEHOLD',
-          proText: '-35% Upkeep · -30% Shield Heat',
-          conText: '130° Narrow Arc · +22% Hit Drain',
-          summary: 'Freehold Scrap-Baffle: narrow 130° shield arc · very low upkeep & thermal load · higher hit drain',
+          proText: '-35% Upkeep · -16% Kinetic Hit Drain',
+          conText: '130° Narrow Arc · +20% Energy Hit Drain',
+          summary: 'Freehold Scrap-Baffle: narrow 130° arc · -35% upkeep · shrugs off kinetics · weaker vs energy fire',
           mods: {
             frontArcDeg: 65,
-            shieldEnergyPerDamageMult: 1.22,
-            shieldUpkeepMult: 0.65,
-            shieldHeatMult: 0.70
+            shieldEnergyPerDamageMult: 1.04,
+            shieldKineticHitMult: 0.84,
+            shieldEnergyHitMult: 1.20,
+            shieldUpkeepMult: 0.65
           }
         }
       ]
@@ -420,13 +438,13 @@
       const en = Math.round(baseShipDef.maxEnergy * (m.maxEnergyMult || 1));
       const reg = Math.round(baseShipDef.energyRegenPerSec * (m.energyRegenMult || 1) * 10) / 10;
       if (opt.id === 'balanced') {
-        return { proText: `${en} EN · ${reg}/s · Std Cool`, conText: 'Standard baseline', summary: `${en} EN · ${reg}/s Regen` };
+        return { proText: `${en} EN · ${reg}/s Regen`, conText: 'Standard baseline', summary: `${en} EN · ${reg}/s Regen` };
       }
       if (opt.id === 'high_capacity') {
-        return { proText: `+45% EN (${en}) · +18% Heat Cap`, conText: `-6% Regen (${reg}/s) · -10% Cool`, summary: opt.summary };
+        return { proText: `+45% EN (${en})`, conText: `-6% Regen (${reg}/s)`, summary: opt.summary };
       }
       if (opt.id === 'fast_recharge') {
-        return { proText: `+22% Regen (${reg}/s) · +20% Cool`, conText: `-20% EN (${en}) · -12% Heat Cap`, summary: opt.summary };
+        return { proText: `+22% Regen (${reg}/s) · -25% Delay`, conText: `-20% EN (${en})`, summary: opt.summary };
       }
       return { proText: opt.proText, conText: `${opt.conText} (${en} EN · ${reg}/s)`, summary: opt.summary };
     }

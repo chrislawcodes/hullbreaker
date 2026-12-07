@@ -186,7 +186,7 @@ function verifyStrictCSP(htmlContent) {
     throw new Error(`Expected NEURAL ACE badge, got ${aceBadge}`);
   }
 
-  // Phase 1 Sanity: Verify all 4 Aravel factions, Universal Thermal Heat, and 3-team Union detachment
+  // Phase 1 Sanity: Verify all 4 Aravel factions, Overclocked "Run Hot" reactor, and 3-team Union detachment
   if (!HB.Factions || Object.keys(HB.Factions.FACTIONS).length !== 4) {
     throw new Error('Expected 4 factions in HB.Factions.FACTIONS!');
   }
@@ -199,9 +199,10 @@ function verifyStrictCSP(htmlContent) {
   if (!game.world.unionPlatform || game.world.diplomacy.unionHostileToPlayer) {
     throw new Error('Expected neutral Aravel Union platform on unionPresence=neutral!');
   }
-  game.world.player.addHeat(150);
+  // Freehold Surge Capacitor is a Run Hot reactor: draining to 0 EN triggers OVERHEAT venting cleanly
+  game.world.player.consumeEnergy(game.world.player.energy);
   if (!game.world.player.overheated) {
-    throw new Error('Expected player ship to enter Thermal Overheat at maxHeat!');
+    throw new Error('Expected Run Hot reactor to enter Overheat when pushed to 0 EN!');
   }
   game.unionPresence = 'none';
   game.playerFaction = 'treaty';

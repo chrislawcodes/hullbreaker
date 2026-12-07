@@ -1946,7 +1946,6 @@
         { key: 'hull', label: 'HULL' },
         { key: 'energy', label: 'ENERGY' },
         { key: 'recharge', label: 'RECHARGE' },
-        { key: 'cooling', label: 'THERMAL COOLING' },
         { key: 'speed', label: 'SPEED / BOOST' },
         { key: 'turn', label: 'TURN RATE' },
         { key: 'shieldArc', label: 'SHIELD ARC' }
@@ -2048,18 +2047,6 @@
         base.energyRegenPerSec * 1.42,
         `${this._formatRegenRate(eff.energyRegenPerSec)} /s`
       );
-      const classScale =
-        base.shipClass === 'Frigate' ? 1.55 : base.shipClass === 'Corvette' ? 1.25 : 1.0;
-      const baseCool = 22 * classScale;
-      const effCool = (eff.thermal && eff.thermal.coolRatePerSec) || baseCool;
-      const effMaxHeat = (eff.thermal && eff.thermal.maxHeat) || Math.round(100 * classScale);
-      updateBar(
-        'cooling',
-        effCool,
-        baseCool,
-        baseCool * 1.7,
-        `${Math.round(effCool)}/s · ${effMaxHeat} CAP`
-      );
       updateBar(
         'speed',
         eff.maxBoostSpeed,
@@ -2144,7 +2131,8 @@
         }
       });
       if (ref.optGrid) {
-        ref.optGrid.classList.toggle('cols-4', visibleCount >= 4);
+        ref.optGrid.classList.toggle('cols-4', visibleCount === 4);
+        ref.optGrid.classList.toggle('cols-5', visibleCount >= 5);
       }
     }
 
@@ -4707,11 +4695,13 @@
       this.elPlayerHullFill.classList.toggle('warn', pHullPct <= 0.55 && pHullPct > 0.28);
       this.elPlayerHullFill.classList.toggle('critical', pHullPct <= 0.28);
 
-      // Player Unified Reactor Energy (no overload lockout)
+      // Player Unified Reactor Energy (pure Reactor Energy + optional "Run Hot" indicator)
       const pEnergyPct = HB.Math.clamp(player.energy / player.maxEnergy, 0, 1);
       this.elPlayerEnergyText.textContent = `${Math.floor(player.energy)} / ${player.maxEnergy}`;
       this.elPlayerEnergyFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
       this.elPlayerEnergyFill.classList.remove('overload');
+      this.elPlayerEnergyFill.classList.toggle('is-hot', Boolean(player.runningHot && !player.overheated));
+      this.elPlayerEnergyFill.classList.toggle('is-overheat', Boolean(player.overheated));
 
       const draining =
         player.shieldActive ||
@@ -4719,39 +4709,19 @@
         (player.isFiringBeam && player.isFiringBeam()) ||
         (player.isFiringTether && player.isFiringTether());
       this.elReactorTag.className = 'reactor-tag';
-      if (draining) {
+      if (player.overheated) {
+        this.elReactorTag.textContent = 'OVERHEAT';
+        this.elReactorTag.classList.add('overheat');
+      } else if (player.runningHot) {
+        this.elReactorTag.textContent = 'RUNNING HOT';
+        this.elReactorTag.classList.add('running-hot');
+      } else if (draining) {
         this.elReactorTag.textContent = 'DRAINING';
         this.elReactorTag.classList.add('draining');
       } else if (player.energy < player.maxEnergy - 0.5 && player.energyRegenDelayTimer <= 0) {
         this.elReactorTag.textContent = 'CHARGING';
       } else {
         this.elReactorTag.textContent = 'STABLE';
-      }
-
-      // Player Universal Thermal Heat / Overheat Gauge
-      if (this.elPlayerHeatFill && this.elPlayerHeatText) {
-        const pHeatMax = Math.max(player.maxHeat || 100, 1);
-        const pHeatPct = HB.Math.clamp((player.heat || 0) / pHeatMax, 0, 1);
-        const isOver = Boolean(player.overheated);
-        const isWarm = !isOver && pHeatPct >= 0.7;
-        this.elPlayerHeatText.textContent = isOver
-          ? `VENT ${Math.round(pHeatPct * 100)}%`
-          : `${Math.round(pHeatPct * 100)}%`;
-        this.elPlayerHeatFill.style.width = `${(pHeatPct * 100).toFixed(1)}%`;
-        this.elPlayerHeatFill.classList.toggle('is-warm', isWarm);
-        this.elPlayerHeatFill.classList.toggle('is-overheat', isOver);
-        if (this.elHeatTag) {
-          this.elHeatTag.className = 'heat-tag';
-          if (isOver) {
-            this.elHeatTag.textContent = 'OVERHEAT';
-            this.elHeatTag.classList.add('overheat');
-          } else if (isWarm) {
-            this.elHeatTag.textContent = 'HOT';
-            this.elHeatTag.classList.add('warm');
-          } else {
-            this.elHeatTag.textContent = 'COOL';
-          }
-        }
       }
 
       // Shield & Boost Chips (no overload lockout; Fighters are shield-free so Shield chip stays hidden)
@@ -5043,20 +5013,14 @@
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
 
       const eEnergyPct = HB.Math.clamp(enemy.energy / enemy.maxEnergy, 0, 1);
-      this.elEnemyEnergyText.textContent = `${Math.floor(enemy.energy)}`;
+      this.elEnemyEnergyText.textContent = enemy.overheated
+        ? `OVERHEAT · ${Math.floor(enemy.energy)}`
+        : enemy.runningHot
+          ? `HOT · ${Math.floor(enemy.energy)}`
+          : `${Math.floor(enemy.energy)}`;
       this.elEnemyEnergyFill.style.width = `${(eEnergyPct * 100).toFixed(1)}%`;
-
-      if (this.elEnemyHeatFill && this.elEnemyHeatText) {
-        const eHeatMax = Math.max(enemy.maxHeat || 100, 1);
-        const eHeatPct = HB.Math.clamp((enemy.heat || 0) / eHeatMax, 0, 1);
-        const eOver = Boolean(enemy.overheated);
-        this.elEnemyHeatText.textContent = eOver
-          ? `OVERHEAT ${Math.round(eHeatPct * 100)}%`
-          : `${Math.round(eHeatPct * 100)}%`;
-        this.elEnemyHeatFill.style.width = `${(eHeatPct * 100).toFixed(1)}%`;
-        this.elEnemyHeatFill.classList.toggle('is-warm', !eOver && eHeatPct >= 0.7);
-        this.elEnemyHeatFill.classList.toggle('is-overheat', eOver);
-      }
+      this.elEnemyEnergyFill.classList.toggle('is-hot', Boolean(enemy.runningHot && !enemy.overheated));
+      this.elEnemyEnergyFill.classList.toggle('is-overheat', Boolean(enemy.overheated));
 
       const range = Math.round(
         HB.Math.dist(player.body.x, player.body.y, enemy.body.x, enemy.body.y)

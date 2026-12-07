@@ -1491,14 +1491,14 @@
     }
 
     /** Faction-matched 1984 OVA hand-inked armor palette for turrets & station mounts */
-    /** Visual radiator heat glow on hull stern when reactor heat > 70% or thermally overheated */
+    /** Visual radiator glow on hull stern ONLY when a "Run Hot" reactor is running hot or venting overheat */
     _drawThermalGlow(ctx, ship, radius, offsetX, spreadY) {
-      if (!ship || !ship.maxHeat || ship.isOrbitalBase || ship.isFreighter) return;
-      const ratio = ship.heat / Math.max(ship.maxHeat, 1);
-      if (!ship.overheated && ratio < 0.70) return;
+      if (!ship || ship.isOrbitalBase || ship.isFreighter) return;
+      if (!ship.overheated && !ship.runningHot) return;
+      const pulse = Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.018);
       const intensity = ship.overheated
-        ? 0.62 + 0.25 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.018)
-        : HB.Math.clamp((ratio - 0.70) / 0.30, 0, 1) * 0.45;
+        ? 0.62 + 0.25 * pulse
+        : 0.34 + 0.12 * pulse;
       const ox = offsetX || -14;
       const sy = spreadY || 6;
       const r = radius || 14;
