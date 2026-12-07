@@ -5,9 +5,12 @@
 
   /**
    * Aravel System Campaign Data Registry (Phase 2 + Phase 3).
-   * - 14 canonical celestial locations across 3 concentric zones + Fog of War
-   * - 4-Passage Middle Belt rules (Cinder Crossing, The Quiet, Dusk Yard, The Scrapyard)
-   * - 5-Resource Behind-the-Scenes Living Economy & 4 Automated Freighter Lanes
+   * - 15 celestial locations across a vast true-feel solar system (0.4 AU -> 9.6 AU)
+   * - Slow turn-based Keplerian orbits (inner worlds orbit faster than outer rim)
+   * - Massive Cinder Belt with 2 Public Crossings (Cinder Crossing & Lantern Cut),
+   *   1 Public Drydock (Dusk Yard), 1 Hidden Repulsor Cut (The Quiet), and
+   *   1 Secret Freehold Hub (The Scrapyard — starts hidden under Fog of War)
+   * - 5-Resource Behind-the-Scenes Living Economy & 4 Dynamic Freighter Lanes
    * - Act 1 Vertical Slice: 8 escalating Bellar Treaty "Cold Peace" missions
    */
 
@@ -86,32 +89,41 @@
   };
 
   /**
-   * 14 Aravel System Nodes (normalized polar coords r=0..1, a=radians).
+   * 15 Aravel System Nodes in vast-scale polar map coordinates:
+   * - r: normalized system radius (0.13 inner core -> 0.40..0.56 wide Cinder Belt -> 0.73..0.97 outer rim)
+   * - a: initial orbital angle in radians
+   * - orbitDegPerTurn: slow Keplerian orbital advance per campaign turn (+5 days)
+   * - au: flavor astronomical distance for tactical chart readouts
    */
   const SECTORS = [
+    // --- INNER CORE (0.4 - 1.3 AU, tight warm orbits) ---
     {
       id: 'rost',
       name: 'Rost',
       subtitle: 'Aravel I · Iron Strip Mines',
       zone: 'INNER CORE',
-      r: 0.21,
-      a: -2.45,
-      size: 11,
+      au: 0.45,
+      r: 0.14,
+      a: -2.35,
+      orbitDegPerTurn: 11.5,
+      size: 7.5,
       color: '#d97757',
       initialOwner: 'concord',
       initialRevealed: true,
       arena: 'planet',
       primaryResource: 'metals',
-      desc: 'Scorched, airless iron-slag planet close to Aravel. Held by an under-supplied Concord skeleton garrison — prime early raid target.'
+      desc: 'Scorched, airless iron-slag planet hugging Aravel. Held by an under-supplied Concord skeleton garrison — prime early raid target when its orbit aligns.'
     },
     {
       id: 'hearth',
       name: 'Hearth',
       subtitle: 'Aravel II · Union Homeworld',
       zone: 'INNER CORE',
-      r: 0.25,
-      a: -0.65,
-      size: 15,
+      au: 0.92,
+      r: 0.20,
+      a: -0.58,
+      orbitDegPerTurn: 7.5,
+      size: 10.5,
       color: '#4ade80',
       initialOwner: 'union',
       initialRevealed: true,
@@ -124,185 +136,235 @@
       name: 'Pell & Grit',
       subtitle: 'Red-Rock + Rare Ore Moon',
       zone: 'INNER CORE',
-      r: 0.27,
-      a: 1.55,
-      size: 12,
+      au: 1.35,
+      r: 0.25,
+      a: 1.62,
+      orbitDegPerTurn: 5.5,
+      size: 8.5,
       color: '#c27a56',
       initialOwner: 'union',
       initialRevealed: true,
       arena: 'planet',
       primaryResource: 'cores',
-      desc: 'Wind-scoured frontier domes on Pell with scarred moon Grit refining critical reactor electronics near the belt edge.'
+      desc: 'Wind-scoured frontier domes on Pell with scarred moon Grit refining critical reactor electronics near the inner belt edge.'
     },
+
+    // --- MASSIVE CINDER BELT (2.2 - 3.6 AU, wide rocky band wrapping 360°) ---
     {
       id: 'cinder_crossing',
       name: 'Cinder Crossing',
-      subtitle: 'Heavy Highway · Toll Fortress',
-      zone: 'MIDDLE BELT',
-      beltPassage: 'HEAVY HIGHWAY · Concord Tolls (All Hulls)',
-      r: 0.50,
-      a: -1.15,
-      size: 13,
+      subtitle: 'Public Imperial Tollway',
+      zone: 'CINDER BELT',
+      beltPassage: 'PUBLIC HIGHWAY · Concord Armored Tollway (All Hulls)',
+      isPublicCrossing: true,
+      au: 2.75,
+      r: 0.47,
+      a: -1.08,
+      orbitDegPerTurn: 2.8,
+      size: 9.5,
       color: '#fb7185',
       initialOwner: 'concord',
       initialRevealed: true,
       arena: 'asteroids',
       primaryResource: 'fuel',
-      desc: 'The sole beacon-cleared deep corridor across the Cinder Belt wide enough for bulk tankers and capital ships. Heavily taxed by Concord.'
+      desc: 'The heavily armored imperial highway through the Cinder Belt, kept clear for bulk tankers and capital fleets — for a steep Concord toll.'
     },
     {
-      id: 'scrapyard',
-      name: 'The Scrapyard',
-      subtitle: 'Raider Backdoor · Salvage Hub',
-      zone: 'MIDDLE BELT',
-      beltPassage: 'RAIDER BACKDOOR · Hostile Freehold Debris',
-      r: 0.52,
-      a: 0.65,
-      size: 11,
-      color: '#f59e0b',
-      initialOwner: 'freehold',
+      id: 'lantern_cut',
+      name: 'Lantern Cut',
+      subtitle: 'Public Union Crossing · Clearing Satellites',
+      zone: 'CINDER BELT',
+      beltPassage: 'PUBLIC CROSSING · Union Asteroid-Clearing Satellites (Collapses if disrupted!)',
+      isPublicCrossing: true,
+      au: 2.80,
+      r: 0.48,
+      a: 2.15,
+      orbitDegPerTurn: 2.8,
+      size: 9.5,
+      color: '#34d399',
+      initialOwner: 'union',
       initialRevealed: true,
       arena: 'asteroids',
+      beltCrossing: 'lantern_cut',
       primaryResource: 'parts',
-      desc: 'Hidden Freehold chop-shop deep in soot-dark rocks where licensed haulers are secretly bolted with naval torpedo racks.'
-    },
-    {
-      id: 'quiet',
-      name: 'The Quiet',
-      subtitle: 'Stealth Rat-Run · Thermal Sinks',
-      zone: 'MIDDLE BELT',
-      beltPassage: 'STEALTH RAT-RUN · Fighters & Corvettes',
-      r: 0.50,
-      a: 2.35,
-      size: 10,
-      color: '#64748b',
-      initialOwner: 'unclaimed',
-      initialRevealed: true,
-      arena: 'asteroids',
-      primaryResource: 'cores',
-      desc: 'Dense cluster of radar-absorbing soot asteroids letting small strike wings and couriers bypass Cinder Crossing unseen.'
+      desc: 'A second public commercial channel blasted by Aravel miners on the far side of the belt. Kept open by Union kinetic satellites shooting incoming rocks — if fighting diverts or destroys the satellites, the cut collapses!'
     },
     {
       id: 'dusk_yard',
       name: 'Dusk Yard',
-      subtitle: 'Diplomatic Berth · Capital Drydock',
-      zone: 'MIDDLE BELT',
-      beltPassage: 'DIPLOMATIC BERTH · Open in Union Stage 1',
-      r: 0.53,
-      a: -2.95,
-      size: 14,
+      subtitle: 'Public Hub · Capital Drydock',
+      zone: 'CINDER BELT',
+      beltPassage: 'PUBLIC DRYDOCK · Union Capital Berth (Open in Stage 1)',
+      au: 2.45,
+      r: 0.43,
+      a: -2.88,
+      orbitDegPerTurn: 3.0,
+      size: 10.0,
       color: '#a3b8cc',
       initialOwner: 'union',
       initialRevealed: true,
       arena: 'asteroids',
       primaryResource: 'parts',
-      desc: 'Hollowed-out dwarf planet housing Aravel’s only zero-G drydock capable of building capital warships. Union-run with Freehold hauling contracts.'
+      desc: 'Hollowed-out dwarf planet on the belt’s inner edge housing Aravel’s only zero-G drydock capable of overhauling capital warships.'
     },
+    {
+      id: 'quiet',
+      name: 'The Quiet',
+      subtitle: 'Hidden Repulsor Cut · Rocky Mouths',
+      zone: 'CINDER BELT',
+      beltPassage: 'SECRET REPULSOR CUT · Hidden Inner Channel · Asteroids Choke Both Mouths',
+      au: 2.95,
+      r: 0.50,
+      a: 2.75,
+      orbitDegPerTurn: 2.7,
+      size: 8.0,
+      color: '#7dd3fc',
+      initialOwner: 'unclaimed',
+      initialRevealed: true,
+      arena: 'asteroids',
+      beltCrossing: 'quiet_repulsor',
+      primaryResource: 'cores',
+      desc: 'A covert belt passage kept open by a handful of quiet, modern Repulsor-Wave satellites. Both inner and outer mouths are left choked with natural rocks so the cleared tunnel inside stays invisible to system sensors.'
+    },
+    {
+      id: 'scrapyard',
+      name: 'The Scrapyard',
+      subtitle: 'Secret Freehold Chop-Shop',
+      zone: 'CINDER BELT (SECRET)',
+      beltPassage: 'SECRET RAIDER BASE · Uncharted Freehold Salvage Maze',
+      au: 3.15,
+      r: 0.52,
+      a: 0.52,
+      orbitDegPerTurn: 2.6,
+      size: 8.5,
+      color: '#f59e0b',
+      initialOwner: 'freehold',
+      initialRevealed: false, // Secret! Hidden under Fog of War until uncovered in Act 1
+      arena: 'asteroids',
+      primaryResource: 'parts',
+      desc: 'Hidden deep inside the dense outer rim of the Cinder Belt. Nobody outside the Freehold knows its coordinates—until recon tracks armed haulers back to its secret dry-slips.'
+    },
+
+    // --- VAST OUTER RIM (5.4 - 9.6 AU, cold distant frontier) ---
     {
       id: 'osteron',
       name: 'Osteron',
       subtitle: 'Treaty Home · Storm Fuel Skimmers',
       zone: 'OUTER RIM',
-      r: 0.77,
-      a: 2.85,
-      size: 18,
+      au: 5.8,
+      r: 0.74,
+      a: 2.82,
+      orbitDegPerTurn: 1.5,
+      size: 13.5,
       color: '#34d399',
       initialOwner: 'treaty',
       initialRevealed: true,
       arena: 'planet',
       primaryResource: 'fuel',
-      desc: 'Colossal green gas giant where The Bellar Treaty operates storm-cloud fuel skimmers under a commercial charter with local ice-moon crews.'
-    },
-    {
-      id: 'sarn',
-      name: 'Sarn & Nadir',
-      subtitle: 'Concord Naval HQ & Foundry',
-      zone: 'OUTER RIM',
-      r: 0.80,
-      a: -0.55,
-      size: 17,
-      color: '#93c5fd',
-      initialOwner: 'concord',
-      initialRevealed: true,
-      arena: 'planet',
-      primaryResource: 'parts',
-      desc: 'Ringed ice giant whose frozen moon Nadir houses the Concord’s isolated central naval anchorage and weary career command staff.'
-    },
-    {
-      id: 'umber',
-      name: 'Umber',
-      subtitle: 'Sensor Relay · Dark-Side Drop',
-      zone: 'OUTER RIM',
-      r: 0.78,
-      a: -1.85,
-      size: 11,
-      color: '#475569',
-      initialOwner: 'concord',
-      initialRevealed: true,
-      arena: 'planet',
-      primaryResource: 'cores',
-      desc: 'Pitch-black outer rock. Concord runs a long-range Sensor Relay on its sunlit face while smugglers raw-jump behind its dark side.'
-    },
-    {
-      id: 'gate',
-      name: 'Aravel Gate',
-      subtitle: 'Ancient Hyperlane Relic',
-      zone: 'OUTER RIM',
-      r: 0.90,
-      a: 0.22,
-      size: 16,
-      color: '#c084fc',
-      isGate: true,
-      initialOwner: 'concord',
-      initialRevealed: true,
-      arena: 'open',
-      primaryResource: 'cores',
-      desc: 'Irreplaceable alien transit ring encrusted in Concord floodlights, control rigs, and defense turrets. The supreme prize of the system.'
+      desc: 'Colossal green gas giant far across the belt where The Bellar Treaty operates storm-cloud fuel skimmers under commercial charter with local ice-moon crews.'
     },
     {
       id: 'jags',
       name: 'The Jags',
       subtitle: 'Uncharted Tumbling Ice Field',
       zone: 'OUTER RIM (FOG)',
+      au: 6.1,
       r: 0.76,
       a: -2.42,
-      size: 9,
+      orbitDegPerTurn: 1.4,
+      size: 7.0,
       color: '#64748b',
       initialOwner: 'unclaimed',
       initialRevealed: false,
       arena: 'asteroids',
       primaryResource: 'fuel',
-      desc: 'Treacherous tumbling ice and rock field between Osteron and Sarn. Dimmed until scout intel maps its safe corridors.'
+      desc: 'Treacherous tumbling ice-and-rock field drifting between Osteron and Sarn. Dimmed until scout probes map its safe lanes.'
+    },
+    {
+      id: 'umber',
+      name: 'Umber',
+      subtitle: 'Sensor Relay · Dark-Side Drop',
+      zone: 'OUTER RIM',
+      au: 6.8,
+      r: 0.80,
+      a: -1.78,
+      orbitDegPerTurn: 1.3,
+      size: 8.0,
+      color: '#475569',
+      initialOwner: 'concord',
+      initialRevealed: true,
+      arena: 'planet',
+      primaryResource: 'cores',
+      desc: 'Pitch-black outer rock. Concord runs a long-range Sensor Relay on its sunlit face while raw-jumping smugglers slip behind its dark side.'
+    },
+    {
+      id: 'sarn',
+      name: 'Sarn & Nadir',
+      subtitle: 'Concord Naval HQ & Foundry',
+      zone: 'OUTER RIM',
+      au: 7.4,
+      r: 0.84,
+      a: -0.52,
+      orbitDegPerTurn: 1.15,
+      size: 13.0,
+      color: '#93c5fd',
+      initialOwner: 'concord',
+      initialRevealed: true,
+      arena: 'planet',
+      primaryResource: 'parts',
+      desc: 'Pale ringed ice giant whose frozen moon Nadir houses the Concord’s isolated central naval anchorage and exhausted command staff.'
     },
     {
       id: 'isk',
       name: 'Isk',
       subtitle: 'Uncharted Tilted Ice Dwarf',
       zone: 'OUTER RIM (FOG)',
-      r: 0.88,
-      a: 1.50,
-      size: 9,
+      au: 8.6,
+      r: 0.90,
+      a: 1.45,
+      orbitDegPerTurn: 0.9,
+      size: 7.0,
       color: '#64748b',
       initialOwner: 'unclaimed',
       initialRevealed: false,
       arena: 'open',
       primaryResource: 'cores',
-      desc: 'Pitch-black outer ice dwarf on an eccentric orbit — ideal blank staging ground for hidden forward listening posts.'
+      desc: 'Pitch-black outer ice dwarf on a lonely eccentric orbit — blank staging rock for secret forward listening posts.'
     },
     {
       id: 'wake',
       name: 'The Wake',
       subtitle: 'Uncharted Outer Comet Cloud',
       zone: 'OUTER RIM (FOG)',
-      r: 0.89,
-      a: 2.15,
-      size: 10,
+      au: 9.0,
+      r: 0.92,
+      a: 2.10,
+      orbitDegPerTurn: 0.85,
+      size: 7.5,
       color: '#64748b',
       initialOwner: 'freehold',
       initialRevealed: false,
       arena: 'asteroids',
       primaryResource: 'fuel',
-      desc: 'Untracked comet cloud along the system rim where Freehold tankers crack crude fuel and blockade-runners make raw jumps.'
+      desc: 'Untracked icy comet cloud drifting along the system rim where Freehold tankers crack crude fuel and blockade-runners make raw jumps.'
+    },
+    {
+      id: 'gate',
+      name: 'Aravel Gate',
+      subtitle: 'Ancient Hyperlane Relic',
+      zone: 'OUTER RIM',
+      au: 9.6,
+      r: 0.96,
+      a: 0.20,
+      orbitDegPerTurn: 0.7,
+      size: 12.0,
+      color: '#c084fc',
+      isGate: true,
+      initialOwner: 'concord',
+      initialRevealed: true,
+      arena: 'open',
+      primaryResource: 'cores',
+      desc: 'Irreplaceable alien transit ring floating far out in the cold deep, encrusted in Concord floodlights, control rigs, and heavy guns.'
     }
   ];
 
@@ -313,6 +375,8 @@
 
   /**
    * 4 Automated Freighter Trade Lanes (Phase 3 Living Economy).
+   * Lanes marked usesPublicCrossing automatically route through whichever open
+   * public belt crossing (Cinder Crossing vs Lantern Cut) is best aligned!
    */
   const TRADE_LANES = [
     {
@@ -322,9 +386,11 @@
       ownerFaction: 'concord',
       color: '#38bdf8',
       dashed: false,
-      nodes: ['osteron', 'cinder_crossing', 'dusk_yard', 'hearth'],
+      usesPublicCrossing: true,
+      endpoints: ['osteron', 'hearth'],
+      nodes: ['osteron', 'lantern_cut', 'hearth'],
       raidTitle: 'Raid Fuel Spine Tankers',
-      raidDesc: 'Ambush a Concord gas tanker run near Cinder Crossing to cut imperial Reactor Fuel.'
+      raidDesc: 'Ambush a Concord gas tanker run crossing the belt to cut imperial Reactor Fuel.'
     },
     {
       id: 'ore_run',
@@ -344,6 +410,8 @@
       ownerFaction: 'concord',
       color: '#facc15',
       dashed: false,
+      usesPublicCrossing: true,
+      endpoints: ['dusk_yard', 'sarn'],
       nodes: ['hearth', 'dusk_yard', 'cinder_crossing', 'sarn'],
       raidTitle: 'Disrupt Factory Loop Freighters',
       raidDesc: 'Raid military munitions haulers bound for Nadir Base to ration enemy Parts & Ammo.'
@@ -355,7 +423,7 @@
       ownerFaction: 'freehold',
       color: '#c084fc',
       dashed: true,
-      nodes: ['umber', 'quiet', 'scrapyard', 'osteron'],
+      nodes: ['umber', 'quiet', 'osteron'],
       raidTitle: 'Ambush Shadow-Lane Smugglers',
       raidDesc: 'Intercept transponder-off couriers threading The Quiet to deny enemy High-Tech Cores.'
     }
@@ -363,7 +431,6 @@
 
   /**
    * Act 1 Vertical Slice: The Bellar Treaty — 8 Escalating Cold Peace Missions.
-   * Each mission teaches a clear mechanic while moving the Aravel story forward.
    */
   const ACT1_MISSIONS = [
     {
@@ -398,10 +465,11 @@
       id: 'm2_silent_staging',
       order: 2,
       code: 'OP-02',
-      title: 'Silent Staging',
+      title: 'Thread The Quiet',
       sectorId: 'quiet',
       mode: 'skirmish',
       arena: 'asteroids',
+      beltCrossing: 'quiet_repulsor',
       enemyFaction: 'freehold',
       unionPresence: 'none',
       recommendedHull: 'fighter_mk1',
@@ -410,10 +478,10 @@
       enemyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
       enemySkill: 'rookie',
       allySkill: 'veteran',
-      teachingTag: 'ASTEROID COVER · STEALTH BELT PASSAGE',
+      teachingTag: 'REPULSOR BELT CUT · ROCKY MOUTHS',
       briefing:
-        'We cannot cross Concord-held Cinder Crossing openly. Slip through The Quiet—a soot-dark asteroid rat-run—with a wingman and clear out Freehold scouts before our Vanguard Corvettes stage inside.',
-      commsQuote: '"Treaty Intel: Use Cyan Energy to strip that Mule-Rig’s narrow front shield, then flank around the rocks."',
+        'Slip through The Quiet—a covert belt tunnel kept open by silent Repulsor-Wave satellites, with natural rock barriers choking both mouths so neither inner nor outer sensors can spot the channel. Clear out Freehold scouts inside.',
+      commsQuote: '"Treaty Intel: Watch those repulsor buoys shove rocks clear—thread the asteroid mouth and hit that Mule-Rig from the flank."',
       rewards: {
         unionTrustDelta: 4,
         unlockHull: 'corvette_mk1',
@@ -423,13 +491,14 @@
       }
     },
     {
-      id: 'm3_grit_flashpoint',
+      id: 'm3_lantern_cut_flashpoint',
       order: 3,
       code: 'OP-03',
-      title: 'Grit Ore Flashpoint',
-      sectorId: 'pell',
+      title: 'Lantern Cut Flashpoint',
+      sectorId: 'lantern_cut',
       mode: 'skirmish',
-      arena: 'planet',
+      arena: 'asteroids',
+      beltCrossing: 'lantern_cut',
       enemyFaction: 'freehold',
       unionPresence: 'neutral',
       recommendedHull: 'corvette_mk1',
@@ -438,16 +507,16 @@
       enemyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
       enemySkill: 'veteran',
       allySkill: 'veteran',
-      teachingTag: 'Q-SHIELDS · CORVETTE TURRETS · UNION DIPLOMACY',
+      teachingTag: 'Q-SHIELDS · CLEARING SATS · UNION DIPLOMACY',
       briefing:
-        'Take the helm of your new Vanguard Corvette. Freehold claim-jumpers are poaching High-Tech ore off Grit right under an Aravel Union patrol’s nose. Raise [Q] shields against volleys—and DO NOT provoke the Union platform.',
-      commsQuote: '"Union Picket: Keep your guns off our ring, Bellar. Clear the raiders and we stay friends."',
+        'Take command of your new Vanguard Corvette inside Lantern Cut. Union satellites here continuously shoot drifting asteroids to keep the public passage open—repel Freehold raiders WITHOUT provoking the Union or letting the clearing satellites go offline and collapse the cut!',
+      commsQuote: '"Lantern Control: Keep stray fire off our clearing buoys, Bellar! If those guns swing onto warships, the rocks will seal this channel!"',
       rewards: {
         unionTrustDelta: 10,
         unlockHull: null,
         flipSector: null,
         disruptResource: { resource: 'cores', faction: 'freehold', turns: 2 },
-        revealSectors: []
+        revealSectors: ['scrapyard']
       }
     },
     {
@@ -489,7 +558,7 @@
       id: 'm5_black_site_recon',
       order: 5,
       code: 'OP-05',
-      title: 'Black-Site Recon',
+      title: 'Scrapyard Black-Site',
       sectorId: 'scrapyard',
       mode: 'skirmish',
       arena: 'asteroids',
@@ -501,10 +570,10 @@
       enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
       enemySkill: 'veteran',
       allySkill: 'veteran',
-      teachingTag: 'AUTO-PD DEFENSE · OVERCLOCK / RUN HOT',
+      teachingTag: 'SECRET BELT HUB · AUTO-PD DEFENSE',
       briefing:
-        'Freehold clans are arming cargo haulers inside The Scrapyard. Punch into their debris maze, let [T] AUTO point-defense shred incoming missiles, and smash their armed Mule-Rig escorts to uncover their outer-rim smuggling charts.',
-      commsQuote: '"Scout Wing: Heavy torpedo signatures in the rocks! Keep your PD mounts online!"',
+        'Intel from Lantern Cut unmasked Freehold’s secret base—The Scrapyard—buried deep in the outer belt. Punch into their debris maze, let [T] AUTO point-defense shred incoming missiles, and smash their armed Mule-Rig haulers.',
+      commsQuote: '"Scout Wing: Found their hidden chop-shop! Heavy torpedo signatures in the rocks—keep PD online!"',
       rewards: {
         unionTrustDelta: 0,
         unlockHull: null,
@@ -532,7 +601,7 @@
       allySkill: 'veteran',
       teachingTag: 'CONVOY RAID · [1/2/3] FLEET ORDERS',
       briefing:
-        'A three-tanker Concord fuel convoy is crossing the Cinder Belt toward Nadir Base. Use [Tab] to lock tankers and [3] FOCUS TARGET to direct your wingmen. Sinking these tankers starves Concord’s Reactor Fuel for the rest of Act 1.',
+        'A three-tanker Concord fuel convoy is crossing Cinder Crossing toward Nadir Base. Use [Tab] to lock tankers and [3] FOCUS TARGET to direct your wingmen. Sinking these tankers starves Concord’s Reactor Fuel for the rest of Act 1.',
       commsQuote: '"Treaty Intel: Hit the tankers before they reach Cinder Crossing’s heavy guns—make it look like raiders."',
       rewards: {
         unionTrustDelta: -8,
@@ -586,7 +655,7 @@
       mode: 'skirmish',
       arena: 'open',
       enemyFaction: 'concord',
-      unionPresence: 'dynamic', // Neutral if Union Trust >= 45, Hostile if burned below 45!
+      unionPresence: 'dynamic',
       recommendedHull: 'frigate_mk1',
       forcePlayerHull: null,
       allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
@@ -602,7 +671,7 @@
         unlockHull: null,
         flipSector: null,
         disruptResource: { resource: 'food', faction: 'concord', turns: 3 },
-        revealSectors: ['jags', 'isk', 'wake']
+        revealSectors: ['jags', 'isk', 'wake', 'scrapyard']
       }
     }
   ];

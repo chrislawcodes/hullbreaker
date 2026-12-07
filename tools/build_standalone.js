@@ -219,12 +219,20 @@ function verifyStrictCSP(htmlContent) {
   game.startNewMatch();
   for (let t = 0; t < 60; t++) game._fixedUpdate(1 / 60);
 
-  // Phase 2 & Phase 3 Sanity: Verify Aravel System Campaign, 8 Act 1 missions, Intact Station Capture & 5-Resource Economy
-  if (!HB.CampaignData || HB.CampaignData.SECTORS.length !== 14 || HB.CampaignData.ACT1_MISSIONS.length !== 8) {
-    throw new Error('Expected 14 Aravel sectors and 8 Act 1 Bellar Treaty missions in HB.CampaignData!');
+  // Phase 2 & Phase 3 Sanity: Verify Aravel System Campaign, 15 sectors, 8 Act 1 ops, Intact Capture, Lantern Cut satellites & 5-Resource Economy
+  if (!HB.CampaignData || HB.CampaignData.SECTORS.length !== 15 || HB.CampaignData.ACT1_MISSIONS.length !== 8) {
+    throw new Error('Expected 15 Aravel sectors and 8 Act 1 Bellar Treaty missions in HB.CampaignData!');
   }
   if (!game.campaign) {
     throw new Error('Expected game.campaign CampaignManager instance!');
+  }
+  if (game.campaign.state.revealedSectors.scrapyard !== false) {
+    throw new Error('Expected The Scrapyard to start hidden under Fog of War!');
+  }
+  const m3 = HB.CampaignData.getMission('m3_lantern_cut_flashpoint');
+  game.launchCampaignSortie(m3);
+  if (!game.world.beltCrossing || game.world.beltCrossing.satellites.length !== 4) {
+    throw new Error('Expected M3 Lantern Cut to spawn 4 kinetic asteroid-clearing satellites!');
   }
   const m4 = HB.CampaignData.getMission('m4_rost_gantry');
   game.launchCampaignSortie(m4);
@@ -254,7 +262,7 @@ function verifyStrictCSP(htmlContent) {
   game.exitCampaignToSkirmish();
 
   console.log(
-    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Campaign=8 Ops + 5-Res Economy + Intact Capture OK`
+    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Campaign=15 Sectors + Lantern Cut + Quiet Repulsor + Intact Capture OK`
   );
 }
 

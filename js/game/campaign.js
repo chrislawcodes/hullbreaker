@@ -46,6 +46,7 @@
           freehold: {},
           treaty: {}
         },
+        lanternCutCollapsedTurns: 0,
         activeRaidLaneId: 'fuel_spine',
         act1Completed: false,
         stats: {
@@ -55,6 +56,58 @@
           convoysRaided: 0
         }
       };
+    }
+
+    getDay() {
+      return 1 + Math.max(0, (this.state.turn || 1) - 1) * 5;
+    }
+
+    /** Slow Keplerian orbital angle for any sector at the current campaign turn */
+    getSectorAngle(sectorId, turnOffset) {
+      const s = HB.CampaignData && HB.CampaignData.getSector(sectorId);
+      if (!s) return 0;
+      const turnsElapsed = Math.max(0, (this.state.turn || 1) - 1 + (turnOffset || 0));
+      const degPerTurn = s.orbitDegPerTurn !== undefined ? s.orbitDegPerTurn : 2.0;
+      return s.a + turnsElapsed * degPerTurn * (Math.PI / 180);
+    }
+
+    /** Compute normalized unit-circle coordinates (x, y in [-1, 1]) for an orbiting sector */
+    getSectorNormPos(sectorId, turnOffset) {
+      const s = HB.CampaignData && HB.CampaignData.getSector(sectorId);
+      if (!s) return { x: 0, y: 0 };
+      const ang = this.getSectorAngle(sectorId, turnOffset);
+      return {
+        x: Math.cos(ang) * s.r,
+        y: Math.sin(ang) * s.r
+      };
+    }
+
+    /** Dynamically pick whichever open public crossing (Cinder Crossing vs Lantern Cut) is shortest right now */
+    getBestPublicCrossing(fromId, toId) {
+      const lanternOpen =
+        (this.state.lanternCutCollapsedTurns || 0) <= 0 &&
+        this.getUnionStage().duskYardOpen;
+      if (!lanternOpen) return 'cinder_crossing';
+      const pA = this.getSectorNormPos(fromId);
+      const pB = this.getSectorNormPos(toId);
+      const pC = this.getSectorNormPos('cinder_crossing');
+      const pL = this.getSectorNormPos('lantern_cut');
+      const distC = Math.hypot(pA.x - pC.x, pA.y - pC.y) + Math.hypot(pB.x - pC.x, pB.y - pC.y);
+      const distL = Math.hypot(pA.x - pL.x, pA.y - pL.y) + Math.hypot(pB.x - pL.x, pB.y - pL.y);
+      return distL < distC ? 'lantern_cut' : 'cinder_crossing';
+    }
+
+    /** Return ordered sector IDs for a trade lane, dynamically adapting to orbiting crossings */
+    getLaneNodes(lane) {
+      if (!lane) return [];
+      if (lane.usesPublicCrossing && Array.isArray(lane.endpoints) && lane.endpoints.length === 2) {
+        const crossId = this.getBestPublicCrossing(lane.endpoints[0], lane.endpoints[1]);
+        if (lane.id === 'factory_loop') {
+          return ['hearth', 'dusk_yard', crossId, 'sarn'];
+        }
+        return [lane.endpoints[0], crossId, lane.endpoints[1]];
+      }
+      return lane.nodes || [];
     }
 
     reset() {
@@ -332,12 +385,23 @@
       const disengaged = Boolean(outcome && outcome.disengaged);
       const provokedUnion = Boolean(outcome && outcome.provokedUnion);
       const capturedIntact = Boolean(outcome && outcome.capturedIntact);
+      const cutCollapsed = Boolean(outcome && outcome.cutCollapsed);
 
       const notes = [];
       let trustDelta = 0;
 
-      // Decay existing supply disruptions by 1 turn on every sortie turn
+      // Decay existing supply disruptions & belt cut collapse timer by 1 turn on every sortie
       this.state.turn = (this.state.turn || 1) + 1;
+      if ((this.state.lanternCutCollapsedTurns || 0) > 0) {
+        this.state.lanternCutCollapsedTurns = Math.max(0, this.state.lanternCutCollapsedTurns - 1);
+      }
+      if (cutCollapsed) {
+        this.state.lanternCutCollapsedTurns = 2;
+        notes.push({
+          type: 'warn',
+          text: 'LANTERN CUT COLLAPSED! Drifting rocks sealed the channel for 2 turns — trade rerouted to Cinder Crossing.'
+        });
+      }
       ['concord', 'freehold', 'treaty'].forEach((fac) => {
         const map = this.state.disruptions[fac];
         if (!map) return;

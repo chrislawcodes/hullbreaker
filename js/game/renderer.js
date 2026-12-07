@@ -3023,9 +3023,9 @@
         ctx.fillText(tagText, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
       }
 
-      // Aravel Union Orbital Defense Platform territorial exclusion ring & standing tag
+      // Aravel Union Orbital Defense Platform territorial exclusion ring & standing tag (skip small belt clearing buoys)
       const isUnion = ship.team === 'union';
-      if (isUnion && isBase) {
+      if (isUnion && isBase && !ship.isBeltSatellite) {
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
         const dip = ship._diplomacy || {};
         const hostileToPlayer = Boolean(dip.unionHostileToPlayer);

@@ -3236,14 +3236,18 @@
         }
       }
 
-      // Phase 2 + Phase 3: Campaign Sortie Hooks (Intact Station Capture, Economy Modifiers & Bounded Perimeter)
+      // Phase 2 + Phase 3: Campaign Sortie Hooks (Intact Station Capture, Belt Crossing Satellites, Economy Modifiers & Bounded Perimeter)
       this.world.capture = null;
+      this.world.beltCrossing = null;
       this.world.perimeter = null;
       this.world.campaignSortie = this.campaignActive ? this.activeCampaignSortie : null;
       if (this.campaignActive && this.activeCampaignSortie) {
         this._applyCampaignEnemyModifiers(this.activeCampaignSortie.enemyMods);
         if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.captureTarget) {
           this._spawnCaptureObjective(this.activeCampaignSortie.mission);
+        }
+        if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.beltCrossing) {
+          this._spawnBeltCrossing(this.activeCampaignSortie.mission.beltCrossing);
         }
         this.world.perimeter = {
           active: true,
@@ -3512,6 +3516,205 @@
       }
     }
 
+    /** Phase 2: Spawn Lantern Cut (4 kinetic asteroid-clearing satellites) OR The Quiet (2 stealth repulsor satellites + choked mouths) */
+    _spawnBeltCrossing(kind) {
+      const isQuiet = kind === 'quiet_repulsor';
+      const satCoords = isQuiet
+        ? [
+            { x: -210, y: -190 },
+            { x: 210, y: 190 }
+          ]
+        : [
+            { x: -420, y: -230 },
+            { x: 420, y: -230 },
+            { x: -420, y: 230 },
+            { x: 420, y: 230 }
+          ];
+
+      // Carve a clean central corridor through asteroids & add extra rocks at both mouths for The Quiet
+      const asts = this.world.asteroids || [];
+      for (let i = 0; i < asts.length; i++) {
+        const a = asts[i];
+        if (!a || !a.alive) continue;
+        const inCore = isQuiet
+          ? Math.abs(a.body.x) < 480 && Math.abs(a.body.y) < 250
+          : Math.abs(a.body.x) < 620 && Math.abs(a.body.y) < 220;
+        if (inCore) {
+          a.body.y = (a.body.y >= 0 ? 1 : -1) * (310 + Math.random() * 240);
+        }
+      }
+      if (isQuiet && HB.Asteroid) {
+        // Concealing rocky mouths on BOTH inner (+X) and outer (-X) ends of The Quiet
+        const mouthClusters = [
+          { x: -760, y: -150, r: 46 }, { x: -840, y: 80, r: 54 }, { x: -700, y: 210, r: 40 },
+          { x: 760, y: -160, r: 48 }, { x: 850, y: 70, r: 52 }, { x: 710, y: 220, r: 42 }
+        ];
+        for (let m = 0; m < mouthClusters.length; m++) {
+          const mc = mouthClusters[m];
+          asts.push(
+            new HB.Asteroid({
+              x: mc.x,
+              y: mc.y,
+              radius: mc.r,
+              vx: HB.Math.randRange(-8, 8),
+              vy: HB.Math.randRange(-8, 8)
+            })
+          );
+        }
+      }
+
+      const satellites = [];
+      for (let i = 0; i < satCoords.length; i++) {
+        const sc = satCoords[i];
+        const sat = new HB.Ship({
+          id: `belt_sat_${i + 1}`,
+          name: isQuiet ? `QUIET REPULSOR-0${i + 1}` : `LANTERN BUOY-0${i + 1}`,
+          team: 'union',
+          factionId: 'union',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: 'orbital_sat_mk1',
+          weaponLoadout: [isQuiet ? 'plasma_cannon' : 'ballistic_stream'],
+          autoSafetyFloor: 0.1,
+          x: sc.x,
+          y: sc.y,
+          angle: 0,
+          colors: isQuiet
+            ? { hull: '#bae6fd', trim: '#38bdf8', engine: '#38bdf8', boost: '#a5f3fc', shield: '#38bdf8' }
+            : { hull: '#d1fae5', trim: '#34d399', engine: '#4ade80', boost: '#bef264', shield: '#34d399' }
+        });
+        sat.isOrbitalBase = true;
+        sat.isBeltSatellite = true;
+        sat.beltRole = isQuiet ? 'repulsor' : 'kinetic';
+        sat._clearTimer = 0.4 + i * 0.28;
+        this.world.ships.push(sat);
+        satellites.push(sat);
+      }
+
+      this.world.beltCrossing = {
+        active: true,
+        kind,
+        name: isQuiet ? 'THE QUIET · REPULSOR CUT' : 'LANTERN CUT · CLEARING BUOYS',
+        satellites,
+        collapsing: false,
+        announcedCollapse: false,
+        driftSpawnTimer: 1.6
+      };
+    }
+
+    /** Phase 2: Tick Lantern Cut kinetic asteroid-clearing satellites & The Quiet stealth repulsor satellites */
+    _updateBeltCrossing(dt) {
+      const bc = this.world.beltCrossing;
+      if (!bc || !bc.active) return;
+      const asts = this.world.asteroids || [];
+      const dip = this.world.diplomacy || {};
+
+      let aliveSats = 0;
+      for (let i = 0; i < bc.satellites.length; i++) {
+        if (bc.satellites[i] && bc.satellites[i].alive) aliveSats++;
+      }
+
+      if (bc.kind === 'lantern_cut') {
+        const divertedToShips = Boolean(dip.unionHostileToPlayer || dip.unionHostileToEnemy);
+        const tooFewSats = aliveSats <= Math.floor(bc.satellites.length * 0.5);
+        if ((divertedToShips || tooFewSats) && !bc.collapsing) {
+          bc.collapsing = true;
+          if (!bc.announcedCollapse && this.world.player) {
+            bc.announcedCollapse = true;
+            this.effects.spawnCallout(
+              this.world.player.body.x,
+              this.world.player.body.y - 74,
+              'LANTERN CUT COLLAPSING — DRIFTING ROCKS INBOUND!',
+              '#f59e0b',
+              1.3
+            );
+          }
+        }
+
+        // When collapsing, fresh drifting belt rocks roll into the shipping lane
+        if (bc.collapsing && HB.Asteroid) {
+          bc.driftSpawnTimer -= dt;
+          if (bc.driftSpawnTimer <= 0 && asts.length < 38) {
+            bc.driftSpawnTimer = 2.6;
+            const fromTop = Math.random() < 0.5;
+            asts.push(
+              new HB.Asteroid({
+                x: HB.Math.randRange(-520, 520),
+                y: fromTop ? -580 : 580,
+                radius: HB.Math.randRange(26, 44),
+                vx: HB.Math.randRange(-20, 20),
+                vy: fromTop ? HB.Math.randRange(55, 95) : HB.Math.randRange(-95, -55)
+              })
+            );
+          }
+        }
+
+        // Peaceful clearing satellites actively shoot incoming rocks to keep the cut open
+        if (!bc.collapsing) {
+          for (let i = 0; i < bc.satellites.length; i++) {
+            const sat = bc.satellites[i];
+            if (!sat || !sat.alive) continue;
+            sat._clearTimer = (sat._clearTimer || 0) - dt;
+            if (sat._clearTimer > 0) continue;
+            let bestAst = null;
+            let bestD = 430;
+            for (let j = 0; j < asts.length; j++) {
+              const a = asts[j];
+              if (!a || !a.alive) continue;
+              const d = HB.Math.dist(sat.body.x, sat.body.y, a.body.x, a.body.y);
+              if (d < bestD) {
+                bestD = d;
+                bestAst = a;
+              }
+            }
+            if (bestAst) {
+              sat._clearTimer = 0.55;
+              const ang = Math.atan2(bestAst.body.y - sat.body.y, bestAst.body.x - sat.body.x);
+              const wDef = HB.Data.getWeapon('ballistic_stream');
+              if (wDef && HB.Projectile) {
+                this.world.projectiles.push(
+                  new HB.Projectile({
+                    owner: sat,
+                    team: 'union',
+                    weapon: wDef,
+                    x: sat.body.x + Math.cos(ang) * 26,
+                    y: sat.body.y + Math.sin(ang) * 26,
+                    angle: ang,
+                    inheritVx: 0,
+                    inheritVy: 0
+                  })
+                );
+              }
+            }
+          }
+        }
+      } else if (bc.kind === 'quiet_repulsor') {
+        // Stealth Repulsor-Wave satellites quietly shove drifting rocks away from the hidden core pocket
+        for (let i = 0; i < bc.satellites.length; i++) {
+          const sat = bc.satellites[i];
+          if (!sat || !sat.alive) continue;
+          sat._clearTimer = (sat._clearTimer || 0) - dt;
+          if (sat._clearTimer > 0) continue;
+          let shoved = false;
+          for (let j = 0; j < asts.length; j++) {
+            const a = asts[j];
+            if (!a || !a.alive) continue;
+            const d = HB.Math.dist(sat.body.x, sat.body.y, a.body.x, a.body.y);
+            if (d < 320 && d > 1) {
+              const ang = Math.atan2(a.body.y - sat.body.y, a.body.x - sat.body.x);
+              a.body.vx += Math.cos(ang) * 65;
+              a.body.vy += Math.sin(ang) * 65;
+              if (!shoved && this.effects && typeof this.effects.spawnConeWave === 'function') {
+                this.effects.spawnConeWave(sat.body.x, sat.body.y, ang, 260, 0.55, '#38bdf8');
+              }
+              shoved = true;
+            }
+          }
+          if (shoved) sat._clearTimer = 1.6;
+        }
+      }
+    }
+
     /** Phase 2: Bounded Planetary Sector Perimeter Disengage (fly past outer ring for 3s to emergency-jump out) */
     _updateCampaignPerimeter(dt) {
       const perim = this.world.perimeter;
@@ -3550,11 +3753,13 @@
             !initUnionHostile
         );
         const capturedIntact = Boolean(this.world.capture && this.world.capture.state === 'captured');
+        const cutCollapsed = Boolean(this.world.beltCrossing && this.world.beltCrossing.collapsing);
         const debrief = this.campaign.completeSortie({
           victory: Boolean(won),
           disengaged: Boolean(disengaged),
           provokedUnion,
-          capturedIntact
+          capturedIntact,
+          cutCollapsed
         });
         if (!outcome) {
           outcome = {
@@ -4681,9 +4886,12 @@
         this._updateSurvival(dt);
       }
 
-      // Phase 2: Update Intact Station Capture & Bounded Tactical Perimeter Disengage
+      // Phase 2: Update Intact Station Capture, Belt-Crossing Satellites & Bounded Tactical Perimeter Disengage
       if (this.state === 'PLAYING' && this.world.capture && this.world.capture.active) {
         this._updateCaptureObjective(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.beltCrossing && this.world.beltCrossing.active) {
+        this._updateBeltCrossing(dt);
       }
       if (this.state === 'PLAYING' && this.world.perimeter && this.world.perimeter.active) {
         this._updateCampaignPerimeter(dt);

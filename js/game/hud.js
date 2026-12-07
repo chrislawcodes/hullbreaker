@@ -4588,22 +4588,88 @@
       }
 
       if (this.elCampaignCanvas) {
+        this.campaignMapZoom = 1.0;
+        this.campaignMapPanX = 0;
+        this.campaignMapPanY = 0;
+        this._campDragActive = false;
+        this._campDragMoved = false;
+        this._campDragStartX = 0;
+        this._campDragStartY = 0;
+        this._campPanStartX = 0;
+        this._campPanStartY = 0;
+
+        const btnZoomIn = document.getElementById('btn-camp-zoom-in');
+        const btnZoomOut = document.getElementById('btn-camp-zoom-out');
+        const btnZoomFit = document.getElementById('btn-camp-zoom-fit');
+        if (btnZoomIn) {
+          btnZoomIn.addEventListener('click', () => {
+            this.campaignMapZoom = Math.min(2.8, (this.campaignMapZoom || 1) * 1.28);
+            this.redrawCampaignMap();
+          });
+        }
+        if (btnZoomOut) {
+          btnZoomOut.addEventListener('click', () => {
+            this.campaignMapZoom = Math.max(0.72, (this.campaignMapZoom || 1) / 1.28);
+            this.redrawCampaignMap();
+          });
+        }
+        if (btnZoomFit) {
+          btnZoomFit.addEventListener('click', () => {
+            this.campaignMapZoom = 1.0;
+            this.campaignMapPanX = 0;
+            this.campaignMapPanY = 0;
+            this.redrawCampaignMap();
+          });
+        }
+
+        this.elCampaignCanvas.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+            this.campaignMapZoom = Math.max(0.72, Math.min(2.8, (this.campaignMapZoom || 1) * factor));
+            this.redrawCampaignMap();
+          },
+          { passive: false }
+        );
+
+        this.elCampaignCanvas.addEventListener('mousedown', (e) => {
+          this._campDragActive = true;
+          this._campDragMoved = false;
+          this._campDragStartX = e.clientX;
+          this._campDragStartY = e.clientY;
+          this._campPanStartX = this.campaignMapPanX || 0;
+          this._campPanStartY = this.campaignMapPanY || 0;
+        });
+
+        window.addEventListener('mouseup', () => {
+          this._campDragActive = false;
+        });
+
+        const getMapTransform = () => {
+          const rect = this.elCampaignCanvas.getBoundingClientRect();
+          const w = Math.max(360, rect.width || 720);
+          const h = Math.max(240, rect.height || 440);
+          const zoom = this.campaignMapZoom || 1.0;
+          const R = Math.min(w, h) * 0.455 * zoom;
+          const cx = w * 0.5 + (this.campaignMapPanX || 0);
+          const cy = h * 0.51 + (this.campaignMapPanY || 0);
+          return { rect, w, h, cx, cy, R, zoom };
+        };
+
         const hitSector = (clientX, clientY) => {
           const cd = HB.CampaignData;
-          if (!cd || !cd.SECTORS) return null;
-          const rect = this.elCampaignCanvas.getBoundingClientRect();
-          const mx = clientX - rect.left;
-          const my = clientY - rect.top;
-          const cx = rect.width * 0.5;
-          const cy = rect.height * 0.52;
-          const rx = rect.width * 0.43;
-          const ry = rect.height * 0.41;
+          if (!cd || !cd.SECTORS || !this.campaign) return null;
+          const xf = getMapTransform();
+          const mx = clientX - xf.rect.left;
+          const my = clientY - xf.rect.top;
           let best = null;
-          let bestDist = 30;
+          let bestDist = 26;
           for (let i = 0; i < cd.SECTORS.length; i++) {
             const s = cd.SECTORS[i];
-            const px = cx + Math.cos(s.a) * s.r * rx;
-            const py = cy + Math.sin(s.a) * s.r * ry;
+            const np = this.campaign.getSectorNormPos(s.id);
+            const px = xf.cx + np.x * xf.R;
+            const py = xf.cy + np.y * xf.R;
             const d = Math.hypot(mx - px, my - py);
             if (d < bestDist) {
               bestDist = d;
@@ -4614,6 +4680,15 @@
         };
 
         this.elCampaignCanvas.addEventListener('mousemove', (e) => {
+          if (this._campDragActive) {
+            const dx = e.clientX - this._campDragStartX;
+            const dy = e.clientY - this._campDragStartY;
+            if (Math.hypot(dx, dy) > 4) this._campDragMoved = true;
+            this.campaignMapPanX = Math.max(-480, Math.min(480, this._campPanStartX + dx));
+            this.campaignMapPanY = Math.max(-360, Math.min(360, this._campPanStartY + dy));
+            this.redrawCampaignMap();
+            return;
+          }
           const hit = hitSector(e.clientX, e.clientY);
           if (hit !== this.campaignHoveredSectorId) {
             this.campaignHoveredSectorId = hit;
@@ -4622,6 +4697,7 @@
         });
 
         this.elCampaignCanvas.addEventListener('click', (e) => {
+          if (this._campDragMoved) return;
           const hit = hitSector(e.clientX, e.clientY);
           if (hit) {
             this.campaignSelectedSectorId = hit;
@@ -4656,7 +4732,6 @@
       if (!this.campaign || !HB.CampaignData) return;
       const st = this.campaign.state;
       const cd = HB.CampaignData;
-      const next = this.campaign.getNextMission();
       const doneCount = (st.completedMissions || []).length;
       const totalOps = cd.ACT1_MISSIONS.length;
 
@@ -4666,7 +4741,7 @@
         elActPill.textContent = st.act1Completed ? 'ACT 1 COMPLETE · FREEPLAY' : 'ACT 1 · COLD PEACE';
       }
       if (elProg) {
-        elProg.textContent = `${doneCount} / ${totalOps} OPS COMPLETE · TURN ${st.turn || 1}`;
+        elProg.textContent = `${doneCount} / ${totalOps} OPS · DAY ${this.campaign.getDay()} (TURN ${st.turn || 1})`;
       }
 
       // Union 3-Stage Trust Strip
@@ -4713,14 +4788,16 @@
       const elOwner = document.getElementById('camp-sec-owner');
       const elPass = document.getElementById('camp-sec-passage');
       const elDesc = document.getElementById('camp-sec-desc');
-      if (elZone) elZone.textContent = sec.zone;
+      if (elZone) elZone.textContent = `${sec.zone}${sec.au ? ` · ${sec.au} AU` : ''}`;
       if (elName) elName.textContent = revealed ? sec.name : `? ${sec.name} (Uncharted)`;
       if (elOwner) elOwner.textContent = ownerLabels[owner] || owner.toUpperCase();
       if (elPass) {
         if (sec.beltPassage) {
           let passTxt = sec.beltPassage;
-          if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
-            passTxt = 'DIPLOMATIC BERTH · LOCKED (Union Stage 2+ Paranoia)';
+          if (sec.id === 'lantern_cut' && (st.lanternCutCollapsedTurns || 0) > 0) {
+            passTxt = `LANTERN CUT COLLAPSED (${st.lanternCutCollapsedTurns}t) · Rocks sealed channel`;
+          } else if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
+            passTxt = 'PUBLIC DRYDOCK · RESTRICTED (Union Stage 2+ Paranoia)';
           }
           elPass.textContent = passTxt;
           elPass.classList.remove('hidden');
@@ -4728,7 +4805,7 @@
           elPass.classList.add('hidden');
         }
       }
-      if (elDesc) elDesc.textContent = sec.desc;
+      if (elDesc) elDesc.textContent = revealed ? sec.desc : 'Uncharted deep-space contact hidden under Fog of War. Uncover coordinates via Act 1 recon.';
 
       // Active or Selected Mission Briefing
       const m = this._getSelectedOrNextCampaignMission();
@@ -4809,10 +4886,10 @@
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const cx = w * 0.5;
-      const cy = h * 0.52;
-      const rx = w * 0.43;
-      const ry = h * 0.41;
+      const zoom = this.campaignMapZoom || 1.0;
+      const R = Math.min(w, h) * 0.455 * zoom;
+      const cx = w * 0.5 + (this.campaignMapPanX || 0);
+      const cy = h * 0.51 + (this.campaignMapPanY || 0);
       const cd = HB.CampaignData;
       const st = this.campaign.state;
       const nextMission = this.campaign.getNextMission();
@@ -4826,150 +4903,245 @@
         unclaimed: '#64748b'
       };
 
-      const posOf = (s) => ({
-        x: cx + Math.cos(s.a) * s.r * rx,
-        y: cy + Math.sin(s.a) * s.r * ry
-      });
+      const posOf = (sectorId) => {
+        const np = this.campaign.getSectorNormPos(sectorId);
+        return { x: cx + np.x * R, y: cy + np.y * R };
+      };
 
-      // Space backdrop & subtle tactical grid
-      ctx.fillStyle = '#060c18';
+      // Deep space backdrop & fine starfield
+      ctx.fillStyle = '#040812';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(148, 175, 206, 0.055)';
+      ctx.strokeStyle = 'rgba(148, 175, 206, 0.04)';
       ctx.lineWidth = 1;
-      for (let gx = 32; gx < w; gx += 32) {
+      for (let gx = 40; gx < w; gx += 40) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
       }
-      for (let gy = 32; gy < h; gy += 32) {
+      for (let gy = 40; gy < h; gy += 40) {
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
 
-      // Middle Cinder Belt dust band
-      ctx.save();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.085)';
-      ctx.lineWidth = Math.max(16, Math.min(28, w * 0.036));
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx * 0.51, ry * 0.51, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      // 3 Concentric Zone Rings
-      const rings = [
-        { r: 0.32, label: 'INNER CORE' },
-        { r: 0.58, label: 'MIDDLE BELT · CINDER BELT' },
-        { r: 0.93, label: 'OUTER RIM' }
+      // Subtle AU Distance Zone Circles (true circular solar system geometry!)
+      const auRings = [
+        { r: 0.28, label: '1.5 AU · INNER CORE' },
+        { r: 0.39, label: '' },
+        { r: 0.56, label: '3.5 AU · CINDER BELT' },
+        { r: 0.98, label: '9.6 AU · OUTER RIM' }
       ];
       ctx.save();
-      ctx.setLineDash([4, 6]);
-      ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.setLineDash([3, 6]);
+      ctx.font = '700 8.5px ui-monospace, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
-      rings.forEach((ring) => {
-        ctx.strokeStyle = 'rgba(148, 175, 206, 0.18)';
+      auRings.forEach((ring) => {
+        ctx.strokeStyle = 'rgba(148, 175, 206, 0.14)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx * ring.r, ry * ring.r, 0, 0, Math.PI * 2);
+        ctx.arc(cx, cy, R * ring.r, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(148, 175, 206, 0.42)';
-        ctx.fillText(ring.label, cx, cy - ry * ring.r - 4);
+        if (ring.label) {
+          ctx.fillStyle = 'rgba(148, 175, 206, 0.38)';
+          ctx.fillText(ring.label, cx, cy - R * ring.r - 4);
+        }
       });
       ctx.restore();
 
-      // Animated Freighter Trade Lanes (Phase 3 Living Economy)
+      // Massive 360° Cinder Belt (wide band r=0.39..0.56 with 280 orbiting deterministic rock flecks + visibly carved crossings!)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.12)';
+      ctx.lineWidth = Math.max(22, R * 0.17);
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.475, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const angCinder = this.campaign.getSectorAngle('cinder_crossing');
+      const angLantern = this.campaign.getSectorAngle('lantern_cut');
+      const angQuiet = this.campaign.getSectorAngle('quiet');
+      const beltDrift = ((st.turn || 1) - 1) * 2.8 * (Math.PI / 180);
+      const lanternCollapsed = (st.lanternCutCollapsedTurns || 0) > 0;
+
+      for (let i = 0; i < 280; i++) {
+        // Deterministic pseudo-random distribution across the wide belt band
+        const h1 = Math.sin(i * 12.9898) * 43758.5453;
+        const h2 = Math.sin(i * 78.233) * 24634.6345;
+        const f1 = h1 - Math.floor(h1);
+        const f2 = h2 - Math.floor(h2);
+        const ang = f1 * Math.PI * 2 + beltDrift;
+        const rr = 0.395 + f2 * 0.16;
+
+        // Carve open visual channels at Cinder Crossing (wide), Lantern Cut (if not collapsed), and Quiet's inner core (leaving rocky mouths!)
+        const dCinder = Math.abs(Math.atan2(Math.sin(ang - angCinder), Math.cos(ang - angCinder)));
+        const dLantern = Math.abs(Math.atan2(Math.sin(ang - angLantern), Math.cos(ang - angLantern)));
+        const dQuiet = Math.abs(Math.atan2(Math.sin(ang - angQuiet), Math.cos(ang - angQuiet)));
+        if (dCinder < 0.085) continue;
+        if (!lanternCollapsed && dLantern < 0.065) continue;
+        if (dQuiet < 0.055 && rr > 0.445 && rr < 0.515) continue;
+
+        const rx = cx + Math.cos(ang) * rr * R;
+        const ry = cy + Math.sin(ang) * rr * R;
+        const sz = 0.9 + (i % 3) * 0.55;
+        ctx.fillStyle = i % 5 === 0 ? 'rgba(203, 213, 225, 0.34)' : 'rgba(148, 163, 184, 0.24)';
+        ctx.beginPath();
+        ctx.arc(rx, ry, sz, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Faint individual Keplerian orbit tracks & trailing motion wakes
+      ctx.save();
+      cd.SECTORS.forEach((s) => {
+        const revealed = Boolean(st.revealedSectors[s.id]);
+        if (!revealed && s.r > 0.6) return;
+        const ang = this.campaign.getSectorAngle(s.id);
+        ctx.strokeStyle = 'rgba(148, 175, 206, 0.065)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s.r * R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Short trailing wake arc showing slow counterclockwise orbital motion
+        const wakeLen = Math.min(0.45, Math.max(0.08, (s.orbitDegPerTurn || 1.5) * 0.032));
+        ctx.strokeStyle = (s.color || '#94a3b8') + '44';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s.r * R, ang - wakeLen, ang);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Dynamic Curved Freighter Trade Lanes (routing cleanly around ARAVEL through best open public crossing!)
       if (this.campaignShowLanes) {
         cd.TRADE_LANES.forEach((lane, lIdx) => {
           const isRaidLane = activeRaidLane && activeRaidLane.id === lane.id;
+          const nodeIds = this.campaign.getLaneNodes(lane);
+          const pts = nodeIds.map((nid) => posOf(nid));
           ctx.save();
-          ctx.strokeStyle = lane.color + (isRaidLane ? 'aa' : '50');
-          ctx.lineWidth = isRaidLane ? 2.2 : 1.4;
-          if (lane.dashed) ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          const pts = lane.nodes.map((nid) => posOf(cd.getSector(nid)));
-          pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-          ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.strokeStyle = lane.color + (isRaidLane ? 'bb' : '48');
+          ctx.lineWidth = isRaidLane ? 2.0 : 1.25;
+          if (lane.dashed) ctx.setLineDash([4, 5]);
 
           for (let s = 0; s < pts.length - 1; s++) {
-            const t = (this.campaignMapAnimTime * 0.18 + lIdx * 0.29 + s * 0.33) % 1;
-            const fx = pts[s].x + (pts[s + 1].x - pts[s].x) * t;
-            const fy = pts[s].y + (pts[s + 1].y - pts[s].y) * t;
+            const p0 = pts[s];
+            const p1 = pts[s + 1];
+            // Curve midpoint gently outward away from the star so freighters never cut straight through Aravel
+            const mx = (p0.x + p1.x) * 0.5;
+            const my = (p0.y + p1.y) * 0.5;
+            const dStar = Math.hypot(mx - cx, my - cy);
+            const push = dStar < R * 0.24 ? (R * 0.26 - dStar) : 14;
+            const angOut = dStar > 1 ? Math.atan2(my - cy, mx - cx) : s;
+            const cpx = mx + Math.cos(angOut) * push;
+            const cpy = my + Math.sin(angOut) * push;
+
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.quadraticCurveTo(cpx, cpy, p1.x, p1.y);
+            ctx.stroke();
+
+            // Animated freighter pip gliding along quadratic curve
+            const t = (this.campaignMapAnimTime * 0.16 + lIdx * 0.27 + s * 0.33) % 1;
+            const u = 1 - t;
+            const fx = u * u * p0.x + 2 * u * t * cpx + t * t * p1.x;
+            const fy = u * u * p0.y + 2 * u * t * cpy + t * t * p1.y;
             ctx.fillStyle = isRaidLane ? '#fde68a' : lane.color;
             ctx.beginPath();
-            ctx.arc(fx, fy, isRaidLane ? 3.2 : 2.3, 0, Math.PI * 2);
+            ctx.arc(fx, fy, isRaidLane ? 2.8 : 2.0, 0, Math.PI * 2);
             ctx.fill();
           }
+          ctx.setLineDash([]);
           ctx.restore();
         });
       }
 
       // Central Star: ARAVEL
-      const starGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 28);
+      const starGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22);
       starGrad.addColorStop(0, '#fff7ed');
       starGrad.addColorStop(0.35, '#fbbf24');
       starGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
       ctx.fillStyle = starGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, 28, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fef3c7';
-      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '800 8.5px ui-monospace, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fde68a';
-      ctx.fillText('ARAVEL', cx, cy + 19);
+      ctx.fillText('ARAVEL', cx, cy + 15);
 
-      // 14 Aravel System Sectors
+      // 15 Aravel System Celestial Bodies & Crossings
       cd.SECTORS.forEach((s) => {
-        const p = posOf(s);
+        const p = posOf(s.id);
         const revealed = Boolean(st.revealedSectors[s.id]);
         const owner = revealed ? st.sectorOwners[s.id] || s.initialOwner : 'unclaimed';
         const fCol = FACTION_COLS[owner] || '#64748b';
         const isSel = s.id === this.campaignSelectedSectorId;
         const isHov = s.id === this.campaignHoveredSectorId;
         const isNextTarget = nextMission && nextMission.sectorId === s.id;
+        const sz = s.size * Math.min(1.25, Math.max(0.85, Math.sqrt(zoom)));
 
         ctx.save();
-        if (!revealed) ctx.globalAlpha = 0.42;
+        if (!revealed) ctx.globalAlpha = 0.4;
 
-        // Pulsing Cyan Beacon on the Active Next Act 1 Mission Sector
         if (isNextTarget) {
           const pulse = 0.5 + 0.5 * Math.sin(this.campaignMapAnimTime * 4.2);
           ctx.strokeStyle = '#38bdf8';
           ctx.globalAlpha = 0.4 + pulse * 0.5;
-          ctx.lineWidth = 2.0;
+          ctx.lineWidth = 1.9;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, s.size + 6 + pulse * 5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, sz + 5 + pulse * 4.5, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.globalAlpha = revealed ? 1 : 0.42;
+          ctx.globalAlpha = revealed ? 1 : 0.4;
         }
 
         if (isSel || isHov) {
           ctx.strokeStyle = isSel ? '#f8fafc' : fCol;
-          ctx.lineWidth = isSel ? 2.0 : 1.4;
+          ctx.lineWidth = isSel ? 1.9 : 1.3;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, s.size + 5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, sz + 4.5, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         if (s.isGate) {
           ctx.strokeStyle = '#c084fc';
-          ctx.lineWidth = 2.8;
-          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 0.75, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.72, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = fCol;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.4;
           ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 1.12, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 1.1, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
+        } else if (s.beltCrossing || s.isPublicCrossing) {
+          // Diamond beacon marker for Belt Crossings (Cinder Crossing, Lantern Cut, The Quiet)
+          const collapsed = s.id === 'lantern_cut' && lanternCollapsed;
+          ctx.strokeStyle = collapsed ? '#ef4444' : fCol;
+          ctx.fillStyle = collapsed ? 'rgba(239, 68, 68, 0.25)' : 'rgba(10, 18, 32, 0.9)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - sz);
+          ctx.lineTo(p.x + sz, p.y);
+          ctx.lineTo(p.x, p.y + sz);
+          ctx.lineTo(p.x - sz, p.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         } else {
           ctx.strokeStyle = fCol;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath(); ctx.arc(p.x, p.y, s.size + 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, sz + 1.8, 0, Math.PI * 2); ctx.stroke();
           ctx.fillStyle = revealed ? s.color : '#475569';
-          ctx.beginPath(); ctx.arc(p.x, p.y, s.size * 0.78, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.78, 0, Math.PI * 2); ctx.fill();
         }
 
-        ctx.font = (isSel || isNextTarget ? '800' : '700') + ' 10.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = (isSel || isNextTarget ? '800' : '700') + ' 10px ui-monospace, Menlo, Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = isNextTarget ? '#7dd3fc' : '#e2e8f0';
-        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x, p.y + s.size + 18);
+        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x, p.y + sz + 15);
         ctx.restore();
       });
+
+      // Subtle bottom-left zoom / orbit legend hint
+      ctx.save();
+      ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillStyle = 'rgba(148, 175, 206, 0.55)';
+      ctx.textAlign = 'left';
+      ctx.fillText(`ZOOM ${zoom.toFixed(2)}x · DRAG TO PAN · WHEEL TO ZOOM · ORBITS ADVANCE +5 DAYS/TURN`, 10, h - 8);
+      ctx.restore();
     }
 
     update(world, camera) {
@@ -4985,16 +5157,21 @@
       const sy = Math.round(player.body.y / 100);
       this.elCoords.textContent = `${sx >= 0 ? '+' : ''}${sx}, ${sy >= 0 ? '+' : ''}${sy}`;
 
-      // Phase 2: Live Campaign Objective / Intact Capture / Emergency Jump Perimeter Banner
+      // Phase 2: Live Campaign Objective / Belt Crossing Status / Intact Capture / Emergency Jump Banner
       if (this.elCampObjBanner && this.elCampObjCode && this.elCampObjText) {
         const perim = world.perimeter;
         const cap = world.capture;
+        const bc = world.beltCrossing;
         const sortie = world.campaignSortie;
         if (perim && perim.active && perim.timer > 0.05) {
           const left = Math.max(0, (perim.maxTimer || 3.0) - perim.timer).toFixed(1);
           this.elCampObjBanner.className = 'campaign-objective-banner is-warn';
           this.elCampObjCode.textContent = 'JUMP OUT';
           this.elCampObjText.textContent = `LEAVING SECTOR PERIMETER · EMERGENCY JUMP IN ${left}s`;
+        } else if (bc && bc.active && bc.collapsing) {
+          this.elCampObjBanner.className = 'campaign-objective-banner is-warn';
+          this.elCampObjCode.textContent = 'CUT COLLAPSING';
+          this.elCampObjText.textContent = 'SATELLITES DIVERTED · DRIFTING ROCKS SEALING CUT!';
         } else if (cap && cap.active) {
           this.elCampObjBanner.className =
             cap.state === 'captured'
@@ -5010,6 +5187,13 @@
           } else {
             this.elCampObjText.textContent = `SUPPRESS ${cap.name} BELOW 35% HULL TO BOARD INTACT`;
           }
+        } else if (bc && bc.active) {
+          this.elCampObjBanner.className = 'campaign-objective-banner';
+          this.elCampObjCode.textContent = sortie && sortie.mission ? sortie.mission.code : 'BELT CUT';
+          this.elCampObjText.textContent =
+            bc.kind === 'quiet_repulsor'
+              ? 'THE QUIET · STEALTH REPULSOR BUOYS · ROCKY MOUTHS'
+              : 'LANTERN CUT · PROTECT CLEARING SATELLITES';
         } else if (sortie && sortie.mission && !(world.convoy && world.convoy.active)) {
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = sortie.mission.code;
