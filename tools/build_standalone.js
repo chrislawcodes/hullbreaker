@@ -258,11 +258,44 @@ function verifyStrictCSP(htmlContent) {
   if (!debrief || game.campaign.state.sectorOwners.rost !== 'treaty' || modsAfterRost.hullMult >= 1.0) {
     throw new Error('Expected M4 victory to flip Rost to Treaty and trigger Concord Heavy Metals shortage!');
   }
+
+  // Phase 4: Hades-Style Field Mods + Reroll + Osteron Drydock + Union Picket Favor + Clone Draft Recovery
+  const pending = game.campaign.state.pendingModChoices;
+  if (!pending || !Array.isArray(pending.choices) || pending.choices.length !== 3) {
+    throw new Error('Expected Campaign victory to roll 3 Hades-style Field Mod choices!');
+  }
+  const rerolled = game.campaign.rerollFieldMods();
+  if (!rerolled || rerolled.rerollsLeft !== 0 || rerolled.choices.length !== 3) {
+    throw new Error('Expected Field Mod reroll to decrement rerollsLeft to 0 and keep 3 choices!');
+  }
+  const pickedId = rerolled.choices[0];
+  if (!game.campaign.pickFieldMod(pickedId) || game.campaign.state.activeFieldMods.indexOf(pickedId) === -1) {
+    throw new Error('Expected pickFieldMod to install chosen Field Mod!');
+  }
+
+  game.campaign.reset();
+  if (!game.campaign.buyDrydockUpgrade('hull_plating') || game.campaign.state.drydockLevels.hull_plating !== 1) {
+    throw new Error('Expected starting 35 Salvage to purchase Osteron Drydock Hull Plating Lv1!');
+  }
+  const favRes = game.campaign.claimUnionFavor('union_picket');
+  if (!favRes || !favRes.ok || game.campaign.state.activeUnionFavor !== 'union_picket') {
+    throw new Error('Expected Stage 1 Union Trust to allow claiming Union Picket Escort favor for free!');
+  }
+  const m1 = HB.CampaignData.getMission('m1_skimmer_defense');
+  game.launchCampaignSortie(m1);
+  const unionEscort = game.world.ships.find((s) => s.isUnionFavorEscort && s.team === 'player' && s.factionId === 'union');
+  if (!unionEscort) {
+    throw new Error('Expected Union Picket Escort favor to spawn a friendly Aravel Union Corvette beside player!');
+  }
+  const deathDebrief = game.campaign.completeSortie({ victory: false, playerKilled: true });
+  if (!deathDebrief || game.campaign.state.cloneDraft !== 2 || deathDebrief.salvageEarned <= 0 || !deathDebrief.radio) {
+    throw new Error('Expected flagship loss to increment cloneDraft to 2, grant Black-Box Salvage, and trigger reactive OVA radio!');
+  }
   game.campaign.reset();
   game.exitCampaignToSkirmish();
 
   console.log(
-    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Campaign=15 Sectors + Lantern Cut + Quiet Repulsor + Intact Capture OK`
+    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Phase 4 Campaign (Field Mods + Drydock + Union Favor + Clone Draft #2) OK`
   );
 }
 

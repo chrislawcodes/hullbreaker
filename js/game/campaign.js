@@ -49,6 +49,23 @@
         lanternCutCollapsedTurns: 0,
         activeRaidLaneId: 'fuel_spine',
         act1Completed: false,
+
+        // Phase 4: Hades-Style Chill Campaign Loop & Commander Cloning
+        cloneDraft: 1,
+        salvage: 35, // Starter salvage so players can immediately feel Osteron Drydock!
+        drydockLevels: {
+          hull_plating: 0,
+          reactor_tuning: 0,
+          weapon_calib: 0,
+          escort_hangar: 0,
+          mod_bay: 0
+        },
+        activeFieldMods: [],
+        pendingModChoices: null, // { choices: [id, id, id], rerollsLeft: N }
+        activeUnionFavor: null, // 'union_picket' | 'dusk_yard_armor'
+        unionFavorCooldown: 0,
+        lastRadio: null,
+
         stats: {
           sortiesFlown: 0,
           victories: 0,
@@ -139,9 +156,13 @@
           this.state.sectorOwners = Object.assign(fresh.sectorOwners, parsed.sectorOwners || {});
           this.state.revealedSectors = Object.assign(fresh.revealedSectors, parsed.revealedSectors || {});
           this.state.disruptions = Object.assign(fresh.disruptions, parsed.disruptions || {});
+          this.state.drydockLevels = Object.assign(fresh.drydockLevels, parsed.drydockLevels || {});
           this.state.stats = Object.assign(fresh.stats, parsed.stats || {});
           if (!Array.isArray(this.state.unlockedHulls) || this.state.unlockedHulls.length === 0) {
             this.state.unlockedHulls = ['fighter_mk1'];
+          }
+          if (!Array.isArray(this.state.activeFieldMods)) {
+            this.state.activeFieldMods = [];
           }
         }
       } catch (_err) {
@@ -386,15 +407,24 @@
       const provokedUnion = Boolean(outcome && outcome.provokedUnion);
       const capturedIntact = Boolean(outcome && outcome.capturedIntact);
       const cutCollapsed = Boolean(outcome && outcome.cutCollapsed);
+      const playerKilled = Boolean(outcome && outcome.playerKilled);
 
       const notes = [];
       let trustDelta = 0;
 
-      // Decay existing supply disruptions & belt cut collapse timer by 1 turn on every sortie
+      // Decay existing supply disruptions, belt cut collapse & Union favor cooldown by 1 turn
       this.state.turn = (this.state.turn || 1) + 1;
       if ((this.state.lanternCutCollapsedTurns || 0) > 0) {
         this.state.lanternCutCollapsedTurns = Math.max(0, this.state.lanternCutCollapsedTurns - 1);
       }
+      if ((this.state.unionFavorCooldown || 0) > 0) {
+        this.state.unionFavorCooldown = Math.max(0, this.state.unionFavorCooldown - 1);
+      }
+      // Consume one-shot sortie Union Favor once flown
+      if (this.state.activeUnionFavor) {
+        this.state.activeUnionFavor = null;
+      }
+
       if (cutCollapsed) {
         this.state.lanternCutCollapsedTurns = 2;
         notes.push({
@@ -416,6 +446,32 @@
         notes.push({
           type: 'warn',
           text: 'ARAVEL UNION PROVOKED (-22 Union Trust — local batteries escalating!)'
+        });
+      }
+
+      // Phase 4: Earn Salvage on EVERY sortie (win OR lose via Black-Box / Wreckage Recovery!)
+      let salvageEarned = 0;
+      let justDied = false;
+      if (victory) {
+        salvageEarned = (m.isConvoyRaid ? 60 : 50 + (m.order || 1) * 8) + (capturedIntact ? 25 : 0);
+      } else if (disengaged) {
+        salvageEarned = 20;
+      } else {
+        salvageEarned = 30 + (m.order || 1) * 4;
+      }
+      this.state.salvage = (this.state.salvage || 0) + salvageEarned;
+
+      if (playerKilled && !disengaged) {
+        justDied = true;
+        this.state.cloneDraft = (this.state.cloneDraft || 1) + 1;
+        notes.push({
+          type: 'warn',
+          text: `OSTERON DECANT BAY: Neural sync restored -> BELLAR DRAFT #${this.state.cloneDraft} (+${salvageEarned} Black-Box Salvage)`
+        });
+      } else {
+        notes.push({
+          type: 'good',
+          text: `SALVAGE HAUL: +${salvageEarned} Salvage (Total: ${this.state.salvage}) — spend at Osteron Drydock`
         });
       }
 
@@ -500,6 +556,9 @@
             text: 'ACT 1 COMPLETE — THE COLD PEACE HAS ENDED! Freeplay & Supply Raids unlocked.'
           });
         }
+
+        // Roll 3 Hades-style Field Mod choices if player has available mod slots (or can swap!)
+        this.rollPendingFieldMods();
       } else if (disengaged) {
         notes.push({
           type: 'info',
@@ -507,8 +566,8 @@
         });
       } else {
         notes.push({
-          type: 'warn',
-          text: 'SORTIE FAILED — Regroup at Osteron, refit weapons/subsystems, and strike again.'
+          type: 'info',
+          text: 'CHILL CAMPAIGN: Mission progress & Field Mods kept — upgrade at Osteron Drydock and strike again.'
         });
       }
 
@@ -520,11 +579,32 @@
         this.state.activeRaidLaneId = lanes[this.state.turn % lanes.length].id;
       }
 
+      // Compute reactive OVA radio chatter for the Campaign Deck & Debrief
+      const cSupply = this.getFactionSupplyState('concord');
+      this.state.lastRadio = HB.CampaignData.pickReactiveComms
+        ? HB.CampaignData.pickReactiveComms({
+            justDied,
+            cloneDraft: this.state.cloneDraft,
+            salvageEarned,
+            cutCollapsed,
+            capturedIntact,
+            act1Completed: this.state.act1Completed,
+            concordFuelShortage: Boolean(cSupply.fuel && cSupply.fuel.shortage),
+            concordMetalsShortage: Boolean(cSupply.metals && cSupply.metals.shortage),
+            unionStage: this.getUnionStage().stage,
+            victories: this.state.stats.victories
+          })
+        : null;
+
       this.lastDebrief = {
         missionTitle: m.title,
         missionCode: m.code,
         victory,
         disengaged,
+        salvageEarned,
+        cloneDraft: this.state.cloneDraft,
+        pendingModChoices: this.state.pendingModChoices,
+        radio: this.state.lastRadio,
         unionTrust: this.state.unionTrust,
         unionStage: this.getUnionStage(),
         notes
@@ -532,6 +612,196 @@
       this.activeSortie = null;
       this.save();
       return this.lastDebrief;
+    }
+
+    // ==================== PHASE 4: HADES-STYLE PROGRESSION METHODS ====================
+
+    getMaxFieldModSlots() {
+      const modBayLv = (this.state.drydockLevels && this.state.drydockLevels.mod_bay) || 0;
+      return 3 + modBayLv;
+    }
+
+    getDefaultRerolls() {
+      const modBayLv = (this.state.drydockLevels && this.state.drydockLevels.mod_bay) || 0;
+      return 1 + modBayLv;
+    }
+
+    /** Generate 3 distinct unowned Field Mod choices (Hades-style Boon picker) */
+    rollPendingFieldMods(rerollsOverride) {
+      const cd = HB.CampaignData;
+      if (!cd || !cd.FIELD_MODS) return null;
+      const owned = this.state.activeFieldMods || [];
+      let pool = cd.FIELD_MODS.filter((m) => owned.indexOf(m.id) === -1);
+      if (pool.length < 3) pool = cd.FIELD_MODS.slice();
+      // Fisher-Yates shuffle copy
+      const shuffled = pool.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = shuffled[i];
+        shuffled[i] = shuffled[j];
+        shuffled[j] = tmp;
+      }
+      const choices = shuffled.slice(0, 3).map((m) => m.id);
+      this.state.pendingModChoices = {
+        choices,
+        rerollsLeft: rerollsOverride !== undefined ? rerollsOverride : this.getDefaultRerolls()
+      };
+      this.save();
+      return this.state.pendingModChoices;
+    }
+
+    rerollFieldMods() {
+      const p = this.state.pendingModChoices;
+      if (!p || (p.rerollsLeft || 0) <= 0) return null;
+      return this.rollPendingFieldMods(p.rerollsLeft - 1);
+    }
+
+    pickFieldMod(modId) {
+      const p = this.state.pendingModChoices;
+      if (!p || !Array.isArray(p.choices) || p.choices.indexOf(modId) === -1) return false;
+      this.state.activeFieldMods = this.state.activeFieldMods || [];
+      if (this.state.activeFieldMods.indexOf(modId) === -1) {
+        const maxSlots = this.getMaxFieldModSlots();
+        if (this.state.activeFieldMods.length >= maxSlots) {
+          // Rotate oldest mod cleanly when at cap so player always gets their fresh pick
+          this.state.activeFieldMods.shift();
+        }
+        this.state.activeFieldMods.push(modId);
+      }
+      this.state.pendingModChoices = null;
+      this.save();
+      return true;
+    }
+
+    dismissPendingFieldMods() {
+      this.state.pendingModChoices = null;
+      this.save();
+    }
+
+    /** Buy a permanent Osteron Drydock Upgrade using Salvage */
+    buyDrydockUpgrade(upgradeId) {
+      const u = HB.CampaignData && HB.CampaignData.getDrydockUpgrade(upgradeId);
+      if (!u) return false;
+      this.state.drydockLevels = this.state.drydockLevels || {};
+      const curLv = this.state.drydockLevels[upgradeId] || 0;
+      if (curLv >= u.maxLevel) return false;
+      const cost = u.costs[curLv];
+      if ((this.state.salvage || 0) < cost) return false;
+      this.state.salvage -= cost;
+      this.state.drydockLevels[upgradeId] = curLv + 1;
+      this.save();
+      return true;
+    }
+
+    /** Claim a FREE Aravel Union Favor when Union Trust is in Stage 1: Open Doors (>= 50%) */
+    canClaimUnionFavor() {
+      return (
+        this.getUnionStage().stage === 1 &&
+        (this.state.unionFavorCooldown || 0) <= 0 &&
+        !this.state.activeUnionFavor
+      );
+    }
+
+    claimUnionFavor(favorId) {
+      if (!this.canClaimUnionFavor()) return { ok: false, reason: 'Requires Union Stage 1 & ready cooldown' };
+      const fav = HB.CampaignData && HB.CampaignData.getUnionFavor(favorId);
+      if (!fav) return { ok: false };
+      if (favorId === 'frontier_charts') {
+        // Instant reward: reveal first hidden Fog-of-War sector + +45 Salvage
+        let revealedName = null;
+        const sectors = HB.CampaignData.SECTORS || [];
+        for (let i = 0; i < sectors.length; i++) {
+          if (!this.state.revealedSectors[sectors[i].id]) {
+            this.state.revealedSectors[sectors[i].id] = true;
+            revealedName = sectors[i].name;
+            break;
+          }
+        }
+        this.state.salvage = (this.state.salvage || 0) + 45;
+        this.state.unionFavorCooldown = 2;
+        this.state.lastRadio = {
+          speaker: 'UNION CAPT. HAL',
+          role: 'DUSK YARD DISPATCH',
+          color: '#34d399',
+          text: revealedName
+            ? `"Sent over fresh miner nav-charts for ${revealedName} plus +45 Salvage. Keep our lanes clean, Bellar."`
+            : `"All sectors charted—sent +45 Salvage from Dusk Yard surplus instead. Good hunting, Bellar."`
+        };
+        this.save();
+        return { ok: true, revealedName };
+      }
+      this.state.activeUnionFavor = favorId;
+      this.state.unionFavorCooldown = 2;
+      this.state.lastRadio = {
+        speaker: 'UNION CAPT. HAL',
+        role: 'DUSK YARD DISPATCH',
+        color: '#34d399',
+        text:
+          favorId === 'union_picket'
+            ? `"One of our Picket Corvettes is fueled and standing by to jump in on your wing next sortie."`
+            : `"Dusk Yard welders bolted +25% bonus armor onto your hull for your next sortie. Bring it back in one piece."`
+      };
+      this.save();
+      return { ok: true };
+    }
+
+    getCurrentRadio() {
+      if (this.state.lastRadio) return this.state.lastRadio;
+      if (HB.CampaignData && HB.CampaignData.pickReactiveComms) {
+        return HB.CampaignData.pickReactiveComms({
+          cloneDraft: this.state.cloneDraft || 1,
+          victories: (this.state.stats && this.state.stats.victories) || 0,
+          unionStage: this.getUnionStage().stage
+        });
+      }
+      return null;
+    }
+
+    /** Compute combined permanent Drydock + active Field Mods + active Union Favor modifiers for live combat */
+    getPlayerCampaignModifiers() {
+      const lv = this.state.drydockLevels || {};
+      const out = {
+        hullMult: 1 + (lv.hull_plating || 0) * 0.07,
+        maxEnergyMult: 1 + (lv.reactor_tuning || 0) * 0.05,
+        regenMult: 1 + (lv.reactor_tuning || 0) * 0.07,
+        fireRateMult: 1 + (lv.weapon_calib || 0) * 0.06,
+        autoFireRateMult: 1.0,
+        shieldDrainMult: 1.0,
+        boostSpeedMult: 1.0,
+        boostCostMult: 1.0,
+        turnRateMult: 1.0,
+        energyWeaponCostMult: 1.0,
+        damageMult: 1.0,
+        allyHullMult: 1 + (lv.escort_hangar || 0) * 0.15,
+        allyFireRateMult: 1 + (lv.escort_hangar || 0) * 0.10,
+        spawnUnionEscort: this.state.activeUnionFavor === 'union_picket'
+      };
+
+      if (this.state.activeUnionFavor === 'dusk_yard_armor') {
+        out.hullMult *= 1.25;
+      }
+
+      const activeMods = this.state.activeFieldMods || [];
+      for (let i = 0; i < activeMods.length; i++) {
+        const mod = HB.CampaignData && HB.CampaignData.getFieldMod(activeMods[i]);
+        if (!mod || !mod.mods) continue;
+        const m = mod.mods;
+        if (m.hullMult) out.hullMult *= m.hullMult;
+        if (m.maxEnergyMult) out.maxEnergyMult *= m.maxEnergyMult;
+        if (m.regenMult) out.regenMult *= m.regenMult;
+        if (m.fireRateMult) out.fireRateMult *= m.fireRateMult;
+        if (m.autoFireRateMult) out.autoFireRateMult *= m.autoFireRateMult;
+        if (m.shieldDrainMult) out.shieldDrainMult *= m.shieldDrainMult;
+        if (m.boostSpeedMult) out.boostSpeedMult *= m.boostSpeedMult;
+        if (m.boostCostMult) out.boostCostMult *= m.boostCostMult;
+        if (m.turnRateMult) out.turnRateMult *= m.turnRateMult;
+        if (m.energyWeaponCostMult) out.energyWeaponCostMult *= m.energyWeaponCostMult;
+        if (m.damageMult) out.damageMult *= m.damageMult;
+        if (m.allyHullMult) out.allyHullMult *= m.allyHullMult;
+        if (m.allyFireRateMult) out.allyFireRateMult *= m.allyFireRateMult;
+      }
+
+      return out;
     }
   }
 

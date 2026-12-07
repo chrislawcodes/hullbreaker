@@ -676,6 +676,291 @@
     }
   ];
 
+  /**
+   * Phase 4: Hades-Style "Field Mods" (Pick 1 of 3 after every Campaign victory!)
+   */
+  const FIELD_MODS = [
+    {
+      id: 'overdriven_caps',
+      name: 'Overdriven Capacitors',
+      tag: 'WEAPONS',
+      color: '#38bdf8',
+      effect: '+16% Weapon Fire Rate across all mounts',
+      shortEffect: '+16% RoF',
+      mods: { fireRateMult: 1.16 }
+    },
+    {
+      id: 'phase_tuned_grid',
+      name: 'Phase-Tuned Shield Grid',
+      tag: 'SHIELDS',
+      color: '#5ce1ff',
+      effect: '-20% Q-Shield hit energy drain',
+      shortEffect: '-20% Shd Drain',
+      mods: { shieldDrainMult: 0.80 }
+    },
+    {
+      id: 'afterburner_rig',
+      name: 'Afterburner Injectors',
+      tag: 'ENGINES',
+      color: '#f59e0b',
+      effect: '+18% Boost speed · -22% Boost energy cost',
+      shortEffect: '+18% Boost',
+      mods: { boostSpeedMult: 1.18, boostCostMult: 0.78 }
+    },
+    {
+      id: 'smart_autoloaders',
+      name: 'Smart Auto-Loaders',
+      tag: 'POINT DEF',
+      color: '#facc15',
+      effect: '+28% AUTO turret fire rate vs missiles & fighters',
+      shortEffect: '+28% AUTO RoF',
+      mods: { autoFireRateMult: 1.28 }
+    },
+    {
+      id: 'reinforced_bulkheads',
+      name: 'Reinforced Bulkheads',
+      tag: 'ARMOR',
+      color: '#4ade80',
+      effect: '+20% Flagship Hull Integrity',
+      shortEffect: '+20% Hull',
+      mods: { hullMult: 1.20 }
+    },
+    {
+      id: 'harmonic_coils',
+      name: 'Harmonic Reactor Coils',
+      tag: 'REACTOR',
+      color: '#38bdf8',
+      effect: '+18% Unified Reactor recharge rate',
+      shortEffect: '+18% Regen',
+      mods: { regenMult: 1.18 }
+    },
+    {
+      id: 'gyro_thrusters',
+      name: 'Vernier Gyro Thrusters',
+      tag: 'ENGINES',
+      color: '#34d399',
+      effect: '+20% Turn rate & agile drift snap',
+      shortEffect: '+20% Turn',
+      mods: { turnRateMult: 1.20 }
+    },
+    {
+      id: 'high_yield_cells',
+      name: 'High-Yield Energy Cells',
+      tag: 'WEAPONS',
+      color: '#c084fc',
+      effect: '-16% Energy weapon reactor draw',
+      shortEffect: '-16% En Wpn Cost',
+      mods: { energyWeaponCostMult: 0.84 }
+    },
+    {
+      id: 'heavy_ordnance_racks',
+      name: 'Overpressure Ordnance',
+      tag: 'WEAPONS',
+      color: '#fb7185',
+      effect: '+14% Weapon damage across all mounts',
+      shortEffect: '+14% Wpn Dmg',
+      mods: { damageMult: 1.14 }
+    },
+    {
+      id: 'wingman_uplink',
+      name: 'Squadron Fire-Control Link',
+      tag: 'FLEET',
+      color: '#38bdf8',
+      effect: 'Allied escorts gain +22% Hull & +15% Fire Rate',
+      shortEffect: 'Allies +22% HP',
+      mods: { allyHullMult: 1.22, allyFireRateMult: 1.15 }
+    },
+    {
+      id: 'deep_capacitors',
+      name: 'Deep Reserve Capacitors',
+      tag: 'REACTOR',
+      color: '#facc15',
+      effect: '+22% Max Reactor Energy pool',
+      shortEffect: '+22% Max EN',
+      mods: { maxEnergyMult: 1.22 }
+    },
+    {
+      id: 'nanogel_seals',
+      name: 'Osteron Hull Nanogel',
+      tag: 'ARMOR',
+      color: '#52e5b7',
+      effect: '+12% Max Hull & +12% Max Reactor Energy',
+      shortEffect: '+12% HP / EN',
+      mods: { hullMult: 1.12, maxEnergyMult: 1.12 }
+    }
+  ];
+
+  /**
+   * Phase 4: Permanent Osteron Drydock Upgrades (bought with Salvage — earned win OR lose!).
+   */
+  const DRYDOCK_UPGRADES = [
+    {
+      id: 'hull_plating',
+      name: 'Composite Hull Plating',
+      maxLevel: 5,
+      costs: [35, 65, 105, 155, 215],
+      perLevelDesc: '+7% Flagship Max Hull per level',
+      effectText: (lv) => `+${lv * 7}% Max Hull`
+    },
+    {
+      id: 'reactor_tuning',
+      name: 'Harmonic Core Tuning',
+      maxLevel: 5,
+      costs: [35, 65, 105, 155, 215],
+      perLevelDesc: '+7% Reactor Regen & +5% Max EN per level',
+      effectText: (lv) => `+${lv * 7}% Regen · +${lv * 5}% EN`
+    },
+    {
+      id: 'weapon_calib',
+      name: 'Fire-Control Calibration',
+      maxLevel: 4,
+      costs: [50, 90, 140, 200],
+      perLevelDesc: '+6% Weapon Fire Rate per level',
+      effectText: (lv) => `+${lv * 6}% Fire Rate`
+    },
+    {
+      id: 'escort_hangar',
+      name: 'Osteron Escort Readiness',
+      maxLevel: 3,
+      costs: [60, 115, 180],
+      perLevelDesc: 'Allies +15% Hull & +10% Fire Rate per level',
+      effectText: (lv) => `Allies +${lv * 15}% HP · +${lv * 10}% RoF`
+    },
+    {
+      id: 'mod_bay',
+      name: 'Tactical Mod & Reroll Bay',
+      maxLevel: 2,
+      costs: [70, 145],
+      perLevelDesc: '+1 Active Field Mod slot & +1 Reroll per level',
+      effectText: (lv) => `${3 + lv} Mod Slots · ${1 + lv} Rerolls`
+    }
+  ];
+
+  /**
+   * Phase 4: Aravel Union Wildcard Favors (FREE between ops when Union Trust is Stage 1: Open Doors >= 50%).
+   */
+  const UNION_FAVORS = [
+    {
+      id: 'union_picket',
+      name: 'Union Picket Escort',
+      desc: 'A friendly Aravel Union Picket Corvette jumps in to fight beside you on your next sortie.',
+      shortLabel: 'UNION PICKET READY'
+    },
+    {
+      id: 'dusk_yard_armor',
+      name: 'Dusk Yard Armor Overhaul',
+      desc: 'Union dockworkers bolt +25% bonus armor plating onto your flagship for your next sortie.',
+      shortLabel: 'DUSK YARD +25% HULL'
+    },
+    {
+      id: 'frontier_charts',
+      name: 'Miner Recon Charts',
+      desc: 'Immediately clears Fog of War on an uncharted Aravel sector & grants +45 Salvage.',
+      shortLabel: 'INSTANT INTEL + SALVAGE'
+    }
+  ];
+
+  /**
+   * Phase 4: Reactive 1984 OVA Radio Chatter (remembers Clone Draft #, Lantern Cut, Supply Raids, Union Trust).
+   */
+  function pickReactiveComms(ctx) {
+    const c = ctx || {};
+    if (c.justDied) {
+      const draft = c.cloneDraft || 2;
+      const lines = [
+        {
+          speaker: 'CHIEF ENG. MARA',
+          role: 'OSTERON DECANT BAY',
+          color: '#38bdf8',
+          text: `"Welcome back, Draft #${draft}. Your helmet burst-synced three seconds before hull breach—try not to park this frame in front of heavy guns. We pulled +${c.salvageEarned || 30} Salvage from your black-box telemetry."`
+        },
+        {
+          speaker: 'CONCORD CHAPLAIN-CAPT.',
+          role: 'INTERCEPTED COMM',
+          color: '#fb7185',
+          text: `"Our scopes watched that Bellar vessel break apart—yet the same flight signature just launched from Osteron. Soulless corporate vats profaning a sacred rite..."`
+        },
+        {
+          speaker: 'CHIEF ENG. MARA',
+          role: 'OSTERON DECANT BAY',
+          color: '#38bdf8',
+          text: `"Coffee's on the bench, Draft #${draft}. Spend that Salvage in the Drydock before you launch—every frame we roll out comes back tougher than the last."`
+        }
+      ];
+      return lines[(draft - 2) % lines.length];
+    }
+
+    if (c.cutCollapsed) {
+      return {
+        speaker: 'UNION CAPT. HAL',
+        role: 'LANTERN CUT CONTROL',
+        color: '#f59e0b',
+        text: `"Dammit, Bellar—our clearing buoys swung onto warships and now the rocks are sealing Lantern Cut! You immortal clone-captains treat our home like a firing range while our crews don't get a second vat!"`
+      };
+    }
+
+    if (c.act1Completed) {
+      return {
+        speaker: 'ADMIRAL VANE',
+        role: 'BELLAR TREATY OPS',
+        color: '#52e5b7',
+        text: `"The Cold Peace is over, Commander. Aravel knows our fleet is here—keep raiding their supply spines, upgrade at Osteron Drydock, and hold the initiative."`
+      };
+    }
+
+    if (c.capturedIntact) {
+      return {
+        speaker: 'CHIEF ENG. MARA',
+        role: 'OSTERON DRYDOCK',
+        color: '#52e5b7',
+        text: `"Not a scratch on the main docking collar! Capturing stations intact beats blasting them to dust every time—Salvage bays are overflowing."`
+      };
+    }
+
+    if (c.concordFuelShortage) {
+      return {
+        speaker: 'CONCORD LOGISTICS',
+        role: 'INTERCEPTED COMM',
+        color: '#fb7185',
+        text: `"Nadir HQ, fuel tankers along the spine were hit again! Escort wings are throttling down boost injectors—requesting immediate reserve transfer."`
+      };
+    }
+
+    if (c.concordMetalsShortage) {
+      return {
+        speaker: 'ADMIRAL VANE',
+        role: 'BELLAR TREATY OPS',
+        color: '#38bdf8',
+        text: `"Good work cutting Rost's Heavy Metals. Concord repair gangs are welding scrap patches onto their hulls—hit them hard with Amber kinetics."`
+      };
+    }
+
+    if (c.unionStage >= 2) {
+      return {
+        speaker: 'UNION CAPT. HAL',
+        role: 'HEARTH ORBITAL GRID',
+        color: '#f59e0b',
+        text: `"Word got out about your Decant Bay at Osteron, Treaty. Your pilots wake up in a tank—ours stay dead. Keep your guns off Union buoys or we lock Dusk Yard tight."`
+      };
+    }
+
+    if (c.victories > 0) {
+      return {
+        speaker: 'WINGMAN "VEX"',
+        role: 'KESTREL FLIGHT-2',
+        color: '#7dd3fc',
+        text: `"Clean flying out there, Boss! Grab your Field Mod from the deck crew and check Osteron Drydock before we jump into the next op."`
+      };
+    }
+
+    return {
+      speaker: 'ADMIRAL VANE',
+      role: 'OSTERON COMMAND',
+      color: '#38bdf8',
+      text: `"Welcome to Aravel, Draft #${c.cloneDraft || 1}. Concord thinks this system is asleep—keep transponders dark, respect Union buoys, and pick your Field Mods smart."`
+    };
+  }
+
   function getSector(id) {
     return SECTOR_BY_ID[id] || SECTORS[0];
   }
@@ -688,6 +973,18 @@
     return TRADE_LANES.find((l) => l.id === id) || null;
   }
 
+  function getFieldMod(id) {
+    return FIELD_MODS.find((m) => m.id === id) || null;
+  }
+
+  function getDrydockUpgrade(id) {
+    return DRYDOCK_UPGRADES.find((u) => u.id === id) || null;
+  }
+
+  function getUnionFavor(id) {
+    return UNION_FAVORS.find((f) => f.id === id) || null;
+  }
+
   HB.CampaignData = {
     RESOURCE_IDS,
     RESOURCES,
@@ -695,8 +992,15 @@
     SECTOR_BY_ID,
     TRADE_LANES,
     ACT1_MISSIONS,
+    FIELD_MODS,
+    DRYDOCK_UPGRADES,
+    UNION_FAVORS,
+    pickReactiveComms,
     getSector,
     getMission,
-    getTradeLane
+    getTradeLane,
+    getFieldMod,
+    getDrydockUpgrade,
+    getUnionFavor
   };
 })(window);

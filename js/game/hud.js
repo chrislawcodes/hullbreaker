@@ -1370,18 +1370,23 @@
         subsystems: document.getElementById('tab-subsystems')
       };
 
-      // Phase 2 & Phase 3: Aravel System Campaign Map & Debrief DOM Refs
+      // Phase 2, 3 & 4: Aravel System Campaign Map, Drydock & Debrief DOM Refs
       this.campaign = null;
       this.campaignSelectedSectorId = 'osteron';
       this.campaignHoveredSectorId = null;
+      this.campaignDrawerView = 'briefing';
       this.campaignShowLanes = true;
       this.campaignMapAnimTime = 0;
       this._lastScreenWasCampaign = false;
+      this._lastInstalledModName = null;
       this.elCampaignCanvas = document.getElementById('campaign-map-canvas');
       this.elCampObjBanner = document.getElementById('campaign-objective-banner');
       this.elCampObjCode = document.getElementById('camp-obj-code');
       this.elCampObjText = document.getElementById('camp-obj-text');
+      this.elEndCardShell = document.getElementById('end-card-shell');
+      this.elEndCampaignRadio = document.getElementById('end-campaign-radio');
       this.elEndCampaignDebrief = document.getElementById('end-campaign-debrief');
+      this.elEndFieldModPicker = document.getElementById('end-field-mod-picker');
       this.elBtnChangeLoadout = document.getElementById('btn-change-loadout');
       this.elBtnRestartMatch = document.getElementById('btn-restart-match');
       this.elBtnGuide = document.getElementById('btn-toggle-guide');
@@ -4446,9 +4451,30 @@
             : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or flanking & Q-Shield angles.';
         }
 
-        // Phase 2 & 3 Campaign Debrief summary box
+        // Phase 2, 3 & 4 Campaign Debrief, Reactive OVA Radio & Pick-1-of-3 Field Mods
+        const isCampaignEnd = Boolean(convoyOutcome && convoyOutcome.isCampaign);
+        const debrief = convoyOutcome && convoyOutcome.campaignDebrief;
+        this._lastInstalledModName = null;
+        if (this.elEndCardShell) {
+          this.elEndCardShell.classList.toggle('is-campaign', isCampaignEnd);
+        }
+        if (this.elEndCampaignRadio) {
+          const rad = debrief && debrief.radio;
+          if (isCampaignEnd && rad) {
+            this.elEndCampaignRadio.classList.remove('hidden');
+            this.elEndCampaignRadio.style.borderLeftColor = rad.color || '#38bdf8';
+            this.elEndCampaignRadio.innerHTML =
+              `<div class="camp-radio-speaker-col">` +
+              `<span class="camp-radio-speaker" style="color:${rad.color || '#7dd3fc'}">${rad.speaker}</span>` +
+              `<span class="camp-radio-role">${rad.role}</span>` +
+              `</div>` +
+              `<div class="camp-radio-text">${rad.text}</div>`;
+          } else {
+            this.elEndCampaignRadio.classList.add('hidden');
+            this.elEndCampaignRadio.innerHTML = '';
+          }
+        }
         if (this.elEndCampaignDebrief) {
-          const debrief = convoyOutcome && convoyOutcome.campaignDebrief;
           if (debrief && Array.isArray(debrief.notes) && debrief.notes.length > 0) {
             this.elEndCampaignDebrief.classList.remove('hidden');
             this.elEndCampaignDebrief.innerHTML = debrief.notes
@@ -4462,13 +4488,16 @@
             this.elEndCampaignDebrief.innerHTML = '';
           }
         }
+        this._renderEndFieldModPicker(isCampaignEnd);
         if (this.elBtnChangeLoadout) {
-          this.elBtnChangeLoadout.textContent =
-            convoyOutcome && convoyOutcome.isCampaign ? 'RETURN TO ARAVEL MAP' : 'CHANGE LOADOUT';
+          this.elBtnChangeLoadout.textContent = isCampaignEnd
+            ? 'RETURN TO ARAVEL MAP'
+            : 'CHANGE LOADOUT';
+          this.elBtnChangeLoadout.className = isCampaignEnd ? 'btn-primary' : 'btn-secondary';
         }
         if (this.elBtnRestartMatch) {
-          this.elBtnRestartMatch.textContent =
-            convoyOutcome && convoyOutcome.isCampaign ? 'REPLAY SORTIE' : 'PLAY AGAIN';
+          this.elBtnRestartMatch.textContent = isCampaignEnd ? 'REPLAY SORTIE' : 'PLAY AGAIN';
+          this.elBtnRestartMatch.className = isCampaignEnd ? 'btn-secondary' : 'btn-primary';
         }
 
         const mins = Math.floor(matchStats.duration / 60);
@@ -4487,6 +4516,94 @@
         if (this.elStatFleetSurvivors) {
           this.elStatFleetSurvivors.textContent = matchStats.fleetSurvivorsText || '—';
         }
+      }
+    }
+
+    /** Phase 4: Render interactive Hades-style 1-of-3 Field Mod picker inside Victory overlay */
+    _renderEndFieldModPicker(isCampaignEnd) {
+      const box = this.elEndFieldModPicker;
+      if (!box) return;
+      if (!isCampaignEnd || !this.campaign || !HB.CampaignData) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const pending = this.campaign.state && this.campaign.state.pendingModChoices;
+      const activeCount = (this.campaign.state.activeFieldMods || []).length;
+      const maxSlots = this.campaign.getMaxFieldModSlots();
+
+      if (!pending || !Array.isArray(pending.choices) || pending.choices.length === 0) {
+        if (this._lastInstalledModName) {
+          box.classList.remove('hidden');
+          box.innerHTML =
+            `<div class="fmp-installed-banner">` +
+            `<span>✓ FIELD MOD INSTALLED: ${this._lastInstalledModName.toUpperCase()}</span>` +
+            `<span>ACTIVE SLOTS ${activeCount} / ${maxSlots}</span>` +
+            `</div>`;
+        } else {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+        }
+        return;
+      }
+
+      const rerolls = pending.rerollsLeft || 0;
+      const replaceNote = activeCount >= maxSlots ? ' · ROTATES OLDEST' : '';
+      const cardsHtml = pending.choices
+        .map((id) => {
+          const mod = HB.CampaignData.getFieldMod(id);
+          if (!mod) return '';
+          return (
+            `<button type="button" class="field-mod-card" data-pick-mod="${mod.id}" style="--mod-accent:${mod.color || '#38bdf8'}">` +
+            `<span class="fmc-tag">${mod.tag}</span>` +
+            `<span class="fmc-name">${mod.name}</span>` +
+            `<span class="fmc-effect">${mod.effect}</span>` +
+            `</button>`
+          );
+        })
+        .join('');
+
+      box.classList.remove('hidden');
+      box.innerHTML =
+        `<div class="fmp-header">` +
+        `<span class="fmp-title">★ FIELD MODS — PICK 1 OF 3 (${activeCount}/${maxSlots} SLOTS${replaceNote})</span>` +
+        `<div class="fmp-actions">` +
+        `<button type="button" class="fmp-reroll-btn" id="btn-end-reroll-mods"${rerolls <= 0 ? ' disabled' : ''}>↻ REROLL (${rerolls})</button>` +
+        `<button type="button" class="fmp-skip-btn" id="btn-end-skip-mods">SKIP</button>` +
+        `</div>` +
+        `</div>` +
+        `<div class="fmp-cards">${cardsHtml}</div>`;
+
+      box.querySelectorAll('[data-pick-mod]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modId = btn.dataset.pickMod;
+          const mod = HB.CampaignData.getFieldMod(modId);
+          if (this.campaign.pickFieldMod(modId)) {
+            this._lastInstalledModName = mod ? mod.name : modId;
+            this._renderEndFieldModPicker(true);
+            this.syncCampaignUI();
+          }
+        });
+      });
+
+      const btnReroll = box.querySelector('#btn-end-reroll-mods');
+      if (btnReroll) {
+        btnReroll.addEventListener('click', () => {
+          if (this.campaign.rerollFieldMods()) {
+            this._renderEndFieldModPicker(true);
+            this.syncCampaignUI();
+          }
+        });
+      }
+
+      const btnSkip = box.querySelector('#btn-end-skip-mods');
+      if (btnSkip) {
+        btnSkip.addEventListener('click', () => {
+          this.campaign.dismissPendingFieldMods();
+          this._lastInstalledModName = null;
+          this._renderEndFieldModPicker(true);
+          this.syncCampaignUI();
+        });
       }
     }
 
@@ -4520,9 +4637,37 @@
       if (typeof this._syncMatchupModeUI === 'function') this._syncMatchupModeUI();
     }
 
+    setCampaignDrawerView(view) {
+      this.campaignDrawerView = view === 'drydock' ? 'drydock' : 'briefing';
+      const paneBrief = document.getElementById('camp-pane-briefing');
+      const paneDry = document.getElementById('camp-pane-drydock');
+      const btnBrief = document.getElementById('btn-camp-view-briefing');
+      const btnDry = document.getElementById('btn-camp-view-drydock');
+      const isDry = this.campaignDrawerView === 'drydock';
+      if (paneBrief) paneBrief.classList.toggle('hidden', isDry);
+      if (paneDry) paneDry.classList.toggle('hidden', !isDry);
+      if (btnBrief) {
+        btnBrief.classList.toggle('selected', !isDry);
+        btnBrief.setAttribute('aria-selected', String(!isDry));
+      }
+      if (btnDry) {
+        btnDry.classList.toggle('selected', isDry);
+        btnDry.setAttribute('aria-selected', String(isDry));
+      }
+    }
+
     _bindCampaignControls() {
       if (this._campaignControlsBound) return;
       this._campaignControlsBound = true;
+
+      const btnViewBrief = document.getElementById('btn-camp-view-briefing');
+      const btnViewDry = document.getElementById('btn-camp-view-drydock');
+      if (btnViewBrief) {
+        btnViewBrief.addEventListener('click', () => this.setCampaignDrawerView('briefing'));
+      }
+      if (btnViewDry) {
+        btnViewDry.addEventListener('click', () => this.setCampaignDrawerView('drydock'));
+      }
 
       const btnLanes = document.getElementById('btn-camp-toggle-lanes');
       if (btnLanes) {
@@ -4734,14 +4879,38 @@
       const cd = HB.CampaignData;
       const doneCount = (st.completedMissions || []).length;
       const totalOps = cd.ACT1_MISSIONS.length;
+      const salvage = st.salvage || 0;
+      const cloneDraft = st.cloneDraft || 1;
 
       const elActPill = document.getElementById('camp-act-pill');
+      const elDraftPill = document.getElementById('camp-draft-pill');
+      const elSalvagePill = document.getElementById('camp-salvage-pill');
+      const elDryBadge = document.getElementById('camp-drydock-badge');
+      const elDrySalvage = document.getElementById('camp-drydock-salvage');
       const elProg = document.getElementById('camp-progress-text');
       if (elActPill) {
         elActPill.textContent = st.act1Completed ? 'ACT 1 COMPLETE · FREEPLAY' : 'ACT 1 · COLD PEACE';
       }
+      if (elDraftPill) elDraftPill.textContent = `DRAFT #${cloneDraft}`;
+      if (elSalvagePill) elSalvagePill.textContent = `⚙ ${salvage} SALVAGE`;
+      if (elDryBadge) elDryBadge.textContent = `⚙ ${salvage}`;
+      if (elDrySalvage) elDrySalvage.textContent = `⚙ ${salvage} SALVAGE`;
       if (elProg) {
-        elProg.textContent = `${doneCount} / ${totalOps} OPS · DAY ${this.campaign.getDay()} (TURN ${st.turn || 1})`;
+        elProg.textContent = `${doneCount}/${totalOps} OPS · DAY ${this.campaign.getDay()}`;
+      }
+
+      // Phase 4: Reactive 1984 OVA Radio Chatter Strip
+      const radio = this.campaign.getCurrentRadio ? this.campaign.getCurrentRadio() : null;
+      const elRadStrip = document.getElementById('camp-radio-strip');
+      const elRadSpk = document.getElementById('camp-radio-speaker');
+      const elRadRole = document.getElementById('camp-radio-role');
+      const elRadTxt = document.getElementById('camp-radio-text');
+      if (radio && elRadStrip && elRadSpk && elRadRole && elRadTxt) {
+        elRadStrip.style.borderLeftColor = radio.color || '#38bdf8';
+        elRadSpk.style.color = radio.color || '#7dd3fc';
+        elRadSpk.textContent = radio.speaker;
+        elRadRole.textContent = radio.role;
+        elRadTxt.textContent = radio.text;
       }
 
       // Union 3-Stage Trust Strip
@@ -4840,6 +5009,167 @@
         if (btnLaunch) {
           btnLaunch.textContent = `${isDone ? 'REPLAY' : 'LAUNCH'} ${m.code} · ${m.title.toUpperCase()}`;
         }
+      }
+
+      // Phase 4: Active Field Mods Strip + Queued Union Favor + Inline Pending Mod Picker
+      const activeModIds = st.activeFieldMods || [];
+      const maxSlots = this.campaign.getMaxFieldModSlots();
+      const elModsLbl = document.getElementById('camp-mods-label');
+      const elModsList = document.getElementById('camp-active-mods-list');
+      const elFavorTag = document.getElementById('camp-favor-active-tag');
+      const elPendingBox = document.getElementById('camp-pending-mod-box');
+
+      if (elModsLbl) elModsLbl.textContent = `FIELD MODS (${activeModIds.length} / ${maxSlots})`;
+      if (elFavorTag) {
+        if (st.activeUnionFavor) {
+          const fav = cd.getUnionFavor(st.activeUnionFavor);
+          elFavorTag.textContent = fav ? fav.shortLabel : 'UNION FAVOR READY';
+          elFavorTag.classList.remove('hidden');
+        } else {
+          elFavorTag.classList.add('hidden');
+        }
+      }
+      if (elModsList) {
+        if (activeModIds.length === 0) {
+          elModsList.innerHTML =
+            '<span class="camp-mod-empty">Win sorties to pick 1 of 3 temporary Field Mods</span>';
+        } else {
+          elModsList.innerHTML = activeModIds
+            .map((mid) => {
+              const mod = cd.getFieldMod(mid);
+              if (!mod) return '';
+              return `<span class="camp-field-mod-chip" title="${mod.effect}">${mod.name} <em>${mod.shortEffect}</em></span>`;
+            })
+            .join('');
+        }
+      }
+      if (elPendingBox) {
+        const pend = st.pendingModChoices;
+        if (pend && Array.isArray(pend.choices) && pend.choices.length > 0) {
+          elPendingBox.classList.remove('hidden');
+          const rerolls = pend.rerollsLeft || 0;
+          elPendingBox.innerHTML =
+            `<div class="camp-pending-head">` +
+            `<span>★ UNCLAIMED FIELD MOD — PICK 1 OF 3</span>` +
+            `<button type="button" class="camp-mini-btn" id="btn-camp-inline-reroll"${rerolls <= 0 ? ' disabled' : ''}>↻ REROLL (${rerolls})</button>` +
+            `</div>` +
+            `<div class="camp-pending-btns">` +
+            pend.choices
+              .map((cid) => {
+                const mod = cd.getFieldMod(cid);
+                if (!mod) return '';
+                return `<button type="button" class="camp-pending-pick" data-inline-mod="${mod.id}"><strong>${mod.name}</strong><span>${mod.shortEffect}</span></button>`;
+              })
+              .join('') +
+            `</div>`;
+          elPendingBox.querySelectorAll('[data-inline-mod]').forEach((b) => {
+            b.addEventListener('click', () => {
+              if (this.campaign.pickFieldMod(b.dataset.inlineMod)) {
+                this.syncCampaignUI();
+              }
+            });
+          });
+          const btnIR = elPendingBox.querySelector('#btn-camp-inline-reroll');
+          if (btnIR) {
+            btnIR.addEventListener('click', () => {
+              if (this.campaign.rerollFieldMods()) this.syncCampaignUI();
+            });
+          }
+        } else {
+          elPendingBox.classList.add('hidden');
+          elPendingBox.innerHTML = '';
+        }
+      }
+
+      // Phase 4: Osteron Drydock Permanent Upgrades & Aravel Union Favors Drawer
+      let canBuyAnyUpgrade = false;
+      const elDryList = document.getElementById('camp-drydock-list');
+      if (elDryList && Array.isArray(cd.DRYDOCK_UPGRADES)) {
+        const levels = st.drydockLevels || {};
+        elDryList.innerHTML = cd.DRYDOCK_UPGRADES.map((u) => {
+          const lv = levels[u.id] || 0;
+          const maxed = lv >= u.maxLevel;
+          const nextCost = maxed ? 0 : u.costs[lv];
+          const canBuy = !maxed && salvage >= nextCost;
+          if (canBuy) canBuyAnyUpgrade = true;
+          let pips = '';
+          for (let p = 0; p < u.maxLevel; p++) {
+            pips += `<span class="drydock-pip${p < lv ? ' filled' : ''}"></span>`;
+          }
+          const curTxt = lv > 0 ? `<strong>${u.effectText(lv)}</strong> · ` : '';
+          return (
+            `<div class="drydock-row">` +
+            `<div class="drydock-info">` +
+            `<div class="drydock-title-row"><span class="drydock-name">${u.name}</span><span class="drydock-pips">${pips}</span></div>` +
+            `<div class="drydock-desc">${curTxt}${u.perLevelDesc}</div>` +
+            `</div>` +
+            `<button type="button" class="drydock-buy-btn${maxed ? ' is-maxed' : ''}" data-buy-upgrade="${u.id}"${!canBuy ? ' disabled' : ''}>` +
+            `${maxed ? 'MAXED' : `⚙ ${nextCost}`}` +
+            `</button>` +
+            `</div>`
+          );
+        }).join('');
+        elDryList.querySelectorAll('[data-buy-upgrade]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (this.campaign.buyDrydockUpgrade(b.dataset.buyUpgrade)) {
+              this.syncCampaignUI();
+            }
+          });
+        });
+      }
+
+      const canClaimFavor = this.campaign.canClaimUnionFavor();
+      const elFavStatus = document.getElementById('camp-favor-status');
+      const elFavList = document.getElementById('camp-favors-list');
+      if (elFavStatus) {
+        if (st.activeUnionFavor) {
+          elFavStatus.textContent = 'QUEUED FOR NEXT SORTIE';
+          elFavStatus.className = 'camp-favor-status active';
+        } else if (uStage.stage !== 1) {
+          elFavStatus.textContent = 'LOCKED (NEED STAGE 1 TRUST)';
+          elFavStatus.className = 'camp-favor-status locked';
+        } else if ((st.unionFavorCooldown || 0) > 0) {
+          elFavStatus.textContent = `COOLDOWN (${st.unionFavorCooldown}t)`;
+          elFavStatus.className = 'camp-favor-status locked';
+        } else {
+          elFavStatus.textContent = 'READY TO CLAIM FREE';
+          elFavStatus.className = 'camp-favor-status ready';
+        }
+      }
+      if (elFavList && Array.isArray(cd.UNION_FAVORS)) {
+        elFavList.innerHTML = cd.UNION_FAVORS.map((f) => {
+          const isActive = st.activeUnionFavor === f.id;
+          return (
+            `<div class="favor-row${isActive ? ' is-active' : ''}">` +
+            `<div class="favor-info">` +
+            `<span class="favor-name">${f.name}</span>` +
+            `<span class="favor-desc">${f.desc}</span>` +
+            `</div>` +
+            `<button type="button" class="favor-claim-btn" data-claim-favor="${f.id}"${!canClaimFavor ? ' disabled' : ''}>` +
+            `${isActive ? 'ACTIVE ✓' : 'CLAIM FREE'}` +
+            `</button>` +
+            `</div>`
+          );
+        }).join('');
+        elFavList.querySelectorAll('[data-claim-favor]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const res = this.campaign.claimUnionFavor(b.dataset.claimFavor);
+            if (res && res.ok) {
+              this.syncCampaignUI();
+            }
+          });
+        });
+      }
+
+      const elBtnViewDry = document.getElementById('btn-camp-view-drydock');
+      if (elBtnViewDry) {
+        elBtnViewDry.classList.toggle('has-alert', canBuyAnyUpgrade || canClaimFavor);
+      }
+
+      const elLoreNote = document.getElementById('camp-clone-lore-note');
+      if (elLoreNote) {
+        elLoreNote.innerHTML =
+          `<strong>OSTERON DECANT BAY · DRAFT #${cloneDraft}:</strong> Bellar, Concord &amp; Freehold captains deploy via neural-sync clone vats. Aravel Union locals have no vats—every local ship lost stays dead.`;
       }
 
       // Unlocked Treaty Flagship Hull Selector

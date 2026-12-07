@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HULLBREAKER — Tactical 2D Warship Combat</title>
   <meta name="description" content="HULLBREAKER is a tactical 2D arcade warship combat sandbox featuring 1x Fighters, 3x Corvettes, 6x Frigates with rotating medium turrets & broadsides, 20 modular weapons, asteroid terrain, and Convoy Escort." />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -309,16 +309,18 @@
           </div>
         </aside>
 
-        <!-- TAB 0: CAMPAIGN — Aravel System Tactical Map (Act 1 Bellar Treaty + Behind-the-Scenes 5-Resource Economy) -->
+        <!-- TAB 0: CAMPAIGN — Aravel System Tactical Map (Act 1 Bellar Treaty + Phase 4 Hades-Style Chill Campaign Loop) -->
         <section id="tab-campaign" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-campaign" data-tab-panel="campaign">
           <div class="tab-panel-content campaign-layout">
-            <!-- Left Column: Live Aravel System Map Canvas + Union Trust + Economy Intel -->
+            <!-- Left Column: Live Aravel System Map Canvas + Reactive OVA Radio + Union Trust & Economy Intel -->
             <div class="campaign-map-col">
               <div class="deck-card campaign-map-card">
                 <div class="campaign-map-head">
                   <div class="campaign-title-group">
                     <span class="campaign-act-pill" id="camp-act-pill">ACT 1 · COLD PEACE</span>
-                    <span class="campaign-progress-text" id="camp-progress-text">0 / 8 OPS COMPLETE · TURN 1</span>
+                    <span class="campaign-draft-pill" id="camp-draft-pill" title="Osteron Decant Bay Neural-Sync Clone Draft">DRAFT #1</span>
+                    <span class="campaign-salvage-pill" id="camp-salvage-pill" title="Salvage earned on every sortie (win or lose) — spend at Osteron Drydock">⚙ 35 SALVAGE</span>
+                    <span class="campaign-progress-text" id="camp-progress-text">0 / 8 OPS · DAY 1</span>
                   </div>
                   <div class="campaign-map-toggles">
                     <button type="button" id="btn-camp-zoom-out" class="camp-mini-btn" title="Zoom out">−</button>
@@ -330,6 +332,14 @@
                 </div>
                 <div class="campaign-canvas-wrap">
                   <canvas id="campaign-map-canvas" width="760" height="460"></canvas>
+                </div>
+                <!-- Phase 4 Reactive 1984 OVA Radio Chatter Strip -->
+                <div id="camp-radio-strip" class="camp-radio-strip" aria-live="polite">
+                  <div class="camp-radio-speaker-col">
+                    <span id="camp-radio-speaker" class="camp-radio-speaker">ADMIRAL VANE</span>
+                    <span id="camp-radio-role" class="camp-radio-role">OSTERON COMMAND</span>
+                  </div>
+                  <div id="camp-radio-text" class="camp-radio-text">"Welcome to Aravel, Draft #1. Keep transponders dark, respect Union buoys, and pick your Field Mods smart."</div>
                 </div>
                 <!-- Bottom Strip: Union 3-Stage Trust + Behind-the-Scenes Enemy Supply Intel -->
                 <div class="campaign-bottom-strips">
@@ -354,54 +364,104 @@
               </div>
             </div>
 
-            <!-- Right Column: Selected Sector Briefing, Active Act 1 Mission, Live Convoy Raid & Hull Selector -->
+            <!-- Right Column: Sector Briefing OR Osteron Drydock & Aravel Union Favors Drawer -->
             <div class="campaign-brief-col">
               <div class="deck-card campaign-brief-card">
-                <div class="camp-brief-head">
-                  <div>
-                    <div id="camp-sec-zone" class="camp-zone-tag">OUTER RIM</div>
-                    <h2 id="camp-sec-name" class="camp-sec-title">Osteron</h2>
-                  </div>
-                  <span id="camp-sec-owner" class="camp-owner-pill">BELLAR TREATY</span>
-                </div>
-                <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
-                <p id="camp-sec-desc" class="camp-sec-desc"></p>
-
-                <!-- Active Mission Box -->
-                <div id="camp-mission-box" class="camp-mission-box">
-                  <div class="camp-mission-meta">
-                    <span id="camp-mission-code" class="camp-op-code">OP-01</span>
-                    <span id="camp-mission-teach" class="camp-teach-pill">FLIGHT · BANKING</span>
-                  </div>
-                  <h3 id="camp-mission-title" class="camp-mission-title">Storm Skimmer Defense</h3>
-                  <p id="camp-mission-brief" class="camp-mission-brief"></p>
-                  <div id="camp-mission-comms" class="camp-comms-quote"></div>
-                  <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
+                <!-- Clean 2-View Drawer Switcher -->
+                <div class="camp-drawer-tabs" role="tablist" aria-label="Campaign Command Drawer">
+                  <button type="button" id="btn-camp-view-briefing" class="camp-drawer-tab selected" data-camp-view="briefing" aria-selected="true">
+                    SECTOR BRIEFING
+                  </button>
+                  <button type="button" id="btn-camp-view-drydock" class="camp-drawer-tab" data-camp-view="drydock" aria-selected="false">
+                    <span id="camp-drydock-tab-label">DRYDOCK &amp; FAVORS</span>
+                    <span id="camp-drydock-badge" class="camp-drawer-badge">⚙ 35</span>
+                  </button>
                 </div>
 
-                <!-- Campaign Piloted Hull Picker (Unlocked Bellar Treaty Hulls) -->
-                <div class="camp-hull-row">
-                  <div class="camp-strip-head">
-                    <span class="field-label">BELLAR TREATY FLAGSHIP</span>
-                    <button type="button" id="btn-camp-refit" class="camp-refit-link">REFIT WEAPONS / SUBSYSTEMS →</button>
+                <!-- VIEW A: SECTOR & MISSION BRIEFING -->
+                <div id="camp-pane-briefing" class="camp-drawer-pane">
+                  <div class="camp-brief-head">
+                    <div>
+                      <div id="camp-sec-zone" class="camp-zone-tag">OUTER RIM</div>
+                      <h2 id="camp-sec-name" class="camp-sec-title">Osteron</h2>
+                    </div>
+                    <span id="camp-sec-owner" class="camp-owner-pill">BELLAR TREATY</span>
                   </div>
-                  <div id="camp-hull-pills" class="camp-hull-pills">
-                    <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
-                    <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Vanguard Corvette 🔒</button>
-                    <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Aegis Frigate 🔒</button>
+                  <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
+                  <p id="camp-sec-desc" class="camp-sec-desc"></p>
+
+                  <!-- Active Mission Box -->
+                  <div id="camp-mission-box" class="camp-mission-box">
+                    <div class="camp-mission-meta">
+                      <span id="camp-mission-code" class="camp-op-code">OP-01</span>
+                      <span id="camp-mission-teach" class="camp-teach-pill">FLIGHT · BANKING</span>
+                    </div>
+                    <h3 id="camp-mission-title" class="camp-mission-title">Storm Skimmer Defense</h3>
+                    <p id="camp-mission-brief" class="camp-mission-brief"></p>
+                    <div id="camp-mission-comms" class="camp-comms-quote"></div>
+                    <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
+                  </div>
+
+                  <!-- Phase 4 Active Field Mods + Queued Union Favor Strip -->
+                  <div class="camp-mods-strip">
+                    <div class="camp-strip-head">
+                      <span id="camp-mods-label" class="field-label">FIELD MODS (0 / 3)</span>
+                      <span id="camp-favor-active-tag" class="camp-favor-pill hidden">UNION PICKET READY</span>
+                    </div>
+                    <div id="camp-active-mods-list" class="camp-active-mods-list">
+                      <span class="camp-mod-empty">Win sorties to pick 1 of 3 temporary Field Mods</span>
+                    </div>
+                    <!-- Inline Pending Field Mod Picker (if player returned to map without picking) -->
+                    <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
+                  </div>
+
+                  <!-- Campaign Piloted Hull Picker (Unlocked Bellar Treaty Hulls) -->
+                  <div class="camp-hull-row">
+                    <div class="camp-strip-head">
+                      <span class="field-label">BELLAR TREATY FLAGSHIP</span>
+                      <button type="button" id="btn-camp-refit" class="camp-refit-link">REFIT WEAPONS / SUBSYSTEMS →</button>
+                    </div>
+                    <div id="camp-hull-pills" class="camp-hull-pills">
+                      <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Vanguard Corvette 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Aegis Frigate 🔒</button>
+                    </div>
+                  </div>
+
+                  <!-- Live Phase 3 Supply Convoy Raid Opportunity -->
+                  <div id="camp-raid-box" class="camp-raid-box">
+                    <div class="camp-raid-head">
+                      <span class="camp-raid-eyebrow">⚡ LIVE SUPPLY LANE OPPORTUNITY</span>
+                      <button type="button" id="btn-launch-convoy-raid" class="camp-raid-btn">INTERCEPT CONVOY</button>
+                    </div>
+                    <div id="camp-raid-desc" class="camp-raid-desc"></div>
                   </div>
                 </div>
 
-                <!-- Live Phase 3 Supply Convoy Raid Opportunity -->
-                <div id="camp-raid-box" class="camp-raid-box">
-                  <div class="camp-raid-head">
-                    <span class="camp-raid-eyebrow">⚡ LIVE SUPPLY LANE OPPORTUNITY</span>
-                    <button type="button" id="btn-launch-convoy-raid" class="camp-raid-btn">INTERCEPT CONVOY</button>
+                <!-- VIEW B: OSTERON DRYDOCK (PERMANENT UPGRADES) & ARAVEL UNION FAVORS -->
+                <div id="camp-pane-drydock" class="camp-drawer-pane hidden">
+                  <div class="camp-drydock-section">
+                    <div class="camp-strip-head">
+                      <span class="field-label">OSTERON DRYDOCK · PERMANENT UPGRADES</span>
+                      <span id="camp-drydock-salvage" class="camp-salvage-inline">⚙ 35 SALVAGE</span>
+                    </div>
+                    <div id="camp-drydock-list" class="camp-drydock-list"></div>
                   </div>
-                  <div id="camp-raid-desc" class="camp-raid-desc"></div>
+
+                  <div class="camp-favors-section">
+                    <div class="camp-strip-head">
+                      <span class="field-label">ARAVEL UNION FAVORS (FREE · STAGE 1)</span>
+                      <span id="camp-favor-status" class="camp-favor-status ready">READY TO CLAIM</span>
+                    </div>
+                    <div id="camp-favors-list" class="camp-favors-list"></div>
+                  </div>
+
+                  <div id="camp-clone-lore-note" class="camp-clone-lore-note">
+                    <strong>OSTERON DECANT BAY · DRAFT #1:</strong> Bellar, Concord &amp; Freehold captains deploy via neural-sync clone vats. Aravel Union locals have no vats—every local ship lost stays dead.
+                  </div>
                 </div>
 
-                <!-- Primary Launch Sortie CTA -->
+                <!-- Primary Launch Sortie CTA (Always pinned at bottom of drawer) -->
                 <div class="camp-launch-bar">
                   <button type="button" id="btn-launch-campaign-mission" class="btn-primary camp-launch-btn">
                     LAUNCH OP-01 · STORM SKIMMER DEFENSE
@@ -961,7 +1021,7 @@
 
     <!-- Victory / Defeat Overlay -->
     <section id="overlay-end" class="overlay-screen hidden" role="dialog" aria-labelledby="end-heading">
-      <div class="overlay-card compact-card end-card">
+      <div id="end-card-shell" class="overlay-card compact-card end-card">
         <div id="end-eyebrow" class="overlay-eyebrow">ENGAGEMENT COMPLETE</div>
         <h2 id="end-heading" class="overlay-subtitle">VICTORY</h2>
         <p id="end-summary-line" class="overlay-lead">Hostile force neutralized.</p>
@@ -993,7 +1053,9 @@
           </div>
         </div>
 
+        <div id="end-campaign-radio" class="camp-radio-strip end-radio-strip hidden"></div>
         <div id="end-campaign-debrief" class="campaign-debrief-box hidden"></div>
+        <div id="end-field-mod-picker" class="end-field-mod-picker hidden" aria-label="Pick 1 of 3 Field Mods"></div>
 
         <div class="overlay-actions">
           <button id="btn-restart-match" class="btn-primary" type="button">PLAY AGAIN</button>
@@ -1011,7 +1073,7 @@
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=4"></script>
   <script src="js/data/factions.js?v=2"></script>
-  <script src="js/data/campaign.js?v=1"></script>
+  <script src="js/data/campaign.js?v=2"></script>
   <script src="js/data/subsystems.js?v=6"></script>
   <script src="js/data/ships.js?v=6"></script>
   <script src="js/data/sprites.js?v=10"></script>
@@ -1023,10 +1085,10 @@
   <script src="js/game/planet.js?v=4"></script>
   <script src="js/game/ai.js?v=5"></script>
   <script src="js/game/neural_pilot.js?v=4"></script>
-  <script src="js/game/campaign.js?v=1"></script>
+  <script src="js/game/campaign.js?v=2"></script>
   <script src="js/game/renderer.js?v=13"></script>
-  <script src="js/game/hud.js?v=9"></script>
-  <script src="js/game/game.js?v=9"></script>
+  <script src="js/game/hud.js?v=10"></script>
+  <script src="js/game/game.js?v=10"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

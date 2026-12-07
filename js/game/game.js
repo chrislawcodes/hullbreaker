@@ -3243,6 +3243,9 @@
       this.world.campaignSortie = this.campaignActive ? this.activeCampaignSortie : null;
       if (this.campaignActive && this.activeCampaignSortie) {
         this._applyCampaignEnemyModifiers(this.activeCampaignSortie.enemyMods);
+        if (this.campaign && typeof this.campaign.getPlayerCampaignModifiers === 'function') {
+          this._applyCampaignPlayerModifiers(player, this.campaign.getPlayerCampaignModifiers());
+        }
         if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.captureTarget) {
           this._spawnCaptureObjective(this.activeCampaignSortie.mission);
         }
@@ -3334,6 +3337,7 @@
     launchCampaignSortie(mission) {
       if (!this.campaign || !mission) return;
       this.enterCampaignDeck();
+      this._lastCampaignMission = mission;
       const sortie = this.campaign.startSortie(mission);
       this.campaignActive = true;
       this.activeCampaignSortie = sortie;
@@ -3409,6 +3413,146 @@
         }
         if (mods.regenMult && mods.regenMult !== 1.0 && sh.def) {
           sh.def.energyRegenPerSec = (sh.def.energyRegenPerSec || 17) * mods.regenMult;
+        }
+      }
+    }
+
+    /** Phase 4: Apply Permanent Osteron Drydock Upgrades, Active Field Mods & Aravel Union Favor to Player Fleet */
+    _applyCampaignPlayerModifiers(player, mods) {
+      if (!player || !mods) return;
+
+      if (mods.hullMult && mods.hullMult !== 1.0) {
+        player.maxHull = Math.max(40, Math.round(player.maxHull * mods.hullMult));
+        player.hull = player.maxHull;
+      }
+      if (mods.maxEnergyMult && mods.maxEnergyMult !== 1.0) {
+        player.maxEnergy = Math.max(40, Math.round(player.maxEnergy * mods.maxEnergyMult));
+        player.energy = player.maxEnergy;
+      }
+      if (player.def) {
+        if (mods.regenMult && mods.regenMult !== 1.0) {
+          player.def.energyRegenPerSec = (player.def.energyRegenPerSec || 17) * mods.regenMult;
+        }
+        if (mods.fireRateMult && mods.fireRateMult !== 1.0) {
+          player.def.weaponFireRateMult = (player.def.weaponFireRateMult || 1.0) * mods.fireRateMult;
+        }
+        if (mods.shieldDrainMult && mods.shieldDrainMult !== 1.0 && player.def.hasShield) {
+          player.def.shieldEnergyPerDamage = (player.def.shieldEnergyPerDamage || 0.72) * mods.shieldDrainMult;
+        }
+        if (mods.boostSpeedMult && mods.boostSpeedMult !== 1.0) {
+          player.def.maxBoostSpeed = Math.round((player.def.maxBoostSpeed || 460) * mods.boostSpeedMult);
+          player.def.boostForce = Math.round((player.def.boostForce || 48000) * mods.boostSpeedMult);
+          if (player.body) player.body.maxBoostSpeed = player.def.maxBoostSpeed;
+        }
+        if (mods.boostCostMult && mods.boostCostMult !== 1.0) {
+          player.def.boostEnergyPerSec = (player.def.boostEnergyPerSec || 22) * mods.boostCostMult;
+        }
+        if (mods.turnRateMult && mods.turnRateMult !== 1.0) {
+          player.def.maxTurnRate = (player.def.maxTurnRate || 2.8) * mods.turnRateMult;
+          player.def.turnAccel = (player.def.turnAccel || 8.0) * mods.turnRateMult;
+          if (player.body) player.body.maxTurnRate = player.def.maxTurnRate;
+        }
+        if (mods.energyWeaponCostMult && mods.energyWeaponCostMult !== 1.0) {
+          player.def.energyWeaponCostMult =
+            (player.def.energyWeaponCostMult || 1.0) * mods.energyWeaponCostMult;
+        }
+      }
+
+      // Per-slot weapon damage & AUTO turret fire rate buffs (cloned def so shared HB.Data.WEAPONS stays clean)
+      const scaleDmg = mods.damageMult && mods.damageMult !== 1.0;
+      const scaleAuto = mods.autoFireRateMult && mods.autoFireRateMult !== 1.0;
+      if ((scaleDmg || scaleAuto) && Array.isArray(player.weapons)) {
+        for (let i = 0; i < player.weapons.length; i++) {
+          const sl = player.weapons[i];
+          if (!sl || !sl.def) continue;
+          const isAuto = sl.controlGroup === 'auto';
+          if (!scaleDmg && !(scaleAuto && isAuto)) continue;
+          const wCopy = Object.assign({}, sl.def);
+          if (scaleDmg) {
+            if (typeof wCopy.damage === 'number' && wCopy.damage > 0) {
+              wCopy.damage = wCopy.damage * mods.damageMult;
+            }
+            if (typeof wCopy.damagePerSec === 'number' && wCopy.damagePerSec > 0) {
+              wCopy.damagePerSec = wCopy.damagePerSec * mods.damageMult;
+            }
+          }
+          if (scaleAuto && isAuto) {
+            const inv = 1 / Math.max(mods.autoFireRateMult, 0.25);
+            if (typeof wCopy.cooldown === 'number' && wCopy.cooldown > 0) {
+              wCopy.cooldown = wCopy.cooldown * inv;
+            }
+            if (typeof wCopy.minCooldown === 'number' && wCopy.minCooldown > 0) {
+              wCopy.minCooldown = wCopy.minCooldown * inv;
+            }
+          }
+          sl.def = wCopy;
+        }
+      }
+
+      // Aravel Union Favor: Spawn a friendly Aravel Union Picket Corvette on the player's wing!
+      if (mods.spawnUnionEscort) {
+        const uFac = HB.Factions ? HB.Factions.getFaction('union') : null;
+        const uCols = (uFac && uFac.colors) || {};
+        const uLoadouts = (uFac && uFac.defaultLoadouts) || {};
+        const uSubs = (uFac && uFac.defaultSubsystems) || {
+          reactor: 'balanced',
+          engine: 'agile',
+          shield: 'standard',
+          armor: 'heavy'
+        };
+        const rawMountMap = uLoadouts.corvette_mk1 || null;
+        const mountConfigs = {};
+        if (rawMountMap) {
+          const ks = Object.keys(rawMountMap);
+          for (let i = 0; i < ks.length; i++) {
+            mountConfigs[ks[i]] = {
+              weaponId: rawMountMap[ks[i]].weapon,
+              group: rawMountMap[ks[i]].group
+            };
+          }
+        }
+        const picket = new HB.Ship({
+          id: 'union_favor_picket',
+          name: 'UNION FAVOR · PICKET',
+          team: 'player',
+          factionId: 'union',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          mountConfigs: Object.keys(mountConfigs).length > 0 ? mountConfigs : null,
+          subsystems: Object.assign({}, uSubs),
+          autoSafetyFloor: 0.2,
+          x: player.body.x - 120,
+          y: player.body.y + 115,
+          angle: player.body.angle,
+          colors: {
+            hull: '#d1fae5',
+            trim: uCols.accent || '#34d399',
+            engine: uCols.engine || '#4ade80',
+            boost: uCols.boost || '#bef264',
+            shield: uCols.shield || '#34d399'
+          }
+        });
+        picket.isUnionFavorEscort = true;
+        this.world.ships.push(picket);
+        this.world.ais.push(this._createAI(picket));
+      }
+
+      // Allied Escort Hangar & Wingman Uplink buffs across all allied combat ships (including Union Picket!)
+      if (
+        (mods.allyHullMult && mods.allyHullMult !== 1.0) ||
+        (mods.allyFireRateMult && mods.allyFireRateMult !== 1.0)
+      ) {
+        for (let i = 0; i < this.world.ships.length; i++) {
+          const sh = this.world.ships[i];
+          if (!sh || sh.isPlayer || sh.team !== 'player' || sh.isFreighter || sh.isOrbitalBase) continue;
+          if (mods.allyHullMult && mods.allyHullMult !== 1.0) {
+            sh.maxHull = Math.max(40, Math.round(sh.maxHull * mods.allyHullMult));
+            sh.hull = sh.maxHull;
+          }
+          if (mods.allyFireRateMult && mods.allyFireRateMult !== 1.0 && sh.def) {
+            sh.def.weaponFireRateMult = (sh.def.weaponFireRateMult || 1.0) * mods.allyFireRateMult;
+          }
         }
       }
     }
@@ -3754,20 +3898,24 @@
         );
         const capturedIntact = Boolean(this.world.capture && this.world.capture.state === 'captured');
         const cutCollapsed = Boolean(this.world.beltCrossing && this.world.beltCrossing.collapsing);
+        const playerKilled = Boolean(this.world.player && !this.world.player.alive);
         const debrief = this.campaign.completeSortie({
           victory: Boolean(won),
           disengaged: Boolean(disengaged),
           provokedUnion,
           capturedIntact,
-          cutCollapsed
+          cutCollapsed,
+          playerKilled
         });
         if (!outcome) {
           outcome = {
             eyebrow: `${m ? m.code : 'SORTIE'} · ${m ? m.title.toUpperCase() : 'CAMPAIGN'}`,
-            heading: won ? 'SORTIE VICTORY' : 'SORTIE FAILED',
+            heading: won ? 'SORTIE VICTORY' : 'HULL LOST · NEURAL SYNC',
             subtitle: won
-              ? 'Objective achieved. Aravel System map & supply lines updated.'
-              : 'Regroup at Osteron, refit your hull, and retry the operation.'
+              ? 'Objective achieved. Pick a Field Mod below — Aravel map & supply lines updated.'
+              : playerKilled && debrief
+                ? `Osteron Decant Bay restored Bellar Draft #${debrief.cloneDraft} (+${debrief.salvageEarned} Salvage). Upgrade at Drydock and strike again.`
+                : 'Regroup at Osteron Drydock, upgrade your frame, and retry the operation.'
           };
         }
         outcome.isCampaign = true;
@@ -4246,6 +4394,14 @@
       this.canvas.focus();
     }
 
+    restartCurrentMatch() {
+      if (this.campaignActive && this._lastCampaignMission) {
+        this.launchCampaignSortie(this._lastCampaignMission);
+      } else {
+        this.startNewMatch();
+      }
+    }
+
     openLoadoutScreen() {
       this.state = 'TITLE';
       this.world.tacticalPaused = false;
@@ -4255,6 +4411,10 @@
       this.playerShieldToggled = false;
       this.audio.updateContinuous(this.world.player, false, this.world);
       this.hud.setScreenState('TITLE', this.matchStats);
+      if (this.campaignActive && this.hud && typeof this.hud.setActiveTab === 'function') {
+        this.hud.setActiveTab('campaign');
+        if (typeof this.hud.syncCampaignUI === 'function') this.hud.syncCampaignUI();
+      }
       if (typeof this.hud.redrawCorvetteBlueprint === 'function') {
         this.hud.redrawCorvetteBlueprint();
       }
@@ -6903,7 +7063,10 @@
         }
 
         if ((this.state === 'VICTORY' || this.state === 'DEFEAT') && (e.code === 'Enter' || e.code === 'Space')) {
-          this.startNewMatch();
+          if (this.campaignActive && this.campaign && this.campaign.state && this.campaign.state.pendingModChoices) {
+            return;
+          }
+          this.restartCurrentMatch();
           return;
         }
 
@@ -7074,9 +7237,9 @@
 
       if (btnStart) btnStart.addEventListener('click', () => this.startNewMatch());
       if (btnResume) btnResume.addEventListener('click', () => this.togglePause());
-      if (btnPauseRestart) btnPauseRestart.addEventListener('click', () => this.startNewMatch());
+      if (btnPauseRestart) btnPauseRestart.addEventListener('click', () => this.restartCurrentMatch());
       if (btnPauseLoadout) btnPauseLoadout.addEventListener('click', () => this.openLoadoutScreen());
-      if (btnRestart) btnRestart.addEventListener('click', () => this.startNewMatch());
+      if (btnRestart) btnRestart.addEventListener('click', () => this.restartCurrentMatch());
       if (btnChangeLoadout) btnChangeLoadout.addEventListener('click', () => this.openLoadoutScreen());
       if (this.btnToggleAudio) {
         this.btnToggleAudio.addEventListener('click', (e) => {

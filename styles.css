@@ -5094,27 +5094,30 @@ body {
 .campaign-title-group {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .campaign-act-pill {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  padding: 3px 8px;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
   border-radius: 4px;
   background: rgba(56, 189, 248, 0.16);
   border: 1px solid rgba(56, 189, 248, 0.45);
   color: #7dd3fc;
+  white-space: nowrap;
 }
 
 .campaign-progress-text {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
   color: #9eb4ce;
+  white-space: nowrap;
 }
 
 .campaign-map-toggles {
@@ -5561,4 +5564,622 @@ body {
 .debrief-line.good { color: #6ee7b7; }
 .debrief-line.unlock { color: #7dd3fc; font-weight: 800; }
 .debrief-line.warn { color: #fca5a5; }
+
+/* ===========================
+   Phase 4: Hades-Style Chill Campaign Loop, Cloning Lore, Drydock & Union Favors
+   =========================== */
+
+.campaign-draft-pill {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(192, 132, 252, 0.16);
+  border: 1px solid rgba(192, 132, 252, 0.48);
+  color: #e9d5ff;
+  white-space: nowrap;
+}
+
+.campaign-salvage-pill {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+/* Reactive 1984 OVA Radio Strip */
+.camp-radio-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(8, 15, 29, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  border-left: 3px solid #38bdf8;
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.camp-radio-speaker-col {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 122px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(148, 175, 206, 0.2);
+}
+
+.camp-radio-speaker {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+}
+
+.camp-radio-role {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #7e96b3;
+}
+
+.camp-radio-text {
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1.32;
+  color: #e2e8f0;
+}
+
+/* Right Column 2-View Drawer Switcher */
+.camp-drawer-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.camp-drawer-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 175, 206, 0.24);
+  background: rgba(12, 20, 34, 0.85);
+  color: #9eb4ce;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.camp-drawer-tab:hover {
+  border-color: rgba(148, 175, 206, 0.5);
+  color: #e2e8f0;
+}
+
+.camp-drawer-tab.selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.78);
+  color: #f0f9ff;
+}
+
+.camp-drawer-tab.has-alert:not(.selected) {
+  border-color: rgba(245, 158, 11, 0.72);
+  color: #fde68a;
+}
+
+.camp-drawer-badge {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.52);
+  color: #fde68a;
+}
+
+.camp-drawer-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.camp-drawer-pane.hidden {
+  display: none;
+}
+
+/* Active Field Mods Strip inside Sector Briefing */
+.camp-mods-strip {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(10, 18, 32, 0.82);
+  border: 1px solid rgba(148, 175, 206, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.camp-active-mods-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.camp-mod-empty {
+  font-size: 10px;
+  color: #7e96b3;
+  font-style: italic;
+}
+
+.camp-field-mod-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.camp-field-mod-chip em {
+  font-style: normal;
+  color: #7dd3fc;
+}
+
+.camp-favor-pill {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(52, 211, 153, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+}
+
+/* Inline Pending Field Mod Picker on Campaign Tab */
+.camp-pending-mod-box {
+  margin-top: 2px;
+  padding: 6px 7px;
+  border-radius: 5px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.camp-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.camp-pending-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.camp-pending-pick {
+  padding: 4px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(12, 24, 42, 0.92);
+  color: #e2e8f0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.camp-pending-pick:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+}
+
+.camp-pending-pick span {
+  color: #7dd3fc;
+  font-size: 8.5px;
+}
+
+/* Osteron Drydock Upgrades & Aravel Union Favors */
+.camp-drydock-section,
+.camp-favors-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.camp-salvage-inline {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.camp-drydock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.drydock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(10, 18, 32, 0.88);
+  border: 1px solid rgba(148, 175, 206, 0.2);
+}
+
+.drydock-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.drydock-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drydock-name {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.drydock-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.drydock-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: rgba(148, 175, 206, 0.22);
+  border: 1px solid rgba(148, 175, 206, 0.35);
+}
+
+.drydock-pip.filled {
+  background: #38bdf8;
+  border-color: #7dd3fc;
+}
+
+.drydock-desc {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+
+.drydock-desc strong {
+  color: #7dd3fc;
+}
+
+.drydock-buy-btn {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.72);
+  background: rgba(245, 158, 11, 0.2);
+  color: #fef3c7;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.drydock-buy-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.36);
+}
+
+.drydock-buy-btn:disabled {
+  opacity: 0.4;
+  border-color: rgba(148, 175, 206, 0.28);
+  background: rgba(15, 23, 42, 0.6);
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.drydock-buy-btn.is-maxed {
+  opacity: 0.9;
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.camp-favor-status {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.camp-favor-status.ready { color: #6ee7b7; }
+.camp-favor-status.active { color: #7dd3fc; }
+.camp-favor-status.locked { color: #fca5a5; }
+
+.camp-favors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.favor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(7, 22, 24, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+}
+
+.favor-row.is-active {
+  border-color: rgba(52, 211, 153, 0.82);
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.favor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.favor-name {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #d1fae5;
+}
+
+.favor-desc {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+
+.favor-claim-btn {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(52, 211, 153, 0.75);
+  background: rgba(52, 211, 153, 0.2);
+  color: #d1fae5;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.favor-claim-btn:hover:not(:disabled) {
+  background: rgba(52, 211, 153, 0.36);
+}
+
+.favor-claim-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.camp-clone-lore-note {
+  margin-top: auto;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(192, 132, 252, 0.08);
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  font-size: 10px;
+  line-height: 1.35;
+  color: #cbd5e1;
+}
+
+.camp-clone-lore-note strong {
+  color: #e9d5ff;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Campaign Victory / Defeat End Overlay Enhancements */
+.end-card.is-campaign {
+  max-width: 720px;
+  width: min(94vw, 720px);
+  padding: 20px 24px;
+}
+
+.end-card.is-campaign .overlay-lead {
+  margin-bottom: 12px;
+}
+
+.end-card.is-campaign .stats-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.end-card.is-campaign .stat-box {
+  padding: 7px 10px;
+}
+
+.end-card.is-campaign .stat-value {
+  font-size: 15px;
+}
+
+.end-radio-strip {
+  margin-bottom: 9px;
+}
+
+.end-card.is-campaign .campaign-debrief-box {
+  margin-bottom: 10px;
+}
+
+/* Hades-Style Pick 1 of 3 Field Mods Victory Picker */
+.end-field-mod-picker {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(9, 17, 32, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.fmp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fmp-title {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+}
+
+.fmp-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.fmp-reroll-btn,
+.fmp-skip-btn {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fmp-reroll-btn {
+  border: 1px solid rgba(245, 158, 11, 0.72);
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+
+.fmp-reroll-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.34);
+}
+
+.fmp-reroll-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.fmp-skip-btn {
+  border: 1px solid rgba(148, 175, 206, 0.32);
+  background: transparent;
+  color: #94a3b8;
+}
+
+.fmp-skip-btn:hover {
+  color: #e2e8f0;
+  border-color: rgba(148, 175, 206, 0.6);
+}
+
+.fmp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.field-mod-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 10px;
+  border-radius: 7px;
+  background: rgba(15, 25, 44, 0.92);
+  border: 1px solid rgba(148, 175, 206, 0.28);
+  border-top: 3px solid var(--mod-accent, #38bdf8);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.field-mod-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mod-accent, #38bdf8);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.fmc-tag {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--mod-accent, #7dd3fc);
+}
+
+.fmc-name {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.fmc-effect {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #cbd5e1;
+}
+
+.fmp-installed-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6ee7b7;
+}
+
 
