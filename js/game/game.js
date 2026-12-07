@@ -189,6 +189,12 @@
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
 
+      // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, The Freehold, Aravel Union AI)
+      this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'freehold'
+      this.enemyFaction = 'concord'; // 'treaty' | 'concord' | 'freehold'
+      this.unionPresence = 'none'; // 'none' | 'neutral' | 'hostile'
+      this.unlockAllWeapons = false;
+
       // Mixed-Fleet Dogfight / Skirmish Force Builder State (Default: 1v1 Fighter Duel for smooth onboarding)
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
@@ -196,8 +202,8 @@
       this.selectedPrimary = 'plasma_cannon';
       this.selectedSecondary = 'ballistic_stream';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
-        ? HB.Data.normalizeSubsystems()
-        : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+        ? HB.Data.normalizeSubsystems(null, this.playerFaction)
+        : { reactor: 'harmonic_grid', engine: 'balanced', shield: 'phase_aegis', armor: 'standard' };
       this.enemyPreset = 'random';
       this.enemyCorvettePreset = 'random';
       this.enemyFrigatePreset = 'random';
@@ -218,6 +224,19 @@
         gameMode: this.gameMode,
         arenaMode: this.arenaMode,
         convoyArena: this.convoyArena,
+        playerFaction: this.playerFaction,
+        enemyFaction: this.enemyFaction,
+        unionPresence: this.unionPresence,
+        diplomacy: {
+          unionHostileToPlayer: false,
+          unionHostileToEnemy: false,
+          unionWarnPlayer: false,
+          unionWarnEnemy: false,
+          playerPerimeterTimer: 0,
+          enemyPerimeterTimer: 0,
+          unionPerimeterRadius: 460
+        },
+        unionPlatform: null,
         allyAiDifficulty: this.allyAiDifficulty,
         enemyAiDifficulty: this.enemyAiDifficulty,
         aiDifficulty: this.enemyAiDifficulty,
@@ -259,6 +278,10 @@
         {
           gameMode: this.gameMode,
           arenaMode: this.arenaMode,
+          playerFaction: this.playerFaction,
+          enemyFaction: this.enemyFaction,
+          unionPresence: this.unionPresence,
+          unlockAllWeapons: this.unlockAllWeapons,
           convoySide: this.convoySide,
           convoyHull: this.convoyHull,
           convoyDuration: this.convoyDuration,
@@ -287,6 +310,27 @@
           autoSafetyFloor: this.autoSafetyFloor
         },
         {
+          onPickPlayerFaction: (fid) => {
+            this.audio.unlock();
+            this._applyPlayerFactionSelection(fid);
+            this.audio.playWeaponSwitch();
+          },
+          onPickEnemyFaction: (fid) => {
+            this.audio.unlock();
+            const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'concord';
+            this.enemyFaction = valid;
+            this.world.enemyFaction = valid;
+            this.audio.playWeaponSwitch();
+          },
+          onPickUnionPresence: (mode) => {
+            this.audio.unlock();
+            this.unionPresence = mode === 'neutral' || mode === 'hostile' ? mode : 'none';
+            this.world.unionPresence = this.unionPresence;
+            this.audio.playWeaponSwitch();
+          },
+          onToggleUnlockAllWeapons: (enabled) => {
+            this.unlockAllWeapons = Boolean(enabled);
+          },
           onPickGameMode: (gm) => {
             this.audio.unlock();
             this.gameMode =
@@ -673,12 +717,62 @@
       };
     }
 
+    /** Switch player faction and cleanly snap subsystems & non-sandbox weapons to that faction's tech */
+    _applyPlayerFactionSelection(fid) {
+      const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'treaty';
+      this.playerFaction = valid;
+      this.world.playerFaction = valid;
+      const f = HB.Factions ? HB.Factions.getFaction(valid) : null;
+      if (!f) return;
+
+      // Normalize subsystems to faction's signature Reactor / Shield defaults
+      this.selectedSubsystems = HB.Data.normalizeSubsystems
+        ? HB.Data.normalizeSubsystems(f.defaultSubsystems, valid)
+        : Object.assign({}, f.defaultSubsystems);
+
+      // Snap fighter & warship loadouts to faction-legal defaults when not in sandbox mode
+      if (!this.unlockAllWeapons && f.defaultLoadouts) {
+        const fDef = f.defaultLoadouts.fighter_mk1;
+        if (Array.isArray(fDef) && fDef.length >= 2) {
+          this.selectedPrimary = fDef[0];
+          this.selectedSecondary = fDef[1];
+        }
+        if (f.defaultLoadouts.corvette_mk1) {
+          const outC = {};
+          const keys = Object.keys(f.defaultLoadouts.corvette_mk1);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            const entry = f.defaultLoadouts.corvette_mk1[k];
+            outC[k] = { weaponId: entry.weapon, group: entry.group };
+          }
+          this.corvetteMounts = outC;
+        }
+        if (f.defaultLoadouts.frigate_mk1) {
+          const outF = {};
+          const keys = Object.keys(f.defaultLoadouts.frigate_mk1);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            const entry = f.defaultLoadouts.frigate_mk1[k];
+            outF[k] = { weaponId: entry.weapon, group: entry.group };
+          }
+          this.frigateMounts = outF;
+        }
+      }
+    }
+
     _createPlayerShip(hullId, x, y, angle, colors) {
+      const f = HB.Factions ? HB.Factions.getFaction(this.playerFaction) : null;
+      const hullLabel =
+        (f && f.shipNames && f.shipNames[hullId]) ||
+        (hullId === 'frigate_mk1' ? 'AEGIS' : hullId === 'corvette_mk1' ? 'VANGUARD' : 'KESTREL');
+      const shipName = `${hullLabel.toUpperCase()}-01`;
       if (hullId === 'frigate_mk1') {
         return new HB.Ship({
           id: 'player_frigate',
-          name: 'AEGIS MK-I',
+          name: shipName,
           team: 'player',
+          factionId: this.playerFaction,
+          diplomacy: this.world.diplomacy,
           isPlayer: true,
           shipDefId: 'frigate_mk1',
           mountConfigs: this.frigateMounts,
@@ -693,8 +787,10 @@
       if (hullId === 'corvette_mk1') {
         return new HB.Ship({
           id: 'player_corvette',
-          name: 'VANGUARD MK-I',
+          name: shipName,
           team: 'player',
+          factionId: this.playerFaction,
+          diplomacy: this.world.diplomacy,
           isPlayer: true,
           shipDefId: 'corvette_mk1',
           mountConfigs: this.corvetteMounts,
@@ -708,8 +804,10 @@
       }
       return new HB.Ship({
         id: 'player_fighter',
-        name: 'KESTREL-01',
+        name: shipName,
         team: 'player',
+        factionId: this.playerFaction,
+        diplomacy: this.world.diplomacy,
         isPlayer: true,
         shipDefId: 'fighter_mk1',
         weaponLoadout: [this.selectedPrimary, this.selectedSecondary],
@@ -2604,27 +2702,47 @@
       this.world.gameMode = this.gameMode;
       this.world.arenaMode = this.arenaMode;
       this.world.convoyArena = this.convoyArena;
+      this.world.playerFaction = this.playerFaction;
+      this.world.enemyFaction = this.enemyFaction;
+      this.world.unionPresence = this.unionPresence;
+      this.world.unionPlatform = null;
+      this.world.diplomacy = {
+        unionHostileToPlayer: this.unionPresence === 'hostile',
+        unionHostileToEnemy: this.unionPresence === 'hostile',
+        unionWarnPlayer: false,
+        unionWarnEnemy: false,
+        playerPerimeterTimer: 0,
+        enemyPerimeterTimer: 0,
+        unionPerimeterRadius: 460
+      };
       this.world.allyAiDifficulty = this.allyAiDifficulty;
       this.world.enemyAiDifficulty = this.enemyAiDifficulty;
       this.world.aiDifficulty = this.enemyAiDifficulty;
 
+      const pFac = HB.Factions ? HB.Factions.getFaction(this.playerFaction) : null;
+      const eFac = HB.Factions ? HB.Factions.getFaction(this.enemyFaction) : null;
+      const pCols = (pFac && pFac.colors) || {};
+      const eCols = (eFac && eFac.colors) || {};
       const playerColors = {
         hull: '#dce8f5',
-        trim: '#4cc9f0',
-        engine: '#4cc9f0',
-        shield: '#4cc9f0'
+        trim: pCols.accent || '#4cc9f0',
+        engine: pCols.engine || '#38bdf8',
+        boost: pCols.boost || '#ffd166',
+        shield: pCols.shield || '#38bdf8'
       };
       const allyColors = {
         hull: '#cfe6f5',
-        trim: '#52e5b7',
-        engine: '#52e5b7',
-        shield: '#52e5b7'
+        trim: pCols.secondary || '#52e5b7',
+        engine: pCols.engine || '#52e5b7',
+        boost: pCols.boost || '#ffd166',
+        shield: pCols.shield || '#52e5b7'
       };
       const enemyColors = {
         hull: '#e8d8d8',
-        trim: '#ef5350',
-        engine: '#ff8a4c',
-        shield: '#f07167'
+        trim: eCols.accent || '#ef5350',
+        engine: eCols.engine || '#f59e0b',
+        boost: eCols.boost || '#fde047',
+        shield: eCols.shield || '#f59e0b'
       };
 
       let player;
@@ -2703,6 +2821,15 @@
         const playerRad = playerDef.radius || 24;
 
         // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Frigates, Corvettes, Fighters)
+        const pShipNames = (pFac && pFac.shipNames) || {};
+        const eShipNames = (eFac && eFac.shipNames) || {};
+        const allyFrigName = (pShipNames.frigate_mk1 || 'AEGIS').toUpperCase();
+        const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
+        const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
+        const enemyFrigName = (eShipNames.frigate_mk1 || 'BASTION').toUpperCase();
+        const enemyCorvName = (eShipNames.corvette_mk1 || 'TEMPLAR').toUpperCase();
+        const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
+
         // 2a. Allied Frigates (0..1) astern-center support
         const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
         for (let i = 0; i < allyFleet.frigate_mk1; i++) {
@@ -2710,8 +2837,10 @@
           const pDef = HB.Data.FRIGATE_PRESETS && HB.Data.FRIGATE_PRESETS[pId];
           const allyFrig = new HB.Ship({
             id: `ally_frigate_${i + 1}`,
-            name: `AEGIS-A${i + 1}`,
+            name: `${allyFrigName}-A${i + 1}`,
             team: 'player',
+            factionId: this.playerFaction,
+            diplomacy: this.world.diplomacy,
             isPlayer: false,
             shipDefId: 'frigate_mk1',
             mountConfigs: HB.Data.cloneFrigatePresetMounts(pId),
@@ -2738,8 +2867,10 @@
           const sideSign = i % 2 === 0 ? -1 : 1;
           const allyCorv = new HB.Ship({
             id: `ally_corvette_${i + 1}`,
-            name: `VANGUARD-A${i + 1}`,
+            name: `${allyCorvName}-A${i + 1}`,
             team: 'player',
+            factionId: this.playerFaction,
+            diplomacy: this.world.diplomacy,
             isPlayer: false,
             shipDefId: 'corvette_mk1',
             mountConfigs: HB.Data.cloneCorvettePresetMounts(pId),
@@ -2787,8 +2918,10 @@
           const slot = allyFighterSlots[i] || { x: -baseX - 240, y: (i % 2 === 0 ? -1 : 1) * 380 };
           const wing = new HB.Ship({
             id: `ally_wing_${i + 1}`,
-            name: `WINGMAN-0${i + 1}`,
+            name: `${allyFightName}-A${i + 1}`,
             team: 'player',
+            factionId: this.playerFaction,
+            diplomacy: this.world.diplomacy,
             isPlayer: false,
             shipDefId: 'fighter_mk1',
             weaponLoadout: tpl.weapons.slice(),
@@ -2824,8 +2957,10 @@
             const eBuild = this._resolveEnemyFrigateBuild(i);
             const enemyShip = new HB.Ship({
               id: nEnemyFrig === 1 ? 'enemy_frigate' : `enemy_frigate_${i + 1}`,
-              name: nEnemyFrig === 1 ? 'AEGIS-REX' : `AEGIS-0${i + 1}`,
+              name: nEnemyFrig === 1 ? `${enemyFrigName}-01` : `${enemyFrigName}-0${i + 1}`,
               team: 'enemy',
+              factionId: this.enemyFaction,
+              diplomacy: this.world.diplomacy,
               isPlayer: false,
               shipDefId: 'frigate_mk1',
               mountConfigs: eBuild.mountConfigs,
@@ -2864,8 +2999,10 @@
             const eBuild = this._resolveEnemyCorvetteBuild(i);
             const enemyShip = new HB.Ship({
               id: nEnemyCorv === 1 ? 'enemy_corvette' : `enemy_corv_${i + 1}`,
-              name: `IRONCLAD-0${i + 1}`,
+              name: `${enemyCorvName}-0${i + 1}`,
               team: 'enemy',
+              factionId: this.enemyFaction,
+              diplomacy: this.world.diplomacy,
               isPlayer: false,
               shipDefId: 'corvette_mk1',
               mountConfigs: eBuild.mountConfigs,
@@ -2914,8 +3051,10 @@
             const eBuild = this._resolveEnemyFighterBuild(i);
             const enemyShip = new HB.Ship({
               id: totalEnemies === 1 ? 'enemy_fighter' : `enemy_raider_${i + 1}`,
-              name: totalEnemies === 1 ? 'VANGUARD-01' : `RAIDER-0${i + 1}`,
+              name: `${enemyFightName}-0${i + 1}`,
               team: 'enemy',
+              factionId: this.enemyFaction,
+              diplomacy: this.world.diplomacy,
               isPlayer: false,
               shipDefId: 'fighter_mk1',
               weaponLoadout: eBuild.weapons,
@@ -2928,6 +3067,11 @@
             this.world.ships.push(enemyShip);
             this.world.ais.push(this._createAI(enemyShip));
           }
+        }
+
+        // 3c-2. Aravel Union 3rd-Team Neutral/Territorial or Hostile Detachment (when enabled)
+        if (this.unionPresence && this.unionPresence !== 'none') {
+          this._spawnUnionDetachment(maxScale);
         }
 
         // 3d. Guaranteed Ship-vs-Ship Non-Overlap Separation Pass (keep player fixed)
@@ -3061,6 +3205,12 @@
         }
       }
 
+      // Universal pass: attach diplomacy ref to every spawned ship across all modes
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (sh) sh._diplomacy = this.world.diplomacy;
+      }
+
       this.world.player = player;
       this._syncPrimaryEnemyRef();
 
@@ -3071,6 +3221,174 @@
         this.hud.bindConvoyHud(this.world.convoy);
       }
       this.hud.update(this.world, this.camera);
+    }
+
+    /** Spawn Aravel Union 3rd-Team Orbital Defense Platform + short-range Frontier Patrol */
+    _spawnUnionDetachment(maxScale) {
+      const uFac = HB.Factions ? HB.Factions.getFaction('union') : null;
+      const uCols = (uFac && uFac.colors) || {};
+      const unionColors = {
+        hull: '#d1fae5',
+        trim: uCols.accent || '#34d399',
+        engine: uCols.engine || '#4ade80',
+        boost: uCols.boost || '#bef264',
+        shield: uCols.shield || '#34d399'
+      };
+      const platX = 0;
+      const platY = this.arenaMode === 'planet' ? -560 : -680;
+      const baseDefId = HB.Data && HB.Data.SHIPS && HB.Data.SHIPS.orbital_base_mk1
+        ? 'orbital_base_mk1'
+        : 'orbital_bastion_mk1';
+      const platform = new HB.Ship({
+        id: 'union_platform',
+        name: 'UNION DEFENSE PLATFORM',
+        team: 'union',
+        factionId: 'union',
+        diplomacy: this.world.diplomacy,
+        isPlayer: false,
+        shipDefId: baseDefId,
+        autoSafetyFloor: 0.1,
+        x: platX,
+        y: platY,
+        angle: Math.PI * 0.5,
+        colors: unionColors
+      });
+      platform.isOrbitalBase = true;
+      this.world.ships.push(platform);
+      this.world.unionPlatform = platform;
+
+      const uLoadouts = (uFac && uFac.defaultLoadouts) || {};
+      const uSubs = (uFac && uFac.defaultSubsystems) || {
+        reactor: 'balanced',
+        engine: 'agile',
+        shield: 'standard',
+        armor: 'heavy'
+      };
+
+      // 2 Frontier Militia Dart Fighters orbiting the Defense Platform
+      const fSlots = [
+        { x: platX - 280, y: platY + 110, ang: 0.4 },
+        { x: platX + 280, y: platY + 110, ang: Math.PI - 0.4 }
+      ];
+      for (let i = 0; i < fSlots.length; i++) {
+        const st = fSlots[i];
+        const uFight = new HB.Ship({
+          id: `union_dart_${i + 1}`,
+          name: `MILITIA DART-0${i + 1}`,
+          team: 'union',
+          factionId: 'union',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: 'fighter_mk1',
+          weaponLoadout: (uLoadouts.fighter_mk1 || ['ballistic_stream', 'shrapnel_cone']).slice(),
+          subsystems: Object.assign({}, uSubs),
+          x: st.x,
+          y: st.y,
+          angle: st.ang,
+          colors: unionColors
+        });
+        this.world.ships.push(uFight);
+        this.world.ais.push(this._createAI(uFight));
+      }
+
+      // 1 Hearth Picket Corvette (or Dusk Gun-Barge Frigate in capital matches)
+      const escortHull = maxScale >= 6 ? 'frigate_mk1' : 'corvette_mk1';
+      const rawMountMap = uLoadouts[escortHull] || null;
+      const mountConfigs = {};
+      if (rawMountMap) {
+        const ks = Object.keys(rawMountMap);
+        for (let i = 0; i < ks.length; i++) {
+          mountConfigs[ks[i]] = {
+            weaponId: rawMountMap[ks[i]].weapon,
+            group: rawMountMap[ks[i]].group
+          };
+        }
+      }
+      const uEscort = new HB.Ship({
+        id: 'union_picket_1',
+        name: escortHull === 'frigate_mk1' ? 'DUSK GUN-BARGE' : 'HEARTH PICKET-01',
+        team: 'union',
+        factionId: 'union',
+        diplomacy: this.world.diplomacy,
+        isPlayer: false,
+        shipDefId: escortHull,
+        mountConfigs: Object.keys(mountConfigs).length > 0 ? mountConfigs : undefined,
+        autoSafetyFloor: 0.25,
+        subsystems: Object.assign({}, uSubs),
+        x: platX,
+        y: platY + (escortHull === 'frigate_mk1' ? 340 : 280),
+        angle: Math.PI * 0.5,
+        colors: unionColors
+      });
+      this.world.ships.push(uEscort);
+      this.world.ais.push(this._createAI(uEscort));
+    }
+
+    /** Immediately flip Aravel Union hostility if either outside power fires upon Union ships or platforms */
+    _notifyUnionProvocation(attacker, target) {
+      if (!attacker || !target || target.team !== 'union' || attacker.team === 'union') return;
+      const dip = this.world.diplomacy;
+      if (!dip) return;
+      if (attacker.team === 'player' && !dip.unionHostileToPlayer) {
+        dip.unionHostileToPlayer = true;
+        dip.unionWarnPlayer = false;
+        this.effects.spawnCallout(target.body.x, target.body.y - 36, 'ARAVEL UNION PROVOKED!', '#fb923c', 1.25);
+        if (this.audio && typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(0.72);
+        }
+      } else if (attacker.team === 'enemy' && !dip.unionHostileToEnemy) {
+        dip.unionHostileToEnemy = true;
+        dip.unionWarnEnemy = false;
+        this.effects.spawnCallout(target.body.x, target.body.y - 36, 'UNION ENGAGING HOSTILES!', '#6ee7b7', 1.15);
+      }
+    }
+
+    /** Evaluate Aravel Union territorial perimeter encroachment each tick */
+    _updateUnionDiplomacy(dt) {
+      const plat = this.world.unionPlatform;
+      const dip = this.world.diplomacy;
+      if (!plat || !plat.alive || !dip) return;
+      const perimR = dip.unionPerimeterRadius || 460;
+      let playerInside = false;
+      let enemyInside = false;
+
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (!sh || !sh.alive || sh.team === 'union' || sh.isFreighter) continue;
+        const d = HB.Math.dist(sh.body.x, sh.body.y, plat.body.x, plat.body.y);
+        if (d < perimR) {
+          if (sh.team === 'player') playerInside = true;
+          else if (sh.team === 'enemy') enemyInside = true;
+        }
+      }
+
+      if (!dip.unionHostileToPlayer) {
+        dip.unionWarnPlayer = playerInside;
+        if (playerInside) {
+          dip.playerPerimeterTimer = (dip.playerPerimeterTimer || 0) + dt;
+          if (dip.playerPerimeterTimer >= 3.5) {
+            dip.unionHostileToPlayer = true;
+            dip.unionWarnPlayer = false;
+            this.effects.spawnCallout(plat.body.x, plat.body.y - 44, 'UNION PERIMETER BREACHED!', '#f97316', 1.25);
+          }
+        } else {
+          dip.playerPerimeterTimer = Math.max(0, (dip.playerPerimeterTimer || 0) - dt * 1.5);
+        }
+      }
+
+      if (!dip.unionHostileToEnemy) {
+        dip.unionWarnEnemy = enemyInside;
+        if (enemyInside) {
+          dip.enemyPerimeterTimer = (dip.enemyPerimeterTimer || 0) + dt;
+          if (dip.enemyPerimeterTimer >= 3.5) {
+            dip.unionHostileToEnemy = true;
+            dip.unionWarnEnemy = false;
+            this.effects.spawnCallout(plat.body.x, plat.body.y - 44, 'UNION DEFENDING TERRITORY!', '#6ee7b7', 1.15);
+          }
+        } else {
+          dip.enemyPerimeterTimer = Math.max(0, (dip.enemyPerimeterTimer || 0) - dt * 1.5);
+        }
+      }
     }
 
     _getLivingHostiles() {
@@ -3173,7 +3491,9 @@
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
         if (!sh || sh.team === playerTeam) continue;
-        const isNeutralBase = Boolean(sh.isOrbitalBase && !sh.isSiegeBastion);
+        const isNeutralUnion =
+          sh.team === 'union' && !(this.world.diplomacy && this.world.diplomacy.unionHostileToPlayer);
+        const isNeutralBase = Boolean((sh.isOrbitalBase && !sh.isSiegeBastion) || isNeutralUnion);
         if (!isNeutralBase) anyHostile = anyHostile || sh;
         if (!sh.alive) continue;
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
@@ -3213,7 +3533,14 @@
       for (let i = 0; i < this.world.ships.length; i++) {
         const cand = this.world.ships[i];
         if (!cand || !cand.alive || cand.team === ship.team) continue;
-        if (cand.isOrbitalBase && !cand.isSiegeBastion) continue;
+        if (
+          HB.Factions &&
+          typeof HB.Factions.areTeamsHostile === 'function' &&
+          !HB.Factions.areTeamsHostile(ship.team, cand.team, this.world.diplomacy)
+        ) {
+          continue;
+        }
+        if (cand.isOrbitalBase && !cand.isSiegeBastion && cand.team !== 'union') continue;
         const d = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
         if (d < bestDist) {
           bestDist = d;
@@ -3900,8 +4227,13 @@
           player: this.world.player,
           lockedTarget: this.world.lockedTarget,
           siegeBastion:
-            this.world.siege && this.world.siege.active ? this.world.siege.bastion : null
+            this.world.siege && this.world.siege.active ? this.world.siege.bastion : null,
+          unionPlatform:
+            this.world.unionPlatform && this.world.unionPlatform.alive
+              ? this.world.unionPlatform
+              : null
         };
+        this._updateUnionDiplomacy(dt);
         for (let i = 0; i < this.world.ais.length; i++) {
           this.world.ais[i].update(
             dt,
@@ -5834,6 +6166,7 @@
       });
 
       if (!result) return null;
+      this._notifyUnionProvocation(attacker, target);
 
       const sparkNormal = Math.atan2(-dirY, -dirX);
 

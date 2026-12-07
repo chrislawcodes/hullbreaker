@@ -1078,16 +1078,21 @@
   }
 
   /**
-   * Pure helper: returns a fresh computed ShipDef combining SHIPS[baseDefId]
-   * with the selected Layer 1 Subsystems ({ reactor, engine, shield, armor }).
+   * Pure helper: returns a fresh computed ShipDef combining SHIPS[baseDefId],
+   * optional Aravel faction identity (treaty | concord | freehold | union),
+   * and Layer 1 Subsystems ({ reactor, engine, shield, armor }).
    * Never mutates the base SHIPS registry entry.
    */
-  function buildEffectiveShipDef(baseDefId, subsystemSelection) {
-    const base = getShipDef(baseDefId);
+  function buildEffectiveShipDef(baseDefId, subsystemSelection, factionId) {
+    const rawBase = getShipDef(baseDefId);
+    const base =
+      factionId && HB.Factions && typeof HB.Factions.applyFactionToDef === 'function'
+        ? HB.Factions.applyFactionToDef(rawBase, factionId)
+        : rawBase;
     const hasShield = base.hasShield !== false;
     const hasSubsystems = Boolean(HB.Data && HB.Data.SUBSYSTEMS && HB.Data.normalizeSubsystems);
     const norm = hasSubsystems
-      ? HB.Data.normalizeSubsystems(subsystemSelection)
+      ? HB.Data.normalizeSubsystems(subsystemSelection, factionId)
       : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
 
     const reactorOpt = hasSubsystems ? HB.Data.getSubsystemOption('reactor', norm.reactor) : null;
@@ -1108,6 +1113,38 @@
         ? sMods.frontArcDeg
         : Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG);
 
+    // Universal Reactor Thermal / Overheat profile (baseline scaled by faction + reactor/shield subsystems)
+    const baseThermal = base.thermal || {
+      maxHeat: 100,
+      coolRatePerSec: 22,
+      coolDelay: 0.36,
+      energyWeaponHeatMult: 1.0,
+      kineticWeaponHeatMult: 1.0,
+      boostHeatPerSec: 17,
+      shieldHitHeatFactor: 0.16,
+      overheatResumeRatio: 0.54
+    };
+    const classHeatScale =
+      base.shipClass === 'Frigate' ? 1.55 : base.shipClass === 'Corvette' ? 1.25 : 1.0;
+    const thermal = {
+      maxHeat: Math.round(baseThermal.maxHeat * classHeatScale * (rMods.maxHeatMult || 1.0)),
+      coolRatePerSec: roundClean(
+        baseThermal.coolRatePerSec * classHeatScale * (rMods.coolRateMult || 1.0)
+      ),
+      coolDelay: roundClean(baseThermal.coolDelay * (rMods.energyRegenDelayMult || 1.0)),
+      energyWeaponHeatMult: roundClean(
+        baseThermal.energyWeaponHeatMult * (rMods.energyHeatMult || 1.0)
+      ),
+      kineticWeaponHeatMult: roundClean(
+        baseThermal.kineticWeaponHeatMult * (rMods.kineticHeatMult || 1.0)
+      ),
+      boostHeatPerSec: roundClean(baseThermal.boostHeatPerSec * classHeatScale),
+      shieldHitHeatFactor: roundClean(
+        baseThermal.shieldHitHeatFactor * (sMods.shieldHeatMult || 1.0)
+      ),
+      overheatResumeRatio: baseThermal.overheatResumeRatio || 0.54
+    };
+
     const effective = Object.assign({}, base, {
       hardpoints: base.hardpoints.map((hp) => Object.assign({}, hp)),
       mounts: (base.mounts || []).map((m) => Object.assign({}, m)),
@@ -1118,14 +1155,17 @@
       maxHull: Math.round(base.maxHull * (aMods.maxHullMult || 1.0)),
       mass: Math.round(base.mass * (aMods.massMult || 1.0)),
 
-      // Reactor
+      // Reactor & Universal Thermal Profile
       maxEnergy: Math.round(base.maxEnergy * (rMods.maxEnergyMult || 1.0)),
       energyRegenPerSec: roundClean(base.energyRegenPerSec * (rMods.energyRegenMult || 1.0)),
       energyRegenDelay: roundClean(base.energyRegenDelay * (rMods.energyRegenDelayMult || 1.0)),
+      thermal,
 
       // Engine & Space Glide Momentum
       thrustForce: roundClean(base.thrustForce * (eMods.thrustMult || 1.0)),
-      boostForce: roundClean(base.boostForce * (eMods.boostForceMult || 1.0)),
+      boostForce: roundClean(
+        base.boostForce * (eMods.boostForceMult || 1.0) * (rMods.boostForceMult || 1.0)
+      ),
       boostEnergyPerSec: roundClean(base.boostEnergyPerSec * (eMods.boostEnergyMult || 1.0)),
       linearDrag: roundClean(base.linearDrag * (eMods.linearDragMult || 1.0)),
       maxCruiseSpeed: roundClean(
@@ -1161,7 +1201,7 @@
         armor: armorOpt ? armorOpt.name : 'Standard',
         summary:
           hasSubsystems && HB.Data.formatSubsystemSummary
-            ? HB.Data.formatSubsystemSummary(norm, base)
+            ? HB.Data.formatSubsystemSummary(norm, base, factionId)
             : 'STANDARD FIT'
       }
     });

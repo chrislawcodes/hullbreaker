@@ -907,12 +907,10 @@
           ctx.save();
           ctx.transform(1, 0, skewY, ySquash, recoilX, dipOffsetY);
 
-          // Twin 1984 OVA differential thrust-vectoring main engines (outer engine biases on turns)
+          // Twin 1984 OVA differential thrust-vectoring main engines (faction-matched exhaust palette)
           const exhaustCol = ship.boosting
-            ? '#ffd166'
-            : ship.team === 'enemy'
-              ? '#f97316'
-              : '#38bdf8';
+            ? (ship.colors && ship.colors.boost) || '#ffd166'
+            : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
           const portMult = HB.Math.clamp(1 + turnV * 0.36, 0.64, 1.36);
           const stbdMult = HB.Math.clamp(1 - turnV * 0.36, 0.64, 1.36);
           const gimbalRad = -turnV * (8.5 * HB.Math.DEG_TO_RAD);
@@ -947,6 +945,7 @@
           ctx.imageSmoothingQuality = 'high';
           const half = ovaSpr.size * 0.5;
           ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+          this._drawThermalGlow(ctx, ship, 14 * scale, -14 * scale, 6 * scale);
 
           if (ship.hitFlashTimer > 0) {
             this._drawAnamorphicFlare(ctx, 0, 0, 26 * scale, '#fff7ed', Math.min(0.85, ship.hitFlashTimer * 6));
@@ -1492,7 +1491,46 @@
     }
 
     /** Faction-matched 1984 OVA hand-inked armor palette for turrets & station mounts */
+    /** Visual radiator heat glow on hull stern when reactor heat > 70% or thermally overheated */
+    _drawThermalGlow(ctx, ship, radius, offsetX, spreadY) {
+      if (!ship || !ship.maxHeat || ship.isOrbitalBase || ship.isFreighter) return;
+      const ratio = ship.heat / Math.max(ship.maxHeat, 1);
+      if (!ship.overheated && ratio < 0.70) return;
+      const intensity = ship.overheated
+        ? 0.62 + 0.25 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.018)
+        : HB.Math.clamp((ratio - 0.70) / 0.30, 0, 1) * 0.45;
+      const ox = offsetX || -14;
+      const sy = spreadY || 6;
+      const r = radius || 14;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(ox, 0, 1, ox, 0, r * (ship.overheated ? 1.35 : 1.0));
+      g.addColorStop(0, ship.overheated ? `rgba(255, 110, 64, ${intensity.toFixed(3)})` : `rgba(253, 186, 116, ${intensity.toFixed(3)})`);
+      g.addColorStop(0.55, ship.overheated ? `rgba(239, 68, 68, ${(intensity * 0.55).toFixed(3)})` : `rgba(249, 115, 22, ${(intensity * 0.4).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(ox, 0, r * 1.15, Math.max(r * 0.75, sy * 1.6), 0, 0, HB.Math.TWO_PI);
+      ctx.fill();
+      // Glowing port & starboard radiator slits
+      ctx.fillStyle = ship.overheated ? 'rgba(255, 232, 194, 0.85)' : 'rgba(253, 186, 116, 0.62)';
+      ctx.fillRect(ox - r * 0.28, -sy - 1.4, r * 0.56, 2.4);
+      ctx.fillRect(ox - r * 0.28, sy - 1.0, r * 0.56, 2.4);
+      ctx.restore();
+    }
+
     _getOVATurretPalette(ship) {
+      const fid = ship.factionId || (ship.team === 'union' ? 'union' : null);
+      if (fid === 'union') {
+        return {
+          base: '#6b8e5a',
+          shade: '#3e5936',
+          trim: '#e5e2d5',
+          barrel: '#b5bfa8',
+          sleeve: '#56694c',
+          ink: '#090e0a'
+        };
+      }
       if (ship.isOrbitalBase && !ship.isSiegeBastion) {
         return {
           base: '#d8d6ce',
@@ -1503,17 +1541,37 @@
           ink: '#090c14'
         };
       }
-      if (ship.team === 'enemy') {
+      if (fid === 'concord') {
         return {
-          base: '#4a505c',
-          shade: '#2b303a',
-          trim: '#dc2626',
+          base: '#8a1c33',
+          shade: '#4c1020',
+          trim: '#eab308',
+          barrel: '#9aa4b2',
+          sleeve: '#263452',
+          ink: '#080a0f'
+        };
+      }
+      if (fid === 'freehold') {
+        return {
+          base: '#d99b26',
+          shade: '#8f4719',
+          trim: '#ea580c',
+          barrel: '#8b929e',
+          sleeve: '#4a4f59',
+          ink: '#0a0908'
+        };
+      }
+      if (ship.team === 'enemy' && fid !== 'treaty') {
+        return {
+          base: '#8a1c33',
+          shade: '#4c1020',
+          trim: '#eab308',
           barrel: '#9aa4b2',
           sleeve: '#58606e',
           ink: '#080a0f'
         };
       }
-      if (ship.isPlayer || ship.isSiegeBastion) {
+      if (ship.isPlayer || ship.isSiegeBastion || fid === 'treaty') {
         return {
           base: '#e4eaf2',
           shade: '#9fb2c9',
@@ -1735,24 +1793,28 @@
       ctx.transform(1, 0, bank * 0.09, Math.cos(leanRad), recoilX, bank * 2.6);
 
       if (ovaSpr) {
+        const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const exhaustCol = ship.boosting
-          ? '#ffd166'
-          : ship.team === 'enemy'
-            ? '#f97316'
-            : '#38bdf8';
+          ? (ship.colors && ship.colors.boost) || '#ffd166'
+          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
         const gimbalRad = -turnV * (6 * HB.Math.DEG_TO_RAD);
         const nozzles =
-          ship.team === 'enemy'
+          fid === 'treaty'
             ? [
-                { x: -64, y: -17, w: 5.3 },
-                { x: -64, y: 17, w: 5.3 }
-              ]
-            : [
                 { x: -64, y: -22, w: 4.1 },
                 { x: -64, y: -8, w: 4.8 },
                 { x: -64, y: 8, w: 4.8 },
                 { x: -64, y: 22, w: 4.1 }
-              ];
+              ]
+            : fid === 'freehold'
+              ? [
+                  { x: -62, y: -12, w: 5.0 },
+                  { x: -58, y: 24, w: 6.2 }
+                ]
+              : [
+                  { x: -64, y: -15, w: 5.2 },
+                  { x: -64, y: 15, w: 5.2 }
+                ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
           // Outer-turn nozzles bias to visually drive the Corvette's turn torque
@@ -1799,6 +1861,7 @@
         ctx.imageSmoothingQuality = 'high';
         const half = ovaSpr.size * 0.5;
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        this._drawThermalGlow(ctx, ship, 32, -38, 16);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 44, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
         }
@@ -1967,24 +2030,36 @@
       ctx.transform(1, 0, bank * 0.065, Math.cos(rollRad), recoilX, bank * 3.8);
 
       if (ovaSpr) {
+        const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const exhaustCol = ship.boosting
-          ? '#ffd166'
-          : ship.team === 'enemy'
-            ? '#f97316'
-            : '#38bdf8';
+          ? (ship.colors && ship.colors.boost) || '#ffd166'
+          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
         const gimbalRad = -turnV * (4.2 * HB.Math.DEG_TO_RAD);
         const nozzles =
-          ship.team === 'enemy'
+          fid === 'treaty'
             ? [
-                { x: -126, y: -38, w: 9.0 },
-                { x: -126, y: 38, w: 9.0 }
-              ]
-            : [
                 { x: -124, y: -42, w: 7.1 },
                 { x: -128, y: -16, w: 8.2 },
                 { x: -128, y: 16, w: 8.2 },
                 { x: -124, y: 42, w: 7.1 }
-              ];
+              ]
+            : fid === 'concord'
+              ? [
+                  { x: -128, y: -36, w: 7.6 },
+                  { x: -132, y: 0, w: 9.2 },
+                  { x: -128, y: 36, w: 7.6 }
+                ]
+              : fid === 'freehold'
+                ? [
+                    { x: -96, y: -62, w: 7.4 },
+                    { x: -130, y: -18, w: 8.2 },
+                    { x: -130, y: 18, w: 8.2 },
+                    { x: -96, y: 62, w: 7.4 }
+                  ]
+                : [
+                    { x: -128, y: -28, w: 8.2 },
+                    { x: -128, y: 28, w: 8.2 }
+                  ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
           const sideBias = nz.y < 0 ? 1 : -1;
@@ -2030,6 +2105,7 @@
         ctx.imageSmoothingQuality = 'high';
         const half = ovaSpr.size * 0.5;
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        this._drawThermalGlow(ctx, ship, 56, -78, 30);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 74, '#fff7ed', Math.min(0.75, ship.hitFlashTimer * 5.0));
         }
@@ -2371,11 +2447,43 @@
       const isFlashing = ship.hitFlashTimer > 0;
       const tier = ship.def.baseTier || 'satellite';
       const isSiege = Boolean(ship.isSiegeBastion);
+      const isUnionPlatform = ship.factionId === 'union' || ship.team === 'union';
       const isPlayerSiege = isSiege && ship.team === 'player';
       const failed = Boolean(ship.orbitalRail && ship.orbitalRail.failed);
       const tNow = typeof performance !== 'undefined' ? performance.now() : 0;
       const pulse = 0.65 + 0.35 * Math.sin(tNow * 0.006);
       const blink = Math.floor(tNow / 520) % 2 === 0;
+
+      // Hand-inked 1984 OVA Octagonal Aravel Union Orbital Defense Platform
+      if (isUnionPlatform && HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
+        const baseDrawSize = (HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE.orbital_base_mk1) || 316;
+        const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+        const uSpr = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+        if (uSpr) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          const half = uSpr.size * 0.5;
+          ctx.drawImage(uSpr.img, -half, -half, uSpr.size, uSpr.size);
+          if (isFlashing) {
+            this._drawAnamorphicFlare(ctx, 0, 0, 90, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.0));
+          }
+          // Subtle central docking beacon pulse
+          const hostileToPlayer = Boolean(ship._diplomacy && ship._diplomacy.unionHostileToPlayer);
+          ctx.fillStyle = hostileToPlayer
+            ? `rgba(239, 68, 68, ${(0.55 + pulse * 0.35).toFixed(3)})`
+            : `rgba(52, 211, 153, ${(0.45 + pulse * 0.35).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, 7, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+          // Draw active rotating turrets on top of platform sprite
+          for (let i = 0; i < ship.weapons.length; i++) {
+            this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, true);
+          }
+          return;
+        }
+      }
 
       // Faction-matched 1984 OVA cel palettes (identical art language to our HD PNG warships!)
       const ink = '#090d16';
@@ -2825,17 +2933,52 @@
         ctx.fillText(tagText, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
       }
 
+      // Aravel Union Orbital Defense Platform territorial exclusion ring & standing tag
+      const isUnion = ship.team === 'union';
+      if (isUnion && isBase) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
+        const dip = ship._diplomacy || {};
+        const hostileToPlayer = Boolean(dip.unionHostileToPlayer);
+        const warnToPlayer = Boolean(dip.unionWarnPlayer);
+        const perimR = (dip.unionPerimeterRadius || 460);
+        ctx.strokeStyle = hostileToPlayer
+          ? `rgba(239, 68, 68, ${(0.32 + pulse * 0.25).toFixed(3)})`
+          : warnToPlayer
+            ? `rgba(245, 158, 11, ${(0.36 + pulse * 0.30).toFixed(3)})`
+            : `rgba(52, 211, 153, ${(0.22 + pulse * 0.14).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.6, 2.0 * invZoom);
+        ctx.setLineDash([16 * invZoom, 12 * invZoom]);
+        ctx.beginPath();
+        ctx.arc(ship.body.x, ship.body.y, perimR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const uTag = hostileToPlayer
+          ? `ARAVEL UNION · HOSTILE`
+          : warnToPlayer
+            ? `ARAVEL UNION · LEAVE PERIMETER`
+            : `ARAVEL UNION · NEUTRAL TERRITORY`;
+        ctx.font = `800 ${Math.round(10 * Math.min(invZoom, 1.8))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = hostileToPlayer ? '#fca5a5' : warnToPlayer ? '#fde68a' : '#6ee7b7';
+        ctx.fillText(uTag, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
+      }
+
       ctx.fillStyle = 'rgba(7, 11, 18, 0.78)';
       ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (isFreighter ? 2 : 5) * invZoom);
 
       const hullPct = HB.Math.clamp(ship.hull / ship.maxHull, 0, 1);
       ctx.fillStyle = isFreighter
         ? '#f4b942'
-        : isBase && !isSiege
-          ? '#ffb347'
-          : ship.team === 'player'
-            ? '#52e5b7'
-            : '#ef5350';
+        : isUnion
+          ? ship._diplomacy && ship._diplomacy.unionHostileToPlayer
+            ? '#f97316'
+            : '#34d399'
+          : isBase && !isSiege
+            ? '#ffb347'
+            : ship.team === 'player'
+              ? '#52e5b7'
+              : '#ef5350';
       ctx.fillRect(x, y, barW * hullPct, barH);
 
       if (!isFreighter) {
@@ -2844,10 +2987,21 @@
           ? ship.team === 'player'
             ? '#4cc9f0'
             : '#ff9442'
-          : isBase
-            ? '#c084fc'
-            : '#f4b942';
+          : isUnion
+            ? '#6ee7b7'
+            : isBase
+              ? '#c084fc'
+              : '#f4b942';
         ctx.fillRect(x, y + barH + 1 * invZoom, barW * energyPct, 2 * invZoom);
+      }
+
+      // Crisp OVERHEAT status pill above any ship currently venting thermal overload
+      if (ship.overheated && !isBase && !isFreighter) {
+        const flash = 0.65 + 0.35 * Math.sin(performance.now() * 0.018);
+        ctx.font = `800 ${Math.round(9 * Math.min(invZoom, 1.6))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(255, 138, 76, ${flash.toFixed(3)})`;
+        ctx.fillText('OVERHEAT', ship.body.x, y - 5 * Math.min(invZoom, 1.6));
       }
       ctx.restore();
     }
@@ -5609,7 +5763,9 @@
         const sh = ships[i];
         if (!sh || !sh.alive || sh.isPlayer) continue;
         const rawPt = toRadar(sh.body.x, sh.body.y);
-        const shouldClamp = Boolean(sh.isFreighter || sh.isSiegeBastion);
+        const shouldClamp = Boolean(
+          sh.isFreighter || sh.isSiegeBastion || (sh.team === 'union' && sh.isOrbitalBase)
+        );
         const pt = shouldClamp ? clampToEdge(rawPt.x, rawPt.y, 6) : rawPt;
         if (!shouldClamp && HB.Math.distSq(pt.x, pt.y, cx, cy) > (rRad - 2) * (rRad - 2)) {
           continue;
@@ -5621,6 +5777,23 @@
           ctx.lineWidth = 1;
           ctx.fillRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
           ctx.strokeRect(pt.x - 3.2, pt.y - 3.2, 6.4, 6.4);
+        } else if (sh.team === 'union' && sh.isOrbitalBase) {
+          const hostileP = Boolean(sh._diplomacy && sh._diplomacy.unionHostileToPlayer);
+          const octR = pt.clamped ? 4.6 : 5.8;
+          ctx.fillStyle = hostileP ? '#f97316' : '#34d399';
+          ctx.strokeStyle = hostileP ? '#fecaca' : '#d1fae5';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * HB.Math.TWO_PI + Math.PI / 8;
+            const ox = pt.x + Math.cos(a) * octR;
+            const oy = pt.y + Math.sin(a) * octR;
+            if (k === 0) ctx.moveTo(ox, oy);
+            else ctx.lineTo(ox, oy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         } else if (sh.isSiegeBastion) {
           const isAllyB = sh.team === player.team;
           const octR = pt.clamped ? 4.8 : 6.0;
@@ -5652,6 +5825,13 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+        } else if (sh.team === 'union') {
+          const hostileP = Boolean(sh._diplomacy && sh._diplomacy.unionHostileToPlayer);
+          ctx.fillStyle = hostileP ? '#fb923c' : '#34d399';
+          ctx.beginPath();
+          const rad = sh.def.shipClass === 'Frigate' ? 4.8 : sh.def.shipClass === 'Corvette' ? 3.6 : 2.6;
+          ctx.arc(pt.x, pt.y, rad, 0, HB.Math.TWO_PI);
+          ctx.fill();
         } else if (sh.team === player.team) {
           ctx.fillStyle = '#4cc9f0';
           ctx.beginPath();

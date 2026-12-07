@@ -196,13 +196,18 @@
       const isAllied = this._isAlliedCombatShip(fleetCtx);
       const order = isAllied ? fleetCtx.fleetOrder || 'engage' : 'engage';
 
+      const isHostile = (otherTeam) =>
+        HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
+          ? HB.Factions.areTeamsHostile(s.team, otherTeam, s._diplomacy)
+          : otherTeam !== s.team;
+
       // [3] FOCUS TARGET: Allied combat ships lock onto the player's manually locked hostile
       if (
         isAllied &&
         order === 'focus' &&
         fleetCtx.lockedTarget &&
         fleetCtx.lockedTarget.alive &&
-        fleetCtx.lockedTarget.team !== s.team
+        isHostile(fleetCtx.lockedTarget.team)
       ) {
         this.currentTarget = fleetCtx.lockedTarget;
         return fleetCtx.lockedTarget;
@@ -218,9 +223,9 @@
       let bestScore = Infinity;
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
-        if (!cand || !cand.alive || cand.team === s.team) continue;
-        // Skip neutral orbital bases, but DO allow targeting faction-owned Siege Bastions!
-        if (cand.isOrbitalBase && !cand.isSiegeBastion) continue;
+        if (!cand || !cand.alive || !isHostile(cand.team)) continue;
+        // Skip neutral non-siege orbital bases (unless hostile Union defense platform!)
+        if (cand.isOrbitalBase && !cand.isSiegeBastion && cand.team !== 'union') continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
         if (followPlayer) {
           // Follow mode prioritizes threats closest to the player ship
@@ -1306,6 +1311,41 @@
           }
           s.controls.turn = this._steerToward(navAngle);
           s.controls.thrust = escortThrust;
+          s.controls.boost = Boolean(planetSafe.forceBoost);
+          s.controls.shield = false;
+          s.controls.firePrimary = false;
+          s.controls.fireSecondary = false;
+          return;
+        }
+        // Neutral Aravel Union patrol boats smoothly orbit their home Defense Platform until provoked
+        if (s.team === 'union') {
+          this.state = 'PATROL';
+          const plat =
+            fleetCtx && fleetCtx.unionPlatform && fleetCtx.unionPlatform.alive
+              ? fleetCtx.unionPlatform
+              : null;
+          const px = plat ? plat.body.x : 0;
+          const py = plat ? plat.body.y : 0;
+          const orbitR = s.def.shipClass === 'Frigate' ? 360 : s.def.shipClass === 'Corvette' ? 320 : 280;
+          const dx = s.body.x - px;
+          const dy = s.body.y - py;
+          const dist = Math.hypot(dx, dy) || 1;
+          const radialAng = Math.atan2(dy, dx);
+          const tangentAng = radialAng + this.orbitDir * (Math.PI * 0.5);
+          const radialCorrection = HB.Math.clamp((orbitR - dist) / 220, -0.55, 0.55);
+          let navAngle = HB.Math.normalizeAngle(tangentAng - this.orbitDir * radialCorrection);
+          const avoid = this._computeObstacleAvoidance(asteroids, starbase);
+          if (Math.hypot(avoid.x, avoid.y) > 0.12) {
+            const avoidAngle = Math.atan2(avoid.y, avoid.x);
+            navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+          }
+          if (planetSafe.active) {
+            navAngle = HB.Math.normalizeAngle(
+              navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
+            );
+          }
+          s.controls.turn = this._steerToward(navAngle);
+          s.controls.thrust = dist > orbitR + 220 ? 0.78 : 0.42;
           s.controls.boost = Boolean(planetSafe.forceBoost);
           s.controls.shield = false;
           s.controls.firePrimary = false;

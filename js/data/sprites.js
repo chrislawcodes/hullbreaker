@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v9';
+  const ASSET_VERSION = 'v10';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -31,6 +31,16 @@
     frigate_ally: 'assets/sprites/frigate_ally.png',
     frigate_wing: 'assets/sprites/frigate_wing.png',
     frigate_enemy: 'assets/sprites/frigate_enemy.png',
+    fighter_concord_0: 'assets/sprites/fighter_concord_0.png',
+    corvette_concord: 'assets/sprites/corvette_concord.png',
+    frigate_concord: 'assets/sprites/frigate_concord.png',
+    fighter_freehold_0: 'assets/sprites/fighter_freehold_0.png',
+    corvette_freehold: 'assets/sprites/corvette_freehold.png',
+    frigate_freehold: 'assets/sprites/frigate_freehold.png',
+    fighter_union_0: 'assets/sprites/fighter_union_0.png',
+    corvette_union: 'assets/sprites/corvette_union.png',
+    frigate_union: 'assets/sprites/frigate_union.png',
+    platform_union: 'assets/sprites/platform_union.png',
     freighter: 'assets/sprites/freighter.png',
     asteroid_monolith_1: 'assets/sprites/asteroid_monolith_1.png',
     asteroid_monolith_2: 'assets/sprites/asteroid_monolith_2.png',
@@ -42,10 +52,11 @@
 
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
   const HULL_DRAW_SIZE = {
-    fighter_mk1: 68,    // radius 22 -> ~3.1x radius covers full swept wingspan
-    corvette_mk1: 164,  // radius 56 -> ~2.93x radius covers twin prow & sponsons
-    frigate_mk1: 312,   // radius 108 -> ~2.89x radius covers broadside decks & capital thrusters
-    freighter_mk1: 108  // radius 36 -> ~3.0x radius covers 4 cargo pods & tug prow
+    fighter_mk1: 68,       // radius 22 -> ~3.1x radius covers full swept wingspan
+    corvette_mk1: 164,     // radius 56 -> ~2.93x radius covers twin prow & sponsons
+    frigate_mk1: 312,      // radius 108 -> ~2.89x radius covers broadside decks & capital thrusters
+    freighter_mk1: 108,    // radius 36 -> ~3.0x radius covers 4 cargo pods & tug prow
+    orbital_base_mk1: 316  // radius 142 -> octagonal Aravel Union Orbital Defense Platform
   };
 
   const images = {};
@@ -263,23 +274,42 @@
 
   function resolveTeamVariant(ship) {
     if (!ship) return 'ally';
-    if (ship.team === 'enemy') return 'enemy';
+    const fid = ship.factionId || (ship.def && ship.def.factionId) || null;
+    if (fid === 'concord' || fid === 'freehold' || fid === 'union') {
+      return fid;
+    }
+    if (fid === 'treaty') {
+      return ship.team === 'player' && !ship.isPlayer ? 'wing' : 'ally';
+    }
+    if (ship.team === 'union') return 'union';
+    if (ship.team === 'enemy') return 'concord';
     if (ship.isPlayer) return 'ally';
     return 'wing';
   }
 
   /**
    * Returns { img, drawSize, key } for UI preview & blueprint canvases.
-   * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1'
-   * and variant: 'ally' | 'wing' | 'enemy'.
+   * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1' | 'orbital_base_mk1'
+   * and variant: 'ally' | 'wing' | 'enemy' | 'treaty' | 'concord' | 'freehold' | 'union'.
    */
   function getPreviewSprite(hullId, variant, targetDevicePx) {
     const drawSize = HULL_DRAW_SIZE[hullId];
     if (!drawSize) return null;
-    const v = variant === 'enemy' ? 'enemy' : variant === 'wing' ? 'wing' : 'ally';
+    let v = 'ally';
+    if (variant === 'concord' || variant === 'freehold' || variant === 'union') {
+      v = variant;
+    } else if (variant === 'treaty') {
+      v = 'ally';
+    } else if (variant === 'enemy') {
+      v = 'concord';
+    } else if (variant === 'wing') {
+      v = 'wing';
+    }
     let key = null;
     if (hullId === 'freighter_mk1') {
       key = 'freighter';
+    } else if (hullId === 'orbital_base_mk1') {
+      key = v === 'union' ? 'platform_union' : null;
     } else if (hullId === 'fighter_mk1') {
       key = `fighter_${v}_0`;
     } else if (hullId === 'corvette_mk1') {
@@ -295,7 +325,7 @@
 
   /**
    * Returns { img, size, key, bankStage } for the given ship & normalized bank (-1..+1),
-   * or null if the ship uses procedural OVA rendering (e.g. Orbital Bases) or sprite isn't ready.
+   * or null if the ship uses procedural OVA rendering (e.g. non-Union Orbital Bases) or sprite isn't ready.
    * Pass targetDevicePx = size * camera.zoom * renderer.dpr for crisp mipmapped rendering.
    */
   function getShipSprite(ship, bankNorm, targetDevicePx) {
@@ -308,26 +338,30 @@
     let bankStage = 0; // 0 | 20 | 30 degrees baked into sprite art
     if (defId === 'freighter_mk1') {
       key = 'freighter';
+    } else if (defId === 'orbital_base_mk1') {
+      const fid = ship.factionId || (ship.team === 'union' ? 'union' : null);
+      if (fid === 'union') {
+        key = 'platform_union';
+      } else {
+        return null;
+      }
     } else {
       const variant = resolveTeamVariant(ship);
       if (defId === 'fighter_mk1') {
         const b = bankNorm || 0;
         const absB = Math.abs(b);
         const dir = b < 0 ? 'l' : 'r';
-        if (absB >= 0.56) {
-          const key30 = `fighter_${variant}_${dir}30`;
-          if (SPRITE_MANIFEST[key30] && getImage(key30)) {
-            key = key30;
-            bankStage = 30;
-          } else {
-            key = `fighter_${variant}_${dir}20`;
-            bankStage = 20;
-          }
-        } else if (absB >= 0.2) {
-          key = `fighter_${variant}_${dir}20`;
+        const key30 = `fighter_${variant}_${dir}30`;
+        const key20 = `fighter_${variant}_${dir}20`;
+        const key0 = `fighter_${variant}_0`;
+        if (absB >= 0.56 && SPRITE_MANIFEST[key30] && getImage(key30)) {
+          key = key30;
+          bankStage = 30;
+        } else if (absB >= 0.2 && SPRITE_MANIFEST[key20] && getImage(key20)) {
+          key = key20;
           bankStage = 20;
         } else {
-          key = `fighter_${variant}_0`;
+          key = key0;
           bankStage = 0;
         }
       } else if (defId === 'corvette_mk1') {

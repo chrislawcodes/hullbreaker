@@ -27,39 +27,101 @@
           id: 'balanced',
           name: 'Balanced',
           shortName: 'BAL REACTOR',
-          proText: '100 EN · 17/s Regen',
+          proText: '100 EN · 17/s · Std Cooling',
           conText: 'Standard baseline',
-          summary: '100 EN · 17/s Regen · Standard reactor profile',
+          summary: '100 EN · 17/s Regen · Standard thermal dissipation',
           mods: {
             maxEnergyMult: 1.0,
             energyRegenMult: 1.0,
-            energyRegenDelayMult: 1.0
+            energyRegenDelayMult: 1.0,
+            maxHeatMult: 1.0,
+            coolRateMult: 1.0
           }
         },
         {
           id: 'high_capacity',
           name: 'High Capacity',
           shortName: 'HI-CAP',
-          proText: '+45% EN (145)',
-          conText: '-6% Regen',
-          summary: '+45% Energy (145) · -6% Regen (16.0/s)',
+          proText: '+45% EN · +18% Heat Cap',
+          conText: '-6% Regen · -10% Cooling',
+          summary: '+45% Energy · +18% Thermal Ceiling · -6% Regen · -10% Cooling',
           mods: {
             maxEnergyMult: 1.45,
             energyRegenMult: 0.94,
-            energyRegenDelayMult: 1.0
+            energyRegenDelayMult: 1.0,
+            maxHeatMult: 1.18,
+            coolRateMult: 0.90
           }
         },
         {
           id: 'fast_recharge',
           name: 'Fast Recharge',
           shortName: 'FAST CHG',
-          proText: '+22% Regen · -25% Delay',
-          conText: '-20% EN (80)',
-          summary: '+22% Regen (20.7/s) · -25% Delay · -20% Energy (80)',
+          proText: '+22% Regen · +20% Cooling',
+          conText: '-20% EN · -12% Heat Cap',
+          summary: '+22% Regen · -25% Delay · +20% Cooling · -20% Energy',
           mods: {
             maxEnergyMult: 0.8,
             energyRegenMult: 1.22,
-            energyRegenDelayMult: 0.75
+            energyRegenDelayMult: 0.75,
+            maxHeatMult: 0.88,
+            coolRateMult: 1.20
+          }
+        },
+        {
+          id: 'harmonic_grid',
+          name: 'Harmonic Grid',
+          shortName: 'HARMONIC',
+          factionId: 'treaty',
+          factionBadge: 'TREATY',
+          proText: '+30% Cooling · -20% Energy Heat · +10% Regen',
+          conText: '-10% Max EN',
+          summary: 'Bellar Treaty Smart-Grid: +30% Cooling · -20% Energy Weapon Heat · +10% Regen · -10% Max EN',
+          mods: {
+            maxEnergyMult: 0.90,
+            energyRegenMult: 1.10,
+            energyRegenDelayMult: 0.88,
+            maxHeatMult: 1.05,
+            coolRateMult: 1.30,
+            energyHeatMult: 0.80
+          }
+        },
+        {
+          id: 'liturgical_core',
+          name: 'Liturgical Core',
+          shortName: 'LITURGICAL',
+          factionId: 'concord',
+          factionBadge: 'CONCORD',
+          proText: '+35% EN · +32% Heat Cap',
+          conText: '-22% Cooling · +14% Wpn Heat',
+          summary: 'Meridian Concord Heavy-Core: +35% Energy · +32% Heat Ceiling · -22% Cooling · +14% Weapon Heat',
+          mods: {
+            maxEnergyMult: 1.35,
+            energyRegenMult: 0.96,
+            energyRegenDelayMult: 1.05,
+            maxHeatMult: 1.32,
+            coolRateMult: 0.78,
+            energyHeatMult: 1.14,
+            kineticHeatMult: 1.14
+          }
+        },
+        {
+          id: 'surge_capacitor',
+          name: 'Surge Capacitor',
+          shortName: 'SURGE CAP',
+          factionId: 'freehold',
+          factionBadge: 'FREEHOLD',
+          proText: '+18% Boost · -20% Kinetic/Msl Heat',
+          conText: '-15% Heat Cap · -10% Regen',
+          summary: 'Freehold Jury-Rigged Surge: +18% Boost Force · -20% Kinetic & Missile Heat · -15% Heat Cap · -10% Regen',
+          mods: {
+            maxEnergyMult: 0.95,
+            energyRegenMult: 0.90,
+            energyRegenDelayMult: 0.92,
+            maxHeatMult: 0.85,
+            coolRateMult: 1.04,
+            kineticHeatMult: 0.80,
+            boostForceMult: 1.18
           }
         }
       ]
@@ -170,6 +232,54 @@
             shieldEnergyPerDamageMult: 1.25,
             shieldUpkeepMult: 1.2
           }
+        },
+        {
+          id: 'phase_aegis',
+          name: 'Phase Aegis',
+          shortName: 'PHASE AEGIS',
+          factionId: 'treaty',
+          factionBadge: 'TREATY',
+          proText: '180° Arc · -22% Hit Drain · -20% Upkeep',
+          conText: '+18% Shield Hit Heat',
+          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° arc · -22% hit drain · -20% upkeep · +18% shield thermal load',
+          mods: {
+            frontArcDeg: 90,
+            shieldEnergyPerDamageMult: 0.78,
+            shieldUpkeepMult: 0.80,
+            shieldHeatMult: 1.18
+          }
+        },
+        {
+          id: 'bastion_barrier',
+          name: 'Bastion Barrier',
+          shortName: 'BASTION 220°',
+          factionId: 'concord',
+          factionBadge: 'CONCORD',
+          proText: '220° Fortress Arc · -12% Hit Drain',
+          conText: '+24% Upkeep · +20% Shield Heat',
+          summary: 'Meridian Concord Bastion Barrier: 220° armored frontal barrier · -12% hit drain · +24% upkeep',
+          mods: {
+            frontArcDeg: 110,
+            shieldEnergyPerDamageMult: 0.88,
+            shieldUpkeepMult: 1.24,
+            shieldHeatMult: 1.20
+          }
+        },
+        {
+          id: 'scrap_baffle',
+          name: 'Scrap-Baffle',
+          shortName: 'BAFFLE 130°',
+          factionId: 'freehold',
+          factionBadge: 'FREEHOLD',
+          proText: '-35% Upkeep · -30% Shield Heat',
+          conText: '130° Narrow Arc · +22% Hit Drain',
+          summary: 'Freehold Scrap-Baffle: narrow 130° shield arc · very low upkeep & thermal load · higher hit drain',
+          mods: {
+            frontArcDeg: 65,
+            shieldEnergyPerDamageMult: 1.22,
+            shieldUpkeepMult: 0.65,
+            shieldHeatMult: 0.70
+          }
         }
       ]
     },
@@ -234,30 +344,58 @@
     return slot.byId[optionId] || slot.byId[slot.defaultId];
   }
 
-  function normalizeSubsystems(selection) {
+  function getOptionsForFaction(slotId, factionId) {
+    const slot = SUBSYSTEMS[slotId];
+    if (!slot) return [];
+    if (!factionId || !HB.Factions) {
+      return slot.options.filter((o) => !o.factionId);
+    }
+    const f = HB.Factions.getFaction(factionId);
+    const allowed = f && f.allowedSubsystems && f.allowedSubsystems[slotId];
+    if (!Array.isArray(allowed) || allowed.length === 0) {
+      return slot.options.filter((o) => !o.factionId || o.factionId === factionId);
+    }
+    const ordered = [];
+    for (let i = 0; i < allowed.length; i++) {
+      const opt = slot.byId[allowed[i]];
+      if (opt) ordered.push(opt);
+    }
+    return ordered.length > 0 ? ordered : slot.options.slice(0, 3);
+  }
+
+  function normalizeSubsystems(selection, factionId) {
     const src = selection && typeof selection === 'object' ? selection : {};
+    const f = factionId && HB.Factions ? HB.Factions.getFaction(factionId) : null;
     const out = {};
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       const slot = SUBSYSTEMS[slotId];
       const chosen = src[slotId];
-      out[slotId] = chosen && slot.byId[chosen] ? chosen : slot.defaultId;
+      const allowed = f && f.allowedSubsystems && f.allowedSubsystems[slotId];
+      const validForFaction = !allowed || allowed.indexOf(chosen) !== -1;
+      if (chosen && slot.byId[chosen] && validForFaction) {
+        out[slotId] = chosen;
+      } else if (f && f.defaultSubsystems && f.defaultSubsystems[slotId] && slot.byId[f.defaultSubsystems[slotId]]) {
+        out[slotId] = f.defaultSubsystems[slotId];
+      } else {
+        out[slotId] = slot.defaultId;
+      }
     }
     return out;
   }
 
-  function getRandomSubsystems() {
+  function getRandomSubsystems(factionId) {
     const out = {};
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
-      const opts = SUBSYSTEMS[slotId].options;
+      const opts = getOptionsForFaction(slotId, factionId);
       out[slotId] = opts[Math.floor(Math.random() * opts.length)].id;
     }
     return out;
   }
 
-  function formatSubsystemSummary(selection, baseShipDef) {
-    const norm = normalizeSubsystems(selection);
+  function formatSubsystemSummary(selection, baseShipDef, factionId) {
+    const norm = normalizeSubsystems(selection, factionId);
     const hasShield = !baseShipDef || baseShipDef.hasShield !== false;
     const nonDefaults = [];
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
@@ -282,12 +420,15 @@
       const en = Math.round(baseShipDef.maxEnergy * (m.maxEnergyMult || 1));
       const reg = Math.round(baseShipDef.energyRegenPerSec * (m.energyRegenMult || 1) * 10) / 10;
       if (opt.id === 'balanced') {
-        return { proText: `${en} EN · ${reg}/s Regen`, conText: 'Standard baseline', summary: `${en} EN · ${reg}/s Regen` };
+        return { proText: `${en} EN · ${reg}/s · Std Cool`, conText: 'Standard baseline', summary: `${en} EN · ${reg}/s Regen` };
       }
       if (opt.id === 'high_capacity') {
-        return { proText: `+45% EN (${en})`, conText: `-6% Regen (${reg}/s)`, summary: opt.summary };
+        return { proText: `+45% EN (${en}) · +18% Heat Cap`, conText: `-6% Regen (${reg}/s) · -10% Cool`, summary: opt.summary };
       }
-      return { proText: `+22% Regen (${reg}/s) · -25% Delay`, conText: `-20% EN (${en})`, summary: opt.summary };
+      if (opt.id === 'fast_recharge') {
+        return { proText: `+22% Regen (${reg}/s) · +20% Cool`, conText: `-20% EN (${en}) · -12% Heat Cap`, summary: opt.summary };
+      }
+      return { proText: opt.proText, conText: `${opt.conText} (${en} EN · ${reg}/s)`, summary: opt.summary };
     }
     if (slotId === 'armor') {
       const hull = Math.round(baseShipDef.maxHull * (m.maxHullMult || 1));
@@ -308,6 +449,7 @@
   HB.Data.SUBSYSTEM_ORDER = SUBSYSTEM_ORDER;
   HB.Data.DEFAULT_SUBSYSTEMS = DEFAULT_SUBSYSTEMS;
   HB.Data.getSubsystemOption = getSubsystemOption;
+  HB.Data.getOptionsForFaction = getOptionsForFaction;
   HB.Data.normalizeSubsystems = normalizeSubsystems;
   HB.Data.getRandomSubsystems = getRandomSubsystems;
   HB.Data.formatSubsystemSummary = formatSubsystemSummary;

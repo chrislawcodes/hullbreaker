@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HULLBREAKER — Tactical 2D Warship Combat</title>
   <meta name="description" content="HULLBREAKER is a tactical 2D arcade warship combat sandbox featuring 1x Fighters, 3x Corvettes, 6x Frigates with rotating medium turrets & broadsides, 20 modular weapons, asteroid terrain, and Convoy Escort." />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -85,6 +85,7 @@
         <div id="force-status-row" class="force-status-row hidden">
           <span id="force-hostiles" class="force-badge force-hostile">HOSTILES 3/3</span>
           <span id="force-allies" class="force-badge force-ally">ALLIES 1/1</span>
+          <span id="force-union" class="force-badge force-union hidden">UNION · NEUTRAL</span>
         </div>
         <div class="enemy-lock-row">
           <span id="enemy-lock-tag" class="enemy-lock-tag">LOCKED [TAB]</span>
@@ -118,6 +119,15 @@
             <div id="enemy-energy-fill" class="meter-fill fill-energy"></div>
           </div>
         </div>
+        <div class="meter-group compact">
+          <div class="meter-label-row">
+            <span class="meter-label">THERMAL</span>
+            <span id="enemy-heat-text" class="meter-value">0%</span>
+          </div>
+          <div class="meter-track slim">
+            <div id="enemy-heat-fill" class="meter-fill fill-heat"></div>
+          </div>
+        </div>
         <div class="enemy-meta-row">
           <span>RANGE <strong id="enemy-range">0m</strong></span>
           <span id="enemy-state" class="enemy-ai-state">ENGAGING</span>
@@ -149,7 +159,7 @@
         </div>
 
         <div class="systems-grid">
-          <!-- Hull & Unified Reactor Energy -->
+          <!-- Hull, Unified Reactor Energy & Thermal Heat -->
           <div class="vitals-column">
             <div class="meter-group">
               <div class="meter-label-row">
@@ -171,6 +181,19 @@
               </div>
               <div class="meter-track tall">
                 <div id="player-energy-fill" class="meter-fill fill-energy"></div>
+              </div>
+            </div>
+
+            <div class="meter-group heat-meter-group">
+              <div class="meter-label-row">
+                <span class="meter-label">
+                  THERMAL HEAT
+                  <span id="heat-state-tag" class="heat-tag">COOL</span>
+                </span>
+                <span id="player-heat-text" class="meter-value">0%</span>
+              </div>
+              <div class="meter-track slim">
+                <div id="player-heat-fill" class="meter-fill fill-heat"></div>
               </div>
             </div>
           </div>
@@ -392,7 +415,7 @@
                 </div>
               </div>
 
-              <!-- STEP 2: TERRAIN (Applies cleanly to ALL missions) -->
+              <!-- STEP 2: TERRAIN & ARAVEL UNION PRESENCE -->
               <div class="deck-card sector-ai-card">
                 <div class="sector-only-row">
                   <div class="deck-card-header sector-header-tight">
@@ -402,6 +425,17 @@
                     <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
                     <button type="button" class="seg-btn" data-arena="open">OPEN SPACE</button>
                     <button type="button" class="seg-btn" data-arena="planet">PLANET ORBIT</button>
+                  </div>
+                </div>
+                <div class="union-presence-row">
+                  <div class="union-presence-head">
+                    <span class="field-label"><span class="fac-dot fac-dot-union" style="display:inline-block;margin-right:5px;vertical-align:middle;"></span>ARAVEL UNION (AI)</span>
+                    <span class="faction-meta-line">3rd-Team Locals</span>
+                  </div>
+                  <div id="picker-union-presence" class="segmented-toggle union-toggle" role="radiogroup" aria-label="Aravel Union Presence">
+                    <button type="button" class="seg-btn selected" data-union="none" title="Standard 2-faction combat">OFF</button>
+                    <button type="button" class="seg-btn" data-union="neutral" title="Stage 1-2: Union Defense Platform & Patrol hold perimeter unless provoked">NEUTRAL</button>
+                    <button type="button" class="seg-btn" data-union="hostile" title="Stage 3 Snap: Union attacks both outside fleets on sight">HOSTILE</button>
                   </div>
                 </div>
               </div>
@@ -431,7 +465,7 @@
               </div>
 
               <div class="force-builder-grid unified-fleet-grid symmetrical-grid">
-                <!-- Left Roster: YOUR FLEET (Top Flagship Box + 3 Aligned Escort Steppers + Ally AI Skill) -->
+                <!-- Left Roster: YOUR FLEET (Faction + Piloted Flagship + 3 Aligned Escort Steppers + Ally AI Skill) -->
                 <div class="force-card force-ally-card">
                   <div class="force-card-head">
                     <span class="force-card-title">
@@ -441,6 +475,25 @@
                     <div class="force-head-right">
                       <button type="button" id="btn-reset-allies" class="btn-fleet-reset hidden" title="Clear allied escorts back to Solo">CLEAR</button>
                       <span id="your-force-count-badge" class="force-count-badge badge-ally">SOLO</span>
+                    </div>
+                  </div>
+
+                  <!-- Player Faction Selector (Lead: Bellar Treaty) -->
+                  <div class="faction-picker-row">
+                    <div class="faction-picker-head">
+                      <span class="field-label">FACTION</span>
+                      <span id="player-faction-meta" class="faction-meta-line">Harmonic Cooling · Phase Aegis</span>
+                    </div>
+                    <div id="picker-player-faction" class="faction-pills" role="radiogroup" aria-label="Your Faction">
+                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, Harmonic cooling, Phase Aegis shields">
+                        <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
+                      </button>
+                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, deep Liturgical reactor, Bastion shields">
+                        <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
+                      </button>
+                      <button type="button" class="faction-pill" data-faction="freehold" title="The Freehold: Kitbash raiders, brutal burst boost, close-range kinetics &amp; missiles">
+                        <span class="fac-dot fac-dot-freehold"></span><span>FREEHOLD</span>
+                      </button>
                     </div>
                   </div>
 
@@ -527,7 +580,7 @@
                   </div>
                 </div>
 
-                <!-- Right Roster: ENEMY FLEET (Top Aligned Loadout Box + 3 Aligned Enemy Steppers + Enemy AI Skill) -->
+                <!-- Right Roster: ENEMY FLEET (Faction + Loadout Box + 3 Aligned Enemy Steppers + Enemy AI Skill) -->
                 <div class="force-card force-enemy-card">
                   <div class="force-card-head">
                     <span class="force-card-title">
@@ -535,6 +588,25 @@
                       ENEMY FLEET
                     </span>
                     <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
+                  </div>
+
+                  <!-- Enemy Faction Selector -->
+                  <div class="faction-picker-row">
+                    <div class="faction-picker-head">
+                      <span class="field-label">ENEMY FACTION</span>
+                      <span id="enemy-faction-meta" class="faction-meta-line">Gilded Ironclads · Heavy Core</span>
+                    </div>
+                    <div id="picker-enemy-faction" class="faction-pills" role="radiogroup" aria-label="Enemy Faction">
+                      <button type="button" class="faction-pill selected" data-faction="concord" title="The Meridian Concord">
+                        <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
+                      </button>
+                      <button type="button" class="faction-pill" data-faction="freehold" title="The Freehold">
+                        <span class="fac-dot fac-dot-freehold"></span><span>FREEHOLD</span>
+                      </button>
+                      <button type="button" class="faction-pill" data-faction="treaty" title="The Bellar Treaty">
+                        <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
+                      </button>
+                    </div>
                   </div>
 
                   <!-- Top Aligned Slot: Enemy Doctrine / Loadout (Mirrors Left Piloting Box Height!) -->
@@ -623,11 +695,15 @@
         <!-- TAB 2: 2. WEAPONS (Ship-on-Left / Armory-on-Right for Fighter, Corvette & Frigate · NO Launch Button) -->
         <section id="tab-weapons" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-weapons" data-tab-panel="weapons">
           <div class="tab-panel-content weapons-tab-body">
-            <!-- Persistent Combat Law Pill Bar + Live Reactor Energy Budget Bar (Fighter, Corvette & Frigate) -->
+            <!-- Persistent Combat Law Pill Bar + Faction Arsenal Toggle + Live Reactor Energy Budget Bar -->
             <div class="weapons-top-strip">
               <div class="combat-law-bar" aria-label="Shield vs Hull Combat Law">
                 <span class="law-chip law-energy">CYAN · 1.5x SHIELD / 0.75x HULL</span>
                 <span class="law-chip law-hull">AMBER · 1.5x HULL / 0.75x SHIELD</span>
+                <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all 19 weapons freely">
+                  <input id="chk-unlock-all-weapons" type="checkbox" />
+                  <span id="arsenal-filter-label">ALL ARSENAL</span>
+                </label>
               </div>
               <div id="weapons-reactor-load" class="weapons-reactor-load" aria-live="polite">
                 <!-- Populated dynamically: live LMB / RMB / AUTO EN/s vs Reactor Regen -->
@@ -841,20 +917,21 @@
   <script src="js/engine/camera.js?v=4"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=4"></script>
-  <script src="js/data/subsystems.js?v=4"></script>
-  <script src="js/data/ships.js?v=4"></script>
-  <script src="js/data/sprites.js?v=9"></script>
+  <script src="js/data/factions.js?v=1"></script>
+  <script src="js/data/subsystems.js?v=5"></script>
+  <script src="js/data/ships.js?v=5"></script>
+  <script src="js/data/sprites.js?v=10"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=6"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=10"></script>
+  <script src="js/game/ship.js?v=11"></script>
   <script src="js/game/asteroid.js?v=4"></script>
   <script src="js/game/planet.js?v=4"></script>
-  <script src="js/game/ai.js?v=4"></script>
+  <script src="js/game/ai.js?v=5"></script>
   <script src="js/game/neural_pilot.js?v=4"></script>
-  <script src="js/game/renderer.js?v=11"></script>
-  <script src="js/game/hud.js?v=7"></script>
-  <script src="js/game/game.js?v=7"></script>
+  <script src="js/game/renderer.js?v=12"></script>
+  <script src="js/game/hud.js?v=8"></script>
+  <script src="js/game/game.js?v=8"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

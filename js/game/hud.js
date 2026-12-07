@@ -396,11 +396,12 @@
       hullId === 'fighter_mk1' || hullId === 'frigate_mk1' ? hullId : 'corvette_mk1';
     const isFighter = id === 'fighter_mk1';
     const isFrigate = id === 'frigate_mk1';
+    const facId = opts.factionId || 'treaty';
     const subsystems = HB.Data.normalizeSubsystems
-      ? HB.Data.normalizeSubsystems(opts.subsystems)
+      ? HB.Data.normalizeSubsystems(opts.subsystems, facId)
       : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
     const shipDef = HB.Data.buildEffectiveShipDef
-      ? HB.Data.buildEffectiveShipDef(id, subsystems)
+      ? HB.Data.buildEffectiveShipDef(id, subsystems, facId)
       : HB.Data.getShipDef(id);
     const mounts = shipDef.mounts || [];
     const xform = computeBlueprintTransform(canvas, id, mode);
@@ -622,8 +623,9 @@
       ctx.fill();
     };
 
+    const sprVariant = (options && options.factionId) || 'ally';
     const ovaSpr = HB.Sprites && HB.Sprites.getPreviewSprite
-      ? HB.Sprites.getPreviewSprite(id, 'ally')
+      ? HB.Sprites.getPreviewSprite(id, sprVariant)
       : null;
 
     if (showSubsystemVisuals || mode === 'mission' || ovaSpr) {
@@ -1216,14 +1218,19 @@
 
             ctx.textAlign = isPort ? 'right' : 'left';
             ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = 'rgba(6, 11, 20, 0.94)';
+            ctx.lineWidth = 3.2;
             ctx.font = isFighter
               ? '800 10.5px ui-monospace, Menlo, Consolas, monospace'
               : '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.strokeText(grpLabel, tagX, tagY - 6);
             ctx.fillStyle = grpCol;
             ctx.fillText(grpLabel, tagX, tagY - 6);
             ctx.font = isFighter
               ? '700 11px ui-monospace, Menlo, Consolas, monospace'
               : '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.strokeText(wDef.shortName, tagX, tagY + 6);
             ctx.fillStyle = isSelected ? '#ffffff' : '#d6e4f5';
             ctx.fillText(wDef.shortName, tagX, tagY + 6);
           }
@@ -1236,13 +1243,15 @@
     if (opts.showTitle !== false && mode === 'weapons') {
       ctx.save();
       ctx.font = '700 10px ui-monospace, Menlo, Consolas, monospace';
-      ctx.fillStyle = 'rgba(148, 175, 206, 0.56)';
+      ctx.fillStyle = 'rgba(148, 175, 206, 0.62)';
       ctx.textAlign = 'center';
+      const facObj = HB.Factions && HB.Factions.get ? HB.Factions.get(opts.factionId || 'treaty') : null;
+      const hullTitle = (shipDef.factionHullName || (facObj && facObj.shipNames && facObj.shipNames[id]) || (isFighter ? 'Kestrel MK-I' : isFrigate ? 'Aegis MK-I' : 'Vanguard MK-I')).toUpperCase();
       const titleText = isFighter
-        ? '▲ KESTREL MK-I · LIGHT FIGHTER (2 HARDPOINTS)'
+        ? `▲ ${hullTitle} · LIGHT FIGHTER (2 HARDPOINTS)`
         : isFrigate
-          ? '▲ AEGIS MK-I · HEAVY FRIGATE (9 TURRETS)'
-          : '▲ VANGUARD MK-I · MEDIUM CORVETTE (6 MOUNTS)';
+          ? `▲ ${hullTitle} · HEAVY FRIGATE (9 TURRETS)`
+          : `▲ ${hullTitle} · MEDIUM CORVETTE (6 MOUNTS)`;
       ctx.fillText(titleText, xform.cx, 15);
       ctx.restore();
     }
@@ -1279,6 +1288,9 @@
       this.elPlayerEnergyText = document.getElementById('player-energy-text');
       this.elPlayerEnergyFill = document.getElementById('player-energy-fill');
       this.elReactorTag = document.getElementById('reactor-state-tag');
+      this.elPlayerHeatText = document.getElementById('player-heat-text');
+      this.elPlayerHeatFill = document.getElementById('player-heat-fill');
+      this.elHeatTag = document.getElementById('heat-state-tag');
 
       // Subsystem chips
       this.elShieldChip = document.getElementById('status-shield');
@@ -1301,6 +1313,7 @@
       this.elForceRow = document.getElementById('force-status-row');
       this.elForceHostiles = document.getElementById('force-hostiles');
       this.elForceAllies = document.getElementById('force-allies');
+      this.elForceUnion = document.getElementById('force-union');
       this.elEnemyName = document.getElementById('enemy-name');
       this.elEnemyLoadout = document.getElementById('enemy-loadout-text');
       this.elEnemySubsystems = document.getElementById('enemy-subsystems-text');
@@ -1309,8 +1322,23 @@
       this.elEnemyHullFill = document.getElementById('enemy-hull-fill');
       this.elEnemyEnergyText = document.getElementById('enemy-energy-text');
       this.elEnemyEnergyFill = document.getElementById('enemy-energy-fill');
+      this.elEnemyHeatText = document.getElementById('enemy-heat-text');
+      this.elEnemyHeatFill = document.getElementById('enemy-heat-fill');
       this.elEnemyRange = document.getElementById('enemy-range');
       this.elEnemyState = document.getElementById('enemy-state');
+
+      // Aravel 4-Faction Command Deck Controls
+      this.elPickerPlayerFaction = document.getElementById('picker-player-faction');
+      this.elPickerEnemyFaction = document.getElementById('picker-enemy-faction');
+      this.elPickerUnionPresence = document.getElementById('picker-union-presence');
+      this.elPlayerFactionMeta = document.getElementById('player-faction-meta');
+      this.elEnemyFactionMeta = document.getElementById('enemy-faction-meta');
+      this.elChkUnlockAllWeapons = document.getElementById('chk-unlock-all-weapons');
+      this.elArsenalFilterLabel = document.getElementById('arsenal-filter-label');
+      this.playerFaction = 'treaty';
+      this.enemyFaction = 'concord';
+      this.unionPresence = 'none';
+      this.unlockAllWeapons = false;
 
       // Weapon strip container
       this.elWeaponSlots = document.getElementById('weapon-slots');
@@ -1808,12 +1836,20 @@
       const hullId = this._getActivePlayerHullId();
       const isWarship = this._isWarshipHull(hullId);
       const isFrigate = hullId === 'frigate_mk1';
+      const fid = this.playerFaction || 'treaty';
+      const pFac = HB.Factions ? HB.Factions.getFaction(fid) : null;
       const eff = HB.Data.buildEffectiveShipDef
-        ? HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems)
+        ? HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems, fid)
         : HB.Data.getShipDef(hullId);
 
       if (this.elTopbarHullTag) {
-        this.elTopbarHullTag.textContent = this._getHullTagText(hullId);
+        if (pFac) {
+          const hName = (pFac.shipNames && pFac.shipNames[hullId]) || eff.name;
+          const clsName = isFrigate ? 'FRIGATE' : isWarship ? 'CORVETTE' : 'FIGHTER';
+          this.elTopbarHullTag.textContent = `${pFac.shortName} · ${hName.toUpperCase()} ${clsName}`;
+        } else {
+          this.elTopbarHullTag.textContent = this._getHullTagText(hullId);
+        }
       }
 
       if (this.elMissionHullTitle) {
@@ -1910,6 +1946,7 @@
         { key: 'hull', label: 'HULL' },
         { key: 'energy', label: 'ENERGY' },
         { key: 'recharge', label: 'RECHARGE' },
+        { key: 'cooling', label: 'THERMAL COOLING' },
         { key: 'speed', label: 'SPEED / BOOST' },
         { key: 'turn', label: 'TURN RATE' },
         { key: 'shieldArc', label: 'SHIELD ARC' }
@@ -1951,13 +1988,21 @@
 
       const hullId = this._getActivePlayerHullId();
       const base = HB.Data.getShipDef(hullId);
-      const eff = HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems);
+      const fid = this.playerFaction || 'treaty';
+      const fac = HB.Factions ? HB.Factions.getFaction(fid) : null;
+      const eff = HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems, fid);
 
       if (this.elSubsystemsHullHeading) {
-        this.elSubsystemsHullHeading.textContent = `${base.name.toUpperCase()} SCHEMATIC`;
+        const fHullName = (fac && fac.shipNames && fac.shipNames[hullId]) || base.name;
+        const fTag = fac ? `${fac.shortName} · ` : '';
+        this.elSubsystemsHullHeading.textContent = `${fTag}${fHullName.toUpperCase()} SCHEMATIC`;
       }
       if (this.elSubsystemsFitTag && HB.Data.formatSubsystemSummary) {
-        this.elSubsystemsFitTag.textContent = HB.Data.formatSubsystemSummary(this.selectedSubsystems, base);
+        this.elSubsystemsFitTag.textContent = HB.Data.formatSubsystemSummary(
+          this.selectedSubsystems,
+          base,
+          fid
+        );
       }
 
       const baseArc = Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
@@ -1994,23 +2039,35 @@
         ref.tickEl.style.left = `${refPct.toFixed(1)}%`;
       };
 
-      updateBar('hull', eff.maxHull, base.maxHull, base.maxHull * 1.38, `${eff.maxHull} HP`);
-      updateBar('energy', eff.maxEnergy, base.maxEnergy, base.maxEnergy * 1.42, `${eff.maxEnergy} EN`);
+      updateBar('hull', eff.maxHull, base.maxHull, base.maxHull * 1.48, `${eff.maxHull} HP`);
+      updateBar('energy', eff.maxEnergy, base.maxEnergy, base.maxEnergy * 1.52, `${eff.maxEnergy} EN`);
       updateBar(
         'recharge',
         eff.energyRegenPerSec,
         base.energyRegenPerSec,
-        base.energyRegenPerSec * 1.38,
+        base.energyRegenPerSec * 1.42,
         `${this._formatRegenRate(eff.energyRegenPerSec)} /s`
+      );
+      const classScale =
+        base.shipClass === 'Frigate' ? 1.55 : base.shipClass === 'Corvette' ? 1.25 : 1.0;
+      const baseCool = 22 * classScale;
+      const effCool = (eff.thermal && eff.thermal.coolRatePerSec) || baseCool;
+      const effMaxHeat = (eff.thermal && eff.thermal.maxHeat) || Math.round(100 * classScale);
+      updateBar(
+        'cooling',
+        effCool,
+        baseCool,
+        baseCool * 1.7,
+        `${Math.round(effCool)}/s · ${effMaxHeat} CAP`
       );
       updateBar(
         'speed',
         eff.maxBoostSpeed,
         base.maxBoostSpeed,
-        base.maxBoostSpeed * 1.35,
+        base.maxBoostSpeed * 1.40,
         `${Math.round(eff.maxCruiseSpeed)} / ${Math.round(eff.maxBoostSpeed)} m/s`
       );
-      updateBar('turn', effTurn, baseTurn, baseTurn * 1.35, `${effTurn}°/s`);
+      updateBar('turn', effTurn, baseTurn, baseTurn * 1.38, `${effTurn}°/s`);
 
       const shieldRef = this.statBarRefs.shieldArc;
       const isShieldFree = base.hasShield === false;
@@ -2041,6 +2098,7 @@
       if (hideShieldSlot) return;
 
       const slotDef = HB.Data.SUBSYSTEMS[slotId];
+      const fid = this.playerFaction || 'treaty';
       const selectedId = this.selectedSubsystems[slotId];
       const activeOpt = HB.Data.getSubsystemOption(slotId, selectedId);
 
@@ -2054,17 +2112,30 @@
         ref.activeTagEl.textContent = activeOpt.name.toUpperCase();
       }
 
+      let visibleCount = 0;
       ref.cards.forEach((entry) => {
+        const optDef = HB.Data.getSubsystemOption(slotId, entry.optionId);
+        const allowed =
+          !HB.Factions || typeof HB.Factions.isSubsystemAllowedForFaction !== 'function'
+            ? !optDef || !optDef.factionId
+            : HB.Factions.isSubsystemAllowedForFaction(fid, slotId, entry.optionId);
+        entry.btn.classList.toggle('hidden', !allowed);
+        if (!allowed) return;
+        visibleCount++;
+
         const isSel = entry.optionId === selectedId;
         entry.btn.classList.toggle('selected', isSel);
-        const optDef = HB.Data.getSubsystemOption(slotId, entry.optionId);
         const formatted = HB.Data.formatSubsystemOptionForShip
           ? HB.Data.formatSubsystemOptionForShip(slotId, entry.optionId, baseShip)
           : optDef;
         if (formatted) {
           const isTradeoff = entry.optionId !== slotDef.defaultId;
           if (entry.nameEl && optDef && optDef.name) {
-            entry.nameEl.textContent = optDef.name;
+            if (optDef.factionBadge) {
+              entry.nameEl.innerHTML = `${optDef.name}<span class="sub-faction-pill fac-${optDef.factionId}">${optDef.factionBadge}</span>`;
+            } else {
+              entry.nameEl.textContent = optDef.name;
+            }
           }
           entry.proEl.textContent = formatted.proText;
           entry.conEl.textContent = formatted.conText;
@@ -2072,6 +2143,9 @@
           entry.btn.title = `${slotDef.label}: ${optDef ? optDef.name : ''} — ${formatted.summary}`;
         }
       });
+      if (ref.optGrid) {
+        ref.optGrid.classList.toggle('cols-4', visibleCount >= 4);
+      }
     }
 
     _syncAllSubsystemsUI() {
@@ -2548,7 +2622,15 @@
 
       // Draw one true-scale 1984 OVA ship sprite (or hand-inked cel Bastion) facing +X (dir===1) or -X (dir===-1)
       const drawMiniShip = (x, y, kind, dir, colors, isPlayer, isLeft) => {
-        const variant = !isLeft ? 'enemy' : isPlayer ? 'ally' : 'wing';
+        const fid = isLeft ? this.playerFaction || 'treaty' : this.enemyFaction || 'concord';
+        const variant =
+          fid === 'treaty'
+            ? isLeft
+              ? isPlayer
+                ? 'ally'
+                : 'wing'
+              : 'treaty'
+            : fid;
         const previewSpr =
           kind !== 'siege_bastion_mk1' && HB.Sprites && HB.Sprites.getPreviewSprite
             ? HB.Sprites.getPreviewSprite(kind, variant)
@@ -2962,6 +3044,7 @@
       if (!this.elFighterBlueprint) return;
       this.drawShipBlueprintCanvas(this.elFighterBlueprint, 'fighter_mk1', {
         mode: 'weapons',
+        factionId: this.playerFaction || 'treaty',
         subsystems: this.selectedSubsystems,
         fighterWeapons: { primary: this.selectedPrimary, secondary: this.selectedSecondary },
         selectedMountId: this.selectedFighterMountId,
@@ -2978,6 +3061,7 @@
       const hullId = this._isWarshipHull() ? this._getActivePlayerHullId() : 'corvette_mk1';
       this.drawShipBlueprintCanvas(this.elBlueprintCanvas, hullId, {
         mode: 'weapons',
+        factionId: this.playerFaction || 'treaty',
         subsystems: this.selectedSubsystems,
         mountsMap: this._getActiveWarshipMountsMap(hullId),
         selectedMountId: this.selectedMountId,
@@ -2995,6 +3079,7 @@
       const hullId = this._getActivePlayerHullId();
       this.drawShipBlueprintCanvas(this.elSubsystemsCanvas, hullId, {
         mode: 'subsystems',
+        factionId: this.playerFaction || 'treaty',
         subsystems: this.selectedSubsystems,
         showShieldArc: true,
         showSubsystemVisuals: true,
@@ -3080,7 +3165,16 @@
       }
 
       if (this.elInspectorWeapons) {
-        const compat = HB.Data.getWeaponsForMountSize(mount.size);
+        const rawCompat = HB.Data.getWeaponsForMountSize(mount.size);
+        const fid = this.playerFaction || 'treaty';
+        const compat = this.unlockAllWeapons
+          ? rawCompat
+          : rawCompat.filter(
+              (w) =>
+                cfg.weaponId === w.id ||
+                !HB.Factions ||
+                HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
+            );
         const energyList = compat.filter((w) => w.damageType === 'energy');
         const hullList = compat.filter((w) => w.damageType !== 'energy');
         const isMedium = mount.size === 'medium';
@@ -3239,6 +3333,10 @@
 
       this.gameMode = cfg.gameMode || 'skirmish';
       this.arenaMode = cfg.arenaMode || 'asteroids';
+      this.playerFaction = cfg.playerFaction || 'treaty';
+      this.enemyFaction = cfg.enemyFaction || 'concord';
+      this.unionPresence = cfg.unionPresence || 'none';
+      this.unlockAllWeapons = Boolean(cfg.unlockAllWeapons);
       this.convoySide = cfg.convoySide || 'escort';
       this.convoyHull = cfg.convoyHull || 'corvette_mk1';
       this.convoyDuration = cfg.convoyDuration || '3m';
@@ -3289,8 +3387,8 @@
       this.enemyFrigatePreset = cfg.enemyFrigatePreset || 'random';
 
       this.selectedSubsystems = HB.Data.normalizeSubsystems
-        ? HB.Data.normalizeSubsystems(cfg.subsystems)
-        : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+        ? HB.Data.normalizeSubsystems(cfg.subsystems, this.playerFaction)
+        : { reactor: 'harmonic_grid', engine: 'balanced', shield: 'phase_aegis', armor: 'standard' };
       this.corvettePreset = cfg.corvettePreset || 'escort_flak';
       this.corvetteMounts = {};
       const srcMounts = cfg.corvetteMounts || HB.Data.cloneCorvettePresetMounts(this.corvettePreset);
@@ -3953,8 +4051,168 @@
         }
       }
 
+      // 8. Aravel System 4-Faction Pickers, Aravel Union Presence & Faction Arsenal Filter
+      if (!this._factionPickersBound) {
+        if (this.elPickerPlayerFaction) {
+          this.elPickerPlayerFaction.querySelectorAll('.faction-pill').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const fid = btn.dataset.faction || 'treaty';
+              if (fid === this.playerFaction) return;
+              this.playerFaction = fid;
+              const f = HB.Factions ? HB.Factions.getFaction(fid) : null;
+              if (f) {
+                this.selectedSubsystems = HB.Data.normalizeSubsystems
+                  ? HB.Data.normalizeSubsystems(f.defaultSubsystems, fid)
+                  : Object.assign({}, f.defaultSubsystems);
+                if (!this.unlockAllWeapons && f.defaultLoadouts) {
+                  if (Array.isArray(f.defaultLoadouts.fighter_mk1)) {
+                    this.selectedPrimary = f.defaultLoadouts.fighter_mk1[0];
+                    this.selectedSecondary = f.defaultLoadouts.fighter_mk1[1];
+                  }
+                  if (f.defaultLoadouts.corvette_mk1) {
+                    const outC = {};
+                    Object.keys(f.defaultLoadouts.corvette_mk1).forEach((k) => {
+                      const e = f.defaultLoadouts.corvette_mk1[k];
+                      outC[k] = { weaponId: e.weapon, group: e.group };
+                    });
+                    this.corvetteMounts = outC;
+                  }
+                  if (f.defaultLoadouts.frigate_mk1) {
+                    const outF = {};
+                    Object.keys(f.defaultLoadouts.frigate_mk1).forEach((k) => {
+                      const e = f.defaultLoadouts.frigate_mk1[k];
+                      outF[k] = { weaponId: e.weapon, group: e.group };
+                    });
+                    this.frigateMounts = outF;
+                  }
+                }
+              }
+              if (this.callbacks && this.callbacks.onPickPlayerFaction) {
+                this.callbacks.onPickPlayerFaction(fid);
+              }
+              this._syncFactionPickersUI();
+              this._syncWeaponSelectionUI();
+              this._renderMountInspector();
+              this._syncAllSubsystemsUI();
+              this.redrawAllBlueprints();
+            });
+          });
+        }
+
+        if (this.elPickerEnemyFaction) {
+          this.elPickerEnemyFaction.querySelectorAll('.faction-pill').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const fid = btn.dataset.faction || 'concord';
+              this.enemyFaction = fid;
+              if (this.callbacks && this.callbacks.onPickEnemyFaction) {
+                this.callbacks.onPickEnemyFaction(fid);
+              }
+              this._syncFactionPickersUI();
+              this._renderFleetMatchupVisual();
+            });
+          });
+        }
+
+        if (this.elPickerUnionPresence) {
+          this.elPickerUnionPresence.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const mode = btn.dataset.union || 'none';
+              this.unionPresence = mode;
+              if (this.callbacks && this.callbacks.onPickUnionPresence) {
+                this.callbacks.onPickUnionPresence(mode);
+              }
+              this._syncFactionPickersUI();
+            });
+          });
+        }
+
+        if (this.elChkUnlockAllWeapons) {
+          this.elChkUnlockAllWeapons.addEventListener('change', () => {
+            this.unlockAllWeapons = Boolean(this.elChkUnlockAllWeapons.checked);
+            if (this.callbacks && this.callbacks.onToggleUnlockAllWeapons) {
+              this.callbacks.onToggleUnlockAllWeapons(this.unlockAllWeapons);
+            }
+            this._syncFactionPickersUI();
+            this._renderMountInspector();
+          });
+        }
+
+        this._factionPickersBound = true;
+      }
+
       this._syncMatchupModeUI();
+      this._syncFactionPickersUI();
       this.setActiveTab('mission');
+    }
+
+    /** Synchronize Player/Enemy Faction pills, Aravel Union presence, and Fighter Arsenal filtering */
+    _syncFactionPickersUI() {
+      const pFac = HB.Factions ? HB.Factions.getFaction(this.playerFaction) : null;
+      const eFac = HB.Factions ? HB.Factions.getFaction(this.enemyFaction) : null;
+
+      if (this.elPickerPlayerFaction) {
+        this.elPickerPlayerFaction.querySelectorAll('.faction-pill').forEach((btn) => {
+          const isSel = btn.dataset.faction === this.playerFaction;
+          btn.classList.toggle('selected', isSel);
+          btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+        });
+      }
+      if (this.elPlayerFactionMeta && pFac) {
+        this.elPlayerFactionMeta.textContent = `${pFac.reactorType} · ${pFac.shieldType}`;
+      }
+
+      if (this.elPickerEnemyFaction) {
+        this.elPickerEnemyFaction.querySelectorAll('.faction-pill').forEach((btn) => {
+          const isSel = btn.dataset.faction === this.enemyFaction;
+          btn.classList.toggle('selected', isSel);
+          btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+        });
+      }
+      if (this.elEnemyFactionMeta && eFac) {
+        this.elEnemyFactionMeta.textContent = `${eFac.reactorType} · ${eFac.shieldType}`;
+      }
+
+      if (this.elPickerUnionPresence) {
+        this.elPickerUnionPresence.querySelectorAll('.seg-btn').forEach((btn) => {
+          const isSel = btn.dataset.union === this.unionPresence;
+          btn.classList.toggle('selected', isSel);
+          btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+        });
+      }
+
+      if (this.elChkUnlockAllWeapons) {
+        this.elChkUnlockAllWeapons.checked = Boolean(this.unlockAllWeapons);
+      }
+      if (this.elArsenalFilterLabel) {
+        this.elArsenalFilterLabel.textContent = this.unlockAllWeapons
+          ? 'ALL 19 WEAPONS'
+          : `${pFac ? pFac.shortName : 'FACTION'} ARSENAL`;
+      }
+
+      // Filter Fighter Armory cards by active faction arsenal unless sandbox unlocked
+      if (this.weaponCardMap) {
+        const fid = this.playerFaction || 'treaty';
+        Object.keys(this.weaponCardMap).forEach((wId) => {
+          const entry = this.weaponCardMap[wId];
+          if (!entry || !entry.btn) return;
+          const isEquipped = wId === this.selectedPrimary || wId === this.selectedSecondary;
+          const allowed =
+            this.unlockAllWeapons ||
+            isEquipped ||
+            !HB.Factions ||
+            HB.Factions.isWeaponAllowedForFaction(fid, wId, 'small');
+          entry.btn.classList.toggle('hidden', !allowed);
+        });
+      }
+
+      // Update topbar hull tag with faction prefix
+      if (this.elTopbarHullTag && pFac) {
+        const hullId = this._getActivePlayerHullId();
+        const hullName = (pFac.shipNames && pFac.shipNames[hullId]) || 'Kestrel';
+        const clsName =
+          hullId === 'frigate_mk1' ? 'FRIGATE' : hullId === 'corvette_mk1' ? 'CORVETTE' : 'FIGHTER';
+        this.elTopbarHullTag.textContent = `${pFac.shortName} · ${hullName.toUpperCase()} ${clsName}`;
+      }
     }
 
     /** Summarize a Warship firing group's assigned weapons (e.g. "2x FLAK" or "FLAK + VORTEX") */
@@ -4427,12 +4685,13 @@
         }
       }
 
-      // Bottom-Right Sector Radar visibility (always on in Convoy, Orbital Siege, Last Stand, Asteroid Field & Planet Orbit)
+      // Bottom-Right Sector Radar visibility (always on in Convoy, Siege, Survival, Asteroids, Planet Orbit, or Union Presence)
       const showRadar =
         hasConvoy ||
         hasSiege ||
         hasSurvival ||
         hasPlanets ||
+        Boolean(world.unionPlatform) ||
         Boolean(world.asteroids && world.asteroids.length > 0);
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
@@ -4467,6 +4726,32 @@
         this.elReactorTag.textContent = 'CHARGING';
       } else {
         this.elReactorTag.textContent = 'STABLE';
+      }
+
+      // Player Universal Thermal Heat / Overheat Gauge
+      if (this.elPlayerHeatFill && this.elPlayerHeatText) {
+        const pHeatMax = Math.max(player.maxHeat || 100, 1);
+        const pHeatPct = HB.Math.clamp((player.heat || 0) / pHeatMax, 0, 1);
+        const isOver = Boolean(player.overheated);
+        const isWarm = !isOver && pHeatPct >= 0.7;
+        this.elPlayerHeatText.textContent = isOver
+          ? `VENT ${Math.round(pHeatPct * 100)}%`
+          : `${Math.round(pHeatPct * 100)}%`;
+        this.elPlayerHeatFill.style.width = `${(pHeatPct * 100).toFixed(1)}%`;
+        this.elPlayerHeatFill.classList.toggle('is-warm', isWarm);
+        this.elPlayerHeatFill.classList.toggle('is-overheat', isOver);
+        if (this.elHeatTag) {
+          this.elHeatTag.className = 'heat-tag';
+          if (isOver) {
+            this.elHeatTag.textContent = 'OVERHEAT';
+            this.elHeatTag.classList.add('overheat');
+          } else if (isWarm) {
+            this.elHeatTag.textContent = 'HOT';
+            this.elHeatTag.classList.add('warm');
+          } else {
+            this.elHeatTag.textContent = 'COOL';
+          }
+        }
       }
 
       // Shield & Boost Chips (no overload lockout; Fighters are shield-free so Shield chip stays hidden)
@@ -4613,16 +4898,22 @@
         }
       }
 
-      // Multi-ship Force Status counter (HOSTILES X/Y · ALLIES X/Y) & Allied Fleet Orders bar
+      // Multi-ship Force Status counter (HOSTILES X/Y · ALLIES X/Y · UNION STANDING) & Allied Fleet Orders bar
       const ships = world.ships || [];
       let totalHostiles = 0;
       let aliveHostiles = 0;
       let totalAllies = 0;
       let aliveAllies = 0;
       let aliveAlliedCombat = 0;
+      let aliveUnion = 0;
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
-        if (!sh || sh.isOrbitalBase) continue;
+        if (!sh) continue;
+        if (sh.team === 'union') {
+          if (sh.alive) aliveUnion++;
+          continue;
+        }
+        if (sh.isOrbitalBase) continue;
         if (sh.team !== player.team) {
           totalHostiles++;
           if (sh.alive) aliveHostiles++;
@@ -4636,7 +4927,8 @@
           }
         }
       }
-      const isMultiShip = totalHostiles > 1 || totalAllies > 1;
+      const hasUnion = Boolean(world.unionPlatform || aliveUnion > 0);
+      const isMultiShip = totalHostiles > 1 || totalAllies > 1 || hasUnion;
       if (this.elForceRow) {
         this.elForceRow.classList.toggle('hidden', !isMultiShip);
         if (isMultiShip) {
@@ -4645,6 +4937,22 @@
           }
           if (this.elForceAllies) {
             this.elForceAllies.textContent = `ALLIES ${aliveAllies}/${totalAllies}`;
+          }
+          if (this.elForceUnion) {
+            this.elForceUnion.classList.toggle('hidden', !hasUnion);
+            if (hasUnion) {
+              const dip = world.diplomacy || {};
+              this.elForceUnion.classList.toggle('is-hostile', Boolean(dip.unionHostileToPlayer));
+              this.elForceUnion.classList.toggle(
+                'is-warn',
+                !dip.unionHostileToPlayer && Boolean(dip.unionWarnPlayer)
+              );
+              this.elForceUnion.textContent = dip.unionHostileToPlayer
+                ? `UNION · HOSTILE (${aliveUnion})`
+                : dip.unionWarnPlayer
+                  ? `UNION · LEAVE ZONE`
+                  : `UNION · NEUTRAL (${aliveUnion})`;
+            }
           }
         }
       }
@@ -4675,6 +4983,7 @@
         const diff = (ai && ai.difficulty) || world.aiDifficulty || 'veteran';
         const isFreighter = Boolean(enemy && enemy.isFreighter);
         const isBase = Boolean(enemy && enemy.isOrbitalBase);
+        const eFac = enemy && enemy.faction ? enemy.faction : null;
         if (isFreighter) {
           this.elEnemySkillBadge.textContent = 'CARGO';
           this.elEnemySkillBadge.className = 'enemy-skill-badge';
@@ -4682,17 +4991,20 @@
           const rail = enemy.orbitalRail;
           const failLabel = rail && rail.planet ? 'DE-ORBITING' : 'SHIELDS DOWN';
           this.elEnemySkillBadge.textContent =
-            rail && rail.failed
-              ? failLabel
-              : enemy.isSiegeBastion
-                ? 'SIEGE BASTION'
-                : (rail && rail.orbitLabel) || 'NEUTRAL BASE';
+            enemy.team === 'union'
+              ? 'UNION PLATFORM'
+              : rail && rail.failed
+                ? failLabel
+                : enemy.isSiegeBastion
+                  ? 'SIEGE BASTION'
+                  : (rail && rail.orbitLabel) || 'NEUTRAL BASE';
           this.elEnemySkillBadge.className = enemy.isSiegeBastion
             ? 'enemy-skill-badge skill-ace'
             : 'enemy-skill-badge';
         } else {
           const baseLabel = diff === 'rookie' ? 'ROOKIE' : diff === 'ace' ? 'ACE' : 'VETERAN';
-          this.elEnemySkillBadge.textContent = ai && ai.isNeural ? `NEURAL ${baseLabel}` : baseLabel;
+          const facPrefix = eFac ? `${eFac.shortName} · ` : '';
+          this.elEnemySkillBadge.textContent = `${facPrefix}${ai && ai.isNeural ? `NEURAL ${baseLabel}` : baseLabel}`;
           this.elEnemySkillBadge.className = `enemy-skill-badge skill-${diff}`;
         }
       }
@@ -4718,7 +5030,9 @@
           : enemy.isSiegeBastion
             ? 'SIEGE OBJECTIVE · DUAL SPINNING SHIELDS'
             : enemy.isOrbitalBase
-              ? 'NEUTRAL DEFENSE · DUAL SPINNING SHIELDS'
+              ? enemy.team === 'union'
+                ? 'ARAVEL UNION · FORTIFIED ORBITAL GRID'
+                : 'NEUTRAL DEFENSE · DUAL SPINNING SHIELDS'
               : enemy.subsystems
                 ? enemy.subsystems.summary
                 : 'STANDARD FIT';
@@ -4731,6 +5045,18 @@
       const eEnergyPct = HB.Math.clamp(enemy.energy / enemy.maxEnergy, 0, 1);
       this.elEnemyEnergyText.textContent = `${Math.floor(enemy.energy)}`;
       this.elEnemyEnergyFill.style.width = `${(eEnergyPct * 100).toFixed(1)}%`;
+
+      if (this.elEnemyHeatFill && this.elEnemyHeatText) {
+        const eHeatMax = Math.max(enemy.maxHeat || 100, 1);
+        const eHeatPct = HB.Math.clamp((enemy.heat || 0) / eHeatMax, 0, 1);
+        const eOver = Boolean(enemy.overheated);
+        this.elEnemyHeatText.textContent = eOver
+          ? `OVERHEAT ${Math.round(eHeatPct * 100)}%`
+          : `${Math.round(eHeatPct * 100)}%`;
+        this.elEnemyHeatFill.style.width = `${(eHeatPct * 100).toFixed(1)}%`;
+        this.elEnemyHeatFill.classList.toggle('is-warm', !eOver && eHeatPct >= 0.7);
+        this.elEnemyHeatFill.classList.toggle('is-overheat', eOver);
+      }
 
       const range = Math.round(
         HB.Math.dist(player.body.x, player.body.y, enemy.body.x, enemy.body.y)

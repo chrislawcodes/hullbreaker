@@ -4687,12 +4687,12 @@ body {
 }
 
 .mission-layout-single #fleet-matchup-canvas {
-  height: 76px;
+  height: 62px;
 }
 
 .mission-layout-single .fleet-power-bar-wrap {
-  padding: 4px 10px 5px;
-  gap: 3px;
+  padding: 3px 10px 4px;
+  gap: 2px;
 }
 
 .mission-layout-single .force-builder-grid {
@@ -4702,37 +4702,37 @@ body {
 }
 
 .mission-layout-single .force-card {
-  padding: 8px 11px;
-  gap: 5px;
+  padding: 6px 10px;
+  gap: 4px;
 }
 
 .mission-layout-single .fleet-top-slot {
-  min-height: 48px;
-  padding: 5px 8px;
-  gap: 4px;
-  margin-bottom: 2px;
+  min-height: 40px;
+  padding: 4px 7px;
+  gap: 3px;
+  margin-bottom: 1px;
 }
 
 .mission-layout-single .escorts-sub-block {
-  gap: 3px;
+  gap: 2px;
 }
 
 .mission-layout-single .fleet-stepper-list {
-  gap: 4px;
+  gap: 3px;
 }
 
 .mission-layout-single .fleet-stepper-row {
-  padding: 4px 8px;
+  padding: 3px 8px;
 }
 
 .mission-layout-single .stepper-btn {
   width: 24px;
-  height: 22px;
+  height: 21px;
 }
 
 .mission-layout-single .fleet-ai-section {
-  padding-top: 6px;
-  gap: 4px;
+  padding-top: 5px;
+  gap: 3px;
 }
 
 /* Pinned Bottom Launch Bar on Tab 1 (Clean Centered Launch CTA) */
@@ -4776,3 +4776,274 @@ body {
 
 
 
+
+
+/* ============================================================================
+ * Phase 1: Aravel System 4-Faction Selectors, Thermal Heat HUD & Union Badges
+ * ============================================================================ */
+
+.faction-picker-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(11, 18, 30, 0.72);
+  border: 1px solid rgba(148, 175, 206, 0.16);
+  margin-bottom: 2px;
+}
+
+.faction-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.faction-meta-line {
+  font-size: 10px;
+  color: #8fa6c2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.faction-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.faction-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  background: rgba(15, 24, 38, 0.85);
+  color: #9bb1cb;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.faction-pill:hover {
+  border-color: rgba(186, 212, 240, 0.45);
+  color: #e6f0fc;
+}
+
+.faction-pill .fac-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fac-dot-treaty { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.65); }
+.fac-dot-concord { background: #e11d48; box-shadow: 0 0 6px rgba(225, 29, 72, 0.65); }
+.fac-dot-freehold { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.65); }
+.fac-dot-union { background: #34d399; box-shadow: 0 0 6px rgba(52, 211, 153, 0.65); }
+
+.faction-pill.selected[data-faction="treaty"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #e0f7ff;
+}
+
+.faction-pill.selected[data-faction="concord"] {
+  background: rgba(225, 29, 72, 0.20);
+  border-color: rgba(234, 179, 8, 0.72);
+  color: #ffe4e6;
+}
+
+.faction-pill.selected[data-faction="freehold"] {
+  background: rgba(245, 158, 11, 0.20);
+  border-color: rgba(234, 88, 12, 0.76);
+  color: #fef3c7;
+}
+
+/* Aravel Union 3rd-Team Toggle inside Terrain card */
+.union-presence-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 175, 206, 0.16);
+}
+
+.union-presence-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.union-toggle .seg-btn.selected[data-union="neutral"] {
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.7);
+  color: #d1fae5;
+}
+
+.union-toggle .seg-btn.selected[data-union="hostile"] {
+  background: rgba(249, 115, 22, 0.22);
+  border-color: rgba(239, 68, 68, 0.72);
+  color: #fed7aa;
+}
+
+/* Tab 2 Faction Arsenal Sandbox Toggle */
+.arsenal-sandbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #9eb4ce;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  background: rgba(11, 18, 30, 0.72);
+  white-space: nowrap;
+}
+
+.arsenal-sandbox-toggle input {
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+/* Faction-Exclusive Subsystem Badge */
+.sub-faction-pill {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
+.sub-faction-pill.fac-treaty { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+.sub-faction-pill.fac-concord { background: rgba(225, 29, 72, 0.24); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.45); }
+.sub-faction-pill.fac-freehold { background: rgba(245, 158, 11, 0.24); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.5); }
+
+.subsystem-options-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.subsystem-options-grid.cols-4 .subsystem-option-card {
+  padding: 8px 9px;
+  gap: 3px;
+}
+
+.subsystem-options-grid.cols-4 .sub-opt-name {
+  font-size: 11.5px;
+}
+
+.subsystem-options-grid.cols-4 .sub-opt-pro {
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+
+.subsystem-options-grid.cols-4 .sub-opt-con {
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.subsystems-groups-stack {
+  gap: 8px;
+}
+
+.subsystem-group-card {
+  padding: 9px 12px;
+  gap: 6px;
+}
+
+.stat-bars-list {
+  gap: 6px;
+}
+
+.stat-bar-row {
+  gap: 3px;
+}
+
+.stat-bar-track {
+  height: 7px;
+}
+
+#subsystems-ship-canvas {
+  max-height: 230px;
+  width: auto;
+  max-width: 100%;
+}
+
+/* Live Combat Thermal Heat Meter & Overheat Pulse */
+.heat-meter-group {
+  margin-top: 2px;
+}
+
+.meter-fill.fill-heat {
+  background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 65%, #ef4444 100%);
+  width: 0%;
+  transition: width 0.06s linear;
+}
+
+.meter-fill.fill-heat.is-warm {
+  background: linear-gradient(90deg, #f59e0b 0%, #fb923c 100%);
+}
+
+.meter-fill.fill-heat.is-overheat {
+  background: linear-gradient(90deg, #ef4444 0%, #fde047 100%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.72);
+}
+
+.heat-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+.heat-tag.warm {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+.heat-tag.overheat {
+  background: rgba(239, 68, 68, 0.30);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.65);
+}
+
+/* Top-Right Aravel Union Standing Badge */
+.force-badge.force-union {
+  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.force-badge.force-union.is-warn {
+  background: rgba(245, 158, 11, 0.20);
+  border-color: rgba(245, 158, 11, 0.6);
+  color: #fde68a;
+}
+
+.force-badge.force-union.is-hostile {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.62);
+  color: #fecaca;
+}

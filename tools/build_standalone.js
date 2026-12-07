@@ -182,14 +182,29 @@ function verifyStrictCSP(htmlContent) {
   for (let t = 0; t < 120; t++) game._fixedUpdate(1 / 60);
   game.hud.update(game.world, game.camera, 1 / 60);
   const aceBadge = elMap.get('enemy-skill-badge').textContent;
-  if (aceBadge !== 'NEURAL ACE') {
+  if (!String(aceBadge).includes('NEURAL ACE')) {
     throw new Error(`Expected NEURAL ACE badge, got ${aceBadge}`);
   }
 
-  // Verify VETERAN uses crisp heuristic FighterAI
+  // Phase 1 Sanity: Verify all 4 Aravel factions, Universal Thermal Heat, and 3-team Union detachment
+  if (!HB.Factions || Object.keys(HB.Factions.FACTIONS).length !== 4) {
+    throw new Error('Expected 4 factions in HB.Factions.FACTIONS!');
+  }
+  game.playerFaction = 'freehold';
+  game.enemyFaction = 'concord';
+  game.unionPresence = 'neutral';
   game.aiDifficulty = 'veteran';
   game.arenaMode = 'asteroids';
   game.startNewMatch();
+  if (!game.world.unionPlatform || game.world.diplomacy.unionHostileToPlayer) {
+    throw new Error('Expected neutral Aravel Union platform on unionPresence=neutral!');
+  }
+  game.world.player.addHeat(150);
+  if (!game.world.player.overheated) {
+    throw new Error('Expected player ship to enter Thermal Overheat at maxHeat!');
+  }
+  game.unionPresence = 'none';
+  game.playerFaction = 'treaty';
   if (!game.world.enemyAI || game.world.enemyAI.isNeural) {
     throw new Error('Expected VETERAN opponent to use heuristic FighterAI!');
   }
