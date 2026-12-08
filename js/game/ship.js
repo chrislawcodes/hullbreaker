@@ -477,6 +477,7 @@
 
       if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
         const shieldScaledDmg = baseDamage * shieldMult;
+        const damageType = (weapon && weapon.damageType) || 'kinetic';
         const typeDrainMult =
           damageType === 'energy'
             ? this.def.shieldEnergyHitMult || 1.0

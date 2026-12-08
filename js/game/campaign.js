@@ -3,44 +3,55 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
-  const STORAGE_KEY = 'hullbreaker_aravel_campaign_v1';
+  const STORAGE_KEY = 'hullbreaker_aravel_campaign_v2';
 
   /**
-   * Persistent Campaign & Behind-the-Scenes 5-Resource Economy Controller (Phase 2 + Phase 3).
-   * - Tracks Act 1 progression (8 Bellar Treaty missions), unlocked hulls, Fog of War,
-   *   dynamic sector control, and 3-Stage Aravel Union Trust (0..100).
-   * - Simulates 5-resource flows across Aravel hubs + automated freighter lanes behind the scenes
-   *   and emits clean Light Mechanical Combat Links applied directly to enemy ships in battle.
+   * Persistent Campaign 2.0 ("Living Aravel") & Behind-the-Scenes 5-Resource Economy Controller.
+   * - 3 Playable Factions (Bellar Treaty, Meridian Concord, The Freehold) with authentic Cloning Lore (Tour/Vessel/Print).
+   * - Pick 1 of 3 Procedural Live Ops each turn (enforcing 3 unique Modes, >=2 Environments, 2-step Follow-Ups, Wreck Recovery).
+   * - Visible 3-Act Story Clocks -> Pivot 1 (Belt Breakpoint) -> Pivot 2 (Union Snaps) -> Pivot 3 (Aravel Gate Race).
+   * - Prestige (0..10) driving Low-Prestige Handler Wingman & High-Prestige Prototype Gear.
+   * - 20-Event Living Sector Deck roller enforcing Compatibility Ban-List & Prestige biases.
    */
   class CampaignManager {
     constructor() {
-      this.state = this._createFreshState();
-      this.activeSortie = null; // { kind: 'mission' | 'convoy_raid', mission, lane, sectorId }
+      this.state = this._createFreshState('treaty');
+      this.activeSortie = null;
       this.lastDebrief = null;
       this.load();
+      if (!Array.isArray(this.state.turnOps) || this.state.turnOps.length === 0) {
+        this.generateTurnOps();
+      }
     }
 
-    _createFreshState() {
+    _createFreshState(factionId) {
       const cd = HB.CampaignData;
+      const fid = factionId === 'concord' || factionId === 'freehold' ? factionId : 'treaty';
+      const prof = cd && cd.getFactionProfile ? cd.getFactionProfile(fid) : null;
       const sectorOwners = {};
       const revealedSectors = {};
       if (cd && cd.SECTORS) {
         cd.SECTORS.forEach((s) => {
           sectorOwners[s.id] = s.initialOwner;
-          revealedSectors[s.id] = Boolean(s.initialRevealed);
+          revealedSectors[s.id] = prof && Array.isArray(prof.startingRevealed)
+            ? prof.startingRevealed.indexOf(s.id) !== -1
+            : Boolean(s.initialRevealed);
         });
       }
       return {
-        version: 1,
+        version: 2,
         act: 1,
         turn: 1,
-        playerFaction: 'treaty',
+        storyClock: 0, // 0..100 per Act -> triggers Act Pivot at 100%
+        pivotOutcomes: { p1Clean: true, p2UnionSnapped: false },
+        campaignCompleted: false,
+        campaignEnding: null,
+        playerFaction: fid,
         completedMissions: [],
         unlockedHulls: ['fighter_mk1'],
         sectorOwners,
         revealedSectors,
         unionTrust: 74, // 50-100 = Stage 1 Open Doors, 25-49 = Stage 2 Cracks & Paranoia, 0-24 = Stage 3 The Snap
-        // { [factionId]: { [resourceId]: remainingTurnsDisrupted } }
         disruptions: {
           concord: {},
           freehold: {},
@@ -50,15 +61,28 @@
         activeRaidLaneId: 'fuel_spine',
         act1Completed: false,
 
-        // Phase 4: Hades-Style Chill Campaign Loop & Commander Cloning
-        cloneDraft: 1,
-        salvage: 35, // Starter salvage so players can immediately feel Osteron Drydock!
+        // Section 10 & 11: Prestige, Cloning (Tour / Vessel / Print), Wreck Recovery, Drydock & Field Mods
+        prestige: 4, // 0..10 (0-2 Low -> Handler Wingman, 3-6 Normal, 7-10 High -> Prototype Gear)
+        cloneCount: 1,
+        cloneDraft: 1, // legacy alias kept synced with cloneCount
+        lastDeathSectorId: null,
+        lastDeathSignalLag: false,
+        droppedWreck: null, // { sectorId, modId, modName }
+        pendingFollowUpId: null,
+        turnOps: [],
+        selectedOpId: null,
+        lastSkippedSummary: '',
+        drydockDiscountNext: false, // 40% off next upgrade (from Black-Box Beacon event)
+
+        salvage: 35,
         drydockLevels: {
           hull_plating: 0,
           reactor_tuning: 0,
           weapon_calib: 0,
           escort_hangar: 0,
-          mod_bay: 0
+          mod_bay: 0,
+          proto_warheads: 0,
+          proto_shield_harmonics: 0
         },
         activeFieldMods: [],
         pendingModChoices: null, // { choices: [id, id, id], rerollsLeft: N }
@@ -69,8 +93,66 @@
         stats: {
           sortiesFlown: 0,
           victories: 0,
+          tier2Wins: 0,
+          heroicRescues: 0,
           stationsCaptured: 0,
           convoysRaided: 0
+        }
+      };
+    }
+
+    getFactionProfile() {
+      return HB.CampaignData && HB.CampaignData.getFactionProfile
+        ? HB.CampaignData.getFactionProfile(this.state.playerFaction || 'treaty')
+        : null;
+    }
+
+    getCloneLabel() {
+      const prof = this.getFactionProfile();
+      const term = (prof && prof.cloneTerm) || 'TOUR';
+      return `${term} #${this.state.cloneCount || 1}`;
+    }
+
+    getPrestigeBand() {
+      const pr = this.state.prestige !== undefined ? this.state.prestige : 4;
+      if (pr <= 2) return 'low';
+      if (pr >= 7) return 'high';
+      return 'normal';
+    }
+
+    getActDefinition() {
+      const cd = HB.CampaignData;
+      const actNum = this.state.act || 1;
+      return (cd && cd.ACT_DEFINITIONS && cd.ACT_DEFINITIONS[actNum]) || {
+        act: 1,
+        title: 'ACT 1 · COLD PEACE',
+        clockName: 'COLD PEACE TENSION',
+        pivotTitle: 'PIVOT 1: THE BELT BREAKPOINT'
+      };
+    }
+
+    /** Section 10: Low Prestige (0..2) assigns exactly 1 defensive Handler Wingman (strong shields, Flak, Repulsor) */
+    getHandlerWingmanSpec() {
+      if (this.getPrestigeBand() !== 'low') return null;
+      const prof = this.getFactionProfile();
+      return {
+        name: (prof && prof.handlerName) || 'FLEET AUDITOR',
+        role: (prof && prof.handlerRole) || 'DEFENSIVE HANDLER',
+        factionId: this.state.playerFaction || 'treaty',
+        shipDefId: 'corvette_mk1',
+        mountConfigs: {
+          bow_port: { weaponId: 'flak_cannon', group: 'primary' },
+          bow_stbd: { weaponId: 'repulsor_wave', group: 'secondary' },
+          dorsal_port: { weaponId: 'flak_cannon', group: 'auto' },
+          dorsal_stbd: { weaponId: 'flak_cannon', group: 'auto' },
+          aft_port: { weaponId: 'plasma_cannon', group: 'auto' },
+          aft_stbd: { weaponId: 'plasma_cannon', group: 'auto' }
+        },
+        subsystems: {
+          reactor: 'high_capacity',
+          engine: 'agile',
+          shield: 'wide_arc',
+          armor: 'heavy'
         }
       };
     }
@@ -127,11 +209,17 @@
       return lane.nodes || [];
     }
 
-    reset() {
-      this.state = this._createFreshState();
+    startNewRun(factionId) {
+      const fid = factionId || this.state.playerFaction || 'treaty';
+      this.state = this._createFreshState(fid);
       this.activeSortie = null;
       this.lastDebrief = null;
+      this.generateTurnOps();
       this.save();
+    }
+
+    reset(factionId) {
+      this.startNewRun(factionId || this.state.playerFaction || 'treaty');
     }
 
     save() {
@@ -150,24 +238,381 @@
         const raw = global.localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.version === 1 && parsed.sectorOwners) {
-          const fresh = this._createFreshState();
+        if (parsed && parsed.version >= 1 && parsed.sectorOwners) {
+          const fresh = this._createFreshState(parsed.playerFaction || 'treaty');
           this.state = Object.assign(fresh, parsed);
+          this.state.version = 2;
           this.state.sectorOwners = Object.assign(fresh.sectorOwners, parsed.sectorOwners || {});
           this.state.revealedSectors = Object.assign(fresh.revealedSectors, parsed.revealedSectors || {});
           this.state.disruptions = Object.assign(fresh.disruptions, parsed.disruptions || {});
           this.state.drydockLevels = Object.assign(fresh.drydockLevels, parsed.drydockLevels || {});
           this.state.stats = Object.assign(fresh.stats, parsed.stats || {});
+          if (parsed.cloneCount === undefined && parsed.cloneDraft !== undefined) {
+            this.state.cloneCount = parsed.cloneDraft;
+          }
+          this.state.cloneDraft = this.state.cloneCount || 1;
           if (!Array.isArray(this.state.unlockedHulls) || this.state.unlockedHulls.length === 0) {
             this.state.unlockedHulls = ['fighter_mk1'];
           }
           if (!Array.isArray(this.state.activeFieldMods)) {
             this.state.activeFieldMods = [];
           }
+          if (!Array.isArray(this.state.turnOps)) {
+            this.state.turnOps = [];
+          }
         }
       } catch (_err) {
         // Fallback to fresh state
       }
+    }
+
+    /**
+     * Section 10: Generate 3 Procedural Live Ops each turn (or the Act Pivot Set-Piece at 100% Story Clock).
+     * Strictly enforces Guardrails: 3 different Modes, >= 2 different Environments, Optional Wreck Recovery,
+     * 2-Step FOLLOW-UP Mini-Chains, and 1 high-risk Underdog (+1 PR) card.
+     */
+    generateTurnOps() {
+      const cd = HB.CampaignData;
+      if (!cd || !cd.OP_TEMPLATES) return [];
+      const st = this.state;
+      const prof = this.getFactionProfile();
+      const act = st.act || 1;
+
+      // Story Clock >= 100%: Spawn the Act Pivot Set-Piece!
+      if ((st.storyClock || 0) >= 100 && !st.campaignCompleted) {
+        const pivot = cd.buildPivotOp(act, st.playerFaction, st.pivotOutcomes);
+        st.turnOps = [pivot];
+        st.selectedOpId = pivot.id;
+        this.save();
+        return st.turnOps;
+      }
+
+      const ops = [];
+      const usedModes = new Set();
+      const usedArenas = new Set();
+      const rivals = (prof && prof.rivals) || ['concord', 'freehold'];
+      const turn = st.turn || 1;
+
+      // Slot 0 override: Optional Wreck Recovery card if player lost a Field Mod last turn
+      if (st.droppedWreck && cd.buildWreckRecoveryOp) {
+        const wreckOp = cd.buildWreckRecoveryOp(st.droppedWreck, st.playerFaction);
+        if (wreckOp) {
+          ops.push(wreckOp);
+          usedModes.add(wreckOp.mode);
+          usedArenas.add(wreckOp.arena);
+        }
+      }
+
+      // Slot 1 override: 2-Step Mini-Chain FOLLOW-UP card if unlocked last turn
+      if (st.pendingFollowUpId && cd.FOLLOW_UP_TEMPLATES && cd.FOLLOW_UP_TEMPLATES[st.pendingFollowUpId]) {
+        const fu = cd.FOLLOW_UP_TEMPLATES[st.pendingFollowUpId];
+        if (!usedModes.has(fu.mode)) {
+          const sec = cd.getSector(fu.sectorId);
+          const enemyFac = rivals[turn % rivals.length];
+          const res = cd.RESOURCES[fu.resourceImpact];
+          const fuOp = this._materializeProceduralOp({
+            id: `op_fu_${fu.id}_t${turn}`,
+            code: 'FOLLOW-UP',
+            isFollowUp: true,
+            mode: fu.mode,
+            gameMode: fu.gameMode,
+            convoySide: fu.convoySide,
+            modeLabel: fu.modeLabel,
+            title: fu.title,
+            sectorId: fu.sectorId,
+            arena: fu.arena,
+            enemyFaction: enemyFac,
+            resourceImpact: fu.resourceImpact,
+            clockDelta: fu.clockDelta,
+            tier1Desc: fu.tier1Desc,
+            tier2Desc: fu.tier2Desc,
+            briefing: fu.briefing,
+            tag1: `${fu.modeLabel} · ${(sec ? sec.name : fu.sectorId).toUpperCase()}`,
+            tag2: `${res ? `CUT ${res.shortName}` : 'CLOCK'} · +${fu.clockDelta}%`,
+            tag3: '2-STEP FOLLOW-UP · EXPIRES NEXT TURN',
+            followUpId: null,
+            isUnderdog: false
+          });
+          ops.push(fuOp);
+          usedModes.add(fuOp.mode);
+          usedArenas.add(fuOp.arena);
+        }
+      }
+
+      // Fill remaining slots up to 3 from OP_TEMPLATES enforcing 3 unique Modes & >=2 unique Environments
+      const pool = cd.OP_TEMPLATES.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+      }
+
+      for (let i = 0; i < pool.length && ops.length < 3; i++) {
+        const tpl = pool[i];
+        if (usedModes.has(tpl.mode)) continue;
+
+        let arena = tpl.arenas[Math.floor(Math.random() * tpl.arenas.length)];
+        if (ops.length === 2 && usedArenas.size < 2) {
+          const alt = tpl.arenas.find((a) => !usedArenas.has(a));
+          if (alt) {
+            arena = alt;
+          } else {
+            const altTpl = pool.find(
+              (other) => !usedModes.has(other.mode) && other.arenas.some((a) => !usedArenas.has(a))
+            );
+            if (altTpl) {
+              const chosenArena = altTpl.arenas.find((a) => !usedArenas.has(a));
+              const built = this._buildOpFromTemplate(altTpl, chosenArena, rivals, ops.length, turn);
+              ops.push(built);
+              usedModes.add(built.mode);
+              usedArenas.add(built.arena);
+              continue;
+            }
+          }
+        }
+
+        const built = this._buildOpFromTemplate(tpl, arena, rivals, ops.length, turn);
+        ops.push(built);
+        usedModes.add(built.mode);
+        usedArenas.add(built.arena);
+      }
+
+      // Ensure at least 1 card is flagged as the Underdog High-Risk (+1 PR) card
+      if (ops.length >= 2 && !ops.some((o) => o.isUnderdog)) {
+        const candidate = ops[ops.length - 1];
+        candidate.isUnderdog = true;
+        candidate.enemySkill = act >= 2 ? 'ace' : 'veteran';
+        candidate.enemyFleet.corvette_mk1 = (candidate.enemyFleet.corvette_mk1 || 0) + 1;
+        candidate.tag3 = 'HIGH RISK · UNDERDOG (+1 PR)';
+      }
+
+      st.turnOps = ops;
+      st.selectedOpId = ops[0] ? ops[0].id : null;
+      this.save();
+      return ops;
+    }
+
+    _buildOpFromTemplate(tpl, arena, rivals, slotIdx, turn) {
+      const cd = HB.CampaignData;
+      const secId = tpl.sectors[(turn + slotIdx) % tpl.sectors.length] || 'cinder_crossing';
+      const sec = cd.getSector(secId);
+      const enemyFac = rivals[(turn + slotIdx) % rivals.length] || 'concord';
+      const res = cd.RESOURCES[tpl.resourceImpact];
+      const title = tpl.titles[(turn + slotIdx) % tpl.titles.length];
+      const isUnderdog = slotIdx === 2;
+      const clockLbl = this.getActDefinition().clockName.split(' ')[0];
+
+      return this._materializeProceduralOp({
+        id: `op_${tpl.templateId}_t${turn}_${slotIdx}`,
+        code: `OP-${turn}${String.fromCharCode(65 + slotIdx)}`,
+        isFollowUp: false,
+        mode: tpl.mode,
+        gameMode: tpl.gameMode,
+        convoySide: tpl.convoySide,
+        modeLabel: tpl.modeLabel,
+        title,
+        sectorId: secId,
+        arena,
+        enemyFaction: enemyFac,
+        resourceImpact: tpl.resourceImpact,
+        clockDelta: tpl.clockDelta,
+        tier1Desc: tpl.tier1Desc,
+        tier2Desc: tpl.tier2Desc,
+        briefing: `${tpl.tier1Desc}. Stay to push your luck: ${tpl.tier2Desc}.`,
+        tag1: `${tpl.modeLabel} · ${(sec ? sec.name : secId).toUpperCase()}`,
+        tag2: `${res ? `STAKE: ${res.shortName}` : clockLbl} · +${tpl.clockDelta}% CLOCK`,
+        tag3: isUnderdog
+          ? 'HIGH RISK · UNDERDOG (+1 PR)'
+          : tpl.followUpId
+            ? 'UNLOCKS FOLLOW-UP CHAIN'
+            : 'CLEAN OP (+1 PR)',
+        followUpId: tpl.followUpId || null,
+        isUnderdog
+      });
+    }
+
+    _materializeProceduralOp(spec) {
+      const act = this.state.act || 1;
+      const uStage = this.getUnionStage().stage;
+      const baseEnemy =
+        act === 1
+          ? { fighter_mk1: 2, corvette_mk1: spec.isUnderdog ? 2 : 1, frigate_mk1: 0 }
+          : act === 2
+            ? { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: spec.isUnderdog ? 1 : 0 }
+            : { fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 };
+
+      const baseAlly =
+        act === 1
+          ? { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 }
+          : act === 2
+            ? { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 }
+            : { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 };
+
+      const op = {
+        id: spec.id,
+        code: spec.code,
+        isProcedural: true,
+        isFollowUp: Boolean(spec.isFollowUp),
+        isUnderdog: Boolean(spec.isUnderdog),
+        mode: spec.mode,
+        gameMode: spec.gameMode || 'skirmish',
+        convoySide: spec.convoySide || 'raid',
+        modeLabel: spec.modeLabel,
+        title: spec.title,
+        sectorId: spec.sectorId,
+        arena: spec.arena || 'asteroids',
+        enemyFaction: spec.enemyFaction || 'concord',
+        unionPresence:
+          spec.sectorId === 'lantern_cut' || spec.sectorId === 'dusk_yard' || spec.sectorId === 'hearth'
+            ? uStage >= 3 || act >= 3
+              ? 'hostile'
+              : 'neutral'
+            : 'none',
+        beltCrossing:
+          spec.sectorId === 'lantern_cut'
+            ? 'lantern_cut'
+            : spec.sectorId === 'quiet'
+              ? 'quiet_repulsor'
+              : null,
+        allyFleet: baseAlly,
+        enemyFleet: baseEnemy,
+        enemySkill: spec.isUnderdog && act >= 2 ? 'ace' : 'veteran',
+        allySkill: 'veteran',
+        clockDelta: spec.clockDelta || 26,
+        resourceImpact: spec.resourceImpact || null,
+        followUpId: spec.followUpId || null,
+        tag1: spec.tag1,
+        tag2: spec.tag2,
+        tag3: spec.tag3,
+        tier1Desc: spec.tier1Desc,
+        tier2Desc: spec.tier2Desc,
+        briefing: spec.briefing
+      };
+
+      if (spec.mode === 'station_capture') {
+        const sec = HB.CampaignData && HB.CampaignData.getSector(spec.sectorId);
+        op.captureTarget = {
+          defId: 'orbital_outpost_mk1',
+          name: `${(sec ? sec.name : 'ORBITAL').toUpperCase()} GANTRY`,
+          suppressRatio: 0.35,
+          captureRadius: 270,
+          captureDuration: 6.0
+        };
+      }
+      return op;
+    }
+
+    getTurnOps() {
+      if (!Array.isArray(this.state.turnOps) || this.state.turnOps.length === 0) {
+        this.generateTurnOps();
+      }
+      return this.state.turnOps;
+    }
+
+    selectOp(opId) {
+      const ops = this.getTurnOps();
+      const found = ops.find((o) => o.id === opId);
+      if (!found) return null;
+      this.state.selectedOpId = found.id;
+      this.save();
+      return found;
+    }
+
+    getSelectedOp() {
+      const ops = this.getTurnOps();
+      return ops.find((o) => o.id === this.state.selectedOpId) || ops[0] || null;
+    }
+
+    /**
+     * Section 10: Resolve the 2 ops the player skipped in the background!
+     * Updates rival supply state, expires unflown Wreck/Follow-Up windows, and builds a 1-line summary.
+     */
+    resolveSkippedOps(chosenOpId) {
+      const ops = this.state.turnOps || [];
+      const skipped = ops.filter((o) => o && o.id !== chosenOpId);
+      const parts = [];
+      for (let i = 0; i < skipped.length; i++) {
+        const sk = skipped[i];
+        if (sk.isWreckRecovery) {
+          this.state.droppedWreck = null;
+          parts.push('scavengers stripped your unrecovered wreck');
+          continue;
+        }
+        if (sk.isFollowUp) {
+          parts.push(`follow-up on ${sk.title.replace('FOLLOW-UP: ', '')} expired`);
+          continue;
+        }
+        if (sk.resourceImpact && sk.enemyFaction && this.state.disruptions[sk.enemyFaction]) {
+          const cur = this.state.disruptions[sk.enemyFaction][sk.resourceImpact] || 0;
+          if (cur > 0) {
+            this.state.disruptions[sk.enemyFaction][sk.resourceImpact] = Math.max(0, cur - 1);
+            if (this.state.disruptions[sk.enemyFaction][sk.resourceImpact] <= 0) {
+              delete this.state.disruptions[sk.enemyFaction][sk.resourceImpact];
+            }
+          }
+          const res = HB.CampaignData && HB.CampaignData.RESOURCES[sk.resourceImpact];
+          parts.push(`${sk.enemyFaction.toUpperCase()} moved ${res ? res.shortName : sk.resourceImpact} safely`);
+        }
+      }
+      this.state.lastSkippedSummary = parts.slice(0, 2).join('; ');
+      return this.state.lastSkippedSummary;
+    }
+
+    /**
+     * Section 10: Roll 1 (~65%) or 2 (~15%) Living Sector Deck mid-fight events strictly obeying the Compatibility Ban-List!
+     */
+    rollLivingSectorEvents(mission, forceCount) {
+      const cd = HB.CampaignData;
+      if (!cd || !Array.isArray(cd.LIVING_SECTOR_EVENTS) || !mission) return [];
+
+      let targetCount = 0;
+      if (typeof forceCount === 'number') {
+        targetCount = forceCount;
+      } else {
+        const r = Math.random();
+        if (r < 0.15) targetCount = 2;
+        else if (r < 0.65) targetCount = 1;
+        else targetCount = 0;
+      }
+      if (targetCount <= 0) return [];
+
+      const prBand = this.getPrestigeBand();
+      const act = this.state.act || 1;
+      const uStage = this.getUnionStage().stage;
+      const arena = mission.arena || 'asteroids';
+      const mode = mission.mode || 'denial_skirmish';
+
+      const eligible = cd.LIVING_SECTOR_EVENTS.filter((ev) => {
+        if (ev.bannedModes && ev.bannedModes.indexOf(mode) !== -1) return false;
+        if (ev.bannedPrestige && ev.bannedPrestige === prBand) return false;
+        if (ev.allowedArenas && ev.allowedArenas.indexOf(arena) === -1) return false;
+        if (ev.allowedActs && ev.allowedActs.indexOf(act) === -1) return false;
+        if (ev.requiresUnionStage1 && uStage !== 1) return false;
+        return true;
+      });
+      if (eligible.length === 0) return [];
+
+      const picked = [];
+      const pool = eligible.slice();
+      while (picked.length < targetCount && pool.length > 0) {
+        let totalW = 0;
+        for (let i = 0; i < pool.length; i++) {
+          totalW += pool[i].prestigeBias === prBand ? 2.5 : 1.0;
+        }
+        let roll = Math.random() * totalW;
+        let idx = 0;
+        for (let i = 0; i < pool.length; i++) {
+          roll -= pool[i].prestigeBias === prBand ? 2.5 : 1.0;
+          if (roll <= 0) {
+            idx = i;
+            break;
+          }
+        }
+        picked.push(pool[idx]);
+        pool.splice(idx, 1);
+      }
+      return picked;
     }
 
     getUnionStage() {
@@ -383,11 +828,13 @@
     }
 
     startSortie(mission) {
+      const rolledEvents = this.rollLivingSectorEvents(mission);
       this.activeSortie = {
         kind: mission.isConvoyRaid ? 'convoy_raid' : 'mission',
         mission,
         sectorId: mission.sectorId,
-        enemyMods: this.getEnemyCombatModifiers(mission.enemyFaction)
+        enemyMods: this.getEnemyCombatModifiers(mission.enemyFaction),
+        livingEvents: rolledEvents
       };
       this.state.stats.sortiesFlown = (this.state.stats.sortiesFlown || 0) + 1;
       this.save();
@@ -395,24 +842,36 @@
     }
 
     /**
-     * Resolve a finished Campaign sortie, advance behind-the-scenes economy turn,
-     * apply rewards/disruptions/Union Trust shifts, and return a clean Debrief summary.
+     * Campaign 2.0 (Sections 10 & 11): Resolve a finished sortie (Tier 1 Safe Win, Tier 2 Greedy Bonus,
+     * Fail-Forward Loss with Wreck Drop & Clone Increment, Living Sector Event bonuses, Background Skipped Ops,
+     * Story Clock -> Act Pivots -> Act 3 Gate Race Epilogue).
      */
     completeSortie(outcome) {
       const sortie = this.activeSortie;
       if (!sortie || !sortie.mission) return null;
       const m = sortie.mission;
+      const cd = HB.CampaignData;
+      const prof = this.getFactionProfile();
+
       const victory = Boolean(outcome && outcome.victory);
       const disengaged = Boolean(outcome && outcome.disengaged);
+      const tier = victory ? (outcome && outcome.tier === 2 ? 2 : 1) : 0;
       const provokedUnion = Boolean(outcome && outcome.provokedUnion);
+      const collateralUnion = Boolean(outcome && outcome.collateralUnion) || provokedUnion;
       const capturedIntact = Boolean(outcome && outcome.capturedIntact);
       const cutCollapsed = Boolean(outcome && outcome.cutCollapsed);
       const playerKilled = Boolean(outcome && outcome.playerKilled);
+      const wreckRecovered = Boolean(outcome && outcome.wreckRecovered);
+      const solarFlareActive = Boolean(outcome && outcome.solarFlareActive);
+      const combatSalvage = Math.max(0, Math.round((outcome && outcome.combatSalvage) || 0));
+      const eventResults = (outcome && outcome.eventResults) || {};
 
       const notes = [];
       let trustDelta = 0;
+      let prestigeDelta = 0;
+      const prevPrestige = this.state.prestige !== undefined ? this.state.prestige : 4;
 
-      // Decay existing supply disruptions, belt cut collapse & Union favor cooldown by 1 turn
+      // Advance turn & decay disruptions / cooldowns
       this.state.turn = (this.state.turn || 1) + 1;
       if ((this.state.lanternCutCollapsedTurns || 0) > 0) {
         this.state.lanternCutCollapsedTurns = Math.max(0, this.state.lanternCutCollapsedTurns - 1);
@@ -420,9 +879,17 @@
       if ((this.state.unionFavorCooldown || 0) > 0) {
         this.state.unionFavorCooldown = Math.max(0, this.state.unionFavorCooldown - 1);
       }
-      // Consume one-shot sortie Union Favor once flown
       if (this.state.activeUnionFavor) {
         this.state.activeUnionFavor = null;
+      }
+
+      // Resolve the 2 skipped ops in the background if this was a procedural turn op
+      let skippedSummary = '';
+      if (m.isProcedural && !m.isPivot) {
+        skippedSummary = this.resolveSkippedOps(m.id);
+        if (skippedSummary) {
+          notes.push({ type: 'info', text: `SKIPPED OPS RESOLVED: ${skippedSummary}` });
+        }
       }
 
       if (cutCollapsed) {
@@ -442,85 +909,196 @@
       });
 
       if (provokedUnion) {
-        trustDelta -= 22;
+        trustDelta -= 20;
         notes.push({
           type: 'warn',
-          text: 'ARAVEL UNION PROVOKED (-22 Union Trust — local batteries escalating!)'
+          text: 'ARAVEL UNION PROVOKED (-20 Union Trust — locals resent "Spares" wrecking their turf!)'
         });
       }
 
-      // Phase 4: Earn Salvage on EVERY sortie (win OR lose via Black-Box / Wreckage Recovery!)
-      let salvageEarned = 0;
-      let justDied = false;
+      // Section 11: Salvage — NO free death handout! Keep basic combat salvage on loss; earn full payout on victory.
+      let salvageEarned = combatSalvage;
       if (victory) {
-        salvageEarned = (m.isConvoyRaid ? 60 : 50 + (m.order || 1) * 8) + (capturedIntact ? 25 : 0);
+        salvageEarned +=
+          (tier === 2 ? 65 : 45) +
+          (this.state.act || 1) * 10 +
+          (capturedIntact ? 25 : 0) +
+          (eventResults.bonusSalvage || 0);
       } else if (disengaged) {
-        salvageEarned = 20;
+        salvageEarned += 15 + (eventResults.bonusSalvage || 0);
       } else {
-        salvageEarned = 30 + (m.order || 1) * 4;
+        salvageEarned += eventResults.bonusSalvage || 0;
       }
       this.state.salvage = (this.state.salvage || 0) + salvageEarned;
 
+      // Section 11: Ship Destruction -> Increment Tour/Vessel/Print, -2 Prestige, drop best Field Mod into Optional Wreck Recovery!
+      let justDied = false;
+      let signalLag = false;
+      let droppedModName = null;
       if (playerKilled && !disengaged) {
         justDied = true;
-        this.state.cloneDraft = (this.state.cloneDraft || 1) + 1;
+        this.state.cloneCount = (this.state.cloneCount || 1) + 1;
+        this.state.cloneDraft = this.state.cloneCount;
+        this.state.lastDeathSectorId = m.sectorId || 'rost';
+        signalLag = m.sectorId === 'quiet' || solarFlareActive;
+        this.state.lastDeathSignalLag = signalLag;
+        prestigeDelta -= 2;
+
+        // Drop best equipped Field Mod into drifting wreck (preferring Prototype mod if owned)
+        const activeMods = this.state.activeFieldMods || [];
+        if (activeMods.length > 0) {
+          let dropIdx = activeMods.length - 1;
+          for (let i = activeMods.length - 1; i >= 0; i--) {
+            const md = cd && cd.getFieldMod(activeMods[i]);
+            if (md && md.prototype) {
+              dropIdx = i;
+              break;
+            }
+          }
+          const droppedId = activeMods.splice(dropIdx, 1)[0];
+          const dMod = cd && cd.getFieldMod(droppedId);
+          droppedModName = dMod ? dMod.name : droppedId;
+          this.state.droppedWreck = {
+            sectorId: m.sectorId || 'rost',
+            modId: droppedId,
+            modName: droppedModName
+          };
+        }
+
+        const bayLbl = (prof && prof.bayName) || 'Osteron Decant Bay';
+        const cloneLbl = this.getCloneLabel();
         notes.push({
           type: 'warn',
-          text: `OSTERON DECANT BAY: Neural sync restored -> BELLAR DRAFT #${this.state.cloneDraft} (+${salvageEarned} Black-Box Salvage)`
+          text: `${bayLbl.toUpperCase()}: Restored ${cloneLbl}${signalLag ? ' (SIGNAL LAG)' : ''} · Kept ${salvageEarned} combat Salvage (no death handout)`
         });
+        if (droppedModName) {
+          notes.push({
+            type: 'info',
+            text: `WRECK RECOVERY AVAILABLE NEXT TURN: Recover dropped ${droppedModName} or skip it.`
+          });
+        }
       } else {
         notes.push({
           type: 'good',
-          text: `SALVAGE HAUL: +${salvageEarned} Salvage (Total: ${this.state.salvage}) — spend at Osteron Drydock`
+          text: `SALVAGE HAUL: +${salvageEarned} Salvage (Total: ${this.state.salvage})`
         });
+      }
+
+      // Wreck Recovery Mod Restoration
+      if (wreckRecovered && m.wreckModId) {
+        this.state.activeFieldMods = this.state.activeFieldMods || [];
+        if (this.state.activeFieldMods.indexOf(m.wreckModId) === -1) {
+          if (this.state.activeFieldMods.length >= this.getMaxFieldModSlots()) {
+            this.state.activeFieldMods.shift();
+          }
+          this.state.activeFieldMods.push(m.wreckModId);
+        }
+        this.state.droppedWreck = null;
+        notes.push({
+          type: 'unlock',
+          text: `WRECK RECOVERED: ${m.wreckModName || m.wreckModId} bolted back onto your hull!`
+        });
+      } else if (m.isWreckRecovery && !wreckRecovered) {
+        this.state.droppedWreck = null;
+      }
+
+      // Apply Living Sector Event rewards (can trigger even on safe extract!)
+      if (eventResults.heroicRescue) {
+        prestigeDelta += 1;
+        this.state.stats.heroicRescues = (this.state.stats.heroicRescues || 0) + 1;
+        notes.push({ type: 'good', text: 'HEROIC RESCUE (+1 Prestige · Stranded crew recovered!)' });
+      }
+      if (eventResults.bonusPrestige) {
+        prestigeDelta += eventResults.bonusPrestige;
+        notes.push({
+          type: 'good',
+          text: `SECTOR EVENT BONUS (+${eventResults.bonusPrestige} Prestige · ${eventResults.bonusPrestigeReason || 'Tactical feat'})`
+        });
+      }
+      if (eventResults.fuelStarvedFaction) {
+        const tf = eventResults.fuelStarvedFaction;
+        this.state.disruptions[tf] = this.state.disruptions[tf] || {};
+        this.state.disruptions[tf].fuel = Math.max(this.state.disruptions[tf].fuel || 0, 3);
+        notes.push({ type: 'good', text: `STRAY TANKER SUNK: ${tf.toUpperCase()} FUEL STARVED (3 turns)` });
+      }
+      if (eventResults.revealHiddenSector && cd && cd.SECTORS) {
+        for (let i = 0; i < cd.SECTORS.length; i++) {
+          if (!this.state.revealedSectors[cd.SECTORS[i].id]) {
+            this.state.revealedSectors[cd.SECTORS[i].id] = true;
+            notes.push({ type: 'unlock', text: `WIPING BUOY DECODED: ${cd.SECTORS[i].name.toUpperCase()} revealed!` });
+            break;
+          }
+        }
+      }
+      if (eventResults.grantDrydockDiscount) {
+        this.state.drydockDiscountNext = true;
+        notes.push({ type: 'good', text: 'BLACK-BOX BEACON: Next Drydock upgrade is 40% OFF!' });
+      }
+      if (eventResults.unionTrustBonus) {
+        trustDelta += eventResults.unionTrustBonus;
+        notes.push({ type: 'good', text: `UNION DISTRESS SAVED (+${eventResults.unionTrustBonus} Union Trust)` });
+      }
+
+      // Clear previous turn's pendingFollowUp before possibly setting a fresh one
+      this.state.pendingFollowUpId = null;
+
+      // Story Clock advances on BOTH wins AND fail-forward losses (Section 10)!
+      const clockGain = m.isPivot ? 0 : m.clockDelta || 26;
+      if (!m.isPivot && !this.state.campaignCompleted) {
+        this.state.storyClock = Math.min(100, (this.state.storyClock || 0) + (victory ? clockGain : Math.round(clockGain * 0.75)));
       }
 
       if (victory) {
         this.state.stats.victories = (this.state.stats.victories || 0) + 1;
-        const rew = m.rewards || {};
-
-        if (!m.isConvoyRaid) {
-          if (this.state.completedMissions.indexOf(m.id) === -1) {
-            this.state.completedMissions.push(m.id);
-          }
+        if (tier === 2) {
+          this.state.stats.tier2Wins = (this.state.stats.tier2Wins || 0) + 1;
+          prestigeDelta += 2;
+          notes.push({ type: 'unlock', text: 'TIER 2 PUSH-YOUR-LUCK BONUS (+2 Prestige)' });
         } else {
-          this.state.stats.convoysRaided = (this.state.stats.convoysRaided || 0) + 1;
+          prestigeDelta += 1;
+          notes.push({ type: 'good', text: 'TIER 1 SAFE EXTRACTION WIN (+1 Prestige)' });
         }
 
-        if (rew.unionTrustDelta && !provokedUnion) {
-          trustDelta += rew.unionTrustDelta;
-          if (rew.unionTrustDelta > 0) {
-            notes.push({ type: 'good', text: `UNION TRUST +${rew.unionTrustDelta} (Respected local sovereignty)` });
-          } else {
-            notes.push({ type: 'info', text: `UNION TRUST ${rew.unionTrustDelta} (Cold Peace friction rising)` });
-          }
+        if (!collateralUnion) {
+          prestigeDelta += 1;
+          notes.push({ type: 'good', text: 'ZERO COLLATERAL / CLEAN OP (+1 Prestige)' });
+        }
+        if (m.isUnderdog) {
+          prestigeDelta += 1;
+          notes.push({ type: 'unlock', text: 'UNDERDOG HIGH-RISK BONUS (+1 Prestige)' });
+        }
+        if (m.mode === 'keep_standing' && tier === 2) {
+          trustDelta += 8;
+        } else if (!collateralUnion && (this.state.act || 1) === 1) {
+          trustDelta += 3;
+        } else if (this.state.act === 2) {
+          trustDelta -= 7;
+        }
+
+        if (m.resourceImpact && m.enemyFaction) {
+          this.state.disruptions[m.enemyFaction] = this.state.disruptions[m.enemyFaction] || {};
+          this.state.disruptions[m.enemyFaction][m.resourceImpact] = Math.max(
+            this.state.disruptions[m.enemyFaction][m.resourceImpact] || 0,
+            3
+          );
+          const rDef = cd && cd.RESOURCES[m.resourceImpact];
+          notes.push({
+            type: 'good',
+            text: `SUPPLY DISRUPTED: ${m.enemyFaction.toUpperCase()} ${rDef ? rDef.shortName : m.resourceImpact} (3t)`
+          });
         }
 
         if (capturedIntact) {
           this.state.stats.stationsCaptured = (this.state.stats.stationsCaptured || 0) + 1;
+          if (m.sectorId) this.state.sectorOwners[m.sectorId] = this.state.playerFaction || 'treaty';
           notes.push({ type: 'good', text: `${m.captureTarget ? m.captureTarget.name : 'STATION'} CAPTURED INTACT!` });
         }
 
+        // Legacy Act 1 mission rewards compatibility
+        const rew = m.rewards || {};
         if (rew.flipSector && rew.flipSector.sectorId) {
           this.state.sectorOwners[rew.flipSector.sectorId] = rew.flipSector.owner;
-          const sec = HB.CampaignData.getSector(rew.flipSector.sectorId);
-          notes.push({
-            type: 'good',
-            text: `SECTOR CONTROL: ${(sec ? sec.name : rew.flipSector.sectorId).toUpperCase()} -> BELLAR TREATY`
-          });
         }
-
-        if (rew.unlockHull && this.state.unlockedHulls.indexOf(rew.unlockHull) === -1) {
-          this.state.unlockedHulls.push(rew.unlockHull);
-          const hullLabel =
-            rew.unlockHull === 'frigate_mk1'
-              ? 'AEGIS FRIGATE'
-              : rew.unlockHull === 'corvette_mk1'
-                ? 'VANGUARD CORVETTE'
-                : 'KESTREL FIGHTER';
-          notes.push({ type: 'unlock', text: `NEW HULL UNLOCKED: ${hullLabel}` });
-        }
-
         if (rew.disruptResource && rew.disruptResource.resource) {
           const dr = rew.disruptResource;
           this.state.disruptions[dr.faction] = this.state.disruptions[dr.faction] || {};
@@ -528,71 +1106,116 @@
             this.state.disruptions[dr.faction][dr.resource] || 0,
             dr.turns || 3
           );
-          const rDef = HB.CampaignData.RESOURCES[dr.resource];
-          notes.push({
-            type: 'good',
-            text: `SUPPLY DISRUPTED: ${dr.faction.toUpperCase()} ${rDef ? rDef.name.toUpperCase() : dr.resource} (${dr.turns || 3} turns)`
-          });
+        }
+        if (rew.unlockHull && this.state.unlockedHulls.indexOf(rew.unlockHull) === -1) {
+          this.state.unlockedHulls.push(rew.unlockHull);
+        }
+        if (m.id && this.state.completedMissions.indexOf(m.id) === -1) {
+          this.state.completedMissions.push(m.id);
         }
 
-        if (Array.isArray(rew.revealSectors) && rew.revealSectors.length > 0) {
-          const newly = [];
-          rew.revealSectors.forEach((sid) => {
-            if (!this.state.revealedSectors[sid]) {
-              this.state.revealedSectors[sid] = true;
-              const s = HB.CampaignData.getSector(sid);
-              newly.push(s ? s.name : sid);
+        // Unlock 2-Step Follow-Up card on next turn
+        if (m.followUpId) {
+          this.state.pendingFollowUpId = m.followUpId;
+          notes.push({ type: 'info', text: '2-STEP MINI-CHAIN: FOLLOW-UP op unlocked for next turn!' });
+        }
+
+        // Act Pivot Transitions (Pivot 1 -> Act 2 + Corvette, Pivot 2 -> Act 3 + Frigate, Pivot 3 -> Epilogue!)
+        if (m.isPivot) {
+          if (m.pivotAct === 1) {
+            this.state.act = 2;
+            this.state.storyClock = 0;
+            this.state.act1Completed = true;
+            this.state.pivotOutcomes.p1Clean = !collateralUnion;
+            if (this.state.unlockedHulls.indexOf('corvette_mk1') === -1) {
+              this.state.unlockedHulls.push('corvette_mk1');
             }
-          });
-          if (newly.length > 0) {
-            notes.push({ type: 'info', text: `FOG OF WAR CLEARED: ${newly.join(', ')}` });
+            this.state.sectorOwners.cinder_crossing = this.state.playerFaction || 'treaty';
+            notes.push({
+              type: 'unlock',
+              text: 'PIVOT 1 COMPLETE: CORVETTE CLASS UNLOCKED · ENTERING ACT 2 (THE CRACKDOWN)!'
+            });
+          } else if (m.pivotAct === 2) {
+            this.state.act = 3;
+            this.state.storyClock = 0;
+            this.state.pivotOutcomes.p2UnionSnapped = true;
+            this.state.unionTrust = Math.min(this.state.unionTrust, 18);
+            if (this.state.unlockedHulls.indexOf('frigate_mk1') === -1) {
+              this.state.unlockedHulls.push('frigate_mk1');
+            }
+            notes.push({
+              type: 'unlock',
+              text: 'PIVOT 2 COMPLETE: FRIGATE CLASS UNLOCKED · THE UNION HAS SNAPPED -> ACT 3 GATE RACE!'
+            });
+          } else if (m.pivotAct === 3 || m.isGateFinale) {
+            this.state.campaignCompleted = true;
+            this.state.storyClock = 100;
+            this.state.sectorOwners.gate = this.state.playerFaction || 'treaty';
+            this.state.campaignEnding = (prof && prof.epilogueVictory) || 'The Aravel Gate is yours!';
+            notes.push({
+              type: 'unlock',
+              text: `CAMPAIGN VICTORY — ${(prof ? prof.shortName : 'YOUR FLEET')} CONTROLS THE ARAVEL GATE!`
+            });
           }
         }
 
-        if (this.state.completedMissions.length >= HB.CampaignData.ACT1_MISSIONS.length) {
-          this.state.act1Completed = true;
-          notes.push({
-            type: 'unlock',
-            text: 'ACT 1 COMPLETE — THE COLD PEACE HAS ENDED! Freeplay & Supply Raids unlocked.'
-          });
-        }
-
-        // Roll 3 Hades-style Field Mod choices if player has available mod slots (or can swap!)
         this.rollPendingFieldMods();
-      } else if (disengaged) {
+      } else if (!playerKilled && disengaged) {
         notes.push({
           type: 'info',
-          text: 'EMERGENCY JUMP COMPLETE — Fleet disengaged intact to Osteron staging orbit.'
+          text: 'TACTICAL RETREAT COMPLETE — Hull intact; Story Clock still advanced.'
         });
-      } else {
+      } else if (!victory) {
+        if (!playerKilled) prestigeDelta -= 2;
         notes.push({
           type: 'info',
-          text: 'CHILL CAMPAIGN: Mission progress & Field Mods kept — upgrade at Osteron Drydock and strike again.'
+          text: 'FAIL FORWARD: Story Clock advanced & enemy claimed the objective — no permanent stat penalty.'
         });
       }
 
+      if (eventResults.bonusModRoll && !this.state.pendingModChoices) {
+        this.rollPendingFieldMods();
+        notes.push({ type: 'unlock', text: 'JETTISONED CORE SCOOPED: Bonus Field Mod choice unlocked!' });
+      }
+
+      // Clamp Prestige (0..10) & Union Trust (0..100)
+      this.state.prestige = Math.max(0, Math.min(10, prevPrestige + prestigeDelta));
       this.state.unionTrust = Math.max(0, Math.min(100, (this.state.unionTrust || 70) + trustDelta));
 
-      // Rotate the live Trade Lane Convoy Opportunity for next turn
-      const lanes = HB.CampaignData.TRADE_LANES;
+      const prBand = this.getPrestigeBand();
+      if (prestigeDelta !== 0) {
+        notes.push({
+          type: prestigeDelta > 0 ? 'good' : 'warn',
+          text: `PRESTIGE ${prevPrestige} -> ${this.state.prestige}/10 (${prBand === 'low' ? 'LOW · HANDLER ASSIGNED' : prBand === 'high' ? 'HIGH · PROTOTYPES UNLOCKED' : 'NORMAL'})`
+        });
+      }
+
+      // Rotate Trade Lane & Generate Next Turn's 3 Live Ops (or Act Pivot at 100% Clock!)
+      const lanes = cd && cd.TRADE_LANES;
       if (lanes && lanes.length > 0) {
         this.state.activeRaidLaneId = lanes[this.state.turn % lanes.length].id;
       }
+      this.generateTurnOps();
 
-      // Compute reactive OVA radio chatter for the Campaign Deck & Debrief
-      const cSupply = this.getFactionSupplyState('concord');
-      this.state.lastRadio = HB.CampaignData.pickReactiveComms
-        ? HB.CampaignData.pickReactiveComms({
+      // Reactive 1984 OVA Radio Comms obeying 3-Trigger Sparing Dialogue Rule
+      const deathSec = cd && this.state.lastDeathSectorId ? cd.getSector(this.state.lastDeathSectorId) : null;
+      this.state.lastRadio = cd && cd.pickReactiveComms
+        ? cd.pickReactiveComms({
+            playerFaction: this.state.playerFaction,
+            act: this.state.act,
             justDied,
-            cloneDraft: this.state.cloneDraft,
-            salvageEarned,
+            signalLag,
+            cloneCount: this.state.cloneCount,
+            lastDeathSector: this.state.lastDeathSectorId,
+            lastDeathSectorName: deathSec ? deathSec.name : 'orbit',
             cutCollapsed,
-            capturedIntact,
-            act1Completed: this.state.act1Completed,
-            concordFuelShortage: Boolean(cSupply.fuel && cSupply.fuel.shortage),
-            concordMetalsShortage: Boolean(cSupply.metals && cSupply.metals.shortage),
+            campaignCompleted: this.state.campaignCompleted,
+            wreckRecovered,
+            heroicRescue: Boolean(eventResults.heroicRescue),
+            prestigeBand: prBand,
             unionStage: this.getUnionStage().stage,
-            victories: this.state.stats.victories
+            victories: this.state.stats.victories,
+            lastSkippedSummary: skippedSummary
           })
         : null;
 
@@ -600,9 +1223,18 @@
         missionTitle: m.title,
         missionCode: m.code,
         victory,
+        tier,
         disengaged,
         salvageEarned,
-        cloneDraft: this.state.cloneDraft,
+        prestigeBefore: prevPrestige,
+        prestigeAfter: this.state.prestige,
+        prestigeBand: prBand,
+        cloneCount: this.state.cloneCount,
+        cloneDraft: this.state.cloneCount,
+        cloneLabel: this.getCloneLabel(),
+        signalLag,
+        campaignCompleted: this.state.campaignCompleted,
+        campaignEnding: this.state.campaignEnding,
         pendingModChoices: this.state.pendingModChoices,
         radio: this.state.lastRadio,
         unionTrust: this.state.unionTrust,
@@ -614,7 +1246,7 @@
       return this.lastDebrief;
     }
 
-    // ==================== PHASE 4: HADES-STYLE PROGRESSION METHODS ====================
+    // ==================== PHASE 4 + CAMPAIGN 2.0 PROGRESSION METHODS ====================
 
     getMaxFieldModSlots() {
       const modBayLv = (this.state.drydockLevels && this.state.drydockLevels.mod_bay) || 0;
@@ -626,20 +1258,33 @@
       return 1 + modBayLv;
     }
 
-    /** Generate 3 distinct unowned Field Mod choices (Hades-style Boon picker) */
+    /** Generate 3 distinct unowned Field Mod choices (High Prestige 7+ unlocks Rare Prototype Mods!) */
     rollPendingFieldMods(rerollsOverride) {
       const cd = HB.CampaignData;
       if (!cd || !cd.FIELD_MODS) return null;
       const owned = this.state.activeFieldMods || [];
-      let pool = cd.FIELD_MODS.filter((m) => owned.indexOf(m.id) === -1);
-      if (pool.length < 3) pool = cd.FIELD_MODS.slice();
-      // Fisher-Yates shuffle copy
+      const allowProto = this.getPrestigeBand() === 'high';
+      let pool = cd.FIELD_MODS.filter(
+        (m) => owned.indexOf(m.id) === -1 && (!m.prototype || allowProto)
+      );
+      if (pool.length < 3) {
+        pool = cd.FIELD_MODS.filter((m) => !m.prototype || allowProto);
+      }
       const shuffled = pool.slice();
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = shuffled[i];
         shuffled[i] = shuffled[j];
         shuffled[j] = tmp;
+      }
+      // Guarantee at least 1 Prototype mod appears on High Prestige if available
+      if (allowProto && !shuffled.slice(0, 3).some((m) => m.prototype)) {
+        const pIdx = shuffled.findIndex((m) => m.prototype);
+        if (pIdx >= 3) {
+          const tmp = shuffled[0];
+          shuffled[0] = shuffled[pIdx];
+          shuffled[pIdx] = tmp;
+        }
       }
       const choices = shuffled.slice(0, 3).map((m) => m.id);
       this.state.pendingModChoices = {
@@ -663,7 +1308,6 @@
       if (this.state.activeFieldMods.indexOf(modId) === -1) {
         const maxSlots = this.getMaxFieldModSlots();
         if (this.state.activeFieldMods.length >= maxSlots) {
-          // Rotate oldest mod cleanly when at cap so player always gets their fresh pick
           this.state.activeFieldMods.shift();
         }
         this.state.activeFieldMods.push(modId);
@@ -678,17 +1322,30 @@
       this.save();
     }
 
-    /** Buy a permanent Osteron Drydock Upgrade using Salvage */
+    getDrydockUpgradeCost(upgradeId) {
+      const u = HB.CampaignData && HB.CampaignData.getDrydockUpgrade(upgradeId);
+      if (!u) return 0;
+      const curLv = (this.state.drydockLevels && this.state.drydockLevels[upgradeId]) || 0;
+      if (curLv >= u.maxLevel) return 0;
+      const base = u.costs[curLv];
+      return this.state.drydockDiscountNext ? Math.max(10, Math.round(base * 0.6)) : base;
+    }
+
+    /** Buy a permanent Drydock Upgrade using Salvage (enforces High Prestige gate on Prototypes + 40% Beacon discount) */
     buyDrydockUpgrade(upgradeId) {
       const u = HB.CampaignData && HB.CampaignData.getDrydockUpgrade(upgradeId);
       if (!u) return false;
+      if (u.requiresPrestige && (this.state.prestige || 0) < u.requiresPrestige) return false;
       this.state.drydockLevels = this.state.drydockLevels || {};
       const curLv = this.state.drydockLevels[upgradeId] || 0;
       if (curLv >= u.maxLevel) return false;
-      const cost = u.costs[curLv];
+      const cost = this.getDrydockUpgradeCost(upgradeId);
       if ((this.state.salvage || 0) < cost) return false;
       this.state.salvage -= cost;
       this.state.drydockLevels[upgradeId] = curLv + 1;
+      if (this.state.drydockDiscountNext) {
+        this.state.drydockDiscountNext = false;
+      }
       this.save();
       return true;
     }
@@ -707,7 +1364,6 @@
       const fav = HB.CampaignData && HB.CampaignData.getUnionFavor(favorId);
       if (!fav) return { ok: false };
       if (favorId === 'frontier_charts') {
-        // Instant reward: reveal first hidden Fog-of-War sector + +45 Salvage
         let revealedName = null;
         const sectors = HB.CampaignData.SECTORS || [];
         for (let i = 0; i < sectors.length; i++) {
@@ -724,8 +1380,8 @@
           role: 'DUSK YARD DISPATCH',
           color: '#34d399',
           text: revealedName
-            ? `"Sent over fresh miner nav-charts for ${revealedName} plus +45 Salvage. Keep our lanes clean, Bellar."`
-            : `"All sectors charted—sent +45 Salvage from Dusk Yard surplus instead. Good hunting, Bellar."`
+            ? `"Sent over fresh miner nav-charts for ${revealedName} plus +45 Salvage. Keep our lanes clean."`
+            : `"All sectors charted—sent +45 Salvage from Dusk Yard surplus instead. Good hunting."`
         };
         this.save();
         return { ok: true, revealedName };
@@ -749,7 +1405,10 @@
       if (this.state.lastRadio) return this.state.lastRadio;
       if (HB.CampaignData && HB.CampaignData.pickReactiveComms) {
         return HB.CampaignData.pickReactiveComms({
-          cloneDraft: this.state.cloneDraft || 1,
+          playerFaction: this.state.playerFaction,
+          act: this.state.act,
+          cloneCount: this.state.cloneCount || 1,
+          prestigeBand: this.getPrestigeBand(),
           victories: (this.state.stats && this.state.stats.victories) || 0,
           unionStage: this.getUnionStage().stage
         });
@@ -757,7 +1416,7 @@
       return null;
     }
 
-    /** Compute combined permanent Drydock + active Field Mods + active Union Favor modifiers for live combat */
+    /** Compute combined permanent Drydock + Prototype Gear + active Field Mods + Union Favor + Handler Wingman */
     getPlayerCampaignModifiers() {
       const lv = this.state.drydockLevels || {};
       const out = {
@@ -766,15 +1425,16 @@
         regenMult: 1 + (lv.reactor_tuning || 0) * 0.07,
         fireRateMult: 1 + (lv.weapon_calib || 0) * 0.06,
         autoFireRateMult: 1.0,
-        shieldDrainMult: 1.0,
-        boostSpeedMult: 1.0,
+        shieldDrainMult: Math.max(0.55, 1 - (lv.proto_shield_harmonics || 0) * 0.12),
+        boostSpeedMult: 1 + (lv.proto_shield_harmonics || 0) * 0.10,
         boostCostMult: 1.0,
         turnRateMult: 1.0,
         energyWeaponCostMult: 1.0,
-        damageMult: 1.0,
+        damageMult: 1 + (lv.proto_warheads || 0) * 0.10,
         allyHullMult: 1 + (lv.escort_hangar || 0) * 0.15,
         allyFireRateMult: 1 + (lv.escort_hangar || 0) * 0.10,
-        spawnUnionEscort: this.state.activeUnionFavor === 'union_picket'
+        spawnUnionEscort: this.state.activeUnionFavor === 'union_picket',
+        handlerWingman: this.getHandlerWingmanSpec()
       };
 
       if (this.state.activeUnionFavor === 'dusk_yard_armor') {

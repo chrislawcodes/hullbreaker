@@ -152,6 +152,7 @@
       if (world.capture && world.capture.active) {
         this._drawCaptureObjectiveOverlay(ctx, world.capture, camera);
       }
+      this._drawCampaign2WorldOverlays(ctx, world, camera);
 
       // Continuous Channeled Laser beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning
       this._drawActiveBeams(ctx, world.ships);
@@ -192,7 +193,22 @@
 
       ctx.restore();
 
-      // 4. Screen-space tactical overlays (multi-ship off-screen indicators)
+      // 4. Screen-space tactical overlays (multi-ship off-screen indicators & Solar Flare edge wash)
+      if ((world.solarFlareTimer || 0) > 0) {
+        const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.01);
+        const grad = ctx.createRadialGradient(
+          this.width * 0.5,
+          0,
+          40,
+          this.width * 0.5,
+          0,
+          Math.max(this.width, this.height) * 0.72
+        );
+        grad.addColorStop(0, `rgba(251, 191, 36, ${(0.18 + pulse * 0.08).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
       if (world.player && world.player.alive) {
         for (let i = 0; i < world.ships.length; i++) {
           const sh = world.ships[i];
@@ -207,23 +223,158 @@
       ctx.restore();
     }
 
-    /** Phase 2: Bounded Planetary Sector Tactical Perimeter Ring (fly outside 3s to emergency-jump out) */
+    /** Phase 2 + Campaign 2.0: Bounded Sector Perimeter Ring (GREEN when Tier 1 Safe Extraction is open!) */
     _drawCampaignPerimeterRing(ctx, perim, camera) {
       if (!perim || !perim.active) return;
       const invZoom = 1 / Math.max(camera.zoom || 1, 0.2);
       const warning = perim.timer > 0.05;
+      const extract = Boolean(perim.extractReady);
       const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.008);
       ctx.save();
-      ctx.strokeStyle = warning
-        ? `rgba(245, 158, 11, ${(0.55 + pulse * 0.35).toFixed(3)})`
-        : 'rgba(148, 175, 206, 0.16)';
-      ctx.lineWidth = Math.max(1.8, (warning ? 3.0 : 1.6) * invZoom);
+      ctx.strokeStyle = extract
+        ? `rgba(52, 211, 153, ${(warning ? 0.85 : 0.42 + pulse * 0.22).toFixed(3)})`
+        : warning
+          ? `rgba(245, 158, 11, ${(0.55 + pulse * 0.35).toFixed(3)})`
+          : 'rgba(148, 175, 206, 0.16)';
+      ctx.lineWidth = Math.max(1.8, (warning || extract ? 3.2 : 1.6) * invZoom);
       ctx.setLineDash([28 * invZoom, 18 * invZoom]);
       ctx.beginPath();
       ctx.arc(0, 0, perim.radius || 2500, 0, HB.Math.TWO_PI);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
+    }
+
+    /** Campaign 2.0: Render Wreck Recovery Pod, Living Sector Event Hold-Rings & Ancient Aravel Gate Megastructure */
+    _drawCampaign2WorldOverlays(ctx, world, camera) {
+      const invZoom = 1 / Math.max(camera.zoom || 1, 0.25);
+      const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
+
+      const drawHoldRing = (x, y, radius, progress, color, label, inside, done) => {
+        ctx.save();
+        ctx.strokeStyle = done ? 'rgba(82, 229, 183, 0.45)' : color;
+        ctx.globalAlpha = done ? 0.45 : 0.55 + pulse * 0.3;
+        ctx.lineWidth = Math.max(1.6, 2.2 * invZoom);
+        ctx.setLineDash([12 * invZoom, 8 * invZoom]);
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (progress > 0 && !done) {
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = Math.max(3, 4.2 * invZoom);
+          ctx.beginPath();
+          ctx.arc(x, y, radius + 7 * invZoom, -Math.PI * 0.5, -Math.PI * 0.5 + HB.Math.TWO_PI * progress);
+          ctx.stroke();
+        }
+
+        // Core beacon diamond
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = color;
+        const sz = Math.max(7, 10 * invZoom);
+        ctx.beginPath();
+        ctx.moveTo(x, y - sz);
+        ctx.lineTo(x + sz, y);
+        ctx.lineTo(x, y + sz);
+        ctx.lineTo(x - sz, y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp tactical label
+        ctx.font = `700 ${Math.round(11 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        const pct = progress > 0 && !done ? ` · ${Math.round(progress * 100)}%` : done ? ' · COMPLETE' : '';
+        ctx.fillText(`${label}${pct}`, x, y - radius - 10 * invZoom);
+        ctx.restore();
+      };
+
+      // 1. Optional Wreck Recovery Pod (Section 11)
+      if (world.wreckPod && world.wreckPod.active) {
+        const wp = world.wreckPod;
+        drawHoldRing(
+          wp.x,
+          wp.y,
+          wp.radius || 210,
+          wp.progress || 0,
+          '#facc15',
+          `WRECK POD: ${(wp.modName || 'FIELD MOD').toUpperCase()}`,
+          wp.playerInside,
+          wp.recovered
+        );
+      }
+
+      // 2. Living Sector Deck Proximity Event Rings (Events #4, #7, #11, #13, #15)
+      if (world.sectorEvents && Array.isArray(world.sectorEvents.rings)) {
+        for (let i = 0; i < world.sectorEvents.rings.length; i++) {
+          const r = world.sectorEvents.rings[i];
+          if (r.completed) continue;
+          drawHoldRing(r.x, r.y, r.radius, r.progress || 0, r.color || '#38bdf8', r.label, r.playerInside, false);
+        }
+      }
+
+      // 3. Act 3 Finale: The Ancient Aravel Gate Megastructure
+      if (world.aravelGate && world.aravelGate.active) {
+        const g = world.aravelGate;
+        const r = g.radius || 210;
+        ctx.save();
+        // Luminous cyan alien transit aperture glow
+        const apertureGrad = ctx.createRadialGradient(g.x, g.y, r * 0.25, g.x, g.y, r * 1.12);
+        apertureGrad.addColorStop(0, `rgba(56, 189, 248, ${(0.16 + pulse * 0.08).toFixed(3)})`);
+        apertureGrad.addColorStop(0.75, 'rgba(14, 165, 233, 0.26)');
+        apertureGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = apertureGrad;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r * 1.12, 0, HB.Math.TWO_PI);
+        ctx.fill();
+
+        // Seamless dark-obsidian alien transit ring
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 26;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        // Ancient glowing cyan inner rail + ink cel outline
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r - 11, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, r + 13, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        // Clunky human-bolted control modules, floodlights & radar rigs around the ring
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * HB.Math.TWO_PI + 0.3;
+          const mx = g.x + Math.cos(ang) * (r + 8);
+          const my = g.y + Math.sin(ang) * (r + 8);
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#5c4b3b';
+          ctx.strokeStyle = '#070b14';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-10, -16, 22, 32);
+          ctx.strokeRect(-10, -16, 22, 32);
+          // Amber human floodlight lamp
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(-8, -4, 4, 8);
+          ctx.restore();
+        }
+
+        ctx.font = `800 ${Math.round(12 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText(`ANCIENT ARAVEL GATE · INTEGRITY ${Math.round(g.integrity)}%`, g.x, g.y - r - 24 * invZoom);
+        ctx.restore();
+      }
     }
 
     /** Phase 2: Intact Station Capture Ring, Suppression Prompt & Radial Boarding Progress Arc */

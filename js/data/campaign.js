@@ -787,11 +787,52 @@
       effect: '+12% Max Hull & +12% Max Reactor Energy',
       shortEffect: '+12% HP / EN',
       mods: { hullMult: 1.12, maxEnergyMult: 1.12 }
+    },
+    // High-Prestige (7+) Prototype Rare Field Mods (Section 10)
+    {
+      id: 'proto_flux_matrix',
+      name: 'Prototype Flux Matrix',
+      tag: 'PROTOTYPE',
+      prototype: true,
+      color: '#facc15',
+      effect: '+22% Weapon Fire Rate & +20% Reactor Regen (High Prestige)',
+      shortEffect: 'PROTO +22% RoF/+20% EN',
+      mods: { fireRateMult: 1.22, regenMult: 1.20 }
+    },
+    {
+      id: 'proto_aegis_prism',
+      name: 'Prototype Aegis Prism',
+      tag: 'PROTOTYPE',
+      prototype: true,
+      color: '#facc15',
+      effect: '-32% Q-Shield drain & +18% Max Hull (High Prestige)',
+      shortEffect: 'PROTO -32% Shd/+18% HP',
+      mods: { shieldDrainMult: 0.68, hullMult: 1.18 }
+    },
+    {
+      id: 'proto_lance_accel',
+      name: 'Prototype Ordnance Core',
+      tag: 'PROTOTYPE',
+      prototype: true,
+      color: '#fb7185',
+      effect: '+24% Weapon Damage across all mounts (High Prestige)',
+      shortEffect: 'PROTO +24% DMG',
+      mods: { damageMult: 1.24 }
+    },
+    {
+      id: 'proto_vectored_burners',
+      name: 'Prototype Vector Thrusters',
+      tag: 'PROTOTYPE',
+      prototype: true,
+      color: '#c084fc',
+      effect: '+26% Boost Speed, -28% Boost Cost & +22% Turn (High Prestige)',
+      shortEffect: 'PROTO +26% Boost/Turn',
+      mods: { boostSpeedMult: 1.26, boostCostMult: 0.72, turnRateMult: 1.22 }
     }
   ];
 
   /**
-   * Phase 4: Permanent Osteron Drydock Upgrades (bought with Salvage — earned win OR lose!).
+   * Phase 4 + Campaign 2.0: Permanent Drydock Upgrades (plus 2 High-Prestige 7+ Prototype Upgrades).
    */
   const DRYDOCK_UPGRADES = [
     {
@@ -820,7 +861,7 @@
     },
     {
       id: 'escort_hangar',
-      name: 'Osteron Escort Readiness',
+      name: 'Escort Wing Readiness',
       maxLevel: 3,
       costs: [60, 115, 180],
       perLevelDesc: 'Allies +15% Hull & +10% Fire Rate per level',
@@ -833,6 +874,24 @@
       costs: [70, 145],
       perLevelDesc: '+1 Active Field Mod slot & +1 Reroll per level',
       effectText: (lv) => `${3 + lv} Mod Slots · ${1 + lv} Rerolls`
+    },
+    {
+      id: 'proto_warheads',
+      name: 'Prototype Warhead Rig',
+      requiresPrestige: 7,
+      maxLevel: 2,
+      costs: [85, 150],
+      perLevelDesc: 'PR 7+ · +10% All Weapon Damage per level',
+      effectText: (lv) => `PROTO +${lv * 10}% Wpn Dmg`
+    },
+    {
+      id: 'proto_shield_harmonics',
+      name: 'Prototype Shield Overclock',
+      requiresPrestige: 7,
+      maxLevel: 2,
+      costs: [85, 150],
+      perLevelDesc: 'PR 7+ · -12% Shield Drain & +10% Boost per level',
+      effectText: (lv) => `PROTO -${lv * 12}% Shd · +${lv * 10}% Boost`
     }
   ];
 
@@ -861,103 +920,883 @@
   ];
 
   /**
-   * Phase 4: Reactive 1984 OVA Radio Chatter (remembers Clone Draft #, Lantern Cut, Supply Raids, Union Trust).
+   * Campaign 2.0 (Sections 10 & 11): 3 Playable Faction Campaign Profiles
+   */
+  const FACTION_CAMPAIGN_PROFILES = {
+    treaty: {
+      id: 'treaty',
+      name: 'The Bellar Treaty',
+      shortName: 'BELLAR TREATY',
+      accent: '#38bdf8',
+      homeSector: 'osteron',
+      drydockName: 'Osteron Drydock',
+      bayName: 'Osteron Decant Bay',
+      cloneTerm: 'TOUR',
+      commanderTitle: 'Commander',
+      chiefSpeaker: 'CHIEF ENG. MARA',
+      chiefRole: 'OSTERON DECANT BAY',
+      cmdSpeaker: 'ADMIRAL VANE',
+      cmdRole: 'BELLAR TREATY OPS',
+      handlerName: 'FLEET AUDITOR',
+      handlerRole: 'TREATY COMPLIANCE',
+      handlerNote: 'Monitors power routing & draws aggro on Low Prestige (0–2)',
+      rivals: ['concord', 'freehold'],
+      startingRevealed: ['osteron', 'sarn', 'umber', 'gate', 'cinder_crossing', 'lantern_cut', 'dusk_yard', 'quiet', 'rost', 'hearth', 'pell_grit'],
+      act3Goal: 'Stop Union demolition teams and capture the Aravel Gate intact to reprogram it into the Treaty network.',
+      epilogueVictory:
+        'Bellar engineers stripped the Concord control rigs off the ancient ring and linked Aravel straight into the Treaty hyperlane network. A quiet frontier backwater just became the Republic’s newest jewel—though Hearth will never forget the Spares who broke the Cold Peace.'
+    },
+    concord: {
+      id: 'concord',
+      name: 'The Meridian Concord',
+      shortName: 'MERIDIAN CONCORD',
+      accent: '#eab308',
+      homeSector: 'sarn',
+      drydockName: 'Nadir Fleet Yard',
+      bayName: 'Nadir Reliquary Vats',
+      cloneTerm: 'VESSEL',
+      commanderTitle: 'Captain',
+      chiefSpeaker: 'RELIQUARY DEACON',
+      chiefRole: 'NADIR RELIQUARY VATS',
+      cmdSpeaker: 'CHAPLAIN-CAPT. OREN',
+      cmdRole: 'NADIR COMMAND',
+      handlerName: 'NAVAL CONFESSOR',
+      handlerRole: 'CONCORD PENANCE',
+      handlerNote: 'Observes your penance & tanks enemy fire on Low Prestige (0–2)',
+      rivals: ['treaty', 'freehold'],
+      startingRevealed: ['sarn', 'gate', 'cinder_crossing', 'rost', 'umber', 'osteron', 'lantern_cut', 'dusk_yard', 'hearth', 'pell_grit'],
+      act3Goal: 'Defend the sacred Aravel Gate against rival raiders and Union demolition barges until the Core Fleet transits.',
+      epilogueVictory:
+        'Against impossible odds and crumbling logistics, the Aravel Gate blazed open and an imperial relief battlefleet surged through in gold and burgundy. The flock remains within the Meridian fold—at a bitter cost to local trust.'
+    },
+    freehold: {
+      id: 'freehold',
+      name: 'The Freehold',
+      shortName: 'THE FREEHOLD',
+      accent: '#f97316',
+      homeSector: 'scrapyard',
+      drydockName: 'Scrapyard Chop-Shop',
+      bayName: 'Scrapyard Print Tanks',
+      cloneTerm: 'PRINT',
+      commanderTitle: 'Boss',
+      chiefSpeaker: 'DOC RATCHET',
+      chiefRole: 'SCRAPYARD PRINT TANKS',
+      cmdSpeaker: 'COMMODORE KESS',
+      cmdRole: 'COUNCIL OF COMMODORES',
+      handlerName: "COMMODORE'S ENFORCER",
+      handlerRole: 'FREEHOLD REPO',
+      handlerNote: 'Makes sure you pay off your wrecked hull on Low Prestige (0–2)',
+      rivals: ['concord', 'treaty'],
+      startingRevealed: ['scrapyard', 'dusk_yard', 'quiet', 'lantern_cut', 'cinder_crossing', 'osteron', 'sarn', 'umber', 'gate', 'rost', 'hearth', 'pell_grit'],
+      act3Goal: 'Seize the Aravel Gate for the Council of Commodores—or shatter imperial locks so no empire ever taxes Aravel again.',
+      epilogueVictory:
+        'The Council of Commodores hoisted Freehold beacons over Dusk Yard and the Aravel Gate. No longer wandering mercenaries, the clans now own the richest tollway on the frontier—with battered Print tanks humming through the night.'
+    }
+  };
+
+  /**
+   * Campaign 2.0 (Section 10): Visible 3-Act Story Clocks & Pivots (~12 Missions Total)
+   */
+  const ACT_DEFINITIONS = {
+    1: {
+      act: 1,
+      title: 'ACT 1 · COLD PEACE',
+      clockName: 'COLD PEACE TENSION',
+      pivotId: 'pivot_1_belt_breakpoint',
+      pivotTitle: 'PIVOT 1: THE BELT BREAKPOINT',
+      pivotSector: 'cinder_crossing',
+      unlockHullOnComplete: 'corvette_mk1',
+      desc: 'Deniable raids, convoy ambushes & recon push Cold Peace Tension toward open belt conflict.'
+    },
+    2: {
+      act: 2,
+      title: 'ACT 2 · THE CRACKDOWN',
+      clockName: 'UNION BREAKING POINT',
+      pivotId: 'pivot_2_union_snaps',
+      pivotTitle: 'PIVOT 2: THE UNION SNAPS',
+      pivotSector: 'dusk_yard',
+      unlockHullOnComplete: 'frigate_mk1',
+      desc: 'Open fleet warfare cracks local patience. At 100%, the Aravel Union locks docking collars and goes to war against all Spares.'
+    },
+    3: {
+      act: 3,
+      title: 'ACT 3 · THE GATE RACE',
+      clockName: 'GATE COUNTDOWN',
+      pivotId: 'pivot_3_gate_race',
+      pivotTitle: 'FINALE: THE ARAVEL GATE RACE',
+      pivotSector: 'gate',
+      unlockHullOnComplete: null,
+      desc: 'Final strikes before the Aravel Gate Race—Pivot 1 & 2 outcomes shape the final clash for the ancient ring.'
+    }
+  };
+
+  /**
+   * Campaign 2.0 (Section 10): Procedural Mission Templates (5 Distinct Modes + 2-Step Follow-Ups)
+   */
+  const OP_TEMPLATES = [
+    {
+      templateId: 'convoy_ambush',
+      mode: 'convoy_ambush',
+      gameMode: 'convoy',
+      convoySide: 'raid',
+      modeLabel: 'CONVOY AMBUSH',
+      arenas: ['asteroids', 'planet'],
+      sectors: ['cinder_crossing', 'lantern_cut', 'osteron', 'pell_grit'],
+      resourceImpact: 'fuel',
+      clockDelta: 28,
+      tier1Desc: 'Sink 2 of 3 enemy tankers to open green extraction perimeter',
+      tier2Desc: 'Sink all 3 tankers before they dock (+2 Prestige)',
+      followUpId: 'fu_dry_escort_sweep',
+      titles: ['Fuel Spine Interdiction', 'Belt Tanker Ambush', 'Supply Convoy Hit', 'Shadow Lane Cut']
+    },
+    {
+      templateId: 'denial_skirmish',
+      mode: 'denial_skirmish',
+      gameMode: 'skirmish',
+      modeLabel: 'DENIABLE RAID',
+      arenas: ['open', 'asteroids', 'planet'],
+      sectors: ['umber', 'rost', 'quiet', 'sarn', 'osteron'],
+      resourceImpact: 'parts',
+      clockDelta: 26,
+      tier1Desc: 'Neutralize half the hostile patrol to unlock green extraction',
+      tier2Desc: 'Wipe out the entire rival patrol wing (+2 Prestige)',
+      followUpId: 'fu_codes_barge_ambush',
+      titles: ['Transponder-Off Strike', 'Dark-Side Patrol Sweep', 'Outpost Probe Raid', 'Orbital Skirmish']
+    },
+    {
+      templateId: 'station_capture',
+      mode: 'station_capture',
+      gameMode: 'skirmish',
+      modeLabel: 'INTACT CAPTURE',
+      arenas: ['planet', 'asteroids'],
+      sectors: ['rost', 'umber', 'pell_grit', 'dusk_yard'],
+      resourceImpact: 'metals',
+      clockDelta: 32,
+      tier1Desc: 'Suppress the orbital gantry below 35% & board it intact',
+      tier2Desc: 'Capture intact AND clear every remaining escort (+2 Prestige)',
+      followUpId: 'fu_captured_telemetry',
+      titles: ['Ore Gantry Boarding', 'Sensor Relay Seizure', 'Docking Collar Takeover', 'Refinery Capture']
+    },
+    {
+      templateId: 'keep_standing',
+      mode: 'keep_standing',
+      gameMode: 'convoy',
+      convoySide: 'escort',
+      modeLabel: 'KEEP IT STANDING',
+      arenas: ['asteroids', 'planet'],
+      sectors: ['lantern_cut', 'dusk_yard', 'hearth', 'osteron'],
+      resourceImpact: 'food',
+      clockDelta: 24,
+      tier1Desc: 'Escort at least 2 friendly haulers safely to the starbase',
+      tier2Desc: 'Bring all 3 haulers in intact (+2 Prestige & +8 Union Trust)',
+      followUpId: null,
+      titles: ['Lantern Lane Escort', 'Dusk Yard Supply Run', 'Grain Barge Screen', 'Skimmer Convoy Shield']
+    },
+    {
+      templateId: 'belt_patrol',
+      mode: 'belt_patrol',
+      gameMode: 'skirmish',
+      modeLabel: 'BELT SWEEP',
+      arenas: ['asteroids'],
+      sectors: ['lantern_cut', 'quiet', 'scrapyard', 'cinder_crossing'],
+      resourceImpact: 'cores',
+      clockDelta: 25,
+      tier1Desc: 'Clear primary rival scouts in the belt crossing',
+      tier2Desc: 'Clear all hostiles without triggering belt collapse (+2 Prestige)',
+      followUpId: 'fu_smuggler_cache',
+      titles: ['Lantern Cut Patrol', 'Quiet Pocket Sweep', 'Cinder Belt Interception', 'Core Smuggler Hunt']
+    }
+  ];
+
+  const FOLLOW_UP_TEMPLATES = {
+    fu_codes_barge_ambush: {
+      id: 'fu_codes_barge_ambush',
+      title: 'FOLLOW-UP: Unescorted Ore Barge',
+      mode: 'convoy_ambush',
+      gameMode: 'convoy',
+      convoySide: 'raid',
+      modeLabel: 'FOLLOW-UP · AMBUSH',
+      arena: 'asteroids',
+      sectorId: 'cinder_crossing',
+      resourceImpact: 'metals',
+      clockDelta: 30,
+      tier1Desc: 'Sink 2 exposed ore barges using stolen patrol codes',
+      tier2Desc: 'Sink all 3 barges for massive Heavy Metals disruption (+2 PR)',
+      briefing: 'Patrol codes snatched last turn exposed an unescorted enemy ore convoy slipping through Cinder Crossing. Hit them before they rotate ciphers!'
+    },
+    fu_dry_escort_sweep: {
+      id: 'fu_dry_escort_sweep',
+      title: 'FOLLOW-UP: Stranded Escort Wing',
+      mode: 'denial_skirmish',
+      gameMode: 'skirmish',
+      modeLabel: 'FOLLOW-UP · STRIKE',
+      arena: 'open',
+      sectorId: 'umber',
+      resourceImpact: 'fuel',
+      clockDelta: 28,
+      tier1Desc: 'Down 2 low-fuel rival escorts to unlock green extraction',
+      tier2Desc: 'Sweep the entire stranded wing (+2 Prestige & +40 Salvage)',
+      briefing: 'Last turn’s tanker ambush left rival escorts limping on reserve fuel near Umber. Catch them before a tender refuels them!'
+    },
+    fu_captured_telemetry: {
+      id: 'fu_captured_telemetry',
+      title: 'FOLLOW-UP: Black-Site Strike',
+      mode: 'belt_patrol',
+      gameMode: 'skirmish',
+      modeLabel: 'FOLLOW-UP · BLACK-SITE',
+      arena: 'asteroids',
+      sectorId: 'scrapyard',
+      resourceImpact: 'cores',
+      clockDelta: 30,
+      tier1Desc: 'Smash the outer screen guarding the hidden rock cache',
+      tier2Desc: 'Eliminate all defenders & recover High-Tech Cores (+2 PR)',
+      briefing: 'Logs pulled from your intact station capture pinpointed a hidden belt machine shop. Hit it before they tow the cores dark!'
+    },
+    fu_smuggler_cache: {
+      id: 'fu_smuggler_cache',
+      title: 'FOLLOW-UP: Shadow Lane Cache',
+      mode: 'station_capture',
+      gameMode: 'skirmish',
+      modeLabel: 'FOLLOW-UP · SEIZURE',
+      arena: 'asteroids',
+      sectorId: 'quiet',
+      resourceImpact: 'parts',
+      clockDelta: 28,
+      tier1Desc: 'Disable & board the hidden smuggler depot intact',
+      tier2Desc: 'Capture intact & clear all escorts (+2 PR & bonus Salvage)',
+      briefing: 'Your belt sweep tracked a blockade runner back to a concealed supply depot inside The Quiet. Grab it before it clears out.'
+    }
+  };
+
+  /**
+   * Campaign 2.0 (Section 10): Complete 20-Event "Living Sector Deck" (Buckets A–D)
+   */
+  const LIVING_SECTOR_EVENTS = [
+    // BUCKET A — LUCKY BREAKS (Good Surprises)
+    {
+      id: 'big_brother',
+      num: 1,
+      bucket: 'A',
+      name: 'Big Brother Drop-In',
+      prestigeBias: 'low',
+      bannedPrestige: 'high',
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'VETERAN WING',
+      radioRole: 'OFF-BOOKS BACKUP',
+      radioColor: '#52e5b7',
+      radioText: '"Heard Command put you on thin ice, kid. Don’t log this—I’ll draw their fire for 45 seconds!"',
+      desc: 'Friendly veteran Corvette warps in to draw enemy fire for 45s.'
+    },
+    {
+      id: 'eager_rookie',
+      num: 2,
+      bucket: 'A',
+      name: 'Eager Rookie',
+      prestigeBias: 'high',
+      bannedPrestige: 'low',
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'ROOKIE "PIP"',
+      radioRole: 'VOLUNTEER WINGMAN',
+      radioColor: '#7dd3fc',
+      radioText: '"I begged Flight Control to fly on your wing! Just watch—I won’t slow you down!"',
+      desc: 'Volunteer fighter joins your wing; keep them alive for +1 Prestige.'
+    },
+    {
+      id: 'reactor_misfire',
+      num: 3,
+      bucket: 'A',
+      name: 'Reactor Misfire',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'SENSORS',
+      radioRole: 'TACTICAL ALERT',
+      radioColor: '#52e5b7',
+      radioText: '"Thermal spike on hostile flagship! Their aging core just vented—shields offline for 10 seconds!"',
+      desc: 'Enemy ship’s core vents early, draining its reactor & dropping shields for 10s.'
+    },
+    {
+      id: 'repair_tender',
+      num: 4,
+      bucket: 'A',
+      name: 'Drifting Repair Tender',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'REPAIR TUG-09',
+      radioRole: 'NEUTRAL SALVAGE',
+      radioColor: '#34d399',
+      radioText: '"Hold within 220m of our boom for 5 seconds and we’ll slap hot hull patches on your armor—no questions!"',
+      desc: 'Fly near neutral repair tender for 5s for a +35% hull patch.'
+    },
+    {
+      id: 'union_clearance',
+      num: 5,
+      bucket: 'A',
+      name: 'Union Clearance',
+      prestigeBias: null,
+      bannedPrestige: null,
+      requiresUnionStage1: true,
+      allowedArenas: null,
+      allowedActs: [1, 2],
+      bannedModes: [],
+      radioSpeaker: 'UNION BATTERY',
+      radioRole: 'LOCAL PATROL',
+      radioColor: '#34d399',
+      radioText: '"You’ve kept our lanes clean—bringing local defense buoy online to light up your bogeys!"',
+      desc: 'High Union Trust brings a friendly Union defense turret online against hostiles.'
+    },
+
+    // BUCKET B — FAT TARGETS & GREED (Push-Your-Luck)
+    {
+      id: 'stray_tanker',
+      num: 6,
+      bucket: 'B',
+      name: 'Stray Fuel Tanker',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'INTEL',
+      radioRole: 'TARGET OF OPPORTUNITY',
+      radioColor: '#f59e0b',
+      radioText: '"Unescorted rival fuel tanker cutting across the flank! Sink it to starve their fleet’s Reactor Fuel!"',
+      desc: 'Unescorted rival tanker crosses edge of map; sink it to apply Fuel Starved.'
+    },
+    {
+      id: 'jettisoned_core',
+      num: 7,
+      bucket: 'B',
+      name: 'Jettisoned Core',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'SENSORS',
+      radioRole: 'HIGH-TECH SALVAGE',
+      radioColor: '#facc15',
+      radioText: '"Glowing High-Tech Core ejected in the debris! Scoop it before it drifts out for a bonus Field Mod!"',
+      desc: 'Hold near drifting High-Tech Core for 4s to earn a bonus Field Mod roll.'
+    },
+    {
+      id: 'smuggler_sprint',
+      num: 8,
+      bucket: 'B',
+      name: 'Smuggler Sprint',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'RADAR',
+      radioRole: 'FAST CONTACT',
+      radioColor: '#f59e0b',
+      radioText: '"Fast blockade-runner bolting out of The Quiet! Catch that hull before it jumps for +55 Salvage!"',
+      desc: 'Fast smuggler darts across sector; intercept it for +55 bonus Salvage.'
+    },
+    {
+      id: 'bounty_hunter',
+      num: 9,
+      bucket: 'B',
+      name: 'Bounty Hunter',
+      prestigeBias: 'high',
+      bannedPrestige: 'low',
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'BOUNTY ACE',
+      radioRole: 'HOSTILE WARP-IN',
+      radioColor: '#fb7185',
+      radioText: '"Your hull signature pays triple in Nadir and the Scrapyard—let’s see if your reputation holds up!"',
+      desc: 'Enemy hunter-killer Corvette warps in targeting you; destroy it for +2 Prestige.'
+    },
+    {
+      id: 'jealous_showoff',
+      num: 10,
+      bucket: 'B',
+      name: 'Jealous Show-Off',
+      prestigeBias: 'high',
+      bannedPrestige: 'low',
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'CAPT. VERRICK',
+      radioRole: 'RIVAL OFFICER',
+      radioColor: '#fbbf24',
+      radioText: '"Command’s favorite ace needs babysitting? Don’t blink—I’m taking the primary kill credit myself!"',
+      desc: 'Rival captain from your own faction races you for kills; outscore them for +2 Prestige.'
+    },
+
+    // BUCKET C — RESCUES & INTEL
+    {
+      id: 'stranded_pilot',
+      num: 11,
+      bucket: 'C',
+      name: 'Stranded Pilot',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'DISTRESS POD',
+      radioRole: 'MAYDAY BEACON',
+      radioColor: '#38bdf8',
+      radioText: '"Mayday! No neural-sync helmet on my flight—escape pod drifting into rocks! Hold near me 5 seconds!"',
+      desc: 'Hold near drifting escape pod for 5s for a Heroic Rescue (+1 Prestige).'
+    },
+    {
+      id: 'union_distress',
+      num: 12,
+      bucket: 'C',
+      name: 'Union Distress Call',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: [1, 2],
+      bannedModes: [],
+      radioSpeaker: 'HEARTH BARGE',
+      radioRole: 'CIVILIAN MAYDAY',
+      radioColor: '#34d399',
+      radioText: '"Civilian grain barge taking raider fire! Our crew doesn’t get clone vats—please screen us!"',
+      desc: 'Protect a local Union barge & clear its attackers to boost Union Trust +14.'
+    },
+    {
+      id: 'wiping_buoy',
+      num: 13,
+      bucket: 'C',
+      name: 'Wiping Sensor Buoy',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'RECON OPS',
+      radioRole: 'SIGNAL INTERCEPT',
+      radioColor: '#38bdf8',
+      radioText: '"Enemy sensor relay is purging its nav-logs! Hold inside its ring for 8s to unmask a hidden map sector!"',
+      desc: 'Hold inside sensor buoy ring for 8s to clear Fog of War on a hidden hub.'
+    },
+    {
+      id: 'disabled_corvette',
+      num: 14,
+      bucket: 'C',
+      name: 'Disabled Corvette',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'ESCORT-04',
+      radioRole: 'MAIN DRIVE DEAD',
+      radioColor: '#7dd3fc',
+      radioText: '"Main drives shot out—limping on thrusters toward the sector edge! Keep bogeys off us until we jump!"',
+      desc: 'Friendly crippled Corvette limps to sector edge; keep it alive for +1 Prestige & +35 Salvage.'
+    },
+    {
+      id: 'black_box_beacon',
+      num: 15,
+      bucket: 'C',
+      name: 'Black-Box Beacon',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'DRYDOCK CREW',
+      radioRole: 'SALVAGE PING',
+      radioColor: '#facc15',
+      radioText: '"Picking up a dead hull’s telemetry beacon! Hold near it 4 seconds and I’ll slash your next Drydock upgrade 40%!"',
+      desc: 'Grab dead ship telemetry pod for a 40% discount on your next Drydock upgrade.'
+    },
+
+    // BUCKET D — SECTOR CHAOS (Environmental & 3rd-Party)
+    {
+      id: 'third_party_ambush',
+      num: 16,
+      bucket: 'D',
+      name: 'Third-Party Ambush',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'SENSORS',
+      radioRole: '3RD-PARTY WARP-IN',
+      radioColor: '#f97316',
+      radioText: '"New contacts flashing third-faction transponders! This sector just turned into a three-way brawl!"',
+      desc: 'Patrol from the 3rd off-world faction warps in for a chaotic scramble.'
+    },
+    {
+      id: 'lantern_cut_collapse',
+      num: 17,
+      bucket: 'D',
+      name: 'Lantern Cut Collapse',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: ['asteroids'],
+      allowedActs: null,
+      bannedModes: ['keep_standing'],
+      radioSpeaker: 'BELT CONTROL',
+      radioRole: 'HAZARD ALERT',
+      radioColor: '#f59e0b',
+      radioText: '"Clearing buoy offline! Drifting iron rocks are flooding the center of the channel—watch your vector!"',
+      desc: 'Drifting belt asteroids roll into the arena center (banned on Keep It Standing).'
+    },
+    {
+      id: 'solar_flare',
+      num: 18,
+      bucket: 'D',
+      name: 'Solar Flare',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: ['planet', 'open'],
+      allowedActs: null,
+      bannedModes: [],
+      radioSpeaker: 'SENSORS',
+      radioRole: 'SOLAR STORM · 15S',
+      radioColor: '#fbbf24',
+      radioText: '"Coronal flare washing over the sector! Q-Shield energy drain doubled for all warships for 15 seconds!"',
+      desc: '15-second solar flare doubles shield hit drain for all ships (causes signal lag on death).'
+    },
+    {
+      id: 'drifting_minefield',
+      num: 19,
+      bucket: 'D',
+      name: 'Drifting Minefield',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: null,
+      bannedModes: ['keep_standing'],
+      radioSpeaker: 'TACTICAL',
+      radioRole: 'HAZARD ALERT',
+      radioColor: '#fb7185',
+      radioText: '"Old Concord mines drifting across the flank—shoot them to chain-blast anyone chasing your tail!"',
+      desc: 'Mine cluster drifts across the flank; shoot them for chain blasts (banned on Keep It Standing).'
+    },
+    {
+      id: 'transponder_leak',
+      num: 20,
+      bucket: 'D',
+      name: 'Transponder Leak',
+      prestigeBias: null,
+      bannedPrestige: null,
+      allowedArenas: null,
+      allowedActs: [1],
+      bannedModes: [],
+      radioSpeaker: 'OPS COMMAND',
+      radioRole: 'COVER BLOWN · ACT 1',
+      radioColor: '#ef4444',
+      radioText: '"Our spoofed transponder just cracked! Heavy rival reinforcements warping in early—finish Tier 1 and bolt!"',
+      desc: 'Act 1 cover blown: heavy rival reinforcements warp in early, pressuring a fast Tier 1 escape.'
+    }
+  ];
+
+  /**
+   * Build an Optional Wreck Recovery Star-Map Op (Section 11)
+   */
+  function buildWreckRecoveryOp(wreck, playerFaction) {
+    if (!wreck) return null;
+    const prof = FACTION_CAMPAIGN_PROFILES[playerFaction] || FACTION_CAMPAIGN_PROFILES.treaty;
+    const enemyFaction = prof.rivals[0] || 'concord';
+    const sec = SECTOR_BY_ID[wreck.sectorId] || SECTORS[0];
+    return {
+      id: `op_wreck_${Date.now()}`,
+      code: 'WRECK',
+      isProcedural: true,
+      isWreckRecovery: true,
+      mode: 'wreck_recovery',
+      gameMode: 'skirmish',
+      modeLabel: 'WRECK RECOVERY',
+      title: `Recover ${wreck.modName || 'Field Mod'}`,
+      sectorId: sec.id,
+      arena: sec.arena || 'asteroids',
+      enemyFaction,
+      unionPresence: 'none',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
+      enemySkill: 'veteran',
+      allySkill: 'veteran',
+      clockDelta: 12,
+      resourceImpact: null,
+      wreckModId: wreck.modId,
+      wreckModName: wreck.modName,
+      tag1: `WRECK · ${sec.name.toUpperCase()}`,
+      tag2: `RECOVER ${String(wreck.modName || 'MOD').toUpperCase()}`,
+      tag3: 'OPTIONAL · FAST EXTRACT',
+      tier1Desc: `Scoop your drifting ${wreck.modName || 'gear pod'} (4.5s) & bolt for green perimeter`,
+      tier2Desc: 'Recover your gear AND destroy the salvage scavengers (+2 Prestige)',
+      briefing: `Your previous hull is still cooling near ${sec.name} with your ${wreck.modName || 'best Field Mod'} sealed inside its beacon pod. Fly in, scoop the pod, and jump out—or skip this card if a bigger crisis demands your fleet.`
+    };
+  }
+
+  /**
+   * Build the Act Pivot Set-Piece Operation when Story Clock hits 100% (Section 10)
+   */
+  function buildPivotOp(act, playerFaction, pivotOutcomes) {
+    const prof = FACTION_CAMPAIGN_PROFILES[playerFaction] || FACTION_CAMPAIGN_PROFILES.treaty;
+    const rival1 = prof.rivals[0] || 'concord';
+    const rival2 = prof.rivals[1] || 'freehold';
+    const flags = pivotOutcomes || {};
+
+    if (act === 1) {
+      return {
+        id: 'pivot_1_belt_breakpoint',
+        code: 'PIVOT 1',
+        isProcedural: true,
+        isPivot: true,
+        pivotAct: 1,
+        mode: 'station_capture',
+        gameMode: 'skirmish',
+        modeLabel: 'ACT 1 PIVOT · BELT BREAKPOINT',
+        title: 'The Belt Breakpoint',
+        sectorId: 'cinder_crossing',
+        arena: 'asteroids',
+        enemyFaction: rival1,
+        unionPresence: 'neutral',
+        beltCrossing: 'lantern_cut',
+        captureTarget: {
+          defId: 'orbital_outpost_mk1',
+          name: 'CINDER TOLL FORT',
+          suppressRatio: 0.35,
+          captureRadius: 270,
+          captureDuration: 6.5
+        },
+        allyFleet: { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 },
+        enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
+        enemySkill: 'veteran',
+        allySkill: 'veteran',
+        clockDelta: 0,
+        resourceImpact: 'metals',
+        tag1: 'PIVOT 1 · CINDER CROSSING',
+        tag2: 'UNLOCKS CORVETTE · ACT 2',
+        tag3: 'STORY SET-PIECE',
+        tier1Desc: 'Suppress & board Cinder Toll Fort intact to break the Cold Peace',
+        tier2Desc: 'Capture Cinder Toll Fort AND clear every rival escort (+2 Prestige)',
+        briefing:
+          'Cold Peace Tension has hit 100%. The diplomatic masks are off—seize the Cinder Crossing toll fort before your rivals lock down the belt forever. Completing Pivot 1 unlocks Corvette command and launches Act 2: The Crackdown!'
+      };
+    }
+
+    if (act === 2) {
+      return {
+        id: 'pivot_2_union_snaps',
+        code: 'PIVOT 2',
+        isProcedural: true,
+        isPivot: true,
+        pivotAct: 2,
+        mode: 'denial_skirmish',
+        gameMode: 'skirmish',
+        modeLabel: 'ACT 2 PIVOT · THE UNION SNAPS',
+        title: 'The Union Snaps',
+        sectorId: 'dusk_yard',
+        arena: 'asteroids',
+        enemyFaction: rival2,
+        unionPresence: 'hostile',
+        allyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
+        enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 1 },
+        enemySkill: 'veteran',
+        allySkill: 'veteran',
+        clockDelta: 0,
+        resourceImpact: 'parts',
+        tag1: 'PIVOT 2 · DUSK YARD',
+        tag2: 'UNLOCKS FRIGATE · ACT 3',
+        tag3: 'UNION HOSTILE · SPARES',
+        tier1Desc: 'Punch through rival screen & survive the Union lockdown to open extraction',
+        tier2Desc: 'Break the rival battle group at Dusk Yard (+2 Prestige)',
+        briefing:
+          'Aravel Union patience has shattered! Calling all off-worlders "Spares", Dusk Yard has slammed its docking collars shut and opened fire on every foreign fleet. Break through the rival vanguard to claim Frigate command and enter Act 3: The Gate Race!'
+      };
+    }
+
+    // Act 3 Finale: The Aravel Gate Race
+    const gateEnemy = playerFaction === 'concord' ? 'treaty' : 'concord';
+    const unionAlliedNote = flags.p1Clean
+      ? 'Your restraint in Pivot 1 kept Union demolition barges hesitant.'
+      : 'Furious over Act 1–2 collateral damage, Union demolition barges are rushing the Gate!';
+    return {
+      id: 'pivot_3_gate_race',
+      code: 'FINALE',
+      isProcedural: true,
+      isPivot: true,
+      isGateFinale: true,
+      pivotAct: 3,
+      mode: 'gate_race',
+      gameMode: 'skirmish',
+      modeLabel: 'ACT 3 FINALE · GATE RACE',
+      title: 'The Aravel Gate Race',
+      sectorId: 'gate',
+      arena: 'open',
+      enemyFaction: gateEnemy,
+      unionPresence: 'hostile',
+      allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
+      enemyFleet: { fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 },
+      enemySkill: 'ace',
+      allySkill: 'veteran',
+      clockDelta: 0,
+      resourceImpact: 'cores',
+      tag1: 'FINALE · ARAVEL GATE',
+      tag2: 'DECIDES SYSTEM FATE',
+      tag3: 'ANCIENT RING SET-PIECE',
+      tier1Desc: 'Stop the Union Gate-Buster charges & cripple the rival flagship',
+      tier2Desc: 'Clear all rival warships & secure the ancient Aravel Gate (+2 PR)',
+      briefing: `${prof.act3Goal} ${unionAlliedNote}`
+    };
+  }
+
+  /**
+   * Campaign 2.0 (Section 11): 3-Trigger Sparing Dialogue Rule + Reactive OVA Bridge Comms
+   * References clone count ONLY on: (1) Immediate Wake-Up line after death (with Quiet/Solar Flare signal lag),
+   * (2) Milestone #5+ deaths, and (3) Escalating Aravel Union "Spares" hostility in Acts 2 & 3.
    */
   function pickReactiveComms(ctx) {
     const c = ctx || {};
+    const facId = c.playerFaction || 'treaty';
+    const prof = FACTION_CAMPAIGN_PROFILES[facId] || FACTION_CAMPAIGN_PROFILES.treaty;
+    const count = c.cloneCount || 1;
+
+    // TRIGGER 1: Immediate Wake-Up Line following death (with Signal Lag in The Quiet / Solar Flare)
     if (c.justDied) {
-      const draft = c.cloneDraft || 2;
-      const lines = [
-        {
-          speaker: 'CHIEF ENG. MARA',
-          role: 'OSTERON DECANT BAY',
-          color: '#38bdf8',
-          text: `"Welcome back, Draft #${draft}. Your helmet burst-synced three seconds before hull breach—try not to park this frame in front of heavy guns. We pulled +${c.salvageEarned || 30} Salvage from your black-box telemetry."`
-        },
-        {
-          speaker: 'CONCORD CHAPLAIN-CAPT.',
-          role: 'INTERCEPTED COMM',
-          color: '#fb7185',
-          text: `"Our scopes watched that Bellar vessel break apart—yet the same flight signature just launched from Osteron. Soulless corporate vats profaning a sacred rite..."`
-        },
-        {
-          speaker: 'CHIEF ENG. MARA',
-          role: 'OSTERON DECANT BAY',
-          color: '#38bdf8',
-          text: `"Coffee's on the bench, Draft #${draft}. Spend that Salvage in the Drydock before you launch—every frame we roll out comes back tougher than the last."`
+      if (c.signalLag) {
+        const lagSource = c.lastDeathSector === 'quiet' ? 'the radar-dead rocks of The Quiet' : 'that solar flare';
+        if (facId === 'concord') {
+          return {
+            speaker: prof.chiefSpeaker,
+            role: `${prof.bayName.toUpperCase()} · SIGNAL LAG`,
+            color: '#fbbf24',
+            text: `"Static marred the rite in ${lagSource}. ${prof.cloneTerm} #${count} is missing the last ten minutes—know only that your hull fell to the line."`
+          };
         }
-      ];
-      return lines[(draft - 2) % lines.length];
-    }
+        if (facId === 'freehold') {
+          return {
+            speaker: prof.chiefSpeaker,
+            role: `${prof.bayName.toUpperCase()} · STATIC PRINT`,
+            color: '#f97316',
+            text: `"Signal choked out in ${lagSource}, so ${prof.cloneTerm} #${count} lost ten minutes of memory. Short version: you ate a broadside—your best mod is still floating out there."`
+          };
+        }
+        return {
+          speaker: prof.chiefSpeaker,
+          role: `${prof.bayName.toUpperCase()} · SIGNAL LAG`,
+          color: '#38bdf8',
+          text: `"Sync dropped in ${lagSource}, so ${prof.cloneTerm} #${count} is missing the last ten minutes. Short version: we lost the hull, and your best Field Mod is pinging in the wreck."`
+        };
+      }
 
-    if (c.cutCollapsed) {
-      return {
-        speaker: 'UNION CAPT. HAL',
-        role: 'LANTERN CUT CONTROL',
-        color: '#f59e0b',
-        text: `"Dammit, Bellar—our clearing buoys swung onto warships and now the rocks are sealing Lantern Cut! You immortal clone-captains treat our home like a firing range while our crews don't get a second vat!"`
-      };
-    }
+      // TRIGGER 2: Milestone #5+ crew banter
+      if (count >= 5) {
+        return {
+          speaker: prof.chiefSpeaker,
+          role: `${prof.bayName.toUpperCase()} · MILESTONE`,
+          color: prof.accent,
+          text: `"${prof.cloneTerm} #${count} already, ${prof.commanderTitle}? We welded your name onto the vat door. Grab your Wreck Recovery card if you want that Field Mod back."`
+        };
+      }
 
-    if (c.act1Completed) {
+      const secName = c.lastDeathSectorName || 'orbit';
+      if (facId === 'concord') {
+        return {
+          speaker: prof.chiefSpeaker,
+          role: prof.chiefRole,
+          color: '#eab308',
+          text: `"Rise, Vessel #${count}. The High Steward grants you breath again; your old hull cools near ${secName}. Return to the line."`
+        };
+      }
+      if (facId === 'freehold') {
+        return {
+          speaker: prof.chiefSpeaker,
+          role: prof.chiefRole,
+          color: '#f97316',
+          text: `"Easy on the eyes, Print #${count}—the Scrapyard tank was running hot. Shake off the headache; your old wreck is drifting near ${secName}."`
+        };
+      }
       return {
-        speaker: 'ADMIRAL VANE',
-        role: 'BELLAR TREATY OPS',
-        color: '#52e5b7',
-        text: `"The Cold Peace is over, Commander. Aravel knows our fleet is here—keep raiding their supply spines, upgrade at Osteron Drydock, and hold the initiative."`
-      };
-    }
-
-    if (c.capturedIntact) {
-      return {
-        speaker: 'CHIEF ENG. MARA',
-        role: 'OSTERON DRYDOCK',
-        color: '#52e5b7',
-        text: `"Not a scratch on the main docking collar! Capturing stations intact beats blasting them to dust every time—Salvage bays are overflowing."`
-      };
-    }
-
-    if (c.concordFuelShortage) {
-      return {
-        speaker: 'CONCORD LOGISTICS',
-        role: 'INTERCEPTED COMM',
-        color: '#fb7185',
-        text: `"Nadir HQ, fuel tankers along the spine were hit again! Escort wings are throttling down boost injectors—requesting immediate reserve transfer."`
-      };
-    }
-
-    if (c.concordMetalsShortage) {
-      return {
-        speaker: 'ADMIRAL VANE',
-        role: 'BELLAR TREATY OPS',
+        speaker: prof.chiefSpeaker,
+        role: prof.chiefRole,
         color: '#38bdf8',
-        text: `"Good work cutting Rost's Heavy Metals. Concord repair gangs are welding scrap patches onto their hulls—hit them hard with Amber kinetics."`
+        text: `"Coffee's hot, Commander. Welcome to Tour #${count}. Your old hull's still cooling near ${secName}—scoop the wreck pod next turn if you want your mod back."`
       };
     }
 
-    if (c.unionStage >= 2) {
+    // TRIGGER 3: Escalating Aravel Union "Spares" hostility in Acts 2/3 or Stage 2+
+    if (c.cutCollapsed || (c.act || 1) >= 2 && ((c.unionStage || 1) >= 2 || c.act >= 3)) {
       return {
         speaker: 'UNION CAPT. HAL',
-        role: 'HEARTH ORBITAL GRID',
+        role: c.act >= 3 ? 'ARAVEL UNION · GATE ASSAULT' : 'DUSK YARD RESISTANCE',
         color: '#f59e0b',
-        text: `"Word got out about your Decant Bay at Osteron, Treaty. Your pilots wake up in a tank—ours stay dead. Keep your guns off Union buoys or we lock Dusk Yard tight."`
+        text: `"Must be nice being a Spare. You wreck our buoys, wake up in a tank, and try again tomorrow. Our crews stay dead."`
       };
     }
 
-    if (c.victories > 0) {
+    if (c.campaignCompleted) {
       return {
-        speaker: 'WINGMAN "VEX"',
-        role: 'KESTREL FLIGHT-2',
-        color: '#7dd3fc',
-        text: `"Clean flying out there, Boss! Grab your Field Mod from the deck crew and check Osteron Drydock before we jump into the next op."`
+        speaker: prof.cmdSpeaker,
+        role: prof.cmdRole,
+        color: '#52e5b7',
+        text: `"The Aravel Gate belongs to ${prof.shortName}, ${prof.commanderTitle}. The whole frontier will remember how this campaign ended."`
+      };
+    }
+
+    if (c.wreckRecovered) {
+      return {
+        speaker: prof.chiefSpeaker,
+        role: prof.drydockName.toUpperCase(),
+        color: '#52e5b7',
+        text: `"Pod cracked open clean—your Field Mod didn't even scorch. Bolting it right back onto the hardpoints."`
+      };
+    }
+
+    if (c.heroicRescue) {
+      return {
+        speaker: prof.cmdSpeaker,
+        role: prof.cmdRole,
+        color: '#52e5b7',
+        text: `"Word of that escape-pod pickup spread across the fleet. Regular flight crews don't get helmets—saving them earns real Prestige."`
+      };
+    }
+
+    if (c.prestigeBand === 'low') {
+      return {
+        speaker: prof.handlerName,
+        role: prof.handlerRole,
+        color: '#f59e0b',
+        text: `"Command's patience is thin, ${prof.commanderTitle}. I'm flying defensive screen on your wing next op—prove you still belong in the lead chair."`
+      };
+    }
+
+    if (c.prestigeBand === 'high' && c.victories > 0) {
+      return {
+        speaker: prof.cmdSpeaker,
+        role: prof.cmdRole,
+        color: '#facc15',
+        text: `"Outstanding flying, ${prof.commanderTitle}. Drydock just cleared High-Prestige Prototype upgrades for your flagship."`
+      };
+    }
+
+    if (c.lastSkippedSummary) {
+      return {
+        speaker: prof.cmdSpeaker,
+        role: prof.cmdRole,
+        color: prof.accent,
+        text: `"Sortie logged. While you were engaged: ${c.lastSkippedSummary} Pick your next op carefully—the clock never stops."`
       };
     }
 
     return {
-      speaker: 'ADMIRAL VANE',
-      role: 'OSTERON COMMAND',
-      color: '#38bdf8',
-      text: `"Welcome to Aravel, Draft #${c.cloneDraft || 1}. Concord thinks this system is asleep—keep transponders dark, respect Union buoys, and pick your Field Mods smart."`
+      speaker: prof.cmdSpeaker,
+      role: prof.cmdRole,
+      color: prof.accent,
+      text: `"Three live ops are hot on the Aravel board, ${prof.commanderTitle}. Pick your target, watch the Story Clock, and decide when to jump out safe or push for Tier 2."`
     };
   }
 
@@ -985,6 +1824,14 @@
     return UNION_FAVORS.find((f) => f.id === id) || null;
   }
 
+  function getFactionProfile(id) {
+    return FACTION_CAMPAIGN_PROFILES[id] || FACTION_CAMPAIGN_PROFILES.treaty;
+  }
+
+  function getLivingEvent(id) {
+    return LIVING_SECTOR_EVENTS.find((e) => e.id === id) || null;
+  }
+
   HB.CampaignData = {
     RESOURCE_IDS,
     RESOURCES,
@@ -995,12 +1842,21 @@
     FIELD_MODS,
     DRYDOCK_UPGRADES,
     UNION_FAVORS,
+    FACTION_CAMPAIGN_PROFILES,
+    ACT_DEFINITIONS,
+    OP_TEMPLATES,
+    FOLLOW_UP_TEMPLATES,
+    LIVING_SECTOR_EVENTS,
+    buildWreckRecoveryOp,
+    buildPivotOp,
     pickReactiveComms,
     getSector,
     getMission,
     getTradeLane,
     getFieldMod,
     getDrydockUpgrade,
-    getUnionFavor
+    getUnionFavor,
+    getFactionProfile,
+    getLivingEvent
   };
 })(window);

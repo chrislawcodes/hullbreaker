@@ -273,29 +273,126 @@ function verifyStrictCSP(htmlContent) {
     throw new Error('Expected pickFieldMod to install chosen Field Mod!');
   }
 
-  game.campaign.reset();
+  // Slice 1: 3-Faction Runs (Tour / Vessel / Print), Prestige, Low-Prestige Handler Wingman, Wreck Drop & High-Prestige Prototypes
+  game.campaign.startNewRun('concord');
+  if (game.campaign.getCloneLabel() !== 'VESSEL #1') {
+    throw new Error('Expected Concord run clone label to be VESSEL #1!');
+  }
+  game.campaign.startNewRun('freehold');
+  if (game.campaign.getCloneLabel() !== 'PRINT #1') {
+    throw new Error('Expected Freehold run clone label to be PRINT #1!');
+  }
+  game.campaign.startNewRun('treaty');
+  if (game.campaign.getCloneLabel() !== 'TOUR #1') {
+    throw new Error('Expected Bellar Treaty run clone label to be TOUR #1!');
+  }
   if (!game.campaign.buyDrydockUpgrade('hull_plating') || game.campaign.state.drydockLevels.hull_plating !== 1) {
-    throw new Error('Expected starting 35 Salvage to purchase Osteron Drydock Hull Plating Lv1!');
+    throw new Error('Expected starting 35 Salvage to purchase Hull Plating Lv1!');
+  }
+  if (game.campaign.buyDrydockUpgrade('proto_warheads')) {
+    throw new Error('Expected PR 7+ Prototype upgrade to be locked at starting Prestige 4!');
   }
   const favRes = game.campaign.claimUnionFavor('union_picket');
   if (!favRes || !favRes.ok || game.campaign.state.activeUnionFavor !== 'union_picket') {
-    throw new Error('Expected Stage 1 Union Trust to allow claiming Union Picket Escort favor for free!');
+    throw new Error('Expected Stage 1 Union Trust to allow claiming Union Picket Escort favor!');
   }
-  const m1 = HB.CampaignData.getMission('m1_skimmer_defense');
-  game.launchCampaignSortie(m1);
+
+  // Drop Prestige to Low (2) & equip a Field Mod -> verify Handler Wingman spawns, death drops mod into Wreck Recovery with NO free death salvage!
+  game.campaign.state.prestige = 2;
+  game.campaign.state.activeFieldMods = ['overdriven_caps'];
+  const firstOp = game.campaign.getSelectedOp();
+  game.launchCampaignSortie(firstOp);
   const unionEscort = game.world.ships.find((s) => s.isUnionFavorEscort && s.team === 'player' && s.factionId === 'union');
-  if (!unionEscort) {
-    throw new Error('Expected Union Picket Escort favor to spawn a friendly Aravel Union Corvette beside player!');
+  const handlerWing = game.world.ships.find((s) => s.isHandlerWingman && s.team === 'player');
+  if (!unionEscort || !handlerWing) {
+    throw new Error('Expected both Union Picket Escort and Low-Prestige Handler Wingman to spawn!');
   }
-  const deathDebrief = game.campaign.completeSortie({ victory: false, playerKilled: true });
-  if (!deathDebrief || game.campaign.state.cloneDraft !== 2 || deathDebrief.salvageEarned <= 0 || !deathDebrief.radio) {
-    throw new Error('Expected flagship loss to increment cloneDraft to 2, grant Black-Box Salvage, and trigger reactive OVA radio!');
+  const deathDebrief = game.campaign.completeSortie({ victory: false, playerKilled: true, combatSalvage: 12 });
+  if (
+    !deathDebrief ||
+    game.campaign.getCloneLabel() !== 'TOUR #2' ||
+    deathDebrief.salvageEarned !== 12 ||
+    !game.campaign.state.droppedWreck ||
+    game.campaign.state.droppedWreck.modId !== 'overdriven_caps'
+  ) {
+    throw new Error('Expected hull loss to increment TOUR #2, keep only combat salvage (no free handout), and drop Field Mod into Wreck Recovery!');
   }
-  game.campaign.reset();
+
+  // Slice 2: Verify 3-card Turn Op Guardrails across 25 turns (3 unique Modes, >=2 Environments) & Tier 1 Green Extraction
+  game.campaign.startNewRun('treaty');
+  for (let t = 0; t < 25; t++) {
+    const ops = game.campaign.generateTurnOps();
+    const modes = new Set(ops.map((o) => o.mode));
+    const arenas = new Set(ops.map((o) => o.arena));
+    if (ops.length !== 3 || modes.size !== 3 || arenas.size < 2) {
+      throw new Error(`Turn Op guardrail violated: count=${ops.length} modes=${modes.size} arenas=${arenas.size}`);
+    }
+  }
+  const opForTier1 = game.campaign.getSelectedOp();
+  game.launchCampaignSortie(opForTier1);
+  game.world.tieredObjective.tier1Done = true;
+  game._updateCampaignTieredObjective(1 / 60);
+  if (!game.world.perimeter.extractReady) {
+    throw new Error('Expected Tier 1 completion to turn perimeter extractReady=true (green)!');
+  }
+  game.world.player.body.x = 2700;
+  for (let k = 0; k < 210; k++) game._updateCampaignPerimeter(1 / 60);
+  if (game.state !== 'VICTORY') {
+    throw new Error('Expected crossing GREEN Tier 1 perimeter to award a Tier 1 Safe Victory!');
+  }
+
+  // Slice 3 & 4: Verify all 20 Living Sector Events, Compatibility Ban-List, & Full 3-Act Pivot Progression -> Gate Race Finale!
+  if (!HB.CampaignData.LIVING_SECTOR_EVENTS || HB.CampaignData.LIVING_SECTOR_EVENTS.length !== 20) {
+    throw new Error('Expected all 20 Living Sector Deck events in HB.CampaignData.LIVING_SECTOR_EVENTS!');
+  }
+  game.campaign.state.prestige = 1; // Low Prestige
+  const keepOp = { mode: 'keep_standing', arena: 'asteroids' };
+  for (let k = 0; k < 30; k++) {
+    const rolled = game.campaign.rollLivingSectorEvents(keepOp, 2);
+    for (let r = 0; r < rolled.length; r++) {
+      if (rolled[r].id === 'drifting_minefield' || rolled[r].id === 'lantern_cut_collapse' || rolled[r].id === 'jealous_showoff') {
+        throw new Error(`Compatibility Ban-List violated! Rolled banned event: ${rolled[r].id}`);
+      }
+    }
+  }
+
+  // Simulate Act 1 -> Pivot 1 -> Act 2 -> Pivot 2 -> Act 3 -> Pivot 3 (Aravel Gate Race) -> Campaign Victory!
+  game.campaign.startNewRun('treaty');
+  game.campaign.state.storyClock = 100;
+  const p1 = game.campaign.generateTurnOps()[0];
+  game.launchCampaignSortie(p1);
+  game.campaign.completeSortie({ victory: true, tier: 2, capturedIntact: true });
+  if (game.campaign.state.act !== 2 || !game.campaign.isHullUnlocked('corvette_mk1')) {
+    throw new Error('Expected Pivot 1 victory to unlock Corvette and enter Act 2!');
+  }
+  game.campaign.state.storyClock = 100;
+  const p2 = game.campaign.generateTurnOps()[0];
+  game.launchCampaignSortie(p2);
+  game.campaign.completeSortie({ victory: true, tier: 2 });
+  if (game.campaign.state.act !== 3 || !game.campaign.isHullUnlocked('frigate_mk1')) {
+    throw new Error('Expected Pivot 2 victory to unlock Frigate and enter Act 3!');
+  }
+  game.campaign.state.storyClock = 100;
+  const p3 = game.campaign.generateTurnOps()[0];
+  game.launchCampaignSortie(p3);
+  if (!game.world.aravelGate || !game.world.aravelGate.active || game.world.aravelGate.demolishers.length < 2) {
+    throw new Error('Expected Act 3 Finale (Pivot 3) to spawn the Ancient Aravel Gate & Union Gate-Busters!');
+  }
+  game._triggerLivingSectorEvent(HB.CampaignData.getLivingEvent('stranded_pilot'));
+  game._triggerLivingSectorEvent(HB.CampaignData.getLivingEvent('solar_flare'));
+  if (!game.world.sectorEvents.rings.some((r) => r.kind === 'stranded_pilot') || game.world.solarFlareTimer <= 0) {
+    throw new Error('Expected Living Sector Events (Stranded Pilot & Solar Flare) to activate cleanly in live combat!');
+  }
+  const epilogueDebrief = game.campaign.completeSortie({ victory: true, tier: 2 });
+  if (!epilogueDebrief || !game.campaign.state.campaignCompleted || !epilogueDebrief.campaignEnding) {
+    throw new Error('Expected Act 3 Aravel Gate Race victory to complete the 3-Act campaign with Epilogue!');
+  }
+
+  game.campaign.startNewRun('treaty');
   game.exitCampaignToSkirmish();
 
   console.log(
-    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Phase 4 Campaign (Field Mods + Drydock + Union Favor + Clone Draft #2) OK`
+    `[CSP VERIFY OK] ${scripts.length} plain <script> blocks passed strict-CSP trap | ${weightCount}/20 Neural Pilots live | ACE="${aceBadge}" | Campaign 2.0 (3 Factions + Prestige/Handler + 1-of-3 Guardrails + Tiered Escapes + 20 Events + 3-Act Gate Race) OK`
   );
 }
 

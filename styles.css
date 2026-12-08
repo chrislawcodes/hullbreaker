@@ -5817,7 +5817,7 @@ body {
 .camp-favors-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .camp-salvage-inline {
@@ -5830,7 +5830,7 @@ body {
 .camp-drydock-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .drydock-row {
@@ -5838,8 +5838,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 5px;
   background: rgba(10, 18, 32, 0.88);
   border: 1px solid rgba(148, 175, 206, 0.2);
 }
@@ -5847,7 +5847,7 @@ body {
 .drydock-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -5859,7 +5859,7 @@ body {
 
 .drydock-name {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: #f1f5f9;
 }
@@ -5870,8 +5870,8 @@ body {
 }
 
 .drydock-pip {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 1px;
   background: rgba(148, 175, 206, 0.22);
   border: 1px solid rgba(148, 175, 206, 0.35);
@@ -5883,9 +5883,9 @@ body {
 }
 
 .drydock-desc {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #94a3b8;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .drydock-desc strong {
@@ -5894,13 +5894,13 @@ body {
 
 .drydock-buy-btn {
   flex-shrink: 0;
-  padding: 5px 9px;
+  padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid rgba(245, 158, 11, 0.72);
   background: rgba(245, 158, 11, 0.2);
   color: #fef3c7;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -5938,7 +5938,7 @@ body {
 .camp-favors-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .favor-row {
@@ -5946,8 +5946,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 5px;
   background: rgba(7, 22, 24, 0.85);
   border: 1px solid rgba(52, 211, 153, 0.28);
 }
@@ -5960,31 +5960,31 @@ body {
 .favor-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .favor-name {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   color: #d1fae5;
 }
 
 .favor-desc {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #94a3b8;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .favor-claim-btn {
   flex-shrink: 0;
-  padding: 5px 9px;
+  padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid rgba(52, 211, 153, 0.75);
   background: rgba(52, 211, 153, 0.2);
   color: #d1fae5;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -6001,12 +6001,12 @@ body {
 
 .camp-clone-lore-note {
   margin-top: auto;
-  padding: 6px 8px;
+  padding: 5px 7px;
   border-radius: 5px;
   background: rgba(192, 132, 252, 0.08);
   border: 1px solid rgba(192, 132, 252, 0.28);
-  font-size: 10px;
-  line-height: 1.35;
+  font-size: 9.5px;
+  line-height: 1.28;
   color: #cbd5e1;
 }
 
@@ -6181,5 +6181,377 @@ body {
   font-weight: 800;
   color: #6ee7b7;
 }
+
+/* ===========================
+   Campaign 2.0: Prestige, Story Clocks, 3-Faction Run Picker, 3-Tag Op Cards & Mid-Fight Radio Toast
+   =========================== */
+
+.campaign-prestige-pill {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.campaign-prestige-pill.band-low {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.58);
+  color: #fecaca;
+}
+
+.campaign-prestige-pill.band-high {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+}
+
+/* 3-Faction New Run Picker Strip */
+.camp-faction-picker-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: rgba(11, 20, 36, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  flex-shrink: 0;
+}
+
+.cfp-label {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #9eb4ce;
+  white-space: nowrap;
+}
+
+.cfp-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.cfp-btn {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cfp-treaty {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #bae6fd;
+}
+
+.cfp-concord {
+  background: rgba(234, 179, 8, 0.2);
+  border-color: rgba(234, 179, 8, 0.65);
+  color: #fef08a;
+}
+
+.cfp-freehold {
+  background: rgba(249, 115, 22, 0.22);
+  border-color: rgba(249, 115, 22, 0.68);
+  color: #fed7aa;
+}
+
+.cfp-btn:hover {
+  filter: brightness(1.18);
+}
+
+/* Visible Act Story Clock Bar */
+.camp-story-clock-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(9, 17, 30, 0.9);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  flex-shrink: 0;
+}
+
+.camp-story-clock-bar.is-pivot {
+  border-color: rgba(245, 158, 11, 0.78);
+  background: rgba(34, 20, 8, 0.9);
+}
+
+.camp-clock-label {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #9eb4ce;
+  white-space: nowrap;
+}
+
+.camp-story-clock-bar.is-pivot .camp-clock-label {
+  color: #fde68a;
+}
+
+.camp-clock-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.camp-clock-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 75%, #ef4444 100%);
+  transition: width 0.25s ease;
+}
+
+.camp-clock-pct {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+/* Compact Selected Sector Strip & 3-Tag Live Op Cards */
+.camp-sector-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: rgba(10, 18, 32, 0.72);
+  border: 1px solid rgba(148, 175, 206, 0.16);
+  flex-shrink: 0;
+}
+
+.camp-sector-mini-left {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.camp-sec-mini-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.camp-turn-ops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.op-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(10, 18, 32, 0.88);
+  border: 1px solid rgba(148, 175, 206, 0.24);
+  border-left: 3px solid rgba(56, 189, 248, 0.5);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.13s ease, background-color 0.13s ease;
+}
+
+.op-card:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(16, 28, 48, 0.94);
+}
+
+.op-card.selected {
+  background: rgba(14, 30, 52, 0.96);
+  border-color: rgba(56, 189, 248, 0.88);
+  border-left-color: #38bdf8;
+}
+
+.op-card.is-wreck {
+  border-left-color: #facc15;
+}
+
+.op-card.is-followup {
+  border-left-color: #52e5b7;
+}
+
+.op-card.is-pivot {
+  border-color: rgba(245, 158, 11, 0.75);
+  border-left-color: #f59e0b;
+  background: rgba(32, 18, 8, 0.92);
+}
+
+.op-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.op-card-title {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.op-card-enemy {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  color: #fca5a5;
+  white-space: nowrap;
+}
+
+.op-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.op-tag {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 8.8px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgba(148, 175, 206, 0.14);
+  color: #cbd5e1;
+}
+
+.op-tag.t-mode {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.op-tag.t-stake {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.op-tag.t-special {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.op-tag.t-risk {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+}
+
+.op-card-tiers {
+  font-size: 10px;
+  line-height: 1.3;
+  color: #9eb4ce;
+  padding-top: 3px;
+  border-top: 1px solid rgba(148, 175, 206, 0.14);
+}
+
+.op-card-tiers strong {
+  color: #6ee7b7;
+}
+
+.camp-status-badges {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.camp-handler-pill {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 8.8px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+
+.camp-discount-banner {
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.6);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.drydock-row.is-proto {
+  border-color: rgba(250, 204, 21, 0.42);
+  background: rgba(28, 22, 8, 0.72);
+}
+
+.drydock-row.is-proto-locked {
+  opacity: 0.62;
+}
+
+/* Non-Blocking Mid-Fight 1984 OVA Radio Toast */
+.combat-radio-toast {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(7, 14, 26, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-left: 3px solid #38bdf8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  text-align: left;
+}
+
+.crt-speaker-col {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 112px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(148, 175, 206, 0.22);
+}
+
+.crt-speaker {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.crt-role {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #8fa6c2;
+}
+
+.crt-text {
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1.32;
+  color: #f1f5f9;
+}
+
 
 

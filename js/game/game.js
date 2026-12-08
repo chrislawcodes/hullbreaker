@@ -493,9 +493,19 @@
           onLaunchCampaignSortie: (mission) => {
             this.launchCampaignSortie(mission);
           },
-          onResetCampaign: () => {
+          onResetCampaign: (factionId) => {
             if (this.campaign) {
-              this.campaign.reset();
+              this.campaign.startNewRun(factionId || this.campaign.state.playerFaction || 'treaty');
+              this.enterCampaignDeck();
+              if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
+                this.hud.syncCampaignUI();
+              }
+            }
+          },
+          onStartCampaignRun: (factionId) => {
+            if (this.campaign) {
+              this.campaign.startNewRun(factionId);
+              this.enterCampaignDeck();
               if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
                 this.hud.syncCampaignUI();
               }
@@ -3236,28 +3246,44 @@
         }
       }
 
-      // Phase 2 + Phase 3: Campaign Sortie Hooks (Intact Station Capture, Belt Crossing Satellites, Economy Modifiers & Bounded Perimeter)
+      // Phase 2 + Phase 3 + Campaign 2.0 Hooks (Capture, Belt Crossings, Wreck Recovery, Gate Finale, Tiered Escapes & 20-Event Director)
       this.world.capture = null;
       this.world.beltCrossing = null;
       this.world.perimeter = null;
+      this.world.tieredObjective = null;
+      this.world.wreckPod = null;
+      this.world.aravelGate = null;
+      this.world.sectorEvents = null;
+      this.world.solarFlareTimer = 0;
+      this.world.combatSalvageEarned = 0;
       this.world.campaignSortie = this.campaignActive ? this.activeCampaignSortie : null;
       if (this.campaignActive && this.activeCampaignSortie) {
+        const cm = this.activeCampaignSortie.mission;
         this._applyCampaignEnemyModifiers(this.activeCampaignSortie.enemyMods);
         if (this.campaign && typeof this.campaign.getPlayerCampaignModifiers === 'function') {
           this._applyCampaignPlayerModifiers(player, this.campaign.getPlayerCampaignModifiers());
         }
-        if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.captureTarget) {
-          this._spawnCaptureObjective(this.activeCampaignSortie.mission);
+        if (cm && cm.captureTarget) {
+          this._spawnCaptureObjective(cm);
         }
-        if (this.activeCampaignSortie.mission && this.activeCampaignSortie.mission.beltCrossing) {
-          this._spawnBeltCrossing(this.activeCampaignSortie.mission.beltCrossing);
+        if (cm && cm.beltCrossing) {
+          this._spawnBeltCrossing(cm.beltCrossing);
+        }
+        if (cm && cm.isWreckRecovery) {
+          this._spawnWreckRecoveryPod(cm);
+        }
+        if (cm && cm.isGateFinale) {
+          this._spawnAravelGateSetPiece(cm);
         }
         this.world.perimeter = {
           active: true,
           radius: 2500,
           timer: 0,
-          maxTimer: 3.0
+          maxTimer: 3.0,
+          extractReady: false
         };
+        this._initCampaignTieredObjective(cm);
+        this._initLivingSectorEvents(this.activeCampaignSortie.livingEvents || [], cm);
       }
 
       // Universal pass: attach diplomacy ref to every spawned ship across all modes
@@ -3278,7 +3304,7 @@
       this.hud.update(this.world, this.camera);
     }
 
-    /** Enter Campaign Deck (forces Bellar Treaty faction for Act 1 refits & syncs unlocked hull) */
+    /** Enter Campaign Deck (syncs active run faction — Treaty, Concord, or Freehold — & unlocked hull) */
     enterCampaignDeck() {
       if (!this._skirmishBackup) {
         this._skirmishBackup = {
@@ -3296,8 +3322,9 @@
           allyAiDifficulty: this.allyAiDifficulty
         };
       }
-      if (this.playerFaction !== 'treaty') {
-        this._applyPlayerFactionSelection('treaty');
+      const runFac = (this.campaign && this.campaign.state && this.campaign.state.playerFaction) || 'treaty';
+      if (this.playerFaction !== runFac) {
+        this._applyPlayerFactionSelection(runFac);
       }
       if (this.campaign && !this.campaign.isHullUnlocked(this.playerShipClass)) {
         const unlocked = this.campaign.state.unlockedHulls || ['fighter_mk1'];
@@ -3333,7 +3360,7 @@
       }
     }
 
-    /** Launch a Phase 2/3 Aravel Campaign mission or live Trade Lane Convoy Raid */
+    /** Launch a Campaign 2.0 Procedural Op, Pivot Set-Piece, Wreck Recovery, or Legacy Raid */
     launchCampaignSortie(mission) {
       if (!this.campaign || !mission) return;
       this.enterCampaignDeck();
@@ -3342,9 +3369,10 @@
       this.campaignActive = true;
       this.activeCampaignSortie = sortie;
 
-      this.playerFaction = 'treaty';
-      this.enemyFaction = mission.enemyFaction || 'concord';
-      this.gameMode = mission.mode === 'convoy' ? 'convoy' : 'skirmish';
+      const runFac = (this.campaign.state && this.campaign.state.playerFaction) || 'treaty';
+      this.playerFaction = runFac;
+      this.enemyFaction = mission.enemyFaction || (runFac === 'concord' ? 'treaty' : 'concord');
+      this.gameMode = mission.gameMode === 'convoy' || mission.mode === 'convoy' ? 'convoy' : 'skirmish';
       this.convoySide = mission.convoySide || 'raid';
       this.arenaMode = mission.arena || 'asteroids';
       this.convoyArena = mission.arena || 'asteroids';
@@ -3361,7 +3389,6 @@
       } else if (!this.campaign.isHullUnlocked(this.playerShipClass)) {
         this.playerShipClass = mission.recommendedHull || 'fighter_mk1';
       } else if (mission.recommendedHull && this.campaign.isHullUnlocked(mission.recommendedHull)) {
-        // Auto-step up if player hasn't manually picked a bigger unlocked hull yet
         const rank = { fighter_mk1: 1, corvette_mk1: 2, frigate_mk1: 3 };
         if ((rank[this.playerShipClass] || 1) < (rank[mission.recommendedHull] || 1)) {
           this.playerShipClass = mission.recommendedHull;
@@ -3380,14 +3407,19 @@
       this.allyAiDifficulty = mission.allySkill || 'veteran';
 
       this.startNewMatch();
-      if (this.effects && this.world.player && mission.commsQuote) {
+      if (this.effects && this.world.player) {
         this.effects.spawnCallout(
           this.world.player.body.x,
           this.world.player.body.y - 68,
-          `${mission.code} · ${mission.title.toUpperCase()}`,
+          `${mission.code || 'OP'} · ${mission.title.toUpperCase()}`,
           '#38bdf8',
           1.22
         );
+      }
+      // Section 10: Show opening reactive OVA radio toast if relevant
+      const rad = this.campaign.getCurrentRadio ? this.campaign.getCurrentRadio() : null;
+      if (rad && this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+        this.hud.showCombatRadioToast(rad, 5.0);
       }
     }
 
@@ -3536,6 +3568,41 @@
         picket.isUnionFavorEscort = true;
         this.world.ships.push(picket);
         this.world.ais.push(this._createAI(picket));
+      }
+
+      // Section 10: Low Prestige (0..2) Defensive Handler Wingman (capped at 1; tank/Flak/Repulsor distraction)
+      if (mods.handlerWingman && !this.world.ships.some((s) => s && s.isHandlerWingman)) {
+        const hw = mods.handlerWingman;
+        const hFac = HB.Factions ? HB.Factions.getFaction(hw.factionId) : null;
+        const hCols = (hFac && hFac.colors) || {};
+        const handler = new HB.Ship({
+          id: 'campaign_handler_wingman',
+          name: hw.name || 'FLEET AUDITOR',
+          team: 'player',
+          factionId: hw.factionId || this.playerFaction || 'treaty',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: hw.shipDefId || 'corvette_mk1',
+          mountConfigs: hw.mountConfigs || null,
+          subsystems: hw.subsystems || null,
+          autoSafetyFloor: 0.15,
+          x: player.body.x - 135,
+          y: player.body.y - 125,
+          angle: player.body.angle,
+          colors: {
+            hull: '#dbeafe',
+            trim: hCols.accent || '#38bdf8',
+            engine: hCols.engine || '#38bdf8',
+            boost: hCols.boost || '#ffd166',
+            shield: hCols.shield || '#38bdf8'
+          }
+        });
+        handler.isHandlerWingman = true;
+        // Tuned as tanky defensive distraction (stronger hull, draws aggro without stealing kills)
+        handler.maxHull = Math.round(handler.maxHull * 1.35);
+        handler.hull = handler.maxHull;
+        this.world.ships.push(handler);
+        this.world.ais.push(this._createAI(handler));
       }
 
       // Allied Escort Hangar & Wingman Uplink buffs across all allied combat ships (including Union Picket!)
@@ -3859,7 +3926,693 @@
       }
     }
 
-    /** Phase 2: Bounded Planetary Sector Perimeter Disengage (fly past outer ring for 3s to emergency-jump out) */
+    /** Campaign 2.0: Initialize Tier 1 (Safe Extract) vs Tier 2 (Greedy Bonus) Push-Your-Luck Objective Tracker */
+    _initCampaignTieredObjective(mission) {
+      if (!mission) return;
+      let initEnemies = 0;
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const s = this.world.ships[i];
+        if (s && s.team === 'enemy' && s.alive && !s.isFreighter && !s.isCaptureTarget) initEnemies++;
+      }
+      this.world.tieredObjective = {
+        active: true,
+        mode: mission.mode || 'denial_skirmish',
+        initEnemies: Math.max(1, initEnemies),
+        tier1Done: false,
+        tier2Done: false,
+        announcedTier1: false,
+        tier1Desc: mission.tier1Desc || 'Complete primary objective to unlock green extraction perimeter',
+        tier2Desc: mission.tier2Desc || 'Clear all remaining hostiles for Tier 2 Bonus (+2 Prestige)'
+      };
+    }
+
+    /** Campaign 2.0: Evaluate Tier 1 & Tier 2 completion and light the 2.5km perimeter ring GREEN when Tier 1 clears! */
+    _updateCampaignTieredObjective(dt) {
+      const to = this.world.tieredObjective;
+      const perim = this.world.perimeter;
+      const ships = this.world.ships || [];
+      if (!to || !to.active) return;
+
+      // Track basic combat salvage from enemy kills (Section 11: NO free death handout, keep earned combat salvage!)
+      for (let i = 0; i < ships.length; i++) {
+        const s = ships[i];
+        if (!s || s.alive || s._salvageAwarded) continue;
+        if (s.team === 'enemy') {
+          s._salvageAwarded = true;
+          const sc = (s.def && s.def.scale) || 1;
+          this.world.combatSalvageEarned = (this.world.combatSalvageEarned || 0) + (sc >= 6 ? 38 : sc >= 3 ? 22 : 12);
+        }
+      }
+
+      if (!to.tier1Done) {
+        if (this.world.wreckPod && this.world.wreckPod.active) {
+          if (this.world.wreckPod.recovered) to.tier1Done = true;
+        } else if (this.world.aravelGate && this.world.aravelGate.active) {
+          const g = this.world.aravelGate;
+          const aliveDemolishers = g.demolishers.filter((d) => d && d.alive).length;
+          if (aliveDemolishers === 0) to.tier1Done = true;
+        } else if (this.world.capture && this.world.capture.active) {
+          if (this.world.capture.state === 'captured') to.tier1Done = true;
+        } else if (this.world.convoy && this.world.convoy.active) {
+          const c = this.world.convoy;
+          if (c.side === 'raid' && c.attackerScore >= 2) to.tier1Done = true;
+          if (c.side === 'escort' && c.freightersSafe >= 2) to.tier1Done = true;
+        } else {
+          let aliveE = 0;
+          for (let i = 0; i < ships.length; i++) {
+            const s = ships[i];
+            if (s && s.team === 'enemy' && s.alive && !s.isFreighter && !s.isCaptureTarget) aliveE++;
+          }
+          const killed = Math.max(0, to.initEnemies - aliveE);
+          if (killed >= Math.max(1, Math.ceil(to.initEnemies * 0.5))) {
+            to.tier1Done = true;
+          }
+        }
+      }
+
+      if (to.tier1Done && !to.announcedTier1) {
+        to.announcedTier1 = true;
+        if (perim) perim.extractReady = true;
+        if (this.world.player && this.effects) {
+          this.effects.spawnCallout(
+            this.world.player.body.x,
+            this.world.player.body.y - 76,
+            'TIER 1 COMPLETE — GREEN PERIMETER OPEN (OR STAY FOR TIER 2!)',
+            '#34d399',
+            1.28
+          );
+        }
+        if (this.audio && typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(1.32);
+        }
+      }
+    }
+
+    /** Section 11: Spawn drifting Wreck Recovery Pod containing the player's dropped Field Mod */
+    _spawnWreckRecoveryPod(mission) {
+      const px = 480;
+      const py = -260;
+      this.world.wreckPod = {
+        active: true,
+        x: px,
+        y: py,
+        radius: 210,
+        progress: 0,
+        duration: 4.5,
+        recovered: false,
+        modId: mission.wreckModId || null,
+        modName: mission.wreckModName || 'FIELD MOD'
+      };
+    }
+
+    _updateWreckRecoveryPod(dt) {
+      const wp = this.world.wreckPod;
+      const player = this.world.player;
+      if (!wp || !wp.active || wp.recovered || !player || !player.alive) return;
+      const d = HB.Math.dist(player.body.x, player.body.y, wp.x, wp.y);
+      wp.playerInside = d <= wp.radius;
+      if (wp.playerInside) {
+        wp.progress = Math.min(1, wp.progress + dt / Math.max(1, wp.duration));
+        if (wp.progress >= 1) {
+          wp.recovered = true;
+          this.effects.spawnCallout(
+            wp.x,
+            wp.y - 44,
+            `WRECK RECOVERED: ${wp.modName.toUpperCase()}!`,
+            '#52e5b7',
+            1.35
+          );
+          if (this.audio && typeof this.audio.playMatchResult === 'function') {
+            this.audio.playMatchResult(true);
+          }
+        }
+      } else {
+        wp.progress = Math.max(0, wp.progress - dt * 0.15);
+      }
+    }
+
+    /** Act 3 Finale: Spawn the Ancient Aravel Gate Megastructure + Union Gate-Buster Demolition Barges */
+    _spawnAravelGateSetPiece(mission) {
+      const gx = 0;
+      const gy = -520;
+      const uFac = HB.Factions ? HB.Factions.getFaction('union') : null;
+      const uCols = (uFac && uFac.colors) || {};
+      const demolishers = [];
+      const coords = [
+        { x: -640, y: -780 },
+        { x: 640, y: -780 }
+      ];
+      for (let i = 0; i < coords.length; i++) {
+        const b = new HB.Ship({
+          id: `union_gate_buster_${i + 1}`,
+          name: `UNION GATE-BUSTER 0${i + 1}`,
+          team: 'enemy',
+          factionId: 'union',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: 'corvette_mk1',
+          x: coords[i].x,
+          y: coords[i].y,
+          angle: Math.atan2(gy - coords[i].y, gx - coords[i].x),
+          colors: {
+            hull: '#d1fae5',
+            trim: uCols.accent || '#34d399',
+            engine: '#4ade80',
+            boost: '#bef264',
+            shield: '#34d399'
+          }
+        });
+        b.isGateDemolisher = true;
+        this.world.ships.push(b);
+        this.world.ais.push(this._createAI(b));
+        demolishers.push(b);
+      }
+      this.world.aravelGate = {
+        active: true,
+        x: gx,
+        y: gy,
+        radius: 210,
+        integrity: 100,
+        demolishers,
+        pulsePhase: 0
+      };
+    }
+
+    _updateAravelGateSetPiece(dt) {
+      const g = this.world.aravelGate;
+      if (!g || !g.active) return;
+      g.pulsePhase += dt * 1.4;
+      for (let i = 0; i < g.demolishers.length; i++) {
+        const d = g.demolishers[i];
+        if (!d || !d.alive) continue;
+        const dist = HB.Math.dist(d.body.x, d.body.y, g.x, g.y);
+        if (dist < g.radius + 130) {
+          g.integrity = Math.max(15, g.integrity - dt * 1.8);
+        }
+      }
+    }
+
+    /** Section 10: Initialize the 20-Event "Living Sector Deck" Mid-Fight Director */
+    _initLivingSectorEvents(rolledEvents, mission) {
+      const queue = (rolledEvents || []).map((ev, idx) => ({
+        def: ev,
+        triggerAt: idx === 0 ? 28 + Math.random() * 10 : 54 + Math.random() * 12,
+        triggered: false
+      }));
+      this.world.sectorEvents = {
+        active: true,
+        elapsed: 0,
+        queue,
+        triggeredIds: [],
+        rings: [], // { id, kind, label, x, y, radius, progress, duration, color, completed, vx, vy, shipRef }
+        trackedShips: [], // { kind, ship, timer, rewardApplied }
+        results: {
+          heroicRescue: false,
+          bonusPrestige: 0,
+          bonusPrestigeReason: '',
+          bonusSalvage: 0,
+          fuelStarvedFaction: null,
+          revealHiddenSector: false,
+          grantDrydockDiscount: false,
+          bonusModRoll: false,
+          unionTrustBonus: 0
+        },
+        mission
+      };
+    }
+
+    /** Tick queued Living Sector Events, proximity hold-rings, timed ally helpers & Solar Flare */
+    _updateLivingSectorEvents(dt) {
+      const se = this.world.sectorEvents;
+      const player = this.world.player;
+      if (!se || !se.active || !player || !player.alive) return;
+      se.elapsed += dt;
+
+      // Solar Flare countdown (Event #18)
+      if ((this.world.solarFlareTimer || 0) > 0) {
+        this.world.solarFlareTimer = Math.max(0, this.world.solarFlareTimer - dt);
+        if (this.world.solarFlareTimer <= 0 && this._solarFlareBackup) {
+          this._solarFlareBackup.forEach((entry) => {
+            if (entry.ship && entry.ship.def) {
+              entry.ship.def.shieldEnergyPerDamage = entry.origDrain;
+            }
+          });
+          this._solarFlareBackup = null;
+        }
+      }
+
+      // Trigger queued events at their natural moment (30s+ or immediately after Tier 1 unlocks!)
+      const tier1 = Boolean(this.world.tieredObjective && this.world.tieredObjective.tier1Done);
+      for (let i = 0; i < se.queue.length; i++) {
+        const item = se.queue[i];
+        if (item.triggered) continue;
+        if (se.elapsed >= item.triggerAt || (i === 0 && tier1 && se.elapsed >= 12)) {
+          item.triggered = true;
+          this._triggerLivingSectorEvent(item.def);
+        }
+      }
+
+      // Tick proximity hold-rings (Repair Tender, Stranded Pilot, Wiping Buoy, Jettisoned Core, Black-Box Beacon)
+      for (let i = 0; i < se.rings.length; i++) {
+        const r = se.rings[i];
+        if (r.completed) continue;
+        if (r.shipRef && r.shipRef.alive) {
+          r.x = r.shipRef.body.x;
+          r.y = r.shipRef.body.y;
+        } else {
+          r.x += (r.vx || 0) * dt;
+          r.y += (r.vy || 0) * dt;
+        }
+        const d = HB.Math.dist(player.body.x, player.body.y, r.x, r.y);
+        r.playerInside = d <= r.radius;
+        if (r.playerInside) {
+          r.progress = Math.min(1, r.progress + dt / Math.max(1, r.duration));
+          if (r.progress >= 1) {
+            r.completed = true;
+            this._completeSectorEventRing(r);
+          }
+        } else {
+          r.progress = Math.max(0, r.progress - dt * 0.14);
+        }
+      }
+
+      // Tick tracked ships (Big Brother timer, Stray Tanker / Smuggler / Bounty Hunter kills, Eager Rookie / Disabled Corvette survival)
+      for (let i = 0; i < se.trackedShips.length; i++) {
+        const ts = se.trackedShips[i];
+        if (ts.done) continue;
+        if (ts.kind === 'big_brother') {
+          ts.timer -= dt;
+          if (ts.timer <= 0 && ts.ship && ts.ship.alive) {
+            ts.done = true;
+            ts.ship.alive = false;
+            this.effects.spawnCallout(ts.ship.body.x, ts.ship.body.y - 36, 'BIG BROTHER JUMPING OUT!', '#52e5b7', 1.1);
+          }
+        } else if (ts.kind === 'stray_tanker' && ts.ship && !ts.ship.alive) {
+          ts.done = true;
+          se.results.fuelStarvedFaction = this.enemyFaction || 'concord';
+          this.effects.spawnCallout(player.body.x, player.body.y - 60, 'STRAY TANKER SUNK — ENEMY FUEL STARVED!', '#f59e0b', 1.25);
+        } else if (ts.kind === 'smuggler_sprint' && ts.ship && !ts.ship.alive) {
+          ts.done = true;
+          se.results.bonusSalvage += 55;
+          this.effects.spawnCallout(player.body.x, player.body.y - 60, 'SMUGGLER INTERCEPTED (+55 SALVAGE)!', '#facc15', 1.25);
+        } else if (ts.kind === 'bounty_hunter' && ts.ship && !ts.ship.alive) {
+          ts.done = true;
+          se.results.bonusPrestige += 2;
+          se.results.bonusPrestigeReason = 'Bounty Hunter downed';
+          this.effects.spawnCallout(player.body.x, player.body.y - 60, 'BOUNTY HUNTER DOWNED (+2 PRESTIGE)!', '#fb7185', 1.3);
+        } else if (ts.kind === 'disabled_corvette' && ts.ship && ts.ship.alive) {
+          const distEdge = Math.hypot(ts.ship.body.x, ts.ship.body.y);
+          if (distEdge >= 2100) {
+            ts.done = true;
+            ts.ship.alive = false;
+            se.results.bonusPrestige += 1;
+            se.results.bonusPrestigeReason = 'Disabled Corvette escorted';
+            se.results.bonusSalvage += 35;
+            this.effects.spawnCallout(player.body.x, player.body.y - 60, 'DISABLED CORVETTE SAFE (+1 PR · +35 SALVAGE)!', '#52e5b7', 1.25);
+          }
+        }
+      }
+    }
+
+    _completeSectorEventRing(r) {
+      const se = this.world.sectorEvents;
+      const player = this.world.player;
+      if (!se || !player) return;
+      if (r.kind === 'repair_tender') {
+        const heal = Math.round(player.maxHull * 0.35);
+        player.hull = Math.min(player.maxHull, player.hull + heal);
+        this.effects.spawnCallout(player.body.x, player.body.y - 54, `HULL PATCHED (+${heal} HP)!`, '#34d399', 1.28);
+      } else if (r.kind === 'stranded_pilot') {
+        se.results.heroicRescue = true;
+        this.effects.spawnCallout(r.x, r.y - 44, 'PILOT RESCUED (+1 PRESTIGE)!', '#38bdf8', 1.3);
+      } else if (r.kind === 'wiping_buoy') {
+        se.results.revealHiddenSector = true;
+        this.effects.spawnCallout(r.x, r.y - 44, 'NAV-LOGS DECODED — HIDDEN SECTOR REVEALED!', '#38bdf8', 1.3);
+      } else if (r.kind === 'jettisoned_core') {
+        se.results.bonusModRoll = true;
+        this.effects.spawnCallout(r.x, r.y - 44, 'HIGH-TECH CORE SCOOPED — BONUS FIELD MOD!', '#facc15', 1.3);
+      } else if (r.kind === 'black_box_beacon') {
+        se.results.grantDrydockDiscount = true;
+        this.effects.spawnCallout(r.x, r.y - 44, 'BLACK-BOX RECOVERED — 40% OFF NEXT DRYDOCK!', '#facc15', 1.3);
+      }
+      if (this.audio && typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.4);
+    }
+
+    /** Execute any of the 20 Living Sector Deck events in live combat */
+    _triggerLivingSectorEvent(ev) {
+      const se = this.world.sectorEvents;
+      const player = this.world.player;
+      if (!ev || !se || !player) return;
+      se.triggeredIds.push(ev.id);
+
+      // Show crisp 1984 OVA mid-fight radio toast
+      if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+        this.hud.showCombatRadioToast(
+          {
+            speaker: ev.radioSpeaker,
+            role: ev.radioRole,
+            color: ev.radioColor,
+            text: ev.radioText
+          },
+          5.5
+        );
+      }
+      if (this.effects) {
+        this.effects.spawnCallout(
+          player.body.x,
+          player.body.y - 84,
+          `⚡ SECTOR EVENT: ${ev.name.toUpperCase()}`,
+          ev.radioColor || '#f59e0b',
+          1.25
+        );
+      }
+
+      const ang = Math.random() * Math.PI * 2;
+      const sx = player.body.x + Math.cos(ang) * 620;
+      const sy = player.body.y + Math.sin(ang) * 620;
+      const pFac = this.playerFaction || 'treaty';
+      const eFac = this.enemyFaction || 'concord';
+      const thirdFac = ['treaty', 'concord', 'freehold'].find((f) => f !== pFac && f !== eFac) || 'freehold';
+
+      const spawnEventShip = (cfg) => {
+        const sh = new HB.Ship(
+          Object.assign(
+            {
+              diplomacy: this.world.diplomacy,
+              isPlayer: false,
+              x: sx,
+              y: sy,
+              angle: Math.atan2(player.body.y - sy, player.body.x - sx)
+            },
+            cfg
+          )
+        );
+        this.world.ships.push(sh);
+        this.world.ais.push(this._createAI(sh));
+        return sh;
+      };
+
+      switch (ev.id) {
+        case 'big_brother': {
+          const vet = spawnEventShip({
+            id: 'evt_big_brother',
+            name: 'VETERAN · BIG BROTHER',
+            team: 'player',
+            factionId: pFac,
+            shipDefId: 'corvette_mk1'
+          });
+          se.trackedShips.push({ kind: 'big_brother', ship: vet, timer: 45, done: false });
+          break;
+        }
+        case 'eager_rookie': {
+          const rook = spawnEventShip({
+            id: 'evt_eager_rookie',
+            name: 'ROOKIE "PIP"',
+            team: 'player',
+            factionId: pFac,
+            shipDefId: 'fighter_mk1'
+          });
+          se.trackedShips.push({ kind: 'eager_rookie', ship: rook, done: false });
+          break;
+        }
+        case 'reactor_misfire': {
+          const target = this.world.ships.find((s) => s && s.team === 'enemy' && s.alive && !s.isFreighter);
+          if (target) {
+            target.energy = 0;
+            target.shieldActive = false;
+            target.overheated = true;
+            target.overheatStallTimer = 10.0;
+            this.effects.spawnCallout(target.body.x, target.body.y - 48, 'CORE VENTING — SHIELDS DOWN 10S!', '#52e5b7', 1.25);
+          }
+          break;
+        }
+        case 'repair_tender': {
+          const tug = spawnEventShip({
+            id: 'evt_repair_tender',
+            name: 'REPAIR TUG-09',
+            team: 'player',
+            factionId: 'union',
+            shipDefId: 'freighter_mk1'
+          });
+          se.rings.push({
+            id: 'ring_repair',
+            kind: 'repair_tender',
+            label: 'REPAIR TUG (5S HULL PATCH)',
+            x: tug.body.x,
+            y: tug.body.y,
+            radius: 220,
+            progress: 0,
+            duration: 5.0,
+            color: '#34d399',
+            completed: false,
+            shipRef: tug
+          });
+          break;
+        }
+        case 'union_clearance': {
+          const buoy = new HB.Ship({
+            id: 'evt_union_buoy',
+            name: 'UNION ALLY TURRET',
+            team: 'player',
+            factionId: 'union',
+            diplomacy: this.world.diplomacy,
+            isPlayer: false,
+            shipDefId: 'orbital_sat_mk1',
+            x: player.body.x + 260,
+            y: player.body.y - 180,
+            angle: 0
+          });
+          buoy.isOrbitalBase = true;
+          this.world.ships.push(buoy);
+          break;
+        }
+        case 'stray_tanker': {
+          const tanker = spawnEventShip({
+            id: 'evt_stray_tanker',
+            name: 'STRAY FUEL TANKER',
+            team: 'enemy',
+            factionId: eFac,
+            shipDefId: 'freighter_mk1'
+          });
+          se.trackedShips.push({ kind: 'stray_tanker', ship: tanker, done: false });
+          break;
+        }
+        case 'jettisoned_core': {
+          se.rings.push({
+            id: 'ring_core',
+            kind: 'jettisoned_core',
+            label: 'JETTISONED CORE (4S FOR FIELD MOD)',
+            x: player.body.x + 360,
+            y: player.body.y - 240,
+            vx: 10,
+            vy: -8,
+            radius: 175,
+            progress: 0,
+            duration: 4.0,
+            color: '#facc15',
+            completed: false
+          });
+          break;
+        }
+        case 'smuggler_sprint': {
+          const smug = spawnEventShip({
+            id: 'evt_smuggler',
+            name: 'QUIET SMUGGLER (+55 SALVAGE)',
+            team: 'enemy',
+            factionId: thirdFac,
+            shipDefId: 'fighter_mk1'
+          });
+          se.trackedShips.push({ kind: 'smuggler_sprint', ship: smug, done: false });
+          break;
+        }
+        case 'bounty_hunter': {
+          const bh = spawnEventShip({
+            id: 'evt_bounty_hunter',
+            name: 'BOUNTY ACE (+2 PR)',
+            team: 'enemy',
+            factionId: eFac,
+            shipDefId: 'corvette_mk1'
+          });
+          se.trackedShips.push({ kind: 'bounty_hunter', ship: bh, done: false });
+          break;
+        }
+        case 'jealous_showoff': {
+          const rival = spawnEventShip({
+            id: 'evt_jealous_showoff',
+            name: 'CAPT. VERRICK (RIVAL)',
+            team: 'player',
+            factionId: pFac,
+            shipDefId: 'corvette_mk1'
+          });
+          se.trackedShips.push({ kind: 'jealous_showoff', ship: rival, done: false });
+          break;
+        }
+        case 'stranded_pilot': {
+          se.rings.push({
+            id: 'ring_pod',
+            kind: 'stranded_pilot',
+            label: 'ESCAPE POD · RESCUE (5S · +1 PR)',
+            x: player.body.x - 340,
+            y: player.body.y + 240,
+            vx: -8,
+            vy: 6,
+            radius: 185,
+            progress: 0,
+            duration: 5.0,
+            color: '#38bdf8',
+            completed: false
+          });
+          break;
+        }
+        case 'union_distress': {
+          const barge = spawnEventShip({
+            id: 'evt_union_barge',
+            name: 'HEARTH GRAIN BARGE',
+            team: 'player',
+            factionId: 'union',
+            shipDefId: 'freighter_mk1',
+            x: player.body.x + 320,
+            y: player.body.y + 260
+          });
+          spawnEventShip({
+            id: 'evt_union_raider',
+            name: 'BARGE RAIDER',
+            team: 'enemy',
+            factionId: 'freehold',
+            shipDefId: 'fighter_mk1',
+            x: barge.body.x + 260,
+            y: barge.body.y
+          });
+          se.trackedShips.push({ kind: 'union_distress', ship: barge, done: false });
+          break;
+        }
+        case 'wiping_buoy': {
+          se.rings.push({
+            id: 'ring_buoy',
+            kind: 'wiping_buoy',
+            label: 'WIPING SENSOR BUOY (8S · REVEAL HUB)',
+            x: player.body.x + 420,
+            y: player.body.y + 220,
+            vx: 0,
+            vy: 0,
+            radius: 210,
+            progress: 0,
+            duration: 8.0,
+            color: '#38bdf8',
+            completed: false
+          });
+          break;
+        }
+        case 'disabled_corvette': {
+          const crip = spawnEventShip({
+            id: 'evt_disabled_corv',
+            name: 'DISABLED CORVETTE',
+            team: 'player',
+            factionId: pFac,
+            shipDefId: 'corvette_mk1',
+            x: player.body.x - 240,
+            y: player.body.y - 260
+          });
+          crip.hull = Math.round(crip.maxHull * 0.45);
+          if (crip.def) crip.def.maxCruiseSpeed = Math.round((crip.def.maxCruiseSpeed || 220) * 0.55);
+          se.trackedShips.push({ kind: 'disabled_corvette', ship: crip, done: false });
+          break;
+        }
+        case 'black_box_beacon': {
+          se.rings.push({
+            id: 'ring_bbox',
+            kind: 'black_box_beacon',
+            label: 'BLACK-BOX BEACON (4S · 40% DRYDOCK OFF)',
+            x: player.body.x - 360,
+            y: player.body.y - 220,
+            vx: 4,
+            vy: 4,
+            radius: 180,
+            progress: 0,
+            duration: 4.0,
+            color: '#facc15',
+            completed: false
+          });
+          break;
+        }
+        case 'third_party_ambush': {
+          for (let k = 0; k < 2; k++) {
+            spawnEventShip({
+              id: `evt_third_party_${k + 1}`,
+              name: `${thirdFac.toUpperCase()} RAIDER-0${k + 1}`,
+              team: 'enemy',
+              factionId: thirdFac,
+              shipDefId: 'fighter_mk1',
+              x: sx + k * 90,
+              y: sy + k * 60
+            });
+          }
+          break;
+        }
+        case 'lantern_cut_collapse': {
+          if (HB.Asteroid) {
+            for (let k = 0; k < 6; k++) {
+              this.world.asteroids.push(
+                new HB.Asteroid({
+                  x: player.body.x + HB.Math.randRange(-480, 480),
+                  y: player.body.y - 520,
+                  radius: HB.Math.randRange(26, 42),
+                  vx: HB.Math.randRange(-25, 25),
+                  vy: HB.Math.randRange(65, 110)
+                })
+              );
+            }
+          }
+          break;
+        }
+        case 'solar_flare': {
+          this.world.solarFlareTimer = 15.0;
+          this._solarFlareBackup = [];
+          for (let i = 0; i < this.world.ships.length; i++) {
+            const s = this.world.ships[i];
+            if (s && s.def && s.def.hasShield) {
+              this._solarFlareBackup.push({ ship: s, origDrain: s.def.shieldEnergyPerDamage || 0.72 });
+              s.def.shieldEnergyPerDamage = (s.def.shieldEnergyPerDamage || 0.72) * 2.0;
+            }
+          }
+          break;
+        }
+        case 'drifting_minefield': {
+          const mineDef = HB.Data && HB.Data.getWeapon('drift_mine');
+          if (mineDef && HB.Projectile) {
+            for (let k = 0; k < 5; k++) {
+              this.world.projectiles.push(
+                new HB.Projectile({
+                  owner: null,
+                  team: 'neutral',
+                  weapon: mineDef,
+                  x: player.body.x + 280 + k * 68,
+                  y: player.body.y - 260 + k * 42,
+                  angle: Math.PI * 0.5,
+                  inheritVx: -14,
+                  inheritVy: 22
+                })
+              );
+            }
+          }
+          break;
+        }
+        case 'transponder_leak': {
+          spawnEventShip({
+            id: 'evt_leak_reinforce',
+            name: 'INTERCEPTOR CORVETTE',
+            team: 'enemy',
+            factionId: eFac,
+            shipDefId: 'corvette_mk1'
+          });
+          break;
+        }
+        default:
+          break;
+      }
+    }
+
+    /** Phase 2 + Campaign 2.0: Bounded Sector Perimeter (GREEN Tier 1 Safe Extraction Win OR Amber Emergency Retreat!) */
     _updateCampaignPerimeter(dt) {
       const perim = this.world.perimeter;
       const player = this.world.player;
@@ -3868,18 +4621,35 @@
       if (dist > perim.radius) {
         perim.timer += dt;
         if (perim.timer >= perim.maxTimer) {
-          this._finishMatch(false, {
-            eyebrow: 'EMERGENCY JUMP COMPLETE',
-            heading: 'DISENGAGED',
-            subtitle: 'Fleet jumped clear of the orbital perimeter intact.'
-          }, true);
+          if (perim.extractReady) {
+            this._finishMatch(
+              true,
+              {
+                eyebrow: 'TIER 1 EXTRACTION COMPLETE',
+                heading: 'SAFE VICTORY',
+                subtitle: 'Primary objective secured — fleet jumped out cleanly across the green perimeter (+1 Prestige).',
+                tier: 1
+              },
+              false
+            );
+          } else {
+            this._finishMatch(
+              false,
+              {
+                eyebrow: 'EMERGENCY JUMP COMPLETE',
+                heading: 'DISENGAGED',
+                subtitle: 'Fleet jumped clear of the orbital perimeter intact.'
+              },
+              true
+            );
+          }
         }
       } else {
         perim.timer = Math.max(0, perim.timer - dt * 2.0);
       }
     }
 
-    /** Unified match completion router (handles both Skirmish & Campaign Debrief cleanly) */
+    /** Unified match completion router (handles Skirmish + Campaign 2.0 Tiered Wins, Wreck Recovery, Living Events & Pivots) */
     _finishMatch(won, customOutcome, disengaged) {
       this.state = won ? 'VICTORY' : 'DEFEAT';
       this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
@@ -3899,23 +4669,60 @@
         const capturedIntact = Boolean(this.world.capture && this.world.capture.state === 'captured');
         const cutCollapsed = Boolean(this.world.beltCrossing && this.world.beltCrossing.collapsing);
         const playerKilled = Boolean(this.world.player && !this.world.player.alive);
+        const wreckRecovered = Boolean(this.world.wreckPod && this.world.wreckPod.recovered);
+        const solarFlareActive = Boolean((this.world.solarFlareTimer || 0) > 0);
+        const tier = won ? (outcome && outcome.tier === 1 ? 1 : 2) : 0;
+
+        // Evaluate survival-based Living Sector Events on victory (Eager Rookie, Union Distress, Jealous Show-Off)
+        const se = this.world.sectorEvents;
+        const eventResults = se ? Object.assign({}, se.results) : {};
+        if (se && won) {
+          for (let i = 0; i < se.trackedShips.length; i++) {
+            const ts = se.trackedShips[i];
+            if (ts.kind === 'eager_rookie' && ts.ship && ts.ship.alive) {
+              eventResults.bonusPrestige = (eventResults.bonusPrestige || 0) + 1;
+              eventResults.bonusPrestigeReason = 'Kept Eager Rookie alive';
+            } else if (ts.kind === 'union_distress' && ts.ship && ts.ship.alive) {
+              eventResults.unionTrustBonus = (eventResults.unionTrustBonus || 0) + 14;
+            } else if (ts.kind === 'jealous_showoff') {
+              eventResults.bonusPrestige = (eventResults.bonusPrestige || 0) + 2;
+              eventResults.bonusPrestigeReason = 'Outflew Jealous Show-Off';
+            }
+          }
+        }
+
         const debrief = this.campaign.completeSortie({
           victory: Boolean(won),
+          tier,
           disengaged: Boolean(disengaged),
           provokedUnion,
+          collateralUnion: provokedUnion,
           capturedIntact,
           cutCollapsed,
-          playerKilled
+          playerKilled,
+          wreckRecovered,
+          solarFlareActive,
+          combatSalvage: this.world.combatSalvageEarned || 0,
+          eventResults
         });
+        const prof = this.campaign.getFactionProfile ? this.campaign.getFactionProfile() : null;
         if (!outcome) {
           outcome = {
             eyebrow: `${m ? m.code : 'SORTIE'} · ${m ? m.title.toUpperCase() : 'CAMPAIGN'}`,
-            heading: won ? 'SORTIE VICTORY' : 'HULL LOST · NEURAL SYNC',
+            heading: won
+              ? debrief && debrief.campaignCompleted
+                ? 'ARAVEL GATE SECURED'
+                : tier === 2
+                  ? 'TIER 2 VICTORY'
+                  : 'SORTIE VICTORY'
+              : 'HULL LOST · NEURAL SYNC',
             subtitle: won
-              ? 'Objective achieved. Pick a Field Mod below — Aravel map & supply lines updated.'
+              ? debrief && debrief.campaignCompleted
+                ? debrief.campaignEnding
+                : 'Objective achieved. Pick a Field Mod below — Story Clock & Aravel map updated.'
               : playerKilled && debrief
-                ? `Osteron Decant Bay restored Bellar Draft #${debrief.cloneDraft} (+${debrief.salvageEarned} Salvage). Upgrade at Drydock and strike again.`
-                : 'Regroup at Osteron Drydock, upgrade your frame, and retry the operation.'
+                ? `${prof ? prof.bayName : 'Decant Bay'} restored ${debrief.cloneLabel}${debrief.signalLag ? ' (Signal Lag)' : ''}. Kept +${debrief.salvageEarned} combat Salvage.`
+                : 'Regroup at Drydock, upgrade your frame, and pick your next op.'
           };
         }
         outcome.isCampaign = true;
@@ -5046,12 +5853,24 @@
         this._updateSurvival(dt);
       }
 
-      // Phase 2: Update Intact Station Capture, Belt-Crossing Satellites & Bounded Tactical Perimeter Disengage
+      // Phase 2 + Campaign 2.0: Capture, Belt Crossings, Wreck Recovery, Gate Set-Piece, 20-Event Director, Tiered Escapes & Perimeter
       if (this.state === 'PLAYING' && this.world.capture && this.world.capture.active) {
         this._updateCaptureObjective(dt);
       }
       if (this.state === 'PLAYING' && this.world.beltCrossing && this.world.beltCrossing.active) {
         this._updateBeltCrossing(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.wreckPod && this.world.wreckPod.active) {
+        this._updateWreckRecoveryPod(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.aravelGate && this.world.aravelGate.active) {
+        this._updateAravelGateSetPiece(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.sectorEvents && this.world.sectorEvents.active) {
+        this._updateLivingSectorEvents(dt);
+      }
+      if (this.state === 'PLAYING' && this.world.tieredObjective && this.world.tieredObjective.active) {
+        this._updateCampaignTieredObjective(dt);
       }
       if (this.state === 'PLAYING' && this.world.perimeter && this.world.perimeter.active) {
         this._updateCampaignPerimeter(dt);
