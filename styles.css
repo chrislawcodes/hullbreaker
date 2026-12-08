@@ -6553,5 +6553,1137 @@ body {
   color: #f1f5f9;
 }
 
+/* ============================================================================
+   BITTER ORBIT — ONBOARDING, FRONT DOOR, 2-STEP CAMPAIGN & CLEAN ARCADE HUD
+   ============================================================================ */
+
+/* 1. Front Door Title Screen (#overlay-landing) */
+.landing-screen {
+  background: radial-gradient(circle at 50% 44%, rgba(6, 14, 28, 0.52) 0%, rgba(3, 7, 15, 0.84) 72%);
+  backdrop-filter: blur(2px);
+}
+
+.landing-card {
+  width: min(560px, 92vw);
+  padding: 34px 36px 28px;
+  border-radius: 12px;
+  background: rgba(7, 13, 24, 0.88);
+  border: 1px solid rgba(76, 201, 240, 0.34);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.landing-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #7dd3fc;
+  opacity: 0.9;
+}
+
+.landing-wordmark {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 50px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.02;
+  color: #f4fbff;
+  text-shadow: 0 0 28px rgba(56, 189, 248, 0.36);
+}
+
+.landing-tagline {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #a8bfd8;
+  max-width: 440px;
+}
+
+.landing-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-btn-main {
+  width: 100%;
+  padding: 15px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+.lbtn-title {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.lbtn-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.landing-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.landing-btn-sub {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border-radius: 8px;
+  background: rgba(15, 25, 42, 0.85);
+  border: 1px solid rgba(148, 175, 206, 0.28);
+}
+
+.landing-btn-sub:hover {
+  border-color: rgba(76, 201, 240, 0.65);
+  background: rgba(20, 36, 58, 0.92);
+}
+
+.lbtn-title-sm {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #edf5ff;
+}
+
+.lbtn-sub-sm {
+  font-size: 11px;
+  color: #8fa6c2;
+}
+
+.landing-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 4px;
+}
+
+.landing-text-link {
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #8ab4d8;
+  cursor: pointer;
+}
+
+.landing-text-link:hover {
+  color: #e0f2fe;
+  text-decoration: underline;
+}
+
+.landing-guide-box {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: rgba(4, 10, 20, 0.88);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+.lgb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.lgb-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 175, 206, 0.14);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #9fb4cc;
+}
+
+.lgb-keys kbd {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(148, 175, 206, 0.28);
+  color: #f1f5f9;
+  font-size: 10px;
+}
+
+/* 2. 3-Faction Contract Picker (#overlay-faction-contract) */
+.contract-screen {
+  background: rgba(3, 7, 16, 0.84);
+  backdrop-filter: blur(4px);
+}
+
+.contract-card {
+  width: min(980px, 94vw);
+  padding: 28px 30px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contract-eyebrow {
+  color: #52e5b7;
+  letter-spacing: 0.18em;
+}
+
+.contract-heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #f2f8ff;
+}
+
+.contract-sub {
+  margin: 0 auto 4px;
+  max-width: 680px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #9cb3cc;
+}
+
+.contract-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.contract-faction-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 16px;
+  border-radius: 9px;
+  background: rgba(10, 18, 32, 0.92);
+  border: 1px solid rgba(148, 175, 206, 0.26);
+  color: #e2ecf8;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.contract-faction-card:hover {
+  transform: translateY(-2px);
+}
+
+.cfc-treaty {
+  border-top: 3px solid #38bdf8;
+}
+.cfc-treaty:hover {
+  border-color: #38bdf8;
+  background: rgba(14, 30, 50, 0.95);
+  box-shadow: 0 10px 28px rgba(56, 189, 248, 0.18);
+}
+
+.cfc-concord {
+  border-top: 3px solid #e11d48;
+}
+.cfc-concord:hover {
+  border-color: #fb7185;
+  background: rgba(36, 14, 24, 0.95);
+  box-shadow: 0 10px 28px rgba(225, 29, 72, 0.2);
+}
+
+.cfc-freehold {
+  border-top: 3px solid #f59e0b;
+}
+.cfc-freehold:hover {
+  border-color: #fbbf24;
+  background: rgba(36, 24, 10, 0.95);
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.2);
+}
+
+.cfc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cfc-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2f1ff;
+}
+
+.cfc-bay {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #8fa6c2;
+}
+
+.cfc-name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+.cfc-blurb {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #adc1d8;
+  flex: 1;
+}
+
+.cfc-traits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 175, 206, 0.15);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.cfc-cta {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+}
+.cfc-concord .cfc-cta { color: #fda4af; }
+.cfc-freehold .cfc-cta { color: #fcd34d; }
+
+.contract-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-contract-back {
+  padding: 8px 18px;
+  font-size: 11.5px;
+}
+
+/* 3. Command Deck Back-to-Title Button */
+.btn-back-title {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 175, 206, 0.26);
+  color: #9cb3cc;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  margin-right: 4px;
+}
+.btn-back-title:hover {
+  color: #f1f5f9;
+  border-color: rgba(76, 201, 240, 0.55);
+  background: rgba(76, 201, 240, 0.12);
+}
+
+/* 4. Clean Arcade-OVA Combat HUD */
+.hud-top-left-slim {
+  padding: 8px 12px !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+
+.hud-top-left-slim .hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.telemetry-inline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 175, 206, 0.16);
+}
+
+.telemetry-inline .tele-value {
+  font-size: 13px;
+}
+
+.hud-top-right-slim {
+  width: 248px !important;
+  padding: 9px 11px !important;
+}
+
+.slim-lock-row {
+  margin-top: 3px;
+  margin-bottom: 6px;
+}
+
+.enemy-range-pill {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+/* Unified Non-Overlapping Top-Center Stack */
+.hud-top-stack {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(620px, 60vw);
+}
+
+.hud-top-stack > .hud-top-center,
+.hud-top-stack > .tactical-pause-banner,
+.hud-top-stack > .campaign-objective-banner,
+.hud-top-stack > .combat-radio-toast,
+.hud-top-stack > .aptitude-hud {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+}
+
+/* Neural-Sync Aptitude Test Checklist Panel */
+.aptitude-hud {
+  width: min(500px, 56vw);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(7, 14, 26, 0.92);
+  border: 1px solid rgba(76, 201, 240, 0.55);
+  border-left: 3px solid #38bdf8;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.apt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.apt-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.apt-stage-pill {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+.apt-title {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f1f5f9;
+}
+
+.apt-skip-btn {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(148, 175, 206, 0.35);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.apt-skip-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.apt-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.apt-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #e2ecf8;
+}
+
+.apt-step.done {
+  color: #6ee7b7;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+.apt-step .apt-check {
+  font-weight: 900;
+  color: #38bdf8;
+}
+
+.apt-step.done .apt-check {
+  color: #34d399;
+}
+
+.apt-step kbd {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(148, 175, 206, 0.3);
+  font-size: 10px;
+  color: #ffffff;
+}
+
+.apt-tip {
+  font-size: 11px;
+  color: #93c5fd;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 175, 206, 0.16);
+}
+
+/* Fix Truncated Weapon Names in Bottom-Center Combat HUD */
+.hud-bottom-center {
+  min-width: 680px;
+}
+
+.weapons-column {
+  display: flex;
+  gap: 8px;
+}
+
+.weapon-slot {
+  min-width: 184px !important;
+  flex: 1 1 184px;
+}
+
+.weapon-slot .weapon-name {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 12px;
+}
+
+.weapon-slot .weapon-role-badge,
+.weapon-slot .weapon-type-tag {
+  flex-shrink: 0;
+  font-size: 9px;
+  padding: 1px 5px;
+}
+
+/* 5. Clean 2-Step Campaign Shell (1. OPS MAP -> 2. READY ROOM) */
+.campaign-v2-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.camp-top-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: rgba(11, 20, 34, 0.92);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  flex-shrink: 0;
+}
+
+.camp-step-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.camp-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #9cb3cc;
+  cursor: pointer;
+  position: relative;
+}
+
+.camp-step-btn:hover {
+  border-color: rgba(76, 201, 240, 0.55);
+  color: #e2f1ff;
+}
+
+.camp-step-btn.selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.85);
+  color: #f0f9ff;
+}
+
+.cstep-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.camp-step-btn.selected .cstep-num {
+  background: #38bdf8;
+  color: #031120;
+}
+
+.cstep-arrow {
+  color: #5b7494;
+  font-family: var(--font-mono);
+  font-weight: 800;
+}
+
+.camp-alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+.camp-ribbon-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.camp-step-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Floating Map Zoom/Lanes Controls inside Map Canvas */
+.campaign-canvas-wrap {
+  position: relative;
+}
+
+.camp-map-float-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  z-index: 4;
+  padding: 3px;
+  border-radius: 5px;
+  background: rgba(4, 10, 20, 0.78);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+}
+
+/* Slim 1-Row Intel Footer + Supply Popover */
+.camp-intel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(7, 14, 26, 0.82);
+  border: 1px solid rgba(148, 175, 206, 0.16);
+}
+
+.camp-union-inline {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.camp-supply-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.camp-supply-summary-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: rgba(15, 24, 40, 0.9);
+  border: 1px solid rgba(148, 175, 206, 0.28);
+  cursor: pointer;
+}
+
+.camp-supply-summary-btn:hover {
+  border-color: rgba(76, 201, 240, 0.65);
+}
+
+.camp-supply-summary-btn.has-shortage {
+  border-color: rgba(245, 158, 11, 0.72);
+  background: rgba(40, 24, 8, 0.85);
+}
+
+.cssb-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #8fa6c2;
+}
+
+.cssb-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #6ee7b7;
+}
+
+.camp-supply-summary-btn.has-shortage .cssb-status {
+  color: #fbbf24;
+}
+
+.camp-supply-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: rgba(6, 12, 24, 0.97);
+  border: 1px solid rgba(76, 201, 240, 0.55);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.csp-head {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #7dd3fc;
+}
+
+.camp-ops-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.camp-ops-sub-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #7d96b3;
+}
+
+/* Step 1 Bottom Actions: PREPARE SORTIE + Quick LAUNCH */
+.camp-step1-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.camp-prepare-btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 12.5px;
+}
+
+.camp-quick-btn {
+  padding: 11px 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* 6. Campaign Step 2 — Ready Room */
+.camp-ready-room {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.camp-ready-op-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: rgba(12, 24, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  border-left: 3px solid #38bdf8;
+  flex-shrink: 0;
+}
+
+.crob-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.camp-back-map-btn {
+  padding: 6px 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 175, 206, 0.28);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.camp-back-map-btn:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.crob-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.crob-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.crob-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #f4fbff;
+}
+
+.crob-enemy {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+.crob-goal {
+  font-size: 11px;
+  color: #9cb3cc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crob-badges {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.camp-ready-grid {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.camp-ready-ship-card,
+.camp-ready-drydock-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.camp-fit-summary {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #7dd3fc;
+}
+
+/* Preset-First Loadout Cards */
+.preset-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 5px;
+}
+
+.preset-card-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(11, 20, 35, 0.85);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.preset-card-btn:hover {
+  border-color: rgba(76, 201, 240, 0.55);
+  background: rgba(16, 30, 50, 0.92);
+}
+
+.preset-card-btn.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+}
+
+.pc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pc-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #f1f5f9;
+}
+
+.pc-role {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #93c5fd;
+}
+
+.pc-summary {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: #96aec8;
+}
+
+/* Compact 4-Slot Inline Subsystems Strip in Ready Room */
+.ready-subsys-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.ready-subsys-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: rgba(10, 18, 32, 0.85);
+  border: 1px solid rgba(148, 175, 206, 0.2);
+  cursor: pointer;
+  text-align: left;
+}
+
+.ready-subsys-chip:hover {
+  border-color: rgba(76, 201, 240, 0.6);
+  background: rgba(18, 32, 52, 0.9);
+}
+
+.rsc-slot {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #7d96b3;
+}
+
+.rsc-val {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #e0f2fe;
+}
+
+.camp-ready-footer {
+  flex-shrink: 0;
+}
+
+/* 7. Unified REFIT Tab (Preset-First + Edit Hardpoints Toggle) */
+.refit-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(12, 20, 34, 0.88);
+  border: 1px solid rgba(148, 175, 206, 0.2);
+  flex-shrink: 0;
+}
+
+.refit-mode-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.refit-mode-btn {
+  padding: 6px 13px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #9cb3cc;
+  cursor: pointer;
+}
+
+.refit-mode-btn:hover {
+  color: #f1f5f9;
+  border-color: rgba(76, 201, 240, 0.5);
+}
+
+.refit-mode-btn.selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+}
+
+.compact-law {
+  gap: 6px;
+}
+
+.refit-preset-layout {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.refit-preset-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.refit-presets-card {
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+
+.compact-subsys-col {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.compact-subsys-col .subsystems-groups-stack {
+  gap: 7px;
+}
+
+.compact-subsys-col .subsystem-group-card {
+  padding: 7px 10px;
+}
+
+.refit-hardpoints-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.camp-ready-drydock-card .drydock-row {
+  padding: 5px 8px;
+}
+
+.camp-ready-drydock-card .favor-row {
+  padding: 5px 8px;
+}
+
 
 

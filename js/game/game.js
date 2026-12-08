@@ -164,16 +164,17 @@
       this.audio = new HB.AudioEngine();
       this.btnToggleAudio = document.getElementById('btn-toggle-audio');
 
-      this.state = 'TITLE'; // 'TITLE' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
+      this.state = 'LANDING'; // 'LANDING' | 'CONTRACT' | 'TITLE' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
       this.fixedDt = 1 / 60;
       this.accumulator = 0;
       this.lastFrameTime = 0;
       this.endDelayTimer = 0;
+      this.aptitudeTest = null;
 
       // Pass 1 & Pass 2 Tactical UX State
       this.lockedTargetId = null;
       this.showTacticalArcs = false;
-      this.showControlsBar = true;
+      this.showControlsBar = false;
 
       // Game Mode, Arena & Pre-Round Refit State
       this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege' | 'survival'
@@ -262,7 +263,7 @@
         lockedTarget: null,
         enemyAI: null,
         showTacticalArcs: false,
-        showControlsBar: true,
+        showControlsBar: false,
         tacticalPaused: false,
         fleetOrder: 'engage', // 'follow' | 'engage' | 'focus'
         projectiles: [],
@@ -490,6 +491,44 @@
           onSetFleetOrder: (order) => {
             this.setFleetOrder(order);
           },
+          onTogglePause: () => {
+            this.togglePause();
+          },
+          onPickPlayerShipClass: (hullId) => {
+            this.audio.unlock();
+            this.setForceConfig({ playerShipClass: hullId }, true);
+            this.audio.playWeaponSwitch();
+          },
+          onStartAptitudeTest: () => {
+            this.startAptitudeTest();
+          },
+          onSkipAptitudeTest: () => {
+            this.exitAptitudeTestToContract(false);
+          },
+          onEnterCampaign: () => {
+            this.audio.unlock();
+            this.aptitudeTest = null;
+            this.enterCampaignDeck();
+            this.state = 'TITLE';
+            this.hud.setScreenState('TITLE', this.matchStats);
+            this.hud.setActiveTab('campaign');
+            if (typeof this.hud.setCampaignStep === 'function') this.hud.setCampaignStep('map');
+            if (typeof this.hud.syncCampaignUI === 'function') this.hud.syncCampaignUI();
+          },
+          onEnterSkirmish: () => {
+            this.audio.unlock();
+            this.aptitudeTest = null;
+            this.exitCampaignToSkirmish();
+            this.state = 'TITLE';
+            this.hud.setScreenState('TITLE', this.matchStats);
+            this.hud.setActiveTab('mission');
+          },
+          onReturnToLanding: () => {
+            this.audio.unlock();
+            this.aptitudeTest = null;
+            this.state = 'LANDING';
+            this.hud.setScreenState('LANDING', this.matchStats);
+          },
           onLaunchCampaignSortie: (mission) => {
             this.launchCampaignSortie(mission);
           },
@@ -497,6 +536,10 @@
             if (this.campaign) {
               this.campaign.startNewRun(factionId || this.campaign.state.playerFaction || 'treaty');
               this.enterCampaignDeck();
+              this.state = 'TITLE';
+              this.hud.setScreenState('TITLE', this.matchStats);
+              this.hud.setActiveTab('campaign');
+              if (typeof this.hud.setCampaignStep === 'function') this.hud.setCampaignStep('map');
               if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
                 this.hud.syncCampaignUI();
               }
@@ -506,6 +549,10 @@
             if (this.campaign) {
               this.campaign.startNewRun(factionId);
               this.enterCampaignDeck();
+              this.state = 'TITLE';
+              this.hud.setScreenState('TITLE', this.matchStats);
+              this.hud.setActiveTab('campaign');
+              if (typeof this.hud.setCampaignStep === 'function') this.hud.setCampaignStep('map');
               if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
                 this.hud.syncCampaignUI();
               }
@@ -528,7 +575,8 @@
       this._bindEvents();
       this._handleResize();
       this._initMatchEntities();
-      this.hud.setScreenState('TITLE', this.matchStats);
+      this.hud.setControlsBarVisible(this.showControlsBar);
+      this.hud.setScreenState('LANDING', this.matchStats);
       this.hud.redrawAllBlueprints();
     }
 
@@ -3407,20 +3455,238 @@
       this.allyAiDifficulty = mission.allySkill || 'veteran';
 
       this.startNewMatch();
-      if (this.effects && this.world.player) {
-        this.effects.spawnCallout(
-          this.world.player.body.x,
-          this.world.player.body.y - 68,
-          `${mission.code || 'OP'} · ${mission.title.toUpperCase()}`,
-          '#38bdf8',
-          1.22
-        );
-      }
-      // Section 10: Show opening reactive OVA radio toast if relevant
+      // Section 10: Show opening reactive OVA radio toast cleanly in the top HUD stack
       const rad = this.campaign.getCurrentRadio ? this.campaign.getCurrentRadio() : null;
       if (rad && this.hud && typeof this.hud.showCombatRadioToast === 'function') {
         this.hud.showCombatRadioToast(rad, 5.0);
       }
+    }
+
+    /** 45-Second 2-Stage Neural-Sync Aptitude Test (No nav rings — straight into flying & shooting) */
+    startAptitudeTest() {
+      this.audio.unlock();
+      if (!this._skirmishBackup) {
+        this._skirmishBackup = {
+          playerFaction: this.playerFaction,
+          enemyFaction: this.enemyFaction,
+          unionPresence: this.unionPresence,
+          gameMode: this.gameMode,
+          arenaMode: this.arenaMode,
+          convoySide: this.convoySide,
+          convoyArena: this.convoyArena,
+          playerShipClass: this.playerShipClass,
+          allyFleet: Object.assign({}, this.allyFleet),
+          enemyFleet: Object.assign({}, this.enemyFleet),
+          enemyAiDifficulty: this.enemyAiDifficulty,
+          allyAiDifficulty: this.allyAiDifficulty
+        };
+      }
+      this.campaignActive = false;
+      this.activeCampaignSortie = null;
+      this.gameMode = 'skirmish';
+      this.arenaMode = 'open';
+      this.playerFaction = 'treaty';
+      this.enemyFaction = 'concord';
+      this.unionPresence = 'none';
+      this.playerShipClass = 'fighter_mk1';
+      this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+      this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
+      this.selectedPrimary = 'plasma_cannon';
+      this.selectedSecondary = 'ballistic_stream';
+      this.enemyAiDifficulty = 'rookie';
+
+      this._initMatchEntities();
+
+      // Tune Stage 1 Target Drone so brand-new pilots get an immediate, crisp kill
+      const player = this.world.player;
+      const drone = this.world.ships.find((s) => s && s.team === 'enemy' && s.alive);
+      if (player) {
+        player.body.x = -240;
+        player.body.y = 0;
+        player.body.angle = 0;
+      }
+      if (drone) {
+        drone.name = 'TARGET DRONE 01';
+        drone.aptitudeRole = 'drone';
+        drone.body.x = 260;
+        drone.body.y = -18;
+        drone.body.angle = Math.PI;
+        drone.maxHull = 68;
+        drone.hull = 68;
+        this.lockedTargetId = drone.id;
+        this.world.lockedTarget = drone;
+      }
+
+      this.aptitudeTest = {
+        active: true,
+        stage: 1,
+        moved: false,
+        boosted: false,
+        droneKilled: false,
+        shieldDamaged: false,
+        corvetteKilled: false,
+        transitionTimer: 0,
+        certified: false
+      };
+
+      // Auto-show keybind strip during Aptitude Test, restore default hidden after
+      this._preAptitudeControlsBar = this.showControlsBar;
+      this.showControlsBar = true;
+      this.world.showControlsBar = true;
+      this.hud.setControlsBarVisible(true);
+
+      this.state = 'PLAYING';
+      this.world.tacticalPaused = false;
+      this.hud.setScreenState('PLAYING', this.matchStats);
+      this.hud.updateAptitudeHUD(this.aptitudeTest);
+      this.hud.showCombatRadioToast(
+        {
+          speaker: 'NEURAL-SYNC EVAL',
+          role: 'PROCTOR',
+          color: '#38bdf8',
+          text: 'Stage 1: Hold W to thrust, Shift to burst-boost, aim with Mouse, and destroy Target Drone 01.'
+        },
+        6.0
+      );
+      this.canvas.focus();
+    }
+
+    exitAptitudeTestToContract(certified) {
+      this.aptitudeTest = null;
+      this.keys.clear();
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.playerShieldToggled = false;
+      this.audio.updateContinuous(this.world.player, false, this.world);
+      this.showControlsBar = Boolean(this._preAptitudeControlsBar);
+      this.world.showControlsBar = this.showControlsBar;
+      this.hud.setControlsBarVisible(this.showControlsBar);
+      this.hud.updateAptitudeHUD(null);
+      this.exitCampaignToSkirmish();
+      this.state = 'CONTRACT';
+      this.hud.openContractPicker(Boolean(certified), 'landing');
+    }
+
+    _spawnAptitudeCorvette() {
+      const player = this.world.player;
+      const px = player ? player.body.x : 0;
+      const py = player ? player.body.y : 0;
+      const ang = player ? player.body.angle : 0;
+      const cx = px + Math.cos(ang) * 580;
+      const cy = py + Math.sin(ang) * 580;
+
+      const corv = new HB.Ship({
+        id: 'apt_test_corvette',
+        name: 'SHIELDED TEST CORVETTE',
+        team: 'enemy',
+        factionId: 'concord',
+        diplomacy: this.world.diplomacy,
+        isPlayer: false,
+        shipDefId: 'corvette_mk1',
+        presetId: 'escort_flak',
+        x: cx,
+        y: cy,
+        angle: Math.atan2(py - cy, px - cx),
+        colors: {
+          hull: '#e8d8d8',
+          trim: '#e11d48',
+          engine: '#f59e0b',
+          boost: '#fde047',
+          shield: '#fb7185'
+        }
+      });
+      corv.aptitudeRole = 'corvette';
+      corv.maxHull = 145;
+      corv.hull = 145;
+      corv.maxEnergy = 110;
+      corv.energy = 110;
+      corv.shieldActive = true;
+      corv.autoTurretsEnabled = false;
+      this.world.ships.push(corv);
+      this.world.ais.push(this._createAI(corv, { role: 'skirmish' }));
+      this.lockedTargetId = corv.id;
+      this.world.lockedTarget = corv;
+      return corv;
+    }
+
+    _updateAptitudeTest(dt) {
+      const apt = this.aptitudeTest;
+      const player = this.world.player;
+      if (!apt || !apt.active || !player) return;
+
+      // Calibration safety net: never fail frustratingly during the 45s aptitude test
+      if (player.alive && player.hull < player.maxHull * 0.4) {
+        player.hull = Math.min(player.maxHull * 0.55, player.hull + player.maxHull * 0.25 * dt);
+      }
+      if (!player.alive) {
+        player.alive = true;
+        player.hull = player.maxHull * 0.65;
+      }
+
+      const spd = Math.hypot(player.body.vx, player.body.vy);
+      if (spd > 75) apt.moved = true;
+      if (player.boosting) apt.boosted = true;
+
+      if (apt.stage === 1) {
+        const drone = this.world.ships.find((s) => s && s.aptitudeRole === 'drone');
+        if (!drone || !drone.alive) {
+          if (!apt.droneKilled) {
+            apt.droneKilled = true;
+            apt.moved = true;
+            apt.boosted = true;
+            apt.transitionTimer = 0;
+            if (this.audio && typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.25);
+          }
+          apt.transitionTimer += dt;
+          if (apt.transitionTimer >= 0.85) {
+            apt.stage = 2;
+            apt.transitionTimer = 0;
+            this._spawnAptitudeCorvette();
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'NEURAL-SYNC EVAL',
+                role: 'STAGE 2 / 2',
+                color: '#f59e0b',
+                text: 'Shielded Test Corvette inbound! CYAN (LMB) melts Shields 1.5× · AMBER (RMB) shreds Hull 1.5×.'
+              },
+              7.0
+            );
+          }
+        }
+      } else if (apt.stage === 2) {
+        const corv = this.world.ships.find((s) => s && s.aptitudeRole === 'corvette');
+        if (corv && corv.alive) {
+          // Keep shield raised while it still has energy so the pilot clearly sees Cyan LMB melting it
+          if (corv.energy > 18) corv.shieldActive = true;
+          if (corv.energy < corv.maxEnergy * 0.84 || corv.hull < corv.maxHull * 0.92) {
+            apt.shieldDamaged = true;
+          }
+        } else {
+          if (!apt.corvetteKilled) {
+            apt.shieldDamaged = true;
+            apt.corvetteKilled = true;
+            apt.certified = true;
+            apt.transitionTimer = 0;
+            if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'NEURAL-SYNC EVAL',
+                role: 'CERTIFIED',
+                color: '#34d399',
+                text: 'NEURAL-SYNC CERTIFIED! Three Aravel Powers are bidding for your Helmet contract...'
+              },
+              3.5
+            );
+          }
+          apt.transitionTimer += dt;
+          if (apt.transitionTimer >= 1.15) {
+            this.exitAptitudeTestToContract(true);
+            return;
+          }
+        }
+      }
+
+      this.hud.updateAptitudeHUD(apt);
     }
 
     /** Phase 3: Apply behind-the-scenes 5-resource supply shortage modifiers to enemy combat ships */
@@ -3993,13 +4259,15 @@
       if (to.tier1Done && !to.announcedTier1) {
         to.announcedTier1 = true;
         if (perim) perim.extractReady = true;
-        if (this.world.player && this.effects) {
-          this.effects.spawnCallout(
-            this.world.player.body.x,
-            this.world.player.body.y - 76,
-            'TIER 1 COMPLETE — GREEN PERIMETER OPEN (OR STAY FOR TIER 2!)',
-            '#34d399',
-            1.28
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'TACTICAL OPS',
+              role: 'TIER 1 COMPLETE',
+              color: '#34d399',
+              text: 'Green Extraction Perimeter is OPEN — fly to the green ring to bank rewards safely, or stay for Tier 2 Greed!'
+            },
+            6.5
           );
         }
         if (this.audio && typeof this.audio.playUiBlip === 'function') {
@@ -4265,25 +4533,16 @@
       if (!ev || !se || !player) return;
       se.triggeredIds.push(ev.id);
 
-      // Show crisp 1984 OVA mid-fight radio toast
+      // Show crisp 1984 OVA mid-fight radio toast cleanly in the top HUD stack
       if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
         this.hud.showCombatRadioToast(
           {
             speaker: ev.radioSpeaker,
-            role: ev.radioRole,
+            role: `⚡ ${ev.name.toUpperCase()}`,
             color: ev.radioColor,
             text: ev.radioText
           },
           5.5
-        );
-      }
-      if (this.effects) {
-        this.effects.spawnCallout(
-          player.body.x,
-          player.body.y - 84,
-          `⚡ SECTOR EVENT: ${ev.name.toUpperCase()}`,
-          ev.radioColor || '#f59e0b',
-          1.25
         );
       }
 
@@ -5194,15 +5453,45 @@
 
     startNewMatch() {
       this.audio.unlock();
+      this.aptitudeTest = null;
+      if (this.hud && typeof this.hud.updateAptitudeHUD === 'function') {
+        this.hud.updateAptitudeHUD(null);
+      }
       this._initMatchEntities();
       this.state = 'PLAYING';
       this.world.tacticalPaused = false;
       this.hud.setScreenState('PLAYING', this.matchStats);
+      this.hud.setControlsBarVisible(this.showControlsBar);
       this.canvas.focus();
+
+      // Contextual Just-In-Time Hint: first time piloting a Corvette or Frigate
+      const pHull = this.world.player && this.world.player.shipDefId;
+      if (pHull === 'corvette_mk1' || pHull === 'frigate_mk1') {
+        try {
+          if (typeof localStorage !== 'undefined' && !localStorage.getItem('bitter_orbit_hint_warship')) {
+            localStorage.setItem('bitter_orbit_hint_warship', '1');
+            if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+              this.hud.showCombatRadioToast(
+                {
+                  speaker: 'WARSHIP BRIEF',
+                  role: 'HELM',
+                  color: '#38bdf8',
+                  text: 'Warship Command: Press [Q] to raise your Front Shield arc and [T] to toggle AUTO-Turrets.'
+                },
+                7.0
+              );
+            }
+          }
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+      }
     }
 
     restartCurrentMatch() {
-      if (this.campaignActive && this._lastCampaignMission) {
+      if (this.aptitudeTest && this.aptitudeTest.active) {
+        this.startAptitudeTest();
+      } else if (this.campaignActive && this._lastCampaignMission) {
         this.launchCampaignSortie(this._lastCampaignMission);
       } else {
         this.startNewMatch();
@@ -5210,6 +5499,14 @@
     }
 
     openLoadoutScreen() {
+      if (this.aptitudeTest && this.aptitudeTest.active) {
+        this.aptitudeTest = null;
+        this.showControlsBar = Boolean(this._preAptitudeControlsBar);
+        this.world.showControlsBar = this.showControlsBar;
+        this.hud.setControlsBarVisible(this.showControlsBar);
+        if (typeof this.hud.updateAptitudeHUD === 'function') this.hud.updateAptitudeHUD(null);
+        this.exitCampaignToSkirmish();
+      }
       this.state = 'TITLE';
       this.world.tacticalPaused = false;
       this.keys.clear();
@@ -5220,6 +5517,7 @@
       this.hud.setScreenState('TITLE', this.matchStats);
       if (this.campaignActive && this.hud && typeof this.hud.setActiveTab === 'function') {
         this.hud.setActiveTab('campaign');
+        if (typeof this.hud.setCampaignStep === 'function') this.hud.setCampaignStep('map');
         if (typeof this.hud.syncCampaignUI === 'function') this.hud.syncCampaignUI();
       }
       if (typeof this.hud.redrawCorvetteBlueprint === 'function') {
@@ -5294,7 +5592,8 @@
 
         this._tick(clampedDt);
         this._renderFrame();
-        if (this.state !== 'TITLE' && this.hud && this.hud.elRadarCanvas) {
+        const isMenu = this.state === 'LANDING' || this.state === 'CONTRACT' || this.state === 'TITLE';
+        if (!isMenu && this.hud && this.hud.elRadarCanvas) {
           this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
         }
         requestAnimationFrame(loop);
@@ -5414,9 +5713,12 @@
     }
 
     _tick(dt) {
-      if (this.state === 'TITLE') {
+      if (this.state === 'LANDING' || this.state === 'CONTRACT' || this.state === 'TITLE') {
         this.audio.updateContinuous(this.world.player, false, this.world);
-        this.camera.update(dt, { x: 0, y: 0, vx: 0, vy: 0 });
+        this._menuDriftTime = (this._menuDriftTime || 0) + dt;
+        const driftX = Math.sin(this._menuDriftTime * 0.14) * 140;
+        const driftY = Math.cos(this._menuDriftTime * 0.11) * 90;
+        this.camera.update(dt, { x: driftX, y: driftY, vx: 0, vy: 0 });
         return;
       }
 
@@ -5876,6 +6178,10 @@
         this._updateCampaignPerimeter(dt);
       }
 
+      if (this.state === 'PLAYING' && this.aptitudeTest && this.aptitudeTest.active) {
+        this._updateAptitudeTest(dt);
+      }
+
       if (this.playerShieldToggled && !player.shieldActive) {
         this.playerShieldToggled = false;
       }
@@ -5884,7 +6190,7 @@
       this.effects.update(dt);
 
       // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Capture vs Skirmish)
-      if (this.state === 'PLAYING') {
+      if (this.state === 'PLAYING' && !(this.aptitudeTest && this.aptitudeTest.active)) {
         if (this.world.convoy && this.world.convoy.active) {
           const c = this.world.convoy;
           const allResolved = c.attackerScore + c.freightersSafe >= c.freightersTotal;

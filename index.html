@@ -3,41 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HULLBREAKER — Tactical 2D Warship Combat</title>
-  <meta name="description" content="HULLBREAKER is a tactical 2D arcade warship combat sandbox featuring 1x Fighters, 3x Corvettes, 6x Frigates with rotating medium turrets & broadsides, 20 modular weapons, asteroid terrain, and Convoy Escort." />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
+  <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
-    <canvas id="game-canvas" tabindex="0" aria-label="Hullbreaker combat arena"></canvas>
+    <canvas id="game-canvas" tabindex="0" aria-label="Bitter Orbit combat arena"></canvas>
 
     <!-- HUD Layer (visible during combat) -->
     <div id="hud-layer" class="hud-layer hidden" aria-live="polite">
-      <!-- Top-Left: Ship Telemetry & Scale -->
-      <section class="hud-panel hud-top-left" aria-label="Flight telemetry">
+      <!-- Top-Left: Clean Arcade-OVA Telemetry & Quick Controls -->
+      <section class="hud-panel hud-top-left hud-top-left-slim" aria-label="Flight telemetry">
         <div class="hud-brand">
-          <span class="brand-mark">HULLBREAKER</span>
-          <div class="brand-right">
-            <span class="brand-phase">PH-4 // ORBITAL</span>
-            <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle Weapon Range &amp; Turret Arcs (V)">[V] ARCS</button>
-            <button id="btn-toggle-keys" class="btn-hud-keys active" type="button" title="Toggle Bottom Keybind Strip (H)" aria-pressed="true">[H] KEYS</button>
-            <button id="btn-toggle-audio" class="btn-hud-audio" type="button" title="Toggle Sound (M)">SFX ON</button>
-          </div>
-        </div>
-        <div class="telemetry-row">
-          <div class="telemetry-item">
-            <span class="tele-label">VEL</span>
+          <span class="brand-mark">BITTER ORBIT</span>
+          <div class="telemetry-inline">
             <span id="hud-speed" class="tele-value">0</span>
             <span class="tele-unit">m/s</span>
+            <span id="hud-zoom" class="hidden">1.00</span>
+            <span id="hud-coords" class="hidden">0, 0</span>
           </div>
-          <div class="telemetry-item">
-            <span class="tele-label">ZOOM</span>
-            <span id="hud-zoom" class="tele-value">1.00</span>
-            <span class="tele-unit">x</span>
-          </div>
-          <div class="telemetry-item">
-            <span class="tele-label">SECTOR</span>
-            <span id="hud-coords" class="tele-value">0, 0</span>
+          <div class="brand-right">
+            <button id="btn-hud-pause" class="btn-hud-arcs" type="button" title="Pause Menu (Esc)">[ESC]</button>
+            <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle Weapon Range &amp; Turret Arcs (V)">ARCS</button>
+            <button id="btn-toggle-keys" class="btn-hud-keys" type="button" title="Toggle Controls Reference (H)" aria-pressed="false">?</button>
+            <button id="btn-toggle-audio" class="btn-hud-audio" type="button" title="Toggle Sound (M)">SFX</button>
           </div>
         </div>
         <div id="hud-planet-row" class="planet-telemetry-row hidden">
@@ -53,59 +43,77 @@
         </div>
       </section>
 
-      <!-- Top-Center: Convoy Escort Telemetry Bar (Hidden in Dogfight, Visible in Convoy Escort) -->
-      <section id="convoy-hud" class="hud-panel hud-top-center hidden" aria-label="Convoy escort telemetry">
-        <div class="convoy-hud-head">
-          <span id="convoy-side-badge" class="convoy-side-badge side-escort">CONVOY ESCORT</span>
-          <span id="convoy-raid-score" class="convoy-score-badge">RAID SCORE: 0 / 3</span>
-          <span id="convoy-wave-badge" class="convoy-wave-badge hidden">NEXT WAVE 0:45</span>
-          <span class="convoy-eta-wrap"><span id="convoy-eta-label">ETA</span> <strong id="convoy-eta">03:00</strong></span>
-        </div>
-        <div class="convoy-route-row">
-          <div class="convoy-route-track">
-            <div id="convoy-progress-fill" class="convoy-route-fill"></div>
+      <!-- Top-Center Unified Non-Overlapping Alert, Objective & Aptitude Stack -->
+      <div id="hud-top-stack" class="hud-top-stack">
+        <!-- 45-Second Neural-Sync Aptitude Test Live Checklist -->
+        <section id="aptitude-hud" class="hud-panel aptitude-hud hidden" aria-label="Neural-Sync Aptitude Test">
+          <div class="apt-head">
+            <div class="apt-title-group">
+              <span id="apt-stage-pill" class="apt-stage-pill">STAGE 1 / 2</span>
+              <span id="apt-title" class="apt-title">NEURAL-SYNC APTITUDE TEST</span>
+            </div>
+            <button type="button" id="btn-apt-skip" class="apt-skip-btn">SKIP TEST →</button>
           </div>
-          <span id="convoy-progress-pct" class="convoy-route-pct">0%</span>
-        </div>
-        <div id="convoy-freighter-pips" class="convoy-freighter-pips">
-          <!-- 3 Freighter status pips populated dynamically -->
-        </div>
-      </section>
+          <div id="apt-steps" class="apt-steps">
+            <div id="apt-step-1" class="apt-step">
+              <span class="apt-check">○</span>
+              <span>Fly &amp; Boost (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Shift</kbd>)</span>
+            </div>
+            <div id="apt-step-2" class="apt-step">
+              <span class="apt-check">○</span>
+              <span>Aim &amp; destroy Target Drone (<kbd>LMB</kbd> / <kbd>RMB</kbd>)</span>
+            </div>
+          </div>
+          <div id="apt-tip" class="apt-tip">Mouse aims your guns · Hold W to thrust, Shift to burst-boost.</div>
+        </section>
 
-      <!-- Transparent Tactical Pause Banner (non-blocking top-center) -->
-      <div id="tactical-pause-banner" class="tactical-pause-banner hidden" role="status" aria-live="polite">
-        <span class="tp-dot" aria-hidden="true"></span>
-        <span class="tp-title">TACTICAL PAUSE</span>
-        <span class="tp-sep">·</span>
-        <span class="tp-hint">CLICK ENEMY TO LOCK · WHEEL ZOOM · <kbd>P</kbd> RESUME · <kbd>ESC</kbd> MENU</span>
+        <!-- Convoy / Siege / Survival Telemetry Bar -->
+        <section id="convoy-hud" class="hud-panel hud-top-center hidden" aria-label="Convoy escort telemetry">
+          <div class="convoy-hud-head">
+            <span id="convoy-side-badge" class="convoy-side-badge side-escort">CONVOY ESCORT</span>
+            <span id="convoy-raid-score" class="convoy-score-badge">RAID SCORE: 0 / 3</span>
+            <span id="convoy-wave-badge" class="convoy-wave-badge hidden">NEXT WAVE 0:45</span>
+            <span class="convoy-eta-wrap"><span id="convoy-eta-label">ETA</span> <strong id="convoy-eta">03:00</strong></span>
+          </div>
+          <div class="convoy-route-row">
+            <div class="convoy-route-track">
+              <div id="convoy-progress-fill" class="convoy-route-fill"></div>
+            </div>
+            <span id="convoy-progress-pct" class="convoy-route-pct">0%</span>
+          </div>
+          <div id="convoy-freighter-pips" class="convoy-freighter-pips"></div>
+        </section>
+
+        <!-- Transparent Tactical Pause Banner -->
+        <div id="tactical-pause-banner" class="tactical-pause-banner hidden" role="status" aria-live="polite">
+          <span class="tp-dot" aria-hidden="true"></span>
+          <span class="tp-title">TACTICAL PAUSE</span>
+          <span class="tp-sep">·</span>
+          <span class="tp-hint">CLICK ENEMY TO LOCK · WHEEL ZOOM · <kbd>P</kbd> RESUME · <kbd>ESC</kbd> MENU</span>
+        </div>
+
+        <!-- 1-Line Campaign Objective Banner -->
+        <div id="campaign-objective-banner" class="campaign-objective-banner hidden" role="status" aria-live="polite">
+          <span id="camp-obj-code" class="camp-obj-code">OP-1A</span>
+          <span id="camp-obj-text" class="camp-obj-text">COMPLETE TIER 1 TO UNLOCK GREEN EXTRACTION</span>
+        </div>
+
+        <!-- Unified Non-Overlapping 1984 OVA Radio & Event Ticker -->
+        <div id="combat-radio-toast" class="combat-radio-toast hidden" role="status" aria-live="polite">
+          <div class="crt-speaker-col">
+            <span id="crt-speaker" class="crt-speaker">SENSORS</span>
+            <span id="crt-role" class="crt-role">SECTOR EVENT</span>
+          </div>
+          <div id="crt-text" class="crt-text"></div>
+        </div>
       </div>
 
-      <!-- Campaign Objective / Capture Progress / Emergency Jump Banner -->
-      <div id="campaign-objective-banner" class="campaign-objective-banner hidden" role="status" aria-live="polite">
-        <span id="camp-obj-code" class="camp-obj-code">OP-1A</span>
-        <span id="camp-obj-text" class="camp-obj-text">COMPLETE TIER 1 TO UNLOCK GREEN EXTRACTION PERIMETER</span>
-      </div>
-
-      <!-- Non-Blocking Mid-Fight 1984 OVA Radio Toast (Living Sector Deck Pop-In Events) -->
-      <div id="combat-radio-toast" class="combat-radio-toast hidden" role="status" aria-live="polite">
-        <div class="crt-speaker-col">
-          <span id="crt-speaker" class="crt-speaker">SENSORS</span>
-          <span id="crt-role" class="crt-role">SECTOR EVENT</span>
-        </div>
-        <div id="crt-text" class="crt-text"></div>
-      </div>
-
-      <!-- Top-Right: Enemy Target Telemetry & Multi-Ship Force Status -->
-      <section class="hud-panel hud-top-right" aria-label="Enemy target status">
+      <!-- Top-Right: Slim Arcade-OVA Enemy Target Telemetry -->
+      <section class="hud-panel hud-top-right hud-top-right-slim" aria-label="Enemy target status">
         <div id="force-status-row" class="force-status-row hidden">
           <span id="force-hostiles" class="force-badge force-hostile">HOSTILES 3/3</span>
           <span id="force-allies" class="force-badge force-ally">ALLIES 1/1</span>
           <span id="force-union" class="force-badge force-union hidden">UNION · NEUTRAL</span>
-        </div>
-        <div class="enemy-lock-row">
-          <span id="enemy-lock-tag" class="enemy-lock-tag">LOCKED [TAB]</span>
-          <span id="enemy-skill-badge" class="enemy-skill-badge skill-veteran">VETERAN</span>
-          <span class="enemy-lock-hint">[R] / MMB</span>
         </div>
         <div class="enemy-header">
           <div class="enemy-title-group">
@@ -114,8 +122,14 @@
           </div>
           <span id="enemy-aspect" class="aspect-tag aspect-front">FRONT</span>
         </div>
-        <div id="enemy-loadout-text" class="enemy-loadout-line">PLASMA · ROCKETS</div>
-        <div id="enemy-subsystems-text" class="enemy-subsystems-line">STANDARD FIT</div>
+        <div class="enemy-lock-row slim-lock-row">
+          <span id="enemy-lock-tag" class="enemy-lock-tag">LOCKED [TAB]</span>
+          <span id="enemy-skill-badge" class="enemy-skill-badge skill-veteran">VETERAN</span>
+          <span class="enemy-range-pill"><strong id="enemy-range">0m</strong></span>
+        </div>
+        <div id="enemy-loadout-text" class="hidden"></div>
+        <div id="enemy-subsystems-text" class="hidden"></div>
+        <span id="enemy-state" class="hidden">ENGAGING</span>
         <div class="meter-group compact">
           <div class="meter-label-row">
             <span class="meter-label">HULL</span>
@@ -134,22 +148,18 @@
             <div id="enemy-energy-fill" class="meter-fill fill-energy"></div>
           </div>
         </div>
-        <div class="enemy-meta-row">
-          <span>RANGE <strong id="enemy-range">0m</strong></span>
-          <span id="enemy-state" class="enemy-ai-state">ENGAGING</span>
-        </div>
       </section>
 
       <!-- Bottom-Right: Tactical Sector Radar -->
       <aside id="sector-radar-panel" class="hud-panel hud-sector-radar hidden" aria-label="Tactical sector radar">
         <div class="radar-header">
-          <span class="radar-title">SECTOR RADAR</span>
+          <span class="radar-title">RADAR</span>
           <span id="radar-range-label" class="radar-range">2.5km</span>
         </div>
         <canvas id="sector-radar" width="168" height="168" aria-label="Tactical sector radar display"></canvas>
       </aside>
 
-      <!-- Bottom-Center: Player Command Strip (Fighter 2-Slot or Corvette LMB/RMB/AUTO Strip) -->
+      <!-- Bottom-Center: Player Command Strip -->
       <section class="hud-panel hud-bottom-center" aria-label="Player ship systems">
         <!-- 3-Key Allied Fleet Commands Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
         <div id="fleet-orders-bar" class="fleet-orders-bar hidden" role="radiogroup" aria-label="Allied Fleet Orders">
@@ -165,11 +175,11 @@
         </div>
 
         <div class="systems-grid">
-          <!-- Hull, Unified Reactor Energy & Thermal Heat -->
+          <!-- Hull & Unified Reactor Energy -->
           <div class="vitals-column">
             <div class="meter-group">
               <div class="meter-label-row">
-                <span class="meter-label">HULL INTEGRITY</span>
+                <span class="meter-label">HULL</span>
                 <span id="player-hull-text" class="meter-value">160 / 160</span>
               </div>
               <div class="meter-track tall">
@@ -180,7 +190,7 @@
             <div class="meter-group">
               <div class="meter-label-row">
                 <span class="meter-label">
-                  UNIFIED REACTOR
+                  REACTOR
                   <span id="reactor-state-tag" class="reactor-tag">STABLE</span>
                 </span>
                 <span id="player-energy-text" class="meter-value">100 / 100</span>
@@ -203,49 +213,157 @@
             <div id="status-boost" class="sys-chip">
               <span class="sys-key">SHIFT</span>
               <div class="sys-info">
-                <span class="sys-name">THRUST BOOST</span>
+                <span class="sys-name">BOOST</span>
                 <span id="status-boost-state" class="sys-state">READY</span>
               </div>
             </div>
           </div>
 
-          <!-- Weapon Systems (2-slot Fighter or LMB / RMB / [T] AUTO Corvette Strip) -->
+          <!-- Weapon Systems (Widened non-truncating cards) -->
           <div class="weapons-col-wrap">
-            <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems">
-              <!-- Populated dynamically from equipped Fighter or Corvette loadout -->
-            </div>
+            <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems"></div>
             <div class="hud-law-micro" aria-hidden="true">
-              <span class="micro-energy">CYAN 1.5x SHD</span>
+              <span class="micro-energy">CYAN 1.5× SHIELD</span>
               <span class="micro-sep">·</span>
-              <span class="micro-hull">AMBER 1.5x HULL</span>
+              <span class="micro-hull">AMBER 1.5× HULL</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Bottom Controls Strip (Collapsible via [H] or [H] KEYS button) -->
-      <aside id="hud-controls-bar" class="hud-controls-bar" aria-label="Controls reference">
+      <!-- Bottom Controls Strip (Hidden by default in normal play; shown in Aptitude Test or via [H] / ?) -->
+      <aside id="hud-controls-bar" class="hud-controls-bar hidden" aria-label="Controls reference">
         <span><kbd>WASD</kbd> Fly</span>
-        <span id="hud-ctrl-q"><kbd>Q</kbd> Front Shield</span>
+        <span id="hud-ctrl-q"><kbd>Q</kbd> Shield</span>
         <span><kbd>Shift</kbd> Boost</span>
         <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
-        <span><kbd>Tab</kbd>/<kbd>R</kbd> Lock</span>
+        <span><kbd>Tab</kbd> Lock</span>
         <span><kbd>V</kbd> Arcs</span>
         <span><kbd>T</kbd> Auto</span>
-        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Fleet</span>
         <span><kbd>P</kbd> Tac-Pause</span>
         <span><kbd>Esc</kbd> Menu</span>
         <span><kbd>H</kbd> Hide</span>
       </aside>
     </div>
 
-    <!-- Pre-Round Command Deck Overlay (3-Tab Hangar: 1. MISSION · 2. WEAPONS · 3. SUBSYSTEMS) -->
-    <section id="overlay-title" class="overlay-screen" role="dialog" aria-labelledby="title-heading">
+    <!-- FRONT DOOR: Atmospheric 1984 OVA Title Screen -->
+    <section id="overlay-landing" class="overlay-screen landing-screen" role="dialog" aria-labelledby="landing-wordmark">
+      <div class="landing-card">
+        <div class="landing-eyebrow">ARAVEL REACH · 2184 · CEL-SHADED TACTICAL COMBAT</div>
+        <h1 id="landing-wordmark" class="landing-wordmark">BITTER ORBIT</h1>
+        <p class="landing-tagline">Three outsider powers. One dying star. A gate nobody remembers building.</p>
+
+        <div class="landing-actions">
+          <button type="button" id="btn-landing-primary" class="btn-primary landing-btn-main">
+            <span id="landing-primary-title" class="lbtn-title">START APTITUDE TEST</span>
+            <span id="landing-primary-sub" class="lbtn-sub">45-second live flight qualification → Pick your faction</span>
+          </button>
+
+          <div class="landing-secondary-row">
+            <button type="button" id="btn-landing-campaign" class="btn-secondary landing-btn-sub">
+              <span id="landing-campaign-title" class="lbtn-title-sm">CAMPAIGN</span>
+              <span id="landing-campaign-sub" class="lbtn-sub-sm">Choose faction &amp; begin</span>
+            </button>
+            <button type="button" id="btn-landing-skirmish" class="btn-secondary landing-btn-sub">
+              <span class="lbtn-title-sm">SKIRMISH SANDBOX</span>
+              <span class="lbtn-sub-sm">Custom fleets &amp; loadouts</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="landing-footer-links">
+          <button type="button" id="btn-landing-replay-test" class="landing-text-link hidden">↺ Replay 45s Aptitude Test</button>
+          <button type="button" id="btn-landing-guide" class="landing-text-link">? Controls &amp; Shield/Hull Law</button>
+        </div>
+
+        <div id="landing-guide-box" class="landing-guide-box hidden">
+          <div class="lgb-row">
+            <span class="guide-badge guide-energy">CYAN · LMB</span>
+            <span><strong>1.5×</strong> vs. Shields · <strong>0.75×</strong> vs. Hull</span>
+          </div>
+          <div class="lgb-row">
+            <span class="guide-badge guide-hull">AMBER · RMB</span>
+            <span><strong>1.5×</strong> vs. Hull · <strong>0.75×</strong> vs. Shields</span>
+          </div>
+          <div class="lgb-keys">
+            <span><kbd>WASD</kbd> Fly</span>
+            <span><kbd>Shift</kbd> Boost</span>
+            <span><kbd>Mouse</kbd> Aim</span>
+            <span><kbd>Q</kbd> Warship Shield</span>
+            <span><kbd>T</kbd> Auto Turrets</span>
+            <span><kbd>P</kbd> Tac-Pause</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-FACTION CONTRACT PICKER (Shown after Aptitude Test or New Campaign) -->
+    <section id="overlay-faction-contract" class="overlay-screen contract-screen hidden" role="dialog" aria-labelledby="contract-heading">
+      <div class="overlay-card contract-card">
+        <div id="contract-eyebrow" class="overlay-eyebrow contract-eyebrow">NEURAL-SYNC QUALIFIED · THREE POWERS BIDDING</div>
+        <h2 id="contract-heading" class="contract-heading">SIGN YOUR HELMET CONTRACT</h2>
+        <p id="contract-sub" class="contract-sub">
+          Only top aces receive Neural-Sync Helmets. If your hull breaks in Aravel, your sponsor decants a fresh clone—and docks your Prestige. Choose who owns your contract.
+        </p>
+
+        <div class="contract-grid">
+          <button type="button" class="contract-faction-card cfc-treaty" data-contract-faction="treaty">
+            <div class="cfc-top">
+              <span class="cfc-badge">TOUR #1</span>
+              <span class="cfc-bay">Osteron Decant Bay</span>
+            </div>
+            <h3 class="cfc-name">THE BELLAR TREATY</h3>
+            <p class="cfc-blurb">Fast aerospace hulls, precision beams, and Harmonic smart-grid shields built for clean surgical strikes.</p>
+            <div class="cfc-traits">
+              <span>⚡ Fast Hulls &amp; Cooling</span>
+              <span>◆ Phase-Tuned Aegis</span>
+            </div>
+            <span class="cfc-cta">SIGN TREATY CONTRACT →</span>
+          </button>
+
+          <button type="button" class="contract-faction-card cfc-concord" data-contract-faction="concord">
+            <div class="cfc-top">
+              <span class="cfc-badge">VESSEL #1</span>
+              <span class="cfc-bay">Nadir Reliquary Vats</span>
+            </div>
+            <h3 class="cfc-name">MERIDIAN CONCORD</h3>
+            <p class="cfc-blurb">Armored gilded ironclads with deep liturgical reactors and heavy Bastion shields that outlast any brawl.</p>
+            <div class="cfc-traits">
+              <span>🛡 Heavy Armor &amp; Reactor</span>
+              <span>◆ Bastion Fortress Shield</span>
+            </div>
+            <span class="cfc-cta">SIGN CONCORD CONTRACT →</span>
+          </button>
+
+          <button type="button" class="contract-faction-card cfc-freehold" data-contract-faction="freehold">
+            <div class="cfc-top">
+              <span class="cfc-badge">PRINT #1</span>
+              <span class="cfc-bay">Scrapyard Print Tanks</span>
+            </div>
+            <h3 class="cfc-name">THE FREEHOLD</h3>
+            <p class="cfc-blurb">Welded kitbash raiders running hot boost thrusters and brutal close-range kinetics, flak, and missile salvos.</p>
+            <div class="cfc-traits">
+              <span>🔥 Burst Boost &amp; Kinetics</span>
+              <span>◆ Scrap-Forged Ordnance</span>
+            </div>
+            <span class="cfc-cta">SIGN FREEHOLD CONTRACT →</span>
+          </button>
+        </div>
+
+        <div class="contract-footer">
+          <button type="button" id="btn-contract-back" class="btn-secondary btn-contract-back">← BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pre-Round Command Deck Overlay (Streamlined: CAMPAIGN · SKIRMISH · REFIT) -->
+    <section id="overlay-title" class="overlay-screen hidden" role="dialog" aria-labelledby="title-heading">
       <div class="overlay-card command-deck">
         <!-- Clean Top Command Bar -->
         <header class="command-topbar">
           <div class="topbar-brand">
-            <h1 id="title-heading" class="deck-wordmark">HULLBREAKER</h1>
+            <button type="button" id="btn-deck-back-title" class="btn-back-title" title="Return to Title Screen">← TITLE</button>
+            <h1 id="title-heading" class="deck-wordmark">BITTER ORBIT</h1>
             <span id="topbar-hull-tag" class="topbar-hull-tag">KESTREL · FIGHTER</span>
           </div>
 
@@ -260,9 +378,9 @@
             </button>
             <button type="button" id="tab-btn-weapons" class="cmd-tab" role="tab" aria-selected="false" aria-controls="tab-weapons" data-tab="weapons">
               <span class="cmd-tab-num">2</span>
-              <span>WEAPONS</span>
+              <span>REFIT</span>
             </button>
-            <button type="button" id="tab-btn-subsystems" class="cmd-tab" role="tab" aria-selected="false" aria-controls="tab-subsystems" data-tab="subsystems">
+            <button type="button" id="tab-btn-subsystems" class="cmd-tab hidden" role="tab" aria-selected="false" aria-controls="tab-subsystems" data-tab="subsystems">
               <span class="cmd-tab-num">3</span>
               <span>SUBSYSTEMS</span>
             </button>
@@ -318,101 +436,99 @@
           </div>
         </aside>
 
-        <!-- TAB 0: CAMPAIGN — Campaign 2.0 ("Living Aravel": 3 Factions, Pick 1-of-3 Ops, Story Clocks, Prestige & 20-Event Deck) -->
+        <!-- TAB 0: CAMPAIGN — Clean 2-Step Sequential Loop (1. OPS MAP -> 2. READY ROOM) -->
         <section id="tab-campaign" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-campaign" data-tab-panel="campaign">
-          <div class="tab-panel-content campaign-layout">
-            <!-- Left Column: Live Aravel System Map Canvas + Story Clock + Reactive OVA Radio + Union Trust & Economy -->
-            <div class="campaign-map-col">
-              <div class="deck-card campaign-map-card">
-                <div class="campaign-map-head">
-                  <div class="campaign-title-group">
-                    <span class="campaign-act-pill" id="camp-act-pill">ACT 1 · COLD PEACE</span>
-                    <span class="campaign-draft-pill" id="camp-draft-pill" title="Commander Neural-Sync Clone Count (Tour / Vessel / Print)">TOUR #1</span>
-                    <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Prestige (0-2 Low: Handler Wingman · 3-6 Normal · 7-10 High: Prototype Gear)">PR 4/10</span>
-                    <span class="campaign-salvage-pill" id="camp-salvage-pill" title="Salvage — spend at Drydock (kept from combat; no free death handout)">⚙ 35</span>
-                    <span class="campaign-progress-text" id="camp-progress-text">DAY 1</span>
-                  </div>
-                  <div class="campaign-map-toggles">
-                    <button type="button" id="btn-camp-zoom-out" class="camp-mini-btn" title="Zoom out">−</button>
-                    <button type="button" id="btn-camp-zoom-fit" class="camp-mini-btn" title="Fit entire Aravel System">FIT</button>
-                    <button type="button" id="btn-camp-zoom-in" class="camp-mini-btn" title="Zoom in">+</button>
-                    <button type="button" id="btn-camp-toggle-lanes" class="camp-mini-btn active">LANES</button>
-                    <button type="button" id="btn-camp-new-run" class="camp-mini-btn warn" title="Start a New Campaign Run (Pick Faction)">NEW RUN</button>
-                  </div>
-                </div>
+          <div class="tab-panel-content campaign-v2-shell">
+            <!-- Slim Top Campaign Step & Status Ribbon -->
+            <div class="camp-top-ribbon">
+              <div class="camp-step-switcher" role="tablist" aria-label="Campaign Turn Steps">
+                <button type="button" id="btn-camp-step-map" class="camp-step-btn selected" data-camp-step="map" aria-selected="true">
+                  <span class="cstep-num">1</span>
+                  <span id="camp-ops-tab-label">OPS MAP</span>
+                </button>
+                <span class="cstep-arrow" aria-hidden="true">→</span>
+                <button type="button" id="btn-camp-step-ready" class="camp-step-btn" data-camp-step="ready" aria-selected="false">
+                  <span class="cstep-num">2</span>
+                  <span>READY ROOM</span>
+                  <span id="camp-drydock-badge" class="camp-drawer-badge">⚙ 35</span>
+                  <span id="camp-ready-alert-dot" class="camp-alert-dot hidden" aria-hidden="true"></span>
+                </button>
+              </div>
 
-                <!-- Toggleable 3-Faction New Run Picker Strip -->
-                <div id="camp-faction-picker-strip" class="camp-faction-picker-strip hidden">
-                  <span class="cfp-label">START NEW CAMPAIGN AS:</span>
-                  <div class="cfp-btns">
-                    <button type="button" class="cfp-btn cfp-treaty" data-start-faction="treaty">BELLAR TREATY (TOUR)</button>
-                    <button type="button" class="cfp-btn cfp-concord" data-start-faction="concord">MERIDIAN CONCORD (VESSEL)</button>
-                    <button type="button" class="cfp-btn cfp-freehold" data-start-faction="freehold">THE FREEHOLD (PRINT)</button>
-                    <button type="button" id="btn-camp-close-newrun" class="camp-mini-btn">✕</button>
-                  </div>
-                </div>
-
-                <!-- Visible Story Clock Progress Bar (Act 1 Tension -> Act 2 Union Breaking Point -> Act 3 Gate Countdown) -->
-                <div id="camp-story-clock-bar" class="camp-story-clock-bar">
-                  <span id="camp-clock-label" class="camp-clock-label">COLD PEACE TENSION</span>
-                  <div class="camp-clock-track">
-                    <div id="camp-clock-fill" class="camp-clock-fill" style="width:0%"></div>
-                  </div>
-                  <span id="camp-clock-pct" class="camp-clock-pct">0% → PIVOT 1</span>
-                </div>
-
-                <div class="campaign-canvas-wrap">
-                  <canvas id="campaign-map-canvas" width="760" height="440"></canvas>
-                </div>
-
-                <!-- Section 11 Reactive 1984 OVA Radio Chatter Strip (3-Trigger Sparing Dialogue Rule) -->
-                <div id="camp-radio-strip" class="camp-radio-strip" aria-live="polite">
-                  <div class="camp-radio-speaker-col">
-                    <span id="camp-radio-speaker" class="camp-radio-speaker">ADMIRAL VANE</span>
-                    <span id="camp-radio-role" class="camp-radio-role">BELLAR TREATY OPS</span>
-                  </div>
-                  <div id="camp-radio-text" class="camp-radio-text">"Three live ops are hot on the Aravel board, Commander. Pick your target, watch the Story Clock, and decide when to jump out safe or push for Tier 2."</div>
-                </div>
-
-                <!-- Bottom Strip: Union 3-Stage Trust + Behind-the-Scenes Rival Supply Intel -->
-                <div class="campaign-bottom-strips">
-                  <div class="camp-union-box">
-                    <div class="camp-strip-head">
-                      <span class="field-label">ARAVEL UNION TRUST</span>
-                      <span id="camp-union-stage-tag" class="camp-union-stage stage-1">STAGE 1 · OPEN DOORS (74%)</span>
-                    </div>
-                    <div class="camp-trust-track">
-                      <div id="camp-union-trust-fill" class="camp-trust-fill" style="width:74%"></div>
-                    </div>
-                    <div id="camp-union-desc" class="camp-strip-sub">Dusk Yard passage open · Union stays neutral unless provoked</div>
-                  </div>
-                  <div class="camp-econ-box">
-                    <div class="camp-strip-head">
-                      <span id="camp-econ-heading" class="field-label">RIVAL SUPPLY LINES</span>
-                      <span class="camp-strip-sub-right">Live economy</span>
-                    </div>
-                    <div id="camp-supply-pills" class="camp-supply-pills"></div>
-                  </div>
-                </div>
+              <div class="camp-ribbon-pills">
+                <span class="campaign-act-pill" id="camp-act-pill">ACT 1 · COLD PEACE</span>
+                <span class="campaign-draft-pill" id="camp-draft-pill" title="Commander Neural-Sync Clone Count (Tour / Vessel / Print)">TOUR #1</span>
+                <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Prestige (0-2 Low: Handler Wingman · 3-6 Normal · 7-10 High: Prototype Gear)">PR 4/10</span>
+                <span class="campaign-salvage-pill" id="camp-salvage-pill" title="Salvage — spend at Drydock in Ready Room">⚙ 35</span>
+                <span class="campaign-progress-text" id="camp-progress-text">DAY 1</span>
+                <button type="button" id="btn-camp-new-run" class="camp-mini-btn warn" title="Start a New Campaign Run (Pick Faction)">NEW RUN</button>
               </div>
             </div>
 
-            <!-- Right Column: LIVE OPS (Pick 1 of 3) OR DRYDOCK & FAVORS Drawer -->
-            <div class="campaign-brief-col">
-              <div class="deck-card campaign-brief-card">
-                <div class="camp-drawer-tabs" role="tablist" aria-label="Campaign Command Drawer">
-                  <button type="button" id="btn-camp-view-briefing" class="camp-drawer-tab selected" data-camp-view="briefing" aria-selected="true">
-                    <span id="camp-ops-tab-label">LIVE OPS (3)</span>
-                  </button>
-                  <button type="button" id="btn-camp-view-drydock" class="camp-drawer-tab" data-camp-view="drydock" aria-selected="false">
-                    <span id="camp-drydock-tab-label">DRYDOCK &amp; FAVORS</span>
-                    <span id="camp-drydock-badge" class="camp-drawer-badge">⚙ 35</span>
-                  </button>
-                </div>
+            <!-- STEP 1: OPS MAP (System Overview + Pick 1 of 3 Live Operations) -->
+            <div id="camp-step-map" class="campaign-layout camp-step-pane">
+              <!-- Left Column: Story Clock + Live Aravel System Map + Radio + Compact Intel Bar -->
+              <div class="campaign-map-col">
+                <div class="deck-card campaign-map-card">
+                  <!-- Visible Story Clock Progress Bar -->
+                  <div id="camp-story-clock-bar" class="camp-story-clock-bar">
+                    <span id="camp-clock-label" class="camp-clock-label">COLD PEACE TENSION</span>
+                    <div class="camp-clock-track">
+                      <div id="camp-clock-fill" class="camp-clock-fill" style="width:0%"></div>
+                    </div>
+                    <span id="camp-clock-pct" class="camp-clock-pct">0% → PIVOT 1</span>
+                  </div>
 
-                <!-- VIEW A: PICK 1 OF 3 LIVE PROCEDURAL OPS + ACTIVE MODS + HULL SELECTOR -->
-                <div id="camp-pane-briefing" class="camp-drawer-pane">
-                  <!-- Compact Selected Sector Header -->
+                  <div class="campaign-canvas-wrap">
+                    <canvas id="campaign-map-canvas" width="760" height="440"></canvas>
+                    <!-- Subtle Floating Map Controls tucked in top-right corner -->
+                    <div class="camp-map-float-controls">
+                      <button type="button" id="btn-camp-zoom-out" class="camp-mini-btn" title="Zoom out">−</button>
+                      <button type="button" id="btn-camp-zoom-fit" class="camp-mini-btn" title="Fit Aravel System">FIT</button>
+                      <button type="button" id="btn-camp-zoom-in" class="camp-mini-btn" title="Zoom in">+</button>
+                      <button type="button" id="btn-camp-toggle-lanes" class="camp-mini-btn active" title="Toggle supply lanes">LANES</button>
+                    </div>
+                  </div>
+
+                  <!-- Reactive 1984 OVA Radio Strip -->
+                  <div id="camp-radio-strip" class="camp-radio-strip" aria-live="polite">
+                    <div class="camp-radio-speaker-col">
+                      <span id="camp-radio-speaker" class="camp-radio-speaker">ADMIRAL VANE</span>
+                      <span id="camp-radio-role" class="camp-radio-role">BELLAR TREATY OPS</span>
+                    </div>
+                    <div id="camp-radio-text" class="camp-radio-text">"Three live ops are hot on the Aravel board, Commander. Pick a target to prep your ship in the Ready Room."</div>
+                  </div>
+
+                  <!-- Clean 1-Row Intel Bar: Union Trust + Clickable Rival Supply Popover -->
+                  <div class="camp-intel-footer">
+                    <div class="camp-union-inline">
+                      <div class="camp-strip-head">
+                        <span class="field-label">UNION TRUST</span>
+                        <span id="camp-union-stage-tag" class="camp-union-stage stage-1">STAGE 1 · OPEN DOORS (74%)</span>
+                      </div>
+                      <div class="camp-trust-track">
+                        <div id="camp-union-trust-fill" class="camp-trust-fill" style="width:74%"></div>
+                      </div>
+                      <div id="camp-union-desc" class="camp-strip-sub hidden">Dusk Yard passage open</div>
+                    </div>
+
+                    <div class="camp-supply-wrap">
+                      <button type="button" id="btn-camp-supply-toggle" class="camp-supply-summary-btn" aria-expanded="false" aria-controls="camp-supply-popover">
+                        <span id="camp-econ-heading" class="cssb-label">CONCORD SUPPLY</span>
+                        <span id="camp-supply-summary-status" class="cssb-status">5/5 OK ▾</span>
+                      </button>
+                      <div id="camp-supply-popover" class="camp-supply-popover hidden" role="dialog" aria-label="Rival Supply Line Status">
+                        <div class="csp-head">RIVAL LOGISTICS · CUT LINES WEAKEN ENEMIES</div>
+                        <div id="camp-supply-pills" class="camp-supply-pills"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Column: 3 Streamlined Live Op Cards + Prepare / Quick Launch -->
+              <div class="campaign-brief-col">
+                <div class="deck-card campaign-brief-card">
                   <div class="camp-sector-mini">
                     <div class="camp-sector-mini-left">
                       <span id="camp-sec-zone" class="camp-zone-tag">OUTER RIM · 5.8 AU</span>
@@ -422,47 +538,104 @@
                   </div>
                   <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
 
-                  <!-- Pick 1 of 3 Live Op Cards (3-Tag Card UI: Mode & Location | Clock / Stake | Prestige / Follow-Up / Wreck) -->
-                  <div id="camp-turn-ops-list" class="camp-turn-ops-list" role="radiogroup" aria-label="Pick 1 of 3 Live Operations"></div>
-                  <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
-
-                  <!-- Active Field Mods + Handler Wingman / Union Favor Badges -->
-                  <div class="camp-mods-strip">
-                    <div class="camp-strip-head">
-                      <span id="camp-mods-label" class="field-label">FIELD MODS (0 / 3)</span>
-                      <div class="camp-status-badges">
-                        <span id="camp-handler-badge" class="camp-handler-pill hidden">HANDLER ACTIVE</span>
-                        <span id="camp-favor-active-tag" class="camp-favor-pill hidden">UNION PICKET READY</span>
-                      </div>
-                    </div>
-                    <div id="camp-active-mods-list" class="camp-active-mods-list">
-                      <span class="camp-mod-empty">Win sorties to pick 1 of 3 Field Mods (PR 7+ unlocks Prototypes)</span>
-                    </div>
-                    <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
+                  <div class="camp-ops-heading-row">
+                    <span class="field-label">PICK 1 OF 3 LIVE OPERATIONS</span>
+                    <span class="camp-ops-sub-hint">Skipped ops resolve off-screen</span>
                   </div>
 
-                  <!-- Campaign Flagship Hull Picker -->
+                  <!-- 3 Streamlined Op Cards -->
+                  <div id="camp-turn-ops-list" class="camp-turn-ops-list" role="radiogroup" aria-label="Pick 1 of 3 Live Operations"></div>
+                  <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
+                  <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
+
+                  <!-- Step 1 Actions: Primary PREPARE SORTIE (-> Ready Room) + Quick LAUNCH -->
+                  <div class="camp-launch-bar camp-step1-actions">
+                    <button type="button" id="btn-camp-prepare-sortie" class="btn-primary camp-prepare-btn">
+                      PREPARE SORTIE →
+                    </button>
+                    <button type="button" id="btn-camp-quick-launch" class="btn-secondary camp-quick-btn" title="Launch immediately with current loadout">
+                      ⚡ LAUNCH
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: READY ROOM (Tailor Hull, Presets, Field Mods, Drydock & Favors to Chosen Op) -->
+            <div id="camp-step-ready" class="camp-ready-room camp-step-pane hidden">
+              <!-- Pinned Chosen Op Context Strip -->
+              <div class="camp-ready-op-banner">
+                <div class="crob-left">
+                  <button type="button" id="btn-camp-back-map" class="camp-back-map-btn">← OPS MAP</button>
+                  <div class="crob-info">
+                    <div class="crob-title-row">
+                      <span id="camp-ready-op-code" class="camp-obj-code">OP-1A</span>
+                      <strong id="camp-ready-op-title" class="crob-title">Dark-Side Patrol Sweep</strong>
+                      <span id="camp-ready-op-enemy" class="crob-enemy">VS FREEHOLD · ROST</span>
+                    </div>
+                    <div id="camp-ready-op-goal" class="crob-goal">T1 Safe: Neutralize half the patrol · T2 Greed: Wipe out entire wing (+2 PR)</div>
+                  </div>
+                </div>
+                <div class="crob-badges">
+                  <span id="camp-handler-badge" class="camp-handler-pill hidden">HANDLER ACTIVE</span>
+                  <span id="camp-favor-active-tag" class="camp-favor-pill hidden">UNION PICKET READY</span>
+                </div>
+              </div>
+
+              <!-- 2-Column Ready Room Workspace -->
+              <div class="camp-ready-grid">
+                <!-- Left Column: Flagship Hull, Loadout Presets, Inline Subsystems, Field Mods -->
+                <div class="deck-card camp-ready-ship-card">
                   <div class="camp-hull-row">
                     <div class="camp-strip-head">
                       <span id="camp-flagship-label" class="field-label">BELLAR TREATY FLAGSHIP</span>
-                      <button type="button" id="btn-camp-refit" class="camp-refit-link">REFIT WEAPONS / SUBSYSTEMS →</button>
+                      <button type="button" id="btn-camp-refit" class="camp-refit-link">⚙ EDIT HARDPOINTS →</button>
                     </div>
                     <div id="camp-hull-pills" class="camp-hull-pills">
-                      <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Fighter</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Corvette 🔒</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Frigate 🔒</button>
+                      <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Vanguard Corvette 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Aegis Frigate 🔒</button>
+                    </div>
+                  </div>
+
+                  <!-- Preset-First Loadout Cards -->
+                  <div class="camp-ready-presets-block">
+                    <div class="camp-strip-head">
+                      <span class="field-label">LOADOUT PRESET</span>
+                      <span id="camp-ready-fit-summary" class="camp-fit-summary">Plasma · Autocannon</span>
+                    </div>
+                    <div id="camp-ready-presets-grid" class="preset-cards-grid" role="radiogroup" aria-label="Ship Loadout Presets"></div>
+                  </div>
+
+                  <!-- Compact 4-Subsystem Inline Strip (Click to Cycle) -->
+                  <div class="camp-ready-subsys-block">
+                    <div class="camp-strip-head">
+                      <span class="field-label">SUBSYSTEM TUNING</span>
+                      <span class="camp-ops-sub-hint">Click any slot to cycle</span>
+                    </div>
+                    <div id="camp-ready-subsystems" class="ready-subsys-grid"></div>
+                  </div>
+
+                  <!-- Active Field Mods (0 / 3) -->
+                  <div class="camp-mods-strip">
+                    <div class="camp-strip-head">
+                      <span id="camp-mods-label" class="field-label">FIELD MODS (0 / 3)</span>
+                      <span class="camp-ops-sub-hint">PR 7+ unlocks Prototypes</span>
+                    </div>
+                    <div id="camp-active-mods-list" class="camp-active-mods-list">
+                      <span class="camp-mod-empty">Win sorties to pick 1 of 3 Field Mods</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- VIEW B: FACTION DRYDOCK (PERMANENT + PR 7+ PROTOTYPE UPGRADES) & ARAVEL UNION FAVORS -->
-                <div id="camp-pane-drydock" class="camp-drawer-pane hidden">
+                <!-- Right Column: Dynamic Faction Drydock & Aravel Union Favors -->
+                <div class="deck-card camp-ready-drydock-card">
                   <div class="camp-drydock-section">
                     <div class="camp-strip-head">
                       <span id="camp-drydock-heading" class="field-label">OSTERON DRYDOCK · UPGRADES</span>
                       <span id="camp-drydock-salvage" class="camp-salvage-inline">⚙ 35 SALVAGE</span>
                     </div>
-                    <div id="camp-drydock-discount-tag" class="camp-discount-banner hidden">⚡ BLACK-BOX BEACON ACTIVE: NEXT UPGRADE 40% OFF!</div>
+                    <div id="camp-drydock-discount-tag" class="camp-discount-banner hidden">⚡ BLACK-BOX BEACON: NEXT UPGRADE 40% OFF!</div>
                     <div id="camp-drydock-list" class="camp-drydock-list"></div>
                   </div>
 
@@ -474,17 +647,15 @@
                     <div id="camp-favors-list" class="camp-favors-list"></div>
                   </div>
 
-                  <div id="camp-clone-lore-note" class="camp-clone-lore-note">
-                    <strong>OSTERON DECANT BAY · TOUR #1:</strong> Outsider captains deploy via Neural-Sync Helmets. Aravel Union locals have no clone vats—they call off-worlders "Spares."
-                  </div>
+                  <div id="camp-clone-lore-note" class="camp-clone-lore-note hidden"></div>
                 </div>
+              </div>
 
-                <!-- Primary Launch Sortie CTA (Always pinned at bottom of drawer) -->
-                <div class="camp-launch-bar">
-                  <button type="button" id="btn-launch-campaign-mission" class="btn-primary camp-launch-btn">
-                    LAUNCH SELECTED OPERATION
-                  </button>
-                </div>
+              <!-- Pinned Ready Room Launch CTA -->
+              <div class="camp-ready-footer">
+                <button type="button" id="btn-launch-campaign-mission" class="btn-primary camp-launch-btn">
+                  LAUNCH SELECTED OPERATION
+                </button>
               </div>
             </div>
           </div>
@@ -861,122 +1032,152 @@
           </footer>
         </section>
 
-        <!-- TAB 2: 2. WEAPONS (Ship-on-Left / Armory-on-Right for Fighter, Corvette & Frigate · NO Launch Button) -->
+        <!-- TAB 2: REFIT (Preset-First + Subsystems Default View · Power-User EDIT HARDPOINTS Toggle) -->
         <section id="tab-weapons" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-weapons" data-tab-panel="weapons">
           <div class="tab-panel-content weapons-tab-body">
-            <!-- Persistent Combat Law Pill Bar + Faction Arsenal Toggle + Live Reactor Energy Budget Bar -->
-            <div class="weapons-top-strip">
-              <div class="combat-law-bar" aria-label="Shield vs Hull Combat Law">
-                <span class="law-chip law-energy">CYAN · 1.5x SHIELD / 0.75x HULL</span>
-                <span class="law-chip law-hull">AMBER · 1.5x HULL / 0.75x SHIELD</span>
-                <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all 19 weapons freely">
-                  <input id="chk-unlock-all-weapons" type="checkbox" />
-                  <span id="arsenal-filter-label">ALL ARSENAL</span>
-                </label>
+            <!-- Slim Refit Mode Toggle Bar -->
+            <div class="refit-mode-bar">
+              <div class="refit-mode-pills" role="tablist" aria-label="Refit Mode">
+                <button type="button" id="btn-refit-mode-preset" class="refit-mode-btn selected" data-refit-mode="preset" aria-selected="true">
+                  PRESETS &amp; SUBSYSTEMS
+                </button>
+                <button type="button" id="btn-refit-mode-hardpoints" class="refit-mode-btn" data-refit-mode="hardpoints" aria-selected="false">
+                  ⚙ EDIT HARDPOINTS (ADVANCED)
+                </button>
               </div>
-              <div id="weapons-reactor-load" class="weapons-reactor-load" aria-live="polite">
-                <!-- Populated dynamically: live LMB / RMB / AUTO EN/s vs Reactor Regen -->
+              <div class="combat-law-bar compact-law" aria-label="Shield vs Hull Combat Law">
+                <span class="law-chip law-energy">CYAN · 1.5× SHIELD</span>
+                <span class="law-chip law-hull">AMBER · 1.5× HULL</span>
               </div>
             </div>
 
-            <!-- FIGHTER BLUEPRINT + UNIFIED 10-WEAPON ARMORY -->
-            <div id="fighter-refit-panel" class="weapons-workspace">
-              <div class="fighter-blueprint-col">
-                <div class="blueprint-panel-card">
-                  <div class="blueprint-legend">
-                    <span><strong>▲</strong> Fixed Small</span>
-                    <span class="leg-lmb">PORT · LMB</span>
-                    <span class="leg-rmb">STBD · RMB</span>
+            <!-- MODE A (DEFAULT): PRESET-FIRST REFIT + LIVE SCHEMATIC + 4 SUBSYSTEMS -->
+            <div id="refit-preset-view" class="refit-preset-layout">
+              <div class="subsystems-visual-col">
+                <div class="deck-card subsystems-schematic-card">
+                  <div class="deck-card-header">
+                    <h2 id="subsystems-hull-heading" class="deck-heading">LIVE SHIP SCHEMATIC</h2>
+                    <span id="subsystems-fit-tag" class="deck-subnote">STANDARD FIT</span>
                   </div>
-                  <canvas id="fighter-blueprint" width="380" height="330" aria-label="Interactive Kestrel Fighter Blueprint"></canvas>
-                  <div class="blueprint-hint fighter-click-legend">
-                    <span class="hint-lmb">Left-Click</span> weapon → <strong>LMB</strong> Primary ·
-                    <span class="hint-rmb">Right-Click</span> (or <kbd>Shift</kbd>+Click) → <strong>RMB</strong> Secondary
+                  <div class="subsystems-canvas-wrap">
+                    <canvas id="subsystems-ship-canvas" width="400" height="236" aria-label="Live Ship Schematic"></canvas>
                   </div>
+                  <div id="subsystems-stat-bars" class="stat-bars-list" aria-live="polite"></div>
                 </div>
               </div>
 
-              <div class="fighter-armory-col">
-                <div id="equipped-weapons-bar" class="equipped-bar" aria-live="polite">
-                  <div class="equipped-slot equipped-primary">
-                    <span class="slot-badge slot-primary">LMB</span>
-                    <div id="equipped-primary-info" class="equipped-info"></div>
+              <div class="refit-preset-right-col">
+                <div class="deck-card refit-presets-card">
+                  <div class="deck-card-header">
+                    <h2 class="deck-heading">LOADOUT PRESETS</h2>
+                    <button type="button" id="btn-refit-open-hardpoints" class="camp-refit-link">⚙ CUSTOMIZE MOUNTS →</button>
                   </div>
-                  <div class="equipped-slot equipped-secondary">
-                    <span class="slot-badge slot-secondary">RMB</span>
-                    <div id="equipped-secondary-info" class="equipped-info"></div>
-                  </div>
+                  <div id="refit-presets-grid" class="preset-cards-grid cols-2" role="radiogroup" aria-label="Ship Loadout Presets"></div>
                 </div>
 
-                <div id="weapon-armory-grid" class="unified-armory-grid" aria-label="8-Weapon Fighter Armory">
-                  <!-- Populated dynamically: 3 Energy left, 5 Kinetic/Explosive right -->
-                </div>
-
-                <div id="fighter-weapon-detail" class="weapon-detail-footer" aria-live="polite">
-                  <!-- Full tactical description & stats for hovered or selected weapon -->
+                <div class="subsystems-controls-col compact-subsys-col">
+                  <div id="picker-subsystems" class="subsystems-groups-stack" aria-label="Ship Subsystems"></div>
                 </div>
               </div>
             </div>
 
-            <!-- WARSHIP BLUEPRINT REFIT (3x Corvette 6 Mounts & 6x Frigate 9 Rotating Turrets) -->
-            <div id="corvette-refit-panel" class="warship-workspace hidden">
-              <div class="corvette-toolbar">
-                <div class="corvette-presets-group">
-                  <label class="toolbar-label" for="corvette-preset-select">PRESET</label>
-                  <select id="corvette-preset-select" class="deck-select compact-select" aria-label="Warship Preset">
-                    <!-- Populated dynamically for active Corvette or Frigate hull -->
-                  </select>
-                </div>
-
-                <div class="corvette-toggles-group">
-                  <label class="mirror-toggle" title="Automatically mirror weapon & channel edits to opposite port/starboard mount">
-                    <input id="chk-mirror-pairs" type="checkbox" checked />
-                    <span>MIRROR PAIRS</span>
+            <!-- MODE B (ADVANCED): FULL INTERACTIVE BLUEPRINT & 20-WEAPON HARDPOINT EDITOR -->
+            <div id="refit-hardpoints-view" class="refit-hardpoints-view hidden">
+              <div class="weapons-top-strip">
+                <div class="combat-law-bar">
+                  <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all 19 weapons freely">
+                    <input id="chk-unlock-all-weapons" type="checkbox" />
+                    <span id="arsenal-filter-label">ALL ARSENAL</span>
                   </label>
+                </div>
+                <div id="weapons-reactor-load" class="weapons-reactor-load" aria-live="polite"></div>
+              </div>
 
-                  <div class="auto-floor-group" role="radiogroup" aria-label="AUTO Turret Reactor Safety Floor">
-                    <span class="toolbar-label">AUTO FLOOR</span>
-                    <button type="button" class="floor-pill" data-floor="0">0%</button>
-                    <button type="button" class="floor-pill selected" data-floor="0.25">25%</button>
-                    <button type="button" class="floor-pill" data-floor="0.5">50%</button>
+              <!-- FIGHTER BLUEPRINT + UNIFIED ARMORY -->
+              <div id="fighter-refit-panel" class="weapons-workspace">
+                <div class="fighter-blueprint-col">
+                  <div class="blueprint-panel-card">
+                    <div class="blueprint-legend">
+                      <span><strong>▲</strong> Fixed Small</span>
+                      <span class="leg-lmb">PORT · LMB</span>
+                      <span class="leg-rmb">STBD · RMB</span>
+                    </div>
+                    <canvas id="fighter-blueprint" width="380" height="310" aria-label="Interactive Fighter Blueprint"></canvas>
+                    <div class="blueprint-hint fighter-click-legend">
+                      <span class="hint-lmb">Left-Click</span> weapon → <strong>LMB</strong> Primary ·
+                      <span class="hint-rmb">Right-Click</span> (or <kbd>Shift</kbd>+Click) → <strong>RMB</strong> Secondary
+                    </div>
                   </div>
+                </div>
+
+                <div class="fighter-armory-col">
+                  <div id="equipped-weapons-bar" class="equipped-bar" aria-live="polite">
+                    <div class="equipped-slot equipped-primary">
+                      <span class="slot-badge slot-primary">LMB</span>
+                      <div id="equipped-primary-info" class="equipped-info"></div>
+                    </div>
+                    <div class="equipped-slot equipped-secondary">
+                      <span class="slot-badge slot-secondary">RMB</span>
+                      <div id="equipped-secondary-info" class="equipped-info"></div>
+                    </div>
+                  </div>
+
+                  <div id="weapon-armory-grid" class="unified-armory-grid" aria-label="Fighter Armory"></div>
+                  <div id="fighter-weapon-detail" class="weapon-detail-footer" aria-live="polite"></div>
                 </div>
               </div>
 
-              <div class="corvette-blueprint-grid">
-                <!-- Left: Live Interactive Top-Down Blueprint Canvas -->
-                <div class="blueprint-panel-card">
-                  <div id="blueprint-legend" class="blueprint-legend">
-                    <span><strong>▲</strong> Fixed Med</span>
-                    <span><strong>●</strong> Turret + Arc</span>
-                    <span class="leg-lmb">LMB</span>
-                    <span class="leg-rmb">RMB</span>
-                    <span class="leg-auto">AUTO</span>
+              <!-- WARSHIP BLUEPRINT REFIT (3x Corvette 6 Mounts & 6x Frigate 9 Rotating Turrets) -->
+              <div id="corvette-refit-panel" class="warship-workspace hidden">
+                <div class="corvette-toolbar">
+                  <div class="corvette-presets-group">
+                    <label class="toolbar-label" for="corvette-preset-select">PRESET</label>
+                    <select id="corvette-preset-select" class="deck-select compact-select" aria-label="Warship Preset"></select>
                   </div>
-                  <canvas id="corvette-blueprint" width="420" height="340" aria-label="Interactive Warship Mount Blueprint"></canvas>
-                  <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect firing arcs</div>
+
+                  <div class="corvette-toggles-group">
+                    <label class="mirror-toggle" title="Automatically mirror weapon & channel edits to opposite port/starboard mount">
+                      <input id="chk-mirror-pairs" type="checkbox" checked />
+                      <span>MIRROR PAIRS</span>
+                    </label>
+
+                    <div class="auto-floor-group" role="radiogroup" aria-label="AUTO Turret Reactor Safety Floor">
+                      <span class="toolbar-label">AUTO FLOOR</span>
+                      <button type="button" class="floor-pill" data-floor="0">0%</button>
+                      <button type="button" class="floor-pill selected" data-floor="0.25">25%</button>
+                      <button type="button" class="floor-pill" data-floor="0.5">50%</button>
+                    </div>
+                  </div>
                 </div>
 
-                <!-- Right: Mount Inspector & Exact-Size Filtered Weapon Picker -->
-                <div class="mount-inspector-wrap">
-                  <div class="mount-inspector-header">
-                    <div class="mount-inspector-title-col">
-                      <div id="inspector-mount-title" class="inspector-mount-title">BOW PORT · ▲ MEDIUM HARDPOINT</div>
-                      <div id="inspector-mount-sub" class="inspector-mount-sub">Fixed forward · Mirrored ↔ BOW STBD</div>
+                <div class="corvette-blueprint-grid">
+                  <div class="blueprint-panel-card">
+                    <div id="blueprint-legend" class="blueprint-legend">
+                      <span><strong>▲</strong> Fixed Med</span>
+                      <span><strong>●</strong> Turret + Arc</span>
+                      <span class="leg-lmb">LMB</span>
+                      <span class="leg-rmb">RMB</span>
+                      <span class="leg-auto">AUTO</span>
                     </div>
-                    <div id="inspector-channel-pills" class="channel-pills" role="radiogroup" aria-label="Mount Firing Group">
-                      <button type="button" class="channel-pill ch-lmb selected" data-group="primary">LMB</button>
-                      <button type="button" class="channel-pill ch-rmb" data-group="secondary">RMB</button>
-                      <button type="button" class="channel-pill ch-auto" data-group="auto">AUTO</button>
-                    </div>
+                    <canvas id="corvette-blueprint" width="420" height="316" aria-label="Interactive Warship Mount Blueprint"></canvas>
+                    <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect firing arcs</div>
                   </div>
 
-                  <div id="inspector-weapon-list" class="inspector-weapon-list" aria-label="Compatible Weapons">
-                    <!-- Populated dynamically: ONLY 12 Medium for Medium mounts, ONLY 8 Small for Small mounts -->
-                  </div>
+                  <div class="mount-inspector-wrap">
+                    <div class="mount-inspector-header">
+                      <div class="mount-inspector-title-col">
+                        <div id="inspector-mount-title" class="inspector-mount-title">BOW PORT · ▲ MEDIUM HARDPOINT</div>
+                        <div id="inspector-mount-sub" class="inspector-mount-sub">Fixed forward · Mirrored ↔ BOW STBD</div>
+                      </div>
+                      <div id="inspector-channel-pills" class="channel-pills" role="radiogroup" aria-label="Mount Firing Group">
+                        <button type="button" class="channel-pill ch-lmb selected" data-group="primary">LMB</button>
+                        <button type="button" class="channel-pill ch-rmb" data-group="secondary">RMB</button>
+                        <button type="button" class="channel-pill ch-auto" data-group="auto">AUTO</button>
+                      </div>
+                    </div>
 
-                  <div id="warship-weapon-detail" class="weapon-detail-footer" aria-live="polite">
-                    <!-- Full tactical description & stats for hovered or selected weapon -->
+                    <div id="inspector-weapon-list" class="inspector-weapon-list" aria-label="Compatible Weapons"></div>
+                    <div id="warship-weapon-detail" class="weapon-detail-footer" aria-live="polite"></div>
                   </div>
                 </div>
               </div>
@@ -984,43 +1185,12 @@
           </div>
 
           <footer class="tab-footer">
-            <button type="button" class="btn-nav" data-goto-tab="mission">← 1. MISSION</button>
-            <button type="button" class="btn-nav btn-nav-next" data-goto-tab="subsystems">3. SUBSYSTEMS →</button>
+            <button type="button" id="btn-refit-back" class="btn-nav btn-nav-ready">← DONE · RETURN</button>
           </footer>
         </section>
 
-        <!-- TAB 3: 3. SUBSYSTEMS (Live Ship Schematic + 6 Visual Stat Bars + 4 Sidegrade Groups · NO Launch Button) -->
-        <section id="tab-subsystems" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-subsystems" data-tab-panel="subsystems">
-          <div class="tab-panel-content subsystems-layout">
-            <!-- Left Panel: Live Ship Visual & 6 Horizontal Stat Bars -->
-            <div class="subsystems-visual-col">
-              <div class="deck-card subsystems-schematic-card">
-                <div class="deck-card-header">
-                  <h2 id="subsystems-hull-heading" class="deck-heading">LIVE SHIP SCHEMATIC</h2>
-                  <span id="subsystems-fit-tag" class="deck-subnote">STANDARD FIT</span>
-                </div>
-                <div class="subsystems-canvas-wrap">
-                  <canvas id="subsystems-ship-canvas" width="400" height="248" aria-label="Live Subsystem Ship Schematic"></canvas>
-                </div>
-                <div id="subsystems-stat-bars" class="stat-bars-list" aria-live="polite">
-                  <!-- 6 animated horizontal stat bars: HULL, ENERGY, RECHARGE, SPEED / BOOST, TURN RATE, SHIELD ARC -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Panel: 4 Spacious Subsystem Groups -->
-            <div class="subsystems-controls-col">
-              <div id="picker-subsystems" class="subsystems-groups-stack" aria-label="Ship Subsystems">
-                <!-- Populated dynamically: REACTOR, ENGINE, SHIELD, ARMOR -->
-              </div>
-            </div>
-          </div>
-
-          <footer class="tab-footer">
-            <button type="button" class="btn-nav" data-goto-tab="weapons">← 2. WEAPONS</button>
-            <button type="button" class="btn-nav btn-nav-ready" data-goto-tab="mission">READY · BACK TO MISSION →</button>
-          </footer>
-        </section>
+        <!-- Legacy Hidden Placeholder for Subsystems Tab Compatibility -->
+        <section id="tab-subsystems" class="deck-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-subsystems" data-tab-panel="subsystems"></section>
       </div>
     </section>
 
@@ -1032,7 +1202,7 @@
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
-          <button id="btn-pause-loadout" class="btn-secondary" type="button">LOADOUT</button>
+          <button id="btn-pause-loadout" class="btn-secondary" type="button">COMMAND DECK</button>
         </div>
       </div>
     </section>
@@ -1093,7 +1263,7 @@
   <script src="js/data/factions.js?v=2"></script>
   <script src="js/data/campaign.js?v=3"></script>
   <script src="js/data/subsystems.js?v=6"></script>
-  <script src="js/data/ships.js?v=6"></script>
+  <script src="js/data/ships.js?v=7"></script>
   <script src="js/data/sprites.js?v=10"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=6"></script>
@@ -1103,10 +1273,10 @@
   <script src="js/game/planet.js?v=4"></script>
   <script src="js/game/ai.js?v=5"></script>
   <script src="js/game/neural_pilot.js?v=4"></script>
-  <script src="js/game/campaign.js?v=3"></script>
+  <script src="js/game/campaign.js?v=4"></script>
   <script src="js/game/renderer.js?v=14"></script>
-  <script src="js/game/hud.js?v=11"></script>
-  <script src="js/game/game.js?v=11"></script>
+  <script src="js/game/hud.js?v=12"></script>
+  <script src="js/game/game.js?v=12"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

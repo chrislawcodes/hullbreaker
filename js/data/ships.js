@@ -846,6 +846,46 @@
     }
   };
 
+  /** Ready-to-fly Fighter Presets for Preset-First Refit UI */
+  const FIGHTER_PRESETS = {
+    interceptor: {
+      id: 'interceptor',
+      label: 'INTERCEPTOR',
+      role: 'Balanced',
+      summary: 'Plasma Cannon (Shield) · Autocannon (Hull) · Balanced agility',
+      primary: 'plasma_cannon',
+      secondary: 'ballistic_stream',
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    shield_breaker: {
+      id: 'shield_breaker',
+      label: 'SHIELD-BREAKER',
+      role: 'Anti-Warship',
+      summary: 'Focus Laser (Shield) · Railgun (Hull) · Fast-recharge reactor',
+      primary: 'channeled_laser',
+      secondary: 'railgun',
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+    },
+    missile_striker: {
+      id: 'missile_striker',
+      label: 'MISSILE STRIKER',
+      role: 'Burst Strike',
+      summary: 'Plasma Orb (Shield) · Swarm Missiles (Hull) · High-capacity core',
+      primary: 'energy_orb',
+      secondary: 'swarm_missile',
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+    },
+    close_brawler: {
+      id: 'close_brawler',
+      label: 'CLOSE BRAWLER',
+      role: 'Dogfighter',
+      summary: 'Repulsor Wave (Shield) · Shrapnel Cone (Hull) · Heavy armor',
+      primary: 'repulsor_cone',
+      secondary: 'shrapnel_cone',
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'heavy' }
+    }
+  };
+
   /** Ready-to-fly Corvette Blueprint Presets (shared by Refit UI & Enemy Corvette AI) */
   const CORVETTE_PRESETS = {
     escort_flak: {
@@ -1201,6 +1241,7 @@
 
   HB.Data = HB.Data || {};
   HB.Data.SHIPS = SHIPS;
+  HB.Data.FIGHTER_PRESETS = FIGHTER_PRESETS;
   HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
   HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
   HB.Data.getShipDef = getShipDef;

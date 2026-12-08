@@ -18,9 +18,10 @@
       this.state = this._createFreshState('treaty');
       this.activeSortie = null;
       this.lastDebrief = null;
+      this.hasSavedRun = false;
       this.load();
       if (!Array.isArray(this.state.turnOps) || this.state.turnOps.length === 0) {
-        this.generateTurnOps();
+        this.generateTurnOps(true);
       }
     }
 
@@ -209,11 +210,16 @@
       return lane.nodes || [];
     }
 
+    hasActiveSave() {
+      return Boolean(this.hasSavedRun);
+    }
+
     startNewRun(factionId) {
       const fid = factionId || this.state.playerFaction || 'treaty';
       this.state = this._createFreshState(fid);
       this.activeSortie = null;
       this.lastDebrief = null;
+      this.hasSavedRun = true;
       this.generateTurnOps();
       this.save();
     }
@@ -223,6 +229,7 @@
     }
 
     save() {
+      this.hasSavedRun = true;
       try {
         if (global.localStorage) {
           global.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
@@ -239,6 +246,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version >= 1 && parsed.sectorOwners) {
+          this.hasSavedRun = true;
           const fresh = this._createFreshState(parsed.playerFaction || 'treaty');
           this.state = Object.assign(fresh, parsed);
           this.state.version = 2;
@@ -271,7 +279,7 @@
      * Strictly enforces Guardrails: 3 different Modes, >= 2 different Environments, Optional Wreck Recovery,
      * 2-Step FOLLOW-UP Mini-Chains, and 1 high-risk Underdog (+1 PR) card.
      */
-    generateTurnOps() {
+    generateTurnOps(skipSave) {
       const cd = HB.CampaignData;
       if (!cd || !cd.OP_TEMPLATES) return [];
       const st = this.state;
@@ -283,7 +291,7 @@
         const pivot = cd.buildPivotOp(act, st.playerFaction, st.pivotOutcomes);
         st.turnOps = [pivot];
         st.selectedOpId = pivot.id;
-        this.save();
+        if (!skipSave) this.save();
         return st.turnOps;
       }
 
@@ -389,7 +397,7 @@
 
       st.turnOps = ops;
       st.selectedOpId = ops[0] ? ops[0].id : null;
-      this.save();
+      if (!skipSave) this.save();
       return ops;
     }
 
