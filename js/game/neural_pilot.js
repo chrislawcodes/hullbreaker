@@ -33,11 +33,14 @@
       this.inputs = new Float32Array(N_IN);
       this.hidden = new Float32Array(N_HID);
       this.outputs = new Float32Array(N_OUT);
-      // Lightweight safety & target-acquisition delegate
+      // Lightweight safety, target-acquisition, & level-calibrated tactical delegate
       this.helper = new HB.FighterAI(ship, {
         role: this.role,
-        difficulty: this.difficulty
+        difficulty: this.difficulty,
+        skillLevel: opts.skillLevel
       });
+      this.skillLevel = this.helper.skillLevel;
+      this.skill = this.helper.skill;
     }
 
     _evalNet() {
@@ -80,10 +83,11 @@
         return;
       }
 
-      // Delegate non-combat formation holding ([1] FOLLOW far from player) or missing targets to FighterAI
+      // Delegate escort formation holding ([1] ESCORT) or missing targets to FighterAI
       const target = this.helper._acquireTarget(shipsOrTarget, convoy, fleetCtx);
       const isAlliedFollow =
-        this.helper._isAlliedCombatShip(fleetCtx) && fleetCtx.fleetOrder === 'follow';
+        this.helper._isAlliedCombatShip(fleetCtx) &&
+        (fleetCtx.fleetOrder === 'escort' || fleetCtx.fleetOrder === 'follow');
       if (!target || !target.alive) {
         this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
         this.state = this.helper.state;
@@ -96,9 +100,15 @@
           fleetCtx.player.body.x,
           fleetCtx.player.body.y
         );
-        if (distToPlayer > 360) {
+        const distTargetToPlayer = HB.Math.dist(
+          target.body.x,
+          target.body.y,
+          fleetCtx.player.body.x,
+          fleetCtx.player.body.y
+        );
+        if (distToPlayer > 420 || distTargetToPlayer > 950) {
           this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
-          this.state = 'FOLLOW';
+          this.state = this.helper.state || 'ESCORT';
           return;
         }
       }
@@ -182,6 +192,39 @@
 
       this._evalNet();
       const y = this.outputs;
+
+      // Shield-free Fighters (Lv 8-10 Aces): fuse evolved neural flight instincts with level-calibrated
+      // shieldless evasion, missile interception, and lead-precision gunnery from this.helper!
+      if (s.def.shipClass === 'Fighter' && s.def.hasShield === false) {
+        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        const hState = this.helper.state;
+        const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.18;
+        const nThrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -0.45 : 0.25;
+        const nTurn = HB.Math.clamp(y[1], -1, 1);
+        const nBoost = y[2] > 0.55 && nThrust > 0 && s.energy > s.maxEnergy * 0.58;
+
+        // Only blend neural maneuvering during open dogfighting (never override evasion, intercepts, or safety rails)
+        if (
+          blend > 0 &&
+          dist < 900 &&
+          hState !== 'EVADE' &&
+          hState !== 'EVADE ORB' &&
+          hState !== 'INTERCEPT' &&
+          hState !== 'MINE CLEAR' &&
+          hState !== 'ORBIT CLIMB' &&
+          hState !== 'ESCORT' &&
+          !s.controls.firePrimary &&
+          !s.controls.fireSecondary
+        ) {
+          s.controls.turn = HB.Math.clamp(s.controls.turn * (1 - blend) + nTurn * blend, -1, 1);
+          s.controls.thrust = HB.Math.clamp(s.controls.thrust * (1 - blend * 0.65) + nThrust * (blend * 0.65), -1, 1);
+          if (nBoost && Math.abs(relBearing) > 0.35) {
+            s.controls.boost = true;
+          }
+        }
+        this.state = this.skillLevel ? `NEURAL ACE LV ${this.skillLevel}` : 'NEURAL ACE';
+        return;
+      }
 
       let thrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -1 : 0;
       let turn = HB.Math.clamp(y[1], -1, 1);
@@ -270,13 +313,20 @@
 
   /**
    * Unified Ship AI Factory:
-   * - Automatically uses a trained HB.NeuralPilot (with hard obstacle/planet safety rails)
-   *   when exported weights exist for the ship's loadout & difficulty tier in skirmish mode.
-   * - Otherwise cleanly returns HB.FighterAI configured with the selected ROOKIE / VETERAN / ACE tier.
+   * - For Fighters, rolls a 10-level skill rating (Rookie 1–3, Veteran 4–7, Ace 8–10) unless
+   *   an explicit opts.skillLevel (1–10) is passed.
+   * - Automatically uses HB.NeuralPilot (hybrid tactical-neural Ace with hard safety rails)
+   *   when trained weights exist for Ace skirmishers.
+   * - Otherwise cleanly returns HB.FighterAI configured with the resolved skill level / tier.
    */
   function createShipAI(ship, options) {
-    const opts = options || {};
+    const opts = options ? Object.assign({}, options) : {};
     const diff = opts.difficulty || 'veteran';
+    if (ship && ship.def && ship.def.shipClass === 'Fighter') {
+      if (!(typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10)) {
+        opts.skillLevel = HB.rollFighterPilotLevel ? HB.rollFighterPilotLevel(diff) : 5;
+      }
+    }
     const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));
     const allowNeural = wantNeural && (!opts.role || opts.role === 'skirmish');
     if (allowNeural) {

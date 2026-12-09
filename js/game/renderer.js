@@ -5969,7 +5969,17 @@
       const player = world.player;
       const isConvoy = Boolean(world.convoy && world.convoy.active);
       const hasPlanets = Boolean(world.planets && world.planets.length > 0);
-      const radarRange = isConvoy ? 4200 : hasPlanets ? 3500 : 2500;
+      const baseRadarRange = isConvoy ? 4600 : hasPlanets ? 3800 : 2800;
+      let maxContactDist = 0;
+      const ships = world.ships || [];
+      for (let i = 0; i < ships.length; i++) {
+        const s = ships[i];
+        if (!s || !s.alive || s === player || s.isOrbitalBase) continue;
+        const d = HB.Math.dist(player.body.x, player.body.y, s.body.x, s.body.y);
+        if (d > maxContactDist) maxContactDist = d;
+      }
+      const radarRange = Math.min(10500, Math.max(baseRadarRange, Math.ceil((maxContactDist * 1.12) / 500) * 500));
+      world.radarRange = radarRange;
       const scale = rRad / radarRange;
 
       ctx.clearRect(0, 0, w, h);
@@ -6134,7 +6144,6 @@
       }
 
       // 4. Ships (Freighters = gold squares, Siege Bastion = faction octagon, Neutral Bases = violet-amber diamonds, Allies = cyan, Enemies = red)
-      const ships = world.ships || [];
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
         if (!sh || !sh.alive || sh.isPlayer) continue;

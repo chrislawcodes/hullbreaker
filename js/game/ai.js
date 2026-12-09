@@ -48,9 +48,241 @@
     }
   };
 
+  const PILOT_TIER_LEVEL_RANGES = {
+    rookie: [1, 3],
+    veteran: [4, 7],
+    ace: [8, 10]
+  };
+
+  /**
+   * Simulator-calibrated 10-Level Fighter Pilot Skill Ladder (1 = lowest, 10 = highest).
+   * - Rookie:  random Level 1–3
+   * - Veteran: random Level 4–7
+   * - Ace:     random Level 8–10
+   */
+  const FIGHTER_PILOT_LEVELS = {
+    1: {
+      level: 1,
+      id: 'rookie',
+      label: 'ROOKIE LV 1',
+      aimErrorRad: 0.46,
+      leadFactor: 0.12,
+      shieldWindow: 0.16,
+      shieldMinEnergyRatio: 0.50,
+      boostThreshold: 0.97,
+      fireCooldownSlack: 1.02,
+      dodgeOrbs: false,
+      interceptMissiles: false,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 1.40,
+      throttleScale: 0.70,
+      aimTolScale: 1.48,
+      weaponSmartWeight: 0.22,
+      neuralBlend: 0.0
+    },
+    2: {
+      level: 2,
+      id: 'rookie',
+      label: 'ROOKIE LV 2',
+      aimErrorRad: 0.37,
+      leadFactor: 0.24,
+      shieldWindow: 0.19,
+      shieldMinEnergyRatio: 0.46,
+      boostThreshold: 0.94,
+      fireCooldownSlack: 0.80,
+      dodgeOrbs: false,
+      interceptMissiles: false,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 1.72,
+      throttleScale: 0.77,
+      aimTolScale: 1.35,
+      weaponSmartWeight: 0.34,
+      neuralBlend: 0.0
+    },
+    3: {
+      level: 3,
+      id: 'rookie',
+      label: 'ROOKIE LV 3',
+      aimErrorRad: 0.29,
+      leadFactor: 0.38,
+      shieldWindow: 0.22,
+      shieldMinEnergyRatio: 0.42,
+      boostThreshold: 0.90,
+      fireCooldownSlack: 0.60,
+      dodgeOrbs: false,
+      interceptMissiles: false,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 2.05,
+      throttleScale: 0.83,
+      aimTolScale: 1.24,
+      weaponSmartWeight: 0.48,
+      neuralBlend: 0.0
+    },
+    4: {
+      level: 4,
+      id: 'veteran',
+      label: 'VETERAN LV 4',
+      aimErrorRad: 0.22,
+      leadFactor: 0.52,
+      shieldWindow: 0.26,
+      shieldMinEnergyRatio: 0.34,
+      boostThreshold: 0.84,
+      fireCooldownSlack: 0.44,
+      dodgeOrbs: true,
+      interceptMissiles: false,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 2.38,
+      throttleScale: 0.88,
+      aimTolScale: 1.14,
+      weaponSmartWeight: 0.66,
+      neuralBlend: 0.0
+    },
+    5: {
+      level: 5,
+      id: 'veteran',
+      label: 'VETERAN LV 5',
+      aimErrorRad: 0.16,
+      leadFactor: 0.65,
+      shieldWindow: 0.30,
+      shieldMinEnergyRatio: 0.29,
+      boostThreshold: 0.79,
+      fireCooldownSlack: 0.32,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 2.70,
+      throttleScale: 0.92,
+      aimTolScale: 1.06,
+      weaponSmartWeight: 0.84,
+      neuralBlend: 0.0
+    },
+    6: {
+      level: 6,
+      id: 'veteran',
+      label: 'VETERAN LV 6',
+      aimErrorRad: 0.11,
+      leadFactor: 0.76,
+      shieldWindow: 0.33,
+      shieldMinEnergyRatio: 0.25,
+      boostThreshold: 0.74,
+      fireCooldownSlack: 0.22,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 3.05,
+      throttleScale: 0.95,
+      aimTolScale: 1.00,
+      weaponSmartWeight: 1.02,
+      neuralBlend: 0.0
+    },
+    7: {
+      level: 7,
+      id: 'veteran',
+      label: 'VETERAN LV 7',
+      aimErrorRad: 0.095,
+      leadFactor: 0.82,
+      shieldWindow: 0.35,
+      shieldMinEnergyRatio: 0.23,
+      boostThreshold: 0.72,
+      fireCooldownSlack: 0.17,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.0,
+      evadeBoost: false,
+      turnGain: 3.25,
+      throttleScale: 0.97,
+      aimTolScale: 0.98,
+      weaponSmartWeight: 1.15,
+      dualSalvoMinEnergy: 0,
+      neuralBlend: 0.0
+    },
+    8: {
+      level: 8,
+      id: 'ace',
+      label: 'ACE LV 8',
+      aimErrorRad: 0.052,
+      leadFactor: 0.90,
+      shieldWindow: 0.32,
+      shieldMinEnergyRatio: 0.24,
+      boostThreshold: 0.66,
+      fireCooldownSlack: 0.095,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.22,
+      evadeBoost: false,
+      turnGain: 3.60,
+      throttleScale: 1.0,
+      aimTolScale: 0.96,
+      weaponSmartWeight: 1.36,
+      dualSalvoMinEnergy: 0.72,
+      neuralBlend: 0.02
+    },
+    9: {
+      level: 9,
+      id: 'ace',
+      label: 'ACE LV 9',
+      aimErrorRad: 0.022,
+      leadFactor: 0.96,
+      shieldWindow: 0.30,
+      shieldMinEnergyRatio: 0.25,
+      boostThreshold: 0.62,
+      fireCooldownSlack: 0.035,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.30,
+      evadeBoost: false,
+      turnGain: 4.00,
+      throttleScale: 1.0,
+      aimTolScale: 0.94,
+      weaponSmartWeight: 1.56,
+      dualSalvoMinEnergy: 0.50,
+      neuralBlend: 0.01
+    },
+    10: {
+      level: 10,
+      id: 'ace',
+      label: 'ACE LV 10',
+      aimErrorRad: 0.0,
+      leadFactor: 1.0,
+      shieldWindow: 0.28,
+      shieldMinEnergyRatio: 0.26,
+      boostThreshold: 0.58,
+      fireCooldownSlack: 0.0,
+      dodgeOrbs: true,
+      interceptMissiles: true,
+      evadeFireWindow: 0.34,
+      evadeBoost: false,
+      turnGain: 4.35,
+      throttleScale: 1.0,
+      aimTolScale: 0.92,
+      weaponSmartWeight: 1.85,
+      dualSalvoMinEnergy: 0.34,
+      neuralBlend: 0.0,
+      apexDuelist: true
+    }
+  };
+
+  function rollFighterPilotLevel(difficulty) {
+    const tier = PILOT_TIER_LEVEL_RANGES[difficulty] ? difficulty : 'veteran';
+    const range = PILOT_TIER_LEVEL_RANGES[tier];
+    return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+  }
+
+  function getFighterPilotProfile(level) {
+    const lvl = HB.Math.clamp(Math.round(Number(level) || 5), 1, 10);
+    return FIGHTER_PILOT_LEVELS[lvl] || FIGHTER_PILOT_LEVELS[5];
+  }
+
   /**
    * Generalized Tactical Warship AI (Phase 3A–4: Fighters, Wingmen, Corvettes & Frigates).
-   * - Supports 3 Pilot Skill Tiers: ROOKIE, VETERAN (default), and ACE.
+   * - Supports 10-Level Fighter Pilot Skill Ladder (Rookie 1–3, Veteran 4–7, Ace 8–10)
+   *   plus 3 Warship Skill Tiers for Corvettes & Frigates.
    * - Operates for any team ('enemy' or allied 'player' wingmen) across multi-ship battles.
    * - Handles weapon archetypes intelligently (drift_mine kiting, siphon_tether shield-down close-in,
    *   channeled_laser beam commitment, broadside Frigate obliquing, and AUTO PD turrets).
@@ -61,9 +293,21 @@
       const opts = options || {};
       this.ship = ship;
       this.role = opts.role || 'skirmish'; // 'skirmish' | 'escort' | 'raider'
-      const diffKey = opts.difficulty && AI_SKILL_PROFILES[opts.difficulty] ? opts.difficulty : 'veteran';
+      const isFighter = Boolean(ship && ship.def && ship.def.shipClass === 'Fighter');
+      let diffKey = opts.difficulty && AI_SKILL_PROFILES[opts.difficulty] ? opts.difficulty : 'veteran';
+      if (isFighter) {
+        const explicitLvl =
+          typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10
+            ? Math.round(opts.skillLevel)
+            : null;
+        this.skillLevel = explicitLvl || rollFighterPilotLevel(diffKey);
+        this.skill = getFighterPilotProfile(this.skillLevel);
+        diffKey = this.skill.id || diffKey;
+      } else {
+        this.skillLevel = null;
+        this.skill = AI_SKILL_PROFILES[diffKey];
+      }
       this.difficulty = diffKey;
-      this.skill = AI_SKILL_PROFILES[diffKey];
       this.isNeural = false;
       this.state = 'APPROACH';
       this.orbitDir = Math.random() < 0.5 ? 1 : -1;
@@ -194,31 +438,20 @@
       }
       const s = this.ship;
       const isAllied = this._isAlliedCombatShip(fleetCtx);
-      const order = isAllied ? fleetCtx.fleetOrder || 'engage' : 'engage';
+      const rawOrder = isAllied ? fleetCtx.fleetOrder || 'escort' : 'attack';
+      const order = rawOrder === 'escort' || rawOrder === 'follow' ? 'escort' : 'attack';
 
       const isHostile = (otherTeam) =>
         HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
           ? HB.Factions.areTeamsHostile(s.team, otherTeam, s._diplomacy)
           : otherTeam !== s.team;
 
-      // [3] FOCUS TARGET: Allied combat ships lock onto the player's manually locked hostile
-      if (
-        isAllied &&
-        order === 'focus' &&
-        fleetCtx.lockedTarget &&
-        fleetCtx.lockedTarget.alive &&
-        isHostile(fleetCtx.lockedTarget.team)
-      ) {
-        this.currentTarget = fleetCtx.lockedTarget;
-        return fleetCtx.lockedTarget;
-      }
-
       const convoyCenter = this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       const siegeBastion =
         fleetCtx && fleetCtx.siegeBastion && fleetCtx.siegeBastion.alive
           ? fleetCtx.siegeBastion
           : null;
-      const followPlayer = isAllied && order === 'follow' ? fleetCtx.player : null;
+      const escortPlayer = isAllied && order === 'escort' ? fleetCtx.player : null;
       let best = null;
       let bestScore = Infinity;
       for (let i = 0; i < shipsOrTarget.length; i++) {
@@ -227,15 +460,24 @@
         // Skip neutral non-siege orbital bases (unless hostile Union defense platform!)
         if (cand.isOrbitalBase && !cand.isSiegeBastion && cand.team !== 'union') continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
-        if (followPlayer) {
-          // Follow mode prioritizes threats closest to the player ship
+        if (escortPlayer) {
+          // ESCORT mode strongly prioritizes hostiles closest to or actively aiming at the player
           const distToPlayer = HB.Math.dist(
-            followPlayer.body.x,
-            followPlayer.body.y,
+            escortPlayer.body.x,
+            escortPlayer.body.y,
             cand.body.x,
             cand.body.y
           );
-          score = score * 0.45 + distToPlayer * 0.65;
+          score = score * 0.32 + distToPlayer * 0.78;
+          const aimAtPlayer = Math.abs(
+            HB.Math.angleDelta(
+              cand.body.angle,
+              Math.atan2(escortPlayer.body.y - cand.body.y, escortPlayer.body.x - cand.body.x)
+            )
+          );
+          if (distToPlayer < 950 && aimAtPlayer < 0.45) {
+            score *= 0.68; // Actively peel attackers off the player!
+          }
         } else if (this.role === 'siege_attacker' && cand.isSiegeBastion) {
           // Siege attackers actively push in and assault the enemy Fortress Bastion
           score *= 0.68;
@@ -560,7 +802,7 @@
     }
 
     /** Scan for incoming hostile projectiles likely to strike soon */
-    _findIncomingThreat(projectiles) {
+    _findIncomingThreat(projectiles, defendShip) {
       const s = this.ship;
       let mostUrgent = null;
       let minTimeToHit = 1.05;
@@ -572,18 +814,25 @@
 
         const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
 
-        if (p.isInterceptable() && d < 390 + s.body.radius) {
-          const estTime = d / Math.max(p.weapon.maxProjectileSpeed || 380, 200);
-          if (estTime < minTimeToHit) {
-            minTimeToHit = estTime;
-            mostUrgent = {
-              projectile: p,
-              timeToHit: estTime,
-              distance: d,
-              threatAngle: Math.atan2(p.y - s.body.y, p.x - s.body.x)
-            };
+        if (p.isInterceptable()) {
+          const nearSelf = d < 390 + s.body.radius;
+          const nearPlayer =
+            Boolean(defendShip && defendShip.alive) &&
+            d < 540 &&
+            HB.Math.dist(defendShip.body.x, defendShip.body.y, p.x, p.y) < 460;
+          if (nearSelf || nearPlayer) {
+            const estTime = d / Math.max(p.weapon.maxProjectileSpeed || 380, 200);
+            if (estTime < minTimeToHit) {
+              minTimeToHit = estTime;
+              mostUrgent = {
+                projectile: p,
+                timeToHit: estTime,
+                distance: d,
+                threatAngle: Math.atan2(p.y - s.body.y, p.x - s.body.x)
+              };
+            }
+            continue;
           }
-          continue;
         }
 
         const rx = s.body.x - p.x;
@@ -624,11 +873,17 @@
       const distance = Math.sqrt(dx * dx + dy * dy);
       const effSpeed = Math.max(projectileSpeed, 220);
       const leadScale = this.skill ? this.skill.leadFactor : 1.0;
-      const timeToTarget = HB.Math.clamp(distance / effSpeed, 0, 1.5) * leadScale;
-      return {
-        x: target.body.x + (target.body.vx - s.body.vx * 0.25) * timeToTarget,
-        y: target.body.y + (target.body.vy - s.body.vy * 0.25) * timeToTarget
-      };
+      let timeToTarget = HB.Math.clamp(distance / effSpeed, 0, 1.5) * leadScale;
+      const ownInherit = 0.25;
+      let px = target.body.x + (target.body.vx - s.body.vx * ownInherit) * timeToTarget;
+      let py = target.body.y + (target.body.vy - s.body.vy * ownInherit) * timeToTarget;
+      if (this.skill && this.skill.apexDuelist) {
+        const d2 = Math.hypot(px - s.body.x, py - s.body.y);
+        timeToTarget = HB.Math.clamp(d2 / effSpeed, 0, 1.5);
+        px = target.body.x + (target.body.vx - s.body.vx * ownInherit) * timeToTarget;
+        py = target.body.y + (target.body.vy - s.body.vy * ownInherit) * timeToTarget;
+      }
+      return { x: px, y: py };
     }
 
     _computeLeadAngle(target, projectileSpeed) {
@@ -770,7 +1025,8 @@
       const starbase = convoy ? convoy.starbase : null;
       const planetSafe = this._computePlanetSafety(planets);
       const followPlayer =
-        this._isAlliedCombatShip(fleetCtx) && fleetCtx.fleetOrder === 'follow'
+        this._isAlliedCombatShip(fleetCtx) &&
+        (fleetCtx.fleetOrder === 'escort' || fleetCtx.fleetOrder === 'follow')
           ? fleetCtx.player
           : null;
 
@@ -792,7 +1048,7 @@
         return;
       }
 
-      const threat = this._findIncomingThreat(projectiles);
+      const threat = this._findIncomingThreat(projectiles, followPlayer);
       const shieldWin = this.skill ? this.skill.shieldWindow : 0.52;
       const boostThresh = this.skill ? this.skill.boostThreshold : 0.65;
       const canShield = s.energy > s.maxEnergy * (this.skill ? this.skill.shieldMinEnergyRatio : 0.2);
@@ -821,25 +1077,27 @@
       let firePrimary = false;
       let fireSecondary = false;
 
-      // Escort tether: [1] FOLLOW order holds formation near player (~240-380m) without chasing across the map
+      // [1] ESCORT mode: hold protective formation near player (~240-400m), matching cruise speed & defending against nearby threats
       const convoyCenter = !followPlayer && this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       if (followPlayer) {
-        this.state = 'FOLLOW';
+        this.state = 'ESCORT';
         const distToPlayer = HB.Math.dist(s.body.x, s.body.y, followPlayer.body.x, followPlayer.body.y);
+        const targetDistToPlayer = HB.Math.dist(target.body.x, target.body.y, followPlayer.body.x, followPlayer.body.y);
         const anchor = this._computeFollowFormationAnchor(followPlayer, allShips);
         const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
         const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
+        const playerSpd = Math.hypot(followPlayer.body.vx, followPlayer.body.vy);
 
-        if (distToPlayer > 360 || distToAnchor > 175) {
+        if (distToPlayer > 380 || distToAnchor > 180) {
           desiredAngle = angleToAnchor;
-          thrust = distToAnchor > 220 ? 0.92 : 0.45;
-          if (distToPlayer > 560 && s.energy > s.maxEnergy * 0.52) boost = true;
-        } else if (distance <= 760) {
+          thrust = distToAnchor > 220 ? 1.0 : 0.6;
+          if (distToPlayer > 520 && s.energy > s.maxEnergy * 0.45) boost = true;
+        } else if (distance <= 880 || targetDistToPlayer <= 950) {
           desiredAngle = bowAimAngle;
-          thrust = distToPlayer < 220 ? -0.25 : 0.2;
+          thrust = distToPlayer < 220 ? -0.25 : 0.28;
         } else {
           desiredAngle = followPlayer.body.angle;
-          thrust = distToAnchor > 90 ? 0.35 : 0.12;
+          thrust = playerSpd > 60 ? HB.Math.clamp(playerSpd / (s.def.maxCruiseSpeed || 225), 0.35, 1.0) : distToAnchor > 90 ? 0.35 : 0.1;
         }
 
         if (threat && canShield && threat.timeToHit < shieldWin && !threat.projectile.isInterceptable()) {
@@ -1019,7 +1277,8 @@
       const starbase = convoy ? convoy.starbase : null;
       const planetSafe = this._computePlanetSafety(planets);
       const followPlayer =
-        this._isAlliedCombatShip(fleetCtx) && fleetCtx.fleetOrder === 'follow'
+        this._isAlliedCombatShip(fleetCtx) &&
+        (fleetCtx.fleetOrder === 'escort' || fleetCtx.fleetOrder === 'follow')
           ? fleetCtx.player
           : null;
 
@@ -1046,7 +1305,7 @@
       s.controls.aimWorldX = aimPt.x;
       s.controls.aimWorldY = aimPt.y;
 
-      const threat = this._findIncomingThreat(projectiles);
+      const threat = this._findIncomingThreat(projectiles, followPlayer);
       const canShield = s.energy > 48;
 
       // Adapt broadside side cleanly if target is already clearly on one beam
@@ -1067,25 +1326,34 @@
       let firePrimary = false;
       let fireSecondary = false;
 
-      // [1] FOLLOW order holds formation near player (~240-380m) while turrets engage threats in range
+      // [1] ESCORT order holds protective formation near player (~240-400m) while defending against nearby threats
       const convoyCenter = !followPlayer && this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       if (followPlayer) {
-        this.state = 'FOLLOW';
+        this.state = 'ESCORT';
         const distToPlayer = HB.Math.dist(s.body.x, s.body.y, followPlayer.body.x, followPlayer.body.y);
+        const distTargetToPlayer = HB.Math.dist(
+          target.body.x,
+          target.body.y,
+          followPlayer.body.x,
+          followPlayer.body.y
+        );
         const anchor = this._computeFollowFormationAnchor(followPlayer, allShips);
         const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
         const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
+        const playerSpeed = followPlayer.body.getSpeed();
+        const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
 
-        if (distToPlayer > 380 || distToAnchor > 190) {
+        if (distToPlayer > 420 || distToAnchor > 200) {
           desiredAngle = angleToAnchor;
-          thrust = distToAnchor > 240 ? 0.92 : 0.45;
-          if (distToPlayer > 600 && s.energy > s.maxEnergy * 0.55) boost = true;
-        } else if (distance <= 880) {
+          thrust = distToAnchor > 230 ? 0.96 : Math.max(0.48, matchCruise);
+          if (distToPlayer > 560 && s.energy > s.maxEnergy * 0.5) boost = true;
+        } else if (distTargetToPlayer <= 950 || distance <= 880) {
+          this.state = 'DEFEND';
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
-          thrust = distToPlayer < 240 ? -0.2 : 0.22;
+          thrust = distToPlayer < 230 ? -0.18 : Math.max(0.24, matchCruise * 0.55);
         } else {
-          desiredAngle = followPlayer.body.angle;
-          thrust = distToAnchor > 100 ? 0.35 : 0.12;
+          desiredAngle = distToAnchor > 105 ? angleToAnchor : followPlayer.body.angle;
+          thrust = distToAnchor > 105 ? Math.max(0.4, matchCruise) : matchCruise;
         }
 
         if (threat && canShield && threat.timeToHit < 0.6 && !threat.projectile.isInterceptable()) {
@@ -1257,24 +1525,30 @@
 
       const planetSafe = this._computePlanetSafety(planets);
       const isAlliedFollow =
-        this._isAlliedCombatShip(fleetCtx) && fleetCtx.fleetOrder === 'follow';
+        this._isAlliedCombatShip(fleetCtx) &&
+        (fleetCtx.fleetOrder === 'escort' || fleetCtx.fleetOrder === 'follow');
 
-      // If no living hostiles yet (e.g., between Convoy waves), hold Follow formation or escort Convoy!
+      // If no living hostiles yet (e.g., between Convoy waves), hold Escort formation or escort Convoy!
       if (!target || !target.alive) {
         if (isAlliedFollow && fleetCtx.player) {
-          this.state = 'FOLLOW';
-          const anchor = this._computeFollowFormationAnchor(fleetCtx.player, shipsOrTarget);
+          this.state = 'ESCORT';
+          const fp = fleetCtx.player;
+          const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
           const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
+          const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
+          const playerSpeed = fp.body.getSpeed();
+          const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
           let navAngle =
             distToAnchor > 90
               ? Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x)
-              : fleetCtx.player.body.angle;
+              : fp.body.angle;
           const avoid = this._computeObstacleAvoidance(asteroids, starbase);
           if (Math.hypot(avoid.x, avoid.y) > 0.12) {
             const avoidAngle = Math.atan2(avoid.y, avoid.x);
             navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
           }
-          let followThrust = distToAnchor > 220 ? 0.85 : distToAnchor > 90 ? 0.42 : 0.12;
+          let followThrust =
+            distToAnchor > 210 ? 0.96 : distToAnchor > 90 ? Math.max(0.48, matchCruise) : matchCruise;
           if (planetSafe.active) {
             navAngle = HB.Math.normalizeAngle(
               navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
@@ -1283,7 +1557,9 @@
           }
           s.controls.turn = this._steerToward(navAngle);
           s.controls.thrust = followThrust;
-          s.controls.boost = Boolean(planetSafe.forceBoost || (distToAnchor > 520 && s.energy > s.maxEnergy * 0.55));
+          s.controls.boost = Boolean(
+            planetSafe.forceBoost || (distToPlayer > 520 && s.energy > s.maxEnergy * 0.5)
+          );
           s.controls.shield = false;
           s.controls.firePrimary = false;
           s.controls.fireSecondary = false;
@@ -1418,7 +1694,8 @@
         return;
       }
 
-      const threat = this._findIncomingThreat(projectiles);
+      const defendPlayer = isAlliedFollow && fleetCtx && fleetCtx.player ? fleetCtx.player : null;
+      const threat = this._findIncomingThreat(projectiles, defendPlayer);
       const mineHazard = this._findMineHazard(projectiles);
       const hasShield = s.def.hasShield !== false;
       const canShield =
@@ -1541,6 +1818,32 @@
         desiredAngle = threat.threatAngle + this.orbitDir * (Math.PI * 0.55);
         thrust = 1.0;
         if (threat.distance < 210 && s.energy > s.maxEnergy * boostThresh) boost = true;
+      } else if (
+        !hasShield &&
+        this.skill &&
+        this.skill.evadeFireWindow > 0 &&
+        threat &&
+        !threat.projectile.isInterceptable() &&
+        (threat.projectile.weapon.id === 'dumbfire_rocket' ||
+          threat.projectile.weapon.id === 'railgun' ||
+          threat.projectile.weapon.id === 'siege_torpedo' ||
+          threat.projectile.weapon.id === 'plasma_mortar' ||
+          threat.projectile.weapon.id === 'mlrs_barrage') &&
+        threat.distance > 65 &&
+        threat.timeToHit < this.skill.evadeFireWindow &&
+        s.energy > s.maxEnergy * 0.28 &&
+        !(this.skill.apexDuelist && target.hull / Math.max(1, target.maxHull) < 0.25)
+      ) {
+        this.state = 'EVADE';
+        desiredAngle = HB.Math.normalizeAngle(threat.threatAngle + this.orbitDir * (Math.PI * 0.54));
+        thrust = 1.0;
+        if (
+          this.skill.evadeBoost &&
+          threat.timeToHit < 0.20 &&
+          s.energy > s.maxEnergy * 0.55
+        ) {
+          boost = true;
+        }
       } else if (hasShield && threat && canShield && threat.timeToHit < shieldWin + 0.12) {
         this.state = 'DEFEND';
         desiredAngle = threat.threatAngle;
@@ -1556,9 +1859,11 @@
         desiredAngle = angleToTarget;
         thrust = 0.35;
       } else {
-        if (s.energy < Math.max(16, s.maxEnergy * 0.18) && !s.isFiringBeam()) {
+        const lowEnergyCut = this.skill && this.skill.apexDuelist ? 0.16 : 0.18;
+        const recoverEnergy = this.skill && this.skill.apexDuelist ? 0.46 : 0.54;
+        if (s.energy < Math.max(12, s.maxEnergy * lowEnergyCut) && !s.isFiringBeam()) {
           this.state = 'RECHARGE';
-        } else if (this.state === 'RECHARGE' && s.energy > s.maxEnergy * 0.54) {
+        } else if (this.state === 'RECHARGE' && s.energy > s.maxEnergy * recoverEnergy) {
           this.state = 'FLANK';
         } else if (distance > preferredRange + 175) {
           this.state = 'APPROACH';
@@ -1609,7 +1914,7 @@
           ) {
             desiredAngle = aimAngle;
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
-            const tol = activeWeapon.id === 'swarm_missile' ? 0.38 : 0.19;
+            const tol = (activeWeapon.id === 'swarm_missile' ? 0.38 : 0.19) * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
             if (aimErr <= tol) {
               triggerSlot(chosenSlotIdx);
             }
@@ -1680,7 +1985,7 @@
 
           if (!activeWeapon.isMine && canFireThroughLOS) {
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
-            const aimTolerance =
+            const baseTol =
               activeWeapon.fireMode === 'beam'
                 ? 0.22
                 : activeWeapon.fireMode === 'cone'
@@ -1700,40 +2005,76 @@
                               : activeWeapon.id === 'ballistic_stream'
                                 ? 0.22
                                 : 0.2;
+            const aimTolerance = baseTol * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
 
             if (aimErr <= aimTolerance && distance <= maxFireDist + target.body.radius && readyToAttack) {
               triggerSlot(chosenSlotIdx);
+              // Lv 8–10 Aces chain dual-weapon alpha salvos at progressively lower reactor thresholds
+              const dualMin = this.skill && this.skill.dualSalvoMinEnergy ? this.skill.dualSalvoMinEnergy : 0;
+              if (dualMin > 0 && s.energy > s.maxEnergy * dualMin && s.weapons.length >= 2) {
+                const otherIdx = chosenSlotIdx === 0 ? 1 : 0;
+                const otherSlot = s.weapons[otherIdx];
+                if (
+                  otherSlot &&
+                  otherSlot.controlGroup !== 'auto' &&
+                  !otherSlot.def.isMine &&
+                  distance <= otherSlot.def.range * 0.88 + target.body.radius &&
+                  this._isSlotReady(otherIdx, this.skill.apexDuelist ? 14 : 22) &&
+                  aimErr <= Math.min(0.28, aimTolerance * 1.2)
+                ) {
+                  triggerSlot(otherIdx);
+                }
+              }
             }
           }
         }
       }
 
-      // [1] FOLLOW order tether for Allied Fighters: hold protective formation near player (~240-380m)
-      // and shoot threats within range without chasing enemies across the map!
-      if (isAlliedFollow && fleetCtx && fleetCtx.player) {
+      // [1] ESCORT order tether for Allied Fighters:
+      // - During approach (no hostile within 950m of player), hold crisp speed-matched formation around the player.
+      // - When a hostile closes within 950m of the player, actively intercept & defend them while staying within 460m!
+      if (isAlliedFollow && fleetCtx && fleetCtx.player && this.state !== 'INTERCEPT') {
         const fp = fleetCtx.player;
         const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
+        const distTargetToPlayer = HB.Math.dist(target.body.x, target.body.y, fp.body.x, fp.body.y);
         const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
         const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
         const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
+        const playerSpeed = fp.body.getSpeed();
+        const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
+        const playerUnderThreat = distTargetToPlayer <= 950;
 
-        if (distToPlayer > 360 || distance > 620) {
-          this.state = 'FOLLOW';
-          desiredAngle = distToAnchor > 90 ? angleToAnchor : fp.body.angle;
-          thrust = distToAnchor > 220 ? 0.95 : distToAnchor > 95 ? 0.45 : 0.16;
-          boost = distToPlayer > 560 && s.energy > s.maxEnergy * 0.52;
-          // Only fire if target happens to be right in front within range
-          if (distance > 580 || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.34) {
+        if (!playerUnderThreat) {
+          // Cruise smoothly in protective escort formation alongside the player
+          this.state = 'ESCORT';
+          desiredAngle = distToAnchor > 95 ? angleToAnchor : fp.body.angle;
+          thrust =
+            distToAnchor > 220 ? 0.98 : distToAnchor > 95 ? Math.max(0.5, matchCruise) : matchCruise;
+          boost = distToPlayer > 500 && s.energy > s.maxEnergy * 0.48;
+          if (distance > 650 || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.34) {
             firePrimary = false;
             fireSecondary = false;
           }
-        } else if (distToPlayer > 290) {
-          this.state = 'FOLLOW';
-          const pullBlend = HB.Math.clamp((distToPlayer - 290) / 90, 0.25, 0.72);
-          desiredAngle = HB.Math.normalizeAngle(
-            desiredAngle + HB.Math.angleDelta(desiredAngle, angleToAnchor) * pullBlend
-          );
-          thrust = Math.max(thrust, 0.5);
+        } else if (distToPlayer > 460) {
+          // Rejoin player while snapping opportunistic shots if lined up
+          this.state = 'ESCORT';
+          desiredAngle = angleToAnchor;
+          thrust = 0.98;
+          boost = distToPlayer > 560 && s.energy > s.maxEnergy * 0.5;
+          if (distance > 620 || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.35) {
+            firePrimary = false;
+            fireSecondary = false;
+          }
+        } else {
+          // Active defense zone: freely peel and engage threats attacking the player!
+          this.state = 'DEFEND';
+          if (distToPlayer > 360) {
+            const pullBlend = HB.Math.clamp((distToPlayer - 360) / 110, 0.22, 0.62);
+            desiredAngle = HB.Math.normalizeAngle(
+              desiredAngle + HB.Math.angleDelta(desiredAngle, angleToAnchor) * pullBlend
+            );
+            thrust = Math.max(thrust, 0.55);
+          }
         }
       }
 
@@ -1793,8 +2134,18 @@
         this.fireDelayTimer = this.skill.fireCooldownSlack;
       }
 
+      const thScale =
+        this.skill &&
+        typeof this.skill.throttleScale === 'number' &&
+        this.state !== 'ESCORT' &&
+        this.state !== 'ORBIT CLIMB' &&
+        !planetSafe.active &&
+        thrust > 0
+          ? this.skill.throttleScale
+          : 1.0;
+
       s.controls.turn = this._steerToward(desiredAngle);
-      s.controls.thrust = thrust;
+      s.controls.thrust = thrust * thScale;
       s.controls.boost = boost;
       s.controls.shield = hasShield ? shield : false;
       s.controls.firePrimary = firePrimary;
@@ -1976,6 +2327,10 @@
   }
 
   HB.AI_SKILL_PROFILES = AI_SKILL_PROFILES;
+  HB.PILOT_TIER_LEVEL_RANGES = PILOT_TIER_LEVEL_RANGES;
+  HB.FIGHTER_PILOT_LEVELS = FIGHTER_PILOT_LEVELS;
+  HB.rollFighterPilotLevel = rollFighterPilotLevel;
+  HB.getFighterPilotProfile = getFighterPilotProfile;
   HB.FighterAI = FighterAI;
   HB.ShipAI = FighterAI;
   HB.FreighterAI = FreighterAI;

@@ -1405,9 +1405,10 @@
         // Initial Raider ambush wave ahead of the convoy matching chosen enemyFleet
         this._spawnConvoyRaiderWave(convoy, enemyColors, true);
       } else {
-        // Player RAIDS Convoy with their chosen allyFleet vs 3 Freighters + chosen enemyFleet Escort Guard
-        const raidX = playerHull === 'frigate_mk1' ? 980 : 920;
-        const raidY = playerHull === 'frigate_mk1' ? -230 : -210;
+        // Player RAIDS Convoy with ~10-12s approach distance ahead of the convoy
+        const raidX =
+          playerHull === 'frigate_mk1' ? 2400 : playerHull === 'corvette_mk1' ? 3000 : 3800;
+        const raidY = playerHull === 'frigate_mk1' ? -340 : -320;
         player = this._createPlayerShip(playerHull, raidX, raidY, Math.PI, playerColors);
         this.world.ships.push(player);
 
@@ -1485,7 +1486,8 @@
       const distToBase = HB.Math.dist(lead.body.x, lead.body.y, sb.x, sb.y);
       if (!isInitial && distToBase < sb.safetyRadius + 420) return;
 
-      const aheadDist = isInitial ? 860 : Math.min(980, distToBase - sb.safetyRadius - 220);
+      const maxSafeAhead = Math.max(900, distToBase - sb.safetyRadius - 320);
+      const aheadDist = isInitial ? Math.min(3400, maxSafeAhead) : Math.min(1800, maxSafeAhead);
       const sideSign = convoy.waveCount % 2 === 0 ? -1 : 1;
 
       // Compute forward route tangent (curves around planet in PLANETARY ORBIT!)
@@ -2797,7 +2799,7 @@
       this.mouseRightDown = false;
       this.lockedTargetId = null;
       this.world.lockedTarget = null;
-      this.world.fleetOrder = 'engage';
+      this.world.fleetOrder = 'escort';
       this.world.tacticalPaused = false;
       this.world.showTacticalArcs = this.showTacticalArcs;
 
@@ -2903,6 +2905,7 @@
           playerClass === 'frigate_mk1' ? 0.48 : playerClass === 'corvette_mk1' ? 0.72 : 1.0;
 
         const playerDef = HB.Data.getShipDef(playerClass);
+        const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
         const hasAnyFrigate =
           playerClass === 'frigate_mk1' ||
           allyFleet.frigate_mk1 > 0 ||
@@ -2913,8 +2916,11 @@
           enemyFleet.corvette_mk1 > 0;
         const maxScale = hasAnyFrigate ? 6 : hasAnyCorvette ? 3 : 1;
 
-        // Scale start distance cleanly by largest hull & fleet presence in engagement
-        const baseX = maxScale >= 6 ? 780 : maxScale >= 3 ? 580 : 480;
+        // Tactical lead-up: ~11-13.5 seconds of head-on max-thrust closing time so players can set orders & position
+        const closingSpeed =
+          ((playerDef && playerDef.maxCruiseSpeed) || 350) +
+          ((enemyPrimaryDef && enemyPrimaryDef.maxCruiseSpeed) || 350);
+        const baseX = Math.round(HB.Math.clamp(closingSpeed * 6.0 + 350, 2400, 4450));
 
         // 1. Spawn Player Flagship on the left facing East (angle 0)
         player = this._createPlayerShip(playerClass, -baseX, 0, 0, playerColors);
@@ -3336,9 +3342,16 @@
         if (cm && cm.isGateFinale) {
           this._spawnAravelGateSetPiece(cm);
         }
+        let maxSpawnDist = 0;
+        for (let si = 0; si < this.world.ships.length; si++) {
+          const sh = this.world.ships[si];
+          if (!sh || !sh.body) continue;
+          const d = Math.hypot(sh.body.x, sh.body.y);
+          if (d > maxSpawnDist) maxSpawnDist = d;
+        }
         this.world.perimeter = {
           active: true,
-          radius: 2500,
+          radius: Math.max(3200, Math.round(maxSpawnDist + 1500)),
           timer: 0,
           maxTimer: 3.0,
           extractReady: false
@@ -5618,30 +5631,28 @@
     }
 
     setFleetOrder(order) {
-      if (order !== 'follow' && order !== 'engage' && order !== 'focus') return;
-      this.world.fleetOrder = order;
+      const normalized =
+        order === 'escort' || order === 'follow'
+          ? 'escort'
+          : order === 'attack' || order === 'engage' || order === 'focus'
+            ? 'attack'
+            : null;
+      if (!normalized) return;
+      this.world.fleetOrder = normalized;
       const hasAllies = this._hasAlliedCombatShips();
 
       if (hasAllies) {
         this.audio.unlock();
         if (typeof this.audio.playRadioChirp === 'function') {
-          this.audio.playRadioChirp(order);
+          this.audio.playRadioChirp(normalized === 'escort' ? 'follow' : 'engage');
         } else {
           this.audio.playWeaponSwitch();
         }
         const player = this.world.player;
         if (player && player.alive && this.effects) {
-          const locked = this.world.lockedTarget;
           const label =
-            order === 'follow'
-              ? 'FLEET: FOLLOW ME'
-              : order === 'focus'
-                ? locked && locked.alive
-                  ? `FLEET: FOCUS ${locked.name}`
-                  : 'FLEET: FOCUS TARGET'
-                : 'FLEET: FREE ENGAGE';
-          const col =
-            order === 'follow' ? '#5ce1ff' : order === 'focus' ? '#ffb86b' : '#52e5b7';
+            normalized === 'escort' ? 'FLEET: ESCORT ME' : 'FLEET: ATTACK FREELY';
+          const col = normalized === 'escort' ? '#5ce1ff' : '#52e5b7';
           this.effects.spawnCallout(
             player.body.x,
             player.body.y - (player.body.radius + 26),
@@ -8487,17 +8498,12 @@
           }
 
           if (e.code === 'Digit1' && !e.repeat) {
-            this.setFleetOrder('follow');
+            this.setFleetOrder('escort');
             return;
           }
 
           if (e.code === 'Digit2' && !e.repeat) {
-            this.setFleetOrder('engage');
-            return;
-          }
-
-          if (e.code === 'Digit3' && !e.repeat) {
-            this.setFleetOrder('focus');
+            this.setFleetOrder('attack');
             return;
           }
 

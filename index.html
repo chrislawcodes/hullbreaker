@@ -160,16 +160,13 @@
 
       <!-- Bottom-Center: Player Command Strip -->
       <section class="hud-panel hud-bottom-center" aria-label="Player ship systems">
-        <!-- 3-Key Allied Fleet Commands Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
+        <!-- 2-Mode Allied Fleet Orders Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
         <div id="fleet-orders-bar" class="fleet-orders-bar hidden" role="radiogroup" aria-label="Allied Fleet Orders">
-          <button type="button" class="fleet-order-btn" data-fleet-order="follow" title="Allies hold protective formation near your ship (1)">
-            <kbd>1</kbd> FOLLOW
+          <button type="button" class="fleet-order-btn selected" data-fleet-order="escort" title="Allies follow your ship in formation and defend you against nearby enemies &amp; missiles (1)">
+            <kbd>1</kbd> ESCORT
           </button>
-          <button type="button" class="fleet-order-btn selected" data-fleet-order="engage" title="Allies autonomously pursue and engage hostiles (2)">
-            <kbd>2</kbd> ENGAGE
-          </button>
-          <button type="button" class="fleet-order-btn" data-fleet-order="focus" title="Allies focus fire on your locked target (3)">
-            <kbd>3</kbd> FOCUS TARGET
+          <button type="button" class="fleet-order-btn" data-fleet-order="attack" title="Allies break formation to freely hunt and attack hostile targets (2)">
+            <kbd>2</kbd> ATTACK
           </button>
         </div>
 
@@ -1359,12 +1356,12 @@
   <script src="js/game/ship.js?v=13"></script>
   <script src="js/game/asteroid.js?v=4"></script>
   <script src="js/game/planet.js?v=4"></script>
-  <script src="js/game/ai.js?v=5"></script>
-  <script src="js/game/neural_pilot.js?v=4"></script>
+  <script src="js/game/ai.js?v=6"></script>
+  <script src="js/game/neural_pilot.js?v=5"></script>
   <script src="js/game/campaign.js?v=7"></script>
-  <script src="js/game/renderer.js?v=15"></script>
-  <script src="js/game/hud.js?v=17"></script>
-  <script src="js/game/game.js?v=15"></script>
+  <script src="js/game/renderer.js?v=16"></script>
+  <script src="js/game/hud.js?v=18"></script>
+  <script src="js/game/game.js?v=16"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

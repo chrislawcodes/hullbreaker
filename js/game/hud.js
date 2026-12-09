@@ -6774,7 +6774,8 @@
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
         if (showRadar && this.elRadarRangeLabel) {
-          this.elRadarRangeLabel.textContent = hasConvoy ? '4.2km' : hasPlanets ? '3.5km' : '2.5km';
+          const rMeters = world.radarRange || (hasConvoy ? 4600 : hasPlanets ? 3800 : 2800);
+          this.elRadarRangeLabel.textContent = `${(rMeters / 1000).toFixed(1)}km`;
         }
       }
 
@@ -7017,12 +7018,13 @@
         }
       }
 
-      // 3-Key Allied Fleet Commands strip: hidden in solo 1v1, visible whenever 1+ allied combat ships exist
+      // 2-Mode Allied Fleet Commands strip: hidden in solo 1v1, visible whenever 1+ allied combat ships exist
       if (this.elFleetOrdersBar) {
         const hasAlliedCombat = aliveAlliedCombat > 0;
         this.elFleetOrdersBar.classList.toggle('hidden', !hasAlliedCombat);
         if (hasAlliedCombat && this.elFleetOrderBtns) {
-          const activeOrder = world.fleetOrder || 'engage';
+          const rawOrder = world.fleetOrder || 'escort';
+          const activeOrder = rawOrder === 'escort' || rawOrder === 'follow' ? 'escort' : 'attack';
           for (let i = 0; i < this.elFleetOrderBtns.length; i++) {
             const btn = this.elFleetOrderBtns[i];
             const isSel = btn.dataset.fleetOrder === activeOrder;
@@ -7064,7 +7066,8 @@
         } else {
           const baseLabel = diff === 'rookie' ? 'ROOKIE' : diff === 'ace' ? 'ACE' : 'VETERAN';
           const facPrefix = eFac ? `${eFac.shortName} · ` : '';
-          this.elEnemySkillBadge.textContent = `${facPrefix}${ai && ai.isNeural ? `NEURAL ${baseLabel}` : baseLabel}`;
+          const lvSuffix = ai && ai.skillLevel ? ` · LV ${ai.skillLevel}` : '';
+          this.elEnemySkillBadge.textContent = `${facPrefix}${ai && ai.isNeural ? `NEURAL ${baseLabel}` : baseLabel}${lvSuffix}`;
           this.elEnemySkillBadge.className = `enemy-skill-badge skill-${diff}`;
         }
       }
