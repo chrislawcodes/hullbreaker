@@ -4763,6 +4763,12 @@
       const elSec = document.getElementById('sb-sector-tag');
       const elEnemy = document.getElementById('sb-enemy-tag');
       const elTitle = document.getElementById('sb-title');
+      const elCmdBar = document.getElementById('sb-commander-bar');
+      const elCmdName = document.getElementById('sb-commander-name');
+      const elCmdRole = document.getElementById('sb-commander-role');
+      const elMileBox = document.getElementById('sb-milestone-note');
+      const elMileHead = document.getElementById('sb-milestone-head');
+      const elMileTxt = document.getElementById('sb-milestone-text');
       const elCtx = document.getElementById('sb-context');
       const elGoal = document.getElementById('sb-goal');
       const elBonus = document.getElementById('sb-bonus');
@@ -4778,22 +4784,47 @@
       if (elEnemy) elEnemy.textContent = `VS ${enemyLabel}`;
       if (elTitle) elTitle.textContent = (mission.title || 'ACTIVE SORTIE').toUpperCase();
 
+      const story =
+        HB.StoryData && typeof HB.StoryData.getMissionStory === 'function'
+          ? HB.StoryData.getMissionStory(mission, st.playerFaction || 'treaty', sec)
+          : null;
+
+      if (story && story.commander) {
+        if (elCmdBar) elCmdBar.style.borderLeftColor = story.commander.color || '#38bdf8';
+        if (elCmdName) {
+          elCmdName.textContent = story.commander.name;
+          elCmdName.style.color = story.commander.color || '#7dd3fc';
+        }
+        if (elCmdRole) elCmdRole.textContent = story.commander.role;
+      }
+
+      if (elMileBox && elMileHead && elMileTxt) {
+        const milestone =
+          HB.StoryData && typeof HB.StoryData.getMilestoneNote === 'function'
+            ? HB.StoryData.getMilestoneNote(st)
+            : null;
+        if (milestone) {
+          elMileBox.classList.remove('hidden');
+          elMileHead.textContent = milestone.head;
+          elMileTxt.textContent = milestone.text;
+          if ((st.cloneCount || 1) === 2) st._seenFirstCloneNote = true;
+        } else {
+          elMileBox.classList.add('hidden');
+        }
+      }
+
       if (elCtx) {
         let hazardNote = '';
         if (mission.arena === 'planet') {
           hazardNote = ' Watch planetary gravity — thrust upward to stay out of the lower atmosphere.';
         } else if (mission.sectorId === 'lantern_cut') {
-          hazardNote = ' Avoid firing on Aravel Union clearing satellites to keep the belt passage open.';
-        } else if (mission.sectorId === 'the_quiet') {
+          hazardNote = ' Keep fire off Aravel Union clearing satellites so the belt passage stays open.';
+        } else if (mission.sectorId === 'quiet') {
           hazardNote = ' Dense asteroid pocket — use cover and watch repulsor buoys.';
         }
-        const rawBrief = mission.briefing || '';
-        const duplicatesGoal =
-          mission.tier1Desc && rawBrief.indexOf(mission.tier1Desc) !== -1;
         const baseSitrep =
-          rawBrief && !duplicatesGoal
-            ? rawBrief
-            : `${enemyLabel} patrols are moving on ${sec ? sec.name : 'this sector'}. Break through their line to open the green extraction perimeter — or stay to sweep the field for extra Prestige.`;
+          (story && story.briefing) ||
+          `${enemyLabel} patrols are moving on ${sec ? sec.name : 'this sector'}. Break through their line to open extraction, or sweep the field for extra Prestige.`;
         elCtx.textContent = baseSitrep + hazardNote;
       }
 
@@ -4821,8 +4852,8 @@
               : 'Fighter Flagship';
         const extras = [];
         const af = mission.allyFleet || {};
-        if ((af.corvette_mk1 || 0) > 0) extras.push(`${af.corvette_mk1}× Corvette`);
-        if ((af.fighter_mk1 || 0) > 0) extras.push(`${af.fighter_mk1}× Wingman`);
+        if ((af.corvette_mk1 || 0) > 0) extras.push(`${af.corvette_mk1}× Corvette${af.corvette_mk1 > 1 ? 's' : ''}`);
+        if ((af.fighter_mk1 || 0) > 0) extras.push(`${af.fighter_mk1}× Wingm${af.fighter_mk1 > 1 ? 'en' : 'an'}`);
         if (st.activeUnionFavor === 'union_picket') extras.push('Union Picket Corvette');
         const hw = campaign && campaign.getHandlerWingmanSpec ? campaign.getHandlerWingmanSpec() : null;
         if (hw) extras.push(`Handler (${hw.name})`);
@@ -5764,6 +5795,15 @@
               showSupply && resDef
                 ? `<span class="op-tag t-stake">WEAKENS RIVAL ${resDef.shortName}</span>`
                 : '';
+            const opSec = cd.getSector ? cd.getSector(op.sectorId) : null;
+            const opStory =
+              HB.StoryData && typeof HB.StoryData.getMissionStory === 'function'
+                ? HB.StoryData.getMissionStory(op, st.playerFaction || 'treaty', opSec)
+                : null;
+            const storyHookHtml =
+              opStory && opStory.cardHook
+                ? `<div class="op-card-story">${opStory.cardHook}</div>`
+                : '';
             const tiersHtml = isSel
               ? `<div class="op-card-tiers"><strong>GOAL:</strong> ${op.tier1Desc}<br/><strong>BONUS:</strong> ${op.tier2Desc}</div>`
               : '';
@@ -5778,6 +5818,7 @@
               stakeHtml +
               tag3Html +
               `</div>` +
+              storyHookHtml +
               tiersHtml +
               `</button>`
             );

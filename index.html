@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1217,7 +1217,7 @@
       </div>
     </section>
 
-    <!-- Pre-Sortie Mission Briefing & Launch Gate (Gives context before live fire!) -->
+    <!-- Pre-Sortie Mission Briefing & Launch Gate (Story context + objectives before live fire!) -->
     <section id="overlay-sortie-brief" class="overlay-screen hidden" role="dialog" aria-labelledby="sb-title">
       <div class="overlay-card sortie-brief-card">
         <div class="sb-top-row">
@@ -1225,6 +1225,16 @@
           <span id="sb-enemy-tag" class="sb-enemy-tag">VS FREEHOLD</span>
         </div>
         <h2 id="sb-title" class="sb-title">DARK-SIDE PATROL SWEEP</h2>
+
+        <div id="sb-milestone-note" class="sb-milestone-note hidden">
+          <strong id="sb-milestone-head">TOUR #1 · ARRIVAL DISPATCH</strong>
+          <span id="sb-milestone-text"></span>
+        </div>
+
+        <div id="sb-commander-bar" class="sb-commander-bar">
+          <strong id="sb-commander-name" class="sb-cmd-name">ADMIRAL VANE</strong>
+          <span id="sb-commander-role" class="sb-cmd-role">BELLAR TREATY OPS · OSTERON</span>
+        </div>
         <p id="sb-context" class="sb-context">
           Freehold scouts are probing the Rost orbital lane. Break their patrol to secure the sector.
         </p>
@@ -1243,11 +1253,11 @@
         <div class="sb-forces-row">
           <div class="sb-force-col">
             <span class="sb-force-lbl">HOSTILE CONTACTS</span>
-            <span id="sb-hostiles" class="sb-force-val">3× Freehold Fighters</span>
+            <span id="sb-hostiles" class="sb-force-val">2× Fighters</span>
           </div>
           <div class="sb-force-col">
             <span class="sb-force-lbl">YOUR FORCE</span>
-            <span id="sb-allies" class="sb-force-val">Kestrel Fighter</span>
+            <span id="sb-allies" class="sb-force-val">Fighter Flagship + 2× Wingmen</span>
           </div>
         </div>
 
@@ -1339,6 +1349,7 @@
   <script src="js/data/weapons.js?v=5"></script>
   <script src="js/data/factions.js?v=2"></script>
   <script src="js/data/campaign.js?v=5"></script>
+  <script src="js/data/story.js?v=1"></script>
   <script src="js/data/subsystems.js?v=6"></script>
   <script src="js/data/ships.js?v=7"></script>
   <script src="js/data/sprites.js?v=10"></script>
@@ -1352,7 +1363,7 @@
   <script src="js/game/neural_pilot.js?v=4"></script>
   <script src="js/game/campaign.js?v=6"></script>
   <script src="js/game/renderer.js?v=14"></script>
-  <script src="js/game/hud.js?v=14"></script>
+  <script src="js/game/hud.js?v=15"></script>
   <script src="js/game/game.js?v=13"></script>
   <script src="js/main.js?v=7"></script>
 </body>
