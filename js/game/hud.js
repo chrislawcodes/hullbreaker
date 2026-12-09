@@ -1389,7 +1389,7 @@
       this.campaignSelectedSectorId = 'osteron';
       this.campaignHoveredSectorId = null;
       this.campaignDrawerView = 'briefing';
-      this.campaignShowLanes = true;
+      this.campaignShowLanes = false;
       this.campaignMapAnimTime = 0;
       this._lastScreenWasCampaign = false;
       this._lastInstalledModName = null;
@@ -5601,60 +5601,69 @@
       if (elDrySalvage) elDrySalvage.textContent = `⚙ ${salvage} SALVAGE`;
       if (elProg) elProg.textContent = `DAY ${this.campaign.getDay()}`;
 
-      // Visible Story Clock Bar
+      // Plain-English Next Major Battle Progress Bar
       const elClockBar = document.getElementById('camp-story-clock-bar');
       const elClockLbl = document.getElementById('camp-clock-label');
       const elClockFill = document.getElementById('camp-clock-fill');
       const elClockPct = document.getElementById('camp-clock-pct');
+      const isPivotReady = clockPct >= 100 && !st.campaignCompleted;
       if (elClockBar && elClockLbl && elClockFill && elClockPct) {
-        const isPivotReady = clockPct >= 100 && !st.campaignCompleted;
+        const missionsLeft = Math.max(1, Math.ceil((100 - clockPct) / 25));
         elClockBar.classList.toggle('is-pivot', isPivotReady);
-        elClockLbl.textContent = isPivotReady ? actDef.pivotTitle : actDef.clockName;
+        elClockLbl.textContent = st.campaignCompleted
+          ? 'CAMPAIGN COMPLETE'
+          : isPivotReady
+            ? 'MAJOR BATTLE READY'
+            : 'NEXT MAJOR BATTLE';
         elClockFill.style.width = `${clockPct}%`;
         elClockPct.textContent = st.campaignCompleted
-          ? 'GATE SECURED ✓'
+          ? 'ARAVEL GATE SECURED ✓'
           : isPivotReady
-            ? '100% · FLASHPOINT READY!'
-            : `${clockPct}% → FLASHPOINT`;
+            ? 'LAUNCH TO ADVANCE'
+            : `${missionsLeft} MISSION${missionsLeft > 1 ? 'S' : ''} AWAY`;
       }
 
-      // Reactive 1984 OVA Radio Chatter Strip
-      const radio = this.campaign.getCurrentRadio ? this.campaign.getCurrentRadio() : null;
-      const elRadStrip = document.getElementById('camp-radio-strip');
-      const elRadSpk = document.getElementById('camp-radio-speaker');
-      const elRadRole = document.getElementById('camp-radio-role');
-      const elRadTxt = document.getElementById('camp-radio-text');
-      if (radio && elRadStrip && elRadSpk && elRadRole && elRadTxt) {
-        elRadStrip.style.borderLeftColor = radio.color || '#38bdf8';
-        elRadSpk.style.color = radio.color || '#7dd3fc';
-        elRadSpk.textContent = radio.speaker;
-        elRadRole.textContent = radio.role;
-        elRadTxt.textContent = radio.text;
+      // Dynamic Plain-English Campaign Goal line at bottom of map
+      const elGoalTxt = document.getElementById('camp-goal-text');
+      if (elGoalTxt) {
+        if (st.campaignCompleted) {
+          elGoalTxt.textContent = 'Aravel Gate secured! Keep flying missions or start a New Run with another faction.';
+        } else if (isPivotReady) {
+          elGoalTxt.textContent = 'Major Battle ready! Prep your ship in the Ready Room and launch the decisive engagement.';
+        } else if ((st.act || 1) === 1) {
+          elGoalTxt.textContent = 'Pick a mission to earn Salvage & Prestige. Win ~4 missions to trigger a Major Battle and unlock your Corvette.';
+        } else if ((st.act || 1) === 2) {
+          elGoalTxt.textContent = 'Push deeper into the Aravel system. Trigger the next Major Battle to unlock your Frigate.';
+        } else {
+          elGoalTxt.textContent = 'Build your strength for the final Battle of Aravel Gate.';
+        }
       }
 
-      // Union 3-Stage Trust Strip
+      // Miner Allies (Aravel Union) Status — shown inside Ready Room next to Free Favors
       const uStage = this.campaign.getUnionStage();
       const elUStage = document.getElementById('camp-union-stage-tag');
       const elUFill = document.getElementById('camp-union-trust-fill');
       const elUDesc = document.getElementById('camp-union-desc');
       if (elUStage) {
-        elUStage.textContent = `${uStage.label} (${Math.round(st.unionTrust)}%)`;
+        const minerWord = uStage.stage === 1 ? 'FRIENDLY' : uStage.stage === 2 ? 'WARY' : 'HOSTILE';
+        elUStage.textContent = `${minerWord} (${Math.round(st.unionTrust)}%)`;
         elUStage.className = `camp-union-stage stage-${uStage.stage}`;
       }
       if (elUFill) elUFill.style.width = `${Math.round(st.unionTrust)}%`;
       if (elUDesc) elUDesc.textContent = uStage.desc;
 
-      // Primary Rival Supply Strip + Compact 1-Row Intel Footer Summary
+      // Progressive Reveal: Primary Rival Supply (hidden on Turn 1 until Turn 2+ or a line is disrupted)
       const mainRival = (prof && prof.rivals && prof.rivals[0]) || 'concord';
       const elEconHead = document.getElementById('camp-econ-heading');
-      if (elEconHead) elEconHead.textContent = `${mainRival.toUpperCase()} SUPPLY`;
+      if (elEconHead) elEconHead.textContent = 'RIVAL SUPPLY';
+      const elSupplyWrap = document.getElementById('camp-supply-wrap');
       const elSupply = document.getElementById('camp-supply-pills');
       const elSupplyStatus = document.getElementById('camp-supply-summary-status');
       const btnSupplyToggle = document.getElementById('btn-camp-supply-toggle');
+      let shortageCount = 0;
       if (elSupply) {
         const sup = this.campaign.getFactionSupplyState(mainRival);
         let okCount = 0;
-        let shortageCount = 0;
         const totalCount = cd.RESOURCE_IDS.length;
         elSupply.innerHTML = cd.RESOURCE_IDS.map((rid) => {
           const r = sup[rid];
@@ -5667,12 +5676,16 @@
         if (elSupplyStatus) {
           elSupplyStatus.textContent =
             shortageCount > 0
-              ? `⚠ ${shortageCount} SHORTAGE ▾`
-              : `${okCount}/${totalCount} OK ▾`;
+              ? `⚠ ${shortageCount} CUT ▾`
+              : `${okCount}/${totalCount} ACTIVE ▾`;
         }
         if (btnSupplyToggle) {
           btnSupplyToggle.classList.toggle('has-shortage', shortageCount > 0);
         }
+      }
+      const showSupply = (st.turn || 1) >= 2 || shortageCount > 0;
+      if (elSupplyWrap) {
+        elSupplyWrap.classList.toggle('hidden', !showSupply);
       }
 
       // Selected Sector Compact Strip (show passage alert only on active collapse/restriction)
@@ -5699,25 +5712,25 @@
           elPass.textContent = `LANTERN CUT COLLAPSED (${st.lanternCutCollapsedTurns} turns) · Passage sealed`;
           elPass.classList.remove('hidden');
         } else if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
-          elPass.textContent = 'DUSK YARD RESTRICTED · Low Union Trust';
+          elPass.textContent = 'DUSK YARD RESTRICTED · Miners Wary';
           elPass.classList.remove('hidden');
         } else {
           elPass.classList.add('hidden');
         }
       }
 
-      // Streamlined Pick 1 of 3 Live Mission Cards (plain-English GOAL & BONUS)
+      // Streamlined Numbered 1-3 Mission Cards (matched to numbered pins on the Solar Map!)
       const elOpsTabLbl = document.getElementById('camp-ops-tab-label');
       if (elOpsTabLbl) {
         elOpsTabLbl.textContent =
           turnOps.length === 1 && turnOps[0].isPivot
-            ? `★ FLASHPOINT`
+            ? `★ MAJOR BATTLE`
             : `PICK MISSION (${turnOps.length})`;
       }
       const elOpsList = document.getElementById('camp-turn-ops-list');
       if (elOpsList) {
         elOpsList.innerHTML = turnOps
-          .map((op) => {
+          .map((op, idx) => {
             const isSel = selectedOp && selectedOp.id === op.id;
             const cls = [
               'op-card',
@@ -5735,21 +5748,34 @@
                 op.isPivot
             );
             const t3Cls = op.isUnderdog || op.isPivot ? 't-risk' : 't-special';
+            const cleanTag3 = op.isUnderdog
+              ? 'HARD · +1 PRESTIGE'
+              : op.isPivot
+                ? 'MAJOR BATTLE'
+                : op.isWreckRecovery
+                  ? 'RECOVER GEAR'
+                  : op.tag3 || 'SPECIAL';
             const tag3Html = hasSpecial
-              ? `<span class="op-tag ${t3Cls}">${op.tag3 || 'SPECIAL'}</span>`
+              ? `<span class="op-tag ${t3Cls}">${cleanTag3}</span>`
               : '';
+            const resKey = op.resourceImpact || op.stakeResource;
+            const resDef = resKey && cd.RESOURCES ? cd.RESOURCES[resKey] : null;
+            const stakeHtml =
+              showSupply && resDef
+                ? `<span class="op-tag t-stake">WEAKENS RIVAL ${resDef.shortName}</span>`
+                : '';
             const tiersHtml = isSel
               ? `<div class="op-card-tiers"><strong>GOAL:</strong> ${op.tier1Desc}<br/><strong>BONUS:</strong> ${op.tier2Desc}</div>`
               : '';
             return (
               `<button type="button" class="${cls}" data-select-op="${op.id}">` +
               `<div class="op-card-top">` +
-              `<span class="op-card-title">${op.title}</span>` +
+              `<span class="op-card-title-wrap"><span class="op-num-badge">${idx + 1}</span><span class="op-card-title">${op.title}</span></span>` +
               `<span class="op-card-enemy">VS ${(op.enemyFaction || 'CONCORD').toUpperCase()}</span>` +
               `</div>` +
               `<div class="op-card-tags">` +
               `<span class="op-tag t-mode">${op.tag1 || op.modeLabel}</span>` +
-              `<span class="op-tag t-stake">${op.tag2 || `+${op.clockDelta || 25}% TENSION`}</span>` +
+              stakeHtml +
               tag3Html +
               `</div>` +
               tiersHtml +
@@ -5940,7 +5966,7 @@
           elFavStatus.textContent = '1 ACTIVE FOR NEXT SORTIE';
           elFavStatus.className = 'camp-favor-status active';
         } else if (uStage.stage !== 1) {
-          elFavStatus.textContent = 'LOCKED (NEED OPEN DOORS TRUST)';
+          elFavStatus.textContent = 'NEED FRIENDLY MINERS';
           elFavStatus.className = 'camp-favor-status locked';
         } else if ((st.unionFavorCooldown || 0) > 0) {
           elFavStatus.textContent = `COOLDOWN (${st.unionFavorCooldown}t)`;
@@ -6006,8 +6032,8 @@
           freehold: { fighter_mk1: 'Scrapper Fighter', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate' }
         };
         const unlockHints = {
-          corvette_mk1: 'Unlocks after Flashpoint 1 (100% Tension)',
-          frigate_mk1: 'Unlocks after Flashpoint 2'
+          corvette_mk1: 'Unlocks after your first Major Battle',
+          frigate_mk1: 'Unlocks after your second Major Battle'
         };
         const names = facNames[st.playerFaction || 'treaty'] || facNames.treaty;
         hullPills.querySelectorAll('.camp-hull-btn').forEach((btn) => {
@@ -6228,43 +6254,60 @@
       ctx.fillStyle = '#fde68a';
       ctx.fillText('ARAVEL', cx, cy + 15);
 
-      // 15 Aravel System Celestial Bodies & Crossings
+      // Active missions indexed 1..3 so map pins match the numbered mission cards on the right
       const turnOps = this.campaign.getTurnOps ? this.campaign.getTurnOps() : [];
       const selectedOp = this.campaign.getSelectedOp ? this.campaign.getSelectedOp() : null;
+      const opsBySector = {};
+      turnOps.forEach((op, idx) => {
+        if (!op || !op.sectorId) return;
+        if (!opsBySector[op.sectorId]) opsBySector[op.sectorId] = [];
+        opsBySector[op.sectorId].push({
+          num: idx + 1,
+          op,
+          isSelected: Boolean(selectedOp && selectedOp.id === op.id)
+        });
+      });
+
+      // Pass 1: Draw revealed sectors (plus any mission sector), dimming non-mission sectors so active ops pop!
       cd.SECTORS.forEach((s) => {
-        const p = posOf(s.id);
+        const sectorOps = opsBySector[s.id] || [];
+        const hasMission = sectorOps.length > 0;
         const revealed = Boolean(st.revealedSectors[s.id]);
+        if (!revealed && !hasMission) return; // Hide uncharted fog-of-war clutter until discovered
+
+        const p = posOf(s.id);
         const owner = revealed ? st.sectorOwners[s.id] || s.initialOwner : 'unclaimed';
         const fCol = FACTION_COLS[owner] || '#64748b';
         const isSel = s.id === this.campaignSelectedSectorId || (selectedOp && selectedOp.sectorId === s.id);
         const isHov = s.id === this.campaignHoveredSectorId;
-        const opOnSector = turnOps.find((o) => o && o.sectorId === s.id);
-        const isSelectedOpTarget = Boolean(selectedOp && selectedOp.sectorId === s.id);
+        const primaryOp = sectorOps.find((x) => x.isSelected) || sectorOps[0] || null;
+        const isSelectedOpTarget = Boolean(primaryOp && primaryOp.isSelected);
         const sz = s.size * Math.min(1.25, Math.max(0.85, Math.sqrt(zoom)));
 
         ctx.save();
-        if (!revealed) ctx.globalAlpha = 0.4;
+        const baseAlpha = hasMission || isSel || isHov ? 1.0 : 0.48;
+        ctx.globalAlpha = baseAlpha;
 
-        if (opOnSector) {
+        if (primaryOp) {
           const pulse = 0.5 + 0.5 * Math.sin(this.campaignMapAnimTime * 4.2);
-          ctx.strokeStyle = opOnSector.isPivot
+          ctx.strokeStyle = primaryOp.op.isPivot
             ? '#f59e0b'
-            : opOnSector.isWreckRecovery
+            : primaryOp.op.isWreckRecovery
               ? '#facc15'
               : isSelectedOpTarget
                 ? '#38bdf8'
-                : 'rgba(125, 211, 252, 0.55)';
-          ctx.globalAlpha = isSelectedOpTarget ? 0.45 + pulse * 0.5 : 0.3 + pulse * 0.25;
-          ctx.lineWidth = isSelectedOpTarget ? 2.1 : 1.3;
+                : 'rgba(125, 211, 252, 0.72)';
+          ctx.globalAlpha = isSelectedOpTarget ? 0.55 + pulse * 0.45 : 0.38 + pulse * 0.28;
+          ctx.lineWidth = isSelectedOpTarget ? 2.4 : 1.5;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, sz + 5 + pulse * (isSelectedOpTarget ? 5.0 : 2.5), 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, sz + 5 + pulse * (isSelectedOpTarget ? 6.0 : 3.0), 0, Math.PI * 2);
           ctx.stroke();
-          ctx.globalAlpha = revealed ? 1 : 0.4;
+          ctx.globalAlpha = baseAlpha;
         }
 
         if (isSel || isHov) {
           ctx.strokeStyle = isSel ? '#f8fafc' : fCol;
-          ctx.lineWidth = isSel ? 1.9 : 1.3;
+          ctx.lineWidth = isSel ? 2.0 : 1.3;
           ctx.beginPath();
           ctx.arc(p.x, p.y, sz + 4.5, 0, Math.PI * 2);
           ctx.stroke();
@@ -6280,7 +6323,6 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, sz * 1.1, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
         } else if (s.beltCrossing || s.isPublicCrossing) {
-          // Diamond beacon marker for Belt Crossings (Cinder Crossing, Lantern Cut, The Quiet)
           const collapsed = s.id === 'lantern_cut' && lanternCollapsed;
           ctx.strokeStyle = collapsed ? '#ef4444' : fCol;
           ctx.fillStyle = collapsed ? 'rgba(239, 68, 68, 0.25)' : 'rgba(10, 18, 32, 0.9)';
@@ -6307,14 +6349,48 @@
           quiet: { dx: 0, dy: 2 }
         };
         const loff = labelOffsets[s.id] || { dx: 0, dy: 0 };
-        ctx.font = (isSel || isSelectedOpTarget ? '800' : '700') + ' 10px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = (hasMission || isSel ? '800 10.5px' : '600 9.5px') + ' ui-monospace, Menlo, Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillStyle = isSelectedOpTarget ? '#7dd3fc' : '#e2e8f0';
-        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x + loff.dx, p.y + sz + 15 + loff.dy);
+        ctx.fillStyle = isSelectedOpTarget ? '#7dd3fc' : hasMission ? '#f1f5f9' : '#94a3b8';
+        ctx.fillText(revealed ? s.name : s.name, p.x + loff.dx, p.y + sz + 15 + loff.dy);
         ctx.restore();
       });
 
-      // Keep bottom margin clean so outer-rim sector nodes breathe clearly
+      // Pass 2: Draw crisp numbered Mission Pins (1, 2, 3) cleanly above active mission sectors
+      Object.keys(opsBySector).forEach((secId) => {
+        const list = opsBySector[secId];
+        const sec = cd.getSector(secId);
+        if (!sec || !list || list.length === 0) return;
+        const p = posOf(secId);
+        const sz = sec.size * Math.min(1.25, Math.max(0.85, Math.sqrt(zoom)));
+        const spacing = 19;
+        const startX = p.x - ((list.length - 1) * spacing) * 0.5;
+        const pinY = p.y - sz - 14;
+
+        list.forEach((item, i) => {
+          const bx = startX + i * spacing;
+          const by = pinY;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = item.isSelected
+            ? '#38bdf8'
+            : item.op.isPivot
+              ? '#f59e0b'
+              : '#0b1829';
+          ctx.fill();
+          ctx.lineWidth = item.isSelected ? 1.8 : 1.5;
+          ctx.strokeStyle = item.isSelected ? '#e0f2fe' : '#38bdf8';
+          ctx.stroke();
+
+          ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = item.isSelected || item.op.isPivot ? '#06131f' : '#7dd3fc';
+          ctx.fillText(String(item.num), bx, by + 0.5);
+          ctx.restore();
+        });
+      });
     }
 
     update(world, camera) {

@@ -8439,7 +8439,120 @@ body {
   scrollbar-color: rgba(148, 175, 206, 0.45) transparent;
 }
 
+/* ============================================================================
+   OPS MAP PROGRESSIVE SIMPLIFICATION & NUMBERED MISSION PINS
+   ============================================================================ */
+.camp-map-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(7, 13, 24, 0.86);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #cbd5e1;
+  pointer-events: none;
+}
+.cml-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cml-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.cml-dot.cml-treaty { background: #38bdf8; }
+.cml-dot.cml-concord { background: #ef4444; }
+.cml-dot.cml-freehold { background: #f59e0b; }
+.cml-dot.cml-union { background: #22c55e; }
+.cml-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #38bdf8;
+  color: #06131f;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 9.5px;
+}
 
+.camp-goal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 175, 206, 0.14);
+}
+.camp-goal-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+}
+.cgi-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+.cgi-text {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
 
+.op-card-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.op-num-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+.op-card.selected .op-num-badge {
+  background: #38bdf8;
+  border-color: #7dd3fc;
+  color: #06131f;
+}
 
+.camp-miner-status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.camp-miner-sub {
+  margin: 2px 0 6px 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #94a3b8;
+}
 

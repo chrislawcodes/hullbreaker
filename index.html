@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -487,57 +487,57 @@
               </div>
             </div>
 
-            <!-- STEP 1: OPS MAP (System Overview + Pick 1 of 3 Live Operations) -->
+            <!-- STEP 1: OPS MAP (System Overview + Pick 1 of 3 Live Missions) -->
             <div id="camp-step-map" class="campaign-layout camp-step-pane">
-              <!-- Left Column: Story Clock + Live Aravel System Map + Radio + Compact Intel Bar -->
+              <!-- Left Column: Next Major Battle Progress + Clean Solar Map + Campaign Goal -->
               <div class="campaign-map-col">
                 <div class="deck-card campaign-map-card">
-                  <!-- Visible Story Clock Progress Bar -->
-                  <div id="camp-story-clock-bar" class="camp-story-clock-bar">
-                    <span id="camp-clock-label" class="camp-clock-label">COLD PEACE TENSION</span>
+                  <!-- Plain-English Campaign Progress Bar -->
+                  <div id="camp-story-clock-bar" class="camp-story-clock-bar" title="Complete skirmishes to earn Salvage and unlock Corvettes &amp; Frigates. Every ~4 missions triggers a Major Battle in the Aravel system.">
+                    <span id="camp-clock-label" class="camp-clock-label">NEXT MAJOR BATTLE</span>
                     <div class="camp-clock-track">
                       <div id="camp-clock-fill" class="camp-clock-fill" style="width:0%"></div>
                     </div>
-                    <span id="camp-clock-pct" class="camp-clock-pct">0% → FLASHPOINT</span>
+                    <span id="camp-clock-pct" class="camp-clock-pct">4 MISSIONS AWAY</span>
                   </div>
 
                   <div class="campaign-canvas-wrap">
-                    <canvas id="campaign-map-canvas" width="760" height="440"></canvas>
+                    <canvas id="campaign-map-canvas" width="760" height="480"></canvas>
                     <!-- Subtle Floating Map Controls tucked in top-right corner -->
                     <div class="camp-map-float-controls">
                       <button type="button" id="btn-camp-zoom-out" class="camp-mini-btn" title="Zoom out">−</button>
                       <button type="button" id="btn-camp-zoom-fit" class="camp-mini-btn" title="Fit Aravel System">FIT</button>
                       <button type="button" id="btn-camp-zoom-in" class="camp-mini-btn" title="Zoom in">+</button>
-                      <button type="button" id="btn-camp-toggle-lanes" class="camp-mini-btn active" title="Toggle supply lanes">LANES</button>
+                      <button type="button" id="btn-camp-toggle-lanes" class="camp-mini-btn" title="Show or hide animated trade routes">ROUTES</button>
+                    </div>
+                    <!-- Compact 1-Row Map Legend -->
+                    <div class="camp-map-legend" aria-label="Solar map legend">
+                      <span class="cml-item"><i class="cml-dot cml-treaty"></i>Treaty</span>
+                      <span class="cml-item"><i class="cml-dot cml-concord"></i>Concord</span>
+                      <span class="cml-item"><i class="cml-dot cml-freehold"></i>Freehold</span>
+                      <span class="cml-item"><i class="cml-dot cml-union"></i>Miners</span>
+                      <span class="cml-item"><i class="cml-pin">1</i>Active Missions</span>
                     </div>
                   </div>
 
-                  <!-- Reactive 1984 OVA Radio Strip -->
-                  <div id="camp-radio-strip" class="camp-radio-strip" aria-live="polite">
-                    <div class="camp-radio-speaker-col">
-                      <span id="camp-radio-speaker" class="camp-radio-speaker">ADMIRAL VANE</span>
-                      <span id="camp-radio-role" class="camp-radio-role">BELLAR TREATY OPS</span>
-                    </div>
-                    <div id="camp-radio-text" class="camp-radio-text">"Three live ops are hot on the Aravel board, Commander. Pick a target to prep your ship in the Ready Room."</div>
+                  <!-- Hidden legacy radio hook (kept out of Ops Map to eliminate chatter clutter) -->
+                  <div id="camp-radio-strip" class="camp-radio-strip hidden" aria-hidden="true">
+                    <span id="camp-radio-speaker"></span>
+                    <span id="camp-radio-role"></span>
+                    <div id="camp-radio-text"></div>
                   </div>
 
-                  <!-- Clean 1-Row Intel Bar: Union Trust + Clickable Rival Supply Popover -->
-                  <div class="camp-intel-footer">
-                    <div class="camp-union-inline" title="Aravel Union Trust: High trust grants free Union Favors in Ready Room; firing on Union ships lowers trust">
-                      <div class="camp-strip-head">
-                        <span class="field-label">UNION TRUST</span>
-                        <span id="camp-union-stage-tag" class="camp-union-stage stage-1">OPEN DOORS (74%)</span>
-                      </div>
-                      <div class="camp-trust-track">
-                        <div id="camp-union-trust-fill" class="camp-trust-fill" style="width:74%"></div>
-                      </div>
-                      <div id="camp-union-desc" class="camp-strip-sub hidden">Dusk Yard passage open</div>
+                  <!-- Clean 1-Row Footer: Plain-English Campaign Goal + Progressive Rival Supply (Turn 2+) -->
+                  <div class="camp-intel-footer camp-goal-footer">
+                    <div id="camp-goal-inline" class="camp-goal-inline">
+                      <strong class="cgi-tag">CAMPAIGN GOAL</strong>
+                      <span id="camp-goal-text" class="cgi-text">Pick a mission to earn Salvage &amp; Prestige. Unlock Corvettes &amp; Frigates before the Battle of Aravel Gate.</span>
                     </div>
 
-                    <div class="camp-supply-wrap">
+                    <div id="camp-supply-wrap" class="camp-supply-wrap hidden" title="Raiding rival supply lines weakens their fleet in Major Battles">
                       <button type="button" id="btn-camp-supply-toggle" class="camp-supply-summary-btn" aria-expanded="false" aria-controls="camp-supply-popover">
                         <span id="camp-econ-heading" class="cssb-label">RIVAL SUPPLY</span>
-                        <span id="camp-supply-summary-status" class="cssb-status">5/5 OK ▾</span>
+                        <span id="camp-supply-summary-status" class="cssb-status">5/5 ACTIVE ▾</span>
                       </button>
                       <div id="camp-supply-popover" class="camp-supply-popover hidden" role="dialog" aria-label="Rival Supply Line Status">
                         <div class="csp-head">RIVAL LOGISTICS · CUT LINES WEAKEN ENEMIES</div>
@@ -548,15 +548,15 @@
                 </div>
               </div>
 
-              <!-- Right Column: 3 Streamlined Live Op Cards + Prepare / Quick Launch -->
+              <!-- Right Column: 3 Numbered Live Mission Cards + Prepare / Quick Launch -->
               <div class="campaign-brief-col">
                 <div class="deck-card campaign-brief-card">
                   <div class="camp-sector-mini">
                     <div class="camp-sector-mini-left">
-                      <span id="camp-sec-zone" class="camp-zone-tag">OUTER RIM · 5.8 AU</span>
-                      <strong id="camp-sec-name" class="camp-sec-mini-name">Osteron</strong>
+                      <span id="camp-sec-zone" class="camp-zone-tag">INNER CORE</span>
+                      <strong id="camp-sec-name" class="camp-sec-mini-name">Rost</strong>
                     </div>
-                    <span id="camp-sec-owner" class="camp-owner-pill">BELLAR TREATY</span>
+                    <span id="camp-sec-owner" class="camp-owner-pill">MERIDIAN CONCORD</span>
                   </div>
                   <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
 
@@ -564,8 +564,8 @@
                     <span class="field-label">PICK A MISSION</span>
                   </div>
 
-                  <!-- 3 Streamlined Op Cards -->
-                  <div id="camp-turn-ops-list" class="camp-turn-ops-list" role="radiogroup" aria-label="Pick 1 of 3 Live Operations"></div>
+                  <!-- 3 Streamlined Numbered Mission Cards -->
+                  <div id="camp-turn-ops-list" class="camp-turn-ops-list" role="radiogroup" aria-label="Pick 1 of 3 Live Missions"></div>
                   <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
                   <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
 
@@ -582,7 +582,7 @@
               </div>
             </div>
 
-            <!-- STEP 2: READY ROOM (Tailor Hull, Presets, Field Mods, Drydock & Favors to Chosen Op) -->
+            <!-- STEP 2: READY ROOM (Tailor Hull, Presets, Field Mods, Drydock & Miner Allies to Chosen Op) -->
             <div id="camp-step-ready" class="camp-ready-room camp-step-pane hidden">
               <!-- Pinned Chosen Op Context Strip -->
               <div class="camp-ready-op-banner">
@@ -614,8 +614,8 @@
                     </div>
                     <div id="camp-hull-pills" class="camp-hull-pills">
                       <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1" title="Unlocks after completing Flashpoint 1 (100% Tension)">Vanguard Corvette 🔒</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1" title="Unlocks after completing Flashpoint 2">Aegis Frigate 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1" title="Unlocks after your first Major Battle">Vanguard Corvette 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1" title="Unlocks after your second Major Battle">Aegis Frigate 🔒</button>
                     </div>
                   </div>
 
@@ -647,7 +647,7 @@
                   </div>
                 </div>
 
-                <!-- Right Column: Dynamic Faction Drydock & Aravel Union Favors -->
+                <!-- Right Column: Dynamic Faction Drydock & Miner Allies (Aravel Union) -->
                 <div class="deck-card camp-ready-drydock-card">
                   <div class="camp-drydock-section">
                     <div class="camp-strip-head">
@@ -660,9 +660,13 @@
 
                   <div class="camp-favors-section">
                     <div class="camp-strip-head">
-                      <span class="field-label">ARAVEL UNION FAVORS (FREE)</span>
-                      <span id="camp-favor-status" class="camp-favor-status ready">READY TO CLAIM</span>
+                      <span class="field-label">MINER ALLIES (ARAVEL UNION)</span>
+                      <div class="camp-miner-status-pills">
+                        <span id="camp-union-stage-tag" class="camp-union-stage stage-1" title="Local belt miners caught in the middle. Protect them in combat to keep free support!">FRIENDLY (74%)</span>
+                        <span id="camp-favor-status" class="camp-favor-status ready">PICK 1 FREE</span>
+                      </div>
                     </div>
+                    <p id="camp-miner-sub" class="camp-miner-sub">Neutral belt miners — keep them friendly in combat for 1 free perk each sortie.</p>
                     <div id="camp-favors-list" class="camp-favors-list"></div>
                   </div>
 
@@ -1348,7 +1352,7 @@
   <script src="js/game/neural_pilot.js?v=4"></script>
   <script src="js/game/campaign.js?v=5"></script>
   <script src="js/game/renderer.js?v=14"></script>
-  <script src="js/game/hud.js?v=13"></script>
+  <script src="js/game/hud.js?v=14"></script>
   <script src="js/game/game.js?v=13"></script>
   <script src="js/main.js?v=7"></script>
 </body>
