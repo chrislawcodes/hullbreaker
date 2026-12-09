@@ -251,12 +251,13 @@
       id: 'shrapnel_cone',
       name: 'MK-I Shrapnel Cone',
       shortName: 'SHRAPNEL',
-      roleLabel: '7x Scatter · PD',
-      summary: 'Close-range 7-pellet kinetic scatter (±19°, 340m). Brutal 42-dmg hull burst & instant anti-missile clear.',
+      roleLabel: 'Warship PD · Scatter',
+      summary: 'Warship close-range 7-pellet scatter gun & point-defense turret (±19°, 340m). Corvette & Frigate PD mounts only.',
       category: 'shrapnel',
       damageType: 'kinetic',
       fireMode: 'projectile',
       mountSize: 'small',
+      excludeFromFighters: true,
       centerlineMount: true,
 
       energyCost: 18, // Raised from 15 so Anti-Hull scatter trades negatively into shields

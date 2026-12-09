@@ -1045,7 +1045,7 @@
       resourceImpact: 'fuel',
       clockDelta: 28,
       tier1Desc: 'Sink 2 of 3 enemy tankers to open green extraction perimeter',
-      tier2Desc: 'Sink all 3 tankers before they dock (+2 Prestige)',
+      tier2Desc: 'Sink all 3 tankers before they dock (+1 Prestige)',
       followUpId: 'fu_dry_escort_sweep',
       titles: ['Fuel Spine Interdiction', 'Belt Tanker Ambush', 'Supply Convoy Hit', 'Shadow Lane Cut']
     },
@@ -1059,7 +1059,7 @@
       resourceImpact: 'parts',
       clockDelta: 26,
       tier1Desc: 'Neutralize half the hostile patrol to unlock green extraction',
-      tier2Desc: 'Wipe out the entire rival patrol wing (+2 Prestige)',
+      tier2Desc: 'Wipe out the entire rival patrol wing (+1 Prestige)',
       followUpId: 'fu_codes_barge_ambush',
       titles: ['Transponder-Off Strike', 'Dark-Side Patrol Sweep', 'Outpost Probe Raid', 'Orbital Skirmish']
     },
@@ -1073,7 +1073,7 @@
       resourceImpact: 'metals',
       clockDelta: 32,
       tier1Desc: 'Suppress the orbital gantry below 35% & board it intact',
-      tier2Desc: 'Capture intact AND clear every remaining escort (+2 Prestige)',
+      tier2Desc: 'Capture intact AND clear every remaining escort (+1 Prestige)',
       followUpId: 'fu_captured_telemetry',
       titles: ['Ore Gantry Boarding', 'Sensor Relay Seizure', 'Docking Collar Takeover', 'Refinery Capture']
     },
@@ -1088,7 +1088,7 @@
       resourceImpact: 'food',
       clockDelta: 24,
       tier1Desc: 'Escort at least 2 friendly haulers safely to the starbase',
-      tier2Desc: 'Bring all 3 haulers in intact (+2 Prestige & +8 Union Trust)',
+      tier2Desc: 'Bring all 3 haulers in intact (+1 Prestige & +8 Union Trust)',
       followUpId: null,
       titles: ['Lantern Lane Escort', 'Dusk Yard Supply Run', 'Grain Barge Screen', 'Skimmer Convoy Shield']
     },
@@ -1102,7 +1102,7 @@
       resourceImpact: 'cores',
       clockDelta: 25,
       tier1Desc: 'Clear primary rival scouts in the belt crossing',
-      tier2Desc: 'Clear all hostiles without triggering belt collapse (+2 Prestige)',
+      tier2Desc: 'Clear all hostiles without triggering belt collapse (+1 Prestige)',
       followUpId: 'fu_smuggler_cache',
       titles: ['Lantern Cut Patrol', 'Quiet Pocket Sweep', 'Cinder Belt Interception', 'Core Smuggler Hunt']
     }
@@ -1135,7 +1135,7 @@
       resourceImpact: 'fuel',
       clockDelta: 28,
       tier1Desc: 'Down 2 low-fuel rival escorts to unlock green extraction',
-      tier2Desc: 'Sweep the entire stranded wing (+2 Prestige & +40 Salvage)',
+      tier2Desc: 'Sweep the entire stranded wing (+1 Prestige & +40 Salvage)',
       briefing: 'Last turn’s tanker ambush left rival escorts limping on reserve fuel near Umber. Catch them before a tender refuels them!'
     },
     fu_captured_telemetry: {
@@ -1318,7 +1318,7 @@
       radioRole: 'HOSTILE WARP-IN',
       radioColor: '#fb7185',
       radioText: '"Your hull signature pays triple in Nadir and the Scrapyard—let’s see if your reputation holds up!"',
-      desc: 'Enemy hunter-killer Corvette warps in targeting you; destroy it for +2 Prestige.'
+      desc: 'Enemy hunter-killer Corvette warps in targeting you; destroy it for +1 Prestige.'
     },
     {
       id: 'jealous_showoff',
@@ -1334,7 +1334,7 @@
       radioRole: 'RIVAL OFFICER',
       radioColor: '#fbbf24',
       radioText: '"Command’s favorite ace needs babysitting? Don’t blink—I’m taking the primary kill credit myself!"',
-      desc: 'Rival captain from your own faction races you for kills; outscore them for +2 Prestige.'
+      desc: 'Rival captain from your own faction races you for kills; outscore them for +1 Prestige.'
     },
 
     // BUCKET C — RESCUES & INTEL
@@ -1535,7 +1535,7 @@
       tag2: `RECOVER ${String(wreck.modName || 'MOD').toUpperCase()}`,
       tag3: 'OPTIONAL · FAST EXTRACT',
       tier1Desc: `Scoop your drifting ${wreck.modName || 'gear pod'} (4.5s) & bolt for green perimeter`,
-      tier2Desc: 'Recover your gear AND destroy the salvage scavengers (+2 Prestige)',
+      tier2Desc: 'Recover your gear AND destroy the salvage scavengers (+1 Prestige)',
       briefing: `Your previous hull is still cooling near ${sec.name} with your ${wreck.modName || 'best Field Mod'} sealed inside its beacon pod. Fly in, scoop the pod, and jump out—or skip this card if a bigger crisis demands your fleet.`
     };
   }
@@ -1582,7 +1582,7 @@
         tag2: 'UNLOCKS CORVETTE · ACT 2',
         tag3: 'MAJOR BATTLE',
         tier1Desc: 'Suppress & board Cinder Toll Fort intact to break the stalemate',
-        tier2Desc: 'Capture Cinder Toll Fort AND clear every rival escort (+2 Prestige)',
+        tier2Desc: 'Capture Cinder Toll Fort AND clear every rival escort (+1 Prestige)',
         briefing:
           'The diplomatic masks are off—seize the Cinder Crossing toll fort before your rivals lock down the belt forever. Completing this Major Battle unlocks Corvette command!'
       };
@@ -1613,7 +1613,7 @@
         tag2: 'UNLOCKS FRIGATE · ACT 3',
         tag3: 'UNION HOSTILE · SPARES',
         tier1Desc: 'Punch through rival screen & survive the Union lockdown to open extraction',
-        tier2Desc: 'Break the rival battle group at Dusk Yard (+2 Prestige)',
+        tier2Desc: 'Break the rival battle group at Dusk Yard (+1 Prestige)',
         briefing:
           'Aravel Union patience has shattered! Calling all off-worlders "Spares", Dusk Yard has slammed its docking collars shut and opened fire on every foreign fleet. Break through the rival vanguard to claim Frigate command!'
       };
@@ -1649,7 +1649,7 @@
       tag2: 'DECIDES SYSTEM FATE',
       tag3: 'MAJOR BATTLE',
       tier1Desc: 'Stop the Union Gate-Buster charges & cripple the rival flagship',
-      tier2Desc: 'Clear all rival warships & secure the ancient Aravel Gate (+2 Prestige)',
+      tier2Desc: 'Clear all rival warships & secure the ancient Aravel Gate (+1 Prestige)',
       briefing: `${prof.act3Goal} ${unionAlliedNote}`
     };
   }

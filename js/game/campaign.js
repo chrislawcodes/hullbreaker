@@ -63,7 +63,7 @@
         act1Completed: false,
 
         // Section 10 & 11: Prestige, Cloning (Tour / Vessel / Print), Wreck Recovery, Drydock & Field Mods
-        prestige: 4, // 0..10 (0-2 Low -> Handler Wingman, 3-6 Normal, 7-10 High -> Prototype Gear)
+        prestige: 3, // 0..10 (0-2 Low -> Handler Wingman, 3-6 Normal, 7-10 High -> Prototype Gear)
         cloneCount: 1,
         cloneDraft: 1, // legacy alias kept synced with cloneCount
         lastDeathSectorId: null,
@@ -115,7 +115,7 @@
     }
 
     getPrestigeBand() {
-      const pr = this.state.prestige !== undefined ? this.state.prestige : 4;
+      const pr = this.state.prestige !== undefined ? this.state.prestige : 3;
       if (pr <= 2) return 'low';
       if (pr >= 7) return 'high';
       return 'normal';
@@ -1034,7 +1034,7 @@
         this.state.lastDeathSectorId = m.sectorId || 'rost';
         signalLag = m.sectorId === 'quiet' || solarFlareActive;
         this.state.lastDeathSignalLag = signalLag;
-        prestigeDelta -= 2;
+        prestigeDelta -= 1;
 
         // Drop best equipped Field Mod into drifting wreck (preferring Prototype mod if owned)
         const activeMods = this.state.activeFieldMods || [];
@@ -1144,20 +1144,15 @@
         this.state.stats.victories = (this.state.stats.victories || 0) + 1;
         if (tier === 2) {
           this.state.stats.tier2Wins = (this.state.stats.tier2Wins || 0) + 1;
-          prestigeDelta += 2;
-          notes.push({ type: 'unlock', text: 'TIER 2 PUSH-YOUR-LUCK BONUS (+2 Prestige)' });
-        } else {
           prestigeDelta += 1;
-          notes.push({ type: 'good', text: 'TIER 1 SAFE EXTRACTION WIN (+1 Prestige)' });
+          notes.push({ type: 'unlock', text: 'BONUS SWEEP COMPLETE (+1 Prestige)' });
+        } else {
+          notes.push({ type: 'good', text: 'SAFE EXTRACTION WIN (Standing held · Salvage & Field Mod banked)' });
         }
 
-        if (!collateralUnion) {
-          prestigeDelta += 1;
-          notes.push({ type: 'good', text: 'ZERO COLLATERAL / CLEAN OP (+1 Prestige)' });
-        }
         if (m.isUnderdog) {
           prestigeDelta += 1;
-          notes.push({ type: 'unlock', text: 'UNDERDOG HIGH-RISK BONUS (+1 Prestige)' });
+          notes.push({ type: 'unlock', text: 'HARD MISSION BONUS (+1 Prestige)' });
         }
         if (m.mode === 'keep_standing' && tier === 2) {
           trustDelta += 8;

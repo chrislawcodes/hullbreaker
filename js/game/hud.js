@@ -3791,8 +3791,8 @@
         this._presetSelectsBound = true;
       }
 
-      // 5. Fighter Interactive Blueprint + Unified 8-Weapon Fighter Armory
-      const smallWeapons = HB.Data.getWeaponsForMountSize('small');
+      // 5. Fighter Interactive Blueprint + Fighter-Legal Small Weapon Armory
+      const smallWeapons = HB.Data.getWeaponsForMountSize('small').filter((w) => !w.excludeFromFighters);
       const energyWeapons = smallWeapons.filter((w) => w.damageType === 'energy');
       const hullWeapons = smallWeapons.filter((w) => w.damageType !== 'energy');
 
@@ -4976,8 +4976,8 @@
         if (!p) return;
         const w1 = HB.Data.getWeapon ? HB.Data.getWeapon(p.primary) : null;
         const w2 = HB.Data.getWeapon ? HB.Data.getWeapon(p.secondary) : null;
-        const safePrimary = w1 && w1.mountSize === 'small' ? p.primary : 'ballistic_stream';
-        const safeSecondary = w2 && w2.mountSize === 'small' ? p.secondary : 'dumbfire_rocket';
+        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters ? p.primary : 'ballistic_stream';
+        const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters ? p.secondary : 'dumbfire_rocket';
         this.selectedFighterPreset = p.id;
         this.selectedPrimary = safePrimary;
         this.selectedSecondary = safeSecondary;
@@ -6506,7 +6506,7 @@
         } else if (to && to.active && to.tier1Done) {
           this.elCampObjBanner.className = 'campaign-objective-banner is-success';
           this.elCampObjCode.textContent = 'GOAL MET';
-          this.elCampObjText.textContent = 'GREEN PERIMETER OPEN TO EXTRACT SAFE · OR CLEAR ALL FOR BONUS (+2 PRESTIGE)';
+          this.elCampObjText.textContent = 'GREEN PERIMETER OPEN TO EXTRACT SAFE · OR CLEAR ALL FOR BONUS (+1 PRESTIGE)';
         } else if (to && to.active && !(world.convoy && world.convoy.active)) {
           let aliveE = 0;
           const ships = world.ships || [];
@@ -6524,7 +6524,7 @@
               : '';
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = `GOAL ${killed}/${needed}`;
-          this.elCampObjText.textContent = `CLEAR ${needed} HOSTILES → GREEN EXTRACT · ALL = BONUS (+2 PRESTIGE)${hazardTag}`;
+          this.elCampObjText.textContent = `CLEAR ${needed} HOSTILES → GREEN EXTRACT · ALL = BONUS (+1 PRESTIGE)${hazardTag}`;
         } else if (sortie && sortie.mission && !(world.convoy && world.convoy.active)) {
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = sortie.mission.code || 'OP';

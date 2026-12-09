@@ -868,10 +868,10 @@
     },
     close_brawler: {
       id: 'close_brawler',
-      label: 'CLOSE BRAWLER',
-      role: 'Knife-Fighter',
-      summary: 'Shrapnel Cone (Hull) · Drift Mines (Hull) · Heavy armor point-blank brawler',
-      primary: 'shrapnel_cone',
+      label: 'MINE TRAPPER',
+      role: 'Area Denial',
+      summary: 'Autocannon (Hull) · Drift Mines (Hull) · Heavy armor close-range trap fighter',
+      primary: 'ballistic_stream',
       secondary: 'drift_mine',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },

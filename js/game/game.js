@@ -122,11 +122,11 @@
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     brawler: {
-      weapons: ['shrapnel_cone', 'ballistic_stream'],
+      weapons: ['ballistic_stream', 'drift_mine'],
       subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
     },
     knife_fighter: {
-      weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+      weapons: ['ballistic_stream', 'dumbfire_rocket'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     },
     zoner: {
@@ -728,9 +728,6 @@
       const antiHullCombos = [
         ['ballistic_stream', 'dumbfire_rocket'],
         ['ballistic_stream', 'swarm_missile'],
-        ['ballistic_stream', 'shrapnel_cone'],
-        ['shrapnel_cone', 'dumbfire_rocket'],
-        ['shrapnel_cone', 'drift_mine'],
         ['ballistic_stream', 'drift_mine']
       ];
       const combos = playerHasShieldedShips
@@ -1272,7 +1269,7 @@
       const allyFighterTemplates = [
         { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
         { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -1770,7 +1767,7 @@
       const allyFighterTemplates = [
         { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
         { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -2281,7 +2278,7 @@
       const allyFighterTemplates = [
         { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
         { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -3003,7 +3000,7 @@
             subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
           },
           {
-            weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+            weapons: ['ballistic_stream', 'drift_mine'],
             subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
           },
           {
@@ -5259,7 +5256,7 @@
           diplomacy: this.world.diplomacy,
           isPlayer: false,
           shipDefId: 'fighter_mk1',
-          weaponLoadout: (uLoadouts.fighter_mk1 || ['ballistic_stream', 'shrapnel_cone']).slice(),
+          weaponLoadout: (uLoadouts.fighter_mk1 || ['ballistic_stream', 'dumbfire_rocket']).slice(),
           subsystems: Object.assign({}, uSubs),
           x: st.x,
           y: st.y,

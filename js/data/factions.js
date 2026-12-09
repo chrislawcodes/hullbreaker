@@ -154,7 +154,7 @@
         medium: ['railgun', 'plasma_mortar', 'flak_cannon', 'particle_lance', 'heavy_rotary', 'siege_torpedo', 'repulsor_cone']
       },
       defaultLoadouts: {
-        fighter_mk1: ['ballistic_stream', 'shrapnel_cone'],
+        fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
           bow_stbd: { weapon: 'railgun', group: 'primary' },
@@ -235,7 +235,7 @@
         medium: ['heavy_rotary', 'flak_cannon', 'siege_torpedo', 'mlrs_barrage', 'gravity_vortex', 'plasma_mortar', 'siphon_tether']
       },
       defaultLoadouts: {
-        fighter_mk1: ['shrapnel_cone', 'dumbfire_rocket'],
+        fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
         corvette_mk1: {
           bow_port: { weapon: 'siege_torpedo', group: 'primary' },
           bow_stbd: { weapon: 'siege_torpedo', group: 'primary' },
@@ -316,7 +316,7 @@
         medium: ['flak_cannon', 'repulsor_cone', 'heavy_rotary', 'plasma_mortar', 'siege_torpedo']
       },
       defaultLoadouts: {
-        fighter_mk1: ['ballistic_stream', 'shrapnel_cone'],
+        fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
         corvette_mk1: {
           bow_port: { weapon: 'flak_cannon', group: 'primary' },
           bow_stbd: { weapon: 'flak_cannon', group: 'primary' },
