@@ -3471,7 +3471,7 @@
       }
     }
 
-    /** 45-Second 2-Stage Neural-Sync Aptitude Test (No nav rings — straight into flying & shooting) */
+    /** 3-Phase Paced Aptitude Test: 1) Fly in open space -> 2) Test weapons on passive Target Drone -> 3) Defeat 2 Scout Drones */
     startAptitudeTest() {
       this.audio.unlock();
       if (!this._skirmishBackup) {
@@ -3500,40 +3500,41 @@
       this.playerShipClass = 'fighter_mk1';
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
-      this.selectedPrimary = 'plasma_cannon';
-      this.selectedSecondary = 'ballistic_stream';
+      this.selectedPrimary = 'ballistic_stream';
+      this.selectedSecondary = 'dumbfire_rocket';
       this.enemyAiDifficulty = 'rookie';
 
       this._initMatchEntities();
 
-      // Tune Stage 1 Target Drone so brand-new pilots get an immediate, crisp kill
+      // Phase 1: Pure empty open space — remove initial enemy so the player flies freely with zero pressure
       const player = this.world.player;
-      const drone = this.world.ships.find((s) => s && s.team === 'enemy' && s.alive);
+      this.world.ships = player ? [player] : [];
+      this.world.ais = [];
+      this.world.enemy = null;
+      this.lockedTargetId = null;
+      this.world.lockedTarget = null;
       if (player) {
-        player.body.x = -240;
+        player.body.x = 0;
         player.body.y = 0;
+        player.body.vx = 0;
+        player.body.vy = 0;
         player.body.angle = 0;
-      }
-      if (drone) {
-        drone.name = 'TARGET DRONE 01';
-        drone.aptitudeRole = 'drone';
-        drone.body.x = 260;
-        drone.body.y = -18;
-        drone.body.angle = Math.PI;
-        drone.maxHull = 68;
-        drone.hull = 68;
-        this.lockedTargetId = drone.id;
-        this.world.lockedTarget = drone;
       }
 
       this.aptitudeTest = {
         active: true,
         stage: 1,
-        moved: false,
+        phaseTimer: 0,
+        lastAngle: player ? player.body.angle : 0,
+        turnedRad: 0,
+        turned: false,
+        thrusted: false,
         boosted: false,
+        firedPrimary: false,
+        firedSecondary: false,
         droneKilled: false,
-        shieldDamaged: false,
-        corvetteKilled: false,
+        scoutsTotal: 2,
+        scoutsKilled: 0,
         transitionTimer: 0,
         certified: false
       };
@@ -3569,25 +3570,24 @@
       this.hud.openContractPicker(Boolean(certified), 'landing');
     }
 
-    _spawnAptitudeCorvette() {
+    _spawnAptitudeTargetDrone() {
       const player = this.world.player;
       const px = player ? player.body.x : 0;
       const py = player ? player.body.y : 0;
-      // Always spawn cleanly to the right in clear horizontal view (never behind top HUD)
-      const cx = px + 540;
-      const cy = py;
+      const dx = px + 480;
+      const dy = py;
 
-      const corv = new HB.Ship({
-        id: 'apt_test_corvette',
-        name: 'SHIELDED TEST CORVETTE',
+      const drone = new HB.Ship({
+        id: 'apt_target_drone_01',
+        name: 'TARGET DRONE 01',
         team: 'enemy',
         factionId: 'concord',
         diplomacy: this.world.diplomacy,
         isPlayer: false,
-        shipDefId: 'corvette_mk1',
-        presetId: 'escort_flak',
-        x: cx,
-        y: cy,
+        shipDefId: 'fighter_mk1',
+        weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+        x: dx,
+        y: dy,
         angle: Math.PI,
         colors: {
           hull: '#e8d8d8',
@@ -3597,18 +3597,60 @@
           shield: '#fb7185'
         }
       });
-      corv.aptitudeRole = 'corvette';
-      corv.maxHull = 145;
-      corv.hull = 145;
-      corv.maxEnergy = 110;
-      corv.energy = 110;
-      corv.shieldActive = true;
-      corv.autoTurretsEnabled = false;
-      this.world.ships.push(corv);
-      this.world.ais.push(this._createAI(corv, { role: 'skirmish' }));
-      this.lockedTargetId = corv.id;
-      this.world.lockedTarget = corv;
-      return corv;
+      drone.aptitudeRole = 'target_drone';
+      drone.maxHull = 82;
+      drone.hull = 82;
+      this.world.ships.push(drone);
+      this.world.ais.push(this._createAI(drone, { role: 'skirmish' }));
+      this.lockedTargetId = drone.id;
+      this.world.lockedTarget = drone;
+      return drone;
+    }
+
+    _spawnAptitudeScoutDrones() {
+      const player = this.world.player;
+      const px = player ? player.body.x : 0;
+      const py = player ? player.body.y : 0;
+      const offsets = [
+        { x: 580, y: -160, name: 'SCOUT DRONE 01', id: 'apt_scout_01' },
+        { x: 640, y: 160, name: 'SCOUT DRONE 02', id: 'apt_scout_02' }
+      ];
+      let first = null;
+      for (let i = 0; i < offsets.length; i++) {
+        const o = offsets[i];
+        const sx = px + o.x;
+        const sy = py + o.y;
+        const sc = new HB.Ship({
+          id: o.id,
+          name: o.name,
+          team: 'enemy',
+          factionId: 'freehold',
+          diplomacy: this.world.diplomacy,
+          isPlayer: false,
+          shipDefId: 'fighter_mk1',
+          weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+          x: sx,
+          y: sy,
+          angle: Math.atan2(py - sy, px - sx),
+          colors: {
+            hull: '#e8dfd0',
+            trim: '#f59e0b',
+            engine: '#ff7a2b',
+            boost: '#fde68a',
+            shield: '#fb923c'
+          }
+        });
+        sc.aptitudeRole = 'scout_drone';
+        sc.maxHull = 76;
+        sc.hull = 76;
+        this.world.ships.push(sc);
+        this.world.ais.push(this._createAI(sc, { role: 'skirmish' }));
+        if (!first) first = sc;
+      }
+      if (first) {
+        this.lockedTargetId = first.id;
+        this.world.lockedTarget = first;
+      }
     }
 
     _updateAptitudeTest(dt) {
@@ -3616,7 +3658,9 @@
       const player = this.world.player;
       if (!apt || !apt.active || !player) return;
 
-      // Calibration safety net: never fail frustratingly during the 45s aptitude test
+      apt.phaseTimer = (apt.phaseTimer || 0) + dt;
+
+      // Calibration safety net: never fail frustratingly during qualification
       if (player.alive && player.hull < player.maxHull * 0.4) {
         player.hull = Math.min(player.maxHull * 0.55, player.hull + player.maxHull * 0.25 * dt);
       }
@@ -3625,48 +3669,66 @@
         player.hull = player.maxHull * 0.65;
       }
 
+      // Track flight & weapon controls
+      const dAng = Math.abs(HB.Math.angleDelta(apt.lastAngle || 0, player.body.angle));
+      apt.lastAngle = player.body.angle;
+      apt.turnedRad = (apt.turnedRad || 0) + dAng;
+      if (apt.turnedRad >= 0.75) apt.turned = true;
+
       const spd = Math.hypot(player.body.vx, player.body.vy);
-      if (spd > 75) apt.moved = true;
+      if (spd > 110) apt.thrusted = true;
       if (player.boosting) apt.boosted = true;
 
       if (apt.stage === 1) {
-        const drone = this.world.ships.find((s) => s && s.aptitudeRole === 'drone');
-        if (!drone || !drone.alive) {
-          if (!apt.droneKilled) {
-            apt.droneKilled = true;
-            apt.moved = true;
-            apt.boosted = true;
-            apt.transitionTimer = 0;
-            if (this.audio && typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.25);
+        if (apt.turned && apt.thrusted && apt.boosted) {
+          if (apt.transitionTimer === 0 && this.audio && typeof this.audio.playUiBlip === 'function') {
+            this.audio.playUiBlip(1.25);
           }
           apt.transitionTimer += dt;
           if (apt.transitionTimer >= 0.85) {
             apt.stage = 2;
+            apt.phaseTimer = 0;
             apt.transitionTimer = 0;
-            this._spawnAptitudeCorvette();
+            this._spawnAptitudeTargetDrone();
           }
         }
       } else if (apt.stage === 2) {
-        const corv = this.world.ships.find((s) => s && s.aptitudeRole === 'corvette');
-        if (corv && corv.alive) {
-          // Keep shield raised while it has energy so the pilot clearly sees Cyan LMB draining it
-          if (corv.energy > 18) corv.shieldActive = true;
-          if (!corv.shieldActive || corv.energy < corv.maxEnergy * 0.48) {
-            apt.shieldDamaged = true;
+        if (player.controls.firePrimary || this.mouseLeftDown || this.keys.has('Space')) {
+          apt.firedPrimary = true;
+        }
+        if (player.controls.fireSecondary || this.mouseRightDown || this.keys.has('KeyF')) {
+          apt.firedSecondary = true;
+        }
+        const drone = this.world.ships.find((s) => s && s.aptitudeRole === 'target_drone');
+        if (!drone || !drone.alive) {
+          if (!apt.droneKilled) {
+            apt.droneKilled = true;
+            apt.transitionTimer = 0;
+            if (this.audio && typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.32);
           }
-        } else {
-          if (!apt.corvetteKilled) {
-            apt.shieldDamaged = true;
-            apt.corvetteKilled = true;
+          apt.transitionTimer += dt;
+          if (apt.transitionTimer >= 0.95) {
+            apt.stage = 3;
+            apt.phaseTimer = 0;
+            apt.transitionTimer = 0;
+            this._spawnAptitudeScoutDrones();
+          }
+        }
+      } else if (apt.stage === 3) {
+        const scouts = this.world.ships.filter((s) => s && s.aptitudeRole === 'scout_drone');
+        const dead = scouts.filter((s) => !s.alive).length;
+        apt.scoutsKilled = dead;
+        if (scouts.length > 0 && dead >= scouts.length) {
+          if (!apt.certified) {
             apt.certified = true;
             apt.transitionTimer = 0;
             if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
             this.hud.showCombatRadioToast(
               {
-                speaker: 'NEURAL-SYNC EVAL',
-                role: 'CERTIFIED',
+                speaker: 'FLIGHT EVAL',
+                role: 'PASSED',
                 color: '#34d399',
-                text: 'NEURAL-SYNC CERTIFIED — Opening sponsor contracts...'
+                text: 'APTITUDE TEST PASSED — Choose your faction to enter the Aravel Reach.'
               },
               3.0
             );
@@ -6062,6 +6124,22 @@
             this.world.planets,
             fleetCtx
           );
+        }
+        // Aptitude Test pacing: Phase 2 Target Drone holds fire & cruises calmly; Phase 3 Scout Drones hold fire for 1.5s grace
+        if (this.aptitudeTest && this.aptitudeTest.active) {
+          for (let i = 0; i < ships.length; i++) {
+            const sh = ships[i];
+            if (!sh || !sh.alive) continue;
+            if (sh.aptitudeRole === 'target_drone') {
+              sh.controls.firePrimary = false;
+              sh.controls.fireSecondary = false;
+              sh.controls.boost = false;
+              sh.controls.thrust = Math.min(sh.controls.thrust, 0.35);
+            } else if (sh.aptitudeRole === 'scout_drone' && (this.aptitudeTest.phaseTimer || 0) < 1.5) {
+              sh.controls.firePrimary = false;
+              sh.controls.fireSecondary = false;
+            }
+          }
         }
       } else {
         for (let i = 0; i < ships.length; i++) {

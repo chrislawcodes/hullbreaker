@@ -4976,29 +4976,52 @@
       }
       this.elAptitudeHud.classList.remove('hidden');
       const elStage = document.getElementById('apt-stage-pill');
+      const elTitle = this.elAptitudeHud.querySelector('.apt-title');
       const elSteps = document.getElementById('apt-steps');
       const elTip = document.getElementById('apt-tip');
-      if (elStage) elStage.textContent = apt.stage === 1 ? 'STAGE 1 / 2' : 'STAGE 2 / 2';
+
+      const phase = apt.stage || 1;
+      if (elStage) elStage.textContent = `PHASE ${phase} / 3`;
+      if (elTitle) {
+        elTitle.textContent =
+          phase === 1
+            ? 'FLIGHT CHECK'
+            : phase === 2
+              ? 'WEAPONS CHECK'
+              : 'LIVE COMBAT TRIAL';
+      }
       if (elSteps) {
-        if (apt.stage === 1) {
-          const moveDone = Boolean(apt.moved && apt.boosted);
+        if (phase === 1) {
+          const turnDone = Boolean(apt.turned);
+          const thrustDone = Boolean(apt.thrusted);
+          const boostDone = Boolean(apt.boosted);
+          elSteps.innerHTML =
+            `<div class="apt-step${turnDone ? ' done' : ''}"><span class="apt-check">${turnDone ? '✓' : '○'}</span><span>Turn your ship (<kbd>A</kbd> / <kbd>D</kbd>)</span></div>` +
+            `<div class="apt-step${thrustDone ? ' done' : ''}"><span class="apt-check">${thrustDone ? '✓' : '○'}</span><span>Thrust forward (<kbd>W</kbd>) &amp; Brake (<kbd>S</kbd>)</span></div>` +
+            `<div class="apt-step${boostDone ? ' done' : ''}"><span class="apt-check">${boostDone ? '✓' : '○'}</span><span>Burst Boost (<kbd>Shift</kbd>)</span></div>`;
+        } else if (phase === 2) {
+          const lmbDone = Boolean(apt.firedPrimary);
+          const rmbDone = Boolean(apt.firedSecondary);
           const droneDone = Boolean(apt.droneKilled);
           elSteps.innerHTML =
-            `<div class="apt-step${moveDone ? ' done' : ''}"><span class="apt-check">${moveDone ? '✓' : '○'}</span><span>Turn (<kbd>A</kbd><kbd>D</kbd>), Thrust (<kbd>W</kbd>) &amp; Boost (<kbd>Shift</kbd>)</span></div>` +
-            `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone (<kbd>LMB</kbd> / <kbd>RMB</kbd>)</span></div>`;
+            `<div class="apt-step${lmbDone ? ' done' : ''}"><span class="apt-check">${lmbDone ? '✓' : '○'}</span><span><strong>Autocannon</strong> (<kbd>LMB</kbd> / <kbd>Space</kbd>) — rapid steady fire</span></div>` +
+            `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Salvo Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — heavy burst damage</span></div>` +
+            `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone 01</span></div>`;
         } else {
-          const shieldDone = Boolean(apt.shieldDamaged);
-          const corvDone = Boolean(apt.corvetteKilled);
+          const kills = apt.scoutsKilled || 0;
+          const total = apt.scoutsTotal || 2;
+          const done = kills >= total;
           elSteps.innerHTML =
-            `<div class="apt-step${shieldDone ? ' done' : ''}"><span class="apt-check">${shieldDone ? '✓' : '○'}</span><span>Break Corvette Shield with <strong>CYAN (<kbd>LMB</kbd>)</strong></span></div>` +
-            `<div class="apt-step${corvDone ? ' done' : ''}"><span class="apt-check">${corvDone ? '✓' : '○'}</span><span>Shred Hull with <strong>AMBER (<kbd>RMB</kbd>)</strong> &amp; destroy Corvette</span></div>`;
+            `<div class="apt-step${done ? ' done' : ''}"><span class="apt-check">${done ? '✓' : '○'}</span><span>Defeat Scout Drones (<strong>${kills} / ${total}</strong>)</span></div>`;
         }
       }
       if (elTip) {
         elTip.textContent =
-          apt.stage === 1
-            ? 'Aim your nose at the yellow lead diamond ◊ to hit moving targets.'
-            : 'CYAN (LMB) drains enemy Reactor to drop shields · AMBER (RMB) shreds Hull.';
+          phase === 1
+            ? 'Open space — feel the glide momentum, brake with S, and line up your nose.'
+            : phase === 2
+              ? 'Target Drone 01 holds fire — aim your nose at the yellow lead diamond ◊ and try both weapons.'
+              : 'Try it out! Boost to flank, lead shots on ◊, and finish with RMB rockets.';
       }
     }
 
@@ -6727,7 +6750,15 @@
       }
 
       // Primary / Locked Enemy Target Telemetry
-      if (!enemy) return;
+      const elTopRight =
+        this.elEnemyName && typeof this.elEnemyName.closest === 'function'
+          ? this.elEnemyName.closest('.hud-top-right')
+          : null;
+      if (!enemy) {
+        if (elTopRight) elTopRight.classList.add('hidden');
+        return;
+      }
+      if (elTopRight) elTopRight.classList.remove('hidden');
       this.elEnemyName.textContent = enemy.name;
       if (this.elEnemyLoadout) {
         if (enemy.isFreighter) {
