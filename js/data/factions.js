@@ -73,7 +73,7 @@
         medium: ['particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon']
       },
       defaultLoadouts: {
-        fighter_mk1: ['plasma_cannon', 'ballistic_stream'],
+        fighter_mk1: ['ballistic_stream', 'swarm_missile'],
         corvette_mk1: {
           bow_port: { weapon: 'particle_lance', group: 'primary' },
           bow_stbd: { weapon: 'particle_lance', group: 'primary' },
@@ -154,7 +154,7 @@
         medium: ['railgun', 'plasma_mortar', 'flak_cannon', 'particle_lance', 'heavy_rotary', 'siege_torpedo', 'repulsor_cone']
       },
       defaultLoadouts: {
-        fighter_mk1: ['energy_orb', 'plasma_cannon'],
+        fighter_mk1: ['ballistic_stream', 'shrapnel_cone'],
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
           bow_stbd: { weapon: 'railgun', group: 'primary' },

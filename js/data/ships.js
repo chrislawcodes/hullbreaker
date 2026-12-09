@@ -68,7 +68,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_stbd',
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
         },
         {
@@ -82,12 +82,12 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_port',
-          defaultWeapon: 'swarm_missile',
+          defaultWeapon: 'dumbfire_rocket',
           defaultGroup: 'secondary'
         }
       ],
       // Default 2-slot loadout (Primary LMB + Secondary RMB); overridden by Pre-Round Picker
-      weaponLoadout: ['plasma_cannon', 'swarm_missile'],
+      weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
 
       // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []
@@ -848,41 +848,41 @@
 
   /** Ready-to-fly Fighter Presets for Preset-First Refit UI */
   const FIGHTER_PRESETS = {
-    interceptor: {
-      id: 'interceptor',
+    dogfighter: {
+      id: 'dogfighter',
       label: 'INTERCEPTOR',
-      role: 'Balanced',
-      summary: 'Plasma Cannon (Shield) · Autocannon (Hull) · Balanced agility',
-      primary: 'plasma_cannon',
-      secondary: 'ballistic_stream',
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      role: 'Anti-Fighter',
+      summary: 'Autocannon (Hull) · Salvo Rockets (Hull) · Balanced anti-fighter dogfighter',
+      primary: 'ballistic_stream',
+      secondary: 'dumbfire_rocket',
+      subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
-    shield_breaker: {
-      id: 'shield_breaker',
-      label: 'SHIELD-BREAKER',
-      role: 'Anti-Warship',
-      summary: 'Focus Laser (Shield) · Railgun (Hull) · Fast-recharge reactor',
-      primary: 'channeled_laser',
-      secondary: 'railgun',
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'standard', armor: 'standard' }
-    },
-    missile_striker: {
-      id: 'missile_striker',
-      label: 'MISSILE STRIKER',
-      role: 'Burst Strike',
-      summary: 'Plasma Orb (Shield) · Swarm Missiles (Hull) · High-capacity core',
-      primary: 'energy_orb',
+    swarm_striker: {
+      id: 'swarm_striker',
+      label: 'SWARM STRIKER',
+      role: 'Flanker',
+      summary: 'Autocannon (Hull) · Swarm Missiles (Hull) · High-speed flanker',
+      primary: 'ballistic_stream',
       secondary: 'swarm_missile',
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     close_brawler: {
       id: 'close_brawler',
       label: 'CLOSE BRAWLER',
-      role: 'Dogfighter',
-      summary: 'Repulsor Wave (Shield) · Shrapnel Cone (Hull) · Heavy armor',
-      primary: 'repulsor_cone',
-      secondary: 'shrapnel_cone',
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'standard', armor: 'heavy' }
+      role: 'Knife-Fighter',
+      summary: 'Shrapnel Cone (Hull) · Drift Mines (Hull) · Heavy armor point-blank brawler',
+      primary: 'shrapnel_cone',
+      secondary: 'drift_mine',
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
+    },
+    shield_hunter: {
+      id: 'shield_hunter',
+      label: 'ESCORT HUNTER',
+      role: 'Anti-Shield',
+      summary: 'Plasma Cannon (Shield) · Autocannon (Hull) · Specialist vs. shielded Corvettes & Frigates',
+      primary: 'plasma_cannon',
+      secondary: 'ballistic_stream',
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     }
   };
 

@@ -1378,7 +1378,7 @@
       this.elBtnDeckBackTitle = document.getElementById('btn-deck-back-title');
       this.campaignStep = 'map'; // 'map' | 'ready'
       this.refitMode = 'preset'; // 'preset' | 'hardpoints'
-      this.selectedFighterPreset = 'interceptor';
+      this.selectedFighterPreset = 'dogfighter';
       this._contractReturnTarget = 'landing';
       this._landingControlsBound = false;
 
@@ -1512,11 +1512,11 @@
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
       this.matchupMode = 'fighter_1v1';
-      this.selectedPrimary = 'plasma_cannon';
-      this.selectedSecondary = 'ballistic_stream';
+      this.selectedPrimary = 'ballistic_stream';
+      this.selectedSecondary = 'dumbfire_rocket';
       this.selectedFighterMountId = 'wing_port';
       this.hoveredFighterMountId = null;
-      this.inspectedFighterWeaponId = 'plasma_cannon';
+      this.inspectedFighterWeaponId = 'ballistic_stream';
       this.inspectedWarshipWeaponId = null;
 
       this.enemyPreset = 'random';
@@ -4810,11 +4810,15 @@
       if (hullId === 'fighter_mk1') {
         const p = HB.Data && HB.Data.FIGHTER_PRESETS && HB.Data.FIGHTER_PRESETS[presetId];
         if (!p) return;
+        const w1 = HB.Data.getWeapon ? HB.Data.getWeapon(p.primary) : null;
+        const w2 = HB.Data.getWeapon ? HB.Data.getWeapon(p.secondary) : null;
+        const safePrimary = w1 && w1.mountSize === 'small' ? p.primary : 'ballistic_stream';
+        const safeSecondary = w2 && w2.mountSize === 'small' ? p.secondary : 'dumbfire_rocket';
         this.selectedFighterPreset = p.id;
-        this.selectedPrimary = p.primary;
-        this.selectedSecondary = p.secondary;
-        if (this.callbacks && this.callbacks.onPickPrimary) this.callbacks.onPickPrimary(p.primary);
-        if (this.callbacks && this.callbacks.onPickSecondary) this.callbacks.onPickSecondary(p.secondary);
+        this.selectedPrimary = safePrimary;
+        this.selectedSecondary = safeSecondary;
+        if (this.callbacks && this.callbacks.onPickPrimary) this.callbacks.onPickPrimary(safePrimary);
+        if (this.callbacks && this.callbacks.onPickSecondary) this.callbacks.onPickSecondary(safeSecondary);
         if (p.subsystems) {
           this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
