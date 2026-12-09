@@ -7685,5 +7685,425 @@ body {
   padding: 5px 8px;
 }
 
+/* ============================================================================
+   LEGIBILITY & TYPOGRAPHY UPSCALE (Easier-to-Read UI Across All Screens)
+   ============================================================================ */
+
+/* Give Command Deck generous breathing room at 1440x900 for larger typography */
+.overlay-card.command-deck {
+  width: min(1280px, 96vw);
+  height: min(856px, calc(100vh - 20px));
+}
+
+/* Front Door Landing & 3-Faction Contract Picker */
+.landing-card {
+  max-width: 640px;
+  padding: 36px 40px 30px;
+}
+.landing-eyebrow {
+  font-size: 12.5px;
+}
+.landing-tagline {
+  font-size: 16px;
+}
+.lbtn-title {
+  font-size: 16.5px;
+}
+.lbtn-sub {
+  font-size: 13px;
+}
+.lbtn-title-sm {
+  font-size: 14px;
+}
+.lbtn-sub-sm {
+  font-size: 12.5px;
+}
+.landing-text-link {
+  font-size: 13px;
+}
+.lgb-row {
+  font-size: 13.5px;
+}
+
+.contract-card {
+  max-width: 1120px;
+  padding: 30px 34px 26px;
+}
+.contract-eyebrow {
+  font-size: 13px;
+}
+.contract-sub {
+  font-size: 14.5px;
+  max-width: 760px;
+}
+.cfc-badge,
+.cfc-bay {
+  font-size: 11.5px;
+}
+.cfc-name {
+  font-size: 18px;
+}
+.cfc-blurb {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cfc-traits {
+  font-size: 12.5px;
+}
+.cfc-cta {
+  font-size: 13px;
+}
+
+/* Command Deck Topbar & Navigation */
+.deck-title,
+.topbar-title {
+  font-size: 18px;
+}
+.btn-back-title {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.cmd-tab {
+  font-size: 13px;
+  padding: 7px 14px;
+}
+.topbar-hull-tag,
+.deck-hull-tag {
+  font-size: 12px;
+}
+
+/* Combat HUD — Larger Glanceable Telemetry, Objectives, Radio & Weapons */
+.hud-top-left-slim .hud-title {
+  font-size: 15px;
+}
+.telemetry-inline .tele-value {
+  font-size: 15px;
+}
+.telemetry-inline .tele-unit {
+  font-size: 11.5px;
+}
+.hud-action-btn,
+.btn-toggle-audio {
+  font-size: 11.5px;
+  padding: 4px 8px;
+}
+
+.hud-top-right-slim {
+  width: 284px !important;
+  padding: 10px 13px !important;
+}
+.enemy-name {
+  font-size: 14px;
+}
+.aspect-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+}
+.enemy-lock-tag,
+.enemy-skill-badge,
+.enemy-range-pill {
+  font-size: 11.5px;
+}
+.meter-label,
+.meter-value {
+  font-size: 12px;
+}
+.fleet-counter-chip {
+  font-size: 11px;
+  padding: 3px 7px;
+}
+
+.hud-top-stack {
+  max-width: min(720px, 66vw);
+  gap: 7px;
+}
+.campaign-objective-banner {
+  padding: 7px 16px;
+}
+.camp-obj-code {
+  font-size: 12px;
+  padding: 2px 7px;
+}
+.camp-obj-text {
+  font-size: 13.5px;
+}
+.combat-radio-toast {
+  max-width: 680px;
+  padding: 9px 14px;
+}
+.crt-speaker {
+  font-size: 12px;
+}
+.crt-role {
+  font-size: 10.5px;
+}
+.crt-text {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.aptitude-hud {
+  width: min(590px, 62vw);
+  padding: 12px 16px;
+  gap: 8px;
+}
+.apt-stage-pill {
+  font-size: 11.5px;
+}
+.apt-title {
+  font-size: 13.5px;
+}
+.apt-skip-btn {
+  font-size: 11.5px;
+  padding: 4px 10px;
+}
+.apt-step {
+  font-size: 13.5px;
+}
+.apt-step kbd {
+  font-size: 11.5px;
+  padding: 2px 5px;
+}
+.apt-tip {
+  font-size: 13px;
+}
+
+.hud-bottom-center {
+  min-width: 740px;
+}
+.hud-bottom-center .meter-label,
+.hud-bottom-center .meter-value {
+  font-size: 12.5px;
+}
+.reactor-tag {
+  font-size: 10.5px;
+}
+.sys-name {
+  font-size: 11.5px;
+}
+.sys-state {
+  font-size: 12.5px;
+}
+.sys-key {
+  font-size: 11.5px;
+}
+.weapon-slot {
+  min-width: 204px !important;
+  flex: 1 1 204px;
+  padding: 7px 11px !important;
+}
+.weapon-slot .weapon-hotkey,
+.weapon-slot .weapon-cost {
+  font-size: 11px;
+}
+.weapon-slot .weapon-name {
+  font-size: 13.5px;
+}
+.weapon-slot .weapon-role-badge,
+.weapon-slot .weapon-type-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+.weapon-slot .weapon-sub,
+.weapon-slot .weapon-role {
+  font-size: 11.5px;
+}
+.hud-law-micro {
+  font-size: 11.5px;
+}
+.hud-controls-bar {
+  font-size: 11.5px;
+  gap: 9px;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+.hud-controls-bar kbd {
+  font-size: 11px;
+}
+.fleet-order-btn {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+/* Campaign Step 1 (OPS MAP) */
+.camp-step-btn {
+  font-size: 13px;
+  padding: 7px 14px;
+}
+.cstep-num {
+  width: 20px;
+  height: 20px;
+  font-size: 11.5px;
+}
+.camp-ribbon-pills > * {
+  font-size: 12px !important;
+}
+.camp-clock-label,
+.camp-clock-pct {
+  font-size: 12px;
+}
+.camp-radio-speaker {
+  font-size: 12px;
+}
+.camp-radio-role {
+  font-size: 10.5px;
+}
+.camp-radio-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.camp-union-label,
+.camp-union-stage {
+  font-size: 12px;
+}
+.cssb-label {
+  font-size: 10.5px;
+}
+.cssb-status {
+  font-size: 12.5px;
+}
+.csp-head {
+  font-size: 11px;
+}
+.camp-res-pill {
+  font-size: 11.5px;
+  padding: 3px 7px;
+}
+.camp-sec-zone,
+.camp-sec-owner {
+  font-size: 11.5px;
+}
+.camp-sec-name {
+  font-size: 15px;
+}
+.camp-sec-passage {
+  font-size: 12px;
+}
+.camp-ops-heading,
+.camp-ops-sub-hint {
+  font-size: 11.5px;
+}
+.op-card {
+  padding: 10px 12px;
+  gap: 6px;
+}
+.op-card-title {
+  font-size: 14.5px;
+}
+.op-card-enemy {
+  font-size: 11.5px;
+}
+.op-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+}
+.op-card-tiers {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.camp-prepare-btn {
+  font-size: 14px;
+  padding: 12px 16px;
+}
+.camp-quick-btn {
+  font-size: 13px;
+  padding: 12px 16px;
+}
+
+/* Campaign Step 2 (READY ROOM) */
+.camp-back-map-btn {
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.crob-title {
+  font-size: 15px;
+}
+.crob-enemy {
+  font-size: 12px;
+}
+.crob-goal {
+  font-size: 13px;
+}
+.camp-hull-btn {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.camp-fit-summary {
+  font-size: 12px;
+}
+.pc-name {
+  font-size: 13px;
+}
+.pc-role {
+  font-size: 10.5px;
+  padding: 2px 6px;
+}
+.pc-summary {
+  font-size: 12.5px;
+  line-height: 1.38;
+}
+.rsc-slot {
+  font-size: 11px;
+}
+.rsc-val {
+  font-size: 12.5px;
+}
+.camp-ready-ship-card .panel-label,
+.camp-ready-drydock-card .panel-label,
+.camp-ready-ship-card .sub-label {
+  font-size: 12px;
+}
+.drydock-name,
+.favor-name {
+  font-size: 12.5px;
+}
+.drydock-desc,
+.favor-desc {
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.drydock-buy-btn,
+.favor-claim-btn {
+  font-size: 11.5px;
+  padding: 5px 10px;
+}
+.camp-ready-drydock-card {
+  overflow-y: auto;
+}
+.camp-ready-footer .btn-primary {
+  font-size: 14.5px;
+  padding: 12px 16px;
+}
+
+/* Unified REFIT, Guide, Pause & Debrief */
+.refit-mode-btn {
+  font-size: 12.5px;
+  padding: 7px 14px;
+}
+.sub-opt-name {
+  font-size: 13px;
+}
+.sub-opt-pro,
+.sub-opt-con {
+  font-size: 11.5px;
+}
+.weapon-card-name,
+.armory-card-name {
+  font-size: 13.5px;
+}
+.weapon-card-role,
+.weapon-card-stats,
+.armory-card-sub {
+  font-size: 11.5px;
+}
+.overlay-summary {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.debrief-line {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
 
 
