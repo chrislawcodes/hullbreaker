@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -16,7 +16,6 @@
       <!-- Top-Left: Clean Arcade-OVA Telemetry & Quick Controls -->
       <section class="hud-panel hud-top-left hud-top-left-slim" aria-label="Flight telemetry">
         <div class="hud-brand">
-          <span class="brand-mark">BITTER ORBIT</span>
           <div class="telemetry-inline">
             <span id="hud-speed" class="tele-value">0</span>
             <span class="tele-unit">m/s</span>
@@ -120,10 +119,10 @@
             <span class="hostile-pip" aria-hidden="true"></span>
             <span id="enemy-name" class="enemy-name">VANGUARD-01</span>
           </div>
-          <span id="enemy-aspect" class="aspect-tag aspect-front">FRONT</span>
+          <span id="enemy-aspect" class="aspect-tag aspect-front hidden">SHIELDED</span>
         </div>
         <div class="enemy-lock-row slim-lock-row">
-          <span id="enemy-lock-tag" class="enemy-lock-tag">LOCKED [TAB]</span>
+          <span id="enemy-lock-tag" class="enemy-lock-tag hidden">LOCKED [TAB]</span>
           <span id="enemy-skill-badge" class="enemy-skill-badge skill-veteran">VETERAN</span>
           <span class="enemy-range-pill"><strong id="enemy-range">0m</strong></span>
         </div>
@@ -141,7 +140,7 @@
         </div>
         <div class="meter-group compact">
           <div class="meter-label-row">
-            <span class="meter-label">REACTOR</span>
+            <span id="enemy-reactor-label" class="meter-label">REACTOR</span>
             <span id="enemy-energy-text" class="meter-value">100</span>
           </div>
           <div class="meter-track slim">
@@ -435,18 +434,25 @@
               </p>
             </div>
             <div class="guide-pop-section">
+              <div class="guide-sec-label">CAMPAIGN RULES</div>
+              <div class="guide-campaign-list">
+                <div><strong>PRESTIGE (0–10):</strong> Bonus goals raise Prestige. <strong>7+</strong> unlocks Prototype gear; <strong>≤2</strong> assigns a Faction Handler wingman. Losing your ship decants a fresh clone and lowers Prestige.</div>
+                <div><strong>SALVAGE (⚙):</strong> Earned from sorties — spend on permanent Drydock upgrades in the Ready Room.</div>
+                <div><strong>TENSION → FLASHPOINT:</strong> Missions fill the War Clock to 100%, unlocking Flashpoints and new Warship hulls.</div>
+                <div><strong>UNION TRUST:</strong> High trust grants free Union Favors in Ready Room; firing on Union assets drops trust.</div>
+              </div>
+            </div>
+            <div class="guide-pop-section">
               <div class="guide-sec-label">FLIGHT &amp; WEAPON CONTROLS</div>
               <div class="guide-keys-grid">
-                <span><kbd>W</kbd><kbd>S</kbd> Thrust / Retro</span>
                 <span><kbd>A</kbd><kbd>D</kbd> Turn Ship</span>
-                <span><kbd>Q</kbd> Toggle Shield (Warships)</span>
+                <span><kbd>W</kbd><kbd>S</kbd> Thrust / Brake</span>
                 <span><kbd>Shift</kbd> Thrust Boost</span>
                 <span><kbd>LMB</kbd>/<kbd>Space</kbd> Primary</span>
                 <span><kbd>RMB</kbd>/<kbd>F</kbd> Secondary</span>
-                <span><kbd>Mouse</kbd> Aim Turrets</span>
-                <span><kbd>T</kbd> Toggle AUTO Turrets</span>
-                <span><kbd>Wheel</kbd> Camera Zoom</span>
-                <span><kbd>M</kbd> Mute · <kbd>P</kbd> Pause</span>
+                <span><kbd>Q</kbd> Warship Shield</span>
+                <span><kbd>T</kbd> Auto Turrets</span>
+                <span><kbd>P</kbd> Tac-Pause · <kbd>Esc</kbd> Menu</span>
               </div>
             </div>
           </div>
@@ -474,7 +480,7 @@
               <div class="camp-ribbon-pills">
                 <span class="campaign-act-pill hidden" id="camp-act-pill">ACT 1 · COLD PEACE</span>
                 <span class="campaign-draft-pill hidden" id="camp-draft-pill">TOUR #1</span>
-                <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Faction Standing (0-10): 7+ unlocks Prototype upgrades · 2 or lower assigns a Handler wingman">STANDING 4/10</span>
+                <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Prestige (0-10): Bonus goals raise Prestige. 7+ unlocks Prototype upgrades; 2 or lower assigns a Handler wingman. Losing your ship decants a fresh clone and lowers Prestige.">PRESTIGE 4/10</span>
                 <span class="campaign-salvage-pill hidden" id="camp-salvage-pill">⚙ 35</span>
                 <span class="campaign-progress-text hidden" id="camp-progress-text">DAY 1</span>
                 <button type="button" id="btn-camp-new-run" class="camp-mini-btn warn" title="Start a New Campaign (Choose Faction)">NEW RUN</button>
@@ -588,7 +594,7 @@
                       <strong id="camp-ready-op-title" class="crob-title">Dark-Side Patrol Sweep</strong>
                       <span id="camp-ready-op-enemy" class="crob-enemy">VS FREEHOLD · ROST</span>
                     </div>
-                    <div id="camp-ready-op-goal" class="crob-goal">T1 Safe: Neutralize half the patrol · T2 Greed: Wipe out entire wing (+2 PR)</div>
+                    <div id="camp-ready-op-goal" class="crob-goal">GOAL: Neutralize half the patrol · BONUS: Wipe out entire wing (+2 Prestige)</div>
                   </div>
                 </div>
                 <div class="crob-badges">
@@ -608,8 +614,8 @@
                     </div>
                     <div id="camp-hull-pills" class="camp-hull-pills">
                       <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1">Vanguard Corvette 🔒</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1">Aegis Frigate 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1" title="Unlocks after completing Flashpoint 1 (100% Tension)">Vanguard Corvette 🔒</button>
+                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1" title="Unlocks after completing Flashpoint 2">Aegis Frigate 🔒</button>
                     </div>
                   </div>
 
@@ -617,16 +623,15 @@
                   <div class="camp-ready-presets-block">
                     <div class="camp-strip-head">
                       <span class="field-label">LOADOUT PRESET</span>
-                      <span id="camp-ready-fit-summary" class="camp-fit-summary">Plasma · Autocannon</span>
+                      <span id="camp-ready-fit-summary" class="camp-fit-summary">Autocannon · Rockets</span>
                     </div>
                     <div id="camp-ready-presets-grid" class="preset-cards-grid" role="radiogroup" aria-label="Ship Loadout Presets"></div>
                   </div>
 
-                  <!-- Compact 4-Subsystem Inline Strip (Click to Cycle) -->
+                  <!-- Compact Subsystem Inline Strip (Click to Cycle, Faction-Legal Only) -->
                   <div class="camp-ready-subsys-block">
                     <div class="camp-strip-head">
-                      <span class="field-label">SUBSYSTEM TUNING</span>
-                      <span class="camp-ops-sub-hint">Click any slot to cycle</span>
+                      <span class="field-label">SUBSYSTEMS</span>
                     </div>
                     <div id="camp-ready-subsystems" class="ready-subsys-grid"></div>
                   </div>
@@ -635,10 +640,9 @@
                   <div class="camp-mods-strip">
                     <div class="camp-strip-head">
                       <span id="camp-mods-label" class="field-label">FIELD MODS (0 / 3)</span>
-                      <span class="camp-ops-sub-hint">PR 7+ unlocks Prototypes</span>
                     </div>
                     <div id="camp-active-mods-list" class="camp-active-mods-list">
-                      <span class="camp-mod-empty">Win sorties to pick 1 of 3 Field Mods</span>
+                      <span class="camp-mod-empty">Win sorties to install Field Mods</span>
                     </div>
                   </div>
                 </div>
@@ -656,7 +660,7 @@
 
                   <div class="camp-favors-section">
                     <div class="camp-strip-head">
-                      <span class="field-label">ARAVEL UNION FAVORS (FREE · STAGE 1)</span>
+                      <span class="field-label">ARAVEL UNION FAVORS (FREE)</span>
                       <span id="camp-favor-status" class="camp-favor-status ready">READY TO CLAIM</span>
                     </div>
                     <div id="camp-favors-list" class="camp-favors-list"></div>
@@ -1209,11 +1213,65 @@
       </div>
     </section>
 
+    <!-- Pre-Sortie Mission Briefing & Launch Gate (Gives context before live fire!) -->
+    <section id="overlay-sortie-brief" class="overlay-screen hidden" role="dialog" aria-labelledby="sb-title">
+      <div class="overlay-card sortie-brief-card">
+        <div class="sb-top-row">
+          <span id="sb-sector-tag" class="sb-sector-tag">ROST · INNER CORE</span>
+          <span id="sb-enemy-tag" class="sb-enemy-tag">VS FREEHOLD</span>
+        </div>
+        <h2 id="sb-title" class="sb-title">DARK-SIDE PATROL SWEEP</h2>
+        <p id="sb-context" class="sb-context">
+          Freehold scouts are probing the Rost orbital lane. Break their patrol to secure the sector.
+        </p>
+
+        <div class="sb-objectives">
+          <div class="sb-obj-box sb-goal">
+            <span class="sb-obj-lbl">GOAL (OPENS GREEN EXTRACTION)</span>
+            <span id="sb-goal" class="sb-obj-val">Neutralize half the hostile patrol</span>
+          </div>
+          <div class="sb-obj-box sb-bonus">
+            <span class="sb-obj-lbl">BONUS (+2 PRESTIGE)</span>
+            <span id="sb-bonus" class="sb-obj-val">Wipe out the entire rival patrol wing</span>
+          </div>
+        </div>
+
+        <div class="sb-forces-row">
+          <div class="sb-force-col">
+            <span class="sb-force-lbl">HOSTILE CONTACTS</span>
+            <span id="sb-hostiles" class="sb-force-val">3× Freehold Fighters</span>
+          </div>
+          <div class="sb-force-col">
+            <span class="sb-force-lbl">YOUR FORCE</span>
+            <span id="sb-allies" class="sb-force-val">Kestrel Fighter</span>
+          </div>
+        </div>
+
+        <div id="sb-prestige-note" class="sb-prestige-note hidden">
+          <strong id="sb-prestige-head">PRESTIGE (4 / 10):</strong>
+          <span id="sb-prestige-text">Complete BONUS goals to raise Prestige and unlock Prototype Drydock gear (7+). Losing your ship decants a fresh clone and lowers Prestige.</span>
+        </div>
+
+        <div class="sb-actions">
+          <button id="btn-sb-back" class="btn-secondary sb-back-btn" type="button">← READY ROOM</button>
+          <button id="btn-sb-engage" class="btn-primary sb-engage-btn" type="button">LAUNCH FROM BAY [SPACE]</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Pause Overlay -->
     <section id="overlay-pause" class="overlay-screen hidden" role="dialog" aria-labelledby="pause-heading">
       <div class="overlay-card compact-card">
-        <div class="overlay-eyebrow">SIMULATION PAUSED</div>
-        <h2 id="pause-heading" class="overlay-subtitle">TACTICAL HOLD</h2>
+        <div class="overlay-eyebrow">GAME PAUSED</div>
+        <h2 id="pause-heading" class="overlay-subtitle">PAUSED</h2>
+        <div class="pause-controls-mini">
+          <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+          <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
+          <span><kbd>Shift</kbd> Boost</span>
+          <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
+          <span><kbd>Q</kbd> Warship Shield</span>
+          <span><kbd>P</kbd> Tac-Pause</span>
+        </div>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
@@ -1264,7 +1322,7 @@
           <button id="btn-restart-match" class="btn-primary" type="button">PLAY AGAIN</button>
           <button id="btn-change-loadout" class="btn-secondary" type="button">CHANGE LOADOUT</button>
         </div>
-        <p class="overlay-hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> for immediate rematch</p>
+        <p class="overlay-hint">Press <kbd>Enter</kbd> to continue</p>
       </div>
     </section>
   </main>
@@ -1274,9 +1332,9 @@
   <script src="js/engine/physics.js?v=4"></script>
   <script src="js/engine/camera.js?v=4"></script>
   <script src="js/engine/audio.js?v=10"></script>
-  <script src="js/data/weapons.js?v=4"></script>
+  <script src="js/data/weapons.js?v=5"></script>
   <script src="js/data/factions.js?v=2"></script>
-  <script src="js/data/campaign.js?v=3"></script>
+  <script src="js/data/campaign.js?v=4"></script>
   <script src="js/data/subsystems.js?v=6"></script>
   <script src="js/data/ships.js?v=7"></script>
   <script src="js/data/sprites.js?v=10"></script>
@@ -1288,10 +1346,10 @@
   <script src="js/game/planet.js?v=4"></script>
   <script src="js/game/ai.js?v=5"></script>
   <script src="js/game/neural_pilot.js?v=4"></script>
-  <script src="js/game/campaign.js?v=4"></script>
+  <script src="js/game/campaign.js?v=5"></script>
   <script src="js/game/renderer.js?v=14"></script>
-  <script src="js/game/hud.js?v=12"></script>
-  <script src="js/game/game.js?v=12"></script>
+  <script src="js/game/hud.js?v=13"></script>
+  <script src="js/game/game.js?v=13"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

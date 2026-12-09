@@ -164,12 +164,13 @@
       this.audio = new HB.AudioEngine();
       this.btnToggleAudio = document.getElementById('btn-toggle-audio');
 
-      this.state = 'LANDING'; // 'LANDING' | 'CONTRACT' | 'TITLE' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
+      this.state = 'LANDING'; // 'LANDING' | 'CONTRACT' | 'TITLE' | 'BRIEFING' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
       this.fixedDt = 1 / 60;
       this.accumulator = 0;
       this.lastFrameTime = 0;
       this.endDelayTimer = 0;
       this.aptitudeTest = null;
+      this.pendingBriefingMission = null;
 
       // Pass 1 & Pass 2 Tactical UX State
       this.lockedTargetId = null;
@@ -531,6 +532,12 @@
           },
           onLaunchCampaignSortie: (mission) => {
             this.launchCampaignSortie(mission);
+          },
+          onEngageSortie: () => {
+            this.engagePendingSortie();
+          },
+          onCancelSortieBriefing: () => {
+            this.cancelSortieBriefing();
           },
           onResetCampaign: (factionId) => {
             if (this.campaign) {
@@ -3418,8 +3425,9 @@
     }
 
     /** Launch a Campaign 2.0 Procedural Op, Pivot Set-Piece, Wreck Recovery, or Legacy Raid */
-    launchCampaignSortie(mission) {
+    launchCampaignSortie(mission, skipBriefing) {
       if (!this.campaign || !mission) return;
+      this.audio.unlock();
       this.enterCampaignDeck();
       this._lastCampaignMission = mission;
       const sortie = this.campaign.startSortie(mission);
@@ -3463,11 +3471,122 @@
       this.enemyAiDifficulty = mission.enemySkill || 'veteran';
       this.allyAiDifficulty = mission.allySkill || 'veteran';
 
-      this.startNewMatch();
-      // Section 10: Show opening reactive OVA radio toast cleanly in the top HUD stack
-      const rad = this.campaign.getCurrentRadio ? this.campaign.getCurrentRadio() : null;
-      if (rad && this.hud && typeof this.hud.showCombatRadioToast === 'function') {
-        this.hud.showCombatRadioToast(rad, 5.0);
+      // Build the live sector calmly behind the Pre-Sortie Briefing card (no stale Ops Map radio toast!)
+      this.aptitudeTest = null;
+      if (this.hud && typeof this.hud.updateAptitudeHUD === 'function') {
+        this.hud.updateAptitudeHUD(null);
+      }
+      this._initMatchEntities();
+      this.world.launchGraceTimer = 2.5;
+      const toastBox = document.getElementById('combat-radio-toast');
+      if (toastBox) toastBox.classList.add('hidden');
+      if (this.hud) this.hud.combatRadioTimer = 0;
+
+      if (!skipBriefing && this.hud && typeof this.hud.openSortieBriefing === 'function') {
+        this.pendingBriefingMission = mission;
+        this.state = 'BRIEFING';
+        this.world.tacticalPaused = false;
+        this.keys.clear();
+        this.mouseLeftDown = false;
+        this.mouseRightDown = false;
+        this.hud.openSortieBriefing(mission, this.campaign, this.playerShipClass);
+      } else {
+        this.engagePendingSortie();
+      }
+    }
+
+    /** Transition smoothly from Pre-Sortie Briefing into live combat with a 2.5s hold-fire launch grace */
+    engagePendingSortie() {
+      this.audio.unlock();
+      this.pendingBriefingMission = null;
+      this.keys.clear();
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.world.launchGraceTimer = 2.5;
+      const toastBox = document.getElementById('combat-radio-toast');
+      if (toastBox) toastBox.classList.add('hidden');
+      if (this.hud) this.hud.combatRadioTimer = 0;
+
+      this.state = 'PLAYING';
+      this.world.tacticalPaused = false;
+      this.hud.setScreenState('PLAYING', this.matchStats);
+      this.hud.setControlsBarVisible(this.showControlsBar);
+      this.canvas.focus();
+      this._showJustInTimeCombatHints();
+    }
+
+    /** Back out of Pre-Sortie Briefing back to the Ready Room without starting the sortie */
+    cancelSortieBriefing() {
+      this.pendingBriefingMission = null;
+      this.activeCampaignSortie = null;
+      this.keys.clear();
+      this.mouseLeftDown = false;
+      this.mouseRightDown = false;
+      this.state = 'TITLE';
+      this.world.tacticalPaused = false;
+      this.hud.setScreenState('TITLE', this.matchStats);
+      if (this.hud && typeof this.hud.setActiveTab === 'function') {
+        this.hud.setActiveTab('campaign');
+      }
+      if (this.hud && typeof this.hud.setCampaignStep === 'function') {
+        this.hud.setCampaignStep('ready');
+      }
+      if (this.hud && typeof this.hud.syncCampaignUI === 'function') {
+        this.hud.syncCampaignUI();
+      }
+    }
+
+    /** One-time just-in-time combat hints for first Warship command and first Shielded Enemy Warship */
+    _showJustInTimeCombatHints() {
+      if (!this.hud || typeof this.hud.showCombatRadioToast !== 'function') return;
+      const pHull = this.world.player && this.world.player.shipDefId;
+      try {
+        if (
+          (pHull === 'corvette_mk1' || pHull === 'frigate_mk1') &&
+          typeof localStorage !== 'undefined' &&
+          !localStorage.getItem('bitter_orbit_hint_warship')
+        ) {
+          localStorage.setItem('bitter_orbit_hint_warship', '1');
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'WARSHIP BRIEF',
+              role: 'HELM',
+              color: '#38bdf8',
+              text: 'Warship Command: Press [Q] to raise your Front Shield arc and [T] to toggle AUTO-Turrets.'
+            },
+            7.0
+          );
+          return;
+        }
+        const ships = (this.world && this.world.ships) || [];
+        const hasShieldedEnemy = ships.some(
+          (s) =>
+            s &&
+            s.alive &&
+            s.team === 'enemy' &&
+            !s.isFreighter &&
+            !s.isOrbitalBase &&
+            s.def &&
+            s.def.hasShield !== false
+        );
+        if (
+          hasShieldedEnemy &&
+          typeof localStorage !== 'undefined' &&
+          !localStorage.getItem('bitter_orbit_hint_enemy_shield')
+        ) {
+          localStorage.setItem('bitter_orbit_hint_enemy_shield', '1');
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'TACTICAL ALERT',
+              role: 'SENSORS',
+              color: '#38bdf8',
+              text: 'Shielded Warship detected: Cyan Energy weapons (1.5×) drain its Reactor to drop shields, or flank behind its front arc!'
+            },
+            7.5
+          );
+        }
+      } catch (err) {
+        // Ignore storage restrictions
       }
     }
 
@@ -5513,48 +5632,32 @@
         this.hud.updateAptitudeHUD(null);
       }
       this._initMatchEntities();
+      this.world.launchGraceTimer = 2.0;
+      const toastBox = document.getElementById('combat-radio-toast');
+      if (toastBox) toastBox.classList.add('hidden');
+      if (this.hud) this.hud.combatRadioTimer = 0;
+
       this.state = 'PLAYING';
       this.world.tacticalPaused = false;
       this.hud.setScreenState('PLAYING', this.matchStats);
       this.hud.setControlsBarVisible(this.showControlsBar);
       this.canvas.focus();
-
-      // Contextual Just-In-Time Hint: first time piloting a Corvette or Frigate
-      const pHull = this.world.player && this.world.player.shipDefId;
-      if (pHull === 'corvette_mk1' || pHull === 'frigate_mk1') {
-        try {
-          if (typeof localStorage !== 'undefined' && !localStorage.getItem('bitter_orbit_hint_warship')) {
-            localStorage.setItem('bitter_orbit_hint_warship', '1');
-            if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
-              this.hud.showCombatRadioToast(
-                {
-                  speaker: 'WARSHIP BRIEF',
-                  role: 'HELM',
-                  color: '#38bdf8',
-                  text: 'Warship Command: Press [Q] to raise your Front Shield arc and [T] to toggle AUTO-Turrets.'
-                },
-                7.0
-              );
-            }
-          }
-        } catch (err) {
-          // Ignore storage restrictions
-        }
-      }
+      this._showJustInTimeCombatHints();
     }
 
     restartCurrentMatch() {
       if (this.aptitudeTest && this.aptitudeTest.active) {
         this.startAptitudeTest();
       } else if (this.campaignActive && this._lastCampaignMission) {
-        this.launchCampaignSortie(this._lastCampaignMission);
+        this.launchCampaignSortie(this._lastCampaignMission, true);
       } else {
         this.startNewMatch();
       }
     }
 
     openLoadoutScreen() {
-      if (this.aptitudeTest && this.aptitudeTest.active) {
+      const wasAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
+      if (wasAptitude) {
         this.aptitudeTest = null;
         this.showControlsBar = Boolean(this._preAptitudeControlsBar);
         this.world.showControlsBar = this.showControlsBar;
@@ -5562,13 +5665,19 @@
         if (typeof this.hud.updateAptitudeHUD === 'function') this.hud.updateAptitudeHUD(null);
         this.exitCampaignToSkirmish();
       }
-      this.state = 'TITLE';
+      this.pendingBriefingMission = null;
       this.world.tacticalPaused = false;
       this.keys.clear();
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
       this.playerShieldToggled = false;
       this.audio.updateContinuous(this.world.player, false, this.world);
+      if (wasAptitude) {
+        this.state = 'LANDING';
+        this.hud.setScreenState('LANDING', this.matchStats);
+        return;
+      }
+      this.state = 'TITLE';
       this.hud.setScreenState('TITLE', this.matchStats);
       if (this.campaignActive && this.hud && typeof this.hud.setActiveTab === 'function') {
         this.hud.setActiveTab('campaign');
@@ -5647,7 +5756,11 @@
 
         this._tick(clampedDt);
         this._renderFrame();
-        const isMenu = this.state === 'LANDING' || this.state === 'CONTRACT' || this.state === 'TITLE';
+        const isMenu =
+          this.state === 'LANDING' ||
+          this.state === 'CONTRACT' ||
+          this.state === 'TITLE' ||
+          this.state === 'BRIEFING';
         if (!isMenu && this.hud && this.hud.elRadarCanvas) {
           this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
         }
@@ -5774,6 +5887,14 @@
         const driftX = Math.sin(this._menuDriftTime * 0.14) * 140;
         const driftY = Math.cos(this._menuDriftTime * 0.11) * 90;
         this.camera.update(dt, { x: driftX, y: driftY, vx: 0, vy: 0 });
+        return;
+      }
+
+      if (this.state === 'BRIEFING') {
+        this.audio.updateContinuous(this.world.player, false, this.world);
+        const px = this.world.player ? this.world.player.body.x : 0;
+        const py = this.world.player ? this.world.player.body.y : 0;
+        this.camera.update(dt, { x: px, y: py, vx: 0, vy: 0 });
         return;
       }
 
@@ -6101,6 +6222,10 @@
 
       if (this.state === 'PLAYING') {
         this.matchStats.duration += dt;
+        const inLaunchGrace = (this.world.launchGraceTimer || 0) > 0;
+        if (inLaunchGrace) {
+          this.world.launchGraceTimer = Math.max(0, this.world.launchGraceTimer - dt);
+        }
         this._applyPlayerInputs(player);
         const fleetCtx = {
           fleetOrder: this.world.fleetOrder || 'engage',
@@ -6113,7 +6238,9 @@
               ? this.world.unionPlatform
               : null
         };
-        this._updateUnionDiplomacy(dt);
+        if (!inLaunchGrace) {
+          this._updateUnionDiplomacy(dt);
+        }
         for (let i = 0; i < this.world.ais.length; i++) {
           this.world.ais[i].update(
             dt,
@@ -6124,6 +6251,15 @@
             this.world.planets,
             fleetCtx
           );
+        }
+        // Launch grace window: AI approaches in formation but holds fire for the first 2.5s so players can orient
+        if (inLaunchGrace) {
+          for (let i = 0; i < ships.length; i++) {
+            const sh = ships[i];
+            if (!sh || !sh.alive || sh.isPlayer) continue;
+            sh.controls.firePrimary = false;
+            sh.controls.fireSecondary = false;
+          }
         }
         // Aptitude Test pacing: Phase 2 Target Drone holds fire & cruises calmly; Phase 3 Scout Drones hold fire for 1.5s grace
         if (this.aptitudeTest && this.aptitudeTest.active) {
@@ -8253,16 +8389,29 @@
           return;
         }
 
-        if (this.state === 'TITLE' && e.code === 'Enter') {
+        if (this.state === 'BRIEFING') {
+          if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+            this.engagePendingSortie();
+          } else if (e.code === 'Escape' && !e.repeat) {
+            this.cancelSortieBriefing();
+          }
+          return;
+        }
+
+        if (this.state === 'TITLE' && !this.campaignActive && e.code === 'Enter') {
           this.startNewMatch();
           return;
         }
 
-        if ((this.state === 'VICTORY' || this.state === 'DEFEAT') && (e.code === 'Enter' || e.code === 'Space')) {
+        if ((this.state === 'VICTORY' || this.state === 'DEFEAT') && e.code === 'Enter' && !e.repeat) {
           if (this.campaignActive && this.campaign && this.campaign.state && this.campaign.state.pendingModChoices) {
             return;
           }
-          this.restartCurrentMatch();
+          if (this.campaignActive) {
+            this.openLoadoutScreen();
+          } else {
+            this.restartCurrentMatch();
+          }
           return;
         }
 

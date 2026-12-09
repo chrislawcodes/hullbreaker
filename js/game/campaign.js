@@ -392,7 +392,7 @@
         candidate.isUnderdog = true;
         candidate.enemySkill = act >= 2 ? 'ace' : 'veteran';
         candidate.enemyFleet.corvette_mk1 = (candidate.enemyFleet.corvette_mk1 || 0) + 1;
-        candidate.tag3 = 'HIGH RISK · UNDERDOG (+1 PR)';
+        candidate.tag3 = 'HIGH RISK · UNDERDOG (+1 PRESTIGE)';
       }
 
       st.turnOps = ops;
@@ -431,10 +431,10 @@
         tag1: `${tpl.modeLabel} · ${(sec ? sec.name : secId).toUpperCase()}`,
         tag2: `${res ? `STAKE: ${res.shortName}` : clockLbl} · +${tpl.clockDelta}% CLOCK`,
         tag3: isUnderdog
-          ? 'HIGH RISK · UNDERDOG (+1 PR)'
+          ? 'HIGH RISK · UNDERDOG (+1 PRESTIGE)'
           : tpl.followUpId
             ? 'UNLOCKS FOLLOW-UP CHAIN'
-            : 'CLEAN OP (+1 PR)',
+            : 'CLEAN OP (+1 PRESTIGE)',
         followUpId: tpl.followUpId || null,
         isUnderdog
       });

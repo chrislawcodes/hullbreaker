@@ -1373,6 +1373,8 @@
       // Front Door Title Screen, 3-Faction Contract Picker & Aptitude Test HUD
       this.overlayLanding = document.getElementById('overlay-landing');
       this.overlayContract = document.getElementById('overlay-faction-contract');
+      this.overlaySortieBrief = document.getElementById('overlay-sortie-brief');
+      this.elEnemyReactorLabel = document.getElementById('enemy-reactor-label');
       this.elAptitudeHud = document.getElementById('aptitude-hud');
       this.elBtnHudPause = document.getElementById('btn-hud-pause');
       this.elBtnDeckBackTitle = document.getElementById('btn-deck-back-title');
@@ -4385,7 +4387,8 @@
       playerShip.weapons.forEach((slot, idx) => {
         const w = slot.def;
         const card = document.createElement('div');
-        card.className = `weapon-slot ${idx === 1 ? 'slot-secondary-hud' : ''}`;
+        const isHullWpn = w && w.damageType !== 'energy';
+        card.className = `weapon-slot ${idx === 1 ? 'slot-secondary-hud' : ''} ${isHullWpn ? 'role-hull' : 'role-shield'}`;
         card.id = `weapon-slot-${idx + 1}`;
         const mineBadgeHtml = w.isMine
           ? `<span class="mine-cap-badge">MINES 0/${w.maxActiveMines || 3}</span>`
@@ -4446,15 +4449,26 @@
     }
 
     setScreenState(state, matchStats, convoyOutcome) {
-      const isMenuOverlay = state === 'LANDING' || state === 'CONTRACT' || state === 'TITLE';
+      const isMenuOverlay =
+        state === 'LANDING' || state === 'CONTRACT' || state === 'TITLE' || state === 'BRIEFING';
       if (this.overlayLanding) {
         this.overlayLanding.classList.toggle('hidden', state !== 'LANDING');
       }
       if (this.overlayContract) {
         this.overlayContract.classList.toggle('hidden', state !== 'CONTRACT');
       }
+      if (this.overlaySortieBrief) {
+        this.overlaySortieBrief.classList.toggle('hidden', state !== 'BRIEFING');
+      }
       this.overlayTitle.classList.toggle('hidden', state !== 'TITLE');
       this.overlayPause.classList.toggle('hidden', state !== 'PAUSED');
+      if (state === 'PAUSED') {
+        const btnPauseLoadout = document.getElementById('btn-pause-loadout');
+        const inApt = Boolean(this.elAptitudeHud && !this.elAptitudeHud.classList.contains('hidden'));
+        if (btnPauseLoadout) {
+          btnPauseLoadout.textContent = inApt ? 'EXIT TO TITLE' : 'COMMAND DECK';
+        }
+      }
       if (this.elTacticalPauseBanner) {
         this.elTacticalPauseBanner.classList.toggle('hidden', state !== 'TACTICAL_PAUSE');
       }
@@ -4533,13 +4547,14 @@
         this._renderEndFieldModPicker(isCampaignEnd);
         if (this.elBtnChangeLoadout) {
           this.elBtnChangeLoadout.textContent = isCampaignEnd
-            ? 'RETURN TO ARAVEL MAP'
+            ? 'CONTINUE TO OPS MAP'
             : 'CHANGE LOADOUT';
           this.elBtnChangeLoadout.className = isCampaignEnd ? 'btn-primary' : 'btn-secondary';
         }
         if (this.elBtnRestartMatch) {
-          this.elBtnRestartMatch.textContent = isCampaignEnd ? 'REPLAY SORTIE' : 'PLAY AGAIN';
-          this.elBtnRestartMatch.className = isCampaignEnd ? 'btn-secondary' : 'btn-primary';
+          this.elBtnRestartMatch.classList.toggle('hidden', isCampaignEnd);
+          this.elBtnRestartMatch.textContent = 'PLAY AGAIN';
+          this.elBtnRestartMatch.className = 'btn-primary';
         }
 
         const mins = Math.floor(matchStats.duration / 60);
@@ -4728,6 +4743,117 @@
         });
       }
       this.setScreenState('CONTRACT');
+    }
+
+    /** Pre-Sortie Tactical Briefing Card (gives mission context, roster & Prestige explanation before live fire) */
+    openSortieBriefing(mission, campaign, playerShipClass) {
+      if (!mission) return;
+      const cd = HB.CampaignData;
+      const st = (campaign && campaign.state) || {};
+      const sec = cd && cd.getSector ? cd.getSector(mission.sectorId) : null;
+      const facNames = {
+        treaty: 'BELLAR TREATY',
+        concord: 'MERIDIAN CONCORD',
+        freehold: 'THE FREEHOLD',
+        union: 'ARAVEL UNION'
+      };
+      const enemyFac = (mission.enemyFaction || 'concord').toLowerCase();
+      const enemyLabel = facNames[enemyFac] || enemyFac.toUpperCase();
+
+      const elSec = document.getElementById('sb-sector-tag');
+      const elEnemy = document.getElementById('sb-enemy-tag');
+      const elTitle = document.getElementById('sb-title');
+      const elCtx = document.getElementById('sb-context');
+      const elGoal = document.getElementById('sb-goal');
+      const elBonus = document.getElementById('sb-bonus');
+      const elHostiles = document.getElementById('sb-hostiles');
+      const elAllies = document.getElementById('sb-allies');
+      const elPrBox = document.getElementById('sb-prestige-note');
+      const elPrHead = document.getElementById('sb-prestige-head');
+      const elPrTxt = document.getElementById('sb-prestige-text');
+
+      if (elSec) {
+        elSec.textContent = sec ? `${sec.name.toUpperCase()} · ${sec.zone}` : (mission.code || 'SORTIE');
+      }
+      if (elEnemy) elEnemy.textContent = `VS ${enemyLabel}`;
+      if (elTitle) elTitle.textContent = (mission.title || 'ACTIVE SORTIE').toUpperCase();
+
+      if (elCtx) {
+        let hazardNote = '';
+        if (mission.arena === 'planet') {
+          hazardNote = ' Watch planetary gravity — thrust upward to stay out of the lower atmosphere.';
+        } else if (mission.sectorId === 'lantern_cut') {
+          hazardNote = ' Avoid firing on Aravel Union clearing satellites to keep the belt passage open.';
+        } else if (mission.sectorId === 'the_quiet') {
+          hazardNote = ' Dense asteroid pocket — use cover and watch repulsor buoys.';
+        }
+        const rawBrief = mission.briefing || '';
+        const duplicatesGoal =
+          mission.tier1Desc && rawBrief.indexOf(mission.tier1Desc) !== -1;
+        const baseSitrep =
+          rawBrief && !duplicatesGoal
+            ? rawBrief
+            : `${enemyLabel} patrols are moving on ${sec ? sec.name : 'this sector'}. Break through their line to open the green extraction perimeter — or stay to sweep the field for extra Prestige.`;
+        elCtx.textContent = baseSitrep + hazardNote;
+      }
+
+      if (elGoal) elGoal.textContent = mission.tier1Desc || 'Complete primary objective to unlock Green Extraction';
+      if (elBonus) elBonus.textContent = mission.tier2Desc || 'Clear all hostile forces (+2 Prestige)';
+
+      // Plain-English Hostile & Allied Force Roster
+      const formatFleet = (fmap, isEnemy) => {
+        if (!fmap) return '1× Fighter';
+        const parts = [];
+        if (fmap.frigate_mk1 > 0) parts.push(`${fmap.frigate_mk1}× Frigate${fmap.frigate_mk1 > 1 ? 's' : ''}${isEnemy ? ' (Shielded)' : ''}`);
+        if (fmap.corvette_mk1 > 0) parts.push(`${fmap.corvette_mk1}× Corvette${fmap.corvette_mk1 > 1 ? 's' : ''}${isEnemy ? ' (Shielded)' : ''}`);
+        if (fmap.fighter_mk1 > 0) parts.push(`${fmap.fighter_mk1}× Fighter${fmap.fighter_mk1 > 1 ? 's' : ''}`);
+        return parts.join(' + ') || 'Patrol Wing';
+      };
+      if (elHostiles) {
+        elHostiles.textContent = formatFleet(mission.enemyFleet, true);
+      }
+      if (elAllies) {
+        const hullLabel =
+          playerShipClass === 'frigate_mk1'
+            ? 'Frigate Flagship'
+            : playerShipClass === 'corvette_mk1'
+              ? 'Corvette Flagship'
+              : 'Fighter Flagship';
+        const extras = [];
+        const af = mission.allyFleet || {};
+        if ((af.corvette_mk1 || 0) > 0) extras.push(`${af.corvette_mk1}× Corvette`);
+        if ((af.fighter_mk1 || 0) > 0) extras.push(`${af.fighter_mk1}× Wingman`);
+        if (st.activeUnionFavor === 'union_picket') extras.push('Union Picket Corvette');
+        const hw = campaign && campaign.getHandlerWingmanSpec ? campaign.getHandlerWingmanSpec() : null;
+        if (hw) extras.push(`Handler (${hw.name})`);
+        elAllies.textContent = extras.length > 0 ? `${hullLabel} + ${extras.join(' + ')}` : hullLabel;
+      }
+
+      // First-Missions & Band-Shift Prestige Explanation (answers "What is Prestige?" cleanly!)
+      if (elPrBox && elPrHead && elPrTxt) {
+        const pr = st.prestige !== undefined ? st.prestige : 4;
+        const turn = st.turn || 1;
+        if (turn <= 2) {
+          elPrBox.classList.remove('hidden');
+          elPrHead.textContent = `PRESTIGE (${pr} / 10):`;
+          elPrTxt.textContent =
+            'Bonus goals raise Prestige — hitting 7+ unlocks Prototype Drydock upgrades. If your ship is destroyed, your sponsor decants a fresh clone and lowers your Prestige.';
+        } else if (pr <= 2) {
+          elPrBox.classList.remove('hidden');
+          elPrHead.textContent = `LOW PRESTIGE (${pr} / 10):`;
+          elPrTxt.textContent =
+            'Your faction has assigned a Handler wingman to fly with you until your Prestige recovers.';
+        } else if (pr >= 7) {
+          elPrBox.classList.remove('hidden');
+          elPrHead.textContent = `HIGH PRESTIGE (${pr} / 10):`;
+          elPrTxt.textContent =
+            'Elite standing active — Prototype upgrades and Prototype Field Mods are unlocked!';
+        } else {
+          elPrBox.classList.add('hidden');
+        }
+      }
+
+      this.setScreenState('BRIEFING');
     }
 
     setCampaignStep(step) {
@@ -4931,17 +5057,34 @@
       const slots = ['reactor', 'engine', 'armor'];
       if (hasShield) slots.splice(2, 0, 'shield');
 
+      const fid =
+        (this.campaign && this.campaign.state && this.campaign.state.playerFaction) ||
+        this.playerFaction ||
+        'treaty';
+      const fac = HB.Factions && HB.Factions.getFaction ? HB.Factions.getFaction(fid) : null;
+      const getAllowedOptions = (slotId) => {
+        const group = HB.Data.SUBSYSTEMS[slotId];
+        if (!group || !group.options) return [];
+        const allowed = fac && fac.allowedSubsystems && fac.allowedSubsystems[slotId];
+        if (Array.isArray(allowed) && allowed.length > 0) {
+          const filtered = group.options.filter((o) => allowed.indexOf(o.id) !== -1);
+          if (filtered.length > 0) return filtered;
+        }
+        return group.options;
+      };
+
       const labels = { reactor: 'REACTOR', engine: 'ENGINE', shield: 'SHIELD', armor: 'ARMOR' };
       box.innerHTML = slots
         .map((slotId) => {
-          const group = HB.Data.SUBSYSTEMS[slotId];
-          if (!group || !group.options) return '';
-          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || group.options[0].id;
-          const curOpt = group.options.find((o) => o.id === curId) || group.options[0];
+          const opts = getAllowedOptions(slotId);
+          if (opts.length === 0) return '';
+          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || opts[0].id;
+          const curOpt = opts.find((o) => o.id === curId) || opts[0];
+          const deltaTxt = curOpt.proText || curOpt.summary || 'Balanced baseline';
           return (
-            `<button type="button" class="ready-subsys-chip" data-cycle-subsys="${slotId}" title="Click to cycle ${labels[slotId]} options">` +
-            `<span class="rsc-slot">${labels[slotId]}</span>` +
-            `<span class="rsc-val">${curOpt.name} ↻</span>` +
+            `<button type="button" class="ready-subsys-chip" data-cycle-subsys="${slotId}" title="Click to cycle ${labels[slotId]}: ${curOpt.summary || ''}">` +
+            `<div class="rsc-top"><span class="rsc-slot">${labels[slotId]}</span><span class="rsc-val">${curOpt.name} ↻</span></div>` +
+            `<div class="rsc-delta">${deltaTxt}</div>` +
             `</button>`
           );
         })
@@ -4950,11 +5093,11 @@
       box.querySelectorAll('[data-cycle-subsys]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const slotId = btn.dataset.cycleSubsys;
-          const group = HB.Data.SUBSYSTEMS[slotId];
-          if (!group || !group.options || group.options.length === 0) return;
-          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || group.options[0].id;
-          const idx = group.options.findIndex((o) => o.id === curId);
-          const nextOpt = group.options[(idx + 1) % group.options.length];
+          const opts = getAllowedOptions(slotId);
+          if (opts.length === 0) return;
+          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || opts[0].id;
+          const idx = opts.findIndex((o) => o.id === curId);
+          const nextOpt = opts[(idx + 1) % opts.length];
           this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, { [slotId]: nextOpt.id });
           if (this.callbacks && this.callbacks.onPickSubsystem) {
             this.callbacks.onPickSubsystem(slotId, nextOpt.id, this.selectedSubsystems);
@@ -5157,6 +5300,28 @@
         btnAptSkip.addEventListener('click', () => {
           if (this.callbacks && this.callbacks.onSkipAptitudeTest) {
             this.callbacks.onSkipAptitudeTest();
+          }
+        });
+      }
+
+      // Pre-Sortie Mission Briefing Launch / Back buttons
+      const btnSbEngage = document.getElementById('btn-sb-engage');
+      const btnSbBack = document.getElementById('btn-sb-back');
+      if (btnSbEngage) {
+        btnSbEngage.addEventListener('click', () => {
+          if (this.callbacks && this.callbacks.onEngageSortie) {
+            this.callbacks.onEngageSortie();
+          }
+        });
+      }
+      if (btnSbBack) {
+        btnSbBack.addEventListener('click', () => {
+          if (this.callbacks && this.callbacks.onCancelSortieBriefing) {
+            this.callbacks.onCancelSortieBriefing();
+          } else {
+            this.setScreenState('TITLE');
+            this.setActiveTab('campaign');
+            this.setCampaignStep('ready');
           }
         });
       }
@@ -5428,7 +5593,7 @@
       }
       if (elDraftPill) elDraftPill.textContent = cloneLabel;
       if (elPrPill) {
-        elPrPill.textContent = `STANDING ${prestige}/10`;
+        elPrPill.textContent = `PRESTIGE ${prestige}/10`;
         elPrPill.className = `campaign-prestige-pill${prBand === 'low' ? ' band-low' : prBand === 'high' ? ' band-high' : ''}`;
       }
       if (elSalvagePill) elSalvagePill.textContent = `⚙ ${salvage}`;
@@ -5627,7 +5792,7 @@
         if (elReadyOpTitle) elReadyOpTitle.textContent = selectedOp.title || 'ACTIVE SORTIE';
         if (elReadyOpEnemy) elReadyOpEnemy.textContent = `VS ${(selectedOp.enemyFaction || 'CONCORD').toUpperCase()}`;
         if (elReadyOpGoal) {
-          elReadyOpGoal.textContent = `T1: ${selectedOp.tier1Desc || 'Complete primary goal'} · T2: ${selectedOp.tier2Desc || 'Clear all hostiles'}`;
+          elReadyOpGoal.textContent = `GOAL: ${selectedOp.tier1Desc || 'Complete primary goal'} · BONUS: ${selectedOp.tier2Desc || 'Clear all hostiles'}`;
         }
         if (btnLaunch) {
           btnLaunch.textContent = `LAUNCH ${selectedOp.code || 'OP'} · ${selectedOp.title.toUpperCase()}`;
@@ -5665,7 +5830,7 @@
       if (elModsList) {
         if (activeModIds.length === 0) {
           elModsList.innerHTML =
-            '<span class="camp-mod-empty">Win sorties to pick 1 of 3 Field Mods (PR 7+ unlocks Prototypes)</span>';
+            '<span class="camp-mod-empty">Win sorties to pick 1 of 3 Field Mods (Prestige 7+ unlocks Prototypes)</span>';
         } else {
           elModsList.innerHTML = activeModIds
             .map((mid) => {
@@ -5724,10 +5889,15 @@
       const elDryList = document.getElementById('camp-drydock-list');
       if (elDryList && Array.isArray(cd.DRYDOCK_UPGRADES)) {
         const levels = st.drydockLevels || {};
-        elDryList.innerHTML = cd.DRYDOCK_UPGRADES.map((u) => {
+        let hiddenProtoCount = 0;
+        const rowsHtml = cd.DRYDOCK_UPGRADES.map((u) => {
           const lv = levels[u.id] || 0;
           const maxed = lv >= u.maxLevel;
           const prLocked = Boolean(u.requiresPrestige && prestige < u.requiresPrestige);
+          if (prLocked && prestige < 5) {
+            hiddenProtoCount++;
+            return '';
+          }
           const nextCost = maxed ? 0 : this.campaign.getDrydockUpgradeCost(u.id);
           const canBuy = !maxed && !prLocked && salvage >= nextCost;
           if (canBuy) canBuyAnyUpgrade = true;
@@ -5737,7 +5907,7 @@
           }
           const curTxt = lv > 0 ? `<strong>${u.effectText(lv)}</strong> · ` : '';
           const rowCls = `drydock-row${u.requiresPrestige ? ' is-proto' : ''}${prLocked ? ' is-proto-locked' : ''}`;
-          const btnLabel = maxed ? 'MAXED' : prLocked ? `PR ${u.requiresPrestige}+` : `⚙ ${nextCost}`;
+          const btnLabel = maxed ? 'MAXED' : prLocked ? `PRESTIGE ${u.requiresPrestige}+` : `⚙ ${nextCost}`;
           return (
             `<div class="${rowCls}">` +
             `<div class="drydock-info">` +
@@ -5748,6 +5918,11 @@
             `</div>`
           );
         }).join('');
+        const protoHintHtml =
+          hiddenProtoCount > 0
+            ? `<div class="drydock-proto-hint">★ ${hiddenProtoCount} Prototype Upgrades unlock at Prestige 7+</div>`
+            : '';
+        elDryList.innerHTML = rowsHtml + protoHintHtml;
         elDryList.querySelectorAll('[data-buy-upgrade]').forEach((b) => {
           b.addEventListener('click', () => {
             if (this.campaign.buyDrydockUpgrade(b.dataset.buyUpgrade)) {
@@ -5762,31 +5937,32 @@
       const elFavList = document.getElementById('camp-favors-list');
       if (elFavStatus) {
         if (st.activeUnionFavor) {
-          elFavStatus.textContent = 'QUEUED FOR NEXT SORTIE';
+          elFavStatus.textContent = '1 ACTIVE FOR NEXT SORTIE';
           elFavStatus.className = 'camp-favor-status active';
         } else if (uStage.stage !== 1) {
-          elFavStatus.textContent = 'LOCKED (NEED STAGE 1 TRUST)';
+          elFavStatus.textContent = 'LOCKED (NEED OPEN DOORS TRUST)';
           elFavStatus.className = 'camp-favor-status locked';
         } else if ((st.unionFavorCooldown || 0) > 0) {
           elFavStatus.textContent = `COOLDOWN (${st.unionFavorCooldown}t)`;
           elFavStatus.className = 'camp-favor-status locked';
         } else {
-          elFavStatus.textContent = 'READY TO CLAIM FREE';
+          elFavStatus.textContent = 'PICK 1 FREE';
           elFavStatus.className = 'camp-favor-status ready';
         }
       }
       if (elFavList && Array.isArray(cd.UNION_FAVORS)) {
         elFavList.innerHTML = cd.UNION_FAVORS.map((f) => {
           const isActive = st.activeUnionFavor === f.id;
+          const lockedOut = Boolean(st.activeUnionFavor && !isActive);
+          const disabledAttr = !canClaimFavor || lockedOut || isActive ? ' disabled' : '';
+          const btnTxt = isActive ? 'ACTIVE ✓' : lockedOut ? '1 PER SORTIE' : 'CLAIM FREE';
           return (
-            `<div class="favor-row${isActive ? ' is-active' : ''}">` +
+            `<div class="favor-row${isActive ? ' is-active' : ''}${lockedOut ? ' is-locked-out' : ''}">` +
             `<div class="favor-info">` +
             `<span class="favor-name">${f.name}</span>` +
             `<span class="favor-desc">${f.desc}</span>` +
             `</div>` +
-            `<button type="button" class="favor-claim-btn" data-claim-favor="${f.id}"${!canClaimFavor ? ' disabled' : ''}>` +
-            `${isActive ? 'ACTIVE ✓' : 'CLAIM FREE'}` +
-            `</button>` +
+            `<button type="button" class="favor-claim-btn" data-claim-favor="${f.id}"${disabledAttr}>${btnTxt}</button>` +
             `</div>`
           );
         }).join('');
@@ -5819,7 +5995,7 @@
           `<strong>${prof.bayName.toUpperCase()} · ${cloneLabel}:</strong> Commanders deploy via Neural-Sync Helmets. Regular crews &amp; Aravel Union locals have no vats—locals bitterly call off-worlders "Spares."`;
       }
 
-      // Dynamic Faction Flagship Hull Names
+      // Dynamic Faction Flagship Hull Names + Clear Unlock Hints
       const elFlagLbl = document.getElementById('camp-flagship-label');
       if (elFlagLbl && prof) elFlagLbl.textContent = `${prof.shortName} FLAGSHIP`;
       const hullPills = document.getElementById('camp-hull-pills');
@@ -5829,13 +6005,23 @@
           concord: { fighter_mk1: 'Sceptre Fighter', corvette_mk1: 'Reliquary Corvette', frigate_mk1: 'Covenant Frigate' },
           freehold: { fighter_mk1: 'Scrapper Fighter', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate' }
         };
+        const unlockHints = {
+          corvette_mk1: 'Unlocks after Flashpoint 1 (100% Tension)',
+          frigate_mk1: 'Unlocks after Flashpoint 2'
+        };
         const names = facNames[st.playerFaction || 'treaty'] || facNames.treaty;
         hullPills.querySelectorAll('.camp-hull-btn').forEach((btn) => {
           const hid = btn.dataset.hull;
           const unlocked = this.campaign.isHullUnlocked(hid);
           btn.classList.toggle('locked', !unlocked);
           btn.classList.toggle('selected', unlocked && this.playerShipClass === hid);
-          btn.textContent = unlocked ? names[hid] : `${names[hid]} 🔒`;
+          if (unlocked) {
+            btn.textContent = names[hid];
+            btn.title = `Deploy ${names[hid]}`;
+          } else {
+            btn.textContent = `${names[hid]} 🔒`;
+            btn.title = unlockHints[hid] || 'Unlocks later in campaign';
+          }
         });
         if (this.elTopbarHullTag && prof) {
           const curName = names[this.playerShipClass || 'fighter_mk1'] || 'Fighter';
@@ -6115,10 +6301,16 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.78, 0, Math.PI * 2); ctx.fill();
         }
 
+        const labelOffsets = {
+          pell_grit: { dx: -20, dy: 4 },
+          scrapyard: { dx: 20, dy: -2 },
+          quiet: { dx: 0, dy: 2 }
+        };
+        const loff = labelOffsets[s.id] || { dx: 0, dy: 0 };
         ctx.font = (isSel || isSelectedOpTarget ? '800' : '700') + ' 10px ui-monospace, Menlo, Consolas, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = isSelectedOpTarget ? '#7dd3fc' : '#e2e8f0';
-        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x, p.y + sz + 15);
+        ctx.fillText(revealed ? s.name : `? ${s.name}`, p.x + loff.dx, p.y + sz + 15 + loff.dy);
         ctx.restore();
       });
 
@@ -6152,7 +6344,7 @@
           this.elCampObjBanner.className = perim.extractReady
             ? 'campaign-objective-banner is-success'
             : 'campaign-objective-banner is-warn';
-          this.elCampObjCode.textContent = perim.extractReady ? 'TIER 1 EXTRACT' : 'JUMP OUT';
+          this.elCampObjCode.textContent = perim.extractReady ? 'EXTRACTING' : 'JUMP OUT';
           this.elCampObjText.textContent = perim.extractReady
             ? `GREEN PERIMETER · SAFE EXTRACTION WIN IN ${left}s`
             : `LEAVING PERIMETER · RETREAT IN ${left}s`;
@@ -6184,9 +6376,9 @@
             cap.state === 'captured'
               ? 'campaign-objective-banner is-success'
               : 'campaign-objective-banner';
-          this.elCampObjCode.textContent = sortie && sortie.mission ? sortie.mission.code : 'CAPTURE';
+          this.elCampObjCode.textContent = 'CAPTURE';
           if (cap.state === 'captured') {
-            this.elCampObjText.textContent = `${cap.name} CAPTURED · GREEN PERIMETER OPEN (OR CLEAR FOR T2!)`;
+            this.elCampObjText.textContent = `${cap.name} CAPTURED · GREEN PERIMETER OPEN (OR CLEAR ALL FOR BONUS!)`;
           } else if (cap.state === 'suppressed') {
             this.elCampObjText.textContent = cap.playerInside
               ? `BOARDING ${cap.name} INTACT · ${Math.round(cap.progress * 100)}%`
@@ -6196,15 +6388,26 @@
           }
         } else if (to && to.active && to.tier1Done) {
           this.elCampObjBanner.className = 'campaign-objective-banner is-success';
-          this.elCampObjCode.textContent = 'TIER 1 DONE';
-          this.elCampObjText.textContent = 'GREEN PERIMETER OPEN TO EXTRACT SAFE · OR STAY FOR TIER 2 (+2 PR)!';
-        } else if (bc && bc.active) {
+          this.elCampObjCode.textContent = 'GOAL MET';
+          this.elCampObjText.textContent = 'GREEN PERIMETER OPEN TO EXTRACT SAFE · OR CLEAR ALL FOR BONUS (+2 PRESTIGE)';
+        } else if (to && to.active && !(world.convoy && world.convoy.active)) {
+          let aliveE = 0;
+          const ships = world.ships || [];
+          for (let i = 0; i < ships.length; i++) {
+            const s = ships[i];
+            if (s && s.team === 'enemy' && s.alive && !s.isFreighter && !s.isCaptureTarget) aliveE++;
+          }
+          const killed = Math.max(0, (to.initEnemies || 1) - aliveE);
+          const needed = Math.max(1, Math.ceil((to.initEnemies || 1) * 0.5));
+          const hazardTag =
+            bc && bc.active
+              ? bc.kind === 'quiet_repulsor'
+                ? ' · REPULSOR BUOYS'
+                : ' · PROTECT SATELLITES'
+              : '';
           this.elCampObjBanner.className = 'campaign-objective-banner';
-          this.elCampObjCode.textContent = sortie && sortie.mission ? sortie.mission.code : 'BELT CUT';
-          this.elCampObjText.textContent =
-            bc.kind === 'quiet_repulsor'
-              ? 'THE QUIET · REPULSOR BUOYS · SIGNAL LAG ZONE'
-              : 'LANTERN CUT · PROTECT CLEARING SATELLITES';
+          this.elCampObjCode.textContent = `GOAL ${killed}/${needed}`;
+          this.elCampObjText.textContent = `CLEAR ${needed} HOSTILES → GREEN EXTRACT · ALL = BONUS (+2 PRESTIGE)${hazardTag}`;
         } else if (sortie && sortie.mission && !(world.convoy && world.convoy.active)) {
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = sortie.mission.code || 'OP';
@@ -6790,6 +6993,10 @@
       this.elEnemyHullText.textContent = `${Math.ceil(enemy.hull)} / ${enemy.maxHull}`;
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
 
+      const enemyHasShield = !(enemy.def && enemy.def.hasShield === false);
+      if (this.elEnemyReactorLabel) {
+        this.elEnemyReactorLabel.textContent = enemyHasShield ? 'REACTOR (SHIELD)' : 'REACTOR';
+      }
       const eEnergyPct = HB.Math.clamp(enemy.energy / enemy.maxEnergy, 0, 1);
       this.elEnemyEnergyText.textContent = enemy.overheated
         ? `OVERHEAT · ${Math.floor(enemy.energy)}`
@@ -6810,9 +7017,9 @@
         if (enemy.isFreighter) {
           this.elEnemyAspect.textContent = 'CONVOY';
           this.elEnemyAspect.className = 'aspect-tag aspect-flank';
-        } else if (enemy.def && enemy.def.hasShield === false) {
-          this.elEnemyAspect.textContent = 'UNSHIELDED';
-          this.elEnemyAspect.className = 'aspect-tag aspect-flank';
+        } else if (!enemyHasShield) {
+          this.elEnemyAspect.textContent = '';
+          this.elEnemyAspect.className = 'aspect-tag hidden';
         } else if (enemyExposedArc !== 'FRONT') {
           this.elEnemyAspect.textContent = 'EXPOSED';
           this.elEnemyAspect.className = 'aspect-tag aspect-flank';

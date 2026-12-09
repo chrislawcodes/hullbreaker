@@ -311,17 +311,17 @@
       chargeTime: 0,
       burstCount: 2,
       burstInterval: 0.15,
-      launchSpreadBias: 0.14,
+      launchSpreadBias: 0,
 
-      // Two-stage propulsion: crisp cold-launch drop -> dramatic booster ignition & hard accel
+      // Two-stage propulsion: crisp cold-launch drop -> straight booster ignition & hard accel
       projectileSpeed: 155,
       ignitionDelay: 0.2, // Snappier ignition (buffed from 0.28)
       projectileAccel: 700,
       maxProjectileSpeed: 640,
-      inheritVelocityFactor: 0.35,
+      inheritVelocityFactor: 0.25,
       range: 1180,
       maxLifetime: 3.3,
-      spreadRad: 0.024,
+      spreadRad: 0,
 
       damage: 16.5, // x2 salvo = 33 base -> 24.75 vs Shield (0.75x RESISTED), 49.5 vs Hull (1.5x)
       shieldDamageMult: 0.75,

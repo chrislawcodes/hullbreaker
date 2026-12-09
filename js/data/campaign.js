@@ -1796,7 +1796,7 @@
       speaker: prof.cmdSpeaker,
       role: prof.cmdRole,
       color: prof.accent,
-      text: `"Three live ops are hot on the Aravel board, ${prof.commanderTitle}. Pick your target, watch the Story Clock, and decide when to jump out safe or push for Tier 2."`
+      text: `"Three live ops are hot on the Aravel board, ${prof.commanderTitle}. Pick your target, watch Tension, and decide when to extract safe or push for the Bonus."`
     };
   }
 
