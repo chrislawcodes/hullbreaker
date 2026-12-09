@@ -1572,19 +1572,19 @@
           captureRadius: 270,
           captureDuration: 6.5
         },
-        allyFleet: { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 },
-        enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
+        allyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
+        enemyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
         enemySkill: 'veteran',
         allySkill: 'veteran',
         clockDelta: 0,
         resourceImpact: 'metals',
-        tag1: 'PIVOT 1 · CINDER CROSSING',
+        tag1: 'MAJOR BATTLE 1 · CINDER CROSSING',
         tag2: 'UNLOCKS CORVETTE · ACT 2',
-        tag3: 'STORY SET-PIECE',
-        tier1Desc: 'Suppress & board Cinder Toll Fort intact to break the Cold Peace',
+        tag3: 'MAJOR BATTLE',
+        tier1Desc: 'Suppress & board Cinder Toll Fort intact to break the stalemate',
         tier2Desc: 'Capture Cinder Toll Fort AND clear every rival escort (+2 Prestige)',
         briefing:
-          'Cold Peace Tension has hit 100%. The diplomatic masks are off—seize the Cinder Crossing toll fort before your rivals lock down the belt forever. Completing Pivot 1 unlocks Corvette command and launches Act 2: The Crackdown!'
+          'The diplomatic masks are off—seize the Cinder Crossing toll fort before your rivals lock down the belt forever. Completing this Major Battle unlocks Corvette command!'
       };
     }
 
@@ -1597,33 +1597,33 @@
         pivotAct: 2,
         mode: 'denial_skirmish',
         gameMode: 'skirmish',
-        modeLabel: 'ACT 2 PIVOT · THE UNION SNAPS',
+        modeLabel: 'MAJOR BATTLE 2 · THE UNION SNAPS',
         title: 'The Union Snaps',
         sectorId: 'dusk_yard',
         arena: 'asteroids',
         enemyFaction: rival2,
         unionPresence: 'hostile',
-        allyFleet: { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 },
-        enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 1 },
+        allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
+        enemyFleet: { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 1 },
         enemySkill: 'veteran',
         allySkill: 'veteran',
         clockDelta: 0,
         resourceImpact: 'parts',
-        tag1: 'PIVOT 2 · DUSK YARD',
+        tag1: 'MAJOR BATTLE 2 · DUSK YARD',
         tag2: 'UNLOCKS FRIGATE · ACT 3',
         tag3: 'UNION HOSTILE · SPARES',
         tier1Desc: 'Punch through rival screen & survive the Union lockdown to open extraction',
         tier2Desc: 'Break the rival battle group at Dusk Yard (+2 Prestige)',
         briefing:
-          'Aravel Union patience has shattered! Calling all off-worlders "Spares", Dusk Yard has slammed its docking collars shut and opened fire on every foreign fleet. Break through the rival vanguard to claim Frigate command and enter Act 3: The Gate Race!'
+          'Aravel Union patience has shattered! Calling all off-worlders "Spares", Dusk Yard has slammed its docking collars shut and opened fire on every foreign fleet. Break through the rival vanguard to claim Frigate command!'
       };
     }
 
     // Act 3 Finale: The Aravel Gate Race
     const gateEnemy = playerFaction === 'concord' ? 'treaty' : 'concord';
     const unionAlliedNote = flags.p1Clean
-      ? 'Your restraint in Pivot 1 kept Union demolition barges hesitant.'
-      : 'Furious over Act 1–2 collateral damage, Union demolition barges are rushing the Gate!';
+      ? 'Your restraint earlier kept Union demolition barges hesitant.'
+      : 'Furious over collateral damage, Union demolition barges are rushing the Gate!';
     return {
       id: 'pivot_3_gate_race',
       code: 'FINALE',
@@ -1633,23 +1633,23 @@
       pivotAct: 3,
       mode: 'gate_race',
       gameMode: 'skirmish',
-      modeLabel: 'ACT 3 FINALE · GATE RACE',
+      modeLabel: 'FINALE · BATTLE OF ARAVEL GATE',
       title: 'The Aravel Gate Race',
       sectorId: 'gate',
       arena: 'open',
       enemyFaction: gateEnemy,
       unionPresence: 'hostile',
       allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
-      enemyFleet: { fighter_mk1: 3, corvette_mk1: 2, frigate_mk1: 1 },
-      enemySkill: 'ace',
+      enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 1 },
+      enemySkill: 'veteran',
       allySkill: 'veteran',
       clockDelta: 0,
       resourceImpact: 'cores',
       tag1: 'FINALE · ARAVEL GATE',
       tag2: 'DECIDES SYSTEM FATE',
-      tag3: 'ANCIENT RING SET-PIECE',
+      tag3: 'MAJOR BATTLE',
       tier1Desc: 'Stop the Union Gate-Buster charges & cripple the rival flagship',
-      tier2Desc: 'Clear all rival warships & secure the ancient Aravel Gate (+2 PR)',
+      tier2Desc: 'Clear all rival warships & secure the ancient Aravel Gate (+2 Prestige)',
       briefing: `${prof.act3Goal} ${unionAlliedNote}`
     };
   }
