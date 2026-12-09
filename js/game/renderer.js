@@ -152,6 +152,9 @@
       if (world.capture && world.capture.active) {
         this._drawCaptureObjectiveOverlay(ctx, world.capture, camera);
       }
+      if (Array.isArray(world.aptitudeRings) && world.aptitudeRings.length > 0) {
+        this._drawAptitudeRings(ctx, world, camera);
+      }
       this._drawCampaign2WorldOverlays(ctx, world, camera);
 
       // Continuous Channeled Laser beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning
@@ -243,6 +246,138 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
+    }
+
+    /** Phase 1 Aptitude Test: Glowing OVA Flight Rings, course guide line, clear flash & directional chevron */
+    _drawAptitudeRings(ctx, world, camera) {
+      const rings = world.aptitudeRings;
+      if (!Array.isArray(rings) || rings.length === 0) return;
+      const invZoom = 1 / Math.max(camera.zoom || 1, 0.25);
+      const now = typeof performance !== 'undefined' ? performance.now() : 0;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+      const spin = now * 0.0014;
+
+      const activeIdx = rings.findIndex((r) => !r.cleared);
+
+      // 1. Subtle dashed flight-path curve connecting remaining gates
+      if (activeIdx >= 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.lineWidth = Math.max(1.2, 1.8 * invZoom);
+        ctx.setLineDash([12 * invZoom, 12 * invZoom]);
+        ctx.beginPath();
+        for (let i = activeIdx; i < rings.length; i++) {
+          const r = rings[i];
+          if (i === activeIdx) ctx.moveTo(r.x, r.y);
+          else ctx.lineTo(r.x, r.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 2. Draw each ring (cleared flash, active glowing gate, or upcoming preview gate)
+      for (let i = 0; i < rings.length; i++) {
+        const ring = rings[i];
+        const rad = ring.radius || 76;
+        const isActive = i === activeIdx;
+
+        if (ring.cleared) {
+          if ((ring.clearFlash || 0) <= 0) continue;
+          const t = ring.clearFlash / 0.65;
+          const expRad = rad + (1 - t) * 44;
+          ctx.save();
+          ctx.globalAlpha = t;
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = Math.max(2.2, 4.0 * invZoom);
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, expRad, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        ctx.save();
+        if (isActive) {
+          // Luminous cyan center aperture glow
+          const grad = ctx.createRadialGradient(ring.x, ring.y, rad * 0.25, ring.x, ring.y, rad * 1.15);
+          grad.addColorStop(0, `rgba(56, 189, 248, ${(0.08 + pulse * 0.08).toFixed(3)})`);
+          grad.addColorStop(0.78, `rgba(56, 189, 248, ${(0.22 + pulse * 0.14).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, rad * 1.15, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Outer solid ring + rotating cyan bracket arcs
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = Math.max(2.2, 3.2 * invZoom);
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, rad, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = Math.max(1.6, 2.2 * invZoom);
+          for (let b = 0; b < 4; b++) {
+            const a0 = spin + b * (Math.PI * 0.5) - 0.22;
+            const a1 = spin + b * (Math.PI * 0.5) + 0.22;
+            ctx.beginPath();
+            ctx.arc(ring.x, ring.y, rad + 9 * invZoom, a0, a1);
+            ctx.stroke();
+          }
+
+          // Crisp OVA gate callout label
+          ctx.font = `800 ${Math.round(12 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(`FLY THROUGH · ${ring.label || `GATE 0${i + 1}`}`, ring.x, ring.y - rad - 16 * invZoom);
+        } else {
+          // Upcoming ring preview (soft dimmed dotted outline)
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.36)';
+          ctx.lineWidth = Math.max(1.4, 2.0 * invZoom);
+          ctx.setLineDash([8 * invZoom, 8 * invZoom]);
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, rad, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.font = `700 ${Math.round(10.5 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(148, 175, 206, 0.65)';
+          ctx.fillText(ring.label || `GATE 0${i + 1}`, ring.x, ring.y - rad - 12 * invZoom);
+        }
+        ctx.restore();
+      }
+
+      // 3. Directional cyan chevron around the player pointing toward the active ring
+      if (activeIdx >= 0 && world.player && world.player.alive) {
+        const target = rings[activeIdx];
+        const px = world.player.body.x;
+        const py = world.player.body.y;
+        const dist = HB.Math.dist(px, py, target.x, target.y);
+        if (dist > 140) {
+          const ang = Math.atan2(target.y - py, target.x - px);
+          const orbitR = 54 * invZoom;
+          const cx = px + Math.cos(ang) * orbitR;
+          const cy = py + Math.sin(ang) * orbitR;
+          const sz = 7.5 * invZoom;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#06131f';
+          ctx.lineWidth = 1.4 * invZoom;
+          ctx.beginPath();
+          ctx.moveTo(sz * 1.25, 0);
+          ctx.lineTo(-sz * 0.8, -sz * 0.75);
+          ctx.lineTo(-sz * 0.35, 0);
+          ctx.lineTo(-sz * 0.8, sz * 0.75);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     }
 
     /** Campaign 2.0: Render Wreck Recovery Pod, Living Sector Event Hold-Rings & Ancient Aravel Gate Megastructure */

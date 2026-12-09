@@ -5166,12 +5166,12 @@
       }
       if (elSteps) {
         if (phase === 1) {
-          const turnDone = Boolean(apt.turned);
-          const thrustDone = Boolean(apt.thrusted);
+          const cleared = apt.ringsCleared || 0;
+          const totalRings = apt.ringsTotal || 3;
+          const ringsDone = cleared >= totalRings;
           const boostDone = Boolean(apt.boosted);
           elSteps.innerHTML =
-            `<div class="apt-step${turnDone ? ' done' : ''}"><span class="apt-check">${turnDone ? '✓' : '○'}</span><span>Turn your ship (<kbd>A</kbd> / <kbd>D</kbd>)</span></div>` +
-            `<div class="apt-step${thrustDone ? ' done' : ''}"><span class="apt-check">${thrustDone ? '✓' : '○'}</span><span>Thrust forward (<kbd>W</kbd>) &amp; Brake (<kbd>S</kbd>)</span></div>` +
+            `<div class="apt-step${ringsDone ? ' done' : ''}"><span class="apt-check">${ringsDone ? '✓' : '○'}</span><span>Fly through Flight Rings (<strong>${cleared} / ${totalRings}</strong>) — <kbd>W</kbd>/<kbd>S</kbd> Thrust, <kbd>A</kbd>/<kbd>D</kbd> Turn</span></div>` +
             `<div class="apt-step${boostDone ? ' done' : ''}"><span class="apt-check">${boostDone ? '✓' : '○'}</span><span>Burst Boost (<kbd>Shift</kbd>)</span></div>`;
         } else if (phase === 2) {
           const lmbDone = Boolean(apt.firedPrimary);
@@ -5179,23 +5179,23 @@
           const droneDone = Boolean(apt.droneKilled);
           elSteps.innerHTML =
             `<div class="apt-step${lmbDone ? ' done' : ''}"><span class="apt-check">${lmbDone ? '✓' : '○'}</span><span><strong>Autocannon</strong> (<kbd>LMB</kbd> / <kbd>Space</kbd>) — rapid steady fire</span></div>` +
-            `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Salvo Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — heavy burst damage</span></div>` +
+            `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Salvo Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — straight twin burst</span></div>` +
             `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone 01</span></div>`;
         } else {
           const kills = apt.scoutsKilled || 0;
-          const total = apt.scoutsTotal || 2;
+          const total = apt.scoutsTotal || 1;
           const done = kills >= total;
           elSteps.innerHTML =
-            `<div class="apt-step${done ? ' done' : ''}"><span class="apt-check">${done ? '✓' : '○'}</span><span>Defeat Scout Drones (<strong>${kills} / ${total}</strong>)</span></div>`;
+            `<div class="apt-step${done ? ' done' : ''}"><span class="apt-check">${done ? '✓' : '○'}</span><span>Defeat Scout Drone 01 (<strong>${kills} / ${total}</strong>)</span></div>`;
         }
       }
       if (elTip) {
         elTip.textContent =
           phase === 1
-            ? 'Open space — feel the glide momentum, brake with S, and line up your nose.'
+            ? 'Follow the glowing cyan gates ahead — feel space glide, bank with A/D, and tap Shift to boost.'
             : phase === 2
-              ? 'Target Drone 01 holds fire — aim your nose at the yellow lead diamond ◊ and try both weapons.'
-              : 'Try it out! Boost to flank, lead shots on ◊, and finish with RMB rockets.';
+              ? 'Target Drone 01 holds fire — close in, aim at the yellow lead diamond ◊, and try both weapons.'
+              : 'Live 1v1 trial! Close the distance, lead your shots on ◊, and finish with straight Salvo Rockets.';
       }
     }
 

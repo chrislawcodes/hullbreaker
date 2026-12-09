@@ -3640,6 +3640,14 @@
         player.body.angle = 0;
       }
 
+      // Phase 1: 3 glowing Flight Rings curving ahead in open space so the player learns thrust, turning & boost naturally
+      const rings = [
+        { id: 1, label: 'GATE 01', x: 340, y: 0, radius: 76, cleared: false, clearFlash: 0 },
+        { id: 2, label: 'GATE 02', x: 740, y: -220, radius: 76, cleared: false, clearFlash: 0 },
+        { id: 3, label: 'GATE 03', x: 1160, y: 40, radius: 76, cleared: false, clearFlash: 0 }
+      ];
+      this.world.aptitudeRings = rings;
+
       this.aptitudeTest = {
         active: true,
         stage: 1,
@@ -3649,10 +3657,12 @@
         turned: false,
         thrusted: false,
         boosted: false,
+        ringsTotal: rings.length,
+        ringsCleared: 0,
         firedPrimary: false,
         firedSecondary: false,
         droneKilled: false,
-        scoutsTotal: 2,
+        scoutsTotal: 1,
         scoutsKilled: 0,
         transitionTimer: 0,
         certified: false
@@ -3675,6 +3685,7 @@
 
     exitAptitudeTestToContract(certified) {
       this.aptitudeTest = null;
+      if (this.world) this.world.aptitudeRings = null;
       this.keys.clear();
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
@@ -3693,8 +3704,10 @@
       const player = this.world.player;
       const px = player ? player.body.x : 0;
       const py = player ? player.body.y : 0;
-      const dx = px + 480;
-      const dy = py;
+      const pAng = player ? player.body.angle : 0;
+      const dist = 880;
+      const dx = px + Math.cos(pAng) * dist;
+      const dy = py + Math.sin(pAng) * dist;
 
       const drone = new HB.Ship({
         id: 'apt_target_drone_01',
@@ -3707,7 +3720,7 @@
         weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
         x: dx,
         y: dy,
-        angle: Math.PI,
+        angle: pAng + Math.PI,
         colors: {
           hull: '#e8d8d8',
           trim: '#e11d48',
@@ -3728,48 +3741,41 @@
 
     _spawnAptitudeScoutDrones() {
       const player = this.world.player;
+      this.world.ships = this.world.ships.filter((s) => !(s && s.aptitudeRole === 'target_drone'));
       const px = player ? player.body.x : 0;
       const py = player ? player.body.y : 0;
-      const offsets = [
-        { x: 580, y: -160, name: 'SCOUT DRONE 01', id: 'apt_scout_01' },
-        { x: 640, y: 160, name: 'SCOUT DRONE 02', id: 'apt_scout_02' }
-      ];
-      let first = null;
-      for (let i = 0; i < offsets.length; i++) {
-        const o = offsets[i];
-        const sx = px + o.x;
-        const sy = py + o.y;
-        const sc = new HB.Ship({
-          id: o.id,
-          name: o.name,
-          team: 'enemy',
-          factionId: 'freehold',
-          diplomacy: this.world.diplomacy,
-          isPlayer: false,
-          shipDefId: 'fighter_mk1',
-          weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
-          x: sx,
-          y: sy,
-          angle: Math.atan2(py - sy, px - sx),
-          colors: {
-            hull: '#e8dfd0',
-            trim: '#f59e0b',
-            engine: '#ff7a2b',
-            boost: '#fde68a',
-            shield: '#fb923c'
-          }
-        });
-        sc.aptitudeRole = 'scout_drone';
-        sc.maxHull = 76;
-        sc.hull = 76;
-        this.world.ships.push(sc);
-        this.world.ais.push(this._createAI(sc, { role: 'skirmish' }));
-        if (!first) first = sc;
-      }
-      if (first) {
-        this.lockedTargetId = first.id;
-        this.world.lockedTarget = first;
-      }
+      const pAng = player ? player.body.angle : 0;
+      // Single Scout Drone starting well out at 1050m so the player has plenty of time to orient & line up
+      const dist = 1050;
+      const sx = px + Math.cos(pAng) * dist;
+      const sy = py + Math.sin(pAng) * dist;
+      const sc = new HB.Ship({
+        id: 'apt_scout_01',
+        name: 'SCOUT DRONE 01',
+        team: 'enemy',
+        factionId: 'freehold',
+        diplomacy: this.world.diplomacy,
+        isPlayer: false,
+        shipDefId: 'fighter_mk1',
+        weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+        x: sx,
+        y: sy,
+        angle: Math.atan2(py - sy, px - sx),
+        colors: {
+          hull: '#e8dfd0',
+          trim: '#f59e0b',
+          engine: '#ff7a2b',
+          boost: '#fde68a',
+          shield: '#fb923c'
+        }
+      });
+      sc.aptitudeRole = 'scout_drone';
+      sc.maxHull = 78;
+      sc.hull = 78;
+      this.world.ships.push(sc);
+      this.world.ais.push(this._createAI(sc, { role: 'skirmish' }));
+      this.lockedTargetId = sc.id;
+      this.world.lockedTarget = sc;
     }
 
     _updateAptitudeTest(dt) {
@@ -3798,16 +3804,45 @@
       if (spd > 110) apt.thrusted = true;
       if (player.boosting) apt.boosted = true;
 
+      // Decay cleared ring flash timers
+      const rings = this.world.aptitudeRings;
+      if (Array.isArray(rings)) {
+        for (let i = 0; i < rings.length; i++) {
+          if (rings[i].clearFlash > 0) {
+            rings[i].clearFlash = Math.max(0, rings[i].clearFlash - dt);
+          }
+        }
+      }
+
       if (apt.stage === 1) {
-        if (apt.turned && apt.thrusted && apt.boosted) {
+        if (Array.isArray(rings)) {
+          const activeRing = rings.find((r) => !r.cleared);
+          if (activeRing) {
+            const distToRing = HB.Math.dist(player.body.x, player.body.y, activeRing.x, activeRing.y);
+            if (distToRing <= (activeRing.radius || 76) + 20) {
+              activeRing.cleared = true;
+              activeRing.clearFlash = 0.65;
+              apt.ringsCleared = rings.filter((r) => r.cleared).length;
+              if (this.audio && typeof this.audio.playUiBlip === 'function') {
+                this.audio.playUiBlip(1.12 + apt.ringsCleared * 0.12);
+              }
+              if (this.effects && typeof this.effects.spawnHitBurst === 'function') {
+                this.effects.spawnHitBurst(activeRing.x, activeRing.y, player.body.angle, '#34d399', 14, 38);
+              }
+            }
+          }
+        }
+        const allRingsDone = (apt.ringsCleared || 0) >= (apt.ringsTotal || 3);
+        if (allRingsDone && apt.boosted) {
           if (apt.transitionTimer === 0 && this.audio && typeof this.audio.playUiBlip === 'function') {
-            this.audio.playUiBlip(1.25);
+            this.audio.playUiBlip(1.35);
           }
           apt.transitionTimer += dt;
           if (apt.transitionTimer >= 0.85) {
             apt.stage = 2;
             apt.phaseTimer = 0;
             apt.transitionTimer = 0;
+            this.world.aptitudeRings = null;
             this._spawnAptitudeTargetDrone();
           }
         }
@@ -5659,6 +5694,7 @@
       const wasAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
       if (wasAptitude) {
         this.aptitudeTest = null;
+        if (this.world) this.world.aptitudeRings = null;
         this.showControlsBar = Boolean(this._preAptitudeControlsBar);
         this.world.showControlsBar = this.showControlsBar;
         this.hud.setControlsBarVisible(this.showControlsBar);
