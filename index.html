@@ -233,13 +233,13 @@
 
       <!-- Bottom Controls Strip (Hidden by default in normal play; shown in Aptitude Test or via [H] / ?) -->
       <aside id="hud-controls-bar" class="hud-controls-bar hidden" aria-label="Controls reference">
-        <span><kbd>WASD</kbd> Fly</span>
+        <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+        <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
         <span id="hud-ctrl-q"><kbd>Q</kbd> Shield</span>
         <span><kbd>Shift</kbd> Boost</span>
         <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
         <span><kbd>Tab</kbd> Lock</span>
         <span><kbd>V</kbd> Arcs</span>
-        <span><kbd>T</kbd> Auto</span>
         <span><kbd>P</kbd> Tac-Pause</span>
         <span><kbd>Esc</kbd> Menu</span>
         <span><kbd>H</kbd> Hide</span>
@@ -249,31 +249,29 @@
     <!-- FRONT DOOR: Atmospheric 1984 OVA Title Screen -->
     <section id="overlay-landing" class="overlay-screen landing-screen" role="dialog" aria-labelledby="landing-wordmark">
       <div class="landing-card">
-        <div class="landing-eyebrow">ARAVEL REACH · 2184 · CEL-SHADED TACTICAL COMBAT</div>
+        <div class="landing-eyebrow">ARAVEL REACH</div>
         <h1 id="landing-wordmark" class="landing-wordmark">BITTER ORBIT</h1>
-        <p class="landing-tagline">Three outsider powers. One dying star. A gate nobody remembers building.</p>
+        <p class="landing-tagline">A fading empire. A rising power. Miners caught in the middle.</p>
 
         <div class="landing-actions">
           <button type="button" id="btn-landing-primary" class="btn-primary landing-btn-main">
             <span id="landing-primary-title" class="lbtn-title">START APTITUDE TEST</span>
-            <span id="landing-primary-sub" class="lbtn-sub">45-second live flight qualification → Pick your faction</span>
+            <span id="landing-primary-sub" class="lbtn-sub hidden"></span>
           </button>
 
           <div class="landing-secondary-row">
             <button type="button" id="btn-landing-campaign" class="btn-secondary landing-btn-sub">
               <span id="landing-campaign-title" class="lbtn-title-sm">CAMPAIGN</span>
-              <span id="landing-campaign-sub" class="lbtn-sub-sm">Choose faction &amp; begin</span>
             </button>
             <button type="button" id="btn-landing-skirmish" class="btn-secondary landing-btn-sub">
-              <span class="lbtn-title-sm">SKIRMISH SANDBOX</span>
-              <span class="lbtn-sub-sm">Custom fleets &amp; loadouts</span>
+              <span class="lbtn-title-sm">SKIRMISH</span>
             </button>
           </div>
         </div>
 
         <div class="landing-footer-links">
-          <button type="button" id="btn-landing-replay-test" class="landing-text-link hidden">↺ Replay 45s Aptitude Test</button>
-          <button type="button" id="btn-landing-guide" class="landing-text-link">? Controls &amp; Shield/Hull Law</button>
+          <button type="button" id="btn-landing-replay-test" class="landing-text-link hidden">↺ Replay Aptitude Test</button>
+          <button type="button" id="btn-landing-guide" class="landing-text-link">? Controls</button>
         </div>
 
         <div id="landing-guide-box" class="landing-guide-box hidden">
@@ -286,11 +284,11 @@
             <span><strong>1.5×</strong> vs. Hull · <strong>0.75×</strong> vs. Shields</span>
           </div>
           <div class="lgb-keys">
-            <span><kbd>WASD</kbd> Fly</span>
+            <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+            <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
             <span><kbd>Shift</kbd> Boost</span>
-            <span><kbd>Mouse</kbd> Aim</span>
+            <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
             <span><kbd>Q</kbd> Warship Shield</span>
-            <span><kbd>T</kbd> Auto Turrets</span>
             <span><kbd>P</kbd> Tac-Pause</span>
           </div>
         </div>
@@ -300,53 +298,71 @@
     <!-- 3-FACTION CONTRACT PICKER (Shown after Aptitude Test or New Campaign) -->
     <section id="overlay-faction-contract" class="overlay-screen contract-screen hidden" role="dialog" aria-labelledby="contract-heading">
       <div class="overlay-card contract-card">
-        <div id="contract-eyebrow" class="overlay-eyebrow contract-eyebrow">NEURAL-SYNC QUALIFIED · THREE POWERS BIDDING</div>
-        <h2 id="contract-heading" class="contract-heading">SIGN YOUR HELMET CONTRACT</h2>
+        <div id="contract-eyebrow" class="overlay-eyebrow contract-eyebrow">QUALIFIED</div>
+        <h2 id="contract-heading" class="contract-heading">CHOOSE YOUR FACTION</h2>
         <p id="contract-sub" class="contract-sub">
-          Only top aces receive Neural-Sync Helmets. If your hull breaks in Aravel, your sponsor decants a fresh clone—and docks your Prestige. Choose who owns your contract.
+          Pick the fleet you'll command in the Aravel Reach.
         </p>
 
         <div class="contract-grid">
           <button type="button" class="contract-faction-card cfc-treaty" data-contract-faction="treaty">
             <div class="cfc-top">
-              <span class="cfc-badge">TOUR #1</span>
-              <span class="cfc-bay">Osteron Decant Bay</span>
+              <span class="cfc-role-tag">THE RISING POWER</span>
+              <span class="cfc-style-tag">SPEED · BEAMS</span>
+            </div>
+            <div class="cfc-fleet-preview" aria-hidden="true">
+              <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_ally.png" data-sprite-src="assets/sprites/frigate_ally.png" alt="" />
+              <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_ally.png" data-sprite-src="assets/sprites/corvette_ally.png" alt="" />
+              <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_ally_0.png" data-sprite-src="assets/sprites/fighter_ally_0.png" alt="" />
             </div>
             <h3 class="cfc-name">THE BELLAR TREATY</h3>
-            <p class="cfc-blurb">Fast aerospace hulls, precision beams, and Harmonic smart-grid shields built for clean surgical strikes.</p>
-            <div class="cfc-traits">
-              <span>⚡ Fast Hulls &amp; Cooling</span>
-              <span>◆ Phase-Tuned Aegis</span>
+            <p class="cfc-blurb">Fast, agile ships with precision beams and rapid-cooling shields.</p>
+            <div class="cfc-stat-bars">
+              <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-treaty" style="width:92%"></div></div></div>
+              <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-treaty" style="width:48%"></div></div></div>
+              <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-treaty" style="width:88%"></div></div></div>
             </div>
-            <span class="cfc-cta">SIGN TREATY CONTRACT →</span>
+            <span class="cfc-cta">FLY FOR THE TREATY →</span>
           </button>
 
           <button type="button" class="contract-faction-card cfc-concord" data-contract-faction="concord">
             <div class="cfc-top">
-              <span class="cfc-badge">VESSEL #1</span>
-              <span class="cfc-bay">Nadir Reliquary Vats</span>
+              <span class="cfc-role-tag">THE FADING EMPIRE</span>
+              <span class="cfc-style-tag">ARMOR · CANNONS</span>
+            </div>
+            <div class="cfc-fleet-preview" aria-hidden="true">
+              <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_concord.png" data-sprite-src="assets/sprites/frigate_concord.png" alt="" />
+              <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_concord.png" data-sprite-src="assets/sprites/corvette_concord.png" alt="" />
+              <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_concord_0.png" data-sprite-src="assets/sprites/fighter_concord_0.png" alt="" />
             </div>
             <h3 class="cfc-name">MERIDIAN CONCORD</h3>
-            <p class="cfc-blurb">Armored gilded ironclads with deep liturgical reactors and heavy Bastion shields that outlast any brawl.</p>
-            <div class="cfc-traits">
-              <span>🛡 Heavy Armor &amp; Reactor</span>
-              <span>◆ Bastion Fortress Shield</span>
+            <p class="cfc-blurb">Heavily armored imperial warships built to outlast any brawl.</p>
+            <div class="cfc-stat-bars">
+              <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-concord" style="width:44%"></div></div></div>
+              <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-concord" style="width:96%"></div></div></div>
+              <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-concord" style="width:86%"></div></div></div>
             </div>
-            <span class="cfc-cta">SIGN CONCORD CONTRACT →</span>
+            <span class="cfc-cta">FLY FOR THE CONCORD →</span>
           </button>
 
           <button type="button" class="contract-faction-card cfc-freehold" data-contract-faction="freehold">
             <div class="cfc-top">
-              <span class="cfc-badge">PRINT #1</span>
-              <span class="cfc-bay">Scrapyard Print Tanks</span>
+              <span class="cfc-role-tag">FRONTIER RAIDERS</span>
+              <span class="cfc-style-tag">BOOST · ORDNANCE</span>
+            </div>
+            <div class="cfc-fleet-preview" aria-hidden="true">
+              <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_freehold.png" data-sprite-src="assets/sprites/frigate_freehold.png" alt="" />
+              <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_freehold.png" data-sprite-src="assets/sprites/corvette_freehold.png" alt="" />
+              <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_freehold_0.png" data-sprite-src="assets/sprites/fighter_freehold_0.png" alt="" />
             </div>
             <h3 class="cfc-name">THE FREEHOLD</h3>
-            <p class="cfc-blurb">Welded kitbash raiders running hot boost thrusters and brutal close-range kinetics, flak, and missile salvos.</p>
-            <div class="cfc-traits">
-              <span>🔥 Burst Boost &amp; Kinetics</span>
-              <span>◆ Scrap-Forged Ordnance</span>
+            <p class="cfc-blurb">Boost-heavy scrap raiders packed with shrapnel, flak, and rockets.</p>
+            <div class="cfc-stat-bars">
+              <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:86%"></div></div></div>
+              <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:70%"></div></div></div>
+              <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:42%"></div></div></div>
             </div>
-            <span class="cfc-cta">SIGN FREEHOLD CONTRACT →</span>
+            <span class="cfc-cta">FLY FOR THE FREEHOLD →</span>
           </button>
         </div>
 
@@ -444,24 +460,24 @@
               <div class="camp-step-switcher" role="tablist" aria-label="Campaign Turn Steps">
                 <button type="button" id="btn-camp-step-map" class="camp-step-btn selected" data-camp-step="map" aria-selected="true">
                   <span class="cstep-num">1</span>
-                  <span id="camp-ops-tab-label">OPS MAP</span>
+                  <span id="camp-ops-tab-label">PICK MISSION</span>
                 </button>
                 <span class="cstep-arrow" aria-hidden="true">→</span>
                 <button type="button" id="btn-camp-step-ready" class="camp-step-btn" data-camp-step="ready" aria-selected="false">
                   <span class="cstep-num">2</span>
                   <span>READY ROOM</span>
-                  <span id="camp-drydock-badge" class="camp-drawer-badge">⚙ 35</span>
+                  <span id="camp-drydock-badge" class="camp-drawer-badge" title="Salvage — spend on ship upgrades in the Ready Room">⚙ 35 SALVAGE</span>
                   <span id="camp-ready-alert-dot" class="camp-alert-dot hidden" aria-hidden="true"></span>
                 </button>
               </div>
 
               <div class="camp-ribbon-pills">
-                <span class="campaign-act-pill" id="camp-act-pill">ACT 1 · COLD PEACE</span>
-                <span class="campaign-draft-pill" id="camp-draft-pill" title="Commander Neural-Sync Clone Count (Tour / Vessel / Print)">TOUR #1</span>
-                <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Prestige (0-2 Low: Handler Wingman · 3-6 Normal · 7-10 High: Prototype Gear)">PR 4/10</span>
-                <span class="campaign-salvage-pill" id="camp-salvage-pill" title="Salvage — spend at Drydock in Ready Room">⚙ 35</span>
-                <span class="campaign-progress-text" id="camp-progress-text">DAY 1</span>
-                <button type="button" id="btn-camp-new-run" class="camp-mini-btn warn" title="Start a New Campaign Run (Pick Faction)">NEW RUN</button>
+                <span class="campaign-act-pill hidden" id="camp-act-pill">ACT 1 · COLD PEACE</span>
+                <span class="campaign-draft-pill hidden" id="camp-draft-pill">TOUR #1</span>
+                <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Faction Standing (0-10): 7+ unlocks Prototype upgrades · 2 or lower assigns a Handler wingman">STANDING 4/10</span>
+                <span class="campaign-salvage-pill hidden" id="camp-salvage-pill">⚙ 35</span>
+                <span class="campaign-progress-text hidden" id="camp-progress-text">DAY 1</span>
+                <button type="button" id="btn-camp-new-run" class="camp-mini-btn warn" title="Start a New Campaign (Choose Faction)">NEW RUN</button>
               </div>
             </div>
 
@@ -476,7 +492,7 @@
                     <div class="camp-clock-track">
                       <div id="camp-clock-fill" class="camp-clock-fill" style="width:0%"></div>
                     </div>
-                    <span id="camp-clock-pct" class="camp-clock-pct">0% → PIVOT 1</span>
+                    <span id="camp-clock-pct" class="camp-clock-pct">0% → FLASHPOINT</span>
                   </div>
 
                   <div class="campaign-canvas-wrap">
@@ -501,10 +517,10 @@
 
                   <!-- Clean 1-Row Intel Bar: Union Trust + Clickable Rival Supply Popover -->
                   <div class="camp-intel-footer">
-                    <div class="camp-union-inline">
+                    <div class="camp-union-inline" title="Aravel Union Trust: High trust grants free Union Favors in Ready Room; firing on Union ships lowers trust">
                       <div class="camp-strip-head">
                         <span class="field-label">UNION TRUST</span>
-                        <span id="camp-union-stage-tag" class="camp-union-stage stage-1">STAGE 1 · OPEN DOORS (74%)</span>
+                        <span id="camp-union-stage-tag" class="camp-union-stage stage-1">OPEN DOORS (74%)</span>
                       </div>
                       <div class="camp-trust-track">
                         <div id="camp-union-trust-fill" class="camp-trust-fill" style="width:74%"></div>
@@ -514,7 +530,7 @@
 
                     <div class="camp-supply-wrap">
                       <button type="button" id="btn-camp-supply-toggle" class="camp-supply-summary-btn" aria-expanded="false" aria-controls="camp-supply-popover">
-                        <span id="camp-econ-heading" class="cssb-label">CONCORD SUPPLY</span>
+                        <span id="camp-econ-heading" class="cssb-label">RIVAL SUPPLY</span>
                         <span id="camp-supply-summary-status" class="cssb-status">5/5 OK ▾</span>
                       </button>
                       <div id="camp-supply-popover" class="camp-supply-popover hidden" role="dialog" aria-label="Rival Supply Line Status">
@@ -539,8 +555,7 @@
                   <div id="camp-sec-passage" class="camp-passage-banner hidden"></div>
 
                   <div class="camp-ops-heading-row">
-                    <span class="field-label">PICK 1 OF 3 LIVE OPERATIONS</span>
-                    <span class="camp-ops-sub-hint">Skipped ops resolve off-screen</span>
+                    <span class="field-label">PICK A MISSION</span>
                   </div>
 
                   <!-- 3 Streamlined Op Cards -->

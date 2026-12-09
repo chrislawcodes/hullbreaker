@@ -3548,15 +3548,8 @@
       this.world.tacticalPaused = false;
       this.hud.setScreenState('PLAYING', this.matchStats);
       this.hud.updateAptitudeHUD(this.aptitudeTest);
-      this.hud.showCombatRadioToast(
-        {
-          speaker: 'NEURAL-SYNC EVAL',
-          role: 'PROCTOR',
-          color: '#38bdf8',
-          text: 'Stage 1: Hold W to thrust, Shift to burst-boost, aim with Mouse, and destroy Target Drone 01.'
-        },
-        6.0
-      );
+      const toastBox = document.getElementById('combat-radio-toast');
+      if (toastBox) toastBox.classList.add('hidden');
       this.canvas.focus();
     }
 
@@ -3580,9 +3573,9 @@
       const player = this.world.player;
       const px = player ? player.body.x : 0;
       const py = player ? player.body.y : 0;
-      const ang = player ? player.body.angle : 0;
-      const cx = px + Math.cos(ang) * 580;
-      const cy = py + Math.sin(ang) * 580;
+      // Always spawn cleanly to the right in clear horizontal view (never behind top HUD)
+      const cx = px + 540;
+      const cy = py;
 
       const corv = new HB.Ship({
         id: 'apt_test_corvette',
@@ -3595,7 +3588,7 @@
         presetId: 'escort_flak',
         x: cx,
         y: cy,
-        angle: Math.atan2(py - cy, px - cx),
+        angle: Math.PI,
         colors: {
           hull: '#e8d8d8',
           trim: '#e11d48',
@@ -3651,23 +3644,14 @@
             apt.stage = 2;
             apt.transitionTimer = 0;
             this._spawnAptitudeCorvette();
-            this.hud.showCombatRadioToast(
-              {
-                speaker: 'NEURAL-SYNC EVAL',
-                role: 'STAGE 2 / 2',
-                color: '#f59e0b',
-                text: 'Shielded Test Corvette inbound! CYAN (LMB) melts Shields 1.5× · AMBER (RMB) shreds Hull 1.5×.'
-              },
-              7.0
-            );
           }
         }
       } else if (apt.stage === 2) {
         const corv = this.world.ships.find((s) => s && s.aptitudeRole === 'corvette');
         if (corv && corv.alive) {
-          // Keep shield raised while it still has energy so the pilot clearly sees Cyan LMB melting it
+          // Keep shield raised while it has energy so the pilot clearly sees Cyan LMB draining it
           if (corv.energy > 18) corv.shieldActive = true;
-          if (corv.energy < corv.maxEnergy * 0.84 || corv.hull < corv.maxHull * 0.92) {
+          if (!corv.shieldActive || corv.energy < corv.maxEnergy * 0.48) {
             apt.shieldDamaged = true;
           }
         } else {
@@ -3682,9 +3666,9 @@
                 speaker: 'NEURAL-SYNC EVAL',
                 role: 'CERTIFIED',
                 color: '#34d399',
-                text: 'NEURAL-SYNC CERTIFIED! Three Aravel Powers are bidding for your Helmet contract...'
+                text: 'NEURAL-SYNC CERTIFIED — Opening sponsor contracts...'
               },
-              3.5
+              3.0
             );
           }
           apt.transitionTimer += dt;

@@ -4684,7 +4684,6 @@
       const elPriTitle = document.getElementById('landing-primary-title');
       const elPriSub = document.getElementById('landing-primary-sub');
       const elCampTitle = document.getElementById('landing-campaign-title');
-      const elCampSub = document.getElementById('landing-campaign-sub');
       const elReplay = document.getElementById('btn-landing-replay-test');
 
       if (hasSave && this.campaign) {
@@ -4693,15 +4692,19 @@
         const cloneLbl = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : 'TOUR #1';
         const actNum = (this.campaign.state && this.campaign.state.act) || 1;
         if (elPriTitle) elPriTitle.textContent = 'CONTINUE CAMPAIGN';
-        if (elPriSub) elPriSub.textContent = `${facName} · ${cloneLbl} · ACT ${actNum}`;
+        if (elPriSub) {
+          elPriSub.textContent = `${facName} · ${cloneLbl} · ACT ${actNum}`;
+          elPriSub.classList.remove('hidden');
+        }
         if (elCampTitle) elCampTitle.textContent = 'NEW CAMPAIGN';
-        if (elCampSub) elCampSub.textContent = 'Pick a faction & start fresh';
         if (elReplay) elReplay.classList.remove('hidden');
       } else {
         if (elPriTitle) elPriTitle.textContent = 'START APTITUDE TEST';
-        if (elPriSub) elPriSub.textContent = '45-second live flight qualification → Pick your faction';
+        if (elPriSub) {
+          elPriSub.textContent = '';
+          elPriSub.classList.add('hidden');
+        }
         if (elCampTitle) elCampTitle.textContent = 'CAMPAIGN';
-        if (elCampSub) elCampSub.textContent = 'Pick faction & begin directly';
         if (elReplay) elReplay.classList.add('hidden');
       }
     }
@@ -4711,14 +4714,18 @@
       const elEye = document.getElementById('contract-eyebrow');
       const elSub = document.getElementById('contract-sub');
       if (elEye) {
-        elEye.textContent = fromAptitude
-          ? 'NEURAL-SYNC CERTIFIED · THREE POWERS BIDDING FOR YOUR CONTRACT'
-          : 'NEW CAMPAIGN · CHOOSE YOUR SPONSORING POWER';
+        elEye.textContent = fromAptitude ? 'APTITUDE TEST PASSED' : 'NEW CAMPAIGN';
       }
       if (elSub) {
-        elSub.textContent = fromAptitude
-          ? 'Qualification passed. Only top aces receive Neural-Sync Helmets. If your hull breaks in Aravel, your sponsor decants a fresh clone—and docks your Prestige.'
-          : 'Choose which outsider power sponsors your Neural-Sync Helmet contract in the Aravel Reach.';
+        elSub.textContent = "Pick the fleet you'll command in the Aravel Reach.";
+      }
+      if (this.overlayContract && HB.INLINE_SPRITE_URLS) {
+        this.overlayContract.querySelectorAll('img[data-sprite-src]').forEach((img) => {
+          const key = img.getAttribute('data-sprite-src');
+          if (key && HB.INLINE_SPRITE_URLS[key]) {
+            img.src = HB.INLINE_SPRITE_URLS[key];
+          }
+        });
       }
       this.setScreenState('CONTRACT');
     }
@@ -4977,21 +4984,21 @@
           const moveDone = Boolean(apt.moved && apt.boosted);
           const droneDone = Boolean(apt.droneKilled);
           elSteps.innerHTML =
-            `<div class="apt-step${moveDone ? ' done' : ''}"><span class="apt-check">${moveDone ? '✓' : '○'}</span><span>Fly &amp; Boost (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Shift</kbd>)</span></div>` +
-            `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Aim &amp; destroy Target Drone (<kbd>LMB</kbd> / <kbd>RMB</kbd>)</span></div>`;
+            `<div class="apt-step${moveDone ? ' done' : ''}"><span class="apt-check">${moveDone ? '✓' : '○'}</span><span>Turn (<kbd>A</kbd><kbd>D</kbd>), Thrust (<kbd>W</kbd>) &amp; Boost (<kbd>Shift</kbd>)</span></div>` +
+            `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone (<kbd>LMB</kbd> / <kbd>RMB</kbd>)</span></div>`;
         } else {
           const shieldDone = Boolean(apt.shieldDamaged);
           const corvDone = Boolean(apt.corvetteKilled);
           elSteps.innerHTML =
-            `<div class="apt-step${shieldDone ? ' done' : ''}"><span class="apt-check">${shieldDone ? '✓' : '○'}</span><span>Break Corvette Front Shield with <strong>CYAN (<kbd>LMB</kbd>)</strong></span></div>` +
-            `<div class="apt-step${corvDone ? ' done' : ''}"><span class="apt-check">${corvDone ? '✓' : '○'}</span><span>Shred Hull with <strong>AMBER (<kbd>RMB</kbd>)</strong> &amp; destroy Test Corvette</span></div>`;
+            `<div class="apt-step${shieldDone ? ' done' : ''}"><span class="apt-check">${shieldDone ? '✓' : '○'}</span><span>Break Corvette Shield with <strong>CYAN (<kbd>LMB</kbd>)</strong></span></div>` +
+            `<div class="apt-step${corvDone ? ' done' : ''}"><span class="apt-check">${corvDone ? '✓' : '○'}</span><span>Shred Hull with <strong>AMBER (<kbd>RMB</kbd>)</strong> &amp; destroy Corvette</span></div>`;
         }
       }
       if (elTip) {
         elTip.textContent =
           apt.stage === 1
-            ? 'Mouse aims your guns · Hold W to thrust, Shift to burst-boost.'
-            : 'Combat Law: CYAN (LMB) deals 1.5× to Shields · AMBER (RMB) deals 1.5× to Hull.';
+            ? 'Aim your nose at the yellow lead diamond ◊ to hit moving targets.'
+            : 'CYAN (LMB) drains enemy Reactor to drop shields · AMBER (RMB) shreds Hull.';
       }
     }
 
@@ -5398,11 +5405,11 @@
       }
       if (elDraftPill) elDraftPill.textContent = cloneLabel;
       if (elPrPill) {
-        elPrPill.textContent = `PR ${prestige}/10`;
+        elPrPill.textContent = `STANDING ${prestige}/10`;
         elPrPill.className = `campaign-prestige-pill${prBand === 'low' ? ' band-low' : prBand === 'high' ? ' band-high' : ''}`;
       }
       if (elSalvagePill) elSalvagePill.textContent = `⚙ ${salvage}`;
-      if (elDryBadge) elDryBadge.textContent = `⚙ ${salvage}`;
+      if (elDryBadge) elDryBadge.textContent = `⚙ ${salvage} SALVAGE`;
       if (elDrySalvage) elDrySalvage.textContent = `⚙ ${salvage} SALVAGE`;
       if (elProg) elProg.textContent = `DAY ${this.campaign.getDay()}`;
 
@@ -5419,8 +5426,8 @@
         elClockPct.textContent = st.campaignCompleted
           ? 'GATE SECURED ✓'
           : isPivotReady
-            ? '100% · PIVOT READY!'
-            : `${clockPct}% → PIVOT ${actDef.act}`;
+            ? '100% · FLASHPOINT READY!'
+            : `${clockPct}% → FLASHPOINT`;
       }
 
       // Reactive 1984 OVA Radio Chatter Strip
@@ -5443,7 +5450,7 @@
       const elUFill = document.getElementById('camp-union-trust-fill');
       const elUDesc = document.getElementById('camp-union-desc');
       if (elUStage) {
-        elUStage.textContent = `${uStage.code} · ${uStage.label} (${Math.round(st.unionTrust)}%)`;
+        elUStage.textContent = `${uStage.label} (${Math.round(st.unionTrust)}%)`;
         elUStage.className = `camp-union-stage stage-${uStage.stage}`;
       }
       if (elUFill) elUFill.style.width = `${Math.round(st.unionTrust)}%`;
@@ -5452,7 +5459,7 @@
       // Primary Rival Supply Strip + Compact 1-Row Intel Footer Summary
       const mainRival = (prof && prof.rivals && prof.rivals[0]) || 'concord';
       const elEconHead = document.getElementById('camp-econ-heading');
-      if (elEconHead) elEconHead.textContent = `${mainRival.toUpperCase()} SUPPLY LINES`;
+      if (elEconHead) elEconHead.textContent = `${mainRival.toUpperCase()} SUPPLY`;
       const elSupply = document.getElementById('camp-supply-pills');
       const elSupplyStatus = document.getElementById('camp-supply-summary-status');
       const btnSupplyToggle = document.getElementById('btn-camp-supply-toggle');
@@ -5480,7 +5487,7 @@
         }
       }
 
-      // Selected Sector Compact Strip
+      // Selected Sector Compact Strip (show passage alert only on active collapse/restriction)
       const secId = (selectedOp && selectedOp.sectorId) || this.campaignSelectedSectorId;
       const sec = cd.getSector(secId) || cd.SECTORS[0];
       const revealed = Boolean(st.revealedSectors[sec.id]);
@@ -5490,37 +5497,34 @@
         concord: 'MERIDIAN CONCORD',
         freehold: 'THE FREEHOLD',
         union: 'ARAVEL UNION',
-        unclaimed: 'UNCHARTED / FOG'
+        unclaimed: 'UNCHARTED'
       };
       const elZone = document.getElementById('camp-sec-zone');
       const elName = document.getElementById('camp-sec-name');
       const elOwner = document.getElementById('camp-sec-owner');
       const elPass = document.getElementById('camp-sec-passage');
-      if (elZone) elZone.textContent = `${sec.zone}${sec.au ? ` · ${sec.au} AU` : ''}`;
+      if (elZone) elZone.textContent = sec.zone;
       if (elName) elName.textContent = revealed ? sec.name : `? ${sec.name}`;
       if (elOwner) elOwner.textContent = ownerLabels[owner] || owner.toUpperCase();
       if (elPass) {
-        if (sec.beltPassage) {
-          let passTxt = sec.beltPassage;
-          if (sec.id === 'lantern_cut' && (st.lanternCutCollapsedTurns || 0) > 0) {
-            passTxt = `LANTERN CUT COLLAPSED (${st.lanternCutCollapsedTurns}t) · Rocks sealed channel`;
-          } else if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
-            passTxt = 'PUBLIC DRYDOCK · RESTRICTED (Union Stage 2+ Paranoia)';
-          }
-          elPass.textContent = passTxt;
+        if (sec.id === 'lantern_cut' && (st.lanternCutCollapsedTurns || 0) > 0) {
+          elPass.textContent = `LANTERN CUT COLLAPSED (${st.lanternCutCollapsedTurns} turns) · Passage sealed`;
+          elPass.classList.remove('hidden');
+        } else if (sec.id === 'dusk_yard' && !uStage.duskYardOpen) {
+          elPass.textContent = 'DUSK YARD RESTRICTED · Low Union Trust';
           elPass.classList.remove('hidden');
         } else {
           elPass.classList.add('hidden');
         }
       }
 
-      // Streamlined Pick 1 of 3 Live Procedural Op Cards (2 clean tags + special badge only when applicable)
+      // Streamlined Pick 1 of 3 Live Mission Cards (plain-English GOAL & BONUS)
       const elOpsTabLbl = document.getElementById('camp-ops-tab-label');
       if (elOpsTabLbl) {
         elOpsTabLbl.textContent =
           turnOps.length === 1 && turnOps[0].isPivot
-            ? `★ ${turnOps[0].code}`
-            : `SELECT OPERATION (${turnOps.length})`;
+            ? `★ FLASHPOINT`
+            : `PICK MISSION (${turnOps.length})`;
       }
       const elOpsList = document.getElementById('camp-turn-ops-list');
       if (elOpsList) {
@@ -5540,15 +5544,14 @@
               op.isUnderdog ||
                 op.isFollowUp ||
                 op.isWreckRecovery ||
-                op.isPivot ||
-                (op.tag3 && op.tag3 !== 'CLEAN OP')
+                op.isPivot
             );
             const t3Cls = op.isUnderdog || op.isPivot ? 't-risk' : 't-special';
             const tag3Html = hasSpecial
               ? `<span class="op-tag ${t3Cls}">${op.tag3 || 'SPECIAL'}</span>`
               : '';
             const tiersHtml = isSel
-              ? `<div class="op-card-tiers"><strong>T1 SAFE:</strong> ${op.tier1Desc}<br/><strong>T2 GREED:</strong> ${op.tier2Desc}</div>`
+              ? `<div class="op-card-tiers"><strong>GOAL:</strong> ${op.tier1Desc}<br/><strong>BONUS:</strong> ${op.tier2Desc}</div>`
               : '';
             return (
               `<button type="button" class="${cls}" data-select-op="${op.id}">` +
@@ -5558,7 +5561,7 @@
               `</div>` +
               `<div class="op-card-tags">` +
               `<span class="op-tag t-mode">${op.tag1 || op.modeLabel}</span>` +
-              `<span class="op-tag t-stake">${op.tag2 || `+${op.clockDelta || 25}% CLOCK`}</span>` +
+              `<span class="op-tag t-stake">${op.tag2 || `+${op.clockDelta || 25}% TENSION`}</span>` +
               tag3Html +
               `</div>` +
               tiersHtml +
@@ -6096,13 +6099,7 @@
         ctx.restore();
       });
 
-      // Subtle bottom-left zoom / orbit legend hint
-      ctx.save();
-      ctx.font = '700 9px ui-monospace, Menlo, Consolas, monospace';
-      ctx.fillStyle = 'rgba(148, 175, 206, 0.55)';
-      ctx.textAlign = 'left';
-      ctx.fillText(`ZOOM ${zoom.toFixed(2)}x · DRAG TO PAN · WHEEL TO ZOOM · ORBITS ADVANCE +5 DAYS/TURN`, 10, h - 8);
-      ctx.restore();
+      // Keep bottom margin clean so outer-rim sector nodes breathe clearly
     }
 
     update(world, camera) {

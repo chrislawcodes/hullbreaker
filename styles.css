@@ -8105,5 +8105,104 @@ body {
   line-height: 1.45;
 }
 
+/* Visual Faction Picker Showcase (Ship Formation + Comparable Stat Bars) */
+.cfc-role-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2f1ff;
+}
+.cfc-treaty .cfc-role-tag { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+.cfc-concord .cfc-role-tag { background: rgba(225, 29, 72, 0.2); color: #fda4af; }
+.cfc-freehold .cfc-role-tag { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+.cfc-style-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.cfc-fleet-preview {
+  position: relative;
+  height: 124px;
+  margin: 4px 0 2px;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 55%, rgba(56, 189, 248, 0.14), rgba(5, 10, 20, 0.92) 72%);
+  border: 1px solid rgba(148, 175, 206, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  padding: 8px 10px;
+}
+.cfc-concord .cfc-fleet-preview {
+  background: radial-gradient(circle at 50% 55%, rgba(225, 29, 72, 0.16), rgba(14, 6, 12, 0.92) 72%);
+}
+.cfc-freehold .cfc-fleet-preview {
+  background: radial-gradient(circle at 50% 55%, rgba(245, 158, 11, 0.16), rgba(14, 10, 4, 0.92) 72%);
+}
+
+.cfc-ship {
+  object-fit: contain;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
+  transition: transform 0.2s ease;
+}
+.cfc-frigate {
+  width: 96px;
+  height: 96px;
+}
+.cfc-corvette {
+  width: 68px;
+  height: 68px;
+}
+.cfc-fighter {
+  width: 44px;
+  height: 44px;
+}
+.contract-faction-card:hover .cfc-ship {
+  transform: rotate(-90deg) scale(1.06);
+}
+
+.cfc-stat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 175, 206, 0.15);
+}
+.cfc-stat-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #9cb3cc;
+}
+.cfc-bar-track {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.cfc-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+}
+.fill-treaty { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.fill-concord { background: linear-gradient(90deg, #be123c, #fb7185); }
+.fill-freehold { background: linear-gradient(90deg, #d97706, #fbbf24); }
+
+
 
 
