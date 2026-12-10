@@ -5549,31 +5549,23 @@
           this._campDragActive = false;
         });
 
-        const getMapTransform = () => {
-          const rect = this.elCampaignCanvas.getBoundingClientRect();
-          const w = Math.max(360, rect.width || 720);
-          const h = Math.max(240, rect.height || 440);
-          const zoom = this.campaignMapZoom || 1.0;
-          const R = Math.min(w, h) * 0.425 * zoom;
-          const cx = w * 0.5 + (this.campaignMapPanX || 0);
-          const cy = h * 0.485 + (this.campaignMapPanY || 0);
-          return { rect, w, h, cx, cy, R, zoom };
-        };
-
         const hitSector = (clientX, clientY) => {
           const cd = HB.CampaignData;
           if (!cd || !cd.SECTORS || !this.campaign) return null;
-          const xf = getMapTransform();
-          const mx = clientX - xf.rect.left;
-          const my = clientY - xf.rect.top;
+          const rect = this.elCampaignCanvas.getBoundingClientRect();
+          const proj = this._getCampaignMapProjector(
+            Math.max(360, rect.width || 720),
+            Math.max(240, rect.height || 440)
+          );
+          const mx = clientX - rect.left;
+          const my = clientY - rect.top;
           let best = null;
-          let bestDist = 26;
+          let bestDist = 30;
           for (let i = 0; i < cd.SECTORS.length; i++) {
             const s = cd.SECTORS[i];
             const np = this.campaign.getSectorNormPos(s.id);
-            const px = xf.cx + np.x * xf.R;
-            const py = xf.cy + np.y * xf.R;
-            const d = Math.hypot(mx - px, my - py);
+            const pt = proj.project(np.x, np.y);
+            const d = Math.hypot(mx - pt.x, my - pt.y);
             if (d < bestDist) {
               bestDist = d;
               best = s.id;
@@ -5604,6 +5596,12 @@
           const hit = hitSector(e.clientX, e.clientY);
           if (hit) {
             this.campaignSelectedSectorId = hit;
+            if (this.campaign && typeof this.campaign.getTurnOps === 'function') {
+              const matchOp = this.campaign.getTurnOps().find((o) => o && o.sectorId === hit);
+              if (matchOp && typeof this.campaign.selectOp === 'function') {
+                this.campaign.selectOp(matchOp.id);
+              }
+            }
             this.syncCampaignUI();
           }
         });
@@ -6135,6 +6133,27 @@
       this.redrawCampaignMap();
     }
 
+    /**
+     * High-angle top-down Expanse CIC perspective projector (looking DOWN from above:
+     * bottom/front edge ny > 0 appears slightly closer/wider, top/far edge ny < 0 recedes).
+     */
+    _getCampaignMapProjector(w, h) {
+      const zoom = this.campaignMapZoom || 1.0;
+      const R = Math.min(w * 0.56, h * 0.54) * zoom;
+      const cx = w * 0.5 + (this.campaignMapPanX || 0);
+      const cy = h * 0.49 + (this.campaignMapPanY || 0);
+      const squashY = 0.85;
+      const project = (nx, ny) => {
+        const persp = 1 / (1 - ny * 0.14);
+        return {
+          x: cx + nx * R * persp,
+          y: cy + ny * R * squashY * persp,
+          persp
+        };
+      };
+      return { w, h, cx, cy, R, zoom, squashY, project };
+    }
+
     redrawCampaignMap() {
       const canvas = this.elCampaignCanvas;
       if (!canvas || !this.campaign || !HB.CampaignData) return;
@@ -6142,8 +6161,8 @@
       if (!ctx) return;
 
       const rect = canvas.getBoundingClientRect();
-      const w = Math.max(360, Math.round(rect.width || canvas.width || 720));
-      const h = Math.max(240, Math.round(rect.height || canvas.height || 440));
+      const w = Math.max(360, Math.round(rect.width || canvas.width || 760));
+      const h = Math.max(240, Math.round(rect.height || canvas.height || 520));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
@@ -6151,185 +6170,141 @@
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const zoom = this.campaignMapZoom || 1.0;
-      const R = Math.min(w, h) * 0.425 * zoom;
-      const cx = w * 0.5 + (this.campaignMapPanX || 0);
-      const cy = h * 0.485 + (this.campaignMapPanY || 0);
+      const proj = this._getCampaignMapProjector(w, h);
+      const { cx, cy, R, zoom, project } = proj;
       const cd = HB.CampaignData;
       const st = this.campaign.state;
-      const nextMission = this.campaign.getNextMission();
       const activeRaidLane = this.campaign.getActiveRaidLane();
+      const animT = this.campaignMapAnimTime || 0;
 
       const FACTION_COLS = {
         treaty: '#38bdf8',
-        concord: '#e11d48',
-        freehold: '#f59e0b',
+        concord: '#fb7185',
+        freehold: '#fbbf24',
         union: '#34d399',
         unclaimed: '#64748b'
       };
 
       const posOf = (sectorId) => {
         const np = this.campaign.getSectorNormPos(sectorId);
-        return { x: cx + np.x * R, y: cy + np.y * R };
+        return project(np.x, np.y);
       };
 
-      // Deep space backdrop & fine starfield
-      ctx.fillStyle = '#040812';
+      const drawOrbitEllipse = (normR, steps) => {
+        const n = steps || 72;
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const pt = project(Math.cos(a) * normR, Math.sin(a) * normR);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+      };
+
+      // 1. Deep-Space Radial Backdrop & Subtle Twinkling Starfield
+      const bgGrad = ctx.createRadialGradient(cx, cy, 18, cx, cy, Math.max(w, h) * 0.72);
+      bgGrad.addColorStop(0, '#091529');
+      bgGrad.addColorStop(0.65, '#050b18');
+      bgGrad.addColorStop(1, '#02050d');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(148, 175, 206, 0.04)';
-      ctx.lineWidth = 1;
-      for (let gx = 40; gx < w; gx += 40) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
-      }
-      for (let gy = 40; gy < h; gy += 40) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+
+      for (let i = 0; i < 140; i++) {
+        const h1 = Math.sin(i * 19.31 + 1.7) * 43758.5453;
+        const h2 = Math.sin(i * 91.73 + 3.1) * 24634.6345;
+        const sx = (h1 - Math.floor(h1)) * w;
+        const sy = (h2 - Math.floor(h2)) * h;
+        const sr = 0.55 + (i % 3) * 0.35;
+        const tw = 0.65 + 0.35 * Math.sin(animT * 1.6 + i);
+        ctx.fillStyle = `rgba(210, 232, 255, ${(0.14 + (i % 5) * 0.08) * tw})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // Subtle AU Distance Zone Circles (true circular solar system geometry!)
-      const auRings = [
-        { r: 0.28, label: '1.5 AU · INNER CORE' },
-        { r: 0.39, label: '' },
-        { r: 0.56, label: '3.5 AU · CINDER BELT' },
-        { r: 0.98, label: '9.6 AU · OUTER RIM' }
-      ];
+      // 2. Expanse CIC Top-Down Polar Grid & Outer Astrolabe Compass Ticks
       ctx.save();
-      ctx.setLineDash([3, 6]);
+      const polarRings = [
+        { r: 0.27, label: '1.5 AU' },
+        { r: 0.40, label: '' },
+        { r: 0.56, label: 'CINDER BELT' },
+        { r: 0.78, label: '' },
+        { r: 0.96, label: '9.6 AU · OUTER RIM' }
+      ];
       ctx.font = '700 8.5px ui-monospace, Menlo, Consolas, monospace';
       ctx.textAlign = 'center';
-      auRings.forEach((ring) => {
-        ctx.strokeStyle = 'rgba(148, 175, 206, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R * ring.r, 0, Math.PI * 2);
+      for (let ri = 0; ri < polarRings.length; ri++) {
+        const ring = polarRings[ri];
+        drawOrbitEllipse(ring.r, 84);
+        ctx.strokeStyle =
+          ri === polarRings.length - 1
+            ? 'rgba(116, 186, 238, 0.24)'
+            : 'rgba(86, 168, 226, 0.13)';
+        ctx.lineWidth = ri === polarRings.length - 1 ? 1.15 : 0.9;
         ctx.stroke();
         if (ring.label) {
-          ctx.fillStyle = 'rgba(148, 175, 206, 0.38)';
-          ctx.fillText(ring.label, cx, cy - R * ring.r - 4);
+          const topPt = project(0, -ring.r);
+          ctx.fillStyle = 'rgba(148, 190, 226, 0.42)';
+          ctx.fillText(ring.label, topPt.x, topPt.y - 5);
         }
-      });
+      }
+
+      // 24 subtle azimuth ticks around outer compass rim + 8 faint radial spokes
+      for (let k = 0; k < 24; k++) {
+        const ang = (k / 24) * Math.PI * 2;
+        const isMajor = k % 3 === 0;
+        const p0 = project(Math.cos(ang) * (isMajor ? 0.14 : 0.93), Math.sin(ang) * (isMajor ? 0.14 : 0.93));
+        const p1 = project(Math.cos(ang) * 0.985, Math.sin(ang) * 0.985);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = isMajor ? 'rgba(86, 168, 226, 0.085)' : 'rgba(125, 211, 252, 0.22)';
+        ctx.lineWidth = isMajor ? 0.85 : 1.0;
+        ctx.stroke();
+      }
       ctx.restore();
 
-      // Massive 360° Cinder Belt (wide band r=0.39..0.56 with 280 orbiting deterministic rock flecks + visibly carved crossings!)
+      // 3. Tilted 360° Cinder Belt Debris Field (340 crisp dust & rock flecks with carved crossings!)
       ctx.save();
-      ctx.strokeStyle = 'rgba(100, 116, 139, 0.12)';
-      ctx.lineWidth = Math.max(22, R * 0.17);
-      ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.475, 0, Math.PI * 2);
+      drawOrbitEllipse(0.48, 84);
+      ctx.strokeStyle = 'rgba(120, 152, 188, 0.09)';
+      ctx.lineWidth = Math.max(24, R * 0.155);
       ctx.stroke();
 
       const angCinder = this.campaign.getSectorAngle('cinder_crossing');
       const angLantern = this.campaign.getSectorAngle('lantern_cut');
       const angQuiet = this.campaign.getSectorAngle('quiet');
-      const beltDrift = ((st.turn || 1) - 1) * 2.8 * (Math.PI / 180);
+      const beltDrift = ((st.turn || 1) - 1) * 2.8 * (Math.PI / 180) + animT * 0.008;
       const lanternCollapsed = (st.lanternCutCollapsedTurns || 0) > 0;
 
-      for (let i = 0; i < 280; i++) {
-        // Deterministic pseudo-random distribution across the wide belt band
+      for (let i = 0; i < 340; i++) {
         const h1 = Math.sin(i * 12.9898) * 43758.5453;
         const h2 = Math.sin(i * 78.233) * 24634.6345;
         const f1 = h1 - Math.floor(h1);
         const f2 = h2 - Math.floor(h2);
         const ang = f1 * Math.PI * 2 + beltDrift;
-        const rr = 0.395 + f2 * 0.16;
+        const rr = 0.40 + f2 * 0.158;
 
-        // Carve open visual channels at Cinder Crossing (wide), Lantern Cut (if not collapsed), and Quiet's inner core (leaving rocky mouths!)
         const dCinder = Math.abs(Math.atan2(Math.sin(ang - angCinder), Math.cos(ang - angCinder)));
         const dLantern = Math.abs(Math.atan2(Math.sin(ang - angLantern), Math.cos(ang - angLantern)));
         const dQuiet = Math.abs(Math.atan2(Math.sin(ang - angQuiet), Math.cos(ang - angQuiet)));
-        if (dCinder < 0.085) continue;
-        if (!lanternCollapsed && dLantern < 0.065) continue;
-        if (dQuiet < 0.055 && rr > 0.445 && rr < 0.515) continue;
+        if (dCinder < 0.082) continue;
+        if (!lanternCollapsed && dLantern < 0.062) continue;
+        if (dQuiet < 0.052 && rr > 0.448 && rr < 0.512) continue;
 
-        const rx = cx + Math.cos(ang) * rr * R;
-        const ry = cy + Math.sin(ang) * rr * R;
-        const sz = 0.9 + (i % 3) * 0.55;
-        ctx.fillStyle = i % 5 === 0 ? 'rgba(203, 213, 225, 0.34)' : 'rgba(148, 163, 184, 0.24)';
-        ctx.beginPath();
-        ctx.arc(rx, ry, sz, 0, Math.PI * 2);
-        ctx.fill();
+        const pt = project(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        const sz = (0.85 + (i % 3) * 0.55) * pt.persp;
+        ctx.fillStyle =
+          i % 7 === 0
+            ? 'rgba(216, 232, 248, 0.48)'
+            : i % 3 === 0
+              ? 'rgba(156, 184, 214, 0.30)'
+              : 'rgba(128, 154, 184, 0.20)';
+        ctx.fillRect(pt.x, pt.y, sz, sz);
       }
       ctx.restore();
 
-      // Faint individual Keplerian orbit tracks & trailing motion wakes
-      ctx.save();
-      cd.SECTORS.forEach((s) => {
-        const revealed = Boolean(st.revealedSectors[s.id]);
-        if (!revealed && s.r > 0.6) return;
-        const ang = this.campaign.getSectorAngle(s.id);
-        ctx.strokeStyle = 'rgba(148, 175, 206, 0.065)';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.arc(cx, cy, s.r * R, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Short trailing wake arc showing slow counterclockwise orbital motion
-        const wakeLen = Math.min(0.45, Math.max(0.08, (s.orbitDegPerTurn || 1.5) * 0.032));
-        ctx.strokeStyle = (s.color || '#94a3b8') + '44';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, s.r * R, ang - wakeLen, ang);
-        ctx.stroke();
-      });
-      ctx.restore();
-
-      // Dynamic Curved Freighter Trade Lanes (routing cleanly around ARAVEL through best open public crossing!)
-      if (this.campaignShowLanes) {
-        cd.TRADE_LANES.forEach((lane, lIdx) => {
-          const isRaidLane = activeRaidLane && activeRaidLane.id === lane.id;
-          const nodeIds = this.campaign.getLaneNodes(lane);
-          const pts = nodeIds.map((nid) => posOf(nid));
-          ctx.save();
-          ctx.strokeStyle = lane.color + (isRaidLane ? 'bb' : '48');
-          ctx.lineWidth = isRaidLane ? 2.0 : 1.25;
-          if (lane.dashed) ctx.setLineDash([4, 5]);
-
-          for (let s = 0; s < pts.length - 1; s++) {
-            const p0 = pts[s];
-            const p1 = pts[s + 1];
-            // Curve midpoint gently outward away from the star so freighters never cut straight through Aravel
-            const mx = (p0.x + p1.x) * 0.5;
-            const my = (p0.y + p1.y) * 0.5;
-            const dStar = Math.hypot(mx - cx, my - cy);
-            const push = dStar < R * 0.24 ? (R * 0.26 - dStar) : 14;
-            const angOut = dStar > 1 ? Math.atan2(my - cy, mx - cx) : s;
-            const cpx = mx + Math.cos(angOut) * push;
-            const cpy = my + Math.sin(angOut) * push;
-
-            ctx.beginPath();
-            ctx.moveTo(p0.x, p0.y);
-            ctx.quadraticCurveTo(cpx, cpy, p1.x, p1.y);
-            ctx.stroke();
-
-            // Animated freighter pip gliding along quadratic curve
-            const t = (this.campaignMapAnimTime * 0.16 + lIdx * 0.27 + s * 0.33) % 1;
-            const u = 1 - t;
-            const fx = u * u * p0.x + 2 * u * t * cpx + t * t * p1.x;
-            const fy = u * u * p0.y + 2 * u * t * cpy + t * t * p1.y;
-            ctx.fillStyle = isRaidLane ? '#fde68a' : lane.color;
-            ctx.beginPath();
-            ctx.arc(fx, fy, isRaidLane ? 2.8 : 2.0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.setLineDash([]);
-          ctx.restore();
-        });
-      }
-
-      // Central Star: ARAVEL
-      const starGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 22);
-      starGrad.addColorStop(0, '#fff7ed');
-      starGrad.addColorStop(0.35, '#fbbf24');
-      starGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = starGrad;
-      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '800 8.5px ui-monospace, Menlo, Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fde68a';
-      ctx.fillText('ARAVEL', cx, cy + 15);
-
-      // Active missions indexed 1..3 so map pins match the numbered mission cards on the right
+      // Active missions indexed 1..3
       const turnOps = this.campaign.getTurnOps ? this.campaign.getTurnOps() : [];
       const selectedOp = this.campaign.getSelectedOp ? this.campaign.getSelectedOp() : null;
       const opsBySector = {};
@@ -6343,111 +6318,356 @@
         });
       });
 
-      // Pass 1: Draw revealed sectors (plus any mission sector), dimming non-mission sectors so active ops pop!
+      // 4. Individual Orbital Ellipses (highlight selected mission's orbital track!)
+      ctx.save();
       cd.SECTORS.forEach((s) => {
+        const revealed = Boolean(st.revealedSectors[s.id]);
+        const hasMission = Boolean(opsBySector[s.id]);
+        if (!revealed && !hasMission) return;
+        if (s.beltCrossing || s.isPublicCrossing) return;
+        const isSelOrbit = Boolean(
+          (selectedOp && selectedOp.sectorId === s.id) || s.id === this.campaignSelectedSectorId
+        );
+        drawOrbitEllipse(s.r, 72);
+        ctx.strokeStyle = isSelOrbit ? 'rgba(56, 189, 248, 0.42)' : 'rgba(125, 178, 224, 0.13)';
+        ctx.lineWidth = isSelOrbit ? 1.35 : 0.85;
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 5. Optional Freighter Trade Lanes (when ROUTES toggle enabled)
+      if (this.campaignShowLanes) {
+        cd.TRADE_LANES.forEach((lane, lIdx) => {
+          const isRaidLane = activeRaidLane && activeRaidLane.id === lane.id;
+          const nodeIds = this.campaign.getLaneNodes(lane);
+          const pts = nodeIds.map((nid) => posOf(nid));
+          ctx.save();
+          ctx.strokeStyle = lane.color + (isRaidLane ? 'bb' : '55');
+          ctx.lineWidth = isRaidLane ? 2.0 : 1.25;
+          if (lane.dashed) ctx.setLineDash([4, 5]);
+          for (let s = 0; s < pts.length - 1; s++) {
+            const p0 = pts[s];
+            const p1 = pts[s + 1];
+            const mx = (p0.x + p1.x) * 0.5;
+            const my = (p0.y + p1.y) * 0.5;
+            const dStar = Math.hypot(mx - cx, my - cy);
+            const push = dStar < R * 0.24 ? R * 0.26 - dStar : 14;
+            const angOut = dStar > 1 ? Math.atan2(my - cy, mx - cx) : s;
+            const cpx = mx + Math.cos(angOut) * push;
+            const cpy = my + Math.sin(angOut) * push;
+
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.quadraticCurveTo(cpx, cpy, p1.x, p1.y);
+            ctx.stroke();
+
+            const t = (animT * 0.16 + lIdx * 0.27 + s * 0.33) % 1;
+            const u = 1 - t;
+            const fx = u * u * p0.x + 2 * u * t * cpx + t * t * p1.x;
+            const fy = u * u * p0.y + 2 * u * t * cpy + t * t * p1.y;
+            ctx.fillStyle = isRaidLane ? '#fde68a' : lane.color;
+            ctx.beginPath();
+            ctx.arc(fx, fy, isRaidLane ? 2.8 : 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.setLineDash([]);
+          ctx.restore();
+        });
+      }
+
+      // 6. Central Star: ARAVEL (Layered Volumetric Corona + Subtle Optical Flare)
+      const starPt = project(0, 0);
+      const starPulse = 1 + 0.04 * Math.sin(animT * 2.2);
+      const starRad = Math.max(14, 17 * Math.min(1.25, Math.sqrt(zoom)));
+      const corona = ctx.createRadialGradient(
+        starPt.x,
+        starPt.y,
+        starRad * 0.2,
+        starPt.x,
+        starPt.y,
+        starRad * 3.8 * starPulse
+      );
+      corona.addColorStop(0, '#ffffff');
+      corona.addColorStop(0.22, '#ffd87a');
+      corona.addColorStop(0.52, 'rgba(255, 178, 68, 0.22)');
+      corona.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = corona;
+      ctx.beginPath();
+      ctx.arc(starPt.x, starPt.y, starRad * 3.8 * starPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 232, 165, 0.38)';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(starPt.x - starRad * 2.6, starPt.y);
+      ctx.lineTo(starPt.x + starRad * 2.6, starPt.y);
+      ctx.moveTo(starPt.x, starPt.y - starRad * 1.2);
+      ctx.lineTo(starPt.x, starPt.y + starRad * 1.2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(starPt.x, starPt.y, starRad * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
+      ctx.fillText('ARAVEL', starPt.x, starPt.y + starRad * 0.85 + 11);
+
+      // Helper: Day/Night Lit 3D-feel Planet Sphere facing Aravel!
+      const drawLitPlanet = (px, py, rad, baseHex, atmoHex) => {
+        const sunAng = Math.atan2(starPt.y - py, starPt.x - px);
+        if (atmoHex) {
+          const halo = ctx.createRadialGradient(px, py, rad * 0.82, px, py, rad * 1.65);
+          halo.addColorStop(0, atmoHex + '55');
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(px, py, rad * 1.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const litX = px + Math.cos(sunAng) * rad * 0.44;
+        const litY = py + Math.sin(sunAng) * rad * 0.44;
+        const g = ctx.createRadialGradient(litX, litY, rad * 0.08, px, py, rad * 1.12);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.28, baseHex);
+        g.addColorStop(0.76, baseHex + 'aa');
+        g.addColorStop(1, '#060c1a');
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        // Crisp illuminated crescent rim facing Aravel
+        ctx.beginPath();
+        ctx.arc(px, py, rad, sunAng - 1.05, sunAng + 1.05);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+      };
+
+      // 7. Animated Expanse Curved Burn Trajectory from Faction Homeworld -> Selected Mission
+      const homeByFac = { treaty: 'osteron', concord: 'sarn', freehold: 'scrapyard' };
+      const homeId = homeByFac[st.playerFaction] || 'osteron';
+      const targetSecId = (selectedOp && selectedOp.sectorId) || this.campaignSelectedSectorId;
+      const homeSec = cd.getSector(homeId);
+      const targetSec = targetSecId ? cd.getSector(targetSecId) : null;
+      if (homeSec && targetSec && homeSec.id !== targetSec.id) {
+        const pA = posOf(homeSec.id);
+        const pB = posOf(targetSec.id);
+        const midX = (pA.x + pB.x) * 0.5;
+        const midY = (pA.y + pB.y) * 0.5;
+        // Bow arc slightly away from Aravel so burn vector never cuts through the star
+        const dMidStar = Math.hypot(midX - starPt.x, midY - starPt.y);
+        const bowDir = dMidStar > 1 ? Math.atan2(midY - starPt.y, midX - starPt.x) : -Math.PI * 0.5;
+        const bowAmt = dMidStar < R * 0.35 ? R * 0.36 - dMidStar + 18 : 26;
+        const cpX = midX + Math.cos(bowDir) * bowAmt;
+        const cpY = midY + Math.sin(bowDir) * bowAmt;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.quadraticCurveTo(cpX, cpY, pB.x, pB.y);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.quadraticCurveTo(cpX, cpY, pB.x, pB.y);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.65;
+        ctx.setLineDash([7, 5]);
+        ctx.lineDashOffset = -animT * 26;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated transit pulse pip along burn curve
+        const u = (animT * 0.26) % 1;
+        const inv = 1 - u;
+        const tx = inv * inv * pA.x + 2 * inv * u * cpX + u * u * pB.x;
+        const ty = inv * inv * pA.y + 2 * inv * u * cpY + u * u * pB.y;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Midpoint Flip & Burn amber marker
+        const fx = 0.25 * pA.x + 0.5 * cpX + 0.25 * pB.x;
+        const fy = 0.25 * pA.y + 0.5 * cpY + 0.25 * pB.y;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle top-left Expanse CIC burn vector readout
+        const nA = this.campaign.getSectorNormPos(homeSec.id);
+        const nB = this.campaign.getSectorNormPos(targetSec.id);
+        const auDist = Math.hypot(
+          nA.x * (homeSec.au || 4.0) - nB.x * (targetSec.au || 4.0),
+          nA.y * (homeSec.au || 4.0) - nB.y * (targetSec.au || 4.0)
+        );
+        const readout = `BURN VECTOR · ${homeSec.name.toUpperCase()} → ${targetSec.name.toUpperCase()} · ${Math.max(0.4, auDist).toFixed(1)} AU`;
+        ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+        const tw = ctx.measureText(readout).width;
+        ctx.fillStyle = 'rgba(4, 10, 22, 0.72)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(10, 10, tw + 16, 22);
+        ctx.strokeRect(10, 10, tw + 16, 22);
+        ctx.fillStyle = '#bae6fd';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(readout, 18, 21);
+        ctx.restore();
+      }
+
+      // 8. Pass 1: Draw Revealed Celestial Bodies (depth-sorted top to bottom for top-down overlap!)
+      const visibleSectors = cd.SECTORS.filter(
+        (s) => Boolean(st.revealedSectors[s.id]) || Boolean(opsBySector[s.id])
+      ).map((s) => ({ s, p: posOf(s.id) }));
+      visibleSectors.sort((a, b) => a.p.y - b.p.y);
+
+      visibleSectors.forEach(({ s, p }) => {
         const sectorOps = opsBySector[s.id] || [];
         const hasMission = sectorOps.length > 0;
         const revealed = Boolean(st.revealedSectors[s.id]);
-        if (!revealed && !hasMission) return; // Hide uncharted fog-of-war clutter until discovered
-
-        const p = posOf(s.id);
         const owner = revealed ? st.sectorOwners[s.id] || s.initialOwner : 'unclaimed';
         const fCol = FACTION_COLS[owner] || '#64748b';
-        const isSel = s.id === this.campaignSelectedSectorId || (selectedOp && selectedOp.sectorId === s.id);
+        const isSel =
+          s.id === this.campaignSelectedSectorId || (selectedOp && selectedOp.sectorId === s.id);
         const isHov = s.id === this.campaignHoveredSectorId;
         const primaryOp = sectorOps.find((x) => x.isSelected) || sectorOps[0] || null;
         const isSelectedOpTarget = Boolean(primaryOp && primaryOp.isSelected);
-        const sz = s.size * Math.min(1.25, Math.max(0.85, Math.sqrt(zoom)));
+        const sz = s.size * Math.min(1.3, Math.max(0.92, Math.sqrt(zoom))) * p.persp;
 
         ctx.save();
-        const baseAlpha = hasMission || isSel || isHov ? 1.0 : 0.48;
-        ctx.globalAlpha = baseAlpha;
+        ctx.globalAlpha = hasMission || isSel || isHov ? 1.0 : 0.72;
 
-        if (primaryOp) {
-          const pulse = 0.5 + 0.5 * Math.sin(this.campaignMapAnimTime * 4.2);
-          ctx.strokeStyle = primaryOp.op.isPivot
-            ? '#f59e0b'
-            : primaryOp.op.isWreckRecovery
-              ? '#facc15'
-              : isSelectedOpTarget
-                ? '#38bdf8'
-                : 'rgba(125, 211, 252, 0.72)';
-          ctx.globalAlpha = isSelectedOpTarget ? 0.55 + pulse * 0.45 : 0.38 + pulse * 0.28;
-          ctx.lineWidth = isSelectedOpTarget ? 2.4 : 1.5;
+        // Rotating Target Acquisition Reticle on selected / hovered node
+        if (isSelectedOpTarget || isSel || isHov) {
+          const rr = sz + (isSelectedOpTarget ? 10 : 7);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(animT * (isSelectedOpTarget ? 0.65 : -0.4));
+          ctx.strokeStyle = isSelectedOpTarget ? '#38bdf8' : isSel ? '#e2e8f0' : fCol;
+          ctx.lineWidth = isSelectedOpTarget ? 2.0 : 1.3;
+          for (let b = 0; b < 4; b++) {
+            const a0 = (b * Math.PI) / 2 - 0.34;
+            const a1 = (b * Math.PI) / 2 + 0.34;
+            ctx.beginPath();
+            ctx.arc(0, 0, rr, a0, a1);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (primaryOp) {
+          const pulse = 0.5 + 0.5 * Math.sin(animT * 3.8);
+          ctx.strokeStyle = primaryOp.op.isPivot ? '#f59e0b' : 'rgba(125, 211, 252, 0.55)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, sz + 5 + pulse * (isSelectedOpTarget ? 6.0 : 3.0), 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = baseAlpha;
-        }
-
-        if (isSel || isHov) {
-          ctx.strokeStyle = isSel ? '#f8fafc' : fCol;
-          ctx.lineWidth = isSel ? 2.0 : 1.3;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, sz + 4.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, sz + 5 + pulse * 3.0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         if (s.isGate) {
-          ctx.strokeStyle = '#c084fc';
-          ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.72, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = fCol;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 1.1, 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
+          // Glowing rotating ancient Aravel Gate ring
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          const gg = ctx.createRadialGradient(0, 0, 1, 0, 0, sz * 1.45);
+          gg.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+          gg.addColorStop(0.6, 'rgba(56, 189, 248, 0.18)');
+          gg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(0, 0, sz * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.rotate(animT * 0.35);
+          ctx.strokeStyle = '#d8b4fe';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, sz * 1.05, sz * 0.65, 0.25, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let k = 0; k < 4; k++) {
+            const a = (k * Math.PI) / 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * sz * 1.05, Math.sin(a) * sz * 0.65, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         } else if (s.beltCrossing || s.isPublicCrossing) {
           const collapsed = s.id === 'lantern_cut' && lanternCollapsed;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(Math.PI / 4);
           ctx.strokeStyle = collapsed ? '#ef4444' : fCol;
-          ctx.fillStyle = collapsed ? 'rgba(239, 68, 68, 0.25)' : 'rgba(10, 18, 32, 0.9)';
-          ctx.lineWidth = 2.0;
+          ctx.fillStyle = collapsed ? 'rgba(239, 68, 68, 0.28)' : 'rgba(10, 20, 36, 0.9)';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(-sz * 0.62, -sz * 0.62, sz * 1.24, sz * 1.24);
+          ctx.strokeRect(-sz * 0.62, -sz * 0.62, sz * 1.24, sz * 1.24);
+          ctx.restore();
+        } else if (s.id === 'sarn' || s.id === 'sarn_nadir') {
+          // Twin industrial moons orbiting each other
+          const off = sz * 0.48;
+          const a1 = animT * 0.5;
+          drawLitPlanet(p.x + Math.cos(a1) * off, p.y + Math.sin(a1) * off * 0.75, sz * 0.72, s.color || '#f87171', '#fb7185');
+          drawLitPlanet(p.x - Math.cos(a1) * off, p.y - Math.sin(a1) * off * 0.75, sz * 0.56, '#fda4af', null);
+          ctx.strokeStyle = fCol;
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y - sz);
-          ctx.lineTo(p.x + sz, p.y);
-          ctx.lineTo(p.x, p.y + sz);
-          ctx.lineTo(p.x - sz, p.y);
-          ctx.closePath();
-          ctx.fill();
+          ctx.arc(p.x, p.y, sz + 2.5, 0, Math.PI * 2);
           ctx.stroke();
         } else {
+          const atmo = s.id === 'osteron' ? '#7dd3fc' : s.id === 'hearth' ? '#34d399' : null;
+          drawLitPlanet(p.x, p.y, sz * 0.92, revealed ? s.color : '#475569', atmo);
+          // Thin faction ownership ring
           ctx.strokeStyle = fCol;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.arc(p.x, p.y, sz + 1.8, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = revealed ? s.color : '#475569';
-          ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.78, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, sz + 2.0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (s.id === 'pell' || s.id === 'pell_grit') {
+            const ma = animT * 0.85;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(p.x + Math.cos(ma) * (sz + 6), p.y + Math.sin(ma) * (sz + 6) * 0.7, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         const labelOffsets = {
-          pell_grit: { dx: -20, dy: 4 },
-          scrapyard: { dx: 20, dy: -2 },
+          pell_grit: { dx: -16, dy: 4 },
+          scrapyard: { dx: 18, dy: -2 },
           quiet: { dx: 0, dy: 2 }
         };
         const loff = labelOffsets[s.id] || { dx: 0, dy: 0 };
-        ctx.font = (hasMission || isSel ? '800 10.5px' : '600 9.5px') + ' ui-monospace, Menlo, Consolas, monospace';
+        ctx.font =
+          (hasMission || isSel ? '800 11px' : '600 9.5px') + ' ui-monospace, Menlo, Consolas, monospace';
         ctx.textAlign = 'center';
-        ctx.fillStyle = isSelectedOpTarget ? '#7dd3fc' : hasMission ? '#f1f5f9' : '#94a3b8';
-        ctx.fillText(revealed ? s.name : s.name, p.x + loff.dx, p.y + sz + 15 + loff.dy);
+        ctx.fillStyle = isSelectedOpTarget ? '#ffffff' : hasMission ? '#e2e8f0' : 'rgba(186, 204, 224, 0.78)';
+        ctx.fillText(s.name, p.x + loff.dx, p.y + sz + 15 + loff.dy);
         ctx.restore();
       });
 
-      // Pass 2: Draw crisp numbered Mission Pins (1, 2, 3) cleanly above active mission sectors
+      // 9. Pass 2: Draw crisp numbered Mission Pins (1, 2, 3) cleanly above active mission sectors
       Object.keys(opsBySector).forEach((secId) => {
         const list = opsBySector[secId];
         const sec = cd.getSector(secId);
         if (!sec || !list || list.length === 0) return;
         const p = posOf(secId);
-        const sz = sec.size * Math.min(1.25, Math.max(0.85, Math.sqrt(zoom)));
-        const spacing = 19;
+        const sz = sec.size * Math.min(1.3, Math.max(0.92, Math.sqrt(zoom))) * p.persp;
+        const spacing = 20;
         const startX = p.x - ((list.length - 1) * spacing) * 0.5;
-        const pinY = p.y - sz - 14;
+        const pinY = p.y - sz - 15;
 
         list.forEach((item, i) => {
           const bx = startX + i * spacing;
           const by = pinY;
           ctx.save();
           ctx.beginPath();
-          ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+          ctx.arc(bx, by, 9, 0, Math.PI * 2);
           ctx.fillStyle = item.isSelected
             ? '#38bdf8'
             : item.op.isPivot
@@ -6458,7 +6678,7 @@
           ctx.strokeStyle = item.isSelected ? '#e0f2fe' : '#38bdf8';
           ctx.stroke();
 
-          ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
+          ctx.font = '800 10.5px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = item.isSelected || item.op.isPivot ? '#06131f' : '#7dd3fc';

@@ -489,8 +489,8 @@
               <!-- Left Column: Next Major Battle Progress + Clean Solar Map + Campaign Goal -->
               <div class="campaign-map-col">
                 <div class="deck-card campaign-map-card">
-                  <!-- Plain-English Campaign Progress Bar -->
-                  <div id="camp-story-clock-bar" class="camp-story-clock-bar" title="Complete skirmishes to earn Salvage and unlock Corvettes &amp; Frigates. Every ~4 missions triggers a Major Battle in the Aravel system.">
+                  <!-- Hidden legacy progress bar (removed to give solar map full CIC height) -->
+                  <div id="camp-story-clock-bar" class="camp-story-clock-bar hidden" aria-hidden="true">
                     <span id="camp-clock-label" class="camp-clock-label">NEXT MAJOR BATTLE</span>
                     <div class="camp-clock-track">
                       <div id="camp-clock-fill" class="camp-clock-fill" style="width:0%"></div>
@@ -1360,7 +1360,7 @@
   <script src="js/game/neural_pilot.js?v=6"></script>
   <script src="js/game/campaign.js?v=8"></script>
   <script src="js/game/renderer.js?v=17"></script>
-  <script src="js/game/hud.js?v=19"></script>
+  <script src="js/game/hud.js?v=20"></script>
   <script src="js/game/game.js?v=17"></script>
   <script src="js/main.js?v=7"></script>
 </body>
