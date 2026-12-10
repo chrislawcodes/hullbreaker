@@ -8609,3 +8609,329 @@ body {
   margin-bottom: 3px;
 }
 
+/* ============================================================================
+   SIMPLIFIED READY ROOM — VISUAL HANGAR + SINGLE-FOCUS TABBED PREP
+   ============================================================================ */
+.camp-ready-grid-clean {
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 14px;
+}
+
+.camp-hangar-card {
+  padding: 14px 16px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.camp-hangar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.camp-hangar-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.camp-flagship-name {
+  margin: 0;
+  font-family: var(--font-display, var(--font-mono));
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f8fbff;
+  line-height: 1.15;
+}
+
+.camp-hull-pills-compact {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 7px;
+  background: rgba(4, 10, 22, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.camp-hull-pills-compact .camp-hull-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.camp-hangar-bay {
+  position: relative;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: radial-gradient(circle at 50% 45%, #0c1f3a 0%, #061020 62%, #030711 100%);
+  height: 176px;
+  flex-shrink: 0;
+}
+
+.camp-hangar-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.camp-hangar-overlay {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.camp-hangar-weapons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.camp-hangar-wpn-pill {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(4, 11, 22, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #e6f3ff;
+}
+
+.camp-hangar-role {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(4, 11, 22, 0.86);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+}
+
+.camp-preset-grid-clean {
+  gap: 9px;
+  margin-top: 7px;
+}
+
+.camp-preset-grid-clean .preset-card-btn {
+  padding: 10px 12px;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+.camp-preset-grid-clean .pc-name {
+  font-size: 12px;
+}
+
+.camp-preset-grid-clean .pc-summary {
+  font-size: 11.5px;
+  color: #b4c8de;
+}
+
+.camp-ready-refit-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 175, 206, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.camp-refit-hint {
+  font-size: 12px;
+  color: #8fa6c2;
+}
+
+.camp-refit-btn-pill {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(14, 29, 52, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #bae6fd;
+  cursor: pointer;
+}
+
+.camp-refit-btn-pill:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Right Column: Single-Focus Tabbed Prep */
+.camp-ready-prep-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.camp-prep-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(4, 10, 20, 0.72);
+  border-bottom: 1px solid rgba(148, 175, 206, 0.18);
+  flex-shrink: 0;
+}
+
+.camp-prep-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #8da7c4;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.camp-prep-tab:hover {
+  color: #e0f2fe;
+}
+
+.camp-prep-tab.active {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.12);
+  border-bottom-color: #38bdf8;
+}
+
+.camp-prep-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+
+.camp-prep-body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.camp-prep-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.camp-ready-prep-card .favor-row {
+  padding: 11px 12px;
+  border-radius: 8px;
+  gap: 12px;
+}
+
+.camp-ready-prep-card .favor-name {
+  font-size: 13px;
+}
+
+.camp-ready-prep-card .favor-desc {
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+.camp-ready-prep-card .drydock-row {
+  padding: 9px 11px;
+  border-radius: 8px;
+  transition: opacity 0.14s ease, border-color 0.14s ease;
+}
+
+.camp-ready-prep-card .drydock-row.is-unaffordable {
+  opacity: 0.5;
+}
+
+.camp-ready-prep-card .drydock-name {
+  font-size: 12.5px;
+}
+
+.camp-ready-prep-card .drydock-desc {
+  font-size: 11.5px;
+}
+
+.camp-favor-claimed-card {
+  padding: 14px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.camp-favor-claimed-title {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #6ee7b7;
+}
+
+.camp-favor-claimed-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d1fae5;
+}
+
+.camp-favor-go-upgrades {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fde68a;
+  cursor: pointer;
+}
+
+.camp-favor-go-upgrades:hover {
+  background: rgba(251, 191, 36, 0.28);
+  color: #ffffff;
+}
+
+.camp-favor-unavail-card {
+  padding: 13px 14px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.camp-prep-optional-note {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 175, 206, 0.14);
+  font-size: 11.5px;
+  color: #7f97b4;
+}
+
+

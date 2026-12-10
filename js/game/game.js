@@ -944,24 +944,25 @@
     }
 
     /**
-     * Build a dramatic curved Orbital Slingshot Convoy arc around the 3,200m Planet:
-     * - Starts at (0, 0) ~1,050m above the northern sunlit horizon and curves clockwise
-     *   around the northern & eastern planetary limb toward an Orbital Starbase!
+     * Build a dramatic curved Orbital Slingshot Convoy arc around the Dreadnought-scale Planet:
+     * - Starts at (0, 0) in Low Orbit (~2,600m altitude) and curves clockwise along the
+     *   sunlit northern & eastern planetary limb toward an Orbital Starbase!
+     * - Uses scale-independent arc length (~9.5km 3m / ~25km 10m) so mission pacing stays crisp.
      */
     _buildOrbitalConvoyWaypoints(planet, durationPreset) {
       const isFull = durationPreset === '10m';
-      const startAlt = 1050;
-      const startOrbitR = planet.radius + startAlt; // 4,250m
-      const startAngle = -Math.PI * 0.5; // (0, 0) when planet is at (0, 4250)
-      const totalArcAngle = isFull ? 5.65 : 2.16; // ~324° (~25km) or ~124° (~9.2km)
+      const startOrbitR = planet.lowOrbitRadius || planet.radius + 2600;
+      const startAngle = -Math.PI * 0.5; // (0, 0) when planet is at (0, startOrbitR)
+      const targetArcLen = isFull ? 25000 : 9500;
+      const totalArcAngle = HB.Math.clamp(targetArcLen / Math.max(startOrbitR, 1), 0.35, 5.65);
       const segments = isFull ? 24 : 12;
       const wps = [];
 
       for (let i = 0; i <= segments; i++) {
         const frac = i / segments;
         const ang = startAngle + frac * totalArcAngle;
-        // Gentle outward slingshot altitude climb on the 10m full orbit so Starbase stays clear of launch
-        const orbitR = startOrbitR + (isFull ? frac * 220 : Math.sin(frac * Math.PI) * 90);
+        // Gentle outward orbital climb along route so Starbase stays cleanly framed in Low Orbit
+        const orbitR = startOrbitR + (isFull ? frac * 420 : Math.sin(frac * Math.PI) * 160);
         wps.push({
           x: Math.round(planet.x + Math.cos(ang) * orbitR),
           y: Math.round(planet.y + Math.sin(ang) * orbitR)
@@ -1026,11 +1027,11 @@
     }
 
     /**
-     * Spawn neutral multi-altitude orbiting defense bases around a planet:
-     * - Low Orbit (~4,160m, alt 960m): Fighter-sized Sentinel Satellites (fast orbit, 2x 76° spinning shields)
-     * - Mid Orbit (~4,700m, alt 1,500m): Corvette-sized Aegis Outposts (medium orbit, 2x 90° spinning shields)
-     * - Geosynchronous Orbit (5,280m, alt 2,080m): Frigate-sized GSO Bastions (locked to planet spin, 2x 104° spinning shields)
-     * Neutral ('neutral') bases fire at BOTH teams and lose station-keeping (de-orbiting!) below 25% hull.
+     * Spawn neutral multi-altitude orbiting defense bases around a Dreadnought-scale planet:
+     * - Low Orbit (14,600m, alt 2.6km): Fighter-sized Sentinel Satellites (far flank wings only)
+     * - Mid Orbit (16,900m, alt 4.9km): Corvette-sized Aegis Outposts (+2.3km above Low Orbit)
+     * - Geosynchronous Orbit (19,600m, alt 7.6km): Frigate-sized GSO Bastions (+5.0km above Low Orbit)
+     * Strictly enforces >=2,600m clearance from all fleet ships/freighters and >=2,200m from convoy routes!
      */
     _spawnOrbitalBases(planet, options) {
       if (!planet) return [];
@@ -1038,9 +1039,9 @@
       const isConvoy = Boolean(opts.isConvoy);
       const isSiege = Boolean(opts.isSiege);
       const spawnZones = opts.spawnZones || [];
-      const gsoR = planet.geoSyncRadius || 5280;
-      const midR = Math.round((planet.atmosphereRadius + gsoR) * 0.5 + 320); // ~4,700m
-      const lowR = planet.radius + 960; // ~4,160m
+      const lowR = planet.lowOrbitRadius || planet.radius + 2600;
+      const midR = planet.midOrbitRadius || planet.radius + 4900;
+      const gsoR = planet.geoSyncRadius || planet.radius + 7600;
 
       const neutralColors = {
         hull: '#d6d2e8',
@@ -1053,43 +1054,79 @@
       const deg = HB.Math.DEG_TO_RAD;
       const specs = isConvoy
         ? [
-            // High-orbit GSO Bastion & Mid-Orbit Outpost framing the orbital corridor (clear of Freighter lane)
-            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + 14 * deg, spinDir: 1, orbitLabel: 'GSO ORBIT' },
-            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 180, angle: north + 32 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-            { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 360, angle: north - 8 * deg, spinDir: 1, orbitLabel: 'HIGH ORBIT' }
+            // Keep Low Orbit convoy lane 100% clear; place neutral stations high in Mid Orbit & GSO only
+            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + 12 * deg, spinDir: 1, orbitLabel: 'GSO ORBIT' },
+            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 400, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+            { id: 'base_sat_1', name: 'SAT-H1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 900, angle: north - 14 * deg, spinDir: 1, orbitLabel: 'HIGH ORBIT' }
           ]
         : isSiege
           ? [
-              // Keep Northern GSO ring clear for the Fortress Siege Bastion; frame lower orbits with neutral sentries
-              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 22 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 22 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 15 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
-              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 15 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+              // Keep Northern GSO ring clear for the Fortress Siege Bastion; frame distant lower orbits
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 18 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 18 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 22 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 22 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
             ]
           : [
-              // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (5,280m — locked to planet spin!)
+              // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (+7.6km altitude)
               { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north, spinDir: 1, orbitLabel: 'GSO ORBIT' },
               { id: 'base_gso_2', name: 'BASTION-GSO-2', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + Math.PI, spinDir: -1, orbitLabel: 'GSO ORBIT' },
-              // 2x Corvette-sized Aegis Outposts in Mid Orbit (4,700m — faster than GSO)
-              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 17 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 17 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-              // 2x Fighter-sized Sentinel Satellites in Low Orbit (4,160m — fastest inner orbit!)
-              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 24 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
-              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+              // 2x Corvette-sized Aegis Outposts in Mid Orbit (+4.9km altitude, well clear of Low Orbit fleets)
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 15 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 15 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
+              // 2x Fighter-sized Sentinel Satellites far out on Low Orbit flanks (~6-7km from battle center)
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 28 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 28 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
             ];
+
+      const minShipClear = 2600;
+      const minRouteClear = 2200;
+      const convoyWps = (this.world.convoy && this.world.convoy.waypoints) || [];
+      const convoySb = this.world.convoy && this.world.convoy.starbase ? this.world.convoy.starbase : null;
+
+      const isBasePosClear = (px, py) => {
+        for (let s = 0; s < this.world.ships.length; s++) {
+          const sh = this.world.ships[s];
+          if (!sh || !sh.body || sh.isOrbitalBase) continue;
+          if (HB.Math.dist(px, py, sh.body.x, sh.body.y) < minShipClear) return false;
+        }
+        for (let w = 0; w < convoyWps.length; w++) {
+          if (HB.Math.dist(px, py, convoyWps[w].x, convoyWps[w].y) < minRouteClear) return false;
+        }
+        if (convoySb && HB.Math.dist(px, py, convoySb.x, convoySb.y) < minRouteClear + 400) return false;
+        return true;
+      };
 
       const spawned = [];
       for (let i = 0; i < specs.length; i++) {
         const sp = specs[i];
-        const x = planet.x + Math.cos(sp.angle) * sp.radius;
-        const y = planet.y + Math.sin(sp.angle) * sp.radius;
+        let useAng = sp.angle;
+        let x = planet.x + Math.cos(useAng) * sp.radius;
+        let y = planet.y + Math.sin(useAng) * sp.radius;
+        if (!isBasePosClear(x, y)) {
+          let found = false;
+          const dirSign = useAng >= north ? 1 : -1;
+          for (let step = 1; step <= 18; step++) {
+            const tryAng = sp.angle + dirSign * step * 6 * deg;
+            const tx = planet.x + Math.cos(tryAng) * sp.radius;
+            const ty = planet.y + Math.sin(tryAng) * sp.radius;
+            if (isBasePosClear(tx, ty)) {
+              useAng = tryAng;
+              x = tx;
+              y = ty;
+              found = true;
+              break;
+            }
+          }
+          if (!found) continue;
+        }
         const orbitSpeed =
           typeof planet.getStationOrbitSpeed === 'function'
             ? planet.getStationOrbitSpeed(sp.radius)
             : 82;
         const angularSpeed = orbitSpeed / Math.max(sp.radius, 1);
-        const vx = -Math.sin(sp.angle) * orbitSpeed;
-        const vy = Math.cos(sp.angle) * orbitSpeed;
+        const vx = -Math.sin(useAng) * orbitSpeed;
+        const vy = Math.cos(useAng) * orbitSpeed;
         const baseDef = HB.Data.getShipDef(sp.shipDefId);
         const spinRate = (baseDef.spinRate || 0.35) * (sp.spinDir || 1);
 
@@ -1104,12 +1141,12 @@
           y,
           vx,
           vy,
-          angle: sp.angle + Math.PI * 0.25,
+          angle: useAng + Math.PI * 0.25,
           colors: neutralColors,
           orbitalRail: {
             planet,
             radius: sp.radius,
-            angle: sp.angle,
+            angle: useAng,
             angularSpeed,
             spinRate,
             orbitLabel: sp.orbitLabel || 'ORBITAL',
@@ -1125,7 +1162,7 @@
         spawnZones.push({
           x,
           y,
-          clearRadius: baseShip.body.radius + 170
+          clearRadius: baseShip.body.radius + 260
         });
       }
       return spawned;
@@ -1142,12 +1179,6 @@
       if (isPlanetConvoy) {
         planet = new HB.Planet({
           x: 0,
-          y: 4250,
-          radius: 3200,
-          atmosphereRadius: 3480,
-          gravityWellRadius: 9600,
-          gravityConstant: 1.0,
-          mass: 4.6e8,
           sunAngle: -0.68
         });
         this.world.planets = [planet];
@@ -1901,12 +1932,6 @@
       if (isPlanet) {
         const planet = new HB.Planet({
           x: 0,
-          y: 4150,
-          radius: 3200,
-          atmosphereRadius: 3480,
-          gravityWellRadius: 9600,
-          gravityConstant: 1.0,
-          mass: 4.6e8,
           sunAngle: -0.68
         });
         this.world.planets = [planet];
@@ -2240,21 +2265,17 @@
       if (isPlanet) {
         planet = new HB.Planet({
           x: 0,
-          y: 4150,
-          radius: 3200,
-          atmosphereRadius: 3480,
-          gravityWellRadius: 9600,
-          gravityConstant: 1.0,
-          mass: 4.6e8,
           sunAngle: -0.68
         });
         this.world.planets = [planet];
         this.world.gravitySources = [planet];
 
-        const gsoR = planet.geoSyncRadius || 5280;
+        const gsoR = planet.geoSyncRadius || planet.radius + 7600;
         const north = -Math.PI * 0.5;
-        const deg = HB.Math.DEG_TO_RAD;
-        const bastionAngle = north + (isDefense ? -5 : 5) * deg;
+        const bastionArcRad = 520 / Math.max(gsoR, 1);
+        const defArcRad = 180 / Math.max(gsoR, 1);
+        const atkArcRad = 2250 / Math.max(gsoR, 1);
+        const bastionAngle = north + (isDefense ? -bastionArcRad : bastionArcRad);
         bx = planet.x + Math.cos(bastionAngle) * gsoR;
         by = planet.y + Math.sin(bastionAngle) * gsoR;
 
@@ -2276,10 +2297,10 @@
           failed: false
         };
 
-        const defFleetAng = north + (isDefense ? -3.0 : 3.0) * deg;
-        const atkFleetAng = north + (isDefense ? 8.5 : -8.5) * deg;
-        const defR = gsoR - 80;
-        const atkR = gsoR - 140;
+        const defFleetAng = north + (isDefense ? -defArcRad : defArcRad);
+        const atkFleetAng = north + (isDefense ? atkArcRad : -atkArcRad);
+        const defR = gsoR - 140;
+        const atkR = gsoR - 220;
         defAnchorX = planet.x + Math.cos(defFleetAng) * defR;
         defAnchorY = planet.y + Math.sin(defFleetAng) * defR;
         atkAnchorX = planet.x + Math.cos(atkFleetAng) * atkR;
@@ -3295,12 +3316,6 @@
         if (this.arenaMode === 'planet' && HB.Planet) {
           const planet = new HB.Planet({
             x: 0,
-            y: 4150,
-            radius: 3200,
-            atmosphereRadius: 3480,
-            gravityWellRadius: 9600,
-            gravityConstant: 1.0,
-            mass: 4.6e8,
             sunAngle: -0.68
           });
           this.world.planets = [planet];
@@ -3313,7 +3328,7 @@
             const dx = sh.body.x - planet.x;
             const dy = sh.body.y - planet.y;
             const d = Math.hypot(dx, dy);
-            const minD = (planet.atmosphereRadius || 3480) + shRad + 260;
+            const minD = (planet.atmosphereRadius || planet.radius + 850) + shRad + 420;
             if (d < minD) {
               const ang = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
               sh.body.x = planet.x + Math.cos(ang) * minD;
@@ -4479,17 +4494,66 @@
     /** Phase 2: Spawn Lantern Cut (4 kinetic asteroid-clearing satellites) OR The Quiet (2 stealth repulsor satellites + choked mouths) */
     _spawnBeltCrossing(kind) {
       const isQuiet = kind === 'quiet_repulsor';
-      const satCoords = isQuiet
-        ? [
-            { x: -210, y: -190 },
-            { x: 210, y: 190 }
-          ]
-        : [
-            { x: -420, y: -230 },
-            { x: 420, y: -230 },
-            { x: -420, y: 230 },
-            { x: 420, y: 230 }
-          ];
+      const convoy = this.world.convoy && this.world.convoy.active ? this.world.convoy : null;
+      let satCoords;
+      if (convoy && convoy.waypoints && convoy.waypoints.length >= 2) {
+        // Frame the midpoint of the convoy corridor wide on the north/south flanks (>=1,450m clear of freighters)
+        const midIdx = Math.floor(convoy.waypoints.length * 0.5);
+        const midPt = convoy.waypoints[midIdx];
+        const nextPt = convoy.waypoints[Math.min(convoy.waypoints.length - 1, midIdx + 1)];
+        const prevPt = convoy.waypoints[Math.max(0, midIdx - 1)];
+        const dirAng = Math.atan2(nextPt.y - prevPt.y, nextPt.x - prevPt.x);
+        const fx = Math.cos(dirAng);
+        const fy = Math.sin(dirAng);
+        const nx = -fy;
+        const ny = fx;
+        const lat = 1550;
+        satCoords = isQuiet
+          ? [
+              { x: Math.round(midPt.x - fx * 750 + nx * lat), y: Math.round(midPt.y - fy * 750 + ny * lat) },
+              { x: Math.round(midPt.x + fx * 750 - nx * lat), y: Math.round(midPt.y + fy * 750 - ny * lat) }
+            ]
+          : [
+              { x: Math.round(midPt.x - fx * 950 + nx * lat), y: Math.round(midPt.y - fy * 950 + ny * lat) },
+              { x: Math.round(midPt.x + fx * 950 + nx * lat), y: Math.round(midPt.y + fy * 950 + ny * lat) },
+              { x: Math.round(midPt.x - fx * 950 - nx * lat), y: Math.round(midPt.y - fy * 950 - ny * lat) },
+              { x: Math.round(midPt.x + fx * 950 - nx * lat), y: Math.round(midPt.y + fy * 950 - ny * lat) }
+            ];
+      } else {
+        // Wide tactical corridor framing the belt crossing well clear of starting fleets
+        satCoords = isQuiet
+          ? [
+              { x: -1150, y: -1150 },
+              { x: 1150, y: 1150 }
+            ]
+          : [
+              { x: -1400, y: -1250 },
+              { x: 1400, y: -1250 },
+              { x: -1400, y: 1250 },
+              { x: 1400, y: 1250 }
+            ];
+      }
+
+      // Push any satellite safely away from all spawned fleets & freighters (min 1,500m clearance)
+      const minFleetDist = 1500;
+      for (let i = 0; i < satCoords.length; i++) {
+        const sc = satCoords[i];
+        for (let pass = 0; pass < 4; pass++) {
+          let moved = false;
+          for (let s = 0; s < this.world.ships.length; s++) {
+            const sh = this.world.ships[s];
+            if (!sh || !sh.body || sh.isOrbitalBase) continue;
+            const d = HB.Math.dist(sc.x, sc.y, sh.body.x, sh.body.y);
+            if (d < minFleetDist) {
+              const ang = d > 1 ? Math.atan2(sc.y - sh.body.y, sc.x - sh.body.x) : -Math.PI * 0.5;
+              sc.x = Math.round(sh.body.x + Math.cos(ang) * (minFleetDist + 160));
+              sc.y = Math.round(sh.body.y + Math.sin(ang) * (minFleetDist + 160));
+              moved = true;
+            }
+          }
+          if (!moved) break;
+        }
+      }
 
       // Carve a clean central corridor through asteroids & add extra rocks at both mouths for The Quiet
       const asts = this.world.asteroids || [];
@@ -5566,8 +5630,35 @@
         boost: uCols.boost || '#bef264',
         shield: uCols.shield || '#34d399'
       };
-      const platX = 0;
-      const platY = this.arenaMode === 'planet' ? -560 : -680;
+      // Place Union Defense Platform cleanly on a distant flank (>=2,600m clear of main fleets & freighters)
+      let platX = 0;
+      let platY = this.arenaMode === 'planet' ? -2650 : -2550;
+      const minUnionClear = 2600;
+      const convoyWps = (this.world.convoy && this.world.convoy.waypoints) || [];
+      for (let pass = 0; pass < 4; pass++) {
+        let pushed = false;
+        for (let s = 0; s < this.world.ships.length; s++) {
+          const sh = this.world.ships[s];
+          if (!sh || !sh.body || sh.isOrbitalBase) continue;
+          const d = HB.Math.dist(platX, platY, sh.body.x, sh.body.y);
+          if (d < minUnionClear) {
+            const ang = d > 1 ? Math.atan2(platY - sh.body.y, platX - sh.body.x) : -Math.PI * 0.5;
+            platX = Math.round(sh.body.x + Math.cos(ang) * (minUnionClear + 200));
+            platY = Math.round(sh.body.y + Math.sin(ang) * (minUnionClear + 200));
+            pushed = true;
+          }
+        }
+        for (let w = 0; w < convoyWps.length; w++) {
+          const d = HB.Math.dist(platX, platY, convoyWps[w].x, convoyWps[w].y);
+          if (d < 2200) {
+            const ang = d > 1 ? Math.atan2(platY - convoyWps[w].y, platX - convoyWps[w].x) : -Math.PI * 0.5;
+            platX = Math.round(convoyWps[w].x + Math.cos(ang) * 2400);
+            platY = Math.round(convoyWps[w].y + Math.sin(ang) * 2400);
+            pushed = true;
+          }
+        }
+        if (!pushed) break;
+      }
       const baseDefId = HB.Data && HB.Data.SHIPS && HB.Data.SHIPS.orbital_base_mk1
         ? 'orbital_base_mk1'
         : 'orbital_bastion_mk1';

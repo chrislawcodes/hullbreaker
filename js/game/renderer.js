@@ -808,16 +808,15 @@
           ctx.restore();
         }
 
-        // 1b. Geosynchronous Orbit (GSO · 2,080m) & Lower Orbital Shell Hairlines
-        const gsoR = pl.geoSyncRadius || 5280;
+        // 1b. Geosynchronous Orbit (GSO) & Lower Orbital Shell Hairlines (single source of truth on Planet)
+        const gsoR = pl.geoSyncRadius || r + 7600;
         if (gsoR > atmR + 300) {
           ctx.save();
-          // Faint Mid-Orbit & Low-Orbit altitude tracks
-          const midR = Math.round((atmR + gsoR) * 0.5 + 320);
-          const lowR = r + 960;
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.09)';
-          ctx.lineWidth = Math.max(1.2, 0.9 * Math.min(invZoom, 5));
-          ctx.setLineDash([14 * Math.min(invZoom, 6), 18 * Math.min(invZoom, 6)]);
+          const lowR = pl.lowOrbitRadius || r + 2600;
+          const midR = pl.midOrbitRadius || Math.round((lowR + gsoR) * 0.5);
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.11)';
+          ctx.lineWidth = Math.max(1.4, 0.95 * Math.min(invZoom, 6));
+          ctx.setLineDash([20 * Math.min(invZoom, 8), 22 * Math.min(invZoom, 8)]);
           ctx.beginPath();
           ctx.arc(0, 0, lowR, 0, HB.Math.TWO_PI);
           ctx.stroke();
@@ -826,9 +825,9 @@
           ctx.stroke();
 
           // Crisp Geosynchronous Orbit (GSO) Ring
-          ctx.strokeStyle = 'rgba(255, 196, 94, 0.24)';
-          ctx.lineWidth = Math.max(1.8, 1.35 * Math.min(invZoom, 6));
-          ctx.setLineDash([24 * Math.min(invZoom, 8), 16 * Math.min(invZoom, 8)]);
+          ctx.strokeStyle = 'rgba(255, 196, 94, 0.26)';
+          ctx.lineWidth = Math.max(2.0, 1.45 * Math.min(invZoom, 8));
+          ctx.setLineDash([28 * Math.min(invZoom, 10), 18 * Math.min(invZoom, 10)]);
           ctx.beginPath();
           ctx.arc(0, 0, gsoR, 0, HB.Math.TWO_PI);
           ctx.stroke();
@@ -836,18 +835,19 @@
 
           // Subtle tactical GSO callout label on the northern horizon
           const gsoAlt = Math.round(gsoR - r);
-          const fontPx = HB.Math.clamp(11 * invZoom, 11, 88);
+          const fontPx = HB.Math.clamp(11 * invZoom, 11, 110);
           ctx.font = `700 ${fontPx.toFixed(1)}px monospace`;
-          ctx.fillStyle = 'rgba(255, 206, 118, 0.55)';
+          ctx.fillStyle = 'rgba(255, 206, 118, 0.6)';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
-          ctx.fillText(`GSO · ${gsoAlt}m`, 0, -gsoR - Math.max(10, 6 * invZoom));
+          ctx.fillText(`GSO · ${(gsoAlt / 1000).toFixed(1)}km`, 0, -gsoR - Math.max(12, 8 * invZoom));
           ctx.restore();
         }
 
-        // 2. Multi-Layer Outer Rayleigh Atmospheric Glow (3,200m -> 3,620m)
-        const haloOuterR = r + 420;
-        const haloGrad = ctx.createRadialGradient(0, 0, r * 0.96, 0, 0, haloOuterR);
+        // 2. Multi-Layer Outer Rayleigh Atmospheric Glow proportional to atmosphere height
+        const atmBand = Math.max(360, pl.atmosphereHeight || atmR - r || 850);
+        const haloOuterR = atmR + Math.round(atmBand * 0.72);
+        const haloGrad = ctx.createRadialGradient(0, 0, r * 0.97, 0, 0, haloOuterR);
         haloGrad.addColorStop(0, 'rgba(64, 186, 245, 0.34)');
         haloGrad.addColorStop(0.32, 'rgba(54, 162, 235, 0.22)');
         haloGrad.addColorStop(0.68, 'rgba(42, 118, 212, 0.09)');
@@ -1074,20 +1074,20 @@
         ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
         ctx.stroke();
 
-        // 4. Faint Dashed Tactical Altitude Rings (ATMOSPHERE 3,480m & LOW ORBIT 4,150m)
+        // 4. Faint Dashed Tactical Altitude Rings (ATMOSPHERE & LOW ORBIT from Planet single source of truth)
         const dashScale = Math.min(invZoom, 12);
         ctx.save();
-        // Upper Atmosphere Re-Entry Threshold Ring (3,480m)
-        ctx.strokeStyle = 'rgba(255, 166, 94, 0.24)';
+        // Upper Atmosphere Re-Entry Threshold Ring
+        ctx.strokeStyle = 'rgba(255, 166, 94, 0.26)';
         ctx.lineWidth = Math.max(1.8, 1.25 * dashScale);
         ctx.setLineDash([14 * dashScale, 12 * dashScale]);
         ctx.beginPath();
         ctx.arc(0, 0, atmR, 0, HB.Math.TWO_PI);
         ctx.stroke();
 
-        // Low Orbit Tactical Guide Ring (r + 950m = 4,150m)
-        const lowOrbitR = r + 950;
-        ctx.strokeStyle = 'rgba(92, 206, 248, 0.16)';
+        // Low Orbit Tactical Guide Ring (matches Planet.lowOrbitRadius, e.g. +2.6km)
+        const lowOrbitR = pl.lowOrbitRadius || r + 2600;
+        ctx.strokeStyle = 'rgba(92, 206, 248, 0.18)';
         ctx.lineWidth = Math.max(1.5, 1.1 * dashScale);
         ctx.setLineDash([20 * dashScale, 18 * dashScale]);
         ctx.beginPath();
@@ -1096,16 +1096,18 @@
         ctx.setLineDash([]);
 
         // Subtle Northern Horizon Tactical Ring Labels
+        const atmAltM = Math.round(Math.max(1, atmR - r));
+        const lowAltKm = ((lowOrbitR - r) / 1000).toFixed(1);
         const fontPx = HB.Math.clamp(10.5 * invZoom, 11, 220);
         ctx.font = `700 ${fontPx.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
 
-        ctx.fillStyle = 'rgba(255, 184, 120, 0.42)';
-        ctx.fillText('ATMOSPHERE · 280m', 0, -atmR - fontPx * 0.35);
+        ctx.fillStyle = 'rgba(255, 184, 120, 0.48)';
+        ctx.fillText(`ATMOSPHERE · ${atmAltM}m`, 0, -atmR - fontPx * 0.35);
 
-        ctx.fillStyle = 'rgba(116, 212, 248, 0.34)';
-        ctx.fillText(`LOW ORBIT · ${pl.name}`, 0, -lowOrbitR - fontPx * 0.35);
+        ctx.fillStyle = 'rgba(116, 212, 248, 0.42)';
+        ctx.fillText(`LOW ORBIT · ${lowAltKm}km · ${pl.name}`, 0, -lowOrbitR - fontPx * 0.35);
 
         ctx.restore();
         ctx.restore();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -589,7 +589,7 @@
                     <div class="crob-title-row">
                       <span id="camp-ready-op-code" class="camp-obj-code">OP-1A</span>
                       <strong id="camp-ready-op-title" class="crob-title">Dark-Side Patrol Sweep</strong>
-                      <span id="camp-ready-op-enemy" class="crob-enemy">VS FREEHOLD · ROST</span>
+                      <span id="camp-ready-op-enemy" class="crob-enemy">VS FREEHOLD</span>
                     </div>
                     <div id="camp-ready-op-goal" class="crob-goal">GOAL: Neutralize half the patrol · BONUS: Wipe out entire wing (+2 Prestige)</div>
                   </div>
@@ -600,74 +600,94 @@
                 </div>
               </div>
 
-              <!-- 2-Column Ready Room Workspace -->
-              <div class="camp-ready-grid">
-                <!-- Left Column: Flagship Hull, Loadout Presets, Inline Subsystems, Field Mods -->
-                <div class="deck-card camp-ready-ship-card">
-                  <div class="camp-hull-row">
-                    <div class="camp-strip-head">
+              <!-- Simplified 2-Column Ready Room: Visual Hangar Left + Single-Focus Tabbed Prep Right -->
+              <div class="camp-ready-grid camp-ready-grid-clean">
+                <!-- Left Column: Visual Hangar Bay, Clean Presets, Conditional Field Mods, Refit Link -->
+                <div class="deck-card camp-ready-ship-card camp-hangar-card">
+                  <div class="camp-hangar-head">
+                    <div class="camp-hangar-title-group">
                       <span id="camp-flagship-label" class="field-label">BELLAR TREATY FLAGSHIP</span>
-                      <button type="button" id="btn-camp-refit" class="camp-refit-link">⚙ EDIT HARDPOINTS →</button>
+                      <h3 id="camp-flagship-name" class="camp-flagship-name">Kestrel Fighter</h3>
                     </div>
-                    <div id="camp-hull-pills" class="camp-hull-pills">
+                    <!-- Hull switcher stays completely hidden until 2+ hulls are unlocked -->
+                    <div id="camp-hull-pills" class="camp-hull-pills camp-hull-pills-compact hidden">
                       <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="corvette_mk1" title="Unlocks after your first Major Battle">Vanguard Corvette 🔒</button>
-                      <button type="button" class="camp-hull-btn locked" data-hull="frigate_mk1" title="Unlocks after your second Major Battle">Aegis Frigate 🔒</button>
+                      <button type="button" class="camp-hull-btn locked hidden" data-hull="corvette_mk1">Vanguard Corvette</button>
+                      <button type="button" class="camp-hull-btn locked hidden" data-hull="frigate_mk1">Aegis Frigate</button>
                     </div>
                   </div>
 
-                  <!-- Preset-First Loadout Cards -->
+                  <!-- Live OVA Ship Hangar Bay -->
+                  <div class="camp-hangar-bay">
+                    <canvas id="camp-ready-hangar-canvas" class="camp-hangar-canvas" width="560" height="190" aria-label="Flagship hangar preview"></canvas>
+                    <div class="camp-hangar-overlay">
+                      <div id="camp-ready-weapon-badges" class="camp-hangar-weapons"></div>
+                      <span id="camp-ready-role-tag" class="camp-hangar-role">ANTI-FIGHTER</span>
+                    </div>
+                  </div>
+
+                  <!-- Clean 2-Line Loadout Presets -->
                   <div class="camp-ready-presets-block">
                     <div class="camp-strip-head">
                       <span class="field-label">LOADOUT PRESET</span>
                       <span id="camp-ready-fit-summary" class="camp-fit-summary">Autocannon · Rockets</span>
                     </div>
-                    <div id="camp-ready-presets-grid" class="preset-cards-grid" role="radiogroup" aria-label="Ship Loadout Presets"></div>
+                    <div id="camp-ready-presets-grid" class="preset-cards-grid camp-preset-grid-clean" role="radiogroup" aria-label="Ship Loadout Presets"></div>
                   </div>
 
-                  <!-- Compact Subsystem Inline Strip (Click to Cycle, Faction-Legal Only) -->
-                  <div class="camp-ready-subsys-block">
+                  <!-- Active Field Mods (Hidden completely when 0 mods & no pending pick!) -->
+                  <div id="camp-mods-strip" class="camp-mods-strip hidden">
                     <div class="camp-strip-head">
-                      <span class="field-label">SUBSYSTEMS</span>
+                      <span id="camp-mods-label" class="field-label">ACTIVE FIELD MODS</span>
                     </div>
-                    <div id="camp-ready-subsystems" class="ready-subsys-grid"></div>
+                    <div id="camp-active-mods-list" class="camp-active-mods-list"></div>
+                    <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
                   </div>
 
-                  <!-- Active Field Mods (0 / 3) -->
-                  <div class="camp-mods-strip">
-                    <div class="camp-strip-head">
-                      <span id="camp-mods-label" class="field-label">FIELD MODS (0 / 3)</span>
-                    </div>
-                    <div id="camp-active-mods-list" class="camp-active-mods-list">
-                      <span class="camp-mod-empty">Win sorties to install Field Mods</span>
-                    </div>
+                  <!-- Quiet Escape Hatch to Full Refit (Weapons + Reactor / Engine / Armor) -->
+                  <div class="camp-ready-refit-footer">
+                    <span class="camp-refit-hint">Want custom weapons, reactor, engine, or armor?</span>
+                    <button type="button" id="btn-camp-refit" class="camp-refit-link camp-refit-btn-pill">⚙ CUSTOMIZE IN REFIT →</button>
                   </div>
                 </div>
 
-                <!-- Right Column: Dynamic Faction Drydock & Miner Allies (Aravel Union) -->
-                <div class="deck-card camp-ready-drydock-card">
-                  <div class="camp-drydock-section">
-                    <div class="camp-strip-head">
-                      <span id="camp-drydock-heading" class="field-label">OSTERON DRYDOCK · UPGRADES</span>
-                      <span id="camp-drydock-salvage" class="camp-salvage-inline">⚙ 35 SALVAGE</span>
-                    </div>
-                    <div id="camp-drydock-discount-tag" class="camp-discount-banner hidden">⚡ BLACK-BOX BEACON: NEXT UPGRADE 40% OFF!</div>
-                    <div id="camp-drydock-list" class="camp-drydock-list"></div>
+                <!-- Right Column: Single-Focus Tabbed Prep (Free Miner Perk OR Ship Upgrades) -->
+                <div class="deck-card camp-ready-drydock-card camp-ready-prep-card">
+                  <div class="camp-prep-tabs" role="tablist" aria-label="Pre-sortie preparation">
+                    <button type="button" id="btn-prep-tab-perks" class="camp-prep-tab active" role="tab" aria-selected="true" data-prep-tab="perks">
+                      <span>FREE PERK</span>
+                      <span id="camp-perk-tab-dot" class="camp-prep-dot hidden" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" id="btn-prep-tab-upgrades" class="camp-prep-tab" role="tab" aria-selected="false" data-prep-tab="upgrades">
+                      <span>UPGRADES</span>
+                      <span id="camp-drydock-salvage" class="camp-salvage-inline">⚙ 35</span>
+                    </button>
                   </div>
 
-                  <div class="camp-favors-section">
-                    <div class="camp-strip-head">
-                      <span class="field-label">MINER ALLIES (ARAVEL UNION)</span>
-                      <div class="camp-miner-status-pills">
+                  <div class="camp-prep-body">
+                    <!-- Tab Pane 1: Free Miner Perk (Aravel Union) -->
+                    <div id="camp-prep-pane-perks" class="camp-prep-pane camp-favors-section">
+                      <div class="camp-strip-head">
                         <span id="camp-union-stage-tag" class="camp-union-stage stage-1" title="Local belt miners caught in the middle. Protect them in combat to keep free support!">FRIENDLY (74%)</span>
                         <span id="camp-favor-status" class="camp-favor-status ready">PICK 1 FREE</span>
                       </div>
+                      <p id="camp-miner-sub" class="camp-miner-sub">Neutral belt miners will lend you 1 free boost for this sortie.</p>
+                      <div id="camp-favors-list" class="camp-favors-list"></div>
                     </div>
-                    <p id="camp-miner-sub" class="camp-miner-sub">Neutral belt miners — keep them friendly in combat for 1 free perk each sortie.</p>
-                    <div id="camp-favors-list" class="camp-favors-list"></div>
-                  </div>
 
-                  <div id="camp-clone-lore-note" class="camp-clone-lore-note hidden"></div>
+                    <!-- Tab Pane 2: Permanent Ship Upgrades (Faction Drydock) -->
+                    <div id="camp-prep-pane-upgrades" class="camp-prep-pane camp-drydock-section hidden">
+                      <div class="camp-strip-head">
+                        <span id="camp-drydock-heading" class="field-label">OSTERON DRYDOCK · UPGRADES</span>
+                        <span id="camp-drydock-salvage-sub" class="camp-salvage-inline">⚙ 35 SALVAGE</span>
+                      </div>
+                      <div id="camp-drydock-discount-tag" class="camp-discount-banner hidden">⚡ BLACK-BOX BEACON: NEXT UPGRADE 40% OFF!</div>
+                      <div id="camp-drydock-list" class="camp-drydock-list"></div>
+                    </div>
+
+                    <div id="camp-clone-lore-note" class="camp-clone-lore-note hidden"></div>
+                    <div class="camp-prep-optional-note">Everything here is optional — launch whenever you're ready.</div>
+                  </div>
                 </div>
               </div>
 
@@ -1341,7 +1361,7 @@
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
   <script src="js/engine/math.js?v=4"></script>
   <script src="js/engine/physics.js?v=4"></script>
-  <script src="js/engine/camera.js?v=4"></script>
+  <script src="js/engine/camera.js?v=5"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=6"></script>
   <script src="js/data/factions.js?v=3"></script>
@@ -1354,14 +1374,14 @@
   <script src="js/game/particles.js?v=6"></script>
   <script src="js/game/projectile.js?v=4"></script>
   <script src="js/game/ship.js?v=13"></script>
-  <script src="js/game/asteroid.js?v=4"></script>
-  <script src="js/game/planet.js?v=4"></script>
+  <script src="js/game/asteroid.js?v=5"></script>
+  <script src="js/game/planet.js?v=5"></script>
   <script src="js/game/ai.js?v=7"></script>
   <script src="js/game/neural_pilot.js?v=6"></script>
   <script src="js/game/campaign.js?v=8"></script>
-  <script src="js/game/renderer.js?v=17"></script>
-  <script src="js/game/hud.js?v=20"></script>
-  <script src="js/game/game.js?v=17"></script>
+  <script src="js/game/renderer.js?v=18"></script>
+  <script src="js/game/hud.js?v=21"></script>
+  <script src="js/game/game.js?v=18"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

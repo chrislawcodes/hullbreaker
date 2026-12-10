@@ -16,7 +16,7 @@
 
       this.zoom = opts.zoom || 0.95;
       this.targetZoom = this.zoom;
-      this.minZoom = opts.minZoom || 0.025;
+      this.minZoom = opts.minZoom || 0.015;
       this.maxZoom = opts.maxZoom || 2.0;
       this.defaultZoom = opts.defaultZoom || 0.95;
 

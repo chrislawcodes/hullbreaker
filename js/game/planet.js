@@ -14,9 +14,10 @@
 
   /**
    * True-to-Scale Celestial Planet Entity (compatible with PhysicsBody.integrate gravitySources!).
-   * - True Scale: radius 3,200m (~145x Fighter, ~57x Corvette, ~30x Frigate)
-   * - Upper Atmosphere Re-Entry Layer: atmosphereRadius 3,480m (280m glowing drag/plasma band)
-   * - Gravity Well: real Newtonian F = G * M * m / r^2 across unbounded space (mu = 4.6e8)
+   * - Dreadnought-Ready Scale: radius 12,000m (~545x Fighter, ~214x Corvette, ~111x Frigate, ~50x Dreadnought)
+   * - Upper Atmosphere Re-Entry Layer: atmosphereRadius 12,850m (850m glowing drag/plasma band)
+   * - Multi-Tier Orbital Shells: Low Orbit 14,600m (+2.6km), Mid Orbit 16,900m (+4.9km), GSO 19,600m (+7.6km)
+   * - Gravity Well: real Newtonian F = G * M * m / r^2 across unbounded space (mu = 5.7e9 -> ~27 m/s² at Low Orbit)
    * - Deterministic procedural surface features: sunlit cyan-ochre continents, craters,
    *   drifting curved cloud bands, midnight-indigo terminator shadow & warm nightside city lights.
    */
@@ -25,24 +26,30 @@
       const cfg = config || {};
       this.id = cfg.id || 'planet_aurelia';
       this.name = cfg.name || 'AURELIA-IV';
-      this.x = cfg.x !== undefined ? cfg.x : 0;
-      this.y = cfg.y !== undefined ? cfg.y : 4150;
 
-      // True-to-scale radii
-      this.radius = cfg.radius !== undefined ? cfg.radius : 3200;
+      // Dreadnought-ready true-to-scale radii (single source of truth for game, renderer, asteroids)
+      this.radius = cfg.radius !== undefined ? cfg.radius : 12000;
       this.atmosphereRadius =
-        cfg.atmosphereRadius !== undefined ? cfg.atmosphereRadius : this.radius + 280;
+        cfg.atmosphereRadius !== undefined ? cfg.atmosphereRadius : this.radius + 850;
       this.atmosphereHeight = Math.max(1, this.atmosphereRadius - this.radius);
-      this.geoSyncRadius = cfg.geoSyncRadius !== undefined ? cfg.geoSyncRadius : 5280;
+      this.lowOrbitRadius =
+        cfg.lowOrbitRadius !== undefined ? cfg.lowOrbitRadius : this.radius + 2600;
+      this.midOrbitRadius =
+        cfg.midOrbitRadius !== undefined ? cfg.midOrbitRadius : this.radius + 4900;
+      this.geoSyncRadius =
+        cfg.geoSyncRadius !== undefined ? cfg.geoSyncRadius : this.radius + 7600;
       this.gravityWellRadius =
-        cfg.gravityWellRadius !== undefined ? cfg.gravityWellRadius : 9600;
+        cfg.gravityWellRadius !== undefined ? cfg.gravityWellRadius : this.radius + 18000;
 
-      // Newtonian gravity constants (compatible with PhysicsBody.integrate gravitySources)
+      this.x = cfg.x !== undefined ? cfg.x : 0;
+      this.y = cfg.y !== undefined ? cfg.y : this.lowOrbitRadius;
+
+      // Newtonian gravity constants scaled so Low Orbit pull stays smooth & playable (~27 m/s²)
       this.gravityConstant = cfg.gravityConstant !== undefined ? cfg.gravityConstant : 1.0;
-      this.mass = cfg.mass !== undefined ? cfg.mass : 4.6e8;
+      this.mass = cfg.mass !== undefined ? cfg.mass : 5.7e9;
       this.mu = this.gravityConstant * this.mass;
 
-      // Axial spin locked to Geosynchronous Orbit (72 m/s at r = 5,280m -> 0.01364 rad/s)
+      // Axial spin locked to Geosynchronous Orbit (72 m/s at r = geoSyncRadius)
       this.geoSyncSpeed = cfg.geoSyncSpeed !== undefined ? cfg.geoSyncSpeed : 72;
       this.geoSyncAngularSpeed = this.geoSyncSpeed / Math.max(this.geoSyncRadius, 1);
 
