@@ -463,6 +463,9 @@
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
         if (!cand || !cand.alive || !isHostile(cand.team)) continue;
+        // Respect live thermal/EM scanner detection (cold-drifting or occluded ships cannot be locked!)
+        if (s.team === 'enemy' && cand.detectedByEnemy === false) continue;
+        if (s.team === 'player' && cand.detectedByPlayer === false) continue;
         // Skip neutral non-siege orbital bases (allow hostile Capture Outposts until suppressed so allies help soften them!)
         const isHostileCaptureStation = Boolean(cand.isCaptureTarget && cand.captureState === 'hostile');
         if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCaptureStation && cand.team !== 'union') continue;

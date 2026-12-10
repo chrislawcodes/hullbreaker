@@ -99,6 +99,18 @@
       this.planetSurfaceCooldown = 0;
       this.reentryParticleTimer = 0;
 
+      // Thermal / EM Scanner Signature state (Cold Drift vs Active Thrust vs Afterburner/Weapons Hot)
+      const sigRanges = this._getSensorSignatureRanges();
+      this.sensorHotTimer = 0;
+      this.sensorThrustTimer = 0;
+      this.sensorState = 'cold'; // 'cold' | 'thrust' | 'hot'
+      this.sensorDetectRange = sigRanges.cold;
+      this.detectedByPlayer = true;
+      this.detectedByEnemy = true;
+      this.sensorAlpha = 1;
+      this.lastKnownPlayerPos = null;
+      this.radarPingFlash = 0;
+
       // AUTO Turret state & Configurable Reactor Safety Floor (default 25%, selectable 0/25/50%)
       this.autoEnabled = config.autoEnabled !== undefined ? Boolean(config.autoEnabled) : true;
       this.autoSafetyFloor =
@@ -1741,6 +1753,88 @@
             );
           }
         }
+      }
+
+      this._updateSensorSignature(dt);
+    }
+
+    /** Detection range brackets (meters) scaled by hull size: Cold Drift vs Active Thrust vs Afterburner/Weapons Hot */
+    _getSensorSignatureRanges() {
+      if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion) {
+        return { cold: 18000, thrust: 18000, hot: 18000 };
+      }
+      if (this.isFreighter) {
+        return { cold: 3200, thrust: 5600, hot: 8500 };
+      }
+      const sc = (this.def && this.def.scale) || 1;
+      if (sc > 6) {
+        // Dreadnought-scale signature
+        return { cold: 5000, thrust: 9500, hot: 16000 };
+      }
+      if (sc >= 4.5 || (this.def && this.def.shipClass === 'Frigate')) {
+        return { cold: 3500, thrust: 7200, hot: 13000 };
+      }
+      if (sc >= 2.2 || (this.def && this.def.shipClass === 'Corvette')) {
+        return { cold: 2500, thrust: 5500, hot: 11000 };
+      }
+      // Agile Fighter signature (can truly run cold & ambush!)
+      return { cold: 1800, thrust: 4200, hot: 9500 };
+    }
+
+    /** Advance thermal/EM signature timers & smoothly damp live scanner detectability radius */
+    _updateSensorSignature(dt) {
+      const ranges = this._getSensorSignatureRanges();
+      if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion) {
+        this.sensorState = 'hot';
+        this.sensorDetectRange = ranges.hot;
+        return;
+      }
+
+      const firingWeapon =
+        Boolean(this.recoilVisual > 0.05) ||
+        (typeof this.isFiringBeam === 'function' && this.isFiringBeam()) ||
+        (typeof this.isFiringTether === 'function' && this.isFiringTether()) ||
+        Boolean(this.controls && (this.controls.firePrimary || this.controls.fireSecondary));
+      const activeBurn =
+        Boolean(this.thrustingForward || this.thrustingReverse) ||
+        Math.abs((this.controls && this.controls.strafe) || 0) > 0.12 ||
+        Boolean(this.shieldActive);
+
+      if (this.boosting || firingWeapon) {
+        this.sensorHotTimer = 2.6;
+        this.sensorThrustTimer = Math.max(this.sensorThrustTimer || 0, 1.0);
+      } else {
+        this.sensorHotTimer = Math.max(0, (this.sensorHotTimer || 0) - dt);
+      }
+
+      if (activeBurn) {
+        this.sensorThrustTimer = 0.65;
+      } else {
+        this.sensorThrustTimer = Math.max(0, (this.sensorThrustTimer || 0) - dt);
+      }
+
+      let targetRange = ranges.cold;
+      if (this.sensorHotTimer > 0) {
+        this.sensorState = 'hot';
+        targetRange = ranges.hot;
+      } else if (this.sensorThrustTimer > 0) {
+        this.sensorState = 'thrust';
+        targetRange = ranges.thrust;
+      } else {
+        this.sensorState = 'cold';
+        targetRange = ranges.cold;
+      }
+
+      // Flare fast when boosting/firing; cool smoothly when cutting engines to drift cold
+      const dampRate = targetRange > (this.sensorDetectRange || ranges.cold) ? 7.5 : 2.3;
+      this.sensorDetectRange = HB.Math.damp(
+        this.sensorDetectRange || ranges.cold,
+        targetRange,
+        dampRate,
+        dt
+      );
+      if (this.radarPingFlash > 0) {
+        this.radarPingFlash = Math.max(0, this.radarPingFlash - dt * 1.4);
       }
     }
   }

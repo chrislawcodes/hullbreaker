@@ -98,19 +98,25 @@
         return;
       }
 
-      // Phase 6 Newtonian gravity wells applied cleanly as forces (F = G * M * m / r^2)
+      // Phase 6 Planetary gravity wells applied cleanly as forces (delegates to Planet.getGravityAccelAt when available)
       if (gravitySources && gravitySources.length > 0) {
         for (let i = 0; i < gravitySources.length; i++) {
           const well = gravitySources[i];
-          const dx = well.x - this.x;
-          const dy = well.y - this.y;
-          const rSq = dx * dx + dy * dy;
-          const minR = well.radius * 0.5;
-          if (rSq > minR * minR) {
-            const r = Math.sqrt(rSq);
-            const forceMag = (well.gravityConstant * well.mass * this.mass) / rSq;
-            this.fx += (dx / r) * forceMag;
-            this.fy += (dy / r) * forceMag;
+          if (typeof well.getGravityAccelAt === 'function') {
+            const g = well.getGravityAccelAt(this.x, this.y);
+            this.fx += g.ax * this.mass;
+            this.fy += g.ay * this.mass;
+          } else {
+            const dx = well.x - this.x;
+            const dy = well.y - this.y;
+            const rSq = dx * dx + dy * dy;
+            const minR = well.radius * 0.5;
+            if (rSq > minR * minR) {
+              const r = Math.sqrt(rSq);
+              const forceMag = (well.gravityConstant * well.mass * this.mass) / rSq;
+              this.fx += (dx / r) * forceMag;
+              this.fy += (dy / r) * forceMag;
+            }
           }
         }
       }

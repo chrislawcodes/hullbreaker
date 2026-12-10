@@ -132,17 +132,52 @@
       // Projectiles & trails
       this._drawProjectiles(ctx, world.projectiles);
 
-      // Ships (player, wingmen, freighters & enemies)
+      // Ships (player, wingmen, freighters & detected enemies; undetected contacts fade behind sensor fog)
       const isRaidConvoy = Boolean(
         world.convoy && world.convoy.active && world.convoy.side === 'raid'
       );
       for (let i = 0; i < world.ships.length; i++) {
         const ship = world.ships[i];
-        if (ship.alive) {
-          this._drawShip(ctx, ship, camera, world.asteroids, world.planets);
-          if (isRaidConvoy && ship.isFreighter) {
+        if (!ship.alive) continue;
+        const alpha = ship.sensorAlpha !== undefined ? ship.sensorAlpha : 1;
+        if (alpha >= 0.04) {
+          if (alpha < 0.99) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            this._drawShip(ctx, ship, camera, world.asteroids, world.planets);
+            ctx.restore();
+          } else {
+            this._drawShip(ctx, ship, camera, world.asteroids, world.planets);
+          }
+          if (isRaidConvoy && ship.isFreighter && ship.detectedByPlayer !== false) {
             this._drawRaidFreighterObjectiveRing(ctx, ship, camera);
           }
+        }
+        // Fading 4-second ghost contact marker at last-known position when an enemy goes cold or behind cover
+        if (ship.detectedByPlayer === false && ship.lastKnownPlayerPos && ship.lastKnownPlayerPos.age < 4.0) {
+          const gp = ship.lastKnownPlayerPos;
+          const fade = HB.Math.clamp(1 - gp.age / 4.0, 0, 1);
+          const invZ = 1 / Math.max(camera.zoom || 1, 0.25);
+          const rG = Math.max(16, (ship.body.radius || 22) * 0.95);
+          ctx.save();
+          ctx.translate(gp.x, gp.y);
+          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.55 * fade).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.4, 1.6 * invZ);
+          ctx.setLineDash([6 * invZ, 5 * invZ]);
+          ctx.beginPath();
+          ctx.moveTo(0, -rG);
+          ctx.lineTo(rG, 0);
+          ctx.lineTo(0, rG);
+          ctx.lineTo(-rG, 0);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const fp = HB.Math.clamp(9.5 * invZ, 9.5, 22);
+          ctx.font = `700 ${fp.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.fillStyle = `rgba(253, 186, 116, ${(0.62 * fade).toFixed(3)})`;
+          ctx.textAlign = 'center';
+          ctx.fillText('LAST CONTACT', 0, -rG - Math.max(8, 5 * invZ));
+          ctx.restore();
         }
       }
 
@@ -170,7 +205,7 @@
       }
 
       // Manual Target Lock Bracket & First-Order Intercept Lead Diamond Pip
-      if (world.lockedTarget && world.lockedTarget.alive) {
+      if (world.lockedTarget && world.lockedTarget.alive && world.lockedTarget.detectedByPlayer !== false) {
         this._drawTargetLockBracket(ctx, world.lockedTarget, camera);
         if (world.player && world.player.alive) {
           this._drawTargetLeadPip(ctx, world.player, world.lockedTarget, camera);
@@ -215,7 +250,7 @@
       if (world.player && world.player.alive) {
         for (let i = 0; i < world.ships.length; i++) {
           const sh = world.ships[i];
-          if (!sh || !sh.alive || sh.isPlayer) continue;
+          if (!sh || !sh.alive || sh.isPlayer || sh.detectedByPlayer === false) continue;
           this._drawOffscreenTargetIndicator(ctx, world.player, sh, camera, world);
         }
         if (world.convoy && world.convoy.active && world.convoy.starbase) {
@@ -5973,16 +6008,16 @@
       const player = world.player;
       const isConvoy = Boolean(world.convoy && world.convoy.active);
       const hasPlanets = Boolean(world.planets && world.planets.length > 0);
-      const baseRadarRange = isConvoy ? 4600 : hasPlanets ? 3800 : 2800;
-      let maxContactDist = 0;
+      const baseRadarRange = isConvoy ? 4600 : hasPlanets ? 4200 : 3200;
+      let maxContactDist = Math.max(baseRadarRange, (player.sensorDetectRange || 1800) * 1.15);
       const ships = world.ships || [];
       for (let i = 0; i < ships.length; i++) {
         const s = ships[i];
-        if (!s || !s.alive || s === player || s.isOrbitalBase) continue;
+        if (!s || !s.alive || s === player || s.isOrbitalBase || s.detectedByPlayer === false) continue;
         const d = HB.Math.dist(player.body.x, player.body.y, s.body.x, s.body.y);
         if (d > maxContactDist) maxContactDist = d;
       }
-      const radarRange = Math.min(13500, Math.max(baseRadarRange, Math.ceil((maxContactDist * 1.12) / 500) * 500));
+      const radarRange = Math.min(13500, Math.max(baseRadarRange, Math.ceil((maxContactDist * 1.1) / 500) * 500));
       world.radarRange = radarRange;
       const scale = rRad / radarRange;
 
@@ -6024,7 +6059,7 @@
           if (!pl) continue;
           const pt = toRadar(pl.x, pl.y);
           const pr = pl.radius * scale;
-          const atmPr = (pl.atmosphereRadius || pl.radius + 280) * scale;
+          const atmPr = (pl.atmosphereRadius || pl.radius + 1700) * scale;
 
           // Subtle midnight-indigo planetary body fill
           const pGrad = ctx.createRadialGradient(
@@ -6075,6 +6110,35 @@
       ctx.moveTo(cx, cy - rRad);
       ctx.lineTo(cx, cy + rRad);
       ctx.stroke();
+
+      // 0b. Live Player Emission / Detectability Signature Ring (COLD cyan / THRUST sky / HOT orange-red)
+      if (player.alive && player.sensorDetectRange > 0) {
+        const sigR = Math.min(rRad - 2, Math.max(8, player.sensorDetectRange * scale));
+        const sigState = player.sensorState || 'cold';
+        ctx.save();
+        if (sigState === 'hot') {
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.07)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, sigR, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+          ctx.lineWidth = 1.45;
+          ctx.setLineDash([6, 3]);
+        } else if (sigState === 'thrust') {
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.58)';
+          ctx.lineWidth = 1.15;
+          ctx.setLineDash([4, 4]);
+        } else {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([2.5, 3.5]);
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, sigR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
 
       const clampToEdge = (rx, ry, pad) => {
         const dx = rx - cx;
@@ -6147,10 +6211,26 @@
         ctx.stroke();
       }
 
-      // 4. Ships (Freighters = gold squares, Siege Bastion = faction octagon, Neutral Bases = violet-amber diamonds, Allies = cyan, Enemies = red)
+      // 4. Ships (Respect thermal scanner detection; draw 4s ghost rings when contacts go dark!)
       for (let i = 0; i < ships.length; i++) {
         const sh = ships[i];
         if (!sh || !sh.alive || sh.isPlayer) continue;
+
+        if (sh.detectedByPlayer === false) {
+          if (sh.lastKnownPlayerPos && sh.lastKnownPlayerPos.age < 4.0) {
+            const gPt = toRadar(sh.lastKnownPlayerPos.x, sh.lastKnownPlayerPos.y);
+            if (HB.Math.distSq(gPt.x, gPt.y, cx, cy) <= (rRad - 2) * (rRad - 2)) {
+              const fade = HB.Math.clamp(1 - sh.lastKnownPlayerPos.age / 4.0, 0, 1);
+              ctx.strokeStyle = `rgba(251, 146, 60, ${(0.72 * fade).toFixed(3)})`;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.arc(gPt.x, gPt.y, 3.6, 0, HB.Math.TWO_PI);
+              ctx.stroke();
+            }
+          }
+          continue;
+        }
+
         const rawPt = toRadar(sh.body.x, sh.body.y);
         const shouldClamp = Boolean(
           sh.isFreighter || sh.isSiegeBastion || (sh.team === 'union' && sh.isOrbitalBase)
@@ -6233,6 +6313,15 @@
           const rad = sh.def.shipClass === 'Frigate' ? 5.2 : sh.def.shipClass === 'Corvette' ? 3.8 : 2.7;
           ctx.arc(pt.x, pt.y, rad, 0, HB.Math.TWO_PI);
           ctx.fill();
+          // Brief expanding contact acquisition ripple when a dark contact flares onto scanners
+          if ((sh.radarPingFlash || 0) > 0.02) {
+            const p = 1 - sh.radarPingFlash;
+            ctx.strokeStyle = `rgba(255, 196, 148, ${(sh.radarPingFlash * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, rad + 2 + p * 10, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+          }
         }
 
         if (world.lockedTarget && sh === world.lockedTarget) {

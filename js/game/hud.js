@@ -7204,8 +7204,12 @@
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
         if (showRadar && this.elRadarRangeLabel) {
-          const rMeters = world.radarRange || (hasConvoy ? 4600 : hasPlanets ? 3800 : 2800);
-          this.elRadarRangeLabel.textContent = `${(rMeters / 1000).toFixed(1)}km`;
+          const sigSt = (player.sensorState || 'cold').toUpperCase();
+          const sigKm = ((player.sensorDetectRange || 1800) / 1000).toFixed(1);
+          const rMeters = world.radarRange || (hasConvoy ? 4600 : hasPlanets ? 4200 : 3200);
+          this.elRadarRangeLabel.textContent = `${sigSt} ${sigKm}km · ${(rMeters / 1000).toFixed(1)}km`;
+          this.elRadarRangeLabel.style.color =
+            sigSt === 'HOT' ? '#fb923c' : sigSt === 'THRUST' ? '#7dd3fc' : '#38bdf8';
         }
       }
 

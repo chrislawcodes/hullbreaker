@@ -3508,6 +3508,7 @@
       }
 
       this.world.player = player;
+      this._updateSensorDetection(0, true);
       this._syncPrimaryEnemyRef();
 
       this.camera.defaultZoom = defaultZoom;
@@ -4823,7 +4824,124 @@
       }
     }
 
-    /** Campaign 20s+ Tactical Lead-Up: play arrival story beat & hold enemies in PATROL until radar detection */
+    /** Check whether a sensor line-of-sight segment is blocked by a planet horizon or giant monolith asteroid */
+    _isSensorLineOccluded(ax, ay, bx, by) {
+      const planets = this.world.planets;
+      if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.segmentBlockedByPlanet) {
+        if (HB.PlanetUtils.segmentBlockedByPlanet(ax, ay, bx, by, planets, 0)) {
+          return true;
+        }
+      }
+      const asts = this.world.asteroids;
+      if (asts && asts.length > 0) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq > 1) {
+          for (let i = 0; i < asts.length; i++) {
+            const a = asts[i];
+            if (!a || !a.alive || !a.indestructible || (a.radius || 0) < 110) continue;
+            const t = HB.Math.clamp(((a.body.x - ax) * dx + (a.body.y - ay) * dy) / lenSq, 0.04, 0.96);
+            const cx = ax + dx * t;
+            const cy = ay + dy * t;
+            const occR = a.radius * 0.88;
+            if (HB.Math.distSq(cx, cy, a.body.x, a.body.y) < occR * occR) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    /**
+     * Thermal / EM Scanner System:
+     * - Ships drifting cold are only detected close-up (~1.8km Fighter), thrusting at medium (~4.2km),
+     *   and boosting/firing weapons flare bright out to ~9.5km+.
+     * - Shared allied datalink reveals contacts spotted by any friendly ship.
+     * - Planets & giant monoliths block sensor sightlines beyond close visual range (550m).
+     * - Contacts going dark leave a 4-second fading ghost blip at their last-known position.
+     */
+    _updateSensorDetection(dt, instant) {
+      const ships = this.world.ships || [];
+      const player = this.world.player;
+      if (!player || ships.length === 0) return;
+
+      const isAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
+      const playerTeam = player.team || 'player';
+      const playerObservers = [];
+      const enemyObservers = [];
+      for (let i = 0; i < ships.length; i++) {
+        const s = ships[i];
+        if (!s || !s.alive) continue;
+        if (s.team === playerTeam) playerObservers.push(s);
+        else if (s.team === 'enemy' && !s.isFreighter) enemyObservers.push(s);
+      }
+
+      const canTeamDetect = (observers, target) => {
+        if (isAptitude) return true;
+        if (target.isOrbitalBase || target.isCaptureTarget || target.isSiegeBastion || target.isGateDemolisher) {
+          return true;
+        }
+        const sigRange = target.sensorDetectRange || 2200;
+        for (let o = 0; o < observers.length; o++) {
+          const obs = observers[o];
+          const d = HB.Math.dist(obs.body.x, obs.body.y, target.body.x, target.body.y);
+          if (d <= 550) return true; // Direct close visual contact
+          if (d <= sigRange) {
+            if (!this._isSensorLineOccluded(obs.body.x, obs.body.y, target.body.x, target.body.y)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || !sh.alive) continue;
+
+        if (sh.team === playerTeam) {
+          sh.detectedByPlayer = true;
+          sh.sensorAlpha = 1;
+          sh.detectedByEnemy = canTeamDetect(enemyObservers, sh);
+        } else {
+          const wasDet = Boolean(sh.detectedByPlayer);
+          const nowDet = canTeamDetect(playerObservers, sh);
+          sh.detectedByPlayer = nowDet;
+          sh.detectedByEnemy = true;
+
+          if (nowDet && !wasDet && !instant) {
+            sh.radarPingFlash = 1.0;
+          }
+          if (nowDet) {
+            sh.lastKnownPlayerPos = {
+              x: sh.body.x,
+              y: sh.body.y,
+              angle: sh.body.angle,
+              age: 0
+            };
+          } else if (sh.lastKnownPlayerPos) {
+            sh.lastKnownPlayerPos.age += dt;
+            if (sh.lastKnownPlayerPos.age >= 4.0) {
+              sh.lastKnownPlayerPos = null;
+            }
+          }
+          const targetAlpha = nowDet ? 1 : 0;
+          sh.sensorAlpha = instant
+            ? targetAlpha
+            : HB.Math.damp(sh.sensorAlpha !== undefined ? sh.sensorAlpha : targetAlpha, targetAlpha, 7.5, dt);
+        }
+      }
+
+      // Drop manual/auto lock cleanly if locked enemy went cold or slipped behind a planet/monolith
+      if (this.world.lockedTarget && this.world.lockedTarget.detectedByPlayer === false) {
+        this.lockedTargetId = null;
+        this._syncPrimaryEnemyRef();
+      }
+    }
+
+    /** Campaign Tactical Lead-Up: play arrival story beat & hold enemies in PATROL until live signature detection */
     _updateEnemyRadarDetection(dt) {
       if (!this.campaignActive || !this.world || !this.world.player) return;
       this.world.matchTime = (this.world.matchTime || 0) + dt;
@@ -4841,31 +4959,33 @@
 
       const player = this.world.player;
       const ships = this.world.ships || [];
-      const playerFiring = Boolean(player.controls && (player.controls.firePrimary || player.controls.fireSecondary));
       const isConvoyEscort = Boolean(
         this.world.convoy && this.world.convoy.active && this.world.convoy.side === 'escort'
       );
-      const detectRange = isConvoyEscort ? 3200 : playerFiring ? 4000 : 3400;
 
-      let triggered = this.world.matchTime >= 22.0;
+      // Alert patrolling enemies when they detect the player/wingmen via live Thermal Signature,
+      // when any enemy takes damage, when Escort raiders spot a freighter, or after 45s safety ceiling.
+      let triggered = Boolean(player.detectedByEnemy) || this.world.matchTime >= 45.0;
       if (!triggered) {
         for (let i = 0; i < ships.length; i++) {
           const sh = ships[i];
-          if (!sh || !sh.alive || sh.team !== 'enemy' || sh.isFreighter || sh.isOrbitalBase) continue;
-          if (sh.hull < sh.maxHull - 1) {
+          if (!sh || !sh.alive) continue;
+          if (sh.team === player.team && !sh.isFreighter && sh.detectedByEnemy) {
             triggered = true;
             break;
           }
-          if (HB.Math.dist(sh.body.x, sh.body.y, player.body.x, player.body.y) <= detectRange) {
-            triggered = true;
-            break;
-          }
-          if (isConvoyEscort && this.world.convoy && this.world.convoy.freighters) {
-            for (let fi = 0; fi < this.world.convoy.freighters.length; fi++) {
-              const fr = this.world.convoy.freighters[fi];
-              if (fr && fr.alive && HB.Math.dist(sh.body.x, sh.body.y, fr.body.x, fr.body.y) <= 2600) {
-                triggered = true;
-                break;
+          if (sh.team === 'enemy' && !sh.isFreighter && !sh.isOrbitalBase) {
+            if (sh.hull < sh.maxHull - 1) {
+              triggered = true;
+              break;
+            }
+            if (isConvoyEscort && this.world.convoy && this.world.convoy.freighters) {
+              for (let fi = 0; fi < this.world.convoy.freighters.length; fi++) {
+                const fr = this.world.convoy.freighters[fi];
+                if (fr && fr.alive && HB.Math.dist(sh.body.x, sh.body.y, fr.body.x, fr.body.y) <= (fr.sensorDetectRange || 3400)) {
+                  triggered = true;
+                  break;
+                }
               }
             }
           }
@@ -4879,10 +4999,14 @@
           this.hud.showCombatRadioToast(beats.contact, 5.5);
         }
         if (this.effects && typeof this.effects.spawnCallout === 'function') {
+          const spikeHint =
+            player.sensorState === 'hot'
+              ? 'THERMAL SPIKE DETECTED — HOSTILES CLOSING'
+              : 'RADAR CONTACT — HOSTILES CLOSING';
           this.effects.spawnCallout(
             player.body.x,
             player.body.y - 54,
-            'RADAR CONTACT — HOSTILES CLOSING',
+            spikeHint,
             '#fbbf24',
             1.15
           );
@@ -5820,7 +5944,7 @@
       const hostiles = [];
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
-        if (sh && sh.alive && sh.team !== playerTeam) {
+        if (sh && sh.alive && sh.team !== playerTeam && sh.detectedByPlayer !== false) {
           hostiles.push(sh);
         }
       }
@@ -5831,7 +5955,7 @@
     setLockedTarget(ship, options) {
       const opts = options || {};
       const playerTeam = this.world.player ? this.world.player.team : 'player';
-      if (ship && ship.alive && ship.team !== playerTeam) {
+      if (ship && ship.alive && ship.team !== playerTeam && ship.detectedByPlayer !== false) {
         this.lockedTargetId = ship.id;
       } else {
         this.lockedTargetId = null;
@@ -5919,7 +6043,7 @@
           sh.team === 'union' && !(this.world.diplomacy && this.world.diplomacy.unionHostileToPlayer);
         const isNeutralBase = Boolean((sh.isOrbitalBase && !sh.isSiegeBastion) || isNeutralUnion);
         if (!isNeutralBase) anyHostile = anyHostile || sh;
-        if (!sh.alive) continue;
+        if (!sh.alive || sh.detectedByPlayer === false) continue;
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
           lockedAlive = sh;
         }
@@ -5936,7 +6060,7 @@
         }
       }
 
-      const activeTarget = lockedAlive || nearestEnemyAlive || nearestAnyAlive || null;
+      const activeTarget = lockedAlive || nearestEnemyAlive || (!anyHostile ? nearestAnyAlive : null) || null;
       this.lockedTargetId = activeTarget ? activeTarget.id : null;
       this.world.lockedTarget = activeTarget;
       this.world.enemy = activeTarget || anyHostile;
@@ -6706,6 +6830,7 @@
           this.world.launchGraceTimer = Math.max(0, this.world.launchGraceTimer - dt);
         }
         this._applyPlayerInputs(player);
+        this._updateSensorDetection(dt);
         this._updateEnemyRadarDetection(dt);
         const fleetCtx = {
           fleetOrder: this.world.fleetOrder || 'escort',

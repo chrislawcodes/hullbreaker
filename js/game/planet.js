@@ -179,7 +179,14 @@
       return Math.hypot(x - this.x, y - this.y) - this.radius;
     }
 
-    /** Compute Newtonian gravitational acceleration vector & telemetry at world point (x, y) */
+    /**
+     * Compute planetary gravitational acceleration vector & telemetry at world point (x, y).
+     * Combines a light orbital baseline with a steep surface-anchored altitude well so:
+     * - GSO (15.2km alt) feels airy & nearly weightless (~9 m/s²)
+     * - Low Orbit (5.2km alt) feels crisp & responsive (~26 m/s²)
+     * - Upper Atmosphere (1.7km alt) grabs noticeably harder (~77 m/s²)
+     * - Deep Atmosphere (<0.8km alt) demands thrusters/afterburner (~128-238 m/s²)
+     */
     getGravityAccelAt(x, y) {
       const dx = this.x - x;
       const dy = this.y - y;
@@ -199,9 +206,12 @@
         };
       }
 
-      const minRSq = this.radius * this.radius * 0.25;
-      const safeRSq = rSq > minRSq ? rSq : minRSq;
-      const mag = (this.gravityConstant * this.mass) / safeRSq;
+      const alt = Math.max(0, altitude);
+      const lowR = this.lowOrbitRadius || this.radius + 5200;
+      const baseOrbG = 10.5 * Math.pow(lowR / Math.max(dist, this.radius), 2);
+      const wellScale = 2300;
+      const wellG = 225 * Math.pow(wellScale / (alt + wellScale), 2.25);
+      const mag = baseOrbG + wellG;
       const dirX = dx / dist;
       const dirY = dy / dist;
 
