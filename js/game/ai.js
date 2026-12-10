@@ -1693,20 +1693,62 @@
           s.controls.fireSecondary = false;
           return;
         }
+        // Sensor Search / Investigate: sweep toward last-known contact or sector intel point instead of sitting dead still
+        const searchPt =
+          this._lastKnownTargetPos && this._lastKnownTargetPos.age < 18
+            ? this._lastKnownTargetPos
+            : s.team === 'player' && fleetCtx && fleetCtx.missionNavPoint
+              ? fleetCtx.missionNavPoint
+              : s.team === 'enemy'
+                ? { x: 0, y: 0 }
+                : null;
+        if (this._lastKnownTargetPos) {
+          this._lastKnownTargetPos.age += dt;
+          if (this._lastKnownTargetPos.age >= 18) this._lastKnownTargetPos = null;
+        }
+        if (searchPt) {
+          const sdx = searchPt.x - s.body.x;
+          const sdy = searchPt.y - s.body.y;
+          const sdist = Math.hypot(sdx, sdy);
+          if (sdist > 340) {
+            this.state = 'SEARCH';
+            let navAngle = Math.atan2(sdy, sdx);
+            const avoid = this._computeObstacleAvoidance(asteroids, starbase);
+            if (Math.hypot(avoid.x, avoid.y) > 0.12) {
+              const avoidAngle = Math.atan2(avoid.y, avoid.x);
+              navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+            }
+            if (planetSafe.active) {
+              navAngle = HB.Math.normalizeAngle(
+                navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
+              );
+            }
+            s.controls.turn = this._steerToward(navAngle);
+            s.controls.thrust = planetSafe.active ? 1.0 : 0.78;
+            s.controls.boost = Boolean(planetSafe.forceBoost);
+            s.controls.shield = false;
+            s.controls.firePrimary = false;
+            s.controls.fireSecondary = false;
+            return;
+          }
+          if (this._lastKnownTargetPos === searchPt) this._lastKnownTargetPos = null;
+        }
         if (planetSafe.active) {
           s.controls.turn = this._steerToward(planetSafe.climbAngle);
           s.controls.thrust = 1.0;
           s.controls.boost = Boolean(planetSafe.forceBoost);
         } else {
-          s.controls.thrust = 0;
-          s.controls.turn = 0;
-          s.controls.boost = false;
+          this._updatePatrolLoop(dt, asteroids, convoy, planets);
+          return;
         }
         s.controls.shield = false;
         s.controls.firePrimary = false;
         s.controls.fireSecondary = false;
         return;
       }
+
+      // Refresh last-known hostile position while actively detected on scanners
+      this._lastKnownTargetPos = { x: target.body.x, y: target.body.y, age: 0 };
 
       this.aimNoisePhase += dt * 1.9;
       if (this.fireDelayTimer > 0) {

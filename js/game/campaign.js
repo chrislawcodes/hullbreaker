@@ -484,7 +484,7 @@
         act1LightStructure = spec.mode === 'station_capture';
         if (turn <= 1) {
           enemySkill = 'rookie';
-          enemyLevelRange = isHard ? [2, 3] : [1, 2];
+          enemyLevelRange = isHard ? [2, 3] : [1, 1];
           baseEnemy = isStructureOp
             ? { fighter_mk1: isHard ? 2 : 1, corvette_mk1: 0, frigate_mk1: 0 }
             : { fighter_mk1: isHard ? 2 : 2, corvette_mk1: 0, frigate_mk1: 0 };
@@ -501,13 +501,13 @@
           }
         } else {
           enemySkill = 'veteran';
-          enemyLevelRange = isHard ? [6, 7] : [4, 6];
+          enemyLevelRange = isHard ? [5, 7] : [4, 6];
           if (isStructureOp) {
             baseEnemy = { fighter_mk1: isHard ? 2 : 2, corvette_mk1: 0, frigate_mk1: 0 };
           } else if (hasWingmen) {
             act1LightCorvette = true;
             baseEnemy = isHard
-              ? { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 }
+              ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
               : { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 };
           } else {
             baseEnemy = { fighter_mk1: isHard ? 3 : 2, corvette_mk1: 0, frigate_mk1: 0 };
@@ -515,26 +515,35 @@
         }
       } else if (act === 2) {
         // Act 2: Player commands a Corvette (3pt) + 1 Corvette + 2 Fighters allies (8 pts total)
-        enemySkill = isHard && turn >= 7 ? 'ace' : 'veteran';
+        enemySkill = isHard && turn >= 8 ? 'ace' : 'veteran';
+        enemyLevelRange =
+          turn <= 7
+            ? isHard
+              ? [6, 7]
+              : [4, 6]
+            : isHard
+              ? [7, 8]
+              : [5, 7];
         if (isStructureOp) {
           baseEnemy = isHard
             ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
-            : { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 };
+            : { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 };
         } else {
           baseEnemy = isHard
-            ? { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 }
+            ? { fighter_mk1: 1, corvette_mk1: 2, frigate_mk1: 0 }
             : { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 };
         }
       } else {
         // Act 3: Player commands a Frigate (9pt) + 1 Corvette + 2 Fighters allies (14 pts total)
         enemySkill = isHard ? 'ace' : 'veteran';
+        enemyLevelRange = isHard ? [8, 10] : [6, 8];
         if (isStructureOp) {
           baseEnemy = isHard
             ? { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 }
             : { fighter_mk1: 1, corvette_mk1: 2, frigate_mk1: 0 };
         } else {
           baseEnemy = isHard
-            ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 1 }
+            ? { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 1 }
             : { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 1 };
         }
       }
@@ -689,7 +698,11 @@
       const arena = mission.arena || 'asteroids';
       const mode = mission.mode || 'denial_skirmish';
 
+      const pivotBannedEvents = mission.isPivot
+        ? { transponder_leak: true, bounty_hunter: true, third_party_ambush: true }
+        : null;
       const eligible = cd.LIVING_SECTOR_EVENTS.filter((ev) => {
+        if (pivotBannedEvents && pivotBannedEvents[ev.id]) return false;
         if (ev.bannedModes && ev.bannedModes.indexOf(mode) !== -1) return false;
         if (ev.bannedPrestige && ev.bannedPrestige === prBand) return false;
         if (ev.allowedArenas && ev.allowedArenas.indexOf(arena) === -1) return false;

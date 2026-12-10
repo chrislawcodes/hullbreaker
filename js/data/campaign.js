@@ -1121,7 +1121,7 @@
       resourceImpact: 'metals',
       clockDelta: 30,
       tier1Desc: 'Sink 2 exposed ore barges using stolen patrol codes',
-      tier2Desc: 'Sink all 3 barges for massive Heavy Metals disruption (+2 PR)',
+      tier2Desc: 'Sink all 3 barges (+1 Prestige)',
       briefing: 'Patrol codes snatched last turn exposed an unescorted enemy ore convoy slipping through Cinder Crossing. Hit them before they rotate ciphers!'
     },
     fu_dry_escort_sweep: {
@@ -1134,7 +1134,7 @@
       sectorId: 'umber',
       resourceImpact: 'fuel',
       clockDelta: 28,
-      tier1Desc: 'Down 2 low-fuel rival escorts to unlock green extraction',
+      tier1Desc: 'Down 2 low-fuel rival escorts before reinforcements arrive',
       tier2Desc: 'Sweep the entire stranded wing (+1 Prestige & +40 Salvage)',
       briefing: 'Last turn’s tanker ambush left rival escorts limping on reserve fuel near Umber. Catch them before a tender refuels them!'
     },
@@ -1149,7 +1149,7 @@
       resourceImpact: 'cores',
       clockDelta: 30,
       tier1Desc: 'Smash the outer screen guarding the hidden rock cache',
-      tier2Desc: 'Eliminate all defenders & recover High-Tech Cores (+2 PR)',
+      tier2Desc: 'Eliminate all defenders & recover High-Tech Cores (+1 Prestige)',
       briefing: 'Logs pulled from your intact station capture pinpointed a hidden belt machine shop. Hit it before they tow the cores dark!'
     },
     fu_smuggler_cache: {
@@ -1163,7 +1163,7 @@
       resourceImpact: 'parts',
       clockDelta: 28,
       tier1Desc: 'Disable & board the hidden smuggler depot intact',
-      tier2Desc: 'Capture intact & clear all escorts (+2 PR & bonus Salvage)',
+      tier2Desc: 'Capture intact & clear all escorts (+1 Prestige & bonus Salvage)',
       briefing: 'Your belt sweep tracked a blockade runner back to a concealed supply depot inside The Quiet. Grab it before it clears out.'
     }
   };
@@ -1493,12 +1493,12 @@
       bannedPrestige: null,
       allowedArenas: null,
       allowedActs: [1],
-      bannedModes: [],
+      bannedModes: ['station_capture'],
       radioSpeaker: 'OPS COMMAND',
       radioRole: 'COVER BLOWN · ACT 1',
       radioColor: '#ef4444',
-      radioText: '"Our spoofed transponder just cracked! Heavy rival reinforcements warping in early—finish Tier 1 and bolt!"',
-      desc: 'Act 1 cover blown: heavy rival reinforcements warp in early, pressuring a fast Tier 1 escape.'
+      radioText: '"Our spoofed transponder just cracked! Rival interceptor closing on radar—finish the primary goal or take them out!"',
+      desc: 'Act 1 cover blown: a rival interceptor closes in on radar mid-sortie.'
     }
   ];
 
@@ -1607,8 +1607,9 @@
         enemyFaction: rival2,
         unionPresence: 'hostile',
         allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
-        enemyFleet: { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 1 },
+        enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
         enemySkill: 'veteran',
+        enemyLevelRange: [5, 7],
         allySkill: 'veteran',
         clockDelta: 0,
         resourceImpact: 'parts',
@@ -1645,6 +1646,7 @@
       allyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 0 },
       enemyFleet: { fighter_mk1: 2, corvette_mk1: 2, frigate_mk1: 1 },
       enemySkill: 'veteran',
+      enemyLevelRange: [7, 9],
       allySkill: 'veteran',
       clockDelta: 0,
       resourceImpact: 'cores',

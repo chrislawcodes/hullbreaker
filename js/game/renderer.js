@@ -248,10 +248,56 @@
         ctx.fillRect(0, 0, this.width, this.height);
       }
       if (world.player && world.player.alive) {
+        let detectedEnemies = 0;
         for (let i = 0; i < world.ships.length; i++) {
           const sh = world.ships[i];
           if (!sh || !sh.alive || sh.isPlayer || sh.detectedByPlayer === false) continue;
+          if (sh.team === 'enemy' && !sh.isOrbitalBase) detectedEnemies++;
           this._drawOffscreenTargetIndicator(ctx, world.player, sh, camera, world);
+        }
+        // When all hostiles are hidden in sensor fog, show subtle LAST INTEL bearing so player knows where to search
+        if (detectedEnemies === 0 && world.missionNavPoint) {
+          const np = world.missionNavPoint;
+          const sp = camera.worldToScreen(np.x, np.y);
+          const margin = 46;
+          const inView =
+            sp.x >= margin && sp.x <= this.width - margin && sp.y >= margin && sp.y <= this.height - margin;
+          if (!inView) {
+            const cx = this.width * 0.5;
+            const cy = this.height * 0.5;
+            const ang = Math.atan2(sp.y - cy, sp.x - cx);
+            const maxX = cx - margin;
+            const maxY = cy - margin;
+            const dx = Math.cos(ang);
+            const dy = Math.sin(ang);
+            const tx = Math.abs(dx) > 1e-4 ? maxX / Math.abs(dx) : 1e6;
+            const ty = Math.abs(dy) > 1e-4 ? maxY / Math.abs(dy) : 1e6;
+            const tEdge = Math.min(tx, ty);
+            const ex = cx + dx * tEdge;
+            const ey = cy + dy * tEdge;
+            const dMeters = Math.round(HB.Math.dist(world.player.body.x, world.player.body.y, np.x, np.y));
+            ctx.save();
+            ctx.translate(ex, ey);
+            ctx.rotate(ang);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.lineTo(-7, -7);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-7, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            ctx.save();
+            ctx.font = '700 10.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${np.label} ${(dMeters / 1000).toFixed(1)}km`, ex, ey + 20);
+            ctx.restore();
+          }
         }
         if (world.convoy && world.convoy.active && world.convoy.starbase) {
           this._drawOffscreenStarbaseIndicator(ctx, world.player, world.convoy.starbase, camera);

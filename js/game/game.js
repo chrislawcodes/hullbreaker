@@ -1457,9 +1457,9 @@
         // Player RAIDS Convoy: Campaign spawns on a clean northern flank (~7.2km from convoy & far from eastern Starbase)
         const raidX = this.campaignActive
           ? playerHull === 'frigate_mk1'
-            ? 2400
+            ? 2800
             : playerHull === 'corvette_mk1'
-              ? 2800
+              ? 3000
               : 3200
           : playerHull === 'frigate_mk1'
             ? 2400
@@ -1468,9 +1468,9 @@
               : 3800;
         const raidY = this.campaignActive
           ? playerHull === 'frigate_mk1'
-            ? -4000
+            ? -5400
             : playerHull === 'corvette_mk1'
-              ? -5000
+              ? -6400
               : -6600
           : playerHull === 'frigate_mk1'
             ? -340
@@ -3421,21 +3421,23 @@
             const sh = this.world.ships[si];
             if (!sh || !sh.alive || sh.team !== 'enemy') continue;
             if (cm.act1LightCorvette && sh.def && sh.def.shipClass === 'Corvette') {
-              sh.maxHull = Math.round(sh.maxHull * 0.50);
+              sh.maxHull = Math.round(sh.maxHull * 0.42);
               sh.hull = sh.maxHull;
-              sh.maxEnergy = Math.round(sh.maxEnergy * 0.68);
+              sh.maxEnergy = Math.round(sh.maxEnergy * 0.54);
               sh.energy = sh.maxEnergy;
-              sh.energyRegenPerSec = (sh.energyRegenPerSec || 24) * 0.48;
+              const trimmedRegen = (sh.def.energyRegenPerSec || 24) * 0.42;
+              sh.def = Object.assign({}, sh.def, { energyRegenPerSec: trimmedRegen });
+              sh.energyRegenPerSec = trimmedRegen;
               if (Array.isArray(sh.weapons)) {
                 for (let wi = 0; wi < sh.weapons.length; wi++) {
                   const sl = sh.weapons[wi];
                   if (sl && sl.def) {
                     const isAuto = sl.controlGroup === 'auto';
                     sl.def = Object.assign({}, sl.def, {
-                      cooldown: (sl.def.cooldown || 0.4) * (isAuto ? 1.85 : 1.55),
-                      damage: Math.max(4, Math.round((sl.def.damage || 10) * (isAuto ? 0.52 : 0.48))),
+                      cooldown: (sl.def.cooldown || 0.4) * (isAuto ? 2.15 : 1.72),
+                      damage: Math.max(4, Math.round((sl.def.damage || 10) * 0.44)),
                       shieldDamage: sl.def.shieldDamage
-                        ? Math.max(4, Math.round(sl.def.shieldDamage * 0.52))
+                        ? Math.max(4, Math.round(sl.def.shieldDamage * 0.46))
                         : undefined
                     });
                   }
@@ -3443,16 +3445,21 @@
               }
             }
             if (cm.act1LightStructure && sh.isCaptureTarget) {
-              sh.maxHull = Math.round(sh.maxHull * 0.52);
+              sh.maxHull = Math.round(sh.maxHull * 0.50);
               sh.hull = sh.maxHull;
+              sh.maxEnergy = Math.round(sh.maxEnergy * 0.42);
+              sh.energy = sh.maxEnergy;
+              const stRegen = Math.max(7, Math.round((sh.def.energyRegenPerSec || 30) * 0.30));
+              sh.def = Object.assign({}, sh.def, { energyRegenPerSec: stRegen });
+              sh.energyRegenPerSec = stRegen;
               sh.captureSuppressHull = Math.max(40, Math.round(sh.maxHull * 0.35));
               if (Array.isArray(sh.weapons)) {
                 for (let wi = 0; wi < sh.weapons.length; wi++) {
                   const sl = sh.weapons[wi];
                   if (sl && sl.def) {
                     sl.def = Object.assign({}, sl.def, {
-                      cooldown: (sl.def.cooldown || 0.5) * 1.95,
-                      damage: Math.max(4, Math.round((sl.def.damage || 12) * 0.45))
+                      cooldown: (sl.def.cooldown || 0.5) * 2.25,
+                      damage: Math.max(3, Math.round((sl.def.damage || 12) * 0.38))
                     });
                   }
                 }
@@ -3508,6 +3515,25 @@
       }
 
       this.world.player = player;
+      // Compute approximate Intel Zone bearing so players know where to search while hostiles are cold/hidden
+      let navX = 0;
+      let navY = 0;
+      let navN = 0;
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (!sh || !sh.alive || sh.team !== 'enemy' || sh.isOrbitalBase) continue;
+        navX += sh.body.x;
+        navY += sh.body.y;
+        navN++;
+      }
+      this.world.missionNavPoint =
+        navN > 0
+          ? {
+              x: navX / navN,
+              y: navY / navN,
+              label: this.world.convoy && this.world.convoy.active ? 'CONVOY INTEL' : 'HOSTILE INTEL'
+            }
+          : null;
       this._updateSensorDetection(0, true);
       this._syncPrimaryEnemyRef();
 
@@ -4396,8 +4422,25 @@
       const firstEnemy = (this.world.ships || []).find(
         (s) => s && s.alive && s.team === 'enemy' && !s.isOrbitalBase && !s.isFreighter
       );
-      const stX = firstEnemy ? Math.round(firstEnemy.body.x - 420) : 4200;
-      const stY = this.arenaMode === 'planet' ? -440 : -360;
+      let stX = firstEnemy ? Math.round(firstEnemy.body.x - 420) : 4200;
+      let stY =
+        this.arenaMode === 'planet'
+          ? firstEnemy
+            ? Math.round(firstEnemy.body.y - 260)
+            : -320
+          : -360;
+      const planet = this.world.planets && this.world.planets[0] ? this.world.planets[0] : null;
+      if (planet) {
+        const pdx = stX - planet.x;
+        const pdy = stY - planet.y;
+        const pd = Math.hypot(pdx, pdy);
+        const minSafeR = (planet.atmosphereRadius || planet.radius + 1700) + 1800;
+        if (pd < minSafeR) {
+          const ang = pd > 1 ? Math.atan2(pdy, pdx) : -Math.PI * 0.5;
+          stX = Math.round(planet.x + Math.cos(ang) * minSafeR);
+          stY = Math.round(planet.y + Math.sin(ang) * minSafeR);
+        }
+      }
       const station = new HB.Ship({
         id: 'campaign_capture_station',
         name: ct.name || 'ORBITAL OUTPOST',
@@ -4421,6 +4464,13 @@
       station.isOrbitalBase = true;
       station.isCaptureTarget = true;
       station.captureState = 'hostile'; // 'hostile' | 'suppressed' | 'captured'
+      station.maxHull = Math.round(station.maxHull * 0.80);
+      station.hull = station.maxHull;
+      station.maxEnergy = Math.round(station.maxEnergy * 0.65);
+      station.energy = station.maxEnergy;
+      const baseRegen = Math.max(10, Math.round((station.def.energyRegenPerSec || 30) * 0.55));
+      station.def = Object.assign({}, station.def, { energyRegenPerSec: baseRegen });
+      station.energyRegenPerSec = baseRegen;
       station.captureSuppressHull = Math.max(
         40,
         Math.round(station.maxHull * (ct.suppressRatio || 0.35))
@@ -5068,8 +5118,8 @@
       const uCols = (uFac && uFac.colors) || {};
       const demolishers = [];
       const coords = [
-        { x: -640, y: -780 },
-        { x: 640, y: -780 }
+        { x: 650, y: -1650 },
+        { x: 1450, y: -1450 }
       ];
       for (let i = 0; i < coords.length; i++) {
         const b = new HB.Ship({
@@ -5288,23 +5338,61 @@
       }
 
       const ang = Math.random() * Math.PI * 2;
-      const sx = player.body.x + Math.cos(ang) * 620;
-      const sy = player.body.y + Math.sin(ang) * 620;
+      const clampAbovePlanet = (px, py, pad) => {
+        const planet = this.world.planets && this.world.planets[0] ? this.world.planets[0] : null;
+        if (!planet) return { x: Math.round(px), y: Math.round(py) };
+        const dx = px - planet.x;
+        const dy = py - planet.y;
+        const d = Math.hypot(dx, dy);
+        const minR = (planet.atmosphereRadius || planet.radius + 1700) + (pad || 1800);
+        if (d < minR) {
+          const a = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+          return {
+            x: Math.round(planet.x + Math.cos(a) * minR),
+            y: Math.round(planet.y + Math.sin(a) * minR)
+          };
+        }
+        return { x: Math.round(px), y: Math.round(py) };
+      };
+      const nearPt = clampAbovePlanet(
+        player.body.x + Math.cos(ang) * 620,
+        player.body.y + Math.sin(ang) * 620,
+        1400
+      );
+      const sx = nearPt.x;
+      const sy = nearPt.y;
+      // Hostile reinforcements warp in at radar approach distance (~2.5km) so players have scanner warning!
+      const hostilePt = clampAbovePlanet(
+        player.body.x + Math.cos(ang) * 2550,
+        player.body.y + Math.sin(ang) * 2550,
+        2000
+      );
+      const hx = hostilePt.x;
+      const hy = hostilePt.y;
+      const campAct =
+        this.campaignActive && this.campaign && this.campaign.state
+          ? this.campaign.state.act || 1
+          : 2;
       const pFac = this.playerFaction || 'treaty';
       const eFac = this.enemyFaction || 'concord';
       const thirdFac = ['treaty', 'concord', 'freehold'].find((f) => f !== pFac && f !== eFac) || 'freehold';
 
       const spawnEventShip = (cfg) => {
+        const isHostileEv = cfg && cfg.team === 'enemy';
+        const baseX = cfg && cfg.x !== undefined ? cfg.x : isHostileEv ? hx : sx;
+        const baseY = cfg && cfg.y !== undefined ? cfg.y : isHostileEv ? hy : sy;
+        const safePt = clampAbovePlanet(baseX, baseY, 1600);
         const sh = new HB.Ship(
           Object.assign(
             {
               diplomacy: this.world.diplomacy,
               isPlayer: false,
-              x: sx,
-              y: sy,
-              angle: Math.atan2(player.body.y - sy, player.body.x - sx)
+              x: safePt.x,
+              y: safePt.y,
+              angle: Math.atan2(player.body.y - safePt.y, player.body.x - safePt.x)
             },
-            cfg
+            cfg,
+            { x: safePt.x, y: safePt.y }
           )
         );
         this.world.ships.push(sh);
@@ -5392,7 +5480,9 @@
             name: 'STRAY FUEL TANKER',
             team: 'enemy',
             factionId: eFac,
-            shipDefId: 'freighter_mk1'
+            shipDefId: 'freighter_mk1',
+            x: player.body.x + Math.cos(ang) * 1850,
+            y: player.body.y + Math.sin(ang) * 1850
           });
           se.trackedShips.push({ kind: 'stray_tanker', ship: tanker, done: false });
           break;
@@ -5420,7 +5510,9 @@
             name: 'QUIET SMUGGLER (+55 SALVAGE)',
             team: 'enemy',
             factionId: thirdFac,
-            shipDefId: 'fighter_mk1'
+            shipDefId: 'fighter_mk1',
+            x: player.body.x + Math.cos(ang) * 1850,
+            y: player.body.y + Math.sin(ang) * 1850
           });
           se.trackedShips.push({ kind: 'smuggler_sprint', ship: smug, done: false });
           break;
@@ -5431,7 +5523,7 @@
             name: 'BOUNTY ACE (+2 PR)',
             team: 'enemy',
             factionId: eFac,
-            shipDefId: 'corvette_mk1'
+            shipDefId: campAct === 1 ? 'fighter_mk1' : 'corvette_mk1'
           });
           se.trackedShips.push({ kind: 'bounty_hunter', ship: bh, done: false });
           break;
@@ -5480,7 +5572,7 @@
             team: 'enemy',
             factionId: 'freehold',
             shipDefId: 'fighter_mk1',
-            x: barge.body.x + 260,
+            x: barge.body.x + 560,
             y: barge.body.y
           });
           se.trackedShips.push({ kind: 'union_distress', ship: barge, done: false });
@@ -5536,15 +5628,16 @@
           break;
         }
         case 'third_party_ambush': {
-          for (let k = 0; k < 2; k++) {
+          const raiderCount = campAct === 1 ? 1 : 2;
+          for (let k = 0; k < raiderCount; k++) {
             spawnEventShip({
               id: `evt_third_party_${k + 1}`,
               name: `${thirdFac.toUpperCase()} RAIDER-0${k + 1}`,
               team: 'enemy',
               factionId: thirdFac,
               shipDefId: 'fighter_mk1',
-              x: sx + k * 90,
-              y: sy + k * 60
+              x: hx + k * 140,
+              y: hy + k * 90
             });
           }
           break;
@@ -5600,10 +5693,10 @@
         case 'transponder_leak': {
           spawnEventShip({
             id: 'evt_leak_reinforce',
-            name: 'INTERCEPTOR CORVETTE',
+            name: campAct === 1 ? 'INTERCEPTOR PATROL' : 'INTERCEPTOR CORVETTE',
             team: 'enemy',
             factionId: eFac,
-            shipDefId: 'corvette_mk1'
+            shipDefId: campAct === 1 ? 'fighter_mk1' : 'corvette_mk1'
           });
           break;
         }
@@ -5839,8 +5932,9 @@
         this.world.ais.push(this._createAI(uFight));
       }
 
-      // 1 Hearth Picket Corvette (or Dusk Gun-Barge Frigate in capital matches)
-      const escortHull = maxScale >= 6 ? 'frigate_mk1' : 'corvette_mk1';
+      // 1 Hearth Picket Corvette (or Dusk Gun-Barge Frigate only in Frigate-scale Act 3 / capital skirmishes)
+      const isPlayerFrigate = this.playerShipClass === 'frigate_mk1';
+      const escortHull = maxScale >= 6 && (!this.campaignActive || isPlayerFrigate) ? 'frigate_mk1' : 'corvette_mk1';
       const rawMountMap = uLoadouts[escortHull] || null;
       const mountConfigs = {};
       if (rawMountMap) {
@@ -6041,7 +6135,10 @@
         if (!sh || sh.team === playerTeam) continue;
         const isNeutralUnion =
           sh.team === 'union' && !(this.world.diplomacy && this.world.diplomacy.unionHostileToPlayer);
-        const isNeutralBase = Boolean((sh.isOrbitalBase && !sh.isSiegeBastion) || isNeutralUnion);
+        const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
+        const isNeutralBase = Boolean(
+          (sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture) || isNeutralUnion
+        );
         if (!isNeutralBase) anyHostile = anyHostile || sh;
         if (!sh.alive || sh.detectedByPlayer === false) continue;
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
@@ -6088,7 +6185,8 @@
         ) {
           continue;
         }
-        if (cand.isOrbitalBase && !cand.isSiegeBastion && cand.team !== 'union') continue;
+        const isHostileCapture = Boolean(cand.isCaptureTarget && cand.captureState === 'hostile');
+        if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCapture && cand.team !== 'union') continue;
         const d = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
         if (d < bestDist) {
           bestDist = d;
@@ -6675,7 +6773,7 @@
 
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const ship = ships[sIdx];
-          if (!ship || !ship.alive) continue;
+          if (!ship || !ship.alive || ship.isOrbitalBase) continue;
           const dx = ship.body.x - planet.x;
           const dy = ship.body.y - planet.y;
           const dist = Math.hypot(dx, dy);
@@ -6837,6 +6935,7 @@
           enemyAlerted: this.world.enemyAlerted !== false,
           player: this.world.player,
           lockedTarget: this.world.lockedTarget,
+          missionNavPoint: this.world.missionNavPoint || null,
           siegeBastion:
             this.world.siege && this.world.siege.active ? this.world.siege.bastion : null,
           unionPlatform:
@@ -6907,7 +7006,7 @@
           dt,
           this.world.projectiles,
           this.effects,
-          this.world.gravitySources,
+          ship.isOrbitalBase ? null : this.world.gravitySources,
           this.audio,
           this.camera,
           nearestHostile,

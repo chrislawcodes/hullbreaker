@@ -1171,13 +1171,15 @@
           const sh = allShips[i];
           if (!sh || !sh.alive || !isHostileTeam(sh.team)) continue;
           if (this.isOrbitalBase && (sh.isOrbitalBase || sh.isFreighter)) continue;
+          if (sh.isCaptureTarget && sh.captureState !== 'hostile') continue;
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
           if (d > maxRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
           if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
-          const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion;
+          const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
+          const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture;
           const score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
           if (score < bestScore) {
             bestScore = score;
@@ -1591,7 +1593,7 @@
         this.overheatStallTimer = Math.max(0, this.overheatStallTimer - dt);
       }
       if (
-        (!this.shieldActive || this.isOrbitalBase) &&
+        (!this.shieldActive || (this.isOrbitalBase && !this.isCaptureTarget)) &&
         !this.boosting &&
         !this.isAnyCharging() &&
         !this.isFiringBeam() &&
