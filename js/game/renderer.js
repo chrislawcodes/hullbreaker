@@ -857,23 +857,24 @@
         ctx.arc(0, 0, haloOuterR, 0, HB.Math.TWO_PI);
         ctx.fill();
 
-        // Bright sunlit NW upper-atmosphere crescent bloom
+        // Bright sunlit NW upper-atmosphere crescent bloom proportional to atmosphere band
         const litHaloX = sunX * r * 0.18;
         const litHaloY = sunY * r * 0.18;
+        const litHaloOuter = atmR + Math.round(atmBand * 0.45);
         const litHaloGrad = ctx.createRadialGradient(
           litHaloX,
           litHaloY,
-          r * 0.88,
+          r * 0.9,
           litHaloX,
           litHaloY,
-          r + 360
+          litHaloOuter
         );
         litHaloGrad.addColorStop(0, 'rgba(128, 228, 255, 0.28)');
         litHaloGrad.addColorStop(0.45, 'rgba(76, 201, 240, 0.14)');
         litHaloGrad.addColorStop(1, 'rgba(76, 201, 240, 0)');
         ctx.fillStyle = litHaloGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, r + 380, 0, HB.Math.TWO_PI);
+        ctx.arc(0, 0, litHaloOuter + 60, 0, HB.Math.TWO_PI);
         ctx.fill();
 
         // 3. Planetary Sphere Disc (clipped strictly to r = 3,200m)
@@ -1097,6 +1098,7 @@
 
         // Subtle Northern Horizon Tactical Ring Labels
         const atmAltM = Math.round(Math.max(1, atmR - r));
+        const atmAltLbl = atmAltM >= 1000 ? `${(atmAltM / 1000).toFixed(1)}km` : `${atmAltM}m`;
         const lowAltKm = ((lowOrbitR - r) / 1000).toFixed(1);
         const fontPx = HB.Math.clamp(10.5 * invZoom, 11, 220);
         ctx.font = `700 ${fontPx.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
@@ -1104,7 +1106,7 @@
         ctx.textBaseline = 'bottom';
 
         ctx.fillStyle = 'rgba(255, 184, 120, 0.48)';
-        ctx.fillText(`ATMOSPHERE · ${atmAltM}m`, 0, -atmR - fontPx * 0.35);
+        ctx.fillText(`ATMOSPHERE · ${atmAltLbl}`, 0, -atmR - fontPx * 0.35);
 
         ctx.fillStyle = 'rgba(116, 212, 248, 0.42)';
         ctx.fillText(`LOW ORBIT · ${lowAltKm}km · ${pl.name}`, 0, -lowOrbitR - fontPx * 0.35);

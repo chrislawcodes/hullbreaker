@@ -637,29 +637,31 @@
         return true;
       };
 
-      const lowAlt = Math.max(1200, (planet.lowOrbitRadius || planet.radius + 2600) - planet.radius);
-      const atmAlt = Math.max(400, (planet.atmosphereRadius || planet.radius + 850) - planet.radius);
-      const bandMinAlt = Math.max(atmAlt + 520, lowAlt - 850);
-      const bandMaxAlt = lowAlt + 1650;
+      const lowR = planet.lowOrbitRadius || planet.radius + 5200;
+      const lowAlt = Math.max(1600, lowR - planet.radius);
+      const atmAlt = Math.max(400, (planet.atmosphereRadius || planet.radius + 1700) - planet.radius);
+      const bandMinAlt = Math.max(atmAlt + 950, lowAlt - 1800);
+      const bandMaxAlt = lowAlt + 3200;
+      const arcRad = (meters) => meters / Math.max(lowR, 1);
 
-      // Place 6 Giant Monoliths distributed around the scaled orbital ring (wide Dreadnought-passable gaps)
+      // Place 6 Giant Monoliths distributed around the 40km orbital ring (wide Dreadnought-passable gaps)
       const monolithAngles = [
-        -Math.PI * 0.5 - 0.14,
-        -Math.PI * 0.5 + 0.14,
-        -Math.PI * 0.5 - 0.42,
-        -Math.PI * 0.5 + 0.42,
+        -Math.PI * 0.5 - arcRad(2400),
+        -Math.PI * 0.5 + arcRad(2400),
+        -Math.PI * 0.5 - arcRad(5800),
+        -Math.PI * 0.5 + arcRad(5800),
         Math.PI * 0.18,
         Math.PI * 0.82
       ];
       for (let i = 0; i < monolithAngles.length; i++) {
-        const radius = Math.round(158 + rand() * 88);
+        const radius = Math.round(168 + rand() * 92);
         for (let attempt = 0; attempt < 30; attempt++) {
-          const ang = monolithAngles[i] + (rand() - 0.5) * 0.12;
+          const ang = monolithAngles[i] + (rand() - 0.5) * arcRad(1400);
           const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
           const rOrb = planet.radius + alt;
           const x = planet.x + Math.cos(ang) * rOrb;
           const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 380)) {
+          if (isClear(x, y, radius, 420)) {
             const ast = new Asteroid({
               tier: 'monolith',
               radius,
@@ -674,21 +676,21 @@
         }
       }
 
-      // Place 14 Fractured 1-Split Rocks curving along the scaled Low-to-Mid orbital band
+      // Place 14 Fractured 1-Split Rocks curving along the doubled Low-to-Mid orbital band
       const fracturedCount = 14;
       for (let i = 0; i < fracturedCount; i++) {
-        const radius = Math.round(68 + rand() * 44);
+        const radius = Math.round(72 + rand() * 46);
         // Concentrate first 8 near northern orbital horizon for immediate tactical cover, rest around full ring
         const nearNorth = i < 8;
         for (let attempt = 0; attempt < 36; attempt++) {
           const ang = nearNorth
-            ? -Math.PI * 0.5 + (rand() - 0.5) * 0.68
+            ? -Math.PI * 0.5 + (rand() - 0.5) * arcRad(11000)
             : rand() * HB.Math.TWO_PI;
           const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
           const rOrb = planet.radius + alt;
           const x = planet.x + Math.cos(ang) * rOrb;
           const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 280)) {
+          if (isClear(x, y, radius, 300)) {
             const ast = new Asteroid({
               tier: 'fractured',
               radius,

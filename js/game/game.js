@@ -954,7 +954,7 @@
       const startOrbitR = planet.lowOrbitRadius || planet.radius + 2600;
       const startAngle = -Math.PI * 0.5; // (0, 0) when planet is at (0, startOrbitR)
       const targetArcLen = isFull ? 25000 : 9500;
-      const totalArcAngle = HB.Math.clamp(targetArcLen / Math.max(startOrbitR, 1), 0.35, 5.65);
+      const totalArcAngle = HB.Math.clamp(targetArcLen / Math.max(startOrbitR, 1), 0.12, 5.65);
       const segments = isFull ? 24 : 12;
       const wps = [];
 
@@ -1039,9 +1039,9 @@
       const isConvoy = Boolean(opts.isConvoy);
       const isSiege = Boolean(opts.isSiege);
       const spawnZones = opts.spawnZones || [];
-      const lowR = planet.lowOrbitRadius || planet.radius + 2600;
-      const midR = planet.midOrbitRadius || planet.radius + 4900;
-      const gsoR = planet.geoSyncRadius || planet.radius + 7600;
+      const lowR = planet.lowOrbitRadius || planet.radius + 5200;
+      const midR = planet.midOrbitRadius || planet.radius + 9800;
+      const gsoR = planet.geoSyncRadius || planet.radius + 15200;
 
       const neutralColors = {
         hull: '#d6d2e8',
@@ -1051,32 +1051,32 @@
       };
 
       const north = -Math.PI * 0.5;
-      const deg = HB.Math.DEG_TO_RAD;
+      const arcOn = (r, meters) => meters / Math.max(r, 1);
       const specs = isConvoy
         ? [
-            // Keep Low Orbit convoy lane 100% clear; place neutral stations high in Mid Orbit & GSO only
-            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + 12 * deg, spinDir: 1, orbitLabel: 'GSO ORBIT' },
-            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 400, angle: north + 24 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-            { id: 'base_sat_1', name: 'SAT-H1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 900, angle: north - 14 * deg, spinDir: 1, orbitLabel: 'HIGH ORBIT' }
+            // Keep Low Orbit convoy lane 100% clear; place neutral stations high in Mid Orbit (+4.6km) & GSO (+10km)
+            { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + arcOn(gsoR, 4500), spinDir: 1, orbitLabel: 'GSO ORBIT' },
+            { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR + 600, angle: north + arcOn(midR + 600, 7500), spinDir: -1, orbitLabel: 'MID ORBIT' },
+            { id: 'base_sat_1', name: 'SAT-H1', shipDefId: 'orbital_sat_mk1', radius: gsoR - 1800, angle: north - arcOn(gsoR - 1800, 4500), spinDir: 1, orbitLabel: 'HIGH ORBIT' }
           ]
         : isSiege
           ? [
               // Keep Northern GSO ring clear for the Fortress Siege Bastion; frame distant lower orbits
-              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 18 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 18 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 22 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
-              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 22 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - arcOn(midR, 5500), spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + arcOn(midR, 5500), spinDir: -1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - arcOn(lowR, 7000), spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + arcOn(lowR, 7000), spinDir: -1, orbitLabel: 'LOW ORBIT' }
             ]
           : [
-              // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (+7.6km altitude)
+              // 2x Frigate-sized GSO Bastions on True Geosynchronous Orbit (+15.2km altitude)
               { id: 'base_gso_1', name: 'BASTION-GSO-1', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north, spinDir: 1, orbitLabel: 'GSO ORBIT' },
               { id: 'base_gso_2', name: 'BASTION-GSO-2', shipDefId: 'orbital_bastion_mk1', radius: gsoR, angle: north + Math.PI, spinDir: -1, orbitLabel: 'GSO ORBIT' },
-              // 2x Corvette-sized Aegis Outposts in Mid Orbit (+4.9km altitude, well clear of Low Orbit fleets)
-              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - 15 * deg, spinDir: 1, orbitLabel: 'MID ORBIT' },
-              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + 15 * deg, spinDir: -1, orbitLabel: 'MID ORBIT' },
-              // 2x Fighter-sized Sentinel Satellites far out on Low Orbit flanks (~6-7km from battle center)
-              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - 28 * deg, spinDir: 1, orbitLabel: 'LOW ORBIT' },
-              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + 28 * deg, spinDir: -1, orbitLabel: 'LOW ORBIT' }
+              // 2x Corvette-sized Aegis Outposts in Mid Orbit (+9.8km altitude, +4.6km above Low Orbit fleets)
+              { id: 'base_mid_1', name: 'OUTPOST-M1', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north - arcOn(midR, 5200), spinDir: 1, orbitLabel: 'MID ORBIT' },
+              { id: 'base_mid_2', name: 'OUTPOST-M2', shipDefId: 'orbital_outpost_mk1', radius: midR, angle: north + arcOn(midR, 5200), spinDir: -1, orbitLabel: 'MID ORBIT' },
+              // 2x Fighter-sized Sentinel Satellites far out on Low Orbit flanks (~7km from battle center)
+              { id: 'base_sat_1', name: 'SAT-L1', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north - arcOn(lowR, 7000), spinDir: 1, orbitLabel: 'LOW ORBIT' },
+              { id: 'base_sat_2', name: 'SAT-L2', shipDefId: 'orbital_sat_mk1', radius: lowR, angle: north + arcOn(lowR, 7000), spinDir: -1, orbitLabel: 'LOW ORBIT' }
             ];
 
       const minShipClear = 2600;
@@ -1106,8 +1106,9 @@
         if (!isBasePosClear(x, y)) {
           let found = false;
           const dirSign = useAng >= north ? 1 : -1;
-          for (let step = 1; step <= 18; step++) {
-            const tryAng = sp.angle + dirSign * step * 6 * deg;
+          const stepRad = arcOn(sp.radius, 1200);
+          for (let step = 1; step <= 24; step++) {
+            const tryAng = sp.angle + dirSign * step * stepRad;
             const tx = planet.x + Math.cos(tryAng) * sp.radius;
             const ty = planet.y + Math.sin(tryAng) * sp.radius;
             if (isBasePosClear(tx, ty)) {
