@@ -8934,4 +8934,130 @@ body {
   color: #7f97b4;
 }
 
+/* ============================================================================
+   SPACIOUS WIDESCREEN POST-MISSION SCREEN (#overlay-end.is-campaign)
+   ============================================================================ */
+.overlay-card.compact-card.end-card.is-campaign {
+  max-width: 1020px;
+  width: min(94vw, 1020px);
+  padding: 28px 36px;
+}
+
+.end-card.is-campaign .overlay-subtitle {
+  font-size: 32px;
+  margin-bottom: 6px;
+}
+
+.end-card.is-campaign .overlay-lead {
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+.end-card.is-campaign .stats-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.end-card.is-campaign .stats-grid .stat-box {
+  flex: 1 1 160px;
+  padding: 10px 14px;
+}
+
+.end-rewards-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.end-reward-pill {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 15px;
+  border-radius: 9px;
+  background: rgba(12, 24, 42, 0.88);
+  border: 1px solid rgba(125, 178, 224, 0.25);
+}
+
+.end-reward-pill.reward-salvage {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.end-reward-pill.reward-prestige-up {
+  border-color: rgba(56, 189, 248, 0.48);
+  background: rgba(56, 189, 248, 0.09);
+}
+
+.end-reward-pill.reward-prestige-down {
+  border-color: rgba(248, 113, 113, 0.48);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.end-reward-pill.reward-bonus {
+  border-color: rgba(52, 211, 153, 0.48);
+  background: rgba(52, 211, 153, 0.09);
+}
+
+.erp-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #93aec9;
+}
+
+.erp-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fbff;
+}
+
+.erp-value small {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a6bdd6;
+}
+
+.end-card.is-campaign .end-radio-strip {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: 9px;
+  gap: 16px;
+}
+
+.end-card.is-campaign .end-radio-strip .camp-radio-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e6f1ff;
+}
+
+.end-card.is-campaign .end-field-mod-picker {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.end-card.is-campaign .fmp-cards {
+  gap: 12px;
+}
+
+.end-card.is-campaign .field-mod-card {
+  padding: 13px 15px;
+}
+
+.end-card.is-campaign .fmc-name {
+  font-size: 14px;
+}
+
+.end-card.is-campaign .fmc-effect {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+
 

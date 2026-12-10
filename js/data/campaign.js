@@ -1786,20 +1786,74 @@
       };
     }
 
-    if (c.lastSkippedSummary) {
+    // Natural short lore snippet weaving in what happened last turn (no robotic skipped-ops logs!)
+    const sk = c.skippedEvent || null;
+    const facTitle = (fid) =>
+      fid === 'concord' ? 'Concord' : fid === 'freehold' ? 'Freehold' : fid === 'treaty' ? 'Treaty' : 'rival';
+    const turnIdx = (c.turn || 1) + (c.victories || 0);
+
+    if (sk && sk.lostWreck) {
+      return {
+        speaker: prof.chiefSpeaker,
+        role: prof.chiefRole,
+        color: prof.accent,
+        text: `"Bad news from salvage control — scavengers picked your old wreck clean while we were busy. We'll build something better."`
+      };
+    }
+
+    if (c.victory === false) {
+      const lossLines = {
+        treaty: `"Tough break out there, ${prof.commanderTitle}. Hull's patched and the board is already moving — regroup and hit them where they're thin."`,
+        concord: `"A setback, nothing more, ${prof.commanderTitle}. The line endures while you endure. Prepare for the next engagement."`,
+        freehold: `"Rough scrape, ${prof.commanderTitle}, but you brought the frame home. Patch the dents and take the next payday."`
+      };
       return {
         speaker: prof.cmdSpeaker,
         role: prof.cmdRole,
         color: prof.accent,
-        text: `"Sortie logged. While you were engaged: ${c.lastSkippedSummary} Pick your next op carefully—the clock never stops."`
+        text: lossLines[facId] || lossLines.treaty
       };
     }
 
+    if (sk && sk.enemyFaction) {
+      const enemyNm = facTitle(sk.enemyFaction);
+      const resNm = (sk.resourceShort || 'supply').toLowerCase();
+      const lorePool = {
+        treaty: [
+          `"Clean flying, ${prof.commanderTitle}. While your wing was engaged, a ${enemyNm} ${resNm} run slipped past the outer beacons — we'll catch the next one."`,
+          `"Good work out there. Word from the belt says ${enemyNm} haulers took advantage of the distraction to move ${resNm}, but you kept our lanes open."`,
+          `"Solid sortie, ${prof.commanderTitle}. ${enemyNm} pushed a quiet ${resNm} barge through while you fought — the miners noticed who actually showed up."`
+        ],
+        concord: [
+          `"The line held, ${prof.commanderTitle}. ${enemyNm} ships slipped ${resNm} through an unguarded lane while you were busy — their luck won't last."`,
+          `"Well executed. Scouts report ${enemyNm} moved ${resNm} during the engagement, yet the sector still answers to Concord steel."`,
+          `"Order holds, ${prof.commanderTitle}. Let ${enemyNm} celebrate a single ${resNm} run — we control the high orbits."`
+        ],
+        freehold: [
+          `"Nice flying, ${prof.commanderTitle}! ${enemyNm} brass snuck a ${resNm} barge past while we were busy, but our bays are fuller than theirs tonight."`,
+          `"Clean haul! Heard ${enemyNm} moved some ${resNm} unopposed on the far side of the belt — plenty more where that came from."`,
+          `"That's how we earn our keep, ${prof.commanderTitle}. ${enemyNm} got one ${resNm} shipment through, and they're already paying double for escorts."`
+        ]
+      };
+      const lines = lorePool[facId] || lorePool.treaty;
+      return {
+        speaker: prof.cmdSpeaker,
+        role: prof.cmdRole,
+        color: prof.accent,
+        text: lines[turnIdx % lines.length]
+      };
+    }
+
+    const cleanPool = {
+      treaty: `"Good work, ${prof.commanderTitle}. The belt miners are watching closely — every clean sortie buys us more breathing room in Aravel."`,
+      concord: `"Well executed, ${prof.commanderTitle}. Order returns to the sector one engagement at a time."`,
+      freehold: `"Sweet flying, ${prof.commanderTitle}. Salvage is stacked high and the crews are already talking about your run."`
+    };
     return {
       speaker: prof.cmdSpeaker,
       role: prof.cmdRole,
       color: prof.accent,
-      text: `"Three live ops are hot on the Aravel board, ${prof.commanderTitle}. Pick your target, watch Tension, and decide when to extract safe or push for the Bonus."`
+      text: cleanPool[facId] || cleanPool.treaty
     };
   }
 

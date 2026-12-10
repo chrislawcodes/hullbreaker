@@ -625,11 +625,13 @@
       const ops = this.state.turnOps || [];
       const skipped = ops.filter((o) => o && o.id !== chosenOpId);
       const parts = [];
+      let skippedEvent = null;
       for (let i = 0; i < skipped.length; i++) {
         const sk = skipped[i];
         if (sk.isWreckRecovery) {
           this.state.droppedWreck = null;
           parts.push('scavengers stripped your unrecovered wreck');
+          skippedEvent = { lostWreck: true };
           continue;
         }
         if (sk.isFollowUp) {
@@ -645,11 +647,16 @@
             }
           }
           const res = HB.CampaignData && HB.CampaignData.RESOURCES[sk.resourceImpact];
-          parts.push(`${sk.enemyFaction.toUpperCase()} moved ${res ? res.shortName : sk.resourceImpact} safely`);
+          const resShort = res ? res.shortName : sk.resourceImpact;
+          parts.push(`${sk.enemyFaction.toUpperCase()} moved ${resShort} safely`);
+          if (!skippedEvent) {
+            skippedEvent = { enemyFaction: sk.enemyFaction, resourceShort: resShort };
+          }
         }
       }
       this.state.lastSkippedSummary = parts.slice(0, 2).join('; ');
-      return this.state.lastSkippedSummary;
+      this.state.lastSkippedEvent = skippedEvent;
+      return skippedEvent;
     }
 
     /**
@@ -982,20 +989,17 @@
         this.state.activeUnionFavor = null;
       }
 
-      // Resolve the 2 skipped ops in the background if this was a procedural turn op
-      let skippedSummary = '';
+      // Resolve the 2 skipped ops silently in the background and feed natural lore snippet to commander comms
+      let skippedEvent = null;
       if (m.isProcedural && !m.isPivot) {
-        skippedSummary = this.resolveSkippedOps(m.id);
-        if (skippedSummary) {
-          notes.push({ type: 'info', text: `SKIPPED OPS RESOLVED: ${skippedSummary}` });
-        }
+        skippedEvent = this.resolveSkippedOps(m.id);
       }
 
       if (cutCollapsed) {
         this.state.lanternCutCollapsedTurns = 2;
         notes.push({
           type: 'warn',
-          text: 'LANTERN CUT COLLAPSED! Drifting rocks sealed the channel for 2 turns — trade rerouted to Cinder Crossing.'
+          text: 'LANTERN CUT COLLAPSED — Drifting rocks sealed the channel for 2 turns.'
         });
       }
       ['concord', 'freehold', 'treaty'].forEach((fac) => {
@@ -1011,7 +1015,7 @@
         trustDelta -= 20;
         notes.push({
           type: 'warn',
-          text: 'ARAVEL UNION PROVOKED (-20 Union Trust — locals resent "Spares" wrecking their turf!)'
+          text: 'MINERS PROVOKED (-20 Trust — neutral belt crews were hit in the crossfire).'
         });
       }
 
@@ -1030,7 +1034,7 @@
       }
       this.state.salvage = (this.state.salvage || 0) + salvageEarned;
 
-      // Section 11: Ship Destruction -> Increment Tour/Vessel/Print, -2 Prestige, drop best Field Mod into Optional Wreck Recovery!
+      // Section 11: Ship Destruction -> Increment Tour/Vessel/Print, -1 Prestige, drop best Field Mod into Optional Wreck Recovery!
       let justDied = false;
       let signalLag = false;
       let droppedModName = null;
@@ -1064,23 +1068,12 @@
           };
         }
 
-        const bayLbl = (prof && prof.bayName) || 'Osteron Decant Bay';
-        const cloneLbl = this.getCloneLabel();
-        notes.push({
-          type: 'warn',
-          text: `${bayLbl.toUpperCase()}: Restored ${cloneLbl}${signalLag ? ' (SIGNAL LAG)' : ''} · Kept ${salvageEarned} combat Salvage (no death handout)`
-        });
         if (droppedModName) {
           notes.push({
             type: 'info',
             text: `WRECK RECOVERY AVAILABLE NEXT TURN: Recover dropped ${droppedModName} or skip it.`
           });
         }
-      } else {
-        notes.push({
-          type: 'good',
-          text: `SALVAGE HAUL: +${salvageEarned} Salvage (Total: ${this.state.salvage})`
-        });
       }
 
       // Wreck Recovery Mod Restoration
@@ -1152,14 +1145,9 @@
         if (tier === 2) {
           this.state.stats.tier2Wins = (this.state.stats.tier2Wins || 0) + 1;
           prestigeDelta += 1;
-          notes.push({ type: 'unlock', text: 'BONUS SWEEP COMPLETE (+1 Prestige)' });
-        } else {
-          notes.push({ type: 'good', text: 'MISSION COMPLETE · Salvage & Field Mod earned' });
         }
-
         if (m.isUnderdog) {
           prestigeDelta += 1;
-          notes.push({ type: 'unlock', text: 'HARD MISSION BONUS (+1 Prestige)' });
         }
         if (m.mode === 'keep_standing' && tier === 2) {
           trustDelta += 8;
@@ -1180,7 +1168,6 @@
         if (capturedIntact) {
           this.state.stats.stationsCaptured = (this.state.stats.stationsCaptured || 0) + 1;
           if (m.sectorId) this.state.sectorOwners[m.sectorId] = this.state.playerFaction || 'treaty';
-          notes.push({ type: 'good', text: `${m.captureTarget ? m.captureTarget.name : 'OUTPOST'} CAPTURED INTACT` });
         }
 
         // Legacy Act 1 mission rewards compatibility
@@ -1221,7 +1208,7 @@
             this.state.sectorOwners.cinder_crossing = this.state.playerFaction || 'treaty';
             notes.push({
               type: 'unlock',
-              text: 'PIVOT 1 COMPLETE: CORVETTE CLASS UNLOCKED · ENTERING ACT 2 (THE CRACKDOWN)!'
+              text: 'CORVETTE CLASS UNLOCKED — You now command a Corvette in the Ready Room.'
             });
           } else if (m.pivotAct === 2) {
             this.state.act = 3;
@@ -1233,7 +1220,7 @@
             }
             notes.push({
               type: 'unlock',
-              text: 'PIVOT 2 COMPLETE: FRIGATE CLASS UNLOCKED · THE UNION HAS SNAPPED -> ACT 3 GATE RACE!'
+              text: 'FRIGATE CLASS UNLOCKED — You now command a Frigate for the final push to Aravel Gate.'
             });
           } else if (m.pivotAct === 3 || m.isGateFinale) {
             this.state.campaignCompleted = true;
@@ -1247,23 +1234,22 @@
           }
         }
 
-        this.rollPendingFieldMods();
-      } else if (!playerKilled && disengaged) {
-        notes.push({
-          type: 'info',
-          text: 'TACTICAL RETREAT COMPLETE — Hull intact; Story Clock still advanced.'
-        });
-      } else if (!victory) {
-        if (!playerKilled) prestigeDelta -= 2;
-        notes.push({
-          type: 'info',
-          text: 'FAIL FORWARD: Story Clock advanced & enemy claimed the objective — no permanent stat penalty.'
-        });
+        // Offer Field Mods only on milestone/special wins so they feel special & don't crowd every debrief!
+        const shouldRollFieldMod =
+          (this.state.stats.victories || 0) % 2 === 0 ||
+          Boolean(m.isPivot) ||
+          Boolean(m.isUnderdog) ||
+          Boolean(capturedIntact);
+        if (shouldRollFieldMod) {
+          this.rollPendingFieldMods();
+        }
+      } else if (!victory && !playerKilled && !disengaged) {
+        prestigeDelta -= 2;
       }
 
       if (eventResults.bonusModRoll && !this.state.pendingModChoices) {
         this.rollPendingFieldMods();
-        notes.push({ type: 'unlock', text: 'JETTISONED CORE SCOOPED: Bonus Field Mod choice unlocked!' });
+        notes.push({ type: 'unlock', text: 'JETTISONED CORE SCOOPED — Bonus Field Mod unlocked.' });
       }
 
       // Clamp Prestige (0..10) & Union Trust (0..100)
@@ -1271,12 +1257,6 @@
       this.state.unionTrust = Math.max(0, Math.min(100, (this.state.unionTrust || 70) + trustDelta));
 
       const prBand = this.getPrestigeBand();
-      if (prestigeDelta !== 0) {
-        notes.push({
-          type: prestigeDelta > 0 ? 'good' : 'warn',
-          text: `PRESTIGE ${prevPrestige} -> ${this.state.prestige}/10 (${prBand === 'low' ? 'LOW · HANDLER ASSIGNED' : prBand === 'high' ? 'HIGH · PROTOTYPES UNLOCKED' : 'NORMAL'})`
-        });
-      }
 
       // Rotate Trade Lane & Generate Next Turn's 3 Live Ops (or Act Pivot at 100% Clock!)
       const lanes = cd && cd.TRADE_LANES;
@@ -1285,12 +1265,14 @@
       }
       this.generateTurnOps();
 
-      // Reactive 1984 OVA Radio Comms obeying 3-Trigger Sparing Dialogue Rule
+      // Reactive 1984 OVA Radio Comms obeying 3-Trigger Sparing Dialogue Rule + Natural Lore Snippets
       const deathSec = cd && this.state.lastDeathSectorId ? cd.getSector(this.state.lastDeathSectorId) : null;
       this.state.lastRadio = cd && cd.pickReactiveComms
         ? cd.pickReactiveComms({
             playerFaction: this.state.playerFaction,
             act: this.state.act,
+            turn: this.state.turn,
+            victory,
             justDied,
             signalLag,
             cloneCount: this.state.cloneCount,
@@ -1303,7 +1285,7 @@
             prestigeBand: prBand,
             unionStage: this.getUnionStage().stage,
             victories: this.state.stats.victories,
-            lastSkippedSummary: skippedSummary
+            skippedEvent
           })
         : null;
 
@@ -1314,6 +1296,9 @@
         tier,
         disengaged,
         salvageEarned,
+        salvageTotal: this.state.salvage,
+        isUnderdog: Boolean(m.isUnderdog),
+        capturedIntact: Boolean(victory && capturedIntact),
         prestigeBefore: prevPrestige,
         prestigeAfter: this.state.prestige,
         prestigeBand: prBand,

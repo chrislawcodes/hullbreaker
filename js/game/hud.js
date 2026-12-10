@@ -4538,12 +4538,67 @@
             : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or flanking & Q-Shield angles.';
         }
 
-        // Phase 2, 3 & 4 Campaign Debrief, Reactive OVA Radio & Pick-1-of-3 Field Mods
+        // Phase 2, 3 & 4 Campaign Debrief, Visual Reward Strip, Natural Lore Comms & Milestone Field Mods
         const isCampaignEnd = Boolean(convoyOutcome && convoyOutcome.isCampaign);
         const debrief = convoyOutcome && convoyOutcome.campaignDebrief;
         this._lastInstalledModName = null;
         if (this.elEndCardShell) {
           this.elEndCardShell.classList.toggle('is-campaign', isCampaignEnd);
+        }
+        const elEndRewards = document.getElementById('end-campaign-rewards');
+        if (elEndRewards) {
+          if (isCampaignEnd && debrief) {
+            const pills = [];
+            if ((debrief.salvageEarned || 0) > 0) {
+              pills.push(
+                `<div class="end-reward-pill reward-salvage">` +
+                `<span class="erp-label">SALVAGE EARNED</span>` +
+                `<span class="erp-value">+${debrief.salvageEarned} <small>(Total ${debrief.salvageTotal !== undefined ? debrief.salvageTotal : ''})</small></span>` +
+                `</div>`
+              );
+            }
+            const prDiff = (debrief.prestigeAfter || 0) - (debrief.prestigeBefore || 0);
+            if (prDiff !== 0) {
+              pills.push(
+                `<div class="end-reward-pill ${prDiff > 0 ? 'reward-prestige-up' : 'reward-prestige-down'}">` +
+                `<span class="erp-label">PRESTIGE</span>` +
+                `<span class="erp-value">${debrief.prestigeBefore} → ${debrief.prestigeAfter}/10 <small>(${prDiff > 0 ? '+' : ''}${prDiff})</small></span>` +
+                `</div>`
+              );
+            }
+            if (debrief.victory && debrief.tier === 2) {
+              pills.push(
+                `<div class="end-reward-pill reward-bonus">` +
+                `<span class="erp-label">BONUS OBJECTIVE</span>` +
+                `<span class="erp-value">★ FULL SWEEP</span>` +
+                `</div>`
+              );
+            } else if (debrief.victory && debrief.capturedIntact) {
+              pills.push(
+                `<div class="end-reward-pill reward-bonus">` +
+                `<span class="erp-label">OUTPOST</span>` +
+                `<span class="erp-value">★ CAPTURED INTACT</span>` +
+                `</div>`
+              );
+            } else if (debrief.victory && debrief.isUnderdog) {
+              pills.push(
+                `<div class="end-reward-pill reward-bonus">` +
+                `<span class="erp-label">DIFFICULTY</span>` +
+                `<span class="erp-value">★ HARD OP CLEARED</span>` +
+                `</div>`
+              );
+            }
+            if (pills.length > 0) {
+              elEndRewards.classList.remove('hidden');
+              elEndRewards.innerHTML = pills.join('');
+            } else {
+              elEndRewards.classList.add('hidden');
+              elEndRewards.innerHTML = '';
+            }
+          } else {
+            elEndRewards.classList.add('hidden');
+            elEndRewards.innerHTML = '';
+          }
         }
         if (this.elEndCampaignRadio) {
           const rad = debrief && debrief.radio;
@@ -4577,9 +4632,9 @@
         }
         this._renderEndFieldModPicker(isCampaignEnd);
         if (this.elBtnRestartMatch) {
-          this.elBtnRestartMatch.classList.toggle('hidden', isCampaignEnd);
-          this.elBtnRestartMatch.textContent = 'PLAY AGAIN';
           this.elBtnRestartMatch.className = 'btn-primary';
+          this.elBtnRestartMatch.textContent = 'PLAY AGAIN';
+          this.elBtnRestartMatch.classList.toggle('hidden', isCampaignEnd);
         }
 
         const mins = Math.floor(matchStats.duration / 60);
