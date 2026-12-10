@@ -393,15 +393,25 @@
         candidate.isUnderdog = true;
         if (act === 1 && turn <= 1) {
           candidate.enemySkill = 'rookie';
-          candidate.enemyFleet.fighter_mk1 = Math.max(3, (candidate.enemyFleet.fighter_mk1 || 2) + 1);
+          candidate.enemyLevelRange = [2, 3];
+          candidate.enemyFleet.fighter_mk1 = Math.max(2, candidate.enemyFleet.fighter_mk1 || 2);
         } else if (act === 1 && turn <= 3) {
-          candidate.enemySkill = turn <= 2 ? 'rookie' : 'veteran';
-          candidate.enemyFleet.corvette_mk1 = Math.max(1, candidate.enemyFleet.corvette_mk1 || 0);
+          candidate.enemySkill = 'veteran';
+          candidate.enemyLevelRange = [4, 5];
+          candidate.act1LightCorvette = true;
+          candidate.enemyFleet.fighter_mk1 = 1;
+          candidate.enemyFleet.corvette_mk1 = 1;
+        } else if (act === 1) {
+          candidate.enemySkill = 'veteran';
+          candidate.enemyLevelRange = [6, 7];
+          candidate.act1LightCorvette = true;
+          candidate.enemyFleet.fighter_mk1 = 1;
+          candidate.enemyFleet.corvette_mk1 = 1;
         } else {
           candidate.enemySkill = act >= 2 ? 'ace' : 'veteran';
           candidate.enemyFleet.corvette_mk1 = (candidate.enemyFleet.corvette_mk1 || 0) + 1;
         }
-        candidate.tag3 = 'HIGH RISK · UNDERDOG (+1 PRESTIGE)';
+        candidate.tag3 = 'HARD MISSION (+1 PRESTIGE)';
       }
 
       st.turnOps = ops;
@@ -415,10 +425,8 @@
       const secId = tpl.sectors[(turn + slotIdx) % tpl.sectors.length] || 'cinder_crossing';
       const sec = cd.getSector(secId);
       const enemyFac = rivals[(turn + slotIdx) % rivals.length] || 'concord';
-      const res = cd.RESOURCES[tpl.resourceImpact];
       const title = tpl.titles[(turn + slotIdx) % tpl.titles.length];
       const isUnderdog = slotIdx === 2;
-      const clockLbl = this.getActDefinition().clockName.split(' ')[0];
 
       return this._materializeProceduralOp({
         id: `op_${tpl.templateId}_t${turn}_${slotIdx}`,
@@ -436,14 +444,10 @@
         clockDelta: tpl.clockDelta,
         tier1Desc: tpl.tier1Desc,
         tier2Desc: tpl.tier2Desc,
-        briefing: `${tpl.tier1Desc}. Stay to push your luck: ${tpl.tier2Desc}.`,
+        briefing: `${tpl.tier1Desc}. Bonus: ${tpl.tier2Desc}.`,
         tag1: `${tpl.modeLabel} · ${(sec ? sec.name : secId).toUpperCase()}`,
-        tag2: `${res ? `STAKE: ${res.shortName}` : clockLbl} · +${tpl.clockDelta}% CLOCK`,
-        tag3: isUnderdog
-          ? 'HIGH RISK · UNDERDOG (+1 PRESTIGE)'
-          : tpl.followUpId
-            ? 'UNLOCKS FOLLOW-UP CHAIN'
-            : 'CLEAN OP (+1 PRESTIGE)',
+        tag2: '',
+        tag3: isUnderdog ? 'HARD MISSION (+1 PRESTIGE)' : '',
         followUpId: tpl.followUpId || null,
         isUnderdog
       });
@@ -456,49 +460,57 @@
       const isStructureOp = spec.mode === 'station_capture' || spec.gameMode === 'convoy';
       const isHard = Boolean(spec.isUnderdog);
 
-      // Give players a clear advantage across Turns 1-3, then ramp smoothly as they unlock upgrades & bigger hulls
+      // Generous allied flight wing so players start with a tactical edge
+      const baseAlly =
+        act === 1
+          ? { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 }
+          : act === 2
+            ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
+            : { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 };
+      const hasWingmen =
+        baseAlly.fighter_mk1 + baseAlly.corvette_mk1 + baseAlly.frigate_mk1 > 0;
+
+      // Simulator-balanced Act 1 curve:
+      // - Turn 1: L1-2 (Normal), L2-3 (Hard)
+      // - Turns 2-3: L2-4 (Normal), L4-5 (Hard + weakened Patrol Corvette if player has wingmen)
+      // - Turn 4+: L4-6 (Normal + weakened Patrol Corvette if wingmen), L6-7 (Hard push-your-luck)
       let baseEnemy;
       let enemySkill = 'veteran';
+      let enemyLevelRange = null;
+      let act1LightCorvette = false;
+      let act1LightStructure = false;
+
       if (act === 1) {
+        act1LightStructure = spec.mode === 'station_capture';
         if (turn <= 1) {
-          // Turn 1: Player (Fighter) + 2 Veteran Wingmen (3 pts) vs Rookie Fighters (1-3 pts) — empowering opening!
           enemySkill = 'rookie';
+          enemyLevelRange = isHard ? [2, 3] : [1, 2];
           baseEnemy = isStructureOp
             ? { fighter_mk1: isHard ? 2 : 1, corvette_mk1: 0, frigate_mk1: 0 }
-            : { fighter_mk1: isHard ? 3 : 2, corvette_mk1: 0, frigate_mk1: 0 };
-        } else if (turn === 2) {
-          // Turn 2: Still Rookie enemies; optional Hard card introduces first Shielded Corvette
-          enemySkill = 'rookie';
+            : { fighter_mk1: isHard ? 2 : 2, corvette_mk1: 0, frigate_mk1: 0 };
+        } else if (turn <= 3) {
+          enemySkill = isHard ? 'veteran' : 'rookie';
+          enemyLevelRange = isHard ? [4, 5] : [2, 4];
           if (isStructureOp) {
             baseEnemy = { fighter_mk1: isHard ? 2 : 1, corvette_mk1: 0, frigate_mk1: 0 };
+          } else if (isHard && hasWingmen) {
+            act1LightCorvette = true;
+            baseEnemy = { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 };
           } else {
-            baseEnemy = isHard
-              ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
-              : { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-          }
-        } else if (turn === 3) {
-          // Turn 3: Normal stays comfortable (Rookie); Hard steps up to Veteran + 1 Corvette
-          enemySkill = isHard ? 'veteran' : 'rookie';
-          if (isStructureOp) {
-            baseEnemy = isHard
-              ? { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 }
-              : { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-          } else {
-            baseEnemy = isHard
-              ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
-              : { fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0 };
+            baseEnemy = { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
           }
         } else {
-          // Turn 4+: Player has upgrades & Field Mods — Veteran skirmishes & 1 Corvette
           enemySkill = 'veteran';
+          enemyLevelRange = isHard ? [6, 7] : [4, 6];
           if (isStructureOp) {
+            baseEnemy = { fighter_mk1: isHard ? 2 : 2, corvette_mk1: 0, frigate_mk1: 0 };
+          } else if (hasWingmen) {
+            act1LightCorvette = true;
             baseEnemy = isHard
               ? { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 }
-              : { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-          } else {
-            baseEnemy = isHard
-              ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
               : { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 0 };
+          } else {
+            baseEnemy = { fighter_mk1: isHard ? 3 : 2, corvette_mk1: 0, frigate_mk1: 0 };
           }
         }
       } else if (act === 2) {
@@ -526,14 +538,6 @@
             : { fighter_mk1: 1, corvette_mk1: 1, frigate_mk1: 1 };
         }
       }
-
-      // Generous allied flight wing so players start with a tactical edge
-      const baseAlly =
-        act === 1
-          ? { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 }
-          : act === 2
-            ? { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 }
-            : { fighter_mk1: 2, corvette_mk1: 1, frigate_mk1: 0 };
 
       const op = {
         id: spec.id,
@@ -564,6 +568,9 @@
         allyFleet: baseAlly,
         enemyFleet: baseEnemy,
         enemySkill,
+        enemyLevelRange,
+        act1LightCorvette,
+        act1LightStructure,
         allySkill: 'veteran',
         clockDelta: spec.clockDelta || 26,
         resourceImpact: spec.resourceImpact || null,
@@ -1147,7 +1154,7 @@
           prestigeDelta += 1;
           notes.push({ type: 'unlock', text: 'BONUS SWEEP COMPLETE (+1 Prestige)' });
         } else {
-          notes.push({ type: 'good', text: 'SAFE EXTRACTION WIN (Standing held · Salvage & Field Mod banked)' });
+          notes.push({ type: 'good', text: 'MISSION COMPLETE · Salvage & Field Mod earned' });
         }
 
         if (m.isUnderdog) {
@@ -1168,17 +1175,12 @@
             this.state.disruptions[m.enemyFaction][m.resourceImpact] || 0,
             3
           );
-          const rDef = cd && cd.RESOURCES[m.resourceImpact];
-          notes.push({
-            type: 'good',
-            text: `SUPPLY DISRUPTED: ${m.enemyFaction.toUpperCase()} ${rDef ? rDef.shortName : m.resourceImpact} (3t)`
-          });
         }
 
         if (capturedIntact) {
           this.state.stats.stationsCaptured = (this.state.stats.stationsCaptured || 0) + 1;
           if (m.sectorId) this.state.sectorOwners[m.sectorId] = this.state.playerFaction || 'treaty';
-          notes.push({ type: 'good', text: `${m.captureTarget ? m.captureTarget.name : 'STATION'} CAPTURED INTACT!` });
+          notes.push({ type: 'good', text: `${m.captureTarget ? m.captureTarget.name : 'OUTPOST'} CAPTURED INTACT` });
         }
 
         // Legacy Act 1 mission rewards compatibility
@@ -1201,10 +1203,9 @@
           this.state.completedMissions.push(m.id);
         }
 
-        // Unlock 2-Step Follow-Up card on next turn
+        // Unlock 2-Step Follow-Up card on next turn silently without cluttering debrief
         if (m.followUpId) {
           this.state.pendingFollowUpId = m.followUpId;
-          notes.push({ type: 'info', text: '2-STEP MINI-CHAIN: FOLLOW-UP op unlocked for next turn!' });
         }
 
         // Act Pivot Transitions (Pivot 1 -> Act 2 + Corvette, Pivot 2 -> Act 3 + Frigate, Pivot 3 -> Epilogue!)

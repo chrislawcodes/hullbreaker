@@ -401,13 +401,98 @@
     return null;
   }
 
+  /**
+   * In-flight radio beats triggered during the 20s tactical approach, on enemy radar detection,
+   * and when primary objectives clear. Keep each line short (~10-18 words) so it reads cleanly mid-flight.
+   */
+  const IN_FLIGHT_BEATS = {
+    arrival: {
+      denial_skirmish: {
+        treaty: 'Hostile {enemy} patrol is holding orbit ahead in {sector}. Set wingmen orders and close on your terms.',
+        concord: '{enemy} pickets are circling {sector} ahead. Form up your flight and sweep them clean.',
+        freehold: '{enemy} patrol is cruising blind up ahead in {sector}. Line up your attack run before they spot us.'
+      },
+      belt_patrol: {
+        treaty: 'Sensors show {enemy} scouts threading the rocks of {sector}. Use the asteroids to close clean.',
+        concord: '{enemy} raiders are lurking inside {sector}. Keep your wingmen tight and clear the lane.',
+        freehold: '{enemy} flight is sniffing around {sector}. Slip through the rubble and jump them on our terms.'
+      },
+      convoy_ambush: {
+        treaty: '{enemy} fuel tankers are transiting {sector} ahead. Crack their hulls before they reach the station.',
+        concord: 'Target convoy spotted ahead in {sector}. Sink at least two haulers to break their supply run.',
+        freehold: 'Fat {enemy} tankers cruising right down {sector}. Move in fast, pop their hulls, and grab the salvage.'
+      },
+      keep_standing: {
+        treaty: 'Keep close to the three haulers through {sector}. Raiders are staging ahead — intercept them before they reach the convoy.',
+        concord: 'Our supply haulers are moving through {sector}. Watch the forward radar for {enemy} raiders.',
+        freehold: 'Three friendly haulers are counting on us in {sector}. Stay sharp — {enemy} raiders are waiting up the lane.'
+      },
+      station_capture: {
+        treaty: 'The {sector} outpost is ahead under {enemy} guard. Clear the screen, weaken the station hull, then hold close to board.',
+        concord: '{enemy} holds the {sector} gantry ahead. Strip its defenses and move inside the capture ring intact.',
+        freehold: 'Target outpost is sitting ahead in {sector}. Knock down its escort, soften the hull, and board it before they scuttle.'
+      }
+    },
+    contact: {
+      treaty: 'Contacts just lit their burners — {enemy} picked us up on radar! Weapons free.',
+      concord: 'Enemy transponders spiked. {enemy} patrol has locked our approach — engage!',
+      freehold: 'They spotted us! {enemy} flight is breaking patrol and burning straight in!'
+    },
+    contact_convoy_escort: {
+      treaty: 'Raider flight detected ahead! {enemy} interceptors are diving on the haulers — intercept!',
+      concord: 'Hostile raiders breaking cover up the lane. Intercept them before they touch our convoy!',
+      freehold: 'Heads up — {enemy} raiders just lit burners toward our haulers! Cut them off!'
+    },
+    cleared: {
+      treaty: 'Primary goal secured. Fly out past the green perimeter to extract safely, or wipe the remaining hostiles for a bonus.',
+      concord: 'Objective complete. Cross the green ring to bank the win, or finish the remaining {enemy} ships for bonus Prestige.',
+      freehold: 'Job done! Burn past the green ring to cash out clean, or stick around and wreck the rest for extra Prestige.'
+    }
+  };
+
+  function getInFlightBeats(mission, playerFaction, sectorObj, enemyFacObj) {
+    const fac = COMMANDERS[playerFaction] ? playerFaction : 'treaty';
+    const cmd = getCommander(fac);
+    const modeKey = (mission && mission.mode) || 'denial_skirmish';
+    const tokens = {
+      sector: (sectorObj && sectorObj.name) || (mission && mission.sectorId) || 'the sector',
+      enemy: (enemyFacObj && enemyFacObj.name) || (mission && mission.enemyFaction) || 'hostile'
+    };
+    const arrPool = IN_FLIGHT_BEATS.arrival[modeKey] || IN_FLIGHT_BEATS.arrival.denial_skirmish;
+    const contactPool =
+      modeKey === 'keep_standing' ? IN_FLIGHT_BEATS.contact_convoy_escort : IN_FLIGHT_BEATS.contact;
+
+    return {
+      arrival: {
+        speaker: cmd.name,
+        role: 'APPROACH BRIEF',
+        color: cmd.color,
+        text: fillTokens(arrPool[fac] || arrPool.treaty, tokens)
+      },
+      contact: {
+        speaker: 'WINGMAN LEAD',
+        role: 'RADAR CONTACT',
+        color: '#f59e0b',
+        text: fillTokens(contactPool[fac] || contactPool.treaty, tokens)
+      },
+      cleared: {
+        speaker: cmd.name,
+        role: 'OBJECTIVE COMPLETE',
+        color: '#34d399',
+        text: fillTokens(IN_FLIGHT_BEATS.cleared[fac] || IN_FLIGHT_BEATS.cleared.treaty, tokens)
+      }
+    };
+  }
+
   HB.StoryData = {
     COMMANDERS,
     SECTOR_FLAVOR,
     MISSION_STORIES,
     MILESTONE_NOTES,
+    IN_FLIGHT_BEATS,
     getCommander,
     getMissionStory,
-    getMilestoneNote
+    getMilestoneNote,
+    getInFlightBeats
   };
 })(window);

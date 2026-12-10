@@ -83,6 +83,12 @@
         return;
       }
 
+      if (fleetCtx && fleetCtx.enemyAlerted === false && s.team === 'enemy') {
+        this.helper._updatePatrolLoop(dt, asteroids, convoy, planets);
+        this.state = 'PATROL';
+        return;
+      }
+
       // Delegate escort formation holding ([1] ESCORT) or missing targets to FighterAI
       const target = this.helper._acquireTarget(shipsOrTarget, convoy, fleetCtx);
       const isAlliedFollow =
@@ -324,7 +330,13 @@
     const diff = opts.difficulty || 'veteran';
     if (ship && ship.def && ship.def.shipClass === 'Fighter') {
       if (!(typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10)) {
-        opts.skillLevel = HB.rollFighterPilotLevel ? HB.rollFighterPilotLevel(diff) : 5;
+        if (Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
+          const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
+          const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
+          opts.skillLevel = lo + Math.floor(Math.random() * (hi - lo + 1));
+        } else {
+          opts.skillLevel = HB.rollFighterPilotLevel ? HB.rollFighterPilotLevel(diff) : 5;
+        }
       }
     }
     const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));

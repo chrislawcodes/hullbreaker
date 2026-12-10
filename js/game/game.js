@@ -1205,6 +1205,21 @@
         { id: 'convoy_f3', name: 'CONVOY-3', shortTag: 'C-3', x: -145, y: 110, lat: 105 }
       ];
 
+      const campAct =
+        this.campaignActive && this.campaign && this.campaign.state
+          ? this.campaign.state.act || 1
+          : 3;
+      const targetFreighterHull =
+        campAct === 1
+          ? isEscort
+            ? 300
+            : 240
+          : campAct === 2
+            ? isEscort
+              ? 420
+              : 360
+            : 520;
+
       const freighters = [];
       for (let i = 0; i < freighterSpecs.length; i++) {
         const sp = freighterSpecs[i];
@@ -1219,6 +1234,8 @@
           angle: 0,
           colors: freighterColors
         });
+        f.maxHull = targetFreighterHull;
+        f.hull = targetFreighterHull;
         f.shortTag = sp.shortTag;
         this.world.ships.push(f);
         freighters.push(f);
@@ -1405,20 +1422,38 @@
         // Initial Raider ambush wave ahead of the convoy matching chosen enemyFleet
         this._spawnConvoyRaiderWave(convoy, enemyColors, true);
       } else {
-        // Player RAIDS Convoy with ~10-12s approach distance ahead of the convoy
-        const raidX =
-          playerHull === 'frigate_mk1' ? 2400 : playerHull === 'corvette_mk1' ? 3000 : 3800;
-        const raidY = playerHull === 'frigate_mk1' ? -340 : -320;
-        player = this._createPlayerShip(playerHull, raidX, raidY, Math.PI, playerColors);
+        // Player RAIDS Convoy: Campaign spawns on a clean northern flank (~7.2km from convoy & far from eastern Starbase)
+        const raidX = this.campaignActive
+          ? playerHull === 'frigate_mk1'
+            ? 2400
+            : playerHull === 'corvette_mk1'
+              ? 2800
+              : 3200
+          : playerHull === 'frigate_mk1'
+            ? 2400
+            : playerHull === 'corvette_mk1'
+              ? 3000
+              : 3800;
+        const raidY = this.campaignActive
+          ? playerHull === 'frigate_mk1'
+            ? -4000
+            : playerHull === 'corvette_mk1'
+              ? -5000
+              : -6600
+          : playerHull === 'frigate_mk1'
+            ? -340
+            : -320;
+        const raidAngle = Math.atan2(0 - raidY, 600 - raidX);
+        player = this._createPlayerShip(playerHull, raidX, raidY, raidAngle, playerColors);
         this.world.ships.push(player);
 
         spawnConvoyFleetGroup(allyFleet, {
           team: raiderTeam,
           role: 'raider',
           colors: allyColors,
-          anchorX: raidX - 30,
-          anchorY: raidY,
-          angle: Math.PI,
+          anchorX: raidX - Math.cos(raidAngle) * 40,
+          anchorY: raidY - Math.sin(raidAngle) * 40,
+          angle: raidAngle,
           isEnemy: false,
           namePrefix: 'RAIDER',
           idPrefix: 'raider_ally'
@@ -1457,9 +1492,26 @@
     _createAI(ship, opts) {
       const base = opts ? Object.assign({}, opts) : {};
       const isEnemy = ship.team !== 'player';
-      base.difficulty = isEnemy
-        ? this.enemyAiDifficulty || 'veteran'
-        : this.allyAiDifficulty || 'veteran';
+      if (!base.difficulty) {
+        base.difficulty = isEnemy
+          ? this.enemyAiDifficulty || 'veteran'
+          : this.allyAiDifficulty || 'veteran';
+      }
+      const activeMission =
+        this.campaignActive && this.activeCampaignSortie ? this.activeCampaignSortie.mission : null;
+      if (isEnemy && Array.isArray(this.enemyLevelRange) && !base.skillLevel && !base.levelRange) {
+        base.levelRange = this.enemyLevelRange;
+      }
+      if (
+        isEnemy &&
+        ship &&
+        ship.def &&
+        ship.def.shipClass === 'Corvette' &&
+        activeMission &&
+        activeMission.act1LightCorvette
+      ) {
+        base.difficulty = 'rookie';
+      }
       base.useNeural = isEnemy && (!base.role || base.role === 'skirmish');
       return HB.createShipAI ? HB.createShipAI(ship, base) : new HB.FighterAI(ship, base);
     }
@@ -1487,7 +1539,8 @@
       if (!isInitial && distToBase < sb.safetyRadius + 420) return;
 
       const maxSafeAhead = Math.max(900, distToBase - sb.safetyRadius - 320);
-      const aheadDist = isInitial ? Math.min(3400, maxSafeAhead) : Math.min(1800, maxSafeAhead);
+      const initAheadCap = this.campaignActive ? 7800 : 3400;
+      const aheadDist = isInitial ? Math.min(initAheadCap, maxSafeAhead) : Math.min(1800, maxSafeAhead);
       const sideSign = convoy.waveCount % 2 === 0 ? -1 : 1;
 
       // Compute forward route tangent (curves around planet in PLANETARY ORBIT!)
@@ -2916,11 +2969,15 @@
           enemyFleet.corvette_mk1 > 0;
         const maxScale = hasAnyFrigate ? 6 : hasAnyCorvette ? 3 : 1;
 
-        // Tactical lead-up: ~11-13.5 seconds of head-on max-thrust closing time so players can set orders & position
+        // Tactical lead-up:
+        // - Campaign missions start enemies on PATROL ~11.2km out for a 20s+ tactical approach + arrival story beat
+        // - Skirmish sandbox uses ~11-13s head-on max-thrust closing time
         const closingSpeed =
           ((playerDef && playerDef.maxCruiseSpeed) || 350) +
           ((enemyPrimaryDef && enemyPrimaryDef.maxCruiseSpeed) || 350);
-        const baseX = Math.round(HB.Math.clamp(closingSpeed * 6.0 + 350, 2400, 4450));
+        const baseX = this.campaignActive
+          ? Math.round(HB.Math.clamp(closingSpeed * 7.8 + 750, 3200, 5600))
+          : Math.round(HB.Math.clamp(closingSpeed * 6.0 + 350, 2400, 4450));
 
         // 1. Spawn Player Flagship on the left facing East (angle 0)
         player = this._createPlayerShip(playerClass, -baseX, 0, 0, playerColors);
@@ -3342,6 +3399,51 @@
         if (cm && cm.isGateFinale) {
           this._spawnAravelGateSetPiece(cm);
         }
+        // Act 1 Light Patrol Corvette & Softened Outpost trim (fighter-appropriate durability & weapon output)
+        if (cm && (cm.act1LightCorvette || cm.act1LightStructure)) {
+          for (let si = 0; si < this.world.ships.length; si++) {
+            const sh = this.world.ships[si];
+            if (!sh || !sh.alive || sh.team !== 'enemy') continue;
+            if (cm.act1LightCorvette && sh.def && sh.def.shipClass === 'Corvette') {
+              sh.maxHull = Math.round(sh.maxHull * 0.50);
+              sh.hull = sh.maxHull;
+              sh.maxEnergy = Math.round(sh.maxEnergy * 0.68);
+              sh.energy = sh.maxEnergy;
+              sh.energyRegenPerSec = (sh.energyRegenPerSec || 24) * 0.48;
+              if (Array.isArray(sh.weapons)) {
+                for (let wi = 0; wi < sh.weapons.length; wi++) {
+                  const sl = sh.weapons[wi];
+                  if (sl && sl.def) {
+                    const isAuto = sl.controlGroup === 'auto';
+                    sl.def = Object.assign({}, sl.def, {
+                      cooldown: (sl.def.cooldown || 0.4) * (isAuto ? 1.85 : 1.55),
+                      damage: Math.max(4, Math.round((sl.def.damage || 10) * (isAuto ? 0.52 : 0.48))),
+                      shieldDamage: sl.def.shieldDamage
+                        ? Math.max(4, Math.round(sl.def.shieldDamage * 0.52))
+                        : undefined
+                    });
+                  }
+                }
+              }
+            }
+            if (cm.act1LightStructure && sh.isCaptureTarget) {
+              sh.maxHull = Math.round(sh.maxHull * 0.52);
+              sh.hull = sh.maxHull;
+              sh.captureSuppressHull = Math.max(40, Math.round(sh.maxHull * 0.35));
+              if (Array.isArray(sh.weapons)) {
+                for (let wi = 0; wi < sh.weapons.length; wi++) {
+                  const sl = sh.weapons[wi];
+                  if (sl && sl.def) {
+                    sl.def = Object.assign({}, sl.def, {
+                      cooldown: (sl.def.cooldown || 0.5) * 1.95,
+                      damage: Math.max(4, Math.round((sl.def.damage || 12) * 0.45))
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
         let maxSpawnDist = 0;
         for (let si = 0; si < this.world.ships.length; si++) {
           const sh = this.world.ships[si];
@@ -3349,15 +3451,38 @@
           const d = Math.hypot(sh.body.x, sh.body.y);
           if (d > maxSpawnDist) maxSpawnDist = d;
         }
+        if (this.world.convoy && this.world.convoy.active) {
+          const sb = this.world.convoy.starbase;
+          if (sb) {
+            maxSpawnDist = Math.max(maxSpawnDist, Math.hypot(sb.x, sb.y));
+          }
+          const wps = this.world.convoy.waypoints || [];
+          for (let wi = 0; wi < wps.length; wi++) {
+            maxSpawnDist = Math.max(maxSpawnDist, Math.hypot(wps[wi].x, wps[wi].y));
+          }
+        }
         this.world.perimeter = {
           active: true,
-          radius: Math.max(3200, Math.round(maxSpawnDist + 1500)),
+          radius: Math.max(3800, Math.round(maxSpawnDist + 2400)),
           timer: 0,
-          maxTimer: 3.0,
+          maxTimer: 4.5,
           extractReady: false
         };
+        this.world.enemyAlerted = false;
+        this.world.matchTime = 0;
+        this.world.inFlightArrivalSent = false;
+        const beatSec = cm && HB.CampaignData ? HB.CampaignData.getSector(cm.sectorId) : null;
+        const beatEFac = cm && HB.Factions ? HB.Factions.getFaction(cm.enemyFaction) : null;
+        this.world.inFlightBeats =
+          HB.StoryData && typeof HB.StoryData.getInFlightBeats === 'function'
+            ? HB.StoryData.getInFlightBeats(cm, this.playerFaction, beatSec, beatEFac)
+            : null;
         this._initCampaignTieredObjective(cm);
         this._initLivingSectorEvents(this.activeCampaignSortie.livingEvents || [], cm);
+      } else {
+        this.world.enemyAlerted = true;
+        this.world.matchTime = 0;
+        this.world.inFlightBeats = null;
       }
 
       // Universal pass: attach diplomacy ref to every spawned ship across all modes
@@ -3479,6 +3604,7 @@
         mission.enemyFleet || {}
       );
       this.enemyAiDifficulty = mission.enemySkill || 'veteran';
+      this.enemyLevelRange = Array.isArray(mission.enemyLevelRange) ? mission.enemyLevelRange.slice() : null;
       this.allyAiDifficulty = mission.allySkill || 'veteran';
 
       // Build the live sector calmly behind the Pre-Sortie Briefing card (no stale Ops Map radio toast!)
@@ -3693,7 +3819,7 @@
       this.canvas.focus();
     }
 
-    exitAptitudeTestToContract(certified) {
+    exitAptitudeTestToContract(certified, ratedLevel) {
       this.aptitudeTest = null;
       if (this.world) this.world.aptitudeRings = null;
       this.keys.clear();
@@ -3707,7 +3833,7 @@
       this.hud.updateAptitudeHUD(null);
       this.exitCampaignToSkirmish();
       this.state = 'CONTRACT';
-      this.hud.openContractPicker(Boolean(certified), 'landing');
+      this.hud.openContractPicker(Boolean(certified), 'landing', ratedLevel);
     }
 
     _spawnAptitudeTargetDrone() {
@@ -3743,49 +3869,80 @@
       drone.maxHull = 82;
       drone.hull = 82;
       this.world.ships.push(drone);
-      this.world.ais.push(this._createAI(drone, { role: 'skirmish' }));
+      this.world.ais.push(this._createAI(drone, { role: 'skirmish', skillLevel: 1 }));
       this.lockedTargetId = drone.id;
       this.world.lockedTarget = drone;
       return drone;
     }
 
-    _spawnAptitudeScoutDrones() {
+    _spawnAptitudeScoutDrones(level) {
+      const lv = HB.Math.clamp(Math.round(Number(level) || 1), 1, 10);
       const player = this.world.player;
-      this.world.ships = this.world.ships.filter((s) => !(s && s.aptitudeRole === 'target_drone'));
+      this.world.ships = this.world.ships.filter(
+        (s) => !(s && (s.aptitudeRole === 'target_drone' || s.aptitudeRole === 'scout_drone'))
+      );
+      this.world.ais = (this.world.ais || []).filter(
+        (ai) => ai && ai.ship && ai.ship.alive && ai.ship.aptitudeRole !== 'scout_drone' && ai.ship.aptitudeRole !== 'target_drone'
+      );
       const px = player ? player.body.x : 0;
       const py = player ? player.body.y : 0;
       const pAng = player ? player.body.angle : 0;
-      // Single Scout Drone starting well out at 1050m so the player has plenty of time to orient & line up
-      const dist = 1050;
+      // Progressive Gauntlet opponent starting well out at 1120m so player has clean setup time
+      const dist = 1120;
       const sx = px + Math.cos(pAng) * dist;
       const sy = py + Math.sin(pAng) * dist;
+      const tierFac = lv <= 3 ? 'freehold' : lv <= 7 ? 'concord' : 'concord';
+      const prof = HB.getFighterPilotProfile ? HB.getFighterPilotProfile(lv) : { id: 'rookie' };
+      const loadouts = [
+        ['ballistic_stream', 'dumbfire_rocket'],
+        ['plasma_cannon', 'dumbfire_rocket'],
+        ['ballistic_stream', 'swarm_missile'],
+        ['plasma_cannon', 'energy_orb']
+      ];
+      const loadout = loadouts[(lv - 1) % loadouts.length];
       const sc = new HB.Ship({
-        id: 'apt_scout_01',
-        name: 'SCOUT DRONE 01',
+        id: `apt_gauntlet_lv${lv}`,
+        name: `EVAL PILOT LV ${lv}`,
         team: 'enemy',
-        factionId: 'freehold',
+        factionId: tierFac,
         diplomacy: this.world.diplomacy,
         isPlayer: false,
         shipDefId: 'fighter_mk1',
-        weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+        weaponLoadout: loadout,
         x: sx,
         y: sy,
         angle: Math.atan2(py - sy, px - sx),
-        colors: {
-          hull: '#e8dfd0',
-          trim: '#f59e0b',
-          engine: '#ff7a2b',
-          boost: '#fde68a',
-          shield: '#fb923c'
-        }
+        colors:
+          lv >= 8
+            ? { hull: '#f1f5f9', trim: '#ef4444', engine: '#f97316', boost: '#fde047', shield: '#fb7185' }
+            : lv >= 4
+              ? { hull: '#e2e8f0', trim: '#fb7185', engine: '#f59e0b', boost: '#fde047', shield: '#fb7185' }
+              : { hull: '#e8dfd0', trim: '#f59e0b', engine: '#ff7a2b', boost: '#fde68a', shield: '#fb923c' }
       });
       sc.aptitudeRole = 'scout_drone';
-      sc.maxHull = 78;
-      sc.hull = 78;
+      sc.gauntletLevel = lv;
+      // Scale early calibration hull gently so Lv 1 feels approachable, full Fighter hull from Lv 3+
+      if (lv === 1) {
+        sc.maxHull = 96;
+        sc.hull = 96;
+      } else if (lv === 2) {
+        sc.maxHull = 128;
+        sc.hull = 128;
+      }
       this.world.ships.push(sc);
-      this.world.ais.push(this._createAI(sc, { role: 'skirmish' }));
+      const ai = HB.createShipAI
+        ? HB.createShipAI(sc, {
+            role: 'skirmish',
+            difficulty: prof.id || 'rookie',
+            skillLevel: lv,
+            useNeural: lv >= 8
+          })
+        : new HB.FighterAI(sc, { role: 'skirmish', skillLevel: lv });
+      this.world.ais.push(ai);
+      this.world.enemyAI = ai;
       this.lockedTargetId = sc.id;
       this.world.lockedTarget = sc;
+      return sc;
     }
 
     _updateAptitudeTest(dt) {
@@ -3795,13 +3952,15 @@
 
       apt.phaseTimer = (apt.phaseTimer || 0) + dt;
 
-      // Calibration safety net: never fail frustratingly during qualification
-      if (player.alive && player.hull < player.maxHull * 0.4) {
-        player.hull = Math.min(player.maxHull * 0.55, player.hull + player.maxHull * 0.25 * dt);
-      }
-      if (!player.alive) {
-        player.alive = true;
-        player.hull = player.maxHull * 0.65;
+      // Phases 1-2 keep calibration safety net; Phase 3 Progressive Gauntlet runs until defeat (or L10 clear)!
+      if (apt.stage < 3) {
+        if (player.alive && player.hull < player.maxHull * 0.4) {
+          player.hull = Math.min(player.maxHull * 0.55, player.hull + player.maxHull * 0.25 * dt);
+        }
+        if (!player.alive) {
+          player.alive = true;
+          player.hull = player.maxHull * 0.65;
+        }
       }
 
       // Track flight & weapon controls
@@ -3873,34 +4032,136 @@
           apt.transitionTimer += dt;
           if (apt.transitionTimer >= 0.95) {
             apt.stage = 3;
+            apt.gauntletLevel = 1;
+            apt.highestLevelBeaten = 0;
+            apt.gauntletIntermission = 0;
             apt.phaseTimer = 0;
             apt.transitionTimer = 0;
-            this._spawnAptitudeScoutDrones();
-          }
-        }
-      } else if (apt.stage === 3) {
-        const scouts = this.world.ships.filter((s) => s && s.aptitudeRole === 'scout_drone');
-        const dead = scouts.filter((s) => !s.alive).length;
-        apt.scoutsKilled = dead;
-        if (scouts.length > 0 && dead >= scouts.length) {
-          if (!apt.certified) {
-            apt.certified = true;
-            apt.transitionTimer = 0;
-            if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
+            // Top up player hull & reactor entering the live gauntlet
+            player.hull = player.maxHull;
+            player.energy = player.maxEnergy;
+            this._spawnAptitudeScoutDrones(1);
             this.hud.showCombatRadioToast(
               {
                 speaker: 'FLIGHT EVAL',
-                role: 'PASSED',
-                color: '#34d399',
-                text: 'APTITUDE TEST PASSED — Choose your faction to enter the Aravel Reach.'
+                role: 'GAUNTLET · LV 1',
+                color: '#38bdf8',
+                text: 'Live dogfight calibration! Opponents escalate from Level 1 to 10 until you are defeated.'
               },
-              3.0
+              5.0
+            );
+          }
+        }
+      } else if (apt.stage === 3) {
+        // Player defeated in gauntlet -> calibration complete! Graduate into Faction Selection with earned rating
+        if (!player.alive) {
+          if (!apt.certified) {
+            apt.certified = true;
+            apt.ratedLevel = apt.highestLevelBeaten || 0;
+            apt.transitionTimer = 0;
+            try {
+              if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('hb_aptitude_rating', String(apt.ratedLevel));
+              }
+            } catch (_e) {}
+            if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
+            const ratingLabel =
+              apt.ratedLevel >= 8
+                ? `LEVEL ${apt.ratedLevel} · ACE`
+                : apt.ratedLevel >= 4
+                  ? `LEVEL ${apt.ratedLevel} · VETERAN`
+                  : apt.ratedLevel >= 1
+                    ? `LEVEL ${apt.ratedLevel} · ROOKIE`
+                    : 'CADET';
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'FLIGHT EVAL',
+                role: `RATED ${ratingLabel}`,
+                color: '#34d399',
+                text: `SIMULATION COMPLETE — Neural print rated ${ratingLabel}. Choose your faction to enter the Aravel Reach.`
+              },
+              3.5
             );
           }
           apt.transitionTimer += dt;
-          if (apt.transitionTimer >= 1.15) {
-            this.exitAptitudeTestToContract(true);
+          if (apt.transitionTimer >= 1.8) {
+            this.exitAptitudeTestToContract(true, apt.ratedLevel);
             return;
+          }
+          this.hud.updateAptitudeHUD(apt);
+          return;
+        }
+
+        // Between-wave breather before spawning next smarter AI pilot
+        if (apt.gauntletIntermission > 0) {
+          apt.gauntletIntermission = Math.max(0, apt.gauntletIntermission - dt);
+          if (apt.gauntletIntermission === 0 && !apt.certified) {
+            apt.phaseTimer = 0;
+            this._spawnAptitudeScoutDrones(apt.gauntletLevel);
+          }
+          this.hud.updateAptitudeHUD(apt);
+          return;
+        }
+
+        const scouts = this.world.ships.filter((s) => s && s.aptitudeRole === 'scout_drone');
+        const dead = scouts.filter((s) => !s.alive).length;
+        if (scouts.length > 0 && dead >= scouts.length) {
+          const beaten = apt.gauntletLevel || 1;
+          apt.highestLevelBeaten = Math.max(apt.highestLevelBeaten || 0, beaten);
+          apt.scoutsKilled = apt.highestLevelBeaten;
+
+          if (beaten >= 10) {
+            // Conquered all 10 AI levels!
+            if (!apt.certified) {
+              apt.certified = true;
+              apt.ratedLevel = 10;
+              apt.transitionTimer = 0;
+              try {
+                if (typeof localStorage !== 'undefined') {
+                  localStorage.setItem('hb_aptitude_rating', '10');
+                }
+              } catch (_e) {}
+              if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
+              this.hud.showCombatRadioToast(
+                {
+                  speaker: 'FLIGHT EVAL',
+                  role: 'APEX ACE · LV 10',
+                  color: '#34d399',
+                  text: 'ALL 10 LEVELS CLEARED — Apex Ace rating logged! Choose your faction to enter the Aravel Reach.'
+                },
+                3.5
+              );
+            }
+            apt.transitionTimer += dt;
+            if (apt.transitionTimer >= 1.6) {
+              this.exitAptitudeTestToContract(true, 10);
+              return;
+            }
+          } else {
+            // Step up to next AI skill level with instant hull/reactor top-off & 2.6s breather
+            apt.gauntletLevel = beaten + 1;
+            apt.gauntletIntermission = 2.6;
+            player.hull = player.maxHull;
+            player.energy = player.maxEnergy;
+            if (this.audio && typeof this.audio.playUiBlip === 'function') this.audio.playUiBlip(1.36);
+            if (this.effects && typeof this.effects.spawnCallout === 'function') {
+              this.effects.spawnCallout(
+                player.body.x,
+                player.body.y - 54,
+                `LV ${beaten} CLEARED · HULL RESTORED`,
+                '#34d399',
+                1.2
+              );
+            }
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'FLIGHT EVAL',
+                role: `NEXT: PILOT LV ${apt.gauntletLevel}`,
+                color: '#fbbf24',
+                text: `Level ${beaten} defeated! Hull restored — Level ${apt.gauntletLevel} pilot entering simulator.`
+              },
+              2.5
+            );
           }
         }
       }
@@ -4115,7 +4376,10 @@
       if (!ct) return;
       const eFac = HB.Factions ? HB.Factions.getFaction(this.enemyFaction) : null;
       const eCols = (eFac && eFac.colors) || {};
-      const stX = 640;
+      const firstEnemy = (this.world.ships || []).find(
+        (s) => s && s.alive && s.team === 'enemy' && !s.isOrbitalBase && !s.isFreighter
+      );
+      const stX = firstEnemy ? Math.round(firstEnemy.body.x - 420) : 4200;
       const stY = this.arenaMode === 'planet' ? -440 : -360;
       const station = new HB.Ship({
         id: 'campaign_capture_station',
@@ -4478,19 +4742,88 @@
       if (to.tier1Done && !to.announcedTier1) {
         to.announcedTier1 = true;
         if (perim) perim.extractReady = true;
+        const clearedBeat =
+          (this.world.inFlightBeats && this.world.inFlightBeats.cleared) || {
+            speaker: 'TACTICAL OPS',
+            role: 'OBJECTIVE COMPLETE',
+            color: '#34d399',
+            text: 'Primary goal secured. Fly out past the green perimeter to extract safely, or wipe the remaining hostiles for a bonus.'
+          };
         if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
-          this.hud.showCombatRadioToast(
-            {
-              speaker: 'TACTICAL OPS',
-              role: 'TIER 1 COMPLETE',
-              color: '#34d399',
-              text: 'Green Extraction Perimeter is OPEN — fly to the green ring to bank rewards safely, or stay for Tier 2 Greed!'
-            },
-            6.5
-          );
+          this.hud.showCombatRadioToast(clearedBeat, 6.5);
         }
         if (this.audio && typeof this.audio.playUiBlip === 'function') {
           this.audio.playUiBlip(1.32);
+        }
+      }
+    }
+
+    /** Campaign 20s+ Tactical Lead-Up: play arrival story beat & hold enemies in PATROL until radar detection */
+    _updateEnemyRadarDetection(dt) {
+      if (!this.campaignActive || !this.world || !this.world.player) return;
+      this.world.matchTime = (this.world.matchTime || 0) + dt;
+      const beats = this.world.inFlightBeats;
+
+      // 1. Trigger Commander Arrival Story Beat during the opening approach (~2.6s)
+      if (!this.world.inFlightArrivalSent && this.world.matchTime >= 2.6) {
+        this.world.inFlightArrivalSent = true;
+        if (beats && beats.arrival && this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(beats.arrival, 6.8);
+        }
+      }
+
+      if (this.world.enemyAlerted !== false) return;
+
+      const player = this.world.player;
+      const ships = this.world.ships || [];
+      const playerFiring = Boolean(player.controls && (player.controls.firePrimary || player.controls.fireSecondary));
+      const isConvoyEscort = Boolean(
+        this.world.convoy && this.world.convoy.active && this.world.convoy.side === 'escort'
+      );
+      const detectRange = isConvoyEscort ? 3200 : playerFiring ? 4000 : 3400;
+
+      let triggered = this.world.matchTime >= 22.0;
+      if (!triggered) {
+        for (let i = 0; i < ships.length; i++) {
+          const sh = ships[i];
+          if (!sh || !sh.alive || sh.team !== 'enemy' || sh.isFreighter || sh.isOrbitalBase) continue;
+          if (sh.hull < sh.maxHull - 1) {
+            triggered = true;
+            break;
+          }
+          if (HB.Math.dist(sh.body.x, sh.body.y, player.body.x, player.body.y) <= detectRange) {
+            triggered = true;
+            break;
+          }
+          if (isConvoyEscort && this.world.convoy && this.world.convoy.freighters) {
+            for (let fi = 0; fi < this.world.convoy.freighters.length; fi++) {
+              const fr = this.world.convoy.freighters[fi];
+              if (fr && fr.alive && HB.Math.dist(sh.body.x, sh.body.y, fr.body.x, fr.body.y) <= 2600) {
+                triggered = true;
+                break;
+              }
+            }
+          }
+          if (triggered) break;
+        }
+      }
+
+      if (triggered) {
+        this.world.enemyAlerted = true;
+        if (beats && beats.contact && this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(beats.contact, 5.5);
+        }
+        if (this.effects && typeof this.effects.spawnCallout === 'function') {
+          this.effects.spawnCallout(
+            player.body.x,
+            player.body.y - 54,
+            'RADAR CONTACT — HOSTILES CLOSING',
+            '#fbbf24',
+            1.15
+          );
+        }
+        if (this.audio && typeof this.audio.playUiBlip === 'function') {
+          this.audio.playUiBlip(1.18);
         }
       }
     }
@@ -5095,6 +5428,16 @@
       const perim = this.world.perimeter;
       const player = this.world.player;
       if (!perim || !perim.active || !player || !player.alive || !this.campaignActive) return;
+      // Never force-extract while the player is actively chasing/fighting living Convoy freighters
+      if (this.world.convoy && this.world.convoy.active && this.world.convoy.freighters) {
+        for (let fi = 0; fi < this.world.convoy.freighters.length; fi++) {
+          const f = this.world.convoy.freighters[fi];
+          if (f && f.alive && HB.Math.dist(player.body.x, player.body.y, f.body.x, f.body.y) < 2000) {
+            perim.timer = Math.max(0, perim.timer - dt * 2.5);
+            return;
+          }
+        }
+      }
       const dist = Math.hypot(player.body.x, player.body.y);
       if (dist > perim.radius) {
         perim.timer += dt;
@@ -6271,8 +6614,10 @@
           this.world.launchGraceTimer = Math.max(0, this.world.launchGraceTimer - dt);
         }
         this._applyPlayerInputs(player);
+        this._updateEnemyRadarDetection(dt);
         const fleetCtx = {
-          fleetOrder: this.world.fleetOrder || 'engage',
+          fleetOrder: this.world.fleetOrder || 'escort',
+          enemyAlerted: this.world.enemyAlerted !== false,
           player: this.world.player,
           lockedTarget: this.world.lockedTarget,
           siegeBastion:

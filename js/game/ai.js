@@ -300,7 +300,13 @@
           typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10
             ? Math.round(opts.skillLevel)
             : null;
-        this.skillLevel = explicitLvl || rollFighterPilotLevel(diffKey);
+        let rolledLvl = explicitLvl;
+        if (!rolledLvl && Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
+          const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
+          const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
+          rolledLvl = lo + Math.floor(Math.random() * (hi - lo + 1));
+        }
+        this.skillLevel = rolledLvl || rollFighterPilotLevel(diffKey);
         this.skill = getFighterPilotProfile(this.skillLevel);
         diffKey = this.skill.id || diffKey;
       } else {
@@ -457,9 +463,13 @@
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
         if (!cand || !cand.alive || !isHostile(cand.team)) continue;
-        // Skip neutral non-siege orbital bases (unless hostile Union defense platform!)
-        if (cand.isOrbitalBase && !cand.isSiegeBastion && cand.team !== 'union') continue;
+        // Skip neutral non-siege orbital bases (allow hostile Capture Outposts until suppressed so allies help soften them!)
+        const isHostileCaptureStation = Boolean(cand.isCaptureTarget && cand.captureState === 'hostile');
+        if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCaptureStation && cand.team !== 'union') continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
+        if (isHostileCaptureStation) {
+          score += 2200; // Prioritize enemy escort ships first, then help weaken the outpost safely!
+        }
         if (escortPlayer) {
           // ESCORT mode strongly prioritizes hostiles closest to or actively aiming at the player
           const distToPlayer = HB.Math.dist(
@@ -1014,8 +1024,55 @@
     }
 
     /** Specialized 6-mount Corvette AI: slews turrets onto target, lines up Medium bow weapons, manages Q-Shield */
+    /** Cruise a smooth unalerted patrol pattern until picking up the player on radar */
+    _updatePatrolLoop(dt, asteroids, convoy, planets) {
+      const s = this.ship;
+      if (!this.patrolAnchor) {
+        this.patrolAnchor = { x: s.body.x, y: s.body.y };
+        this.patrolPhase = Math.random() * HB.Math.TWO_PI;
+      }
+      this.patrolPhase += dt * (s.def.shipClass === 'Fighter' ? 0.42 : 0.24) * this.orbitDir;
+      const convoyCenter = this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
+      const cx = convoyCenter ? convoyCenter.x : this.patrolAnchor.x;
+      const cy = convoyCenter ? convoyCenter.y : this.patrolAnchor.y;
+      const patrolRad = convoyCenter ? 340 : 480;
+      const wpX = cx + Math.cos(this.patrolPhase) * patrolRad;
+      const wpY = cy + Math.sin(this.patrolPhase) * patrolRad;
+      let desiredAngle = Math.atan2(wpY - s.body.y, wpX - s.body.x);
+      let thrust = 0.42;
+
+      const starbase = convoy ? convoy.starbase : null;
+      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
+      if (Math.hypot(avoid.x, avoid.y) > 0.12) {
+        const avoidAngle = Math.atan2(avoid.y, avoid.x);
+        desiredAngle = HB.Math.normalizeAngle(
+          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * 0.72
+        );
+        thrust = 0.65;
+      }
+      const planetSafe = this._computePlanetSafety(planets);
+      if (planetSafe.active) {
+        desiredAngle = HB.Math.normalizeAngle(
+          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * 0.85
+        );
+        thrust = 0.88;
+      }
+
+      this.state = 'PATROL';
+      s.controls.turn = this._steerToward(desiredAngle);
+      s.controls.thrust = thrust;
+      s.controls.boost = false;
+      s.controls.shield = false;
+      s.controls.firePrimary = false;
+      s.controls.fireSecondary = false;
+    }
+
     _updateCorvette(dt, target, allShips, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
+      if (fleetCtx && fleetCtx.enemyAlerted === false && s.team === 'enemy') {
+        this._updatePatrolLoop(dt, asteroids, convoy, planets);
+        return;
+      }
       const dx = target.body.x - s.body.x;
       const dy = target.body.y - s.body.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
@@ -1523,6 +1580,11 @@
         return;
       }
 
+      if (fleetCtx && fleetCtx.enemyAlerted === false && s.team === 'enemy') {
+        this._updatePatrolLoop(dt, asteroids, convoy, planets);
+        return;
+      }
+
       const planetSafe = this._computePlanetSafety(planets);
       const isAlliedFollow =
         this._isAlliedCombatShip(fleetCtx) &&
@@ -1871,8 +1933,21 @@
           this.state = 'FLANK';
         }
 
+        if (!s.weapons || s.weapons.length === 0) {
+          this.state = 'EVADE';
+          desiredAngle = HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.45);
+          thrust = 0.42;
+          s.controls.turn = this._steerToward(desiredAngle);
+          s.controls.thrust = thrust;
+          s.controls.boost = false;
+          s.controls.shield = false;
+          s.controls.firePrimary = false;
+          s.controls.fireSecondary = false;
+          return;
+        }
         const chosenSlotIdx = this._pickBestSlot(distance, targetExposedArc, target, projectiles);
-        const chosenSlot = s.weapons[chosenSlotIdx];
+        const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
+        if (!chosenSlot || !chosenSlot.def) return;
         const activeWeapon = chosenSlot.def;
         const isHitscan =
           activeWeapon.fireMode === 'beam' ||

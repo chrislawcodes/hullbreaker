@@ -4545,12 +4545,6 @@
           }
         }
         this._renderEndFieldModPicker(isCampaignEnd);
-        if (this.elBtnChangeLoadout) {
-          this.elBtnChangeLoadout.textContent = isCampaignEnd
-            ? 'CONTINUE TO OPS MAP'
-            : 'CHANGE LOADOUT';
-          this.elBtnChangeLoadout.className = isCampaignEnd ? 'btn-primary' : 'btn-secondary';
-        }
         if (this.elBtnRestartMatch) {
           this.elBtnRestartMatch.classList.toggle('hidden', isCampaignEnd);
           this.elBtnRestartMatch.textContent = 'PLAY AGAIN';
@@ -4561,14 +4555,28 @@
         const secs = Math.floor(matchStats.duration % 60);
         this.elStatDuration.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
         this.elStatDamageDealt.textContent = String(Math.round(matchStats.playerDamageDealt || 0));
+        const hasShieldStats =
+          this.playerShipClass !== 'fighter_mk1' ||
+          Math.round(matchStats.playerShieldDamageDealt || 0) > 0 ||
+          Math.round(matchStats.playerDamageBlocked || 0) > 0;
+        const hideStatParent = (el, hide) => {
+          if (el && typeof el.closest === 'function') {
+            const box = el.closest('.stat-box');
+            if (box) box.classList.toggle('hidden', Boolean(hide));
+          }
+        };
         if (this.elStatShieldDrained) {
           this.elStatShieldDrained.textContent = String(
             Math.round(matchStats.playerShieldDamageDealt || 0)
           );
+          hideStatParent(this.elStatShieldDrained, !hasShieldStats);
         }
         this.elStatShieldBlocked.textContent = String(Math.round(matchStats.playerDamageBlocked || 0));
+        hideStatParent(this.elStatShieldBlocked, this.playerShipClass === 'fighter_mk1');
         if (this.elStatMissilesShot) {
-          this.elStatMissilesShot.textContent = String(matchStats.playerMissilesShotDown || 0);
+          const ordCleared = matchStats.playerMissilesShotDown || 0;
+          this.elStatMissilesShot.textContent = String(ordCleared);
+          hideStatParent(this.elStatMissilesShot, this.playerShipClass === 'fighter_mk1' && ordCleared === 0);
         }
         if (this.elStatFleetSurvivors) {
           this.elStatFleetSurvivors.textContent = matchStats.fleetSurvivorsText || '—';
@@ -4580,9 +4588,24 @@
     _renderEndFieldModPicker(isCampaignEnd) {
       const box = this.elEndFieldModPicker;
       if (!box) return;
+      const syncContinueBtn = (hasPending) => {
+        if (!this.elBtnChangeLoadout) return;
+        if (!isCampaignEnd) {
+          this.elBtnChangeLoadout.textContent = 'CHANGE LOADOUT';
+          this.elBtnChangeLoadout.className = 'btn-secondary';
+          this.elBtnChangeLoadout.disabled = false;
+          return;
+        }
+        this.elBtnChangeLoadout.disabled = Boolean(hasPending);
+        this.elBtnChangeLoadout.textContent = hasPending
+          ? 'PICK A FIELD MOD ABOVE TO CONTINUE'
+          : 'CONTINUE TO OPS MAP';
+        this.elBtnChangeLoadout.className = hasPending ? 'btn-secondary' : 'btn-primary';
+      };
       if (!isCampaignEnd || !this.campaign || !HB.CampaignData) {
         box.classList.add('hidden');
         box.innerHTML = '';
+        syncContinueBtn(false);
         return;
       }
       const pending = this.campaign.state && this.campaign.state.pendingModChoices;
@@ -4590,6 +4613,7 @@
       const maxSlots = this.campaign.getMaxFieldModSlots();
 
       if (!pending || !Array.isArray(pending.choices) || pending.choices.length === 0) {
+        syncContinueBtn(false);
         if (this._lastInstalledModName) {
           box.classList.remove('hidden');
           box.innerHTML =
@@ -4603,6 +4627,7 @@
         }
         return;
       }
+      syncContinueBtn(true);
 
       const rerolls = pending.rerollsLeft || 0;
       const replaceNote = activeCount >= maxSlots ? ' · ROTATES OLDEST' : '';
@@ -4724,12 +4749,16 @@
       }
     }
 
-    openContractPicker(fromAptitude, returnTarget) {
+    openContractPicker(fromAptitude, returnTarget, ratedLevel) {
       this._contractReturnTarget = returnTarget || 'landing';
       const elEye = document.getElementById('contract-eyebrow');
       const elSub = document.getElementById('contract-sub');
       if (elEye) {
-        elEye.textContent = fromAptitude ? 'APTITUDE TEST PASSED' : 'NEW CAMPAIGN';
+        if (fromAptitude && typeof ratedLevel === 'number' && ratedLevel > 0) {
+          elEye.textContent = `APTITUDE TEST PASSED · RATED LV ${ratedLevel}`;
+        } else {
+          elEye.textContent = fromAptitude ? 'APTITUDE TEST PASSED' : 'NEW CAMPAIGN';
+        }
       }
       if (elSub) {
         elSub.textContent = "Pick the fleet you'll command in the Aravel Reach.";
@@ -5182,11 +5211,16 @@
             `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Salvo Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — straight twin burst</span></div>` +
             `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone 01</span></div>`;
         } else {
-          const kills = apt.scoutsKilled || 0;
-          const total = apt.scoutsTotal || 1;
-          const done = kills >= total;
+          const curLv = apt.gauntletLevel || 1;
+          const beaten = apt.highestLevelBeaten || 0;
+          const waiting = (apt.gauntletIntermission || 0) > 0;
           elSteps.innerHTML =
-            `<div class="apt-step${done ? ' done' : ''}"><span class="apt-check">${done ? '✓' : '○'}</span><span>Defeat Scout Drone 01 (<strong>${kills} / ${total}</strong>)</span></div>`;
+            `<div class="apt-step"><span class="apt-check">⚔</span><span>${
+              waiting
+                ? `Next Opponent Inbound: <strong>Pilot LV ${curLv} / 10</strong>`
+                : `Defeat <strong>Eval Pilot LV ${curLv}</strong> (escalates to LV 10)`
+            }</span></div>` +
+            `<div class="apt-step${beaten > 0 ? ' done' : ''}"><span class="apt-check">${beaten > 0 ? '✓' : '○'}</span><span>Calibrated Rating: <strong>${beaten > 0 ? `LEVEL ${beaten}` : 'IN PROGRESS'}</strong></span></div>`;
         }
       }
       if (elTip) {
@@ -5195,7 +5229,7 @@
             ? 'Follow the glowing cyan gates ahead — feel space glide, bank with A/D, and tap Shift to boost.'
             : phase === 2
               ? 'Target Drone 01 holds fire — close in, aim at the yellow lead diamond ◊, and try both weapons.'
-              : 'Live 1v1 trial! Close the distance, lead your shots on ◊, and finish with straight Salvo Rockets.';
+              : 'Live AI Gauntlet! Opponents get smarter each wave (LV 1 → LV 10) until you are defeated — your hull repairs between waves.';
       }
     }
 
@@ -6516,15 +6550,11 @@
           }
           const killed = Math.max(0, (to.initEnemies || 1) - aliveE);
           const needed = Math.max(1, Math.ceil((to.initEnemies || 1) * 0.5));
-          const hazardTag =
-            bc && bc.active
-              ? bc.kind === 'quiet_repulsor'
-                ? ' · REPULSOR BUOYS'
-                : ' · PROTECT SATELLITES'
-              : '';
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = `GOAL ${killed}/${needed}`;
-          this.elCampObjText.textContent = `CLEAR ${needed} HOSTILES → GREEN EXTRACT · ALL = BONUS (+1 PRESTIGE)${hazardTag}`;
+          this.elCampObjText.textContent = to.tier1Done
+            ? 'GOAL COMPLETE · FLY OUT TO EXTRACT OR FINISH REMAINING HOSTILES (+1 PRESTIGE)'
+            : `HUNT HOSTILES (${killed}/${needed}) · DESTROY ALL FOR BONUS (+1 PRESTIGE)`;
         } else if (sortie && sortie.mission && !(world.convoy && world.convoy.active)) {
           this.elCampObjBanner.className = 'campaign-objective-banner';
           this.elCampObjCode.textContent = sortie.mission.code || 'OP';

@@ -5978,7 +5978,7 @@
         const d = HB.Math.dist(player.body.x, player.body.y, s.body.x, s.body.y);
         if (d > maxContactDist) maxContactDist = d;
       }
-      const radarRange = Math.min(10500, Math.max(baseRadarRange, Math.ceil((maxContactDist * 1.12) / 500) * 500));
+      const radarRange = Math.min(13500, Math.max(baseRadarRange, Math.ceil((maxContactDist * 1.12) / 500) * 500));
       world.radarRange = radarRange;
       const scale = rRad / radarRange;
 

@@ -336,7 +336,8 @@ function verifyStrictCSP(htmlContent) {
     throw new Error('Expected Tier 1 completion to turn perimeter extractReady=true (green)!');
   }
   game.world.player.body.x = (game.world.perimeter.radius || 2500) + 250;
-  for (let k = 0; k < 210; k++) game._updateCampaignPerimeter(1 / 60);
+  const extractTicks = Math.ceil(((game.world.perimeter.maxTimer || 3.0) + 0.5) * 60);
+  for (let k = 0; k < extractTicks; k++) game._updateCampaignPerimeter(1 / 60);
   if (game.state !== 'VICTORY') {
     throw new Error('Expected crossing GREEN Tier 1 perimeter to award a Tier 1 Safe Victory!');
   }
