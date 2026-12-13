@@ -545,6 +545,9 @@
       if (world.vortices && world.vortices.length > 0) {
         this._drawVortices(ctx, world.vortices);
       }
+      if (world.plasmaClouds && world.plasmaClouds.length > 0) {
+        this._drawPlasmaClouds(ctx, world.plasmaClouds);
+      }
 
       // Size-tiered 1-split Asteroid Field Terrain
       if (world.asteroids && world.asteroids.length > 0) {
@@ -1824,26 +1827,62 @@
           }
         }
 
-        // Diegetic stripped-armor breach glow rims on ANY warship (no extra floating enemy bars!)
+        // Progressive diegetic armor wear on ANY warship (no cluttered floating enemy bars!):
+        // - 100%-72%: clean armored plate
+        // - 71%-1%:   visible shrinking amber armor rim + subtle amber fracture ticks along that flank
+        // - 0%:       pulsing crimson-orange dashed breach glow + drifting smoke/sparks
         const breachR = ship.body.radius + 3.5;
         const pulse = 0.68 + 0.32 * Math.sin(performance.now() * 0.008);
+        const isFrig = ship.def.shipClass === 'Frigate';
         for (let i = 0; i < arcSpecs.length; i++) {
           const sp = arcSpecs[i];
+          const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
           const flash = (a.breachFlash && a.breachFlash[sp.key]) || 0;
-          if (sp.val <= 0) {
-            ctx.strokeStyle = `rgba(255, 96, 56, ${(0.52 * pulse + flash * 0.45).toFixed(3)})`;
-            ctx.lineWidth = ship.def.shipClass === 'Frigate' ? 4.2 : 3.2;
+          if (pct <= 0) {
+            ctx.strokeStyle = `rgba(255, 96, 56, ${(0.56 * pulse + flash * 0.44).toFixed(3)})`;
+            ctx.lineWidth = isFrig ? 4.6 : 3.4;
             ctx.setLineDash([8, 4]);
             ctx.beginPath();
             ctx.arc(0, 0, breachR, sp.s, sp.e);
             ctx.stroke();
             ctx.setLineDash([]);
-          } else if (flash > 0.18 && !ship.isPlayer) {
-            ctx.strokeStyle = `rgba(255, 214, 102, ${(flash * 0.65).toFixed(3)})`;
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            ctx.arc(0, 0, breachR, sp.s, sp.e);
-            ctx.stroke();
+          } else if (pct < 0.72 || (flash > 0.14 && !ship.isPlayer)) {
+            const midA = (sp.s + sp.e) * 0.5;
+            const halfSpan = ((sp.e - sp.s) * 0.5) * Math.max(0.18, pct);
+            if (!ship.isPlayer) {
+              // Faint full-arc track showing how much plate has worn away
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.20)';
+              ctx.lineWidth = isFrig ? 2.8 : 2.2;
+              ctx.beginPath();
+              ctx.arc(0, 0, breachR, sp.s, sp.e);
+              ctx.stroke();
+
+              // Shrinking solid remaining-armor rim (gold -> coral as plate nears breach!)
+              ctx.strokeStyle =
+                flash > 0.32
+                  ? 'rgba(255, 255, 255, 0.92)'
+                  : pct > 0.35
+                    ? 'rgba(251, 191, 36, 0.86)'
+                    : 'rgba(251, 113, 133, 0.90)';
+              ctx.lineWidth = flash > 0.32 ? (isFrig ? 4.8 : 3.6) : isFrig ? 3.5 : 2.7;
+              ctx.beginPath();
+              ctx.arc(0, 0, breachR, midA - halfSpan, midA + halfSpan);
+              ctx.stroke();
+            }
+            // Glowing amber scorch/fracture notches on the hull rim when cracked <65%
+            if (pct < 0.65) {
+              const wear = 1 - pct;
+              const crackR = ship.body.radius * 0.78;
+              ctx.strokeStyle = `rgba(251, 191, 36, ${(0.38 + wear * 0.48).toFixed(3)})`;
+              ctx.lineWidth = isFrig ? 2.0 : 1.5;
+              ctx.beginPath();
+              const a1 = midA - halfSpan * 0.55;
+              const a2 = midA + halfSpan * 0.55;
+              ctx.moveTo(Math.cos(a1) * crackR, Math.sin(a1) * crackR);
+              ctx.lineTo(Math.cos(midA) * (crackR * 0.86), Math.sin(midA) * (crackR * 0.86));
+              ctx.lineTo(Math.cos(a2) * crackR, Math.sin(a2) * crackR);
+              ctx.stroke();
+            }
           }
         }
         ctx.restore();
@@ -5398,6 +5437,55 @@
         ctx.fillText(c.text, c.x, c.y);
       }
       ctx.restore();
+    }
+
+    /** Render persistent 140m burning cyan-teal Plasma Mortar shield-melt clouds */
+    _drawPlasmaClouds(ctx, clouds) {
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        const lifeFrac = HB.Math.clamp(c.life / Math.max(c.maxLife, 0.01), 0, 1);
+        const fade = lifeFrac < 0.25 ? lifeFrac / 0.25 : lifeFrac > 0.92 ? (1 - lifeFrac) / 0.08 : 1;
+        const r = c.radius || 140;
+        const ph = c.phase || 0;
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Big translucent teal-cyan plasma hazard dome
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r);
+        grad.addColorStop(0, `rgba(142, 248, 255, ${(0.28 * fade).toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(34, 227, 208, ${(0.22 * fade).toFixed(3)})`);
+        grad.addColorStop(0.88, `rgba(20, 184, 166, ${(0.12 * fade).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(20, 184, 166, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
+        ctx.fill();
+
+        // Swirling plasma eddies inside cloud so it reads as an active burning AoE
+        ctx.strokeStyle = `rgba(142, 248, 255, ${(0.34 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        for (let b = 0; b < 3; b++) {
+          const a0 = ph * (b % 2 === 0 ? 0.65 : -0.48) + b * 2.1;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * (0.42 + b * 0.22), a0, a0 + 1.45);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Crisp outer boundary ring so captains can judge whether their hull is inside the 140m cloud
+        ctx.strokeStyle = `rgba(34, 227, 208, ${(0.52 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.restore();
+      }
     }
 
     /** Render active swirling violet-indigo Gravity Vortices */

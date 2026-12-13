@@ -193,13 +193,14 @@
       radius: 56,
       mass: 480,
 
-      // Survival & Unified Reactor Energy (Inner Hull 530 + 220 Front Armor = 750 single-side EHP)
+      // Survival & Unified Reactor Energy (Inner Hull 530 + 175 Front Armor, Armor Rating AR 12)
       maxHull: 530,
       directionalArmor: {
-        front: 220,
-        left: 170,
-        right: 170,
-        rear: 120,
+        front: 175,
+        left: 140,
+        right: 140,
+        rear: 100,
+        armorRating: 12,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 65,
@@ -358,13 +359,14 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & Unified Reactor Energy (Inner Hull 1380 + 430 Front Armor = 1810 single-side EHP)
+      // Survival & Unified Reactor Energy (Inner Hull 1380 + 340 Front Armor, Armor Rating AR 28)
       maxHull: 1380,
       directionalArmor: {
-        front: 430,
-        left: 360,
-        right: 360,
-        rear: 265,
+        front: 340,
+        left: 280,
+        right: 280,
+        rear: 210,
+        armorRating: 28,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 126,

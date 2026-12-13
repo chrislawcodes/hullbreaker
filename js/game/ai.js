@@ -351,16 +351,14 @@
       const slot = this.ship.weapons[index];
       if (!slot || slot.offline || (slot.reloadTimer || 0) > 0.05) return false;
       const w = slot.def;
+      if (w.fireMode === 'beam' || w.fireMode === 'tether') {
+        if (slot.beamOverheated) return false;
+        const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
+        return active ? (slot.beamHeat || 0) < 0.98 : slot.cooldownTimer <= 0.05 && (slot.beamHeat || 0) < 0.85;
+      }
       if (w.zeroEnergy) {
         if (w.fireMode === 'rotary') return true;
         return slot.cooldownTimer <= 0.05;
-      }
-      if (w.fireMode === 'beam' || w.fireMode === 'tether') {
-        const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
-        if (active) {
-          return this.ship.energy > Math.max(10, energyBuffer || 10);
-        }
-        return slot.cooldownTimer <= 0.05 && this.ship.energy >= Math.max(22, (energyBuffer || 12) + 10);
       }
       if (w.fireMode === 'rotary') {
         return this.ship.energy >= w.energyCost + (energyBuffer || 10);
@@ -1414,11 +1412,8 @@
       }
 
       // Rational [Q] Naval Shield Posture for Corvette (90° bow approach / 180° duel / 240° flank-brawl / OFF Engines Overdrive)
-      const activeCorvSiphon = Boolean(
-        s.weapons.some((sl) => sl.def && sl.def.id === 'siphon_tether' && sl.tetherActive)
-      );
       const corvBroadsideAngle = Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.72;
-      this._updateWarshipShieldPosture(dt, target, distance, allShips, activeCorvSiphon, corvBroadsideAngle);
+      this._updateWarshipShieldPosture(dt, target, distance, allShips, false, corvBroadsideAngle);
 
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
@@ -1699,11 +1694,8 @@
       }
 
       // Rational [Q] Naval Shield Posture for Frigate: 240° Wide during broadsides, 90° Focused bow-in, OFF when closing far
-      const frigSiphonLeech = Boolean(
-        hasSiphonManual && target.shieldActive && distance <= 435 && s.energy < s.maxEnergy * 0.86
-      );
       const frigBroadsidePose = this.state === 'BROADSIDE' && broadReady;
-      this._updateWarshipShieldPosture(dt, target, distance, allShips, frigSiphonLeech, frigBroadsidePose);
+      this._updateWarshipShieldPosture(dt, target, distance, allShips, false, frigBroadsidePose);
 
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;

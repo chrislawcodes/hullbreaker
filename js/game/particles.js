@@ -1024,6 +1024,53 @@
       }
     }
 
+    /** Sideways pale-steel metallic ricochet sparks when light shots glance off thick armor (pen < 35%) */
+    spawnArmorGlance(x, y, normalAngle) {
+      const tangentA = (normalAngle || 0) + Math.PI * 0.5;
+      for (let i = 0; i < 7; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const a = tangentA + (side > 0 ? 0 : Math.PI) + HB.Math.randRange(-0.28, 0.28);
+        const spd = HB.Math.randRange(115, 250);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.6,
+          size: HB.Math.randRange(1.5, 2.5),
+          endSize: 0.3,
+          life: HB.Math.randRange(0.14, 0.28),
+          color: i % 3 === 0 ? '#ffffff' : '#cbd5e1',
+          alpha: 0.9
+        });
+      }
+    }
+
+    /** Heavy amber slag burst + cel-shaded steel armor chips when heavy hits crack intact armor (pen >= 35%) */
+    spawnArmorCrack(x, y, normalAngle, isHeavy) {
+      const baseA = normalAngle || 0;
+      const count = isHeavy ? 20 : 11;
+      this.spawnLightFlash(x, y, isHeavy ? 72 : 42, '#fbbf24', isHeavy ? 0.14 : 0.09, isHeavy ? 0.46 : 0.30);
+      this.spawnRing(x, y, 4, isHeavy ? 42 : 24, '#fbbf24', isHeavy ? 0.28 : 0.20, isHeavy ? 3.2 : 2.2);
+      for (let i = 0; i < count; i++) {
+        const a = baseA + HB.Math.randRange(-1.15, 1.15);
+        const spd = HB.Math.randRange(isHeavy ? 75 : 55, isHeavy ? 245 : 165);
+        const isChip = i % 3 === 0;
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: isChip ? 2.1 : 3.2,
+          size: isChip ? HB.Math.randRange(3.2, 5.0) : HB.Math.randRange(1.8, 3.4),
+          endSize: isChip ? 2.2 : 0.3,
+          life: HB.Math.randRange(0.24, isChip ? 0.56 : 0.40),
+          color: isChip ? '#f59e0b' : i % 2 === 0 ? '#fef08a' : '#fb923c',
+          alpha: 0.95
+        });
+      }
+    }
+
     /** Hot amber-white spinning-barrel muzzle flash + heavy brass sparks for MK-II Heavy Rotary */
     spawnRotaryMuzzle(x, y, angle, shipVx, shipVy, sideSign, spoolLevel) {
       const sp = HB.Math.clamp(spoolLevel || 0, 0, 1);

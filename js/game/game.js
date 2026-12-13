@@ -297,6 +297,7 @@
         fleetOrder: 'engage', // 'follow' | 'engage' | 'focus'
         projectiles: [],
         vortices: [],
+        plasmaClouds: [],
         effects: this.effects,
         gravitySources: []
       };
@@ -2988,6 +2989,8 @@
       this.effects.clear();
       this.world.projectiles.length = 0;
       this.world.vortices.length = 0;
+      if (this.world.plasmaClouds) this.world.plasmaClouds.length = 0;
+      else this.world.plasmaClouds = [];
       this.world.ships.length = 0;
       this.world.ais.length = 0;
       this.world.asteroids = [];
@@ -7483,8 +7486,80 @@
       this.camera.addShake(0.24);
     }
 
+    /** Spawn a persistent 140m burning shield-melt Plasma Cloud when a Plasma Mortar detonates */
+    _spawnPlasmaCloud(proj) {
+      const w = proj.weapon;
+      if (!w || !(w.burnDuration > 0)) return;
+      if (!this.world.plasmaClouds) this.world.plasmaClouds = [];
+      this.world.plasmaClouds.push({
+        x: proj.x,
+        y: proj.y,
+        owner: proj.owner,
+        team: proj.team,
+        weapon: w,
+        radius: w.burnRadius || w.splashRadius || 140,
+        dps: w.burnDps || 22,
+        life: w.burnDuration || 3.2,
+        maxLife: w.burnDuration || 3.2,
+        phase: Math.random() * HB.Math.TWO_PI,
+        rippleTimer: 0
+      });
+    }
+
+    /** Tick persistent Plasma Mortar burning clouds (continuous shield-melting Energy DoT) */
+    _updatePlasmaClouds(dt) {
+      const clouds = this.world.plasmaClouds;
+      if (!clouds || clouds.length === 0) return;
+      const ships = this.world.ships;
+      for (let i = clouds.length - 1; i >= 0; i--) {
+        const c = clouds[i];
+        c.life -= dt;
+        c.phase += dt * 3.1;
+        c.rippleTimer = Math.max(0, c.rippleTimer - dt);
+        if (c.life <= 0) {
+          clouds.splice(i, 1);
+          continue;
+        }
+        const tickDmg = c.dps * dt;
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const target = ships[sIdx];
+          if (!target.alive) continue;
+          const isHostile =
+            HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
+              ? HB.Factions.areTeamsHostile(c.team, target.team, this.world.diplomacy)
+              : target.team !== c.team;
+          if (!isHostile) continue;
+          const d = HB.Math.dist(c.x, c.y, target.body.x, target.body.y);
+          if (d > c.radius + target.body.radius) continue;
+          const ang = Math.atan2(c.y - target.body.y, c.x - target.body.x);
+          const contactR = target.shieldActive ? target.def.shieldRadius : target.body.radius;
+          const hitX = target.body.x + Math.cos(ang) * contactR;
+          const hitY = target.body.y + Math.sin(ang) * contactR;
+          const result = target.applyHit({
+            x: hitX,
+            y: hitY,
+            damage: tickDmg,
+            weapon: c.weapon,
+            continuous: true,
+            suppressRipple: c.rippleTimer > 0
+          });
+          if (result) {
+            if (result.blocked && c.rippleTimer <= 0) c.rippleTimer = 0.22;
+            if (result.shieldBreak) {
+              this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.1);
+              this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
+            }
+            if (result.killed) {
+              this._onShipDestroyed(target, c.owner);
+            }
+          }
+        }
+      }
+    }
+
     /** Update active Gravity Vortices: real applyForce pull + shield-burning Energy DPS + missile/mine crush */
     _updateVortices(dt) {
+      this._updatePlasmaClouds(dt);
       const vortices = this.world.vortices;
       const ships = this.world.ships;
       const projectiles = this.world.projectiles;
@@ -7754,15 +7829,11 @@
             suppressRipple
           });
 
-          let isLeeching = false;
-          let leechedAmount = 0;
+          let isIonLock = false;
 
           if (result) {
-            if (w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
-              target.applyDisruption(w.disruptDuration, this.effects);
-            }
             if (ship.isPlayer) {
-              this.matchStats.playerDamageDealt += result.hullDamage;
+              this.matchStats.playerDamageDealt += result.effectiveDamage || result.hullDamage;
               if (result.shieldEnergyDrained > 0) {
                 this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
               }
@@ -7771,20 +7842,10 @@
               this.matchStats.playerDamageBlocked += result.damageBlocked;
             }
 
-            // ENFORCE GUARDRAIL 1 (Shield-Only) & GUARDRAIL 2 (Own Q-Shield Must Be OFF)
-            const hitActiveEnemyShield = Boolean(
-              (result.blocked || result.shieldBreak) && result.shieldEnergyDrained > 0
-            );
-            const ownShieldDown = !ship.shieldActive;
-
-            if (hitActiveEnemyShield && ownShieldDown) {
-              const blockFrac = result.blocked
-                ? 1.0
-                : HB.Math.clamp(result.damageBlocked / Math.max(tickDmg, 0.0001), 0, 1);
-              leechedAmount =
-                tickDmg * (w.shieldDamageMult || 1.5) * (w.leechReturnRatio || 0.55) * blockFrac;
-              ship.energy = Math.min(ship.maxEnergy, ship.energy + leechedAmount);
-              isLeeching = leechedAmount > 0;
+            // Shield-Blocked Ion Rule: active enemy shield BLOCKS Ion disruption completely!
+            if (!result.blocked && w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
+              target.applyDisruption(w.disruptDuration, this.effects);
+              isIonLock = true;
             }
 
             if (result.blocked && !suppressRipple) {
@@ -7796,7 +7857,7 @@
                 endX,
                 endY,
                 toOriginAngle,
-                isLeeching ? '#7ee8ff' : '#9b7bff'
+                result.blocked ? '#cbd5e1' : '#62e8ff'
               );
               slot.tetherSparkTimer = 0.04;
             }
@@ -7809,28 +7870,31 @@
               slot.tetherCalloutDamage = 0;
               slot.tetherCalloutTimer = 0.28;
             } else {
-              slot.tetherCalloutDamage += result.hullDamage;
+              slot.tetherCalloutDamage += result.effectiveDamage || result.hullDamage;
               if (slot.tetherCalloutTimer <= 0) {
-                if (isLeeching) {
-                  this.effects.spawnCallout(result.x, result.y, 'SIPHON +EN', '#7ee8ff', 0.86);
-                } else if (result.blocked && ship.shieldActive) {
-                  this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#9b7bff', 0.84);
+                if (result.blocked) {
+                  this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
+                } else if (isIonLock) {
+                  this.effects.spawnCallout(result.x, result.y, 'ION LOCK', '#62e8ff', 0.88);
+                  slot.tetherCalloutDamage = 0;
                 } else if (slot.tetherCalloutDamage >= 1) {
                   this.effects.spawnCallout(
                     result.x,
                     result.y,
                     `-${Math.round(slot.tetherCalloutDamage)}`,
-                    '#b8d4e8',
+                    '#62e8ff',
                     0.85
                   );
                   slot.tetherCalloutDamage = 0;
                 }
-                slot.tetherCalloutTimer = 0.34;
+                slot.tetherCalloutTimer = 0.42;
               }
             }
 
+            this._handleDirectionalDamageEvents(target, result);
+
             if (result.killed) {
-              this._onShipDestroyed(target);
+              this._onShipDestroyed(target, ship);
               slot.tetherTarget = null;
             }
           }
@@ -7841,8 +7905,8 @@
             endX,
             endY,
             hitTarget: target,
-            isLeeching,
-            leechedAmount
+            isLeeching: isIonLock,
+            leechedAmount: 0
           };
         }
       }
@@ -8022,7 +8086,10 @@
             }
           } else if (hitTarget && hitTarget.alive) {
             const suppressRipple = slot.beamRippleTimer > 0;
-            const tickDmg = (w.damagePerSec || w.damage || 28) * dt;
+            const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
+            const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
+            const rampMult = HB.Math.lerp(rampMin, rampMax, HB.Math.clamp(slot.beamHeat || 0, 0, 1));
+            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * dt;
             const result = hitTarget.applyHit({
               x: endX,
               y: endY,
@@ -8867,6 +8934,7 @@
         if (typeof this.audio.playPlasmaMortarBurst === 'function') {
           this.audio.playPlasmaMortarBurst(scale, p.x, p.y, this.camera);
         }
+        this._spawnPlasmaCloud(p);
         this.camera.addShake(0.28);
       } else if (w.category === 'torpedo') {
         if (typeof this.effects.spawnSiegeTorpedoExplosion === 'function') {
@@ -9138,10 +9206,23 @@
               break;
             }
           } else if (p.checkHitShip(target)) {
-            this._resolveProjectileHit(p, target);
-            p.alive = false;
-            projectiles.splice(i, 1);
-            break;
+            if (p.weapon && p.weapon.pierceShips) {
+              if (!p.hitShips) p.hitShips = new Set();
+              if (p.hitShips.has(target)) continue;
+              p.hitShips.add(target);
+              this._resolveProjectileHit(p, target);
+              p.pierceMult = (p.pierceMult || 1.0) * 0.70;
+              if (p.pierceMult < 0.32 || p.hitShips.size >= 3) {
+                p.alive = false;
+                projectiles.splice(i, 1);
+                break;
+              }
+            } else {
+              this._resolveProjectileHit(p, target);
+              p.alive = false;
+              projectiles.splice(i, 1);
+              break;
+            }
           }
         }
       }
@@ -9232,7 +9313,8 @@
         hitY = target.body.y - dirY * target.body.radius;
       }
 
-      this._resolveDirectHit(projectile.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
+      const dmgOut = w.damage * (projectile.pierceMult || 1.0);
+      this._resolveDirectHit(projectile.owner, w, target, hitX, hitY, dirX, dirY, dmgOut, 0);
     }
 
     /** Unified discrete hit resolver for Projectiles, Flak, Repulsor Wave, and Arc Lightning */
@@ -9249,14 +9331,15 @@
 
       if (!result) return null;
       this._notifyUnionProvocation(attacker, target);
-      if (w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
+      // Shield-Blocked Ion Law: active enemy shield BLOCKS Ion disruption completely!
+      if (!result.blocked && w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
         target.applyDisruption(w.disruptDuration, this.effects);
       }
 
       const sparkNormal = Math.atan2(-dirY, -dirX);
 
       if (attacker && attacker.isPlayer) {
-        this.matchStats.playerDamageDealt += result.hullDamage;
+        this.matchStats.playerDamageDealt += result.effectiveDamage || result.hullDamage;
         if (result.shieldEnergyDrained > 0) {
           this.matchStats.playerShieldDamageDealt += result.shieldEnergyDrained;
         }
@@ -9275,7 +9358,9 @@
           target.colors.shield,
           ringR
         );
-        if (result.resisted) {
+        if (result.ionBlocked) {
+          this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
+        } else if (result.resisted) {
           this.effects.spawnCallout(result.x, result.y, 'RESISTED', '#d0b892', 0.84);
         } else {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
@@ -9310,7 +9395,8 @@
             Boolean(target.dualShieldArcs)
           );
         }
-        this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
+        const breakText = w && w.shieldBreakExtendSec > 0 ? 'SHIELD SHATTERED! (5s)' : 'SHIELD BREAK!';
+        this.effects.spawnCallout(result.x, result.y, breakText, '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
         this.camera.addShake(0.32);
         if (this.camera.addImpulse) {
@@ -9319,22 +9405,36 @@
         if (target.isPlayer || (attacker && attacker.isPlayer)) {
           this._triggerHitstop(0.042);
         }
+      } else if (result.glanced) {
+        // Tier 1: GLANCE / RICOCHET (pen < 35% against thick intact armor — sideways metallic sparks, no screen punch!)
+        if (typeof this.effects.spawnArmorGlance === 'function') {
+          this.effects.spawnArmorGlance(result.x, result.y, sparkNormal);
+        } else {
+          this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#cbd5e1', 5, 10);
+        }
+        this.audio.playShieldBlock(target.def.scale * 0.75, result.x, result.y, this.camera, true);
+        if ((target.glanceCalloutTimer || 0) <= 0) {
+          this.effects.spawnCallout(result.x, result.y, 'GLANCE', '#94a3b8', 0.78);
+          target.glanceCalloutTimer = 0.45;
+        }
       } else {
-        const isAntiHull = w.hullDamageMult > 1.0;
+        const isArmorCrack = result.armorAbsorbed > 0 && !result.armorStripped && result.hullDamage <= 0.5;
+        const isAntiHull = w.damageType !== 'energy';
         const isHeavy =
           w.category === 'ordnance' ||
           w.category === 'kinetic' ||
           w.category === 'flak' ||
           w.category === 'torpedo' ||
           w.category === 'mlrs' ||
-          w.category === 'lance';
+          w.category === 'lance' ||
+          w.id === 'railgun';
         const isUltraHeavy =
           w.id === 'railgun' ||
           w.id === 'particle_lance' ||
           w.id === 'siege_torpedo' ||
           w.id === 'plasma_mortar';
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
-        const hitColor = isAntiHull ? '#ffb84d' : w.color;
+        const hitColor = w.isIon ? '#62e8ff' : isAntiHull ? '#ff7b4a' : w.color;
         const burstCount = isHeavy ? 15 : isRapid ? 6 : 10;
         const ringR =
           w.id === 'railgun' || w.id === 'particle_lance'
@@ -9345,12 +9445,20 @@
                 ? 12
                 : 20;
 
-        this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
+        if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
+          // Tier 2: ARMOR CRACK (heavy amber slag burst + cel-shaded armor steel chips!)
+          this.effects.spawnArmorCrack(result.x, result.y, sparkNormal, isHeavy || isUltraHeavy);
+        } else {
+          // Tier 3: EXPOSED HULL / INTERNAL HIT (fiery orange-red internal burst!)
+          this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
+        }
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
-        const dmgColor = isAntiHull ? '#ffb84d' : '#b8d4e8';
+        const shownDmg = Math.max(1, Math.round(result.effectiveDamage || result.hullDamage || result.armorAbsorbed));
+        const dmgText = isArmorCrack ? `-${shownDmg} ARMOR` : `-${shownDmg}`;
+        const dmgColor = w.isIon ? '#62e8ff' : isArmorCrack ? '#fbbf24' : isAntiHull ? '#ff7b54' : '#b8d4e8';
         const dmgScale = isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
-        this.effects.spawnCallout(result.x, result.y, `-${result.hullDamage}`, dmgColor, dmgScale);
+        this.effects.spawnCallout(result.x, result.y, dmgText, dmgColor, dmgScale);
 
         const shakeAmt = target.isPlayer
           ? isHeavy

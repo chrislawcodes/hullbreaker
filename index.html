@@ -235,9 +235,9 @@
           <div class="weapons-col-wrap">
             <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems"></div>
             <div class="hud-law-micro" aria-hidden="true">
-              <span class="micro-energy">CYAN · EN · 1.7× SHIELD</span>
+              <span class="micro-energy">CYAN · BREAK SHIELDS</span>
               <span class="micro-sep">·</span>
-              <span class="micro-hull">AMBER · 0 EN · 1.6× HULL</span>
+              <span class="micro-hull">AMBER · CRACK ARMOR &amp; HULL</span>
             </div>
           </div>
         </div>
@@ -431,20 +431,24 @@
           </div>
           <div class="guide-pop-body">
             <div class="guide-pop-section">
-              <div class="guide-sec-label">SHIELD vs. HULL COMBAT LAW</div>
+              <div class="guide-sec-label">COMBAT LAWS (ALL WEAPONS 0 EN)</div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-energy">ENERGY (EN)</span>
-                <span><strong>1.7x</strong> vs. Shield · <strong>0.72x</strong> vs. Hull · Draws Reactor EN &amp; Disrupts turns</span>
+                <span class="guide-badge guide-energy">SHIELD BREAKERS</span>
+                <span><strong>Cyan Energy:</strong> Melts <code>[Q]</code> shields fast (1.7–2.0×); weak vs. bare hull (0.72×).</span>
               </div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-hull">KINETIC / EXP (0 EN)</span>
-                <span><strong>1.6x</strong> vs. Hull · <strong>0.55x</strong> vs. Shield · <strong>0 EN</strong> Salvo Reloads (crack armor &amp; flanks)</span>
+                <span class="guide-badge guide-hull">ARMOR &amp; HULL</span>
+                <span><strong>Amber Kinetic / Ordnance:</strong> Resisted by shields (0.55×). Heavy single hits (Railgun, Torpedo) punch thick armor; small pellets bounce (<code>GLANCE</code>) until armor thins &amp; breaches.</span>
+              </div>
+              <div class="guide-law-row">
+                <span class="guide-badge guide-energy">ION (NO-SHIELD)</span>
+                <span><strong>Electric Blue Ion:</strong> Blocked by active shields! Hits on exposed ships slow turns/turrets (-35%) and rapidly cripple mounts.</span>
               </div>
             </div>
             <div class="guide-pop-section">
-              <div class="guide-sec-label">NAVAL SHIELD POSTURE [Q] &amp; BROADSIDES</div>
+              <div class="guide-sec-label">REACTOR POWER: [Q] SHIELDS vs. [SHIFT] ENGINES</div>
               <p class="guide-text">
-                <strong>Fighters &amp; Bombers</strong> are shield-free; Bomber Medium Strike Bays crack intact Capital armor that resists Small guns. <strong>Corvettes &amp; Frigates</strong> keep shields up automatically and press <kbd>Q</kbd> to cycle <strong>90° Focused</strong> (-35% drain) → <strong>180° Front</strong> → <strong>240° Wide</strong> (covers broadsides) → <strong>OFF Engines Overdrive</strong> (+25% speed, +20% turn, +35% EN regen).
+                Weapons never drain Reactor Energy — your Reactor bar powers <strong>[Q] Shields</strong> and <strong>[Shift] Boost</strong> only. Cycle <kbd>Q</kbd> between <strong>90° Focused</strong> (-35% drain) → <strong>180° Front</strong> → <strong>240° Wide</strong> (guards broadsides) → <strong>OFF Engines Overdrive</strong> (+25% speed, +20% turn, 4× faster capacitor recharge).
               </p>
             </div>
             <div class="guide-pop-section">
@@ -1412,25 +1416,25 @@
   <script src="js/engine/physics.js?v=5"></script>
   <script src="js/engine/camera.js?v=7"></script>
   <script src="js/engine/audio.js?v=10"></script>
-  <script src="js/data/weapons.js?v=9"></script>
+  <script src="js/data/weapons.js?v=10"></script>
   <script src="js/data/factions.js?v=6"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
   <script src="js/data/subsystems.js?v=8"></script>
-  <script src="js/data/ships.js?v=14"></script>
+  <script src="js/data/ships.js?v=15"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
-  <script src="js/game/particles.js?v=8"></script>
+  <script src="js/game/particles.js?v=9"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=22"></script>
+  <script src="js/game/ship.js?v=23"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=13"></script>
+  <script src="js/game/ai.js?v=14"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=12"></script>
-  <script src="js/game/renderer.js?v=27"></script>
-  <script src="js/game/hud.js?v=29"></script>
-  <script src="js/game/game.js?v=26"></script>
+  <script src="js/game/renderer.js?v=28"></script>
+  <script src="js/game/hud.js?v=30"></script>
+  <script src="js/game/game.js?v=27"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

@@ -91,6 +91,7 @@
           maxLeft: da.left || 0,
           maxRight: da.right || 0,
           maxRear: da.rear || 0,
+          armorRating: da.armorRating || 0,
           frontHalfRad: (da.frontHalfDeg || 35) * HB.Math.DEG_TO_RAD,
           rearHalfRad: (da.rearHalfDeg || 35) * HB.Math.DEG_TO_RAD,
           hitTimers: { front: 99, left: 99, right: 99, rear: 99 },
@@ -99,6 +100,7 @@
       } else {
         this.armor = null;
       }
+      this.glanceCalloutTimer = 0;
       this.engineDamage = 0;
       this.coreStrain = false;
       this.repairActiveTimer = 0;
@@ -203,6 +205,8 @@
           cooldownTimer: 0,
           charge: null, // { elapsed, duration, targetShip }
           beamActive: false,
+          beamHeat: 0,
+          beamOverheated: false,
           beamData: null,
           beamSparkTimer: 0,
           beamRippleTimer: 0,
@@ -803,16 +807,33 @@
       }
     }
 
+    /** Helper: get Live Armor Rating (AR) on a given arc (scales linearly down to 0 as armor plate thins) */
+    getLiveArmorRating(arcKey) {
+      if (!this.hasDirectionalArmor || !this.armor) return 0;
+      const a = this.armor;
+      const maxAR = a.armorRating || 0;
+      if (maxAR <= 0) return 0;
+      const cur = a[arcKey] || 0;
+      if (cur <= 0) return 0;
+      const maxKey =
+        arcKey === 'front' ? 'maxFront' : arcKey === 'rear' ? 'maxRear' : arcKey === 'left' ? 'maxLeft' : 'maxRight';
+      const maxVal = Math.max(1, a[maxKey] || 1);
+      return maxAR * HB.Math.clamp(cur / maxVal, 0, 1);
+    }
+
     /**
-     * Route post-shield hull damage through 4-Arc Directional Armor (no exposed damage bonus).
-     * Armor absorbs 100% until stripped; exposed hits damage Inner Hull + linked mounts/engines.
+     * Route post-shield hull damage through 4-Arc Directional Armor using ONE universal law:
+     *   LiveAR = MaxAR * (RemainingArmor / MaxArmor)
+     *   Penetration = D / (D + LiveAR)
+     * - Zero per-weapon armor exceptions: tiny rapid shots (6-14 dmg) naturally glance off fresh battleship steel;
+     *   massive slugs & torpedoes (95-150 dmg) crack it open; once breached (LiveAR = 0), everything hits at 100%!
+     * - Ion weapons deal 2.4x mount/engine disable damage once shields are down.
      */
     _applyDirectionalHullDamage(dmg, hitX, hitY, isContinuous, weapon) {
       const a = this.armor;
       const da = this.def.directionalArmor || {};
       const arcKey = this.classifyArmorArc(hitX, hitY);
 
-      // Pause passive reboot on this arc only for meaningful hits (ignores tiny stray ticks)
       if (!isContinuous || dmg >= 0.45) {
         a.hitTimers[arcKey] = 0;
       }
@@ -822,34 +843,47 @@
       let innerHullDmg = 0;
       let mountDisabled = null;
       let engineDamagedNow = false;
+      let penRatio = 1.0;
+      let glanced = false;
+      let liveAR = 0;
 
       const prevArmor = a[arcKey] || 0;
       if (prevArmor > 0) {
-        // Capital Armor Tier Rule: intact Frigate+ armor resists Small (S) guns (0.55x),
-        // while Medium (M) anti-ship guns (including Bomber Strike Bays!) crack it cleanly (1.0-1.4x)!
-        const isHeavyCapital =
-          this.def.shipClass === 'Frigate' ||
-          this.def.shipClass === 'Cruiser' ||
-          this.def.shipClass === 'Dreadnought' ||
-          this.def.shipClass === 'Bastion';
-        let armorMult = weapon && weapon.armorDamageMult ? weapon.armorDamageMult : 1.0;
-        if (isHeavyCapital && weapon && weapon.mountSize === 'small') {
-          armorMult *= 0.55;
-        }
-        const effectiveArmorDmg = dmg * armorMult;
+        liveAR = this.getLiveArmorRating(arcKey);
+        // Framerate-independent effective hit size for continuous beams (0.25s thermal pulse)
+        const effectiveHitSize = isContinuous
+          ? Math.max(8, ((weapon && weapon.damagePerSec) || 30) * 0.25)
+          : dmg;
+        penRatio = liveAR > 0 ? effectiveHitSize / (effectiveHitSize + liveAR) : 1.0;
+        glanced = liveAR > 0 && penRatio < 0.35;
+
+        const effectiveArmorDmg = dmg * penRatio;
         armorAbsorbed = Math.min(prevArmor, effectiveArmorDmg);
         a[arcKey] = Math.max(0, prevArmor - armorAbsorbed);
-        a.breachFlash[arcKey] = Math.max(a.breachFlash[arcKey] || 0, isContinuous ? 0.35 : 0.72);
+        a.breachFlash[arcKey] = Math.max(
+          a.breachFlash[arcKey] || 0,
+          glanced ? 0.24 : isContinuous ? 0.38 : 0.85
+        );
         if (a[arcKey] <= 0) {
           armorStripped = true;
           a.breachFlash[arcKey] = 1.0;
         }
-        const leftoverFrac = effectiveArmorDmg > 0 ? Math.max(0, (effectiveArmorDmg - armorAbsorbed) / effectiveArmorDmg) : 0;
+        const leftoverFrac =
+          effectiveArmorDmg > 0 ? Math.max(0, (effectiveArmorDmg - armorAbsorbed) / effectiveArmorDmg) : 0;
         innerHullDmg = dmg * leftoverFrac;
       } else {
         innerHullDmg = dmg;
-        a.breachFlash[arcKey] = Math.max(a.breachFlash[arcKey] || 0, isContinuous ? 0.25 : 0.55);
+        a.breachFlash[arcKey] = Math.max(a.breachFlash[arcKey] || 0, isContinuous ? 0.25 : 0.65);
       }
+
+      // Ion weapons hit exposed hulls (or any unshielded ship) with heavy subsystem knockout pressure (2.4x)
+      const subMult = weapon && weapon.subsystemDamageMult ? weapon.subsystemDamageMult : 1.0;
+      const subsystemHitDmg =
+        innerHullDmg > 0
+          ? innerHullDmg * subMult
+          : weapon && weapon.isIon
+            ? dmg * 0.55 * subMult
+            : 0;
 
       if (innerHullDmg > 0) {
         const minHullFloor =
@@ -857,13 +891,14 @@
             ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - innerHullDmg);
+      }
 
-        // Exposed arc: damage linked weapons (no anti-frustration immunity) and Rear engines
+      if (subsystemHitDmg > 0) {
         const mountThresh = Math.max(20, da.mountDisableThreshold || 55);
         for (let i = 0; i < this.weapons.length; i++) {
           const sl = this.weapons[i];
           if (sl.offline || sl.armorArc !== arcKey) continue;
-          sl.mountDamage = (sl.mountDamage || 0) + innerHullDmg;
+          sl.mountDamage = (sl.mountDamage || 0) + subsystemHitDmg;
           if (sl.mountDamage >= mountThresh) {
             sl.offline = true;
             sl.mountDamage = mountThresh;
@@ -871,13 +906,13 @@
             this._clearSlotChannels(sl);
             mountDisabled = sl;
           }
-          break; // Focus one linked mount at a time cleanly
+          break;
         }
 
         if (arcKey === 'rear') {
           const engThresh = Math.max(30, da.engineDisableThreshold || 65);
           const prevEng = this.engineDamage || 0;
-          this.engineDamage = Math.min(1, prevEng + innerHullDmg / engThresh);
+          this.engineDamage = Math.min(1, prevEng + subsystemHitDmg / engThresh);
           if (prevEng < 0.5 && this.engineDamage >= 0.5) {
             engineDamagedNow = true;
           }
@@ -890,15 +925,19 @@
         armorStripped,
         innerHullDmg,
         mountDisabled,
-        engineDamagedNow
+        engineDamagedNow,
+        penRatio,
+        glanced,
+        liveAR
       };
     }
 
     /**
-     * Unified shield & hull damage resolver.
-     * Enforces strict 1.5x / 0.75x Shield vs. Hull multipliers (no exposed armor multiplier):
-     * - Energy:            1.5x Shield / 0.75x Hull
-     * - Kinetic/Explosive: 0.75x Shield (RESISTED) / 1.5x Hull
+     * Unified shield & hull damage resolver:
+     * - Energy (Cyan):       1.65-2.0x Shield / 0.72x Hull
+     * - Kinetic/Ord (Amber): 0.55x Shield (RESISTED) / 1.0x Hull (universal D/(D+LiveAR) vs armor)
+     * - Ion (Electric Blue): BLOCKED BY SHIELDS (0.12-0.15x shield, no disruption while shielded);
+     *                        cripples turns/turrets & 2.4x subsystem disable on unshielded hits!
      */
     applyHit(hitInfo) {
       if (!this.alive) return null;
@@ -931,6 +970,7 @@
             : this.def.shieldKineticHitMult || 1.0;
         const modeDrainMult = this.isOrbitalBase ? 1.0 : this.getShieldModeConfig().drainMult;
         const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage * typeDrainMult * modeDrainMult;
+        const ionBlocked = Boolean(weapon && weapon.isIon);
         const resisted = shieldMult < 1.0;
         const shieldEffective = shieldMult > 1.0;
 
@@ -959,12 +999,15 @@
           return {
             arc,
             blocked: true,
+            ionBlocked,
             resisted,
             shieldEffective,
             shieldBreak: false,
             damageBlocked: baseDamage,
             shieldEnergyDrained: energyCost,
             hullDamage: 0,
+            penRatio: 1,
+            glanced: false,
             killed: false,
             x: hitX,
             y: hitY
@@ -976,10 +1019,11 @@
           const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
           const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
 
-          // Clean shield drop -> 3.5s reboot before selected [Q] posture automatically re-unzips
+          // Clean shield drop -> 3.5s reboot (+1.5s if shattered by Particle Lance!)
           this.energy = 0;
           this.shieldActive = false;
-          this.shieldRebootTimer = 3.5;
+          const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
+          this.shieldRebootTimer = 3.5 + extendSec;
           this._checkReactorRedline();
 
           let dirInfo = null;
@@ -1018,13 +1062,18 @@
             armorStripped: dirInfo ? dirInfo.armorStripped : false,
             mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
             engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
+            penRatio: dirInfo ? dirInfo.penRatio : 1,
+            glanced: dirInfo ? dirInfo.glanced : false,
+            liveAR: dirInfo ? dirInfo.liveAR : 0,
             blocked: false,
+            ionBlocked: false,
             resisted,
             shieldEffective,
             shieldBreak: true,
             damageBlocked,
             shieldEnergyDrained: prevEnergy,
-            hullDamage: bleedDamage,
+            hullDamage: dirInfo ? dirInfo.innerHullDmg : bleedDamage,
+            effectiveDamage: dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : bleedDamage,
             hullMultiplier: hullMult,
             killed,
             x: hitX,
@@ -1047,7 +1096,7 @@
         this.hull = Math.max(minHullFloor, this.hull - finalDamage);
       }
 
-      if (finalDamage > 0) {
+      if ((dirInfo ? dirInfo.innerHullDmg : finalDamage) > 0) {
         this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, isContinuous ? 0.14 : 0.22);
       }
 
@@ -1060,10 +1109,13 @@
         this.shieldActive = false;
         this._clearActiveChannels();
       }
-      if (!isContinuous) {
-        this.hitFlashTimer = 0.11;
-      } else if (this.hitFlashTimer <= 0.02) {
-        this.hitFlashTimer = 0.05;
+      // Only trigger white silhouette hit-flash on real armor cracks or internal hull hits (glancing shots ricochet!)
+      if (!dirInfo || !dirInfo.glanced) {
+        if (!isContinuous) {
+          this.hitFlashTimer = 0.11;
+        } else if (this.hitFlashTimer <= 0.02) {
+          this.hitFlashTimer = 0.05;
+        }
       }
 
       const killed = this.hull <= 0;
@@ -1072,6 +1124,7 @@
         this._clearActiveChannels();
       }
 
+      const effectiveDmg = dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : finalDamage;
       return {
         arc,
         armorArc: dirInfo ? dirInfo.armorArc : null,
@@ -1079,13 +1132,18 @@
         armorStripped: dirInfo ? dirInfo.armorStripped : false,
         mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
         engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
+        penRatio: dirInfo ? dirInfo.penRatio : 1,
+        glanced: dirInfo ? dirInfo.glanced : false,
+        liveAR: dirInfo ? dirInfo.liveAR : 0,
         blocked: false,
+        ionBlocked: false,
         resisted: false,
         shieldEffective: false,
         shieldBreak: false,
         damageBlocked: 0,
         shieldEnergyDrained: 0,
-        hullDamage: finalDamage,
+        hullDamage: dirInfo ? dirInfo.innerHullDmg : finalDamage,
+        effectiveDamage: effectiveDmg,
         multiplier: hullMult,
         hullMultiplier: hullMult,
         killed,
@@ -1364,84 +1422,85 @@
       }
     }
 
-    /** Manage hold-to-fire Channeled Laser slot state & continuous reactor drain */
+    /** Manage hold-to-fire Channeled Laser slot state (0 EN self-contained 3.0s ramping heat/cool cycle) */
     _updateBeamSlot(slot, wantsFire, dt) {
       const w = slot.def;
+      const maxDur = Math.max(0.8, w.beamMaxDuration || 3.0);
+      const coolPerSec = (w.beamCoolRate || 1.25) / maxDur;
 
-      if (wantsFire && !slot.charge) {
-        if (!slot.beamActive) {
-          const actCost = this.getWeaponEnergyCost(w, w.energyCost || 4);
-          const minActivate = Math.max(actCost, 5);
-          if (slot.cooldownTimer <= 0 && this.energy >= minActivate) {
-            this.consumeEnergy(actCost);
-            slot.beamActive = true;
-            slot.beamCalloutTimer = 0;
-            slot.beamCalloutDamage = 0;
-          }
+      if (wantsFire && !slot.charge && !slot.beamOverheated) {
+        if (!slot.beamActive && slot.cooldownTimer <= 0 && (slot.beamHeat || 0) < 0.92) {
+          slot.beamActive = true;
+          slot.beamCalloutTimer = 0;
+          slot.beamCalloutDamage = 0;
         }
 
         if (slot.beamActive) {
-          const drain = this.getWeaponEnergyCost(w, w.energyPerSec || 24) * dt;
-          if (this.energy <= 0.05) {
+          slot.beamHeat = Math.min(1, (slot.beamHeat || 0) + dt / maxDur);
+          if (slot.beamHeat >= 1) {
             slot.beamActive = false;
             slot.beamData = null;
-            slot.cooldownTimer = (w.cooldown || 0.28) * this.getWeaponCooldownMult();
-            this._checkReactorRedline();
-          } else {
-            this.energy = Math.max(0, this.energy - drain);
-            this.energyRegenDelayTimer = this.def.energyRegenDelay;
-            if (this.energy <= 0.5) this._checkReactorRedline();
-            if (w.recoilForce > 0) {
-              this.body.applyForce(
-                -Math.cos(slot.worldAimAngle) * w.recoilForce,
-                -Math.sin(slot.worldAimAngle) * w.recoilForce
-              );
-            }
+            slot.beamOverheated = true;
+            slot.cooldownTimer = (w.cooldown || 0.25) * this.getWeaponCooldownMult();
+          } else if (w.recoilForce > 0) {
+            this.body.applyForce(
+              -Math.cos(slot.worldAimAngle) * w.recoilForce,
+              -Math.sin(slot.worldAimAngle) * w.recoilForce
+            );
           }
         }
-      } else if (slot.beamActive) {
-        slot.beamActive = false;
-        slot.beamData = null;
-        slot.cooldownTimer = (w.cooldown || 0.28) * this.getWeaponCooldownMult();
+      } else {
+        if (slot.beamActive) {
+          slot.beamActive = false;
+          slot.beamData = null;
+          slot.cooldownTimer = (w.cooldown || 0.25) * this.getWeaponCooldownMult();
+        }
+        if ((slot.beamHeat || 0) > 0) {
+          slot.beamHeat = Math.max(0, (slot.beamHeat || 0) - coolPerSec * dt);
+          if (slot.beamOverheated && slot.beamHeat <= 0.12) {
+            slot.beamOverheated = false;
+          }
+        }
       }
     }
 
-    /** Manage hold-to-fire Siphon Tether slot state & continuous reactor drain */
+    /** Manage hold-to-fire MK-II Ion Beam (tether) slot state (0 EN self-contained 2.8s heat/cool cycle) */
     _updateTetherSlot(slot, wantsFire, dt) {
       const w = slot.def;
+      const maxDur = Math.max(0.8, w.beamMaxDuration || 2.8);
+      const coolPerSec = (w.beamCoolRate || 1.25) / maxDur;
 
-      if (wantsFire && !slot.charge) {
-        if (!slot.tetherActive) {
-          const actCost = this.getWeaponEnergyCost(w, w.energyCost || 5);
-          const minActivate = Math.max(actCost, 5);
-          if (slot.cooldownTimer <= 0 && this.energy >= minActivate) {
-            this.consumeEnergy(actCost);
-            slot.tetherActive = true;
-            slot.tetherTarget = null;
-            slot.tetherCalloutTimer = 0;
-            slot.tetherCalloutDamage = 0;
-          }
+      if (wantsFire && !slot.charge && !slot.beamOverheated) {
+        if (!slot.tetherActive && slot.cooldownTimer <= 0 && (slot.beamHeat || 0) < 0.92) {
+          slot.tetherActive = true;
+          slot.tetherTarget = null;
+          slot.tetherCalloutTimer = 0;
+          slot.tetherCalloutDamage = 0;
         }
 
         if (slot.tetherActive) {
-          const drain = this.getWeaponEnergyCost(w, w.energyPerSec || 22) * dt;
-          if (this.energy <= 0.05) {
+          slot.beamHeat = Math.min(1, (slot.beamHeat || 0) + dt / maxDur);
+          if (slot.beamHeat >= 1) {
             slot.tetherActive = false;
             slot.tetherTarget = null;
             slot.tetherData = null;
-            slot.cooldownTimer = (w.cooldown || 0.35) * this.getWeaponCooldownMult();
-            this._checkReactorRedline();
-          } else {
-            this.energy = Math.max(0, this.energy - drain);
-            this.energyRegenDelayTimer = this.def.energyRegenDelay;
-            if (this.energy <= 0.5) this._checkReactorRedline();
+            slot.beamOverheated = true;
+            slot.cooldownTimer = (w.cooldown || 0.30) * this.getWeaponCooldownMult();
           }
         }
-      } else if (slot.tetherActive) {
-        slot.tetherActive = false;
-        slot.tetherTarget = null;
-        slot.tetherData = null;
-        slot.cooldownTimer = (w.cooldown || 0.35) * this.getWeaponCooldownMult();
+      } else {
+        if (slot.tetherActive) {
+          slot.tetherActive = false;
+          slot.tetherTarget = null;
+          slot.tetherData = null;
+          slot.cooldownTimer = (w.cooldown || 0.30) * this.getWeaponCooldownMult();
+        }
+        if ((slot.beamHeat || 0) > 0) {
+          slot.beamHeat = Math.max(0, (slot.beamHeat || 0) - coolPerSec * dt);
+          if (slot.beamOverheated && slot.beamHeat <= 0.12) {
+            slot.beamOverheated = false;
+          }
+        }
       }
     }
 
@@ -1459,18 +1518,17 @@
       }
     }
 
-    /** Manage hold-to-spool MK-II Heavy Rotary Cannon (0.26s -> 0.075s over 0.65s; decays over 0.7s; 0 EN burst magazine) */
+    /** Manage hold-to-spool MK-II Heavy Rotary Cannon (0.24s -> 0.072s over 0.65s; decays over 0.7s; 0 EN burst magazine) */
     _updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip) {
       const w = slot.def;
       const upTime = Math.max(0.05, w.spoolUpTime || 0.65);
       const decayTime = Math.max(0.05, w.spoolDecayTime || 0.7);
-      const baseCd = w.cooldown || 0.26;
-      const minCd = w.minCooldown || 0.075;
+      const baseCd = w.cooldown || 0.24;
+      const minCd = w.minCooldown || 0.072;
       slot.rotarySpinSoundTimer = Math.max(0, (slot.rotarySpinSoundTimer || 0) - dt);
-      const shotCost = this.getWeaponEnergyCost(w, w.energyCost);
       const reloading = (slot.reloadTimer || 0) > 0;
 
-      if (wantsFire && !slot.charge && !reloading && this.energy >= shotCost) {
+      if (wantsFire && !slot.charge && !reloading) {
         const prevSpool = slot.spoolLevel || 0;
         slot.spoolLevel = Math.min(1, prevSpool + dt / upTime);
 
@@ -1485,7 +1543,7 @@
           slot.rotarySpinSoundTimer = 0.55;
         }
 
-        if (slot.cooldownTimer <= 0 && this.consumeEnergy(shotCost)) {
+        if (slot.cooldownTimer <= 0) {
           const curCd = HB.Math.lerp(baseCd, minCd, slot.spoolLevel) * this.getWeaponCooldownMult();
           slot.cooldownTimer = curCd;
           this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
@@ -1496,7 +1554,7 @@
       }
     }
 
-    /** Fire a specific weapon slot */
+    /** Fire a specific weapon slot (all weapons cost 0 Reactor EN) */
     tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
       const slot = this.weapons[slotIndex];
       if (!slot || slot.charge || slot.offline || (slot.reloadTimer || 0) > 0) return false;
@@ -1505,11 +1563,9 @@
       const cdMult = this.getWeaponCooldownMult();
 
       if (weaponDef.fireMode === 'beam') {
+        if (slot.beamOverheated) return false;
         if (!slot.beamActive) {
-          const actCost = this.getWeaponEnergyCost(weaponDef, weaponDef.energyCost || 4);
-          const minActivate = Math.max(actCost, 5);
-          if (slot.cooldownTimer > 0 || this.energy < minActivate) return false;
-          this.consumeEnergy(actCost);
+          if (slot.cooldownTimer > 0 || (slot.beamHeat || 0) >= 0.92) return false;
           slot.beamActive = true;
           slot.beamCalloutTimer = 0;
           slot.beamCalloutDamage = 0;
@@ -1519,11 +1575,9 @@
       }
 
       if (weaponDef.fireMode === 'tether') {
+        if (slot.beamOverheated) return false;
         if (!slot.tetherActive) {
-          const actCost = this.getWeaponEnergyCost(weaponDef, weaponDef.energyCost || 5);
-          const minActivate = Math.max(actCost, 5);
-          if (slot.cooldownTimer > 0 || this.energy < minActivate) return false;
-          this.consumeEnergy(actCost);
+          if (slot.cooldownTimer > 0 || (slot.beamHeat || 0) >= 0.92) return false;
           slot.tetherActive = true;
           slot.tetherTarget = null;
           slot.tetherCalloutTimer = 0;
@@ -1535,7 +1589,7 @@
 
       if (slot.cooldownTimer > 0) return false;
       const shotCost = this.getWeaponEnergyCost(weaponDef, weaponDef.energyCost);
-      if (!this.consumeEnergy(shotCost)) {
+      if (shotCost > 0 && !this.consumeEnergy(shotCost)) {
         return false;
       }
 
@@ -1876,6 +1930,9 @@
       if (this.disruptedTimer > 0) {
         this.disruptedTimer = Math.max(0, this.disruptedTimer - dt);
       }
+      if (this.glanceCalloutTimer > 0) {
+        this.glanceCalloutTimer = Math.max(0, this.glanceCalloutTimer - dt);
+      }
 
       for (let i = 0; i < this.weapons.length; i++) {
         const wSlot = this.weapons[i];
@@ -1924,7 +1981,7 @@
         }
       }
 
-      // Advance per-slot active weapon charge telegraphs (Railguns & Particle Lances!)
+      // Advance per-slot active weapon charge telegraphs (Railguns & Particle Lances — 0 EN!)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
         if (sl.offline) {
@@ -1933,7 +1990,6 @@
         }
         if (!sl.charge) continue;
         sl.charge.elapsed += dt;
-        this.energyRegenDelayTimer = this.def.energyRegenDelay;
         if (sl.charge.elapsed >= sl.charge.duration) {
           const chTarget = sl.charge.targetShip || targetShip;
           sl.charge = null;
@@ -2264,9 +2320,6 @@
       }
       if (
         !this.boosting &&
-        !this.isAnyCharging() &&
-        !this.isFiringBeam() &&
-        !this.isFiringTether() &&
         this.energyRegenDelayTimer <= 0 &&
         this.overheatStallTimer <= 0
       ) {

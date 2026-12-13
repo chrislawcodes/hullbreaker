@@ -1712,6 +1712,9 @@
     }
 
     _getDamagePillHtml(weaponDef) {
+      if (weaponDef.isIon) {
+        return '<span class="dmg-pill pill-shield">ION · NO-SHIELD</span>';
+      }
       const isEnergy = weaponDef.damageType === 'energy';
       return isEnergy
         ? '<span class="dmg-pill pill-shield">ANTI-SHIELD</span>'
@@ -1720,25 +1723,21 @@
 
     _formatPickerStats(w) {
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
-        return `${w.energyPerSec} EN/s`;
+        const dur = (w.beamMaxDuration || 3.0).toFixed(1);
+        return `${dur}s HEAT BEAM`;
       }
-      if (w.zeroEnergy) {
-        if (w.magSize > 0) {
-          return `0 EN · ${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s`;
-        }
-        return `0 EN · ${w.cooldown.toFixed(1)}s SALVO`;
+      if (w.magSize > 0) {
+        return `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s CLIP`;
       }
       const cdStr = w.cooldown < 0.25 ? w.cooldown.toFixed(2) : w.cooldown.toFixed(1);
-      return `${w.energyCost} EN · ${cdStr}s`;
+      return `${w.damage || 0} DMG · ${cdStr}s`;
     }
 
     _formatSlotCost(w) {
-      if (w.zeroEnergy) {
-        return w.navalRole ? `0 EN · ${w.navalRole}` : '0 EN · SALVO';
+      if (w.fireMode === 'beam' || w.fireMode === 'tether') {
+        return w.navalRole ? w.navalRole : 'HEAT BEAM';
       }
-      return w.fireMode === 'beam' || w.fireMode === 'tether'
-        ? `${w.energyPerSec} EN/s`
-        : `${w.energyCost} EN`;
+      return w.navalRole ? w.navalRole : 'SALVO';
     }
 
     _formatRangeLabel(w) {
@@ -7592,7 +7591,14 @@
           } else if (anyCharging) {
             ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
           } else if (anyBeam || anyTether) {
-            ref.cdFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
+            let maxHeatRemain = 0;
+            for (let i = 0; i < slots.length; i++) {
+              const s = slots[i];
+              if (s.beamActive || s.tetherActive || (s.beamHeat || 0) > 0) {
+                maxHeatRemain = Math.max(maxHeatRemain, HB.Math.clamp(1 - (s.beamHeat || 0), 0, 1));
+              }
+            }
+            ref.cdFill.style.width = `${(maxHeatRemain * 100).toFixed(1)}%`;
           } else {
             ref.cdFill.style.width = `${(maxReady * 100).toFixed(1)}%`;
           }
@@ -7602,19 +7608,11 @@
         updateGroup(this.corvetteHudRefs.secondary);
         updateGroup(this.corvetteHudRefs.auto);
 
-        // Live [T] AUTO ON (25%) / AUTO OFF / AUTO HOLD indicator
+        // Live [T] AUTO ON / AUTO OFF indicator (0-EN PD weapons never stall on reactor energy!)
         const aRef = this.corvetteHudRefs.auto.ref;
-        const floorPct = Math.round((player.autoSafetyFloor || 0) * 100);
-        const belowFloor = player.autoEnabled && pEnergyPct < player.autoSafetyFloor;
         aRef.card.classList.toggle('auto-off', !player.autoEnabled);
-        aRef.card.classList.toggle('auto-hold', belowFloor);
-        if (!player.autoEnabled) {
-          aRef.hotkeyEl.textContent = '[T] AUTO OFF';
-        } else if (belowFloor) {
-          aRef.hotkeyEl.textContent = `[T] HOLD <${floorPct}%`;
-        } else {
-          aRef.hotkeyEl.textContent = `[T] AUTO ON (${floorPct}%)`;
-        }
+        aRef.card.classList.toggle('auto-hold', false);
+        aRef.hotkeyEl.textContent = player.autoEnabled ? '[T] AUTO ON' : '[T] AUTO OFF';
       } else {
         let playerActiveMines = 0;
         if (world.projectiles) {
@@ -7883,10 +7881,14 @@
           const a = enemy.armor;
           this._drawTargetArmorCanvas(enemy);
           if (this.elEnemyArmorSummary) {
-            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · L ${Math.ceil(a.left)} · R ${Math.ceil(a.right)} · B ${Math.ceil(a.rear)}`;
+            const arTag = a.armorRating > 0 ? ` · AR ${a.armorRating}` : '';
+            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · L ${Math.ceil(a.left)} · R ${Math.ceil(a.right)} · B ${Math.ceil(a.rear)}${arTag}`;
           }
           if (this.elEnemySysAlerts) {
             const alerts = [];
+            if ((enemy.disruptedTimer || 0) > 0.05) {
+              alerts.push(`ION ${enemy.disruptedTimer.toFixed(1)}s`);
+            }
             for (let i = 0; i < enemy.weapons.length; i++) {
               const sl = enemy.weapons[i];
               if (sl.offline && sl.mount) {
@@ -7912,7 +7914,7 @@
       }
     }
 
-    /** Draw compact 54x54 4-Arc Cardinal Armor & Q-Shield schematic for the currently marked enemy warship */
+    /** Draw compact 54x54 4-Arc Cardinal Armor & live [Q] Shield schematic for the currently marked enemy warship */
     _drawTargetArmorCanvas(target) {
       const canvas = this.elEnemyArmorCanvas;
       if (!canvas || !target || !target.armor) return;
@@ -7931,19 +7933,24 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Outer Q-Shield arc (if shielded warship)
+      // Outer live [Q] Shield arc (90° / 180° / 240° / hidden when OFF)
       if (target.def && target.def.hasShield !== false) {
-        const shHalf = target.def.frontArcHalfAngle || Math.PI * 0.5;
-        ctx.save();
-        ctx.strokeStyle = target.shieldActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.28)';
-        ctx.lineWidth = target.shieldActive ? 2.4 : 1.3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 22, up - shHalf, up + shHalf);
-        ctx.stroke();
-        ctx.restore();
+        const shHalf =
+          typeof target.getActiveShieldHalfAngle === 'function'
+            ? target.getActiveShieldHalfAngle()
+            : target.def.frontArcHalfAngle || Math.PI * 0.5;
+        if (shHalf > 0.02) {
+          ctx.save();
+          ctx.strokeStyle = target.shieldActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = target.shieldActive ? 2.4 : 1.3;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, up - shHalf, up + shHalf);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
-      // 4 Cardinal armor segments (nose UP)
+      // 4 Cardinal armor segments (nose UP — Mint >60%, Amber thinning, Dashed Red breached!)
       const segs = [
         { val: a.front, max: a.maxFront, s: -fh + gap, e: fh - gap },
         { val: a.right, max: a.maxRight, s: fh + gap, e: Math.PI - rh - gap },
@@ -7955,12 +7962,12 @@
         const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
         ctx.save();
         if (pct <= 0) {
-          ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
-          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
+          ctx.lineWidth = 2.2;
           ctx.setLineDash([3, 3]);
         } else {
-          ctx.strokeStyle = pct > 0.5 ? '#52e5b7' : '#fbbf24';
-          ctx.lineWidth = 4.0;
+          ctx.strokeStyle = pct > 0.6 ? '#52e5b7' : '#fbbf24';
+          ctx.lineWidth = 4.2;
         }
         ctx.beginPath();
         ctx.arc(cx, cy, 16, up + sp.s, up + sp.e);
