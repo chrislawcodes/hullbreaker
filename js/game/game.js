@@ -188,6 +188,11 @@
       this.accumulator = 0;
       this.lastFrameTime = 0;
       this.endDelayTimer = 0;
+      this.hitstopTimer = 0;
+      this.hitstopCooldown = 0;
+      this.slowMoTimer = 0;
+      this.slowMoDuration = 0;
+      this.slowMoScale = 1.0;
       this.aptitudeTest = null;
       this.pendingBriefingMission = null;
 
@@ -1813,27 +1818,93 @@
       convoy.waveCount += 1;
     }
 
-    /** Centralized ship destruction handler (explosions + Convoy Freighter +1 Raid scoring) */
-    _onShipDestroyed(target) {
+    /** Crisp micro-hitstop (freeze-frame) with cooldown guardrail so rapid fire never stutters */
+    _triggerHitstop(seconds) {
+      if (this.state !== 'PLAYING' || this.hitstopCooldown > 0) return;
+      const dur = HB.Math.clamp(seconds || 0.036, 0.016, 0.055);
+      this.hitstopTimer = Math.max(this.hitstopTimer || 0, dur);
+      this.hitstopCooldown = 0.16;
+    }
+
+    /** Brief eased slow-mo beat on major capital kills */
+    _triggerSlowMo(duration, scale) {
+      if (this.state !== 'PLAYING') return;
+      this.slowMoDuration = HB.Math.clamp(duration || 0.22, 0.12, 0.35);
+      this.slowMoTimer = this.slowMoDuration;
+      this.slowMoScale = HB.Math.clamp(scale || 0.38, 0.25, 0.75);
+    }
+
+    /** Centralized ship destruction handler (explosions, capital death cascades, + Convoy/Survival scoring) */
+    _onShipDestroyed(target, attacker) {
       if (!target || target._deathHandled) return;
       target._deathHandled = true;
-      this.effects.spawnShipExplosion(
-        target.body.x,
-        target.body.y,
-        target.colors.trim,
-        target.def.scale
+      const isCapital =
+        !target.isOrbitalBase &&
+        !target.isFreighter &&
+        (target.def.shipClass === 'Corvette' || target.def.shipClass === 'Frigate');
+      const playerInvolved = Boolean(
+        target.isPlayer || (attacker && attacker.isPlayer) || this.world.lockedTarget === target
       );
-      this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
-      const shakeAmt =
-        target.def.shipClass === 'Frigate'
-          ? 1.0
-          : target.def.shipClass === 'Corvette'
-            ? 0.8
-            : 0.65;
-      this.camera.addShake(shakeAmt);
+      const pBody = this.world.player && this.world.player.body;
+      const pushDirX = pBody ? pBody.x - target.body.x : 0;
+      const pushDirY = pBody ? pBody.y - target.body.y : -1;
+
+      if (isCapital && typeof this.effects.spawnCapitalDeathCascade === 'function') {
+        const spriteSnap =
+          this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
+            ? this.renderer.getShipSpriteSnapshot(target)
+            : null;
+        this.audio.playExplosion(target.def.scale * 0.55, target.body.x, target.body.y, this.camera);
+        this.camera.addShake(target.def.shipClass === 'Frigate' ? 0.52 : 0.38);
+        if (this.camera.addImpulse) {
+          this.camera.addImpulse(pushDirX, pushDirY, target.def.shipClass === 'Frigate' ? 11 : 7.5);
+        }
+        if (playerInvolved) {
+          this._triggerHitstop(target.def.shipClass === 'Frigate' ? 0.048 : 0.038);
+        }
+        this.effects.spawnCapitalDeathCascade(target, spriteSnap, (c) => {
+          const isFrig = c.shipClass === 'Frigate';
+          this.camera.addShake(isFrig ? 0.78 : 0.56);
+          if (this.camera.addImpulse) {
+            const pb = this.world.player && this.world.player.body;
+            this.camera.addImpulse(
+              pb ? pb.x - c.x : 0,
+              pb ? pb.y - c.y : -1,
+              isFrig ? 16 : 11
+            );
+          }
+          if (playerInvolved) {
+            this._triggerSlowMo(isFrig ? 0.24 : 0.18, isFrig ? 0.34 : 0.42);
+          }
+        });
+      } else {
+        this.effects.spawnShipExplosion(
+          target.body.x,
+          target.body.y,
+          target.colors.trim,
+          target.def.scale
+        );
+        this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
+        const shakeAmt =
+          target.def.shipClass === 'Frigate' || target.isSiegeBastion
+            ? 0.85
+            : target.def.shipClass === 'Corvette'
+              ? 0.65
+              : 0.46;
+        this.camera.addShake(shakeAmt);
+        if (this.camera.addImpulse) {
+          this.camera.addImpulse(pushDirX, pushDirY, target.isSiegeBastion ? 15 : 6.5);
+        }
+        if (playerInvolved) {
+          this._triggerHitstop(target.isSiegeBastion ? 0.052 : 0.032);
+          if (target.isSiegeBastion) {
+            this._triggerSlowMo(0.28, 0.32);
+          }
+        }
+      }
 
       if (target.isSiegeBastion) {
-        this.camera.addShake(1.25);
+        this.camera.addShake(1.0);
         this.effects.spawnRing(target.body.x, target.body.y, 40, 290, target.colors.trim || '#ff7043', 0.65, 5);
         this.effects.spawnCallout(target.body.x, target.body.y - 40, 'BASTION DESTROYED!', '#ff7043', 1.45);
       }
@@ -6746,14 +6817,39 @@
         return;
       }
 
-      this.accumulator += dt;
+      if (this.hitstopCooldown > 0) {
+        this.hitstopCooldown = Math.max(0, this.hitstopCooldown - dt);
+      }
+
+      if (this.hitstopTimer > 0) {
+        this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+        // Keep directional camera punch / micro-shake snappy even during freeze-frame
+        this.camera.update(dt * 0.6, null, {
+          boosting: Boolean(this.world.player && this.world.player.alive && this.world.player.boosting)
+        });
+        this.hud.update(this.world, this.camera);
+        return;
+      }
+
+      let simDt = dt;
+      if (this.slowMoTimer > 0) {
+        this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+        const frac = this.slowMoDuration > 0 ? 1 - this.slowMoTimer / this.slowMoDuration : 1;
+        // Ease smoothly back from slowMoScale -> 1.0 (quadratic ease-in so initial impact lingers then snaps back)
+        const timeScale = HB.Math.lerp(this.slowMoScale || 0.38, 1.0, frac * frac);
+        simDt = dt * timeScale;
+      }
+
+      this.accumulator += simDt;
       while (this.accumulator >= this.fixedDt) {
         this._snapshotRenderState();
         this._fixedUpdate(this.fixedDt);
         const camTarget = this.world.player.alive
           ? this.world.player.body
           : { x: this.world.player.body.x, y: this.world.player.body.y, vx: 0, vy: 0 };
-        this.camera.update(this.fixedDt, camTarget);
+        this.camera.update(this.fixedDt, camTarget, {
+          boosting: Boolean(this.world.player && this.world.player.alive && this.world.player.boosting)
+        });
         this.accumulator -= this.fixedDt;
       }
 
@@ -7228,7 +7324,7 @@
       }
 
       this._syncPrimaryEnemyRef();
-      this.effects.update(dt);
+      this.effects.update(dt, this.audio, this.camera);
 
       // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Capture vs Skirmish)
       if (this.state === 'PLAYING' && !(this.aptitudeTest && this.aptitudeTest.active)) {
@@ -9189,12 +9285,34 @@
           this.camera,
           result.resisted
         );
-        if (target.isPlayer) this.camera.addShake(result.resisted ? 0.08 : 0.14);
+        if (target.isPlayer) {
+          this.camera.addShake(result.resisted ? 0.05 : 0.09);
+          if (this.camera.addImpulse) {
+            this.camera.addImpulse(dirX, dirY, result.resisted ? 2.4 : 4.2);
+          }
+        }
       } else if (result.shieldBreak) {
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
+        if (typeof this.effects.spawnShieldShatter === 'function') {
+          this.effects.spawnShieldShatter(
+            target.body.x,
+            target.body.y,
+            target.body.angle,
+            target.def.shieldRadius,
+            target.def.frontShieldHalfAngle,
+            target.colors.shield,
+            Boolean(target.dualShieldArcs)
+          );
+        }
         this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
-        this.camera.addShake(0.42);
+        this.camera.addShake(0.32);
+        if (this.camera.addImpulse) {
+          this.camera.addImpulse(dirX, dirY, target.isPlayer ? 11 : 7.5);
+        }
+        if (target.isPlayer || (attacker && attacker.isPlayer)) {
+          this._triggerHitstop(0.042);
+        }
       } else {
         const isAntiHull = w.hullDamageMult > 1.0;
         const isHeavy =
@@ -9204,6 +9322,11 @@
           w.category === 'torpedo' ||
           w.category === 'mlrs' ||
           w.category === 'lance';
+        const isUltraHeavy =
+          w.id === 'railgun' ||
+          w.id === 'particle_lance' ||
+          w.id === 'siege_torpedo' ||
+          w.id === 'plasma_mortar';
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
         const hitColor = isAntiHull ? '#ffb84d' : w.color;
         const burstCount = isHeavy ? 15 : isRapid ? 6 : 10;
@@ -9225,22 +9348,44 @@
 
         const shakeAmt = target.isPlayer
           ? isHeavy
-            ? 0.3
+            ? 0.22
             : isRapid
-              ? 0.1
-              : 0.19
+              ? 0.07
+              : 0.14
           : isHeavy
-            ? 0.16
+            ? 0.12
             : isRapid
-              ? 0.05
-              : 0.1;
+              ? 0.03
+              : 0.07;
         this.camera.addShake(shakeAmt);
+        const playerInvolved = Boolean(target.isPlayer || (attacker && attacker.isPlayer));
+        if (playerInvolved && this.camera.addImpulse) {
+          const punchPx = target.isPlayer
+            ? isUltraHeavy
+              ? 12
+              : isHeavy
+                ? 7.5
+                : isRapid
+                  ? 2.2
+                  : 4.5
+            : isUltraHeavy
+              ? 7.0
+              : isHeavy
+                ? 4.0
+                : 0;
+          if (punchPx > 0) {
+            this.camera.addImpulse(dirX, dirY, punchPx);
+          }
+        }
+        if (playerInvolved && (isUltraHeavy || result.armorStripped)) {
+          this._triggerHitstop(result.armorStripped ? 0.042 : 0.032);
+        }
       }
 
       this._handleDirectionalDamageEvents(target, result);
 
       if (result.killed) {
-        this._onShipDestroyed(target);
+        this._onShipDestroyed(target, attacker);
       }
 
       return result;

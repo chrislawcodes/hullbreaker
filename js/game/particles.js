@@ -17,6 +17,9 @@
       this.lightningBolts = [];
       this.coneWaves = [];
       this.flashLances = [];
+      this.shieldShards = [];
+      this.deathCascades = [];
+      this.hulks = [];
       this.maxParticles = 760;
     }
 
@@ -27,6 +30,9 @@
       this.lightningBolts.length = 0;
       this.coneWaves.length = 0;
       this.flashLances.length = 0;
+      this.shieldShards.length = 0;
+      this.deathCascades.length = 0;
+      this.hulks.length = 0;
     }
 
     spawnParticle(opts) {
@@ -1289,7 +1295,111 @@
       }
     }
 
-    update(dt) {
+    /** Burst glowing curved barrier shards radially outward when a Q-Shield breaks */
+    spawnShieldShatter(x, y, shipAngle, shieldRadius, frontHalfRad, shieldColor, dualArcs) {
+      const sr = shieldRadius || 48;
+      const half = frontHalfRad || Math.PI * 0.5;
+      const arcOffsets = dualArcs ? [0, Math.PI] : [0];
+      const pieces = sr > 95 ? 9 : sr > 60 ? 7 : 6;
+      const pieceSpan = (half * 2) / pieces;
+      const col = shieldColor || '#4cc9f0';
+      for (let ai = 0; ai < arcOffsets.length; ai++) {
+        const baseA = shipAngle + arcOffsets[ai];
+        for (let i = 0; i < pieces; i++) {
+          const midA = baseA - half + (i + 0.5) * pieceSpan;
+          const spd = HB.Math.randRange(95, 225);
+          this.shieldShards.push({
+            x: x + Math.cos(midA) * sr,
+            y: y + Math.sin(midA) * sr,
+            vx: Math.cos(midA) * spd + HB.Math.randRange(-28, 28),
+            vy: Math.sin(midA) * spd + HB.Math.randRange(-28, 28),
+            angle: midA,
+            spin: HB.Math.randRange(-5.5, 5.5),
+            radius: sr,
+            arcSpan: pieceSpan * HB.Math.randRange(0.58, 0.86),
+            color: col,
+            life: HB.Math.randRange(0.36, 0.62),
+            maxLife: 0.62
+          });
+        }
+      }
+      this.spawnRing(x, y, sr * 0.92, sr * 1.48, '#ffffff', 0.24, 3.0);
+    }
+
+    /** Multi-stage critical death cascade for Corvettes & Frigates culminating in split drifting hulks */
+    spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate) {
+      if (!ship) return;
+      const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const duration = isFrigate ? 1.25 : 0.88;
+      const cascade = {
+        x: ship.body.x,
+        y: ship.body.y,
+        vx: ship.body.vx * 0.62,
+        vy: ship.body.vy * 0.62,
+        angle: ship.body.angle,
+        spin: (ship.body.angularVelocity || 0) * 0.5 + (Math.random() < 0.5 ? -1 : 1) * (isFrigate ? 0.22 : 0.42),
+        radius: ship.body.radius || (isFrigate ? 110 : 54),
+        scale: ship.def.scale || (isFrigate ? 5.2 : 2.8),
+        shipClass: ship.def.shipClass,
+        spriteImg: spriteSnap && spriteSnap.img ? spriteSnap.img : null,
+        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isFrigate ? 280 : 148,
+        hullColor: (ship.colors && ship.colors.hull) || '#94a3b8',
+        trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
+        elapsed: 0,
+        duration,
+        nextPopAt: 0.04,
+        flashTimer: 0.14,
+        popsDone: 0,
+        onFinalDetonate: typeof onFinalDetonate === 'function' ? onFinalDetonate : null
+      };
+      this.deathCascades.push(cascade);
+      // Immediate first rupture blast so the kill moment feels instantly responsive
+      this.spawnHitBurst(ship.body.x, ship.body.y, Math.random() * HB.Math.TWO_PI, '#ffd166', 18, isFrigate ? 68 : 44);
+    }
+
+    _spawnSplitHulksFromCascade(c) {
+      const isFrigate = c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+      const cosA = Math.cos(c.angle);
+      const sinA = Math.sin(c.angle);
+      const sepBase = isFrigate ? 44 : 58;
+      // Split cleanly into Fore & Aft (and an extra mid-flank shard on Frigates)
+      const chunks = isFrigate
+        ? [
+            { half: 'fore', offX: 28, offY: -6, vxPush: 1.0, vyPush: -0.35, spin: -0.45 },
+            { half: 'aft', offX: -30, offY: 6, vxPush: -0.95, vyPush: 0.4, spin: 0.52 },
+            { half: 'port', offX: 0, offY: -22, vxPush: 0.15, vyPush: -1.15, spin: -0.78 }
+          ]
+        : [
+            { half: 'fore', offX: 16, offY: -4, vxPush: 1.0, vyPush: -0.3, spin: -0.68 },
+            { half: 'aft', offX: -16, offY: 4, vxPush: -0.95, vyPush: 0.35, spin: 0.74 }
+          ];
+
+      for (let i = 0; i < chunks.length; i++) {
+        const ch = chunks[i];
+        const wx = c.x + cosA * ch.offX - sinA * ch.offY;
+        const wy = c.y + sinA * ch.offX + cosA * ch.offY;
+        const pushX = cosA * ch.vxPush - sinA * ch.vyPush;
+        const pushY = sinA * ch.vxPush + cosA * ch.vyPush;
+        this.hulks.push({
+          x: wx,
+          y: wy,
+          vx: c.vx * 0.75 + pushX * sepBase,
+          vy: c.vy * 0.75 + pushY * sepBase,
+          angle: c.angle,
+          spin: c.spin + ch.spin,
+          half: ch.half,
+          spriteImg: c.spriteImg,
+          spriteSize: c.spriteSize,
+          radius: c.radius,
+          trimColor: c.trimColor,
+          smokeTimer: HB.Math.randRange(0, 0.12),
+          life: isFrigate ? 3.2 : 2.5,
+          maxLife: isFrigate ? 3.2 : 2.5
+        });
+      }
+    }
+
+    update(dt, audio, camera) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.life -= dt;
@@ -1347,6 +1457,114 @@
         fl.life -= dt;
         if (fl.life <= 0) {
           this.flashLances.splice(i, 1);
+        }
+      }
+
+      for (let i = this.shieldShards.length - 1; i >= 0; i--) {
+        const sh = this.shieldShards[i];
+        sh.life -= dt;
+        if (sh.life <= 0) {
+          this.shieldShards.splice(i, 1);
+          continue;
+        }
+        const damp = Math.exp(-2.4 * dt);
+        sh.vx *= damp;
+        sh.vy *= damp;
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        sh.angle += sh.spin * dt;
+      }
+
+      for (let i = this.deathCascades.length - 1; i >= 0; i--) {
+        const c = this.deathCascades[i];
+        c.elapsed += dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vx *= Math.exp(-0.85 * dt);
+        c.vy *= Math.exp(-0.85 * dt);
+        c.angle += c.spin * dt;
+        if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt);
+
+        if (c.elapsed >= c.nextPopAt && c.elapsed < c.duration) {
+          const isFrig = c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+          c.nextPopAt = c.elapsed + (isFrig ? HB.Math.randRange(0.14, 0.21) : HB.Math.randRange(0.13, 0.19));
+          c.popsDone += 1;
+          c.flashTimer = 0.085;
+          const lx = HB.Math.randRange(-c.radius * 0.72, c.radius * 0.72);
+          const ly = HB.Math.randRange(-c.radius * 0.34, c.radius * 0.34);
+          const cosA = Math.cos(c.angle);
+          const sinA = Math.sin(c.angle);
+          const px = c.x + cosA * lx - sinA * ly;
+          const py = c.y + sinA * lx + cosA * ly;
+          this.spawnHitBurst(px, py, Math.random() * HB.Math.TWO_PI, '#ff9f43', isFrig ? 16 : 12, isFrig ? 42 : 28);
+          this.spawnParticle({
+            x: px,
+            y: py,
+            vx: c.vx * 0.4 + HB.Math.randRange(-40, 40),
+            vy: c.vy * 0.4 + HB.Math.randRange(-40, 40),
+            drag: 2.2,
+            size: isFrig ? HB.Math.randRange(14, 24) : HB.Math.randRange(10, 16),
+            endSize: isFrig ? 32 : 22,
+            life: HB.Math.randRange(0.42, 0.72),
+            color: c.popsDone % 2 === 0 ? '#ff8b38' : '#ef4b3c',
+            coreColor: '#fff3c4',
+            strokeColor: '#0b0e16',
+            alpha: 0.94,
+            shape: 'cel_puff'
+          });
+          if (audio && typeof audio.playExplosion === 'function') {
+            audio.playExplosion(Math.max(0.8, c.scale * 0.35), px, py, camera);
+          }
+          if (camera && typeof camera.addShake === 'function') {
+            camera.addShake(isFrig ? 0.18 : 0.12);
+          }
+        }
+
+        if (c.elapsed >= c.duration) {
+          this.deathCascades.splice(i, 1);
+          this.spawnShipExplosion(c.x, c.y, c.trimColor, c.scale * 1.15);
+          this.spawnRing(c.x, c.y, c.radius * 0.4, c.radius * 2.5, '#fffaf0', 0.55, 5.0);
+          this._spawnSplitHulksFromCascade(c);
+          if (audio && typeof audio.playExplosion === 'function') {
+            audio.playExplosion(c.scale * 1.15, c.x, c.y, camera);
+          }
+          if (c.onFinalDetonate) {
+            c.onFinalDetonate(c);
+          }
+        }
+      }
+
+      for (let i = this.hulks.length - 1; i >= 0; i--) {
+        const h = this.hulks[i];
+        h.life -= dt;
+        if (h.life <= 0) {
+          this.hulks.splice(i, 1);
+          continue;
+        }
+        const damp = Math.exp(-0.55 * dt);
+        h.vx *= damp;
+        h.vy *= damp;
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.angle += h.spin * dt;
+        h.smokeTimer -= dt;
+        if (h.smokeTimer <= 0 && h.life > 0.6) {
+          h.smokeTimer = 0.14;
+          this.spawnParticle({
+            x: h.x + HB.Math.randRange(-12, 12),
+            y: h.y + HB.Math.randRange(-12, 12),
+            vx: h.vx * 0.25 + HB.Math.randRange(-18, 18),
+            vy: h.vy * 0.25 + HB.Math.randRange(-18, 18),
+            drag: 1.6,
+            size: HB.Math.randRange(6, 11),
+            endSize: 16,
+            life: 0.72,
+            color: '#3a3f4f',
+            coreColor: '#ff8a4c',
+            strokeColor: '#0b0e16',
+            alpha: 0.45 * HB.Math.clamp(h.life / h.maxLife, 0, 1),
+            shape: 'cel_puff'
+          });
         }
       }
     }

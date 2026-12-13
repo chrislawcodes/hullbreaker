@@ -27,10 +27,17 @@
       this.viewportWidth = 1280;
       this.viewportHeight = 720;
 
-      // Trauma-based screen shake
+      // Trauma-based screen shake + spring-damped directional impact/recoil punch
       this.shakeTrauma = 0;
       this.shakeOffsetX = 0;
       this.shakeOffsetY = 0;
+      this.punchX = 0;
+      this.punchY = 0;
+      this.punchVx = 0;
+      this.punchVy = 0;
+
+      // Subtle dynamic zoom pull-back during afterburner boost (preserves user's targetZoom)
+      this.boostZoomMult = 1.0;
     }
 
     setViewport(width, height) {
@@ -41,6 +48,11 @@
     snapTo(x, y, zoom) {
       this.x = x;
       this.y = y;
+      this.punchX = 0;
+      this.punchY = 0;
+      this.punchVx = 0;
+      this.punchVy = 0;
+      this.boostZoomMult = 1.0;
       if (zoom !== undefined) {
         this.zoom = HB.Math.clamp(zoom, this.minZoom, this.maxZoom);
         this.targetZoom = this.zoom;
@@ -65,25 +77,77 @@
       this.shakeTrauma = HB.Math.clamp(this.shakeTrauma + amount, 0, 1);
     }
 
-    update(dt, targetBody) {
+    /** Crisp directional camera shove (screen px) that springs cleanly back to rest */
+    addImpulse(dirX, dirY, pixels) {
+      const mag = Math.hypot(dirX || 0, dirY || 0);
+      if (mag < 1e-4 || !pixels) return;
+      const nx = dirX / mag;
+      const ny = dirY / mag;
+      const kick = HB.Math.clamp(pixels, 0, 24);
+      // Immediate slight displacement + velocity kick for snappy LoL/Hades punch
+      this.punchX = HB.Math.clamp(this.punchX + nx * kick * 0.45, -24, 24);
+      this.punchY = HB.Math.clamp(this.punchY + ny * kick * 0.45, -24, 24);
+      this.punchVx = HB.Math.clamp(this.punchVx + nx * kick * 14, -360, 360);
+      this.punchVy = HB.Math.clamp(this.punchVy + ny * kick * 14, -360, 360);
+    }
+
+    getEffectiveZoom() {
+      return this.zoom * (this.boostZoomMult || 1.0);
+    }
+
+    update(dt, targetBody, opts) {
+      const stepDt = Math.min(Math.max(dt || 0, 0), 0.05);
+      const isBoosting = Boolean(opts && opts.boosting);
+      const desiredBoostMult = isBoosting ? 0.945 : 1.0;
+      this.boostZoomMult = HB.Math.damp(
+        this.boostZoomMult || 1.0,
+        desiredBoostMult,
+        isBoosting ? 5.2 : 3.8,
+        stepDt
+      );
+
       if (targetBody) {
         // Look slightly ahead along velocity vector so drifting stays readable
-        const maxLead = 150 / Math.max(this.zoom, 0.35);
-        const leadX = HB.Math.clamp(targetBody.vx * this.lookAheadFactor, -maxLead, maxLead);
-        const leadY = HB.Math.clamp(targetBody.vy * this.lookAheadFactor, -maxLead, maxLead);
+        const effZ = this.getEffectiveZoom();
+        const maxLead = 160 / Math.max(effZ, 0.35);
+        const leadFactor = isBoosting ? this.lookAheadFactor * 1.18 : this.lookAheadFactor;
+        const leadX = HB.Math.clamp(targetBody.vx * leadFactor, -maxLead, maxLead);
+        const leadY = HB.Math.clamp(targetBody.vy * leadFactor, -maxLead, maxLead);
 
         const desiredX = targetBody.x + leadX;
         const desiredY = targetBody.y + leadY;
 
-        this.x = HB.Math.damp(this.x, desiredX, this.followStiffness, dt);
-        this.y = HB.Math.damp(this.y, desiredY, this.followStiffness, dt);
+        this.x = HB.Math.damp(this.x, desiredX, this.followStiffness, stepDt);
+        this.y = HB.Math.damp(this.y, desiredY, this.followStiffness, stepDt);
       }
 
-      this.zoom = HB.Math.damp(this.zoom, this.targetZoom, this.zoomStiffness, dt);
+      this.zoom = HB.Math.damp(this.zoom, this.targetZoom, this.zoomStiffness, stepDt);
+
+      // Update spring-damped directional punch (crisp snap back, zero muddy wobble)
+      if (
+        Math.abs(this.punchX) > 0.02 ||
+        Math.abs(this.punchY) > 0.02 ||
+        Math.abs(this.punchVx) > 0.1 ||
+        Math.abs(this.punchVy) > 0.1
+      ) {
+        const k = 300;
+        const damp = 24;
+        const ax = -k * this.punchX - damp * this.punchVx;
+        const ay = -k * this.punchY - damp * this.punchVy;
+        this.punchVx += ax * stepDt;
+        this.punchVy += ay * stepDt;
+        this.punchX = HB.Math.clamp(this.punchX + this.punchVx * stepDt, -26, 26);
+        this.punchY = HB.Math.clamp(this.punchY + this.punchVy * stepDt, -26, 26);
+      } else {
+        this.punchX = 0;
+        this.punchY = 0;
+        this.punchVx = 0;
+        this.punchVy = 0;
+      }
 
       if (this.shakeTrauma > 0) {
-        this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 2.4);
-        const mag = this.shakeTrauma * this.shakeTrauma * 14;
+        this.shakeTrauma = Math.max(0, this.shakeTrauma - stepDt * 2.8);
+        const mag = this.shakeTrauma * this.shakeTrauma * 12;
         this.shakeOffsetX = (Math.random() * 2 - 1) * mag;
         this.shakeOffsetY = (Math.random() * 2 - 1) * mag;
       } else {
@@ -93,23 +157,30 @@
     }
 
     worldToScreen(wx, wy) {
+      const z = this.getEffectiveZoom();
+      const ox = this.shakeOffsetX + this.punchX;
+      const oy = this.shakeOffsetY + this.punchY;
       return {
-        x: (wx - this.x) * this.zoom + this.viewportWidth * 0.5 + this.shakeOffsetX,
-        y: (wy - this.y) * this.zoom + this.viewportHeight * 0.5 + this.shakeOffsetY
+        x: (wx - this.x) * z + this.viewportWidth * 0.5 + ox,
+        y: (wy - this.y) * z + this.viewportHeight * 0.5 + oy
       };
     }
 
     screenToWorld(sx, sy) {
+      const z = this.getEffectiveZoom();
+      const ox = this.shakeOffsetX + this.punchX;
+      const oy = this.shakeOffsetY + this.punchY;
       return {
-        x: (sx - this.viewportWidth * 0.5 - this.shakeOffsetX) / this.zoom + this.x,
-        y: (sy - this.viewportHeight * 0.5 - this.shakeOffsetY) / this.zoom + this.y
+        x: (sx - this.viewportWidth * 0.5 - ox) / z + this.x,
+        y: (sy - this.viewportHeight * 0.5 - oy) / z + this.y
       };
     }
 
     getVisibleWorldBounds(marginWorld) {
+      const z = this.getEffectiveZoom();
       const margin = marginWorld || 0;
-      const halfW = (this.viewportWidth * 0.5) / this.zoom + margin;
-      const halfH = (this.viewportHeight * 0.5) / this.zoom + margin;
+      const halfW = (this.viewportWidth * 0.5) / z + margin;
+      const halfH = (this.viewportHeight * 0.5) / z + margin;
       return {
         left: this.x - halfW,
         right: this.x + halfW,
@@ -122,11 +193,12 @@
 
     /** Apply camera transform to a 2D canvas context */
     applyTransform(ctx) {
+      const z = this.getEffectiveZoom();
       ctx.translate(
-        this.viewportWidth * 0.5 + this.shakeOffsetX,
-        this.viewportHeight * 0.5 + this.shakeOffsetY
+        this.viewportWidth * 0.5 + this.shakeOffsetX + this.punchX,
+        this.viewportHeight * 0.5 + this.shakeOffsetY + this.punchY
       );
-      ctx.scale(this.zoom, this.zoom);
+      ctx.scale(z, z);
       ctx.translate(-this.x, -this.y);
     }
   }

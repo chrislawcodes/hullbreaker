@@ -19,6 +19,10 @@
       this.height = 720;
       this._currentZoom = 1;
       this._bgCache = null;
+      this._flashCanvas = null;
+      this._flashCtx = null;
+      this._lastLockedTargetId = null;
+      this._lockAcquireAt = 0;
 
       // Pre-seeded deterministic 1984 OVA cel parallax star layers (tinted starlight + hero 4-point glints)
       this.starLayers = [
@@ -76,11 +80,292 @@
       this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     }
 
+    /** Capture active ship sprite image + world draw size for capital death cascades & split hulks */
+    getShipSpriteSnapshot(ship) {
+      if (!ship || !HB.Sprites || typeof HB.Sprites.getShipSprite !== 'function') return null;
+      const isFrig = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const targetDevPx = Math.max(96, (isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1));
+      return HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+    }
+
+    /** Crisp 2-frame LoL/Hades white-gold exact-alpha silhouette hit-flash (reuses 1 offscreen scratch canvas) */
+    _drawWhiteSilhouetteFlash(ctx, img, half, size, alpha, tintColor) {
+      if (!img || alpha <= 0.02) return;
+      const px = Math.min(256, Math.max(64, Math.ceil(size * 1.1)));
+      if (!this._flashCanvas) {
+        this._flashCanvas = document.createElement('canvas');
+        this._flashCanvas.width = 256;
+        this._flashCanvas.height = 256;
+        this._flashCtx = this._flashCanvas.getContext('2d');
+      }
+      const fctx = this._flashCtx;
+      if (!fctx) return;
+      fctx.save();
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.clearRect(0, 0, px, px);
+      fctx.globalCompositeOperation = 'source-over';
+      fctx.drawImage(img, 0, 0, px, px);
+      fctx.globalCompositeOperation = 'source-atop';
+      fctx.fillStyle = tintColor || '#fff9eb';
+      fctx.fillRect(0, 0, px, px);
+      fctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = HB.Math.clamp(alpha, 0, 0.92);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(this._flashCanvas, 0, 0, px, px, -half, -half, size, size);
+      ctx.restore();
+    }
+
+    /** Single-fill smooth tapered polygon ribbon (eliminates beaded segments & 10x faster than per-segment strokes) */
+    _drawTaperedRibbon(ctx, pts, headX, headY, maxHalfW, headRgba, tailRgba, additive) {
+      if (!pts || pts.length < 1) return;
+      const count = pts.length + (headX !== null && headX !== undefined ? 1 : 0);
+      if (count < 2) return;
+      const tailPt = pts[0];
+      const tipX = headX !== null && headX !== undefined ? headX : pts[pts.length - 1].x;
+      const tipY = headY !== null && headY !== undefined ? headY : pts[pts.length - 1].y;
+      if (Math.hypot(tipX - tailPt.x, tipY - tailPt.y) < 1.2) return;
+
+      const leftX = new Array(count);
+      const leftY = new Array(count);
+      const rightX = new Array(count);
+      const rightY = new Array(count);
+
+      const getPt = (idx) => (idx < pts.length ? pts[idx] : { x: tipX, y: tipY });
+      for (let i = 0; i < count; i++) {
+        const cur = getPt(i);
+        const prev = i > 0 ? getPt(i - 1) : cur;
+        const next = i < count - 1 ? getPt(i + 1) : cur;
+        let dx = next.x - prev.x;
+        let dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-4) {
+          dx = 1;
+          dy = 0;
+        } else {
+          dx /= len;
+          dy /= len;
+        }
+        const nx = -dy;
+        const ny = dx;
+        const t = i / (count - 1);
+        // Smooth quadratic taper from 0 at tail to maxHalfW near head, slight pinch at very tip
+        const w = maxHalfW * Math.pow(t, 0.85) * (i === count - 1 ? 0.82 : 1.0);
+        leftX[i] = cur.x + nx * w;
+        leftY[i] = cur.y + ny * w;
+        rightX[i] = cur.x - nx * w;
+        rightY[i] = cur.y - ny * w;
+      }
+
+      ctx.save();
+      if (additive) ctx.globalCompositeOperation = 'lighter';
+      const grad = ctx.createLinearGradient(tailPt.x, tailPt.y, tipX, tipY);
+      grad.addColorStop(0, tailRgba);
+      grad.addColorStop(0.55, headRgba);
+      grad.addColorStop(1, headRgba);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(leftX[0], leftY[0]);
+      for (let i = 1; i < count; i++) {
+        ctx.lineTo(leftX[i], leftY[i]);
+      }
+      for (let i = count - 1; i >= 0; i--) {
+        ctx.lineTo(rightX[i], rightY[i]);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /** Draw smooth Macross/LoL tapered wingtip contrail ribbons behind banking/boosting Fighters & Bombers */
+    _drawShipWingTrails(ctx, ships) {
+      if (!ships) return;
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship.alive || !ship.wingTrails) continue;
+        const alpha = ship.sensorAlpha !== undefined ? ship.sensorAlpha : 1;
+        if (alpha < 0.08) continue;
+        const sc = ship.def.scale || 1;
+        const isBoost = Boolean(ship.boosting);
+        const headCol = isBoost
+          ? `rgba(255, 224, 150, ${(0.52 * alpha).toFixed(3)})`
+          : ship.team === 'enemy'
+            ? `rgba(255, 198, 170, ${(0.36 * alpha).toFixed(3)})`
+            : `rgba(196, 238, 255, ${(0.40 * alpha).toFixed(3)})`;
+        const tailCol = isBoost
+          ? 'rgba(255, 178, 92, 0)'
+          : ship.team === 'enemy'
+            ? 'rgba(255, 148, 110, 0)'
+            : 'rgba(120, 210, 255, 0)';
+        for (let s = 0; s < 2; s++) {
+          const pts = ship.wingTrails[s];
+          if (!pts || pts.length < 2) continue;
+          const newest = pts[pts.length - 1];
+          const fade = HB.Math.clamp(newest.life / newest.maxLife, 0, 1);
+          if (fade <= 0.04) continue;
+          const hw = (isBoost ? 2.15 : 1.45) * sc * fade;
+          this._drawTaperedRibbon(ctx, pts, null, null, hw, headCol, tailCol, true);
+        }
+      }
+    }
+
+    /** Draw multi-stage critical death cascades & spinning split capital hulks */
+    _drawDeathCascadesAndHulks(ctx, effects) {
+      if (!effects) return;
+      // 1. Drifting split charred hull halves
+      if (effects.hulks && effects.hulks.length > 0) {
+        for (let i = 0; i < effects.hulks.length; i++) {
+          const h = effects.hulks[i];
+          const frac = HB.Math.clamp(h.life / h.maxLife, 0, 1);
+          const alpha = frac < 0.35 ? frac / 0.35 : 1.0;
+          const half = h.spriteSize * 0.5;
+          ctx.save();
+          ctx.translate(h.x, h.y);
+          ctx.rotate(h.angle);
+          ctx.globalAlpha = alpha * 0.88;
+
+          // Clip hull into clean jagged structural split half (fore / aft / port)
+          ctx.beginPath();
+          if (h.half === 'fore') {
+            ctx.moveTo(-4, -half);
+            ctx.lineTo(half, -half);
+            ctx.lineTo(half, half);
+            ctx.lineTo(-10, half);
+            ctx.lineTo(4, half * 0.25);
+            ctx.lineTo(-8, -half * 0.2);
+          } else if (h.half === 'aft') {
+            ctx.moveTo(-half, -half);
+            ctx.lineTo(-4, -half);
+            ctx.lineTo(-8, -half * 0.2);
+            ctx.lineTo(4, half * 0.25);
+            ctx.lineTo(-10, half);
+            ctx.lineTo(-half, half);
+          } else {
+            ctx.moveTo(-half * 0.6, -half);
+            ctx.lineTo(half * 0.5, -half);
+            ctx.lineTo(half * 0.3, -2);
+            ctx.lineTo(-half * 0.45, 4);
+          }
+          ctx.closePath();
+          ctx.clip();
+
+          if (h.spriteImg) {
+            ctx.drawImage(h.spriteImg, -half, -half, h.spriteSize, h.spriteSize);
+            // Charred burnt darkening wash
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba(10, 14, 22, 0.58)';
+            ctx.fillRect(-half, -half, h.spriteSize, h.spriteSize);
+          } else {
+            ctx.fillStyle = '#242c3b';
+            ctx.fillRect(-half * 0.7, -half * 0.35, h.spriteSize * 0.7, h.spriteSize * 0.35);
+          }
+          ctx.restore();
+
+          // Glowing molten orange fracture seam along split edge while still hot
+          if (frac > 0.3) {
+            ctx.save();
+            ctx.translate(h.x, h.y);
+            ctx.rotate(h.angle);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 138, 60, ${((frac - 0.3) * 0.95).toFixed(3)})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            if (h.half === 'port') {
+              ctx.moveTo(-half * 0.45, 4);
+              ctx.lineTo(half * 0.3, -2);
+            } else {
+              ctx.moveTo(-4, -half * 0.52);
+              ctx.lineTo(-8, -half * 0.2);
+              ctx.lineTo(4, half * 0.25);
+              ctx.lineTo(-10, half * 0.52);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 2. Active capital death-throes cascades (listing dark hull with cracking reactor glow & blast flashes)
+      if (effects.deathCascades && effects.deathCascades.length > 0) {
+        for (let i = 0; i < effects.deathCascades.length; i++) {
+          const c = effects.deathCascades[i];
+          const prog = HB.Math.clamp(c.elapsed / c.duration, 0, 1);
+          const half = c.spriteSize * 0.5;
+          const jitter = (1 + prog * 2.5) * (c.flashTimer > 0 ? 1.8 : 0.6);
+          const jx = (Math.random() * 2 - 1) * jitter;
+          const jy = (Math.random() * 2 - 1) * jitter;
+          ctx.save();
+          ctx.translate(c.x + jx, c.y + jy);
+          ctx.rotate(c.angle);
+
+          if (c.spriteImg) {
+            ctx.drawImage(c.spriteImg, -half, -half, c.spriteSize, c.spriteSize);
+            if (c.flashTimer > 0) {
+              this._drawWhiteSilhouetteFlash(
+                ctx,
+                c.spriteImg,
+                half,
+                c.spriteSize,
+                Math.min(0.85, c.flashTimer * 9.5),
+                '#fff4d6'
+              );
+            }
+          }
+
+          // Rising molten reactor breach glow building toward final core detonation
+          ctx.globalCompositeOperation = 'lighter';
+          const coreR = c.radius * (0.28 + prog * 0.65);
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, coreR);
+          g.addColorStop(0, `rgba(255, 250, 224, ${(0.35 + prog * 0.62).toFixed(3)})`);
+          g.addColorStop(0.45, `rgba(255, 140, 56, ${(0.28 + prog * 0.45).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(255, 90, 30, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, coreR, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    /** Draw flying curved Q-Shield shatter fragments */
+    _drawShieldShards(ctx, shards) {
+      if (!shards || shards.length === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = 0; i < shards.length; i++) {
+        const sh = shards[i];
+        const frac = HB.Math.clamp(sh.life / sh.maxLife, 0, 1);
+        const chord = Math.max(8, sh.radius * sh.arcSpan * 0.5);
+        ctx.save();
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.angle + Math.PI * 0.5);
+        ctx.globalAlpha = frac * 0.92;
+        ctx.strokeStyle = sh.color || '#4cc9f0';
+        ctx.lineWidth = 4.2 * frac + 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-chord, 0);
+        ctx.quadraticCurveTo(0, -4.5, chord, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6 * frac + 0.6;
+        ctx.beginPath();
+        ctx.moveTo(-chord * 0.72, -1);
+        ctx.quadraticCurveTo(0, -4.2, chord * 0.72, -1);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     render(world, camera) {
       const ctx = this.ctx;
       const sx = this.scaleX || this.dpr || 1;
       const sy = this.scaleY || this.dpr || 1;
-      this._currentZoom = camera ? camera.zoom || 1 : 1;
+      this._currentZoom = camera ? (camera.getEffectiveZoom ? camera.getEffectiveZoom() : camera.zoom || 1) : 1;
 
       ctx.save();
       ctx.setTransform(sx, 0, 0, sy, 0, 0);
@@ -121,8 +406,9 @@
         this._drawAsteroids(ctx, world.asteroids, camera);
       }
 
-      // Effects underneath ships (shockwave rings)
+      // Effects underneath ships (shockwave rings & Fighter/Bomber wingtip contrail ribbons)
       this._drawRings(ctx, world.effects.rings);
+      this._drawShipWingTrails(ctx, world.ships);
 
       // Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] or auto-on in Tactical Pause)
       if (world.player && world.player.alive && (world.showTacticalArcs || world.tacticalPaused)) {
@@ -131,6 +417,9 @@
 
       // Projectiles & trails
       this._drawProjectiles(ctx, world.projectiles);
+
+      // Multi-stage dying capital ships & spinning split hulks
+      this._drawDeathCascadesAndHulks(ctx, world.effects);
 
       // Ships (player, wingmen, freighters & detected enemies; undetected contacts fade behind sensor fog)
       const isRaidConvoy = Boolean(
@@ -180,6 +469,9 @@
           ctx.restore();
         }
       }
+
+      // Shattered Q-Shield arc fragments
+      this._drawShieldShards(ctx, world.effects.shieldShards);
 
       if (world.perimeter && world.perimeter.active) {
         this._drawCampaignPerimeterRing(ctx, world.perimeter, camera);
@@ -1490,7 +1782,8 @@
           }
 
           if (ship.hitFlashTimer > 0) {
-            this._drawAnamorphicFlare(ctx, 0, 0, 26 * scale, '#fff7ed', Math.min(0.85, ship.hitFlashTimer * 6));
+            const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+            this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.88, '#fffaf0');
           }
           ctx.restore();
         } else {
@@ -1584,8 +1877,9 @@
         }
       }
 
-      // 5. Active Shield Arc(s) (1984 OVA Pinpoint Barrier Film VFX: additive halation + faceted cel rim + crisp impact flares)
-      if (ship.def.hasShield !== false && ship.shieldActive) {
+      // 5. Active Shield Arc(s) (1984 OVA Pinpoint Barrier Film VFX: smooth cubic-out unzip + faceted cel rim + localized impact crescents)
+      const shieldVis = ship.shieldActive ? Math.max(ship.shieldDeployVisual || 0, 0.08) : ship.shieldDeployVisual || 0;
+      if (ship.def.hasShield !== false && shieldVis > 0.02) {
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
@@ -1593,6 +1887,10 @@
           ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
         const isMidHull =
           ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
+        // Smooth cubic-out unzip from bow outward (0 -> 1 over ~0.15s)
+        const easeDeploy = 1 - Math.pow(1 - HB.Math.clamp(shieldVis, 0, 1), 3);
+        const activeHalf = Math.max(0.05, frontHalf * easeDeploy);
+        const deployAlpha = HB.Math.clamp(easeDeploy * 1.15, 0, 1);
 
         ctx.save();
         ctx.lineCap = 'round';
@@ -1603,52 +1901,68 @@
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.strokeStyle = shieldColor;
-          ctx.globalAlpha = 0.24;
+          ctx.globalAlpha = 0.24 * deployAlpha;
           ctx.lineWidth = isLargeHull ? 18 : isMidHull ? 13 : 9.5;
           ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - frontHalf, baseA + frontHalf);
+          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
           ctx.stroke();
 
           // Translucent inner barrier shell ribbon
-          ctx.globalAlpha = 0.12;
+          ctx.globalAlpha = 0.12 * deployAlpha;
           ctx.lineWidth = isLargeHull ? 10 : isMidHull ? 7.5 : 5.5;
           ctx.beginPath();
-          ctx.arc(0, 0, sr - 3.5, baseA - frontHalf * 0.96, baseA + frontHalf * 0.96);
+          ctx.arc(0, 0, sr - 3.5, baseA - activeHalf * 0.96, baseA + activeHalf * 0.96);
           ctx.stroke();
           ctx.restore();
 
           // Dark-inked cel edge behind primary energy band for crisp figure-ground pop
           ctx.strokeStyle = 'rgba(7, 14, 28, 0.55)';
-          ctx.globalAlpha = 0.7;
+          ctx.globalAlpha = 0.7 * deployAlpha;
           ctx.lineWidth = isLargeHull ? 6.4 : isMidHull ? 5.2 : 4.2;
           ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - frontHalf, baseA + frontHalf);
+          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
           ctx.stroke();
 
           // Primary saturated barrier arc
           ctx.strokeStyle = shieldColor;
-          ctx.globalAlpha = 0.92;
+          ctx.globalAlpha = 0.92 * deployAlpha;
           ctx.lineWidth = isLargeHull ? 4.4 : isMidHull ? 3.5 : 2.8;
           ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - frontHalf, baseA + frontHalf);
+          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
           ctx.stroke();
 
           // Crisp anime white-cyan inner specular highlight & faceted emitter ticks
-          ctx.globalAlpha = 0.62;
+          ctx.globalAlpha = 0.62 * deployAlpha;
           ctx.lineWidth = 1.45;
           ctx.strokeStyle = '#ecfcff';
           ctx.beginPath();
-          ctx.arc(0, 0, sr - 4.0, baseA - frontHalf * 0.92, baseA + frontHalf * 0.92);
+          ctx.arc(0, 0, sr - 4.0, baseA - activeHalf * 0.92, baseA + activeHalf * 0.92);
           ctx.stroke();
+
+          // Bright unzip leading-edge tips while deploying
+          if (easeDeploy < 0.98) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = (1 - easeDeploy) * 0.95;
+            const tipR = isLargeHull ? 6.0 : 4.2;
+            const aL = baseA - activeHalf;
+            const aR = baseA + activeHalf;
+            ctx.beginPath();
+            ctx.arc(Math.cos(aL) * sr, Math.sin(aL) * sr, tipR, 0, HB.Math.TWO_PI);
+            ctx.arc(Math.cos(aR) * sr, Math.sin(aR) * sr, tipR, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+          }
 
           // Subtle OVA pinpoint-barrier facet tick marks along arc
           const segs = isLargeHull ? 6 : 4;
           ctx.strokeStyle = '#ffffff';
-          ctx.globalAlpha = 0.36;
+          ctx.globalAlpha = 0.36 * deployAlpha;
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           for (let s = 1; s < segs; s++) {
-            const ang = baseA - frontHalf + (s / segs) * frontHalf * 2;
+            const ang = baseA - activeHalf + (s / segs) * activeHalf * 2;
             ctx.moveTo(Math.cos(ang) * (sr - 5.5), Math.sin(ang) * (sr - 5.5));
             ctx.lineTo(Math.cos(ang) * (sr + 2.5), Math.sin(ang) * (sr + 2.5));
           }
@@ -1658,21 +1972,54 @@
         for (let i = 0; i < ship.shieldImpactRipples.length; i++) {
           const rip = ship.shieldImpactRipples[i];
           const progress = 1 - rip.life / rip.maxLife;
-          const span = (rip.resisted ? 0.16 : 0.24) + progress * (rip.resisted ? 0.24 : 0.38);
+          const easeOut = 1 - Math.pow(1 - progress, 3);
+          const span = (rip.resisted ? 0.14 : 0.20) + easeOut * (rip.resisted ? 0.26 : 0.44);
           const hitOpp =
             ship.dualShieldArcs &&
             Math.abs(HB.Math.angleDelta(Math.PI, rip.localAngle)) <
               Math.abs(HB.Math.angleDelta(0, rip.localAngle));
           const centerA = hitOpp ? Math.PI : 0;
           const relLocal = HB.Math.angleDelta(centerA, rip.localAngle);
-          const aStart = centerA + HB.Math.clamp(relLocal - span, -frontHalf, frontHalf);
-          const aEnd = centerA + HB.Math.clamp(relLocal + span, -frontHalf, frontHalf);
-          ctx.globalAlpha = (1 - progress) * (rip.resisted ? 0.74 : 0.98);
-          ctx.strokeStyle = rip.resisted ? '#e8cfa0' : '#ffffff';
-          ctx.lineWidth = (rip.resisted ? 3.2 : 5.0) * (1 - progress * 0.5);
+          const aStart = centerA + HB.Math.clamp(relLocal - span, -activeHalf, activeHalf);
+          const aEnd = centerA + HB.Math.clamp(relLocal + span, -activeHalf, activeHalf);
+          const fade = 1 - progress;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          // Wide additive shockwave crescent racing along shield rim
+          ctx.globalAlpha = fade * (rip.resisted ? 0.42 : 0.62);
+          ctx.strokeStyle = rip.resisted ? '#f4d39e' : shieldColor;
+          ctx.lineWidth = (rip.resisted ? 9.5 : 14.0) * (1 - progress * 0.45);
           ctx.beginPath();
-          ctx.arc(0, 0, sr + progress * (rip.resisted ? 1.8 : 3.5), aStart, aEnd);
+          ctx.arc(0, 0, sr + easeOut * 3.5, aStart, aEnd);
           ctx.stroke();
+
+          // Crisp incandescent white-core impact crescent
+          ctx.globalAlpha = fade * (rip.resisted ? 0.82 : 1.0);
+          ctx.strokeStyle = rip.resisted ? '#fff0cf' : '#ffffff';
+          ctx.lineWidth = (rip.resisted ? 3.2 : 5.2) * (1 - progress * 0.55);
+          ctx.beginPath();
+          ctx.arc(0, 0, sr + easeOut * (rip.resisted ? 1.8 : 3.8), aStart, aEnd);
+          ctx.stroke();
+
+          // Snappy 2-frame pinpoint impact diamond directly at hit point on rim
+          if (progress < 0.45) {
+            const pA = centerA + HB.Math.clamp(relLocal, -activeHalf, activeHalf);
+            const px = Math.cos(pA) * sr;
+            const py = Math.sin(pA) * sr;
+            const pFade = 1 - progress / 0.45;
+            const flR = (rip.resisted ? 9 : 14) * (0.65 + pFade * 0.55);
+            ctx.globalAlpha = pFade * 0.95;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(px - flR, py);
+            ctx.lineTo(px, py - flR * 0.35);
+            ctx.lineTo(px + flR, py);
+            ctx.lineTo(px, py + flR * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
 
           if (progress < 0.32 && !rip.resisted) {
             const hitA = centerA + HB.Math.clamp(relLocal, -frontHalf, frontHalf);
@@ -2146,14 +2493,18 @@
           : sl.controlGroup === 'secondary'
             ? '#52e5b7'
             : '#4cc9f0';
-      const heat = sl.spoolLevel || 0;
+      const heat = Math.max(sl.spoolLevel || 0, (sl.barrelHeat || 0) * 0.9);
+      const rawRec = HB.Math.clamp(sl.barrelRecoil || 0, 0, 1);
+      // Cubic snap-in / smooth spring-return barrel kick
+      const recEase = rawRec * rawRec;
 
       ctx.save();
       ctx.translate(m.x, m.y);
       ctx.rotate(sl.localAimAngle || 0);
 
       if (m.kind === 'hardpoint') {
-        // Fixed Medium Bow Cannon Housing — hand-inked 2-tone cel plating + twin heavy barrels
+        // Fixed Medium Bow Cannon Housing — hand-inked 2-tone cel plating + recoiling twin heavy barrels
+        const bKick = recEase * 4.2;
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 1.8;
@@ -2168,19 +2519,19 @@
           ctx.fillRect(-6.5, -4.8, 3.2, 9.6);
         }
 
-        // Inked twin barrels
+        // Inked recoiling twin barrels
         const barrelCol = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
         ctx.fillStyle = barrelCol;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 1.25;
-        ctx.fillRect(5, -3.7, 11.5, 2.7);
-        ctx.strokeRect(5, -3.7, 11.5, 2.7);
-        ctx.fillRect(5, 1.0, 11.5, 2.7);
-        ctx.strokeRect(5, 1.0, 11.5, 2.7);
+        ctx.fillRect(5 - bKick, -3.7, 11.5, 2.7);
+        ctx.strokeRect(5 - bKick, -3.7, 11.5, 2.7);
+        ctx.fillRect(5 - bKick, 1.0, 11.5, 2.7);
+        ctx.strokeRect(5 - bKick, 1.0, 11.5, 2.7);
 
-        if (heat > 0.12 && !isFlashing) {
-          ctx.fillStyle = `rgba(255, 146, 48, ${(heat * 0.72).toFixed(3)})`;
-          ctx.fillRect(6, -3.8, 10, 7.6);
+        if (heat > 0.14 && !isFlashing) {
+          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
+          ctx.fillRect(6.5 - bKick, -3.7, 9.5, 7.4);
         }
 
         // Weapon core lens + crisp group pip
@@ -2192,6 +2543,7 @@
       } else if (m.size === 'medium') {
         // Heavy Rotating Twin-Barrel Medium Turret Barbette (Frigate / Bastion / Outpost)
         const barbR = isBaseStyle ? 12.5 : 14.5;
+        const bKick = recEase * (isBaseStyle ? 4.4 : 5.4);
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 2.0;
@@ -2200,17 +2552,17 @@
         ctx.fill();
         ctx.stroke();
 
-        // Twin heavy inked barrels with recoil sleeves
+        // Twin heavy inked barrels sliding inside stationary recoil sleeves
         const bLen = isBaseStyle ? 17.5 : 20.5;
         const bY = isBaseStyle ? 5.2 : 6.1;
         const bH = isBaseStyle ? 3.2 : 3.6;
         ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 1.35;
-        ctx.fillRect(7, -bY, bLen, bH);
-        ctx.strokeRect(7, -bY, bLen, bH);
-        ctx.fillRect(7, bY - bH, bLen, bH);
-        ctx.strokeRect(7, bY - bH, bLen, bH);
+        ctx.fillRect(7 - bKick, -bY, bLen, bH);
+        ctx.strokeRect(7 - bKick, -bY, bLen, bH);
+        ctx.fillRect(7 - bKick, bY - bH, bLen, bH);
+        ctx.strokeRect(7 - bKick, bY - bH, bLen, bH);
 
         if (!isFlashing) {
           ctx.fillStyle = pal.sleeve;
@@ -2220,9 +2572,9 @@
           ctx.strokeRect(7.5, bY - bH - 0.5, 6.8, bH + 1.0);
         }
 
-        if (heat > 0.12 && !isFlashing) {
-          ctx.fillStyle = `rgba(255, 146, 48, ${(heat * 0.72).toFixed(3)})`;
-          ctx.fillRect(9, -bY - 0.5, bLen - 2, bY * 2 + 1.0);
+        if (heat > 0.14 && !isFlashing) {
+          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
+          ctx.fillRect(10 - bKick, -bY - 0.4, bLen - 3, bY * 2 + 0.8);
         }
 
         // Armored cel-shaded turret housing octagon
@@ -2276,13 +2628,18 @@
       } else {
         // Compact Rotating Small PD Turret (Corvette / Frigate / Base)
         const rad = isBaseStyle ? 6.2 : 6.6;
+        const bKick = recEase * 3.0;
 
-        // Inked tracking barrel
-        ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+        // Inked recoiling tracking barrel
+        ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.3 ? '#ffc478' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 1.2;
-        ctx.fillRect(2, -1.9, 10.8, 3.8);
-        ctx.strokeRect(2, -1.9, 10.8, 3.8);
+        ctx.fillRect(2 - bKick, -1.9, 10.8, 3.8);
+        ctx.strokeRect(2 - bKick, -1.9, 10.8, 3.8);
+        if (heat > 0.18 && !isFlashing) {
+          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.65).toFixed(3)})`;
+          ctx.fillRect(5.5 - bKick, -1.9, 7.2, 3.8);
+        }
 
         // Hand-inked 2-tone cel cupola
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
@@ -2439,7 +2796,8 @@
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
         this._drawThermalGlow(ctx, ship, 32, -44, 15);
         if (isFlashing) {
-          this._drawAnamorphicFlare(ctx, 0, 0, 44, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
+          const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.84, '#fffaf0');
         }
       } else {
         const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
@@ -2681,7 +3039,8 @@
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
         this._drawThermalGlow(ctx, ship, 56, -88, 30);
         if (isFlashing) {
-          this._drawAnamorphicFlare(ctx, 0, 0, 74, '#fff7ed', Math.min(0.75, ship.hitFlashTimer * 5.0));
+          const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.80, '#fffaf0');
         }
       } else {
       const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
@@ -3538,10 +3897,20 @@
         ctx.fillText(uTag, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
       }
 
-      ctx.fillStyle = 'rgba(7, 11, 18, 0.78)';
+      ctx.fillStyle = 'rgba(7, 11, 18, 0.84)';
       ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (isFreighter ? 2 : 5) * invZoom);
 
       const hullPct = HB.Math.clamp(ship.hull / ship.maxHull, 0, 1);
+      const drainPct = HB.Math.clamp(
+        (ship.hullDrainVisual !== undefined ? ship.hullDrainVisual : ship.hull) / ship.maxHull,
+        hullPct,
+        1
+      );
+      if (drainPct > hullPct + 0.004) {
+        ctx.fillStyle = '#fff5e0';
+        ctx.fillRect(x + barW * hullPct, y, barW * (drainPct - hullPct), barH);
+      }
+
       ctx.fillStyle = isFreighter
         ? '#f4b942'
         : isUnion
@@ -3554,6 +3923,16 @@
               ? '#52e5b7'
               : '#ef5350';
       ctx.fillRect(x, y, barW * hullPct, barH);
+
+      // Crisp LoL-style segmented HP tick notches on Corvettes, Frigates & Siege Bastions
+      if (isCorvette || isFrigate || isSiege) {
+        const notches = isSiege ? 8 : isFrigate ? 6 : 4;
+        ctx.fillStyle = 'rgba(7, 11, 18, 0.65)';
+        const tickW = Math.max(1.0, 1.0 * invZoom);
+        for (let ni = 1; ni < notches; ni++) {
+          ctx.fillRect(x + (barW * ni) / notches - tickW * 0.5, y, tickW, barH);
+        }
+      }
 
       if (!isFreighter) {
         const energyPct = HB.Math.clamp(ship.energy / ship.maxEnergy, 0, 1);
@@ -3590,102 +3969,51 @@
         if (p.trail.length > 1) {
           ctx.save();
           if (w.trailStyle === 'swarm') {
-            // Crisp slender Robotech swirling tapered silver-white anime contrail ribbon
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = `rgba(220, 236, 250, ${(frac * 0.34).toFixed(3)})`;
-              ctx.lineWidth = 0.6 + frac * 1.45;
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
-            }
-            ctx.strokeStyle = w.glowColor;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
-            ctx.lineTo(p.x, p.y);
-            ctx.stroke();
+            // Silky Macross/LoL tapered silver-white contrail ribbon (single smooth polygon fill)
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.55, 'rgba(232, 244, 255, 0.56)', 'rgba(200, 224, 248, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15, 'rgba(255, 224, 152, 0.72)', 'rgba(255, 178, 92, 0)', true);
           } else if (w.trailStyle === 'rocket') {
-            // Slender tapered booster contrail once Stage-2 ignites
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = p.ignited
-                ? `rgba(255, 148, 74, ${(frac * 0.36).toFixed(3)})`
-                : `rgba(165, 182, 202, ${(frac * 0.16).toFixed(3)})`;
-              ctx.lineWidth = p.ignited ? 0.9 + frac * 2.1 : 0.7 + frac * 1.0;
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
-            }
+            // Smooth tapered booster ribbon
+            this._drawTaperedRibbon(
+              ctx,
+              p.trail,
+              p.x,
+              p.y,
+              p.ignited ? 2.2 : 1.2,
+              p.ignited ? 'rgba(255, 168, 92, 0.54)' : 'rgba(180, 198, 218, 0.24)',
+              p.ignited ? 'rgba(255, 120, 48, 0)' : 'rgba(155, 175, 198, 0)',
+              Boolean(p.ignited)
+            );
             if (p.ignited) {
-              ctx.strokeStyle = 'rgba(255, 188, 112, 0.62)';
-              ctx.lineWidth = 2.2;
-              ctx.beginPath();
-              ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
-              ctx.lineTo(p.x, p.y);
-              ctx.stroke();
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1, 'rgba(255, 242, 200, 0.85)', 'rgba(255, 180, 96, 0)', true);
             }
           } else if (w.trailStyle === 'torpedo') {
-            // Crisp slender orange-white booster contrail for Siege Torpedo
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = p.ignited
-                ? `rgba(255, 132, 72, ${(frac * 0.38).toFixed(3)})`
-                : `rgba(175, 190, 206, ${(frac * 0.18).toFixed(3)})`;
-              ctx.lineWidth = (p.ignited ? 1.5 : 1.0) + frac * (p.ignited ? 3.0 : 1.2);
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
+            // Bold tapered amber-white Siege Torpedo booster ribbon
+            this._drawTaperedRibbon(
+              ctx,
+              p.trail,
+              p.x,
+              p.y,
+              p.ignited ? 3.2 : 1.6,
+              p.ignited ? 'rgba(255, 148, 76, 0.56)' : 'rgba(190, 206, 222, 0.28)',
+              p.ignited ? 'rgba(255, 100, 44, 0)' : 'rgba(165, 185, 204, 0)',
+              Boolean(p.ignited)
+            );
+            if (p.ignited) {
+              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
             }
           } else if (w.trailStyle === 'mlrs') {
-            // Slender readable silver-orange contrail ribbon for MLRS rockets
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = `rgba(235, 226, 214, ${(frac * 0.3).toFixed(3)})`;
-              ctx.lineWidth = 0.7 + frac * 1.8;
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
-            }
+            // Clean tapered silver-orange MLRS barrage ribbon
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.85, 'rgba(242, 232, 218, 0.48)', 'rgba(220, 210, 198, 0)', false);
             if (p.ignited) {
-              ctx.strokeStyle = 'rgba(255, 146, 72, 0.58)';
-              ctx.lineWidth = 1.9;
-              ctx.beginPath();
-              ctx.moveTo(p.trail[total - 1].x, p.trail[total - 1].y);
-              ctx.lineTo(p.x, p.y);
-              ctx.stroke();
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1, 'rgba(255, 168, 86, 0.78)', 'rgba(255, 128, 56, 0)', true);
             }
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
-            // Soft glowing cyan / teal plasma wake ribbon
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            const total = p.trail.length;
+            // Smooth glowing cyan/teal plasma wake ribbon
             const rgb = w.trailStyle === 'mortar' ? '34, 227, 208' : '43, 228, 255';
-            for (let t = 1; t < total; t++) {
-              const frac = t / total;
-              ctx.strokeStyle = `rgba(${rgb}, ${(frac * 0.42).toFixed(3)})`;
-              ctx.lineWidth = 3.0 + frac * (w.projectileRadius * 0.78);
-              ctx.beginPath();
-              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-              ctx.lineTo(p.trail[t].x, p.trail[t].y);
-              ctx.stroke();
-            }
+            const hw = Math.max(2.6, (w.projectileRadius || 4) * 0.68);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.56)`, `rgba(${rgb}, 0)`, true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 254, 255, 0.82)', `rgba(${rgb}, 0)`, true);
           } else {
             ctx.strokeStyle = w.glowColor;
             ctx.lineWidth = w.trailStyle === 'rail' ? w.projectileRadius * 1.65 : w.projectileRadius * 1.15;
@@ -5073,24 +5401,43 @@
 
     /** Crisp pulsing hostile corner brackets around the manually locked target */
     _drawTargetLockBracket(ctx, target, camera) {
-      if (!target || !target.alive) return;
+      if (!target || !target.alive) {
+        this._lastLockedTargetId = null;
+        return;
+      }
+      const now = performance.now();
+      const targetKey = target.id || target.name;
+      if (this._lastLockedTargetId !== targetKey) {
+        this._lastLockedTargetId = targetKey;
+        this._lockAcquireAt = now;
+      }
+      const acquireAge = Math.max(0, (now - (this._lockAcquireAt || 0)) * 0.001);
+      // Crisp LoL-style damped spring: snaps inward from 1.46x with slight overshoot and settles cleanly in 0.28s
+      const springScale =
+        acquireAge < 0.36
+          ? 1.0 + 0.46 * Math.exp(-13.5 * acquireAge) * Math.cos(22.0 * acquireAge)
+          : 1.0;
+      const acquireFlash = acquireAge < 0.16 ? 1 - acquireAge / 0.16 : 0;
+
       const b = target.body;
-      const invZ = 1 / Math.max(camera.zoom, 0.12);
-      const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.0075);
+      const invZ = 1 / Math.max(camera.getEffectiveZoom ? camera.getEffectiveZoom() : camera.zoom, 0.12);
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0075);
       const baseR = Math.max(
         (target.def && target.def.shieldRadius ? target.def.shieldRadius : b.radius + 10) + 6,
         b.radius + 12
       );
-      const pad = (3.5 + pulse * 3.5) * Math.min(invZ, 3.0);
-      const half = baseR + pad;
+      const pad = (3.5 + pulse * 3.0) * Math.min(invZ, 3.0);
+      const half = (baseR + pad) * springScale;
       const arm = HB.Math.clamp(half * 0.34, 9 * Math.min(invZ, 2.5), 28 * Math.min(invZ, 2.5));
 
       ctx.save();
       ctx.translate(b.x, b.y);
 
-      // Outer subtle glow pass
-      ctx.strokeStyle = `rgba(255, 92, 88, ${(0.28 + pulse * 0.2).toFixed(3)})`;
-      ctx.lineWidth = 3.8 * Math.min(invZ, 2.6);
+      // Outer subtle glow pass (brightens crisp white-coral during acquire snap)
+      ctx.strokeStyle = acquireFlash > 0.15
+        ? `rgba(255, 226, 210, ${(0.34 + acquireFlash * 0.55).toFixed(3)})`
+        : `rgba(255, 92, 88, ${(0.28 + pulse * 0.2).toFixed(3)})`;
+      ctx.lineWidth = (3.8 + acquireFlash * 2.2) * Math.min(invZ, 2.6);
       ctx.lineCap = 'square';
       const drawCorners = () => {
         ctx.beginPath();
@@ -5115,7 +5462,9 @@
       drawCorners();
 
       // Crisp bright inner corner brackets
-      ctx.strokeStyle = `rgba(255, 118, 102, ${(0.78 + pulse * 0.2).toFixed(3)})`;
+      ctx.strokeStyle = acquireFlash > 0.2
+        ? `rgba(255, 248, 240, ${(0.85 + acquireFlash * 0.15).toFixed(3)})`
+        : `rgba(255, 118, 102, ${(0.78 + pulse * 0.2).toFixed(3)})`;
       ctx.lineWidth = 1.6 * Math.min(invZ, 2.6);
       drawCorners();
 

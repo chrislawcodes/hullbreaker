@@ -225,7 +225,9 @@
           trackedTargetId: null,
           trackedVx: 0,
           trackedVy: 0,
-          autoAimJitter: 0
+          autoAimJitter: 0,
+          barrelRecoil: 0,
+          barrelHeat: 0
         };
       });
 
@@ -258,6 +260,17 @@
       this.recoilVisual = 0;
       // Per-ship phase offset so thruster shimmer & Mach diamonds don't pulse in lockstep
       this.animPhase = Math.random() * HB.Math.TWO_PI;
+
+      // LoL-style delayed white "damage chunk" drain bar tracker
+      this.hullDrainVisual = this.hull;
+      this.hullDrainHoldTimer = 0;
+
+      // Smooth Q-Shield unzip/fold envelope (0 = folded, 1 = full arc deployed)
+      this.shieldDeployVisual = 0;
+
+      // Fighter / Bomber wingtip tapered contrail ribbon history (left & right tips)
+      this.wingTrails = [[], []];
+      this._wingTrailSampleTimer = 0;
 
       // Control inputs applied each tick by Player or AI
       this.controls = {
@@ -827,7 +840,10 @@
                 : 0;
             this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
           }
-          this.hitFlashTimer = 0.18;
+          if (bleedDamage > 0) {
+            this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
+          }
+          this.hitFlashTimer = 0.14;
           const minHullFloorCheck =
             this.isCaptureTarget && this.captureState !== 'captured'
               ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
@@ -879,6 +895,10 @@
         this.hull = Math.max(minHullFloor, this.hull - finalDamage);
       }
 
+      if (finalDamage > 0) {
+        this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, isContinuous ? 0.14 : 0.22);
+      }
+
       const minHullFloorCheck =
         this.isCaptureTarget && this.captureState !== 'captured'
           ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
@@ -889,9 +909,9 @@
         this._clearActiveChannels();
       }
       if (!isContinuous) {
-        this.hitFlashTimer = 0.16;
+        this.hitFlashTimer = 0.11;
       } else if (this.hitFlashTimer <= 0.02) {
-        this.hitFlashTimer = 0.06;
+        this.hitFlashTimer = 0.05;
       }
 
       const killed = this.hull <= 0;
@@ -920,6 +940,27 @@
         x: hitX,
         y: hitY
       };
+    }
+
+    _kickSlotRecoil(slot, weaponDef, fireAngle, camera) {
+      if (!slot || !weaponDef) return;
+      const isRapid = weaponDef.category === 'ballistic' || weaponDef.category === 'rotary';
+      const isHeavy =
+        weaponDef.id === 'railgun' ||
+        weaponDef.id === 'particle_lance' ||
+        weaponDef.id === 'plasma_mortar' ||
+        weaponDef.id === 'siege_torpedo' ||
+        weaponDef.category === 'kinetic' ||
+        weaponDef.category === 'flak';
+      const kick = isHeavy ? 1.0 : isRapid ? 0.56 : 0.82;
+      slot.barrelRecoil = Math.max(slot.barrelRecoil || 0, kick);
+      const heatStep = isRapid ? 0.14 : isHeavy ? 0.42 : 0.24;
+      slot.barrelHeat = Math.min(1, (slot.barrelHeat || 0) + heatStep);
+
+      if (this.isPlayer && camera && typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 350) {
+        const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 360, 1.8, 5.8);
+        camera.addImpulse(-Math.cos(fireAngle), -Math.sin(fireAngle), px);
+      }
     }
 
     /** Spawn projectile(s) from the slot's exact mount world pos & live worldAimAngle */
@@ -969,8 +1010,10 @@
             -Math.cos(baseAngle) * weaponDef.recoilImpulse,
             -Math.sin(baseAngle) * weaponDef.recoilImpulse
           );
-          this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.72));
+          const hullMult = this.def.shipClass === 'Frigate' ? 0.25 : this.def.shipClass === 'Corvette' ? 0.4 : 1.0;
+          this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.72 * hullMult));
         }
+        this._kickSlotRecoil(slot, weaponDef, baseAngle, camera);
 
         if (effects) {
           if (typeof effects.spawnShrapnelMuzzle === 'function') {
@@ -1030,16 +1073,18 @@
       });
       projectiles.push(proj);
 
+      const hullRecoilMult = this.def.shipClass === 'Frigate' ? 0.22 : this.def.shipClass === 'Corvette' ? 0.38 : 1.0;
       if (weaponDef.recoilImpulse > 0) {
         this.body.applyImpulse(
           -Math.cos(fireAngle) * weaponDef.recoilImpulse,
           -Math.sin(fireAngle) * weaponDef.recoilImpulse
         );
-        const kick = HB.Math.clamp(weaponDef.recoilImpulse / 1400, 0.24, 1.0);
+        const kick = HB.Math.clamp(weaponDef.recoilImpulse / 1400, 0.24, 1.0) * hullRecoilMult;
         this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, kick));
       } else {
-        this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.18));
+        this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.18 * hullRecoilMult));
       }
+      this._kickSlotRecoil(slot, weaponDef, fireAngle, camera);
 
       if (effects) {
         if (weaponDef.category === 'rotary' && typeof effects.spawnRotaryMuzzle === 'function') {
@@ -1346,6 +1391,7 @@
             -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
           );
         }
+        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
         this.pendingArcDischarges.push({
           slot,
           slotIndex,
@@ -1363,6 +1409,7 @@
             -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
           );
         }
+        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
         this.pendingConeDischarges.push({
           slot,
           slotIndex,
@@ -1648,8 +1695,32 @@
       }
 
       for (let i = 0; i < this.weapons.length; i++) {
-        if (this.weapons[i].cooldownTimer > 0) {
-          this.weapons[i].cooldownTimer = Math.max(0, this.weapons[i].cooldownTimer - dt);
+        const wSlot = this.weapons[i];
+        if (wSlot.cooldownTimer > 0) {
+          wSlot.cooldownTimer = Math.max(0, wSlot.cooldownTimer - dt);
+        }
+        if (wSlot.barrelRecoil > 0) {
+          wSlot.barrelRecoil = Math.max(0, wSlot.barrelRecoil - dt * 7.8);
+        }
+        if (wSlot.barrelHeat > 0) {
+          wSlot.barrelHeat = Math.max(0, wSlot.barrelHeat - dt * 0.45);
+        }
+        if (wSlot.beamActive) {
+          wSlot.barrelHeat = Math.min(1, (wSlot.barrelHeat || 0) + dt * 0.95);
+        }
+      }
+
+      // LoL-style delayed white damage-chunk drain bar smoothing
+      if (this.hull > (this.hullDrainVisual || 0)) {
+        this.hullDrainVisual = this.hull;
+        this.hullDrainHoldTimer = 0;
+      } else if (this.hullDrainVisual > this.hull) {
+        if (this.hullDrainHoldTimer > 0) {
+          this.hullDrainHoldTimer = Math.max(0, this.hullDrainHoldTimer - dt);
+        } else {
+          const gap = this.hullDrainVisual - this.hull;
+          const drainRate = Math.max(this.maxHull * 0.52, gap * 6.8);
+          this.hullDrainVisual = Math.max(this.hull, this.hullDrainVisual - drainRate * dt);
         }
       }
 
@@ -1687,6 +1758,7 @@
                 -Math.sin(sl.worldAimAngle) * sl.def.recoilImpulse
               );
             }
+            this._kickSlotRecoil(sl, sl.def, sl.worldAimAngle, camera);
             this.pendingLanceDischarges.push({
               slot: sl,
               slotIndex: i,
@@ -1797,6 +1869,13 @@
         if (this.shieldActive && !wasShieldActive && audio && !this.isOrbitalBase) {
           audio.playShieldEngage(this.def.scale, this.body.x, this.body.y, camera);
         }
+      }
+
+      // Smooth Q-Shield unzip (0->1 over ~0.15s) and fold-down (1->0 over ~0.10s)
+      if (this.shieldActive) {
+        this.shieldDeployVisual = Math.min(1, (this.shieldDeployVisual || 0) + dt * 6.8);
+      } else if ((this.shieldDeployVisual || 0) > 0) {
+        this.shieldDeployVisual = Math.max(0, this.shieldDeployVisual - dt * 10.5);
       }
 
       // --- Rotational Force / Angular Acceleration ---
@@ -2124,6 +2203,41 @@
       this.body.maxTurnRate = this.def.maxTurnRate * engineTurnCapMult;
       this.body.activeSpeedCap = (this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed) * engineSpdMult;
       this.body.integrate(dt, gravitySources);
+
+      // Smooth Fighter / Bomber wingtip contrail ribbons during hard banking turns or afterburner boost
+      if (
+        !this.isOrbitalBase &&
+        !this.isFreighter &&
+        (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber') &&
+        this.wingTrails
+      ) {
+        const spd = Math.hypot(this.body.vx, this.body.vy);
+        const bankAbs = Math.abs(this.bankVisual || 0);
+        const emitTrail = this.boosting || (spd > 135 && bankAbs > 0.24);
+        this._wingTrailSampleTimer = (this._wingTrailSampleTimer || 0) + dt;
+        if (emitTrail && this._wingTrailSampleTimer >= 0.016) {
+          this._wingTrailSampleTimer = 0;
+          const sc = this.def.scale || 1;
+          const wx = -12 * sc;
+          const wy = (this.def.shipClass === 'Bomber' ? 23.5 : 21.5) * sc;
+          const pL = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, wx, -wy);
+          const pR = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, wx, wy);
+          const intensity = this.boosting ? 1.0 : HB.Math.clamp((bankAbs - 0.18) * 1.45, 0.25, 0.85);
+          this.wingTrails[0].push({ x: pL.x, y: pL.y, life: 0.34, maxLife: 0.34, intensity, boost: this.boosting });
+          this.wingTrails[1].push({ x: pR.x, y: pR.y, life: 0.34, maxLife: 0.34, intensity, boost: this.boosting });
+          if (this.wingTrails[0].length > 18) this.wingTrails[0].shift();
+          if (this.wingTrails[1].length > 18) this.wingTrails[1].shift();
+        }
+        for (let s = 0; s < 2; s++) {
+          const arr = this.wingTrails[s];
+          for (let j = arr.length - 1; j >= 0; j--) {
+            arr[j].life -= dt;
+            if (arr[j].life <= 0) {
+              arr.splice(j, 1);
+            }
+          }
+        }
+      }
 
       // Keep worldAimAngle fresh after angular integration
       for (let i = 0; i < this.weapons.length; i++) {

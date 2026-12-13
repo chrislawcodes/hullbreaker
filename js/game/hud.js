@@ -1336,6 +1336,7 @@
       // Player vitals
       this.elPlayerHullText = document.getElementById('player-hull-text');
       this.elPlayerHullFill = document.getElementById('player-hull-fill');
+      this.elPlayerHullDrain = document.getElementById('player-hull-drain');
       this.elPlayerEnergyText = document.getElementById('player-energy-text');
       this.elPlayerEnergyFill = document.getElementById('player-energy-fill');
       this.elReactorTag = document.getElementById('reactor-state-tag');
@@ -1371,6 +1372,7 @@
       this.elEnemyAspect = document.getElementById('enemy-aspect');
       this.elEnemyHullText = document.getElementById('enemy-hull-text');
       this.elEnemyHullFill = document.getElementById('enemy-hull-fill');
+      this.elEnemyHullDrain = document.getElementById('enemy-hull-drain');
       this.elEnemyEnergyText = document.getElementById('enemy-energy-text');
       this.elEnemyEnergyFill = document.getElementById('enemy-energy-fill');
       this.elEnemyHeatText = document.getElementById('enemy-heat-text');
@@ -7402,9 +7404,17 @@
         }
       }
 
-      // Player Hull
+      // Player Hull (+ LoL-style delayed white damage-chunk drain bar)
       const pHullPct = HB.Math.clamp(player.hull / player.maxHull, 0, 1);
+      const pDrainPct = HB.Math.clamp(
+        (player.hullDrainVisual !== undefined ? player.hullDrainVisual : player.hull) / player.maxHull,
+        pHullPct,
+        1
+      );
       this.elPlayerHullText.textContent = `${Math.ceil(player.hull)} / ${player.maxHull}`;
+      if (this.elPlayerHullDrain) {
+        this.elPlayerHullDrain.style.width = `${(pDrainPct * 100).toFixed(1)}%`;
+      }
       this.elPlayerHullFill.style.width = `${(pHullPct * 100).toFixed(1)}%`;
       this.elPlayerHullFill.classList.toggle('warn', pHullPct <= 0.55 && pHullPct > 0.28);
       this.elPlayerHullFill.classList.toggle('critical', pHullPct <= 0.28);
@@ -7782,7 +7792,15 @@
       }
 
       const eHullPct = HB.Math.clamp(enemy.hull / enemy.maxHull, 0, 1);
+      const eDrainPct = HB.Math.clamp(
+        (enemy.hullDrainVisual !== undefined ? enemy.hullDrainVisual : enemy.hull) / enemy.maxHull,
+        eHullPct,
+        1
+      );
       this.elEnemyHullText.textContent = `${Math.ceil(enemy.hull)} / ${enemy.maxHull}`;
+      if (this.elEnemyHullDrain) {
+        this.elEnemyHullDrain.style.width = `${(eDrainPct * 100).toFixed(1)}%`;
+      }
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
 
       const enemyHasShield = !(enemy.def && enemy.def.hasShield === false);
