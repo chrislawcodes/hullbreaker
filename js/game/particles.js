@@ -20,6 +20,7 @@
       this.shieldShards = [];
       this.deathCascades = [];
       this.hulks = [];
+      this.lightFlashes = [];
       this.maxParticles = 760;
     }
 
@@ -33,6 +34,24 @@
       this.shieldShards.length = 0;
       this.deathCascades.length = 0;
       this.hulks.length = 0;
+      this.lightFlashes.length = 0;
+    }
+
+    /** Brief 2-6 frame additive world light wash (casts weapon/explosion glow across hulls & asteroids) */
+    spawnLightFlash(x, y, radius, color, life, intensity) {
+      if (this.lightFlashes.length >= 42) {
+        this.lightFlashes.shift();
+      }
+      const dur = life || 0.085;
+      this.lightFlashes.push({
+        x,
+        y,
+        radius: radius || 55,
+        color: color || '#ffd699',
+        life: dur,
+        maxLife: dur,
+        intensity: intensity !== undefined ? intensity : 0.42
+      });
     }
 
     spawnParticle(opts) {
@@ -226,6 +245,7 @@
     }
 
     spawnMuzzleFlash(x, y, angle, color, size) {
+      this.spawnLightFlash(x, y, Math.max(38, (size || 8) * 5.2), color || '#ffd699', 0.075, 0.34);
       const count = 4;
       for (let i = 0; i < count; i++) {
         const a = angle + HB.Math.randRange(-0.4, 0.4);
@@ -246,6 +266,7 @@
     }
 
     spawnBallisticMuzzle(x, y, angle, shipVx, shipVy, sideSign) {
+      this.spawnLightFlash(x, y, 42, '#ffbe66', 0.065, 0.28);
       // Crisp white-hot muzzle flash + brass sparks
       for (let i = 0; i < 3; i++) {
         const a = angle + HB.Math.randRange(-0.32, 0.32);
@@ -423,6 +444,7 @@
     }
 
     spawnHitBurst(x, y, normalAngle, color, count, ringRadius) {
+      this.spawnLightFlash(x, y, Math.max(44, (ringRadius || 20) * 2.5), color || '#ffb84d', 0.10, 0.36);
       for (let i = 0; i < count; i++) {
         const a = normalAngle + HB.Math.randRange(-1.1, 1.1);
         const spd = HB.Math.randRange(85, 275);
@@ -450,6 +472,7 @@
     spawnShipExplosion(x, y, primaryColor, shipScale) {
       const sc = HB.Math.clamp(shipScale || 1.0, 1.0, 6.0);
       const radMult = 1 + (sc - 1) * 0.42; // 1.0x Fighter, 1.84x Corvette, 3.1x Frigate
+      this.spawnLightFlash(x, y, 165 * radMult, '#ffb85c', 0.26 + (sc - 1) * 0.04, 0.62);
       const sparkCount = Math.round(28 + (sc - 1) * 9);
       const puffCount = Math.round(11 + (sc - 1) * 4);
       const debrisCount = Math.round(10 + (sc - 1) * 4);
@@ -911,7 +934,9 @@
         hitType: hitType || 'none'
       });
 
-      // Radial lens-burst ring at aperture
+      // Radial lens-burst ring & 3-frame dynamic light wash at aperture + impact
+      this.spawnLightFlash(x1, y1, 86, color || '#62e8ff', 0.14, 0.50);
+      this.spawnLightFlash(x2, y2, 108, color || '#62e8ff', 0.16, 0.55);
       this.spawnRing(x1, y1, 5, 42, '#9cf4ff', 0.22, 2.8);
       this.spawnRing(x1, y1, 3, 24, '#ffffff', 0.14, 2.0);
       const beamAngle = Math.atan2(y2 - y1, x2 - x1);
@@ -977,6 +1002,7 @@
     spawnPlasmaMortarBurst(x, y, splashRadius, color) {
       const r = splashRadius || 82;
       const c = color || '#22e3d0';
+      this.spawnLightFlash(x, y, r * 1.9, c, 0.22, 0.54);
       this.spawnRing(x, y, 10, r, c, 0.42, 4.0);
       this.spawnRing(x, y, 6, r * 0.72, '#8ef8ff', 0.32, 2.8);
       this.spawnRing(x, y, 4, r * 0.42, '#ffffff', 0.2, 2.2);
@@ -1001,6 +1027,7 @@
     /** Hot amber-white spinning-barrel muzzle flash + heavy brass sparks for MK-II Heavy Rotary */
     spawnRotaryMuzzle(x, y, angle, shipVx, shipVy, sideSign, spoolLevel) {
       const sp = HB.Math.clamp(spoolLevel || 0, 0, 1);
+      this.spawnLightFlash(x, y, 46 + sp * 22, '#ffae4c', 0.065, 0.28 + sp * 0.14);
       const count = sp > 0.5 ? 5 : 3;
       for (let i = 0; i < count; i++) {
         const a = angle + HB.Math.randRange(-0.42, 0.42);
@@ -1085,6 +1112,7 @@
     /** Massive fiery 112m seismic explosion for MK-II Siege Torpedo */
     spawnSiegeTorpedoExplosion(x, y, splashRadius) {
       const r = splashRadius || 112;
+      this.spawnLightFlash(x, y, r * 2.1, '#ff9842', 0.28, 0.65);
       this.spawnRing(x, y, 12, r, '#ff5232', 0.56, 4.8);
       this.spawnRing(x, y, 8, r * 0.72, '#ffb347', 0.42, 3.6);
       this.spawnRing(x, y, 5, r * 0.42, '#fff7d6', 0.26, 2.8);
@@ -1565,6 +1593,12 @@
             alpha: 0.45 * HB.Math.clamp(h.life / h.maxLife, 0, 1),
             shape: 'cel_puff'
           });
+        }
+      }
+      for (let i = this.lightFlashes.length - 1; i >= 0; i--) {
+        this.lightFlashes[i].life -= dt;
+        if (this.lightFlashes[i].life <= 0) {
+          this.lightFlashes.splice(i, 1);
         }
       }
     }

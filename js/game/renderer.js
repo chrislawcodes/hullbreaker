@@ -361,6 +361,151 @@
       ctx.restore();
     }
 
+    /** #4 — Brief 2-6 frame additive muzzle & explosion light washes illuminating ships & nearby asteroids */
+    _drawDynamicLightFlashes(ctx, lightFlashes) {
+      if (!lightFlashes || lightFlashes.length === 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < lightFlashes.length; i++) {
+        const lf = lightFlashes[i];
+        const frac = HB.Math.clamp(lf.life / Math.max(lf.maxLife, 0.001), 0, 1);
+        const alpha = lf.intensity * frac * frac;
+        if (alpha <= 0.01) continue;
+        const r = lf.radius * (0.78 + (1 - frac) * 0.35);
+        const grad = ctx.createRadialGradient(lf.x, lf.y, 1, lf.x, lf.y, r);
+        grad.addColorStop(0, lf.color);
+        grad.addColorStop(0.38, lf.color);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = HB.Math.clamp(alpha, 0, 0.72);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(lf.x, lf.y, r, 0, HB.Math.TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /** #6a — Ambient ship life: blinking red port / green starboard nav strobes + breathing reactor vent */
+    _drawShipAmbientLife(ctx, ship, scale) {
+      if (!ship || ship.isOrbitalBase) return;
+      const nowSec = performance.now() * 0.001;
+      const phase = (ship.animPhase || 0) * 0.37;
+      const cycle = (nowSec + phase) % 1.85;
+      const strobeOn = (cycle < 0.085) || (cycle > 0.175 && cycle < 0.255);
+
+      const cls = ship.def.shipClass;
+      const isFrig = cls === 'Frigate';
+      const isCorv = cls === 'Corvette';
+      const isBomb = cls === 'Bomber';
+      const isFreight = Boolean(ship.isFreighter);
+
+      // Wingtip / sponson coordinates in ship-local space
+      const sx = isFrig ? -14 : isCorv ? -6 : isFreight ? 16 : isBomb ? -9 * scale : -10 * scale;
+      const sy = isFrig ? 52 : isCorv ? 28 : isFreight ? 18 : isBomb ? 21 * scale : 19 * scale;
+      const dotR = isFrig ? 2.4 : isCorv ? 1.85 : 1.35;
+      const haloR = isFrig ? 11.5 : isCorv ? 8.2 : 5.8;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Subtle always-on running marker dots, flaring crisply on double-blink strobe beats
+      const markerAlpha = strobeOn ? 0.95 : 0.28;
+      // Port (Left, -Y): Aviation Red
+      const pGrad = ctx.createRadialGradient(sx, -sy, 0.4, sx, -sy, strobeOn ? haloR : haloR * 0.48);
+      pGrad.addColorStop(0, `rgba(255, 220, 220, ${markerAlpha.toFixed(3)})`);
+      pGrad.addColorStop(0.32, `rgba(255, 68, 78, ${(markerAlpha * 0.85).toFixed(3)})`);
+      pGrad.addColorStop(1, 'rgba(255, 48, 60, 0)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(sx, -sy, strobeOn ? haloR : haloR * 0.48, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      // Starboard (Right, +Y): Aviation Emerald Green
+      const sGrad = ctx.createRadialGradient(sx, sy, 0.4, sx, sy, strobeOn ? haloR : haloR * 0.48);
+      sGrad.addColorStop(0, `rgba(220, 255, 236, ${markerAlpha.toFixed(3)})`);
+      sGrad.addColorStop(0.32, `rgba(52, 238, 152, ${(markerAlpha * 0.85).toFixed(3)})`);
+      sGrad.addColorStop(1, 'rgba(34, 211, 130, 0)');
+      ctx.fillStyle = sGrad;
+      ctx.beginPath();
+      ctx.arc(sx, sy, strobeOn ? haloR : haloR * 0.48, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      if (strobeOn) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, -sy, dotR * 0.72, 0, HB.Math.TWO_PI);
+        ctx.arc(sx, sy, dotR * 0.72, 0, HB.Math.TWO_PI);
+        ctx.fill();
+      }
+
+      // Breathing reactor spine vent glow (synced to reactor energy & thermal state)
+      if (!isFreight) {
+        const enFrac = HB.Math.clamp((ship.energy || 0) / Math.max(ship.maxEnergy || 100, 1), 0.15, 1);
+        const breath = 0.58 + 0.42 * Math.sin(nowSec * (ship.runningHot ? 9.0 : 2.6) + (ship.animPhase || 0));
+        const vx = isFrig ? -46 : isCorv ? -20 : isBomb ? -11 * scale : -9 * scale;
+        const vr = isFrig ? 16 : isCorv ? 10.5 : 6.2 * scale;
+        const ventRgb = ship.overheated
+          ? '255, 118, 52'
+          : ship.runningHot
+            ? '255, 198, 86'
+            : ship.team === 'enemy'
+              ? '255, 156, 98'
+              : '96, 222, 255';
+        const vAlpha = (0.14 + 0.18 * enFrac * breath) * (ship.runningHot ? 1.45 : 1.0);
+        const vGrad = ctx.createRadialGradient(vx, 0, 0.5, vx, 0, vr);
+        vGrad.addColorStop(0, `rgba(255, 252, 240, ${(vAlpha * 1.15).toFixed(3)})`);
+        vGrad.addColorStop(0.45, `rgba(${ventRgb}, ${vAlpha.toFixed(3)})`);
+        vGrad.addColorStop(1, `rgba(${ventRgb}, 0)`);
+        ctx.fillStyle = vGrad;
+        ctx.beginPath();
+        ctx.arc(vx, 0, vr, 0, HB.Math.TWO_PI);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /** #6b — Directional atmospheric planet-bounce rim light on planet-facing ship edge */
+    _drawPlanetRimLight(ctx, ship, planets) {
+      if (!ship || !planets || planets.length === 0) return;
+      const b = ship.body;
+      let nearest = null;
+      let bestAlt = Infinity;
+      for (let i = 0; i < planets.length; i++) {
+        const pl = planets[i];
+        const dist = Math.hypot(pl.x - b.x, pl.y - b.y);
+        const alt = dist - (pl.radius || 40000);
+        if (alt < bestAlt && dist < (pl.gravityWellRadius || pl.radius + 36000)) {
+          bestAlt = alt;
+          nearest = pl;
+        }
+      }
+      if (!nearest) return;
+
+      const altFrac = HB.Math.clamp(1 - Math.max(0, bestAlt) / 26000, 0.24, 1.0);
+      const localAngle = Math.atan2(nearest.y - b.y, nearest.x - b.x) - b.angle;
+      const r = Math.max(18, b.radius * 0.96);
+      const span = 1.08;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      // Soft atmospheric bounce sheen
+      ctx.strokeStyle = `rgba(92, 214, 255, ${(0.22 * altFrac).toFixed(3)})`;
+      ctx.lineWidth = Math.max(4.5, r * 0.14);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.92, localAngle - span, localAngle + span);
+      ctx.stroke();
+
+      // Crisp pale-cyan sunlit limb edge highlight
+      ctx.strokeStyle = `rgba(204, 245, 255, ${(0.36 * altFrac).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.6, r * 0.045);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.95, localAngle - span * 0.72, localAngle + span * 0.72);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     render(world, camera) {
       const ctx = this.ctx;
       const sx = this.scaleX || this.dpr || 1;
@@ -403,7 +548,7 @@
 
       // Size-tiered 1-split Asteroid Field Terrain
       if (world.asteroids && world.asteroids.length > 0) {
-        this._drawAsteroids(ctx, world.asteroids, camera);
+        this._drawAsteroids(ctx, world.asteroids, camera, world.planets);
       }
 
       // Effects underneath ships (shockwave rings & Fighter/Bomber wingtip contrail ribbons)
@@ -470,8 +615,9 @@
         }
       }
 
-      // Shattered Q-Shield arc fragments
+      // Shattered Q-Shield arc fragments & dynamic 2-6 frame muzzle/explosion light washes
       this._drawShieldShards(ctx, world.effects.shieldShards);
+      this._drawDynamicLightFlashes(ctx, world.effects.lightFlashes);
 
       if (world.perimeter && world.perimeter.active) {
         this._drawCampaignPerimeterRing(ctx, world.perimeter, camera);
@@ -1877,6 +2023,12 @@
         }
       }
 
+      // 4b. Ambient Ship Life (red/green aviation nav strobes + breathing reactor vent) & Planet-Bounce Rim Light
+      this._drawShipAmbientLife(ctx, ship, scale);
+      if (planets && planets.length > 0) {
+        this._drawPlanetRimLight(ctx, ship, planets);
+      }
+
       // 5. Active Shield Arc(s) (1984 OVA Pinpoint Barrier Film VFX: smooth cubic-out unzip + faceted cel rim + localized impact crescents)
       const shieldVis = ship.shieldActive ? Math.max(ship.shieldDeployVisual || 0, 0.08) : ship.shieldDeployVisual || 0;
       if (ship.def.hasShield !== false && shieldVis > 0.02) {
@@ -2036,16 +2188,48 @@
         ctx.restore();
       }
 
-      // 5b. Active Per-Slot Weapon Charge Telegraphs (e.g., Twin Bow Railguns aiming lasers — occluded by Asteroids!)
+      // 5b. Crisp 4-Beat LoL Weapon Charge Telegraphs & Rotary Spool Halo (anchored at exact muzzle tip, occluded by Asteroids/Planets!)
       for (let wIdx = 0; wIdx < ship.weapons.length; wIdx++) {
         const sl = ship.weapons[wIdx];
+        if (!sl || sl.offline) continue;
+        const m = sl.mount;
+        const mx = m ? m.x : 26 * scale;
+        const my = m ? m.y : 0;
+        const ang = sl.localAimAngle || 0;
+        const muzzleX = !m
+          ? 8
+          : m.kind === 'hardpoint'
+            ? 21
+            : m.size === 'medium'
+              ? 33
+              : 16;
+
+        // Visible Rotary cannon spool-up glow right at the barrel tip
+        if (!sl.charge && sl.def && sl.def.fireMode === 'rotary' && (sl.spoolLevel || 0) > 0.18) {
+          const sp = HB.Math.clamp(sl.spoolLevel, 0, 1);
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(ang);
+          ctx.globalCompositeOperation = 'lighter';
+          const haloR = 7 + sp * 11;
+          const rg = ctx.createRadialGradient(muzzleX, 0, 1, muzzleX, 0, haloR);
+          rg.addColorStop(0, `rgba(255, 248, 220, ${(0.35 + sp * 0.55).toFixed(3)})`);
+          rg.addColorStop(0.5, `rgba(255, 146, 52, ${(0.25 + sp * 0.45).toFixed(3)})`);
+          rg.addColorStop(1, 'rgba(255, 96, 30, 0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(muzzleX, 0, haloR, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+
         if (!sl.charge) continue;
         const pct = HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1);
-        const mx = sl.mount ? sl.mount.x : 26 * scale;
-        const my = sl.mount ? sl.mount.y : 0;
-        const ang = sl.localAimAngle || 0;
+        const easeOut = 1 - Math.pow(1 - pct, 2.2);
         const isLance = sl.def.fireMode === 'flash_lance';
-        let beamLen = isLance ? sl.def.range || 1400 : (sl.def.range || 1400) * 0.72;
+        const isLockedFinal = pct >= 0.72;
+        let beamLen = isLance ? sl.def.range || 1400 : (sl.def.range || 1400) * 0.78;
         if (
           (asteroids && asteroids.length > 0) ||
           (planets && planets.length > 0)
@@ -2085,77 +2269,115 @@
         ctx.save();
         ctx.translate(mx, my);
         ctx.rotate(ang);
+        const invZ = 1 / Math.max(camera.getEffectiveZoom ? camera.getEffectiveZoom() : camera.zoom, 0.42);
+        const rgb = isLance
+          ? ship.team === 'player' ? '92, 234, 255' : '150, 224, 255'
+          : ship.team === 'player' ? '164, 232, 255' : '255, 118, 96';
 
+        // 1. Forward targeting laser sightline (dashed during charge -> solid bright LOCK line in final 28%)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         if (isLance) {
-          // Twin converging cyan prism sightlines narrowing onto exact firing axis
-          const lanceRgb = ship.team === 'player' ? '98, 232, 255' : '150, 224, 255';
-          const spreadAngle = (1 - pct) * 0.085;
-          const nearOff = (1 - pct) * 14;
-          ctx.strokeStyle = `rgba(${lanceRgb}, ${(0.22 + pct * 0.68).toFixed(3)})`;
-          ctx.lineWidth = (1.5 + pct * 1.4) / Math.max(camera.zoom, 0.45);
+          const spreadAngle = (1 - easeOut) * 0.095;
+          const nearOff = (1 - easeOut) * 16;
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.24 + pct * 0.72).toFixed(3)})`;
+          ctx.lineWidth = (1.6 + pct * 1.6) * invZ;
           ctx.beginPath();
-          ctx.moveTo(8, -nearOff);
-          ctx.lineTo(8 + Math.cos(-spreadAngle) * beamLen, -nearOff * 0.2 + Math.sin(-spreadAngle) * beamLen);
-          ctx.moveTo(8, nearOff);
-          ctx.lineTo(8 + Math.cos(spreadAngle) * beamLen, nearOff * 0.2 + Math.sin(spreadAngle) * beamLen);
+          ctx.moveTo(muzzleX, -nearOff);
+          ctx.lineTo(muzzleX + Math.cos(-spreadAngle) * beamLen, -nearOff * 0.2 + Math.sin(-spreadAngle) * beamLen);
+          ctx.moveTo(muzzleX, nearOff);
+          ctx.lineTo(muzzleX + Math.cos(spreadAngle) * beamLen, nearOff * 0.2 + Math.sin(spreadAngle) * beamLen);
           ctx.stroke();
 
-          // Faint central convergence lock beam as prism nears 100%
-          if (pct > 0.35) {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${((pct - 0.35) * 0.85).toFixed(3)})`;
-            ctx.lineWidth = (1.2 + pct * 1.5) / Math.max(camera.zoom, 0.45);
+          if (pct > 0.32) {
+            ctx.strokeStyle = `rgba(255, 255, 255, ${((pct - 0.32) * 1.15).toFixed(3)})`;
+            ctx.lineWidth = (1.2 + pct * 2.0) * invZ;
             ctx.beginPath();
-            ctx.moveTo(8, 0);
-            ctx.lineTo(8 + beamLen, 0);
+            ctx.moveTo(muzzleX, 0);
+            ctx.lineTo(muzzleX + beamLen, 0);
             ctx.stroke();
           }
-
-          // Contracting prism diamond + bright focal star
-          const prismR = 18 - pct * 11;
-          ctx.save();
-          ctx.translate(8, 0);
-          ctx.rotate(pct * Math.PI * 1.25);
-          ctx.strokeStyle = `rgba(${lanceRgb}, ${(0.45 + pct * 0.55).toFixed(3)})`;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(prismR, 0);
-          ctx.lineTo(0, prismR);
-          ctx.lineTo(-prismR, 0);
-          ctx.lineTo(0, -prismR);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.5 + pct * 0.5;
-          ctx.beginPath();
-          ctx.arc(8, 0, 2.8 + pct * 5.2, 0, HB.Math.TWO_PI);
-          ctx.fill();
         } else {
-          const beamColor = ship.team === 'player' ? '184, 236, 255' : '255, 132, 118';
+          if (!isLockedFinal) {
+            ctx.strokeStyle = `rgba(${rgb}, ${(0.22 + pct * 0.48).toFixed(3)})`;
+            ctx.lineWidth = (2.4 - pct * 0.8) * invZ;
+            ctx.setLineDash([12 * invZ, 7 * invZ]);
+            ctx.beginPath();
+            ctx.moveTo(muzzleX, 0);
+            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            // Final lock-on beat: solid outer beam + white-hot core sightline
+            const lockFrac = (pct - 0.72) / 0.28;
+            ctx.strokeStyle = `rgba(${rgb}, ${(0.62 + lockFrac * 0.36).toFixed(3)})`;
+            ctx.lineWidth = (3.4 + lockFrac * 1.6) * invZ;
+            ctx.beginPath();
+            ctx.moveTo(muzzleX, 0);
+            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.stroke();
 
-          ctx.strokeStyle = `rgba(${beamColor}, ${(0.18 + pct * 0.58).toFixed(3)})`;
-          ctx.lineWidth = (2.6 - pct * 1.4) / Math.max(camera.zoom, 0.45);
-          ctx.setLineDash([10, 7]);
-          ctx.beginPath();
-          ctx.moveTo(8, 0);
-          ctx.lineTo(8 + beamLen, 0);
-          ctx.stroke();
-          ctx.setLineDash([]);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 + lockFrac * 0.28).toFixed(3)})`;
+            ctx.lineWidth = (1.3 + lockFrac * 0.9) * invZ;
+            ctx.beginPath();
+            ctx.moveTo(muzzleX, 0);
+            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.stroke();
+          }
+        }
 
-          const ringR = 16 - pct * 11;
-          ctx.strokeStyle = `rgba(${beamColor}, ${(0.35 + pct * 0.65).toFixed(3)})`;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(8, 0, Math.max(2, ringR), 0, HB.Math.TWO_PI);
-          ctx.stroke();
+        // 2. Additive bloom glow + shrinking convergence ring + 4 inward-pulling anime charge streaks
+        const bloomR = 14 + pct * 24;
+        const bGrad = ctx.createRadialGradient(muzzleX, 0, 1, muzzleX, 0, bloomR);
+        bGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.55 + pct * 0.45).toFixed(3)})`);
+        bGrad.addColorStop(0.38, `rgba(${rgb}, ${(0.36 + pct * 0.48).toFixed(3)})`);
+        bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.arc(muzzleX, 0, bloomR, 0, HB.Math.TWO_PI);
+        ctx.fill();
 
+        const outerR = Math.max(5.5, 34 - easeOut * 27);
+        ctx.strokeStyle = `rgba(${rgb}, ${(0.38 + pct * 0.62).toFixed(3)})`;
+        ctx.lineWidth = isLockedFinal ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.arc(muzzleX, 0, outerR, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        // 4 inward-rushing energy streaks pulling into the muzzle core
+        const streakInner = Math.max(3, outerR * 0.36);
+        const streakOuter = outerR + 7 * (1 - pct * 0.5);
+        ctx.strokeStyle = `rgba(255, 252, 240, ${(0.45 + pct * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        const rotBase = pct * Math.PI * 1.4;
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const sa = rotBase + k * (Math.PI * 0.5);
+          ctx.moveTo(muzzleX + Math.cos(sa) * streakOuter, Math.sin(sa) * streakOuter);
+          ctx.lineTo(muzzleX + Math.cos(sa) * streakInner, Math.sin(sa) * streakInner);
+        }
+        ctx.stroke();
+
+        // 3. Incandescent focal muzzle orb + crisp cross-glint on final lock beat
+        const orbR = 3.2 + pct * 6.2;
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.65 + pct * 0.35;
+        ctx.beginPath();
+        ctx.arc(muzzleX, 0, orbR, 0, HB.Math.TWO_PI);
+        ctx.fill();
+
+        if (isLockedFinal) {
+          const gLen = 14 + ((pct - 0.72) / 0.28) * 14;
           ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.45 + pct * 0.55;
           ctx.beginPath();
-          ctx.arc(8, 0, 2.4 + pct * 4.4, 0, HB.Math.TWO_PI);
+          ctx.moveTo(muzzleX - gLen, 0);
+          ctx.lineTo(muzzleX, -2.2);
+          ctx.lineTo(muzzleX + gLen, 0);
+          ctx.lineTo(muzzleX, 2.2);
+          ctx.closePath();
           ctx.fill();
         }
+        ctx.restore();
         ctx.restore();
       }
 
@@ -2497,53 +2719,86 @@
       const rawRec = HB.Math.clamp(sl.barrelRecoil || 0, 0, 1);
       // Cubic snap-in / smooth spring-return barrel kick
       const recEase = rawRec * rawRec;
+      const chargePct = sl.charge
+        ? HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1)
+        : 0;
+      const isChargeGun = Boolean(
+        sl.def && (sl.def.chargeTime > 0 || sl.def.fireMode === 'flash_lance' || sl.def.id === 'railgun')
+      );
+      const isMissilePod = Boolean(
+        sl.def && (sl.def.category === 'ordnance' || sl.def.category === 'torpedo' || sl.def.category === 'mlrs')
+      );
 
       ctx.save();
       ctx.translate(m.x, m.y);
       ctx.rotate(sl.localAimAngle || 0);
+      // +16% bolder weapon presence so turrets & charging barrels read clearly off capital decks
+      if (!isBaseStyle) {
+        ctx.scale(1.16, 1.16);
+      }
 
       if (m.kind === 'hardpoint') {
         // Fixed Medium Bow Cannon Housing — hand-inked 2-tone cel plating + recoiling twin heavy barrels
         const bKick = recEase * 4.2;
+        const bLen = isChargeGun ? 15.0 : isMissilePod ? 10.0 : 12.2;
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.8;
-        ctx.fillRect(-7.5, -5.8, 14.5, 11.6);
-        ctx.strokeRect(-7.5, -5.8, 14.5, 11.6);
+        ctx.lineWidth = 1.9;
+        ctx.fillRect(-7.5, -6.2, 15.0, 12.4);
+        ctx.strokeRect(-7.5, -6.2, 15.0, 12.4);
 
         // Sunlit top cel bevel
         if (!isFlashing) {
           ctx.fillStyle = pal.base;
-          ctx.fillRect(-6.5, -4.8, 12.5, 5.2);
+          ctx.fillRect(-6.5, -5.2, 13.0, 5.4);
           ctx.fillStyle = pal.trim;
-          ctx.fillRect(-6.5, -4.8, 3.2, 9.6);
+          ctx.fillRect(-6.5, -5.2, 3.4, 10.4);
         }
 
-        // Inked recoiling twin barrels
+        // Inked recoiling twin barrels (or armored missile pod cells)
         const barrelCol = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
         ctx.fillStyle = barrelCol;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.25;
-        ctx.fillRect(5 - bKick, -3.7, 11.5, 2.7);
-        ctx.strokeRect(5 - bKick, -3.7, 11.5, 2.7);
-        ctx.fillRect(5 - bKick, 1.0, 11.5, 2.7);
-        ctx.strokeRect(5 - bKick, 1.0, 11.5, 2.7);
-
-        if (heat > 0.14 && !isFlashing) {
-          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
-          ctx.fillRect(6.5 - bKick, -3.7, 9.5, 7.4);
+        ctx.lineWidth = 1.3;
+        if (isMissilePod) {
+          ctx.fillRect(4 - bKick * 0.5, -5.0, bLen, 10.0);
+          ctx.strokeRect(4 - bKick * 0.5, -5.0, bLen, 10.0);
+          ctx.fillStyle = sl.def.color;
+          ctx.fillRect(6 - bKick * 0.5, -3.5, 4.5, 2.5);
+          ctx.fillRect(6 - bKick * 0.5, 1.0, 4.5, 2.5);
+        } else {
+          ctx.fillRect(5 - bKick, -4.1, bLen, 2.9);
+          ctx.strokeRect(5 - bKick, -4.1, bLen, 2.9);
+          ctx.fillRect(5 - bKick, 1.2, bLen, 2.9);
+          ctx.strokeRect(5 - bKick, 1.2, bLen, 2.9);
         }
 
-        // Weapon core lens + crisp group pip
+        // Live glowing accelerator channel along barrels while charging
+        if (chargePct > 0.02 && !isFlashing) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = sl.def.color || '#62e8ff';
+          ctx.globalAlpha = 0.45 + chargePct * 0.55;
+          ctx.fillRect(4, -1.6, (bLen + 2) * (0.25 + chargePct * 0.75), 3.2);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.35 + chargePct * 0.65;
+          ctx.fillRect(5, -0.8, (bLen + 1) * chargePct, 1.6);
+          ctx.restore();
+        } else if (heat > 0.14 && !isFlashing) {
+          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
+          ctx.fillRect(6.5 - bKick, -4.0, bLen - 2, 8.0);
+        }
+
+        // Bright weapon core emitter lens + crisp group pip
         ctx.fillStyle = sl.def.color;
-        ctx.fillRect(0.8, -1.7, 4.6, 3.4);
+        ctx.fillRect(0.6, -2.0, 5.2, 4.0);
         ctx.strokeStyle = grpColor;
-        ctx.lineWidth = 1.1;
-        ctx.strokeRect(-7.5, -5.8, 14.5, 11.6);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-7.5, -6.2, 15.0, 12.4);
       } else if (m.size === 'medium') {
         // Heavy Rotating Twin-Barrel Medium Turret Barbette (Frigate / Bastion / Outpost)
-        const barbR = isBaseStyle ? 12.5 : 14.5;
-        const bKick = recEase * (isBaseStyle ? 4.4 : 5.4);
+        const barbR = isBaseStyle ? 12.5 : 14.8;
+        const bKick = recEase * (isBaseStyle ? 4.4 : 5.6);
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 2.0;
@@ -2553,26 +2808,45 @@
         ctx.stroke();
 
         // Twin heavy inked barrels sliding inside stationary recoil sleeves
-        const bLen = isBaseStyle ? 17.5 : 20.5;
-        const bY = isBaseStyle ? 5.2 : 6.1;
-        const bH = isBaseStyle ? 3.2 : 3.6;
+        const bLen = (isBaseStyle ? 17.5 : 21.5) * (isChargeGun ? 1.22 : isMissilePod ? 0.78 : 1.0);
+        const bY = isBaseStyle ? 5.2 : 6.3;
+        const bH = isBaseStyle ? 3.2 : 3.8;
         ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.35;
-        ctx.fillRect(7 - bKick, -bY, bLen, bH);
-        ctx.strokeRect(7 - bKick, -bY, bLen, bH);
-        ctx.fillRect(7 - bKick, bY - bH, bLen, bH);
-        ctx.strokeRect(7 - bKick, bY - bH, bLen, bH);
+        ctx.lineWidth = 1.4;
+        if (isMissilePod) {
+          ctx.fillRect(6 - bKick * 0.45, -bY - 0.8, bLen, bY * 2 + 1.6);
+          ctx.strokeRect(6 - bKick * 0.45, -bY - 0.8, bLen, bY * 2 + 1.6);
+          ctx.fillStyle = sl.def.color;
+          ctx.fillRect(9 - bKick * 0.45, -bY + 0.8, 6.2, 3.0);
+          ctx.fillRect(9 - bKick * 0.45, bY - 3.8, 6.2, 3.0);
+        } else {
+          ctx.fillRect(7 - bKick, -bY, bLen, bH);
+          ctx.strokeRect(7 - bKick, -bY, bLen, bH);
+          ctx.fillRect(7 - bKick, bY - bH, bLen, bH);
+          ctx.strokeRect(7 - bKick, bY - bH, bLen, bH);
 
-        if (!isFlashing) {
-          ctx.fillStyle = pal.sleeve;
-          ctx.fillRect(7.5, -bY - 0.5, 6.8, bH + 1.0);
-          ctx.strokeRect(7.5, -bY - 0.5, 6.8, bH + 1.0);
-          ctx.fillRect(7.5, bY - bH - 0.5, 6.8, bH + 1.0);
-          ctx.strokeRect(7.5, bY - bH - 0.5, 6.8, bH + 1.0);
+          if (!isFlashing) {
+            ctx.fillStyle = pal.sleeve;
+            ctx.fillRect(7.5, -bY - 0.5, 6.8, bH + 1.0);
+            ctx.strokeRect(7.5, -bY - 0.5, 6.8, bH + 1.0);
+            ctx.fillRect(7.5, bY - bH - 0.5, 6.8, bH + 1.0);
+            ctx.strokeRect(7.5, bY - bH - 0.5, 6.8, bH + 1.0);
+          }
         }
 
-        if (heat > 0.14 && !isFlashing) {
+        // Live glowing accelerator plasma channel between heavy rails while charging
+        if (chargePct > 0.02 && !isFlashing) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = sl.def.color || '#62e8ff';
+          ctx.globalAlpha = 0.5 + chargePct * 0.5;
+          ctx.fillRect(8, -2.5, (bLen + 1) * (0.22 + chargePct * 0.78), 5.0);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.4 + chargePct * 0.6;
+          ctx.fillRect(9, -1.1, bLen * chargePct, 2.2);
+          ctx.restore();
+        } else if (heat > 0.14 && !isFlashing) {
           ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
           ctx.fillRect(10 - bKick, -bY - 0.4, bLen - 3, bY * 2 + 0.8);
         }
@@ -2619,26 +2893,34 @@
           ctx.stroke();
         }
 
-        // Weapon energy/ordnance core lens
-        ctx.fillStyle = sl.def.color;
+        // Bright weapon energy/ordnance core lens (pulses incandescent during charge)
+        ctx.fillStyle = chargePct > 0.35 ? '#ffffff' : sl.def.color;
         ctx.strokeStyle = pal.ink;
-        ctx.lineWidth = 1.0;
-        ctx.fillRect(-3 * s, -3.0 * s, 8.2 * s, 6.0 * s);
-        ctx.strokeRect(-3 * s, -3.0 * s, 8.2 * s, 6.0 * s);
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(-3.4 * s, -3.4 * s, 9.0 * s, 6.8 * s);
+        ctx.strokeRect(-3.4 * s, -3.4 * s, 9.0 * s, 6.8 * s);
       } else {
         // Compact Rotating Small PD Turret (Corvette / Frigate / Base)
-        const rad = isBaseStyle ? 6.2 : 6.6;
+        const rad = isBaseStyle ? 6.2 : 6.8;
         const bKick = recEase * 3.0;
+        const bLen = isChargeGun ? 13.5 : 11.5;
 
         // Inked recoiling tracking barrel
         ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.3 ? '#ffc478' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.2;
-        ctx.fillRect(2 - bKick, -1.9, 10.8, 3.8);
-        ctx.strokeRect(2 - bKick, -1.9, 10.8, 3.8);
-        if (heat > 0.18 && !isFlashing) {
+        ctx.lineWidth = 1.25;
+        ctx.fillRect(2 - bKick, -2.1, bLen, 4.2);
+        ctx.strokeRect(2 - bKick, -2.1, bLen, 4.2);
+        if (chargePct > 0.02 && !isFlashing) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = sl.def.color || '#62e8ff';
+          ctx.globalAlpha = 0.5 + chargePct * 0.5;
+          ctx.fillRect(3, -1.4, bLen * chargePct, 2.8);
+          ctx.restore();
+        } else if (heat > 0.18 && !isFlashing) {
           ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.65).toFixed(3)})`;
-          ctx.fillRect(5.5 - bKick, -1.9, 7.2, 3.8);
+          ctx.fillRect(5.5 - bKick, -2.0, bLen - 3.5, 4.0);
         }
 
         // Hand-inked 2-tone cel cupola
@@ -4424,9 +4706,23 @@
             ctx.stroke();
           }
         } else if (w.trailStyle === 'mortar') {
-          // Restrained 1984 OVA deep-emerald/teal Plasma Mortar shell (dark-inked rim, calm glow)
+          // Restrained 1984 OVA deep-emerald/teal Plasma Mortar shell + crisp LoL-style splash danger ring
           const pulse = 1 + 0.08 * Math.sin(p.age * 14);
           const r = w.projectileRadius * pulse;
+          const splashR = w.splashRadius || 82;
+          const warnPulse = 0.5 + 0.5 * Math.sin(p.age * 16);
+          ctx.save();
+          ctx.strokeStyle =
+            p.team === 'enemy'
+              ? `rgba(255, 118, 92, ${(0.22 + warnPulse * 0.16).toFixed(3)})`
+              : `rgba(34, 227, 208, ${(0.18 + warnPulse * 0.14).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, splashR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
 
           const grad = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.6);
           grad.addColorStop(0, 'rgba(34, 227, 208, 0.38)');
@@ -5922,10 +6218,11 @@
     }
 
     /** Render 1984 OVA Hand-Inked 3-Tone Cel Asteroids (Giant Monoliths, Fractured Rocks w/ cracks, Split Chunks) */
-    _drawAsteroids(ctx, asteroids, camera) {
+    _drawAsteroids(ctx, asteroids, camera, planets) {
       const bounds = camera.getVisibleWorldBounds(280);
       const invZoom = 1 / Math.max(camera.zoom, 0.25);
       const sunAngleWorld = -2.25; // Consistent NW key-light matching planets & ships
+      const hasPlanets = Boolean(planets && planets.length > 0);
 
       for (let i = 0; i < asteroids.length; i++) {
         const ast = asteroids[i];
@@ -6062,6 +6359,26 @@
               ctx.restore();
             }
             ctx.restore();
+          }
+
+          // 3b. Subtle directional planet-bounce rim highlight when orbiting near a planet
+          if (hasPlanets) {
+            const pl = planets[0];
+            const dist = Math.hypot(pl.x - ax, pl.y - ay);
+            const alt = dist - (pl.radius || 40000);
+            if (dist < (pl.gravityWellRadius || pl.radius + 36000)) {
+              const altFrac = HB.Math.clamp(1 - Math.max(0, alt) / 26000, 0.2, 0.9);
+              const toPl = Math.atan2(pl.y - ay, pl.x - ax);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = `rgba(96, 214, 255, ${(0.20 * altFrac).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2.6, r * 0.085);
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.95, toPl - 0.92, toPl + 0.92);
+              ctx.stroke();
+              ctx.restore();
+            }
           }
 
           // 4. Crisp OVA Hit Flash Flare when struck
