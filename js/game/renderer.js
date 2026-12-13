@@ -1638,7 +1638,12 @@
     _drawShip(ctx, ship, camera, asteroids, planets) {
       const b = ship.body;
       const scale = ship.def.scale;
-      const frontHalf = ship.def.frontArcHalfAngle;
+      const frontHalf =
+        ship.shieldArcVisualRad > 0.01
+          ? ship.shieldArcVisualRad
+          : typeof ship.getActiveShieldHalfAngle === 'function'
+            ? ship.getActiveShieldHalfAngle()
+            : ship.def.frontArcHalfAngle;
 
       ctx.save();
       ctx.translate(b.x, b.y);
@@ -2027,6 +2032,36 @@
       this._drawShipAmbientLife(ctx, ship, scale);
       if (planets && planets.length > 0) {
         this._drawPlanetRimLight(ctx, ship, planets);
+      }
+
+      // 4c. EMP DISRUPTED electric cyan arc crackle (-35% turn rate & turret traverse speed)
+      if ((ship.disruptedTimer || 0) > 0.02) {
+        const t = Date.now() * 0.018;
+        const rad = b.radius * 0.85;
+        const fade = HB.Math.clamp(ship.disruptedTimer / 0.5, 0.35, 1.0);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#62e8ff';
+        ctx.lineWidth = Math.max(1.5, 1.8 * Math.min(scale * 0.55, 1.6));
+        ctx.globalAlpha = 0.72 * fade;
+        const boltCount = scale >= 3 ? 4 : 2;
+        for (let bi = 0; bi < boltCount; bi++) {
+          const a0 = (bi / boltCount) * HB.Math.TWO_PI + Math.sin(t + bi * 2.1) * 0.45;
+          const a1 = a0 + 0.75;
+          ctx.beginPath();
+          for (let s = 0; s <= 4; s++) {
+            const f = s / 4;
+            const ang = a0 + (a1 - a0) * f;
+            const jitter = s === 0 || s === 4 ? 0 : Math.sin(t * 2.7 + bi * 5 + s * 3.1) * (rad * 0.18);
+            const rr = rad + jitter;
+            const px = Math.cos(ang) * rr;
+            const py = Math.sin(ang) * rr;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // 5. Active Shield Arc(s) (1984 OVA Pinpoint Barrier Film VFX: smooth cubic-out unzip + faceted cel rim + localized impact crescents)
@@ -5885,43 +5920,170 @@
       ctx.restore();
     }
 
-    /** Subtle world-space turret convergence cursor cue for Corvettes & Frigates */
+    /**
+     * World-of-Warships style Naval Broadside Reticle & Active-Arc Hull Wedge:
+     * - Draws subtle active-arc firing sector(s) around player Corvette/Frigate ONLY for manual turrets whose arc covers the cursor.
+     * - Draws crisp turret bearing pips orbiting the aim reticle:
+     *   ● Solid glowing dot = In arc + aimed (< 10°) + loaded & ready to fire
+     *   ○ Hollow crisp ring = In arc, turret still slewing onto cursor
+     *   ◔ Radial reload pie = Reloading magazine or salvo cooldown
+     *   · Faint slate tick  = Out of firing arc
+     *   × Dim red cross     = Mount knocked offline
+     */
     _drawTurretAimReticle(ctx, player, camera) {
       const ax = player.controls.aimWorldX;
       const ay = player.controls.aimWorldY;
       if (ax === null || ay === null) return;
       const invZ = 1 / Math.max(camera.zoom, 0.28);
-      const r = 10 * invZ;
+      const r = 11.5 * invZ;
 
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.strokeStyle = 'rgba(82, 229, 183, 0.55)';
-      ctx.lineWidth = 1.35 * invZ;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
-      ctx.stroke();
-
-      // Bearing pips for each manual turret showing whether it can bear on cursor (color-coded LMB/RMB)
-      const manualTurrets = [];
+      const manualSlots = [];
       for (let i = 0; i < player.weapons.length; i++) {
         const sl = player.weapons[i];
-        if (!sl.mount || sl.mount.kind !== 'turret' || sl.controlGroup === 'auto') continue;
-        manualTurrets.push(sl);
+        if (!sl.mount || sl.controlGroup === 'auto') continue;
+        manualSlots.push(sl);
       }
-      const total = manualTurrets.length;
+
+      // 1. Subtle Active-Arc Hull Wedge around player Corvette/Frigate for manual turrets that can bear on cursor
+      if (
+        player.def &&
+        (player.def.shipClass === 'Corvette' || player.def.shipClass === 'Frigate') &&
+        manualSlots.length > 0
+      ) {
+        ctx.save();
+        ctx.translate(player.body.x, player.body.y);
+        ctx.rotate(player.body.angle);
+        const wedgeInner = player.body.radius * 0.92;
+        const wedgeOuter = (player.def.shieldRadius || player.body.radius + 26) + (player.def.shipClass === 'Frigate' ? 68 : 48);
+        for (let i = 0; i < manualSlots.length; i++) {
+          const sl = manualSlots[i];
+          if (sl.offline || !sl.canBearOnCursor || sl.mount.kind !== 'turret') continue;
+          const arcW = sl.mount.arcWidth || Math.PI;
+          if (arcW >= Math.PI * 1.92) continue;
+          const cA = sl.mount.arcCenter || 0;
+          const halfA = arcW * 0.5;
+          const isPrimary = sl.controlGroup === 'primary';
+          const fillRgba = isPrimary ? 'rgba(76, 201, 240, 0.055)' : 'rgba(82, 229, 183, 0.065)';
+          const edgeRgba = isPrimary ? 'rgba(76, 201, 240, 0.24)' : 'rgba(82, 229, 183, 0.28)';
+
+          ctx.fillStyle = fillRgba;
+          ctx.beginPath();
+          ctx.arc(0, 0, wedgeOuter, cA - halfA, cA + halfA);
+          ctx.arc(0, 0, wedgeInner, cA + halfA, cA - halfA, true);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = edgeRgba;
+          ctx.lineWidth = Math.max(1.0, 1.2 * invZ);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(cA - halfA) * wedgeInner, Math.sin(cA - halfA) * wedgeInner);
+          ctx.lineTo(Math.cos(cA - halfA) * wedgeOuter, Math.sin(cA - halfA) * wedgeOuter);
+          ctx.moveTo(Math.cos(cA + halfA) * wedgeInner, Math.sin(cA + halfA) * wedgeInner);
+          ctx.lineTo(Math.cos(cA + halfA) * wedgeOuter, Math.sin(cA + halfA) * wedgeOuter);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. Aim Reticle + World-of-Warships Bearing Pips
+      ctx.save();
+      ctx.translate(ax, ay);
+
+      // Subtle crosshair ticks
+      ctx.strokeStyle = 'rgba(200, 232, 255, 0.52)';
+      ctx.lineWidth = 1.25 * invZ;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
+      ctx.moveTo(-r - 3 * invZ, 0);
+      ctx.lineTo(-r + 2.5 * invZ, 0);
+      ctx.moveTo(r - 2.5 * invZ, 0);
+      ctx.lineTo(r + 3 * invZ, 0);
+      ctx.moveTo(0, -r - 3 * invZ);
+      ctx.lineTo(0, -r + 2.5 * invZ);
+      ctx.moveTo(0, r - 2.5 * invZ);
+      ctx.lineTo(0, r + 3 * invZ);
+      ctx.stroke();
+
+      const total = manualSlots.length;
+      const orbitR = r + 7.5 * invZ;
       for (let pipIdx = 0; pipIdx < total; pipIdx++) {
-        const sl = manualTurrets[pipIdx];
+        const sl = manualSlots[pipIdx];
+        const w = sl.def;
         const angle =
           total <= 2
-            ? -Math.PI * 0.5 + pipIdx * 0.55 - 0.275
+            ? -Math.PI * 0.5 + (pipIdx === 0 ? -0.42 : 0.42)
             : -Math.PI * 0.5 + (pipIdx / total) * HB.Math.TWO_PI;
-        const px = Math.cos(angle) * (r + 5.5 * invZ);
-        const py = Math.sin(angle) * (r + 5.5 * invZ);
+        const px = Math.cos(angle) * orbitR;
+        const py = Math.sin(angle) * orbitR;
+        const pipR = (sl.mount.size === 'medium' ? 3.4 : 2.6) * invZ;
         const activeCol = sl.controlGroup === 'primary' ? '#4cc9f0' : '#52e5b7';
-        ctx.fillStyle = sl.canBearOnCursor ? activeCol : 'rgba(148, 175, 206, 0.32)';
-        ctx.beginPath();
-        ctx.arc(px, py, (sl.mount.size === 'medium' ? 2.6 : 2.1) * invZ, 0, HB.Math.TWO_PI);
-        ctx.fill();
+
+        if (sl.offline) {
+          // Knocked offline: dim red ×
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+          ctx.lineWidth = 1.4 * invZ;
+          ctx.beginPath();
+          ctx.moveTo(px - pipR * 0.75, py - pipR * 0.75);
+          ctx.lineTo(px + pipR * 0.75, py + pipR * 0.75);
+          ctx.moveTo(px + pipR * 0.75, py - pipR * 0.75);
+          ctx.lineTo(px - pipR * 0.75, py + pipR * 0.75);
+          ctx.stroke();
+          continue;
+        }
+
+        if (!sl.canBearOnCursor) {
+          // Out of firing arc: faint slate dash tick
+          ctx.fillStyle = 'rgba(148, 175, 206, 0.28)';
+          ctx.beginPath();
+          ctx.arc(px, py, pipR * 0.55, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          continue;
+        }
+
+        // Compute reload / salvo cooldown progress (0 -> 1 ready)
+        let reloadFrac = 1;
+        if ((sl.reloadTimer || 0) > 0 && w && w.reloadTime > 0) {
+          reloadFrac = HB.Math.clamp(1 - sl.reloadTimer / w.reloadTime, 0, 1);
+        } else if ((sl.cooldownTimer || 0) > 0.14 && w && (w.cooldown || 0) > 0.35) {
+          reloadFrac = HB.Math.clamp(1 - sl.cooldownTimer / w.cooldown, 0, 1);
+        }
+
+        if (reloadFrac < 0.99) {
+          // Reloading / cooling down: radial pie ◔
+          ctx.strokeStyle = 'rgba(148, 175, 206, 0.45)';
+          ctx.lineWidth = 1.15 * invZ;
+          ctx.beginPath();
+          ctx.arc(px, py, pipR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          ctx.strokeStyle = w && w.zeroEnergy ? '#fbbf24' : activeCol;
+          ctx.lineWidth = 1.85 * invZ;
+          ctx.beginPath();
+          ctx.arc(px, py, pipR, -Math.PI * 0.5, -Math.PI * 0.5 + reloadFrac * HB.Math.TWO_PI);
+          ctx.stroke();
+          continue;
+        }
+
+        const isSlewing = sl.mount.kind === 'turret' && (sl.aimErrorRad || 0) > 0.18;
+        if (isSlewing) {
+          // In arc, slewing onto cursor: hollow crisp ring ○
+          ctx.strokeStyle = activeCol;
+          ctx.lineWidth = 1.65 * invZ;
+          ctx.beginPath();
+          ctx.arc(px, py, pipR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+        } else {
+          // In arc + aimed + loaded & READY: solid glowing dot ●
+          ctx.fillStyle = activeCol;
+          ctx.beginPath();
+          ctx.arc(px, py, pipR, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(px, py, pipR * 0.42, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }

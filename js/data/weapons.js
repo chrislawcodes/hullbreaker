@@ -953,48 +953,77 @@
   ];
 
   // Physical turret traverse multipliers by weapon weight/role (multiplies turret mount base turnRate):
-  // - Nimble Anti-Swarm Mediums (1.5x): Flak, Multi-Arc, Repulsor (~2.0 rad/s on Frigate)
-  // - Standard Mediums (1.0x): Heavy Rotary, Laser, Siphon, MLRS, Vortex (~1.35 rad/s on Frigate)
-  // - Heavy Capital Mediums (0.60x): Railgun, Particle Lance, Siege Torpedo, Plasma Mortar (~0.81 rad/s on Frigate)
+  // - Small (S) mounts track Fighters, Bombers & Missiles cleanly (~260°-320°/s)
+  // - Medium (M) mounts are deliberate anti-ship naval batteries (~35°-52°/s) — too slow to track slashing fighters!
   const WEAPON_TRAVERSE_MULT = {
-    // Small Turret Weapons
-    ballistic_stream: 1.15,
-    shrapnel_cone: 1.15,
-    plasma_cannon: 1.05,
-    energy_orb: 0.95,
-    dumbfire_rocket: 0.95,
-    swarm_missile: 0.82,
-    drift_mine: 0.82,
-    // Medium Turret Weapons
-    flak_cannon: 1.50,
-    multi_arc_cannon: 1.50,
-    repulsor_cone: 1.50,
-    heavy_rotary: 1.00,
-    channeled_laser: 1.00,
-    siphon_tether: 1.00,
-    mlrs_barrage: 1.00,
-    gravity_vortex: 1.00,
-    railgun: 0.60,
-    particle_lance: 0.60,
-    siege_torpedo: 0.60,
-    plasma_mortar: 0.60
+    // Small Turret Weapons (fast anti-fighter / PD tracking)
+    ballistic_stream: 1.18,
+    shrapnel_cone: 1.18,
+    plasma_cannon: 1.08,
+    energy_orb: 0.96,
+    dumbfire_rocket: 0.96,
+    swarm_missile: 0.85,
+    drift_mine: 0.85,
+    // Medium Anti-Ship Weapons (deliberate naval traverse; Flak creates 90m curtains rather than fast tracking)
+    flak_cannon: 1.05,
+    multi_arc_cannon: 0.96,
+    repulsor_cone: 0.96,
+    heavy_rotary: 0.92,
+    channeled_laser: 0.90,
+    siphon_tether: 0.92,
+    mlrs_barrage: 0.86,
+    gravity_vortex: 0.86,
+    railgun: 0.72,
+    particle_lance: 0.72,
+    siege_torpedo: 0.70,
+    plasma_mortar: 0.72
+  };
+
+  // Asymmetric Naval Broadside Economy:
+  // - Kinetics & Ordnance = 0 Reactor EN (never drains Shields/Boost; runs on deliberate salvo reloads / burst clips;
+  //   heavily resisted 0.55x by shields, lethal 1.55-1.65x into flanks/sterns/stripped armor)
+  // - Energy & Tech = Draws Reactor EN (competes with Shields/Boost; shreds shields 1.65-1.80x + applies DISRUPTED / control)
+  const WEAPON_NAVAL_PROFILES = {
+    // 0-EN Kinetics & Ordnance
+    ballistic_stream: { zeroEnergy: true, energyCost: 0, magSize: 8, reloadTime: 1.45, shieldDamageMult: 0.55, hullDamageMult: 1.50, navalRole: 'PD / SKIRMISH' },
+    shrapnel_cone:    { zeroEnergy: true, energyCost: 0, cooldown: 1.95, shieldDamageMult: 0.55, hullDamageMult: 1.65, navalRole: 'FLANK EXECUTION' },
+    dumbfire_rocket:  { zeroEnergy: true, energyCost: 0, cooldown: 2.75, damage: 19.5, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'STRIKE SALVO' },
+    swarm_missile:    { zeroEnergy: true, energyCost: 0, cooldown: 4.80, damage: 6.4, shieldDamageMult: 0.55, hullDamageMult: 1.50, navalRole: 'PD SATURATION' },
+    drift_mine:       { zeroEnergy: true, energyCost: 0, cooldown: 2.20, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'AREA DENIAL' },
+    flak_cannon:      { zeroEnergy: true, energyCost: 0, magSize: 4, reloadTime: 2.10, shieldDamageMult: 0.55, hullDamageMult: 1.45, navalRole: 'FLAK CURTAIN' },
+    heavy_rotary:     { zeroEnergy: true, energyCost: 0, magSize: 22, reloadTime: 2.40, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'BROADSIDE SHRED' },
+    railgun:          { zeroEnergy: true, energyCost: 0, cooldown: 4.20, damage: 34, armorDamageMult: 1.40, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'ARMOR CRACKER' },
+    siege_torpedo:    { zeroEnergy: true, energyCost: 0, cooldown: 6.20, damage: 56, armorDamageMult: 1.35, shieldDamageMult: 0.55, hullDamageMult: 1.65, navalRole: 'CAPITAL KILLER' },
+    mlrs_barrage:     { zeroEnergy: true, energyCost: 0, cooldown: 5.20, damage: 6.5, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'CORRIDOR BARRAGE' },
+    // Reactor-EN Energy & Tech
+    plasma_cannon:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'SHIELD STRIPPER' },
+    energy_orb:       { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'SHIELD BOMB' },
+    channeled_laser:  { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'PRECISION CUTTER' },
+    siphon_tether:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, disruptDuration: 1.4, navalRole: 'SHIELD VAMPIRE' },
+    particle_lance:   { zeroEnergy: false, cooldown: 3.40, damage: 48, shieldDamageMult: 1.80, hullDamageMult: 0.78, navalRole: 'SHIELD SNIPER' },
+    multi_arc_cannon: { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, disruptDuration: 2.6, navalRole: 'EMP DISRUPTOR' },
+    repulsor_cone:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'FLANK SHOVE' },
+    gravity_vortex:   { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'FLEET HERDER' },
+    plasma_mortar:    { zeroEnergy: false, cooldown: 2.80, damage: 38, shieldDamageMult: 1.70, hullDamageMult: 0.74, navalRole: 'SHIELD ARTILLERY' }
   };
 
   Object.keys(WEAPONS).forEach((wId) => {
-    WEAPONS[wId].traverseMult =
-      WEAPON_TRAVERSE_MULT[wId] !== undefined ? WEAPON_TRAVERSE_MULT[wId] : 1.0;
+    const w = WEAPONS[wId];
+    w.traverseMult = WEAPON_TRAVERSE_MULT[wId] !== undefined ? WEAPON_TRAVERSE_MULT[wId] : 1.0;
+    const prof = WEAPON_NAVAL_PROFILES[wId];
+    if (prof) {
+      Object.assign(w, prof);
+    }
+    // Clear anti-fighter tracking tag: only S-class weapons (and Flak curtains) track nimble small craft
+    w.antiFighter = w.mountSize === 'small' || wId === 'flak_cannon';
   });
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Swarm Missiles, Torpedoes & Drift Mines
   const PD_WEAPON_IDS = new Set([
     'ballistic_stream',
     'shrapnel_cone',
-    'repulsor_cone',
-    'channeled_laser',
     'plasma_cannon',
-    'flak_cannon',
-    'multi_arc_cannon',
-    'heavy_rotary'
+    'flak_cannon'
   ]);
 
   function getWeapon(weaponId) {

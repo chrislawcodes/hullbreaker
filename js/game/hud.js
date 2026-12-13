@@ -1722,11 +1722,20 @@
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         return `${w.energyPerSec} EN/s`;
       }
+      if (w.zeroEnergy) {
+        if (w.magSize > 0) {
+          return `0 EN · ${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s`;
+        }
+        return `0 EN · ${w.cooldown.toFixed(1)}s SALVO`;
+      }
       const cdStr = w.cooldown < 0.25 ? w.cooldown.toFixed(2) : w.cooldown.toFixed(1);
       return `${w.energyCost} EN · ${cdStr}s`;
     }
 
     _formatSlotCost(w) {
+      if (w.zeroEnergy) {
+        return w.navalRole ? `0 EN · ${w.navalRole}` : '0 EN · SALVO';
+      }
       return w.fireMode === 'beam' || w.fireMode === 'tether'
         ? `${w.energyPerSec} EN/s`
         : `${w.energyCost} EN`;
@@ -7451,14 +7460,27 @@
         this.elReactorTag.textContent = 'STABLE';
       }
 
-      // Shield & Boost Chips (no overload lockout; Fighters are shield-free so Shield chip stays hidden)
+      // [Q] 4-State Naval Shield Posture Chip (90° Focused / 180° Front / 240° Wide / OFF Engines Overdrive)
       if (player.def && player.def.hasShield === false) {
         this.elShieldChip.className = 'sys-chip hidden';
       } else {
+        const sCfg =
+          typeof player.getShieldModeConfig === 'function'
+            ? player.getShieldModeConfig()
+            : { id: 'front', label: 'SHIELD 180°' };
         this.elShieldChip.className = 'sys-chip';
-        if (player.shieldActive) {
+        if (this.elShieldName) {
+          this.elShieldName.textContent = sCfg.label;
+        }
+        if (player.shieldMode === 'off') {
+          this.elShieldChip.classList.add('active-boost');
+          this.elShieldState.textContent = 'OVERDRIVE';
+        } else if ((player.shieldRebootTimer || 0) > 0) {
+          this.elShieldState.textContent = `REBOOT ${player.shieldRebootTimer.toFixed(1)}s`;
+        } else if (player.shieldActive) {
           this.elShieldChip.classList.add('active-shield');
-          this.elShieldState.textContent = 'ACTIVE';
+          this.elShieldState.textContent =
+            sCfg.id === 'focused' ? 'FOCUSED -35%' : sCfg.id === 'wide' ? 'WIDE +40%' : 'ACTIVE';
         } else if (player.energy < player.def.shieldMinActivateEnergy) {
           this.elShieldState.textContent = 'LOW EN';
         } else {
@@ -7531,11 +7553,14 @@
             if (sl.beamActive) anyBeam = true;
             if (sl.tetherActive) anyTether = true;
             const r =
-              sl.def.cooldown > 0
-                ? HB.Math.clamp(1 - sl.cooldownTimer / sl.def.cooldown, 0, 1)
-                : 1;
+              (sl.reloadTimer || 0) > 0 && sl.def.reloadTime > 0
+                ? HB.Math.clamp(1 - sl.reloadTimer / sl.def.reloadTime, 0, 1)
+                : sl.def.cooldown > 0
+                  ? HB.Math.clamp(1 - sl.cooldownTimer / sl.def.cooldown, 0, 1)
+                  : 1;
             if (r > maxReady) maxReady = r;
-            if (sl.def.energyCost < minCost) minCost = sl.def.energyCost;
+            const slotEnCost = sl.def.zeroEnergy ? 0 : sl.def.energyCost || 0;
+            if (slotEnCost < minCost) minCost = slotEnCost;
           }
 
           const allOffline = offlineCount >= slots.length;
@@ -7548,7 +7573,7 @@
           ref.card.classList.toggle('firing-tether', !allOffline && anyTether);
           ref.card.classList.toggle(
             'low-energy',
-            !allOffline && !anyCharging && !anyBeam && !anyTether && player.energy < minCost
+            !allOffline && !anyCharging && !anyBeam && !anyTether && minCost > 0 && player.energy < minCost
           );
 
           if (ref.roleEl) {
@@ -7606,11 +7631,12 @@
 
           const isCharging = Boolean(slot.charge);
           const isBeaming = Boolean(slot.beamActive);
-          const minEn =
-            slot.def.fireMode === 'beam'
+          const minEn = slot.def.zeroEnergy
+            ? 0
+            : slot.def.fireMode === 'beam'
               ? Math.max(slot.def.energyCost || 4, 6)
               : slot.def.energyCost;
-          const lowEnergy = !isCharging && !isBeaming && player.energy < minEn;
+          const lowEnergy = !isCharging && !isBeaming && minEn > 0 && player.energy < minEn;
 
           ref.card.classList.toggle('charging', isCharging);
           ref.card.classList.toggle('firing-beam', isBeaming);
@@ -7631,6 +7657,9 @@
             ref.cdFill.style.width = `${(pct * 100).toFixed(1)}%`;
           } else if (isBeaming) {
             ref.cdFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
+          } else if ((slot.reloadTimer || 0) > 0 && slot.def.reloadTime > 0) {
+            const relRatio = HB.Math.clamp(1 - slot.reloadTimer / slot.def.reloadTime, 0, 1);
+            ref.cdFill.style.width = `${(relRatio * 100).toFixed(1)}%`;
           } else {
             const readyRatio =
               slot.def.cooldown > 0
@@ -7719,7 +7748,7 @@
       // Locked Target Header Mini-Tag & Enemy AI Skill Tier Badge
       if (this.elEnemyLockTag) {
         const hasLock = Boolean(world.lockedTarget && world.lockedTarget.alive);
-        this.elEnemyLockTag.textContent = hasLock ? 'MARKED [TAB/E]' : 'AUTO [TAB/E]';
+        this.elEnemyLockTag.textContent = hasLock ? 'MARKED [TAB/X]' : 'AUTO [TAB/X]';
         this.elEnemyLockTag.classList.toggle('unlocked', !hasLock);
       }
       if (this.elEnemySkillBadge) {

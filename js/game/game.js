@@ -7242,9 +7242,7 @@
       // Planetary surface bounce & re-entry impact resolution
       this._resolvePlanetSurfaceCollisions();
 
-      if (this.playerShieldToggled && !player.shieldActive) {
-        this.playerShieldToggled = false;
-      }
+      this.playerShieldToggled = Boolean(player && player.def && player.def.hasShield !== false && player.shieldMode !== 'off');
 
       // Pairwise ship-to-ship physical momentum collisions across all alive ships
       for (let i = 0; i < ships.length; i++) {
@@ -7319,9 +7317,7 @@
         this._updateAptitudeTest(dt);
       }
 
-      if (this.playerShieldToggled && !player.shieldActive) {
-        this.playerShieldToggled = false;
-      }
+      this.playerShieldToggled = Boolean(player && player.def && player.def.hasShield !== false && player.shieldMode !== 'off');
 
       this._syncPrimaryEnemyRef();
       this.effects.update(dt, this.audio, this.camera);
@@ -7442,7 +7438,7 @@
       player.controls.turn = turn;
       player.controls.boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
       player.controls.shield =
-        player.def && player.def.hasShield === false ? false : this.playerShieldToggled;
+        player.def && player.def.hasShield === false ? false : player.shieldMode !== 'off';
       player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
       player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
 
@@ -7762,6 +7758,9 @@
           let leechedAmount = 0;
 
           if (result) {
+            if (w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
+              target.applyDisruption(w.disruptDuration, this.effects);
+            }
             if (ship.isPlayer) {
               this.matchStats.playerDamageDealt += result.hullDamage;
               if (result.shieldEnergyDrained > 0) {
@@ -9250,6 +9249,9 @@
 
       if (!result) return null;
       this._notifyUnionProvocation(attacker, target);
+      if (w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
+        target.applyDisruption(w.disruptDuration, this.effects);
+      }
 
       const sparkNormal = Math.atan2(-dirY, -dirX);
 
@@ -9294,12 +9296,16 @@
       } else if (result.shieldBreak) {
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
         if (typeof this.effects.spawnShieldShatter === 'function') {
+          const shatterHalfAngle =
+            typeof target.getActiveShieldHalfAngle === 'function'
+              ? target.getActiveShieldHalfAngle() || target.def.frontArcHalfAngle
+              : target.def.frontArcHalfAngle;
           this.effects.spawnShieldShatter(
             target.body.x,
             target.body.y,
             target.body.angle,
             target.def.shieldRadius,
-            target.def.frontShieldHalfAngle,
+            shatterHalfAngle,
             target.colors.shield,
             Boolean(target.dualShieldArcs)
           );
@@ -9500,8 +9506,20 @@
             return;
           }
 
-          if (e.code === 'KeyE' && !e.repeat) {
+          // [X] Lock hostile nearest cursor (keeps [E] completely free for future Capital Superweapons!)
+          if (e.code === 'KeyX' && !e.repeat) {
             this.lockHostileNearestCursor();
+            return;
+          }
+
+          if (e.code === 'KeyQ' && !e.repeat) {
+            const p = this.world.player;
+            if (p && p.alive && p.def && p.def.hasShield !== false) {
+              p.cycleShieldMode(this.effects, this.audio, this.camera);
+              this.playerShieldToggled = p.shieldMode !== 'off';
+            } else {
+              this.playerShieldToggled = false;
+            }
             return;
           }
 
@@ -9537,20 +9555,6 @@
 
         if (e.code === 'KeyR' && !e.repeat) {
           this.triggerPlayerRepair();
-          return;
-        }
-
-        if (e.code === 'KeyQ' && !e.repeat) {
-          const p = this.world.player;
-          if (p && p.def && p.def.hasShield === false) {
-            this.playerShieldToggled = false;
-            return;
-          }
-          if (this.playerShieldToggled) {
-            this.playerShieldToggled = false;
-          } else if (p && p.alive && p.energy >= p.def.shieldMinActivateEnergy) {
-            this.playerShieldToggled = true;
-          }
           return;
         }
 

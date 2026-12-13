@@ -349,8 +349,12 @@
       if (index < 0 || index >= this.ship.weapons.length) return false;
       if (this.fireDelayTimer > 0) return false;
       const slot = this.ship.weapons[index];
-      if (!slot || slot.offline) return false;
+      if (!slot || slot.offline || (slot.reloadTimer || 0) > 0.05) return false;
       const w = slot.def;
+      if (w.zeroEnergy) {
+        if (w.fireMode === 'rotary') return true;
+        return slot.cooldownTimer <= 0.05;
+      }
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
         if (active) {
@@ -362,6 +366,52 @@
         return this.ship.energy >= w.energyCost + (energyBuffer || 10);
       }
       return slot.cooldownTimer <= 0.05 && this.ship.energy >= w.energyCost + (energyBuffer || 12);
+    }
+
+    /** Rational [Q] 4-State Shield Posture selector for AI Corvettes & Frigates (90° / 180° / 240° / OFF) */
+    _updateWarshipShieldPosture(dt, target, distance, allShips, forceOff, broadsideActive) {
+      const s = this.ship;
+      if (!s || s.def.hasShield === false || s.isOrbitalBase) return;
+      this.shieldModeTimer = Math.max(0, (this.shieldModeTimer || 0) - dt);
+      if (this.shieldModeTimer > 0 && !forceOff) return;
+
+      let desired = 'front';
+      const enFrac = s.energy / Math.max(1, s.maxEnergy);
+      let nearbyHostiles = 0;
+      if (Array.isArray(allShips)) {
+        for (let i = 0; i < allShips.length; i++) {
+          const sh = allShips[i];
+          if (!sh || !sh.alive || sh === s) continue;
+          const hostile =
+            HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
+              ? HB.Factions.areTeamsHostile(s.team, sh.team, s._diplomacy)
+              : sh.team !== s.team;
+          if (!hostile || sh.isFreighter) continue;
+          if (HB.Math.dist(s.body.x, s.body.y, sh.body.x, sh.body.y) <= 760) {
+            nearbyHostiles++;
+          }
+        }
+      }
+
+      if (forceOff || distance > 1180 || (this.state === 'RECHARGE' && distance > 620)) {
+        desired = 'off';
+      } else if (broadsideActive || nearbyHostiles >= 2) {
+        desired = enFrac < 0.28 ? 'front' : 'wide';
+      } else if (target) {
+        const relAng = Math.abs(
+          HB.Math.angleDelta(s.body.angle, Math.atan2(target.body.y - s.body.y, target.body.x - s.body.x))
+        );
+        if (relAng <= 0.48 && (enFrac < 0.55 || distance > 460)) {
+          desired = 'focused';
+        } else {
+          desired = 'front';
+        }
+      }
+
+      if (s.shieldMode !== desired) {
+        s.setShieldMode(desired);
+        this.shieldModeTimer = 0.85;
+      }
     }
 
     /** Count active Drift Mines currently owned by this ship and locate oldest mine */
@@ -1363,10 +1413,17 @@
         }
       }
 
+      // Rational [Q] Naval Shield Posture for Corvette (90° bow approach / 180° duel / 240° flank-brawl / OFF Engines Overdrive)
+      const activeCorvSiphon = Boolean(
+        s.weapons.some((sl) => sl.def && sl.def.id === 'siphon_tether' && sl.tetherActive)
+      );
+      const corvBroadsideAngle = Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.72;
+      this._updateWarshipShieldPosture(dt, target, distance, allShips, activeCorvSiphon, corvBroadsideAngle);
+
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
       s.controls.boost = boost;
-      s.controls.shield = shield;
+      s.controls.shield = s.shieldMode !== 'off';
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
     }
@@ -1445,10 +1502,20 @@
         this.broadsideSide = relTargetLocal < 0 ? -1 : 1;
       }
 
-      // Oblique broadside offset: brings dorsal (210°/240° bow) + chosen broadside (±90°, 145° arc)
-      // on target simultaneously while keeping Front Shield arc aimed toward incoming fire!
-      const shieldHalf = s.def.frontArcHalfAngle || Math.PI * 0.5;
-      const broadsideOffset = HB.Math.clamp(shieldHalf * 0.6, 0.68, 0.96); // ~39°..55°
+      // Strict Naval Broadside positioning:
+      // Present ~65° broadside (1.14 rad) when the chosen broadside battery is online & loaded — bringing BOTH
+      // the 250° Centerline Heavy AND the strict 100° Broadside turret on target inside a 240° Wide Shield!
+      // If that broadside is reloading/offline, angle bow-in (~24°) to bear the 76° Bow Chaser & Centerline.
+      const shieldHalf =
+        typeof s.getActiveShieldHalfAngle === 'function'
+          ? s.getActiveShieldHalfAngle() || s.def.frontArcHalfAngle || Math.PI * 0.5
+          : s.def.frontArcHalfAngle || Math.PI * 0.5;
+      const activeBroadId = this.broadsideSide < 0 ? 'broad_port' : 'broad_stbd';
+      const activeBroadSlot = s.weapons.find((w) => w.mount && w.mount.id === activeBroadId);
+      const broadReady = Boolean(
+        activeBroadSlot && !activeBroadSlot.offline && (activeBroadSlot.reloadTimer || 0) <= 0.45
+      );
+      const broadsideOffset = broadReady ? 1.14 : 0.42;
 
       let desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
       let thrust = 0.35;
@@ -1539,12 +1606,12 @@
           thrust = 1.0;
           if (distance > standoffMax + 340 && s.energy > s.maxEnergy * 0.68) boost = true;
         } else {
-          // Standoff oblique broadside cruise: hold ~380-620m while presenting dorsal + broadside turrets
+          // Standoff naval broadside cruise: hold ~380-620m while presenting centerline + strict broadside turrets
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
           if (distance < standoffMin) {
             // Gently peel outward while keeping broadside bearing
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(1.22, broadsideOffset + 0.28)
+              angleToTarget - this.broadsideSide * Math.min(1.42, broadsideOffset + 0.24)
             );
             thrust = 0.45;
           } else if (distance > standoffMax) {
@@ -1631,10 +1698,17 @@
         }
       }
 
+      // Rational [Q] Naval Shield Posture for Frigate: 240° Wide during broadsides, 90° Focused bow-in, OFF when closing far
+      const frigSiphonLeech = Boolean(
+        hasSiphonManual && target.shieldActive && distance <= 435 && s.energy < s.maxEnergy * 0.86
+      );
+      const frigBroadsidePose = this.state === 'BROADSIDE' && broadReady;
+      this._updateWarshipShieldPosture(dt, target, distance, allShips, frigSiphonLeech, frigBroadsidePose);
+
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
       s.controls.boost = boost;
-      s.controls.shield = shield;
+      s.controls.shield = s.shieldMode !== 'off';
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
     }
