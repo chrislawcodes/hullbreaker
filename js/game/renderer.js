@@ -1427,14 +1427,15 @@
           const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.54 : ship.thrustingForward ? 1.0 : 0.28;
           const recoilX = -(ship.recoilVisual || 0) * 2.4 * scale;
 
-          // True 30° roll into turns: combine hand-inked ±20°/±30° art with continuous smooth
-          // perspective foreshortening & subtle wing-dip shift so turning feels immediately physical.
+          // Fighters roll smoothly up to 30° using baked ±20°/±30° frames; heavier Strike Bombers
+          // keep a restrained 14° bank so their aft turret and heavy hull stay rigid and legible.
+          const isBomber = ship.def.shipClass === 'Bomber';
           const bakedDeg = ovaSpr.bankStage || 0;
-          const extraDeg = Math.max(10, 30 - bakedDeg * 0.55);
+          const extraDeg = isBomber ? 14 : Math.max(10, 30 - bakedDeg * 0.55);
           const rollRad = absB * (extraDeg * HB.Math.DEG_TO_RAD);
           const ySquash = Math.cos(rollRad);
-          const skewY = bank * (bakedDeg >= 30 ? 0.045 : 0.085);
-          const dipOffsetY = bank * 1.6 * scale;
+          const skewY = bank * (isBomber ? 0.025 : bakedDeg >= 30 ? 0.045 : 0.085);
+          const dipOffsetY = bank * (isBomber ? 0.9 : 1.6) * scale;
           ctx.save();
           ctx.transform(1, 0, skewY, ySquash, recoilX, dipOffsetY);
 
@@ -2356,43 +2357,46 @@
       const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
       const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
-      const bank = ship.bankVisual || 0;
       const turnV = ship.turnVisual || 0;
       const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.52 : ship.thrustingForward ? 1.0 : 0.3;
-      const recoilX = -(ship.recoilVisual || 0) * 3.4;
-      const leanRad = bank * (30 * HB.Math.DEG_TO_RAD);
+      const recoilX = -(ship.recoilVisual || 0) * 3.0;
       ctx.save();
-      ctx.transform(1, 0, bank * 0.09, Math.cos(leanRad), recoilX, bank * 2.6);
+      // Rigid armored warship hull: rotates cleanly in-plane via RCS thrusters (no shear or Y-squash warping!)
+      ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const exhaustCol = ship.boosting
           ? (ship.colors && ship.colors.boost) || '#ffd166'
           : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-        const gimbalRad = -turnV * (6 * HB.Math.DEG_TO_RAD);
         const nozzles =
           fid === 'treaty'
             ? [
-                { x: -64, y: -22, w: 4.1 },
-                { x: -64, y: -8, w: 4.8 },
-                { x: -64, y: 8, w: 4.8 },
-                { x: -64, y: 22, w: 4.1 }
+                { x: -73, y: -14.5, w: 3.6 },
+                { x: -73, y: -4.8, w: 4.1 },
+                { x: -73, y: 4.8, w: 4.1 },
+                { x: -73, y: 14.5, w: 3.6 }
               ]
             : fid === 'freehold'
               ? [
-                  { x: -62, y: -12, w: 5.0 },
-                  { x: -58, y: 24, w: 6.2 }
+                  { x: -74, y: -17.0, w: 5.4 },
+                  { x: -74, y: 17.0, w: 5.4 }
                 ]
-              : [
-                  { x: -64, y: -15, w: 5.2 },
-                  { x: -64, y: 15, w: 5.2 }
-                ];
+              : fid === 'union'
+                ? [
+                    { x: -74, y: -12.2, w: 4.6 },
+                    { x: -74, y: 12.2, w: 4.6 }
+                  ]
+                : [
+                    { x: -74, y: -15.6, w: 5.0 },
+                    { x: -74, y: 15.6, w: 5.0 }
+                  ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
-          // Outer-turn nozzles bias to visually drive the Corvette's turn torque
+          // Outer-turn nozzles brighten slightly to visually drive Corvette yaw torque without bending fixed bells
           const sideBias = nz.y < 0 ? 1 : -1;
-          const lever = Math.abs(nz.y) > 12 ? 0.34 : 0.19;
-          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.66, 1.36);
+          const lever = Math.abs(nz.y) > 10 ? 0.30 : 0.16;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.70, 1.32);
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
@@ -2400,7 +2404,7 @@
             27.5 * thrustV * diffMult,
             nz.w,
             exhaustCol,
-            gimbalRad,
+            0,
             ship.boosting,
             (ship.animPhase || 0) + i * 1.3
           );
@@ -2408,32 +2412,32 @@
 
         // Crisp boost Mach ring + slender sponson speed streaks
         this._drawBoostAndBankFX(ctx, ship, {
-          nozzleX: -70,
-          ringR: 25,
-          wingX: -12,
+          nozzleX: -78,
+          ringR: 24,
+          wingX: -14,
           wingY: 42,
           streakLen: 38,
           color: exhaustCol
         });
 
-        // Balanced bow & stern RCS side vernier jets + angled twin forward retro-brake verniers
+        // Crisp opposing bow & stern RCS maneuvering vernier jets + twin forward retro-braking jets
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: 46,
-          bowY: 18,
-          sternX: -52,
-          sternY: 26,
-          retroX: 48,
-          retroY: 21,
-          len: 21,
+          bowX: 52,
+          bowY: 16,
+          sternX: -58,
+          sternY: 25,
+          retroX: 54,
+          retroY: 18,
+          len: 22,
           halfW: 3.0,
-          retroLen: 22.5
+          retroLen: 23
         });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const half = ovaSpr.size * 0.5;
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
-        this._drawThermalGlow(ctx, ship, 32, -38, 16);
+        this._drawThermalGlow(ctx, ship, 32, -44, 15);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 44, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
         }
@@ -2593,50 +2597,48 @@
       const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
       const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
-      const bank = ship.bankVisual || 0;
       const turnV = ship.turnVisual || 0;
       const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.56 : ship.thrustingForward ? 1.0 : 0.34;
-      const recoilX = -(ship.recoilVisual || 0) * 4.2;
-      const rollRad = bank * (22 * HB.Math.DEG_TO_RAD);
+      const recoilX = -(ship.recoilVisual || 0) * 3.6;
       ctx.save();
-      ctx.transform(1, 0, bank * 0.065, Math.cos(rollRad), recoilX, bank * 3.8);
+      // Rigid capital battleship hull: rotates cleanly in-plane via heavy RCS clusters (no shear or Y-squash warping!)
+      ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const exhaustCol = ship.boosting
           ? (ship.colors && ship.colors.boost) || '#ffd166'
           : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-        const gimbalRad = -turnV * (4.2 * HB.Math.DEG_TO_RAD);
         const nozzles =
           fid === 'treaty'
             ? [
-                { x: -124, y: -42, w: 7.1 },
-                { x: -128, y: -16, w: 8.2 },
-                { x: -128, y: 16, w: 8.2 },
-                { x: -124, y: 42, w: 7.1 }
+                { x: -141, y: -33, w: 7.0 },
+                { x: -141, y: -11, w: 7.8 },
+                { x: -141, y: 11, w: 7.8 },
+                { x: -141, y: 33, w: 7.0 }
               ]
             : fid === 'concord'
               ? [
-                  { x: -128, y: -36, w: 7.6 },
-                  { x: -132, y: 0, w: 9.2 },
-                  { x: -128, y: 36, w: 7.6 }
+                  { x: -141, y: -25, w: 7.8 },
+                  { x: -141, y: 0, w: 8.8 },
+                  { x: -141, y: 25, w: 7.8 }
                 ]
               : fid === 'freehold'
                 ? [
-                    { x: -96, y: -62, w: 7.4 },
-                    { x: -130, y: -18, w: 8.2 },
-                    { x: -130, y: 18, w: 8.2 },
-                    { x: -96, y: 62, w: 7.4 }
+                    { x: -120, y: -56, w: 7.6 },
+                    { x: -141, y: -19.5, w: 8.8 },
+                    { x: -141, y: 19.5, w: 8.8 },
+                    { x: -120, y: 56, w: 7.6 }
                   ]
                 : [
-                    { x: -128, y: -28, w: 8.2 },
-                    { x: -128, y: 28, w: 8.2 }
+                    { x: -141, y: -35, w: 9.2 },
+                    { x: -141, y: 35, w: 9.2 }
                   ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
           const sideBias = nz.y < 0 ? 1 : -1;
-          const lever = Math.abs(nz.y) > 25 ? 0.30 : 0.16;
-          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.71, 1.33);
+          const lever = Math.abs(nz.y) > 22 ? 0.28 : 0.14;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.30);
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
@@ -2644,7 +2646,7 @@
             45 * thrustV * diffMult,
             nz.w,
             exhaustCol,
-            gimbalRad,
+            0,
             ship.boosting,
             (ship.animPhase || 0) + i * 1.1
           );
@@ -2652,32 +2654,32 @@
 
         // Crisp capital afterburner Mach ring + slender broadside speed streaks
         this._drawBoostAndBankFX(ctx, ship, {
-          nozzleX: -136,
-          ringR: 45,
+          nozzleX: -148,
+          ringR: 46,
           wingX: -24,
           wingY: 82,
           streakLen: 68,
           color: exhaustCol
         });
 
-        // Balanced capital bow & stern RCS vernier thruster clusters + twin retro-braking cones
+        // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: 94,
-          bowY: 33,
-          sternX: -98,
-          sternY: 50,
-          retroX: 96,
-          retroY: 36,
-          len: 35,
+          bowX: 108,
+          bowY: 31,
+          sternX: -112,
+          sternY: 44,
+          retroX: 110,
+          retroY: 33,
+          len: 36,
           halfW: 4.8,
-          retroLen: 37
+          retroLen: 38
         });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const half = ovaSpr.size * 0.5;
         ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
-        this._drawThermalGlow(ctx, ship, 56, -78, 30);
+        this._drawThermalGlow(ctx, ship, 56, -88, 30);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 74, '#fff7ed', Math.min(0.75, ship.hitFlashTimer * 5.0));
         }

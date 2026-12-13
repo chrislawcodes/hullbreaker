@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v11';
+  const ASSET_VERSION = 'v12';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -100,13 +100,13 @@
       for (let x = 1; x < w - 1; x++) {
         const idx = (row + x) * 4;
         const a = src[idx + 3];
-        // Only sharpen interior opaque/near-opaque pixels to avoid any transparent edge halo
-        if (a < 180) continue;
+        // Preserve crisp dark ink outlines while avoiding transparent outer halo
+        if (a < 150) continue;
         const aL = src[idx - 1];
         const aR = src[idx + 7];
         const aU = src[idx - w * 4 + 3];
         const aD = src[idx + w * 4 + 3];
-        if (aL < 140 || aR < 140 || aU < 140 || aD < 140) continue;
+        if (aL < 100 || aR < 100 || aU < 100 || aD < 100) continue;
 
         for (let c = 0; c < 3; c++) {
           const center = src[idx + c];
@@ -261,9 +261,9 @@
     }
     if (!levels || levels.length <= 1) return base;
 
-    // Pick the smallest mip whose resolution is still >= targetDevicePx * 1.32
-    // (gives crisp supersampling on rotated diagonals without ever crushing 4x-6x in one pass)
-    const desired = targetDevicePx * 1.32;
+    // Pick the smallest mip whose resolution is still >= targetDevicePx * 1.85
+    // (keeps rotated/scaled warship ink lines razor sharp without dropping to a soft mip)
+    const desired = targetDevicePx * 1.85;
     let best = levels[0].source;
     for (let i = 1; i < levels.length; i++) {
       if (levels[i].size >= desired) {

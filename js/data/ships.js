@@ -237,8 +237,8 @@
 
       // Legacy hardpoints reference kept in sync with bow mounts
       hardpoints: [
-        { x: 52, y: -18, mountSize: 'medium' },
-        { x: 52, y: 18, mountSize: 'medium' }
+        { x: 44, y: -13, mountSize: 'medium' },
+        { x: 44, y: 13, mountSize: 'medium' }
       ],
 
       // 6 Starsector-style Mounts (Exact Size Only: 2 Medium Bow Hardpoints + 4 Small Turrets)
@@ -246,8 +246,8 @@
         {
           id: 'bow_port',
           label: 'BOW PORT',
-          x: 52,
-          y: -18,
+          x: 44,
+          y: -13,
           kind: 'hardpoint',
           size: 'medium',
           armorArc: 'front',
@@ -261,8 +261,8 @@
         {
           id: 'bow_stbd',
           label: 'BOW STBD',
-          x: 52,
-          y: 18,
+          x: 44,
+          y: 13,
           kind: 'hardpoint',
           size: 'medium',
           armorArc: 'front',
@@ -276,8 +276,8 @@
         {
           id: 'wing_port',
           label: 'WING PORT',
-          x: 10,
-          y: -38,
+          x: -16,
+          y: -33,
           kind: 'turret',
           size: 'small',
           armorArc: 'left',
@@ -291,8 +291,8 @@
         {
           id: 'wing_stbd',
           label: 'WING STBD',
-          x: 10,
-          y: 38,
+          x: -16,
+          y: 33,
           kind: 'turret',
           size: 'small',
           armorArc: 'right',
@@ -306,8 +306,8 @@
         {
           id: 'stern_port',
           label: 'BACK PORT',
-          x: -34,
-          y: -24,
+          x: -44,
+          y: -20,
           kind: 'turret',
           size: 'small',
           armorArc: 'left',
@@ -321,8 +321,8 @@
         {
           id: 'stern_stbd',
           label: 'BACK STBD',
-          x: -34,
-          y: 24,
+          x: -44,
+          y: 20,
           kind: 'turret',
           size: 'small',
           armorArc: 'right',
@@ -435,8 +435,8 @@
         {
           id: 'broad_port',
           label: 'PORT BROADSIDE',
-          x: 8,
-          y: -64,
+          x: -24,
+          y: -56,
           kind: 'turret',
           size: 'medium',
           armorArc: 'left',
@@ -450,8 +450,8 @@
         {
           id: 'broad_stbd',
           label: 'STBD BROADSIDE',
-          x: 8,
-          y: 64,
+          x: -24,
+          y: 56,
           kind: 'turret',
           size: 'medium',
           armorArc: 'right',
@@ -465,8 +465,8 @@
         {
           id: 'pd_bow_port',
           label: 'BOW PORT PD',
-          x: 66,
-          y: -36,
+          x: 52,
+          y: -33,
           kind: 'turret',
           size: 'small',
           armorArc: 'front',
@@ -480,8 +480,8 @@
         {
           id: 'pd_bow_stbd',
           label: 'BOW STBD PD',
-          x: 66,
-          y: 36,
+          x: 52,
+          y: 33,
           kind: 'turret',
           size: 'small',
           armorArc: 'front',
@@ -495,8 +495,8 @@
         {
           id: 'pd_aft_port',
           label: 'AFT PORT PD',
-          x: -56,
-          y: -48,
+          x: -66,
+          y: -40,
           kind: 'turret',
           size: 'small',
           armorArc: 'left',
@@ -510,8 +510,8 @@
         {
           id: 'pd_aft_stbd',
           label: 'AFT STBD PD',
-          x: -56,
-          y: 48,
+          x: -66,
+          y: 40,
           kind: 'turret',
           size: 'small',
           armorArc: 'right',
@@ -525,7 +525,7 @@
         {
           id: 'pd_stern',
           label: 'STERN PD',
-          x: -86,
+          x: -96,
           y: 0,
           kind: 'turret',
           size: 'small',

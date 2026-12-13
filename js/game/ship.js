@@ -1828,33 +1828,23 @@
       if (
         !this.isOrbitalBase &&
         !this.isFreighter &&
-        (this.def.shipClass === 'Fighter' ||
-          this.def.shipClass === 'Bomber' ||
-          this.def.shipClass === 'Corvette' ||
-          this.def.shipClass === 'Frigate')
+        (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber')
       ) {
         // Blend immediate turnInput with angularVelocity so banking initiates the instant
-        // the pilot steers and sustains cleanly through tight 30° turns.
+        // the pilot steers and sustains cleanly through tight fighter/bomber turns.
+        // Corvettes & Frigates remain rigid in-plane capital hulls (yawing via RCS thrusters, no sprite shear!).
         const refTurn = Math.max(0.45, (this.def.maxTurnRate || 2.5) * 0.56);
         const velBank = HB.Math.clamp((this.body.angularVelocity || 0) / refTurn, -1, 1);
         const targetBank = HB.Math.clamp(turnInput * 0.62 + velBank * 0.68, -1, 1);
         const isLeaningIn = Math.abs(targetBank) > Math.abs(this.bankVisual || 0);
         const bankRate =
-          this.def.shipClass === 'Frigate'
+          this.def.shipClass === 'Bomber'
             ? isLeaningIn
-              ? 4.8
-              : 3.4
-            : this.def.shipClass === 'Corvette'
-              ? isLeaningIn
-                ? 8.5
-                : 5.8
-              : this.def.shipClass === 'Bomber'
-                ? isLeaningIn
-                  ? 10.2
-                  : 6.8
-                : isLeaningIn
-                  ? 13.0
-                  : 8.2;
+              ? 9.5
+              : 6.4
+            : isLeaningIn
+              ? 13.0
+              : 8.2;
         this.bankVisual += (targetBank - (this.bankVisual || 0)) * Math.min(1, dt * bankRate);
       } else {
         this.bankVisual = 0;
