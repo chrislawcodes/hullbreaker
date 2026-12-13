@@ -1532,6 +1532,16 @@ body {
   box-shadow: 0 0 6px rgba(255, 77, 125, 0.7);
 }
 
+.dot-bomber {
+  background: #ffd166;
+  box-shadow: 0 0 6px rgba(255, 209, 102, 0.7);
+}
+
+.dot-enemy-bomber {
+  background: #ffb020;
+  box-shadow: 0 0 6px rgba(255, 176, 32, 0.7);
+}
+
 .ship-class-card:hover {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(14, 23, 38, 0.8));
   border-color: var(--border-strong);

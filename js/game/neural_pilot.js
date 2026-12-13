@@ -303,7 +303,7 @@
   function findTrainedGenome(ship, difficulty) {
     const bank = HB.Data && HB.Data.NEURAL_PILOT_WEIGHTS;
     if (!bank || !ship || !ship.weapons || ship.weapons.length === 0) return null;
-    if (ship.def.shipClass === 'Frigate') return null; // Frigates use broadside turret controller
+    if (ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bomber') return null; // Frigates & Bombers use dedicated tactical controllers
 
     const tier = difficulty === 'rookie' || difficulty === 'veteran' ? difficulty : 'ace';
     for (let i = 0; i < ship.weapons.length; i++) {

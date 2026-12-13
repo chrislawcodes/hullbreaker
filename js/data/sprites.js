@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v10';
+  const ASSET_VERSION = 'v11';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -25,6 +25,12 @@
     fighter_enemy_0: 'assets/sprites/fighter_enemy_0.png',
     fighter_enemy_l20: 'assets/sprites/fighter_enemy_l20.png',
     fighter_enemy_r20: 'assets/sprites/fighter_enemy_r20.png',
+    bomber_ally: 'assets/sprites/bomber_ally.png',
+    bomber_wing: 'assets/sprites/bomber_wing.png',
+    bomber_enemy: 'assets/sprites/bomber_enemy.png',
+    bomber_concord: 'assets/sprites/bomber_concord.png',
+    bomber_freehold: 'assets/sprites/bomber_freehold.png',
+    bomber_union: 'assets/sprites/bomber_union.png',
     corvette_ally: 'assets/sprites/corvette_ally.png',
     corvette_wing: 'assets/sprites/corvette_wing.png',
     corvette_enemy: 'assets/sprites/corvette_enemy.png',
@@ -53,6 +59,7 @@
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
   const HULL_DRAW_SIZE = {
     fighter_mk1: 68,       // radius 22 -> ~3.1x radius covers full swept wingspan
+    bomber_mk1: 104,       // radius 32 -> 1.5x Fighter heavy strike bomber wingspan & strike bay
     corvette_mk1: 164,     // radius 56 -> ~2.93x radius covers twin prow & sponsons
     frigate_mk1: 312,      // radius 108 -> ~2.89x radius covers broadside decks & capital thrusters
     freighter_mk1: 108,    // radius 36 -> ~3.0x radius covers 4 cargo pods & tug prow
@@ -312,6 +319,8 @@
       key = v === 'union' ? 'platform_union' : null;
     } else if (hullId === 'fighter_mk1') {
       key = `fighter_${v}_0`;
+    } else if (hullId === 'bomber_mk1') {
+      key = `bomber_${v}`;
     } else if (hullId === 'corvette_mk1') {
       key = `corvette_${v}`;
     } else if (hullId === 'frigate_mk1') {
@@ -364,6 +373,8 @@
           key = key0;
           bankStage = 0;
         }
+      } else if (defId === 'bomber_mk1') {
+        key = `bomber_${variant}`;
       } else if (defId === 'corvette_mk1') {
         key = `corvette_${variant}`;
       } else if (defId === 'frigate_mk1') {

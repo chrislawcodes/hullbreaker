@@ -1408,6 +1408,16 @@
           ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
           this._drawThermalGlow(ctx, ship, 14 * scale, -14 * scale, 6 * scale);
 
+          // Live rotating aft tail-gunner turret on Strike Bombers
+          if (ship.def.shipClass === 'Bomber' && Array.isArray(ship.weapons)) {
+            for (let wi = 0; wi < ship.weapons.length; wi++) {
+              const sl = ship.weapons[wi];
+              if (sl && sl.mount && sl.mount.kind === 'turret') {
+                this._drawOVATurret(ctx, sl, ship, ship.hitFlashTimer > 0, false);
+              }
+            }
+          }
+
           if (ship.hitFlashTimer > 0) {
             this._drawAnamorphicFlare(ctx, 0, 0, 26 * scale, '#fff7ed', Math.min(0.85, ship.hitFlashTimer * 6));
           }

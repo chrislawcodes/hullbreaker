@@ -5,18 +5,26 @@
 
   const ALLY_FLEET_MAX = {
     fighter_mk1: 4,
+    bomber_mk1: 3,
     corvette_mk1: 2,
     frigate_mk1: 1
   };
 
   const ENEMY_FLEET_MAX = {
     fighter_mk1: 6,
+    bomber_mk1: 4,
     corvette_mk1: 3,
     frigate_mk1: 2
   };
 
   function normalizeShipClassId(shipClass) {
-    if (shipClass === 'fighter_mk1' || shipClass === 'frigate_mk1') return shipClass;
+    if (
+      shipClass === 'fighter_mk1' ||
+      shipClass === 'bomber_mk1' ||
+      shipClass === 'frigate_mk1'
+    ) {
+      return shipClass;
+    }
     return 'corvette_mk1';
   }
 
@@ -24,10 +32,14 @@
     const src = fleet && typeof fleet === 'object' ? fleet : {};
     const out = {
       fighter_mk1: HB.Math.clamp(Math.round(src.fighter_mk1 || 0), 0, maxMap.fighter_mk1),
+      bomber_mk1: HB.Math.clamp(Math.round(src.bomber_mk1 || 0), 0, maxMap.bomber_mk1 || 0),
       corvette_mk1: HB.Math.clamp(Math.round(src.corvette_mk1 || 0), 0, maxMap.corvette_mk1),
       frigate_mk1: HB.Math.clamp(Math.round(src.frigate_mk1 || 0), 0, maxMap.frigate_mk1)
     };
-    if (ensureAtLeastOne && out.fighter_mk1 + out.corvette_mk1 + out.frigate_mk1 <= 0) {
+    if (
+      ensureAtLeastOne &&
+      out.fighter_mk1 + out.bomber_mk1 + out.corvette_mk1 + out.frigate_mk1 <= 0
+    ) {
       out[normalizeShipClassId(fallbackClass || 'corvette_mk1')] = 1;
     }
     return out;
@@ -35,13 +47,19 @@
 
   function sumFleetMap(fleet) {
     if (!fleet) return 0;
-    return (fleet.fighter_mk1 || 0) + (fleet.corvette_mk1 || 0) + (fleet.frigate_mk1 || 0);
+    return (
+      (fleet.fighter_mk1 || 0) +
+      (fleet.bomber_mk1 || 0) +
+      (fleet.corvette_mk1 || 0) +
+      (fleet.frigate_mk1 || 0)
+    );
   }
 
   function fleetsEqual(a, b) {
     if (!a || !b) return false;
     return (
       (a.fighter_mk1 || 0) === (b.fighter_mk1 || 0) &&
+      (a.bomber_mk1 || 0) === (b.bomber_mk1 || 0) &&
       (a.corvette_mk1 || 0) === (b.corvette_mk1 || 0) &&
       (a.frigate_mk1 || 0) === (b.frigate_mk1 || 0)
     );
@@ -50,6 +68,7 @@
   function getPrimaryEnemyClass(enemyFleet) {
     if (enemyFleet && enemyFleet.frigate_mk1 > 0) return 'frigate_mk1';
     if (enemyFleet && enemyFleet.corvette_mk1 > 0) return 'corvette_mk1';
+    if (enemyFleet && enemyFleet.bomber_mk1 > 0) return 'bomber_mk1';
     return 'fighter_mk1';
   }
 
@@ -216,7 +235,11 @@
       this.enemyCorvettePreset = 'random';
       this.enemyFrigatePreset = 'random';
 
-      // Warship Blueprint Refit State (Corvette 6 mounts & Frigate 9 rotating turrets)
+      // Warship & Strike Bomber Blueprint Refit State (Bomber 3 mounts, Corvette 6 mounts, Frigate 9 turrets)
+      this.bomberPreset = 'torpedo_striker';
+      this.bomberMounts = HB.Data.cloneBomberPresetMounts
+        ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
+        : {};
       this.corvettePreset = 'escort_flak';
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
         ? HB.Data.cloneCorvettePresetMounts('escort_flak')
@@ -314,6 +337,8 @@
           enemyCorvettePreset: this.enemyCorvettePreset,
           enemyFrigatePreset: this.enemyFrigatePreset,
           subsystems: this.selectedSubsystems,
+          bomberPreset: this.bomberPreset,
+          bomberMounts: this.bomberMounts,
           corvettePreset: this.corvettePreset,
           corvetteMounts: this.corvetteMounts,
           frigatePreset: this.frigatePreset,
@@ -461,6 +486,12 @@
           onPickEnemyFrigatePreset: (preset) => {
             this.audio.unlock();
             this.enemyFrigatePreset = preset;
+            this.audio.playWeaponSwitch();
+          },
+          onUpdateBomberMounts: (mountsMap, presetId) => {
+            this.audio.unlock();
+            this.bomberMounts = mountsMap;
+            if (presetId !== undefined) this.bomberPreset = presetId;
             this.audio.playWeaponSwitch();
           },
           onUpdateCorvetteMounts: (mountsMap, presetId) => {
@@ -866,7 +897,13 @@
       const f = HB.Factions ? HB.Factions.getFaction(this.playerFaction) : null;
       const hullLabel =
         (f && f.shipNames && f.shipNames[hullId]) ||
-        (hullId === 'frigate_mk1' ? 'AEGIS' : hullId === 'corvette_mk1' ? 'VANGUARD' : 'KESTREL');
+        (hullId === 'frigate_mk1'
+          ? 'AEGIS'
+          : hullId === 'corvette_mk1'
+            ? 'VANGUARD'
+            : hullId === 'bomber_mk1'
+              ? 'HARRIER'
+              : 'KESTREL');
       const shipName = `${hullLabel.toUpperCase()}-01`;
       if (hullId === 'frigate_mk1') {
         return new HB.Ship({
@@ -896,6 +933,24 @@
           isPlayer: true,
           shipDefId: 'corvette_mk1',
           mountConfigs: this.corvetteMounts,
+          autoSafetyFloor: this.autoSafetyFloor,
+          subsystems: Object.assign({}, this.selectedSubsystems),
+          x,
+          y,
+          angle,
+          colors
+        });
+      }
+      if (hullId === 'bomber_mk1') {
+        return new HB.Ship({
+          id: 'player_bomber',
+          name: shipName,
+          team: 'player',
+          factionId: this.playerFaction,
+          diplomacy: this.world.diplomacy,
+          isPlayer: true,
+          shipDefId: 'bomber_mk1',
+          mountConfigs: this.bomberMounts,
           autoSafetyFloor: this.autoSafetyFloor,
           subsystems: Object.assign({}, this.selectedSubsystems),
           x,
@@ -2977,7 +3032,13 @@
         this.world.matchupMode = this.matchupMode;
 
         defaultZoom =
-          playerClass === 'frigate_mk1' ? 0.48 : playerClass === 'corvette_mk1' ? 0.72 : 1.0;
+          playerClass === 'frigate_mk1'
+            ? 0.48
+            : playerClass === 'corvette_mk1'
+              ? 0.72
+              : playerClass === 'bomber_mk1'
+                ? 0.86
+                : 1.0;
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
@@ -3007,14 +3068,16 @@
 
         const playerRad = playerDef.radius || 24;
 
-        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Frigates, Corvettes, Fighters)
+        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Frigates, Corvettes, Bombers, Fighters)
         const pShipNames = (pFac && pFac.shipNames) || {};
         const eShipNames = (eFac && eFac.shipNames) || {};
         const allyFrigName = (pShipNames.frigate_mk1 || 'AEGIS').toUpperCase();
         const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
+        const allyBombName = (pShipNames.bomber_mk1 || 'HARRIER').toUpperCase();
         const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
         const enemyFrigName = (eShipNames.frigate_mk1 || 'BASTION').toUpperCase();
         const enemyCorvName = (eShipNames.corvette_mk1 || 'TEMPLAR').toUpperCase();
+        const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
         const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
 
         // 2a. Allied Frigates (0..1) astern-center support
@@ -3074,6 +3137,35 @@
           this.world.ais.push(this._createAI(allyCorv));
         }
 
+        // 2b2. Allied Strike Bombers (0..3) in heavy strike echelon behind flanks
+        const allyBomberPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet'];
+        for (let i = 0; i < (allyFleet.bomber_mk1 || 0); i++) {
+          const pId = allyBomberPresets[i % allyBomberPresets.length];
+          const pDef = HB.Data.BOMBER_PRESETS && HB.Data.BOMBER_PRESETS[pId];
+          const sideSign = i % 2 === 0 ? -1 : 1;
+          const tier = Math.floor(i / 2);
+          const allyBomb = new HB.Ship({
+            id: `ally_bomber_${i + 1}`,
+            name: `${allyBombName}-B${i + 1}`,
+            team: 'player',
+            factionId: this.playerFaction,
+            diplomacy: this.world.diplomacy,
+            isPlayer: false,
+            shipDefId: 'bomber_mk1',
+            mountConfigs: HB.Data.cloneBomberPresetMounts ? HB.Data.cloneBomberPresetMounts(pId) : undefined,
+            autoSafetyFloor: 0.25,
+            subsystems: pDef
+              ? Object.assign({}, pDef.subsystems)
+              : { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' },
+            x: -baseX - 95 - tier * 110,
+            y: sideSign * (Math.max(195, playerRad + 140) + tier * 130),
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyBomb);
+          this.world.ais.push(this._createAI(allyBomb));
+        }
+
         // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
         const allyFighterTemplates = [
           {
@@ -3125,8 +3217,9 @@
         // 3. Spawn ALL Enemy Ships from this.enemyFleet in tiered battle formation facing West (Math.PI)
         const nEnemyFrig = enemyFleet.frigate_mk1;
         const nEnemyCorv = enemyFleet.corvette_mk1;
+        const nEnemyBomb = enemyFleet.bomber_mk1 || 0;
         const nEnemyFight = enemyFleet.fighter_mk1;
-        const totalEnemies = nEnemyFrig + nEnemyCorv + nEnemyFight;
+        const totalEnemies = nEnemyFrig + nEnemyCorv + nEnemyBomb + nEnemyFight;
         const hasEnemyWarships = nEnemyFrig > 0 || nEnemyCorv > 0;
 
         // 3a. Enemy Frigates (0..2) — Anchor core / rear battle line
@@ -3202,6 +3295,38 @@
             });
             this.world.ships.push(enemyShip);
             this.world.ais.push(this._createAI(enemyShip));
+          }
+        }
+
+        // 3b2. Enemy Strike Bombers (0..4) — Heavy strike wave behind vanguard screen
+        if (nEnemyBomb > 0) {
+          const bombPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
+          const bombX = baseX + (nEnemyFight > 0 ? 25 : -40);
+          for (let i = 0; i < nEnemyBomb; i++) {
+            const sideSign = i % 2 === 0 ? -1 : 1;
+            const tier = Math.floor(i / 2);
+            const pId = bombPresets[i % bombPresets.length];
+            const pDef = HB.Data.BOMBER_PRESETS && HB.Data.BOMBER_PRESETS[pId];
+            const enemyBomb = new HB.Ship({
+              id: `enemy_bomber_${i + 1}`,
+              name: `${enemyBombName}-0${i + 1}`,
+              team: 'enemy',
+              factionId: this.enemyFaction,
+              diplomacy: this.world.diplomacy,
+              isPlayer: false,
+              shipDefId: 'bomber_mk1',
+              mountConfigs: HB.Data.cloneBomberPresetMounts ? HB.Data.cloneBomberPresetMounts(pId) : undefined,
+              autoSafetyFloor: 0.25,
+              subsystems: pDef
+                ? Object.assign({}, pDef.subsystems)
+                : { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' },
+              x: bombX + tier * 105,
+              y: nEnemyBomb === 1 ? 0 : sideSign * (135 + tier * 120),
+              angle: Math.PI,
+              colors: enemyColors
+            });
+            this.world.ships.push(enemyBomb);
+            this.world.ais.push(this._createAI(enemyBomb));
           }
         }
 
@@ -3632,7 +3757,7 @@
       } else if (!this.campaign.isHullUnlocked(this.playerShipClass)) {
         this.playerShipClass = mission.recommendedHull || 'fighter_mk1';
       } else if (mission.recommendedHull && this.campaign.isHullUnlocked(mission.recommendedHull)) {
-        const rank = { fighter_mk1: 1, corvette_mk1: 2, frigate_mk1: 3 };
+        const rank = { fighter_mk1: 1, bomber_mk1: 1, corvette_mk1: 2, frigate_mk1: 3 };
         if ((rank[this.playerShipClass] || 1) < (rank[mission.recommendedHull] || 1)) {
           this.playerShipClass = mission.recommendedHull;
         }

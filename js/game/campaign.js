@@ -262,6 +262,12 @@
           if (!Array.isArray(this.state.unlockedHulls) || this.state.unlockedHulls.length === 0) {
             this.state.unlockedHulls = ['fighter_mk1'];
           }
+          if (
+            this.state.unlockedHulls.indexOf('bomber_mk1') === -1 &&
+            ((this.state.turn || 1) >= 3 || (this.state.prestige || 0) >= 4 || (this.state.act || 1) >= 2)
+          ) {
+            this.state.unlockedHulls.push('bomber_mk1');
+          }
           if (!Array.isArray(this.state.activeFieldMods)) {
             this.state.activeFieldMods = [];
           }
@@ -1245,6 +1251,18 @@
               text: `CAMPAIGN VICTORY — ${(prof ? prof.shortName : 'YOUR FLEET')} CONTROLS THE ARAVEL GATE!`
             });
           }
+        }
+
+        // Act 1 Sidegrade Unlock: Strike Bomber unlocks after Turn 2 (entering Turn 3) or at Prestige 4+
+        if (
+          this.state.unlockedHulls.indexOf('bomber_mk1') === -1 &&
+          ((this.state.turn || 1) >= 3 || (this.state.prestige || 0) >= 4 || (this.state.act || 1) >= 2)
+        ) {
+          this.state.unlockedHulls.push('bomber_mk1');
+          notes.push({
+            type: 'unlock',
+            text: 'STRIKE BOMBER UNLOCKED — Heavy 3-hardpoint Strike Bomber is now ready in the Ready Room.'
+          });
         }
 
         // Offer Field Mods only on milestone/special wins so they feel special & don't crowd every debrief!

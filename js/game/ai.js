@@ -471,7 +471,12 @@
         if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCaptureStation && cand.team !== 'union') continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
         if (isHostileCaptureStation) {
-          score += 2200; // Prioritize enemy escort ships first, then help weaken the outpost safely!
+          score += s.def.shipClass === 'Bomber' ? 450 : 2200; // Bombers gladly run strikes on Capture Outposts!
+        }
+        if (s.def.shipClass === 'Bomber') {
+          if (cand.def && cand.def.shipClass === 'Frigate') score *= 0.62;
+          else if (cand.def && cand.def.shipClass === 'Corvette') score *= 0.72;
+          else if (cand.isFreighter || cand.isSiegeBastion) score *= 0.70;
         }
         if (escortPlayer) {
           // ESCORT mode strongly prioritizes hostiles closest to or actively aiming at the player

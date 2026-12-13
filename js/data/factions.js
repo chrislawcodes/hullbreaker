@@ -37,6 +37,7 @@
       },
       shipNames: {
         fighter_mk1: 'Kestrel',
+        bomber_mk1: 'Harrier',
         corvette_mk1: 'Vanguard',
         frigate_mk1: 'Aegis',
         freighter_mk1: 'Osteron Skimmer',
@@ -118,6 +119,7 @@
       },
       shipNames: {
         fighter_mk1: 'Sceptre',
+        bomber_mk1: 'Halberd',
         corvette_mk1: 'Templar',
         frigate_mk1: 'Bastion',
         freighter_mk1: 'Concord Bulk Ore',
@@ -199,6 +201,7 @@
       },
       shipNames: {
         fighter_mk1: 'Jackal',
+        bomber_mk1: 'Brimstone',
         corvette_mk1: 'Mule-Rig',
         frigate_mk1: 'Scrapper',
         freighter_mk1: 'Freehold Hauler',
@@ -280,6 +283,7 @@
       },
       shipNames: {
         fighter_mk1: 'Militia Dart',
+        bomber_mk1: 'Driller',
         corvette_mk1: 'Hearth Picket',
         frigate_mk1: 'Dusk Gun-Barge',
         freighter_mk1: 'Hearth Grain Tender',

@@ -93,6 +93,96 @@
       subParts: []
     },
 
+    bomber_mk1: {
+      id: 'bomber_mk1',
+      name: 'Harrier MK-I',
+      shipClass: 'Bomber',
+
+      // 1.5x Fighter linear scale — heavy shieldless armored strike bomber (2pt fleet class)
+      scale: 1.5,
+      radius: 32,
+      mass: 210,
+
+      // Shieldless heavy armor + high-capacity ordnance reactor
+      maxHull: 290,
+      maxEnergy: 145,
+      energyRegenPerSec: 25,
+      energyRegenDelay: 0.36,
+
+      // Slashing attack-run thrusters: faster than Corvettes, heavier turn than Fighters
+      thrustForce: 42000, // 200 u/s^2
+      retroForce: 31500, // 150 u/s^2
+      boostForce: 88000, // ~419 u/s^2
+      boostEnergyPerSec: 33,
+      linearDrag: 0.25,
+      maxCruiseSpeed: 285,
+      maxBoostSpeed: 430,
+      overspeedDrag: 2.8,
+
+      // Heavy strike-jet turn feel (commits to attack runs, relies on aft tail turret vs tailers)
+      turnAccel: 10.5,
+      maxTurnRate: 1.65,
+      angularDrag: 5.8,
+
+      // Shieldless Heavy Armor — preserves Q-Shields as the Corvette's Act 2 milestone
+      hasShield: false,
+      frontArcHalfAngle: 0,
+      shieldRadius: 0,
+      shieldUpkeepPerSec: 0,
+      shieldEnergyPerDamage: 0,
+      shieldMinActivateEnergy: 0,
+
+      hardpoints: [
+        { x: 24, y: -12, mountSize: 'small' },
+        { x: 34, y: 0, mountSize: 'medium' }
+      ],
+
+      // 3 Distinct Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB) + Small Aft Tail Gunner (AUTO)
+      mounts: [
+        {
+          id: 'nose_gun',
+          label: 'NOSE GUN',
+          x: 24,
+          y: -12,
+          kind: 'hardpoint',
+          size: 'small',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'strike_bay',
+          label: 'STRIKE BAY',
+          x: 34,
+          y: 0,
+          kind: 'hardpoint',
+          size: 'medium',
+          arcCenter: 0,
+          arcWidth: 0,
+          turnRate: 0,
+          defaultWeapon: 'siege_torpedo',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'tail_gunner',
+          label: 'TAIL GUNNER',
+          x: -16,
+          y: 0,
+          kind: 'turret',
+          size: 'small',
+          arcCenter: Math.PI,
+          arcWidth: 165 * HB.Math.DEG_TO_RAD,
+          turnRate: 3.4,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['ballistic_stream', 'siege_torpedo', 'ballistic_stream'],
+      subParts: []
+    },
+
     corvette_mk1: {
       id: 'corvette_mk1',
       name: 'Vanguard MK-I',
@@ -886,6 +976,58 @@
     }
   };
 
+  /** Ready-to-fly Strike Bomber Blueprint Presets (3 hardpoints: Nose Gun · Medium Strike Bay · Aft Tail Gunner) */
+  const BOMBER_PRESETS = {
+    torpedo_striker: {
+      id: 'torpedo_striker',
+      label: 'TORPEDO STRIKER',
+      role: 'Anti-Capital',
+      summary: 'Autocannon nose · Siege Torpedo strike bay · Auto Autocannon tail gunner',
+      mounts: {
+        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        strike_bay: { weaponId: 'siege_torpedo', group: 'secondary' },
+        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
+    },
+    shield_breaker: {
+      id: 'shield_breaker',
+      label: 'SHIELD BREAKER',
+      role: 'Anti-Shield',
+      summary: 'Plasma nose · Plasma Mortar strike bay · Auto Autocannon tail gunner',
+      mounts: {
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
+        strike_bay: { weaponId: 'plasma_mortar', group: 'secondary' },
+        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
+    },
+    salvo_carpet: {
+      id: 'salvo_carpet',
+      label: 'SALVO CARPET',
+      role: 'Convoy Raider',
+      summary: 'Autocannon nose · 6x MLRS Barrage bay · Auto Plasma tail gunner',
+      mounts: {
+        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        strike_bay: { weaponId: 'mlrs_barrage', group: 'secondary' },
+        tail_gunner: { weaponId: 'plasma_cannon', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
+    },
+    rail_breacher: {
+      id: 'rail_breacher',
+      label: 'RAIL BREACHER',
+      role: 'Stand-Off Strike',
+      summary: 'Autocannon nose · MK-II Railgun strike bay · Auto Autocannon tail gunner',
+      mounts: {
+        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        strike_bay: { weaponId: 'railgun', group: 'secondary' },
+        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
+    }
+  };
+
   /** Ready-to-fly Corvette Blueprint Presets (shared by Refit UI & Enemy Corvette AI) */
   const CORVETTE_PRESETS = {
     escort_flak: {
@@ -1095,6 +1237,17 @@
     return SHIPS[shipId] || SHIPS.fighter_mk1;
   }
 
+  function cloneBomberPresetMounts(presetId) {
+    const preset = BOMBER_PRESETS[presetId] || BOMBER_PRESETS.torpedo_striker;
+    const out = {};
+    const keys = Object.keys(preset.mounts);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = Object.assign({}, preset.mounts[k]);
+    }
+    return out;
+  }
+
   function cloneCorvettePresetMounts(presetId) {
     const preset = CORVETTE_PRESETS[presetId] || CORVETTE_PRESETS.escort_flak;
     const out = {};
@@ -1242,9 +1395,11 @@
   HB.Data = HB.Data || {};
   HB.Data.SHIPS = SHIPS;
   HB.Data.FIGHTER_PRESETS = FIGHTER_PRESETS;
+  HB.Data.BOMBER_PRESETS = BOMBER_PRESETS;
   HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
   HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
   HB.Data.getShipDef = getShipDef;
+  HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;
   HB.Data.buildEffectiveShipDef = buildEffectiveShipDef;

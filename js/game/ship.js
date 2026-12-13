@@ -1441,6 +1441,7 @@
         !this.isOrbitalBase &&
         !this.isFreighter &&
         (this.def.shipClass === 'Fighter' ||
+          this.def.shipClass === 'Bomber' ||
           this.def.shipClass === 'Corvette' ||
           this.def.shipClass === 'Frigate')
       ) {
@@ -1459,9 +1460,13 @@
               ? isLeaningIn
                 ? 8.5
                 : 5.8
-              : isLeaningIn
-                ? 13.0
-                : 8.2;
+              : this.def.shipClass === 'Bomber'
+                ? isLeaningIn
+                  ? 10.2
+                  : 6.8
+                : isLeaningIn
+                  ? 13.0
+                  : 8.2;
         this.bankVisual += (targetBank - (this.bankVisual || 0)) * Math.min(1, dt * bankRate);
       } else {
         this.bankVisual = 0;
@@ -1713,6 +1718,29 @@
                 this.colors.engine
               );
             }
+          } else if (this.def.shipClass === 'Bomber') {
+            const offsets = [
+              { x: -35, y: -11 },
+              { x: -35, y: 11 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                this.boosting,
+                this.colors.engine
+              );
+            }
           } else if (this.isFreighter) {
             const offsets = [
               { x: -38, y: -11 },
@@ -1778,6 +1806,10 @@
       }
       if (sc >= 2.2 || (this.def && this.def.shipClass === 'Corvette')) {
         return { cold: 2500, thrust: 5500, hot: 11000 };
+      }
+      if (sc >= 1.35 || (this.def && this.def.shipClass === 'Bomber')) {
+        // Strike Bomber signature (can run Cold & ambush capitals!)
+        return { cold: 2250, thrust: 5250, hot: 11200 };
       }
       // Agile Fighter signature (can truly run cold & ambush!)
       return { cold: 1800, thrust: 4200, hot: 9500 };

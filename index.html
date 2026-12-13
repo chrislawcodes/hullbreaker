@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -612,6 +612,7 @@
                     <!-- Hull switcher stays completely hidden until 2+ hulls are unlocked -->
                     <div id="camp-hull-pills" class="camp-hull-pills camp-hull-pills-compact hidden">
                       <button type="button" class="camp-hull-btn selected" data-hull="fighter_mk1">Kestrel Fighter</button>
+                      <button type="button" class="camp-hull-btn locked hidden" data-hull="bomber_mk1">Harrier Bomber</button>
                       <button type="button" class="camp-hull-btn locked hidden" data-hull="corvette_mk1">Vanguard Corvette</button>
                       <button type="button" class="camp-hull-btn locked hidden" data-hull="frigate_mk1">Aegis Frigate</button>
                     </div>
@@ -888,6 +889,10 @@
                         <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
                         <span>Fighter</span>
                       </button>
+                      <button type="button" class="flagship-pill" data-hull="bomber_mk1">
+                        <span class="stepper-dot dot-bomber" aria-hidden="true"></span>
+                        <span>Bomber</span>
+                      </button>
                       <button type="button" class="flagship-pill" data-hull="corvette_mk1">
                         <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
                         <span>Corvette</span>
@@ -913,6 +918,19 @@
                           <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove allied Fighter">−</button>
                           <span class="stepper-val" data-count-for="ally:fighter_mk1">0</span>
                           <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="fighter_mk1" data-delta="1" aria-label="Add allied Fighter">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="bomber_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-bomber" aria-hidden="true"></span>
+                          <span class="stepper-name">Bombers</span>
+                          <span class="stepper-cap">2pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="bomber_mk1" data-delta="-1" aria-label="Remove allied Bomber">−</button>
+                          <span class="stepper-val" data-count-for="ally:bomber_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="bomber_mk1" data-delta="1" aria-label="Add allied Bomber">+</button>
                         </div>
                       </div>
 
@@ -1014,6 +1032,19 @@
                           <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove enemy Fighter">−</button>
                           <span class="stepper-val" data-count-for="enemy:fighter_mk1">1</span>
                           <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="fighter_mk1" data-delta="1" aria-label="Add enemy Fighter">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="bomber_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-bomber" aria-hidden="true"></span>
+                          <span class="stepper-name">Bombers</span>
+                          <span class="stepper-cap">2pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="bomber_mk1" data-delta="-1" aria-label="Remove enemy Bomber">−</button>
+                          <span class="stepper-val" data-count-for="enemy:bomber_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="bomber_mk1" data-delta="1" aria-label="Add enemy Bomber">+</button>
                         </div>
                       </div>
 
@@ -1365,24 +1396,24 @@
   <script src="js/engine/camera.js?v=6"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=6"></script>
-  <script src="js/data/factions.js?v=3"></script>
+  <script src="js/data/factions.js?v=4"></script>
   <script src="js/data/campaign.js?v=9"></script>
   <script src="js/data/story.js?v=2"></script>
   <script src="js/data/subsystems.js?v=6"></script>
-  <script src="js/data/ships.js?v=8"></script>
-  <script src="js/data/sprites.js?v=10"></script>
+  <script src="js/data/ships.js?v=9"></script>
+  <script src="js/data/sprites.js?v=11"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=6"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=15"></script>
+  <script src="js/game/ship.js?v=16"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=9"></script>
-  <script src="js/game/neural_pilot.js?v=6"></script>
-  <script src="js/game/campaign.js?v=10"></script>
-  <script src="js/game/renderer.js?v=21"></script>
-  <script src="js/game/hud.js?v=23"></script>
-  <script src="js/game/game.js?v=21"></script>
+  <script src="js/game/ai.js?v=10"></script>
+  <script src="js/game/neural_pilot.js?v=7"></script>
+  <script src="js/game/campaign.js?v=11"></script>
+  <script src="js/game/renderer.js?v=22"></script>
+  <script src="js/game/hud.js?v=24"></script>
+  <script src="js/game/game.js?v=22"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>
