@@ -22,7 +22,7 @@
       mass: 100,
 
       // Survival & Unified Reactor Energy (Shield-Free Agile Dogfighter)
-      maxHull: 170,
+      maxHull: 205,
       maxEnergy: 100,
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
@@ -104,7 +104,7 @@
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 290,
+      maxHull: 350,
       maxEnergy: 145,
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
@@ -193,23 +193,24 @@
       radius: 56,
       mass: 480,
 
-      // Survival & Unified Reactor Energy (Inner Hull 440 + 180 Front Armor = 620 single-side EHP)
-      maxHull: 440,
+      // Survival & Unified Reactor Energy (Inner Hull 530 + 220 Front Armor = 750 single-side EHP)
+      maxHull: 530,
       directionalArmor: {
-        front: 180,
-        left: 140,
-        right: 140,
-        rear: 100,
+        front: 220,
+        left: 170,
+        right: 170,
+        rear: 120,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 50,
-        engineDisableThreshold: 60,
+        mountDisableThreshold: 65,
+        engineDisableThreshold: 75,
         rebootDelay: 2.5,
         rebootDuration: 6.5
       },
       maxEnergy: 205,
       energyRegenPerSec: 36,
       energyRegenDelay: 0.38,
+      shieldHitRegenDelay: 1.8,
 
       // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 72000, // 150 u/s^2
@@ -232,7 +233,7 @@
       // Q-Shield reactor economics (no overload lockout)
       shieldRadius: 82,
       shieldUpkeepPerSec: 17,
-      shieldEnergyPerDamage: 0.68,
+      shieldEnergyPerDamage: 0.60,
       shieldMinActivateEnergy: 18,
 
       // Legacy hardpoints reference kept in sync with bow mounts
@@ -357,23 +358,24 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & Unified Reactor Energy (Inner Hull 2300 + 900 Front Armor = 3200 single-side EHP)
-      maxHull: 2300,
+      // Survival & Unified Reactor Energy (Inner Hull 1380 + 430 Front Armor = 1810 single-side EHP)
+      maxHull: 1380,
       directionalArmor: {
-        front: 900,
-        left: 750,
-        right: 750,
-        rear: 550,
+        front: 430,
+        left: 360,
+        right: 360,
+        rear: 265,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 230,
-        engineDisableThreshold: 250,
+        mountDisableThreshold: 126,
+        engineDisableThreshold: 145,
         rebootDelay: 2.5,
         rebootDuration: 9.0
       },
       maxEnergy: 620,
       energyRegenPerSec: 120,
       energyRegenDelay: 0.35,
+      shieldHitRegenDelay: 2.0,
 
       // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 215000,
@@ -396,7 +398,7 @@
       // Q-Shield reactor economics (no overload lockout)
       shieldRadius: 148,
       shieldUpkeepPerSec: 20,
-      shieldEnergyPerDamage: 0.38,
+      shieldEnergyPerDamage: 0.60,
       shieldMinActivateEnergy: 28,
 
       // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)

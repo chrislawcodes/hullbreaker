@@ -945,7 +945,11 @@
           });
         }
 
-        this.energyRegenDelayTimer = this.def.energyRegenDelay;
+        const shieldDelay =
+          this.def.shieldHitRegenDelay !== undefined
+            ? this.def.shieldHitRegenDelay
+            : Math.max(this.def.energyRegenDelay || 0.35, 1.6);
+        this.energyRegenDelayTimer = Math.max(this.energyRegenDelayTimer || 0, shieldDelay);
 
         if (this.energy >= energyCost) {
           this.energy -= energyCost;
@@ -2269,11 +2273,15 @@
         const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
         const postureRegenMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.regenMult;
         const baseRegen = this.def.energyRegenPerSec * coreRegenMult * postureRegenMult;
-        const activeUpkeep =
+        const shieldUpRegenMult =
           this.shieldActive && !this.isOrbitalBase
-            ? (this.def.shieldUpkeepPerSec || 0) * 0.55 * shieldModeCfg.upkeepMult
-            : 0;
-        const netRegen = Math.max(baseRegen * 0.25, baseRegen - activeUpkeep);
+            ? shieldModeCfg.id === 'focused'
+              ? 0.38
+              : shieldModeCfg.id === 'wide'
+                ? 0.22
+                : 0.30
+            : 1.0;
+        const netRegen = baseRegen * shieldUpRegenMult;
         this.energy = Math.min(this.maxEnergy, this.energy + netRegen * dt);
       }
 

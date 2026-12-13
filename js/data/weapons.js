@@ -987,24 +987,24 @@
     // 0-EN Kinetics & Ordnance
     ballistic_stream: { zeroEnergy: true, energyCost: 0, magSize: 8, reloadTime: 1.45, shieldDamageMult: 0.55, hullDamageMult: 1.50, navalRole: 'PD / SKIRMISH' },
     shrapnel_cone:    { zeroEnergy: true, energyCost: 0, cooldown: 1.95, shieldDamageMult: 0.55, hullDamageMult: 1.65, navalRole: 'FLANK EXECUTION' },
-    dumbfire_rocket:  { zeroEnergy: true, energyCost: 0, cooldown: 2.75, damage: 19.5, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'STRIKE SALVO' },
-    swarm_missile:    { zeroEnergy: true, energyCost: 0, cooldown: 4.80, damage: 6.4, shieldDamageMult: 0.55, hullDamageMult: 1.50, navalRole: 'PD SATURATION' },
+    dumbfire_rocket:  { zeroEnergy: true, energyCost: 0, cooldown: 2.75, damage: 24, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'STRIKE SALVO' },
+    swarm_missile:    { zeroEnergy: true, energyCost: 0, cooldown: 4.80, damage: 7.5, shieldDamageMult: 0.55, hullDamageMult: 1.50, navalRole: 'PD SATURATION' },
     drift_mine:       { zeroEnergy: true, energyCost: 0, cooldown: 2.20, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'AREA DENIAL' },
     flak_cannon:      { zeroEnergy: true, energyCost: 0, magSize: 4, reloadTime: 2.10, shieldDamageMult: 0.55, hullDamageMult: 1.45, navalRole: 'FLAK CURTAIN' },
     heavy_rotary:     { zeroEnergy: true, energyCost: 0, magSize: 22, reloadTime: 2.40, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'BROADSIDE SHRED' },
-    railgun:          { zeroEnergy: true, energyCost: 0, cooldown: 4.20, damage: 34, armorDamageMult: 1.40, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'ARMOR CRACKER' },
-    siege_torpedo:    { zeroEnergy: true, energyCost: 0, cooldown: 6.20, damage: 56, armorDamageMult: 1.35, shieldDamageMult: 0.55, hullDamageMult: 1.65, navalRole: 'CAPITAL KILLER' },
-    mlrs_barrage:     { zeroEnergy: true, energyCost: 0, cooldown: 5.20, damage: 6.5, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'CORRIDOR BARRAGE' },
+    railgun:          { zeroEnergy: true, energyCost: 0, cooldown: 4.20, damage: 56, armorDamageMult: 1.40, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'ARMOR CRACKER' },
+    siege_torpedo:    { zeroEnergy: true, energyCost: 0, cooldown: 6.20, damage: 92, armorDamageMult: 1.35, shieldDamageMult: 0.55, hullDamageMult: 1.65, navalRole: 'CAPITAL KILLER' },
+    mlrs_barrage:     { zeroEnergy: true, energyCost: 0, cooldown: 5.20, damage: 10.5, armorDamageMult: 1.15, shieldDamageMult: 0.55, hullDamageMult: 1.55, navalRole: 'CORRIDOR BARRAGE' },
     // Reactor-EN Energy & Tech
     plasma_cannon:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'SHIELD STRIPPER' },
     energy_orb:       { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'SHIELD BOMB' },
     channeled_laser:  { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'PRECISION CUTTER' },
     siphon_tether:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, disruptDuration: 1.4, navalRole: 'SHIELD VAMPIRE' },
-    particle_lance:   { zeroEnergy: false, cooldown: 3.40, damage: 48, shieldDamageMult: 1.80, hullDamageMult: 0.78, navalRole: 'SHIELD SNIPER' },
+    particle_lance:   { zeroEnergy: false, cooldown: 3.40, damage: 74, shieldDamageMult: 1.80, hullDamageMult: 0.78, navalRole: 'SHIELD SNIPER' },
     multi_arc_cannon: { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, disruptDuration: 2.6, navalRole: 'EMP DISRUPTOR' },
     repulsor_cone:    { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'FLANK SHOVE' },
     gravity_vortex:   { zeroEnergy: false, shieldDamageMult: 1.65, hullDamageMult: 0.72, navalRole: 'FLEET HERDER' },
-    plasma_mortar:    { zeroEnergy: false, cooldown: 2.80, damage: 38, shieldDamageMult: 1.70, hullDamageMult: 0.74, navalRole: 'SHIELD ARTILLERY' }
+    plasma_mortar:    { zeroEnergy: false, cooldown: 2.80, damage: 54, shieldDamageMult: 1.70, hullDamageMult: 0.74, navalRole: 'SHIELD ARTILLERY' }
   };
 
   Object.keys(WEAPONS).forEach((wId) => {
