@@ -110,8 +110,7 @@
 
     getCloneLabel() {
       const prof = this.getFactionProfile();
-      const term = (prof && prof.cloneTerm) || 'TOUR';
-      return `${term} #${this.state.cloneCount || 1}`;
+      return (prof && prof.cloneLabel) || (prof && prof.cloneTerm) || 'DECANT · MESH SYNC';
     }
 
     getPrestigeBand() {
@@ -663,7 +662,8 @@
           }
           const res = HB.CampaignData && HB.CampaignData.RESOURCES[sk.resourceImpact];
           const resShort = res ? res.shortName : sk.resourceImpact;
-          parts.push(`${sk.enemyFaction.toUpperCase()} moved ${resShort} safely`);
+          const facShort = (HB.Factions && HB.Factions.getFaction && HB.Factions.getFaction(sk.enemyFaction)?.shortName) || sk.enemyFaction.toUpperCase();
+          parts.push(`${facShort} moved ${resShort} safely`);
           if (!skippedEvent) {
             skippedEvent = { enemyFaction: sk.enemyFaction, resourceShort: resShort };
           }
@@ -940,7 +940,7 @@
         enemySkill: 'veteran',
         allySkill: 'veteran',
         teachingTag: `SUPPLY INTERDICTION · ${cd.RESOURCES[lane.resource].shortName}`,
-        briefing: `${lane.raidDesc} Sinking the convoy disrupts ${enemyFac.toUpperCase()} ${cd.RESOURCES[lane.resource].name} for 3 turns (${cd.RESOURCES[lane.resource].combatEffectDesc}).`,
+        briefing: `${lane.raidDesc} Sinking the convoy disrupts ${(HB.Factions && HB.Factions.getFaction && HB.Factions.getFaction(enemyFac)?.shortName) || enemyFac.toUpperCase()} ${cd.RESOURCES[lane.resource].name} for 3 turns (${cd.RESOURCES[lane.resource].combatEffectDesc}).`,
         commsQuote: `"Treaty Recon: Live freighter transponder spotted on ${lane.name}. Strike fast and cut their supply line."`,
         rewards: {
           unionTrustDelta: -3,

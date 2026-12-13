@@ -3078,8 +3078,8 @@
         const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
         const allyBombName = (pShipNames.bomber_mk1 || 'HARRIER').toUpperCase();
         const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
-        const enemyFrigName = (eShipNames.frigate_mk1 || 'BASTION').toUpperCase();
-        const enemyCorvName = (eShipNames.corvette_mk1 || 'TEMPLAR').toUpperCase();
+        const enemyFrigName = (eShipNames.frigate_mk1 || 'REGENT').toUpperCase();
+        const enemyCorvName = (eShipNames.corvette_mk1 || 'SIGNET').toUpperCase();
         const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
         const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
 
@@ -4249,7 +4249,7 @@
                 speaker: 'FLIGHT EVAL',
                 role: `RATED ${ratingLabel}`,
                 color: '#34d399',
-                text: `SIMULATION COMPLETE — Neural print rated ${ratingLabel}. Choose your faction to enter the Aravel Reach.`
+                text: `SIMULATION COMPLETE — Pilot rating ${ratingLabel}. Choose your faction to enter the Aravel System.`
               },
               3.5
             );
@@ -4298,7 +4298,7 @@
                   speaker: 'FLIGHT EVAL',
                   role: 'APEX ACE · LV 10',
                   color: '#34d399',
-                  text: 'ALL 10 LEVELS CLEARED — Apex Ace rating logged! Choose your faction to enter the Aravel Reach.'
+                  text: 'ALL 10 LEVELS CLEARED — Apex Ace rating logged! Choose your faction to enter the Aravel System.'
                 },
                 3.5
               );
@@ -5757,10 +5757,11 @@
         }
         case 'third_party_ambush': {
           const raiderCount = campAct === 1 ? 1 : 2;
+          const thirdLabel = (HB.Factions && HB.Factions.getFaction && HB.Factions.getFaction(thirdFac)?.shortName) || thirdFac.toUpperCase();
           for (let k = 0; k < raiderCount; k++) {
             spawnEventShip({
               id: `evt_third_party_${k + 1}`,
-              name: `${thirdFac.toUpperCase()} RAIDER-0${k + 1}`,
+              name: `${thirdLabel} RAIDER-0${k + 1}`,
               team: 'enemy',
               factionId: thirdFac,
               shipDefId: 'fighter_mk1',

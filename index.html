@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
-  <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
+  <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
   <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
@@ -312,13 +312,13 @@
         <div id="contract-eyebrow" class="overlay-eyebrow contract-eyebrow">QUALIFIED</div>
         <h2 id="contract-heading" class="contract-heading">CHOOSE YOUR FACTION</h2>
         <p id="contract-sub" class="contract-sub">
-          Pick the fleet you'll command in the Aravel Reach.
+          Pick the fleet you'll command in the Aravel System.
         </p>
 
         <div class="contract-grid">
           <button type="button" class="contract-faction-card cfc-treaty" data-contract-faction="treaty">
             <div class="cfc-top">
-              <span class="cfc-role-tag">THE RISING POWER</span>
+              <span class="cfc-role-tag">THE RISING NEIGHBOR</span>
               <span class="cfc-style-tag">SPEED · BEAMS</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
@@ -338,7 +338,7 @@
 
           <button type="button" class="contract-faction-card cfc-concord" data-contract-faction="concord">
             <div class="cfc-top">
-              <span class="cfc-role-tag">THE FADING EMPIRE</span>
+              <span class="cfc-role-tag">THE CRUMBLING EMPIRE</span>
               <span class="cfc-style-tag">ARMOR · CANNONS</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
@@ -358,7 +358,7 @@
 
           <button type="button" class="contract-faction-card cfc-freehold" data-contract-faction="freehold">
             <div class="cfc-top">
-              <span class="cfc-role-tag">FRONTIER RAIDERS</span>
+              <span class="cfc-role-tag">MERCHANT SYNDICATE</span>
               <span class="cfc-style-tag">BOOST · ORDNANCE</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
@@ -366,14 +366,14 @@
               <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_freehold.png" data-sprite-src="assets/sprites/corvette_freehold.png" alt="" />
               <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_freehold_0.png" data-sprite-src="assets/sprites/fighter_freehold_0.png" alt="" />
             </div>
-            <h3 class="cfc-name">THE FREEHOLD</h3>
-            <p class="cfc-blurb">Boost-heavy scrap raiders packed with shrapnel, flak, and rockets.</p>
+            <h3 class="cfc-name">FARLINE</h3>
+            <p class="cfc-blurb">Fast burst-speed Q-ship brawlers packed with shrapnel, flak, and rockets.</p>
             <div class="cfc-stat-bars">
               <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:86%"></div></div></div>
               <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:70%"></div></div></div>
               <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:42%"></div></div></div>
             </div>
-            <span class="cfc-cta">FLY FOR THE FREEHOLD →</span>
+            <span class="cfc-cta">FLY FOR FARLINE →</span>
           </button>
         </div>
 
@@ -491,7 +491,7 @@
 
               <div class="camp-ribbon-pills">
                 <span class="campaign-act-pill hidden" id="camp-act-pill">ACT 1 · COLD PEACE</span>
-                <span class="campaign-draft-pill hidden" id="camp-draft-pill">TOUR #1</span>
+                <span class="campaign-draft-pill hidden" id="camp-draft-pill">DECANT · MESH SYNC</span>
                 <span class="campaign-prestige-pill" id="camp-prestige-pill" title="Prestige (0-10): Bonus goals raise Prestige. 7+ unlocks Prototype upgrades; 2 or lower assigns a Handler wingman. Losing your ship decants a fresh clone and lowers Prestige.">PRESTIGE 3/10</span>
                 <span class="campaign-salvage-pill hidden" id="camp-salvage-pill">⚙ 35</span>
                 <span class="campaign-progress-text hidden" id="camp-progress-text">DAY 1</span>
@@ -526,7 +526,7 @@
                     <div class="camp-map-legend" aria-label="Solar map legend">
                       <span class="cml-item"><i class="cml-dot cml-treaty"></i>Treaty</span>
                       <span class="cml-item"><i class="cml-dot cml-concord"></i>Concord</span>
-                      <span class="cml-item"><i class="cml-dot cml-freehold"></i>Freehold</span>
+                      <span class="cml-item"><i class="cml-dot cml-freehold"></i>Farline</span>
                       <span class="cml-item"><i class="cml-dot cml-union"></i>Miners</span>
                       <span class="cml-item"><i class="cml-pin">1</i>Active Missions</span>
                     </div>
@@ -604,7 +604,7 @@
                     <div class="crob-title-row">
                       <span id="camp-ready-op-code" class="camp-obj-code">OP-1A</span>
                       <strong id="camp-ready-op-title" class="crob-title">Dark-Side Patrol Sweep</strong>
-                      <span id="camp-ready-op-enemy" class="crob-enemy">VS FREEHOLD</span>
+                      <span id="camp-ready-op-enemy" class="crob-enemy">VS FARLINE</span>
                     </div>
                     <div id="camp-ready-op-goal" class="crob-goal">GOAL: Neutralize half the patrol · BONUS: Wipe out entire wing (+2 Prestige)</div>
                   </div>
@@ -884,11 +884,11 @@
                       <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, Harmonic cooling, Phase Aegis shields">
                         <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, deep Liturgical reactor, Bastion shields">
+                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, deep Imperial Core reactor, Bastion shields">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="The Freehold: Kitbash raiders, brutal burst boost, close-range kinetics &amp; missiles">
-                        <span class="fac-dot fac-dot-freehold"></span><span>FREEHOLD</span>
+                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Q-ship merchant brawlers, brutal burst boost, close-range kinetics &amp; missiles">
+                        <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
                       </button>
                     </div>
                   </div>
@@ -1013,8 +1013,8 @@
                       <button type="button" class="faction-pill selected" data-faction="concord" title="The Meridian Concord">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="The Freehold">
-                        <span class="fac-dot fac-dot-freehold"></span><span>FREEHOLD</span>
+                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline">
+                        <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
                       </button>
                       <button type="button" class="faction-pill" data-faction="treaty" title="The Bellar Treaty">
                         <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
@@ -1285,21 +1285,21 @@
       <div class="overlay-card sortie-brief-card">
         <div class="sb-top-row">
           <span id="sb-sector-tag" class="sb-sector-tag">ROST · INNER CORE</span>
-          <span id="sb-enemy-tag" class="sb-enemy-tag">VS FREEHOLD</span>
+          <span id="sb-enemy-tag" class="sb-enemy-tag">VS FARLINE</span>
         </div>
         <h2 id="sb-title" class="sb-title">DARK-SIDE PATROL SWEEP</h2>
 
         <div id="sb-milestone-note" class="sb-milestone-note hidden">
-          <strong id="sb-milestone-head">TOUR #1 · ARRIVAL DISPATCH</strong>
+          <strong id="sb-milestone-head">OSTERON OPS · COLD PEACE DISPATCH</strong>
           <span id="sb-milestone-text"></span>
         </div>
 
         <div id="sb-commander-bar" class="sb-commander-bar">
-          <strong id="sb-commander-name" class="sb-cmd-name">ADMIRAL VANE</strong>
-          <span id="sb-commander-role" class="sb-cmd-role">BELLAR TREATY OPS · OSTERON</span>
+          <strong id="sb-commander-name" class="sb-cmd-name">VELD / OSTERON-1</strong>
+          <span id="sb-commander-role" class="sb-cmd-role">OPS CONTROLLER · BELLAR TREATY</span>
         </div>
         <p id="sb-context" class="sb-context">
-          Freehold scouts are probing the Rost orbital lane. Break their patrol to secure the sector.
+          Farline scouts are probing the Rost orbital lane. Break their patrol to secure the sector.
         </p>
 
         <div class="sb-objectives">
@@ -1411,10 +1411,10 @@
   <script src="js/engine/camera.js?v=6"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=7"></script>
-  <script src="js/data/factions.js?v=5"></script>
-  <script src="js/data/campaign.js?v=9"></script>
-  <script src="js/data/story.js?v=2"></script>
-  <script src="js/data/subsystems.js?v=7"></script>
+  <script src="js/data/factions.js?v=6"></script>
+  <script src="js/data/campaign.js?v=10"></script>
+  <script src="js/data/story.js?v=3"></script>
+  <script src="js/data/subsystems.js?v=8"></script>
   <script src="js/data/ships.js?v=12"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
@@ -1425,10 +1425,10 @@
   <script src="js/game/planet.js?v=7"></script>
   <script src="js/game/ai.js?v=12"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
-  <script src="js/game/campaign.js?v=11"></script>
+  <script src="js/game/campaign.js?v=12"></script>
   <script src="js/game/renderer.js?v=24"></script>
-  <script src="js/game/hud.js?v=26"></script>
-  <script src="js/game/game.js?v=23"></script>
+  <script src="js/game/hud.js?v=27"></script>
+  <script src="js/game/game.js?v=24"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

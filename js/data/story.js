@@ -18,35 +18,35 @@
 
   const COMMANDERS = {
     treaty: {
-      name: 'ADMIRAL VANE',
-      role: 'BELLAR TREATY OPS · OSTERON',
+      name: 'VELD / OSTERON-1',
+      role: 'OPS CONTROLLER · BELLAR TREATY',
       color: '#38bdf8'
     },
     concord: {
-      name: 'ARCHON SOLIS',
-      role: 'MERIDIAN CONCORD · SARN & NADIR',
+      name: 'PRECEPTOR SAVAAL',
+      role: 'MERIDIAN CONCORD · NADIR BASE',
       color: '#f87171'
     },
     freehold: {
-      name: 'BOSS KAEL',
-      role: 'FREEHOLD SYNDICATE · CINDER BELT',
+      name: 'TRAFFIC · CORP',
+      role: 'FOSTA · FARLINE PIER ZERO',
       color: '#fbbf24'
     }
   };
 
   const SECTOR_FLAVOR = {
-    osteron: 'the fading Treaty stronghold orbiting above storm-lashed cloud decks',
-    rost: 'a heavy-metal mining world choked by orbital gantries and dark-side shadow',
-    sarn_nadir: 'the twin industrial moons feeding Concord shipyards',
-    hearth: 'an agri-dome world where Union freighters load grain for the outer belt',
-    dusk_yard: 'the Aravel Union drydock where local miners trade under wary truce',
-    lantern_cut: 'the belt passage kept open by Union clearing satellites',
-    cinder_crossing: 'the main rubble corridor linking inner core worlds to the rim',
+    osteron: 'the storm-lashed green gas giant where Treaty skimmers harvest fuel with local ice-moon crews',
+    rost: 'a scorched iron-slag mining world held by an under-supplied Concord skeleton garrison',
+    sarn_nadir: 'the pale ringed ice giant anchoring Concord naval command at Nadir Base',
+    hearth: 'the green agri-dome homeworld where Aravel Union freighters load grain and parts',
+    dusk_yard: 'the Aravel Union zero-G capital drydock where Farline haulers trade under wary truce',
+    lantern_cut: 'the public belt passage kept open by Union asteroid-clearing satellites',
+    cinder_crossing: 'the fortified Concord tollway linking the Inner Core to the Outer Rim',
     quiet: 'a dead-signal belt pocket where repulsor buoys shove rocks aside in silence',
-    scrapyard: 'a drifting graveyard of stripped hulls and smuggler caches',
-    pell_grit: 'a dust-choked ore claim fought over by rival prospectors',
-    umber: 'a dark outer-rim moon hiding listening posts and fuel dumps',
-    gate: 'the silent ancient ring at the edge of the Aravel Reach'
+    scrapyard: 'Pier Zero — Farline’s hidden belt dry-slips disguised under the cover name "The Scrapyard"',
+    pell_grit: 'wind-scoured red-rock Pell and its ore-dust moon Grit refining critical reactor electronics',
+    umber: 'a pitch-black outer moon hiding Concord’s sensor relay on its sunlit face and smugglers on its dark side',
+    gate: 'the silent ancient ring floating at the edge of the Aravel System'
   };
 
   /**
@@ -59,36 +59,36 @@
         {
           cardHook: '{enemy} recon wings are probing {sector} with transponders dark.',
           briefing:
-            'Bellar sensors caught {enemy} fighters running dark across {sector}. The Treaty cannot afford an open incident yet, so fly clean, break their patrol line, and leave nothing behind to trace back to Osteron.'
+            'Bellar sensors caught {enemy} fighters running dark across {sector}. Transponders stay off past Cinder Crossing — fly clean, break their patrol line, and leave zero Treaty paint on any wreck.'
         },
         {
           cardHook: 'Unmarked {enemy} scouts are pressuring civilian skimmers near {sector}.',
           briefing:
-            'Local traffic control around {sector} is being bullied off its lanes by {enemy} interceptors. Push them back before the miners decide the Treaty can no longer keep order in its own sky.'
+            'Local traffic around {sector} is being bullied off its lanes by {enemy} interceptors. Push them back cleanly before the Union decides the Treaty cannot keep order in its own sky.'
         }
       ],
       concord: [
         {
-          cardHook: '{enemy} holdouts are shadowing Concord survey craft over {sector}.',
+          cardHook: '{enemy} upstarts are shadowing Concord survey craft over {sector}.',
           briefing:
-            'Outdated {enemy} pickets are loitering along our approach vectors at {sector}. Clear the corridor with decisive force and remind the Reach who owns the future of this system.'
+            'Audacious {enemy} pickets are loitering along imperial approach vectors at {sector}. Clear the corridor with decisive force and remind the frontier that Meridian stewardship endures.'
         },
         {
           cardHook: 'Hostile {enemy} raiders are testing our perimeter near {sector}.',
           briefing:
-            'Concord logistics depend on uninterrupted transit past {sector}. Sweep the {enemy} screen before they can tag our freight schedules for a larger strike.'
+            'Concord logistics depend upon uninterrupted transit past {sector}. Sweep the {enemy} screen before they can log our freight schedules for a larger strike.'
         }
       ],
       freehold: [
         {
           cardHook: '{enemy} patrols are trying to fence off salvage lanes in {sector}.',
           briefing:
-            'The big powers think they can draw borders through {sector} and tax everyone else out of business. Hit their {enemy} patrol first, grab what floats, and bounce before reinforcements arrive.'
+            'The big powers think they can draw borders through {sector} and tax every independent line out of business. Hit their {enemy} patrol first, grab the salvage, and bounce before reinforcements burn in.'
         },
         {
           cardHook: 'A {enemy} sweep flight just entered {sector} hunting belt runners.',
           briefing:
-            'One of our scouts barely slipped past a {enemy} patrol in {sector}. Ambush them while they are spread out — if we break their wing, the lane stays open for our haulers all week.'
+            'Jendo barely slipped past a {enemy} patrol in {sector}. Ambush them while they are spread out — if we break their wing, our Stillwater and Backhaul lanes stay open all week.'
         }
       ]
     },
@@ -110,24 +110,24 @@
         {
           cardHook: '{enemy} ambush flights are hiding among the rocks of {sector}.',
           briefing:
-            'Irregular {enemy} craft have been using {sector} as a staging pocket to harass our convoys. Sweep the belt corridor and deny them cover.'
+            'Irregular {enemy} craft have been using {sector} as a staging pocket to harass imperial convoys. Sweep the belt corridor and deny them cover.'
         },
         {
           cardHook: 'Concord transit through {sector} is stalled by {enemy} pickets.',
           briefing:
-            'Our supply timetable cannot wait for belt politics. Enter {sector}, dismantle the {enemy} screen, and lock down the crossing.'
+            'Our supply timetable shall not wait for belt politics. Enter {sector}, dismantle the {enemy} screen, and restore order to the crossing.'
         }
       ],
       freehold: [
         {
-          cardHook: '{enemy} gunships are sweeping our hidden caches in {sector}.',
+          cardHook: '{enemy} gunships are sweeping our hidden belt caches in {sector}.',
           briefing:
-            '{enemy} patrols are sniffing too close to Freehold bolt-holes in {sector}. Use the asteroids to get inside their guard, wreck their flight, and keep the belt ours.'
+            '{enemy} patrols are sniffing too close to Farline bolt-holes in {sector}. Use the asteroids to get inside their guard, wreck their flight, and keep Pier Zero off their scopes.'
         },
         {
           cardHook: 'A {enemy} patrol is levying tolls on independent ships in {sector}.',
           briefing:
-            'Nobody pays protection money in the belt except to us — or nobody at all. Jump the {enemy} flight in {sector} and send them limping back to port.'
+            'Nobody pays extortion tolls in the Cinder Belt. Jump the {enemy} flight in {sector} and send them limping back to port.'
         }
       ]
     },
@@ -137,7 +137,7 @@
         {
           cardHook: '{enemy} fuel tankers are slipping through {sector} under light guard.',
           briefing:
-            'Intelligence tagged a {enemy} tanker run cutting through {sector} ahead of schedule. Cripple their freighters before they reach dock — without fuel and parts, their forward wings stall out.'
+            'Sable Nair tagged a {enemy} tanker run cutting through {sector} ahead of schedule. Cripple their freighters before they reach dock — without fuel and parts, their forward wings stall out.'
         },
         {
           cardHook: 'Unregistered {enemy} cargo haulers are running war materiel past {sector}.',
@@ -149,22 +149,22 @@
         {
           cardHook: '{enemy} supply barges are attempting a fast run across {sector}.',
           briefing:
-            'Rival logistics vessels are trying to resupply {enemy} garrisons through {sector}. Intercept the convoy, eliminate the cargo hulls, and tighten the economic vise.'
+            'Rival logistics vessels are attempting to resupply {enemy} garrisons through {sector}. Intercept the convoy, eliminate the cargo hulls, and tighten the economic sanction.'
         },
         {
           cardHook: 'A {enemy} haulage train is crossing {sector} with minimal escort.',
           briefing:
-            'Every freighter that makes it past {sector} buys {enemy} another week of resistance. Cut the convoy down before it reaches safety.'
+            'Every freighter that makes it past {sector} buys {enemy} another week of defiance. Cut the convoy down before it reaches safety.'
         }
       ],
       freehold: [
         {
           cardHook: 'Fat {enemy} ore tankers are lumbering through {sector} — ripe for the taking.',
           briefing:
-            'Three loaded {enemy} tankers just entered {sector} with only a token guard. Crack those cargo hulls open before they reach their station turrets and we eat like kings.'
+            'Three loaded {enemy} tankers just entered {sector} with only a token guard. Crack those cargo hulls open before they reach station turrets and our margins look healthy all quarter.'
         },
         {
-          cardHook: '{enemy} corporate haulers are shipping fresh reactor cores past {sector}.',
+          cardHook: '{enemy} supply haulers are shipping fresh reactor cores past {sector}.',
           briefing:
             'Those {enemy} haulers in {sector} are packed with high-grade cores and parts. Hit them fast, dodge the escort, and bleed their supply line dry.'
         }
@@ -176,7 +176,7 @@
         {
           cardHook: '{enemy} raiders are closing on civilian grain barges near {sector}.',
           briefing:
-            'Unarmed freighters carrying food and parts through {sector} just broadcast a distress squawk — {enemy} raiders are inbound. Keep at least two barges intact until they dock; the miners are watching who actually protects them.'
+            'Unarmed freighters carrying food and parts through {sector} just broadcast a distress squawk — {enemy} raiders are inbound. Keep at least two barges intact until they dock; the Union is watching who actually protects them.'
         }
       ],
       concord: [
@@ -188,9 +188,9 @@
       ],
       freehold: [
         {
-          cardHook: 'Friendly belt haulers in {sector} are being hunted by {enemy} patrols.',
+          cardHook: 'Member-line haulers in {sector} are being hunted by {enemy} patrols.',
           briefing:
-            'Independent barges moving our salvage through {sector} got jumped by {enemy} fighters. Get in front of those raiders and keep our haulers breathing until they dock.'
+            'Stillwater and Ballast barges moving our cargo through {sector} got jumped by {enemy} fighters. Get in front of those patrols and keep our haulers breathing until they dock.'
         }
       ]
     },
@@ -200,21 +200,21 @@
         {
           cardHook: '{enemy} seized an orbital gantry above {sector} to tax local miners.',
           briefing:
-            'A {enemy} garrison has locked down the transfer gantry over {sector}. Do not blow it to scrap — suppress its hull below 35% to kill its turrets, then hold inside the ring so Treaty marines can board it intact.'
+            'A {enemy} garrison has locked down the transfer gantry over {sector}. Do not blow it to scrap — suppress its hull below 35% to kill its turrets, then hold inside the ring so Treaty crews can board it intact.'
         }
       ],
       concord: [
         {
           cardHook: 'An intact {enemy} relay gantry in {sector} can anchor our inner grid.',
           briefing:
-            'Destroying the orbital gantry at {sector} wastes months of fabrication. Knock out its {enemy} escort, disable the station guns below 35% hull, and hold close while boarding shuttles take control.'
+            'Destroying the orbital gantry at {sector} wastes months of fabrication. Neutralize its {enemy} escort, disable the station guns below 35% hull, and hold close while boarding shuttles take control.'
         }
       ],
       freehold: [
         {
           cardHook: 'A {enemy} ore gantry over {sector} is sitting on a mountain of salvage.',
           briefing:
-            'If we crack that {enemy} gantry at {sector} cleanly, we get the dock AND everything stored inside. Batter its hull under 35% to fry the turrets, then hold the ring while our crew steals the keys.'
+            'If we crack that {enemy} gantry at {sector} cleanly, Farline gets the berth AND everything stored inside. Batter its hull under 35% to fry the turrets, then hold the ring while our crew swaps the locks.'
         }
       ]
     },
@@ -224,21 +224,21 @@
         {
           cardHook: 'Your downed hull is still drifting in {sector} with an intact Field Mod.',
           briefing:
-            'Your previous Tour left a live black-box pod floating in the wreckage at {sector}. Clear the scavengers, fly inside the yellow recovery ring, and pull your hardware back before {enemy} strips it.'
+            'Your downed hull left an intact black-box pod floating in the wreckage at {sector}. Clear the scavengers, fly inside the yellow recovery ring, and pull your hardware back before {enemy} strips it.'
         }
       ],
       concord: [
         {
-          cardHook: 'Recover high-value gear from your previous Vessel drifting in {sector}.',
+          cardHook: 'Recover high-value gear from your previous hull drifting in {sector}.',
           briefing:
-            'Concord telemetry locked onto your prior Vessel’s intact Field Mod pod in {sector}. Hold inside the yellow recovery zone to reclaim Concord property before {enemy} scavengers claim it.'
+            'Concord telemetry locked onto your prior hull’s intact Field Mod pod in {sector}. Hold inside the yellow recovery zone to reclaim imperial hardware before {enemy} scavengers claim it.'
         }
       ],
       freehold: [
         {
-          cardHook: 'Your last Print left good gear floating in {sector} — go grab it back.',
+          cardHook: 'Your downed hull left good gear floating in {sector} — go grab it back.',
           briefing:
-            'No sense letting {enemy} vultures loot your last ship in {sector}. Scoop the yellow wreck pod to recover your Field Mod and pay them back for the clone bill.'
+            'No sense letting {enemy} vultures loot your last ship in {sector}. Scoop the yellow wreck pod to recover your Field Mod and keep Underwriter Kedra off your Print Tab.'
         }
       ]
     }
@@ -251,58 +251,58 @@
   const MILESTONE_NOTES = {
     turn_1: {
       treaty: {
-        head: 'TOUR #1 · ARRIVAL DISPATCH',
-        text: 'The Bellar Treaty built the Aravel Reach, but Meridian Concord is closing in and local miners trust neither side. You are neural-synced to Osteron’s vats — prove yourself here to earn Corvette command.'
+        head: 'OSTERON OPS · COLD PEACE DISPATCH',
+        text: 'The crumbling Meridian Concord still claims the Aravel System, while the Bellar Treaty builds strength from Osteron under a polite Cold Peace. Your Local Mesh Port syncs straight to Osteron Decant Bay — prove yourself here to earn Vanguard Corvette command.'
       },
       concord: {
-        head: 'VESSEL #1 · ARRIVAL DISPATCH',
-        text: 'Meridian Concord is ready to replace the fading Bellar Treaty across Aravel. Break rival control over the mining belt, keep local Union workers compliant, and earn your way into heavy warships.'
+        head: 'NADIR COMMAND · IMPERIAL CHARTER',
+        text: 'For three centuries the Meridian Concord has held Aravel, yet Bellar Treaty engineers and Farline haulers now encroach on every lane. Uphold your Mantle, enforce imperial stewardship across the belt, and earn Signet Corvette command.'
       },
       freehold: {
-        head: 'PRINT #1 · ARRIVAL DISPATCH',
-        text: 'Two bloated empires are circling the Aravel Reach while miners get ground in the middle. The Freehold plays both sides from the rocks — win raids, stack Salvage, and carve out our own fleet.'
+        head: 'PIER ZERO · BACKHAUL DISPATCH',
+        text: 'Concord toll collectors and Treaty diplomats are circling the Aravel System while Union locals get squeezed in the middle. Farline runs out of hidden Pier Zero ("The Scrapyard") — win raids, keep your Print Tab clean, and carve out toll-free space.'
       }
     },
     first_clone: {
       treaty: {
-        head: 'TOUR #2 · VAT DECANT LOG',
-        text: 'Cold fluid drains from the cradle as your helmet sync locks in. Your last hull is ash, but Osteron’s vats kept your memories — it’s why the uncloned miners bitterly call off-world pilots "Spares."'
+        head: 'OSTERON DECANT BAY · MESH RESTORE',
+        text: 'Cold fluid drains from the cradle as Bay Chief Sato checks your Local Mesh Port sync. Your last hull is ash, but Osteron’s vats restored your backup — it is why mortal Aravel locals bitterly call off-worlders "Spares."'
       },
       concord: {
-        head: 'VESSEL #2 · RE-EMBODIMENT LOG',
-        text: 'Neural continuity verified at 99.4%. Concord doctrine treats Vessels as expendable instruments, though losing hulls still costs Prestige with Command — and widens the gulf with local Union crews.'
+        head: 'NADIR SUCCESSION VATS · MANTLE CONTINUITY',
+        text: 'Proctor Lomaar logs unbroken Mantle continuity in your new Vessel. Only the Worthy elite receive Succession Vats — losing hulls still costs Prestige at Nadir and deepens the gulf with mortal Union crews.'
       },
       freehold: {
-        head: 'PRINT #2 · BACK-ALLEY DECANT',
-        text: 'Fresh Print smells like ozone and cheap coolant, and the syndicate docked your Prestige for the vat fee. Local miners don’t get second chances — which is why they hate watching "Spares" walk back into the bar.'
+        head: 'PIER ZERO · PRINT TANK WAKE-UP',
+        text: 'Fresh Print smells like ozone and hot coolant, and Underwriter Kedra just stapled a hull write-off onto Backhaul’s Print Tab. Mortal Union crews get no second chances — which is why they hate watching "Spares" walk back into Dusk Yard.'
       }
     },
     act_2: {
       treaty: {
-        head: 'ACT II · THE CRACKDOWN',
-        text: 'The polite facade in Aravel is dead. With Corvette command unlocked, the Treaty expects you to hold the Cinder Belt before Meridian Concord seals every crossing.'
+        head: 'ACT II · THE BELT CRACKDOWN',
+        text: 'The polite Cold Peace in Aravel is dead. With Vanguard Corvette command unlocked, Osteron Ops expects you to hold the Cinder Belt before Meridian Concord seals every crossing.'
       },
       concord: {
-        head: 'ACT II · THE CRACKDOWN',
-        text: 'Open hostilities have begun across the Cinder Belt. Take command of your new Corvette and crush rival holdouts before Union unrest spreads.'
+        head: 'ACT II · THE BELT CRACKDOWN',
+        text: 'Open hostilities have begun across the Cinder Belt. Take command of your Signet Corvette and crush rival encroachment before local unrest spreads.'
       },
       freehold: {
-        head: 'ACT II · THE CRACKDOWN',
-        text: 'The big powers just dropped the act and turned the belt into a shooting gallery. Your new Corvette gives the Freehold real teeth — time to make them bleed for every rock.'
+        head: 'ACT II · THE BELT CRACKDOWN',
+        text: 'The big powers just dropped the act and turned the belt into a shooting gallery. Your Mule-Rig Corvette gives Farline real teeth — time to make them bleed for every rock.'
       }
     },
     act_3: {
       treaty: {
         head: 'ACT III · THE GATE RACE',
-        text: 'The Aravel Union miners have snapped and turned against all off-world "Spares." Take your Aegis Frigate to the outer rim — whoever holds the ancient Aravel Gate decides the Reach.'
+        text: 'The Aravel Union has snapped and turned against all off-world "Spares." Take your Aegis Frigate to the outer rim — whoever holds the ancient Aravel Gate decides the entire system.'
       },
       concord: {
         head: 'ACT III · THE GATE RACE',
-        text: 'Union rebels are rushing the ancient Aravel Gate with demolition charges. Deploy your Covenant Frigate and secure the ring for Meridian Concord.'
+        text: 'Union demolition barges are rushing the ancient Aravel Gate. Deploy your Regent Frigate and secure the ring for the Meridian Concord.'
       },
       freehold: {
         head: 'ACT III · THE GATE RACE',
-        text: 'Miners are blowing the docks and the empires are throwing everything at the Aravel Gate. Roll out your Ironclad Frigate and steal the biggest prize in the system.'
+        text: 'The Union is blowing the docks and the empires are throwing everything at the Aravel Gate. Roll out your Ironclad Frigate and seize the biggest prize in the system for Farline.'
       }
     }
   };
@@ -310,7 +310,7 @@
   const FACTION_DISPLAY = {
     treaty: 'Bellar Treaty',
     concord: 'Meridian Concord',
-    freehold: 'Freehold',
+    freehold: 'Farline',
     union: 'Aravel Union'
   };
 

@@ -104,8 +104,8 @@
       callsignPrefix: 'CONCORD',
       role: 'The Crumbling Empire',
       playable: true,
-      tagline: 'Gilded Ironclads · Heavy Cannons · High-Mass Thermal Core',
-      reactorType: 'Liturgical Heavy-Core',
+      tagline: 'Gilded Ironclads · Heavy Cannons · Imperial Heavy-Core',
+      reactorType: 'Imperial Heavy-Core',
       shieldType: 'Bastion Fortress Barrier',
       colors: {
         accent: '#e11d48',
@@ -120,8 +120,8 @@
       shipNames: {
         fighter_mk1: 'Sceptre',
         bomber_mk1: 'Halberd',
-        corvette_mk1: 'Templar',
-        frigate_mk1: 'Bastion',
+        corvette_mk1: 'Signet',
+        frigate_mk1: 'Regent',
         freighter_mk1: 'Concord Bulk Ore',
         orbital_base_mk1: 'Cinder Bastion'
       },
@@ -181,12 +181,12 @@
 
     freehold: {
       id: 'freehold',
-      name: 'The Freehold',
-      shortName: 'FREEHOLD',
-      callsignPrefix: 'CORSAIR',
-      role: 'The Opportunist Raiders',
+      name: 'Farline',
+      shortName: 'FARLINE',
+      callsignPrefix: 'FARLINE',
+      role: 'The Merchant Syndicate',
       playable: true,
-      tagline: 'Industrial Kitbash · Burst Boost · Close-Range Ordnance',
+      tagline: 'Industrial Kitbash · Q-Ship Brawlers · Close-Range Ordnance',
       reactorType: 'Jury-Rigged Surge Capacitor',
       shieldType: 'Scrap-Baffle Deflector',
       colors: {
@@ -200,12 +200,12 @@
         radar: '#f59e0b'
       },
       shipNames: {
-        fighter_mk1: 'Jackal',
+        fighter_mk1: 'Scrapper',
         bomber_mk1: 'Brimstone',
         corvette_mk1: 'Mule-Rig',
-        frigate_mk1: 'Scrapper',
-        freighter_mk1: 'Freehold Hauler',
-        orbital_base_mk1: 'Scrapyard Redoubt'
+        frigate_mk1: 'Ironclad',
+        freighter_mk1: 'Stillwater Hauler',
+        orbital_base_mk1: 'Pier Zero Redoubt'
       },
       hullMods: {
         maxHullMult: 1.06,

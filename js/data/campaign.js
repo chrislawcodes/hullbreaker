@@ -228,10 +228,10 @@
     },
     {
       id: 'scrapyard',
-      name: 'The Scrapyard',
-      subtitle: 'Secret Freehold Chop-Shop',
+      name: 'Pier Zero',
+      subtitle: 'Secret Farline Hub ("The Scrapyard")',
       zone: 'CINDER BELT (SECRET)',
-      beltPassage: 'SECRET RAIDER BASE · Uncharted Freehold Salvage Maze',
+      beltPassage: 'SECRET SYNDICATE HUB · Uncharted Farline Q-Ship Dry-Slips',
       au: 3.15,
       r: 0.52,
       a: 0.52,
@@ -242,7 +242,7 @@
       initialRevealed: false, // Secret! Hidden under Fog of War until uncovered in Act 1
       arena: 'asteroids',
       primaryResource: 'parts',
-      desc: 'Hidden deep inside the dense outer rim of the Cinder Belt. Nobody outside the Freehold knows its coordinates—until recon tracks armed haulers back to its secret dry-slips.'
+      desc: 'Hidden deep inside the dense outer rim of the Cinder Belt under the cover name "The Scrapyard." Nobody outside Farline knows Pier Zero’s coordinates—until recon tracks armed Q-ship haulers back to its dry-slips.'
     },
 
     // --- VAST OUTER RIM (5.4 - 9.6 AU, cold distant frontier) ---
@@ -346,7 +346,7 @@
       initialRevealed: false,
       arena: 'asteroids',
       primaryResource: 'fuel',
-      desc: 'Untracked icy comet cloud drifting along the system rim where Freehold tankers crack crude fuel and blockade-runners make raw jumps.'
+      desc: 'Untracked icy comet cloud drifting along the system rim where Farline tankers crack crude fuel and blockade-runners make raw jumps.'
     },
     {
       id: 'gate',
@@ -451,8 +451,8 @@
       allySkill: 'veteran',
       teachingTag: 'FLIGHT · BANKING · WEAPON POLARITY',
       briefing:
-        'Unmarked Freehold Scrapper fighters are harassing our Osteron storm skimmers. Launch in a Kestrel Fighter—Fighters carry zero shields, so keep moving, use space glide, and hammer bare hulls with Amber Kinetic fire.',
-      commsQuote: '"Osteron Control: Transponders dark on two inbound bogeys. Keep them off our skimmers, Lieutenant."',
+        'Unmarked Farline Scrapper fighters are harassing our Osteron storm skimmers. Launch in a Kestrel Fighter—Fighters carry zero shields, so keep moving, use space glide, and hammer bare hulls with Amber Kinetic fire.',
+      commsQuote: '"VELD / OSTERON-1: Transponders dark on two inbound bogeys. Keep them off our skimmers, Commander."',
       rewards: {
         unionTrustDelta: 6,
         unlockHull: null,
@@ -480,8 +480,8 @@
       allySkill: 'veteran',
       teachingTag: 'REPULSOR BELT CUT · ROCKY MOUTHS',
       briefing:
-        'Slip through The Quiet—a covert belt tunnel kept open by silent Repulsor-Wave satellites, with natural rock barriers choking both mouths so neither inner nor outer sensors can spot the channel. Clear out Freehold scouts inside.',
-      commsQuote: '"Treaty Intel: Watch those repulsor buoys shove rocks clear—thread the asteroid mouth and hit that Mule-Rig from the flank."',
+        'Slip through The Quiet—a covert belt tunnel kept open by silent Repulsor-Wave satellites, with natural rock barriers choking both mouths so neither inner nor outer sensors can spot the channel. Clear out Farline scouts inside.',
+      commsQuote: '"NAIR / TRACE-2: Watch those repulsor buoys shove rocks clear—thread the asteroid mouth and hit that Mule-Rig from the flank."',
       rewards: {
         unionTrustDelta: 4,
         unlockHull: 'corvette_mk1',
@@ -509,8 +509,8 @@
       allySkill: 'veteran',
       teachingTag: 'Q-SHIELDS · CLEARING SATS · UNION DIPLOMACY',
       briefing:
-        'Take command of your new Vanguard Corvette inside Lantern Cut. Union satellites here continuously shoot drifting asteroids to keep the public passage open—repel Freehold raiders WITHOUT provoking the Union or letting the clearing satellites go offline and collapse the cut!',
-      commsQuote: '"Lantern Control: Keep stray fire off our clearing buoys, Bellar! If those guns swing onto warships, the rocks will seal this channel!"',
+        'Take command of your new Vanguard Corvette inside Lantern Cut. Union satellites here continuously shoot drifting asteroids to keep the public passage open—repel Farline raiders WITHOUT provoking the Union or letting the clearing satellites go offline and collapse the cut!',
+      commsQuote: '"ROWAN MASON · DUSK YARD: Keep stray fire off our clearing buoys, Bellar! If those guns swing onto warships, the rocks will seal this channel!"',
       rewards: {
         unionTrustDelta: 10,
         unlockHull: null,
@@ -545,7 +545,7 @@
       teachingTag: 'INTACT STATION CAPTURE · DENIABLE STRIKE',
       briefing:
         'Concord’s skeleton garrison on Rost controls the system’s richest Heavy Metals. Transponders off: clear the escort, suppress the Rost Ore Gantry below 35% hull to knock its turrets offline, then hold inside its boarding ring to capture it INTACT.',
-      commsQuote: '"Treaty Ops: Destroying that gantry ruins the prize. Disable its guns and send marines aboard!"',
+      commsQuote: '"VELD / OSTERON-1: Destroying that gantry ruins the prize. Disable its guns and secure it intact."',
       rewards: {
         unionTrustDelta: -6,
         unlockHull: null,
@@ -558,7 +558,7 @@
       id: 'm5_black_site_recon',
       order: 5,
       code: 'OP-05',
-      title: 'Scrapyard Black-Site',
+      title: 'Pier Zero Black-Site',
       sectorId: 'scrapyard',
       mode: 'skirmish',
       arena: 'asteroids',
@@ -572,8 +572,8 @@
       allySkill: 'veteran',
       teachingTag: 'SECRET BELT HUB · AUTO-PD DEFENSE',
       briefing:
-        'Intel from Lantern Cut unmasked Freehold’s secret base—The Scrapyard—buried deep in the outer belt. Punch into their debris maze, let [T] AUTO point-defense shred incoming missiles, and smash their armed Mule-Rig haulers.',
-      commsQuote: '"Scout Wing: Found their hidden chop-shop! Heavy torpedo signatures in the rocks—keep PD online!"',
+        'Intel from Lantern Cut unmasked Farline’s secret base—Pier Zero, disguised as "The Scrapyard"—buried deep in the outer belt. Punch into their debris maze, let [T] AUTO point-defense shred incoming missiles, and smash their armed Mule-Rig haulers.',
+      commsQuote: '"NAIR / TRACE-2: Found their hidden Q-ship dry-slips! Heavy torpedo signatures in the rocks—keep PD online!"',
       rewards: {
         unionTrustDelta: 0,
         unlockHull: null,
@@ -602,7 +602,7 @@
       teachingTag: 'CONVOY RAID · [1/2/3] FLEET ORDERS',
       briefing:
         'A three-tanker Concord fuel convoy is crossing Cinder Crossing toward Nadir Base. Use [Tab] to lock tankers and [3] FOCUS TARGET to direct your wingmen. Sinking these tankers starves Concord’s Reactor Fuel for the rest of Act 1.',
-      commsQuote: '"Treaty Intel: Hit the tankers before they reach Cinder Crossing’s heavy guns—make it look like raiders."',
+      commsQuote: '"VELD / OSTERON-1: Hit the tankers before they reach Cinder Crossing’s heavy guns—leave zero Treaty paint."',
       rewards: {
         unionTrustDelta: -8,
         unlockHull: 'frigate_mk1',
@@ -636,8 +636,8 @@
       },
       teachingTag: 'AEGIS FRIGATE COMMAND · BROADSIDE POLARITY',
       briefing:
-        'Your Aegis Frigate has arrived off the dark side of Umber. Engage Concord’s Covenant Frigate picket, crack its wide 220° Bastion Barrier with precision Energy fire, and capture the Umber Sensor Relay intact to blind imperial radar.',
-      commsQuote: '"Admiral Vane: Once Umber goes dark, our strike fleet owns the outer rim. Bring that relay online for Bellar."',
+        'Your Aegis Frigate has arrived off the dark side of Umber. Engage Concord’s Regent Frigate picket, crack its wide 220° Bastion Barrier with precision Energy fire, and capture the Umber Sensor Relay intact to blind imperial radar.',
+      commsQuote: '"VELD / OSTERON-1: Once Umber goes dark, our strike fleet owns the outer rim. Bring that relay online for Bellar."',
       rewards: {
         unionTrustDelta: -6,
         unlockHull: null,
@@ -665,7 +665,7 @@
       teachingTag: 'ACT 1 FINALE · COMBINED ARMS · NEURAL ACE',
       briefing:
         'Concord has dropped the diplomatic mask. A heavy imperial battle group led by a Neural Ace commander is surging out of Aravel Gate to re-lock the system. Hold the line—and watch how the Aravel Union reacts to your Act 1 record.',
-      commsQuote: '"Concord Chaplain-Captain: Enough lies, Bellar. By the Gate and the Light, this frontier returns to order!"',
+      commsQuote: '"PRECEPTOR SAVAAL: Enough pretense, Bellar. We do not abandon a chartered system to upstarts—this frontier returns to imperial order."',
       rewards: {
         unionTrustDelta: -10,
         unlockHull: null,
@@ -931,18 +931,20 @@
       homeSector: 'osteron',
       drydockName: 'Osteron Drydock',
       bayName: 'Osteron Decant Bay',
-      cloneTerm: 'TOUR',
+      cloneTerm: 'DECANT',
+      cloneLabel: 'DECANT · MESH SYNC',
+      bayLoreNote: 'Universal Local Mesh Port backup syncs straight to Osteron Decant Bay. Mortal Aravel Union locals have no vats and bitterly call off-worlders "Spares."',
       commanderTitle: 'Commander',
-      chiefSpeaker: 'CHIEF ENG. MARA',
+      chiefSpeaker: 'SATO / MED-1',
       chiefRole: 'OSTERON DECANT BAY',
-      cmdSpeaker: 'ADMIRAL VANE',
+      cmdSpeaker: 'VELD / OSTERON-1',
       cmdRole: 'BELLAR TREATY OPS',
-      handlerName: 'FLEET AUDITOR',
-      handlerRole: 'TREATY COMPLIANCE',
+      handlerName: 'BRAM / AUDIT-1',
+      handlerRole: 'FLEET AUDITOR',
       handlerNote: 'Monitors power routing & draws aggro on Low Prestige (0–2)',
       rivals: ['concord', 'freehold'],
       startingRevealed: ['osteron', 'sarn', 'umber', 'gate', 'cinder_crossing', 'lantern_cut', 'dusk_yard', 'quiet', 'rost', 'hearth', 'pell_grit'],
-      act3Goal: 'Stop Union demolition teams and capture the Aravel Gate intact to reprogram it into the Treaty network.',
+      act3Goal: 'Stop Union demolition teams and capture the Aravel Gate intact to link it into the Treaty network.',
       epilogueVictory:
         'Bellar engineers stripped the Concord control rigs off the ancient ring and linked Aravel straight into the Treaty hyperlane network. A quiet frontier backwater just became the Republic’s newest jewel—though Hearth will never forget the Spares who broke the Cold Peace.'
     },
@@ -952,45 +954,49 @@
       shortName: 'MERIDIAN CONCORD',
       accent: '#eab308',
       homeSector: 'sarn',
-      drydockName: 'Nadir Fleet Yard',
-      bayName: 'Nadir Reliquary Vats',
+      drydockName: 'Nadir Foundry',
+      bayName: 'Nadir Succession Vats',
       cloneTerm: 'VESSEL',
-      commanderTitle: 'Captain',
-      chiefSpeaker: 'RELIQUARY DEACON',
-      chiefRole: 'NADIR RELIQUARY VATS',
-      cmdSpeaker: 'CHAPLAIN-CAPT. OREN',
-      cmdRole: 'NADIR COMMAND',
-      handlerName: 'NAVAL CONFESSOR',
-      handlerRole: 'CONCORD PENANCE',
-      handlerNote: 'Observes your penance & tanks enemy fire on Low Prestige (0–2)',
+      cloneLabel: 'MANTLE · VESSEL',
+      bayLoreNote: 'Succession Vats preserve unbroken inherited Mantles for the Worthy elite. Unblooded crews & Aravel Union locals stay mortal—locals bitterly call off-worlders "Spares."',
+      commanderTitle: 'Warden',
+      chiefSpeaker: 'PROCTOR LOMAAR',
+      chiefRole: 'NADIR SUCCESSION VATS',
+      cmdSpeaker: 'PRECEPTOR SAVAAL',
+      cmdRole: 'NADIR COMMAND · SARN',
+      handlerName: 'CENSOR VAELOR',
+      handlerRole: 'CONCORD COMPLIANCE',
+      handlerNote: 'Monitors institutional compliance & screens your flank on Low Prestige (0–2)',
       rivals: ['treaty', 'freehold'],
       startingRevealed: ['sarn', 'gate', 'cinder_crossing', 'rost', 'umber', 'osteron', 'lantern_cut', 'dusk_yard', 'hearth', 'pell_grit'],
-      act3Goal: 'Defend the sacred Aravel Gate against rival raiders and Union demolition barges until the Core Fleet transits.',
+      act3Goal: 'Hold the ancient Aravel Gate against rival powers and Union demolition barges until the Core Relief Fleet transits.',
       epilogueVictory:
-        'Against impossible odds and crumbling logistics, the Aravel Gate blazed open and an imperial relief battlefleet surged through in gold and burgundy. The flock remains within the Meridian fold—at a bitter cost to local trust.'
+        'Against impossible odds and stretched logistics, the Aravel Gate blazed open and an imperial Core Relief Fleet surged through in burgundy and gold. Imperial stewardship endures across Aravel—at a bitter cost to local trust.'
     },
     freehold: {
       id: 'freehold',
-      name: 'The Freehold',
-      shortName: 'THE FREEHOLD',
+      name: 'Farline',
+      shortName: 'FARLINE',
       accent: '#f97316',
       homeSector: 'scrapyard',
-      drydockName: 'Scrapyard Chop-Shop',
-      bayName: 'Scrapyard Print Tanks',
+      drydockName: 'Pier Zero Dry-Slips',
+      bayName: 'Pier Zero Print Tanks',
       cloneTerm: 'PRINT',
-      commanderTitle: 'Boss',
-      chiefSpeaker: 'DOC RATCHET',
-      chiefRole: 'SCRAPYARD PRINT TANKS',
-      cmdSpeaker: 'COMMODORE KESS',
-      cmdRole: 'COUNCIL OF COMMODORES',
-      handlerName: "COMMODORE'S ENFORCER",
-      handlerRole: 'FREEHOLD REPO',
-      handlerNote: 'Makes sure you pay off your wrecked hull on Low Prestige (0–2)',
+      cloneLabel: 'PRINT TAB · INSURED',
+      bayLoreNote: 'Paid Print hazard insurance runs off-grid inside Pier Zero ("The Scrapyard") and bills straight to Backhaul’s Print Tab. Uninsured Indies & Union locals stay mortal.',
+      commanderTitle: 'Backhaul',
+      chiefSpeaker: 'TEBRA · BACKHAUL',
+      chiefRole: 'PIER ZERO · BACKHAUL BAY',
+      cmdSpeaker: 'TRAFFIC · CORP',
+      cmdRole: 'FOSTA · PIER ZERO DISPATCH',
+      handlerName: 'UNDERWRITER · CORP',
+      handlerRole: 'KEDRA · PRINT TAB AUDIT',
+      handlerNote: 'Safeguards Corporate loan exposure & screens your flank on Low Prestige (0–2)',
       rivals: ['concord', 'treaty'],
       startingRevealed: ['scrapyard', 'dusk_yard', 'quiet', 'lantern_cut', 'cinder_crossing', 'osteron', 'sarn', 'umber', 'gate', 'rost', 'hearth', 'pell_grit'],
-      act3Goal: 'Seize the Aravel Gate for the Council of Commodores—or shatter imperial locks so no empire ever taxes Aravel again.',
+      act3Goal: 'Seize the Aravel Gate for Farline Holdings—or break imperial tolls so no outside power ever taxes Aravel shipping again.',
       epilogueVictory:
-        'The Council of Commodores hoisted Freehold beacons over Dusk Yard and the Aravel Gate. No longer wandering mercenaries, the clans now own the richest tollway on the frontier—with battered Print tanks humming through the night.'
+        'Farline Holdings hoisted yellow transponders over Dusk Yard and the Aravel Gate. No longer hiding Q-ships inside Pier Zero, the merchant syndicate now controls the richest toll-free lane on the frontier—with Print Tanks humming through the night.'
     }
   };
 
@@ -1317,7 +1323,7 @@
       radioSpeaker: 'BOUNTY ACE',
       radioRole: 'HOSTILE WARP-IN',
       radioColor: '#fb7185',
-      radioText: '"Your hull signature pays triple in Nadir and the Scrapyard—let’s see if your reputation holds up!"',
+      radioText: '"Your hull signature pays triple in Nadir and Pier Zero—let’s see if your reputation holds up!"',
       desc: 'Enemy hunter-killer Corvette warps in targeting you; destroy it for +1 Prestige.'
     },
     {
@@ -1679,7 +1685,7 @@
             speaker: prof.chiefSpeaker,
             role: `${prof.bayName.toUpperCase()} · SIGNAL LAG`,
             color: '#fbbf24',
-            text: `"Static marred the rite in ${lagSource}. ${prof.cloneTerm} #${count} is missing the last ten minutes—know only that your hull fell to the line."`
+            text: `"Static inside ${lagSource} severed your final upload, Warden. Ten minutes of memory are lost to the void. Your hull is gone."`
           };
         }
         if (facId === 'freehold') {
@@ -1687,24 +1693,40 @@
             speaker: prof.chiefSpeaker,
             role: `${prof.bayName.toUpperCase()} · STATIC PRINT`,
             color: '#f97316',
-            text: `"Signal choked out in ${lagSource}, so ${prof.cloneTerm} #${count} lost ten minutes of memory. Short version: you ate a broadside—your best mod is still floating out there."`
+            text: `"Signal choked out in ${lagSource}, so you lost ten minutes of memory. Short version: you ate a broadside—your best mod is still floating out there."`
           };
         }
         return {
           speaker: prof.chiefSpeaker,
           role: `${prof.bayName.toUpperCase()} · SIGNAL LAG`,
           color: '#38bdf8',
-          text: `"Sync dropped in ${lagSource}, so ${prof.cloneTerm} #${count} is missing the last ten minutes. Short version: we lost the hull, and your best Field Mod is pinging in the wreck."`
+          text: `"Welcome back, Commander—and sorry for the static. Your mesh port dropped sync in ${lagSource}, so you are missing the last ten minutes. Short version: you lost the hull."`
         };
       }
 
-      // TRIGGER 2: Milestone #5+ crew banter
-      if (count >= 5) {
+      // TRIGGER 2: Repeat Hull Loss banter (focuses on wasted shipyard steel / Print Tab / Nadir iron — no clone serial numbers!)
+      if (count >= 4) {
+        if (facId === 'concord') {
+          return {
+            speaker: 'PROCTOR SOLEN',
+            role: 'NADIR FOUNDRY · HULL LOSSES',
+            color: '#eab308',
+            text: `"Another hull lost to the void, Warden. Nadir Foundry has little Rost iron left to indulge pride—recover your Field Mod pod next turn."`
+          };
+        }
+        if (facId === 'freehold') {
+          return {
+            speaker: 'UNDERWRITER · CORP',
+            role: 'KEDRA · PRINT TAB NOTICE',
+            color: '#f97316',
+            text: `"Repeated hull write-offs have pushed Backhaul’s Print Tab deep into the red. Scoop that Wreck Recovery pod before Corporate audits your berth."`
+          };
+        }
         return {
-          speaker: prof.chiefSpeaker,
-          role: `${prof.bayName.toUpperCase()} · MILESTONE`,
-          color: prof.accent,
-          text: `"${prof.cloneTerm} #${count} already, ${prof.commanderTitle}? We welded your name onto the vat door. Grab your Wreck Recovery card if you want that Field Mod back."`
+          speaker: 'HOLM / BAY-4',
+          role: 'OSTERON DRYDOCK · HULL LOSSES',
+          color: '#38bdf8',
+          text: `"Bay 4 is burning through spare frames at twice spec, Commander. Scoop that Wreck Recovery pod next turn if you want your Field Mod back."`
         };
       }
 
@@ -1714,7 +1736,7 @@
           speaker: prof.chiefSpeaker,
           role: prof.chiefRole,
           color: '#eab308',
-          text: `"Rise, Vessel #${count}. The High Steward grants you breath again; your old hull cools near ${secName}. Return to the line."`
+          text: `"Rise again, Warden. Your Mantle endures unbroken; your old hull cools near ${secName}. Return to the line."`
         };
       }
       if (facId === 'freehold') {
@@ -1722,21 +1744,21 @@
           speaker: prof.chiefSpeaker,
           role: prof.chiefRole,
           color: '#f97316',
-          text: `"Easy on the eyes, Print #${count}—the Scrapyard tank was running hot. Shake off the headache; your old wreck is drifting near ${secName}."`
+          text: `"Easy on the eyes—Pier Zero’s tank was running hot. Shake off the headache, check your Print Tab, and watch for your wreck near ${secName}."`
         };
       }
       return {
         speaker: prof.chiefSpeaker,
         role: prof.chiefRole,
         color: '#38bdf8',
-        text: `"Coffee's hot, Commander. Welcome to Tour #${count}. Your old hull's still cooling near ${secName}—scoop the wreck pod next turn if you want your mod back."`
+        text: `"Coffee's hot, Commander. Welcome back. Your old hull's still cooling near ${secName}—scoop the wreck pod next turn if you want your mod back."`
       };
     }
 
     // TRIGGER 3: Escalating Aravel Union "Spares" hostility in Acts 2/3 or Stage 2+
     if (c.cutCollapsed || (c.act || 1) >= 2 && ((c.unionStage || 1) >= 2 || c.act >= 3)) {
       return {
-        speaker: 'UNION CAPT. HAL',
+        speaker: 'ROWAN MASON · DUSK YARD',
         role: c.act >= 3 ? 'ARAVEL UNION · GATE ASSAULT' : 'DUSK YARD RESISTANCE',
         color: '#f59e0b',
         text: `"Must be nice being a Spare. You wreck our buoys, wake up in a tank, and try again tomorrow. Our crews stay dead."`
@@ -1766,7 +1788,7 @@
         speaker: prof.cmdSpeaker,
         role: prof.cmdRole,
         color: '#52e5b7',
-        text: `"Word of that escape-pod pickup spread across the fleet. Regular flight crews don't get helmets—saving them earns real Prestige."`
+        text: `"Word of that escape-pod pickup spread across the fleet. Mortal crews do not get second chances—saving them earns real Prestige."`
       };
     }
 
@@ -1775,7 +1797,7 @@
         speaker: prof.handlerName,
         role: prof.handlerRole,
         color: '#f59e0b',
-        text: `"Command's patience is thin, ${prof.commanderTitle}. I'm flying defensive screen on your wing next op—prove you still belong in the lead chair."`
+        text: `"Patience at home port is thin, ${prof.commanderTitle}. I am flying defensive screen on your wing next op—prove your record holds up."`
       };
     }
 
@@ -1791,7 +1813,7 @@
     // Natural short lore snippet weaving in what happened last turn (no robotic skipped-ops logs!)
     const sk = c.skippedEvent || null;
     const facTitle = (fid) =>
-      fid === 'concord' ? 'Concord' : fid === 'freehold' ? 'Freehold' : fid === 'treaty' ? 'Treaty' : 'rival';
+      fid === 'concord' ? 'Concord' : fid === 'freehold' ? 'Farline' : fid === 'treaty' ? 'Treaty' : 'rival';
     const turnIdx = (c.turn || 1) + (c.victories || 0);
 
     if (sk && sk.lostWreck) {

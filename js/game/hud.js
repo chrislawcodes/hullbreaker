@@ -2457,14 +2457,16 @@
       }
 
       if (this.elPilotingHullSub) {
+        const pFac = HB.Factions && HB.Factions.getFaction ? HB.Factions.getFaction(this.playerFaction || 'treaty') : null;
+        const facHullName = pFac && pFac.shipNames && pFac.shipNames[activeHull];
         const meta =
           activeHull === 'frigate_mk1'
-            ? 'Aegis · Heavy · 9 Mounts'
+            ? `${facHullName || 'Aegis'} · Heavy · 9 Mounts`
             : activeHull === 'corvette_mk1'
-              ? 'Vanguard · Medium · 6 Mounts'
+              ? `${facHullName || 'Vanguard'} · Medium · 6 Mounts`
               : activeHull === 'bomber_mk1'
-                ? 'Harrier · Strike · 3 Mounts'
-                : 'Kestrel · Light · 2 Mounts';
+                ? `${facHullName || 'Harrier'} · Strike · 3 Mounts`
+                : `${facHullName || 'Kestrel'} · Light · 2 Mounts`;
         this.elPilotingHullSub.textContent = meta;
       }
 
@@ -4305,6 +4307,7 @@
                 this.callbacks.onPickPlayerFaction(fid);
               }
               this._syncFactionPickersUI();
+              this._syncForceBuilderUI();
               this._syncWeaponSelectionUI();
               this._renderMountInspector();
               this._syncAllSubsystemsUI();
@@ -4954,7 +4957,7 @@
       if (hasSave && this.campaign) {
         const prof = this.campaign.getFactionProfile ? this.campaign.getFactionProfile() : null;
         const facName = prof ? prof.shortName : 'BELLAR TREATY';
-        const cloneLbl = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : 'TOUR #1';
+        const cloneLbl = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : 'DECANT · MESH SYNC';
         const actNum = (this.campaign.state && this.campaign.state.act) || 1;
         if (elPriTitle) elPriTitle.textContent = 'CONTINUE CAMPAIGN';
         if (elPriSub) {
@@ -4986,7 +4989,7 @@
         }
       }
       if (elSub) {
-        elSub.textContent = "Pick the fleet you'll command in the Aravel Reach.";
+        elSub.textContent = "Pick the fleet you'll command in the Aravel System.";
       }
       if (this.overlayContract && HB.INLINE_SPRITE_URLS) {
         this.overlayContract.querySelectorAll('img[data-sprite-src]').forEach((img) => {
@@ -5008,7 +5011,7 @@
       const facNames = {
         treaty: 'BELLAR TREATY',
         concord: 'MERIDIAN CONCORD',
-        freehold: 'THE FREEHOLD',
+        freehold: 'FARLINE',
         union: 'ARAVEL UNION'
       };
       const enemyFac = (mission.enemyFaction || 'concord').toLowerCase();
@@ -5965,7 +5968,7 @@
       const prof = this.campaign.getFactionProfile ? this.campaign.getFactionProfile() : null;
       const actDef = this.campaign.getActDefinition ? this.campaign.getActDefinition() : { act: 1, title: 'ACT 1 · COLD PEACE', clockName: 'COLD PEACE TENSION', pivotTitle: 'PIVOT 1' };
       const salvage = st.salvage || 0;
-      const cloneLabel = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : `TOUR #${st.cloneCount || 1}`;
+      const cloneLabel = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : 'DECANT · MESH SYNC';
       const prestige = st.prestige !== undefined ? st.prestige : 4;
       const prBand = this.campaign.getPrestigeBand ? this.campaign.getPrestigeBand() : 'normal';
       const clockPct = Math.max(0, Math.min(100, Math.round(st.storyClock || 0)));
@@ -6090,7 +6093,7 @@
       const ownerLabels = {
         treaty: 'BELLAR TREATY',
         concord: 'MERIDIAN CONCORD',
-        freehold: 'THE FREEHOLD',
+        freehold: 'FARLINE',
         union: 'ARAVEL UNION',
         unclaimed: 'UNCHARTED'
       };
@@ -6170,11 +6173,15 @@
             const tiersHtml = isSel
               ? `<div class="op-card-tiers"><strong>GOAL:</strong> ${op.tier1Desc}<br/><strong>BONUS:</strong> ${op.tier2Desc}</div>`
               : '';
+            const opEnemyLabel =
+              (HB.Factions && HB.Factions.getFaction && HB.Factions.getFaction(op.enemyFaction || 'concord')?.shortName) ||
+              ownerLabels[op.enemyFaction] ||
+              (op.enemyFaction || 'CONCORD').toUpperCase();
             return (
               `<button type="button" class="${cls}" data-select-op="${op.id}">` +
               `<div class="op-card-top">` +
               `<span class="op-card-title-wrap"><span class="op-num-badge">${idx + 1}</span><span class="op-card-title">${op.title}</span></span>` +
-              `<span class="op-card-enemy">VS ${(op.enemyFaction || 'CONCORD').toUpperCase()}</span>` +
+              `<span class="op-card-enemy">VS ${opEnemyLabel}</span>` +
               `</div>` +
               `<div class="op-card-tags">` +
               `<span class="op-tag t-mode">${op.tag1 || op.modeLabel}</span>` +
@@ -6218,9 +6225,13 @@
             elMods.innerHTML = '';
           }
         }
+        const selEnemyLabel =
+          (HB.Factions && HB.Factions.getFaction && HB.Factions.getFaction(selectedOp.enemyFaction || 'concord')?.shortName) ||
+          ownerLabels[selectedOp.enemyFaction] ||
+          (selectedOp.enemyFaction || 'CONCORD').toUpperCase();
         if (elReadyOpCode) elReadyOpCode.textContent = selectedOp.code || 'OP';
         if (elReadyOpTitle) elReadyOpTitle.textContent = selectedOp.title || 'ACTIVE SORTIE';
-        if (elReadyOpEnemy) elReadyOpEnemy.textContent = `VS ${(selectedOp.enemyFaction || 'CONCORD').toUpperCase()}`;
+        if (elReadyOpEnemy) elReadyOpEnemy.textContent = `VS ${selEnemyLabel}`;
         if (elReadyOpGoal) {
           elReadyOpGoal.textContent = `GOAL: ${selectedOp.tier1Desc || 'Complete primary goal'} · BONUS: ${selectedOp.tier2Desc || 'Clear all hostiles'}`;
         }
@@ -6444,8 +6455,11 @@
 
       const elLoreNote = document.getElementById('camp-clone-lore-note');
       if (elLoreNote && prof) {
+        const bayNote =
+          prof.bayLoreNote ||
+          'Off-world commanders back up across faction vats; mortal Aravel Union crews have no vats and bitterly call outsiders "Spares."';
         elLoreNote.innerHTML =
-          `<strong>${prof.bayName.toUpperCase()} · ${cloneLabel}:</strong> Commanders deploy via Neural-Sync Helmets. Regular crews &amp; Aravel Union locals have no vats—locals bitterly call off-worlders "Spares."`;
+          `<strong>${prof.bayName.toUpperCase()} · ${cloneLabel}:</strong> ${bayNote}`;
       }
 
       // Dynamic Faction Flagship Hull Names — Hide locked hulls & hide switcher until 2+ hulls unlocked!
@@ -6455,7 +6469,7 @@
       const hullPills = document.getElementById('camp-hull-pills');
       const facNames = {
         treaty: { fighter_mk1: 'Kestrel Fighter', bomber_mk1: 'Harrier Bomber', corvette_mk1: 'Vanguard Corvette', frigate_mk1: 'Aegis Frigate' },
-        concord: { fighter_mk1: 'Sceptre Fighter', bomber_mk1: 'Halberd Bomber', corvette_mk1: 'Reliquary Corvette', frigate_mk1: 'Covenant Frigate' },
+        concord: { fighter_mk1: 'Sceptre Fighter', bomber_mk1: 'Halberd Bomber', corvette_mk1: 'Signet Corvette', frigate_mk1: 'Regent Frigate' },
         freehold: { fighter_mk1: 'Scrapper Fighter', bomber_mk1: 'Brimstone Bomber', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate' }
       };
       const names = facNames[st.playerFaction || 'treaty'] || facNames.treaty;

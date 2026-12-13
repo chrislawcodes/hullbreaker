@@ -273,18 +273,18 @@ function verifyStrictCSP(htmlContent) {
     throw new Error('Expected pickFieldMod to install chosen Field Mod!');
   }
 
-  // Slice 1: 3-Faction Runs (Tour / Vessel / Print), Prestige, Low-Prestige Handler Wingman, Wreck Drop & High-Prestige Prototypes
+  // Slice 1: 3-Faction Runs (Decant / Mantle / Print Tab), Prestige, Low-Prestige Handler Wingman, Wreck Drop & High-Prestige Prototypes
   game.campaign.startNewRun('concord');
-  if (game.campaign.getCloneLabel() !== 'VESSEL #1') {
-    throw new Error('Expected Concord run clone label to be VESSEL #1!');
+  if (game.campaign.getCloneLabel() !== 'MANTLE · VESSEL') {
+    throw new Error('Expected Concord run backup label to be MANTLE · VESSEL!');
   }
   game.campaign.startNewRun('freehold');
-  if (game.campaign.getCloneLabel() !== 'PRINT #1') {
-    throw new Error('Expected Freehold run clone label to be PRINT #1!');
+  if (game.campaign.getCloneLabel() !== 'PRINT TAB · INSURED') {
+    throw new Error('Expected Farline run backup label to be PRINT TAB · INSURED!');
   }
   game.campaign.startNewRun('treaty');
-  if (game.campaign.getCloneLabel() !== 'TOUR #1') {
-    throw new Error('Expected Bellar Treaty run clone label to be TOUR #1!');
+  if (game.campaign.getCloneLabel() !== 'DECANT · MESH SYNC') {
+    throw new Error('Expected Bellar Treaty run backup label to be DECANT · MESH SYNC!');
   }
   if (!game.campaign.buyDrydockUpgrade('hull_plating') || game.campaign.state.drydockLevels.hull_plating !== 1) {
     throw new Error('Expected starting 35 Salvage to purchase Hull Plating Lv1!');
@@ -310,12 +310,12 @@ function verifyStrictCSP(htmlContent) {
   const deathDebrief = game.campaign.completeSortie({ victory: false, playerKilled: true, combatSalvage: 12 });
   if (
     !deathDebrief ||
-    game.campaign.getCloneLabel() !== 'TOUR #2' ||
+    game.campaign.state.cloneCount !== 2 ||
     deathDebrief.salvageEarned !== 12 ||
     !game.campaign.state.droppedWreck ||
     game.campaign.state.droppedWreck.modId !== 'overdriven_caps'
   ) {
-    throw new Error('Expected hull loss to increment TOUR #2, keep only combat salvage (no free handout), and drop Field Mod into Wreck Recovery!');
+    throw new Error('Expected hull loss to increment silent cloneCount to 2, keep only combat salvage (no free handout), and drop Field Mod into Wreck Recovery!');
   }
 
   // Slice 2: Verify 3-card Turn Op Guardrails across 25 turns (3 unique Modes, >=2 Environments) & Tier 1 Green Extraction
