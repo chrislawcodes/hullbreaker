@@ -1580,11 +1580,11 @@
       this.allyFleet = { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.enemyFleet = { fighter_mk1: 1, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.matchupMode = 'fighter_1v1';
-      this.selectedPrimary = 'ballistic_stream';
+      this.selectedPrimary = 'plasma_cannon';
       this.selectedSecondary = 'dumbfire_rocket';
       this.selectedFighterMountId = 'wing_port';
       this.hoveredFighterMountId = null;
-      this.inspectedFighterWeaponId = 'ballistic_stream';
+      this.inspectedFighterWeaponId = 'plasma_cannon';
       this.inspectedWarshipWeaponId = null;
 
       this.enemyPreset = 'random';
@@ -3597,7 +3597,7 @@
 
       this.matchupMode = this._resolveMatchingPresetId(false) || 'custom';
       this.selectedPrimary = cfg.primary || 'plasma_cannon';
-      this.selectedSecondary = cfg.secondary || 'ballistic_stream';
+      this.selectedSecondary = cfg.secondary || 'dumbfire_rocket';
       this.inspectedFighterWeaponId = this.selectedPrimary;
 
       this.enemyPreset = cfg.enemyPreset || 'random';
@@ -4294,6 +4294,14 @@
                   if (Array.isArray(f.defaultLoadouts.fighter_mk1)) {
                     this.selectedPrimary = f.defaultLoadouts.fighter_mk1[0];
                     this.selectedSecondary = f.defaultLoadouts.fighter_mk1[1];
+                  }
+                  if (f.defaultLoadouts.bomber_mk1) {
+                    const outB = {};
+                    Object.keys(f.defaultLoadouts.bomber_mk1).forEach((k) => {
+                      const e = f.defaultLoadouts.bomber_mk1[k];
+                      outB[k] = { weaponId: e.weapon, group: e.group };
+                    });
+                    this.bomberMounts = outB;
                   }
                   if (f.defaultLoadouts.corvette_mk1) {
                     const outC = {};
@@ -5282,7 +5290,7 @@
         if (!p) return;
         const w1 = HB.Data.getWeapon ? HB.Data.getWeapon(p.primary) : null;
         const w2 = HB.Data.getWeapon ? HB.Data.getWeapon(p.secondary) : null;
-        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters ? p.primary : 'ballistic_stream';
+        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters ? p.primary : 'plasma_cannon';
         const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters ? p.secondary : 'dumbfire_rocket';
         this.selectedFighterPreset = p.id;
         this.selectedPrimary = safePrimary;

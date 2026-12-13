@@ -137,19 +137,19 @@
 
   const ENEMY_BUILD_PRESETS = {
     skirmisher: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['plasma_cannon', 'dumbfire_rocket'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     brawler: {
-      weapons: ['ballistic_stream', 'drift_mine'],
+      weapons: ['energy_orb', 'drift_mine'],
       subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
     },
     knife_fighter: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['plasma_cannon', 'dumbfire_rocket'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     },
     zoner: {
-      weapons: ['ballistic_stream', 'drift_mine'],
+      weapons: ['energy_orb', 'drift_mine'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'light' }
     },
     sweeper: {
@@ -157,7 +157,7 @@
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'standard' }
     },
     flanker: {
-      weapons: ['ballistic_stream', 'swarm_missile'],
+      weapons: ['plasma_cannon', 'swarm_missile'],
       subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'light' }
     }
   };
@@ -231,7 +231,7 @@
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1'
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
-      this.selectedPrimary = 'ballistic_stream';
+      this.selectedPrimary = 'plasma_cannon';
       this.selectedSecondary = 'dumbfire_rocket';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(null, this.playerFaction)
@@ -765,18 +765,19 @@
         (this.allyFleet && ((this.allyFleet.corvette_mk1 || 0) > 0 || (this.allyFleet.frigate_mk1 || 0) > 0)) ||
         this.gameMode === 'siege';
 
-      const antiHullCombos = [
-        ['ballistic_stream', 'dumbfire_rocket'],
-        ['ballistic_stream', 'swarm_missile'],
-        ['ballistic_stream', 'drift_mine']
-      ];
       const combos = playerHasShieldedShips
-        ? antiHullCombos.concat([
-            ['plasma_cannon', 'ballistic_stream'],
+        ? [
+            ['plasma_cannon', 'dumbfire_rocket'],
             ['plasma_cannon', 'swarm_missile'],
-            ['energy_orb', 'dumbfire_rocket']
-          ])
-        : antiHullCombos;
+            ['energy_orb', 'dumbfire_rocket'],
+            ['plasma_cannon', 'ballistic_stream']
+          ]
+        : [
+            ['plasma_cannon', 'dumbfire_rocket'],
+            ['plasma_cannon', 'swarm_missile'],
+            ['plasma_cannon', 'ballistic_stream'],
+            ['energy_orb', 'drift_mine']
+          ];
       const idx =
         variantIndex !== undefined
           ? (Math.floor(Math.random() * combos.length) + variantIndex * 3) % combos.length
@@ -872,12 +873,22 @@
         ? HB.Data.normalizeSubsystems(f.defaultSubsystems, valid)
         : Object.assign({}, f.defaultSubsystems);
 
-      // Snap fighter & warship loadouts to faction-legal defaults when not in sandbox mode
+      // Snap fighter, bomber & warship loadouts to faction-legal defaults when not in sandbox mode
       if (!this.unlockAllWeapons && f.defaultLoadouts) {
         const fDef = f.defaultLoadouts.fighter_mk1;
         if (Array.isArray(fDef) && fDef.length >= 2) {
           this.selectedPrimary = fDef[0];
           this.selectedSecondary = fDef[1];
+        }
+        if (f.defaultLoadouts.bomber_mk1) {
+          const outB = {};
+          const bKeys = Object.keys(f.defaultLoadouts.bomber_mk1);
+          for (let i = 0; i < bKeys.length; i++) {
+            const k = bKeys[i];
+            const entry = f.defaultLoadouts.bomber_mk1[k];
+            outB[k] = { weaponId: entry.weapon, group: entry.group };
+          }
+          this.bomberMounts = outB;
         }
         if (f.defaultLoadouts.corvette_mk1) {
           const outC = {};
@@ -1380,9 +1391,9 @@
       }
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['energy_orb', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -1982,9 +1993,9 @@
 
       const playerRad = player.body.radius || 24;
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['energy_orb', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -2483,9 +2494,9 @@
       this.world.ships.push(player);
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['plasma_cannon', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['plasma_cannon', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['energy_orb', 'drift_mine'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
         { weapons: ['plasma_cannon', 'ballistic_stream'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
@@ -3246,15 +3257,15 @@
         // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
         const allyFighterTemplates = [
           {
-            weapons: ['ballistic_stream', 'swarm_missile'],
+            weapons: ['plasma_cannon', 'swarm_missile'],
             subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
           },
           {
-            weapons: ['ballistic_stream', 'dumbfire_rocket'],
+            weapons: ['plasma_cannon', 'dumbfire_rocket'],
             subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
           },
           {
-            weapons: ['ballistic_stream', 'drift_mine'],
+            weapons: ['energy_orb', 'drift_mine'],
             subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
           },
           {
@@ -4000,7 +4011,7 @@
       this.playerShipClass = 'fighter_mk1';
       this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
       this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
-      this.selectedPrimary = 'ballistic_stream';
+      this.selectedPrimary = 'plasma_cannon';
       this.selectedSecondary = 'dumbfire_rocket';
       this.enemyAiDifficulty = 'rookie';
 
@@ -4098,7 +4109,7 @@
         diplomacy: this.world.diplomacy,
         isPlayer: false,
         shipDefId: 'fighter_mk1',
-        weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+        weaponLoadout: ['plasma_cannon', 'dumbfire_rocket'],
         x: dx,
         y: dy,
         angle: pAng + Math.PI,
@@ -4139,10 +4150,10 @@
       const tierFac = lv <= 3 ? 'freehold' : lv <= 7 ? 'concord' : 'concord';
       const prof = HB.getFighterPilotProfile ? HB.getFighterPilotProfile(lv) : { id: 'rookie' };
       const loadouts = [
-        ['ballistic_stream', 'dumbfire_rocket'],
         ['plasma_cannon', 'dumbfire_rocket'],
-        ['ballistic_stream', 'swarm_missile'],
-        ['plasma_cannon', 'energy_orb']
+        ['plasma_cannon', 'ballistic_stream'],
+        ['plasma_cannon', 'swarm_missile'],
+        ['energy_orb', 'dumbfire_rocket']
       ];
       const loadout = loadouts[(lv - 1) % loadouts.length];
       const sc = new HB.Ship({
@@ -6124,7 +6135,7 @@
           diplomacy: this.world.diplomacy,
           isPlayer: false,
           shipDefId: 'fighter_mk1',
-          weaponLoadout: (uLoadouts.fighter_mk1 || ['ballistic_stream', 'dumbfire_rocket']).slice(),
+          weaponLoadout: (uLoadouts.fighter_mk1 || ['plasma_cannon', 'dumbfire_rocket']).slice(),
           subsystems: Object.assign({}, uSubs),
           x: st.x,
           y: st.y,

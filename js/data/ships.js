@@ -68,7 +68,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_stbd',
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'plasma_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -86,8 +86,8 @@
           defaultGroup: 'secondary'
         }
       ],
-      // Default 2-slot loadout (Primary LMB + Secondary RMB); overridden by Pre-Round Picker
-      weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+      // Default 2-slot loadout (LMB = Shield-Breaker Energy · RMB = Armor/Hull Kinetic); overridden by Refit
+      weaponLoadout: ['plasma_cannon', 'dumbfire_rocket'],
 
       // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []
@@ -137,7 +137,7 @@
         { x: 34, y: 0, mountSize: 'medium' }
       ],
 
-      // 3 Distinct Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB) + Small Aft Tail Gunner (AUTO)
+      // 3 Distinct Hardpoints: Small Energy Nose Gun (LMB) + Medium Strike Bay (RMB) + Small Aft Tail Gunner (AUTO)
       mounts: [
         {
           id: 'nose_gun',
@@ -149,7 +149,7 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'plasma_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -179,7 +179,7 @@
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['ballistic_stream', 'siege_torpedo', 'ballistic_stream'],
+      weaponLoadout: ['plasma_cannon', 'siege_torpedo', 'ballistic_stream'],
       subParts: []
     },
 
@@ -257,7 +257,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'bow_stbd',
-          defaultWeapon: 'flak_cannon',
+          defaultWeapon: 'plasma_mortar',
           defaultGroup: 'primary'
         },
         {
@@ -272,8 +272,8 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'bow_port',
-          defaultWeapon: 'flak_cannon',
-          defaultGroup: 'primary'
+          defaultWeapon: 'railgun',
+          defaultGroup: 'secondary'
         },
         {
           id: 'wing_port',
@@ -288,7 +288,7 @@
           turnRate: 4.4,
           pairId: 'wing_stbd',
           defaultWeapon: 'plasma_cannon',
-          defaultGroup: 'secondary'
+          defaultGroup: 'primary'
         },
         {
           id: 'wing_stbd',
@@ -303,7 +303,7 @@
           turnRate: 4.4,
           pairId: 'wing_port',
           defaultWeapon: 'plasma_cannon',
-          defaultGroup: 'secondary'
+          defaultGroup: 'primary'
         },
         {
           id: 'stern_port',
@@ -337,8 +337,8 @@
         }
       ],
       weaponLoadout: [
-        'flak_cannon',
-        'flak_cannon',
+        'plasma_mortar',
+        'railgun',
         'plasma_cannon',
         'plasma_cannon',
         'ballistic_stream',
@@ -406,7 +406,7 @@
       // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)
       hardpoints: [],
 
-      // 9 Naval Broadside Mounts: 4 Slow Anti-Ship Medium Turrets (Bow, Centerline, Port/Stbd Broadside) + 5 Fast Small PD Turrets
+      // 9 Naval Broadside Mounts: LMB Dorsal Energy Shield-Breakers + RMB Strict Broadside Railguns + AUTO Small PD Ring
       mounts: [
         {
           id: 'dorsal_fore',
@@ -419,7 +419,7 @@
           arcCenter: 0,
           arcWidth: 76 * HB.Math.DEG_TO_RAD,
           turnRate: 0.92,
-          defaultWeapon: 'flak_cannon',
+          defaultWeapon: 'particle_lance',
           defaultGroup: 'primary'
         },
         {
@@ -433,7 +433,7 @@
           arcCenter: 0,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: 0.68,
-          defaultWeapon: 'gravity_vortex',
+          defaultWeapon: 'plasma_mortar',
           defaultGroup: 'primary'
         },
         {
@@ -448,7 +448,7 @@
           arcWidth: 100 * HB.Math.DEG_TO_RAD,
           turnRate: 0.85,
           pairId: 'broad_stbd',
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'railgun',
           defaultGroup: 'secondary'
         },
         {
@@ -463,7 +463,7 @@
           arcWidth: 100 * HB.Math.DEG_TO_RAD,
           turnRate: 0.85,
           pairId: 'broad_port',
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'railgun',
           defaultGroup: 'secondary'
         },
         {
@@ -478,7 +478,7 @@
           arcWidth: 120 * HB.Math.DEG_TO_RAD,
           turnRate: 4.8,
           pairId: 'pd_bow_stbd',
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         },
         {
@@ -493,7 +493,7 @@
           arcWidth: 120 * HB.Math.DEG_TO_RAD,
           turnRate: 4.8,
           pairId: 'pd_bow_port',
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         },
         {
@@ -542,12 +542,12 @@
         }
       ],
       weaponLoadout: [
-        'flak_cannon',
-        'gravity_vortex',
-        'heavy_rotary',
-        'heavy_rotary',
-        'plasma_cannon',
-        'plasma_cannon',
+        'particle_lance',
+        'plasma_mortar',
+        'railgun',
+        'railgun',
+        'ballistic_stream',
+        'ballistic_stream',
         'ballistic_stream',
         'ballistic_stream',
         'shrapnel_cone'
@@ -979,14 +979,14 @@
     }
   };
 
-  /** Ready-to-fly Fighter Presets for Preset-First Refit UI */
+  /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Energy Shield-Strip · RMB = Kinetic Hull/Armor) */
   const FIGHTER_PRESETS = {
     dogfighter: {
       id: 'dogfighter',
       label: 'INTERCEPTOR',
-      role: 'Anti-Fighter',
-      summary: 'Autocannon (Hull) · Salvo Rockets (Hull) · Balanced anti-fighter dogfighter',
-      primary: 'ballistic_stream',
+      role: 'Multi-Role',
+      summary: 'Plasma Pulse (LMB Shield) · Salvo Rockets (RMB Armor/Hull) · Balanced frontline interceptor',
+      primary: 'plasma_cannon',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
@@ -994,8 +994,8 @@
       id: 'swarm_striker',
       label: 'SWARM STRIKER',
       role: 'Flanker',
-      summary: 'Autocannon (Hull) · Swarm Missiles (Hull) · High-speed flanker',
-      primary: 'ballistic_stream',
+      summary: 'Plasma Pulse (LMB Shield) · 4x Swarm Missiles (RMB Hull) · High-speed flanker',
+      primary: 'plasma_cannon',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
@@ -1003,31 +1003,31 @@
       id: 'close_brawler',
       label: 'MINE TRAPPER',
       role: 'Area Denial',
-      summary: 'Autocannon (Hull) · Drift Mines (Hull) · Heavy armor close-range trap fighter',
-      primary: 'ballistic_stream',
+      summary: 'Energy Orb (LMB Shield) · Drift Mines (RMB Armor/Hull) · Heavy armor close-range trap fighter',
+      primary: 'energy_orb',
       secondary: 'drift_mine',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },
     shield_hunter: {
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
-      role: 'Anti-Shield',
-      summary: 'Plasma Cannon (Shield) · Autocannon (Hull) · Specialist vs. shielded Corvettes & Frigates',
+      role: 'Anti-Escort',
+      summary: 'Plasma Pulse (LMB Shield) · Autocannon (RMB Hull) · Sustained dogfighter vs. fighters & escorts',
       primary: 'plasma_cannon',
       secondary: 'ballistic_stream',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Strike Bomber Blueprint Presets (3 hardpoints: Nose Gun · Medium Strike Bay · Aft Tail Gunner) */
+  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Energy Shield-Strip · RMB = Medium Strike Bay · AUTO = Tail PD) */
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
       label: 'TORPEDO STRIKER',
       role: 'Anti-Capital',
-      summary: 'Autocannon nose · Siege Torpedo strike bay · Auto Autocannon tail gunner',
+      summary: 'Plasma Pulse nose (LMB) · Siege Torpedo bay (RMB) · Auto Autocannon tail PD',
       mounts: {
-        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'siege_torpedo', group: 'secondary' },
         tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1037,9 +1037,9 @@
       id: 'shield_breaker',
       label: 'SHIELD BREAKER',
       role: 'Anti-Shield',
-      summary: 'Plasma nose · Plasma Mortar strike bay · Auto Autocannon tail gunner',
+      summary: 'Energy Orb nose (LMB) · Plasma Mortar bay (RMB) · Auto Autocannon tail PD',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
+        nose_gun: { weaponId: 'energy_orb', group: 'primary' },
         strike_bay: { weaponId: 'plasma_mortar', group: 'secondary' },
         tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1047,13 +1047,13 @@
     },
     salvo_carpet: {
       id: 'salvo_carpet',
-      label: 'SALVO CARPET',
+      label: 'MACROSS RAIDER',
       role: 'Convoy Raider',
-      summary: 'Autocannon nose · 6x MLRS Barrage bay · Auto Plasma tail gunner',
+      summary: 'Plasma Pulse nose (LMB) · 8x Tracking MLRS bay (RMB) · Auto Shrapnel tail PD',
       mounts: {
-        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        tail_gunner: { weaponId: 'plasma_cannon', group: 'auto' }
+        tail_gunner: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
@@ -1061,9 +1061,9 @@
       id: 'rail_breacher',
       label: 'RAIL BREACHER',
       role: 'Stand-Off Strike',
-      summary: 'Autocannon nose · MK-II Railgun strike bay · Auto Autocannon tail gunner',
+      summary: 'Plasma Pulse nose (LMB) · Piercing Railgun bay (RMB) · Auto Autocannon tail PD',
       mounts: {
-        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'railgun', group: 'secondary' },
         tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1071,17 +1071,17 @@
     }
   };
 
-  /** Ready-to-fly Corvette Blueprint Presets (shared by Refit UI & Enemy Corvette AI) */
+  /** Ready-to-fly Corvette Blueprint Presets (LMB = Energy/Shield/Ion · RMB = Kinetic/Armor/Hull · AUTO = PD) */
   const CORVETTE_PRESETS = {
     escort_flak: {
       id: 'escort_flak',
-      label: 'ESCORT FLAK',
-      summary: 'Twin Flak bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
+      label: 'VANGUARD LINE',
+      summary: 'Plasma Mortar + Twin Plasma Flanks (LMB) · Railgun Bow (RMB) · Auto Autocannon PD',
       mounts: {
-        bow_port: { weaponId: 'flak_cannon', group: 'primary' },
-        bow_stbd: { weaponId: 'flak_cannon', group: 'primary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
+        bow_port: { weaponId: 'plasma_mortar', group: 'primary' },
+        bow_stbd: { weaponId: 'railgun', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1090,26 +1090,26 @@
     gravity_brawler: {
       id: 'gravity_brawler',
       label: 'GRAVITY BRAWLER',
-      summary: 'Twin Gravity Vortex bow · Twin Shrapnel wing turrets · Auto Autocannon stern PD',
+      summary: 'Gravity Well + Plasma Mortar (LMB) · Twin Salvo Rockets Flanks (RMB) · Auto Shrapnel PD',
       mounts: {
         bow_port: { weaponId: 'gravity_vortex', group: 'primary' },
-        bow_stbd: { weaponId: 'gravity_vortex', group: 'primary' },
-        wing_port: { weaponId: 'shrapnel_cone', group: 'secondary' },
-        wing_stbd: { weaponId: 'shrapnel_cone', group: 'secondary' },
-        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+        bow_stbd: { weaponId: 'plasma_mortar', group: 'primary' },
+        wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        stern_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        stern_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
     railgun_sniper: {
       id: 'railgun_sniper',
-      label: 'RAILGUN SNIPER',
-      summary: 'Twin Railgun bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
+      label: 'LANCE & RAIL',
+      summary: 'Particle Lance + Twin Plasma Flanks (LMB) · Piercing Railgun (RMB) · Auto Autocannon PD',
       mounts: {
-        bow_port: { weaponId: 'railgun', group: 'primary' },
-        bow_stbd: { weaponId: 'railgun', group: 'primary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
+        bow_port: { weaponId: 'particle_lance', group: 'primary' },
+        bow_stbd: { weaponId: 'railgun', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1117,13 +1117,13 @@
     },
     siphon_duelist: {
       id: 'siphon_duelist',
-      label: 'SIPHON DUELIST',
-      summary: 'Twin Siphon Tether bow · Twin Salvo Rockets wing · Auto Autocannon stern PD',
+      label: 'ION DUELIST',
+      summary: 'Ion Beam + Twin Energy Orb Flanks (LMB) · Heavy Rotary Bow (RMB) · Auto Autocannon PD',
       mounts: {
         bow_port: { weaponId: 'siphon_tether', group: 'primary' },
-        bow_stbd: { weaponId: 'siphon_tether', group: 'primary' },
-        wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        bow_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
+        wing_port: { weaponId: 'energy_orb', group: 'primary' },
+        wing_stbd: { weaponId: 'energy_orb', group: 'primary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1132,7 +1132,7 @@
     lance_rotary: {
       id: 'lance_rotary',
       label: 'LANCE & ROTARY',
-      summary: 'Particle Lance + Heavy Rotary bow · Twin Plasma wing turrets · Auto Autocannon stern PD',
+      summary: 'Particle Lance + Twin Plasma Flanks (LMB) · Heavy Rotary Bow (RMB) · Auto Autocannon PD',
       mounts: {
         bow_port: { weaponId: 'particle_lance', group: 'primary' },
         bow_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
@@ -1146,9 +1146,9 @@
     siege_barrage: {
       id: 'siege_barrage',
       label: 'SIEGE BARRAGE',
-      summary: 'MLRS Barrage + Siege Torpedo bow · Twin Plasma Orb wing turrets · Auto Shrapnel stern PD',
+      summary: 'Twin Energy Orb Flanks (LMB) · 8x MLRS + Siege Torpedo Bow (RMB) · Auto Shrapnel PD',
       mounts: {
-        bow_port: { weaponId: 'mlrs_barrage', group: 'primary' },
+        bow_port: { weaponId: 'mlrs_barrage', group: 'secondary' },
         bow_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
         wing_port: { weaponId: 'energy_orb', group: 'primary' },
         wing_stbd: { weaponId: 'energy_orb', group: 'primary' },
@@ -1159,13 +1159,13 @@
     },
     storm_mortar: {
       id: 'storm_mortar',
-      label: 'ARC & MORTAR',
-      summary: 'Plasma Mortar + Multi-Arc bow · Twin Shrapnel wing turrets · Auto Autocannon stern PD',
+      label: 'ION & MORTAR',
+      summary: 'Plasma Mortar + Multi-Arc Ion Bow (LMB) · Twin Salvo Rockets (RMB) · Auto Autocannon PD',
       mounts: {
         bow_port: { weaponId: 'plasma_mortar', group: 'primary' },
-        bow_stbd: { weaponId: 'multi_arc_cannon', group: 'secondary' },
-        wing_port: { weaponId: 'shrapnel_cone', group: 'primary' },
-        wing_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
+        bow_stbd: { weaponId: 'multi_arc_cannon', group: 'primary' },
+        wing_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        wing_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1173,33 +1173,33 @@
     },
     beam_repulsor: {
       id: 'beam_repulsor',
-      label: 'BEAM & REPULSOR',
-      summary: 'Focus Laser + Repulsor Wave bow · Twin Autocannon wing turrets · Auto Plasma stern PD',
+      label: 'BEAM & FLAK',
+      summary: 'Focus Laser + Twin Plasma Flanks (LMB) · BSG Flak Bow (RMB) · Auto Autocannon PD',
       mounts: {
         bow_port: { weaponId: 'channeled_laser', group: 'primary' },
-        bow_stbd: { weaponId: 'repulsor_cone', group: 'secondary' },
-        wing_port: { weaponId: 'ballistic_stream', group: 'primary' },
-        wing_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
-        stern_port: { weaponId: 'plasma_cannon', group: 'auto' },
-        stern_stbd: { weaponId: 'plasma_cannon', group: 'auto' }
+        bow_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly 6x Frigate Blueprint Presets (shared by Refit UI & Enemy Frigate AI) */
+  /** Ready-to-fly 6x Frigate Blueprint Presets (LMB = Dorsal Shield/Ion · RMB = Broadside Armor/Hull · AUTO = 5x PD) */
   const FRIGATE_PRESETS = {
     broadside_brawler: {
       id: 'broadside_brawler',
-      label: 'BROADSIDE BRAWLER',
-      summary: 'Dorsal Flak + Gravity Vortex · Broadside Heavy Rotary · Plasma/Autocannon/Shrapnel PD',
+      label: 'AEGIS LINE',
+      summary: 'Dorsal Particle Lance + Plasma Mortar (LMB) · Broadside Railguns (RMB) · 5x Autocannon/Shrapnel PD',
       mounts: {
-        dorsal_fore: { weaponId: 'flak_cannon', group: 'primary' },
-        dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
-        broad_port: { weaponId: 'heavy_rotary', group: 'secondary' },
-        broad_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
-        pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
+        dorsal_fore: { weaponId: 'particle_lance', group: 'primary' },
+        dorsal_mid: { weaponId: 'plasma_mortar', group: 'primary' },
+        broad_port: { weaponId: 'railgun', group: 'secondary' },
+        broad_stbd: { weaponId: 'railgun', group: 'secondary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
@@ -1208,69 +1208,69 @@
     },
     lance_escort: {
       id: 'lance_escort',
-      label: 'LANCE ESCORT',
-      summary: 'Dorsal Particle Lance + Multi-Arc · Broadside Railguns · Autocannon/Shrapnel/Plasma PD',
+      label: 'ROTARY BRAWLER',
+      summary: 'Dorsal Focus Laser + Repulsor Wave (LMB) · Broadside Heavy Rotaries (RMB) · 5x PD Ring',
       mounts: {
-        dorsal_fore: { weaponId: 'particle_lance', group: 'primary' },
-        dorsal_mid: { weaponId: 'multi_arc_cannon', group: 'primary' },
-        broad_port: { weaponId: 'railgun', group: 'secondary' },
-        broad_stbd: { weaponId: 'railgun', group: 'secondary' },
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
+        dorsal_mid: { weaponId: 'repulsor_cone', group: 'primary' },
+        broad_port: { weaponId: 'heavy_rotary', group: 'secondary' },
+        broad_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
         pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
     },
     siege_artillery: {
       id: 'siege_artillery',
       label: 'SIEGE ARTILLERY',
-      summary: 'Dorsal Plasma Mortar + MLRS Barrage · Broadside Siege Torpedoes · Shrapnel/Autocannon/Plasma PD',
+      summary: 'Dorsal Plasma Mortar + Gravity Well (LMB) · Broadside Siege Torpedoes (RMB) · 5x PD Ring',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_mortar', group: 'primary' },
-        dorsal_mid: { weaponId: 'mlrs_barrage', group: 'primary' },
+        dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
         broad_port: { weaponId: 'siege_torpedo', group: 'secondary' },
         broad_stbd: { weaponId: 'siege_torpedo', group: 'secondary' },
-        pd_bow_port: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
     },
     siphon_fortress: {
       id: 'siphon_fortress',
-      label: 'SIPHON FORTRESS',
-      summary: 'Dorsal Siphon Tether + Gravity Vortex · Broadside Flak Cannons · Plasma/Autocannon/Shrapnel PD',
+      label: 'ION DISRUPTOR',
+      summary: 'Dorsal Ion Beam + Multi-Arc Chain (LMB) · Broadside 8x Tracking MLRS (RMB) · 5x PD Ring',
       mounts: {
         dorsal_fore: { weaponId: 'siphon_tether', group: 'primary' },
-        dorsal_mid: { weaponId: 'gravity_vortex', group: 'primary' },
-        broad_port: { weaponId: 'flak_cannon', group: 'secondary' },
-        broad_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
-        pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
-        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        dorsal_mid: { weaponId: 'multi_arc_cannon', group: 'primary' },
+        broad_port: { weaponId: 'mlrs_barrage', group: 'secondary' },
+        broad_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
     beam_guardian: {
       id: 'beam_guardian',
-      label: 'BEAM GUARDIAN',
-      summary: 'Twin Dorsal Focus Lasers · Broadside Repulsor Waves · Autocannon/Shrapnel/Plasma PD',
+      label: 'FLAK GUARDIAN',
+      summary: 'Dorsal Focus Laser + Plasma Mortar (LMB) · Broadside 135m BSG Flak Walls (RMB) · 5x PD Ring',
       mounts: {
         dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
-        dorsal_mid: { weaponId: 'channeled_laser', group: 'primary' },
-        broad_port: { weaponId: 'repulsor_cone', group: 'secondary' },
-        broad_stbd: { weaponId: 'repulsor_cone', group: 'secondary' },
+        dorsal_mid: { weaponId: 'plasma_mortar', group: 'primary' },
+        broad_port: { weaponId: 'flak_cannon', group: 'secondary' },
+        broad_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
         pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
-        pd_stern: { weaponId: 'plasma_cannon', group: 'auto' }
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
