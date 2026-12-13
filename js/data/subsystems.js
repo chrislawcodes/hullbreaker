@@ -8,13 +8,14 @@
    * Four core slots x three meaningful options each — zero sci-fi jargon,
    * every non-default option carries clear tactical pros and cons.
    */
-  const SUBSYSTEM_ORDER = ['reactor', 'engine', 'shield', 'armor'];
+  const SUBSYSTEM_ORDER = ['reactor', 'engine', 'shield', 'armor', 'targeting'];
 
   const DEFAULT_SUBSYSTEMS = Object.freeze({
     reactor: 'balanced',
     engine: 'balanced',
     shield: 'standard',
-    armor: 'standard'
+    armor: 'standard',
+    targeting: 'standard'
   });
 
   const SUBSYSTEMS = {
@@ -344,6 +345,65 @@
           }
         }
       ]
+    },
+
+    targeting: {
+      id: 'targeting',
+      label: 'FIRE CONTROL',
+      defaultId: 'standard',
+      options: [
+        {
+          id: 'standard',
+          name: 'Standard',
+          shortName: 'STD FC',
+          proText: 'Balanced AUTO tracking & fire discipline',
+          conText: 'Standard baseline',
+          summary: 'Balanced AUTO tracking (0.22s lag), 1.0x turret traverse, holds fire on low-odds long-range dodgers',
+          mods: {
+            turretTraverseMult: 1.0,
+            autoRangeMult: 1.0,
+            autoLagSec: 0.22,
+            autoScatterMult: 1.0,
+            autoRangeScatterMult: 1.0,
+            autoShipOverMissile: false,
+            maxEnergyMult: 1.0
+          }
+        },
+        {
+          id: 'point_defense',
+          name: 'Point-Defense Grid',
+          shortName: 'PD GRID',
+          proText: '-50% AUTO Scatter & Lag · +20% Turret Slew',
+          conText: '-20% AUTO Range · -10% Max EN',
+          summary: 'Close-in anti-fighter & anti-missile fire control: -50% AUTO scatter/lag · +20% turret traverse · -20% AUTO range · -10% Max EN',
+          mods: {
+            turretTraverseMult: 1.20,
+            autoRangeMult: 0.80,
+            autoLagSec: 0.11,
+            autoScatterMult: 0.50,
+            autoRangeScatterMult: 0.70,
+            autoShipOverMissile: false,
+            maxEnergyMult: 0.90
+          }
+        },
+        {
+          id: 'ballistic_director',
+          name: 'Ballistic Director',
+          shortName: 'LONG-RNG FC',
+          proText: '+25% AUTO Range · -60% Range Scatter · Ship Priority',
+          conText: '-20% Turret Slew · +45% Lag vs. Fighters',
+          summary: 'Long-range anti-warship fire control: +25% AUTO range · -60% range scatter · prioritizes warships over missiles · -20% turret slew',
+          mods: {
+            turretTraverseMult: 0.80,
+            autoRangeMult: 1.25,
+            autoLagSec: 0.32,
+            autoScatterMult: 1.25,
+            autoRangeScatterMult: 0.40,
+            autoShipOverMissile: true,
+            maxEnergyMult: 1.0
+          }
+        }
+      ]
     }
   };
 
@@ -355,6 +415,14 @@
       slot.byId[opt.id] = opt;
     });
   });
+
+  function shipHasTurrets(baseShipDef) {
+    if (!baseShipDef || !Array.isArray(baseShipDef.mounts)) return false;
+    for (let i = 0; i < baseShipDef.mounts.length; i++) {
+      if (baseShipDef.mounts[i].kind === 'turret') return true;
+    }
+    return false;
+  }
 
   function getSubsystemOption(slotId, optionId) {
     const slot = SUBSYSTEMS[slotId];
@@ -415,10 +483,12 @@
   function formatSubsystemSummary(selection, baseShipDef, factionId) {
     const norm = normalizeSubsystems(selection, factionId);
     const hasShield = !baseShipDef || baseShipDef.hasShield !== false;
+    const hasTurrets = !baseShipDef || shipHasTurrets(baseShipDef);
     const nonDefaults = [];
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       if (slotId === 'shield' && !hasShield) continue;
+      if (slotId === 'targeting' && !hasTurrets) continue;
       const slot = SUBSYSTEMS[slotId];
       if (norm[slotId] !== slot.defaultId) {
         nonDefaults.push(slot.byId[norm[slotId]].shortName);
@@ -472,4 +542,5 @@
   HB.Data.getRandomSubsystems = getRandomSubsystems;
   HB.Data.formatSubsystemSummary = formatSubsystemSummary;
   HB.Data.formatSubsystemOptionForShip = formatSubsystemOptionForShip;
+  HB.Data.shipHasTurrets = shipHasTurrets;
 })(window);

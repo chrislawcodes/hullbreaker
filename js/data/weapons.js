@@ -952,6 +952,39 @@
     'mlrs_barrage'
   ];
 
+  // Physical turret traverse multipliers by weapon weight/role (multiplies turret mount base turnRate):
+  // - Nimble Anti-Swarm Mediums (1.5x): Flak, Multi-Arc, Repulsor (~2.0 rad/s on Frigate)
+  // - Standard Mediums (1.0x): Heavy Rotary, Laser, Siphon, MLRS, Vortex (~1.35 rad/s on Frigate)
+  // - Heavy Capital Mediums (0.60x): Railgun, Particle Lance, Siege Torpedo, Plasma Mortar (~0.81 rad/s on Frigate)
+  const WEAPON_TRAVERSE_MULT = {
+    // Small Turret Weapons
+    ballistic_stream: 1.15,
+    shrapnel_cone: 1.15,
+    plasma_cannon: 1.05,
+    energy_orb: 0.95,
+    dumbfire_rocket: 0.95,
+    swarm_missile: 0.82,
+    drift_mine: 0.82,
+    // Medium Turret Weapons
+    flak_cannon: 1.50,
+    multi_arc_cannon: 1.50,
+    repulsor_cone: 1.50,
+    heavy_rotary: 1.00,
+    channeled_laser: 1.00,
+    siphon_tether: 1.00,
+    mlrs_barrage: 1.00,
+    gravity_vortex: 1.00,
+    railgun: 0.60,
+    particle_lance: 0.60,
+    siege_torpedo: 0.60,
+    plasma_mortar: 0.60
+  };
+
+  Object.keys(WEAPONS).forEach((wId) => {
+    WEAPONS[wId].traverseMult =
+      WEAPON_TRAVERSE_MULT[wId] !== undefined ? WEAPON_TRAVERSE_MULT[wId] : 1.0;
+  });
+
   // PD-capable weapons prioritized by AUTO turrets against incoming Swarm Missiles, Torpedoes & Drift Mines
   const PD_WEAPON_IDS = new Set([
     'ballistic_stream',

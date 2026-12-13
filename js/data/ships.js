@@ -283,7 +283,7 @@
           armorArc: 'left',
           arcCenter: -0.68,
           arcWidth: 2.75,
-          turnRate: 3.4,
+          turnRate: 3.2,
           pairId: 'wing_stbd',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'secondary'
@@ -298,7 +298,7 @@
           armorArc: 'right',
           arcCenter: 0.68,
           arcWidth: 2.75,
-          turnRate: 3.4,
+          turnRate: 3.2,
           pairId: 'wing_port',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'secondary'
@@ -313,7 +313,7 @@
           armorArc: 'left',
           arcCenter: -2.42,
           arcWidth: 2.8,
-          turnRate: 3.6,
+          turnRate: 3.4,
           pairId: 'stern_stbd',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -328,7 +328,7 @@
           armorArc: 'right',
           arcCenter: 2.42,
           arcWidth: 2.8,
-          turnRate: 3.6,
+          turnRate: 3.4,
           pairId: 'stern_port',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -414,7 +414,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 265 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.8,
+          turnRate: 1.35,
           defaultWeapon: 'flak_cannon',
           defaultGroup: 'primary'
         },
@@ -428,7 +428,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 310 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.8,
+          turnRate: 1.35,
           defaultWeapon: 'gravity_vortex',
           defaultGroup: 'primary'
         },
@@ -442,7 +442,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.8,
+          turnRate: 1.35,
           pairId: 'broad_stbd',
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary'
@@ -457,7 +457,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.8,
+          turnRate: 1.35,
           pairId: 'broad_port',
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary'
@@ -472,7 +472,7 @@
           armorArc: 'front',
           arcCenter: -0.7,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: 3.8,
           pairId: 'pd_bow_stbd',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
@@ -487,7 +487,7 @@
           armorArc: 'front',
           arcCenter: 0.7,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: 3.8,
           pairId: 'pd_bow_port',
           defaultWeapon: 'plasma_cannon',
           defaultGroup: 'auto'
@@ -502,7 +502,7 @@
           armorArc: 'left',
           arcCenter: -2.35,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: 3.8,
           pairId: 'pd_aft_stbd',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -517,7 +517,7 @@
           armorArc: 'right',
           arcCenter: 2.35,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: 3.8,
           pairId: 'pd_aft_port',
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
@@ -532,7 +532,7 @@
           armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 270 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.2,
+          turnRate: 3.9,
           defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         }
@@ -1322,21 +1322,34 @@
         ? HB.Factions.applyFactionToDef(rawBase, factionId)
         : rawBase;
     const hasShield = base.hasShield !== false;
+    const hasTurrets =
+      HB.Data && typeof HB.Data.shipHasTurrets === 'function'
+        ? HB.Data.shipHasTurrets(base)
+        : Boolean(Array.isArray(base.mounts) && base.mounts.some((m) => m.kind === 'turret'));
     const hasSubsystems = Boolean(HB.Data && HB.Data.SUBSYSTEMS && HB.Data.normalizeSubsystems);
     const norm = hasSubsystems
       ? HB.Data.normalizeSubsystems(subsystemSelection, factionId)
-      : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+      : {
+          reactor: 'balanced',
+          engine: 'balanced',
+          shield: 'standard',
+          armor: 'standard',
+          targeting: 'standard'
+        };
 
     const reactorOpt = hasSubsystems ? HB.Data.getSubsystemOption('reactor', norm.reactor) : null;
     const engineOpt = hasSubsystems ? HB.Data.getSubsystemOption('engine', norm.engine) : null;
     const shieldOpt =
       hasSubsystems && hasShield ? HB.Data.getSubsystemOption('shield', norm.shield) : null;
     const armorOpt = hasSubsystems ? HB.Data.getSubsystemOption('armor', norm.armor) : null;
+    const targetingOpt =
+      hasSubsystems && hasTurrets ? HB.Data.getSubsystemOption('targeting', norm.targeting) : null;
 
     const rMods = (reactorOpt && reactorOpt.mods) || {};
     const eMods = (engineOpt && engineOpt.mods) || {};
     const sMods = (shieldOpt && shieldOpt.mods) || {};
     const aMods = (armorOpt && armorOpt.mods) || {};
+    const tMods = (targetingOpt && targetingOpt.mods) || {};
 
     const roundClean = (v) => Math.round(v * 10000) / 10000;
     const frontArcHalfDeg = !hasShield
@@ -1375,13 +1388,24 @@
       mass: Math.round(base.mass * (aMods.massMult || 1.0)),
 
       // Unified Reactor Energy & Optional "Run Hot" Overclock Profile
-      maxEnergy: Math.round(base.maxEnergy * (rMods.maxEnergyMult || 1.0)),
+      maxEnergy: Math.round(base.maxEnergy * (rMods.maxEnergyMult || 1.0) * (tMods.maxEnergyMult || 1.0)),
       energyRegenPerSec: roundClean(base.energyRegenPerSec * (rMods.energyRegenMult || 1.0)),
       energyRegenDelay: roundClean(base.energyRegenDelay * (rMods.energyRegenDelayMult || 1.0)),
       weaponFireRateMult: roundClean(rMods.weaponFireRateMult || 1.0),
       energyWeaponCostMult: roundClean(rMods.energyWeaponCostMult || 1.0),
       kineticWeaponCostMult: roundClean(rMods.kineticWeaponCostMult || 1.0),
       reactorHot,
+
+      // Fire Control / AUTO Turret Tracking Profile (Bombers, Corvettes, Frigates)
+      hasTurrets,
+      turretTraverseMult: roundClean(Math.min(1.35, tMods.turretTraverseMult || 1.0)),
+      autoRangeMult: roundClean(tMods.autoRangeMult || 1.0),
+      autoLagSec: roundClean(Math.max(0.07, tMods.autoLagSec !== undefined ? tMods.autoLagSec : 0.22)),
+      autoScatterMult: roundClean(tMods.autoScatterMult !== undefined ? tMods.autoScatterMult : 1.0),
+      autoRangeScatterMult: roundClean(
+        tMods.autoRangeScatterMult !== undefined ? tMods.autoRangeScatterMult : 1.0
+      ),
+      autoShipOverMissile: Boolean(tMods.autoShipOverMissile),
 
       // Engine & Space Glide Momentum
       thrustForce: roundClean(base.thrustForce * (eMods.thrustMult || 1.0)),
@@ -1429,6 +1453,7 @@
         engine: engineOpt ? engineOpt.name : 'Balanced',
         shield: hasShield ? (shieldOpt ? shieldOpt.name : 'Standard') : 'None',
         armor: armorOpt ? armorOpt.name : 'Standard',
+        targeting: hasTurrets ? (targetingOpt ? targetingOpt.name : 'Standard') : 'None',
         summary:
           hasSubsystems && HB.Data.formatSubsystemSummary
             ? HB.Data.formatSubsystemSummary(norm, base, factionId)

@@ -324,6 +324,11 @@
       this.aimNoisePhase = Math.random() * Math.PI * 2;
       this.fireDelayTimer = 0;
       this.currentTarget = null;
+      this.passPhase = 'STRIKE';
+      this.passTimer = 0;
+      this.passOffset = HB.Math.randRange(-1.15, 1.15);
+      this.jinkTimer = 0;
+      this.jinkDir = this.orbitDir;
     }
 
     _hasWeapon(weaponId) {
@@ -1004,6 +1009,28 @@
           score = distance <= 440 && underCap ? 52 : 6;
         } else if (w.id === 'railgun') {
           score = distance > 260 && distance < 1350 ? 78 : 20;
+        } else if (w.id === 'particle_lance') {
+          score = distance > 180 && distance < 920 ? 86 : 16;
+          if (hittingFrontShield) score += 16 * smartW;
+        } else if (w.id === 'siege_torpedo') {
+          score = distance >= 220 && distance <= 1050 ? 92 : 18;
+          if (
+            target.def &&
+            (target.def.shipClass === 'Frigate' ||
+              target.def.shipClass === 'Corvette' ||
+              target.isOrbitalBase)
+          ) {
+            score += 22;
+          }
+          if (bypassingShieldArc) score += 16 * smartW;
+        } else if (w.id === 'plasma_mortar') {
+          score = distance >= 180 && distance <= 860 ? 86 : 16;
+          if (hittingFrontShield) score += 14 * smartW;
+        } else if (w.id === 'mlrs_barrage') {
+          score = distance >= 220 && distance <= 980 ? 88 : 18;
+          if (bypassingShieldArc) score += 14 * smartW;
+        } else if (w.id === 'heavy_rotary') {
+          score = distance <= 720 ? 78 : 16;
         }
 
         if (w.damageType === 'energy') {
@@ -1612,6 +1639,386 @@
       s.controls.fireSecondary = fireSecondary;
     }
 
+    /**
+     * Rational 3-Phase Slashing Attack-Run AI for Fighters & Strike Bombers against Warships
+     * (Corvettes, Frigates, Siege Bastions):
+     * - SETUP: Loops wide to a staggered flank/rear bearing at full cruise, recharging Reactor & Strike Bay.
+     * - STRIKE: Slashes in at full throttle (never reverse-hovering!), unleashes Nose Gun + Strike Bay / Rockets
+     *   while jinking laterally to outrun slow medium turrets and maximize AUTO tracking lag.
+     * - EGRESS: Hard-banks away on afterburners after release or close pass (Bomber AUTO tail gunner covers astern),
+     *   then picks a fresh flank vector for the next run.
+     */
+    _updateCapitalRaider(
+      dt,
+      target,
+      shipsOrTarget,
+      projectiles,
+      asteroids,
+      convoy,
+      planets,
+      fleetCtx,
+      planetSafe,
+      isAlliedFollow
+    ) {
+      const s = this.ship;
+      const isBomber = s.def.shipClass === 'Bomber';
+      const starbase = convoy ? convoy.starbase : null;
+
+      const dx = target.body.x - s.body.x;
+      const dy = target.body.y - s.body.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const angleToTarget = Math.atan2(dy, dx);
+      const angleFromTargetToUs = HB.Math.normalizeAngle(angleToTarget + Math.PI);
+      const targetExposedArc = target.classifyHitArc(s.body.x, s.body.y);
+      const clearLOS = this._hasClearLOS(target, asteroids, planets);
+      const boostThresh = this.skill ? this.skill.boostThreshold : 0.62;
+      const allowIntercept = this.skill ? this.skill.interceptMissiles : true;
+
+      this.passTimer += dt;
+      if (this.jinkTimer > 0) {
+        this.jinkTimer = Math.max(0, this.jinkTimer - dt);
+      }
+
+      const defendPlayer = isAlliedFollow && fleetCtx && fleetCtx.player ? fleetCtx.player : null;
+      const threat = this._findIncomingThreat(projectiles, defendPlayer);
+      const mineHazard = this._findMineHazard(projectiles);
+      const mineSlotIdx = this._findSlotByPredicate((sl) => sl.weaponId === 'drift_mine');
+
+      // Find Bomber's primary Strike Bay (medium secondary slot) if present
+      let strikeSlotIdx = -1;
+      for (let i = 0; i < s.weapons.length; i++) {
+        const sl = s.weapons[i];
+        if (sl && sl.controlGroup !== 'auto' && sl.mount && sl.mount.size === 'medium') {
+          strikeSlotIdx = i;
+          break;
+        }
+      }
+      const strikeSlot = strikeSlotIdx >= 0 ? s.weapons[strikeSlotIdx] : null;
+
+      // Check ALL rotating turrets on the target for Railgun/Lance charges or active beams aimed near us
+      let targetChargingAtUs = false;
+      let targetBeamingUs = false;
+      if (target.weapons && target.weapons.length > 0) {
+        for (let i = 0; i < target.weapons.length; i++) {
+          const tw = target.weapons[i];
+          if (!tw || tw.offline) continue;
+          const aimDiff = Math.abs(HB.Math.angleDelta(tw.worldAimAngle, angleFromTargetToUs));
+          if (tw.charge && aimDiff < 0.36) targetChargingAtUs = true;
+          if (tw.beamActive && distance < (tw.def.range || 520) + 50 && aimDiff < 0.34) {
+            targetBeamingUs = true;
+          }
+        }
+      }
+
+      // Trigger crisp lateral jink weaves when taking fire or under incoming Flak/Rotary/Plasma/Ordnance
+      const hotThreat =
+        threat &&
+        !threat.projectile.isInterceptable() &&
+        threat.timeToHit < 0.58 &&
+        threat.distance > 55 &&
+        (threat.projectile.weapon.id === 'flak_cannon' ||
+          threat.projectile.weapon.id === 'heavy_rotary' ||
+          threat.projectile.weapon.id === 'plasma_cannon' ||
+          threat.projectile.weapon.id === 'ballistic_stream' ||
+          threat.projectile.weapon.id === 'railgun' ||
+          threat.projectile.weapon.id === 'plasma_mortar' ||
+          threat.projectile.weapon.id === 'dumbfire_rocket' ||
+          threat.projectile.weapon.id === 'siege_torpedo' ||
+          threat.projectile.weapon.id === 'mlrs_barrage' ||
+          threat.projectile.weapon.category === 'orb' ||
+          threat.projectile.weapon.category === 'vortex');
+
+      if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 580)) && this.jinkTimer <= 0) {
+        this.jinkTimer = HB.Math.randRange(0.72, 1.08);
+        if (Math.random() < 0.72) this.jinkDir *= -1;
+      }
+
+      const targetRad = target.body.radius || 64;
+      const setupDist = targetRad + (isBomber ? 710 : 610);
+      const egressDist = targetRad + (isBomber ? 680 : 570);
+      const breakDist = targetRad + (isBomber ? 225 : 185);
+      const energyRatio = s.energy / Math.max(1, s.maxEnergy);
+
+      // State transitions: SETUP -> STRIKE -> EGRESS -> SETUP
+      if (this.passPhase === 'SETUP') {
+        const strikeReady = !strikeSlot || strikeSlot.cooldownTimer <= 0.65;
+        const charged = energyRatio >= (isBomber ? 0.54 : 0.50);
+        if (
+          (charged && strikeReady && distance >= breakDist + 180 && distance <= setupDist + 320 && this.passTimer >= 0.95) ||
+          this.passTimer >= 4.2
+        ) {
+          this.passPhase = 'STRIKE';
+          this.passTimer = 0;
+        }
+      } else if (this.passPhase === 'STRIKE') {
+        const bomberPayloadFired = Boolean(isBomber && strikeSlot && strikeSlot.cooldownTimer > 1.2);
+        const tookCloseHits =
+          s.hitFlashTimer > 0.08 && distance < targetRad + 370 && this.passTimer > 0.65;
+        const runTimedOut = this.passTimer >= (isBomber ? 3.5 : 2.65);
+        if (distance < breakDist || bomberPayloadFired || energyRatio < 0.27 || runTimedOut || tookCloseHits) {
+          this.passPhase = 'EGRESS';
+          this.passTimer = 0;
+          this.orbitDir = Math.random() < 0.5 ? 1 : -1;
+        }
+      } else {
+        // EGRESS
+        if (distance >= egressDist || this.passTimer >= 3.2) {
+          this.passPhase = 'SETUP';
+          this.passTimer = 0;
+          let nextOff = this.passOffset + this.orbitDir * HB.Math.randRange(0.85, 1.45);
+          nextOff = HB.Math.normalizeAngle(nextOff);
+          if (Math.abs(nextOff) > 1.45) {
+            nextOff = HB.Math.randRange(-1.25, 1.25);
+          }
+          this.passOffset = nextOff;
+        }
+      }
+
+      let desiredAngle = angleToTarget;
+      let thrust = 0.92;
+      let boost = false;
+      let firePrimary = false;
+      let fireSecondary = false;
+
+      const triggerSlot = (idx) => {
+        const sl = s.weapons[idx];
+        if (!sl || sl.controlGroup === 'auto' || sl.offline) return;
+        if (sl.controlGroup === 'secondary') fireSecondary = true;
+        else firePrimary = true;
+      };
+
+      const interceptSlotIdx =
+        allowIntercept && threat && threat.projectile.isInterceptable() && threat.distance < 210
+          ? this._findBestInterceptSlot(threat.distance)
+          : -1;
+
+      if (mineHazard && mineHazard.distance < 130) {
+        this.state = 'EVADE MINE';
+        desiredAngle = HB.Math.normalizeAngle(mineHazard.threatAngle + Math.PI);
+        thrust = 1.0;
+        if (energyRatio > 0.42) boost = true;
+      } else if (targetChargingAtUs || targetBeamingUs) {
+        this.state = 'EVADE';
+        desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.jinkDir * (Math.PI * 0.55));
+        thrust = 1.0;
+        if (energyRatio > 0.38) boost = true;
+      } else if (threat && threat.projectile.isInterceptable() && threat.distance < 210 && interceptSlotIdx >= 0) {
+        this.state = 'INTERCEPT';
+        desiredAngle = threat.threatAngle;
+        thrust = 0.80;
+        const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
+        if (aimErr <= 0.28) triggerSlot(interceptSlotIdx);
+      } else if (this.passPhase === 'SETUP') {
+        this.state = 'SETUP RUN';
+        // Stage around target's flank/rear away from its Q-Shield
+        const stageBearing = HB.Math.normalizeAngle(target.body.angle + Math.PI + this.passOffset);
+        const wpX = target.body.x + Math.cos(stageBearing) * setupDist;
+        const wpY = target.body.y + Math.sin(stageBearing) * setupDist;
+        desiredAngle = Math.atan2(wpY - s.body.y, wpX - s.body.x);
+        if (this.jinkTimer > 0) {
+          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.32);
+        }
+        thrust = 0.90;
+        if (distance > setupDist + 340 && energyRatio > Math.max(0.72, boostThresh)) {
+          boost = true;
+        }
+      } else if (this.passPhase === 'EGRESS') {
+        this.state = 'EGRESS';
+        // Hard-bank away at 125-155 deg to open transversal velocity and break turret locks
+        desiredAngle = HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.48);
+        if (this.jinkTimer > 0) {
+          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.34);
+        }
+        thrust = 1.0;
+        if (energyRatio > 0.44 && distance < targetRad + 480) {
+          boost = true;
+        }
+        if (mineSlotIdx >= 0 && energyRatio > 0.30 && this._shouldDropMine(mineSlotIdx, distance, target, projectiles)) {
+          triggerSlot(mineSlotIdx);
+        }
+      } else {
+        // STRIKE: High-speed slashing attack run (NEVER brakes or reverse-hovers!)
+        this.state = 'ATTACK RUN';
+        const chosenSlotIdx = this._pickBestSlot(distance, targetExposedArc, target, projectiles);
+        const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
+        const activeWeapon = chosenSlot ? chosenSlot.def : null;
+        const isHitscan =
+          activeWeapon &&
+          (activeWeapon.fireMode === 'beam' ||
+            activeWeapon.fireMode === 'arc' ||
+            activeWeapon.fireMode === 'cone' ||
+            activeWeapon.fireMode === 'tether');
+        const leadSpeed =
+          activeWeapon && activeWeapon.id === 'dumbfire_rocket'
+            ? 430
+            : (activeWeapon && activeWeapon.projectileSpeed) || 750;
+        const aimAngle =
+          !activeWeapon || isHitscan || activeWeapon.id === 'swarm_missile' || activeWeapon.isMine
+            ? angleToTarget
+            : this._computeLeadAngle(target, leadSpeed);
+
+        const maxFireDist = activeWeapon
+          ? activeWeapon.id === 'siege_torpedo'
+            ? 740
+            : activeWeapon.id === 'plasma_mortar' || activeWeapon.id === 'mlrs_barrage'
+              ? 680
+              : activeWeapon.range * 0.84
+          : 520;
+
+        // Curve in obliquely from far out, then slash straight through the release window at full throttle
+        const closeWindow = maxFireDist + targetRad;
+        if (distance > closeWindow) {
+          desiredAngle = HB.Math.normalizeAngle(aimAngle + this.orbitDir * 0.24);
+          if (this.jinkTimer > 0) {
+            desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.36);
+          }
+          thrust = 1.0;
+          if (energyRatio > Math.max(0.60, boostThresh) && Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.55) {
+            boost = true;
+          }
+        } else {
+          // Inside strike window: keep moving fast while lining up the slashing pass
+          const jinkBias = this.jinkTimer > 0 && distance > targetRad + 290 ? this.jinkDir * 0.26 : this.orbitDir * 0.07;
+          desiredAngle = HB.Math.normalizeAngle(aimAngle + jinkBias);
+          thrust = 1.0;
+          if (hotThreat && energyRatio > 0.52) {
+            boost = true;
+          }
+        }
+
+        if (activeWeapon && !activeWeapon.isMine && clearLOS && distance <= closeWindow) {
+          const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, aimAngle));
+          const tolScale = this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0;
+          const baseTol =
+            activeWeapon.id === 'siege_torpedo' || activeWeapon.id === 'mlrs_barrage' || activeWeapon.id === 'swarm_missile'
+              ? 0.30
+              : activeWeapon.id === 'plasma_mortar'
+                ? 0.24
+                : activeWeapon.id === 'shrapnel_cone' || activeWeapon.fireMode === 'cone'
+                  ? 0.36
+                  : 0.22;
+          if (aimErr <= baseTol * tolScale && this._isSlotReady(chosenSlotIdx, 12)) {
+            triggerSlot(chosenSlotIdx);
+          }
+
+          // Opportunistic dual-fire on slashing pass: Bomber fires Strike Bay + Nose Gun; Fighter chains Rockets/Pods
+          for (let i = 0; i < s.weapons.length; i++) {
+            if (i === chosenSlotIdx) continue;
+            const other = s.weapons[i];
+            if (!other || other.controlGroup === 'auto' || other.offline || !other.def || other.def.isMine) continue;
+            const otherMax =
+              other.def.id === 'siege_torpedo'
+                ? 740
+                : other.def.id === 'plasma_mortar' || other.def.id === 'mlrs_barrage'
+                  ? 680
+                  : other.def.range * 0.82;
+            if (distance <= otherMax + targetRad && this._isSlotReady(i, 14)) {
+              const otherLead =
+                other.def.fireMode === 'beam' ||
+                other.def.fireMode === 'arc' ||
+                other.def.fireMode === 'cone' ||
+                other.def.id === 'swarm_missile'
+                  ? angleToTarget
+                  : this._computeLeadAngle(
+                      target,
+                      other.def.id === 'dumbfire_rocket' ? 430 : other.def.projectileSpeed || 750
+                    );
+              const otherErr = Math.abs(HB.Math.angleDelta(s.body.angle, otherLead));
+              if (otherErr <= 0.28 * tolScale) {
+                triggerSlot(i);
+              }
+            }
+          }
+        }
+      }
+
+      // Preserve Allied [1] ESCORT tether when player is outside danger zone
+      if (isAlliedFollow && fleetCtx && fleetCtx.player && this.state !== 'INTERCEPT') {
+        const fp = fleetCtx.player;
+        const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
+        const distTargetToPlayer = HB.Math.dist(target.body.x, target.body.y, fp.body.x, fp.body.y);
+        const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
+        const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
+        const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
+        const matchCruise = HB.Math.clamp(fp.body.getSpeed() / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
+        if (distTargetToPlayer > 1100) {
+          this.state = 'ESCORT';
+          desiredAngle = distToAnchor > 95 ? angleToAnchor : fp.body.angle;
+          thrust = distToAnchor > 220 ? 0.98 : Math.max(0.5, matchCruise);
+          boost = distToPlayer > 520 && energyRatio > 0.48;
+          firePrimary = false;
+          fireSecondary = false;
+        } else if (distToPlayer > 780) {
+          desiredAngle = HB.Math.normalizeAngle(
+            desiredAngle + HB.Math.angleDelta(desiredAngle, angleToAnchor) * 0.45
+          );
+        }
+      }
+
+      // Smooth obstacle avoidance around asteroids & Starbase
+      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
+      const avoidMag = Math.hypot(avoid.x, avoid.y);
+      if (avoidMag > 0.12) {
+        const avoidAngle = Math.atan2(avoid.y, avoid.x);
+        const blend = HB.Math.clamp(avoidMag * 0.68, 0.28, 0.92);
+        desiredAngle = HB.Math.normalizeAngle(
+          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * blend
+        );
+        thrust = Math.max(thrust, 0.82);
+        if (avoidMag > 0.85) {
+          firePrimary = false;
+          fireSecondary = false;
+        }
+      }
+
+      // Strong ally separation so raider squads fan out across multiple vectors instead of clumping
+      const sep = this._computeAllySeparation(shipsOrTarget);
+      if (Math.hypot(sep.x, sep.y) > 0.16 && !firePrimary && !fireSecondary) {
+        const sepAngle = Math.atan2(sep.y, sep.x);
+        desiredAngle = HB.Math.normalizeAngle(
+          desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.44
+        );
+      }
+
+      // Planetary Orbital Flight Safety
+      if (planetSafe.active) {
+        const blend = planetSafe.emergency
+          ? 0.96
+          : HB.Math.clamp(0.48 + planetSafe.urgency * 0.52, 0.48, 0.94);
+        desiredAngle = HB.Math.normalizeAngle(
+          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * blend
+        );
+        thrust = Math.max(thrust, planetSafe.emergency ? 1.0 : 0.90);
+        if (planetSafe.forceBoost) boost = true;
+        if (planetSafe.emergency) {
+          this.state = 'ORBIT CLIMB';
+          firePrimary = false;
+          fireSecondary = false;
+        }
+      }
+
+      if ((firePrimary || fireSecondary) && this.skill && this.skill.fireCooldownSlack > 0 && !s.isFiringBeam()) {
+        this.fireDelayTimer = this.skill.fireCooldownSlack;
+      }
+
+      const thScale =
+        this.skill &&
+        typeof this.skill.throttleScale === 'number' &&
+        this.state !== 'ESCORT' &&
+        this.state !== 'ORBIT CLIMB' &&
+        !planetSafe.active &&
+        thrust > 0
+          ? Math.max(0.84, this.skill.throttleScale)
+          : 1.0;
+
+      s.controls.turn = this._steerToward(desiredAngle);
+      s.controls.thrust = Math.max(0.72, thrust * thScale);
+      s.controls.boost = boost;
+      s.controls.shield = false;
+      s.controls.firePrimary = firePrimary;
+      s.controls.fireSecondary = fireSecondary;
+    }
+
     update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
       const target = this._acquireTarget(shipsOrTarget, convoy, fleetCtx);
@@ -1815,6 +2222,32 @@
       }
       if (s.def.shipClass === 'Corvette') {
         this._updateCorvette(dt, target, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        return;
+      }
+
+      // Rational 3-phase slashing attack-run AI for Fighters & Strike Bombers against Warships/Bastions
+      const targetIsCapital =
+        target.def &&
+        (target.def.shipClass === 'Frigate' ||
+          target.def.shipClass === 'Corvette' ||
+          target.isSiegeBastion);
+      if (
+        (s.def.shipClass === 'Fighter' || s.def.shipClass === 'Bomber') &&
+        targetIsCapital &&
+        !s.weaponCharge
+      ) {
+        this._updateCapitalRaider(
+          dt,
+          target,
+          shipsOrTarget,
+          projectiles,
+          asteroids,
+          convoy,
+          planets,
+          fleetCtx,
+          planetSafe,
+          isAlliedFollow
+        );
         return;
       }
 

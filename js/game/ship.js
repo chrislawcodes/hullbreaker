@@ -221,7 +221,11 @@
           tetherCalloutTimer: 0,
           tetherCalloutDamage: 0,
           spoolLevel: 0,
-          rotarySpinSoundTimer: 0
+          rotarySpinSoundTimer: 0,
+          trackedTargetId: null,
+          trackedVx: 0,
+          trackedVy: 0,
+          autoAimJitter: 0
         };
       });
 
@@ -410,7 +414,9 @@
       const isFull360 = (mount.arcWidth || Math.PI) >= HB.Math.TWO_PI - 0.02;
       const clampedOffset = isFull360 ? relToCenter : HB.Math.clamp(relToCenter, -halfArc, halfArc);
       const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
-      const maxStep = (mount.turnRate || 3.4) * dt;
+      const weaponTraverseMult = slot.def && slot.def.traverseMult ? slot.def.traverseMult : 1.0;
+      const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
+      const maxStep = (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * dt;
       const delta = isFull360
         ? HB.Math.angleDelta(curOffset, clampedOffset)
         : clampedOffset - curOffset;
@@ -993,6 +999,9 @@
       }
 
       let spread = HB.Math.randRange(-effSpread, effSpread);
+      if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
+        spread += HB.Math.randRange(-slot.autoAimJitter, slot.autoAimJitter);
+      }
       if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if (weaponDef.category === 'mlrs' && (weaponDef.burstCount || 1) > 1) {
@@ -1409,25 +1418,31 @@
     }
 
     /**
-     * Simple, predictable AUTO turret controller:
-     * - PD weapons prioritize incoming hostile Swarm Missiles, Siege Torpedoes & Drift Mines in arc & range.
-     * - Otherwise lead-aims and fires at nearest hostile ship in arc & range.
+     * Fire-Control AUTO turret controller:
+     * - Scales effective engagement range and priority (missiles-first vs. ships-first) from Fire Control subsystem.
+     * - Smooths tracked target velocity with finite lag (`autoLagSec`) so steady/hovering targets are tracked dead-on
+     *   while fast jinking/banking raiders create natural tracking error and angular scatter.
+     * - Exercises fire discipline on low-odds max-range shots against small maneuvering raiders instead of wasting Reactor Energy.
      * - Strictly holds fire whenever !autoEnabled or energy / maxEnergy < autoSafetyFloor!
      */
     _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
       if (this.isCaptureTarget && this.captureState === 'suppressed') {
         slot.beamActive = false;
         slot.tetherActive = false;
+        slot.trackedTargetId = null;
+        slot.autoAimJitter = 0;
         return;
       }
       const mount = slot.mount;
       const w = slot.def;
       const origin = this.getMountWorldPos(slot);
       const rawMaxRange = w.range || 600;
+      const rangeMult = this.def && this.def.autoRangeMult ? this.def.autoRangeMult : 1.0;
       const maxRange = this.isOrbitalBase
         ? Math.min(rawMaxRange, this.def.baseEngagementCap || 580)
-        : rawMaxRange;
+        : rawMaxRange * rangeMult;
       const isPD = HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false;
+      const shipOverMissile = Boolean(this.def && this.def.autoShipOverMissile);
 
       let bestTarget = null;
       let targetIsProjectile = false;
@@ -1446,8 +1461,8 @@
           ? HB.Factions.areTeamsHostile(this.team, otherTeam, this._diplomacy)
           : otherTeam !== this.team;
 
-      // 1. PD weapons prioritize incoming hostile Swarm Missiles, Siege Torpedoes & Drift Mines in arc & range
-      if (isPD && projectiles && projectiles.length > 0) {
+      const scanInterceptables = () => {
+        if (!isPD || !projectiles || projectiles.length === 0) return;
         for (let i = 0; i < projectiles.length; i++) {
           const p = projectiles[i];
           if (!p.alive || !isHostileTeam(p.team) || !p.isInterceptable()) continue;
@@ -1464,10 +1479,10 @@
             targetIsProjectile = true;
           }
         }
-      }
+      };
 
-      // 2. Otherwise acquire nearest hostile ship in arc & range (respects 3-team Aravel Union diplomacy!)
-      if (!bestTarget && allShips && allShips.length > 0) {
+      const scanHostileShips = () => {
+        if (!allShips || allShips.length === 0) return;
         for (let i = 0; i < allShips.length; i++) {
           const sh = allShips[i];
           if (!sh || !sh.alive || !isHostileTeam(sh.team)) continue;
@@ -1481,7 +1496,10 @@
           if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
           const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
           const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture;
-          const score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
+          let score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
+          if (shipOverMissile && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')) {
+            score -= 120;
+          }
           if (score < bestScore) {
             bestScore = score;
             bestDist = d;
@@ -1489,12 +1507,22 @@
             targetIsProjectile = false;
           }
         }
+      };
+
+      if (shipOverMissile) {
+        scanHostileShips();
+        if (!bestTarget) scanInterceptables();
+      } else {
+        scanInterceptables();
+        if (!bestTarget) scanHostileShips();
       }
 
       const energyRatio = this.energy / Math.max(this.maxEnergy, 1);
       const aboveSafetyFloor = this.autoEnabled && energyRatio >= this.autoSafetyFloor;
 
       if (!bestTarget) {
+        slot.trackedTargetId = null;
+        slot.autoAimJitter = 0;
         this._slewMountToward(slot, null, dt);
         if (w.fireMode === 'beam') this._updateBeamSlot(slot, false, dt);
         else if (w.fireMode === 'tether') this._updateTetherSlot(slot, false, dt);
@@ -1504,11 +1532,26 @@
         return;
       }
 
-      // First-order lead aim for ballistic/projectile/rotary weapons; direct aim for beams/lances/cones/arcs/tethers
+      // First-order lead aim using fire-control smoothed velocity (steady targets tracked dead-on; hard jinks lag behind)
       const tx = targetIsProjectile ? bestTarget.x : bestTarget.body.x;
       const ty = targetIsProjectile ? bestTarget.y : bestTarget.body.y;
       const tvx = targetIsProjectile ? bestTarget.vx : bestTarget.body.vx;
       const tvy = targetIsProjectile ? bestTarget.vy : bestTarget.body.vy;
+
+      const targetKey = targetIsProjectile ? bestTarget : bestTarget.id || bestTarget;
+      const lagSec = Math.max(
+        0.06,
+        this.def && this.def.autoLagSec !== undefined ? this.def.autoLagSec : 0.22
+      );
+      if (slot.trackedTargetId !== targetKey) {
+        slot.trackedTargetId = targetKey;
+        slot.trackedVx = tvx;
+        slot.trackedVy = tvy;
+      } else {
+        const alpha = Math.min(1, dt / lagSec);
+        slot.trackedVx += (tvx - slot.trackedVx) * alpha;
+        slot.trackedVy += (tvy - slot.trackedVy) * alpha;
+      }
 
       let aimWorldAngle = Math.atan2(ty - origin.y, tx - origin.x);
       if (
@@ -1518,28 +1561,63 @@
       ) {
         const effSpd = Math.max(w.projectileSpeed, 220);
         const leadT = HB.Math.clamp(bestDist / effSpd, 0, 1.3);
-        const leadX = tx + (tvx - this.body.vx * (w.inheritVelocityFactor || 0)) * leadT;
-        const leadY = ty + (tvy - this.body.vy * (w.inheritVelocityFactor || 0)) * leadT;
+        const leadX = tx + (slot.trackedVx - this.body.vx * (w.inheritVelocityFactor || 0)) * leadT;
+        const leadY = ty + (slot.trackedVy - this.body.vy * (w.inheritVelocityFactor || 0)) * leadT;
         aimWorldAngle = Math.atan2(leadY - origin.y, leadX - origin.x);
       }
+
+      // Compute dynamic AUTO scatter from range, target acceleration/jinking, angular transversal, and hull size
+      const rangeFrac = HB.Math.clamp(bestDist / Math.max(1, maxRange), 0, 1.1);
+      const targetRadius = targetIsProjectile ? 14 : bestTarget.body.radius || 24;
+      const accelErr = Math.hypot(tvx - slot.trackedVx, tvy - slot.trackedVy) / 260;
+      const relVx = tvx - this.body.vx;
+      const relVy = tvy - this.body.vy;
+      const transversal =
+        Math.abs((tx - origin.x) * relVy - (ty - origin.y) * relVx) / Math.max(1, bestDist * bestDist);
+      const rangeScatMult =
+        this.def && this.def.autoRangeScatterMult !== undefined ? this.def.autoRangeScatterMult : 1.0;
+      const scatMult =
+        this.def && this.def.autoScatterMult !== undefined ? this.def.autoScatterMult : 1.0;
+      const baseErr =
+        (0.015 +
+          rangeFrac * rangeFrac * 0.095 * rangeScatMult +
+          (accelErr * 0.065 + Math.min(transversal, 2.5) * 0.042)) *
+        scatMult;
+      const sizeFactor = HB.Math.clamp(28 / Math.max(18, targetRadius), 0.35, 1.15);
+      slot.autoAimJitter = HB.Math.clamp(baseErr * sizeFactor, 0.005, 0.24);
 
       this._slewMountToward(slot, aimWorldAngle, dt);
 
       const aimErr = Math.abs(HB.Math.angleDelta(slot.worldAimAngle, aimWorldAngle));
       const fireTol =
         w.fireMode === 'cone'
-          ? 0.52
+          ? 0.50
           : w.fireMode === 'arc'
-            ? 0.42
+            ? 0.40
             : w.fireMode === 'tether'
-              ? 0.48
+              ? 0.46
               : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
-                ? 0.16
+                ? 0.14
                 : w.fireMode === 'rotary'
-                  ? 0.28
-                  : 0.24;
+                  ? 0.20
+                  : 0.17;
 
-      const wantsAutoFire = aboveSafetyFloor && aimErr <= fireTol;
+      // Smart fire discipline: hold fire on hopeless max-range shots against small maneuvering raiders
+      let poorLongShot = false;
+      if (
+        !targetIsProjectile &&
+        (w.fireMode === 'projectile' || w.fireMode === 'rotary') &&
+        !(w.homingTurnRate > 0) &&
+        !(w.pelletCount > 1) &&
+        rangeFrac > 0.62
+      ) {
+        const angularTargetHalf = Math.atan2(targetRadius * 1.45, Math.max(60, bestDist));
+        if (slot.autoAimJitter > angularTargetHalf * 2.6) {
+          poorLongShot = true;
+        }
+      }
+
+      const wantsAutoFire = aboveSafetyFloor && aimErr <= fireTol && !poorLongShot;
       const targetShipForShot = targetIsProjectile ? null : bestTarget;
 
       if (w.fireMode === 'beam') {

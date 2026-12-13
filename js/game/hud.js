@@ -2051,8 +2051,10 @@
       if (this.elMissionSubBadges && HB.Data.SUBSYSTEM_ORDER && HB.Data.SUBSYSTEMS) {
         const baseShip = HB.Data.getShipDef(this._getActivePlayerHullId());
         const isShieldFree = Boolean(baseShip && baseShip.hasShield === false);
+        const hasTurrets =
+          HB.Data.shipHasTurrets && baseShip ? HB.Data.shipHasTurrets(baseShip) : true;
         this.elMissionSubBadges.innerHTML = HB.Data.SUBSYSTEM_ORDER.filter(
-          (slotId) => !(isShieldFree && slotId === 'shield')
+          (slotId) => !(isShieldFree && slotId === 'shield') && !(slotId === 'targeting' && !hasTurrets)
         )
           .map((slotId) => {
             const slotDef = HB.Data.SUBSYSTEMS[slotId];
@@ -2218,10 +2220,16 @@
       if (!ref || !HB.Data.SUBSYSTEMS) return;
       const baseShip = HB.Data.getShipDef(this._getActivePlayerHullId());
       const hideShieldSlot = slotId === 'shield' && baseShip && baseShip.hasShield === false;
+      const hideTargetingSlot =
+        slotId === 'targeting' &&
+        baseShip &&
+        HB.Data.shipHasTurrets &&
+        !HB.Data.shipHasTurrets(baseShip);
+      const hideSlot = Boolean(hideShieldSlot || hideTargetingSlot);
       if (ref.groupCard) {
-        ref.groupCard.classList.toggle('hidden', hideShieldSlot);
+        ref.groupCard.classList.toggle('hidden', hideSlot);
       }
-      if (hideShieldSlot) return;
+      if (hideSlot) return;
 
       const slotDef = HB.Data.SUBSYSTEMS[slotId];
       const fid = this.playerFaction || 'treaty';
@@ -5421,8 +5429,11 @@
       const hullId = this._getActivePlayerHullId();
       const shipDef = HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
       const hasShield = !shipDef || shipDef.hasShield !== false;
+      const hasTurrets =
+        shipDef && HB.Data.shipHasTurrets ? HB.Data.shipHasTurrets(shipDef) : false;
       const slots = ['reactor', 'engine', 'armor'];
       if (hasShield) slots.splice(2, 0, 'shield');
+      if (hasTurrets) slots.push('targeting');
 
       const fid =
         (this.campaign && this.campaign.state && this.campaign.state.playerFaction) ||
@@ -5440,7 +5451,13 @@
         return group.options;
       };
 
-      const labels = { reactor: 'REACTOR', engine: 'ENGINE', shield: 'SHIELD', armor: 'ARMOR' };
+      const labels = {
+        reactor: 'REACTOR',
+        engine: 'ENGINE',
+        shield: 'SHIELD',
+        armor: 'ARMOR',
+        targeting: 'FIRE CONTROL'
+      };
       box.innerHTML = slots
         .map((slotId) => {
           const opts = getAllowedOptions(slotId);
