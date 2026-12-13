@@ -193,8 +193,20 @@
       radius: 56,
       mass: 480,
 
-      // Survival & Unified Reactor Energy
-      maxHull: 620,
+      // Survival & Unified Reactor Energy (Inner Hull 440 + 180 Front Armor = 620 single-side EHP)
+      maxHull: 440,
+      directionalArmor: {
+        front: 180,
+        left: 140,
+        right: 140,
+        rear: 100,
+        frontHalfDeg: 35,
+        rearHalfDeg: 35,
+        mountDisableThreshold: 50,
+        engineDisableThreshold: 60,
+        rebootDelay: 2.5,
+        rebootDuration: 6.5
+      },
       maxEnergy: 205,
       energyRegenPerSec: 36,
       energyRegenDelay: 0.38,
@@ -238,6 +250,7 @@
           y: -18,
           kind: 'hardpoint',
           size: 'medium',
+          armorArc: 'front',
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
@@ -252,6 +265,7 @@
           y: 18,
           kind: 'hardpoint',
           size: 'medium',
+          armorArc: 'front',
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
@@ -266,6 +280,7 @@
           y: -38,
           kind: 'turret',
           size: 'small',
+          armorArc: 'left',
           arcCenter: -0.68,
           arcWidth: 2.75,
           turnRate: 3.4,
@@ -280,6 +295,7 @@
           y: 38,
           kind: 'turret',
           size: 'small',
+          armorArc: 'right',
           arcCenter: 0.68,
           arcWidth: 2.75,
           turnRate: 3.4,
@@ -294,6 +310,7 @@
           y: -24,
           kind: 'turret',
           size: 'small',
+          armorArc: 'left',
           arcCenter: -2.42,
           arcWidth: 2.8,
           turnRate: 3.6,
@@ -308,6 +325,7 @@
           y: 24,
           kind: 'turret',
           size: 'small',
+          armorArc: 'right',
           arcCenter: 2.42,
           arcWidth: 2.8,
           turnRate: 3.6,
@@ -339,8 +357,20 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & Unified Reactor Energy
-      maxHull: 3200,
+      // Survival & Unified Reactor Energy (Inner Hull 2300 + 900 Front Armor = 3200 single-side EHP)
+      maxHull: 2300,
+      directionalArmor: {
+        front: 900,
+        left: 750,
+        right: 750,
+        rear: 550,
+        frontHalfDeg: 35,
+        rearHalfDeg: 35,
+        mountDisableThreshold: 230,
+        engineDisableThreshold: 250,
+        rebootDelay: 2.5,
+        rebootDuration: 9.0
+      },
       maxEnergy: 620,
       energyRegenPerSec: 120,
       energyRegenDelay: 0.35,
@@ -381,6 +411,7 @@
           y: 0,
           kind: 'turret',
           size: 'medium',
+          armorArc: 'front',
           arcCenter: 0,
           arcWidth: 265 * HB.Math.DEG_TO_RAD,
           turnRate: 2.8,
@@ -394,6 +425,7 @@
           y: 0,
           kind: 'turret',
           size: 'medium',
+          armorArc: 'front',
           arcCenter: 0,
           arcWidth: 310 * HB.Math.DEG_TO_RAD,
           turnRate: 2.8,
@@ -407,6 +439,7 @@
           y: -64,
           kind: 'turret',
           size: 'medium',
+          armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: 2.8,
@@ -421,6 +454,7 @@
           y: 64,
           kind: 'turret',
           size: 'medium',
+          armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: 2.8,
@@ -435,6 +469,7 @@
           y: -36,
           kind: 'turret',
           size: 'small',
+          armorArc: 'front',
           arcCenter: -0.7,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 6.0,
@@ -449,6 +484,7 @@
           y: 36,
           kind: 'turret',
           size: 'small',
+          armorArc: 'front',
           arcCenter: 0.7,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 6.0,
@@ -463,6 +499,7 @@
           y: -48,
           kind: 'turret',
           size: 'small',
+          armorArc: 'left',
           arcCenter: -2.35,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 6.0,
@@ -477,6 +514,7 @@
           y: 48,
           kind: 'turret',
           size: 'small',
+          armorArc: 'right',
           arcCenter: 2.35,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 6.0,
@@ -491,6 +529,7 @@
           y: 0,
           kind: 'turret',
           size: 'small',
+          armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 270 * HB.Math.DEG_TO_RAD,
           turnRate: 6.2,
@@ -1325,6 +1364,14 @@
 
       // Armor (physical mass feeds straight into PhysicsBody F = m * a)
       maxHull: Math.round(base.maxHull * (aMods.maxHullMult || 1.0)),
+      directionalArmor: base.directionalArmor
+        ? Object.assign({}, base.directionalArmor, {
+            front: Math.round((base.directionalArmor.front || 0) * (aMods.maxHullMult || 1.0)),
+            left: Math.round((base.directionalArmor.left || 0) * (aMods.maxHullMult || 1.0)),
+            right: Math.round((base.directionalArmor.right || 0) * (aMods.maxHullMult || 1.0)),
+            rear: Math.round((base.directionalArmor.rear || 0) * (aMods.maxHullMult || 1.0))
+          })
+        : null,
       mass: Math.round(base.mass * (aMods.massMult || 1.0)),
 
       // Unified Reactor Energy & Optional "Run Hot" Overclock Profile

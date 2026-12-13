@@ -1377,6 +1377,19 @@
       this.elEnemyHeatFill = document.getElementById('enemy-heat-fill');
       this.elEnemyRange = document.getElementById('enemy-range');
       this.elEnemyState = document.getElementById('enemy-state');
+      this.elEnemyArmorRow = document.getElementById('enemy-armor-row');
+      this.elEnemyArmorCanvas = document.getElementById('enemy-armor-canvas');
+      this.elEnemyArmorSummary = document.getElementById('enemy-armor-summary');
+      this.elEnemySysAlerts = document.getElementById('enemy-sys-alerts');
+      this.elRepairChip = document.getElementById('status-repair');
+      this.elRepairState = document.getElementById('status-repair-state');
+      if (this.elRepairChip) {
+        this.elRepairChip.addEventListener('click', () => {
+          if (this.callbacks && this.callbacks.onTriggerRepair) {
+            this.callbacks.onTriggerRepair();
+          }
+        });
+      }
 
       // Aravel 4-Faction Command Deck Controls
       this.elPickerPlayerFaction = document.getElementById('picker-player-faction');
@@ -4497,6 +4510,7 @@
             hotkeyEl: card.querySelector('.weapon-hotkey'),
             costEl: card.querySelector('.weapon-cost'),
             roleEl: card.querySelector('.weapon-role'),
+            baseRole: summary.role,
             cdFill: card.querySelector('.weapon-cd-fill')
           };
         };
@@ -7381,6 +7395,9 @@
       if (player.overheated) {
         this.elReactorTag.textContent = 'OVERHEAT';
         this.elReactorTag.classList.add('overheat');
+      } else if (player.coreStrain) {
+        this.elReactorTag.textContent = 'CORE STRAIN';
+        this.elReactorTag.classList.add('core-strain');
       } else if (player.runningHot) {
         this.elReactorTag.textContent = 'RUNNING HOT';
         this.elReactorTag.classList.add('running-hot');
@@ -7418,7 +7435,28 @@
         this.elBoostState.textContent = 'READY';
       }
 
-      // Weapon Slots Update (Corvette 3-group strip vs Fighter 2-slot strip)
+      // Active [R] Emergency Damage Control chip (Corvettes & Frigates only)
+      if (this.elRepairChip && this.elRepairState) {
+        if (!player.hasDirectionalArmor) {
+          this.elRepairChip.className = 'sys-chip sys-chip-btn hidden';
+        } else {
+          this.elRepairChip.className = 'sys-chip sys-chip-btn';
+          if ((player.repairActiveTimer || 0) > 0) {
+            this.elRepairChip.classList.add('repair-active');
+            this.elRepairState.textContent = `FIX ${player.repairActiveTimer.toFixed(1)}s`;
+          } else if (player.canTriggerRepair && player.canTriggerRepair()) {
+            this.elRepairChip.classList.add('repair-ready');
+            this.elRepairState.textContent = 'PRESS [R]!';
+          } else if ((player.repairCooldown || 0) > 0) {
+            this.elRepairChip.classList.add('repair-cd');
+            this.elRepairState.textContent = `CD ${Math.ceil(player.repairCooldown)}s`;
+          } else {
+            this.elRepairState.textContent = 'STANDBY';
+          }
+        }
+      }
+
+      // Weapon Slots Update (Corvette/Bomber/Frigate 3-group strip vs Fighter 2-slot strip)
       if (this.corvetteHudRefs) {
         const updateGroup = (entry) => {
           const { ref, slots } = entry;
@@ -7432,9 +7470,16 @@
           let anyTether = false;
           let maxReady = 0;
           let minCost = Infinity;
+          let offlineCount = 0;
+          let maxReboot = 0;
 
           for (let i = 0; i < slots.length; i++) {
             const sl = slots[i];
+            if (sl.offline) {
+              offlineCount++;
+              if ((sl.rebootProgress || 0) > maxReboot) maxReboot = sl.rebootProgress || 0;
+              continue;
+            }
             if (sl.charge) {
               anyCharging = true;
               chargePct = Math.max(
@@ -7452,15 +7497,33 @@
             if (sl.def.energyCost < minCost) minCost = sl.def.energyCost;
           }
 
-          ref.card.classList.toggle('charging', anyCharging);
-          ref.card.classList.toggle('firing-beam', anyBeam);
-          ref.card.classList.toggle('firing-tether', anyTether);
+          const allOffline = offlineCount >= slots.length;
+          const partialOffline = offlineCount > 0 && !allOffline;
+
+          ref.card.classList.toggle('mount-offline', allOffline);
+          ref.card.classList.toggle('mount-partial', partialOffline);
+          ref.card.classList.toggle('charging', !allOffline && anyCharging);
+          ref.card.classList.toggle('firing-beam', !allOffline && anyBeam);
+          ref.card.classList.toggle('firing-tether', !allOffline && anyTether);
           ref.card.classList.toggle(
             'low-energy',
-            !anyCharging && !anyBeam && !anyTether && player.energy < minCost
+            !allOffline && !anyCharging && !anyBeam && !anyTether && player.energy < minCost
           );
 
-          if (anyCharging) {
+          if (ref.roleEl) {
+            if (allOffline) {
+              ref.roleEl.textContent =
+                maxReboot > 0.02 ? `OFFLINE · REBOOT ${Math.round(maxReboot * 100)}%` : 'OFFLINE · [R] REPAIR';
+            } else if (partialOffline) {
+              ref.roleEl.textContent = `${offlineCount}/${slots.length} OFFLINE · ${ref.baseRole || ''}`;
+            } else if (ref.baseRole !== undefined) {
+              ref.roleEl.textContent = ref.baseRole;
+            }
+          }
+
+          if (allOffline) {
+            ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
+          } else if (anyCharging) {
             ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
           } else if (anyBeam || anyTether) {
             ref.cdFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
@@ -7615,7 +7678,7 @@
       // Locked Target Header Mini-Tag & Enemy AI Skill Tier Badge
       if (this.elEnemyLockTag) {
         const hasLock = Boolean(world.lockedTarget && world.lockedTarget.alive);
-        this.elEnemyLockTag.textContent = hasLock ? 'LOCKED [TAB]' : 'NO LOCK';
+        this.elEnemyLockTag.textContent = hasLock ? 'MARKED [TAB/E]' : 'AUTO [TAB/E]';
         this.elEnemyLockTag.classList.toggle('unlocked', !hasLock);
       }
       if (this.elEnemySkillBadge) {
@@ -7698,11 +7761,13 @@
       const eEnergyPct = HB.Math.clamp(enemy.energy / enemy.maxEnergy, 0, 1);
       this.elEnemyEnergyText.textContent = enemy.overheated
         ? `OVERHEAT · ${Math.floor(enemy.energy)}`
-        : enemy.runningHot
-          ? `HOT · ${Math.floor(enemy.energy)}`
-          : `${Math.floor(enemy.energy)}`;
+        : enemy.coreStrain
+          ? `STRAIN · ${Math.floor(enemy.energy)}`
+          : enemy.runningHot
+            ? `HOT · ${Math.floor(enemy.energy)}`
+            : `${Math.floor(enemy.energy)}`;
       this.elEnemyEnergyFill.style.width = `${(eEnergyPct * 100).toFixed(1)}%`;
-      this.elEnemyEnergyFill.classList.toggle('is-hot', Boolean(enemy.runningHot && !enemy.overheated));
+      this.elEnemyEnergyFill.classList.toggle('is-hot', Boolean((enemy.runningHot || enemy.coreStrain) && !enemy.overheated));
       this.elEnemyEnergyFill.classList.toggle('is-overheat', Boolean(enemy.overheated));
 
       const range = Math.round(
@@ -7731,6 +7796,111 @@
         this.elEnemyAspect.className = `aspect-tag ${enemy.dockedSafe ? 'aspect-front' : 'aspect-rear'}`;
         this.elEnemyState.textContent = enemy.dockedSafe ? 'SAFE' : 'OFFLINE';
       }
+
+      // Marked Target 4-Arc Directional Armor Schematic & Disabled Systems Readout (Corvettes & Frigates)
+      if (this.elEnemyArmorRow) {
+        const showArmor = Boolean(enemy.alive && enemy.hasDirectionalArmor && enemy.armor);
+        this.elEnemyArmorRow.classList.toggle('hidden', !showArmor);
+        if (showArmor) {
+          const a = enemy.armor;
+          this._drawTargetArmorCanvas(enemy);
+          if (this.elEnemyArmorSummary) {
+            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · L ${Math.ceil(a.left)} · R ${Math.ceil(a.right)} · B ${Math.ceil(a.rear)}`;
+          }
+          if (this.elEnemySysAlerts) {
+            const alerts = [];
+            for (let i = 0; i < enemy.weapons.length; i++) {
+              const sl = enemy.weapons[i];
+              if (sl.offline && sl.mount) {
+                alerts.push(`${sl.mount.label} OFF`);
+              }
+            }
+            if ((enemy.engineDamage || 0) >= 0.15) {
+              alerts.push(`ENG -${Math.round(enemy.engineDamage * 30)}%`);
+            }
+            if (enemy.coreStrain) {
+              alerts.push('CORE STRAIN');
+            }
+            if ((enemy.repairActiveTimer || 0) > 0) {
+              alerts.push('REPAIRING');
+            }
+            const hasAlerts = alerts.length > 0;
+            this.elEnemySysAlerts.classList.toggle('has-alerts', hasAlerts);
+            this.elEnemySysAlerts.textContent = hasAlerts
+              ? alerts.slice(0, 3).join(' · ')
+              : 'ALL SYSTEMS NOMINAL';
+          }
+        }
+      }
+    }
+
+    /** Draw compact 54x54 4-Arc Cardinal Armor & Q-Shield schematic for the currently marked enemy warship */
+    _drawTargetArmorCanvas(target) {
+      const canvas = this.elEnemyArmorCanvas;
+      if (!canvas || !target || !target.armor) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const w = canvas.width || 54;
+      const h = canvas.height || 54;
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const up = -Math.PI * 0.5;
+      const a = target.armor;
+      const fh = a.frontHalfRad || 35 * HB.Math.DEG_TO_RAD;
+      const rh = a.rearHalfRad || 35 * HB.Math.DEG_TO_RAD;
+      const gap = 0.08;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Outer Q-Shield arc (if shielded warship)
+      if (target.def && target.def.hasShield !== false) {
+        const shHalf = target.def.frontArcHalfAngle || Math.PI * 0.5;
+        ctx.save();
+        ctx.strokeStyle = target.shieldActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = target.shieldActive ? 2.4 : 1.3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, up - shHalf, up + shHalf);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4 Cardinal armor segments (nose UP)
+      const segs = [
+        { val: a.front, max: a.maxFront, s: -fh + gap, e: fh - gap },
+        { val: a.right, max: a.maxRight, s: fh + gap, e: Math.PI - rh - gap },
+        { val: a.rear, max: a.maxRear, s: Math.PI - rh + gap, e: Math.PI + rh - gap },
+        { val: a.left, max: a.maxLeft, s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
+      ];
+      for (let i = 0; i < segs.length; i++) {
+        const sp = segs[i];
+        const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
+        ctx.save();
+        if (pct <= 0) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([3, 3]);
+        } else {
+          ctx.strokeStyle = pct > 0.5 ? '#52e5b7' : '#fbbf24';
+          ctx.lineWidth = 4.0;
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16, up + sp.s, up + sp.e);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Tiny upward-pointing warship triangle silhouette in center
+      ctx.save();
+      ctx.fillStyle = target.coreStrain ? '#fb923c' : '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 8);
+      ctx.lineTo(cx + 6, cy + 7);
+      ctx.lineTo(cx, cy + 4);
+      ctx.lineTo(cx - 6, cy + 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 

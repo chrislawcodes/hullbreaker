@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel Reach — three outsider powers, modular warships, living sector operations, and one uncharted gate." />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -147,6 +147,13 @@
             <div id="enemy-energy-fill" class="meter-fill fill-energy"></div>
           </div>
         </div>
+        <div id="enemy-armor-row" class="enemy-armor-row hidden" aria-label="Target directional armor and systems">
+          <canvas id="enemy-armor-canvas" width="54" height="54" class="enemy-armor-canvas"></canvas>
+          <div class="enemy-armor-info">
+            <div id="enemy-armor-summary" class="enemy-armor-summary">F 180 · L 140 · R 140 · B 100</div>
+            <div id="enemy-sys-alerts" class="enemy-sys-alerts">ALL SYSTEMS NOMINAL</div>
+          </div>
+        </div>
       </section>
 
       <!-- Bottom-Right: Tactical Sector Radar -->
@@ -213,6 +220,13 @@
                 <span id="status-boost-state" class="sys-state">READY</span>
               </div>
             </div>
+            <button type="button" id="status-repair" class="sys-chip sys-chip-btn hidden" title="Emergency Damage Control [R]: rapidly reboots all offline weapons & engines (18s cooldown)">
+              <span class="sys-key">R</span>
+              <div class="sys-info">
+                <span class="sys-name">REPAIR</span>
+                <span id="status-repair-state" class="sys-state">STANDBY</span>
+              </div>
+            </button>
           </div>
 
           <!-- Weapon Systems (Widened non-truncating cards) -->
@@ -233,8 +247,9 @@
         <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
         <span id="hud-ctrl-q"><kbd>Q</kbd> Shield</span>
         <span><kbd>Shift</kbd> Boost</span>
+        <span><kbd>R</kbd> Repair</span>
         <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
-        <span><kbd>Tab</kbd> Lock</span>
+        <span><kbd>Tab</kbd>/<kbd>E</kbd> Lock</span>
         <span><kbd>V</kbd> Arcs</span>
         <span><kbd>P</kbd> Tac-Pause</span>
         <span><kbd>Esc</kbd> Menu</span>
@@ -1396,24 +1411,24 @@
   <script src="js/engine/camera.js?v=6"></script>
   <script src="js/engine/audio.js?v=10"></script>
   <script src="js/data/weapons.js?v=6"></script>
-  <script src="js/data/factions.js?v=4"></script>
+  <script src="js/data/factions.js?v=5"></script>
   <script src="js/data/campaign.js?v=9"></script>
   <script src="js/data/story.js?v=2"></script>
   <script src="js/data/subsystems.js?v=6"></script>
-  <script src="js/data/ships.js?v=9"></script>
+  <script src="js/data/ships.js?v=10"></script>
   <script src="js/data/sprites.js?v=11"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=6"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=16"></script>
+  <script src="js/game/ship.js?v=17"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=10"></script>
-  <script src="js/game/neural_pilot.js?v=7"></script>
+  <script src="js/game/ai.js?v=11"></script>
+  <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=11"></script>
-  <script src="js/game/renderer.js?v=22"></script>
-  <script src="js/game/hud.js?v=24"></script>
-  <script src="js/game/game.js?v=22"></script>
+  <script src="js/game/renderer.js?v=23"></script>
+  <script src="js/game/hud.js?v=25"></script>
+  <script src="js/game/game.js?v=23"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

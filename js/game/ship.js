@@ -76,6 +76,37 @@
       this.energyRegenDelayTimer = 0;
       this.alive = true;
 
+      // 4-Arc Cardinal Directional Armor (Corvettes & Frigates only; Fighters & Bombers stay single-HP)
+      this.hasDirectionalArmor = Boolean(
+        this.def.directionalArmor && !this.isOrbitalBase && !this.isFreighter
+      );
+      if (this.hasDirectionalArmor) {
+        const da = this.def.directionalArmor;
+        this.armor = {
+          front: da.front || 0,
+          left: da.left || 0,
+          right: da.right || 0,
+          rear: da.rear || 0,
+          maxFront: da.front || 0,
+          maxLeft: da.left || 0,
+          maxRight: da.right || 0,
+          maxRear: da.rear || 0,
+          frontHalfRad: (da.frontHalfDeg || 35) * HB.Math.DEG_TO_RAD,
+          rearHalfRad: (da.rearHalfDeg || 35) * HB.Math.DEG_TO_RAD,
+          hitTimers: { front: 99, left: 99, right: 99, rear: 99 },
+          breachFlash: { front: 0, left: 0, right: 0, rear: 0 }
+        };
+      } else {
+        this.armor = null;
+      }
+      this.engineDamage = 0;
+      this.coreStrain = false;
+      this.repairActiveTimer = 0;
+      this.repairCooldown = 0;
+      this.repairCooldownMax = 18;
+      this.engineSmokeTimer = 0;
+      this.sparkParticleTimer = 0;
+
       // Optional "Run Hot" Reactor State (active on Overclocked / Liturgical Core / Surge Capacitor; never locks shields)
       this.reactorHot = this.def.reactorHot || { enabled: false };
       this.runningHot = false;
@@ -162,6 +193,10 @@
           weaponId,
           def: HB.Data.getWeapon(weaponId),
           controlGroup,
+          armorArc: mount.armorArc || null,
+          offline: false,
+          mountDamage: 0,
+          rebootProgress: 0,
           localAimAngle: localAim,
           worldAimAngle: HB.Math.normalizeAngle(this.body.angle + localAim),
           canBearOnCursor: true,
@@ -300,16 +335,20 @@
       this.weaponCharge = null;
     }
 
+    _clearSlotChannels(sl) {
+      if (!sl) return;
+      sl.beamActive = false;
+      sl.beamData = null;
+      sl.tetherActive = false;
+      sl.tetherTarget = null;
+      sl.tetherData = null;
+      sl.charge = null;
+      sl.spoolLevel = 0;
+    }
+
     _clearActiveChannels() {
       for (let i = 0; i < this.weapons.length; i++) {
-        const sl = this.weapons[i];
-        sl.beamActive = false;
-        sl.beamData = null;
-        sl.tetherActive = false;
-        sl.tetherTarget = null;
-        sl.tetherData = null;
-        sl.charge = null;
-        sl.spoolLevel = 0;
+        this._clearSlotChannels(this.weapons[i]);
       }
       this.weaponCharge = null;
     }
@@ -460,8 +499,239 @@
     }
 
     /**
+     * Classify a world impact point into one of 4 Cardinal armor arcs:
+     * 'front' (±35° = 70°), 'rear' (±35° aft = 70°), 'left' (110°), 'right' (110°).
+     */
+    classifyArmorArc(worldX, worldY) {
+      const impactAngle = Math.atan2(worldY - this.body.y, worldX - this.body.x);
+      const rel = HB.Math.angleDelta(this.body.angle, impactAngle);
+      const absRel = Math.abs(rel);
+      const frontHalf =
+        (this.armor && this.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+      const rearHalf =
+        (this.armor && this.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+
+      if (absRel <= frontHalf) return 'front';
+      if (absRel >= Math.PI - rearHalf) return 'rear';
+      return rel < 0 ? 'left' : 'right';
+    }
+
+    hasDamagedSystems() {
+      if (!this.hasDirectionalArmor) return false;
+      if ((this.engineDamage || 0) > 0.04) return true;
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].offline) return true;
+      }
+      return false;
+    }
+
+    getOfflineMountCount() {
+      let n = 0;
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i].offline) n++;
+      }
+      return n;
+    }
+
+    canTriggerRepair() {
+      return Boolean(
+        this.alive &&
+          this.hasDirectionalArmor &&
+          (this.repairCooldown || 0) <= 0 &&
+          (this.repairActiveTimer || 0) <= 0 &&
+          this.hasDamagedSystems()
+      );
+    }
+
+    /**
+     * Active [R] Emergency Damage Control:
+     * Energy-free 2.2s rapid reboot pulse (18s cooldown) that brings ALL offline mounts
+     * and damaged rear engines back to 100% online. Never drains Reactor Energy.
+     */
+    triggerRepair(effects, audio, camera) {
+      if (!this.canTriggerRepair()) return false;
+      this.repairActiveTimer = 2.2;
+      this.repairCooldown = this.repairCooldownMax || 18;
+      if (this.armor && this.armor.hitTimers) {
+        this.armor.hitTimers.front = 99;
+        this.armor.hitTimers.left = 99;
+        this.armor.hitTimers.right = 99;
+        this.armor.hitTimers.rear = 99;
+      }
+      if (effects) {
+        effects.spawnRing(
+          this.body.x,
+          this.body.y,
+          this.body.radius * 0.4,
+          this.body.radius * 1.45,
+          '#52e5b7',
+          0.42,
+          3.2
+        );
+        effects.spawnCallout(
+          this.body.x,
+          this.body.y - this.body.radius - 16,
+          'REPAIR SURGE [R]',
+          '#52e5b7',
+          1.1
+        );
+      }
+      if (audio && typeof audio.playShieldEngage === 'function') {
+        audio.playShieldEngage(this.def.scale * 0.85, this.body.x, this.body.y, camera);
+      }
+      return true;
+    }
+
+    _updateDirectionalArmorAndRepair(dt, effects) {
+      const a = this.armor;
+      if (!a) return;
+      const arcs = ['front', 'left', 'right', 'rear'];
+      for (let i = 0; i < arcs.length; i++) {
+        const k = arcs[i];
+        a.hitTimers[k] = (a.hitTimers[k] || 0) + dt;
+        if (a.breachFlash[k] > 0) {
+          a.breachFlash[k] = Math.max(0, a.breachFlash[k] - dt * 2.4);
+        }
+      }
+
+      if (this.repairCooldown > 0) {
+        this.repairCooldown = Math.max(0, this.repairCooldown - dt);
+      }
+
+      const activeRepair = (this.repairActiveTimer || 0) > 0;
+      if (activeRepair) {
+        this.repairActiveTimer = Math.max(0, this.repairActiveTimer - dt);
+      }
+
+      const da = this.def.directionalArmor || {};
+      const rebootDelay = da.rebootDelay !== undefined ? da.rebootDelay : 2.5;
+      const rebootDur = Math.max(1.5, da.rebootDuration || 7.0);
+      const activeRate = dt / 2.2;
+      const passiveRate = dt / rebootDur;
+
+      // Reboot offline mounts (active [R] surge repairs all at 2.2s pace; passive requires arc out of fire)
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (!sl.offline) continue;
+        const arcKey = sl.armorArc || 'front';
+        const canPassive = (a.hitTimers[arcKey] || 0) >= rebootDelay;
+        if (activeRepair || canPassive) {
+          sl.rebootProgress = Math.min(1, (sl.rebootProgress || 0) + (activeRepair ? activeRate : passiveRate));
+          if (sl.rebootProgress >= 1) {
+            sl.offline = false;
+            sl.mountDamage = 0;
+            sl.rebootProgress = 0;
+            if (effects) {
+              const mp = this.getMountWorldPos(sl);
+              effects.spawnRing(mp.x, mp.y, 4, 22, '#52e5b7', 0.25, 2.0);
+              if (this.isPlayer) {
+                effects.spawnCallout(mp.x, mp.y - 12, `${sl.mount.label} ONLINE`, '#52e5b7', 0.85);
+              }
+            }
+          }
+        }
+      }
+
+      // Recover damaged rear engines
+      if (this.engineDamage > 0) {
+        const canPassiveRear = (a.hitTimers.rear || 0) >= rebootDelay;
+        if (activeRepair || canPassiveRear) {
+          const prevEng = this.engineDamage;
+          this.engineDamage = Math.max(0, this.engineDamage - (activeRepair ? activeRate : passiveRate));
+          if (prevEng > 0.05 && this.engineDamage <= 0 && effects && this.isPlayer) {
+            effects.spawnCallout(
+              this.body.x,
+              this.body.y - this.body.radius - 10,
+              'ENGINES RESTORED',
+              '#52e5b7',
+              0.85
+            );
+          }
+        }
+      }
+    }
+
+    /**
+     * Route post-shield hull damage through 4-Arc Directional Armor (no exposed damage bonus).
+     * Armor absorbs 100% until stripped; exposed hits damage Inner Hull + linked mounts/engines.
+     */
+    _applyDirectionalHullDamage(dmg, hitX, hitY, isContinuous) {
+      const a = this.armor;
+      const da = this.def.directionalArmor || {};
+      const arcKey = this.classifyArmorArc(hitX, hitY);
+
+      // Pause passive reboot on this arc only for meaningful hits (ignores tiny stray ticks)
+      if (!isContinuous || dmg >= 0.45) {
+        a.hitTimers[arcKey] = 0;
+      }
+
+      let armorAbsorbed = 0;
+      let armorStripped = false;
+      let innerHullDmg = 0;
+      let mountDisabled = null;
+      let engineDamagedNow = false;
+
+      const prevArmor = a[arcKey] || 0;
+      if (prevArmor > 0) {
+        armorAbsorbed = Math.min(prevArmor, dmg);
+        a[arcKey] = Math.max(0, prevArmor - armorAbsorbed);
+        a.breachFlash[arcKey] = Math.max(a.breachFlash[arcKey] || 0, isContinuous ? 0.35 : 0.72);
+        if (a[arcKey] <= 0) {
+          armorStripped = true;
+          a.breachFlash[arcKey] = 1.0;
+        }
+        innerHullDmg = Math.max(0, dmg - armorAbsorbed);
+      } else {
+        innerHullDmg = dmg;
+        a.breachFlash[arcKey] = Math.max(a.breachFlash[arcKey] || 0, isContinuous ? 0.25 : 0.55);
+      }
+
+      if (innerHullDmg > 0) {
+        const minHullFloor =
+          this.isCaptureTarget && this.captureState !== 'captured'
+            ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+            : 0;
+        this.hull = Math.max(minHullFloor, this.hull - innerHullDmg);
+
+        // Exposed arc: damage linked weapons (no anti-frustration immunity) and Rear engines
+        const mountThresh = Math.max(20, da.mountDisableThreshold || 55);
+        for (let i = 0; i < this.weapons.length; i++) {
+          const sl = this.weapons[i];
+          if (sl.offline || sl.armorArc !== arcKey) continue;
+          sl.mountDamage = (sl.mountDamage || 0) + innerHullDmg;
+          if (sl.mountDamage >= mountThresh) {
+            sl.offline = true;
+            sl.mountDamage = mountThresh;
+            sl.rebootProgress = 0;
+            this._clearSlotChannels(sl);
+            mountDisabled = sl;
+          }
+          break; // Focus one linked mount at a time cleanly
+        }
+
+        if (arcKey === 'rear') {
+          const engThresh = Math.max(30, da.engineDisableThreshold || 65);
+          const prevEng = this.engineDamage || 0;
+          this.engineDamage = Math.min(1, prevEng + innerHullDmg / engThresh);
+          if (prevEng < 0.5 && this.engineDamage >= 0.5) {
+            engineDamagedNow = true;
+          }
+        }
+      }
+
+      return {
+        armorArc: arcKey,
+        armorAbsorbed,
+        armorStripped,
+        innerHullDmg,
+        mountDisabled,
+        engineDamagedNow
+      };
+    }
+
+    /**
      * Unified shield & hull damage resolver.
-     * Enforces strict 1.5x / 0.75x Shield vs. Hull multipliers (no Flank/Rear multipliers):
+     * Enforces strict 1.5x / 0.75x Shield vs. Hull multipliers (no exposed armor multiplier):
      * - Energy:            1.5x Shield / 0.75x Hull
      * - Kinetic/Explosive: 0.75x Shield (RESISTED) / 1.5x Hull
      */
@@ -541,12 +811,22 @@
           this.shieldActive = false;
           this._checkReactorRedline();
 
-          const minHullFloor = this.isCaptureTarget && this.captureState !== 'captured'
-            ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
-            : 0;
-          this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
+          let dirInfo = null;
+          if (this.hasDirectionalArmor && this.armor) {
+            dirInfo = this._applyDirectionalHullDamage(bleedDamage, hitX, hitY, isContinuous);
+          } else {
+            const minHullFloor =
+              this.isCaptureTarget && this.captureState !== 'captured'
+                ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+                : 0;
+            this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
+          }
           this.hitFlashTimer = 0.18;
-          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
+          const minHullFloorCheck =
+            this.isCaptureTarget && this.captureState !== 'captured'
+              ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+              : 0;
+          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloorCheck) {
             this.captureState = 'suppressed';
             this.shieldActive = false;
             this._clearActiveChannels();
@@ -559,6 +839,11 @@
 
           return {
             arc,
+            armorArc: dirInfo ? dirInfo.armorArc : null,
+            armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
+            armorStripped: dirInfo ? dirInfo.armorStripped : false,
+            mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
+            engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
             blocked: false,
             resisted,
             shieldEffective,
@@ -577,11 +862,22 @@
       const rawDamage = baseDamage * hullMult;
       const finalDamage = isContinuous ? rawDamage : Math.max(1, Math.round(rawDamage));
 
-      const minHullFloor = this.isCaptureTarget && this.captureState !== 'captured'
-        ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
-        : 0;
-      this.hull = Math.max(minHullFloor, this.hull - finalDamage);
-      if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
+      let dirInfo = null;
+      if (this.hasDirectionalArmor && this.armor) {
+        dirInfo = this._applyDirectionalHullDamage(finalDamage, hitX, hitY, isContinuous);
+      } else {
+        const minHullFloor =
+          this.isCaptureTarget && this.captureState !== 'captured'
+            ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+            : 0;
+        this.hull = Math.max(minHullFloor, this.hull - finalDamage);
+      }
+
+      const minHullFloorCheck =
+        this.isCaptureTarget && this.captureState !== 'captured'
+          ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+          : 0;
+      if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloorCheck) {
         this.captureState = 'suppressed';
         this.shieldActive = false;
         this._clearActiveChannels();
@@ -600,6 +896,11 @@
 
       return {
         arc,
+        armorArc: dirInfo ? dirInfo.armorArc : null,
+        armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
+        armorStripped: dirInfo ? dirInfo.armorStripped : false,
+        mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
+        engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
         blocked: false,
         resisted: false,
         shieldEffective: false,
@@ -976,7 +1277,7 @@
     /** Fire a specific weapon slot */
     tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
       const slot = this.weapons[slotIndex];
-      if (!slot || slot.charge) return false;
+      if (!slot || slot.charge || slot.offline) return false;
 
       const weaponDef = slot.def;
       const cdMult = this.getWeaponCooldownMult();
@@ -1274,6 +1575,10 @@
         }
       }
 
+      if (this.hasDirectionalArmor && this.armor) {
+        this._updateDirectionalArmorAndRepair(dt, effects);
+      }
+
       for (let i = this.shieldImpactRipples.length - 1; i >= 0; i--) {
         this.shieldImpactRipples[i].life -= dt;
         if (this.shieldImpactRipples[i].life <= 0) {
@@ -1284,6 +1589,10 @@
       // Advance per-slot active weapon charge telegraphs (Railguns & Particle Lances!)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
+        if (sl.offline) {
+          if (sl.charge) sl.charge = null;
+          continue;
+        }
         if (!sl.charge) continue;
         sl.charge.elapsed += dt;
         this.energyRegenDelayTimer = this.def.energyRegenDelay;
@@ -1320,7 +1629,7 @@
           const item = this.burstQueue[i];
           this.burstQueue.splice(i, 1);
           const burstSlot = item.slot || this.weapons[0];
-          if (burstSlot) {
+          if (burstSlot && !burstSlot.offline) {
             burstSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + burstSlot.localAimAngle);
             this._spawnWeaponShot(
               burstSlot,
@@ -1415,7 +1724,8 @@
       // --- Rotational Force / Angular Acceleration ---
       const turnInput = HB.Math.clamp(this.controls.turn, -1, 1);
       if (Math.abs(turnInput) > 0.01) {
-        this.body.applyAngularAccel(turnInput * this.def.turnAccel);
+        const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
+        this.body.applyAngularAccel(turnInput * this.def.turnAccel * engineTurnMult);
       }
 
       // Compute active rotational torque visual for side RCS verniers & differential main engines:
@@ -1484,6 +1794,8 @@
       const cos = Math.cos(this.body.angle);
       const sin = Math.sin(this.body.angle);
 
+      const engineThrustMult = this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0;
+
       if (wantsBoost && this.energy > 1) {
         const boostCost = this.def.boostEnergyPerSec * dt;
         if (this.energy >= boostCost) {
@@ -1492,7 +1804,7 @@
           if (this.energy <= 0.5) this._checkReactorRedline();
           this.boosting = true;
           this.thrustingForward = true;
-          const boostMult = this.overheated ? 0.75 : 1.0;
+          const boostMult = (this.overheated ? 0.75 : 1.0) * engineThrustMult;
           this.body.applyForce(
             cos * this.def.boostForce * boostMult,
             sin * this.def.boostForce * boostMult
@@ -1503,11 +1815,11 @@
       if (!this.boosting) {
         if (thrustInput > 0.01) {
           this.thrustingForward = true;
-          const f = this.def.thrustForce * thrustInput;
+          const f = this.def.thrustForce * thrustInput * engineThrustMult;
           this.body.applyForce(cos * f, sin * f);
         } else if (thrustInput < -0.01) {
           this.thrustingReverse = true;
-          const f = this.def.retroForce * thrustInput;
+          const f = this.def.retroForce * thrustInput * engineThrustMult;
           this.body.applyForce(cos * f, sin * f);
         }
       }
@@ -1548,6 +1860,10 @@
 
       for (let i = 0; i < this.weapons.length; i++) {
         const slot = this.weapons[i];
+        if (slot.offline) {
+          this._clearSlotChannels(slot);
+          continue;
+        }
         const group = slot.controlGroup || (i === 1 ? 'secondary' : 'primary');
 
         if (group === 'auto') {
@@ -1593,7 +1909,10 @@
         }
       }
 
-      // --- Unified Reactor Energy Regeneration & Optional "Run Hot" Recovery ---
+      // --- Unified Reactor Energy Regeneration & Optional "Run Hot" / Core Strain ---
+      this.coreStrain = Boolean(
+        this.hasDirectionalArmor && this.hull > 0 && this.hull < this.maxHull * 0.30
+      );
       if (this.overheatStallTimer > 0) {
         this.overheatStallTimer = Math.max(0, this.overheatStallTimer - dt);
       }
@@ -1606,7 +1925,11 @@
         this.energyRegenDelayTimer <= 0 &&
         this.overheatStallTimer <= 0
       ) {
-        this.energy = Math.min(this.maxEnergy, this.energy + this.def.energyRegenPerSec * dt);
+        const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
+        this.energy = Math.min(
+          this.maxEnergy,
+          this.energy + this.def.energyRegenPerSec * coreRegenMult * dt
+        );
       }
 
       if (this.reactorHot && this.reactorHot.enabled && !this.isOrbitalBase && !this.isFreighter) {
@@ -1653,8 +1976,85 @@
         this.overheated = false;
       }
 
-      // Update soft cruise/boost speed cap before force integration
-      this.body.activeSpeedCap = this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed;
+      // Diegetic particles for Core Strain, offline mounts, damaged rear engines, and active [R] Repair
+      if (effects && this.hasDirectionalArmor) {
+        this.sparkParticleTimer = (this.sparkParticleTimer || 0) + dt;
+        if (this.sparkParticleTimer >= 0.11) {
+          this.sparkParticleTimer = 0;
+          for (let wi = 0; wi < this.weapons.length; wi++) {
+            const sl = this.weapons[wi];
+            if (!sl.offline) continue;
+            const mp = this.getMountWorldPos(sl);
+            const ang = Math.random() * HB.Math.TWO_PI;
+            const spd = HB.Math.randRange(35, 95);
+            effects.spawnParticle({
+              x: mp.x,
+              y: mp.y,
+              vx: this.body.vx * 0.5 + Math.cos(ang) * spd,
+              vy: this.body.vy * 0.5 + Math.sin(ang) * spd,
+              drag: 3.4,
+              size: this.repairActiveTimer > 0 ? 2.6 : 2.2,
+              endSize: 0.3,
+              life: 0.22,
+              color: this.repairActiveTimer > 0 ? '#52e5b7' : '#93e5ff',
+              alpha: 0.88
+            });
+          }
+          if (this.coreStrain && Math.random() < 0.65) {
+            const ang = Math.random() * HB.Math.TWO_PI;
+            const side = Math.random() < 0.5 ? -1 : 1;
+            const cp = HB.Math.localToWorld(
+              this.body.x,
+              this.body.y,
+              this.body.angle,
+              HB.Math.randRange(-16, 12),
+              side * this.body.radius * 0.32
+            );
+            effects.spawnParticle({
+              x: cp.x,
+              y: cp.y,
+              vx: this.body.vx * 0.4 + Math.cos(ang) * 55,
+              vy: this.body.vy * 0.4 + Math.sin(ang) * 55,
+              drag: 2.8,
+              size: 2.8,
+              endSize: 0.4,
+              life: 0.3,
+              color: '#fb923c',
+              alpha: 0.72
+            });
+          }
+        }
+
+        if (this.engineDamage > 0.12) {
+          this.engineSmokeTimer = (this.engineSmokeTimer || 0) + dt;
+          const smokeInterval = Math.max(0.045, 0.13 - this.engineDamage * 0.08);
+          if (this.engineSmokeTimer >= smokeInterval) {
+            this.engineSmokeTimer = 0;
+            const aftX = this.def.shipClass === 'Frigate' ? -98 : -54;
+            const aftY = HB.Math.randRange(-18, 18);
+            const sp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, aftX, aftY);
+            const backAng = this.body.angle + Math.PI + HB.Math.randRange(-0.35, 0.35);
+            effects.spawnParticle({
+              x: sp.x,
+              y: sp.y,
+              vx: this.body.vx * 0.35 + Math.cos(backAng) * HB.Math.randRange(40, 100),
+              vy: this.body.vy * 0.35 + Math.sin(backAng) * HB.Math.randRange(40, 100),
+              drag: 1.5,
+              size: this.def.shipClass === 'Frigate' ? HB.Math.randRange(5.5, 9.5) : HB.Math.randRange(3.8, 6.8),
+              endSize: this.def.shipClass === 'Frigate' ? 14 : 10,
+              life: 0.65,
+              color: this.repairActiveTimer > 0 ? '#38bdf8' : '#334155',
+              alpha: 0.62
+            });
+          }
+        }
+      }
+
+      // Update soft cruise/boost speed cap & turn cap (applying Rear engine damage if any)
+      const engineSpdMult = this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0;
+      const engineTurnCapMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
+      this.body.maxTurnRate = this.def.maxTurnRate * engineTurnCapMult;
+      this.body.activeSpeedCap = (this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed) * engineSpdMult;
       this.body.integrate(dt, gravitySources);
 
       // Keep worldAimAngle fresh after angular integration

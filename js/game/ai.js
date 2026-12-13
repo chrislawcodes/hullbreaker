@@ -344,6 +344,7 @@
       if (index < 0 || index >= this.ship.weapons.length) return false;
       if (this.fireDelayTimer > 0) return false;
       const slot = this.ship.weapons[index];
+      if (!slot || slot.offline) return false;
       const w = slot.def;
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
@@ -1216,6 +1217,10 @@
           shield = true;
         }
 
+        if (s.canTriggerRepair && s.canTriggerRepair() && (s.getOfflineMountCount() >= 1 || s.engineDamage >= 0.45)) {
+          s.triggerRepair(null, null, null);
+        }
+
         // Corvette deliberate standoff positioning (weighty warship maneuvering)
         if (this.state === 'RECHARGE') {
           desiredAngle = angleToTarget;
@@ -1226,6 +1231,21 @@
           if (distance > effPreferredRange + 300 && s.energy > s.maxEnergy * boostThresh) boost = true;
         } else {
           desiredAngle = bowAimAngle;
+          // If bow guns are offline or front armor is stripped, angle a healthy flank toward fire so wing turrets keep fighting
+          if (s.hasDirectionalArmor && s.armor) {
+            let bowOnline = false;
+            for (let wi = 0; wi < s.weapons.length; wi++) {
+              if (s.weapons[wi].armorArc === 'front' && !s.weapons[wi].offline) {
+                bowOnline = true;
+                break;
+              }
+            }
+            const bestFlankArmor = Math.max(s.armor.left || 0, s.armor.right || 0);
+            if ((!bowOnline || (s.armor.front <= 0 && !shield)) && bestFlankArmor > 15) {
+              const flankSign = (s.armor.left || 0) >= (s.armor.right || 0) ? 1 : -1;
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 0.92);
+            }
+          }
           if (distance < effPreferredRange * 0.62) {
             thrust = -0.45;
           } else if (distance > effPreferredRange * 1.12) {
@@ -1373,9 +1393,28 @@
       const threat = this._findIncomingThreat(projectiles, followPlayer);
       const canShield = s.energy > 48;
 
-      // Adapt broadside side cleanly if target is already clearly on one beam
+      if (s.canTriggerRepair && s.canTriggerRepair() && (s.getOfflineMountCount() >= 1 || s.engineDamage >= 0.4)) {
+        s.triggerRepair(null, null, null);
+      }
+
+      // Check directional armor & broadside turret health so Frigate rotates its fresh flank toward the enemy!
+      let forcedSide = 0;
+      if (s.hasDirectionalArmor && s.armor) {
+        const leftBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_port');
+        const rightBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_stbd');
+        const leftScore =
+          (s.armor.left / Math.max(1, s.armor.maxLeft)) + (leftBroad && !leftBroad.offline ? 0.65 : 0);
+        const rightScore =
+          (s.armor.right / Math.max(1, s.armor.maxRight)) + (rightBroad && !rightBroad.offline ? 0.65 : 0);
+        if (Math.abs(leftScore - rightScore) >= 0.35) {
+          forcedSide = leftScore > rightScore ? -1 : 1;
+          this.broadsideSide = forcedSide;
+        }
+      }
+
+      // Adapt broadside side cleanly if target is already clearly on one beam (unless protecting a stripped flank)
       const relTargetLocal = HB.Math.angleDelta(s.body.angle, angleToTarget);
-      if (Math.abs(relTargetLocal) > 0.35 && Math.abs(relTargetLocal) < 2.6) {
+      if (!forcedSide && Math.abs(relTargetLocal) > 0.35 && Math.abs(relTargetLocal) < 2.6) {
         this.broadsideSide = relTargetLocal < 0 ? -1 : 1;
       }
 

@@ -514,6 +514,9 @@
           onToggleAutoLive: () => {
             this.toggleAutoTurrets();
           },
+          onTriggerRepair: () => {
+            this.triggerPlayerRepair();
+          },
           onToggleArcs: () => {
             this.toggleTacticalArcs();
           },
@@ -7945,6 +7948,7 @@
               if (hitTarget.isPlayer && result.damageBlocked > 0) {
                 this.matchStats.playerDamageBlocked += result.damageBlocked;
               }
+              this._handleDirectionalDamageEvents(hitTarget, result);
 
               if (result.blocked && !suppressRipple) {
                 slot.beamRippleTimer = 0.13;
@@ -9047,12 +9051,92 @@
       }
     }
 
+    triggerPlayerRepair() {
+      const p = this.world && this.world.player;
+      if (!p || !p.alive) return false;
+      return p.triggerRepair(this.effects, this.audio, this.camera);
+    }
+
+    _handleDirectionalDamageEvents(target, result) {
+      if (!target || !result || result.killed) return;
+      if (result.armorStripped && result.armorArc) {
+        const arcLabel = result.armorArc.toUpperCase();
+        this.effects.spawnHitBurst(
+          result.x,
+          result.y,
+          Math.atan2(result.y - target.body.y, result.x - target.body.x),
+          '#ff7043',
+          14,
+          38
+        );
+        this.effects.spawnCallout(
+          result.x,
+          result.y - 12,
+          `${arcLabel} ARMOR STRIPPED`,
+          '#ff8a4c',
+          1.02
+        );
+      }
+      if (result.mountDisabled && result.mountDisabled.mount) {
+        const mp = target.getMountWorldPos(result.mountDisabled);
+        this.effects.spawnHitBurst(mp.x, mp.y, Math.random() * HB.Math.TWO_PI, '#7dd3fc', 12, 26);
+        this.effects.spawnCallout(
+          mp.x,
+          mp.y - 16,
+          `${result.mountDisabled.mount.label} OFFLINE`,
+          '#7dd3fc',
+          0.98
+        );
+      }
+      if (result.engineDamaged) {
+        this.effects.spawnCallout(
+          target.body.x,
+          target.body.y + target.body.radius + 10,
+          'ENGINES DAMAGED',
+          '#fb923c',
+          0.98
+        );
+      }
+    }
+
     _resolveProjectileHit(projectile, target) {
       const w = projectile.weapon;
       const spd = Math.max(1, Math.hypot(projectile.vx, projectile.vy));
       const dirX = projectile.vx / spd;
       const dirY = projectile.vy / spd;
-      this._resolveDirectHit(projectile.owner, w, target, projectile.x, projectile.y, dirX, dirY, w.damage, 0);
+
+      // Compute true ray-segment entry point on target hull so fast Railguns/Autocannons never overshoot center into the wrong arc
+      let hitX = projectile.x;
+      let hitY = projectile.y;
+      const segX = projectile.x - projectile.prevX;
+      const segY = projectile.y - projectile.prevY;
+      const segLenSq = segX * segX + segY * segY;
+      if (segLenSq > 1e-4) {
+        const fx = projectile.prevX - target.body.x;
+        const fy = projectile.prevY - target.body.y;
+        const hitR = target.body.radius + (projectile.radius || 0);
+        const b = 2 * (fx * segX + fy * segY);
+        const c = fx * fx + fy * fy - hitR * hitR;
+        const disc = b * b - 4 * segLenSq * c;
+        if (disc >= 0) {
+          const tEntry = (-b - Math.sqrt(disc)) / (2 * segLenSq);
+          if (tEntry >= 0 && tEntry <= 1) {
+            hitX = projectile.prevX + segX * tEntry;
+            hitY = projectile.prevY + segY * tEntry;
+          } else if (c > 0) {
+            const tProj = HB.Math.clamp(-(fx * segX + fy * segY) / segLenSq, 0, 1);
+            hitX = projectile.prevX + segX * tProj;
+            hitY = projectile.prevY + segY * tProj;
+          }
+        }
+      }
+      // Fallback: if still very close to center, project outward opposite incoming velocity
+      if (HB.Math.distSq(hitX, hitY, target.body.x, target.body.y) < target.body.radius * target.body.radius * 0.25) {
+        hitX = target.body.x - dirX * target.body.radius;
+        hitY = target.body.y - dirY * target.body.radius;
+      }
+
+      this._resolveDirectHit(projectile.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
     }
 
     /** Unified discrete hit resolver for Projectiles, Flak, Repulsor Wave, and Arc Lightning */
@@ -9151,6 +9235,8 @@
               : 0.1;
         this.camera.addShake(shakeAmt);
       }
+
+      this._handleDirectionalDamageEvents(target, result);
 
       if (result.killed) {
         this._onShipDestroyed(target);
@@ -9268,7 +9354,7 @@
             return;
           }
 
-          if (e.code === 'KeyR' && !e.repeat) {
+          if (e.code === 'KeyE' && !e.repeat) {
             this.lockHostileNearestCursor();
             return;
           }
@@ -9302,6 +9388,11 @@
         if (this.state !== 'PLAYING') return;
 
         this.keys.add(e.code);
+
+        if (e.code === 'KeyR' && !e.repeat) {
+          this.triggerPlayerRepair();
+          return;
+        }
 
         if (e.code === 'KeyQ' && !e.repeat) {
           const p = this.world.player;

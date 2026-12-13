@@ -1336,6 +1336,76 @@
         ctx.restore();
       }
 
+      // 2b. 4-Arc Cardinal Directional Armor: Player inner Q-Shield HUD ring + diegetic stripped-side breach rims
+      if (ship.hasDirectionalArmor && ship.armor) {
+        const a = ship.armor;
+        const fh = a.frontHalfRad || 35 * HB.Math.DEG_TO_RAD;
+        const rh = a.rearHalfRad || 35 * HB.Math.DEG_TO_RAD;
+        const gap = 0.065;
+        const arcSpecs = [
+          { key: 'front', val: a.front, max: a.maxFront, s: -fh + gap, e: fh - gap },
+          { key: 'right', val: a.right, max: a.maxRight, s: fh + gap, e: Math.PI - rh - gap },
+          { key: 'rear', val: a.rear, max: a.maxRear, s: Math.PI - rh + gap, e: Math.PI + rh - gap },
+          { key: 'left', val: a.left, max: a.maxLeft, s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
+        ];
+
+        ctx.save();
+        // Player ship: crisp 4-arc segmented armor ring tucked neatly inside Q-Shield radius
+        if (ship.isPlayer) {
+          const ringR = Math.max(ship.body.radius + 7, (ship.def.shieldRadius || ship.body.radius + 20) - 10);
+          for (let i = 0; i < arcSpecs.length; i++) {
+            const sp = arcSpecs[i];
+            const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
+            const flash = (a.breachFlash && a.breachFlash[sp.key]) || 0;
+            if (pct <= 0) {
+              ctx.strokeStyle = flash > 0.1 ? 'rgba(255, 138, 76, 0.92)' : 'rgba(244, 63, 94, 0.62)';
+              ctx.lineWidth = 2.0;
+              ctx.setLineDash([5, 5]);
+              ctx.beginPath();
+              ctx.arc(0, 0, ringR, sp.s, sp.e);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            } else {
+              ctx.strokeStyle =
+                flash > 0.25
+                  ? 'rgba(255, 255, 255, 0.92)'
+                  : pct > 0.5
+                    ? 'rgba(82, 229, 183, 0.68)'
+                    : 'rgba(251, 191, 36, 0.82)';
+              ctx.lineWidth = flash > 0.25 ? 4.4 : 3.2;
+              ctx.lineCap = 'butt';
+              ctx.beginPath();
+              ctx.arc(0, 0, ringR, sp.s, sp.e);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Diegetic stripped-armor breach glow rims on ANY warship (no extra floating enemy bars!)
+        const breachR = ship.body.radius + 3.5;
+        const pulse = 0.68 + 0.32 * Math.sin(performance.now() * 0.008);
+        for (let i = 0; i < arcSpecs.length; i++) {
+          const sp = arcSpecs[i];
+          const flash = (a.breachFlash && a.breachFlash[sp.key]) || 0;
+          if (sp.val <= 0) {
+            ctx.strokeStyle = `rgba(255, 96, 56, ${(0.52 * pulse + flash * 0.45).toFixed(3)})`;
+            ctx.lineWidth = ship.def.shipClass === 'Frigate' ? 4.2 : 3.2;
+            ctx.setLineDash([8, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, breachR, sp.s, sp.e);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (flash > 0.18 && !ship.isPlayer) {
+            ctx.strokeStyle = `rgba(255, 214, 102, ${(flash * 0.65).toFixed(3)})`;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, breachR, sp.s, sp.e);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
       // 3 & 4. Hull Geometry + Thrusters (Orbital Bases, Frigate 6x, Corvette 3x, Freighter 2x, Fighter 1x)
       if (ship.isOrbitalBase) {
         this._drawOrbitalBaseHull(ctx, ship);
@@ -2243,6 +2313,37 @@
         ctx.beginPath();
         ctx.arc(0, 0, 2.3, 0, HB.Math.TWO_PI);
         ctx.fill();
+      }
+
+      // Offline mount visual: charred darkening + snapping electric crackle + live reboot arc
+      if (sl.offline) {
+        const offR = m.size === 'medium' ? 14 : 8.5;
+        ctx.fillStyle = 'rgba(7, 11, 18, 0.62)';
+        ctx.beginPath();
+        ctx.arc(0, 0, offR, 0, HB.Math.TWO_PI);
+        ctx.fill();
+
+        const isRepairing = (ship.repairActiveTimer || 0) > 0;
+        const tNow = performance.now() * 0.014 + (sl.index || 0) * 2.1;
+        if (Math.sin(tNow * 3.1) > -0.25) {
+          ctx.strokeStyle = isRepairing ? '#52e5b7' : '#93e5ff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          const a0 = (tNow * 1.7) % HB.Math.TWO_PI;
+          ctx.moveTo(Math.cos(a0) * 2, Math.sin(a0) * 2);
+          ctx.lineTo(Math.cos(a0 + 0.45) * (offR * 0.65), Math.sin(a0 + 0.45) * (offR * 0.65));
+          ctx.lineTo(Math.cos(a0 - 0.15) * (offR + 2.5), Math.sin(a0 - 0.15) * (offR + 2.5));
+          ctx.stroke();
+        }
+
+        const prog = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+        if (prog > 0.01) {
+          ctx.strokeStyle = isRepairing ? '#52e5b7' : '#38bdf8';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(0, 0, offR + 2.2, -Math.PI * 0.5, -Math.PI * 0.5 + prog * HB.Math.TWO_PI);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }

@@ -209,6 +209,7 @@
       },
       hullMods: {
         maxHullMult: 1.06,
+        armorSideMult: 1.18,
         massMult: 1.0,
         thrustMult: 1.08,
         boostForceMult: 1.18,
@@ -408,6 +409,17 @@
       out.maxBoostSpeed = Math.round((out.maxBoostSpeed || 540) * (m.maxBoostSpeedMult || 1));
       out.turnAccel = Number(((out.turnAccel || 17.5) * (m.turnRateMult || 1)).toFixed(2));
       out.maxTurnRate = Number(((out.maxTurnRate || 2.55) * (m.turnRateMult || 1)).toFixed(2));
+      if (shipDef.directionalArmor) {
+        const da = shipDef.directionalArmor;
+        const hMult = m.maxHullMult || 1;
+        const sideMult = hMult * (m.armorSideMult || 1);
+        out.directionalArmor = Object.assign({}, da, {
+          front: Math.round((da.front || 0) * hMult),
+          left: Math.round((da.left || 0) * sideMult),
+          right: Math.round((da.right || 0) * sideMult),
+          rear: Math.round((da.rear || 0) * sideMult)
+        });
+      }
     }
 
     out.maxEnergy = Math.round((out.maxEnergy || 100) * (m.maxEnergyMult || 1));

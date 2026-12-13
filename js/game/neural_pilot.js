@@ -167,13 +167,31 @@
         }
       }
 
+      if (s.canTriggerRepair && s.canTriggerRepair() && (s.getOfflineMountCount() >= 1 || s.engineDamage >= 0.45)) {
+        s.triggerRepair(null, null, null);
+      }
+
       let priReady = -1;
       let secReady = -1;
+      let hasOnlineBow = false;
+      let hasBowSlots = false;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
+        if (sl.armorArc === 'front') {
+          hasBowSlots = true;
+          if (!sl.offline) hasOnlineBow = true;
+        }
+        if (sl.offline) continue;
         const ready = sl.cooldownTimer <= 0.05 ? 1 : -1;
         if (sl.controlGroup === 'primary') priReady = Math.max(priReady, ready);
         if (sl.controlGroup === 'secondary') secReady = Math.max(secReady, ready);
+      }
+
+      // If a Corvette Neural Ace loses its bow guns, delegate to helper flank-angling until bow guns reboot
+      if (s.hasDirectionalArmor && hasBowSlots && !hasOnlineBow) {
+        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        this.state = this.helper.state || 'FLANK ANGLE';
+        return;
       }
 
       const x = this.inputs;
