@@ -1404,7 +1404,12 @@
                         ? 0.22
                         : 0.24;
 
-          if (aimErr <= tol) {
+          const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
+          const inFixedArc = Boolean(
+            w.fixedPodLaunch &&
+              s.isLocalAngleInMountArc(sl.mount, wantedLocal, sl.mount && sl.mount.kind === 'hardpoint' ? 0.58 : 0.05)
+          );
+          if (inFixedArc || aimErr <= tol) {
             if (sl.controlGroup === 'primary') firePrimary = true;
             else if (sl.controlGroup === 'secondary') fireSecondary = true;
           }
@@ -1686,7 +1691,12 @@
                       ? 0.28
                       : 0.24;
 
-          if (aimErr <= tol) {
+          const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
+          const inFixedArc = Boolean(
+            w.fixedPodLaunch &&
+              s.isLocalAngleInMountArc(sl.mount, wantedLocal, sl.mount && sl.mount.kind === 'hardpoint' ? 0.58 : 0.05)
+          );
+          if (inFixedArc || aimErr <= tol) {
             if (sl.controlGroup === 'primary') firePrimary = true;
             else if (sl.controlGroup === 'secondary') fireSecondary = true;
           }

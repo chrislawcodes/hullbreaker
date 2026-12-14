@@ -426,6 +426,24 @@
     /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
     _slewMountToward(slot, desiredWorldAngle, dt) {
       const mount = slot.mount;
+      const isFixedPod = Boolean(slot.def && slot.def.fixedPodLaunch);
+      if (isFixedPod) {
+        const center = (mount && mount.arcCenter) || 0;
+        slot.localAimAngle = center;
+        slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + center);
+        if (desiredWorldAngle === null) {
+          slot.aimErrorRad = 0;
+          slot.canBearOnCursor = true;
+        } else {
+          const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorldAngle);
+          const relToCenter = Math.abs(HB.Math.angleDelta(center, desiredLocal));
+          const halfArc = mount && mount.kind === 'turret' ? (mount.arcWidth || Math.PI) * 0.5 : 0.74;
+          slot.aimErrorRad = relToCenter;
+          slot.canBearOnCursor = relToCenter <= halfArc + 0.07;
+        }
+        return;
+      }
+
       if (!mount || mount.kind !== 'turret') {
         slot.localAimAngle = (mount && mount.arcCenter) || 0;
         slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
@@ -1258,10 +1276,13 @@
       if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if (weaponDef.category === 'mlrs' && (weaponDef.burstCount || 1) > 1) {
-        // Fan 6 MLRS rockets across a corridor with alternating wave sweep + natural scatter
-        const count = weaponDef.burstCount || 6;
-        const frac = count > 1 ? (idx / (count - 1)) * 2 - 1 : 0;
-        spread += frac * 0.055;
+        // Fan 8 MLRS rockets cleanly out of the fixed pod in an alternating outward Macross wave
+        const count = weaponDef.burstCount || 8;
+        const halfIdx = Math.floor(idx / 2);
+        const halfSpan = Math.max(1, Math.ceil(count / 2) - 1);
+        const mag = 0.25 + 0.75 * (halfIdx / halfSpan);
+        const side = idx % 2 === 0 ? -1 : 1;
+        spread += side * mag * (weaponDef.launchFanHalfRad || 0.34);
       } else if (weaponDef.launchSpreadBias) {
         const sideSign = (idx % 2 === 0 ? -1 : 1) * (sideSignForMount < 0 ? 1 : -1);
         spread += sideSign * weaponDef.launchSpreadBias;
@@ -1895,7 +1916,8 @@
         }
       }
 
-      const wantsAutoFire = aboveSafetyFloor && aimErr <= fireTol && !poorLongShot;
+      const aimReady = w.fixedPodLaunch ? Boolean(slot.canBearOnCursor) : aimErr <= fireTol;
+      const wantsAutoFire = aboveSafetyFloor && aimReady && !poorLongShot;
       const targetShipForShot = targetIsProjectile ? null : bestTarget;
 
       if (w.fireMode === 'beam') {
@@ -2282,11 +2304,11 @@
             : null;
           this._slewMountToward(slot, desiredWorld, dt);
           if (desiredWorld !== null) {
-            // Broadside-friendly arc guard: if cursor is well outside this turret's arc (e.g. opposite side of hull), hold fire cleanly
+            // Broadside-friendly arc guard: hold fire cleanly whenever cursor is outside this mount's firing arc (+4° slack)
             const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
             const relToCenter = Math.abs(HB.Math.angleDelta(slot.mount.arcCenter || 0, desiredLocal));
             const halfArc = (slot.mount.arcWidth || Math.PI) * 0.5;
-            canFireOnAim = relToCenter <= halfArc + 0.28;
+            canFireOnAim = relToCenter <= halfArc + 0.07;
           }
         } else {
           slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;

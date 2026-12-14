@@ -2869,6 +2869,38 @@
         ctx.strokeStyle = grpColor;
         ctx.lineWidth = 1.2;
         ctx.strokeRect(-7.5, -6.2, 15.0, 12.4);
+      } else if (m.size === 'medium' && sl.def && sl.def.fixedPodLaunch) {
+        // Fixed Armored 8-Cell Broadside / Bay MLRS Launcher Pod (locked to mount arcCenter, never slews)
+        const bKick = recEase * 2.2;
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 2.0;
+        ctx.fillRect(-10.5 - bKick * 0.4, -12.5, 22.0, 25.0);
+        ctx.strokeRect(-10.5 - bKick * 0.4, -12.5, 22.0, 25.0);
+
+        if (!isFlashing) {
+          ctx.fillStyle = pal.base;
+          ctx.fillRect(-9.2 - bKick * 0.4, -11.2, 11.5, 22.4);
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(-9.2 - bKick * 0.4, -11.2, 3.6, 22.4);
+        }
+
+        // 2x4 glowing launch cells facing straight along mount arcCenter
+        const cellCol = isFlashing ? '#ffffff' : sl.def.color || '#ff7a33';
+        ctx.fillStyle = cellCol;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.0;
+        for (let row = 0; row < 4; row++) {
+          const cy = -9.6 + row * 5.2;
+          ctx.fillRect(3.2 - bKick * 0.4, cy, 3.2, 3.4);
+          ctx.strokeRect(3.2 - bKick * 0.4, cy, 3.2, 3.4);
+          ctx.fillRect(7.4 - bKick * 0.4, cy, 3.2, 3.4);
+          ctx.strokeRect(7.4 - bKick * 0.4, cy, 3.2, 3.4);
+        }
+
+        ctx.strokeStyle = grpColor;
+        ctx.lineWidth = 1.25;
+        ctx.strokeRect(-10.5 - bKick * 0.4, -12.5, 22.0, 25.0);
       } else if (m.size === 'medium') {
         // Heavy Rotating Twin-Barrel Medium Turret Barbette (Frigate / Bastion / Outpost)
         const barbR = isBaseStyle ? 12.5 : 14.8;

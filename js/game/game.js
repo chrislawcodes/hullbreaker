@@ -6410,6 +6410,54 @@
       return best;
     }
 
+    /** Resolve player homing target: cursor-near hostile -> [TAB] locked target -> nearest hostile */
+    _resolvePlayerHomingTarget(player) {
+      if (!player || !player.alive) return null;
+      const isValidHostile = (cand) => {
+        if (!cand || !cand.alive || cand.team === player.team) return false;
+        if (
+          HB.Factions &&
+          typeof HB.Factions.areTeamsHostile === 'function' &&
+          !HB.Factions.areTeamsHostile(player.team, cand.team, this.world.diplomacy)
+        ) {
+          return false;
+        }
+        const isHostileCapture = Boolean(cand.isCaptureTarget && cand.captureState === 'hostile');
+        if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCapture && cand.team !== 'union') return false;
+        return true;
+      };
+
+      const hasCursor =
+        player.controls &&
+        typeof player.controls.aimWorldX === 'number' &&
+        typeof player.controls.aimWorldY === 'number' &&
+        isFinite(player.controls.aimWorldX) &&
+        isFinite(player.controls.aimWorldY);
+
+      if (hasCursor) {
+        let cursorBest = null;
+        let cursorBestDist = 260;
+        const ax = player.controls.aimWorldX;
+        const ay = player.controls.aimWorldY;
+        for (let i = 0; i < this.world.ships.length; i++) {
+          const cand = this.world.ships[i];
+          if (!isValidHostile(cand)) continue;
+          const d = HB.Math.dist(ax, ay, cand.body.x, cand.body.y) - (cand.body.radius || 20);
+          if (d < cursorBestDist) {
+            cursorBestDist = d;
+            cursorBest = cand;
+          }
+        }
+        if (cursorBest) return cursorBest;
+      }
+
+      if (this.world.lockedTarget && isValidHostile(this.world.lockedTarget)) {
+        return this.world.lockedTarget;
+      }
+
+      return this._findNearestHostileFor(player);
+    }
+
     _hasAlliedCombatShips() {
       const player = this.world.player;
       if (!player) return false;
@@ -7240,7 +7288,9 @@
       // Update all ships (force-based physics, Newtonian gravity wells, space glide, unified reactor, turrets)
       for (let i = 0; i < ships.length; i++) {
         const ship = ships[i];
-        const nearestHostile = this._findNearestHostileFor(ship);
+        const targetForShip = ship.isPlayer
+          ? this._resolvePlayerHomingTarget(ship)
+          : this._findNearestHostileFor(ship);
         ship.update(
           dt,
           this.world.projectiles,
@@ -7248,7 +7298,7 @@
           ship.isOrbitalBase ? null : this.world.gravitySources,
           this.audio,
           this.camera,
-          nearestHostile,
+          targetForShip,
           ships
         );
       }

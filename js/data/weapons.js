@@ -1121,10 +1121,15 @@
     },
     mlrs_barrage: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 8, burstInterval: 0.075, cooldown: 5.20, damage: 18, projectileSpeed: 265, homingTurnRate: 1.35, splashRadius: 38,
+      fixedPodLaunch: true,
+      burstCount: 8, burstInterval: 0.075, cooldown: 5.20, damage: 18,
+      projectileSpeed: 265, ignitionDelay: 0.18, homingDelay: 0.24, homingTurnRate: 2.15,
+      swirlAmplitude: 0.28, swirlFrequency: 4.8,
+      spreadRad: 0.045, launchFanHalfRad: 0.34, inheritVelocityFactor: 0.12,
+      splashRadius: 38,
       shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '8x Tracking Barrage', navalRole: 'MACROSS SALVO',
-      summary: '8 sweeping homing missiles (18 dmg each). Overwhelms PD by volume and batters Corvettes & weakened broadsides.'
+      roleLabel: '8x Fixed Pod Salvo', navalRole: 'MACROSS SALVO',
+      summary: 'Fixed-facing 8-missile pod (18 dmg each). Ejects cleanly along mount facing (out the broadside or bow), ignites, and curves onto your marked/cursor target.'
     }
   };
 
