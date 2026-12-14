@@ -88,14 +88,13 @@
           shortName: 'HARMONIC',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '+16% Regen · -32% Delay · -12% Energy Wpn EN',
+          proText: '+16% Regen · -32% Delay',
           conText: '-12% Max EN',
-          summary: 'Bellar Treaty Smart-Grid: +16% Regen · -32% Regen Delay · -12% Energy Weapon Cost · -12% Max EN',
+          summary: 'Bellar Treaty Smart-Grid: +16% Reactor Regen · -32% Regen Delay · -12% Max EN',
           mods: {
             maxEnergyMult: 0.88,
             energyRegenMult: 1.16,
-            energyRegenDelayMult: 0.68,
-            energyWeaponCostMult: 0.88
+            energyRegenDelayMult: 0.68
           }
         },
         {
@@ -104,14 +103,14 @@
           shortName: 'IMPERIAL',
           factionId: 'concord',
           factionBadge: 'CONCORD',
-          proText: '+52% EN · -15% Shield Hit Drain',
+          proText: '+18% EN · -5% Shield Hit Drain',
           conText: '-14% Regen · Overheats at 0 EN',
-          summary: 'Meridian Concord Imperial Heavy-Core: +52% Energy · -15% Shield Hit Drain · -14% Regen · Aging core overheats if drained to 0 EN',
+          summary: 'Meridian Concord Imperial Heavy-Core: +18% Energy · -5% Shield Hit Drain · -14% Regen · Aging core overheats if drained to 0 EN',
           mods: {
-            maxEnergyMult: 1.52,
+            maxEnergyMult: 1.18,
             energyRegenMult: 0.86,
             energyRegenDelayMult: 1.08,
-            shieldEnergyPerDamageMult: 0.85,
+            shieldEnergyPerDamageMult: 0.95,
             runHot: true,
             hotThreshold: 0.20,
             hotFireRateBonus: 0.0,

@@ -1043,7 +1043,7 @@
       cooldown: 3.40, chargeTime: 0.42, damage: 74, range: 1420,
       shieldDamageMult: 2.00, hullDamageMult: 0.75, armorDamageMult: 1.0, shieldBreakExtendSec: 1.5,
       roleLabel: 'Hitscan Shield Sniper', navalRole: 'SHIELD SNIPER',
-      summary: 'Instant 1420m lance (2.0x vs shields). Shattering a shield extends its reboot lockout from 3.5s to 5.0s.'
+      summary: 'Instant 1420m lance (2.0x vs shields). Shattering a shield extends its frozen reboot lockout from 5.0s to 6.5s.'
     },
     channeled_laser: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,

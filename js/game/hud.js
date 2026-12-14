@@ -7452,6 +7452,9 @@
       if (player.overheated) {
         this.elReactorTag.textContent = 'OVERHEAT';
         this.elReactorTag.classList.add('overheat');
+      } else if ((player.shieldRebootTimer || 0) > 0) {
+        this.elReactorTag.textContent = `SHIELD BLOWN ${player.shieldRebootTimer.toFixed(1)}s`;
+        this.elReactorTag.classList.add('overheat');
       } else if (player.coreStrain) {
         this.elReactorTag.textContent = 'CORE STRAIN';
         this.elReactorTag.classList.add('core-strain');
@@ -7479,17 +7482,17 @@
         if (this.elShieldName) {
           this.elShieldName.textContent = sCfg.label;
         }
-        if (player.shieldMode === 'off') {
+        if ((player.shieldRebootTimer || 0) > 0) {
+          this.elShieldState.textContent = `LOCKED ${player.shieldRebootTimer.toFixed(1)}s`;
+        } else if (player.shieldMode === 'off') {
           this.elShieldChip.classList.add('active-boost');
           this.elShieldState.textContent = 'OVERDRIVE';
-        } else if ((player.shieldRebootTimer || 0) > 0) {
-          this.elShieldState.textContent = `REBOOT ${player.shieldRebootTimer.toFixed(1)}s`;
         } else if (player.shieldActive) {
           this.elShieldChip.classList.add('active-shield');
           this.elShieldState.textContent =
             sCfg.id === 'focused' ? 'FOCUSED -35%' : sCfg.id === 'wide' ? 'WIDE +40%' : 'ACTIVE';
         } else if (player.energy < player.def.shieldMinActivateEnergy) {
-          this.elShieldState.textContent = 'LOW EN';
+          this.elShieldState.textContent = 'RECHARGING';
         } else {
           this.elShieldState.textContent = 'STANDBY';
         }

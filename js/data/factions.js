@@ -256,7 +256,7 @@
           tail_gunner: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'multi_arc_cannon', group: 'primary' },
+          bow_port: { weapon: 'plasma_mortar', group: 'primary' },
           bow_stbd: { weapon: 'siege_torpedo', group: 'secondary' },
           wing_port: { weapon: 'plasma_cannon', group: 'primary' },
           wing_stbd: { weapon: 'plasma_cannon', group: 'primary' },
@@ -265,7 +265,7 @@
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'siphon_tether', group: 'primary' },
-          dorsal_mid: { weapon: 'gravity_vortex', group: 'primary' },
+          dorsal_mid: { weapon: 'plasma_mortar', group: 'primary' },
           broad_port: { weapon: 'mlrs_barrage', group: 'secondary' },
           broad_stbd: { weapon: 'mlrs_barrage', group: 'secondary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },

@@ -231,11 +231,11 @@
       // Directional Front Shield Arc (180 deg full front hemisphere by default)
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      // Q-Shield reactor economics (no overload lockout)
+      // Q-Shield reactor economics (re-baselined for 0-EN weapons; 20% reboot threshold after 5.0s collapse)
       shieldRadius: 82,
       shieldUpkeepPerSec: 17,
-      shieldEnergyPerDamage: 0.60,
-      shieldMinActivateEnergy: 18,
+      shieldEnergyPerDamage: 0.95,
+      shieldMinActivateEnergy: 42,
 
       // Legacy hardpoints reference kept in sync with bow mounts
       hardpoints: [
@@ -397,11 +397,11 @@
       // Directional Front Shield Arc (180 deg default, cleanly scaled by Layer 1 Subsystems 120°/180°/240°)
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      // Q-Shield reactor economics (no overload lockout)
+      // Q-Shield reactor economics (re-baselined for 0-EN weapons; 20% reboot threshold after 5.0s collapse)
       shieldRadius: 148,
       shieldUpkeepPerSec: 20,
-      shieldEnergyPerDamage: 0.60,
-      shieldMinActivateEnergy: 28,
+      shieldEnergyPerDamage: 0.78,
+      shieldMinActivateEnergy: 124,
 
       // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)
       hardpoints: [],
@@ -1438,9 +1438,12 @@
       shieldRadius: hasShield ? base.shieldRadius : 0,
       shieldEnergyPerDamage: hasShield
         ? roundClean(
-            base.shieldEnergyPerDamage *
-              (sMods.shieldEnergyPerDamageMult || 1.0) *
-              (rMods.shieldEnergyPerDamageMult || 1.0)
+            Math.max(
+              (rawBase.shieldEnergyPerDamage || base.shieldEnergyPerDamage || 0.75) * 0.82,
+              base.shieldEnergyPerDamage *
+                (sMods.shieldEnergyPerDamageMult || 1.0) *
+                (rMods.shieldEnergyPerDamageMult || 1.0)
+            )
           )
         : 0,
       shieldEnergyHitMult: hasShield ? roundClean(sMods.shieldEnergyHitMult || 1.0) : 1.0,

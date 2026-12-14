@@ -1037,11 +1037,11 @@
           const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
           const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
 
-          // Clean shield drop -> 3.5s reboot (+1.5s if shattered by Particle Lance!)
+          // Uniform 5.0s shield-collapse blowout across all warships (+1.5s if shattered by Particle Lance!)
           this.energy = 0;
           this.shieldActive = false;
           const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
-          this.shieldRebootTimer = 3.5 + extendSec;
+          this.shieldRebootTimer = 5.0 + extendSec;
           this._checkReactorRedline();
 
           let dirInfo = null;
@@ -2343,7 +2343,8 @@
       if (
         !this.boosting &&
         this.energyRegenDelayTimer <= 0 &&
-        this.overheatStallTimer <= 0
+        this.overheatStallTimer <= 0 &&
+        (this.shieldRebootTimer || 0) <= 0
       ) {
         const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
         const postureRegenMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.regenMult;
