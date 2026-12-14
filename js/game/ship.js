@@ -68,12 +68,18 @@
         angularDrag: this.def.angularDrag
       });
 
-      // Hull & Unified Reactor Energy
+      // Hull, Dedicated Shields & Independent Afterburner Boost Fuel
       this.maxHull = this.def.maxHull;
       this.hull = this.maxHull;
       this.maxEnergy = this.def.maxEnergy;
       this.energy = this.maxEnergy;
       this.energyRegenDelayTimer = 0;
+      this.maxBoostFuel = 100;
+      this.boostFuel = 100;
+      this.boostRegenDelayTimer = 0;
+      this._shieldWarn50 = false;
+      this._shieldWarn25 = false;
+      this._shieldWarnDown = false;
       this.alive = true;
 
       // 4-Arc Cardinal Directional Armor (Corvettes & Frigates only; Fighters & Bombers stay single-HP)
@@ -2208,7 +2214,7 @@
         this.bankVisual = 0;
       }
 
-      // --- Force-Based Thrust & Boost (Unified Reactor Energy) ---
+      // --- Force-Based Thrust & Dedicated Afterburner Boost (decoupled from Shields!) ---
       const thrustInput = HB.Math.clamp(this.controls.thrust, -1, 1);
       const wantsBoost = Boolean(this.controls.boost) && thrustInput >= 0;
       const wasBoosting = this.boosting;
@@ -2223,20 +2229,37 @@
       const postureSpeedMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
       const engineThrustMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
-      if (wantsBoost && this.energy > 1) {
-        const boostCost = this.def.boostEnergyPerSec * dt;
-        if (this.energy >= boostCost) {
-          this.energy -= boostCost;
-          this.energyRegenDelayTimer = this.def.energyRegenDelay;
-          if (this.energy <= 0.5) this._checkReactorRedline();
+      const baseBoostBurn =
+        this.def.shipClass === 'Frigate'
+          ? 24
+          : this.def.shipClass === 'Corvette'
+            ? 28
+            : 32;
+      const boostRatioMod =
+        this.def.boostEnergyPerSec && this.def.maxEnergy
+          ? HB.Math.clamp(this.def.boostEnergyPerSec / Math.max(10, this.def.maxEnergy * 0.25), 0.72, 1.35)
+          : 1.0;
+      const boostBurnPerSec = baseBoostBurn * boostRatioMod;
+
+      if (this.boostRegenDelayTimer > 0) {
+        this.boostRegenDelayTimer = Math.max(0, this.boostRegenDelayTimer - dt);
+      }
+
+      if (wantsBoost && this.boostFuel > 1) {
+        const boostCost = boostBurnPerSec * dt;
+        if (this.boostFuel >= boostCost) {
+          this.boostFuel = Math.max(0, this.boostFuel - boostCost);
+          this.boostRegenDelayTimer = 0.55;
           this.boosting = true;
           this.thrustingForward = true;
-          const boostMult = (this.overheated ? 0.75 : 1.0) * engineThrustMult;
           this.body.applyForce(
-            cos * this.def.boostForce * boostMult,
-            sin * this.def.boostForce * boostMult
+            cos * this.def.boostForce * engineThrustMult,
+            sin * this.def.boostForce * engineThrustMult
           );
         }
+      } else if (this.boostRegenDelayTimer <= 0 && this.boostFuel < this.maxBoostFuel) {
+        const boostRegen = this.def.hasShield === false ? 28 : 24;
+        this.boostFuel = Math.min(this.maxBoostFuel, this.boostFuel + boostRegen * dt);
       }
 
       if (!this.boosting) {
@@ -2336,21 +2359,24 @@
         }
       }
 
-      // --- Unified Reactor Energy Regeneration & Optional "Run Hot" / Core Strain ---
+      // --- Dedicated Shield Regeneration (frozen during 5.0s collapse blowout; completely independent of Boost!) ---
       this.coreStrain = Boolean(
         this.hasDirectionalArmor && this.hull > 0 && this.hull < this.maxHull * 0.30
       );
-      if (this.overheatStallTimer > 0) {
-        this.overheatStallTimer = Math.max(0, this.overheatStallTimer - dt);
-      }
-      if (
-        !this.boosting &&
+      this.overheated = false;
+      this.runningHot = false;
+      this.overheatStallTimer = 0;
+
+      if (this.def.hasShield === false) {
+        // Shield-free Fighters & Bombers: mirror boostFuel into energy so Neural Ace pilots read exact boost fuel
+        this.maxEnergy = this.maxBoostFuel;
+        this.energy = this.boostFuel;
+      } else if (
         this.energyRegenDelayTimer <= 0 &&
-        this.overheatStallTimer <= 0 &&
         (this.shieldRebootTimer || 0) <= 0
       ) {
         const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
-        const postureRegenMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.regenMult;
+        const postureRegenMult = this.isOrbitalBase ? 1.0 : shieldModeCfg.regenMult;
         const baseRegen = this.def.energyRegenPerSec * coreRegenMult * postureRegenMult;
         const shieldUpRegenMult =
           this.shieldActive && !this.isOrbitalBase

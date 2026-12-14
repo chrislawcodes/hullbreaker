@@ -888,11 +888,15 @@
      * - isResisted = true (Anti-Hull 0.75x): dull metallic-thud deflection
      * - isResisted = false (Energy 1.5x): sharp resonant electromagnetic crackle
      */
-    playShieldBlock(scale, worldX, worldY, camera, isResisted) {
+    playShieldBlock(scale, worldX, worldY, camera, isResisted, shieldPct) {
       if (!this._canPlay()) return;
       const now = this.ctx.currentTime;
       const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.96, 1.04);
+      const strainLift =
+        typeof shieldPct === 'number' && isFinite(shieldPct)
+          ? 1 + (1 - HB.Math.clamp(shieldPct, 0, 1)) * 0.28
+          : 1;
+      const pitch = this._scalePitch(scale) * strainLift * HB.Math.randRange(0.96, 1.04);
 
       if (isResisted) {
         // Dull metallic-thud repulsor deflection (Kinetic/Explosive RESISTED)
@@ -929,7 +933,7 @@
         return;
       }
 
-      // Energy 1.5x hitting shield: sharper resonant electromagnetic crackle
+      // Energy hitting shield: sharper resonant electromagnetic crackle that strains higher as shields drop
       const out = this._createOutNode(spatial.pan, 0.3 * spatial.gain);
 
       const freqs = [720 * pitch, 1080 * pitch];
@@ -1004,6 +1008,30 @@
       nGain.connect(out);
       noise.start(now);
       noise.stop(now + 0.24);
+    }
+
+    /** Crisp 1984 OVA / Star-Trek bridge chime when player shields cross 50% (amber) or 25% (critical) */
+    playShieldWarning(level) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const out = this._createOutNode(0, 0.18);
+      const pulses = level <= 25 ? [0, 0.14] : [0];
+      const baseFreq = level <= 25 ? 880 : 660;
+      for (let i = 0; i < pulses.length; i++) {
+        const t = now + pulses[i];
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * (level <= 25 ? 0.72 : 0.84), t + 0.11);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.48, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.14);
+      }
     }
 
     /** Hull impact audio: Anti-Hull Kinetic/Explosive (1.5x heavy armor crack) vs Energy hull chip (0.75x lighter tap) */

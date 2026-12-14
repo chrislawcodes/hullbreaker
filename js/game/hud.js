@@ -1339,6 +1339,7 @@
       this.elPlayerHullDrain = document.getElementById('player-hull-drain');
       this.elPlayerEnergyText = document.getElementById('player-energy-text');
       this.elPlayerEnergyFill = document.getElementById('player-energy-fill');
+      this.elPlayerShieldLabel = document.getElementById('player-shield-label');
       this.elReactorTag = document.getElementById('reactor-state-tag');
       this.elPlayerHeatText = document.getElementById('player-heat-text');
       this.elPlayerHeatFill = document.getElementById('player-heat-fill');
@@ -1373,6 +1374,7 @@
       this.elEnemyHullText = document.getElementById('enemy-hull-text');
       this.elEnemyHullFill = document.getElementById('enemy-hull-fill');
       this.elEnemyHullDrain = document.getElementById('enemy-hull-drain');
+      this.elEnemyShieldRow = document.getElementById('enemy-shield-row');
       this.elEnemyEnergyText = document.getElementById('enemy-energy-text');
       this.elEnemyEnergyFill = document.getElementById('enemy-energy-fill');
       this.elEnemyHeatText = document.getElementById('enemy-heat-text');
@@ -5473,7 +5475,7 @@
       };
 
       const labels = {
-        reactor: 'REACTOR',
+        reactor: 'POWER CORE',
         engine: 'ENGINE',
         shield: 'SHIELD',
         armor: 'ARMOR',
@@ -7435,43 +7437,68 @@
       this.elPlayerHullFill.classList.toggle('warn', pHullPct <= 0.55 && pHullPct > 0.28);
       this.elPlayerHullFill.classList.toggle('critical', pHullPct <= 0.28);
 
-      // Player Unified Reactor Energy (pure Reactor Energy + optional "Run Hot" indicator)
-      const pEnergyPct = HB.Math.clamp(player.energy / player.maxEnergy, 0, 1);
-      this.elPlayerEnergyText.textContent = `${Math.floor(player.energy)} / ${player.maxEnergy}`;
-      this.elPlayerEnergyFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
-      this.elPlayerEnergyFill.classList.remove('overload');
-      this.elPlayerEnergyFill.classList.toggle('is-hot', Boolean(player.runningHot && !player.overheated));
-      this.elPlayerEnergyFill.classList.toggle('is-overheat', Boolean(player.overheated));
-
-      const draining =
-        player.shieldActive ||
-        player.boosting ||
-        (player.isFiringBeam && player.isFiringBeam()) ||
-        (player.isFiringTether && player.isFiringTether());
+      // Dedicated Star-Trek SHIELDS bar on warships (or AFTERBURNER bar on shield-free Fighters & Bombers)
+      const playerHasShield = !(player.def && player.def.hasShield === false);
+      const boostPct = HB.Math.clamp(
+        (player.boostFuel !== undefined ? player.boostFuel : player.energy) /
+          Math.max(1, player.maxBoostFuel || 100),
+        0,
+        1
+      );
+      if (this.elPlayerShieldLabel) {
+        this.elPlayerShieldLabel.textContent = playerHasShield ? 'SHIELDS' : 'AFTERBURNER';
+      }
+      this.elPlayerEnergyFill.classList.remove('overload', 'is-hot', 'is-overheat', 'is-shield', 'is-strained', 'is-critical', 'is-boost');
       this.elReactorTag.className = 'reactor-tag';
-      if (player.overheated) {
-        this.elReactorTag.textContent = 'OVERHEAT';
-        this.elReactorTag.classList.add('overheat');
-      } else if ((player.shieldRebootTimer || 0) > 0) {
-        this.elReactorTag.textContent = `SHIELD BLOWN ${player.shieldRebootTimer.toFixed(1)}s`;
-        this.elReactorTag.classList.add('overheat');
-      } else if (player.coreStrain) {
-        this.elReactorTag.textContent = 'CORE STRAIN';
-        this.elReactorTag.classList.add('core-strain');
-      } else if (player.runningHot) {
-        this.elReactorTag.textContent = 'RUNNING HOT';
-        this.elReactorTag.classList.add('running-hot');
-      } else if (draining) {
-        this.elReactorTag.textContent = 'DRAINING';
-        this.elReactorTag.classList.add('draining');
-      } else if (player.energy < player.maxEnergy - 0.5 && player.energyRegenDelayTimer <= 0) {
-        this.elReactorTag.textContent = 'CHARGING';
+
+      if (playerHasShield) {
+        const pShieldPct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
+        const pctInt = Math.round(pShieldPct * 100);
+        const isBlown = (player.shieldRebootTimer || 0) > 0;
+        const isCritical = !isBlown && pShieldPct <= 0.25;
+        const isStrained = !isBlown && pShieldPct <= 0.55 && pShieldPct > 0.25;
+
+        this.elPlayerEnergyText.textContent = isBlown
+          ? `DOWN · ${player.shieldRebootTimer.toFixed(1)}s`
+          : `${pctInt}%`;
+        this.elPlayerEnergyFill.style.width = `${(pShieldPct * 100).toFixed(1)}%`;
+        this.elPlayerEnergyFill.classList.add(
+          isBlown || isCritical ? 'is-critical' : isStrained ? 'is-strained' : 'is-shield'
+        );
+
+        if (isBlown) {
+          this.elReactorTag.textContent = `BLOWN ${player.shieldRebootTimer.toFixed(1)}s`;
+          this.elReactorTag.classList.add('overheat');
+        } else if (isCritical) {
+          this.elReactorTag.textContent = 'CRITICAL!';
+          this.elReactorTag.classList.add('overheat');
+        } else if (isStrained) {
+          this.elReactorTag.textContent = 'STRAINED';
+          this.elReactorTag.classList.add('running-hot');
+        } else if (player.energy < player.maxEnergy - 0.5 && player.energyRegenDelayTimer <= 0) {
+          this.elReactorTag.textContent = 'CHARGING';
+          this.elReactorTag.classList.add('is-shield');
+        } else {
+          this.elReactorTag.textContent = 'NOMINAL';
+          this.elReactorTag.classList.add('is-shield');
+        }
       } else {
-        this.elReactorTag.textContent = 'STABLE';
+        const boostInt = Math.round(boostPct * 100);
+        this.elPlayerEnergyText.textContent = `${boostInt}%`;
+        this.elPlayerEnergyFill.style.width = `${(boostPct * 100).toFixed(1)}%`;
+        this.elPlayerEnergyFill.classList.add('is-boost');
+        if (player.boosting) {
+          this.elReactorTag.textContent = 'BURNING';
+          this.elReactorTag.classList.add('running-hot');
+        } else if (boostInt < 99) {
+          this.elReactorTag.textContent = 'CHARGING';
+        } else {
+          this.elReactorTag.textContent = 'READY';
+        }
       }
 
       // [Q] 4-State Naval Shield Posture Chip (90° Focused / 180° Front / 240° Wide / OFF Engines Overdrive)
-      if (player.def && player.def.hasShield === false) {
+      if (!playerHasShield) {
         this.elShieldChip.className = 'sys-chip hidden';
       } else {
         const sCfg =
@@ -7499,11 +7526,14 @@
       }
 
       this.elBoostChip.className = 'sys-chip';
+      const boostPctInt = Math.round(boostPct * 100);
       if (player.boosting) {
         this.elBoostChip.classList.add('active-boost');
-        this.elBoostState.textContent = 'BURNING';
-      } else if (player.energy < 8) {
-        this.elBoostState.textContent = 'LOW EN';
+        this.elBoostState.textContent = `BURN ${boostPctInt}%`;
+      } else if (boostPctInt < 20) {
+        this.elBoostState.textContent = `LOW ${boostPctInt}%`;
+      } else if (boostPctInt < 99) {
+        this.elBoostState.textContent = `${boostPctInt}%`;
       } else {
         this.elBoostState.textContent = 'READY';
       }
@@ -7842,20 +7872,28 @@
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
 
       const enemyHasShield = !(enemy.def && enemy.def.hasShield === false);
-      if (this.elEnemyReactorLabel) {
-        this.elEnemyReactorLabel.textContent = enemyHasShield ? 'REACTOR (SHIELD)' : 'REACTOR';
+      if (this.elEnemyShieldRow) {
+        this.elEnemyShieldRow.classList.toggle('hidden', !enemyHasShield);
       }
-      const eEnergyPct = HB.Math.clamp(enemy.energy / enemy.maxEnergy, 0, 1);
-      this.elEnemyEnergyText.textContent = enemy.overheated
-        ? `OVERHEAT · ${Math.floor(enemy.energy)}`
-        : enemy.coreStrain
-          ? `STRAIN · ${Math.floor(enemy.energy)}`
-          : enemy.runningHot
-            ? `HOT · ${Math.floor(enemy.energy)}`
-            : `${Math.floor(enemy.energy)}`;
-      this.elEnemyEnergyFill.style.width = `${(eEnergyPct * 100).toFixed(1)}%`;
-      this.elEnemyEnergyFill.classList.toggle('is-hot', Boolean((enemy.runningHot || enemy.coreStrain) && !enemy.overheated));
-      this.elEnemyEnergyFill.classList.toggle('is-overheat', Boolean(enemy.overheated));
+      if (enemyHasShield) {
+        if (this.elEnemyReactorLabel) {
+          this.elEnemyReactorLabel.textContent = 'SHIELDS';
+        }
+        const eShieldPct = HB.Math.clamp(enemy.energy / Math.max(1, enemy.maxEnergy), 0, 1);
+        const ePctInt = Math.round(eShieldPct * 100);
+        const eBlown = (enemy.shieldRebootTimer || 0) > 0;
+        const eCritical = !eBlown && eShieldPct <= 0.25;
+        const eStrained = !eBlown && eShieldPct <= 0.55 && eShieldPct > 0.25;
+
+        this.elEnemyEnergyText.textContent = eBlown
+          ? `DOWN · ${enemy.shieldRebootTimer.toFixed(1)}s`
+          : `${ePctInt}%`;
+        this.elEnemyEnergyFill.style.width = `${(eShieldPct * 100).toFixed(1)}%`;
+        this.elEnemyEnergyFill.classList.remove('is-hot', 'is-overheat', 'is-shield', 'is-strained', 'is-critical');
+        this.elEnemyEnergyFill.classList.add(
+          eBlown || eCritical ? 'is-critical' : eStrained ? 'is-strained' : 'is-shield'
+        );
+      }
 
       const range = Math.round(
         HB.Math.dist(player.body.x, player.body.y, enemy.body.x, enemy.body.y)

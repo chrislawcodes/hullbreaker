@@ -5020,7 +5020,27 @@ body {
   max-width: 100%;
 }
 
-/* Optional "Run Hot" Reactor Indicator on Unified Reactor Bar */
+/* Dedicated Star-Trek Shield Integrity & Afterburner Bar States */
+.meter-fill.fill-energy.is-shield {
+  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 65%, #7dd3fc 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+}
+
+.meter-fill.fill-energy.is-strained {
+  background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+}
+
+.meter-fill.fill-energy.is-critical {
+  background: linear-gradient(90deg, #dc2626 0%, #ff5a5f 60%, #fb923c 100%);
+  box-shadow: 0 0 11px rgba(239, 68, 68, 0.78);
+}
+
+.meter-fill.fill-energy.is-boost {
+  background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%);
+  box-shadow: 0 0 7px rgba(250, 204, 21, 0.42);
+}
+
 .meter-fill.fill-energy.is-hot {
   background: linear-gradient(90deg, #f59e0b 0%, #fb923c 100%);
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
@@ -5029,6 +5049,12 @@ body {
 .meter-fill.fill-energy.is-overheat {
   background: linear-gradient(90deg, #ef4444 0%, #fde047 100%);
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.72);
+}
+
+.reactor-tag.is-shield {
+  background: rgba(56, 189, 248, 0.20);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.48);
 }
 
 .reactor-tag.running-hot {

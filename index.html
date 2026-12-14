@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -139,13 +139,13 @@
             <div id="enemy-hull-fill" class="meter-fill fill-enemy-hull"></div>
           </div>
         </div>
-        <div class="meter-group compact">
+        <div id="enemy-shield-row" class="meter-group compact">
           <div class="meter-label-row">
-            <span id="enemy-reactor-label" class="meter-label">REACTOR</span>
-            <span id="enemy-energy-text" class="meter-value">100</span>
+            <span id="enemy-reactor-label" class="meter-label">SHIELDS</span>
+            <span id="enemy-energy-text" class="meter-value">100%</span>
           </div>
           <div class="meter-track slim">
-            <div id="enemy-energy-fill" class="meter-fill fill-energy"></div>
+            <div id="enemy-energy-fill" class="meter-fill fill-energy is-shield"></div>
           </div>
         </div>
         <div id="enemy-armor-row" class="enemy-armor-row hidden" aria-label="Target directional armor and systems">
@@ -179,7 +179,7 @@
         </div>
 
         <div class="systems-grid">
-          <!-- Hull & Unified Reactor Energy -->
+          <!-- Hull & Dedicated Shields / Afterburner -->
           <div class="vitals-column">
             <div class="meter-group">
               <div class="meter-label-row">
@@ -195,13 +195,13 @@
             <div class="meter-group">
               <div class="meter-label-row">
                 <span class="meter-label">
-                  REACTOR
-                  <span id="reactor-state-tag" class="reactor-tag">STABLE</span>
+                  <span id="player-shield-label">SHIELDS</span>
+                  <span id="reactor-state-tag" class="reactor-tag">100%</span>
                 </span>
-                <span id="player-energy-text" class="meter-value">100 / 100</span>
+                <span id="player-energy-text" class="meter-value">100%</span>
               </div>
               <div class="meter-track tall">
-                <div id="player-energy-fill" class="meter-fill fill-energy"></div>
+                <div id="player-energy-fill" class="meter-fill fill-energy is-shield"></div>
               </div>
             </div>
           </div>
@@ -1415,26 +1415,26 @@
   <script src="js/engine/math.js?v=4"></script>
   <script src="js/engine/physics.js?v=5"></script>
   <script src="js/engine/camera.js?v=7"></script>
-  <script src="js/engine/audio.js?v=10"></script>
+  <script src="js/engine/audio.js?v=11"></script>
   <script src="js/data/weapons.js?v=13"></script>
   <script src="js/data/factions.js?v=9"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
-  <script src="js/data/subsystems.js?v=10"></script>
+  <script src="js/data/subsystems.js?v=11"></script>
   <script src="js/data/ships.js?v=18"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=9"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=26"></script>
+  <script src="js/game/ship.js?v=27"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
   <script src="js/game/ai.js?v=16"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=13"></script>
-  <script src="js/game/renderer.js?v=29"></script>
-  <script src="js/game/hud.js?v=32"></script>
-  <script src="js/game/game.js?v=30"></script>
+  <script src="js/game/renderer.js?v=30"></script>
+  <script src="js/game/hud.js?v=33"></script>
+  <script src="js/game/game.js?v=31"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

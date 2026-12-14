@@ -6458,6 +6458,74 @@
       return this._findNearestHostileFor(player);
     }
 
+    /** Star-Trek style one-shot bridge alerts when player warship shields cross 50%, 25%, or collapse */
+    _updatePlayerShieldAlerts(player) {
+      if (!player || !player.alive || (player.def && player.def.hasShield === false)) return;
+      const pct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
+      const blown = (player.shieldRebootTimer || 0) > 0;
+
+      // Hysteresis reset once shields recover cleanly
+      if (pct >= 0.65) player._shieldWarn50 = false;
+      if (pct >= 0.35) player._shieldWarn25 = false;
+      if (!blown && player.shieldActive) player._shieldWarnDown = false;
+
+      if (blown && !player._shieldWarnDown) {
+        player._shieldWarnDown = true;
+        player._shieldWarn50 = true;
+        player._shieldWarn25 = true;
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'TACTICAL',
+              role: 'SHIELDS',
+              color: '#ff5a5f',
+              text: `Shields down! Rebooting capacitors (${player.shieldRebootTimer.toFixed(1)}s).`
+            },
+            3.2
+          );
+        }
+      } else if (!blown && pct <= 0.25 && pct > 0 && !player._shieldWarn25) {
+        player._shieldWarn25 = true;
+        player._shieldWarn50 = true;
+        if (this.effects) {
+          this.effects.spawnCallout(player.body.x, player.body.y - player.body.radius - 16, 'SHIELDS CRITICAL!', '#ff5a5f', 1.15);
+        }
+        if (this.audio && typeof this.audio.playShieldWarning === 'function') {
+          this.audio.playShieldWarning(25);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'TACTICAL',
+              role: 'SHIELDS',
+              color: '#ff5a5f',
+              text: `Shields critical (${Math.round(pct * 100)}%) — barrier buckling!`
+            },
+            2.8
+          );
+        }
+      } else if (!blown && pct <= 0.50 && pct > 0.25 && !player._shieldWarn50) {
+        player._shieldWarn50 = true;
+        if (this.effects) {
+          this.effects.spawnCallout(player.body.x, player.body.y - player.body.radius - 16, 'SHIELDS AT 50%!', '#fbbf24', 1.05);
+        }
+        if (this.audio && typeof this.audio.playShieldWarning === 'function') {
+          this.audio.playShieldWarning(50);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'TACTICAL',
+              role: 'SHIELDS',
+              color: '#fbbf24',
+              text: 'Shields at 50%! Hold bearing or angle fresh armor.'
+            },
+            2.6
+          );
+        }
+      }
+    }
+
     _hasAlliedCombatShips() {
       const player = this.world.player;
       if (!player) return false;
@@ -7302,6 +7370,8 @@
           ships
         );
       }
+
+      this._updatePlayerShieldAlerts(player);
 
       // Planetary surface bounce & re-entry impact resolution
       this._resolvePlanetSurfaceCollisions();
@@ -9432,12 +9502,14 @@
         } else {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
+        const shieldPct = target.energy / Math.max(1, target.maxEnergy);
         this.audio.playShieldBlock(
           target.def.scale,
           result.x,
           result.y,
           this.camera,
-          result.resisted
+          result.resisted,
+          shieldPct
         );
         if (target.isPlayer) {
           this.camera.addShake(result.resisted ? 0.05 : 0.09);
@@ -9462,7 +9534,7 @@
             Boolean(target.dualShieldArcs)
           );
         }
-        const breakText = w && w.shieldBreakExtendSec > 0 ? 'SHIELD SHATTERED! (5s)' : 'SHIELD BREAK!';
+        const breakText = w && w.shieldBreakExtendSec > 0 ? 'SHIELDS SHATTERED! (6.5s)' : 'SHIELDS DOWN!';
         this.effects.spawnCallout(result.x, result.y, breakText, '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
         this.camera.addShake(0.32);

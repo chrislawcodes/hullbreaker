@@ -2118,52 +2118,103 @@
         const activeHalf = Math.max(0.05, frontHalf * easeDeploy);
         const deployAlpha = HB.Math.clamp(easeDeploy * 1.15, 0, 1);
 
+        // Star-Trek progressive shield integrity visuals (100% solid cyan -> <=55% strained flicker -> <=25% buckling arcs)
+        const shieldRatio = HB.Math.clamp(ship.energy / Math.max(1, ship.maxEnergy), 0, 1);
+        const isStrained = shieldRatio <= 0.55 && shieldRatio > 0.25;
+        const isCritical = shieldRatio <= 0.25;
+        const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+        const flicker = isCritical
+          ? 0.52 + 0.48 * Math.abs(Math.sin(nowSec * 29 + (ship.body.x * 0.01)))
+          : isStrained
+            ? 0.82 + 0.18 * Math.sin(nowSec * 19 + (ship.body.y * 0.01))
+            : 1.0;
+        const effShieldColor = isCritical ? '#ff6b5a' : isStrained ? '#f5b841' : shieldColor;
+        const effWidthScale = isCritical ? 0.72 : isStrained ? 0.86 : 1.0;
+        const effAlpha = deployAlpha * flicker;
+
         ctx.save();
         ctx.lineCap = 'round';
         for (let ai = 0; ai < arcOffsets.length; ai++) {
           const baseA = arcOffsets[ai];
 
-          // Soft additive OVA film outer halation
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = shieldColor;
-          ctx.globalAlpha = 0.24 * deployAlpha;
-          ctx.lineWidth = isLargeHull ? 18 : isMidHull ? 13 : 9.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
-          ctx.stroke();
+          // When critical (<=25%), fracture the arc into 4 sputtering segments with buckling gaps!
+          const drawSegments = isCritical
+            ? [
+                [baseA - activeHalf, baseA - activeHalf * 0.58],
+                [baseA - activeHalf * 0.42, baseA - activeHalf * 0.06],
+                [baseA + activeHalf * 0.08, baseA + activeHalf * 0.46],
+                [baseA + activeHalf * 0.60, baseA + activeHalf]
+              ]
+            : [[baseA - activeHalf, baseA + activeHalf]];
 
-          // Translucent inner barrier shell ribbon
-          ctx.globalAlpha = 0.12 * deployAlpha;
-          ctx.lineWidth = isLargeHull ? 10 : isMidHull ? 7.5 : 5.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, sr - 3.5, baseA - activeHalf * 0.96, baseA + activeHalf * 0.96);
-          ctx.stroke();
-          ctx.restore();
+          for (let si = 0; si < drawSegments.length; si++) {
+            const a0 = drawSegments[si][0];
+            const a1 = drawSegments[si][1];
+            if (a1 <= a0 + 0.01) continue;
 
-          // Dark-inked cel edge behind primary energy band for crisp figure-ground pop
-          ctx.strokeStyle = 'rgba(7, 14, 28, 0.55)';
-          ctx.globalAlpha = 0.7 * deployAlpha;
-          ctx.lineWidth = isLargeHull ? 6.4 : isMidHull ? 5.2 : 4.2;
-          ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
-          ctx.stroke();
+            // Soft additive OVA film outer halation
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = effShieldColor;
+            ctx.globalAlpha = (isCritical ? 0.28 : 0.24) * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 18 : isMidHull ? 13 : 9.5) * effWidthScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, a0, a1);
+            ctx.stroke();
 
-          // Primary saturated barrier arc
-          ctx.strokeStyle = shieldColor;
-          ctx.globalAlpha = 0.92 * deployAlpha;
-          ctx.lineWidth = isLargeHull ? 4.4 : isMidHull ? 3.5 : 2.8;
-          ctx.beginPath();
-          ctx.arc(0, 0, sr, baseA - activeHalf, baseA + activeHalf);
-          ctx.stroke();
+            // Translucent inner barrier shell ribbon
+            ctx.globalAlpha = 0.12 * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 10 : isMidHull ? 7.5 : 5.5) * effWidthScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr - 3.5, a0, a1);
+            ctx.stroke();
+            ctx.restore();
 
-          // Crisp anime white-cyan inner specular highlight & faceted emitter ticks
-          ctx.globalAlpha = 0.62 * deployAlpha;
-          ctx.lineWidth = 1.45;
-          ctx.strokeStyle = '#ecfcff';
-          ctx.beginPath();
-          ctx.arc(0, 0, sr - 4.0, baseA - activeHalf * 0.92, baseA + activeHalf * 0.92);
-          ctx.stroke();
+            // Dark-inked cel edge behind primary energy band for crisp figure-ground pop
+            ctx.strokeStyle = 'rgba(7, 14, 28, 0.55)';
+            ctx.globalAlpha = 0.7 * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 6.4 : isMidHull ? 5.2 : 4.2) * effWidthScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, a0, a1);
+            ctx.stroke();
+
+            // Primary saturated barrier arc
+            ctx.strokeStyle = effShieldColor;
+            ctx.globalAlpha = 0.92 * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 4.4 : isMidHull ? 3.5 : 2.8) * effWidthScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, a0, a1);
+            ctx.stroke();
+
+            // Crisp anime specular highlight
+            ctx.globalAlpha = (isCritical ? 0.45 : 0.62) * effAlpha;
+            ctx.lineWidth = 1.45;
+            ctx.strokeStyle = isCritical ? '#ffe4c4' : isStrained ? '#fff4cc' : '#ecfcff';
+            ctx.beginPath();
+            ctx.arc(0, 0, sr - 4.0, a0, a1);
+            ctx.stroke();
+          }
+
+          // Crackling static arcs peeling off the rim when shields are critical (<=25%)
+          if (isCritical && flicker > 0.65) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = '#ffd166';
+            ctx.globalAlpha = 0.78 * deployAlpha;
+            ctx.lineWidth = 1.6;
+            const sparkAngles = [baseA - activeHalf * 0.5, baseA, baseA + activeHalf * 0.52];
+            for (let ki = 0; ki < sparkAngles.length; ki++) {
+              const ka = sparkAngles[ki] + Math.sin(nowSec * 37 + ki * 2.1) * 0.14;
+              const r0 = sr - 5;
+              const r1 = sr + 8 + ((ki + Math.floor(nowSec * 16)) % 3) * 3;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ka) * r0, Math.sin(ka) * r0);
+              ctx.lineTo(Math.cos(ka + 0.06) * ((r0 + r1) * 0.5), Math.sin(ka + 0.06) * ((r0 + r1) * 0.5));
+              ctx.lineTo(Math.cos(ka - 0.05) * r1, Math.sin(ka - 0.05) * r1);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
 
           // Bright unzip leading-edge tips while deploying
           if (easeDeploy < 0.98) {
@@ -2182,17 +2233,19 @@
           }
 
           // Subtle OVA pinpoint-barrier facet tick marks along arc
-          const segs = isLargeHull ? 6 : 4;
-          ctx.strokeStyle = '#ffffff';
-          ctx.globalAlpha = 0.36 * deployAlpha;
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          for (let s = 1; s < segs; s++) {
-            const ang = baseA - activeHalf + (s / segs) * activeHalf * 2;
-            ctx.moveTo(Math.cos(ang) * (sr - 5.5), Math.sin(ang) * (sr - 5.5));
-            ctx.lineTo(Math.cos(ang) * (sr + 2.5), Math.sin(ang) * (sr + 2.5));
+          if (!isCritical) {
+            const segs = isLargeHull ? 6 : 4;
+            ctx.strokeStyle = isStrained ? '#fde68a' : '#ffffff';
+            ctx.globalAlpha = 0.36 * effAlpha;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            for (let s = 1; s < segs; s++) {
+              const ang = baseA - activeHalf + (s / segs) * activeHalf * 2;
+              ctx.moveTo(Math.cos(ang) * (sr - 5.5), Math.sin(ang) * (sr - 5.5));
+              ctx.lineTo(Math.cos(ang) * (sr + 2.5), Math.sin(ang) * (sr + 2.5));
+            }
+            ctx.stroke();
           }
-          ctx.stroke();
         }
 
         for (let i = 0; i < ship.shieldImpactRipples.length; i++) {

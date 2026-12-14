@@ -199,10 +199,9 @@ function verifyStrictCSP(htmlContent) {
   if (!game.world.unionPlatform || game.world.diplomacy.unionHostileToPlayer) {
     throw new Error('Expected neutral Aravel Union platform on unionPresence=neutral!');
   }
-  // Freehold Surge Capacitor is a Run Hot reactor: draining to 0 EN triggers OVERHEAT venting cleanly
-  game.world.player.consumeEnergy(game.world.player.energy);
-  if (!game.world.player.overheated) {
-    throw new Error('Expected Run Hot reactor to enter Overheat when pushed to 0 EN!');
+  // Verify dedicated Afterburner boostFuel is initialized independently from Shields
+  if (typeof game.world.player.boostFuel !== 'number' || game.world.player.boostFuel <= 0) {
+    throw new Error('Expected dedicated boostFuel pool on player ship!');
   }
   game.unionPresence = 'none';
   game.playerFaction = 'treaty';

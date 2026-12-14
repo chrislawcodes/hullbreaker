@@ -21,16 +21,16 @@
   const SUBSYSTEMS = {
     reactor: {
       id: 'reactor',
-      label: 'REACTOR',
+      label: 'POWER CORE',
       defaultId: 'balanced',
       options: [
         {
           id: 'balanced',
-          name: 'Balanced',
-          shortName: 'BAL REACTOR',
-          proText: '100 EN · 17/s Regen',
+          name: 'Balanced Core',
+          shortName: 'BAL CORE',
+          proText: 'Steady shield capacity & recharge',
           conText: 'Standard baseline',
-          summary: '100 EN · 17/s Regen · Standard balanced core',
+          summary: 'Balanced shield bank, recharge rate, and afterburner capacitor',
           mods: {
             maxEnergyMult: 1.0,
             energyRegenMult: 1.0,
@@ -39,62 +39,57 @@
         },
         {
           id: 'high_capacity',
-          name: 'High Capacity',
+          name: 'High-Capacity Bank',
           shortName: 'HI-CAP',
-          proText: '+45% EN',
-          conText: '-6% Regen',
-          summary: '+45% Energy · -6% Regen',
+          proText: '+35% Shield Capacity',
+          conText: '-8% Shield Recharge',
+          summary: '+35% Shield Capacity · -8% Shield Recharge',
           mods: {
-            maxEnergyMult: 1.45,
-            energyRegenMult: 0.94,
+            maxEnergyMult: 1.35,
+            energyRegenMult: 0.92,
             energyRegenDelayMult: 1.0
           }
         },
         {
           id: 'fast_recharge',
-          name: 'Fast Recharge',
+          name: 'Rapid-Cycle Core',
           shortName: 'FAST CHG',
-          proText: '+22% Regen · -25% Delay',
-          conText: '-20% EN',
-          summary: '+22% Regen · -25% Delay · -20% Energy',
+          proText: '+24% Shield Recharge · -22% Delay',
+          conText: '-18% Shield Capacity',
+          summary: '+24% Shield Recharge · -22% Recovery Delay · -18% Shield Capacity',
           mods: {
-            maxEnergyMult: 0.8,
-            energyRegenMult: 1.22,
-            energyRegenDelayMult: 0.75
+            maxEnergyMult: 0.82,
+            energyRegenMult: 1.24,
+            energyRegenDelayMult: 0.78
           }
         },
         {
           id: 'overclocked',
-          name: 'Overclocked',
-          shortName: 'RUN HOT',
-          proText: '+24% Regen · +16% RoF · Hot <35% EN',
-          conText: '-15% EN · Overheats at 0 EN',
-          summary: 'Run Hot Core: +24% Regen · +16% Fire Rate (+14% more below 35% EN) · -15% EN · Vents if drained to 0 EN',
+          name: 'Overclocked Core',
+          shortName: 'OVERCLOCK',
+          proText: '+10% Fire Rate · +20% Shield Recharge',
+          conText: '-15% Shield Capacity',
+          summary: 'Overclocked relays: +10% Weapon Fire Rate · +20% Shield Recharge · -15% Shield Capacity',
           mods: {
             maxEnergyMult: 0.85,
-            energyRegenMult: 1.24,
-            energyRegenDelayMult: 0.82,
-            weaponFireRateMult: 1.16,
-            runHot: true,
-            hotThreshold: 0.35,
-            hotFireRateBonus: 0.14,
-            overheatStallSec: 1.15,
-            overheatResumeRatio: 0.32
+            energyRegenMult: 1.20,
+            energyRegenDelayMult: 0.85,
+            weaponFireRateMult: 1.10
           }
         },
         {
           id: 'harmonic_grid',
-          name: 'Harmonic Grid',
+          name: 'Harmonic Core',
           shortName: 'HARMONIC',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '+16% Regen · -32% Delay',
-          conText: '-12% Max EN',
-          summary: 'Bellar Treaty Smart-Grid: +16% Reactor Regen · -32% Regen Delay · -12% Max EN',
+          proText: '+18% Shield Recharge · -25% Delay',
+          conText: '-10% Shield Capacity',
+          summary: 'Bellar Treaty Harmonic Core: +18% Shield Recharge · -25% Recovery Delay · -10% Shield Capacity',
           mods: {
-            maxEnergyMult: 0.88,
-            energyRegenMult: 1.16,
-            energyRegenDelayMult: 0.68
+            maxEnergyMult: 0.90,
+            energyRegenMult: 1.18,
+            energyRegenDelayMult: 0.75
           }
         },
         {
@@ -103,42 +98,32 @@
           shortName: 'IMPERIAL',
           factionId: 'concord',
           factionBadge: 'CONCORD',
-          proText: '+18% EN · -5% Shield Hit Drain',
-          conText: '-14% Regen · Overheats at 0 EN',
-          summary: 'Meridian Concord Imperial Heavy-Core: +18% Energy · -5% Shield Hit Drain · -14% Regen · Aging core overheats if drained to 0 EN',
+          proText: '+18% Shield Capacity · -5% Hit Drain',
+          conText: '-14% Shield Recharge',
+          summary: 'Meridian Concord Imperial Core: +18% Shield Capacity · -5% Shield Hit Drain · -14% Shield Recharge',
           mods: {
             maxEnergyMult: 1.18,
             energyRegenMult: 0.86,
             energyRegenDelayMult: 1.08,
-            shieldEnergyPerDamageMult: 0.95,
-            runHot: true,
-            hotThreshold: 0.20,
-            hotFireRateBonus: 0.0,
-            overheatStallSec: 1.25,
-            overheatResumeRatio: 0.28
+            shieldEnergyPerDamageMult: 0.95
           }
         },
         {
           id: 'surge_capacitor',
-          name: 'Surge Capacitor',
-          shortName: 'SURGE CAP',
+          name: 'Surge Core',
+          shortName: 'SURGE CORE',
           factionId: 'freehold',
           factionBadge: 'FARLINE',
-          proText: '+20% Boost · -18% Boost EN · +12% RoF',
-          conText: '-15% EN · Overheats at 0 EN',
-          summary: 'Farline Surge Capacitor: +20% Boost · -18% Boost Cost · +12% Fire Rate (Runs Hot <35% EN) · -15% EN · Overheats at 0 EN',
+          proText: '+20% Boost · -18% Boost Burn · +10% RoF',
+          conText: '-15% Shield Capacity',
+          summary: 'Farline Surge Core: +20% Afterburner Thrust · -18% Boost Burn · +10% Fire Rate · -15% Shield Capacity',
           mods: {
             maxEnergyMult: 0.85,
             energyRegenMult: 1.02,
             energyRegenDelayMult: 0.90,
             boostForceMult: 1.20,
             boostEnergyMult: 0.82,
-            weaponFireRateMult: 1.12,
-            runHot: true,
-            hotThreshold: 0.35,
-            hotFireRateBonus: 0.12,
-            overheatStallSec: 1.10,
-            overheatResumeRatio: 0.30
+            weaponFireRateMult: 1.10
           }
         }
       ]
