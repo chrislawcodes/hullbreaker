@@ -70,8 +70,8 @@
         armor: ['standard', 'light', 'heavy']
       },
       weapons: {
-        small: ['plasma_cannon', 'energy_orb', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
-        medium: ['particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon']
+        small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
+        medium: ['plasma_battery', 'particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -90,7 +90,7 @@
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'particle_lance', group: 'primary' },
-          dorsal_mid: { weapon: 'channeled_laser', group: 'primary' },
+          dorsal_mid: { weapon: 'plasma_battery', group: 'primary' },
           broad_port: { weapon: 'railgun', group: 'secondary' },
           broad_stbd: { weapon: 'railgun', group: 'secondary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -157,8 +157,8 @@
         armor: ['heavy', 'standard', 'light']
       },
       weapons: {
-        small: ['plasma_cannon', 'energy_orb', 'ballistic_stream', 'dumbfire_rocket', 'drift_mine', 'shrapnel_cone'],
-        medium: ['railgun', 'plasma_mortar', 'flak_cannon', 'particle_lance', 'heavy_rotary', 'siege_torpedo', 'repulsor_cone']
+        small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'dumbfire_rocket', 'drift_mine', 'shrapnel_cone'],
+        medium: ['plasma_battery', 'railgun', 'plasma_mortar', 'channeled_laser', 'flak_cannon', 'particle_lance', 'heavy_rotary', 'siege_torpedo', 'repulsor_cone']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -245,8 +245,8 @@
         armor: ['standard', 'heavy', 'light']
       },
       weapons: {
-        small: ['plasma_cannon', 'ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile', 'drift_mine'],
-        medium: ['heavy_rotary', 'flak_cannon', 'siege_torpedo', 'mlrs_barrage', 'gravity_vortex', 'plasma_mortar', 'siphon_tether', 'multi_arc_cannon']
+        small: ['plasma_cannon', 'ion_blaster', 'ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile', 'drift_mine'],
+        medium: ['plasma_battery', 'heavy_rotary', 'flak_cannon', 'siege_torpedo', 'mlrs_barrage', 'gravity_vortex', 'plasma_mortar', 'siphon_tether', 'multi_arc_cannon', 'channeled_laser']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -332,8 +332,8 @@
         armor: ['heavy', 'standard']
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'drift_mine', 'dumbfire_rocket', 'plasma_cannon'],
-        medium: ['flak_cannon', 'repulsor_cone', 'heavy_rotary', 'plasma_mortar', 'siege_torpedo', 'mlrs_barrage']
+        small: ['ballistic_stream', 'shrapnel_cone', 'drift_mine', 'dumbfire_rocket', 'plasma_cannon', 'ion_blaster'],
+        medium: ['plasma_battery', 'flak_cannon', 'repulsor_cone', 'heavy_rotary', 'plasma_mortar', 'siege_torpedo', 'mlrs_barrage']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],

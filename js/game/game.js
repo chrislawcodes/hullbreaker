@@ -8147,14 +8147,20 @@
             }
           } else if (hitTarget && hitTarget.alive) {
             const suppressRipple = slot.beamRippleTimer > 0;
+            const heatFrac = HB.Math.clamp(slot.beamHeat || 0, 0, 1);
             const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
             const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
-            const rampMult = HB.Math.lerp(rampMin, rampMax, HB.Math.clamp(slot.beamHeat || 0, 0, 1));
+            const rampMult = HB.Math.lerp(rampMin, rampMax, heatFrac);
             const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * dt;
+            const beamArmorD =
+              w.beamArmorDMin !== undefined
+                ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, heatFrac)
+                : undefined;
             const result = hitTarget.applyHit({
               x: endX,
               y: endY,
               damage: tickDmg,
+              effectiveHitSize: beamArmorD,
               weapon: w,
               impulseX: dx * (w.impactImpulsePerSec || 0) * dt,
               impulseY: dy * (w.impactImpulsePerSec || 0) * dt,

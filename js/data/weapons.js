@@ -925,29 +925,124 @@
       glowColor: 'rgba(255, 122, 51, 0.56)',
       trailStyle: 'mlrs',
       muzzleFlashSize: 13
+    },
+
+    ion_blaster: {
+      id: 'ion_blaster',
+      name: 'MK-I Ion Blaster',
+      shortName: 'ION BLAST',
+      roleLabel: 'Ion Bolt · No-Shield',
+      summary: 'Heavy electric-blue Ion bolt (740m). BLOCKED BY SHIELDS; on unshielded targets slows turns/turrets (-35%) and rapidly disables exposed mounts.',
+      category: 'energy',
+      damageType: 'energy',
+      fireMode: 'projectile',
+      mountSize: 'small',
+      isIon: true,
+
+      energyCost: 0,
+      cooldown: 1.15,
+      chargeTime: 0,
+      burstCount: 1,
+      burstInterval: 0,
+
+      projectileSpeed: 640,
+      ignitionDelay: 0,
+      projectileAccel: 0,
+      maxProjectileSpeed: 640,
+      inheritVelocityFactor: 0.22,
+      range: 740,
+      maxLifetime: 1.35,
+      spreadRad: 0.014,
+
+      damage: 14,
+      shieldDamageMult: 0.15,
+      hullDamageMult: 0.55,
+      armorDamageMult: 1.0,
+      disruptDuration: 2.2,
+      subsystemDamageMult: 2.4,
+      splashRadius: 24,
+      interceptable: false,
+
+      recoilImpulse: 520,
+      impactImpulse: 1200,
+
+      projectileRadius: 4.8,
+      projectileLength: 19,
+      color: '#3b82f6',
+      coreColor: '#dbeafe',
+      glowColor: 'rgba(59, 130, 246, 0.62)',
+      trailStyle: 'plasma',
+      muzzleFlashSize: 13
+    },
+
+    plasma_battery: {
+      id: 'plasma_battery',
+      name: 'MK-II Plasma Battery',
+      shortName: 'PLASMA BAT',
+      roleLabel: 'Twin Shield Repeater',
+      summary: 'Rapid twin-bolt cyan plasma turbolaser (1020m). Bread-and-butter mid-range shield stripper for Corvettes & Frigates.',
+      category: 'energy',
+      damageType: 'energy',
+      fireMode: 'projectile',
+      mountSize: 'medium',
+
+      energyCost: 0,
+      cooldown: 0.88,
+      chargeTime: 0,
+      burstCount: 2,
+      burstInterval: 0.09,
+
+      projectileSpeed: 760,
+      ignitionDelay: 0,
+      projectileAccel: 0,
+      maxProjectileSpeed: 760,
+      inheritVelocityFactor: 0.18,
+      range: 1020,
+      maxLifetime: 1.55,
+      spreadRad: 0.018,
+
+      damage: 21,
+      shieldDamageMult: 1.70,
+      hullDamageMult: 0.72,
+      armorDamageMult: 1.0,
+      splashRadius: 0,
+      interceptable: false,
+
+      recoilImpulse: 920,
+      impactImpulse: 1750,
+
+      projectileRadius: 5.0,
+      projectileLength: 24,
+      color: '#38bdf8',
+      coreColor: '#e0f7ff',
+      glowColor: 'rgba(56, 189, 248, 0.62)',
+      trailStyle: 'plasma',
+      muzzleFlashSize: 15
     }
   };
 
   const WEAPON_ORDER = [
-    // 7 Small Weapons (2 Anti-Shield + 5 Anti-Hull)
+    // 8 Small Weapons (2 Shield + 1 Ion + 5 Kinetic/Explosive)
     'plasma_cannon',
     'energy_orb',
+    'ion_blaster',
     'ballistic_stream',
     'shrapnel_cone',
     'dumbfire_rocket',
     'swarm_missile',
     'drift_mine',
-    // 12 Medium Warship Weapons (7 Energy + 5 Kinetic/Explosive)
+    // 13 Medium Warship Weapons (7 Shield/Ion/Control + 6 Armor/Flak/Ordnance)
+    'plasma_battery',
     'particle_lance',
-    'channeled_laser',
-    'repulsor_cone',
-    'gravity_vortex',
-    'multi_arc_cannon',
     'plasma_mortar',
     'siphon_tether',
+    'multi_arc_cannon',
+    'repulsor_cone',
+    'gravity_vortex',
+    'channeled_laser',
     'railgun',
-    'flak_cannon',
     'heavy_rotary',
+    'flak_cannon',
     'siege_torpedo',
     'mlrs_barrage'
   ];
@@ -960,12 +1055,14 @@
     ballistic_stream: 1.18,
     shrapnel_cone: 1.18,
     plasma_cannon: 1.08,
+    ion_blaster: 1.04,
     energy_orb: 0.96,
     dumbfire_rocket: 0.96,
     swarm_missile: 0.85,
     drift_mine: 0.85,
-    // Medium Anti-Ship Weapons (deliberate naval traverse; Flak creates 90m curtains rather than fast tracking)
+    // Medium Anti-Ship Weapons (deliberate naval traverse; Flak creates 135m curtains rather than fast tracking)
     flak_cannon: 1.05,
+    plasma_battery: 0.96,
     multi_arc_cannon: 0.96,
     repulsor_cone: 0.96,
     heavy_rotary: 0.92,
@@ -1000,6 +1097,14 @@
       shieldDamageMult: 1.70, hullDamageMult: 0.72, armorDamageMult: 1.0,
       roleLabel: '95m Shield Orb', navalRole: 'SHIELD ORB',
       summary: 'Heavy glowing plasma sphere (290 u/s, 95m burst). Punishes slow warships and strips shields in a wide blast.'
+    },
+    ion_blaster: {
+      zeroEnergy: true, energyCost: 0, energyPerSec: 0,
+      cooldown: 1.15, damage: 14, projectileSpeed: 640, range: 740, splashRadius: 24,
+      isIon: true, shieldDamageMult: 0.15, hullDamageMult: 0.55, armorDamageMult: 1.0,
+      disruptDuration: 2.2, subsystemDamageMult: 2.4,
+      roleLabel: 'Ion Bolt · No-Shield', navalRole: 'ION BLASTER',
+      summary: 'Heavy electric-blue Ion bolt (740m). BLOCKED BY SHIELDS; on unshielded ships slows turns/turrets (-35%) and rapidly cripples exposed mounts.'
     },
     ballistic_stream: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
@@ -1037,7 +1142,14 @@
       summary: 'Heavy floating sea-mine (max 3, 68 dmg, 115m blast + knockback). Punches cleanly through Frigate armor when enemies cross your trap.'
     },
 
-    // --- 12 MEDIUM (M) WARSHIP WEAPONS ---
+    // --- 13 MEDIUM (M) WARSHIP WEAPONS ---
+    plasma_battery: {
+      zeroEnergy: true, energyCost: 0, energyPerSec: 0,
+      burstCount: 2, burstInterval: 0.09, cooldown: 0.88, damage: 21, projectileSpeed: 760, range: 1020,
+      shieldDamageMult: 1.70, hullDamageMult: 0.72, armorDamageMult: 1.0,
+      roleLabel: 'Twin Shield Repeater', navalRole: 'PLASMA BATTERY',
+      summary: 'Rapid twin-bolt cyan plasma turbolaser (1020m). Sustained mid-range shield stripper for Corvettes & Frigates.'
+    },
     particle_lance: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 3.40, chargeTime: 0.42, damage: 74, range: 1420,
@@ -1046,11 +1158,16 @@
       summary: 'Instant 1420m lance (2.0x vs shields). Shattering a shield extends its frozen reboot lockout from 5.0s to 6.5s.'
     },
     channeled_laser: {
+      name: 'MK-II Cutting Beam', shortName: 'CUTTER',
+      damageType: 'kinetic',
+      color: '#ff9238', coreColor: '#fff6d6', glowColor: 'rgba(255, 132, 46, 0.62)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.25, damagePerSec: 46, beamMaxDuration: 3.0, beamCoolRate: 1.25, beamRampMin: 0.70, beamRampMax: 1.65,
-      shieldDamageMult: 1.65, hullDamageMult: 0.72, armorDamageMult: 1.0,
-      roleLabel: '3s Ramping Heat Beam', navalRole: 'THERMAL BEAM',
-      summary: 'Self-contained 3.0s continuous beam (0 EN, heat-cycled). Ramps intensity from 32 to 76 DPS the longer you hold line-of-sight.'
+      cooldown: 0.25, damagePerSec: 52, range: 680,
+      beamMaxDuration: 3.0, beamCoolRate: 1.25, beamRampMin: 0.65, beamRampMax: 1.65,
+      beamArmorDMin: 18, beamArmorDMax: 62,
+      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: '3s Thermal Melta Beam', navalRole: 'ARMOR CUTTER',
+      summary: 'Ramping 3.0s orange-white thermal cutting beam (680m). Resisted by shields (0.55x); ramps armor punch from 18 to 62 to melt straight through Frigate steel.'
     },
     siphon_tether: {
       name: 'MK-II Ion Beam', shortName: 'ION BEAM',

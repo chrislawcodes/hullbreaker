@@ -211,7 +211,7 @@
       maxEnergy: 205,
       energyRegenPerSec: 36,
       energyRegenDelay: 0.38,
-      shieldHitRegenDelay: 1.8,
+      shieldHitRegenDelay: 4.5,
 
       // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 72000, // 150 u/s^2
@@ -374,16 +374,16 @@
         rebootDelay: 2.5,
         rebootDuration: 9.0
       },
-      maxEnergy: 620,
-      energyRegenPerSec: 120,
+      maxEnergy: 360,
+      energyRegenPerSec: 65,
       energyRegenDelay: 0.35,
-      shieldHitRegenDelay: 2.0,
+      shieldHitRegenDelay: 4.5,
 
       // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum
       thrustForce: 215000,
       retroForce: 155000,
       boostForce: 390000,
-      boostEnergyPerSec: 65,
+      boostEnergyPerSec: 38,
       linearDrag: 0.28,
       maxCruiseSpeed: 180,
       maxBoostSpeed: 280,
@@ -400,8 +400,8 @@
       // Q-Shield reactor economics (re-baselined for 0-EN weapons; 20% reboot threshold after 5.0s collapse)
       shieldRadius: 148,
       shieldUpkeepPerSec: 20,
-      shieldEnergyPerDamage: 0.78,
-      shieldMinActivateEnergy: 124,
+      shieldEnergyPerDamage: 0.85,
+      shieldMinActivateEnergy: 72,
 
       // Legacy hardpoints reference kept empty (all 9 mounts are rotating turrets)
       hardpoints: [],
@@ -1016,6 +1016,15 @@
       primary: 'plasma_cannon',
       secondary: 'ballistic_stream',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
+    },
+    ion_disruptor: {
+      id: 'ion_disruptor',
+      label: 'ION RAIDER',
+      role: 'Subsystem Hunter',
+      summary: 'Ion Blaster (LMB Cripple) · Salvo Rockets (RMB Armor/Hull) · Disables unshielded warship turrets & engines',
+      primary: 'ion_blaster',
+      secondary: 'dumbfire_rocket',
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }
   };
 
@@ -1173,11 +1182,11 @@
     },
     beam_repulsor: {
       id: 'beam_repulsor',
-      label: 'BEAM & FLAK',
-      summary: 'Focus Laser + Twin Plasma Flanks (LMB) · BSG Flak Bow (RMB) · Auto Autocannon PD',
+      label: 'PLASMA & CUTTER',
+      summary: 'Plasma Battery + Twin Plasma Flanks (LMB Shield) · Thermal Cutting Beam Bow (RMB Armor) · Auto PD',
       mounts: {
-        bow_port: { weaponId: 'channeled_laser', group: 'primary' },
-        bow_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
+        bow_port: { weaponId: 'plasma_battery', group: 'primary' },
+        bow_stbd: { weaponId: 'channeled_laser', group: 'secondary' },
         wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
         wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
@@ -1209,9 +1218,9 @@
     lance_escort: {
       id: 'lance_escort',
       label: 'ROTARY BRAWLER',
-      summary: 'Dorsal Focus Laser + Repulsor Wave (LMB) · Broadside Heavy Rotaries (RMB) · 5x PD Ring',
+      summary: 'Dorsal Plasma Battery + Repulsor Wave (LMB) · Broadside Heavy Rotaries (RMB) · 5x PD Ring',
       mounts: {
-        dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
+        dorsal_fore: { weaponId: 'plasma_battery', group: 'primary' },
         dorsal_mid: { weaponId: 'repulsor_cone', group: 'primary' },
         broad_port: { weaponId: 'heavy_rotary', group: 'secondary' },
         broad_stbd: { weaponId: 'heavy_rotary', group: 'secondary' },
@@ -1243,10 +1252,10 @@
     siphon_fortress: {
       id: 'siphon_fortress',
       label: 'ION DISRUPTOR',
-      summary: 'Dorsal Ion Beam + Multi-Arc Chain (LMB) · Broadside 8x Tracking MLRS (RMB) · 5x PD Ring',
+      summary: 'Dorsal Ion Beam + Plasma Mortar (LMB) · Broadside 8x Fixed-Pod MLRS (RMB) · 5x PD Ring',
       mounts: {
         dorsal_fore: { weaponId: 'siphon_tether', group: 'primary' },
-        dorsal_mid: { weaponId: 'multi_arc_cannon', group: 'primary' },
+        dorsal_mid: { weaponId: 'plasma_mortar', group: 'primary' },
         broad_port: { weaponId: 'mlrs_barrage', group: 'secondary' },
         broad_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
         pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
@@ -1259,13 +1268,13 @@
     },
     beam_guardian: {
       id: 'beam_guardian',
-      label: 'FLAK GUARDIAN',
-      summary: 'Dorsal Focus Laser + Plasma Mortar (LMB) · Broadside 135m BSG Flak Walls (RMB) · 5x PD Ring',
+      label: 'MELTA CUTTER',
+      summary: 'Dorsal Plasma Battery + Plasma Mortar (LMB) · Broadside Thermal Cutting Beams (RMB) · 5x PD Ring',
       mounts: {
-        dorsal_fore: { weaponId: 'channeled_laser', group: 'primary' },
+        dorsal_fore: { weaponId: 'plasma_battery', group: 'primary' },
         dorsal_mid: { weaponId: 'plasma_mortar', group: 'primary' },
-        broad_port: { weaponId: 'flak_cannon', group: 'secondary' },
-        broad_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
+        broad_port: { weaponId: 'channeled_laser', group: 'secondary' },
+        broad_stbd: { weaponId: 'channeled_laser', group: 'secondary' },
         pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },

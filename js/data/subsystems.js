@@ -256,14 +256,14 @@
           shortName: 'PHASE AEGIS',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '180° Arc · -22% Energy Hit Drain · -18% Upkeep',
-          conText: '+14% Kinetic Hit Drain',
-          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° arc · -22% energy hit drain · -18% upkeep · +14% kinetic hit drain',
+          proText: '180° Arc · -12% Hit Drain · -18% Upkeep',
+          conText: 'Standard Energy & Kinetic polarity',
+          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° precision arc · -12% shield hit drain · -18% upkeep',
           mods: {
             frontArcDeg: 90,
-            shieldEnergyPerDamageMult: 0.94,
-            shieldEnergyHitMult: 0.78,
-            shieldKineticHitMult: 1.14,
+            shieldEnergyPerDamageMult: 0.88,
+            shieldEnergyHitMult: 1.0,
+            shieldKineticHitMult: 1.0,
             shieldUpkeepMult: 0.82
           }
         },

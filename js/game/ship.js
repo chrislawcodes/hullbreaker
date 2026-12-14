@@ -847,7 +847,7 @@
      *   massive slugs & torpedoes (95-150 dmg) crack it open; once breached (LiveAR = 0), everything hits at 100%!
      * - Ion weapons deal 2.4x mount/engine disable damage once shields are down.
      */
-    _applyDirectionalHullDamage(dmg, hitX, hitY, isContinuous, weapon) {
+    _applyDirectionalHullDamage(dmg, hitX, hitY, isContinuous, weapon, effectiveHitSizeOverride) {
       const a = this.armor;
       const da = this.def.directionalArmor || {};
       const arcKey = this.classifyArmorArc(hitX, hitY);
@@ -868,10 +868,13 @@
       const prevArmor = a[arcKey] || 0;
       if (prevArmor > 0) {
         liveAR = this.getLiveArmorRating(arcKey);
-        // Framerate-independent effective hit size for continuous beams (0.25s thermal pulse)
-        const effectiveHitSize = isContinuous
-          ? Math.max(8, ((weapon && weapon.damagePerSec) || 30) * 0.25)
-          : dmg;
+        // Framerate-independent effective hit size for continuous beams (0.25s pulse or ramping Cutting Beam D)
+        const effectiveHitSize =
+          effectiveHitSizeOverride !== undefined && effectiveHitSizeOverride > 0
+            ? effectiveHitSizeOverride
+            : isContinuous
+              ? Math.max(8, ((weapon && weapon.damagePerSec) || 30) * 0.25)
+              : dmg;
         penRatio = liveAR > 0 ? effectiveHitSize / (effectiveHitSize + liveAR) : 1.0;
         glanced = liveAR > 0 && penRatio < 0.35;
 
@@ -1046,7 +1049,7 @@
 
           let dirInfo = null;
           if (this.hasDirectionalArmor && this.armor) {
-            dirInfo = this._applyDirectionalHullDamage(bleedDamage, hitX, hitY, isContinuous, weapon);
+            dirInfo = this._applyDirectionalHullDamage(bleedDamage, hitX, hitY, isContinuous, weapon, hitInfo.effectiveHitSize);
           } else {
             const minHullFloor =
               this.isCaptureTarget && this.captureState !== 'captured'
@@ -1105,7 +1108,7 @@
 
       let dirInfo = null;
       if (this.hasDirectionalArmor && this.armor) {
-        dirInfo = this._applyDirectionalHullDamage(finalDamage, hitX, hitY, isContinuous, weapon);
+        dirInfo = this._applyDirectionalHullDamage(finalDamage, hitX, hitY, isContinuous, weapon, hitInfo.effectiveHitSize);
       } else {
         const minHullFloor =
           this.isCaptureTarget && this.captureState !== 'captured'

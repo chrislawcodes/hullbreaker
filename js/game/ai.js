@@ -1027,13 +1027,17 @@
         let score = 0;
 
         if (w.id === 'plasma_cannon') score = distance <= 820 ? 54 : 22;
-        else if (w.id === 'repulsor_cone') {
+        else if (w.id === 'plasma_battery') {
+          score = distance <= 960 ? (hittingFrontShield ? 92 : 66) : 22;
+        } else if (w.id === 'ion_blaster') {
+          score = distance <= 700 ? (hittingFrontShield ? 10 : 84) : 12;
+        } else if (w.id === 'repulsor_cone') {
           score = distance <= 435 ? 86 : 6;
           if (hittingFrontShield && distance <= 435) score += 14 * smartW;
         } else if (w.id === 'channeled_laser') {
-          score = distance <= 650 ? (slot.beamActive ? 94 : 78) : 10;
+          score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
         } else if (w.id === 'siphon_tether') {
-          score = distance <= 430 ? (hittingFrontShield ? 104 : 64) : 10;
+          score = distance <= 540 ? (hittingFrontShield ? 10 : 86) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
         } else if (w.id === 'flak_cannon') {
@@ -1041,7 +1045,7 @@
         } else if (w.id === 'energy_orb') {
           score = distance >= 140 && distance <= 780 ? 72 : 20;
         } else if (w.id === 'multi_arc_cannon') {
-          score = distance <= 430 ? 80 : 8;
+          score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
         } else if (w.id === 'ballistic_stream') {
           score = distance <= 560 ? 64 : 16;
         } else if (w.id === 'shrapnel_cone') {
