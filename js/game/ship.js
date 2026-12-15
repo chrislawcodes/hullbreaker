@@ -650,7 +650,7 @@
         if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
           return {
             id: 'high_shields',
-            label: 'HIGH SHIELDS (-25% SPD)',
+            label: 'HIGH SHIELDS (-25% SPD · -45% TURN)',
             short: 'HI SHIELDS',
             deg: 360,
             halfRad: Math.PI,
@@ -658,9 +658,9 @@
             shieldDmgMult: 0.85,
             upkeepMult: 0,
             speedMult: 0.75,
-            turnMult: 0.80,
-            regenMult: 1.60,
-            hitDelay: 3.5,
+            turnMult: 0.55,
+            regenMult: 1.25,
+            hitDelay: 5.0,
             visualThickness: 2.15
           };
         }
@@ -676,8 +676,8 @@
             upkeepMult: 0,
             speedMult: highEngSpd,
             turnMult: 1.20,
-            regenMult: 0.35,
-            hitDelay: 5.5,
+            regenMult: 0.30,
+            hitDelay: 7.5,
             visualThickness: 0.36
           };
         }
@@ -693,7 +693,7 @@
           speedMult: 1.0,
           turnMult: 1.0,
           regenMult: 1.0,
-          hitDelay: 4.5,
+          hitDelay: 6.0,
           visualThickness: 1.0
         };
       }
@@ -1269,6 +1269,11 @@
               y: hitY
             };
           }
+        } else if (baseDamage > 0 && (!isContinuous || baseDamage >= 0.35)) {
+          // Option 3: Taking fire on an already SHIELDS DOWN facing resets its reboot timer!
+          // Forces defender to shift to HIGH ENGINES / rotate a fresh shield quadrant instead of camping.
+          s.downTimers[quadKey] = Math.max(s.downTimers[quadKey] || 0, s.downDuration || 5.5);
+          s.hitTimers[quadKey] = 0;
         }
       } else if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
         // --- Legacy Single/Dual-Arc Shield Routing (Orbital Bases & Freighters) ---

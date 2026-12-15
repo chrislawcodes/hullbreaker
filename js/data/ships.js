@@ -193,12 +193,12 @@
       radius: 56,
       mass: 480,
 
-      // Survival & Unified Reactor Energy (Inner Hull 530 + 175 Front Armor, Armor Rating AR 12)
-      maxHull: 530,
+      // Survival & 4-Quadrant Shields (Inner Hull 660 + 165 Front Armor, AR 12 — tuned for ~2m duels)
+      maxHull: 660,
       directionalArmor: {
-        front: 175,
-        left: 140,
-        right: 140,
+        front: 165,
+        left: 135,
+        right: 135,
         rear: 100,
         armorRating: 12,
         frontHalfDeg: 35,
@@ -211,14 +211,14 @@
       maxEnergy: 205,
       energyRegenPerSec: 36,
       energyRegenDelay: 0.38,
-      shieldHitRegenDelay: 4.5,
+      shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 130,
-        left: 105,
-        right: 105,
-        rear: 75,
-        rechargePoolPerSec: 28,
-        downDuration: 5.0,
+        front: 145,
+        left: 120,
+        right: 120,
+        rear: 85,
+        rechargePoolPerSec: 15,
+        downDuration: 5.5,
         highEnginesSpeedMult: 1.25
       },
 
@@ -375,32 +375,32 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 1380 + 340 Front Armor, Armor Rating AR 28)
-      maxHull: 1380,
+      // Survival & 4-Quadrant Shields (Inner Hull 960 + 250 Front Armor, AR 22 — tuned for ~2m broadside duels)
+      maxHull: 960,
       directionalArmor: {
-        front: 340,
-        left: 280,
-        right: 280,
-        rear: 210,
-        armorRating: 28,
+        front: 250,
+        left: 210,
+        right: 210,
+        rear: 160,
+        armorRating: 22,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 126,
-        engineDisableThreshold: 145,
+        mountDisableThreshold: 110,
+        engineDisableThreshold: 125,
         rebootDelay: 2.5,
         rebootDuration: 9.0
       },
       maxEnergy: 360,
       energyRegenPerSec: 65,
       energyRegenDelay: 0.35,
-      shieldHitRegenDelay: 4.5,
+      shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 240,
-        left: 200,
-        right: 200,
-        rear: 135,
-        rechargePoolPerSec: 56,
-        downDuration: 5.0,
+        front: 220,
+        left: 185,
+        right: 185,
+        rear: 125,
+        rechargePoolPerSec: 26,
+        downDuration: 5.5,
         highEnginesSpeedMult: 1.25
       },
 
@@ -1453,7 +1453,7 @@
                 (base.quadShields.rechargePoolPerSec || 28) * (sMods.quadRegenMult || 1.0)
               ),
               downDuration: roundClean(
-                Math.max(1.8, (base.quadShields.downDuration || 5.0) * (sMods.downDurationMult || 1.0))
+                Math.max(4.5, (base.quadShields.downDuration || 5.5) * (sMods.downDurationMult || 1.0))
               ),
               highEnginesSpeedMult: roundClean(
                 (base.quadShields.highEnginesSpeedMult || 1.25) + (sMods.highEnginesBonus || 0)

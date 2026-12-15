@@ -394,11 +394,12 @@
         const qs = s.shields;
         const facingKey = target ? s.classifyArmorArc(target.body.x, target.body.y) : 'front';
         const facingRatio = s.getQuadShieldRatio(facingKey);
-        const anyDown =
-          (qs.downTimers.front || 0) > 0 ||
-          (qs.downTimers.left || 0) > 0 ||
-          (qs.downTimers.right || 0) > 0 ||
-          (qs.downTimers.rear || 0) > 0;
+        const facingDown = (qs.downTimers[facingKey] || 0) > 0 || (qs[facingKey] || 0) <= 0;
+        const anyOtherHealthy =
+          (!facingDown ? false : true) &&
+          (['front', 'left', 'right', 'rear'].some(
+            (k) => k !== facingKey && (qs.downTimers[k] || 0) <= 0 && s.getQuadShieldRatio(k) > 0.25
+          ));
         const minRatio = Math.min(
           s.getQuadShieldRatio('front'),
           s.getQuadShieldRatio('left'),
@@ -409,13 +410,17 @@
         let desired = 'balanced';
         if (forceOff || distance > 1120 || ((this.flipCommitTimer || 0) > 1.0 && distance > 540)) {
           desired = 'high_engines';
+        } else if (facingDown && anyOtherHealthy) {
+          // Facing shield is DOWN and fire resets reboot -> burst into HIGH ENGINES to swing a fresh shield in!
+          desired = 'high_engines';
         } else if (
-          facingRatio < 0.45 ||
-          (anyDown && distance < 850) ||
-          (nearbyHostiles >= 2 && minRatio < 0.65)
+          !facingDown &&
+          ((facingRatio > 0.08 && facingRatio < 0.48 && distance < 920) ||
+            (nearbyHostiles >= 2 && minRatio < 0.60))
         ) {
+          // Brace in HIGH SHIELDS only while facing shield is still holding (never trap at -45% turn with broken facing!)
           desired = 'high_shields';
-        } else if (minRatio > 0.78 && distance > 700 && !broadsideActive) {
+        } else if (minRatio > 0.78 && distance > 680 && !broadsideActive) {
           desired = 'high_engines';
         } else {
           desired = 'balanced';

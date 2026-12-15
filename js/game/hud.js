@@ -7788,7 +7788,7 @@
         if (sCfg.id === 'high_shields') {
           this.elShieldChip.classList.add('active-shield');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH SHIELDS';
-          this.elShieldState.textContent = '-25% SPD · +60% CHG';
+          this.elShieldState.textContent = '-25% SPD · -45% TURN';
         } else if (sCfg.id === 'high_engines') {
           this.elShieldChip.classList.add('active-boost');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH ENGINES';

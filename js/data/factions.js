@@ -22,8 +22,8 @@
       callsignPrefix: 'BELLAR',
       role: 'The Rising Neighbor',
       playable: true,
-      tagline: 'Sleek Aerospace · Balanced 4-Quad Shields · Fast 3.5s Recovery',
-      reactorType: '3.5s Shield Recovery',
+      tagline: 'Sleek Aerospace · Balanced 4-Quad Shields · Fast 4.5s Recovery',
+      reactorType: '4.5s Shield Recovery',
       shieldType: 'Balanced 4-Quad Aegis',
       colors: {
         accent: '#38bdf8',
@@ -44,7 +44,7 @@
         orbital_base_mk1: 'Treaty Relay Bastion'
       },
       hullMods: {
-        maxHullMult: 0.92,
+        maxHullMult: 0.94,
         massMult: 0.93,
         thrustMult: 1.06,
         boostForceMult: 1.03,
@@ -59,11 +59,11 @@
       },
       quadShieldMods: {
         front: 1.0,
-        left: 1.05,
-        right: 1.05,
-        rear: 1.15,
-        rechargeMult: 1.25,
-        downDuration: 3.5,
+        left: 1.04,
+        right: 1.04,
+        rear: 1.12,
+        rechargeMult: 1.08,
+        downDuration: 5.0,
         highEnginesSpeedMult: 1.25
       },
       defaultSubsystems: {
@@ -140,8 +140,8 @@
         orbital_base_mk1: 'Cinder Bastion'
       },
       hullMods: {
-        maxHullMult: 1.22,
-        massMult: 1.18,
+        maxHullMult: 1.08,
+        massMult: 1.15,
         thrustMult: 0.94,
         boostForceMult: 0.92,
         maxCruiseSpeedMult: 0.92,
@@ -154,12 +154,12 @@
         frontArcDeltaDeg: 20
       },
       quadShieldMods: {
-        front: 1.22,
-        left: 1.20,
-        right: 1.20,
-        rear: 0.78,
-        rechargeMult: 0.85,
-        downDuration: 6.0,
+        front: 1.08,
+        left: 1.06,
+        right: 1.06,
+        rear: 0.84,
+        rechargeMult: 0.90,
+        downDuration: 6.2,
         highEnginesSpeedMult: 1.25
       },
       defaultSubsystems: {
@@ -251,12 +251,12 @@
         frontArcDeltaDeg: -25
       },
       quadShieldMods: {
-        front: 1.18,
-        left: 0.80,
-        right: 0.80,
-        rear: 0.72,
+        front: 1.10,
+        left: 0.88,
+        right: 0.88,
+        rear: 0.80,
         rechargeMult: 0.95,
-        downDuration: 5.0,
+        downDuration: 5.2,
         highEnginesSpeedMult: 1.35
       },
       defaultSubsystems: {
