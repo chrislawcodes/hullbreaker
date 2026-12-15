@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -192,7 +192,7 @@
               </div>
             </div>
 
-            <div class="meter-group">
+            <div id="player-energy-group" class="meter-group">
               <div class="meter-label-row">
                 <span class="meter-label">
                   <span id="player-shield-label">SHIELDS</span>
@@ -204,15 +204,23 @@
                 <div id="player-energy-fill" class="meter-fill fill-energy is-shield"></div>
               </div>
             </div>
+
+            <div id="player-quad-row" class="player-quad-row hidden" aria-label="4-Quadrant Shields and Directional Armor">
+              <canvas id="player-shield-canvas" width="54" height="54" class="enemy-armor-canvas"></canvas>
+              <div class="player-quad-info">
+                <div id="player-quad-summary" class="enemy-armor-summary">F 100% · P 100% · S 100% · A 100%</div>
+                <div id="player-quad-state" class="enemy-sys-alerts">ALL SHIELDS NOMINAL</div>
+              </div>
+            </div>
           </div>
 
-          <!-- Active Subsystems (Shield & Boost) -->
+          <!-- Active Subsystems (Power Shift & Boost) -->
           <div class="tactical-column">
             <div id="status-shield" class="sys-chip">
               <span class="sys-key">Q</span>
               <div class="sys-info">
-                <span id="status-shield-name" class="sys-name">SHIELD 180°</span>
-                <span id="status-shield-state" class="sys-state">ACTIVE</span>
+                <span id="status-shield-name" class="sys-name">BALANCED</span>
+                <span id="status-shield-state" class="sys-state">100% SPD · 100% SHD</span>
               </div>
             </div>
             <div id="status-boost" class="sys-chip">
@@ -231,13 +239,15 @@
             </button>
           </div>
 
-          <!-- Weapon Systems (Widened non-truncating cards) -->
+          <!-- Weapon Systems (Role Buttons: LMB Heavy Knockout · RMB Tactical · STEADY & PD) -->
           <div class="weapons-col-wrap">
             <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems"></div>
             <div class="hud-law-micro" aria-hidden="true">
-              <span class="micro-energy">CYAN · BREAK SHIELDS</span>
+              <span class="micro-hull">LMB · HEAVY KNOCKOUT</span>
               <span class="micro-sep">·</span>
-              <span class="micro-hull">AMBER · CRACK ARMOR &amp; HULL</span>
+              <span class="micro-energy">RMB · TACTICAL</span>
+              <span class="micro-sep">·</span>
+              <span>TAB / MMB · MARK TARGET</span>
             </div>
           </div>
         </div>
@@ -247,11 +257,12 @@
       <aside id="hud-controls-bar" class="hud-controls-bar hidden" aria-label="Controls reference">
         <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
         <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
-        <span id="hud-ctrl-q"><kbd>Q</kbd> Shield 90°/180°/240°/OFF</span>
+        <span id="hud-ctrl-q"><kbd>Q</kbd> Power Shift</span>
         <span><kbd>Shift</kbd> Boost</span>
         <span><kbd>R</kbd> Repair</span>
-        <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
-        <span><kbd>Tab</kbd>/<kbd>X</kbd> Lock</span>
+        <span><kbd>LMB</kbd> Heavy</span>
+        <span><kbd>RMB</kbd> Tactical</span>
+        <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
         <span><kbd>V</kbd> Arcs</span>
         <span><kbd>P</kbd> Tac-Pause</span>
         <span><kbd>Esc</kbd> Menu</span>
@@ -1415,26 +1426,26 @@
   <script src="js/engine/math.js?v=4"></script>
   <script src="js/engine/physics.js?v=5"></script>
   <script src="js/engine/camera.js?v=7"></script>
-  <script src="js/engine/audio.js?v=11"></script>
-  <script src="js/data/weapons.js?v=13"></script>
-  <script src="js/data/factions.js?v=9"></script>
+  <script src="js/engine/audio.js?v=12"></script>
+  <script src="js/data/weapons.js?v=14"></script>
+  <script src="js/data/factions.js?v=10"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
   <script src="js/data/subsystems.js?v=11"></script>
-  <script src="js/data/ships.js?v=18"></script>
+  <script src="js/data/ships.js?v=19"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=9"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=27"></script>
+  <script src="js/game/ship.js?v=28"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=16"></script>
+  <script src="js/game/ai.js?v=17"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=13"></script>
-  <script src="js/game/renderer.js?v=30"></script>
-  <script src="js/game/hud.js?v=33"></script>
-  <script src="js/game/game.js?v=31"></script>
+  <script src="js/game/renderer.js?v=31"></script>
+  <script src="js/game/hud.js?v=34"></script>
+  <script src="js/game/game.js?v=32"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

@@ -9223,5 +9223,68 @@ body {
   color: #fda4af;
 }
 
+/* SFB Overhaul: Player 4-Quadrant Shield + Armor Schematic & Independent Broadside Ready Bars */
+.player-quad-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
 
+.player-quad-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 
+.weapon-split-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.weapon-split-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.weapon-split-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fde68a;
+}
+
+.weapon-split-label.is-reloading {
+  color: #94a3b8;
+}
+
+.weapon-split-track {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  overflow: hidden;
+}
+
+.weapon-split-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  transition: width 0.06s linear;
+}
+
+.weapon-split-fill.is-reloading {
+  background: linear-gradient(90deg, #475569, #94a3b8);
+}
+
+.weapon-split-fill.is-offline {
+  background: #f43f5e;
+}

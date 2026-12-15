@@ -115,20 +115,46 @@
       this.engineSmokeTimer = 0;
       this.sparkParticleTimer = 0;
 
-      // Optional "Run Hot" Reactor State (active on Overclocked / Liturgical Core / Surge Capacitor; never locks shields)
+      // Optional "Run Hot" Reactor State (legacy compatibility)
       this.reactorHot = this.def.reactorHot || { enabled: false };
       this.runningHot = false;
       this.overheated = false;
       this.overheatStallTimer = 0;
       this.heatVentParticleTimer = 0;
 
-      // Active states (no shield overload lockout — Q-Shield drops cleanly at 0 EN on shielded ships)
+      // Active states & 4-Quadrant Warship Shields (FORE / PORT / STBD / AFT)
       this.hasShield = this.def.hasShield !== false;
+      this.hasQuadShields = Boolean(
+        this.hasShield && this.def.quadShields && !this.isOrbitalBase && !this.isFreighter
+      );
+      if (this.hasQuadShields) {
+        const qs = this.def.quadShields;
+        this.shields = {
+          front: qs.front || 130,
+          left: qs.left || 105,
+          right: qs.right || 105,
+          rear: qs.rear || 75,
+          maxFront: qs.front || 130,
+          maxLeft: qs.left || 105,
+          maxRight: qs.right || 105,
+          maxRear: qs.rear || 75,
+          downTimers: { front: 0, left: 0, right: 0, rear: 0 },
+          hitTimers: { front: 99, left: 99, right: 99, rear: 99 },
+          warnState: { front: 0, left: 0, right: 0, rear: 0 },
+          rechargePoolPerSec: qs.rechargePoolPerSec || 28,
+          downDuration: qs.downDuration || 5.0
+        };
+        this.maxEnergy =
+          this.shields.maxFront + this.shields.maxLeft + this.shields.maxRight + this.shields.maxRear;
+        this.energy = this.maxEnergy;
+      } else {
+        this.shields = null;
+      }
       this.thrustingForward = false;
       this.thrustingReverse = false;
       this.boosting = false;
-      this.shieldActive = false;
-      this.shieldImpactRipples = []; // { localAngle, life, maxLife, resisted }
+      this.shieldActive = this.hasShield;
+      this.shieldImpactRipples = []; // { localAngle, quadKey, life, maxLife, resisted }
       this.hitFlashTimer = 0;
       this.thrusterParticleTimer = 0;
 
@@ -150,12 +176,12 @@
       this.lastKnownPlayerPos = null;
       this.radarPingFlash = 0;
 
-      // AUTO Turret state & Configurable Reactor Safety Floor (default 25%, selectable 0/25/50%)
+      // AUTO Turret state
       this.autoEnabled = config.autoEnabled !== undefined ? Boolean(config.autoEnabled) : true;
       this.autoSafetyFloor =
         config.autoSafetyFloor !== undefined ? HB.Math.clamp(config.autoSafetyFloor, 0, 0.9) : 0.25;
 
-      // Unified Starsector Mounts -> Weapon Slots
+      // Unified Mounts -> Weapon Slots (primary / secondary / steady / auto)
       const baseMounts =
         Array.isArray(this.def.mounts) && this.def.mounts.length > 0
           ? this.def.mounts
@@ -212,6 +238,7 @@
           charge: null, // { elapsed, duration, targetShip }
           beamActive: false,
           beamHeat: 0,
+          beamRamp: 0,
           beamOverheated: false,
           beamData: null,
           beamSparkTimer: 0,
@@ -247,7 +274,7 @@
       this.activeWeaponIndex = 0;
       this.hardpointCursor = 0;
 
-      // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles, 6x MLRS Barrage)
+      // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles, 8x MLRS Barrage)
       this.burstQueue = [];
 
       // Pending instant Arc Emitter, Repulsor Wave & Particle Lance discharges resolved by Game on the same fixed tick
@@ -261,37 +288,43 @@
 
       // Smooth normalized bank factor (-1 left .. +1 right) for 30° OVA wing-dip animation
       this.bankVisual = 0;
-      // Active rotational thruster drive (-1 left/CCW .. +1 right/CW) for RCS side verniers & differential main thrust
       this.turnVisual = 0;
-      // Smooth engine throttle envelope (0.12 retro .. 0.26 idle .. 1.0 cruise .. 1.65 boost)
       this.thrustVisual = 0.26;
-      // Smooth retro-brake thruster envelope (0..1)
       this.retroVisual = 0;
-      // Brief afterburner Mach shock-ring flare timer when boost ignites
       this.boostIgniteTimer = 0;
-      // Subtle damped hull recoil kickback (0..1) when weapons discharge
       this.recoilVisual = 0;
-      // Per-ship phase offset so thruster shimmer & Mach diamonds don't pulse in lockstep
       this.animPhase = Math.random() * HB.Math.TWO_PI;
 
       // LoL-style delayed white "damage chunk" drain bar tracker
       this.hullDrainVisual = this.hull;
       this.hullDrainHoldTimer = 0;
 
-      // [Q] 4-State Naval Shield Posture ('focused' 90° | 'front' 180° | 'wide' 240° | 'off' Engines Overdrive)
-      this.shieldMode = this.def.hasShield === false ? 'off' : 'front';
+      // [Q] 3-State Power Shift on Quad-Shield Warships ('balanced' | 'high_shields' | 'high_engines')
+      // Legacy posture preserved for orbital bases / freighters
+      this.shieldMode =
+        this.def.hasShield === false ? 'off' : this.hasQuadShields ? 'balanced' : 'front';
+      this.shieldModeShiftCooldown = 0;
+      this.shieldThicknessVisual = 1.0;
       this.shieldActive = this.def.hasShield !== false;
       this.shieldRebootTimer = 0;
-      // Smooth Q-Shield unzip/fold envelope & live arc angle smoothing
       this.shieldDeployVisual = this.def.hasShield !== false ? 1 : 0;
       this.shieldArcVisualRad =
         this.def.hasShield === false
           ? 0
           : this.isOrbitalBase
             ? this.def.frontArcHalfAngle
-            : 90 * HB.Math.DEG_TO_RAD;
+            : this.hasQuadShields
+              ? Math.PI
+              : 90 * HB.Math.DEG_TO_RAD;
 
-      // EMP Disruption timer (from Multi-Arc / Siphon Tether: -35% turn rate & turret traverse)
+      // Input buffering & Ion auto-hold feedback timers
+      this.lmbBufferTimer = 0;
+      this.rmbBufferTimer = 0;
+      this.ionHoldChirpTimer = 0;
+      this._prevFirePrimary = false;
+      this._prevFireSecondary = false;
+
+      // EMP Disruption timer (from Multi-Arc / Ion Beam: -35% turn rate & turret traverse)
       this.disruptedTimer = 0;
 
       // Fighter / Bomber wingtip tapered contrail ribbon history (left & right tips)
@@ -304,10 +337,11 @@
         turn: 0, // -1 (left/CCW) to +1 (right/CW)
         boost: false,
         shield: false,
-        firePrimary: false, // Fires all 'primary' slots (LMB / Space)
-        fireSecondary: false, // Fires all 'secondary' slots (RMB / F)
+        firePrimary: false, // Fires loaded 'primary' heavy bank(s) (LMB / Space)
+        fireSecondary: false, // Fires 'secondary' tactical bay (RMB / F)
         aimWorldX: null, // Mouse cursor world X (or AI target aim X) for slewing turrets
-        aimWorldY: null
+        aimWorldY: null,
+        markedTarget: null // [TAB] / Middle-Click marked target for STEADY auto-turrets & Ion check
       };
     }
 
@@ -545,37 +579,123 @@
       return this.overheated ? baseMult * 1.40 : baseMult;
     }
 
-    /** [Q] 4-State Naval Shield Posture descriptor ('focused' 90° | 'front' 180° | 'wide' 240° | 'off' Engines) */
+    /** 4-Quadrant Shield Helpers (FORE / PORT / STBD / AFT) */
+    getQuadShieldMax(arcKey) {
+      if (!this.shields) return 0;
+      return arcKey === 'front'
+        ? this.shields.maxFront
+        : arcKey === 'rear'
+          ? this.shields.maxRear
+          : arcKey === 'left'
+            ? this.shields.maxLeft
+            : this.shields.maxRight;
+    }
+
+    getQuadShieldRatio(arcKey) {
+      if (!this.shields) return 0;
+      const maxV = Math.max(1, this.getQuadShieldMax(arcKey));
+      return HB.Math.clamp((this.shields[arcKey] || 0) / maxV, 0, 1);
+    }
+
+    isShieldUpOnArc(arcKey) {
+      if (this.def.hasShield === false) return false;
+      if (this.hasQuadShields && this.shields) {
+        return Boolean((this.shields[arcKey] || 0) > 0 && (this.shields.downTimers[arcKey] || 0) <= 0);
+      }
+      return Boolean(this.shieldActive && this.energy > 0);
+    }
+
+    isShieldUpFacingPoint(worldX, worldY) {
+      if (this.def.hasShield === false) return false;
+      if (this.hasQuadShields && this.shields) {
+        const k = this.classifyArmorArc(worldX, worldY);
+        return this.isShieldUpOnArc(k);
+      }
+      return Boolean(this.shieldActive && this.energy > 0 && this.classifyHitArc(worldX, worldY) === 'FRONT');
+    }
+
+    _syncQuadShieldEnergy() {
+      if (!this.hasQuadShields || !this.shields) return;
+      const s = this.shields;
+      this.maxEnergy = s.maxFront + s.maxLeft + s.maxRight + s.maxRear;
+      this.energy = s.front + s.left + s.right + s.rear;
+      this.shieldActive =
+        (s.front > 0 && s.downTimers.front <= 0) ||
+        (s.left > 0 && s.downTimers.left <= 0) ||
+        (s.right > 0 && s.downTimers.right <= 0) ||
+        (s.rear > 0 && s.downTimers.rear <= 0);
+    }
+
+    isSlotReadyToFire(slot) {
+      if (!slot || slot.offline || slot.charge || (slot.reloadTimer || 0) > 0) return false;
+      if (slot.def && (slot.def.fireMode === 'beam' || slot.def.fireMode === 'tether')) {
+        return !slot.beamOverheated && (slot.beamActive || slot.tetherActive || slot.cooldownTimer <= 0);
+      }
+      return (slot.cooldownTimer || 0) <= 0;
+    }
+
+    /** [Q] 3-State Power Shift on Quad-Shield Warships (HIGH SHIELDS / BALANCED / HIGH ENGINES) */
     getShieldModeConfig(modeOverride) {
-      const mode = modeOverride || this.shieldMode || (this.def.hasShield === false ? 'off' : 'front');
-      if (mode === 'focused') {
+      const mode =
+        modeOverride ||
+        this.shieldMode ||
+        (this.def.hasShield === false ? 'off' : this.hasQuadShields ? 'balanced' : 'front');
+
+      if (this.hasQuadShields || mode === 'high_shields' || mode === 'balanced' || mode === 'high_engines') {
+        const highEngSpd =
+          (this.def.quadShields && this.def.quadShields.highEnginesSpeedMult) || 1.25;
+        const highEngPct = Math.round((highEngSpd - 1) * 100);
+        if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
+          return {
+            id: 'high_shields',
+            label: 'HIGH SHIELDS (-25% SPD)',
+            short: 'HI SHIELDS',
+            deg: 360,
+            halfRad: Math.PI,
+            drainMult: 0.85,
+            shieldDmgMult: 0.85,
+            upkeepMult: 0,
+            speedMult: 0.75,
+            turnMult: 0.80,
+            regenMult: 1.60,
+            hitDelay: 3.5,
+            visualThickness: 1.55
+          };
+        }
+        if (mode === 'high_engines' || mode === 'off') {
+          return {
+            id: 'high_engines',
+            label: `HIGH ENGINES (+${highEngPct}% SPD)`,
+            short: 'HI ENGINES',
+            deg: 360,
+            halfRad: Math.PI,
+            drainMult: 1.20,
+            shieldDmgMult: 1.20,
+            upkeepMult: 0,
+            speedMult: highEngSpd,
+            turnMult: 1.20,
+            regenMult: 0.35,
+            hitDelay: 5.5,
+            visualThickness: 0.52
+          };
+        }
         return {
-          id: 'focused',
-          label: 'SHIELD 90°',
-          short: '90°',
-          deg: 90,
-          halfRad: 45 * HB.Math.DEG_TO_RAD,
-          drainMult: 0.65,
-          upkeepMult: 0.65,
+          id: 'balanced',
+          label: 'BALANCED POWER',
+          short: 'BALANCED',
+          deg: 360,
+          halfRad: Math.PI,
+          drainMult: 1.0,
+          shieldDmgMult: 1.0,
+          upkeepMult: 0,
           speedMult: 1.0,
           turnMult: 1.0,
-          regenMult: 1.0
+          regenMult: 1.0,
+          hitDelay: 4.5,
+          visualThickness: 1.0
         };
       }
-      if (mode === 'wide') {
-        return {
-          id: 'wide',
-          label: 'SHIELD 240°',
-          short: '240°',
-          deg: 240,
-          halfRad: 120 * HB.Math.DEG_TO_RAD,
-          drainMult: 1.40,
-          upkeepMult: 1.45,
-          speedMult: 1.0,
-          turnMult: 1.0,
-          regenMult: 1.0
-        };
-      }
+
       if (mode === 'off') {
         return {
           id: 'off',
@@ -584,10 +704,13 @@
           deg: 0,
           halfRad: 0,
           drainMult: 1.0,
+          shieldDmgMult: 1.0,
           upkeepMult: 0,
           speedMult: 1.25,
           turnMult: 1.20,
-          regenMult: 1.35
+          regenMult: 1.35,
+          hitDelay: 4.5,
+          visualThickness: 0.5
         };
       }
       return {
@@ -597,50 +720,74 @@
         deg: 180,
         halfRad: 90 * HB.Math.DEG_TO_RAD,
         drainMult: 1.0,
+        shieldDmgMult: 1.0,
         upkeepMult: 1.0,
         speedMult: 1.0,
         turnMult: 1.0,
-        regenMult: 1.0
+        regenMult: 1.0,
+        hitDelay: 4.5,
+        visualThickness: 1.0
       };
     }
 
-    /** Active shield half-angle in radians (respects Orbital Bases & [Q] 90/180/240 posture on warships) */
+    /** Active shield half-angle in radians */
     getActiveShieldHalfAngle() {
       if (this.def.hasShield === false) return 0;
       if (this.isOrbitalBase) return this.def.frontArcHalfAngle;
+      if (this.hasQuadShields) return Math.PI;
       return this.getShieldModeConfig().halfRad;
     }
 
-    /** Set shield posture directly (used by AI and [Q] cycle) */
-    setShieldMode(mode, effects, audio, camera) {
+    /** Set [Q] Power Shift state (used by AI and [Q] cycle) */
+    setShieldMode(mode, effects, audio, camera, bypassCooldown) {
       if (this.def.hasShield === false || this.isOrbitalBase) return this.shieldMode;
-      const valid = mode === 'focused' || mode === 'front' || mode === 'wide' || mode === 'off' ? mode : 'front';
+
+      if (this.hasQuadShields) {
+        let valid = 'balanced';
+        if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') valid = 'high_shields';
+        else if (mode === 'high_engines' || mode === 'off') valid = 'high_engines';
+        else valid = 'balanced';
+
+        if (this.shieldMode === valid) return valid;
+        if (!bypassCooldown && (this.shieldModeShiftCooldown || 0) > 0) return this.shieldMode;
+
+        this.shieldMode = valid;
+        this.shieldModeShiftCooldown = 0.8;
+        const cfg = this.getShieldModeConfig(valid);
+        if (audio && this.isPlayer) {
+          if (typeof audio.playPowerShift === 'function') {
+            audio.playPowerShift(valid, this.body.x, this.body.y, camera);
+          } else {
+            audio.playShieldEngage(this.def.scale * 0.85, this.body.x, this.body.y, camera);
+          }
+        }
+        if (effects && this.isPlayer) {
+          const col =
+            valid === 'high_shields' ? '#7dd3fc' : valid === 'high_engines' ? '#ffd166' : '#52e5b7';
+          effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 14, cfg.label, col, 0.95);
+        }
+        return valid;
+      }
+
+      const valid = mode === 'off' ? 'off' : 'front';
       if (this.shieldMode === valid) return valid;
-      const wasOff = this.shieldMode === 'off';
       this.shieldMode = valid;
-      const cfg = this.getShieldModeConfig(valid);
-      if (valid === 'off') {
-        this.shieldActive = false;
-      } else if (wasOff && (this.shieldRebootTimer || 0) <= 0 && this.energy >= this.def.shieldMinActivateEnergy) {
-        this.shieldActive = true;
-      }
-      if (audio && this.isPlayer && valid !== 'off') {
-        audio.playShieldEngage(this.def.scale * 0.85, this.body.x, this.body.y, camera);
-      }
-      if (effects && this.isPlayer) {
-        const col = valid === 'off' ? '#ffd166' : valid === 'focused' ? '#8ef8ff' : valid === 'wide' ? '#52e5b7' : '#4cc9f0';
-        effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 14, cfg.label, col, 0.95);
-      }
+      if (valid === 'off') this.shieldActive = false;
       return valid;
     }
 
-    /** Cycle [Q] Shield Posture: 90° -> 180° -> 240° -> OFF (Engines Overdrive) -> 90° */
+    /** Cycle [Q] Power Shift: BALANCED -> HIGH SHIELDS -> HIGH ENGINES -> BALANCED (0.8s anti-flicker lock) */
     cycleShieldMode(effects, audio, camera) {
       if (this.def.hasShield === false || this.isOrbitalBase) return 'off';
-      const order = ['focused', 'front', 'wide', 'off'];
-      const curIdx = order.indexOf(this.shieldMode);
-      const nextMode = order[(curIdx + 1) % order.length];
-      return this.setShieldMode(nextMode, effects, audio, camera);
+      if (this.hasQuadShields) {
+        if ((this.shieldModeShiftCooldown || 0) > 0) return this.shieldMode;
+        const order = ['balanced', 'high_shields', 'high_engines'];
+        const curIdx = order.indexOf(this.shieldMode);
+        const nextMode = order[(curIdx + 1) % order.length];
+        return this.setShieldMode(nextMode, effects, audio, camera, false);
+      }
+      const nextMode = this.shieldMode === 'off' ? 'front' : 'off';
+      return this.setShieldMode(nextMode, effects, audio, camera, true);
     }
 
     /** Apply EMP Disruption debuff (-35% turn rate & turret traverse speed) */
@@ -655,11 +802,14 @@
 
     /**
      * Classify whether the given world point falls inside this ship's active Shield arc(s).
-     * Supports dynamic [Q] 90° / 180° / 240° shields (ships) and Dual Opposing Shields (orbital bases).
      */
     classifyHitArc(worldX, worldY) {
       if (this.def.hasShield === false) {
         return 'EXPOSED';
+      }
+      if (this.hasQuadShields && this.shields) {
+        const quadKey = this.classifyArmorArc(worldX, worldY);
+        return this.isShieldUpOnArc(quadKey) ? quadKey.toUpperCase() : 'EXPOSED';
       }
       const halfAngle = this.getActiveShieldHalfAngle();
       if (halfAngle <= 0.01) return 'EXPOSED';
@@ -961,10 +1111,11 @@
 
     /**
      * Unified shield & hull damage resolver:
-     * - Energy (Cyan):       1.65-2.0x Shield / 0.72x Hull
-     * - Kinetic/Ord (Amber): 0.55x Shield (RESISTED) / 1.0x Hull (universal D/(D+LiveAR) vs armor)
-     * - Ion (Electric Blue): BLOCKED BY SHIELDS (0.12-0.15x shield, no disruption while shielded);
-     *                        cripples turns/turrets & 2.4x subsystem disable on unshielded hits!
+     * - Pure 1.0x vs Shields on ALL non-Ion weapons (no Energy/Kinetic color multipliers!).
+     * - 4-Quadrant Shields (FORE / PORT / STBD / AFT) on Corvettes & Frigates:
+     *   hits drain the matching facing quadrant; reaching 0 triggers faction-specific SHIELDS DOWN timer.
+     * - Ion (Electric Blue): BLOCKED BY SHIELDS (0.12x shield, no disruption while shielded);
+     *   cripples turns/turrets & 2.4x subsystem disable on unshielded hits!
      */
     applyHit(hitInfo) {
       if (!this.alive) return null;
@@ -988,18 +1139,128 @@
         this.body.applyAngularImpulse(hitInfo.angularImpulse);
       }
 
-      if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
+      // --- 4-Quadrant Warship Shield Routing (Corvettes & Frigates) ---
+      if (this.hasQuadShields && this.shields) {
+        const s = this.shields;
+        const quadKey = this.classifyArmorArc(hitX, hitY);
+        const curQuad = s[quadKey] || 0;
+        const isQuadUp = curQuad > 0 && (s.downTimers[quadKey] || 0) <= 0;
+
+        if (isQuadUp) {
+          const modeCfg = this.getShieldModeConfig();
+          const ionBlocked = Boolean(weapon && weapon.isIon);
+          const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0);
+
+          if (!hitInfo.suppressRipple) {
+            const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
+            const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+            this.shieldImpactRipples.push({
+              localAngle: localImpactAngle,
+              quadKey,
+              life: 0.34,
+              maxLife: 0.34,
+              resisted: ionBlocked
+            });
+          }
+
+          if (!isContinuous || shieldCost >= 0.4) {
+            s.hitTimers[quadKey] = 0;
+          }
+
+          if (curQuad >= shieldCost) {
+            s[quadKey] = curQuad - shieldCost;
+            this._syncQuadShieldEnergy();
+            return {
+              arc: quadKey.toUpperCase(),
+              shieldArc: quadKey,
+              blocked: true,
+              ionBlocked,
+              resisted: ionBlocked,
+              shieldEffective: false,
+              shieldBreak: false,
+              shieldDownHit: false,
+              damageBlocked: baseDamage,
+              shieldEnergyDrained: shieldCost,
+              hullDamage: 0,
+              penRatio: 1,
+              glanced: false,
+              killed: false,
+              x: hitX,
+              y: hitY
+            };
+          } else {
+            const prevSh = curQuad;
+            const absorbRatio = prevSh / Math.max(shieldCost, 0.001);
+            const damageBlocked = baseDamage * absorbRatio;
+            const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
+            const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+
+            // Quadrant hits 0 -> SHIELDS DOWN for faction-tuned duration (+1.5s if broken by Particle Lance)
+            s[quadKey] = 0;
+            const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
+            s.downTimers[quadKey] = (s.downDuration || 5.0) + extendSec;
+            this._syncQuadShieldEnergy();
+
+            let dirInfo = null;
+            if (this.hasDirectionalArmor && this.armor) {
+              dirInfo = this._applyDirectionalHullDamage(
+                bleedDamage,
+                hitX,
+                hitY,
+                isContinuous,
+                weapon,
+                hitInfo.effectiveHitSize
+              );
+            } else {
+              this.hull = Math.max(0, this.hull - bleedDamage);
+            }
+            if (bleedDamage > 0) {
+              this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
+            }
+            this.hitFlashTimer = 0.14;
+            const killed = this.hull <= 0;
+            if (killed) {
+              this.alive = false;
+              this._clearActiveChannels();
+            }
+
+            return {
+              arc: quadKey.toUpperCase(),
+              shieldArc: quadKey,
+              shieldBreakArc: quadKey,
+              shieldDownDuration: s.downTimers[quadKey],
+              armorArc: dirInfo ? dirInfo.armorArc : quadKey,
+              armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
+              armorStripped: dirInfo ? dirInfo.armorStripped : false,
+              mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
+              engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
+              penRatio: dirInfo ? dirInfo.penRatio : 1,
+              glanced: dirInfo ? dirInfo.glanced : false,
+              liveAR: dirInfo ? dirInfo.liveAR : 0,
+              blocked: false,
+              ionBlocked: false,
+              resisted: false,
+              shieldEffective: false,
+              shieldBreak: true,
+              shieldDownHit: true,
+              damageBlocked,
+              shieldEnergyDrained: prevSh,
+              hullDamage: dirInfo ? dirInfo.innerHullDmg : bleedDamage,
+              effectiveDamage: dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : bleedDamage,
+              hullMultiplier: hullMult,
+              killed,
+              x: hitX,
+              y: hitY
+            };
+          }
+        }
+      } else if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
+        // --- Legacy Single/Dual-Arc Shield Routing (Orbital Bases & Freighters) ---
         const shieldScaledDmg = baseDamage * shieldMult;
-        const damageType = (weapon && weapon.damageType) || 'kinetic';
-        const typeDrainMult =
-          damageType === 'energy'
-            ? this.def.shieldEnergyHitMult || 1.0
-            : this.def.shieldKineticHitMult || 1.0;
         const modeDrainMult = this.isOrbitalBase ? 1.0 : this.getShieldModeConfig().drainMult;
-        const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage * typeDrainMult * modeDrainMult;
+        const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage * modeDrainMult;
         const ionBlocked = Boolean(weapon && weapon.isIon);
-        const resisted = shieldMult < 1.0;
-        const shieldEffective = shieldMult > 1.0;
+        const resisted = ionBlocked;
 
         if (!hitInfo.suppressRipple) {
           const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
@@ -1020,16 +1281,14 @@
 
         if (this.energy >= energyCost) {
           this.energy -= energyCost;
-          if (this.energy <= 0.5) {
-            this._checkReactorRedline();
-          }
           return {
             arc,
             blocked: true,
             ionBlocked,
             resisted,
-            shieldEffective,
+            shieldEffective: false,
             shieldBreak: false,
+            shieldDownHit: false,
             damageBlocked: baseDamage,
             shieldEnergyDrained: energyCost,
             hullDamage: 0,
@@ -1046,32 +1305,21 @@
           const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
           const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
 
-          // Uniform 5.0s shield-collapse blowout across all warships (+1.5s if shattered by Particle Lance!)
           this.energy = 0;
           this.shieldActive = false;
           const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
           this.shieldRebootTimer = 5.0 + extendSec;
-          this._checkReactorRedline();
 
-          let dirInfo = null;
-          if (this.hasDirectionalArmor && this.armor) {
-            dirInfo = this._applyDirectionalHullDamage(bleedDamage, hitX, hitY, isContinuous, weapon, hitInfo.effectiveHitSize);
-          } else {
-            const minHullFloor =
-              this.isCaptureTarget && this.captureState !== 'captured'
-                ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
-                : 0;
-            this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
-          }
+          const minHullFloor =
+            this.isCaptureTarget && this.captureState !== 'captured'
+              ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+              : 0;
+          this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
           if (bleedDamage > 0) {
             this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
           }
           this.hitFlashTimer = 0.14;
-          const minHullFloorCheck =
-            this.isCaptureTarget && this.captureState !== 'captured'
-              ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
-              : 0;
-          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloorCheck) {
+          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
             this.captureState = 'suppressed';
             this.shieldActive = false;
             this._clearActiveChannels();
@@ -1084,23 +1332,24 @@
 
           return {
             arc,
-            armorArc: dirInfo ? dirInfo.armorArc : null,
-            armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
-            armorStripped: dirInfo ? dirInfo.armorStripped : false,
-            mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
-            engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
-            penRatio: dirInfo ? dirInfo.penRatio : 1,
-            glanced: dirInfo ? dirInfo.glanced : false,
-            liveAR: dirInfo ? dirInfo.liveAR : 0,
+            armorArc: null,
+            armorAbsorbed: 0,
+            armorStripped: false,
+            mountDisabled: null,
+            engineDamaged: false,
+            penRatio: 1,
+            glanced: false,
+            liveAR: 0,
             blocked: false,
             ionBlocked: false,
             resisted,
-            shieldEffective,
+            shieldEffective: false,
             shieldBreak: true,
+            shieldDownHit: true,
             damageBlocked,
             shieldEnergyDrained: prevEnergy,
-            hullDamage: dirInfo ? dirInfo.innerHullDmg : bleedDamage,
-            effectiveDamage: dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : bleedDamage,
+            hullDamage: bleedDamage,
+            effectiveDamage: bleedDamage,
             hullMultiplier: hullMult,
             killed,
             x: hitX,
@@ -1111,6 +1360,7 @@
 
       const rawDamage = baseDamage * hullMult;
       const finalDamage = isContinuous ? rawDamage : Math.max(1, Math.round(rawDamage));
+      const shieldDownHit = Boolean(this.hasQuadShields && this.shields);
 
       let dirInfo = null;
       if (this.hasDirectionalArmor && this.armor) {
@@ -1154,6 +1404,7 @@
       const effectiveDmg = dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : finalDamage;
       return {
         arc,
+        shieldArc: dirInfo ? dirInfo.armorArc : null,
         armorArc: dirInfo ? dirInfo.armorArc : null,
         armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
         armorStripped: dirInfo ? dirInfo.armorStripped : false,
@@ -1167,6 +1418,7 @@
         resisted: false,
         shieldEffective: false,
         shieldBreak: false,
+        shieldDownHit,
         damageBlocked: 0,
         shieldEnergyDrained: 0,
         hullDamage: dirInfo ? dirInfo.innerHullDmg : finalDamage,
@@ -1452,11 +1704,13 @@
       }
     }
 
-    /** Manage hold-to-fire Channeled Laser slot state (0 EN self-contained 3.0s ramping heat/cool cycle) */
+    /** Manage Channeled / Cutting Beam slot state (0 EN; ramps up while held on target, decays slowly over beamDecaySec) */
     _updateBeamSlot(slot, wantsFire, dt) {
       const w = slot.def;
-      const maxDur = Math.max(0.8, w.beamMaxDuration || 3.0);
-      const coolPerSec = (w.beamCoolRate || 1.25) / maxDur;
+      const maxDur = Math.max(0.8, w.beamMaxDuration || 6.5);
+      const coolPerSec = (w.beamCoolRate || 1.35) / maxDur;
+      const rampUpSec = Math.max(0.4, w.beamRampUpSec || 3.0);
+      const decaySec = Math.max(0.4, w.beamDecaySec || 2.0);
 
       if (wantsFire && !slot.charge && !slot.beamOverheated) {
         if (!slot.beamActive && slot.cooldownTimer <= 0 && (slot.beamHeat || 0) < 0.92) {
@@ -1467,6 +1721,7 @@
 
         if (slot.beamActive) {
           slot.beamHeat = Math.min(1, (slot.beamHeat || 0) + dt / maxDur);
+          slot.beamRamp = Math.min(1, (slot.beamRamp || 0) + dt / rampUpSec);
           if (slot.beamHeat >= 1) {
             slot.beamActive = false;
             slot.beamData = null;
@@ -1484,6 +1739,9 @@
           slot.beamActive = false;
           slot.beamData = null;
           slot.cooldownTimer = (w.cooldown || 0.25) * this.getWeaponCooldownMult();
+        }
+        if ((slot.beamRamp || 0) > 0) {
+          slot.beamRamp = Math.max(0, (slot.beamRamp || 0) - dt / decaySec);
         }
         if ((slot.beamHeat || 0) > 0) {
           slot.beamHeat = Math.max(0, (slot.beamHeat || 0) - coolPerSec * dt);
@@ -1719,11 +1977,10 @@
     }
 
     /**
-     * Fire-Control AUTO turret controller:
-     * - Enforces Naval Target Size Discipline: only Small (S) mounts & Flak track Fighters/Bombers;
-     *   Medium (M) anti-ship mounts strictly ignore nimble small craft and focus Corvettes/Frigates/Capitals.
-     * - 0-EN Kinetics & Ordnance AUTO turrets fire whenever autoEnabled is ON (never gated by Reactor safety floor).
-     * - Smooths tracked target velocity with finite lag (`autoLagSec`) and exercises fire discipline on long shots.
+     * Fire-Control AUTO & STEADY turret controller:
+     * - STEADY mounts: arc-locked steady auto-turrets prioritizing the Marked Target ([TAB] / Middle-Click),
+     *   falling back to nearest in-arc hostile ship. Never distract themselves with missiles.
+     * - AUTO mounts: point-defense & anti-fighter turrets intercepting incoming missiles/torpedoes/mines first.
      */
     _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
       if (this.isCaptureTarget && this.captureState === 'suppressed') {
@@ -1733,6 +1990,7 @@
         slot.autoAimJitter = 0;
         return;
       }
+      const isSteady = slot.controlGroup === 'steady';
       const mount = slot.mount;
       const w = slot.def;
       const origin = this.getMountWorldPos(slot);
@@ -1741,11 +1999,11 @@
       const maxRange = this.isOrbitalBase
         ? Math.min(rawMaxRange, this.def.baseEngagementCap || 580)
         : rawMaxRange * rangeMult;
-      const isPD = HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false;
+      const isPD = !isSteady && (HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false);
       const canTrackSmallCraft = Boolean(
         w.antiFighter !== undefined ? w.antiFighter : mount.size === 'small' || slot.weaponId === 'flak_cannon'
       );
-      const shipOverMissile = Boolean(this.def && this.def.autoShipOverMissile);
+      const shipOverMissile = isSteady || Boolean(this.def && this.def.autoShipOverMissile);
 
       let bestTarget = null;
       let targetIsProjectile = false;
@@ -1763,6 +2021,26 @@
         HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
           ? HB.Factions.areTeamsHostile(this.team, otherTeam, this._diplomacy)
           : otherTeam !== this.team;
+
+      const tryMarkedTarget = () => {
+        if (!isSteady) return;
+        const mt = this.controls && this.controls.markedTarget;
+        if (!mt || !mt.alive || !isHostileTeam(mt.team)) return;
+        if (mt.isCaptureTarget && mt.captureState !== 'hostile') return;
+        const isSmallCraft =
+          mt.def && (mt.def.shipClass === 'Fighter' || mt.def.shipClass === 'Bomber');
+        if (isSmallCraft && !canTrackSmallCraft) return;
+        const d = HB.Math.dist(origin.x, origin.y, mt.body.x, mt.body.y);
+        if (d > maxRange + mt.body.radius) return;
+        const worldAng = Math.atan2(mt.body.y - origin.y, mt.body.x - origin.x);
+        const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
+        if (!this.isLocalAngleInMountArc(mount, localAng, 0.08)) return;
+        if (blockedByPlanet(mt.body.x, mt.body.y)) return;
+        bestTarget = mt;
+        bestDist = d;
+        bestScore = -99999;
+        targetIsProjectile = false;
+      };
 
       const scanInterceptables = () => {
         if (!isPD || !projectiles || projectiles.length === 0) return;
@@ -1816,7 +2094,10 @@
         }
       };
 
-      if (shipOverMissile) {
+      if (isSteady) {
+        tryMarkedTarget();
+        if (!bestTarget) scanHostileShips();
+      } else if (shipOverMissile) {
         scanHostileShips();
         if (!bestTarget) scanInterceptables();
       } else {
@@ -1826,7 +2107,7 @@
 
       const energyRatio = this.energy / Math.max(this.maxEnergy, 1);
       const isZeroEnergy = Boolean(w.zeroEnergy);
-      const aboveSafetyFloor = this.autoEnabled && (isZeroEnergy || energyRatio >= this.autoSafetyFloor);
+      const aboveSafetyFloor = isSteady || (this.autoEnabled && (isZeroEnergy || energyRatio >= this.autoSafetyFloor));
 
       if (!bestTarget) {
         slot.trackedTargetId = null;
@@ -1840,7 +2121,7 @@
         return;
       }
 
-      // First-order lead aim using fire-control smoothed velocity (steady targets tracked dead-on; hard jinks lag behind)
+      // First-order lead aim using fire-control smoothed velocity
       const tx = targetIsProjectile ? bestTarget.x : bestTarget.body.x;
       const ty = targetIsProjectile ? bestTarget.y : bestTarget.body.y;
       const tvx = targetIsProjectile ? bestTarget.vx : bestTarget.body.vx;
@@ -1849,7 +2130,7 @@
       const targetKey = targetIsProjectile ? bestTarget : bestTarget.id || bestTarget;
       const lagSec = Math.max(
         0.06,
-        this.def && this.def.autoLagSec !== undefined ? this.def.autoLagSec : 0.22
+        isSteady ? 0.14 : this.def && this.def.autoLagSec !== undefined ? this.def.autoLagSec : 0.22
       );
       if (slot.trackedTargetId !== targetKey) {
         slot.trackedTargetId = targetKey;
@@ -1874,7 +2155,7 @@
         aimWorldAngle = Math.atan2(leadY - origin.y, leadX - origin.x);
       }
 
-      // Compute dynamic AUTO scatter from range, target acceleration/jinking, angular transversal, and hull size
+      // Compute dynamic scatter (Steady guns stay tight on warships so orbiting feels reliable)
       const rangeFrac = HB.Math.clamp(bestDist / Math.max(1, maxRange), 0, 1.1);
       const targetRadius = targetIsProjectile ? 14 : bestTarget.body.radius || 24;
       const accelErr = Math.hypot(tvx - slot.trackedVx, tvy - slot.trackedVy) / 260;
@@ -1885,14 +2166,15 @@
       const rangeScatMult =
         this.def && this.def.autoRangeScatterMult !== undefined ? this.def.autoRangeScatterMult : 1.0;
       const scatMult =
-        this.def && this.def.autoScatterMult !== undefined ? this.def.autoScatterMult : 1.0;
+        (isSteady ? 0.52 : 1.0) *
+        (this.def && this.def.autoScatterMult !== undefined ? this.def.autoScatterMult : 1.0);
       const baseErr =
         (0.015 +
           rangeFrac * rangeFrac * 0.095 * rangeScatMult +
           (accelErr * 0.065 + Math.min(transversal, 2.5) * 0.042)) *
         scatMult;
       const sizeFactor = HB.Math.clamp(28 / Math.max(18, targetRadius), 0.35, 1.15);
-      slot.autoAimJitter = HB.Math.clamp(baseErr * sizeFactor, 0.005, 0.24);
+      slot.autoAimJitter = HB.Math.clamp(baseErr * sizeFactor, 0.004, 0.24);
 
       this._slewMountToward(slot, aimWorldAngle, dt);
 
@@ -1905,14 +2187,14 @@
             : w.fireMode === 'tether'
               ? 0.46
               : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
-                ? 0.14
+                ? 0.16
                 : w.fireMode === 'rotary'
                   ? 0.20
-                  : 0.17;
+                  : 0.18;
 
-      // Smart fire discipline: hold fire on hopeless max-range shots against small maneuvering raiders
       let poorLongShot = false;
       if (
+        !isSteady &&
         !targetIsProjectile &&
         (w.fireMode === 'projectile' || w.fireMode === 'rotary') &&
         !(w.homingTurnRate > 0) &&
@@ -1958,12 +2240,37 @@
       if (this.shieldRebootTimer > 0) {
         this.shieldRebootTimer = Math.max(0, this.shieldRebootTimer - dt);
       }
+      if (this.shieldModeShiftCooldown > 0) {
+        this.shieldModeShiftCooldown = Math.max(0, this.shieldModeShiftCooldown - dt);
+      }
+      if (this.ionHoldChirpTimer > 0) {
+        this.ionHoldChirpTimer = Math.max(0, this.ionHoldChirpTimer - dt);
+      }
       if (this.disruptedTimer > 0) {
         this.disruptedTimer = Math.max(0, this.disruptedTimer - dt);
       }
       if (this.glanceCalloutTimer > 0) {
         this.glanceCalloutTimer = Math.max(0, this.glanceCalloutTimer - dt);
       }
+
+      // 0.20s LMB / RMB Input Buffering so clicking just before a reload finishes fires cleanly
+      const rawFirePrimary = Boolean(this.controls.firePrimary);
+      const rawFireSecondary = Boolean(this.controls.fireSecondary);
+      if (rawFirePrimary && !this._prevFirePrimary) {
+        this.lmbBufferTimer = 0.20;
+      } else if (!rawFirePrimary && this.lmbBufferTimer > 0) {
+        this.lmbBufferTimer = Math.max(0, this.lmbBufferTimer - dt);
+      }
+      if (rawFireSecondary && !this._prevFireSecondary) {
+        this.rmbBufferTimer = 0.20;
+      } else if (!rawFireSecondary && this.rmbBufferTimer > 0) {
+        this.rmbBufferTimer = Math.max(0, this.rmbBufferTimer - dt);
+      }
+      this._prevFirePrimary = rawFirePrimary;
+      this._prevFireSecondary = rawFireSecondary;
+
+      const effFirePrimary = rawFirePrimary || this.lmbBufferTimer > 0;
+      const effFireSecondary = rawFireSecondary || this.rmbBufferTimer > 0;
 
       for (let i = 0; i < this.weapons.length; i++) {
         const wSlot = this.weapons[i];
@@ -2024,8 +2331,7 @@
         if (sl.charge.elapsed >= sl.charge.duration) {
           const chTarget = sl.charge.targetShip || targetShip;
           sl.charge = null;
-          sl.cooldownTimer = sl.def.cooldown;
-          // Ensure worldAimAngle reflects latest ship/turret heading at release
+          sl.cooldownTimer = sl.def.cooldown * this.getWeaponCooldownMult();
           sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
           if (sl.def.fireMode === 'flash_lance') {
             if (sl.def.recoilImpulse > 0) {
@@ -2087,7 +2393,6 @@
           const targetVx = -Math.sin(rail.angle) * tangSpd;
           const targetVy = Math.cos(rail.angle) * tangSpd;
 
-          // Cancel gravity & apply damped spring station-keeping so bases orbit crisply while flexing slightly on impact
           const g = pl.getGravityAccelAt(this.body.x, this.body.y);
           const kPos = 3.2;
           const kVel = 2.6;
@@ -2095,12 +2400,10 @@
           const ay = -g.ay + (targetY - this.body.y) * kPos + (targetVy - this.body.vy) * kVel;
           this.body.applyForce(ax * this.body.mass, ay * this.body.mass);
 
-          // Hold steady axial spin so the dual opposing shield arcs sweep smoothly
           const spinRate = rail.spinRate !== undefined ? rail.spinRate : this.def.spinRate || 0.35;
           const angAcc = (spinRate - this.body.angularVelocity) * 4.5;
           this.body.applyAngularAccel(angAcc);
         } else if (rail && !rail.failed && rail.anchorX !== undefined) {
-          // Deep-space / Asteroid Belt Siege Bastion anchor: holds station while spinning dual shield arcs!
           this.controls.shield = true;
           const kPos = 2.6;
           const kVel = 2.4;
@@ -2112,18 +2415,27 @@
           const angAcc = (spinRate - this.body.angularVelocity) * 4.5;
           this.body.applyAngularAccel(angAcc);
         } else {
-          // Crippled base (<25% hull) loses shields & station-keeping (de-orbits into planet atmosphere!)
           this.controls.shield = false;
         }
       }
 
-      // --- [Q] 4-State Naval Shield Posture (90° Focused / 180° Front / 240° Wide / OFF Engines Overdrive) ---
+      // --- [Q] 3-State Power Shift & Shield Thickness Visual ---
       const shieldModeCfg = this.getShieldModeConfig();
       const disruptTurnMult = (this.disruptedTimer || 0) > 0 ? 0.65 : 1.0;
 
       if (this.def.hasShield === false) {
         this.shieldActive = false;
         this.shieldArcVisualRad = 0;
+        this.shieldThicknessVisual = 0;
+      } else if (this.hasQuadShields && this.shields) {
+        this._syncQuadShieldEnergy();
+        this.shieldArcVisualRad = Math.PI;
+        this.shieldThicknessVisual = HB.Math.damp(
+          this.shieldThicknessVisual || 1.0,
+          shieldModeCfg.visualThickness || 1.0,
+          9.5,
+          dt
+        );
       } else {
         const wasShieldActive = this.shieldActive;
         const wantsShield = this.isOrbitalBase
@@ -2131,11 +2443,7 @@
           : this.shieldMode !== 'off' && (this.shieldRebootTimer || 0) <= 0;
         if (wantsShield) {
           const minThreshold = this.shieldActive ? 0.5 : this.def.shieldMinActivateEnergy;
-          if (this.energy >= minThreshold) {
-            this.shieldActive = true;
-          } else {
-            this.shieldActive = false;
-          }
+          this.shieldActive = this.energy >= minThreshold;
         } else {
           this.shieldActive = false;
         }
@@ -2153,9 +2461,10 @@
             dt
           );
         }
+        this.shieldThicknessVisual = 1.0;
       }
 
-      // Smooth Q-Shield unzip (0->1 over ~0.15s) and fold-down (1->0 over ~0.10s)
+      // Smooth Q-Shield unzip/fold envelope
       if (this.shieldActive) {
         this.shieldDeployVisual = Math.min(1, (this.shieldDeployVisual || 0) + dt * 6.8);
       } else if ((this.shieldDeployVisual || 0) > 0) {
@@ -2170,8 +2479,6 @@
         this.body.applyAngularAccel(turnInput * this.def.turnAccel * engineTurnMult * postureTurnMult * disruptTurnMult);
       }
 
-      // Compute active rotational torque visual for side RCS verniers & differential main engines:
-      // fires immediately on steer input, plus brief counter-rotation stabilization puffs when releasing turn!
       let targetTurnVis = 0;
       if (!this.isOrbitalBase) {
         if (Math.abs(turnInput) > 0.02) {
@@ -2194,9 +2501,6 @@
         !this.isFreighter &&
         (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber')
       ) {
-        // Blend immediate turnInput with angularVelocity so banking initiates the instant
-        // the pilot steers and sustains cleanly through tight fighter/bomber turns.
-        // Corvettes & Frigates remain rigid in-plane capital hulls (yawing via RCS thrusters, no sprite shear!).
         const refTurn = Math.max(0.45, (this.def.maxTurnRate || 2.5) * 0.56);
         const velBank = HB.Math.clamp((this.body.angularVelocity || 0) / refTurn, -1, 1);
         const targetBank = HB.Math.clamp(turnInput * 0.62 + velBank * 0.68, -1, 1);
@@ -2274,7 +2578,6 @@
         }
       }
 
-      // Smooth main-engine throttle & retro vernier animation envelopes
       if (this.boosting && !wasBoosting) {
         this.boostIgniteTimer = 0.23;
         this.thrustVisual = Math.max(this.thrustVisual || 0, 1.52);
@@ -2299,7 +2602,7 @@
         this.recoilVisual = Math.max(0, this.recoilVisual - dt * 6.5);
       }
 
-      // --- Starsector Turret Slew & Multi-Group Firing (LMB / RMB / AUTO) ---
+      // --- Role-Button Turret Slew & Multi-Group Firing (LMB / RMB / STEADY / AUTO) ---
       const hasAimPoint =
         typeof this.controls.aimWorldX === 'number' &&
         typeof this.controls.aimWorldY === 'number' &&
@@ -2307,6 +2610,7 @@
         isFinite(this.controls.aimWorldY);
 
       const shipsList = Array.isArray(allShips) ? allShips : targetShip ? [this, targetShip] : [this];
+      const FORGIVING_ARC_RAD = 13 * HB.Math.DEG_TO_RAD; // ~13° forgiving arc edge on loaded LMB cones
 
       for (let i = 0; i < this.weapons.length; i++) {
         const slot = this.weapons[i];
@@ -2316,13 +2620,14 @@
         }
         const group = slot.controlGroup || (i === 1 ? 'secondary' : 'primary');
 
-        if (group === 'auto') {
+        if (group === 'auto' || group === 'steady') {
           this._updateAutoMount(slot, dt, shipsList, projectiles, effects, audio, camera, gravitySources);
           continue;
         }
 
-        // Manual group ('primary' or 'secondary'): slew turrets toward mouse/AI aim point
+        // Manual group ('primary' LMB Direct Knockout or 'secondary' RMB Tactical Bay)
         let canFireOnAim = true;
+        let snappedEdgeLocal = null;
         if (slot.mount && slot.mount.kind === 'turret') {
           const mountPos = this.getMountWorldPos(slot);
           const desiredWorld = hasAimPoint
@@ -2330,11 +2635,22 @@
             : null;
           this._slewMountToward(slot, desiredWorld, dt);
           if (desiredWorld !== null) {
-            // Broadside-friendly arc guard: hold fire cleanly whenever cursor is outside this mount's firing arc (+4° slack)
             const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
-            const relToCenter = Math.abs(HB.Math.angleDelta(slot.mount.arcCenter || 0, desiredLocal));
+            const relToCenter = HB.Math.angleDelta(slot.mount.arcCenter || 0, desiredLocal);
             const halfArc = (slot.mount.arcWidth || Math.PI) * 0.5;
-            canFireOnAim = relToCenter <= halfArc + 0.07;
+            const margin = group === 'primary' && this.hasQuadShields ? FORGIVING_ARC_RAD : 0.08;
+            canFireOnAim = Math.abs(relToCenter) <= halfArc + margin;
+            if (
+              canFireOnAim &&
+              group === 'primary' &&
+              this.hasQuadShields &&
+              Math.abs(relToCenter) > halfArc
+            ) {
+              // Forgiving edge snap: fire cleanly along the cone edge instead of giving a dud click!
+              snappedEdgeLocal = HB.Math.normalizeAngle(
+                (slot.mount.arcCenter || 0) + Math.sign(relToCenter) * halfArc
+              );
+            }
           }
         } else {
           slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;
@@ -2342,11 +2658,41 @@
           slot.canBearOnCursor = true;
         }
 
-        const wantsFire =
+        let wantsFire =
           canFireOnAim &&
-          (group === 'primary'
-            ? Boolean(this.controls.firePrimary)
-            : Boolean(this.controls.fireSecondary));
+          (group === 'primary' ? effFirePrimary : effFireSecondary);
+
+        // RMB Ion Auto-Hold Guardrail: if target's facing shield is UP, hold fire & chirp instead of wasting cooldown
+        if (wantsFire && group === 'secondary' && slot.def && slot.def.isIon) {
+          const ionTarget = (this.controls && this.controls.markedTarget) || targetShip;
+          if (ionTarget && ionTarget.alive && typeof ionTarget.isShieldUpFacingPoint === 'function') {
+            const mPos = this.getMountWorldPos(slot);
+            if (ionTarget.isShieldUpFacingPoint(mPos.x, mPos.y)) {
+              wantsFire = false;
+              this.rmbBufferTimer = 0;
+              if (this.isPlayer && (this.ionHoldChirpTimer || 0) <= 0) {
+                this.ionHoldChirpTimer = 0.80;
+                if (audio && typeof audio.playIonBlockedChirp === 'function') {
+                  audio.playIonBlockedChirp(this.body.x, this.body.y, camera);
+                }
+                if (effects) {
+                  effects.spawnCallout(
+                    this.body.x,
+                    this.body.y - this.body.radius - 16,
+                    'SHIELD UP — ION HELD',
+                    '#60a5fa',
+                    0.85
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        if (wantsFire && snappedEdgeLocal !== null && this.isSlotReadyToFire(slot)) {
+          slot.localAimAngle = snappedEdgeLocal;
+          slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + snappedEdgeLocal);
+        }
 
         if (slot.def.fireMode === 'beam') {
           this._updateBeamSlot(slot, wantsFire, dt);
@@ -2355,11 +2701,15 @@
         } else if (slot.def.fireMode === 'rotary') {
           this._updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip);
         } else if (wantsFire) {
-          this.tryFireSlot(i, projectiles, effects, audio, camera, targetShip);
+          const fired = this.tryFireSlot(i, projectiles, effects, audio, camera, targetShip);
+          if (fired) {
+            if (group === 'primary') this.lmbBufferTimer = 0;
+            else this.rmbBufferTimer = 0;
+          }
         }
       }
 
-      // --- Dedicated Shield Regeneration (frozen during 5.0s collapse blowout; completely independent of Boost!) ---
+      // --- 4-Quadrant Shared Shield Recharge Pool & Per-Quadrant SHIELDS DOWN Recovery ---
       this.coreStrain = Boolean(
         this.hasDirectionalArmor && this.hull > 0 && this.hull < this.maxHull * 0.30
       );
@@ -2371,6 +2721,54 @@
         // Shield-free Fighters & Bombers: mirror boostFuel into energy so Neural Ace pilots read exact boost fuel
         this.maxEnergy = this.maxBoostFuel;
         this.energy = this.boostFuel;
+      } else if (this.hasQuadShields && this.shields) {
+        const s = this.shields;
+        const quads = ['front', 'left', 'right', 'rear'];
+        const hitDelay = shieldModeCfg.hitDelay !== undefined ? shieldModeCfg.hitDelay : 4.5;
+        const eligible = [];
+
+        for (let q = 0; q < quads.length; q++) {
+          const k = quads[q];
+          const maxK = this.getQuadShieldMax(k);
+          s.hitTimers[k] = (s.hitTimers[k] || 0) + dt;
+
+          if ((s.downTimers[k] || 0) > 0) {
+            s.downTimers[k] = Math.max(0, s.downTimers[k] - dt);
+            if (s.downTimers[k] <= 0) {
+              // Quadrant reboots cleanly to 20% strength!
+              s[k] = Math.round(maxK * 0.20);
+              s.hitTimers[k] = hitDelay;
+              if (effects && this.isPlayer) {
+                const label = k === 'front' ? 'FORE' : k === 'rear' ? 'AFT' : k === 'left' ? 'PORT' : 'STBD';
+                effects.spawnCallout(
+                  this.body.x,
+                  this.body.y - this.body.radius - 14,
+                  `${label} SHIELDS UP`,
+                  '#7dd3fc',
+                  0.85
+                );
+              }
+              if (audio && this.isPlayer && typeof audio.playShieldEngage === 'function') {
+                audio.playShieldEngage(this.def.scale * 0.72, this.body.x, this.body.y, camera);
+              }
+            }
+          } else if (s[k] < maxK && s.hitTimers[k] >= hitDelay) {
+            eligible.push(k);
+          }
+        }
+
+        if (eligible.length > 0) {
+          const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
+          const totalPool =
+            (s.rechargePoolPerSec || 28) * (shieldModeCfg.regenMult || 1.0) * coreRegenMult;
+          const perQuad = (totalPool / eligible.length) * dt;
+          for (let q = 0; q < eligible.length; q++) {
+            const k = eligible[q];
+            s[k] = Math.min(this.getQuadShieldMax(k), s[k] + perQuad);
+          }
+        }
+
+        this._syncQuadShieldEnergy();
       } else if (
         this.energyRegenDelayTimer <= 0 &&
         (this.shieldRebootTimer || 0) <= 0
@@ -2378,16 +2776,8 @@
         const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
         const postureRegenMult = this.isOrbitalBase ? 1.0 : shieldModeCfg.regenMult;
         const baseRegen = this.def.energyRegenPerSec * coreRegenMult * postureRegenMult;
-        const shieldUpRegenMult =
-          this.shieldActive && !this.isOrbitalBase
-            ? shieldModeCfg.id === 'focused'
-              ? 0.38
-              : shieldModeCfg.id === 'wide'
-                ? 0.22
-                : 0.30
-            : 1.0;
-        const netRegen = baseRegen * shieldUpRegenMult;
-        this.energy = Math.min(this.maxEnergy, this.energy + netRegen * dt);
+        const shieldUpRegenMult = this.shieldActive && !this.isOrbitalBase ? 0.30 : 1.0;
+        this.energy = Math.min(this.maxEnergy, this.energy + baseRegen * shieldUpRegenMult * dt);
       }
 
       if (this.reactorHot && this.reactorHot.enabled && !this.isOrbitalBase && !this.isFreighter) {

@@ -57,6 +57,15 @@
         shieldEnergyPerDamageMult: 0.84,
         frontArcDeltaDeg: 0
       },
+      quadShieldMods: {
+        front: 1.0,
+        left: 1.05,
+        right: 1.05,
+        rear: 1.15,
+        rechargeMult: 1.25,
+        downDuration: 3.5,
+        highEnginesSpeedMult: 1.25
+      },
       defaultSubsystems: {
         reactor: 'harmonic_grid',
         engine: 'balanced',
@@ -71,7 +80,7 @@
       },
       weapons: {
         small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
-        medium: ['plasma_battery', 'particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon']
+        medium: ['plasma_battery', 'particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon', 'mlrs_barrage']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -81,18 +90,18 @@
           tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'particle_lance', group: 'primary' },
-          bow_stbd: { weapon: 'railgun', group: 'secondary' },
-          wing_port: { weapon: 'plasma_cannon', group: 'primary' },
-          wing_stbd: { weapon: 'plasma_cannon', group: 'primary' },
+          bow_port: { weapon: 'railgun', group: 'primary' },
+          bow_stbd: { weapon: 'multi_arc_cannon', group: 'secondary' },
+          wing_port: { weapon: 'plasma_cannon', group: 'steady' },
+          wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'particle_lance', group: 'primary' },
-          dorsal_mid: { weapon: 'plasma_battery', group: 'primary' },
-          broad_port: { weapon: 'railgun', group: 'secondary' },
-          broad_stbd: { weapon: 'railgun', group: 'secondary' },
+          dorsal_fore: { weapon: 'plasma_battery', group: 'steady' },
+          dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
+          broad_port: { weapon: 'railgun', group: 'primary' },
+          broad_stbd: { weapon: 'railgun', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -144,6 +153,15 @@
         shieldEnergyPerDamageMult: 0.94,
         frontArcDeltaDeg: 20
       },
+      quadShieldMods: {
+        front: 1.22,
+        left: 1.20,
+        right: 1.20,
+        rear: 0.78,
+        rechargeMult: 0.85,
+        downDuration: 6.0,
+        highEnginesSpeedMult: 1.25
+      },
       defaultSubsystems: {
         reactor: 'liturgical_core',
         engine: 'balanced',
@@ -168,18 +186,18 @@
           tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'plasma_mortar', group: 'primary' },
-          bow_stbd: { weapon: 'heavy_rotary', group: 'secondary' },
-          wing_port: { weapon: 'energy_orb', group: 'primary' },
-          wing_stbd: { weapon: 'energy_orb', group: 'primary' },
+          bow_port: { weapon: 'railgun', group: 'primary' },
+          bow_stbd: { weapon: 'repulsor_cone', group: 'secondary' },
+          wing_port: { weapon: 'plasma_cannon', group: 'steady' },
+          wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'plasma_mortar', group: 'primary' },
-          dorsal_mid: { weapon: 'repulsor_cone', group: 'primary' },
-          broad_port: { weapon: 'heavy_rotary', group: 'secondary' },
-          broad_stbd: { weapon: 'heavy_rotary', group: 'secondary' },
+          dorsal_fore: { weapon: 'channeled_laser', group: 'steady' },
+          dorsal_mid: { weapon: 'repulsor_cone', group: 'secondary' },
+          broad_port: { weapon: 'railgun', group: 'primary' },
+          broad_stbd: { weapon: 'railgun', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -232,6 +250,15 @@
         shieldEnergyPerDamageMult: 1.22,
         frontArcDeltaDeg: -25
       },
+      quadShieldMods: {
+        front: 1.18,
+        left: 0.80,
+        right: 0.80,
+        rear: 0.72,
+        rechargeMult: 0.95,
+        downDuration: 5.0,
+        highEnginesSpeedMult: 1.35
+      },
       defaultSubsystems: {
         reactor: 'surge_capacitor',
         engine: 'high_speed',
@@ -256,18 +283,18 @@
           tail_gunner: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'plasma_mortar', group: 'primary' },
-          bow_stbd: { weapon: 'siege_torpedo', group: 'secondary' },
-          wing_port: { weapon: 'plasma_cannon', group: 'primary' },
-          wing_stbd: { weapon: 'plasma_cannon', group: 'primary' },
+          bow_port: { weapon: 'siege_torpedo', group: 'primary' },
+          bow_stbd: { weapon: 'gravity_vortex', group: 'secondary' },
+          wing_port: { weapon: 'plasma_cannon', group: 'steady' },
+          wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'shrapnel_cone', group: 'auto' },
           stern_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'siphon_tether', group: 'primary' },
-          dorsal_mid: { weapon: 'plasma_mortar', group: 'primary' },
-          broad_port: { weapon: 'mlrs_barrage', group: 'secondary' },
-          broad_stbd: { weapon: 'mlrs_barrage', group: 'secondary' },
+          dorsal_fore: { weapon: 'heavy_rotary', group: 'steady' },
+          dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
+          broad_port: { weapon: 'siege_torpedo', group: 'primary' },
+          broad_stbd: { weapon: 'siege_torpedo', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
@@ -319,6 +346,15 @@
         shieldEnergyPerDamageMult: 1.0,
         frontArcDeltaDeg: -10
       },
+      quadShieldMods: {
+        front: 1.05,
+        left: 1.0,
+        right: 1.0,
+        rear: 0.90,
+        rechargeMult: 1.0,
+        downDuration: 5.0,
+        highEnginesSpeedMult: 1.25
+      },
       defaultSubsystems: {
         reactor: 'balanced',
         engine: 'agile',
@@ -344,17 +380,17 @@
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_mortar', group: 'primary' },
-          bow_stbd: { weapon: 'flak_cannon', group: 'secondary' },
-          wing_port: { weapon: 'plasma_cannon', group: 'primary' },
-          wing_stbd: { weapon: 'plasma_cannon', group: 'primary' },
+          bow_stbd: { weapon: 'mlrs_barrage', group: 'secondary' },
+          wing_port: { weapon: 'plasma_cannon', group: 'steady' },
+          wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'plasma_mortar', group: 'primary' },
-          dorsal_mid: { weapon: 'repulsor_cone', group: 'primary' },
-          broad_port: { weapon: 'flak_cannon', group: 'secondary' },
-          broad_stbd: { weapon: 'flak_cannon', group: 'secondary' },
+          dorsal_fore: { weapon: 'plasma_battery', group: 'steady' },
+          dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
+          broad_port: { weapon: 'plasma_mortar', group: 'primary' },
+          broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -405,12 +441,13 @@
   }
 
   /**
-   * Applies faction hull, thruster, shield, and thermal identity cleanly onto a ship def copy.
+   * Applies faction hull, thruster, 4-quadrant shield, and thermal identity cleanly onto a ship def copy.
    */
   function applyFactionToDef(shipDef, factionId) {
     const f = getFaction(factionId);
     if (!shipDef || !f || shipDef.isFreighter) return shipDef;
     const m = f.hullMods || {};
+    const qm = f.quadShieldMods || {};
     const out = Object.assign({}, shipDef);
     out.factionId = f.id;
     out.factionName = f.name;
@@ -438,6 +475,19 @@
           left: Math.round((da.left || 0) * sideMult),
           right: Math.round((da.right || 0) * sideMult),
           rear: Math.round((da.rear || 0) * sideMult)
+        });
+      }
+      if (shipDef.quadShields) {
+        const qs = shipDef.quadShields;
+        out.quadShields = Object.assign({}, qs, {
+          front: Math.round((qs.front || 100) * (qm.front || 1)),
+          left: Math.round((qs.left || 90) * (qm.left || 1)),
+          right: Math.round((qs.right || 90) * (qm.right || 1)),
+          rear: Math.round((qs.rear || 70) * (qm.rear || 1)),
+          rechargePoolPerSec: Number(((qs.rechargePoolPerSec || 28) * (qm.rechargeMult || 1)).toFixed(2)),
+          downDuration: qm.downDuration !== undefined ? qm.downDuration : qs.downDuration || 5.0,
+          highEnginesSpeedMult:
+            qm.highEnginesSpeedMult !== undefined ? qm.highEnginesSpeedMult : qs.highEnginesSpeedMult || 1.25
         });
       }
     }

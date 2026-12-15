@@ -4,14 +4,16 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const GROUP_COLORS = {
-    primary: '#4cc9f0',
-    secondary: '#52e5b7',
-    auto: '#f4b942'
+    primary: '#fde047',
+    secondary: '#38bdf8',
+    steady: '#fb923c',
+    auto: '#52e5b7'
   };
 
   const GROUP_LABELS = {
     primary: 'LMB',
     secondary: 'RMB',
+    steady: 'STEADY',
     auto: 'AUTO'
   };
 
@@ -1337,10 +1339,15 @@
       this.elPlayerHullText = document.getElementById('player-hull-text');
       this.elPlayerHullFill = document.getElementById('player-hull-fill');
       this.elPlayerHullDrain = document.getElementById('player-hull-drain');
+      this.elPlayerEnergyGroup = document.getElementById('player-energy-group');
       this.elPlayerEnergyText = document.getElementById('player-energy-text');
       this.elPlayerEnergyFill = document.getElementById('player-energy-fill');
       this.elPlayerShieldLabel = document.getElementById('player-shield-label');
       this.elReactorTag = document.getElementById('reactor-state-tag');
+      this.elPlayerQuadRow = document.getElementById('player-quad-row');
+      this.elPlayerShieldCanvas = document.getElementById('player-shield-canvas');
+      this.elPlayerQuadSummary = document.getElementById('player-quad-summary');
+      this.elPlayerQuadState = document.getElementById('player-quad-state');
       this.elPlayerHeatText = document.getElementById('player-heat-text');
       this.elPlayerHeatFill = document.getElementById('player-heat-fill');
       this.elHeatTag = document.getElementById('heat-state-tag');
@@ -4480,7 +4487,7 @@
       };
     }
 
-    /** Build bottom-center HUD weapon cards (2-slot Fighter OR LMB / RMB / [T] AUTO Warship strip) */
+    /** Build bottom-center HUD weapon cards (2-slot Fighter OR Role-Button LMB / RMB / STEADY & PD Warship strip) */
     bindPlayerWeapons(playerShip) {
       this.elWeaponSlots.innerHTML = '';
       this.weaponSlotRefs = [];
@@ -4491,15 +4498,21 @@
         this.elShieldChip.classList.toggle('hidden', isShieldFree);
       }
       if (this.elShieldName && playerShip && playerShip.def && !isShieldFree) {
-        const arcTotalDeg =
-          playerShip.def.frontArcTotalDeg ||
-          Math.round(playerShip.def.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
-        this.elShieldName.textContent = `FRONT SHIELD ${arcTotalDeg}°`;
+        if (playerShip.hasQuadShields) {
+          this.elShieldName.textContent = 'BALANCED';
+        } else {
+          const arcTotalDeg =
+            playerShip.def.frontArcTotalDeg ||
+            Math.round(playerShip.def.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
+          this.elShieldName.textContent = `FRONT SHIELD ${arcTotalDeg}°`;
+        }
       }
       if (this.elCtrlQ) {
         this.elCtrlQ.classList.toggle('hidden', isShieldFree);
         if (!isShieldFree) {
-          this.elCtrlQ.innerHTML = '<kbd>Q</kbd> Front Shield';
+          this.elCtrlQ.innerHTML = playerShip && playerShip.hasQuadShields
+            ? '<kbd>Q</kbd> Power Shift'
+            : '<kbd>Q</kbd> Front Shield';
         }
       }
 
@@ -4514,11 +4527,32 @@
       if (isWarship) {
         const primarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'primary');
         const secondarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary');
+        const steadySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'steady');
         const autoSlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'auto');
 
-        const makeGroupCard = (hotkey, extraClass, summary, isAuto) => {
+        const portBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_port');
+        const stbdBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_stbd');
+        const isMirroredBroadside = Boolean(portBroad && stbdBroad);
+
+        const makeGroupCard = (hotkey, extraClass, summary, isAuto, mirrored) => {
           const card = document.createElement('div');
           card.className = `weapon-slot ${extraClass}`;
+          const barHtml = mirrored
+            ? `
+            <div class="weapon-split-bars">
+              <div class="weapon-split-cell">
+                <div class="weapon-split-label" data-side="port"><span>PORT</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-track"><div class="weapon-split-fill" data-side="port"></div></div>
+              </div>
+              <div class="weapon-split-cell">
+                <div class="weapon-split-label" data-side="stbd"><span>STBD</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-track"><div class="weapon-split-fill" data-side="stbd"></div></div>
+              </div>
+            </div>`
+            : `
+            <div class="weapon-cd-track">
+              <div class="weapon-cd-fill"></div>
+            </div>`;
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">${hotkey}</span>
@@ -4531,9 +4565,7 @@
             <div class="weapon-role-row">
               <span class="weapon-role">${summary.role}</span>
             </div>
-            <div class="weapon-cd-track">
-              <div class="weapon-cd-fill"></div>
-            </div>
+            ${barHtml}
           `;
           this.elWeaponSlots.appendChild(card);
           return {
@@ -4542,35 +4574,57 @@
             costEl: card.querySelector('.weapon-cost'),
             roleEl: card.querySelector('.weapon-role'),
             baseRole: summary.role,
-            cdFill: card.querySelector('.weapon-cd-fill')
+            cdFill: card.querySelector('.weapon-cd-fill'),
+            portFill: card.querySelector('.weapon-split-fill[data-side="port"]'),
+            stbdFill: card.querySelector('.weapon-split-fill[data-side="stbd"]'),
+            portLabel: card.querySelector('.weapon-split-label[data-side="port"]'),
+            stbdLabel: card.querySelector('.weapon-split-label[data-side="stbd"]'),
+            portStatus: card.querySelector('.weapon-split-label[data-side="port"] .split-status'),
+            stbdStatus: card.querySelector('.weapon-split-label[data-side="stbd"] .split-status')
           };
         };
 
-        const floorPct = Math.round((playerShip.autoSafetyFloor || 0) * 100);
-        const pRef = makeGroupCard('LMB / SPACE', '', this._summarizeGroup(primarySlots), false);
-        const sRef = makeGroupCard(
-          'RMB / F',
-          'slot-secondary-hud',
-          this._summarizeGroup(secondarySlots),
+        const pSummary = this._summarizeGroup(primarySlots);
+        const sSummary = this._summarizeGroup(secondarySlots);
+        const pHotkey = isMirroredBroadside ? 'LMB · BROADSIDES' : 'LMB · HEAVY';
+        const sHotkey = 'RMB · TACTICAL';
+        const pRef = makeGroupCard(pHotkey, '', pSummary, false, isMirroredBroadside);
+        const sRef = makeGroupCard(sHotkey, 'slot-secondary-hud', sSummary, false, false);
+
+        // Combine STEADY auto-turrets + AUTO PD cleanly into the 3rd card
+        const steadySummary = steadySlots.length > 0 ? this._summarizeGroup(steadySlots) : null;
+        const autoSummary = this._summarizeGroup(autoSlots);
+        const combinedAutoSummary = steadySummary
+          ? {
+              name: steadySummary.name,
+              role: `STEADY AUTO · ${autoSlots.length}× PD`,
+              cost: '',
+              pill: ''
+            }
+          : autoSummary;
+        const aRef = makeGroupCard(
+          steadySummary ? 'STEADY & [T] PD' : '[T] AUTO ON',
+          'slot-auto-hud',
+          combinedAutoSummary,
+          true,
           false
         );
-        const aSummary = this._summarizeGroup(autoSlots);
-        const aRef = makeGroupCard(
-          `[T] AUTO ON (${floorPct}%)`,
-          'slot-auto-hud',
-          aSummary,
-          true
-        );
 
-        aRef.card.title = 'Click or press T to toggle AUTO Turrets live';
+        aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
         aRef.card.addEventListener('click', () => {
           if (this.callbacks.onToggleAutoLive) this.callbacks.onToggleAutoLive();
         });
 
         this.corvetteHudRefs = {
-          primary: { ref: pRef, slots: primarySlots },
+          primary: {
+            ref: pRef,
+            slots: primarySlots,
+            isMirroredBroadside,
+            portSlot: portBroad || null,
+            stbdSlot: stbdBroad || null
+          },
           secondary: { ref: sRef, slots: secondarySlots },
-          auto: { ref: aRef, slots: autoSlots }
+          auto: { ref: aRef, slots: steadySlots.concat(autoSlots), hasSteady: steadySlots.length > 0 }
         };
         return;
       }
@@ -7437,69 +7491,138 @@
       this.elPlayerHullFill.classList.toggle('warn', pHullPct <= 0.55 && pHullPct > 0.28);
       this.elPlayerHullFill.classList.toggle('critical', pHullPct <= 0.28);
 
-      // Dedicated Star-Trek SHIELDS bar on warships (or AFTERBURNER bar on shield-free Fighters & Bombers)
+      // Dedicated 4-Quadrant Shield+Armor Schematic on Warships (flat AFTERBURNER bar on Fighters/Bombers)
       const playerHasShield = !(player.def && player.def.hasShield === false);
+      const playerHasQuad = Boolean(player.hasQuadShields && player.shields);
       const boostPct = HB.Math.clamp(
         (player.boostFuel !== undefined ? player.boostFuel : player.energy) /
           Math.max(1, player.maxBoostFuel || 100),
         0,
         1
       );
-      if (this.elPlayerShieldLabel) {
-        this.elPlayerShieldLabel.textContent = playerHasShield ? 'SHIELDS' : 'AFTERBURNER';
+
+      if (this.elPlayerQuadRow) {
+        this.elPlayerQuadRow.classList.toggle('hidden', !playerHasQuad);
       }
-      this.elPlayerEnergyFill.classList.remove('overload', 'is-hot', 'is-overheat', 'is-shield', 'is-strained', 'is-critical', 'is-boost');
-      this.elReactorTag.className = 'reactor-tag';
+      if (this.elPlayerEnergyGroup) {
+        this.elPlayerEnergyGroup.classList.toggle('hidden', playerHasQuad);
+      }
 
-      if (playerHasShield) {
-        const pShieldPct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
-        const pctInt = Math.round(pShieldPct * 100);
-        const isBlown = (player.shieldRebootTimer || 0) > 0;
-        const isCritical = !isBlown && pShieldPct <= 0.25;
-        const isStrained = !isBlown && pShieldPct <= 0.55 && pShieldPct > 0.25;
-
-        this.elPlayerEnergyText.textContent = isBlown
-          ? `DOWN · ${player.shieldRebootTimer.toFixed(1)}s`
-          : `${pctInt}%`;
-        this.elPlayerEnergyFill.style.width = `${(pShieldPct * 100).toFixed(1)}%`;
-        this.elPlayerEnergyFill.classList.add(
-          isBlown || isCritical ? 'is-critical' : isStrained ? 'is-strained' : 'is-shield'
-        );
-
-        if (isBlown) {
-          this.elReactorTag.textContent = `BLOWN ${player.shieldRebootTimer.toFixed(1)}s`;
-          this.elReactorTag.classList.add('overheat');
-        } else if (isCritical) {
-          this.elReactorTag.textContent = 'CRITICAL!';
-          this.elReactorTag.classList.add('overheat');
-        } else if (isStrained) {
-          this.elReactorTag.textContent = 'STRAINED';
-          this.elReactorTag.classList.add('running-hot');
-        } else if (player.energy < player.maxEnergy - 0.5 && player.energyRegenDelayTimer <= 0) {
-          this.elReactorTag.textContent = 'CHARGING';
-          this.elReactorTag.classList.add('is-shield');
-        } else {
-          this.elReactorTag.textContent = 'NOMINAL';
-          this.elReactorTag.classList.add('is-shield');
+      if (playerHasQuad) {
+        const s = player.shields;
+        if (this.elPlayerShieldCanvas) {
+          this._drawQuadShipSchematic(this.elPlayerShieldCanvas, player);
+        }
+        const fmtQuad = (k, lbl) => {
+          if ((s.downTimers[k] || 0) > 0) return `${lbl} DN`;
+          return `${lbl} ${Math.round(player.getQuadShieldRatio(k) * 100)}%`;
+        };
+        if (this.elPlayerQuadSummary) {
+          this.elPlayerQuadSummary.textContent =
+            `${fmtQuad('front', 'F')} · ${fmtQuad('left', 'P')} · ${fmtQuad('right', 'S')} · ${fmtQuad('rear', 'A')}`;
+        }
+        if (this.elPlayerQuadState) {
+          const alerts = [];
+          const qLabels = [
+            { k: 'front', n: 'FORE' },
+            { k: 'left', n: 'PORT' },
+            { k: 'right', n: 'STBD' },
+            { k: 'rear', n: 'AFT' }
+          ];
+          for (let qi = 0; qi < qLabels.length; qi++) {
+            const dt = s.downTimers[qLabels[qi].k] || 0;
+            if (dt > 0) alerts.push(`${qLabels[qi].n} DOWN ${dt.toFixed(1)}s`);
+          }
+          if (alerts.length === 0) {
+            for (let qi = 0; qi < qLabels.length; qi++) {
+              const r = player.getQuadShieldRatio(qLabels[qi].k);
+              if (r <= 0.25) alerts.push(`${qLabels[qi].n} CRIT`);
+            }
+          }
+          if (player.hasDirectionalArmor && player.armor) {
+            const a = player.armor;
+            if (a.front <= 0) alerts.push('FORE ARMOR BREACHED');
+            else if (a.left <= 0) alerts.push('PORT ARMOR BREACHED');
+            else if (a.right <= 0) alerts.push('STBD ARMOR BREACHED');
+            else if (a.rear <= 0) alerts.push('AFT ARMOR BREACHED');
+          }
+          const hasAlerts = alerts.length > 0;
+          this.elPlayerQuadState.classList.toggle('has-alerts', hasAlerts);
+          this.elPlayerQuadState.textContent = hasAlerts
+            ? alerts.slice(0, 2).join(' · ')
+            : 'ALL SHIELDS NOMINAL';
         }
       } else {
-        const boostInt = Math.round(boostPct * 100);
-        this.elPlayerEnergyText.textContent = `${boostInt}%`;
-        this.elPlayerEnergyFill.style.width = `${(boostPct * 100).toFixed(1)}%`;
-        this.elPlayerEnergyFill.classList.add('is-boost');
-        if (player.boosting) {
-          this.elReactorTag.textContent = 'BURNING';
-          this.elReactorTag.classList.add('running-hot');
-        } else if (boostInt < 99) {
-          this.elReactorTag.textContent = 'CHARGING';
+        if (this.elPlayerShieldLabel) {
+          this.elPlayerShieldLabel.textContent = playerHasShield ? 'SHIELDS' : 'AFTERBURNER';
+        }
+        this.elPlayerEnergyFill.classList.remove('overload', 'is-hot', 'is-overheat', 'is-shield', 'is-strained', 'is-critical', 'is-boost');
+        this.elReactorTag.className = 'reactor-tag';
+
+        if (playerHasShield) {
+          const pShieldPct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
+          const pctInt = Math.round(pShieldPct * 100);
+          const isDown = (player.shieldRebootTimer || 0) > 0;
+          const isCritical = !isDown && pShieldPct <= 0.25;
+          const isStrained = !isDown && pShieldPct <= 0.55 && pShieldPct > 0.25;
+
+          this.elPlayerEnergyText.textContent = isDown
+            ? `DOWN · ${player.shieldRebootTimer.toFixed(1)}s`
+            : `${pctInt}%`;
+          this.elPlayerEnergyFill.style.width = `${(pShieldPct * 100).toFixed(1)}%`;
+          this.elPlayerEnergyFill.classList.add(
+            isDown || isCritical ? 'is-critical' : isStrained ? 'is-strained' : 'is-shield'
+          );
+
+          if (isDown) {
+            this.elReactorTag.textContent = `DOWN ${player.shieldRebootTimer.toFixed(1)}s`;
+            this.elReactorTag.classList.add('overheat');
+          } else if (isCritical) {
+            this.elReactorTag.textContent = 'CRITICAL!';
+            this.elReactorTag.classList.add('overheat');
+          } else if (isStrained) {
+            this.elReactorTag.textContent = 'STRAINED';
+            this.elReactorTag.classList.add('running-hot');
+          } else {
+            this.elReactorTag.textContent = 'NOMINAL';
+            this.elReactorTag.classList.add('is-shield');
+          }
         } else {
-          this.elReactorTag.textContent = 'READY';
+          const boostInt = Math.round(boostPct * 100);
+          this.elPlayerEnergyText.textContent = `${boostInt}%`;
+          this.elPlayerEnergyFill.style.width = `${(boostPct * 100).toFixed(1)}%`;
+          this.elPlayerEnergyFill.classList.add('is-boost');
+          if (player.boosting) {
+            this.elReactorTag.textContent = 'BURNING';
+            this.elReactorTag.classList.add('running-hot');
+          } else if (boostInt < 99) {
+            this.elReactorTag.textContent = 'CHARGING';
+          } else {
+            this.elReactorTag.textContent = 'READY';
+          }
         }
       }
 
-      // [Q] 4-State Naval Shield Posture Chip (90° Focused / 180° Front / 240° Wide / OFF Engines Overdrive)
+      // [Q] 3-State Power Shift Chip (HIGH SHIELDS / BALANCED / HIGH ENGINES)
       if (!playerHasShield) {
         this.elShieldChip.className = 'sys-chip hidden';
+      } else if (playerHasQuad) {
+        const sCfg = player.getShieldModeConfig();
+        this.elShieldChip.className = 'sys-chip';
+        if (sCfg.id === 'high_shields') {
+          this.elShieldChip.classList.add('active-shield');
+          if (this.elShieldName) this.elShieldName.textContent = 'HIGH SHIELDS';
+          this.elShieldState.textContent = '-25% SPD · +60% CHG';
+        } else if (sCfg.id === 'high_engines') {
+          this.elShieldChip.classList.add('active-boost');
+          if (this.elShieldName) this.elShieldName.textContent = 'HIGH ENGINES';
+          const spdPct = Math.round(((sCfg.speedMult || 1.25) - 1) * 100);
+          this.elShieldState.textContent = `+${spdPct}% SPD · THIN SHD`;
+        } else {
+          this.elShieldChip.classList.add('active-shield');
+          if (this.elShieldName) this.elShieldName.textContent = 'BALANCED';
+          this.elShieldState.textContent = '100% SPD · 100% SHD';
+        }
       } else {
         const sCfg =
           typeof player.getShieldModeConfig === 'function'
@@ -7510,16 +7633,10 @@
           this.elShieldName.textContent = sCfg.label;
         }
         if ((player.shieldRebootTimer || 0) > 0) {
-          this.elShieldState.textContent = `LOCKED ${player.shieldRebootTimer.toFixed(1)}s`;
-        } else if (player.shieldMode === 'off') {
-          this.elShieldChip.classList.add('active-boost');
-          this.elShieldState.textContent = 'OVERDRIVE';
+          this.elShieldState.textContent = `DOWN ${player.shieldRebootTimer.toFixed(1)}s`;
         } else if (player.shieldActive) {
           this.elShieldChip.classList.add('active-shield');
-          this.elShieldState.textContent =
-            sCfg.id === 'focused' ? 'FOCUSED -35%' : sCfg.id === 'wide' ? 'WIDE +40%' : 'ACTIVE';
-        } else if (player.energy < player.def.shieldMinActivateEnergy) {
-          this.elShieldState.textContent = 'RECHARGING';
+          this.elShieldState.textContent = 'ACTIVE';
         } else {
           this.elShieldState.textContent = 'STANDBY';
         }
@@ -7559,20 +7676,56 @@
         }
       }
 
-      // Weapon Slots Update (Corvette/Bomber/Frigate 3-group strip vs Fighter 2-slot strip)
+      // Weapon Slots Update (Role-Button Warship Strip vs Fighter 2-Slot Strip)
       if (this.corvetteHudRefs) {
+        const updateSplitSide = (slot, fillEl, labelEl, statusEl) => {
+          if (!slot || !fillEl) return;
+          if (slot.offline) {
+            const rb = Math.round((slot.rebootProgress || 0) * 100);
+            fillEl.style.width = `${rb}%`;
+            fillEl.classList.add('is-offline');
+            fillEl.classList.remove('is-reloading');
+            if (labelEl) labelEl.classList.add('is-reloading');
+            if (statusEl) statusEl.textContent = 'OFF';
+            return;
+          }
+          fillEl.classList.remove('is-offline');
+          if (slot.charge) {
+            const p = HB.Math.clamp(slot.charge.elapsed / Math.max(slot.charge.duration, 0.001), 0, 1);
+            fillEl.style.width = `${(p * 100).toFixed(1)}%`;
+            fillEl.classList.remove('is-reloading');
+            if (labelEl) labelEl.classList.remove('is-reloading');
+            if (statusEl) statusEl.textContent = 'CHG';
+          } else if ((slot.cooldownTimer || 0) > 0.02) {
+            const p = HB.Math.clamp(1 - slot.cooldownTimer / Math.max(slot.def.cooldown || 1, 0.01), 0, 1);
+            fillEl.style.width = `${(p * 100).toFixed(1)}%`;
+            fillEl.classList.add('is-reloading');
+            if (labelEl) labelEl.classList.add('is-reloading');
+            if (statusEl) statusEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
+          } else {
+            fillEl.style.width = '100%';
+            fillEl.classList.remove('is-reloading');
+            if (labelEl) labelEl.classList.remove('is-reloading');
+            if (statusEl) statusEl.textContent = 'RDY';
+          }
+        };
+
         const updateGroup = (entry) => {
           const { ref, slots } = entry;
           if (!slots || slots.length === 0) {
-            ref.cdFill.style.width = '0%';
+            if (ref.cdFill) ref.cdFill.style.width = '0%';
             return;
           }
+          if (entry.isMirroredBroadside) {
+            updateSplitSide(entry.portSlot, ref.portFill, ref.portLabel, ref.portStatus);
+            updateSplitSide(entry.stbdSlot, ref.stbdFill, ref.stbdLabel, ref.stbdStatus);
+          }
+
           let anyCharging = false;
           let chargePct = 0;
           let anyBeam = false;
           let anyTether = false;
           let maxReady = 0;
-          let minCost = Infinity;
           let offlineCount = 0;
           let maxReboot = 0;
 
@@ -7599,8 +7752,6 @@
                   ? HB.Math.clamp(1 - sl.cooldownTimer / sl.def.cooldown, 0, 1)
                   : 1;
             if (r > maxReady) maxReady = r;
-            const slotEnCost = sl.def.zeroEnergy ? 0 : sl.def.energyCost || 0;
-            if (slotEnCost < minCost) minCost = slotEnCost;
           }
 
           const allOffline = offlineCount >= slots.length;
@@ -7611,10 +7762,7 @@
           ref.card.classList.toggle('charging', !allOffline && anyCharging);
           ref.card.classList.toggle('firing-beam', !allOffline && anyBeam);
           ref.card.classList.toggle('firing-tether', !allOffline && anyTether);
-          ref.card.classList.toggle(
-            'low-energy',
-            !allOffline && !anyCharging && !anyBeam && !anyTether && minCost > 0 && player.energy < minCost
-          );
+          ref.card.classList.remove('low-energy');
 
           if (ref.roleEl) {
             if (allOffline) {
@@ -7627,21 +7775,25 @@
             }
           }
 
-          if (allOffline) {
-            ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
-          } else if (anyCharging) {
-            ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
-          } else if (anyBeam || anyTether) {
-            let maxHeatRemain = 0;
-            for (let i = 0; i < slots.length; i++) {
-              const s = slots[i];
-              if (s.beamActive || s.tetherActive || (s.beamHeat || 0) > 0) {
-                maxHeatRemain = Math.max(maxHeatRemain, HB.Math.clamp(1 - (s.beamHeat || 0), 0, 1));
+          if (ref.cdFill) {
+            if (allOffline) {
+              ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
+            } else if (anyCharging) {
+              ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
+            } else if (anyBeam || anyTether) {
+              let maxRampOrHeat = 0;
+              for (let i = 0; i < slots.length; i++) {
+                const s = slots[i];
+                if (s.beamActive) {
+                  maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(s.beamRamp || 0, 0, 1));
+                } else if (s.tetherActive || (s.beamHeat || 0) > 0) {
+                  maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(1 - (s.beamHeat || 0), 0, 1));
+                }
               }
+              ref.cdFill.style.width = `${(maxRampOrHeat * 100).toFixed(1)}%`;
+            } else {
+              ref.cdFill.style.width = `${(maxReady * 100).toFixed(1)}%`;
             }
-            ref.cdFill.style.width = `${(maxHeatRemain * 100).toFixed(1)}%`;
-          } else {
-            ref.cdFill.style.width = `${(maxReady * 100).toFixed(1)}%`;
           }
         };
 
@@ -7649,11 +7801,16 @@
         updateGroup(this.corvetteHudRefs.secondary);
         updateGroup(this.corvetteHudRefs.auto);
 
-        // Live [T] AUTO ON / AUTO OFF indicator (0-EN PD weapons never stall on reactor energy!)
         const aRef = this.corvetteHudRefs.auto.ref;
         aRef.card.classList.toggle('auto-off', !player.autoEnabled);
         aRef.card.classList.toggle('auto-hold', false);
-        aRef.hotkeyEl.textContent = player.autoEnabled ? '[T] AUTO ON' : '[T] AUTO OFF';
+        aRef.hotkeyEl.textContent = this.corvetteHudRefs.auto.hasSteady
+          ? player.autoEnabled
+            ? 'STEADY & [T] PD ON'
+            : 'STEADY & [T] PD OFF'
+          : player.autoEnabled
+            ? '[T] AUTO ON'
+            : '[T] AUTO OFF';
       } else {
         let playerActiveMines = 0;
         if (world.projectiles) {
@@ -7901,19 +8058,34 @@
       this.elEnemyRange.textContent = `${range}m`;
 
       if (enemy.alive) {
-        const enemyExposedArc = enemy.classifyHitArc(player.body.x, player.body.y);
         if (enemy.isFreighter) {
           this.elEnemyAspect.textContent = 'CONVOY';
           this.elEnemyAspect.className = 'aspect-tag aspect-flank';
         } else if (!enemyHasShield) {
           this.elEnemyAspect.textContent = '';
           this.elEnemyAspect.className = 'aspect-tag hidden';
-        } else if (enemyExposedArc !== 'FRONT') {
-          this.elEnemyAspect.textContent = 'EXPOSED';
-          this.elEnemyAspect.className = 'aspect-tag aspect-flank';
+        } else if (enemy.hasQuadShields && enemy.shields) {
+          const facingKey = enemy.classifyArmorArc(player.body.x, player.body.y);
+          const facingUp = enemy.isShieldUpOnArc(facingKey);
+          const lbl =
+            facingKey === 'front' ? 'FORE' : facingKey === 'rear' ? 'AFT' : facingKey === 'left' ? 'PORT' : 'STBD';
+          if (facingUp) {
+            const pct = Math.round(enemy.getQuadShieldRatio(facingKey) * 100);
+            this.elEnemyAspect.textContent = `${lbl} SHD ${pct}%`;
+            this.elEnemyAspect.className = 'aspect-tag aspect-front';
+          } else {
+            this.elEnemyAspect.textContent = `${lbl} DOWN!`;
+            this.elEnemyAspect.className = 'aspect-tag aspect-flank';
+          }
         } else {
-          this.elEnemyAspect.textContent = enemy.shieldActive ? 'SHIELDED' : 'SHIELD ARC';
-          this.elEnemyAspect.className = 'aspect-tag aspect-front';
+          const enemyExposedArc = enemy.classifyHitArc(player.body.x, player.body.y);
+          if (enemyExposedArc !== 'FRONT') {
+            this.elEnemyAspect.textContent = 'EXPOSED';
+            this.elEnemyAspect.className = 'aspect-tag aspect-flank';
+          } else {
+            this.elEnemyAspect.textContent = enemy.shieldActive ? 'SHIELDED' : 'SHIELD ARC';
+            this.elEnemyAspect.className = 'aspect-tag aspect-front';
+          }
         }
         this.elEnemyState.textContent = world.enemyAI ? world.enemyAI.state : 'ACTIVE';
       } else {
@@ -7922,16 +8094,16 @@
         this.elEnemyState.textContent = enemy.dockedSafe ? 'SAFE' : 'OFFLINE';
       }
 
-      // Marked Target 4-Arc Directional Armor Schematic & Disabled Systems Readout (Corvettes & Frigates)
+      // Marked Target 4-Quadrant Shield + 4-Arc Directional Armor Schematic & Disabled Systems Readout
       if (this.elEnemyArmorRow) {
         const showArmor = Boolean(enemy.alive && enemy.hasDirectionalArmor && enemy.armor);
         this.elEnemyArmorRow.classList.toggle('hidden', !showArmor);
         if (showArmor) {
           const a = enemy.armor;
-          this._drawTargetArmorCanvas(enemy);
+          this._drawQuadShipSchematic(this.elEnemyArmorCanvas, enemy);
           if (this.elEnemyArmorSummary) {
             const arTag = a.armorRating > 0 ? ` · AR ${a.armorRating}` : '';
-            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · L ${Math.ceil(a.left)} · R ${Math.ceil(a.right)} · B ${Math.ceil(a.rear)}${arTag}`;
+            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · P ${Math.ceil(a.left)} · S ${Math.ceil(a.right)} · A ${Math.ceil(a.rear)}${arTag}`;
           }
           if (this.elEnemySysAlerts) {
             const alerts = [];
@@ -7963,10 +8135,9 @@
       }
     }
 
-    /** Draw compact 54x54 4-Arc Cardinal Armor & live [Q] Shield schematic for the currently marked enemy warship */
-    _drawTargetArmorCanvas(target) {
-      const canvas = this.elEnemyArmorCanvas;
-      if (!canvas || !target || !target.armor) return;
+    /** Draw compact 54x54 Outer 4-Quadrant Shields + Inner 4-Arc Armor schematic (reused for Player & Marked Enemy) */
+    _drawQuadShipSchematic(canvas, target) {
+      if (!canvas || !target) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
@@ -7976,14 +8147,44 @@
       const cy = h * 0.52;
       const up = -Math.PI * 0.5;
       const a = target.armor;
-      const fh = a.frontHalfRad || 35 * HB.Math.DEG_TO_RAD;
-      const rh = a.rearHalfRad || 35 * HB.Math.DEG_TO_RAD;
-      const gap = 0.08;
+      const fh = (a && a.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+      const rh = (a && a.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+      const gap = 0.09;
 
       ctx.clearRect(0, 0, w, h);
 
-      // Outer live [Q] Shield arc (90° / 180° / 240° / hidden when OFF)
-      if (target.def && target.def.hasShield !== false) {
+      const arcs = [
+        { key: 'front', s: -fh + gap, e: fh - gap },
+        { key: 'right', s: fh + gap, e: Math.PI - rh - gap },
+        { key: 'rear', s: Math.PI - rh + gap, e: Math.PI + rh - gap },
+        { key: 'left', s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
+      ];
+
+      // Outer Ring: 4-Quadrant Shields (scales thickness by [Q] Power Shift!)
+      if (target.hasQuadShields && target.shields) {
+        const s = target.shields;
+        const thick = HB.Math.clamp(target.shieldThicknessVisual || 1.0, 0.5, 1.6);
+        const lineW = 2.6 * thick;
+        for (let i = 0; i < arcs.length; i++) {
+          const sp = arcs[i];
+          const isDown = (s.downTimers[sp.key] || 0) > 0 || (s[sp.key] || 0) <= 0;
+          const pct = target.getQuadShieldRatio(sp.key);
+          ctx.save();
+          ctx.lineCap = 'round';
+          if (isDown) {
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([2.5, 2.5]);
+          } else {
+            ctx.strokeStyle = pct <= 0.25 ? '#ff6b5a' : pct <= 0.55 ? '#fbbf24' : '#38bdf8';
+            ctx.lineWidth = lineW;
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (target.def && target.def.hasShield !== false) {
         const shHalf =
           typeof target.getActiveShieldHalfAngle === 'function'
             ? target.getActiveShieldHalfAngle()
@@ -7999,42 +8200,48 @@
         }
       }
 
-      // 4 Cardinal armor segments (nose UP — Mint >60%, Amber thinning, Dashed Red breached!)
-      const segs = [
-        { val: a.front, max: a.maxFront, s: -fh + gap, e: fh - gap },
-        { val: a.right, max: a.maxRight, s: fh + gap, e: Math.PI - rh - gap },
-        { val: a.rear, max: a.maxRear, s: Math.PI - rh + gap, e: Math.PI + rh - gap },
-        { val: a.left, max: a.maxLeft, s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
-      ];
-      for (let i = 0; i < segs.length; i++) {
-        const sp = segs[i];
-        const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
-        ctx.save();
-        if (pct <= 0) {
-          ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
-          ctx.lineWidth = 2.2;
-          ctx.setLineDash([3, 3]);
-        } else {
-          ctx.strokeStyle = pct > 0.6 ? '#52e5b7' : '#fbbf24';
-          ctx.lineWidth = 4.2;
+      // Inner Ring: 4 Cardinal Armor Plates (Mint >60%, Amber thinning, Dashed Red breached)
+      if (a) {
+        const armorVals = [
+          { val: a.front, max: a.maxFront, s: arcs[0].s, e: arcs[0].e },
+          { val: a.right, max: a.maxRight, s: arcs[1].s, e: arcs[1].e },
+          { val: a.rear, max: a.maxRear, s: arcs[2].s, e: arcs[2].e },
+          { val: a.left, max: a.maxLeft, s: arcs[3].s, e: arcs[3].e }
+        ];
+        for (let i = 0; i < armorVals.length; i++) {
+          const sp = armorVals[i];
+          const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
+          ctx.save();
+          if (pct <= 0) {
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([3, 3]);
+          } else {
+            ctx.strokeStyle = pct > 0.6 ? '#52e5b7' : '#fbbf24';
+            ctx.lineWidth = 3.8;
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, 15.5, up + sp.s, up + sp.e);
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.beginPath();
-        ctx.arc(cx, cy, 16, up + sp.s, up + sp.e);
-        ctx.stroke();
-        ctx.restore();
       }
 
-      // Tiny upward-pointing warship triangle silhouette in center
+      // Center upward-pointing warship silhouette
       ctx.save();
-      ctx.fillStyle = target.coreStrain ? '#fb923c' : '#94a3b8';
+      ctx.fillStyle = target.coreStrain ? '#fb923c' : target.isPlayer ? '#e2e8f0' : '#94a3b8';
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 8);
-      ctx.lineTo(cx + 6, cy + 7);
-      ctx.lineTo(cx, cy + 4);
-      ctx.lineTo(cx - 6, cy + 7);
+      ctx.moveTo(cx, cy - 7.5);
+      ctx.lineTo(cx + 5.5, cy + 6.5);
+      ctx.lineTo(cx, cy + 3.5);
+      ctx.lineTo(cx - 5.5, cy + 6.5);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+    }
+
+    _drawTargetArmorCanvas(target) {
+      this._drawQuadShipSchematic(this.elEnemyArmorCanvas, target);
     }
   }
 

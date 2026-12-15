@@ -6458,18 +6458,102 @@
       return this._findNearestHostileFor(player);
     }
 
-    /** Star-Trek style one-shot bridge alerts when player warship shields cross 50%, 25%, or collapse */
+    /** Star-Trek style one-shot bridge alerts when player warship shields cross 50%, 25%, or SHIELDS DOWN */
     _updatePlayerShieldAlerts(player) {
       if (!player || !player.alive || (player.def && player.def.hasShield === false)) return;
-      const pct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
-      const blown = (player.shieldRebootTimer || 0) > 0;
 
-      // Hysteresis reset once shields recover cleanly
+      if (player.hasQuadShields && player.shields) {
+        const s = player.shields;
+        const quads = [
+          { key: 'front', label: 'FORE' },
+          { key: 'left', label: 'PORT' },
+          { key: 'right', label: 'STBD' },
+          { key: 'rear', label: 'AFT' }
+        ];
+        for (let i = 0; i < quads.length; i++) {
+          const q = quads[i];
+          const k = q.key;
+          const pct = player.getQuadShieldRatio(k);
+          const isDown = (s.downTimers[k] || 0) > 0;
+          let st = s.warnState[k] || 0;
+
+          // Hysteresis reset once quadrant recovers cleanly
+          if (!isDown && pct >= 0.65) {
+            s.warnState[k] = 0;
+            continue;
+          } else if (!isDown && pct >= 0.35 && st >= 2) {
+            s.warnState[k] = 1;
+            continue;
+          } else if (!isDown && pct > 0 && st >= 3) {
+            s.warnState[k] = 2;
+            continue;
+          }
+
+          if (isDown && st < 3) {
+            s.warnState[k] = 3;
+            if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+              this.hud.showCombatRadioToast(
+                {
+                  speaker: 'TACTICAL',
+                  role: 'SHIELDS',
+                  color: '#ff5a5f',
+                  text: `${q.label} shields down! Rotate fresh facing (${s.downTimers[k].toFixed(1)}s).`
+                },
+                3.0
+              );
+            }
+          } else if (!isDown && pct <= 0.25 && pct > 0 && st < 2) {
+            s.warnState[k] = 2;
+            if (this.effects) {
+              this.effects.spawnCallout(
+                player.body.x,
+                player.body.y - player.body.radius - 16,
+                `${q.label} SHIELDS CRITICAL!`,
+                '#ff5a5f',
+                1.1
+              );
+            }
+            if (this.audio && typeof this.audio.playShieldWarning === 'function') {
+              this.audio.playShieldWarning(25);
+            }
+            if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+              this.hud.showCombatRadioToast(
+                {
+                  speaker: 'TACTICAL',
+                  role: 'SHIELDS',
+                  color: '#ff5a5f',
+                  text: `${q.label} shields critical (${Math.round(pct * 100)}%) — angle fresh quadrant!`
+                },
+                2.6
+              );
+            }
+          } else if (!isDown && pct <= 0.50 && pct > 0.25 && st < 1) {
+            s.warnState[k] = 1;
+            if (this.effects) {
+              this.effects.spawnCallout(
+                player.body.x,
+                player.body.y - player.body.radius - 16,
+                `${q.label} SHIELDS AT 50%!`,
+                '#fbbf24',
+                1.0
+              );
+            }
+            if (this.audio && typeof this.audio.playShieldWarning === 'function') {
+              this.audio.playShieldWarning(50);
+            }
+          }
+        }
+        return;
+      }
+
+      const pct = HB.Math.clamp(player.energy / Math.max(1, player.maxEnergy), 0, 1);
+      const isDown = (player.shieldRebootTimer || 0) > 0;
+
       if (pct >= 0.65) player._shieldWarn50 = false;
       if (pct >= 0.35) player._shieldWarn25 = false;
-      if (!blown && player.shieldActive) player._shieldWarnDown = false;
+      if (!isDown && player.shieldActive) player._shieldWarnDown = false;
 
-      if (blown && !player._shieldWarnDown) {
+      if (isDown && !player._shieldWarnDown) {
         player._shieldWarnDown = true;
         player._shieldWarn50 = true;
         player._shieldWarn25 = true;
@@ -6484,7 +6568,7 @@
             3.2
           );
         }
-      } else if (!blown && pct <= 0.25 && pct > 0 && !player._shieldWarn25) {
+      } else if (!isDown && pct <= 0.25 && pct > 0 && !player._shieldWarn25) {
         player._shieldWarn25 = true;
         player._shieldWarn50 = true;
         if (this.effects) {
@@ -6493,35 +6577,13 @@
         if (this.audio && typeof this.audio.playShieldWarning === 'function') {
           this.audio.playShieldWarning(25);
         }
-        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
-          this.hud.showCombatRadioToast(
-            {
-              speaker: 'TACTICAL',
-              role: 'SHIELDS',
-              color: '#ff5a5f',
-              text: `Shields critical (${Math.round(pct * 100)}%) — barrier buckling!`
-            },
-            2.8
-          );
-        }
-      } else if (!blown && pct <= 0.50 && pct > 0.25 && !player._shieldWarn50) {
+      } else if (!isDown && pct <= 0.50 && pct > 0.25 && !player._shieldWarn50) {
         player._shieldWarn50 = true;
         if (this.effects) {
           this.effects.spawnCallout(player.body.x, player.body.y - player.body.radius - 16, 'SHIELDS AT 50%!', '#fbbf24', 1.05);
         }
         if (this.audio && typeof this.audio.playShieldWarning === 'function') {
           this.audio.playShieldWarning(50);
-        }
-        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
-          this.hud.showCombatRadioToast(
-            {
-              speaker: 'TACTICAL',
-              role: 'SHIELDS',
-              color: '#fbbf24',
-              text: 'Shields at 50%! Hold bearing or angle fresh armor.'
-            },
-            2.6
-          );
         }
       }
     }
@@ -7575,6 +7637,7 @@
         player.def && player.def.hasShield === false ? false : player.shieldMode !== 'off';
       player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
       player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+      player.controls.markedTarget = this.world.lockedTarget || null;
 
       if (this.mouseScreenX !== null && this.mouseScreenY !== null) {
         const worldPt = this.camera.screenToWorld(this.mouseScreenX, this.mouseScreenY);
@@ -8217,14 +8280,18 @@
             }
           } else if (hitTarget && hitTarget.alive) {
             const suppressRipple = slot.beamRippleTimer > 0;
-            const heatFrac = HB.Math.clamp(slot.beamHeat || 0, 0, 1);
+            const rampFrac = HB.Math.clamp(
+              slot.beamRamp !== undefined ? slot.beamRamp : slot.beamHeat || 0,
+              0,
+              1
+            );
             const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
             const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
-            const rampMult = HB.Math.lerp(rampMin, rampMax, heatFrac);
+            const rampMult = HB.Math.lerp(rampMin, rampMax, rampFrac);
             const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * dt;
             const beamArmorD =
               w.beamArmorDMin !== undefined
-                ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, heatFrac)
+                ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, rampFrac)
                 : undefined;
             const result = hitTarget.applyHit({
               x: endX,
@@ -9502,7 +9569,10 @@
         } else {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
-        const shieldPct = target.energy / Math.max(1, target.maxEnergy);
+        const shieldPct =
+          target.hasQuadShields && result.shieldArc
+            ? target.getQuadShieldRatio(result.shieldArc)
+            : target.energy / Math.max(1, target.maxEnergy);
         this.audio.playShieldBlock(
           target.def.scale,
           result.x,
@@ -9521,20 +9591,42 @@
         this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
         if (typeof this.effects.spawnShieldShatter === 'function') {
           const shatterHalfAngle =
-            typeof target.getActiveShieldHalfAngle === 'function'
-              ? target.getActiveShieldHalfAngle() || target.def.frontArcHalfAngle
-              : target.def.frontArcHalfAngle;
+            target.hasQuadShields
+              ? 42 * HB.Math.DEG_TO_RAD
+              : typeof target.getActiveShieldHalfAngle === 'function'
+                ? target.getActiveShieldHalfAngle() || target.def.frontArcHalfAngle
+                : target.def.frontArcHalfAngle;
+          const arcOffset =
+            result.shieldBreakArc === 'left'
+              ? -Math.PI * 0.5
+              : result.shieldBreakArc === 'right'
+                ? Math.PI * 0.5
+                : result.shieldBreakArc === 'rear'
+                  ? Math.PI
+                  : 0;
           this.effects.spawnShieldShatter(
             target.body.x,
             target.body.y,
-            target.body.angle,
+            target.body.angle + arcOffset,
             target.def.shieldRadius,
             shatterHalfAngle,
             target.colors.shield,
             Boolean(target.dualShieldArcs)
           );
         }
-        const breakText = w && w.shieldBreakExtendSec > 0 ? 'SHIELDS SHATTERED! (6.5s)' : 'SHIELDS DOWN!';
+        const quadLabel = result.shieldBreakArc
+          ? result.shieldBreakArc === 'front'
+            ? 'FORE '
+            : result.shieldBreakArc === 'rear'
+              ? 'AFT '
+              : result.shieldBreakArc === 'left'
+                ? 'PORT '
+                : 'STBD '
+          : '';
+        const breakText =
+          w && w.shieldBreakExtendSec > 0
+            ? `${quadLabel}SHIELDS DOWN! (${(result.shieldDownDuration || 6.5).toFixed(1)}s)`
+            : `${quadLabel}SHIELDS DOWN!`;
         this.effects.spawnCallout(result.x, result.y, breakText, '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
         this.camera.addShake(0.32);
@@ -9572,65 +9664,84 @@
           w.id === 'particle_lance' ||
           w.id === 'siege_torpedo' ||
           w.id === 'plasma_mortar';
+        const isShieldDownKnockout = Boolean(result.shieldDownHit && (isUltraHeavy || isHeavy));
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
         const hitColor = w.isIon ? '#62e8ff' : isAntiHull ? '#ff7b4a' : w.color;
-        const burstCount = isHeavy ? 15 : isRapid ? 6 : 10;
+        const burstCount = isShieldDownKnockout ? 22 : isHeavy ? 15 : isRapid ? 6 : 10;
         const ringR =
-          w.id === 'railgun' || w.id === 'particle_lance'
-            ? 38
-            : w.splashRadius > 0
-              ? Math.min(w.splashRadius, 48)
-              : isRapid
-                ? 12
-                : 20;
+          isShieldDownKnockout
+            ? 46
+            : w.id === 'railgun' || w.id === 'particle_lance'
+              ? 38
+              : w.splashRadius > 0
+                ? Math.min(w.splashRadius, 48)
+                : isRapid
+                  ? 12
+                  : 20;
 
         if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
-          // Tier 2: ARMOR CRACK (heavy amber slag burst + cel-shaded armor steel chips!)
           this.effects.spawnArmorCrack(result.x, result.y, sparkNormal, isHeavy || isUltraHeavy);
         } else {
-          // Tier 3: EXPOSED HULL / INTERNAL HIT (fiery orange-red internal burst!)
           this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
+        }
+        if (isShieldDownKnockout) {
+          // Bright crisp gold-white knockout impact flash when an LMB hit connects on a SHIELDS DOWN facing!
+          this.effects.spawnRing(result.x, result.y, 8, ringR * 1.18, '#fde68a', 0.24, 3.4);
         }
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
         const shownDmg = Math.max(1, Math.round(result.effectiveDamage || result.hullDamage || result.armorAbsorbed));
         const dmgText = isArmorCrack ? `-${shownDmg} ARMOR` : `-${shownDmg}`;
-        const dmgColor = w.isIon ? '#62e8ff' : isArmorCrack ? '#fbbf24' : isAntiHull ? '#ff7b54' : '#b8d4e8';
-        const dmgScale = isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
+        const dmgColor = w.isIon
+          ? '#62e8ff'
+          : isShieldDownKnockout
+            ? '#fde047'
+            : isArmorCrack
+              ? '#fbbf24'
+              : isAntiHull
+                ? '#ff7b54'
+                : '#b8d4e8';
+        const dmgScale = isShieldDownKnockout ? 1.14 : isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
         this.effects.spawnCallout(result.x, result.y, dmgText, dmgColor, dmgScale);
 
         const shakeAmt = target.isPlayer
-          ? isHeavy
-            ? 0.22
-            : isRapid
-              ? 0.07
-              : 0.14
-          : isHeavy
-            ? 0.12
-            : isRapid
-              ? 0.03
-              : 0.07;
+          ? isShieldDownKnockout
+            ? 0.28
+            : isHeavy
+              ? 0.22
+              : isRapid
+                ? 0.07
+                : 0.14
+          : isShieldDownKnockout
+            ? 0.18
+            : isHeavy
+              ? 0.12
+              : isRapid
+                ? 0.03
+                : 0.07;
         this.camera.addShake(shakeAmt);
         const playerInvolved = Boolean(target.isPlayer || (attacker && attacker.isPlayer));
         if (playerInvolved && this.camera.addImpulse) {
           const punchPx = target.isPlayer
             ? isUltraHeavy
-              ? 12
+              ? 13
               : isHeavy
-                ? 7.5
+                ? 8.5
                 : isRapid
                   ? 2.2
                   : 4.5
-            : isUltraHeavy
-              ? 7.0
-              : isHeavy
-                ? 4.0
-                : 0;
+            : isShieldDownKnockout
+              ? 9.0
+              : isUltraHeavy
+                ? 7.0
+                : isHeavy
+                  ? 4.0
+                  : 0;
           if (punchPx > 0) {
             this.camera.addImpulse(dirX, dirY, punchPx);
           }
         }
-        if (playerInvolved && (isUltraHeavy || result.armorStripped)) {
+        if (playerInvolved && (isUltraHeavy || isShieldDownKnockout || result.armorStripped)) {
           this._triggerHitstop(result.armorStripped ? 0.042 : 0.032);
         }
       }
@@ -9881,6 +9992,12 @@
 
       window.addEventListener('contextmenu', (e) => {
         if (this.state === 'PLAYING' || this.state === 'TACTICAL_PAUSE' || e.target === this.canvas) {
+          e.preventDefault();
+        }
+      });
+
+      this.canvas.addEventListener('auxclick', (e) => {
+        if (e.button === 1) {
           e.preventDefault();
         }
       });

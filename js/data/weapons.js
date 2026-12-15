@@ -1076,32 +1076,34 @@
     plasma_mortar: 0.72
   };
 
-  // Pass 1 — Universal Zero-EN Arsenal & Emergent Armor Law:
-  // - ALL 19 weapons cost 0 Reactor EN (Reactor Energy is strictly [Q] Shields + [Shift] Boost!).
+  // SFB Overhaul — Universal Zero-EN Arsenal, Pure 1.0x Shield Damage & Emergent Armor Law:
+  // - ALL weapons cost 0 energy.
+  // - Pure 1.0x vs Shields on ALL non-Ion weapons (no Energy/Kinetic color multipliers!).
   // - Armor penetration is 100% emergent from single-hit damage D vs. Live Armor Rating AR: pen = D / (D + LiveAR).
-  //   Tiny rapid pellets (6-14 dmg) naturally glance off fresh battleship plate; heavy slugs/torpedoes (95-150 dmg) shatter it!
-  // - Shield Polarity: Energy (Cyan) = 1.65-2.0x Shield / 0.72x Hull; Kinetic/Ordnance (Amber) = 0.55x Shield / 1.0x Hull (raw D).
-  // - Ion (Electric Blue): BLOCKED BY SHIELDS (0.15x shield, no disruption while shielded!); cripples exposed ships (-35% turn/traverse & 2.4x mount/engine disable).
+  //   Tiny rapid steady guns (5.5-13 dmg) naturally wear down shields (~8-12s) while glancing off thick bare armor;
+  //   massive LMB Knockout slugs/beams/torpedoes (62-145 dmg) crack armor open!
+  // - Ion (Electric Blue): BLOCKED BY SHIELDS (0.12x shield, auto-held on RMB with chirp when target facing shield is UP);
+  //   cripples exposed ships (-35% turn/traverse & 2.4x mount/engine disable).
   const WEAPON_NAVAL_PROFILES = {
-    // --- 7 SMALL (S) WEAPONS ---
+    // --- 8 SMALL (S) WEAPONS ---
     plasma_cannon: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 3, burstInterval: 0.065, cooldown: 0.72, damage: 6.5, projectileSpeed: 680,
-      shieldDamageMult: 1.65, hullDamageMult: 0.72, armorDamageMult: 1.0,
-      roleLabel: '3x Shield Pulse', navalRole: 'SHIELD PULSE',
-      summary: 'Crisp 3-round cyan pulse burst (680 u/s). Strips shields cleanly at dogfight range; light bolts glance off thick armor.'
+      burstCount: 3, burstInterval: 0.065, cooldown: 1.08, damage: 5.5, projectileSpeed: 680,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Steady 3x Pulse', navalRole: 'STEADY PULSE',
+      summary: 'Steady 3-round plasma burst (680 u/s). Wears down shields smoothly while orbiting; light bolts glance off thick armor.'
     },
     energy_orb: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 1.45, damage: 26, projectileSpeed: 290, splashRadius: 95,
-      shieldDamageMult: 1.70, hullDamageMult: 0.72, armorDamageMult: 1.0,
-      roleLabel: '95m Shield Orb', navalRole: 'SHIELD ORB',
-      summary: 'Heavy glowing plasma sphere (290 u/s, 95m burst). Punishes slow warships and strips shields in a wide blast.'
+      cooldown: 1.55, damage: 28, projectileSpeed: 290, splashRadius: 95,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: '95m Heavy Orb', navalRole: 'PLASMA ORB',
+      summary: 'Heavy glowing plasma sphere (290 u/s, 95m burst). Punishes slow warships and splashes wide across quadrant shields.'
     },
     ion_blaster: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 1.15, damage: 14, projectileSpeed: 640, range: 740, splashRadius: 24,
-      isIon: true, shieldDamageMult: 0.15, hullDamageMult: 0.55, armorDamageMult: 1.0,
+      isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.55, armorDamageMult: 1.0,
       disruptDuration: 2.2, subsystemDamageMult: 2.4,
       roleLabel: 'Ion Bolt · No-Shield', navalRole: 'ION BLASTER',
       summary: 'Heavy electric-blue Ion bolt (740m). BLOCKED BY SHIELDS; on unshielded ships slows turns/turrets (-35%) and rapidly cripples exposed mounts.'
@@ -1109,35 +1111,35 @@
     ballistic_stream: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       magSize: 8, reloadTime: 1.40, cooldown: 0.14, damage: 6, projectileSpeed: 800,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Fast PD · Anti-Fighter', navalRole: 'PD / AUTOCANNON',
       summary: 'High-velocity 8rd autocannon (800 u/s). Top CIWS missile sniper & fighter gun; light 6-dmg rounds glance off fresh heavy armor.'
     },
     shrapnel_cone: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 1.85, damage: 6.5, pelletCount: 7, range: 330,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Close Anti-Fighter Cone', navalRole: 'CLOSE PD / SWATTER',
       summary: 'Point-blank 7-pellet canister blast (330m). Obliterates diving Fighters/Bombers & exposed internals; bounces off fresh Capital armor.'
     },
     dumbfire_rocket: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       burstCount: 2, burstInterval: 0.14, cooldown: 2.75, damage: 32, projectileSpeed: 460, splashRadius: 40,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Fast Assault Rockets', navalRole: 'ASSAULT ROCKETS',
       summary: 'Fast unguided twin rockets (460 u/s, hard for PD to intercept). High single-hit punch cracks Corvette & lightened Frigate armor.'
     },
     swarm_missile: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       burstCount: 4, burstInterval: 0.065, cooldown: 4.40, damage: 11, projectileSpeed: 245, homingTurnRate: 2.35, splashRadius: 22,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: '4x Agile Homing', navalRole: 'ANTI-FIGHTER SWARM',
       summary: '4 tight-turning homing micro-missiles. Chases evasive Fighters and saturates enemy PD turrets.'
     },
     drift_mine: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 2.40, damage: 68, splashRadius: 115, impactImpulse: 18000, maxActiveMines: 3,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: '115m Naval Sea-Mine', navalRole: 'NAVAL MINE',
       summary: 'Heavy floating sea-mine (max 3, 68 dmg, 115m blast + knockback). Punches cleanly through Frigate armor when enemies cross your trap.'
     },
@@ -1145,108 +1147,109 @@
     // --- 13 MEDIUM (M) WARSHIP WEAPONS ---
     plasma_battery: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 2, burstInterval: 0.09, cooldown: 0.88, damage: 21, projectileSpeed: 760, range: 1020,
-      shieldDamageMult: 1.70, hullDamageMult: 0.72, armorDamageMult: 1.0,
-      roleLabel: 'Twin Shield Repeater', navalRole: 'PLASMA BATTERY',
-      summary: 'Rapid twin-bolt cyan plasma turbolaser (1020m). Sustained mid-range shield stripper for Corvettes & Frigates.'
+      burstCount: 2, burstInterval: 0.09, cooldown: 1.15, damage: 13, projectileSpeed: 760, range: 1020,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Steady Mid-Range Battery', navalRole: 'STEADY PLASMA',
+      summary: 'Arc-locked twin plasma repeater (1020m). Reliable steady shield timer (~9-11s) while orbiting; bounces off fresh battleship armor.'
     },
     particle_lance: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 3.40, chargeTime: 0.42, damage: 74, range: 1420,
-      shieldDamageMult: 2.00, hullDamageMult: 0.75, armorDamageMult: 1.0, shieldBreakExtendSec: 1.5,
-      roleLabel: 'Hitscan Shield Sniper', navalRole: 'SHIELD SNIPER',
-      summary: 'Instant 1420m lance (2.0x vs shields). Shattering a shield extends its frozen reboot lockout from 5.0s to 6.5s.'
+      cooldown: 3.60, chargeTime: 0.40, damage: 92, range: 1420,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0, shieldBreakExtendSec: 1.5,
+      roleLabel: 'Heavy Flash Beam · LMB', navalRole: 'HEAVY BEAM',
+      summary: 'Instant 1420m heavy tachyon lance (92 dmg). Punches straight through armor and extends SHIELDS DOWN lockout by +1.5s.'
     },
     channeled_laser: {
       name: 'MK-II Cutting Beam', shortName: 'CUTTER',
       damageType: 'kinetic',
       color: '#ff9238', coreColor: '#fff6d6', glowColor: 'rgba(255, 132, 46, 0.62)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.25, damagePerSec: 52, range: 680,
-      beamMaxDuration: 3.0, beamCoolRate: 1.25, beamRampMin: 0.65, beamRampMax: 1.65,
-      beamArmorDMin: 18, beamArmorDMax: 62,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '3s Thermal Melta Beam', navalRole: 'ARMOR CUTTER',
-      summary: 'Ramping 3.0s orange-white thermal cutting beam (680m). Resisted by shields (0.55x); ramps armor punch from 18 to 62 to melt straight through Frigate steel.'
+      cooldown: 0.25, damagePerSec: 30, range: 700,
+      beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 3.0, beamDecaySec: 2.0,
+      beamRampMin: 0.70, beamRampMax: 1.80,
+      beamArmorDMin: 16, beamArmorDMax: 58,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Steady Ramping Beam', navalRole: 'CUTTING BEAM',
+      summary: 'Arc-locked thermal cutting beam (700m). Ramps up to 1.8x DPS while held on target, decaying slowly over 2.0s when arc breaks.'
     },
     siphon_tether: {
       name: 'MK-II Ion Beam', shortName: 'ION BEAM',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.30, range: 580, damagePerSec: 26, beamMaxDuration: 2.8, beamCoolRate: 1.25,
+      cooldown: 0.30, range: 620, damagePerSec: 28, beamMaxDuration: 3.0, beamCoolRate: 1.25,
       isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.55, armorDamageMult: 1.0,
-      disruptDuration: 1.8, subsystemDamageMult: 2.4,
-      roleLabel: 'Ion Lockdown · No-Shield', navalRole: 'ION BEAM',
-      summary: 'Continuous electric-blue Ion beam (580m, 2.8s heat cycle). BLOCKED BY SHIELDS; on unshielded targets slows turns/turrets (-35%) and rapidly cripples mounts.'
+      disruptDuration: 2.0, subsystemDamageMult: 2.4,
+      roleLabel: 'System Fry · No-Shield', navalRole: 'ION BEAM',
+      summary: 'Continuous electric-blue Ion beam (620m). BLOCKED BY SHIELDS (auto-held if target facing shield is UP); fries exposed turns, turrets & engines.'
     },
     multi_arc_cannon: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 1.45, range: 540, damage: 28, chainCount: 4,
-      isIon: true, shieldDamageMult: 0.15, hullDamageMult: 0.55, armorDamageMult: 1.0,
-      disruptDuration: 3.0, subsystemDamageMult: 2.4,
-      roleLabel: '4x Chain Ion · No-Shield', navalRole: 'CHAIN ION',
-      summary: 'Close-range Ion lightning jumping across up to 4 targets (540m). BLOCKED BY SHIELDS; cripples unshielded Bomber wings & exposed flanks for 3.0s.'
+      cooldown: 2.20, range: 560, damage: 28, chainCount: 4,
+      isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.55, armorDamageMult: 1.0,
+      disruptDuration: 3.2, subsystemDamageMult: 2.4,
+      roleLabel: '4x System Fry · No-Shield', navalRole: 'CHAIN ION',
+      summary: 'Chain Ion discharge jumping across up to 4 targets (560m). BLOCKED BY SHIELDS (auto-held if facing shield is UP); cripples exposed flanks for 3.2s.'
     },
     plasma_mortar: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 3.00, damage: 52, projectileSpeed: 370, splashRadius: 140,
-      burnDuration: 3.2, burnRadius: 140, burnDps: 22,
-      shieldDamageMult: 1.75, hullDamageMult: 0.72, armorDamageMult: 1.0,
-      roleLabel: '140m Shield-Burn Cloud', navalRole: 'SHIELD ARTILLERY',
-      summary: 'Lobbed plasma shell leaving a massive 140m burning shield-melt cloud for 3.2s. Forces slow Capitals to move or lose shields.'
+      cooldown: 3.20, damage: 62, projectileSpeed: 370, splashRadius: 140,
+      burnDuration: 3.0, burnRadius: 140, burnDps: 18,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Area Shell · 140m Cloud', navalRole: 'AREA SHELL',
+      summary: 'Lobbed heavy mortar shell (62 dmg) leaving a 140m burning plasma cloud for 3.0s. Forces slow warships out of position.'
     },
     repulsor_cone: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 2.00, range: 460, damage: 22, impactImpulse: 30000, angularKick: 1.9,
-      shieldDamageMult: 1.10, hullDamageMult: 0.65, armorDamageMult: 1.0,
-      roleLabel: 'Force Push · Shield Spin', navalRole: 'FORCE PUSH',
-      summary: 'Shockwave cone (460m) that physically shoves & spins enemy warships off their [Q] shield arc and blasts torpedoes/fighters backward.'
+      cooldown: 2.60, range: 480, damage: 24, impactImpulse: 32000, angularKick: 2.1,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Space Trap · Force Push', navalRole: 'FORCE PUSH',
+      summary: 'Shockwave cone (480m) that physically shoves & spins flankers off weak shields and blasts torpedoes/fighters backward.'
     },
     gravity_vortex: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 2.80, damage: 16, vortexRadius: 165, vortexDuration: 2.8,
-      shieldDamageMult: 1.10, hullDamageMult: 0.65, armorDamageMult: 1.0,
-      roleLabel: '165m Gravity Well Pull', navalRole: 'GRAVITY WELL',
-      summary: 'Deployable 165m gravity singularity (2.8s) that yanks Bomber runs off-course and pulls enemy ships into your kill-zone.'
+      cooldown: 3.40, damage: 16, vortexRadius: 170, vortexDuration: 2.8,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Space Trap · Gravity Well', navalRole: 'GRAVITY WELL',
+      summary: 'Deployable 170m gravity singularity (2.8s) that pins targets in your heavy firing cone and yanks torpedo runs off-course.'
     },
     railgun: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 4.20, chargeTime: 0.38, damage: 95, projectileSpeed: 1280, range: 1580, pierceShips: true,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Piercing Armor Sabot', navalRole: 'ARMOR CRACKER',
-      summary: 'Charged 1280 u/s hyper-slug (95 dmg). High single-hit mass punches cleanly through thick Frigate/Capital armor and overpenetrates ships.'
+      cooldown: 4.00, chargeTime: 0.36, damage: 95, projectileSpeed: 1280, range: 1580, pierceShips: true,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Heavy Slug · LMB', navalRole: 'HEAVY SLUG',
+      summary: 'Charged 1280 u/s hyper-slug (95 dmg). High single-hit mass shatters thick Frigate armor and overpenetrates ships.'
     },
     heavy_rotary: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 28, reloadTime: 2.40, cooldown: 0.24, minCooldown: 0.072, damage: 10, range: 700,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '28rd Broadside Shredder', navalRole: 'HULL SHREDDER',
-      summary: 'Spooling 28rd rotary belt (10 dmg/shell). Grazes fresh heavy armor, then saws apart cracked/breached flanks and Corvettes.'
+      magSize: 28, reloadTime: 2.30, cooldown: 0.24, minCooldown: 0.085, damage: 9, range: 640,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Steady Close Brawler', navalRole: 'HEAVY ROTARY',
+      summary: 'Short-range spooling 28rd rotary belt (640m). Rapidly chews down shields at brawl range and saws apart breached flanks.'
     },
     flak_cannon: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       magSize: 4, reloadTime: 2.10, cooldown: 0.56, damage: 15, splashRadius: 135, range: 960,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: '135m BSG Flak Curtain', navalRole: 'FLAK WALL',
       summary: 'Long-range 135m proximity airburst wall (4rd clip). Wipes out entire Swarm/MLRS barrages & Bomber wings; shrapnel glances off Capital plate.'
     },
     siege_torpedo: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 6.20, damage: 150, splashRadius: 120, homingTurnRate: 0.72, projectileSpeed: 160,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '150-Dmg Capital Torpedo', navalRole: 'CAPITAL TORPEDO',
-      summary: 'Slow homing anti-capital warhead (150 dmg, 120m blast). Massive impact shatters thick Frigate & Dreadnought armor; vulnerable to PD.'
+      cooldown: 5.80, damage: 145, splashRadius: 120, homingTurnRate: 0.72, projectileSpeed: 165,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Heavy Torpedo · LMB', navalRole: 'HEAVY TORPEDO',
+      summary: 'Slow homing anti-capital warhead (145 dmg, 120m blast). Massive impact shatters thick Frigate & Dreadnought armor; vulnerable to PD.'
     },
     mlrs_barrage: {
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       fixedPodLaunch: true,
-      burstCount: 8, burstInterval: 0.075, cooldown: 5.20, damage: 18,
+      burstCount: 8, burstInterval: 0.075, cooldown: 5.40, damage: 16,
       projectileSpeed: 265, ignitionDelay: 0.18, homingDelay: 0.24, homingTurnRate: 2.15,
       swirlAmplitude: 0.28, swirlFrequency: 4.8,
       spreadRad: 0.045, launchFanHalfRad: 0.34, inheritVelocityFactor: 0.12,
       splashRadius: 38,
-      shieldDamageMult: 0.55, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '8x Fixed Pod Salvo', navalRole: 'MACROSS SALVO',
-      summary: 'Fixed-facing 8-missile pod (18 dmg each). Ejects cleanly along mount facing (out the broadside or bow), ignites, and curves onto your marked/cursor target.'
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Missile Wave · RMB', navalRole: 'MISSILE WAVE',
+      summary: '8-missile tactical salvo (16 dmg each). Saturates enemy Flak/PD and forces warships to turn off-angle.'
     }
   };
 
@@ -1260,6 +1263,11 @@
     w.zeroEnergy = true;
     w.energyCost = 0;
     if (w.energyPerSec !== undefined) w.energyPerSec = 0;
+    if (!w.isIon) {
+      w.shieldDamageMult = 1.0;
+      w.hullDamageMult = 1.0;
+      w.armorDamageMult = 1.0;
+    }
     // Clear anti-fighter tracking tag: only S-class weapons (and Flak curtains) track nimble small craft
     w.antiFighter = w.mountSize === 'small' || wId === 'flak_cannon';
   });

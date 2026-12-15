@@ -320,6 +320,7 @@
       this.orbitSwapTimer = HB.Math.randRange(3.2, 5.8);
       this.broadsideSide = Math.random() < 0.5 ? -1 : 1;
       this.broadsideSwapTimer = HB.Math.randRange(7.0, 12.0);
+      this.flipCommitTimer = 0;
       this.shieldHoldTimer = 0;
       this.aimNoisePhase = Math.random() * Math.PI * 2;
       this.fireDelayTimer = 0;
@@ -366,15 +367,13 @@
       return slot.cooldownTimer <= 0.05 && this.ship.energy >= w.energyCost + (energyBuffer || 12);
     }
 
-    /** Rational [Q] 4-State Shield Posture selector for AI Corvettes & Frigates (90° / 180° / 240° / OFF) */
+    /** Rational [Q] 3-State Power Shift selector for AI Corvettes & Frigates (HIGH SHIELDS / BALANCED / HIGH ENGINES) */
     _updateWarshipShieldPosture(dt, target, distance, allShips, forceOff, broadsideActive) {
       const s = this.ship;
       if (!s || s.def.hasShield === false || s.isOrbitalBase) return;
       this.shieldModeTimer = Math.max(0, (this.shieldModeTimer || 0) - dt);
       if (this.shieldModeTimer > 0 && !forceOff) return;
 
-      let desired = 'front';
-      const enFrac = s.energy / Math.max(1, s.maxEnergy);
       let nearbyHostiles = 0;
       if (Array.isArray(allShips)) {
         for (let i = 0; i < allShips.length; i++) {
@@ -385,27 +384,51 @@
               ? HB.Factions.areTeamsHostile(s.team, sh.team, s._diplomacy)
               : sh.team !== s.team;
           if (!hostile || sh.isFreighter) continue;
-          if (HB.Math.dist(s.body.x, s.body.y, sh.body.x, sh.body.y) <= 760) {
+          if (HB.Math.dist(s.body.x, s.body.y, sh.body.x, sh.body.y) <= 780) {
             nearbyHostiles++;
           }
         }
       }
 
-      if (forceOff || distance > 1180 || (this.state === 'RECHARGE' && distance > 620)) {
-        desired = 'off';
-      } else if (broadsideActive || nearbyHostiles >= 2) {
-        desired = enFrac < 0.28 ? 'front' : 'wide';
-      } else if (target) {
-        const relAng = Math.abs(
-          HB.Math.angleDelta(s.body.angle, Math.atan2(target.body.y - s.body.y, target.body.x - s.body.x))
+      if (s.hasQuadShields && s.shields) {
+        const qs = s.shields;
+        const facingKey = target ? s.classifyArmorArc(target.body.x, target.body.y) : 'front';
+        const facingRatio = s.getQuadShieldRatio(facingKey);
+        const anyDown =
+          (qs.downTimers.front || 0) > 0 ||
+          (qs.downTimers.left || 0) > 0 ||
+          (qs.downTimers.right || 0) > 0 ||
+          (qs.downTimers.rear || 0) > 0;
+        const minRatio = Math.min(
+          s.getQuadShieldRatio('front'),
+          s.getQuadShieldRatio('left'),
+          s.getQuadShieldRatio('right'),
+          s.getQuadShieldRatio('rear')
         );
-        if (relAng <= 0.48 && (enFrac < 0.55 || distance > 460)) {
-          desired = 'focused';
+
+        let desired = 'balanced';
+        if (forceOff || distance > 1120 || ((this.flipCommitTimer || 0) > 1.0 && distance > 540)) {
+          desired = 'high_engines';
+        } else if (
+          facingRatio < 0.45 ||
+          (anyDown && distance < 850) ||
+          (nearbyHostiles >= 2 && minRatio < 0.65)
+        ) {
+          desired = 'high_shields';
+        } else if (minRatio > 0.78 && distance > 700 && !broadsideActive) {
+          desired = 'high_engines';
         } else {
-          desired = 'front';
+          desired = 'balanced';
         }
+
+        if (s.shieldMode !== desired) {
+          s.setShieldMode(desired, null, null, null, true);
+          this.shieldModeTimer = 1.4;
+        }
+        return;
       }
 
+      let desired = forceOff || distance > 1180 ? 'off' : 'front';
       if (s.shieldMode !== desired) {
         s.setShieldMode(desired);
         this.shieldModeTimer = 0.85;
@@ -1300,18 +1323,26 @@
           s.triggerRepair(null, null, null);
         }
 
-        // Corvette deliberate standoff positioning (weighty warship maneuvering)
+        // Corvette deliberate standoff positioning (bow LMB hunter + flank shield rotation when Fore shield is DOWN)
         if (this.state === 'RECHARGE') {
           desiredAngle = angleToTarget;
           thrust = distance < 340 ? -0.55 : 0.25;
         } else if (this.state === 'APPROACH') {
           desiredAngle = angleToTarget + this.orbitDir * 0.14;
           thrust = 1.0;
-          if (distance > effPreferredRange + 300 && s.energy > s.maxEnergy * boostThresh) boost = true;
+          if (distance > effPreferredRange + 300 && s.boostFuel > 45) boost = true;
         } else {
           desiredAngle = bowAimAngle;
-          // If bow guns are offline or front armor is stripped, angle a healthy flank toward fire so wing turrets keep fighting
-          if (s.hasDirectionalArmor && s.armor) {
+          // Rotate a fresh flank toward enemy fire when Fore shield is DOWN (or bow guns offline / armor breached)
+          const foreShieldDown = Boolean(s.hasQuadShields && !s.isShieldUpOnArc('front'));
+          const leftShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('left') : 0;
+          const rightShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('right') : 0;
+          const bestFlankShield = Math.max(leftShieldRatio, rightShieldRatio);
+
+          if (foreShieldDown && bestFlankShield > 0.25) {
+            const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.12);
+          } else if (s.hasDirectionalArmor && s.armor) {
             let bowOnline = false;
             for (let wi = 0; wi < s.weapons.length; wi++) {
               if (s.weapons[wi].armorArc === 'front' && !s.weapons[wi].offline) {
@@ -1320,9 +1351,9 @@
               }
             }
             const bestFlankArmor = Math.max(s.armor.left || 0, s.armor.right || 0);
-            if ((!bowOnline || (s.armor.front <= 0 && !shield)) && bestFlankArmor > 15) {
+            if ((!bowOnline || (s.armor.front <= 0 && !s.isShieldUpOnArc('front'))) && bestFlankArmor > 15) {
               const flankSign = (s.armor.left || 0) >= (s.armor.right || 0) ? 1 : -1;
-              desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 0.92);
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.05);
             }
           }
           if (distance < effPreferredRange * 0.62) {
@@ -1369,22 +1400,30 @@
         if (planetSafe.emergency) this.state = 'ORBIT CLIMB';
       }
 
-      // Evaluate firing for 'primary' and 'secondary' groups independently (with asteroid + planet LOS check)
+      // Evaluate firing for 'primary' (LMB Knockout) and 'secondary' (RMB Tactical) independently
       if (this.state !== 'RECHARGE' && this.state !== 'ESCORT') {
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
-          if (sl.controlGroup === 'auto') continue;
+          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
           const w = sl.def;
           const maxR = (w.range || 600) + target.body.radius;
           if (distance > maxR * 0.94) continue;
           if (!this._isSlotReady(i, s.maxEnergy * 0.12)) continue;
 
-          // Hold high-cost weapons if an asteroid or planet squarely blocks line-of-sight
-          if (!clearLOS && (w.energyCost >= 14 || w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
+          if (!clearLOS && (w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
             continue;
           }
 
           const mountPos = s.getMountWorldPos(sl);
+          // Hold Ion tactical bay if target's facing shield is UP
+          if (
+            w.isIon &&
+            typeof target.isShieldUpFacingPoint === 'function' &&
+            target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
+          ) {
+            continue;
+          }
+
           const aimPt =
             w.fireMode === 'projectile' && w.projectileSpeed < 5000
               ? this._computeLeadPoint(target, w.projectileSpeed)
@@ -1399,19 +1438,15 @@
                 : w.fireMode === 'arc'
                   ? 0.48
                   : w.fireMode === 'beam'
-                    ? sl.mount && sl.mount.kind === 'hardpoint'
-                      ? 0.08
-                      : 0.14
-                    : w.id === 'railgun'
+                    ? 0.14
+                    : w.id === 'railgun' || w.id === 'particle_lance'
                       ? 0.12
-                      : w.id === 'flak_cannon'
-                        ? 0.22
-                        : 0.24;
+                      : 0.24;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
           const inFixedArc = Boolean(
             w.fixedPodLaunch &&
-              s.isLocalAngleInMountArc(sl.mount, wantedLocal, sl.mount && sl.mount.kind === 'hardpoint' ? 0.58 : 0.05)
+              s.isLocalAngleInMountArc(sl.mount, wantedLocal, 0.12)
           );
           if (inFixedArc || aimErr <= tol) {
             if (sl.controlGroup === 'primary') firePrimary = true;
@@ -1420,10 +1455,11 @@
         }
       }
 
-      // Rational [Q] Naval Shield Posture for Corvette (90° bow approach / 180° duel / 240° flank-brawl / OFF Engines Overdrive)
+      // Rational [Q] 3-State Power Shift for Corvette
       const corvBroadsideAngle = Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.72;
       this._updateWarshipShieldPosture(dt, target, distance, allShips, false, corvBroadsideAngle);
 
+      s.controls.markedTarget = target;
       s.controls.turn = this._steerToward(desiredAngle);
       s.controls.thrust = thrust;
       s.controls.boost = boost;
@@ -1433,11 +1469,10 @@
     }
 
     /**
-     * Broadside-Aware 6x Frigate AI:
-     * - Maintains warship standoff range (~380–620m).
-     * - Angles hull obliquely (~45°–56°) to bring BOTH Dorsal Medium turrets AND Port/Starboard
-     *   Medium broadside turrets onto target simultaneously while keeping Front Shield arc facing threats.
-     * - Smoothly steers around Giant Monolith asteroids & Starbase and fires LMB/RMB turret groups intelligently.
+     * SFB Naval Broadside 6x Frigate AI:
+     * - Orbits at ~78° broadside bearing to bring active Port/Starboard LMB broadside + Fore Steady turret on target.
+     * - Scores Port vs. Starboard by (shieldRatio*1.1 + armorRatio*0.7 + bankReady*0.8) and flips sides smoothly
+     *   when its broadside reloads or its facing shield goes DOWN, locked by a 2.5s flipCommitTimer to prevent shimmying.
      */
     _updateFrigate(dt, target, allShips, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
@@ -1455,76 +1490,81 @@
           ? fleetCtx.player
           : null;
 
-      this.broadsideSwapTimer -= dt;
-      if (this.broadsideSwapTimer <= 0) {
-        this.broadsideSide *= -1;
-        this.broadsideSwapTimer = HB.Math.randRange(8.0, 14.0);
-      }
+      this.flipCommitTimer = Math.max(0, (this.flipCommitTimer || 0) - dt);
 
-      // Pick dominant lead speed from manual Medium turrets for unified aim convergence
-      let leadSpeed = 680;
-      let hasSiphonManual = false;
+      // Pick dominant lead speed from manual LMB/RMB turrets for aim convergence
+      let leadSpeed = 760;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (sl.controlGroup === 'auto') continue;
-        if (sl.def.id === 'siphon_tether') hasSiphonManual = true;
-        if (sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
+        if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
+        if (sl.controlGroup === 'primary' && sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
           leadSpeed = sl.def.projectileSpeed;
+          break;
         }
       }
-      const aimPt = hasSiphonManual
-        ? { x: target.body.x, y: target.body.y }
-        : this._computeLeadPoint(target, leadSpeed);
+      const aimPt = this._computeLeadPoint(target, leadSpeed);
       s.controls.aimWorldX = aimPt.x;
       s.controls.aimWorldY = aimPt.y;
-
-      const threat = this._findIncomingThreat(projectiles, followPlayer);
-      const canShield = s.energy > 48;
+      s.controls.markedTarget = target;
 
       if (s.canTriggerRepair && s.canTriggerRepair() && (s.getOfflineMountCount() >= 1 || s.engineDamage >= 0.4)) {
         s.triggerRepair(null, null, null);
       }
 
-      // Check directional armor & broadside turret health so Frigate rotates its fresh flank toward the enemy!
-      let forcedSide = 0;
-      if (s.hasDirectionalArmor && s.armor) {
-        const leftBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_port');
-        const rightBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_stbd');
-        const leftScore =
-          (s.armor.left / Math.max(1, s.armor.maxLeft)) + (leftBroad && !leftBroad.offline ? 0.65 : 0);
-        const rightScore =
-          (s.armor.right / Math.max(1, s.armor.maxRight)) + (rightBroad && !rightBroad.offline ? 0.65 : 0);
-        if (Math.abs(leftScore - rightScore) >= 0.35) {
-          forcedSide = leftScore > rightScore ? -1 : 1;
-          this.broadsideSide = forcedSide;
+      // Score Port (-1) vs Starboard (+1) by 4-Quadrant Shield + Armor + Independent Broadside Ready state
+      const portBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_port');
+      const stbdBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_stbd');
+      const portReady = Boolean(portBroad && s.isSlotReadyToFire && s.isSlotReadyToFire(portBroad));
+      const stbdReady = Boolean(stbdBroad && s.isSlotReadyToFire && s.isSlotReadyToFire(stbdBroad));
+
+      const sideScore = (sideSign) => {
+        const arcKey = sideSign < 0 ? 'left' : 'right';
+        const broad = sideSign < 0 ? portBroad : stbdBroad;
+        const ready = sideSign < 0 ? portReady : stbdReady;
+        const shRatio = s.hasQuadShields ? s.getQuadShieldRatio(arcKey) : 0.7;
+        const shDown = s.hasQuadShields && !s.isShieldUpOnArc(arcKey);
+        const armRatio =
+          s.hasDirectionalArmor && s.armor
+            ? (s.armor[arcKey] || 0) / Math.max(1, arcKey === 'left' ? s.armor.maxLeft : s.armor.maxRight)
+            : 1.0;
+        const offline = Boolean(broad && broad.offline);
+        return (
+          shRatio * 1.1 +
+          armRatio * 0.7 +
+          (ready ? 0.8 : 0) -
+          (shDown ? 0.65 : 0) -
+          (offline ? 0.9 : 0)
+        );
+      };
+
+      const curSide = this.broadsideSide < 0 ? -1 : 1;
+      const oppSide = -curSide;
+      const curScore = sideScore(curSide);
+      const oppScore = sideScore(oppSide);
+      const activeBroadSlot = curSide < 0 ? portBroad : stbdBroad;
+      const oppBroadSlot = oppSide < 0 ? portBroad : stbdBroad;
+      const activeOnLongCd = Boolean(
+        activeBroadSlot &&
+          !activeBroadSlot.charge &&
+          ((activeBroadSlot.cooldownTimer || 0) > 1.2 || activeBroadSlot.offline)
+      );
+      const oppReady = oppSide < 0 ? portReady : stbdReady;
+
+      // Flip broadside cleanly when active side just fired (opposite loaded) OR facing shield/armor is decisively worse
+      if (this.flipCommitTimer <= 0) {
+        if ((activeOnLongCd && oppReady && oppScore >= curScore - 0.15) || oppScore > curScore + 0.45) {
+          this.broadsideSide = oppSide;
+          this.flipCommitTimer = 2.5;
         }
       }
 
-      // Adapt broadside side cleanly if target is already clearly on one beam (unless protecting a stripped flank)
-      const relTargetLocal = HB.Math.angleDelta(s.body.angle, angleToTarget);
-      if (!forcedSide && Math.abs(relTargetLocal) > 0.35 && Math.abs(relTargetLocal) < 2.6) {
-        this.broadsideSide = relTargetLocal < 0 ? -1 : 1;
-      }
-
-      // Strict Naval Broadside positioning:
-      // Present ~65° broadside (1.14 rad) when the chosen broadside battery is online & loaded — bringing BOTH
-      // the 250° Centerline Heavy AND the strict 100° Broadside turret on target inside a 240° Wide Shield!
-      // If that broadside is reloading/offline, angle bow-in (~24°) to bear the 76° Bow Chaser & Centerline.
-      const shieldHalf =
-        typeof s.getActiveShieldHalfAngle === 'function'
-          ? s.getActiveShieldHalfAngle() || s.def.frontArcHalfAngle || Math.PI * 0.5
-          : s.def.frontArcHalfAngle || Math.PI * 0.5;
-      const activeBroadId = this.broadsideSide < 0 ? 'broad_port' : 'broad_stbd';
-      const activeBroadSlot = s.weapons.find((w) => w.mount && w.mount.id === activeBroadId);
-      const broadReady = Boolean(
-        activeBroadSlot && !activeBroadSlot.offline && (activeBroadSlot.reloadTimer || 0) <= 0.45
-      );
-      const broadsideOffset = broadReady ? 1.14 : 0.42;
+      const activeBroadReady = this.broadsideSide < 0 ? portReady : stbdReady;
+      // Crisp naval broadside orbit (~78° = 1.36 rad) when presenting broadside; slightly tighter (~52°) when closing
+      const broadsideOffset = activeBroadReady ? 1.36 : 1.05;
 
       let desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
-      let thrust = 0.35;
+      let thrust = 0.38;
       let boost = false;
-      let shield = false;
       let firePrimary = false;
       let fireSecondary = false;
 
@@ -1548,7 +1588,7 @@
         if (distToPlayer > 420 || distToAnchor > 200) {
           desiredAngle = angleToAnchor;
           thrust = distToAnchor > 230 ? 0.96 : Math.max(0.48, matchCruise);
-          if (distToPlayer > 560 && s.energy > s.maxEnergy * 0.5) boost = true;
+          if (distToPlayer > 560 && s.boostFuel > 45) boost = true;
         } else if (distTargetToPlayer <= 950 || distance <= 880) {
           this.state = 'DEFEND';
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
@@ -1557,16 +1597,6 @@
           desiredAngle = distToAnchor > 105 ? angleToAnchor : followPlayer.body.angle;
           thrust = distToAnchor > 105 ? Math.max(0.4, matchCruise) : matchCruise;
         }
-
-        if (threat && canShield && threat.timeToHit < 0.6 && !threat.projectile.isInterceptable()) {
-          const threatErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
-          if (threatErr <= shieldHalf * 0.94) {
-            shield = true;
-            this.shieldHoldTimer = 0.22;
-          }
-        } else if (this.shieldHoldTimer > 0 && canShield) {
-          shield = true;
-        }
       } else if (convoyCenter && distance > 1250) {
         this.state = 'ESCORT';
         const distToConvoy = HB.Math.dist(s.body.x, s.body.y, convoyCenter.x, convoyCenter.y);
@@ -1574,55 +1604,31 @@
         desiredAngle = distToConvoy > 340 ? angleToConvoy : angleToConvoy + this.broadsideSide * 0.75;
         thrust = distToConvoy > 380 ? 0.85 : 0.3;
       } else {
-        // Reactor energy management
-        if (s.energy < s.maxEnergy * 0.16 && !s.isFiringBeam() && !s.isFiringTether()) {
-          this.state = 'RECHARGE';
-        } else if (this.state === 'RECHARGE' && s.energy > s.maxEnergy * 0.46) {
-          this.state = 'BROADSIDE';
-        } else if (distance > preferredRange + 260) {
+        if (distance > preferredRange + 260) {
           this.state = 'APPROACH';
-        } else if (this.state !== 'RECHARGE') {
+        } else {
           this.state = 'BROADSIDE';
         }
 
-        // Reactive Front Q-Shield against heavy incoming non-interceptable fire
-        const activeSiphonLeech =
-          hasSiphonManual && target.shieldActive && distance <= 435 && s.energy < s.maxEnergy * 0.86;
-        if (!activeSiphonLeech && threat && canShield && threat.timeToHit < 0.6 && !threat.projectile.isInterceptable()) {
-          const threatErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
-          if (threatErr <= shieldHalf * 0.94) {
-            shield = true;
-            this.shieldHoldTimer = 0.22;
-            this.state = 'DEFEND';
-          }
-        } else if (!activeSiphonLeech && this.shieldHoldTimer > 0 && canShield) {
-          shield = true;
-        }
+        const standoffMin = Math.max(380, preferredRange * 0.70);
+        const standoffMax = Math.max(620, preferredRange * 1.15);
 
-        const standoffMin = Math.max(360, preferredRange * 0.72);
-        const standoffMax = Math.max(540, preferredRange * 1.15);
-
-        if (this.state === 'RECHARGE') {
-          desiredAngle = angleToTarget;
-          thrust = distance < standoffMin ? -0.55 : 0.2;
-        } else if (this.state === 'APPROACH') {
-          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.35);
+        if (this.state === 'APPROACH') {
+          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
           thrust = 1.0;
-          if (distance > standoffMax + 340 && s.energy > s.maxEnergy * 0.68) boost = true;
+          if (distance > standoffMax + 340 && s.boostFuel > 55) boost = true;
         } else {
-          // Standoff naval broadside cruise: hold ~380-620m while presenting centerline + strict broadside turrets
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
           if (distance < standoffMin) {
-            // Gently peel outward while keeping broadside bearing
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(1.42, broadsideOffset + 0.24)
+              angleToTarget - this.broadsideSide * Math.min(1.56, broadsideOffset + 0.22)
             );
-            thrust = 0.45;
+            thrust = 0.52;
           } else if (distance > standoffMax) {
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.42);
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.55);
             thrust = 0.85;
           } else {
-            thrust = 0.32;
+            thrust = 0.42;
           }
         }
       }
@@ -1661,21 +1667,30 @@
         if (planetSafe.emergency) this.state = 'ORBIT CLIMB';
       }
 
-      // Evaluate 'primary' (dorsal) and 'secondary' (broadside) turret groups independently
-      if (this.state !== 'RECHARGE' && this.state !== 'ESCORT') {
+      // Evaluate 'primary' (broadside knockout) and 'secondary' (dorsal tactical) independently
+      if (this.state !== 'ESCORT') {
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
-          if (sl.controlGroup === 'auto') continue;
+          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
           const w = sl.def;
           const maxR = (w.range || 680) + target.body.radius;
           if (distance > maxR * 0.96) continue;
-          if (!this._isSlotReady(i, s.maxEnergy * 0.1)) continue;
+          if (!this._isSlotReady(i, 0)) continue;
 
-          if (!clearLOS && (w.energyCost >= 14 || w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
+          if (!clearLOS && (w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
             continue;
           }
 
           const mountPos = s.getMountWorldPos(sl);
+          // Hold Ion tactical bay if target's facing shield is UP
+          if (
+            w.isIon &&
+            typeof target.isShieldUpFacingPoint === 'function' &&
+            target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
+          ) {
+            continue;
+          }
+
           const shotPt =
             (w.fireMode === 'projectile' || w.fireMode === 'rotary') && w.projectileSpeed < 5000
               ? this._computeLeadPoint(target, w.projectileSpeed)
@@ -1690,7 +1705,7 @@
                 : w.fireMode === 'arc'
                   ? 0.52
                   : w.fireMode === 'beam' || w.fireMode === 'flash_lance' || w.id === 'railgun'
-                    ? 0.14
+                    ? 0.15
                     : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
                       ? 0.28
                       : 0.24;
@@ -1698,7 +1713,7 @@
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
           const inFixedArc = Boolean(
             w.fixedPodLaunch &&
-              s.isLocalAngleInMountArc(sl.mount, wantedLocal, sl.mount && sl.mount.kind === 'hardpoint' ? 0.58 : 0.05)
+              s.isLocalAngleInMountArc(sl.mount, wantedLocal, 0.12)
           );
           if (inFixedArc || aimErr <= tol) {
             if (sl.controlGroup === 'primary') firePrimary = true;
@@ -1707,8 +1722,8 @@
         }
       }
 
-      // Rational [Q] Naval Shield Posture for Frigate: 240° Wide during broadsides, 90° Focused bow-in, OFF when closing far
-      const frigBroadsidePose = this.state === 'BROADSIDE' && broadReady;
+      // Rational [Q] 3-State Power Shift for Frigate
+      const frigBroadsidePose = this.state === 'BROADSIDE';
       this._updateWarshipShieldPosture(dt, target, distance, allShips, false, frigBroadsidePose);
 
       s.controls.turn = this._steerToward(desiredAngle);

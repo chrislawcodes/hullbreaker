@@ -1741,8 +1741,97 @@
 
       ctx.rotate(b.angle);
 
-      // 2. Subtle Front Shield arc coverage guide (dynamically matches 120° / 180° / 240° subsystem or Dual Opposing Base Shields!)
-      if (!ship.isFreighter && ship.def.hasShield !== false) {
+      // 1d. Ready-Only Gold Cones (Player Warship ONLY — drawn ONLY for loaded LMB heavy banks, brightening on hovered side!)
+      if (ship.isPlayer && ship.hasQuadShields && Array.isArray(ship.weapons)) {
+        const hasAim =
+          ship.controls &&
+          typeof ship.controls.aimWorldX === 'number' &&
+          typeof ship.controls.aimWorldY === 'number' &&
+          isFinite(ship.controls.aimWorldX) &&
+          isFinite(ship.controls.aimWorldY);
+        const forgivingRad = 13 * HB.Math.DEG_TO_RAD;
+        const invZ = 1 / Math.max(camera.zoom, 0.25);
+
+        for (let wi = 0; wi < ship.weapons.length; wi++) {
+          const sl = ship.weapons[wi];
+          if (!sl || sl.controlGroup !== 'primary' || sl.offline) continue;
+          if (!ship.isSlotReadyToFire || !ship.isSlotReadyToFire(sl)) continue;
+          const m = sl.mount;
+          const w = sl.def;
+          if (!m || !w) continue;
+
+          const mx = m.x || 0;
+          const my = m.y || 0;
+          const arcCenter = m.arcCenter || 0;
+          const halfArc = (m.arcWidth || 68 * HB.Math.DEG_TO_RAD) * 0.5;
+          const coneRange = Math.max(220, w.range || 1000);
+
+          let hovered = false;
+          if (hasAim) {
+            const worldPos = ship.getMountWorldPos(sl);
+            const desiredWorld = Math.atan2(
+              ship.controls.aimWorldY - worldPos.y,
+              ship.controls.aimWorldX - worldPos.x
+            );
+            const desiredLocal = HB.Math.angleDelta(b.angle, desiredWorld);
+            const rel = Math.abs(HB.Math.angleDelta(arcCenter, desiredLocal));
+            hovered = rel <= halfArc + forgivingRad;
+          }
+
+          const a0 = arcCenter - halfArc;
+          const a1 = arcCenter + halfArc;
+
+          ctx.save();
+          ctx.translate(mx, my);
+
+          // Radial gold fade fill (bright luminous gold when hovered, whisper-faint when ready on off-side)
+          const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, coneRange);
+          if (hovered) {
+            grad.addColorStop(0, 'rgba(253, 224, 71, 0.19)');
+            grad.addColorStop(0.55, 'rgba(250, 204, 21, 0.085)');
+            grad.addColorStop(1, 'rgba(250, 204, 21, 0.015)');
+          } else {
+            grad.addColorStop(0, 'rgba(250, 204, 21, 0.055)');
+            grad.addColorStop(0.6, 'rgba(250, 204, 21, 0.025)');
+            grad.addColorStop(1, 'rgba(250, 204, 21, 0.005)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, coneRange, a0, a1);
+          ctx.closePath();
+          ctx.fill();
+
+          // Edge rays & exact range cap arc
+          ctx.strokeStyle = hovered ? 'rgba(253, 224, 71, 0.64)' : 'rgba(250, 204, 21, 0.22)';
+          ctx.lineWidth = (hovered ? 1.8 : 1.1) * Math.min(invZ, 1.8);
+          if (!hovered) {
+            ctx.setLineDash([12 * Math.min(invZ, 1.6), 10 * Math.min(invZ, 1.6)]);
+          }
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
+          ctx.lineTo(Math.cos(a0) * coneRange, Math.sin(a0) * coneRange);
+          ctx.arc(0, 0, coneRange, a0, a1);
+          ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+          ctx.stroke();
+
+          // Live barrel bearing line inside the hovered cone
+          if (hovered) {
+            ctx.setLineDash([6 * Math.min(invZ, 1.5), 8 * Math.min(invZ, 1.5)]);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
+            ctx.lineWidth = 1.25 * Math.min(invZ, 1.6);
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(sl.localAimAngle) * 20, Math.sin(sl.localAimAngle) * 20);
+            ctx.lineTo(Math.cos(sl.localAimAngle) * coneRange, Math.sin(sl.localAimAngle) * coneRange);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      // 2. Subtle Front Shield arc coverage guide (for Orbital Bases; 4-quadrant warships draw full quad-shields directly)
+      if (!ship.isFreighter && ship.def.hasShield !== false && !ship.hasQuadShields) {
         const cueR = ship.def.shieldRadius;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
         ctx.save();
@@ -2103,9 +2192,187 @@
         ctx.restore();
       }
 
-      // 5. Active Shield Arc(s) (1984 OVA Pinpoint Barrier Film VFX: smooth cubic-out unzip + faceted cel rim + localized impact crescents)
+      // 5. Active Shield Arc(s) — 4-Quadrant Warship Shields (FORE/PORT/STBD/AFT) with [Q] thickness + Legacy Orbital Base Shields
       const shieldVis = ship.shieldActive ? Math.max(ship.shieldDeployVisual || 0, 0.08) : ship.shieldDeployVisual || 0;
-      if (ship.def.hasShield !== false && shieldVis > 0.02) {
+      if (ship.hasQuadShields && ship.shields && ship.def.hasShield !== false) {
+        const s = ship.shields;
+        const sr = ship.def.shieldRadius;
+        const shieldColor = ship.colors.shield;
+        const isLargeHull = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+        const isMidHull = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
+        const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+        const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+        const gap = 3.5 * HB.Math.DEG_TO_RAD;
+        const thickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.45, 1.7);
+        const isHighShields = thickScale > 1.22;
+        const isHighEngines = thickScale < 0.72;
+        const modeAlphaScale = isHighEngines ? 0.66 : isHighShields ? 1.08 : 1.0;
+        const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+
+        const quadDefs = [
+          { key: 'front', a0: -frontHalfRad + gap, a1: frontHalfRad - gap },
+          { key: 'right', a0: frontHalfRad + gap, a1: Math.PI - rearHalfRad - gap },
+          { key: 'rear', a0: Math.PI - rearHalfRad + gap, a1: Math.PI + rearHalfRad - gap },
+          { key: 'left', a0: -(Math.PI - rearHalfRad) + gap, a1: -frontHalfRad - gap }
+        ];
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        for (let qi = 0; qi < quadDefs.length; qi++) {
+          const qd = quadDefs[qi];
+          const k = qd.key;
+          const downT = s.downTimers[k] || 0;
+          const isDown = downT > 0 || (s[k] || 0) <= 0;
+          const ratio = ship.getQuadShieldRatio(k);
+
+          if (isDown) {
+            // SHIELDS DOWN quadrant: subtle pulsing red reboot trace along the exposed facing
+            const downDur = Math.max(1, s.downDuration || 5.0);
+            const prog = 1 - HB.Math.clamp(downT / downDur, 0, 1);
+            const pulse = 0.24 + 0.16 * Math.sin(nowSec * 9 + qi * 1.4);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+            ctx.globalAlpha = pulse;
+            ctx.lineWidth = isLargeHull ? 2.2 : 1.6;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, qd.a0, qd.a1);
+            ctx.stroke();
+
+            // Reboot progress sweep along inner track
+            if (prog > 0.04) {
+              ctx.setLineDash([]);
+              ctx.strokeStyle = '#fb923c';
+              ctx.globalAlpha = 0.52;
+              ctx.lineWidth = isLargeHull ? 2.4 : 1.8;
+              ctx.beginPath();
+              ctx.arc(0, 0, sr - 3.5, qd.a0, qd.a0 + (qd.a1 - qd.a0) * prog);
+              ctx.stroke();
+            }
+            ctx.restore();
+            continue;
+          }
+
+          const isStrained = ratio <= 0.55 && ratio > 0.25;
+          const isCritical = ratio <= 0.25;
+          const flicker = isCritical
+            ? 0.50 + 0.50 * Math.abs(Math.sin(nowSec * 28 + qi * 2.3 + ship.body.x * 0.01))
+            : isStrained
+              ? 0.84 + 0.16 * Math.sin(nowSec * 18 + qi * 1.7)
+              : 1.0;
+          const effColor = isCritical ? '#ff6b5a' : isStrained ? '#f5b841' : shieldColor;
+          const effW = (isCritical ? 0.72 : isStrained ? 0.88 : 1.0) * thickScale;
+          const effAlpha = HB.Math.clamp(flicker * modeAlphaScale, 0.18, 1.0);
+
+          const mid = (qd.a0 + qd.a1) * 0.5;
+          const span = qd.a1 - qd.a0;
+          const drawSegs = isCritical
+            ? [
+                [qd.a0, qd.a0 + span * 0.26],
+                [qd.a0 + span * 0.36, qd.a0 + span * 0.64],
+                [qd.a0 + span * 0.74, qd.a1]
+              ]
+            : [[qd.a0, qd.a1]];
+
+          for (let si = 0; si < drawSegs.length; si++) {
+            const sa0 = drawSegs[si][0];
+            const sa1 = drawSegs[si][1];
+            if (sa1 <= sa0 + 0.01) continue;
+
+            // Additive outer halation (scales noticeably thicker in HIGH SHIELDS!)
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = effColor;
+            ctx.globalAlpha = (isHighShields ? 0.32 : isHighEngines ? 0.14 : 0.23) * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 16 : isMidHull ? 12 : 8.5) * effW;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, sa0, sa1);
+            ctx.stroke();
+
+            // Extra reinforced double-barrier inner band when in HIGH SHIELDS!
+            if (isHighShields && !isCritical) {
+              ctx.globalAlpha = 0.42 * effAlpha;
+              ctx.lineWidth = isLargeHull ? 3.2 : 2.5;
+              ctx.beginPath();
+              ctx.arc(0, 0, sr - (isLargeHull ? 8.5 : 6.2), sa0 + 0.04, sa1 - 0.04);
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            // Dark-inked cel rim behind primary band
+            ctx.strokeStyle = 'rgba(7, 14, 28, 0.55)';
+            ctx.globalAlpha = (isHighEngines ? 0.45 : 0.72) * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 6.2 : isMidHull ? 5.0 : 4.0) * effW;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, sa0, sa1);
+            ctx.stroke();
+
+            // Primary saturated quadrant shield band
+            ctx.strokeStyle = effColor;
+            ctx.globalAlpha = (isHighEngines ? 0.76 : 0.94) * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 4.3 : isMidHull ? 3.4 : 2.7) * effW;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, sa0, sa1);
+            ctx.stroke();
+
+            // Anime specular highlight along inner edge
+            ctx.globalAlpha = (isCritical ? 0.44 : isHighShields ? 0.78 : 0.56) * effAlpha;
+            ctx.lineWidth = isHighShields ? 1.9 : 1.25;
+            ctx.strokeStyle = isCritical ? '#ffe4c4' : isStrained ? '#fff4cc' : '#ecfcff';
+            ctx.beginPath();
+            ctx.arc(0, 0, sr - 3.2 * Math.min(thickScale, 1.35), sa0, sa1);
+            ctx.stroke();
+          }
+
+          // Crackling static arcs on critical quadrant (<=25%)
+          if (isCritical && flicker > 0.65) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = '#ffd166';
+            ctx.globalAlpha = 0.78;
+            ctx.lineWidth = 1.6;
+            const ka = mid + Math.sin(nowSec * 35 + qi * 2.5) * (span * 0.25);
+            const r0 = sr - 5;
+            const r1 = sr + 8 + ((qi + Math.floor(nowSec * 16)) % 3) * 3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ka) * r0, Math.sin(ka) * r0);
+            ctx.lineTo(Math.cos(ka + 0.06) * ((r0 + r1) * 0.5), Math.sin(ka + 0.06) * ((r0 + r1) * 0.5));
+            ctx.lineTo(Math.cos(ka - 0.05) * r1, Math.sin(ka - 0.05) * r1);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Localized impact ripples on the impacted quadrant
+        for (let i = 0; i < ship.shieldImpactRipples.length; i++) {
+          const rip = ship.shieldImpactRipples[i];
+          const progress = 1 - rip.life / rip.maxLife;
+          const easeOut = 1 - Math.pow(1 - progress, 3);
+          const span = (rip.resisted ? 0.14 : 0.20) + easeOut * (rip.resisted ? 0.24 : 0.38);
+          const fade = 1 - progress;
+          const aStart = rip.localAngle - span;
+          const aEnd = rip.localAngle + span;
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = fade * (rip.resisted ? 0.42 : 0.65);
+          ctx.strokeStyle = rip.resisted ? '#93c5fd' : shieldColor;
+          ctx.lineWidth = (rip.resisted ? 9.0 : 14.0) * thickScale * (1 - progress * 0.45);
+          ctx.beginPath();
+          ctx.arc(0, 0, sr + easeOut * 3.2, aStart, aEnd);
+          ctx.stroke();
+
+          ctx.globalAlpha = fade * 0.96;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = (rip.resisted ? 3.0 : 4.8) * (1 - progress * 0.55);
+          ctx.beginPath();
+          ctx.arc(0, 0, sr + easeOut * 3.4, aStart, aEnd);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      } else if (ship.def.hasShield !== false && shieldVis > 0.02) {
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];

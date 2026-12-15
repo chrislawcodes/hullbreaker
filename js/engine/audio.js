@@ -1034,6 +1034,58 @@
       }
     }
 
+    /** Short crisp double-chirp when RMB Ion is auto-held because target's facing shield is UP */
+    playIonBlockedChirp(worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      const out = this._createOutNode(spatial.pan, 0.16 * spatial.gain);
+      const offsets = [0, 0.075];
+      for (let i = 0; i < offsets.length; i++) {
+        const t = now + offsets[i];
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(i === 0 ? 520 : 390, t);
+        osc.frequency.exponentialRampToValueAtTime(i === 0 ? 410 : 300, t + 0.055);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.55, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.07);
+      }
+    }
+
+    /** Crisp [Q] 3-state power shift relay cue (HIGH SHIELDS / BALANCED / HIGH ENGINES) */
+    playPowerShift(mode, worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      const out = this._createOutNode(spatial.pan, 0.17 * spatial.gain);
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      if (mode === 'high_shields') {
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+      } else if (mode === 'high_engines') {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.10);
+      } else {
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+      }
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.52, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
     /** Hull impact audio: Anti-Hull Kinetic/Explosive (1.5x heavy armor crack) vs Energy hull chip (0.75x lighter tap) */
     playHullHit(arc, weaponDef, scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
