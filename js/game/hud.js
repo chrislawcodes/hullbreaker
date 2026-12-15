@@ -5,9 +5,9 @@
 
   const GROUP_COLORS = {
     primary: '#fde047',
-    secondary: '#38bdf8',
-    steady: '#fb923c',
-    auto: '#52e5b7'
+    secondary: '#52e5b7',
+    steady: '#a78bfa',
+    auto: '#f4b942'
   };
 
   const GROUP_LABELS = {
@@ -216,9 +216,49 @@
   }
 
   /**
-   * Compute analytical combat & reactor metrics for any modular weapon definition.
-   * Handles projectiles, bursts, pellet scatter cones, continuous beams/tethers,
-   * rotary spool-up, proximity mines, gravity vortices, cones, arcs, and charged lances.
+   * Classify any weapon into its Star Fleet Battles tactical role:
+   * 'heavy' (LMB knockout) | 'tactical' (RMB playmaker) | 'ion' (blocked by shields) | 'steady' (arc auto-turret) | 'pd' (anti-fighter/missile)
+   */
+  function getWeaponSfbRole(w) {
+    if (!w) return 'steady';
+    if (w.isIon) return 'ion';
+    if (
+      w.id === 'ballistic_stream' ||
+      w.id === 'shrapnel_cone' ||
+      w.id === 'flak_cannon' ||
+      w.category === 'flak' ||
+      w.category === 'shrapnel'
+    ) {
+      return 'pd';
+    }
+    if (
+      w.id === 'mlrs_barrage' ||
+      w.id === 'swarm_missile' ||
+      w.id === 'gravity_vortex' ||
+      w.id === 'repulsor_cone' ||
+      w.id === 'drift_mine' ||
+      w.isMine ||
+      w.isVortexLauncher ||
+      w.fireMode === 'cone_wave'
+    ) {
+      return 'tactical';
+    }
+    if (
+      w.id === 'railgun' ||
+      w.id === 'particle_lance' ||
+      w.id === 'siege_torpedo' ||
+      w.id === 'plasma_mortar' ||
+      w.id === 'dumbfire_rocket' ||
+      w.id === 'energy_orb'
+    ) {
+      return 'heavy';
+    }
+    return 'steady';
+  }
+
+  /**
+   * Compute analytical combat & cycle metrics for any modular weapon definition.
+   * Pure 1.0x shields on all non-Ion guns; heavy single hits punch thick armor.
    */
   function computeWeaponMetrics(w) {
     if (!w) {
@@ -227,37 +267,59 @@
         dps: 0,
         dpsText: '0 DPS',
         rangeText: '0m',
+        cycleText: '0.5s',
         energyPerSec: 0,
-        energyRate: '0 EN/s',
-        multBadge: '1.5x SHD · 0.75x HULL',
-        isEnergy: true
+        energyRate: '0.5s CD',
+        sfbRole: 'steady',
+        roleBadge: 'STEADY · AUTO',
+        multBadge: '1.0× SHD · STEADY',
+        isEnergy: false
       };
     }
 
-    const isEnergy = w.damageType === 'energy';
-    const multBadge = isEnergy ? '1.5x SHD · 0.75x HULL' : '1.5x HULL · 0.75x SHD';
+    const sfbRole = getWeaponSfbRole(w);
+    const roleBadge =
+      sfbRole === 'ion'
+        ? 'ION · NO-SHIELD'
+        : sfbRole === 'heavy'
+          ? 'HEAVY · LMB'
+          : sfbRole === 'tactical'
+            ? 'TACTICAL · RMB'
+            : sfbRole === 'pd'
+              ? 'PD · AUTO'
+              : 'STEADY · AUTO';
+    const multBadge =
+      sfbRole === 'ion'
+        ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
+        : sfbRole === 'heavy'
+          ? '1.0× SHIELDS · PUNCHES ARMOR'
+          : sfbRole === 'tactical'
+            ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
+            : sfbRole === 'pd'
+              ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
+              : '1.0× SHIELDS · STEADY PRESSURE';
 
     let dmgText = String(w.damage || 0);
     let dps = 0;
-    let energyPerSec = 0;
+    let cycleText = `${(w.cooldown || 0.5).toFixed(1)}s`;
 
     if (w.fireMode === 'beam' || w.fireMode === 'tether') {
       const d = w.damagePerSec || w.damage || 0;
       dmgText = `${d}/s`;
       dps = d;
-      energyPerSec = w.energyPerSec || 0;
+      cycleText = `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
     } else if (w.isVortexLauncher) {
       const d = w.damagePerSec || w.damage || 0;
       const vDur = w.vortexDuration || 2.3;
       const cycle = Math.max(w.cooldown || 1, 0.05);
       dmgText = `${d}/s`;
       dps = (d * vDur) / cycle;
-      energyPerSec = (w.energyCost || 0) / cycle;
+      cycleText = `${cycle.toFixed(1)}s CD`;
     } else if (w.fireMode === 'rotary') {
       const minCd = Math.max(w.minCooldown || w.cooldown || 0.1, 0.02);
       dmgText = String(w.damage || 0);
       dps = (w.damage || 0) / minCd;
-      energyPerSec = (w.energyCost || 0) / minCd;
+      cycleText = `${minCd.toFixed(2)}s SPOOL`;
     } else {
       const pellets = w.pelletCount && w.pelletCount > 1 ? w.pelletCount : 1;
       const burst = w.burstCount && w.burstCount > 1 ? w.burstCount : 1;
@@ -274,7 +336,11 @@
       const burstSpan = burst > 1 ? (burst - 1) * (w.burstInterval || 0) : 0;
       const cycle = Math.max(charge + (w.cooldown || 0.5), burstSpan, 0.05);
       dps = (baseDmg * totalHits) / cycle;
-      energyPerSec = (w.energyCost || 0) / cycle;
+      if (w.magSize > 0) {
+        cycleText = `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s`;
+      } else {
+        cycleText = cycle < 0.25 ? `${cycle.toFixed(2)}s` : `${cycle.toFixed(1)}s CD`;
+      }
     }
 
     let rangeText;
@@ -291,10 +357,13 @@
       dps,
       dpsText: `${Math.round(dps)} DPS`,
       rangeText,
-      energyPerSec,
-      energyRate: `${Math.round(energyPerSec)} EN/s`,
+      cycleText,
+      energyPerSec: 0,
+      energyRate: cycleText,
+      sfbRole,
+      roleBadge,
       multBadge,
-      isEnergy
+      isEnergy: sfbRole === 'ion' || sfbRole === 'tactical'
     };
   }
 
@@ -505,66 +574,71 @@
     ctx.stroke();
     ctx.restore();
 
-    // 2. Shield Arc Guide / Real-Time Subsystem Shield Preview (Warships only; Fighters are shield-free)
+    // 2. 4-Quadrant Shield Preview (Warships only; Fighters/Bombers are shield-free)
     if (showShieldArc && shipDef.hasShield !== false) {
       const sr = (shipDef.shieldRadius || 60) * xform.scale;
-      const frontHalf = shipDef.frontArcHalfAngle || Math.PI * 0.5;
-      const arcDeg =
-        shipDef.frontArcTotalDeg || Math.round(frontHalf * HB.Math.RAD_TO_DEG) * 2;
-      const startAng = -Math.PI * 0.5 - frontHalf;
-      const endAng = -Math.PI * 0.5 + frontHalf;
+      const fh =
+        (shipDef.directionalArmor && shipDef.directionalArmor.frontHalfDeg
+          ? shipDef.directionalArmor.frontHalfDeg
+          : 35) * HB.Math.DEG_TO_RAD;
+      const rh =
+        (shipDef.directionalArmor && shipDef.directionalArmor.rearHalfDeg
+          ? shipDef.directionalArmor.rearHalfDeg
+          : 35) * HB.Math.DEG_TO_RAD;
+      const gap = 4.5 * HB.Math.DEG_TO_RAD;
+      const up = -Math.PI * 0.5;
+      const qs = shipDef.quadShields || null;
+      const quads = [
+        { key: 'front', a0: up - fh + gap, a1: up + fh - gap, val: qs ? qs.front : 100 },
+        { key: 'right', a0: up + fh + gap, a1: up + Math.PI - rh - gap, val: qs ? qs.right : 100 },
+        { key: 'rear', a0: up + Math.PI - rh + gap, a1: up + Math.PI + rh - gap, val: qs ? qs.rear : 75 },
+        { key: 'left', a0: up - (Math.PI - rh) + gap, a1: up - fh - gap, val: qs ? qs.left : 100 }
+      ];
+      const shieldId = subsystems.shield || 'standard';
+      const isDeepBank = shieldId === 'focused' || shieldId === 'bastion_barrier';
+      const isFastCycle = shieldId === 'wide_arc' || shieldId === 'phase_aegis';
 
       ctx.save();
+      ctx.lineCap = 'round';
       if (showSubsystemVisuals) {
-        // Unprotected rear sector subtle indicator
-        ctx.strokeStyle = 'rgba(239, 83, 80, 0.34)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, sr, endAng, startAng + HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        const maxQ = Math.max(1, qs ? Math.max(qs.front, qs.left, qs.right, qs.rear) : 100);
+        for (let qi = 0; qi < quads.length; qi++) {
+          const q = quads[qi];
+          const rel = HB.Math.clamp(q.val / maxQ, 0.55, 1.0);
+          const wScale = (isDeepBank ? 1.35 : isFastCycle ? 0.92 : 1.0) * (0.72 + rel * 0.42);
 
-        // Translucent front shield wedge
-        ctx.beginPath();
-        ctx.moveTo(xform.cx, xform.cy);
-        ctx.arc(xform.cx, xform.cy, sr, startAng, endAng);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(76, 201, 240, 0.10)';
-        ctx.fill();
+          // Soft quadrant glow
+          ctx.strokeStyle = 'rgba(76, 201, 240, 0.24)';
+          ctx.lineWidth = 9.5 * wScale;
+          ctx.beginPath();
+          ctx.arc(xform.cx, xform.cy, sr, q.a0, q.a1);
+          ctx.stroke();
 
-        // Arc boundary guide rays
-        ctx.strokeStyle = 'rgba(76, 201, 240, 0.44)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(xform.cx, xform.cy);
-        ctx.lineTo(xform.cx + Math.cos(startAng) * sr, xform.cy + Math.sin(startAng) * sr);
-        ctx.moveTo(xform.cx, xform.cy);
-        ctx.lineTo(xform.cx + Math.cos(endAng) * sr, xform.cy + Math.sin(endAng) * sr);
-        ctx.stroke();
-        ctx.setLineDash([]);
+          // Primary quadrant band
+          ctx.strokeStyle = isDeepBank ? '#7dd3fc' : isFastCycle ? '#52e5b7' : '#5ce1ff';
+          ctx.lineWidth = 3.1 * wScale;
+          if (isFastCycle) ctx.setLineDash([12, 4]);
+          ctx.beginPath();
+          ctx.arc(xform.cx, xform.cy, sr, q.a0, q.a1);
+          ctx.stroke();
+          ctx.setLineDash([]);
 
-        // Outer glowing shield rim
-        ctx.strokeStyle = 'rgba(76, 201, 240, 0.28)';
-        ctx.lineWidth = 10;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, sr, startAng, endAng);
-        ctx.stroke();
+          // Inner reinforced double-ring for Fortress / Bastion banks
+          if (isDeepBank && q.val >= maxQ * 0.85) {
+            ctx.strokeStyle = 'rgba(224, 247, 255, 0.65)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(xform.cx, xform.cy, sr - 6, q.a0 + 0.04, q.a1 - 0.04);
+            ctx.stroke();
+          }
+        }
 
-        ctx.strokeStyle = '#5ce1ff';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, sr, startAng, endAng);
-        ctx.stroke();
-
-        // Crisp degree badge at top of shield arc
+        // Crisp 4-Quadrant Shield Generator badge at top
         const shieldOpt = HB.Data.getSubsystemOption
           ? HB.Data.getSubsystemOption('shield', subsystems.shield)
           : null;
-        const badgeText = `${arcDeg}° ${(shieldOpt ? shieldOpt.name : 'STANDARD').toUpperCase()} SHIELD`;
-        ctx.font = '800 10.5px ui-monospace, Menlo, Consolas, monospace';
+        const badgeText = `${(shieldOpt ? shieldOpt.name : 'BALANCED GRID').toUpperCase()} · 4-QUAD SHIELDS`;
+        ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
         const bw = ctx.measureText(badgeText).width + 14;
         const by = Math.max(14, xform.cy - sr - 13);
         ctx.fillStyle = 'rgba(7, 16, 28, 0.9)';
@@ -577,19 +651,21 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeText, xform.cx, by + 0.5);
       } else {
-        // Clean subtle shield arc on Mission & Weapons canvases
-        ctx.strokeStyle = 'rgba(76, 201, 240, 0.16)';
-        ctx.lineWidth = 7;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, sr, startAng, endAng);
-        ctx.stroke();
+        // Subtle 4-quadrant ring on Mission & Weapons canvases
+        for (let qi = 0; qi < quads.length; qi++) {
+          const q = quads[qi];
+          ctx.strokeStyle = 'rgba(76, 201, 240, 0.14)';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(xform.cx, xform.cy, sr, q.a0, q.a1);
+          ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(92, 225, 255, 0.62)';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, sr, startAng, endAng);
-        ctx.stroke();
+          ctx.strokeStyle = 'rgba(92, 225, 255, 0.45)';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.arc(xform.cx, xform.cy, sr, q.a0, q.a1);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -732,8 +808,19 @@
         const isPair = m.id === pairHighlightId;
         const arcCenterCanvas = (m.arcCenter || 0) - Math.PI * 0.5;
         const halfArc = (m.arcWidth || 2.75) * 0.5;
-        const baseR = m.size === 'medium' ? 102 : 82;
-        const wedgeR = isActive ? baseR : isPair ? baseR * 0.8 : isFrigate ? 34 : 44;
+        const isSteady = cfg.group === 'steady';
+        const baseR = m.size === 'medium' ? 102 : 84;
+        const wedgeR = isActive
+          ? baseR
+          : isPair
+            ? baseR * 0.82
+            : isSteady
+              ? isFrigate
+                ? 52
+                : 62
+              : isFrigate
+                ? 34
+                : 44;
 
         ctx.save();
         ctx.beginPath();
@@ -741,12 +828,12 @@
         ctx.arc(pos.x, pos.y, wedgeR, arcCenterCanvas - halfArc, arcCenterCanvas + halfArc);
         ctx.closePath();
         ctx.fillStyle = grpCol;
-        ctx.globalAlpha = isActive ? 0.24 : isPair ? 0.13 : 0.045;
+        ctx.globalAlpha = isActive ? 0.24 : isPair ? 0.14 : isSteady ? 0.10 : 0.045;
         ctx.fill();
 
         ctx.strokeStyle = grpCol;
-        ctx.globalAlpha = isActive ? 0.84 : isPair ? 0.48 : 0.17;
-        ctx.lineWidth = isActive ? 1.8 : 1.0;
+        ctx.globalAlpha = isActive ? 0.86 : isPair ? 0.50 : isSteady ? 0.34 : 0.17;
+        ctx.lineWidth = isActive ? 1.8 : isSteady ? 1.2 : 1.0;
         ctx.stroke();
         ctx.restore();
       }
@@ -1039,64 +1126,7 @@
     }
     ctx.restore();
 
-    // 6. Reactor Core Visual Preview on Subsystems Schematic
-    if (showSubsystemVisuals) {
-      const reactorId = subsystems.reactor || 'balanced';
-      const corePos = pt(isFighter ? -6 : isFrigate ? -8 : -4, 0);
-      const baseR = isFighter ? 6.5 : isFrigate ? 12 : 9.5;
-      const coreR =
-        reactorId === 'high_capacity'
-          ? baseR * 1.32
-          : reactorId === 'fast_recharge'
-            ? baseR * 0.92
-            : baseR;
-      const coreCol =
-        reactorId === 'high_capacity'
-          ? '#f4b942'
-          : reactorId === 'fast_recharge'
-            ? '#5ce1ff'
-            : '#52e5b7';
-
-      ctx.save();
-      ctx.translate(corePos.x, corePos.y);
-      ctx.fillStyle = coreCol;
-      ctx.globalAlpha = 0.24;
-      ctx.beginPath();
-      ctx.arc(0, 0, coreR * 1.65, 0, HB.Math.TWO_PI);
-      ctx.fill();
-
-      ctx.globalAlpha = 0.92;
-      ctx.strokeStyle = coreCol;
-      ctx.lineWidth = reactorId === 'high_capacity' ? 2.4 : 1.7;
-      ctx.beginPath();
-      ctx.arc(0, 0, coreR, 0, HB.Math.TWO_PI);
-      ctx.stroke();
-
-      if (reactorId === 'high_capacity') {
-        ctx.strokeStyle = '#ffe599';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, coreR * 0.65, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-      } else if (reactorId === 'fast_recharge') {
-        // High-frequency radial charge ticks
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.4;
-        for (let k = 0; k < 6; k++) {
-          const a = (k * Math.PI) / 3;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * (coreR + 2), Math.sin(a) * (coreR + 2));
-          ctx.lineTo(Math.cos(a) * (coreR + 6.5), Math.sin(a) * (coreR + 6.5));
-          ctx.stroke();
-        }
-      }
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, coreR * 0.36, 0, HB.Math.TWO_PI);
-      ctx.fill();
-      ctx.restore();
-    }
+    // 6. (Legacy Reactor Core orb removed — 4-Quadrant Shield Generator previews directly on outer ring)
 
     // 7. Weapon Mount Sockets & Crisp Labels
     if (showMountSockets) {
@@ -1292,27 +1322,41 @@
         }
         ctx.restore();
 
-        // Crisp readable labels in Weapons mode
+        // Crisp leader-line station + role callout pills in Weapons mode (makes Prow, Dorsal, Left/Right Steady & Aft PD unmistakable!)
         if (showMountLabels) {
           const grpLabel = GROUP_LABELS[cfg.group] || 'LMB';
           const isCenterline = Math.abs(m.y) < 4;
 
           ctx.save();
           if (isCenterline) {
-            const pillY =
-              m.id === 'pd_stern'
-                ? pos.y + 22
-                : m.id === 'dorsal_fore'
-                  ? pos.y - 26
-                  : pos.y + 26;
-            const txt = `${grpLabel} · ${wDef.shortName}`;
+            const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun';
+            const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner';
+            const pillY = isStern ? pos.y + 24 : isProw ? pos.y - 30 : pos.y + 30;
+            const locTag =
+              m.mountStyle === 'prow_heavy'
+                ? 'PROW'
+                : m.mountStyle === 'tactical_bay'
+                  ? 'DORSAL'
+                  : '';
+            const txt = locTag ? `${locTag} ${grpLabel} · ${wDef.shortName}` : `${grpLabel} · ${wDef.shortName}`;
             ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
-            const tw = ctx.measureText(txt).width + 12;
-            ctx.fillStyle = 'rgba(7, 13, 24, 0.9)';
+            const tw = ctx.measureText(txt).width + 14;
+
+            // Leader stem from socket to pill
             ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
-            ctx.lineWidth = isSelected ? 1.4 : 0.9;
-            ctx.fillRect(pos.x - tw * 0.5, pillY - 8, tw, 16);
-            ctx.strokeRect(pos.x - tw * 0.5, pillY - 8, tw, 16);
+            ctx.globalAlpha = isSelected ? 0.92 : 0.58;
+            ctx.lineWidth = isSelected ? 1.5 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y + (pillY < pos.y ? -11 : 11));
+            ctx.lineTo(pos.x, pillY + (pillY < pos.y ? 8 : -8));
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = 'rgba(7, 13, 24, 0.94)';
+            ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
+            ctx.lineWidth = isSelected ? 1.5 : 1.0;
+            ctx.fillRect(pos.x - tw * 0.5, pillY - 8.5, tw, 17);
+            ctx.strokeRect(pos.x - tw * 0.5, pillY - 8.5, tw, 17);
 
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -1320,27 +1364,52 @@
             ctx.fillText(txt, pos.x, pillY + 0.5);
           } else {
             const isPort = m.y < 0;
-            const offset = isFighter ? 22 : isMed ? 21 : isFrigate ? 16 : 20;
+            const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady';
+            const offset = isFighter ? 24 : isMed ? 24 : isSteadyWing ? 28 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
-            const tagY = pos.y;
+            const tagY = pos.y + (m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0);
+
+            const line1 = isSteadyWing
+              ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
+              : m.id === 'stern_port' || m.id === 'stern_stbd'
+                ? `AFT ${grpLabel}`
+                : grpLabel;
+            const line2 = wDef.shortName;
+
+            // Crisp leader line connecting mount socket to callout pill
+            ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
+            ctx.globalAlpha = isSelected ? 0.92 : isSteadyWing ? 0.72 : 0.45;
+            ctx.lineWidth = isSelected ? 1.5 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(pos.x + (isPort ? -10 : 10), pos.y);
+            ctx.lineTo(tagX + (isPort ? 3 : -3), tagY);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
+            const w1 = ctx.measureText(line1).width;
+            ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+            const w2 = ctx.measureText(line2).width;
+            const pillW = Math.max(w1, w2) + 12;
+            const pillH = 24;
+            const boxX = isPort ? tagX - pillW : tagX;
+            const boxY = tagY - pillH * 0.5;
+
+            ctx.fillStyle = 'rgba(7, 13, 24, 0.90)';
+            ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
+            ctx.lineWidth = isSelected ? 1.5 : isSteadyWing ? 1.15 : 0.85;
+            ctx.fillRect(boxX, boxY, pillW, pillH);
+            ctx.strokeRect(boxX, boxY, pillW, pillH);
 
             ctx.textAlign = isPort ? 'right' : 'left';
             ctx.textBaseline = 'middle';
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = 'rgba(6, 11, 20, 0.94)';
-            ctx.lineWidth = 3.2;
-            ctx.font = isFighter
-              ? '800 10.5px ui-monospace, Menlo, Consolas, monospace'
-              : '800 9.5px ui-monospace, Menlo, Consolas, monospace';
-            ctx.strokeText(grpLabel, tagX, tagY - 6);
+            const tx = isPort ? tagX - 6 : tagX + 6;
+            ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
             ctx.fillStyle = grpCol;
-            ctx.fillText(grpLabel, tagX, tagY - 6);
-            ctx.font = isFighter
-              ? '700 11px ui-monospace, Menlo, Consolas, monospace'
-              : '700 9.5px ui-monospace, Menlo, Consolas, monospace';
-            ctx.strokeText(wDef.shortName, tagX, tagY + 6);
-            ctx.fillStyle = isSelected ? '#ffffff' : '#d6e4f5';
-            ctx.fillText(wDef.shortName, tagX, tagY + 6);
+            ctx.fillText(line1, tx, tagY - 5);
+            ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.fillStyle = isSelected ? '#ffffff' : '#dbeafe';
+            ctx.fillText(line2, tx, tagY + 5.5);
           }
           ctx.restore();
         }
@@ -1778,13 +1847,20 @@
     }
 
     _getDamagePillHtml(weaponDef) {
-      if (weaponDef.isIon) {
-        return '<span class="dmg-pill pill-shield">ION · NO-SHIELD</span>';
+      const role = getWeaponSfbRole(weaponDef);
+      if (role === 'ion') {
+        return '<span class="dmg-pill pill-ion">ION · NO-SHIELD</span>';
       }
-      const isEnergy = weaponDef.damageType === 'energy';
-      return isEnergy
-        ? '<span class="dmg-pill pill-shield">ANTI-SHIELD</span>'
-        : '<span class="dmg-pill pill-hull">ANTI-HULL</span>';
+      if (role === 'heavy') {
+        return '<span class="dmg-pill pill-heavy">HEAVY · LMB</span>';
+      }
+      if (role === 'tactical') {
+        return '<span class="dmg-pill pill-tactical">TACTICAL · RMB</span>';
+      }
+      if (role === 'pd') {
+        return '<span class="dmg-pill pill-pd">PD · AUTO</span>';
+      }
+      return '<span class="dmg-pill pill-steady">STEADY · AUTO</span>';
     }
 
     _formatPickerStats(w) {
@@ -1940,39 +2016,45 @@
 
     _renderWeaponsReactorLoad() {
       if (!this.elWeaponsReactorLoad) return;
-      const b = this.computeReactorBudget();
-      const maxScale = Math.max(b.regen * 2.5, b.evalDraw * 1.12, b.autoDraw * 1.12, 30);
-      const regenPct = HB.Math.clamp((b.regen / maxScale) * 100, 6, 94);
-      const fillPct = HB.Math.clamp((b.evalDraw / maxScale) * 100, 2, 100);
-      const lmbPct = HB.Math.clamp((b.lmbDraw / maxScale) * 100, 0, 100);
-      const rmbPct = HB.Math.clamp((b.rmbDraw / maxScale) * 100, 0, 100);
-      const autoPct = HB.Math.clamp((b.autoDraw / maxScale) * 100, 0, 100);
+      const hullId = this._getActivePlayerHullId();
+      const isWarship = this._isWarshipHull(hullId);
+      if (!isWarship) {
+        const pw = HB.Data.getWeapon(this.selectedPrimary);
+        const sw = HB.Data.getWeapon(this.selectedSecondary);
+        this.elWeaponsReactorLoad.innerHTML = `
+          <div class="rl-head role-summary-head">
+            <div class="rl-metrics">
+              <span class="rl-label">HARDPOINTS</span>
+              <span class="rl-metric rl-lmb">LMB <strong>${pw ? pw.shortName : 'NONE'}</strong></span>
+              <span class="rl-metric rl-rmb">RMB <strong>${sw ? sw.shortName : 'NONE'}</strong></span>
+            </div>
+            <span class="rl-status status-ok">1.0× ALL SHIELDS</span>
+          </div>
+        `;
+        return;
+      }
 
-      const autoChip = b.isWarship
-        ? `<span class="rl-metric rl-auto">AUTO <strong>${Math.round(b.autoDraw)}</strong></span>`
-        : '';
-      const autoMarker =
-        b.isWarship && b.autoDraw > 0
-          ? `<span class="rl-marker marker-auto" style="left:${autoPct.toFixed(1)}%" title="AUTO Draw: ${Math.round(b.autoDraw)} EN/s"></span>`
-          : '';
+      const shipDef = HB.Data.getShipDef(hullId);
+      const mounts = (shipDef && shipDef.mounts) || [];
+      const mountsMap = this._getActiveWarshipMountsMap(hullId);
+      const counts = { primary: 0, secondary: 0, steady: 0, auto: 0 };
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+        const g = counts[cfg.group] !== undefined ? cfg.group : 'primary';
+        counts[g]++;
+      }
 
       this.elWeaponsReactorLoad.innerHTML = `
-        <div class="rl-head">
+        <div class="rl-head role-summary-head">
           <div class="rl-metrics">
-            <span class="rl-label">REACTOR</span>
-            <span class="rl-metric rl-regen">REGEN <strong>${this._formatRegenRate(b.regen)}</strong>/s</span>
-            <span class="rl-metric rl-lmb">LMB <strong>${Math.round(b.lmbDraw)}</strong></span>
-            <span class="rl-metric rl-rmb">RMB <strong>${Math.round(b.rmbDraw)}</strong></span>
-            ${autoChip}
+            <span class="rl-label">ROLES</span>
+            <span class="rl-metric rl-lmb">LMB <strong>${counts.primary}</strong></span>
+            <span class="rl-metric rl-rmb">RMB <strong>${counts.secondary}</strong></span>
+            <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
+            <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
           </div>
-          <span class="rl-status ${b.statusClass}">${b.status}</span>
-        </div>
-        <div class="rl-bar-track" title="Sustained EN/s Peak Trigger Draw vs Reactor Regen (${this._formatRegenRate(b.regen)} EN/s)">
-          <div class="rl-bar-fill ${b.statusClass}" style="width:${fillPct.toFixed(1)}%"></div>
-          <span class="rl-marker marker-lmb" style="left:${lmbPct.toFixed(1)}%" title="LMB Peak Draw: ${Math.round(b.lmbDraw)} EN/s"></span>
-          <span class="rl-marker marker-rmb" style="left:${rmbPct.toFixed(1)}%" title="RMB Peak Draw: ${Math.round(b.rmbDraw)} EN/s"></span>
-          ${autoMarker}
-          <span class="rl-regen-tick" style="left:${regenPct.toFixed(1)}%" title="Reactor Regen: ${this._formatRegenRate(b.regen)} EN/s"></span>
+          <span class="rl-status status-ok">0 EN · 1.0× SHIELDS</span>
         </div>
       `;
     }
@@ -1982,7 +2064,14 @@
       const w = HB.Data.getWeapon(weaponId);
       if (!w) return;
       const m = computeWeaponMetrics(w);
-      const lawClass = m.isEnergy ? 'law-energy' : 'law-hull';
+      const lawClass =
+        m.sfbRole === 'ion'
+          ? 'law-ion'
+          : m.sfbRole === 'heavy'
+            ? 'law-hull'
+            : m.sfbRole === 'steady'
+              ? 'law-steady'
+              : 'law-energy';
 
       container.innerHTML = `
         <div class="detail-top-row">
@@ -1995,7 +2084,7 @@
             <span class="wstat-pill"><span class="wstat-k">DMG</span><strong>${m.dmgText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">DPS</span><strong>${m.dpsText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">RANGE</span><strong>${m.rangeText}</strong></span>
-            <span class="wstat-pill wstat-draw"><span class="wstat-k">DRAW</span><strong>${m.energyRate}</strong></span>
+            <span class="wstat-pill"><span class="wstat-k">CYCLE</span><strong>${m.cycleText}</strong></span>
           </div>
         </div>
         <div class="detail-desc-line">${w.summary}</div>
@@ -2074,9 +2163,11 @@
       }
 
       if (this.elMissionHullVitals) {
-        const arcDeg =
-          eff.frontArcTotalDeg || Math.round(eff.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
-        this.elMissionHullVitals.textContent = `${eff.maxHull} HULL · ${eff.maxEnergy} EN · ${arcDeg}°`;
+        if (eff.quadShields && eff.hasShield !== false) {
+          this.elMissionHullVitals.textContent = `${eff.maxHull} HULL · 4Q SHD ${eff.quadShields.front}/${eff.quadShields.left}/${eff.quadShields.rear}`;
+        } else {
+          this.elMissionHullVitals.textContent = `${eff.maxHull} HULL · AFTERBURNER`;
+        }
       }
 
       if (this.elMissionPresetRow) {
@@ -2095,7 +2186,7 @@
           const shipDef = HB.Data.getShipDef(hullId);
           const mounts = shipDef.mounts || [];
           const mountsMap = this._getActiveWarshipMountsMap(hullId);
-          const byGrp = { primary: [], secondary: [], auto: [] };
+          const byGrp = { primary: [], secondary: [], steady: [], auto: [] };
           for (let i = 0; i < mounts.length; i++) {
             const m = mounts[i];
             const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
@@ -2116,10 +2207,14 @@
             });
             return order.map((n) => (counts[n] > 1 ? `${counts[n]}x ${n}` : n)).join(' + ');
           };
+          const steadyChip = byGrp.steady.length
+            ? `<span class="fit-chip chip-steady"><strong>STEADY</strong> ${fmtGrp(byGrp.steady)}</span>`
+            : '';
           this.elMissionWeaponsSummary.innerHTML = `
             <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
             <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
-            <span class="fit-chip chip-auto"><strong>AUTO</strong> ${fmtGrp(byGrp.auto)}</span>
+            ${steadyChip}
+            <span class="fit-chip chip-auto"><strong>PD</strong> ${fmtGrp(byGrp.auto)}</span>
           `;
         }
       }
@@ -2161,11 +2256,10 @@
       if (!this.elSubsystemsStatBars || this.statBarRefs) return;
       const defs = [
         { key: 'hull', label: 'HULL' },
-        { key: 'energy', label: 'ENERGY' },
-        { key: 'recharge', label: 'RECHARGE' },
+        { key: 'shields', label: '4-QUAD SHIELDS' },
+        { key: 'recharge', label: 'SHIELD RECHARGE' },
         { key: 'speed', label: 'SPEED / BOOST' },
-        { key: 'turn', label: 'TURN RATE' },
-        { key: 'shieldArc', label: 'SHIELD ARC' }
+        { key: 'turn', label: 'TURN RATE' }
       ];
       this.elSubsystemsStatBars.innerHTML = '';
       this.statBarRefs = {};
@@ -2221,9 +2315,6 @@
         );
       }
 
-      const baseArc = Math.round(base.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
-      const effArc =
-        eff.frontArcTotalDeg || Math.round(eff.frontArcHalfAngle * HB.Math.RAD_TO_DEG) * 2;
       const baseTurn = Math.round(base.maxTurnRate * HB.Math.RAD_TO_DEG);
       const effTurn = Math.round(eff.maxTurnRate * HB.Math.RAD_TO_DEG);
 
@@ -2256,14 +2347,37 @@
       };
 
       updateBar('hull', eff.maxHull, base.maxHull, base.maxHull * 1.48, `${eff.maxHull} HP`);
-      updateBar('energy', eff.maxEnergy, base.maxEnergy, base.maxEnergy * 1.52, `${eff.maxEnergy} EN`);
-      updateBar(
-        'recharge',
-        eff.energyRegenPerSec,
-        base.energyRegenPerSec,
-        base.energyRegenPerSec * 1.42,
-        `${this._formatRegenRate(eff.energyRegenPerSec)} /s`
-      );
+
+      const isShieldFree = base.hasShield === false || !eff.quadShields;
+      const shdRef = this.statBarRefs.shields;
+      const recRef = this.statBarRefs.recharge;
+      if (shdRef && shdRef.rowEl) shdRef.rowEl.classList.toggle('hidden', isShieldFree);
+      if (recRef && recRef.rowEl) recRef.rowEl.classList.toggle('hidden', isShieldFree);
+
+      if (!isShieldFree && eff.quadShields && base.quadShields) {
+        const bQ = base.quadShields;
+        const eQ = eff.quadShields;
+        const baseTot = (bQ.front || 0) + (bQ.left || 0) + (bQ.right || 0) + (bQ.rear || 0);
+        const effTot = (eQ.front || 0) + (eQ.left || 0) + (eQ.right || 0) + (eQ.rear || 0);
+        updateBar(
+          'shields',
+          effTot,
+          baseTot,
+          baseTot * 1.42,
+          `F ${eQ.front} · S ${eQ.left} · A ${eQ.rear}`
+        );
+        const baseReg = bQ.rechargePoolPerSec || 28;
+        const effReg = eQ.rechargePoolPerSec || 28;
+        const downSec = (eQ.downDuration || 5.0).toFixed(1);
+        updateBar(
+          'recharge',
+          effReg,
+          baseReg,
+          baseReg * 1.48,
+          `${this._formatRegenRate(effReg)}/s · ${downSec}s DOWN`
+        );
+      }
+
       updateBar(
         'speed',
         eff.maxBoostSpeed,
@@ -2272,23 +2386,6 @@
         `${Math.round(eff.maxCruiseSpeed)} / ${Math.round(eff.maxBoostSpeed)} m/s`
       );
       updateBar('turn', effTurn, baseTurn, baseTurn * 1.38, `${effTurn}°/s`);
-
-      const shieldRef = this.statBarRefs.shieldArc;
-      const isShieldFree = base.hasShield === false;
-      if (shieldRef && shieldRef.rowEl) {
-        shieldRef.rowEl.classList.toggle('hidden', isShieldFree);
-      }
-      if (!isShieldFree) {
-        if (shieldRef && shieldRef.labelEl) shieldRef.labelEl.textContent = 'SHIELD ARC';
-        updateBar(
-          'shieldArc',
-          effArc,
-          baseArc,
-          240,
-          `${effArc}° (±${Math.round(effArc / 2)}°)`,
-          effArc === baseArc ? '' : effArc > baseArc ? `+${effArc - baseArc}°` : `${effArc - baseArc}°`
-        );
-      }
     }
 
     _syncSubsystemGroupUI(slotId) {
@@ -3240,11 +3337,10 @@
       if (this.elBlueprintLegend) {
         this.elBlueprintLegend.innerHTML = isFrigate
           ? `
-              <span><strong>◎</strong> Med Turret</span>
-              <span><strong>●</strong> Small PD + Arc</span>
-              <span class="leg-lmb">LMB</span>
-              <span class="leg-rmb">RMB</span>
-              <span class="leg-auto">AUTO</span>
+              <span class="leg-lmb">LMB · BROADSIDE</span>
+              <span class="leg-rmb">RMB · TACTICAL</span>
+              <span class="leg-steady">STEADY · DORSAL</span>
+              <span class="leg-auto">AUTO · PD</span>
             `
           : hullId === 'bomber_mk1'
             ? `
@@ -3255,11 +3351,10 @@
               <span class="leg-auto">AUTO</span>
             `
             : `
-              <span><strong>▲</strong> Fixed Medium</span>
-              <span><strong>●</strong> Turret + Arc</span>
-              <span class="leg-lmb">LMB</span>
-              <span class="leg-rmb">RMB</span>
-              <span class="leg-auto">AUTO</span>
+              <span class="leg-lmb">LMB · PROW</span>
+              <span class="leg-rmb">RMB · DORSAL</span>
+              <span class="leg-steady">STEADY · FLANKS</span>
+              <span class="leg-auto">AUTO · PD</span>
             `;
       }
 
@@ -3464,14 +3559,13 @@
                 !HB.Factions ||
                 HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
             );
-        const energyList = compat.filter((w) => w.damageType === 'energy');
-        const hullList = compat.filter((w) => w.damageType !== 'energy');
         const isMedium = mount.size === 'medium';
 
         this.elInspectorWeapons.innerHTML = '';
         this.elInspectorWeapons.classList.toggle('medium-list', isMedium);
 
         const buildGroup = (title, headerClass, list) => {
+          if (!list || list.length === 0) return null;
           const grp = document.createElement('div');
           grp.className = 'picker-subgroup';
 
@@ -3527,20 +3621,39 @@
           return grp;
         };
 
-        this.elInspectorWeapons.appendChild(
-          buildGroup(
-            isMedium ? 'MEDIUM ENERGY · ANTI-SHIELD' : 'SMALL ENERGY · ANTI-SHIELD',
-            'group-energy',
-            energyList
-          )
-        );
-        this.elInspectorWeapons.appendChild(
-          buildGroup(
-            isMedium ? 'MEDIUM KINETIC / EXP · ANTI-HULL' : 'SMALL KINETIC / EXP · ANTI-HULL',
-            'group-hull',
-            hullList
-          )
-        );
+        if (isMedium) {
+          const heavyList = compat.filter((w) => getWeaponSfbRole(w) === 'heavy');
+          const tacList = compat.filter((w) => {
+            const r = getWeaponSfbRole(w);
+            return r === 'tactical' || r === 'ion';
+          });
+          const steadyPdList = compat.filter((w) => {
+            const r = getWeaponSfbRole(w);
+            return r === 'steady' || r === 'pd';
+          });
+          [
+            buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList),
+            buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList),
+            buildGroup('STEADY & PD · AUTO', 'group-steady', steadyPdList)
+          ].forEach((el) => {
+            if (el) this.elInspectorWeapons.appendChild(el);
+          });
+        } else {
+          const steadyIonList = compat.filter((w) => {
+            const r = getWeaponSfbRole(w);
+            return r === 'steady' || r === 'ion' || r === 'pd';
+          });
+          const strikeTacList = compat.filter((w) => {
+            const r = getWeaponSfbRole(w);
+            return r === 'heavy' || r === 'tactical';
+          });
+          [
+            buildGroup('STEADY, ION & PD', 'group-steady', steadyIonList),
+            buildGroup('STRIKE & TACTICAL', 'group-heavy', strikeTacList)
+          ].forEach((el) => {
+            if (el) this.elInspectorWeapons.appendChild(el);
+          });
+        }
       }
 
       this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, cfg.weaponId);
@@ -4032,8 +4145,14 @@
 
       // 5. Fighter Interactive Blueprint + Fighter-Legal Small Weapon Armory
       const smallWeapons = HB.Data.getWeaponsForMountSize('small').filter((w) => !w.excludeFromFighters);
-      const energyWeapons = smallWeapons.filter((w) => w.damageType === 'energy');
-      const hullWeapons = smallWeapons.filter((w) => w.damageType !== 'energy');
+      const gunWeapons = smallWeapons.filter((w) => {
+        const r = getWeaponSfbRole(w);
+        return r === 'steady' || r === 'pd' || r === 'ion';
+      });
+      const strikeWeapons = smallWeapons.filter((w) => {
+        const r = getWeaponSfbRole(w);
+        return r === 'heavy' || r === 'tactical';
+      });
 
       const equipPrimary = (weaponId) => {
         this.selectedPrimary = weaponId;
@@ -4162,10 +4281,10 @@
         };
 
         this.elWeaponArmory.appendChild(
-          buildColumn('ENERGY · ANTI-SHIELD', 'group-energy', energyWeapons)
+          buildColumn('DIRECT GUNS & ION', 'group-steady', gunWeapons)
         );
         this.elWeaponArmory.appendChild(
-          buildColumn('KINETIC / EXP · ANTI-HULL', 'group-hull', hullWeapons)
+          buildColumn('STRIKE & ORDNANCE', 'group-heavy', strikeWeapons)
         );
         this._syncWeaponSelectionUI();
       }
@@ -5565,8 +5684,9 @@
       const hasShield = !shipDef || shipDef.hasShield !== false;
       const hasTurrets =
         shipDef && HB.Data.shipHasTurrets ? HB.Data.shipHasTurrets(shipDef) : false;
-      const slots = ['reactor', 'engine', 'armor'];
-      if (hasShield) slots.splice(2, 0, 'shield');
+      const slots = [];
+      if (hasShield) slots.push('shield');
+      slots.push('engine', 'armor');
       if (hasTurrets) slots.push('targeting');
 
       const fid =
@@ -5586,9 +5706,8 @@
       };
 
       const labels = {
-        reactor: 'POWER CORE',
+        shield: 'SHIELD GENERATOR',
         engine: 'ENGINE',
-        shield: 'SHIELD',
         armor: 'ARMOR',
         targeting: 'FIRE CONTROL'
       };

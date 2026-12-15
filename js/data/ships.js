@@ -1429,25 +1429,47 @@
       quadShields:
         hasShield && base.quadShields
           ? Object.assign({}, base.quadShields, {
-              front: Math.round((base.quadShields.front || 100) * (rMods.maxEnergyMult || 1.0)),
-              left: Math.round((base.quadShields.left || 90) * (rMods.maxEnergyMult || 1.0)),
-              right: Math.round((base.quadShields.right || 90) * (rMods.maxEnergyMult || 1.0)),
-              rear: Math.round((base.quadShields.rear || 70) * (rMods.maxEnergyMult || 1.0)),
+              front: Math.round(
+                (base.quadShields.front || 100) *
+                  (sMods.quadCapMult || 1.0) *
+                  (sMods.quadFrontMult || 1.0)
+              ),
+              left: Math.round(
+                (base.quadShields.left || 90) *
+                  (sMods.quadCapMult || 1.0) *
+                  (sMods.quadFlankMult || 1.0)
+              ),
+              right: Math.round(
+                (base.quadShields.right || 90) *
+                  (sMods.quadCapMult || 1.0) *
+                  (sMods.quadFlankMult || 1.0)
+              ),
+              rear: Math.round(
+                (base.quadShields.rear || 70) *
+                  (sMods.quadCapMult || 1.0) *
+                  (sMods.quadRearMult || 1.0)
+              ),
               rechargePoolPerSec: roundClean(
-                (base.quadShields.rechargePoolPerSec || 28) * (rMods.energyRegenMult || 1.0)
+                (base.quadShields.rechargePoolPerSec || 28) * (sMods.quadRegenMult || 1.0)
+              ),
+              downDuration: roundClean(
+                Math.max(1.8, (base.quadShields.downDuration || 5.0) * (sMods.downDurationMult || 1.0))
+              ),
+              highEnginesSpeedMult: roundClean(
+                (base.quadShields.highEnginesSpeedMult || 1.25) + (sMods.highEnginesBonus || 0)
               )
             })
           : null,
       mass: Math.round(base.mass * (aMods.massMult || 1.0)),
 
-      // Unified Reactor Energy & Optional "Run Hot" Overclock Profile
-      maxEnergy: Math.round(base.maxEnergy * (rMods.maxEnergyMult || 1.0) * (tMods.maxEnergyMult || 1.0)),
-      energyRegenPerSec: roundClean(base.energyRegenPerSec * (rMods.energyRegenMult || 1.0)),
-      energyRegenDelay: roundClean(base.energyRegenDelay * (rMods.energyRegenDelayMult || 1.0)),
-      weaponFireRateMult: roundClean(rMods.weaponFireRateMult || 1.0),
-      energyWeaponCostMult: roundClean(rMods.energyWeaponCostMult || 1.0),
-      kineticWeaponCostMult: roundClean(rMods.kineticWeaponCostMult || 1.0),
-      reactorHot,
+      // Legacy energy stats preserved for Orbital Bases & Fighter Afterburner fuel compatibility
+      maxEnergy: Math.round(base.maxEnergy),
+      energyRegenPerSec: roundClean(base.energyRegenPerSec),
+      energyRegenDelay: roundClean(base.energyRegenDelay),
+      weaponFireRateMult: 1.0,
+      energyWeaponCostMult: 1.0,
+      kineticWeaponCostMult: 1.0,
+      reactorHot: { enabled: false },
 
       // Fire Control / AUTO Turret Tracking Profile (Bombers, Corvettes, Frigates)
       hasTurrets,

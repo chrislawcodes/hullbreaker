@@ -8,17 +8,17 @@
    * Four core slots x three meaningful options each — zero sci-fi jargon,
    * every non-default option carries clear tactical pros and cons.
    */
-  const SUBSYSTEM_ORDER = ['reactor', 'engine', 'shield', 'armor', 'targeting'];
+  const SUBSYSTEM_ORDER = ['shield', 'engine', 'armor', 'targeting'];
 
   const DEFAULT_SUBSYSTEMS = Object.freeze({
-    reactor: 'balanced',
-    engine: 'balanced',
     shield: 'standard',
+    engine: 'balanced',
     armor: 'standard',
     targeting: 'standard'
   });
 
   const SUBSYSTEMS = {
+    // Legacy no-op lookup preserved for old campaign saves only (not shown in Refit UI)
     reactor: {
       id: 'reactor',
       label: 'POWER CORE',
@@ -28,103 +28,10 @@
           id: 'balanced',
           name: 'Balanced Core',
           shortName: 'BAL CORE',
-          proText: 'Steady shield capacity & recharge',
+          proText: 'Standard baseline',
           conText: 'Standard baseline',
-          summary: 'Balanced shield bank, recharge rate, and afterburner capacitor',
-          mods: {
-            maxEnergyMult: 1.0,
-            energyRegenMult: 1.0,
-            energyRegenDelayMult: 1.0
-          }
-        },
-        {
-          id: 'high_capacity',
-          name: 'High-Capacity Bank',
-          shortName: 'HI-CAP',
-          proText: '+35% Shield Capacity',
-          conText: '-8% Shield Recharge',
-          summary: '+35% Shield Capacity · -8% Shield Recharge',
-          mods: {
-            maxEnergyMult: 1.35,
-            energyRegenMult: 0.92,
-            energyRegenDelayMult: 1.0
-          }
-        },
-        {
-          id: 'fast_recharge',
-          name: 'Rapid-Cycle Core',
-          shortName: 'FAST CHG',
-          proText: '+24% Shield Recharge · -22% Delay',
-          conText: '-18% Shield Capacity',
-          summary: '+24% Shield Recharge · -22% Recovery Delay · -18% Shield Capacity',
-          mods: {
-            maxEnergyMult: 0.82,
-            energyRegenMult: 1.24,
-            energyRegenDelayMult: 0.78
-          }
-        },
-        {
-          id: 'overclocked',
-          name: 'Overclocked Core',
-          shortName: 'OVERCLOCK',
-          proText: '+10% Fire Rate · +20% Shield Recharge',
-          conText: '-15% Shield Capacity',
-          summary: 'Overclocked relays: +10% Weapon Fire Rate · +20% Shield Recharge · -15% Shield Capacity',
-          mods: {
-            maxEnergyMult: 0.85,
-            energyRegenMult: 1.20,
-            energyRegenDelayMult: 0.85,
-            weaponFireRateMult: 1.10
-          }
-        },
-        {
-          id: 'harmonic_grid',
-          name: 'Harmonic Core',
-          shortName: 'HARMONIC',
-          factionId: 'treaty',
-          factionBadge: 'TREATY',
-          proText: '+18% Shield Recharge · -25% Delay',
-          conText: '-10% Shield Capacity',
-          summary: 'Bellar Treaty Harmonic Core: +18% Shield Recharge · -25% Recovery Delay · -10% Shield Capacity',
-          mods: {
-            maxEnergyMult: 0.90,
-            energyRegenMult: 1.18,
-            energyRegenDelayMult: 0.75
-          }
-        },
-        {
-          id: 'liturgical_core',
-          name: 'Imperial Core',
-          shortName: 'IMPERIAL',
-          factionId: 'concord',
-          factionBadge: 'CONCORD',
-          proText: '+18% Shield Capacity · -5% Hit Drain',
-          conText: '-14% Shield Recharge',
-          summary: 'Meridian Concord Imperial Core: +18% Shield Capacity · -5% Shield Hit Drain · -14% Shield Recharge',
-          mods: {
-            maxEnergyMult: 1.18,
-            energyRegenMult: 0.86,
-            energyRegenDelayMult: 1.08,
-            shieldEnergyPerDamageMult: 0.95
-          }
-        },
-        {
-          id: 'surge_capacitor',
-          name: 'Surge Core',
-          shortName: 'SURGE CORE',
-          factionId: 'freehold',
-          factionBadge: 'FARLINE',
-          proText: '+20% Boost · -18% Boost Burn · +10% RoF',
-          conText: '-15% Shield Capacity',
-          summary: 'Farline Surge Core: +20% Afterburner Thrust · -18% Boost Burn · +10% Fire Rate · -15% Shield Capacity',
-          mods: {
-            maxEnergyMult: 0.85,
-            energyRegenMult: 1.02,
-            energyRegenDelayMult: 0.90,
-            boostForceMult: 1.20,
-            boostEnergyMult: 0.82,
-            weaponFireRateMult: 1.10
-          }
+          summary: 'Standard baseline',
+          mods: {}
         }
       ]
     },
@@ -175,8 +82,8 @@
           name: 'High Speed',
           shortName: 'HI-SPEED',
           proText: '+28% Top Speed · +35% Boost · Longer Glide',
-          conText: '-10% Turn · +15% Boost Cost',
-          summary: '+28% Cruise & Boost speed · +35% Boost · -20% Drag (longer glide) · -10% Turn · +15% Boost EN',
+          conText: '-10% Turn · +15% Boost Burn',
+          summary: '+28% Cruise & Boost speed · +35% Boost · -20% Drag (longer glide) · -10% Turn · +15% Boost burn',
           mods: {
             thrustMult: 1.0,
             turnAccelMult: 0.9,
@@ -193,46 +100,58 @@
 
     shield: {
       id: 'shield',
-      label: 'SHIELD',
+      label: 'SHIELD GENERATOR',
       defaultId: 'standard',
       options: [
         {
           id: 'standard',
-          name: 'Standard',
-          shortName: '180° STD',
-          proText: '180° Front Arc (±90°)',
-          conText: 'Standard drain',
-          summary: '180° full front hemisphere (±90°) · Standard hit drain & upkeep',
+          name: 'Balanced Grid',
+          shortName: 'BAL SHIELD',
+          proText: 'Steady 4-quadrant shields & recharge',
+          conText: 'Standard baseline',
+          summary: 'Balanced 4-quadrant (Fore/Port/Stbd/Aft) capacity, recharge pool, and recovery time',
           mods: {
-            frontArcDeg: 90,
-            shieldEnergyPerDamageMult: 1.0,
-            shieldUpkeepMult: 1.0
+            quadCapMult: 1.0,
+            quadFrontMult: 1.0,
+            quadFlankMult: 1.0,
+            quadRearMult: 1.0,
+            quadRegenMult: 1.0,
+            downDurationMult: 1.0,
+            highEnginesBonus: 0
           }
         },
         {
           id: 'focused',
-          name: 'Focused',
-          shortName: '120° FOCUS',
-          proText: '-18% Hit Drain',
-          conText: '120° Arc (±60°)',
-          summary: '120° focused front arc (±60°) · -18% hit energy drain',
+          name: 'Fortress Bank',
+          shortName: 'HI-CAP SHD',
+          proText: '+28% All-Quad Shield Capacity',
+          conText: '-12% Recharge · +10% Down Time',
+          summary: 'Deep 4-quadrant capacitor bank: +28% Fore/Flank/Aft shield HP · -12% recharge · +10% SHIELDS DOWN time',
           mods: {
-            frontArcDeg: 60,
-            shieldEnergyPerDamageMult: 0.82,
-            shieldUpkeepMult: 1.0
+            quadCapMult: 1.28,
+            quadFrontMult: 1.0,
+            quadFlankMult: 1.0,
+            quadRearMult: 1.0,
+            quadRegenMult: 0.88,
+            downDurationMult: 1.10,
+            highEnginesBonus: 0
           }
         },
         {
           id: 'wide_arc',
-          name: 'Wide Arc',
-          shortName: '240° WIDE',
-          proText: '240° Wide Arc (±120°)',
-          conText: '+25% Hit Drain · +20% Upkeep',
-          summary: '240° wide arc (±120°, leaves 120° open at back) · +25% hit drain · +20% upkeep',
+          name: 'Rapid-Cycle Grid',
+          shortName: 'FAST CHG',
+          proText: '+28% Shield Recharge · -20% Down Time',
+          conText: '-18% Shield Capacity',
+          summary: 'Fast-recovering 4-quadrant grid: +28% recharge pool · -20% SHIELDS DOWN recovery · -18% max shield HP',
           mods: {
-            frontArcDeg: 120,
-            shieldEnergyPerDamageMult: 1.25,
-            shieldUpkeepMult: 1.2
+            quadCapMult: 0.82,
+            quadFrontMult: 1.0,
+            quadFlankMult: 1.0,
+            quadRearMult: 1.0,
+            quadRegenMult: 1.28,
+            downDurationMult: 0.80,
+            highEnginesBonus: 0
           }
         },
         {
@@ -241,47 +160,55 @@
           shortName: 'PHASE AEGIS',
           factionId: 'treaty',
           factionBadge: 'TREATY',
-          proText: '180° Arc · -12% Hit Drain · -18% Upkeep',
-          conText: 'Standard Energy & Kinetic polarity',
-          summary: 'Bellar Treaty Phase-Tuned Aegis: 180° precision arc · -12% shield hit drain · -18% upkeep',
+          proText: '+20% Recharge · -22% Down Time',
+          conText: '-10% Shield Capacity',
+          summary: 'Bellar Treaty Phase Aegis: +20% 4-quadrant recharge · -22% SHIELDS DOWN recovery · -10% max capacity',
           mods: {
-            frontArcDeg: 90,
-            shieldEnergyPerDamageMult: 0.88,
-            shieldEnergyHitMult: 1.0,
-            shieldKineticHitMult: 1.0,
-            shieldUpkeepMult: 0.82
+            quadCapMult: 0.90,
+            quadFrontMult: 1.0,
+            quadFlankMult: 1.0,
+            quadRearMult: 1.0,
+            quadRegenMult: 1.20,
+            downDurationMult: 0.78,
+            highEnginesBonus: 0
           }
         },
         {
           id: 'bastion_barrier',
-          name: 'Bastion Barrier',
-          shortName: 'BASTION 220°',
+          name: 'Bastion Grid',
+          shortName: 'BASTION SHD',
           factionId: 'concord',
           factionBadge: 'CONCORD',
-          proText: '220° Fortress Arc · -16% Hit Drain',
-          conText: '+26% Upkeep',
-          summary: 'Meridian Concord Bastion Barrier: 220° armored frontal barrier · -16% hit drain · +26% upkeep',
+          proText: '+25% Fore & Flank Shields',
+          conText: '-15% Recharge · -10% Aft Shield',
+          summary: 'Meridian Concord Bastion Grid: +25% Fore/Port/Stbd shields · -15% recharge · softer Aft shield',
           mods: {
-            frontArcDeg: 110,
-            shieldEnergyPerDamageMult: 0.84,
-            shieldUpkeepMult: 1.26
+            quadCapMult: 1.0,
+            quadFrontMult: 1.25,
+            quadFlankMult: 1.25,
+            quadRearMult: 0.90,
+            quadRegenMult: 0.85,
+            downDurationMult: 1.05,
+            highEnginesBonus: 0
           }
         },
         {
           id: 'scrap_baffle',
-          name: 'Scrap-Baffle',
-          shortName: 'BAFFLE 130°',
+          name: 'Overdrive Baffle',
+          shortName: 'BAFFLE SHD',
           factionId: 'freehold',
           factionBadge: 'FARLINE',
-          proText: '-35% Upkeep · -16% Kinetic Hit Drain',
-          conText: '130° Narrow Arc · +20% Energy Hit Drain',
-          summary: 'Farline Scrap-Baffle: narrow 130° arc · -35% upkeep · shrugs off kinetics · weaker vs energy fire',
+          proText: '+15% Fore Shield · +10% HI-ENG Speed',
+          conText: '-15% Flank & Aft Shields',
+          summary: 'Farline Overdrive Baffle: +15% Fore shield · +10% bonus speed in [Q] HIGH ENGINES · thinner flank & aft shields',
           mods: {
-            frontArcDeg: 65,
-            shieldEnergyPerDamageMult: 1.04,
-            shieldKineticHitMult: 0.84,
-            shieldEnergyHitMult: 1.20,
-            shieldUpkeepMult: 0.65
+            quadCapMult: 1.0,
+            quadFrontMult: 1.15,
+            quadFlankMult: 0.85,
+            quadRearMult: 0.85,
+            quadRegenMult: 1.0,
+            downDurationMult: 1.0,
+            highEnginesBonus: 0.10
           }
         }
       ]
@@ -358,8 +285,8 @@
           name: 'Point-Defense Grid',
           shortName: 'PD GRID',
           proText: '-50% AUTO Scatter & Lag · +20% Turret Slew',
-          conText: '-20% AUTO Range · -10% Max EN',
-          summary: 'Close-in anti-fighter & anti-missile fire control: -50% AUTO scatter/lag · +20% turret traverse · -20% AUTO range · -10% Max EN',
+          conText: '-20% AUTO Range',
+          summary: 'Close-in anti-fighter & anti-missile fire control: -50% AUTO scatter/lag · +20% turret traverse · -20% AUTO range',
           mods: {
             turretTraverseMult: 1.20,
             autoRangeMult: 0.80,
@@ -367,7 +294,7 @@
             autoScatterMult: 0.50,
             autoRangeScatterMult: 0.70,
             autoShipOverMissile: false,
-            maxEnergyMult: 0.90
+            maxEnergyMult: 1.0
           }
         },
         {
@@ -391,8 +318,8 @@
     }
   };
 
-  // Pre-build fast byId lookups for each slot
-  SUBSYSTEM_ORDER.forEach((slotId) => {
+  // Pre-build fast byId lookups for every slot (including legacy reactor fallback)
+  Object.keys(SUBSYSTEMS).forEach((slotId) => {
     const slot = SUBSYSTEMS[slotId];
     slot.byId = {};
     slot.options.forEach((opt) => {
@@ -488,19 +415,20 @@
       return { proText: opt.proText, conText: opt.conText, summary: opt.summary };
     }
     const m = opt.mods || {};
-    if (slotId === 'reactor') {
-      const en = Math.round(baseShipDef.maxEnergy * (m.maxEnergyMult || 1));
-      const reg = Math.round(baseShipDef.energyRegenPerSec * (m.energyRegenMult || 1) * 10) / 10;
-      if (opt.id === 'balanced') {
-        return { proText: `${en} EN · ${reg}/s Regen`, conText: 'Standard baseline', summary: `${en} EN · ${reg}/s Regen` };
+    if (slotId === 'shield' && baseShipDef.quadShields) {
+      const qs = baseShipDef.quadShields;
+      const cap = m.quadCapMult || 1.0;
+      const f = Math.round((qs.front || 100) * cap * (m.quadFrontMult || 1.0));
+      const s = Math.round((qs.left || 90) * cap * (m.quadFlankMult || 1.0));
+      const reg = Math.round((qs.rechargePoolPerSec || 28) * (m.quadRegenMult || 1.0));
+      if (opt.id === 'standard') {
+        return {
+          proText: `F ${f} / S ${s} · ${reg}/s Chg`,
+          conText: 'Standard baseline',
+          summary: `Fore ${f} / Flank ${s} · ${reg}/s shared recharge`
+        };
       }
-      if (opt.id === 'high_capacity') {
-        return { proText: `+45% EN (${en})`, conText: `-6% Regen (${reg}/s)`, summary: opt.summary };
-      }
-      if (opt.id === 'fast_recharge') {
-        return { proText: `+22% Regen (${reg}/s) · -25% Delay`, conText: `-20% EN (${en})`, summary: opt.summary };
-      }
-      return { proText: opt.proText, conText: `${opt.conText} (${en} EN · ${reg}/s)`, summary: opt.summary };
+      return { proText: opt.proText, conText: opt.conText, summary: opt.summary };
     }
     if (slotId === 'armor') {
       const hull = Math.round(baseShipDef.maxHull * (m.maxHullMult || 1));

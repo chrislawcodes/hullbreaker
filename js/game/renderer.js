@@ -3510,83 +3510,93 @@
           ctx.stroke();
         }
       } else if (mStyle === 'steady_turret') {
-        // WING SPONSON STEADY AUTO-TURRET — seated circular wing-well ring + twin-barrel rotating flank turret!
-        const ringR = 10.4;
-        const bKick = recEase * 3.6;
-        const bLen = isChargeGun ? 15.5 : 13.8;
+        // WING SPONSON STEADY AUTO-TURRET — high-contrast dark turret ring + bright violet tracking bezel + bold twin flank barrels!
+        const ringR = 11.4;
+        const bKick = recEase * 3.8;
+        const bLen = isChargeGun ? 17.5 : 16.0;
 
-        // Seated circular armored turret ring (matches Corvette wing turret wells!)
-        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        // High-contrast dark gunmetal recessed wing-well barbette ring (pops crisply off white/bright wings!)
+        ctx.fillStyle = isFlashing ? '#ffffff' : '#182235';
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
         ctx.arc(0, 0, ringR, 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.stroke();
 
-        // Twin medium-light parallel flank barrels with recoil sleeves
+        // Crisp powered violet STEADY tracking ring bezel on player ship
+        if (ship.isPlayer && !isFlashing) {
+          ctx.strokeStyle = grpColor;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR - 1.3, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+        }
+
+        // Bold twin parallel flank barrels with dark armored recoil sleeves + glowing muzzle emitters
         ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.25;
-        ctx.fillRect(4 - bKick, -4.2, bLen, 2.6);
-        ctx.strokeRect(4 - bKick, -4.2, bLen, 2.6);
-        ctx.fillRect(4 - bKick, 1.6, bLen, 2.6);
-        ctx.strokeRect(4 - bKick, 1.6, bLen, 2.6);
+        ctx.lineWidth = 1.35;
+        ctx.fillRect(4 - bKick, -4.8, bLen, 3.0);
+        ctx.strokeRect(4 - bKick, -4.8, bLen, 3.0);
+        ctx.fillRect(4 - bKick, 1.8, bLen, 3.0);
+        ctx.strokeRect(4 - bKick, 1.8, bLen, 3.0);
 
         if (!isFlashing) {
-          ctx.fillStyle = pal.sleeve;
-          ctx.fillRect(4.5, -4.6, 4.4, 3.4);
-          ctx.strokeRect(4.5, -4.6, 4.4, 3.4);
-          ctx.fillRect(4.5, 1.2, 4.4, 3.4);
-          ctx.strokeRect(4.5, 1.2, 4.4, 3.4);
+          ctx.fillStyle = '#27364f';
+          ctx.fillRect(4.5, -5.2, 5.6, 3.8);
+          ctx.strokeRect(4.5, -5.2, 5.6, 3.8);
+          ctx.fillRect(4.5, 1.4, 5.6, 3.8);
+          ctx.strokeRect(4.5, 1.4, 5.6, 3.8);
+
+          // Bright weapon-colored muzzle emitter tips so twin barrels read instantly
+          ctx.fillStyle = (sl.def && sl.def.color) || '#38bdf8';
+          ctx.fillRect(4 + bLen - 2.6 - bKick, -4.3, 2.2, 2.0);
+          ctx.fillRect(4 + bLen - 2.6 - bKick, 2.3, 2.2, 2.0);
         }
 
         if (heat > 0.18 && !isFlashing) {
           ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.65).toFixed(3)})`;
-          ctx.fillRect(7 - bKick, -4.0, bLen - 3, 8.0);
+          ctx.fillRect(7 - bKick, -4.5, bLen - 3, 9.0);
         }
 
-        // Faceted octagonal armored cupola over the ring
+        // Faceted octagonal armored twin-gun turret cupola over the dark ring
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.75;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(7.5, -5.0);
-        ctx.lineTo(9.0, 0);
-        ctx.lineTo(7.5, 5.0);
-        ctx.lineTo(-5.8, 7.4);
-        ctx.lineTo(-8.5, 4.0);
-        ctx.lineTo(-8.5, -4.0);
-        ctx.lineTo(-5.8, -7.4);
+        ctx.moveTo(8.0, -5.2);
+        ctx.lineTo(9.4, 0);
+        ctx.lineTo(8.0, 5.2);
+        ctx.lineTo(-5.8, 7.6);
+        ctx.lineTo(-8.8, 4.2);
+        ctx.lineTo(-8.8, -4.2);
+        ctx.lineTo(-5.8, -7.6);
         ctx.closePath();
         ctx.fill();
 
         if (!isFlashing) {
           ctx.fillStyle = pal.shade;
           ctx.beginPath();
-          ctx.moveTo(9.0, 0);
-          ctx.lineTo(7.5, 5.0);
-          ctx.lineTo(-5.8, 7.4);
-          ctx.lineTo(-8.5, 4.0);
-          ctx.lineTo(-8.5, 0);
+          ctx.moveTo(9.4, 0);
+          ctx.lineTo(8.0, 5.2);
+          ctx.lineTo(-5.8, 7.6);
+          ctx.lineTo(-8.8, 4.2);
+          ctx.lineTo(-8.8, 0);
           ctx.closePath();
           ctx.fill();
+
+          // Dark-trimmed side cheek plates & glowing violet/cyan sensor optic
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-7.2, -5.6, 3.2, 11.2);
         }
         ctx.stroke();
 
-        // Player STEADY turret tracking collar & bright optic emitter
-        if (ship.isPlayer && !isFlashing) {
-          ctx.strokeStyle = grpColor;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, ringR - 0.6, Math.PI * 0.58, Math.PI * 1.42);
-          ctx.stroke();
-        }
-        ctx.fillStyle = sl.def ? sl.def.color : '#38bdf8';
+        ctx.fillStyle = (sl.def && sl.def.color) || '#38bdf8';
         ctx.strokeStyle = pal.ink;
-        ctx.lineWidth = 0.95;
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
-        ctx.arc(0.8, 0, 2.7, 0, HB.Math.TWO_PI);
+        ctx.arc(1.2, 0, 3.1, 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.stroke();
       } else if (m.kind === 'hardpoint') {

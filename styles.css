@@ -9303,3 +9303,95 @@ body {
   flex: 1 1 132px;
 }
 
+/* SFB Role Pills, STEADY Channel & Cleaned Refit Group Headers */
+.law-chip.law-ion,
+.detail-law-tag.law-ion {
+  color: #67e8f9;
+  border-color: rgba(103, 232, 249, 0.45);
+  background: rgba(8, 51, 68, 0.55);
+}
+
+.detail-law-tag.law-steady {
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.48);
+  background: rgba(46, 16, 101, 0.45);
+}
+
+.dmg-pill.pill-heavy {
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.45);
+  background: rgba(113, 63, 18, 0.42);
+}
+
+.dmg-pill.pill-tactical {
+  color: #52e5b7;
+  border-color: rgba(82, 229, 183, 0.45);
+  background: rgba(6, 78, 59, 0.42);
+}
+
+.dmg-pill.pill-ion {
+  color: #67e8f9;
+  border-color: rgba(103, 232, 249, 0.5);
+  background: rgba(8, 51, 68, 0.48);
+}
+
+.dmg-pill.pill-steady {
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.48);
+  background: rgba(46, 16, 101, 0.45);
+}
+
+.dmg-pill.pill-pd {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.4);
+}
+
+.blueprint-legend .leg-steady,
+.rl-metric.rl-steady strong {
+  color: #c4b5fd;
+}
+
+.channel-pill.ch-steady {
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.channel-pill.ch-steady.selected {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: #a78bfa;
+  color: #f5f3ff;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.35);
+}
+
+.fit-chip.chip-steady {
+  border-color: rgba(167, 139, 250, 0.42);
+  background: rgba(46, 16, 101, 0.36);
+  color: #ddd6fe;
+}
+
+.picker-option.selected-mount-weapon.grp-steady {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.45) inset;
+}
+
+.picker-subgroup-header.group-heavy {
+  color: #fde047;
+  border-bottom-color: rgba(250, 204, 21, 0.32);
+}
+
+.picker-subgroup-header.group-tactical {
+  color: #52e5b7;
+  border-bottom-color: rgba(82, 229, 183, 0.32);
+}
+
+.picker-subgroup-header.group-steady {
+  color: #c4b5fd;
+  border-bottom-color: rgba(167, 139, 250, 0.34);
+}
+
+.weapons-role-summary .role-summary-head {
+  gap: 10px;
+}
+
+

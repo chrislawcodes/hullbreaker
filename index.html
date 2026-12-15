@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -300,19 +300,19 @@
 
         <div id="landing-guide-box" class="landing-guide-box hidden">
           <div class="lgb-row">
-            <span class="guide-badge guide-energy">CYAN · LMB</span>
-            <span><strong>1.5×</strong> vs. Shields · <strong>0.75×</strong> vs. Hull</span>
+            <span class="guide-badge guide-hull">LMB · HEAVY</span>
+            <span><strong>1.0×</strong> Shields · Big single hits punch thick armor</span>
           </div>
           <div class="lgb-row">
-            <span class="guide-badge guide-hull">AMBER · RMB</span>
-            <span><strong>1.5×</strong> vs. Hull · <strong>0.75×</strong> vs. Shields</span>
+            <span class="guide-badge guide-energy">RMB · TACTICAL</span>
+            <span>Missiles, Ion (blocked by shields), Traps &amp; Mines</span>
           </div>
           <div class="lgb-keys">
             <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
             <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
             <span><kbd>Shift</kbd> Boost</span>
-            <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
-            <span><kbd>Q</kbd> Warship Shield</span>
+            <span><kbd>Q</kbd> Shield / Engine Power</span>
+            <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark Target</span>
             <span><kbd>P</kbd> Tac-Pause</span>
           </div>
         </div>
@@ -442,24 +442,24 @@
           </div>
           <div class="guide-pop-body">
             <div class="guide-pop-section">
-              <div class="guide-sec-label">COMBAT LAWS (ALL WEAPONS 0 EN)</div>
+              <div class="guide-sec-label">COMBAT LAWS (PURE 1.0× SHIELDS)</div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-energy">SHIELD BREAKERS</span>
-                <span><strong>Cyan Energy:</strong> Melts <code>[Q]</code> shields fast (1.7–2.0×); weak vs. bare hull (0.72×).</span>
+                <span class="guide-badge guide-hull">HEAVY · LMB</span>
+                <span><strong>Knockout Shots:</strong> Every non-Ion gun hits shields at <strong>1.0×</strong>. Once a quadrant drops, big single hits (Railgun, Lance, Torpedo) punch straight through thick armor.</span>
               </div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-hull">ARMOR &amp; HULL</span>
-                <span><strong>Amber Kinetic / Ordnance:</strong> Resisted by shields (0.55×). Heavy single hits (Railgun, Torpedo) punch thick armor; small pellets bounce (<code>GLANCE</code>) until armor thins &amp; breaches.</span>
+                <span class="guide-badge guide-energy">STEADY · AUTO</span>
+                <span><strong>Arc-Locked Auto-Turrets:</strong> Automatically fire at your Marked Target (<code>Tab</code> / Middle-Click) to wear down shields, but glance off thick bare armor.</span>
               </div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-energy">ION (NO-SHIELD)</span>
-                <span><strong>Electric Blue Ion:</strong> Blocked by active shields! Hits on exposed ships slow turns/turrets (-35%) and rapidly cripple mounts.</span>
+                <span class="guide-badge guide-energy">RMB · TACTICAL</span>
+                <span><strong>Playmakers &amp; Ion:</strong> Missiles, Traps, Mines, and Ion. <strong>Ion</strong> is blocked by active shields (auto-holds with a chirp) and cripples exposed ships.</span>
               </div>
             </div>
             <div class="guide-pop-section">
-              <div class="guide-sec-label">REACTOR POWER: [Q] SHIELDS vs. [SHIFT] ENGINES</div>
+              <div class="guide-sec-label">4-QUADRANT SHIELDS &amp; [Q] POWER SHIFT</div>
               <p class="guide-text">
-                Weapons never drain Reactor Energy — your Reactor bar powers <strong>[Q] Shields</strong> and <strong>[Shift] Boost</strong> only. Cycle <kbd>Q</kbd> between <strong>90° Focused</strong> (-35% drain) → <strong>180° Front</strong> → <strong>240° Wide</strong> (guards broadsides) → <strong>OFF Engines Overdrive</strong> (+25% speed, +20% turn, 4× faster capacitor recharge).
+                Warships field independent <strong>FORE / PORT / STBD / AFT</strong> shields over 4 armor plates — rotate fresh quadrants into fire! Press <kbd>Q</kbd> to shift power: <strong>HIGH SHIELDS</strong> (-25% speed, thick double-wall, +60% recharge) ↔ <strong>BALANCED</strong> ↔ <strong>HIGH ENGINES</strong> (+25%/+35% speed, thin dashed veil).
               </p>
             </div>
             <div class="guide-pop-section">
@@ -477,11 +477,11 @@
                 <span><kbd>A</kbd><kbd>D</kbd> Turn Ship</span>
                 <span><kbd>W</kbd><kbd>S</kbd> Thrust / Brake</span>
                 <span><kbd>Shift</kbd> Thrust Boost</span>
-                <span><kbd>LMB</kbd>/<kbd>Space</kbd> Primary</span>
-                <span><kbd>RMB</kbd>/<kbd>F</kbd> Secondary</span>
-                <span><kbd>Q</kbd> Shield 90°/180°/240°/OFF</span>
-                <span><kbd>T</kbd> Auto Turrets · <kbd>R</kbd> Repair</span>
-                <span><kbd>Tab</kbd>/<kbd>X</kbd> Lock · <kbd>P</kbd> Tac-Pause</span>
+                <span><kbd>LMB</kbd>/<kbd>Space</kbd> Heavy Shot</span>
+                <span><kbd>RMB</kbd>/<kbd>F</kbd> Tactical Bay</span>
+                <span><kbd>Q</kbd> HI-SHD / BAL / HI-ENG</span>
+                <span><kbd>T</kbd> Steady &amp; PD · <kbd>R</kbd> Repair</span>
+                <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark · <kbd>P</kbd> Pause</span>
               </div>
             </div>
           </div>
@@ -677,9 +677,9 @@
                     <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
                   </div>
 
-                  <!-- Quiet Escape Hatch to Full Refit (Weapons + Reactor / Engine / Armor) -->
+                  <!-- Quiet Escape Hatch to Full Refit (Weapons + Shields / Engine / Armor) -->
                   <div class="camp-ready-refit-footer">
-                    <span class="camp-refit-hint">Want custom weapons, reactor, engine, or armor?</span>
+                    <span class="camp-refit-hint">Want custom weapons, shields, engine, or armor?</span>
                     <button type="button" id="btn-camp-refit" class="camp-refit-link camp-refit-btn-pill">⚙ CUSTOMIZE IN REFIT →</button>
                   </div>
                 </div>
@@ -895,16 +895,16 @@
                   <div class="faction-picker-row">
                     <div class="faction-picker-head">
                       <span class="field-label">FACTION</span>
-                      <span id="player-faction-meta" class="faction-meta-line">Harmonic Cooling · Phase Aegis</span>
+                      <span id="player-faction-meta" class="faction-meta-line">3.5s Shield Recovery · Balanced 4-Quad Aegis</span>
                     </div>
                     <div id="picker-player-faction" class="faction-pills" role="radiogroup" aria-label="Your Faction">
-                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, Harmonic cooling, Phase Aegis shields">
+                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, balanced 4-quadrant shields, fast 3.5s recovery">
                         <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, deep Imperial Core reactor, Bastion shields">
+                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, thick Fore/Flank 4-quadrant shields, 6.0s recovery">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Q-ship merchant brawlers, brutal burst boost, close-range kinetics &amp; missiles">
+                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Q-ship merchant brawlers, tough Fore shield, +35% [Q] High-Engines speed burst">
                         <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
                       </button>
                     </div>
@@ -1148,13 +1148,14 @@
                   ⚙ EDIT HARDPOINTS (ADVANCED)
                 </button>
               </div>
-              <div class="combat-law-bar compact-law" aria-label="Shield vs Hull Combat Law">
-                <span class="law-chip law-energy">CYAN · 1.5× SHIELD</span>
-                <span class="law-chip law-hull">AMBER · 1.5× HULL</span>
+              <div class="combat-law-bar compact-law" aria-label="Combat Rules Summary">
+                <span class="law-chip law-energy">1.0× ALL SHIELDS</span>
+                <span class="law-chip law-hull">HEAVY HITS PUNCH ARMOR</span>
+                <span class="law-chip law-ion">ION · NO-SHIELD</span>
               </div>
             </div>
 
-            <!-- MODE A (DEFAULT): PRESET-FIRST REFIT + LIVE SCHEMATIC + 4 SUBSYSTEMS -->
+            <!-- MODE A (DEFAULT): PRESET-FIRST REFIT + LIVE SCHEMATIC + SUBSYSTEMS -->
             <div id="refit-preset-view" class="refit-preset-layout">
               <div class="subsystems-visual-col">
                 <div class="deck-card subsystems-schematic-card">
@@ -1184,16 +1185,16 @@
               </div>
             </div>
 
-            <!-- MODE B (ADVANCED): FULL INTERACTIVE BLUEPRINT & 20-WEAPON HARDPOINT EDITOR -->
+            <!-- MODE B (ADVANCED): FULL INTERACTIVE BLUEPRINT & HARDPOINT EDITOR -->
             <div id="refit-hardpoints-view" class="refit-hardpoints-view hidden">
               <div class="weapons-top-strip">
                 <div class="combat-law-bar">
-                  <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all 19 weapons freely">
+                  <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all weapons freely">
                     <input id="chk-unlock-all-weapons" type="checkbox" />
                     <span id="arsenal-filter-label">ALL ARSENAL</span>
                   </label>
                 </div>
-                <div id="weapons-reactor-load" class="weapons-reactor-load" aria-live="polite"></div>
+                <div id="weapons-reactor-load" class="weapons-reactor-load weapons-role-summary" aria-live="polite"></div>
               </div>
 
               <!-- FIGHTER BLUEPRINT + UNIFIED ARMORY -->
@@ -1243,38 +1244,31 @@
                       <input id="chk-mirror-pairs" type="checkbox" checked />
                       <span>MIRROR PAIRS</span>
                     </label>
-
-                    <div class="auto-floor-group" role="radiogroup" aria-label="AUTO Turret Reactor Safety Floor">
-                      <span class="toolbar-label">AUTO FLOOR</span>
-                      <button type="button" class="floor-pill" data-floor="0">0%</button>
-                      <button type="button" class="floor-pill selected" data-floor="0.25">25%</button>
-                      <button type="button" class="floor-pill" data-floor="0.5">50%</button>
-                    </div>
                   </div>
                 </div>
 
                 <div class="corvette-blueprint-grid">
                   <div class="blueprint-panel-card">
                     <div id="blueprint-legend" class="blueprint-legend">
-                      <span><strong>▲</strong> Fixed Med</span>
-                      <span><strong>●</strong> Turret + Arc</span>
-                      <span class="leg-lmb">LMB</span>
-                      <span class="leg-rmb">RMB</span>
-                      <span class="leg-auto">AUTO</span>
+                      <span class="leg-lmb">LMB · HEAVY</span>
+                      <span class="leg-rmb">RMB · TACTICAL</span>
+                      <span class="leg-steady">STEADY · FLANK</span>
+                      <span class="leg-auto">AUTO · PD</span>
                     </div>
                     <canvas id="corvette-blueprint" width="420" height="316" aria-label="Interactive Warship Mount Blueprint"></canvas>
-                    <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect firing arcs</div>
+                    <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect exact firing arcs</div>
                   </div>
 
                   <div class="mount-inspector-wrap">
                     <div class="mount-inspector-header">
                       <div class="mount-inspector-title-col">
-                        <div id="inspector-mount-title" class="inspector-mount-title">BOW PORT · ▲ MEDIUM HARDPOINT</div>
-                        <div id="inspector-mount-sub" class="inspector-mount-sub">Fixed forward · Mirrored ↔ BOW STBD</div>
+                        <div id="inspector-mount-title" class="inspector-mount-title">PROW HEAVY · MEDIUM MOUNT</div>
+                        <div id="inspector-mount-sub" class="inspector-mount-sub">Centerline Prow · 68° Arc</div>
                       </div>
                       <div id="inspector-channel-pills" class="channel-pills" role="radiogroup" aria-label="Mount Firing Group">
                         <button type="button" class="channel-pill ch-lmb selected" data-group="primary">LMB</button>
                         <button type="button" class="channel-pill ch-rmb" data-group="secondary">RMB</button>
+                        <button type="button" class="channel-pill ch-steady" data-group="steady">STEADY</button>
                         <button type="button" class="channel-pill ch-auto" data-group="auto">AUTO</button>
                       </div>
                     </div>
@@ -1428,11 +1422,11 @@
   <script src="js/engine/camera.js?v=7"></script>
   <script src="js/engine/audio.js?v=12"></script>
   <script src="js/data/weapons.js?v=14"></script>
-  <script src="js/data/factions.js?v=10"></script>
+  <script src="js/data/factions.js?v=11"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
-  <script src="js/data/subsystems.js?v=11"></script>
-  <script src="js/data/ships.js?v=20"></script>
+  <script src="js/data/subsystems.js?v=12"></script>
+  <script src="js/data/ships.js?v=21"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=9"></script>
@@ -1443,8 +1437,8 @@
   <script src="js/game/ai.js?v=17"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=13"></script>
-  <script src="js/game/renderer.js?v=32"></script>
-  <script src="js/game/hud.js?v=35"></script>
+  <script src="js/game/renderer.js?v=33"></script>
+  <script src="js/game/hud.js?v=36"></script>
   <script src="js/game/game.js?v=32"></script>
   <script src="js/main.js?v=7"></script>
 </body>
