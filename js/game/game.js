@@ -7936,7 +7936,7 @@
           }
 
           const w = slot.def;
-          const origin = ship.getMountWorldPos(slot);
+          const origin = ship.getMountMuzzleWorldPos(slot);
           const aimAngle = slot.worldAimAngle;
           const maxRange = w.range || 440;
           const acquireCone = w.tetherConeHalfAngle || 35 * HB.Math.DEG_TO_RAD;
@@ -8012,6 +8012,7 @@
               endY: origin.y + pdy * probeLen,
               hitTarget: null,
               isLeeching: false,
+              isBlocked: false,
               leechedAmount: 0
             };
             continue;
@@ -8041,8 +8042,10 @@
           });
 
           let isIonLock = false;
+          let isIonBlocked = false;
 
           if (result) {
+            isIonBlocked = Boolean(result.blocked);
             if (ship.isPlayer) {
               this.matchStats.playerDamageDealt += result.effectiveDamage || result.hullDamage;
               if (result.shieldEnergyDrained > 0) {
@@ -8068,7 +8071,7 @@
                 endX,
                 endY,
                 toOriginAngle,
-                result.blocked ? '#cbd5e1' : '#62e8ff'
+                result.blocked ? '#cbd5e1' : '#a78bfa'
               );
               slot.tetherSparkTimer = 0.04;
             }
@@ -8086,14 +8089,14 @@
                 if (result.blocked) {
                   this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
                 } else if (isIonLock) {
-                  this.effects.spawnCallout(result.x, result.y, 'ION LOCK', '#62e8ff', 0.88);
+                  this.effects.spawnCallout(result.x, result.y, 'ION LOCK', '#c4b5fd', 0.88);
                   slot.tetherCalloutDamage = 0;
                 } else if (slot.tetherCalloutDamage >= 1) {
                   this.effects.spawnCallout(
                     result.x,
                     result.y,
                     `-${Math.round(slot.tetherCalloutDamage)}`,
-                    '#62e8ff',
+                    '#c4b5fd',
                     0.85
                   );
                   slot.tetherCalloutDamage = 0;
@@ -8117,13 +8120,14 @@
             endY,
             hitTarget: target,
             isLeeching: isIonLock,
+            isBlocked: isIonBlocked,
             leechedAmount: 0
           };
         }
       }
     }
 
-    /** Raycast active Channeled Focus Laser beams from each slot's exact mount & worldAimAngle (occluded by Planets & Asteroids!) */
+    /** Raycast active Channeled Focus Laser beams from each slot's exact barrel tip & worldAimAngle (occluded by Planets & Asteroids!) */
     _updateActiveBeams(dt) {
       const ships = this.world.ships;
       const projectiles = this.world.projectiles;
@@ -8142,7 +8146,7 @@
           }
 
           const w = slot.def;
-          const origin = ship.getMountWorldPos(slot);
+          const origin = ship.getMountMuzzleWorldPos(slot);
           const aimAngle = slot.worldAimAngle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
@@ -8182,7 +8186,7 @@
             }
           }
 
-          // 2. Check hostile ships closer than blocking asteroid/planet
+          // 2. Check hostile ships closer than any blocking asteroid/planet
           for (let tIdx = 0; tIdx < ships.length; tIdx++) {
             const target = ships[tIdx];
             if (!target.alive || target.team === ship.team) continue;
@@ -8249,7 +8253,8 @@
             hitType,
             hitTarget,
             hitAsteroid,
-            hitPlanet
+            hitPlanet,
+            ramp: HB.Math.clamp(slot.beamRamp !== undefined ? slot.beamRamp : slot.beamHeat || 0, 0, 1)
           };
 
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
@@ -8476,7 +8481,7 @@
           const req = ship.pendingLanceDischarges.shift();
           const w = req.weaponDef;
           const slot = req.slot;
-          const origin = ship.getMountWorldPos(slot);
+          const origin = ship.getMountMuzzleWorldPos(slot);
           const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
@@ -8651,7 +8656,7 @@
           const req = ship.pendingArcDischarges.shift();
           const w = req.weaponDef;
           const slot = req.slot;
-          const origin = ship.getMountWorldPos(slot);
+          const origin = ship.getMountMuzzleWorldPos(slot);
           const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
           const range = w.range || 320;
           const cone = w.arcConeHalfAngle || 32 * HB.Math.DEG_TO_RAD;
@@ -8939,7 +8944,7 @@
           const req = ship.pendingConeDischarges.shift();
           const w = req.weaponDef;
           const slot = req.slot;
-          const origin = ship.getMountWorldPos(slot);
+          const origin = ship.getMountMuzzleWorldPos(slot);
           const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
           const range = w.range || 300;
           const coneHalf = w.coneHalfAngle || 42 * HB.Math.DEG_TO_RAD;

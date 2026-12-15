@@ -244,61 +244,205 @@
       }
     }
 
-    spawnMuzzleFlash(x, y, angle, color, size) {
-      this.spawnLightFlash(x, y, Math.max(38, (size || 8) * 5.2), color || '#ffd699', 0.075, 0.34);
-      const count = 4;
+    spawnMuzzleFlash(x, y, angle, color, size, opts) {
+      const o = opts || {};
+      const isPD = Boolean(o.isPD);
+      if (!isPD) {
+        const lRad = Math.max(32, (size || 8) * (o.heavy ? 6.2 : 4.2));
+        const lInt = o.heavy ? 0.52 : o.steady ? 0.24 : 0.30;
+        this.spawnLightFlash(x, y, lRad, color || '#ffd699', o.heavy ? 0.11 : 0.065, lInt);
+      }
+      const count = isPD ? 2 : o.heavy ? 7 : 4;
+      const szScale = isPD ? 0.62 : 1.0;
       for (let i = 0; i < count; i++) {
-        const a = angle + HB.Math.randRange(-0.4, 0.4);
-        const spd = HB.Math.randRange(70, 180);
+        const a = angle + HB.Math.randRange(-0.38, 0.38);
+        const spd = HB.Math.randRange(isPD ? 60 : 80, isPD ? 135 : 210);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 6.0,
-          size: size * HB.Math.randRange(0.25, 0.48),
+          drag: 6.2,
+          size: (size || 8) * szScale * HB.Math.randRange(0.24, 0.45),
           endSize: 0.3,
-          life: HB.Math.randRange(0.08, 0.16),
+          life: HB.Math.randRange(isPD ? 0.05 : 0.08, isPD ? 0.09 : 0.16),
           color,
-          alpha: 0.9
+          alpha: isPD ? 0.72 : 0.9
         });
       }
     }
 
-    spawnBallisticMuzzle(x, y, angle, shipVx, shipVy, sideSign) {
-      this.spawnLightFlash(x, y, 42, '#ffbe66', 0.065, 0.28);
-      // Crisp white-hot muzzle flash + brass sparks
-      for (let i = 0; i < 3; i++) {
-        const a = angle + HB.Math.randRange(-0.32, 0.32);
-        const spd = HB.Math.randRange(90, 210);
+    /** Bespoke high-impact muzzle signatures for Heavy LMB & Tactical RMB weapons */
+    spawnHeavyMuzzle(x, y, angle, weaponDef, shipVx, shipVy) {
+      const id = (weaponDef && weaponDef.id) || '';
+      const svx = shipVx || 0;
+      const svy = shipVy || 0;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const px = -dy;
+      const py = dx;
+
+      if (id === 'railgun') {
+        // Blinding tungsten-gold shock ring + incandescent accelerator jet + rail sparks
+        this.spawnLightFlash(x, y, 112, '#ffcf70', 0.13, 0.68);
+        this.spawnRing(x + dx * 6, y + dy * 6, 4, 34, '#ffe6a8', 0.18, 2.8);
+        this.spawnRing(x + dx * 12, y + dy * 12, 2, 20, '#ffffff', 0.12, 2.2);
+        for (let i = 0; i < 11; i++) {
+          const forward = i < 5;
+          const a = forward
+            ? angle + HB.Math.randRange(-0.18, 0.18)
+            : angle + (i % 2 === 0 ? 1 : -1) * HB.Math.randRange(0.7, 1.35);
+          const spd = forward ? HB.Math.randRange(210, 420) : HB.Math.randRange(95, 220);
+          this.spawnParticle({
+            x: x + dx * (forward ? 6 : 0),
+            y: y + dy * (forward ? 6 : 0),
+            vx: svx * 0.25 + Math.cos(a) * spd,
+            vy: svy * 0.25 + Math.sin(a) * spd,
+            drag: forward ? 5.2 : 4.2,
+            size: forward ? HB.Math.randRange(3.2, 5.4) : HB.Math.randRange(2.0, 3.6),
+            endSize: 0.4,
+            life: HB.Math.randRange(0.11, 0.24),
+            color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffe08a' : '#ff9838',
+            alpha: 0.98
+          });
+        }
+        return;
+      }
+
+      if (id === 'siege_torpedo') {
+        // Cold-launch pressurized bay vent clouds + warm ignition flare
+        this.spawnLightFlash(x, y, 76, '#ff9852', 0.15, 0.48);
+        this.spawnRing(x, y, 5, 28, '#ffd4a3', 0.22, 2.0);
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const ventSpd = HB.Math.randRange(45, 118);
+          const backSpd = HB.Math.randRange(-25, 45);
+          this.spawnParticle({
+            x: x + px * side * HB.Math.randRange(2, 6),
+            y: y + py * side * HB.Math.randRange(2, 6),
+            vx: svx * 0.5 + px * side * ventSpd - dx * backSpd,
+            vy: svy * 0.5 + py * side * ventSpd - dy * backSpd,
+            drag: 2.6,
+            size: HB.Math.randRange(3.6, 6.2),
+            endSize: HB.Math.randRange(9.5, 14.5),
+            life: HB.Math.randRange(0.32, 0.56),
+            color: i < 2 ? '#ffd29a' : '#cbd5e1',
+            alpha: i < 2 ? 0.72 : 0.42
+          });
+        }
+        return;
+      }
+
+      if (id === 'plasma_mortar') {
+        // Heavy emerald-teal artillery recoil ring + lobbed embers
+        this.spawnLightFlash(x, y, 92, '#2ee8d4', 0.14, 0.58);
+        this.spawnRing(x + dx * 4, y + dy * 4, 5, 32, '#5ff5e6', 0.21, 2.6);
+        for (let i = 0; i < 9; i++) {
+          const a = angle + HB.Math.randRange(-0.55, 0.55);
+          const spd = HB.Math.randRange(85, 235);
+          this.spawnParticle({
+            x,
+            y,
+            vx: svx * 0.3 + Math.cos(a) * spd,
+            vy: svy * 0.3 + Math.sin(a) * spd,
+            drag: 4.5,
+            size: HB.Math.randRange(2.6, 4.8),
+            endSize: 0.5,
+            life: HB.Math.randRange(0.14, 0.28),
+            color: i % 3 === 0 ? '#e6fffc' : '#26e2cf',
+            alpha: 0.94
+          });
+        }
+        return;
+      }
+
+      if (id === 'mlrs_barrage') {
+        // Crisp compact VLS smoke puff + orange launch glint per missile
+        this.spawnLightFlash(x, y, 36, '#ff9442', 0.06, 0.24);
+        for (let i = 0; i < 3; i++) {
+          const back = angle + Math.PI + HB.Math.randRange(-0.65, 0.65);
+          const spd = HB.Math.randRange(35, 95);
+          this.spawnParticle({
+            x,
+            y,
+            vx: svx * 0.45 + Math.cos(back) * spd,
+            vy: svy * 0.45 + Math.sin(back) * spd,
+            drag: 3.0,
+            size: i === 0 ? 2.6 : HB.Math.randRange(3.2, 5.2),
+            endSize: i === 0 ? 0.5 : 8.5,
+            life: i === 0 ? 0.11 : HB.Math.randRange(0.24, 0.4),
+            color: i === 0 ? '#ffb35c' : '#cbd5e1',
+            alpha: i === 0 ? 0.9 : 0.34
+          });
+        }
+        return;
+      }
+
+      if (weaponDef && weaponDef.isIon) {
+        // Crackling electric-violet ion emitter spark burst
+        this.spawnLightFlash(x, y, 60, '#a78bfa', 0.09, 0.40);
+        this.spawnRing(x, y, 3, 18, '#c4b5fd', 0.14, 1.8);
+        for (let i = 0; i < 6; i++) {
+          const a = angle + HB.Math.randRange(-0.75, 0.75);
+          const spd = HB.Math.randRange(95, 220);
+          this.spawnParticle({
+            x,
+            y,
+            vx: svx * 0.25 + Math.cos(a) * spd,
+            vy: svy * 0.25 + Math.sin(a) * spd,
+            drag: 6.0,
+            size: HB.Math.randRange(1.8, 3.2),
+            endSize: 0.3,
+            life: HB.Math.randRange(0.08, 0.16),
+            color: i % 2 === 0 ? '#ffffff' : '#a78bfa',
+            alpha: 0.95
+          });
+        }
+        return;
+      }
+
+      this.spawnMuzzleFlash(x, y, angle, (weaponDef && weaponDef.color) || '#ffd699', (weaponDef && weaponDef.muzzleFlashSize) || 10, { heavy: true });
+    }
+
+    spawnBallisticMuzzle(x, y, angle, shipVx, shipVy, sideSign, isPD) {
+      // Strictly restrain PD turrets so rapid point-defense never saturates lightFlashes or drowns out Heavy LMB
+      if (!isPD) {
+        this.spawnLightFlash(x, y, 26, '#ffbe66', 0.05, 0.16);
+      }
+      const sparkCount = isPD ? 2 : 3;
+      for (let i = 0; i < sparkCount; i++) {
+        const a = angle + HB.Math.randRange(-0.26, 0.26);
+        const spd = HB.Math.randRange(isPD ? 75 : 95, isPD ? 155 : 210);
         this.spawnParticle({
           x,
           y,
           vx: shipVx * 0.2 + Math.cos(a) * spd,
           vy: shipVy * 0.2 + Math.sin(a) * spd,
-          drag: 7.5,
-          size: HB.Math.randRange(1.8, 3.4),
-          endSize: 0.3,
-          life: HB.Math.randRange(0.05, 0.1),
-          color: i === 0 ? '#fff9e0' : '#ffb84d',
-          alpha: 0.95
+          drag: 8.5,
+          size: isPD ? HB.Math.randRange(1.2, 2.1) : HB.Math.randRange(1.8, 3.2),
+          endSize: 0.25,
+          life: HB.Math.randRange(0.04, isPD ? 0.075 : 0.095),
+          color: i === 0 ? '#fff6d8' : '#ffb84d',
+          alpha: isPD ? 0.78 : 0.92
         });
       }
-      // Subtle ejected brass casing glint drifting laterally off the wing pod
-      const ejectAngle = angle + (sideSign || 1) * HB.Math.randRange(1.45, 2.05);
-      const ejectSpd = HB.Math.randRange(42, 78);
-      this.spawnParticle({
-        x,
-        y,
-        vx: shipVx * 0.55 + Math.cos(ejectAngle) * ejectSpd,
-        vy: shipVy * 0.55 + Math.sin(ejectAngle) * ejectSpd,
-        drag: 1.4,
-        size: 1.7,
-        endSize: 1.2,
-        life: HB.Math.randRange(0.24, 0.42),
-        color: '#e6c278',
-        alpha: 0.72
-      });
+      // Subtle ejected brass casing glint drifting laterally off the mount
+      if (!isPD || Math.random() < 0.45) {
+        const ejectAngle = angle + (sideSign || 1) * HB.Math.randRange(1.45, 2.05);
+        const ejectSpd = HB.Math.randRange(36, 68);
+        this.spawnParticle({
+          x,
+          y,
+          vx: shipVx * 0.55 + Math.cos(ejectAngle) * ejectSpd,
+          vy: shipVy * 0.55 + Math.sin(ejectAngle) * ejectSpd,
+          drag: 1.5,
+          size: isPD ? 1.3 : 1.65,
+          endSize: 0.9,
+          life: HB.Math.randRange(0.2, 0.36),
+          color: '#e6c278',
+          alpha: isPD ? 0.52 : 0.72
+        });
+      }
     }
 
     /**

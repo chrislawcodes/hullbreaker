@@ -432,7 +432,7 @@
       this.weaponCharge = null;
     }
 
-    /** Compute world position for a weapon slot's mount (preserves alternating Fighter pods) */
+    /** Compute world position for a weapon slot's mount pivot (binds Fighter LMB/RMB to Port/Stbd pods) */
     getMountWorldPos(slot, shotIndex) {
       const m = slot && slot.mount ? slot.mount : { x: 18, y: 0 };
       const w = slot ? slot.def : null;
@@ -441,17 +441,93 @@
         if (w && w.centerlineMount) {
           return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, 25, 0);
         }
-        if (shotIndex !== undefined && this.def.hardpoints && this.def.hardpoints.length > 0) {
-          const hps = this.def.hardpoints;
-          const hp =
-            w && w.launchFanAngles
-              ? hps[shotIndex % hps.length]
-              : hps[this.hardpointCursor % hps.length];
+        if (
+          shotIndex !== undefined &&
+          w &&
+          w.launchFanAngles &&
+          this.def.hardpoints &&
+          this.def.hardpoints.length > 0
+        ) {
+          const hp = this.def.hardpoints[shotIndex % this.def.hardpoints.length];
           return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, hp.x, hp.y);
         }
       }
 
       return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, m.x, m.y);
+    }
+
+    /**
+     * Exact barrel-tip offset { fwd, lat } in turret-local coordinates, matching _drawOVATurret geometry
+     * so charge orbs, sightlines, muzzle flashes, beams, and projectiles originate at the exact same tip.
+     */
+    getMountMuzzleOffset(slot, shotIndex) {
+      const m = slot && slot.mount ? slot.mount : null;
+      const w = slot ? slot.def : null;
+      if (!m) return { fwd: 10, lat: 0 };
+
+      const style = m.mountStyle || '';
+      const isChargeGun = Boolean(w && (w.chargeTime > 0 || w.fireMode === 'flash_lance' || w.id === 'railgun'));
+      const isMissilePod = Boolean(w && (w.category === 'ordnance' || w.category === 'torpedo' || w.category === 'mlrs'));
+      const isIonWep = Boolean(w && w.isIon);
+      const isMortar = Boolean(w && w.id === 'plasma_mortar');
+      const idx = shotIndex !== undefined ? shotIndex : slot._barrelToggle || 0;
+      const altSign = idx % 2 === 0 ? -1 : 1;
+
+      if (style === 'broadside_heavy') {
+        const fwd = isChargeGun ? 40 : isMissilePod ? 27 : isMortar ? 27 : 35;
+        const lat = (isChargeGun || isMissilePod || isMortar) ? 0 : altSign * 5.8;
+        return { fwd, lat };
+      }
+      if (style === 'prow_heavy') {
+        const fwd = isMissilePod || isMortar ? 25 : 37;
+        return { fwd, lat: 0 };
+      }
+      if (style === 'tactical_bay') {
+        if (isIonWep) return { fwd: 19, lat: 0 };
+        if (isMissilePod) return { fwd: 9, lat: altSign * 4.2 };
+        return { fwd: 14, lat: 0 };
+      }
+      if (style === 'steady_turret') {
+        const isMed = m.size === 'medium';
+        const isRotary = Boolean(w && w.fireMode === 'rotary');
+        const isBeam = Boolean(w && (w.fireMode === 'beam' || w.fireMode === 'tether'));
+        const fwd = isMed ? 28 : 23;
+        const lat = isRotary || isBeam ? 0 : altSign * (isMed ? 4.4 : 3.6);
+        return { fwd, lat };
+      }
+      if (style === 'pd_turret' || style === 'tail_turret') {
+        return { fwd: 14, lat: 0 };
+      }
+      if (style === 'bomber_strike_bay') {
+        return { fwd: 13, lat: 0 };
+      }
+      if (style === 'bomber_nose_gun') {
+        return { fwd: 12, lat: 0 };
+      }
+      if (style === 'wing_pylon') {
+        return { fwd: 9, lat: 0 };
+      }
+      if (m.kind === 'hardpoint') {
+        return { fwd: isChargeGun ? 21 : 17, lat: 0 };
+      }
+      if (m.size === 'medium') {
+        return { fwd: isChargeGun ? 34 : isMissilePod ? 24 : 30, lat: isChargeGun || isMissilePod ? 0 : altSign * 5.0 };
+      }
+      return { fwd: 15, lat: 0 };
+    }
+
+    /** Compute world coordinates at the exact barrel muzzle tip of a weapon slot */
+    getMountMuzzleWorldPos(slot, shotIndex) {
+      const base = this.getMountWorldPos(slot, shotIndex);
+      const off = this.getMountMuzzleOffset(slot, shotIndex);
+      const aimAng =
+        slot && slot.worldAimAngle !== undefined ? slot.worldAimAngle : this.body.angle;
+      const cos = Math.cos(aimAng);
+      const sin = Math.sin(aimAng);
+      return {
+        x: base.x + cos * off.fwd - sin * off.lat,
+        y: base.y + sin * off.fwd + cos * off.lat
+      };
     }
 
     /** Test whether a ship-local angle lies within a mount's firing arc */
@@ -1473,11 +1549,12 @@
       }
     }
 
-    /** Spawn projectile(s) from the slot's exact mount world pos & live worldAimAngle */
+    /** Spawn projectile(s) from the slot's exact barrel muzzle tip & live worldAimAngle */
     _spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, shotIndex) {
       const weaponDef = slot.def;
-      const idx = shotIndex || 0;
-      const worldPos = this.getMountWorldPos(slot, idx);
+      const idx = shotIndex !== undefined ? shotIndex : (slot._barrelToggle || 0);
+      slot._barrelToggle = ((slot._barrelToggle || 0) + 1) % 2;
+      const worldPos = this.getMountMuzzleWorldPos(slot, idx);
 
       if (this.def.shipClass === 'Fighter' && this.def.hardpoints && this.def.hardpoints.length > 0) {
         this.hardpointCursor = (this.hardpointCursor + 1) % this.def.hardpoints.length;
@@ -1485,6 +1562,15 @@
 
       const baseAngle = slot.worldAimAngle;
       const sideSignForMount = slot.mount && slot.mount.y < 0 ? -1 : 1;
+      const isPD = slot.controlGroup === 'auto';
+      const isHeavyTier = Boolean(
+        weaponDef.id === 'railgun' ||
+          weaponDef.id === 'siege_torpedo' ||
+          weaponDef.id === 'plasma_mortar' ||
+          weaponDef.id === 'mlrs_barrage' ||
+          weaponDef.isIon ||
+          slot.controlGroup === 'primary'
+      );
 
       // Simultaneous multi-pellet scatter burst (MK-I Shrapnel Cone — 7 pellets across ±19°)
       if (weaponDef.pelletCount && weaponDef.pelletCount > 1) {
@@ -1534,7 +1620,8 @@
               worldPos.y,
               baseAngle,
               weaponDef.color,
-              weaponDef.muzzleFlashSize
+              weaponDef.muzzleFlashSize,
+              { isPD }
             );
           }
         }
@@ -1600,7 +1687,23 @@
       this._kickSlotRecoil(slot, weaponDef, fireAngle, camera);
 
       if (effects) {
-        if (weaponDef.category === 'rotary' && typeof effects.spawnRotaryMuzzle === 'function') {
+        if (
+          typeof effects.spawnHeavyMuzzle === 'function' &&
+          (weaponDef.id === 'railgun' ||
+            weaponDef.id === 'siege_torpedo' ||
+            weaponDef.id === 'plasma_mortar' ||
+            weaponDef.id === 'mlrs_barrage' ||
+            weaponDef.isIon)
+        ) {
+          effects.spawnHeavyMuzzle(
+            worldPos.x,
+            worldPos.y,
+            fireAngle,
+            weaponDef,
+            this.body.vx,
+            this.body.vy
+          );
+        } else if (weaponDef.category === 'rotary' && typeof effects.spawnRotaryMuzzle === 'function') {
           effects.spawnRotaryMuzzle(
             worldPos.x,
             worldPos.y,
@@ -1620,7 +1723,8 @@
             fireAngle,
             this.body.vx,
             this.body.vy,
-            sideSignForMount
+            sideSignForMount,
+            isPD
           );
         } else {
           effects.spawnMuzzleFlash(
@@ -1628,7 +1732,8 @@
             worldPos.y,
             fireAngle,
             weaponDef.color,
-            weaponDef.muzzleFlashSize
+            weaponDef.muzzleFlashSize,
+            { isPD, steady: slot.controlGroup === 'steady', heavy: isHeavyTier && !isPD }
           );
         }
       }
@@ -1686,7 +1791,7 @@
           side * 0.42 +
           HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
       } else {
-        worldPos = this.getMountWorldPos(slot);
+        worldPos = this.getMountMuzzleWorldPos(slot);
         deployAngle = slot.worldAimAngle + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
       }
 
@@ -2308,7 +2413,17 @@
           }
         }
         if (wSlot.barrelRecoil > 0) {
-          wSlot.barrelRecoil = Math.max(0, wSlot.barrelRecoil - dt * 7.8);
+          const wId = wSlot.def ? wSlot.def.id : '';
+          const mSt = wSlot.mount ? wSlot.mount.mountStyle : '';
+          const isHeavyRec =
+            wId === 'railgun' ||
+            wId === 'particle_lance' ||
+            wId === 'plasma_mortar' ||
+            wId === 'siege_torpedo' ||
+            mSt === 'broadside_heavy' ||
+            mSt === 'prow_heavy';
+          const recRate = isHeavyRec ? 3.1 : 7.8;
+          wSlot.barrelRecoil = Math.max(0, wSlot.barrelRecoil - dt * recRate);
         }
         if (wSlot.barrelHeat > 0) {
           wSlot.barrelHeat = Math.max(0, wSlot.barrelHeat - dt * 0.45);
