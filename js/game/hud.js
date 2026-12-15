@@ -2077,7 +2077,6 @@
             <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
             <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
           </div>
-          <span class="rl-status status-ok">1.0× ALL SHIELDS</span>
         </div>
       `;
     }
@@ -4760,43 +4759,34 @@
         const stbdBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_stbd');
         const isMirroredBroadside = Boolean(portBroad && stbdBroad);
 
-        const cleanRoleSub = (txt) =>
-          String(txt || '')
-            .replace(/\s*·\s*(LMB|RMB)\b/gi, '')
-            .trim();
-
-        const makeGroupCard = (hotkey, extraClass, summary, isAuto, mirrored, groupSlots) => {
+        const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored) => {
           const card = document.createElement('div');
-          card.className = `weapon-slot ${extraClass}`;
+          card.className = `weapon-slot slot-compact ${extraClass}`;
           const barHtml = mirrored
             ? `
             <div class="weapon-split-bars">
               <div class="weapon-split-cell">
-                <div class="weapon-split-label" data-side="port"><span>PORT</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-label" data-side="port"><span>P</span><span class="split-status">RDY</span></div>
                 <div class="weapon-split-track"><div class="weapon-split-fill" data-side="port"></div></div>
               </div>
               <div class="weapon-split-cell">
-                <div class="weapon-split-label" data-side="stbd"><span>STBD</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-label" data-side="stbd"><span>S</span><span class="split-status">RDY</span></div>
                 <div class="weapon-split-track"><div class="weapon-split-fill" data-side="stbd"></div></div>
               </div>
             </div>`
             : `
-            <div class="weapon-cd-track">
-              <div class="weapon-cd-fill"></div>
+            <div class="weapon-single-bar-wrap">
+              <div class="weapon-cd-track compact-track">
+                <div class="weapon-cd-fill"></div>
+              </div>
             </div>`;
-          const subRole = cleanRoleSub(summary.role);
-          const firstDef = groupSlots && groupSlots[0] && groupSlots[0].def;
-          const rangeBadge = firstDef && firstDef.range ? `${Math.round(firstDef.range)}m` : (summary.cost || '');
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">${hotkey}</span>
-              <span class="weapon-cost">${rangeBadge}</span>
+              <span class="weapon-cost">${mirrored ? '' : 'RDY'}</span>
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${summary.name}</span>
-            </div>
-            <div class="weapon-role-row">
-              <span class="weapon-role">${subRole}</span>
             </div>
             ${barHtml}
           `;
@@ -4805,8 +4795,8 @@
             card,
             hotkeyEl: card.querySelector('.weapon-hotkey'),
             costEl: card.querySelector('.weapon-cost'),
-            roleEl: card.querySelector('.weapon-role'),
-            baseRole: subRole,
+            roleEl: null,
+            baseRole: '',
             cdFill: card.querySelector('.weapon-cd-fill'),
             portFill: card.querySelector('.weapon-split-fill[data-side="port"]'),
             stbdFill: card.querySelector('.weapon-split-fill[data-side="stbd"]'),
@@ -4817,32 +4807,32 @@
           };
         };
 
+        const makeCompactPdPill = () => {
+          const card = document.createElement('div');
+          card.className = 'weapon-slot slot-auto-hud slot-pd-pill';
+          card.innerHTML = `
+            <span class="weapon-hotkey">[T] PD</span>
+            <span class="pd-pill-state">ON</span>
+            <div class="weapon-cd-track compact-track">
+              <div class="weapon-cd-fill"></div>
+            </div>
+          `;
+          this.elWeaponSlots.appendChild(card);
+          return {
+            card,
+            hotkeyEl: card.querySelector('.weapon-hotkey'),
+            costEl: card.querySelector('.pd-pill-state'),
+            roleEl: null,
+            baseRole: '',
+            cdFill: card.querySelector('.weapon-cd-fill')
+          };
+        };
+
         const pSummary = this._summarizeGroup(primarySlots);
         const sSummary = this._summarizeGroup(secondarySlots);
-        const pHotkey = isMirroredBroadside ? 'LMB · BROADSIDE' : 'LMB · HEAVY';
-        const sHotkey = 'RMB · TACTICAL';
-        const pRef = makeGroupCard(pHotkey, '', pSummary, false, isMirroredBroadside, primarySlots);
-        const sRef = makeGroupCard(sHotkey, 'slot-secondary-hud', sSummary, false, false, secondarySlots);
-
-        // Combine STEADY auto-turrets + AUTO PD cleanly into the 3rd card
-        const steadySummary = steadySlots.length > 0 ? this._summarizeGroup(steadySlots) : null;
-        const autoSummary = this._summarizeGroup(autoSlots);
-        const combinedAutoSummary = steadySummary
-          ? {
-              name: steadySummary.name,
-              role: `TAB MARK · ${autoSlots.length}× PD`,
-              cost: '',
-              pill: ''
-            }
-          : autoSummary;
-        const aRef = makeGroupCard(
-          steadySummary ? 'STEADY & [T] PD' : '[T] AUTO ON',
-          'slot-auto-hud',
-          combinedAutoSummary,
-          true,
-          false,
-          steadySlots.length > 0 ? steadySlots : autoSlots
-        );
+        const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside);
+        const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false);
+        const aRef = makeCompactPdPill();
 
         aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
         aRef.card.addEventListener('click', () => {
@@ -4858,7 +4848,7 @@
             stbdSlot: stbdBroad || null
           },
           secondary: { ref: sRef, slots: secondarySlots },
-          auto: { ref: aRef, slots: steadySlots.concat(autoSlots), hasSteady: steadySlots.length > 0 }
+          auto: { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
         };
         return;
       }
@@ -7748,8 +7738,8 @@
           this._drawQuadShipSchematic(this.elPlayerShieldCanvas, player);
         }
         const fmtQuad = (k, lbl) => {
-          if ((s.downTimers[k] || 0) > 0) return `${lbl} DN`;
-          return `${lbl} ${Math.round(player.getQuadShieldRatio(k) * 100)}%`;
+          if ((s.downTimers[k] || 0) > 0) return `${lbl}DN`;
+          return `${lbl}${Math.round(player.getQuadShieldRatio(k) * 100)}`;
         };
         if (this.elPlayerQuadSummary) {
           this.elPlayerQuadSummary.classList.add('quad-readout-lines');
@@ -7771,26 +7761,24 @@
           ];
           for (let qi = 0; qi < qLabels.length; qi++) {
             const dt = s.downTimers[qLabels[qi].k] || 0;
-            if (dt > 0) alerts.push(`${qLabels[qi].n} DOWN ${dt.toFixed(1)}s`);
-          }
-          if (alerts.length === 0) {
-            for (let qi = 0; qi < qLabels.length; qi++) {
-              const r = player.getQuadShieldRatio(qLabels[qi].k);
-              if (r <= 0.25) alerts.push(`${qLabels[qi].n} CRIT`);
-            }
+            if (dt > 0) alerts.push(`${qLabels[qi].n} DN ${dt.toFixed(0)}s`);
           }
           if (player.hasDirectionalArmor && player.armor) {
             const a = player.armor;
-            if (a.front <= 0) alerts.push('FORE ARMOR BREACHED');
-            else if (a.left <= 0) alerts.push('PORT ARMOR BREACHED');
-            else if (a.right <= 0) alerts.push('STBD ARMOR BREACHED');
-            else if (a.rear <= 0) alerts.push('AFT ARMOR BREACHED');
+            if (a.front <= 0) alerts.push('FORE OPEN');
+            else if (a.left <= 0) alerts.push('PORT OPEN');
+            else if (a.right <= 0) alerts.push('STBD OPEN');
+            else if (a.rear <= 0) alerts.push('AFT OPEN');
+          }
+          if ((player.engineDamage || 0) >= 0.15) {
+            alerts.push(`ENG -${Math.round(player.engineDamage * 30)}%`);
           }
           const hasAlerts = alerts.length > 0;
+          this.elPlayerQuadState.classList.toggle('hidden', !hasAlerts);
           this.elPlayerQuadState.classList.toggle('has-alerts', hasAlerts);
-          this.elPlayerQuadState.textContent = hasAlerts
-            ? alerts.slice(0, 2).join(' · ')
-            : 'ALL SHIELDS NOMINAL';
+          if (hasAlerts) {
+            this.elPlayerQuadState.textContent = alerts.slice(0, 2).join(' · ');
+          }
         }
       } else {
         if (this.elPlayerShieldLabel) {
@@ -7843,25 +7831,22 @@
         }
       }
 
-      // [Q] 3-State Power Shift Chip (HIGH SHIELDS / BALANCED / HIGH ENGINES)
+      // [Q] 3-State Power Shift Chip (concise 1-word combat label)
       if (!playerHasShield) {
         this.elShieldChip.className = 'sys-chip hidden';
       } else if (playerHasQuad) {
         const sCfg = player.getShieldModeConfig();
         this.elShieldChip.className = 'sys-chip';
+        if (this.elShieldName) this.elShieldName.textContent = 'POWER';
         if (sCfg.id === 'high_shields') {
           this.elShieldChip.classList.add('active-shield');
-          if (this.elShieldName) this.elShieldName.textContent = 'HIGH SHIELDS';
-          this.elShieldState.textContent = '-30% SPD · -72% TRN';
+          this.elShieldState.textContent = 'HI SHIELDS';
         } else if (sCfg.id === 'high_engines') {
           this.elShieldChip.classList.add('active-boost');
-          if (this.elShieldName) this.elShieldName.textContent = 'HIGH ENGINES';
-          const spdPct = Math.round(((sCfg.speedMult || 1.30) - 1) * 100);
-          this.elShieldState.textContent = `+${spdPct}% SPD · THIN`;
+          this.elShieldState.textContent = 'HI ENGINES';
         } else {
           this.elShieldChip.classList.add('active-shield');
-          if (this.elShieldName) this.elShieldName.textContent = 'BALANCED';
-          this.elShieldState.textContent = '100% SPD · +20% REG';
+          this.elShieldState.textContent = 'BALANCED';
         }
       } else {
         const sCfg =
@@ -7886,7 +7871,7 @@
       const boostPctInt = Math.round(boostPct * 100);
       if (player.boosting) {
         this.elBoostChip.classList.add('active-boost');
-        this.elBoostState.textContent = `BURN ${boostPctInt}%`;
+        this.elBoostState.textContent = `${boostPctInt}%`;
       } else if (boostPctInt < 20) {
         this.elBoostState.textContent = `LOW ${boostPctInt}%`;
       } else if (boostPctInt < 99) {
@@ -7895,28 +7880,7 @@
         this.elBoostState.textContent = 'READY';
       }
 
-      // Active [R] Emergency Damage Control chip (Corvettes & Frigates only)
-      if (this.elRepairChip && this.elRepairState) {
-        if (!player.hasDirectionalArmor) {
-          this.elRepairChip.className = 'sys-chip sys-chip-btn hidden';
-        } else {
-          this.elRepairChip.className = 'sys-chip sys-chip-btn';
-          if ((player.repairActiveTimer || 0) > 0) {
-            this.elRepairChip.classList.add('repair-active');
-            this.elRepairState.textContent = `FIX ${player.repairActiveTimer.toFixed(1)}s`;
-          } else if (player.canTriggerRepair && player.canTriggerRepair()) {
-            this.elRepairChip.classList.add('repair-ready');
-            this.elRepairState.textContent = 'PRESS [R]!';
-          } else if ((player.repairCooldown || 0) > 0) {
-            this.elRepairChip.classList.add('repair-cd');
-            this.elRepairState.textContent = `CD ${Math.ceil(player.repairCooldown)}s`;
-          } else {
-            this.elRepairState.textContent = 'STANDBY';
-          }
-        }
-      }
-
-      // Weapon Slots Update (Role-Button Warship Strip vs Fighter 2-Slot Strip)
+      // Weapon Slots Update (Compact Warship Cooldown Tiles vs Fighter 2-Slot Strip)
       if (this.corvetteHudRefs) {
         const updateSplitSide = (slot, fillEl, labelEl, statusEl) => {
           if (!slot || !fillEl) return;
@@ -7926,7 +7890,7 @@
             fillEl.classList.add('is-offline');
             fillEl.classList.remove('is-reloading');
             if (labelEl) labelEl.classList.add('is-reloading');
-            if (statusEl) statusEl.textContent = 'OFF';
+            if (statusEl) statusEl.textContent = rb > 0 ? `${rb}%` : 'OFF';
             return;
           }
           fillEl.classList.remove('is-offline');
@@ -7966,6 +7930,7 @@
           let anyBeam = false;
           let anyTether = false;
           let maxReady = 0;
+          let minCdSec = Infinity;
           let offlineCount = 0;
           let maxReboot = 0;
 
@@ -7985,6 +7950,9 @@
             }
             if (sl.beamActive) anyBeam = true;
             if (sl.tetherActive) anyTether = true;
+            const remSec =
+              (sl.reloadTimer || 0) > 0 ? sl.reloadTimer : (sl.cooldownTimer || 0);
+            if (remSec < minCdSec) minCdSec = remSec;
             const r =
               (sl.reloadTimer || 0) > 0 && sl.def.reloadTime > 0
                 ? HB.Math.clamp(1 - sl.reloadTimer / sl.def.reloadTime, 0, 1)
@@ -8004,14 +7972,17 @@
           ref.card.classList.toggle('firing-tether', !allOffline && anyTether);
           ref.card.classList.remove('low-energy');
 
-          if (ref.roleEl) {
+          if (!entry.isMirroredBroadside && !entry.isPdPill && ref.costEl) {
             if (allOffline) {
-              ref.roleEl.textContent =
-                maxReboot > 0.02 ? `OFFLINE · REBOOT ${Math.round(maxReboot * 100)}%` : 'OFFLINE · [R] REPAIR';
-            } else if (partialOffline) {
-              ref.roleEl.textContent = `${offlineCount}/${slots.length} OFFLINE · ${ref.baseRole || ''}`;
-            } else if (ref.baseRole !== undefined) {
-              ref.roleEl.textContent = ref.baseRole;
+              ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
+            } else if (anyCharging) {
+              ref.costEl.textContent = 'CHG';
+            } else if (anyBeam || anyTether) {
+              ref.costEl.textContent = 'FIRE';
+            } else if (minCdSec > 0.05 && minCdSec < Infinity) {
+              ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
+            } else {
+              ref.costEl.textContent = 'RDY';
             }
           }
 
@@ -8044,13 +8015,8 @@
         const aRef = this.corvetteHudRefs.auto.ref;
         aRef.card.classList.toggle('auto-off', !player.autoEnabled);
         aRef.card.classList.toggle('auto-hold', false);
-        aRef.hotkeyEl.textContent = this.corvetteHudRefs.auto.hasSteady
-          ? player.autoEnabled
-            ? 'STEADY & [T] PD ON'
-            : 'STEADY & [T] PD OFF'
-          : player.autoEnabled
-            ? '[T] AUTO ON'
-            : '[T] AUTO OFF';
+        if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
+        if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
       } else {
         let playerActiveMines = 0;
         if (world.projectiles) {
@@ -8336,7 +8302,7 @@
         this.elEnemyState.textContent = enemy.dockedSafe ? 'SAFE' : 'OFFLINE';
       }
 
-      // Marked Target 4-Quadrant Shield + 4-Arc Directional Armor Schematic & Disabled Systems Readout
+      // Marked Target 4-Quadrant Shield + 4-Arc Directional Armor Schematic & Active Alerts (silence = healthy!)
       if (this.elEnemyArmorRow) {
         const showArmor = Boolean(enemy.alive && enemy.hasDirectionalArmor && enemy.armor);
         this.elEnemyArmorRow.classList.toggle('hidden', !showArmor);
@@ -8344,31 +8310,17 @@
           const a = enemy.armor;
           this._drawQuadShipSchematic(this.elEnemyArmorCanvas, enemy);
           if (this.elEnemyArmorSummary) {
-            this.elEnemyArmorSummary.classList.add('quad-readout-lines');
-            let summaryHtml = '';
-            if (enemyHasQuad) {
-              const s = enemy.shields;
-              const fmtShd = (k, lbl) =>
-                (s.downTimers[k] || 0) > 0
-                  ? `${lbl}DN`
-                  : `${lbl}${Math.round(enemy.getQuadShieldRatio(k) * 100)}`;
-              const shdLine = `SHD ${fmtShd('front', 'F')} ${fmtShd('left', 'P')} ${fmtShd('right', 'S')} ${fmtShd('rear', 'A')}`;
-              const armLine = `ARM F${Math.ceil(a.front)} P${Math.ceil(a.left)} S${Math.ceil(a.right)} A${Math.ceil(a.rear)}`;
-              summaryHtml = `<span class="quad-shd-line">${shdLine}</span><span>${armLine}</span>`;
-            } else {
-              const arTag = a.armorRating > 0 ? ` · AR ${a.armorRating}` : '';
-              summaryHtml = `<span>ARM F${Math.ceil(a.front)} P${Math.ceil(a.left)} S${Math.ceil(a.right)} A${Math.ceil(a.rear)}${arTag}</span>`;
-            }
-            if (this._lastEnemyArmorHtml !== summaryHtml) {
-              this._lastEnemyArmorHtml = summaryHtml;
-              this.elEnemyArmorSummary.innerHTML = summaryHtml;
-            }
+            this.elEnemyArmorSummary.classList.add('hidden');
           }
           if (this.elEnemySysAlerts) {
             const alerts = [];
             if ((enemy.disruptedTimer || 0) > 0.05) {
               alerts.push(`ION ${enemy.disruptedTimer.toFixed(1)}s`);
             }
+            if (a.front <= 0) alerts.push('FORE OPEN');
+            if (a.left <= 0) alerts.push('PORT OPEN');
+            if (a.right <= 0) alerts.push('STBD OPEN');
+            if (a.rear <= 0) alerts.push('AFT OPEN');
             for (let i = 0; i < enemy.weapons.length; i++) {
               const sl = enemy.weapons[i];
               if (sl.offline && sl.mount) {
@@ -8381,36 +8333,36 @@
             if (enemy.coreStrain) {
               alerts.push('CORE STRAIN');
             }
-            if ((enemy.repairActiveTimer || 0) > 0) {
-              alerts.push('REPAIRING');
-            }
             const hasAlerts = alerts.length > 0;
+            this.elEnemySysAlerts.classList.toggle('hidden', !hasAlerts);
             this.elEnemySysAlerts.classList.toggle('has-alerts', hasAlerts);
-            this.elEnemySysAlerts.textContent = hasAlerts
-              ? alerts.slice(0, 3).join(' · ')
-              : 'ALL SYSTEMS NOMINAL';
+            if (hasAlerts) {
+              this.elEnemySysAlerts.textContent = alerts.slice(0, 3).join(' · ');
+            }
           }
         }
       }
     }
 
-    /** Draw compact 54x54 Outer 4-Quadrant Shields + Inner 4-Arc Armor schematic (reused for Player & Marked Enemy) */
+    /** Draw compact Outer 4-Quadrant Shields + Inner 4-Arc Armor schematic (scales cleanly to any canvas size) */
     _drawQuadShipSchematic(canvas, target) {
       if (!canvas || !target) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const w = canvas.width || 54;
-      const h = canvas.height || 54;
-      const cx = w * 0.5;
-      const cy = h * 0.52;
+      const cw = canvas.width || 44;
+      const ch = canvas.height || 44;
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.save();
+      ctx.scale(cw / 54, ch / 54);
+
+      const cx = 27;
+      const cy = 28.08;
       const up = -Math.PI * 0.5;
       const a = target.armor;
       const fh = (a && a.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
       const rh = (a && a.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
       const gap = 0.09;
-
-      ctx.clearRect(0, 0, w, h);
 
       const arcs = [
         { key: 'front', s: -fh + gap, e: fh - gap },
@@ -8516,6 +8468,7 @@
       ctx.lineTo(cx - 5.5, cy + 6.5);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
       ctx.restore();
     }
 

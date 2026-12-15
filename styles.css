@@ -9315,21 +9315,37 @@ body {
 }
 
 .hud-bottom-center {
-  width: min(888px, calc(100vw - 372px));
+  width: min(608px, calc(100vw - 410px));
+  padding: 7px 11px;
 }
 
 .hud-bottom-center .systems-grid {
-  grid-template-columns: minmax(188px, 0.88fr) minmax(154px, 0.72fr) minmax(418px, 1.82fr);
-  gap: 10px;
+  grid-template-columns: minmax(156px, 0.88fr) minmax(112px, 0.62fr) minmax(290px, 1.65fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.hud-bottom-center .vitals-column {
+  gap: 4px;
+}
+
+.hud-bottom-center .meter-track.tall {
+  height: 7px;
+}
+
+.enemy-armor-canvas {
+  width: 44px;
+  height: 44px;
 }
 
 .hud-bottom-center .tactical-column {
-  padding: 0 9px;
+  padding: 0 8px;
+  gap: 5px;
 }
 
 .hud-bottom-center .sys-chip {
   gap: 6px;
-  padding: 5px 7px;
+  padding: 4px 7px;
 }
 
 .hud-bottom-center .sys-info {
@@ -9344,13 +9360,95 @@ body {
   text-overflow: ellipsis;
 }
 
+.hud-bottom-center .sys-name {
+  font-size: 8px;
+}
+
 .hud-bottom-center .sys-state {
-  font-size: 9.5px;
+  font-size: 10px;
+}
+
+.hud-bottom-center .weapons-column.corvette-weapons-col {
+  display: grid;
+  grid-template-columns: minmax(118px, 1.25fr) minmax(100px, 1.0fr) 62px;
+  gap: 6px;
 }
 
 .hud-bottom-center .weapon-slot {
-  min-width: 132px !important;
-  flex: 1 1 132px;
+  min-width: 0 !important;
+  flex: none;
+  padding: 5px 7px;
+  gap: 3px;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact {
+  justify-content: space-between;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-slot-top {
+  gap: 4px;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-hotkey {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-cost {
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-name {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-split-bars {
+  margin-top: 2px;
+  gap: 5px;
+}
+
+.hud-bottom-center .weapon-slot.slot-compact .weapon-split-track,
+.hud-bottom-center .weapon-cd-track.compact-track {
+  height: 6px;
+}
+
+.hud-bottom-center .weapon-slot.slot-pd-pill {
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 5px 5px;
+}
+
+.hud-bottom-center .weapon-slot.slot-pd-pill .weapon-hotkey {
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
+
+.hud-bottom-center .weapon-slot.slot-pd-pill .pd-pill-state {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  line-height: 1;
+}
+
+.hud-bottom-center .weapon-slot.slot-pd-pill.auto-off .pd-pill-state {
+  color: #94a3b8;
+}
+
+.hud-bottom-center .weapon-slot.slot-pd-pill .weapon-cd-track.compact-track {
+  width: 100%;
+  height: 4px;
+}
+
+.hud-top-right.hud-top-right-slim {
+  width: 244px;
+  padding: 8px 10px;
+  gap: 5px;
 }
 
 /* SFB Role Pills, STEADY Channel & Cleaned Refit Group Headers */
@@ -9444,7 +9542,7 @@ body {
   gap: 10px;
 }
 
-/* Pack C: Lay out all 3 medium weapon role groups side-by-side with zero vertical scroll at 1280x800 */
+/* Pack C & Menu Breathing Room: tighter Refit Hardpoints bars & Skirmish 1. MISSION height */
 .inspector-weapon-list.medium-list {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
@@ -9497,6 +9595,23 @@ body {
   padding: 6px 8px;
   margin-bottom: 5px;
   gap: 4px;
+}
+
+.operation-mode-card {
+  padding: 9px 12px;
+}
+
+.mission-top-row {
+  align-items: start;
+}
+
+.weapons-top-strip {
+  padding: 5px 10px;
+  min-height: 0;
+}
+
+.corvette-toolbar {
+  padding: 5px 10px;
 }
 
 

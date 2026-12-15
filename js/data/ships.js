@@ -211,7 +211,7 @@
         mountDisableThreshold: 65,
         engineDisableThreshold: 75,
         rebootDelay: 2.5,
-        rebootDuration: 6.5
+        rebootDuration: 45.0
       },
       maxEnergy: 205,
       energyRegenPerSec: 36,
@@ -393,7 +393,7 @@
         mountDisableThreshold: 110,
         engineDisableThreshold: 125,
         rebootDelay: 2.5,
-        rebootDuration: 9.0
+        rebootDuration: 60.0
       },
       maxEnergy: 360,
       energyRegenPerSec: 65,

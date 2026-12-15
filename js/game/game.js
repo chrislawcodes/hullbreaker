@@ -3941,12 +3941,12 @@
           localStorage.setItem('bitter_orbit_hint_frigate_v2', '1');
           this.hud.showCombatRadioToast(
             {
-              speaker: 'FRIGATE BRIEF',
+              speaker: 'FRIGATE',
               role: 'HELM',
               color: '#fde047',
-              text: 'Broadsides Only on LMB: Swing Port or Stbd to line up gold cones · [Q] shifts Shields ↔ Engines · Tab/MMB marks targets for Steady turrets.'
+              text: 'PORT / STBD BROADSIDES ON LMB · [Q] SHIELDS ↔ ENGINES'
             },
-            7.5
+            5.0
           );
           return;
         }
@@ -3958,12 +3958,12 @@
           localStorage.setItem('bitter_orbit_hint_corvette_v2', '1');
           this.hud.showCombatRadioToast(
             {
-              speaker: 'CORVETTE BRIEF',
+              speaker: 'CORVETTE',
               role: 'HELM',
               color: '#38bdf8',
-              text: 'Line up your gold Prow Heavy shot (LMB) · Wing Steady turrets auto-fire at your Marked Target (Tab/MMB) · [Q] shifts Shields ↔ Engines.'
+              text: 'PROW HEAVY ON LMB · [Q] SHIELDS ↔ ENGINES'
             },
-            7.5
+            5.0
           );
           return;
         }
@@ -3986,12 +3986,12 @@
           localStorage.setItem('bitter_orbit_hint_enemy_shield_v2', '1');
           this.hud.showCombatRadioToast(
             {
-              speaker: 'TACTICAL ALERT',
+              speaker: 'TACTICAL',
               role: 'SENSORS',
               color: '#38bdf8',
-              text: '4-Quadrant Warship detected: Every gun hits shields at 1.0× — crack one facing and stay on it to reset its SHIELDS DOWN reboot!'
+              text: 'CRACK ONE FACING — STAY ON IT TO BLOCK REBOOT'
             },
-            7.5
+            5.0
           );
         }
       } catch (err) {
@@ -9932,11 +9932,6 @@
         if (this.state !== 'PLAYING') return;
 
         this.keys.add(e.code);
-
-        if (e.code === 'KeyR' && !e.repeat) {
-          this.triggerPlayerRepair();
-          return;
-        }
 
         if (e.code === 'KeyT' && !e.repeat) {
           this.toggleAutoTurrets();

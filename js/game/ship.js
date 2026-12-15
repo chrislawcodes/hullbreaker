@@ -956,52 +956,12 @@
     }
 
     canTriggerRepair() {
-      return Boolean(
-        this.alive &&
-          this.hasDirectionalArmor &&
-          (this.repairCooldown || 0) <= 0 &&
-          (this.repairActiveTimer || 0) <= 0 &&
-          this.hasDamagedSystems()
-      );
+      return false;
     }
 
-    /**
-     * Active [R] Emergency Damage Control:
-     * Energy-free 2.2s rapid reboot pulse (18s cooldown) that brings ALL offline mounts
-     * and damaged rear engines back to 100% online. Never drains Reactor Energy.
-     */
-    triggerRepair(effects, audio, camera) {
-      if (!this.canTriggerRepair()) return false;
-      this.repairActiveTimer = 2.2;
-      this.repairCooldown = this.repairCooldownMax || 18;
-      if (this.armor && this.armor.hitTimers) {
-        this.armor.hitTimers.front = 99;
-        this.armor.hitTimers.left = 99;
-        this.armor.hitTimers.right = 99;
-        this.armor.hitTimers.rear = 99;
-      }
-      if (effects) {
-        effects.spawnRing(
-          this.body.x,
-          this.body.y,
-          this.body.radius * 0.4,
-          this.body.radius * 1.45,
-          '#52e5b7',
-          0.42,
-          3.2
-        );
-        effects.spawnCallout(
-          this.body.x,
-          this.body.y - this.body.radius - 16,
-          'REPAIR SURGE [R]',
-          '#52e5b7',
-          1.1
-        );
-      }
-      if (audio && typeof audio.playShieldEngage === 'function') {
-        audio.playShieldEngage(this.def.scale * 0.85, this.body.x, this.body.y, camera);
-      }
-      return true;
+    /** Active [R] repair removed — offline mounts & damaged engines recover passively only when kept out of fire */
+    triggerRepair() {
+      return false;
     }
 
     _updateDirectionalArmorAndRepair(dt, effects) {
@@ -1016,29 +976,21 @@
         }
       }
 
-      if (this.repairCooldown > 0) {
-        this.repairCooldown = Math.max(0, this.repairCooldown - dt);
-      }
-
-      const activeRepair = (this.repairActiveTimer || 0) > 0;
-      if (activeRepair) {
-        this.repairActiveTimer = Math.max(0, this.repairActiveTimer - dt);
-      }
+      this.repairCooldown = 0;
+      this.repairActiveTimer = 0;
 
       const da = this.def.directionalArmor || {};
       const rebootDelay = da.rebootDelay !== undefined ? da.rebootDelay : 2.5;
-      const rebootDur = Math.max(1.5, da.rebootDuration || 7.0);
-      const activeRate = dt / 2.2;
+      const rebootDur = Math.max(5.0, da.rebootDuration || 45.0);
       const passiveRate = dt / rebootDur;
 
-      // Reboot offline mounts (active [R] surge repairs all at 2.2s pace; passive requires arc out of fire)
+      // Purely passive reboot for offline mounts (requires breached side out of fire; taking a hit resets progress to 0!)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
         if (!sl.offline) continue;
         const arcKey = sl.armorArc || 'front';
-        const canPassive = (a.hitTimers[arcKey] || 0) >= rebootDelay;
-        if (activeRepair || canPassive) {
-          sl.rebootProgress = Math.min(1, (sl.rebootProgress || 0) + (activeRepair ? activeRate : passiveRate));
+        if ((a.hitTimers[arcKey] || 0) >= rebootDelay) {
+          sl.rebootProgress = Math.min(1, (sl.rebootProgress || 0) + passiveRate);
           if (sl.rebootProgress >= 1) {
             sl.offline = false;
             sl.mountDamage = 0;
@@ -1054,22 +1006,26 @@
         }
       }
 
-      // Recover damaged rear engines
+      // Purely passive recovery for damaged rear engines (resets to 0 if open rear takes another hit!)
       if (this.engineDamage > 0) {
-        const canPassiveRear = (a.hitTimers.rear || 0) >= rebootDelay;
-        if (activeRepair || canPassiveRear) {
-          const prevEng = this.engineDamage;
-          this.engineDamage = Math.max(0, this.engineDamage - (activeRepair ? activeRate : passiveRate));
-          if (prevEng > 0.05 && this.engineDamage <= 0 && effects && this.isPlayer) {
-            effects.spawnCallout(
-              this.body.x,
-              this.body.y - this.body.radius - 10,
-              'ENGINES RESTORED',
-              '#52e5b7',
-              0.85
-            );
+        if ((a.hitTimers.rear || 0) >= rebootDelay) {
+          this.engineRebootProgress = Math.min(1, (this.engineRebootProgress || 0) + passiveRate);
+          if (this.engineRebootProgress >= 1) {
+            this.engineDamage = 0;
+            this.engineRebootProgress = 0;
+            if (effects && this.isPlayer) {
+              effects.spawnCallout(
+                this.body.x,
+                this.body.y - this.body.radius - 10,
+                'ENGINES RESTORED',
+                '#52e5b7',
+                0.85
+              );
+            }
           }
         }
+      } else {
+        this.engineRebootProgress = 0;
       }
     }
 
@@ -1160,6 +1116,17 @@
             ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - innerHullDmg);
+
+        // Taking fire on an open/breached side resets ALL ongoing repair progress on that side back to 0!
+        for (let i = 0; i < this.weapons.length; i++) {
+          const sl = this.weapons[i];
+          if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
+            sl.rebootProgress = 0;
+          }
+        }
+        if (arcKey === 'rear' && (this.engineDamage || 0) > 0) {
+          this.engineRebootProgress = 0;
+        }
       }
 
       if (subsystemHitDmg > 0) {
@@ -1182,6 +1149,7 @@
           const engThresh = Math.max(30, da.engineDisableThreshold || 65);
           const prevEng = this.engineDamage || 0;
           this.engineDamage = Math.min(1, prevEng + subsystemHitDmg / engThresh);
+          this.engineRebootProgress = 0;
           if (prevEng < 0.5 && this.engineDamage >= 0.5) {
             engineDamagedNow = true;
           }
