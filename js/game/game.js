@@ -2288,7 +2288,7 @@
           if (gained > 0) {
             this.effects.spawnCallout(sh.body.x, sh.body.y - (sh.body.radius + 22), `+${gained} HULL`, '#52e5b7', 1.12);
           } else if (sh.isPlayer) {
-            this.effects.spawnCallout(sh.body.x, sh.body.y - (sh.body.radius + 22), 'REACTOR FULL', '#52e5b7', 1.05);
+            this.effects.spawnCallout(sh.body.x, sh.body.y - (sh.body.radius + 22), 'SHIELDS FULL', '#52e5b7', 1.05);
           }
         }
       }
@@ -3928,25 +3928,42 @@
       }
     }
 
-    /** One-time just-in-time combat hints for first Warship command and first Shielded Enemy Warship */
+    /** One-time just-in-time combat hints for first Warship command and first 4-Quadrant Enemy Warship */
     _showJustInTimeCombatHints() {
       if (!this.hud || typeof this.hud.showCombatRadioToast !== 'function') return;
       const pHull = this.world.player && this.world.player.shipDefId;
       try {
         if (
-          (pHull === 'corvette_mk1' || pHull === 'frigate_mk1') &&
+          pHull === 'frigate_mk1' &&
           typeof localStorage !== 'undefined' &&
-          !localStorage.getItem('bitter_orbit_hint_warship')
+          !localStorage.getItem('bitter_orbit_hint_frigate_v2')
         ) {
-          localStorage.setItem('bitter_orbit_hint_warship', '1');
+          localStorage.setItem('bitter_orbit_hint_frigate_v2', '1');
           this.hud.showCombatRadioToast(
             {
-              speaker: 'WARSHIP BRIEF',
+              speaker: 'FRIGATE BRIEF',
+              role: 'HELM',
+              color: '#fde047',
+              text: 'Broadsides Only on LMB: Swing Port or Stbd to line up gold cones · [Q] shifts Shields ↔ Engines · Tab/MMB marks targets for Steady turrets.'
+            },
+            7.5
+          );
+          return;
+        }
+        if (
+          pHull === 'corvette_mk1' &&
+          typeof localStorage !== 'undefined' &&
+          !localStorage.getItem('bitter_orbit_hint_corvette_v2')
+        ) {
+          localStorage.setItem('bitter_orbit_hint_corvette_v2', '1');
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'CORVETTE BRIEF',
               role: 'HELM',
               color: '#38bdf8',
-              text: 'Warship Command: Press [Q] to raise your Front Shield arc and [T] to toggle AUTO-Turrets.'
+              text: 'Line up your gold Prow Heavy shot (LMB) · Wing Steady turrets auto-fire at your Marked Target (Tab/MMB) · [Q] shifts Shields ↔ Engines.'
             },
-            7.0
+            7.5
           );
           return;
         }
@@ -3964,15 +3981,15 @@
         if (
           hasShieldedEnemy &&
           typeof localStorage !== 'undefined' &&
-          !localStorage.getItem('bitter_orbit_hint_enemy_shield')
+          !localStorage.getItem('bitter_orbit_hint_enemy_shield_v2')
         ) {
-          localStorage.setItem('bitter_orbit_hint_enemy_shield', '1');
+          localStorage.setItem('bitter_orbit_hint_enemy_shield_v2', '1');
           this.hud.showCombatRadioToast(
             {
               speaker: 'TACTICAL ALERT',
               role: 'SENSORS',
               color: '#38bdf8',
-              text: 'Shielded Warship detected: Cyan Energy weapons (1.5×) drain its Reactor to drop shields, or flank behind its front arc!'
+              text: '4-Quadrant Warship detected: Every gun hits shields at 1.0× — crack one facing and stay on it to reset its SHIELDS DOWN reboot!'
             },
             7.5
           );

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -242,13 +242,6 @@
           <!-- Weapon Systems (Role Buttons: LMB Heavy Knockout · RMB Tactical · STEADY & PD) -->
           <div class="weapons-col-wrap">
             <div id="weapon-slots" class="weapons-column" aria-label="Weapon systems"></div>
-            <div class="hud-law-micro" aria-hidden="true">
-              <span class="micro-hull">LMB · HEAVY KNOCKOUT</span>
-              <span class="micro-sep">·</span>
-              <span class="micro-energy">RMB · TACTICAL</span>
-              <span class="micro-sep">·</span>
-              <span>TAB / MMB · MARK TARGET</span>
-            </div>
           </div>
         </div>
       </section>
@@ -934,6 +927,7 @@
                         <span>Frigate</span>
                       </button>
                     </div>
+                    <div id="piloting-playstyle-strip" class="piloting-playstyle-strip">Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)</div>
                   </div>
 
                   <!-- Allied Fleet Escorts (Active in BOTH Skirmish & Convoy Escort!) -->
@@ -1438,8 +1432,8 @@
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=13"></script>
   <script src="js/game/renderer.js?v=33"></script>
-  <script src="js/game/hud.js?v=37"></script>
-  <script src="js/game/game.js?v=32"></script>
+  <script src="js/game/hud.js?v=38"></script>
+  <script src="js/game/game.js?v=33"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

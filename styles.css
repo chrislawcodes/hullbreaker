@@ -4279,7 +4279,7 @@ body {
 
 .flagship-pills {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -4287,17 +4287,29 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 6px 5px;
+  gap: 4px;
+  padding: 5px 4px;
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--text-secondary);
   background: rgba(10, 16, 26, 0.72);
   border: 1px solid var(--border-hairline);
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.piloting-playstyle-strip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.35;
+  color: #bfefff;
+  background: rgba(8, 22, 36, 0.76);
+  border-left: 2px solid rgba(76, 201, 240, 0.85);
+  border-radius: 3px;
+  padding: 4px 7px;
 }
 
 .flagship-pill:hover {
@@ -4315,7 +4327,7 @@ body {
 .escorts-sub-block {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .escorts-sub-label {
@@ -4324,7 +4336,7 @@ body {
 }
 
 .compact-steppers .fleet-stepper-row {
-  padding: 5px 7px;
+  padding: 3px 7px;
 }
 
 .enemy-skirmish-wrap {
@@ -9200,13 +9212,26 @@ body {
 
 .enemy-armor-summary {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: #cbd5e1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.enemy-armor-summary.quad-readout-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.enemy-armor-summary.quad-readout-lines .quad-shd-line {
+  color: #7dd3fc;
 }
 
 .enemy-sys-alerts {
@@ -9290,12 +9315,37 @@ body {
 }
 
 .hud-bottom-center {
-  width: min(860px, calc(100vw - 410px));
+  width: min(888px, calc(100vw - 372px));
 }
 
 .hud-bottom-center .systems-grid {
-  grid-template-columns: minmax(205px, 0.95fr) minmax(122px, 0.54fr) minmax(425px, 1.88fr);
+  grid-template-columns: minmax(188px, 0.88fr) minmax(154px, 0.72fr) minmax(418px, 1.82fr);
   gap: 10px;
+}
+
+.hud-bottom-center .tactical-column {
+  padding: 0 9px;
+}
+
+.hud-bottom-center .sys-chip {
+  gap: 6px;
+  padding: 5px 7px;
+}
+
+.hud-bottom-center .sys-info {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.hud-bottom-center .sys-name,
+.hud-bottom-center .sys-state {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-bottom-center .sys-state {
+  font-size: 9.5px;
 }
 
 .hud-bottom-center .weapon-slot {
@@ -9392,6 +9442,61 @@ body {
 
 .weapons-role-summary .role-summary-head {
   gap: 10px;
+}
+
+/* Pack C: Lay out all 3 medium weapon role groups side-by-side with zero vertical scroll at 1280x800 */
+.inspector-weapon-list.medium-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.inspector-weapon-list .picker-subgroup {
+  gap: 4px;
+}
+
+.inspector-weapon-list .picker-subgroup-header {
+  font-size: 10px;
+  padding: 4px 7px;
+  letter-spacing: 0.05em;
+}
+
+.inspector-weapon-list .picker-list {
+  gap: 4px;
+}
+
+.inspector-weapon-list .picker-option {
+  padding: 5px 7px;
+  gap: 2px;
+}
+
+.inspector-weapon-list.medium-list .picker-opt-top {
+  gap: 4px;
+}
+
+.inspector-weapon-list.medium-list .picker-opt-name {
+  font-size: 10.5px;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inspector-weapon-list.medium-list .picker-opt-stats {
+  font-size: 9px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.inspector-weapon-list.medium-list .picker-opt-meta {
+  font-size: 9.5px;
+}
+
+.piloted-flagship-box {
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  gap: 4px;
 }
 
 

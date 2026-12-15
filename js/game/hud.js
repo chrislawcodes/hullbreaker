@@ -797,15 +797,18 @@
     const pairHighlightId =
       opts.mirrorPairs && selMount && selMount.pairId ? selMount.pairId : null;
 
-    if (!isFighter && mode === 'weapons') {
+    if (!isFighter && (mode === 'weapons' || (showSubsystemVisuals && isFrigate))) {
       for (let i = 0; i < mounts.length; i++) {
         const m = mounts[i];
         if (m.kind !== 'turret') continue;
-        const pos = pt(m.x, m.y);
         const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+        const isPrimaryBroad = isFrigate && cfg.group === 'primary';
+        if (mode !== 'weapons' && !isPrimaryBroad) continue;
+
+        const pos = pt(m.x, m.y);
         const grpCol = GROUP_COLORS[cfg.group] || GROUP_COLORS.secondary;
-        const isActive = m.id === opts.hoveredMountId || m.id === opts.selectedMountId;
-        const isPair = m.id === pairHighlightId;
+        const isActive = mode === 'weapons' && (m.id === opts.hoveredMountId || m.id === opts.selectedMountId);
+        const isPair = mode === 'weapons' && m.id === pairHighlightId;
         const arcCenterCanvas = (m.arcCenter || 0) - Math.PI * 0.5;
         const halfArc = (m.arcWidth || 2.75) * 0.5;
         const isSteady = cfg.group === 'steady';
@@ -814,13 +817,17 @@
           ? baseR
           : isPair
             ? baseR * 0.82
-            : isSteady
-              ? isFrigate
-                ? 52
-                : 62
-              : isFrigate
-                ? 34
-                : 44;
+            : isPrimaryBroad
+              ? mode === 'weapons'
+                ? 76
+                : 88
+              : isSteady
+                ? isFrigate
+                  ? 52
+                  : 62
+                : isFrigate
+                  ? 34
+                  : 44;
 
         ctx.save();
         ctx.beginPath();
@@ -828,12 +835,28 @@
         ctx.arc(pos.x, pos.y, wedgeR, arcCenterCanvas - halfArc, arcCenterCanvas + halfArc);
         ctx.closePath();
         ctx.fillStyle = grpCol;
-        ctx.globalAlpha = isActive ? 0.24 : isPair ? 0.14 : isSteady ? 0.10 : 0.045;
+        ctx.globalAlpha = isActive
+          ? 0.24
+          : isPair
+            ? 0.14
+            : isPrimaryBroad
+              ? 0.12
+              : isSteady
+                ? 0.10
+                : 0.045;
         ctx.fill();
 
         ctx.strokeStyle = grpCol;
-        ctx.globalAlpha = isActive ? 0.86 : isPair ? 0.50 : isSteady ? 0.34 : 0.17;
-        ctx.lineWidth = isActive ? 1.8 : isSteady ? 1.2 : 1.0;
+        ctx.globalAlpha = isActive
+          ? 0.86
+          : isPair
+            ? 0.50
+            : isPrimaryBroad
+              ? 0.44
+              : isSteady
+                ? 0.34
+                : 0.17;
+        ctx.lineWidth = isActive ? 1.8 : isPrimaryBroad || isSteady ? 1.25 : 1.0;
         ctx.stroke();
         ctx.restore();
       }
@@ -2054,7 +2077,7 @@
             <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
             <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
           </div>
-          <span class="rl-status status-ok">0 EN · 1.0× SHIELDS</span>
+          <span class="rl-status status-ok">1.0× ALL SHIELDS</span>
         </div>
       `;
     }
@@ -2641,6 +2664,18 @@
                 ? `${facHullName || 'Harrier'} · Strike · 3 Mounts`
                 : `${facHullName || 'Kestrel'} · Light · 2 Mounts`;
         this.elPilotingHullSub.textContent = meta;
+      }
+
+      const playstyleEl = document.getElementById('piloting-playstyle-strip');
+      if (playstyleEl) {
+        playstyleEl.textContent =
+          activeHull === 'frigate_mk1'
+            ? 'Port/Stbd Broadsides only (LMB) · Dorsal Steady (Tab) · 4-Quad Shields [Q]'
+            : activeHull === 'corvette_mk1'
+              ? 'Prow Heavy (LMB) · Dorsal Tactical (RMB) · Wing Steady · 4-Quad Shields [Q]'
+              : activeHull === 'bomber_mk1'
+                ? 'Heavy strike craft · Nose gun + Strike Bay · Aft AUTO tail-gunner'
+                : 'Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)';
       }
 
       const allyTotalExtra = sumFleetMap(this.allyFleet);
@@ -3987,7 +4022,18 @@
         const hullCards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
         hullCards.forEach((card) => {
           card.addEventListener('click', () => {
+            const prevHull = this.playerShipClass;
             const nextHull = this._normalizeShipClass(card.dataset.hull);
+            if (
+              this.gameMode === 'skirmish' &&
+              nextHull !== prevHull &&
+              sumFleetMap(this.allyFleet) === 0 &&
+              sumFleetMap(this.enemyFleet) === 1 &&
+              (this.enemyFleet[prevHull] || 0) === 1
+            ) {
+              this.enemyFleet = { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+              this.enemyFleet[nextHull] = 1;
+            }
             this.playerShipClass = nextHull;
             this.convoyHull = nextHull;
             if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(nextHull);
@@ -4670,6 +4716,10 @@
       this.corvetteHudRefs = null;
 
       const isShieldFree = Boolean(playerShip && playerShip.def && playerShip.def.hasShield === false);
+      const isQuadPlayer = Boolean(playerShip && playerShip.hasQuadShields);
+      if (this.elBtnToggleArcs) {
+        this.elBtnToggleArcs.classList.toggle('hidden', isQuadPlayer);
+      }
       if (this.elShieldChip) {
         this.elShieldChip.classList.toggle('hidden', isShieldFree);
       }
@@ -4710,7 +4760,12 @@
         const stbdBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_stbd');
         const isMirroredBroadside = Boolean(portBroad && stbdBroad);
 
-        const makeGroupCard = (hotkey, extraClass, summary, isAuto, mirrored) => {
+        const cleanRoleSub = (txt) =>
+          String(txt || '')
+            .replace(/\s*·\s*(LMB|RMB)\b/gi, '')
+            .trim();
+
+        const makeGroupCard = (hotkey, extraClass, summary, isAuto, mirrored, groupSlots) => {
           const card = document.createElement('div');
           card.className = `weapon-slot ${extraClass}`;
           const barHtml = mirrored
@@ -4729,17 +4784,19 @@
             <div class="weapon-cd-track">
               <div class="weapon-cd-fill"></div>
             </div>`;
+          const subRole = cleanRoleSub(summary.role);
+          const firstDef = groupSlots && groupSlots[0] && groupSlots[0].def;
+          const rangeBadge = firstDef && firstDef.range ? `${Math.round(firstDef.range)}m` : (summary.cost || '');
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">${hotkey}</span>
-              <span class="weapon-cost">${summary.cost || ''}</span>
+              <span class="weapon-cost">${rangeBadge}</span>
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${summary.name}</span>
-              ${isAuto ? '' : summary.pill}
             </div>
             <div class="weapon-role-row">
-              <span class="weapon-role">${summary.role}</span>
+              <span class="weapon-role">${subRole}</span>
             </div>
             ${barHtml}
           `;
@@ -4749,7 +4806,7 @@
             hotkeyEl: card.querySelector('.weapon-hotkey'),
             costEl: card.querySelector('.weapon-cost'),
             roleEl: card.querySelector('.weapon-role'),
-            baseRole: summary.role,
+            baseRole: subRole,
             cdFill: card.querySelector('.weapon-cd-fill'),
             portFill: card.querySelector('.weapon-split-fill[data-side="port"]'),
             stbdFill: card.querySelector('.weapon-split-fill[data-side="stbd"]'),
@@ -4762,10 +4819,10 @@
 
         const pSummary = this._summarizeGroup(primarySlots);
         const sSummary = this._summarizeGroup(secondarySlots);
-        const pHotkey = isMirroredBroadside ? 'LMB · BROADSIDES' : 'LMB · HEAVY';
+        const pHotkey = isMirroredBroadside ? 'LMB · BROADSIDE' : 'LMB · HEAVY';
         const sHotkey = 'RMB · TACTICAL';
-        const pRef = makeGroupCard(pHotkey, '', pSummary, false, isMirroredBroadside);
-        const sRef = makeGroupCard(sHotkey, 'slot-secondary-hud', sSummary, false, false);
+        const pRef = makeGroupCard(pHotkey, '', pSummary, false, isMirroredBroadside, primarySlots);
+        const sRef = makeGroupCard(sHotkey, 'slot-secondary-hud', sSummary, false, false, secondarySlots);
 
         // Combine STEADY auto-turrets + AUTO PD cleanly into the 3rd card
         const steadySummary = steadySlots.length > 0 ? this._summarizeGroup(steadySlots) : null;
@@ -4773,7 +4830,7 @@
         const combinedAutoSummary = steadySummary
           ? {
               name: steadySummary.name,
-              role: `STEADY AUTO · ${autoSlots.length}× PD`,
+              role: `TAB MARK · ${autoSlots.length}× PD`,
               cost: '',
               pill: ''
             }
@@ -4783,7 +4840,8 @@
           'slot-auto-hud',
           combinedAutoSummary,
           true,
-          false
+          false,
+          steadySlots.length > 0 ? steadySlots : autoSlots
         );
 
         aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
@@ -7694,8 +7752,14 @@
           return `${lbl} ${Math.round(player.getQuadShieldRatio(k) * 100)}%`;
         };
         if (this.elPlayerQuadSummary) {
-          this.elPlayerQuadSummary.textContent =
-            `${fmtQuad('front', 'F')} · ${fmtQuad('left', 'P')} · ${fmtQuad('right', 'S')} · ${fmtQuad('rear', 'A')}`;
+          this.elPlayerQuadSummary.classList.add('quad-readout-lines');
+          const line1 = `${fmtQuad('front', 'F')} · ${fmtQuad('rear', 'A')}`;
+          const line2 = `${fmtQuad('left', 'P')} · ${fmtQuad('right', 'S')}`;
+          const quadHtml = `<span>${line1}</span><span>${line2}</span>`;
+          if (this._lastPlayerQuadHtml !== quadHtml) {
+            this._lastPlayerQuadHtml = quadHtml;
+            this.elPlayerQuadSummary.innerHTML = quadHtml;
+          }
         }
         if (this.elPlayerQuadState) {
           const alerts = [];
@@ -7788,16 +7852,16 @@
         if (sCfg.id === 'high_shields') {
           this.elShieldChip.classList.add('active-shield');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH SHIELDS';
-          this.elShieldState.textContent = '-25% SPD · -45% TURN';
+          this.elShieldState.textContent = '-25% SPD · -45% TRN';
         } else if (sCfg.id === 'high_engines') {
           this.elShieldChip.classList.add('active-boost');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH ENGINES';
           const spdPct = Math.round(((sCfg.speedMult || 1.25) - 1) * 100);
-          this.elShieldState.textContent = `+${spdPct}% SPD · THIN SHD`;
+          this.elShieldState.textContent = `+${spdPct}% SPD · THIN`;
         } else {
           this.elShieldChip.classList.add('active-shield');
           if (this.elShieldName) this.elShieldName.textContent = 'BALANCED';
-          this.elShieldState.textContent = '100% SPD · 100% SHD';
+          this.elShieldState.textContent = '100% SPD · SHD';
         }
       } else {
         const sCfg =
@@ -8205,10 +8269,12 @@
       this.elEnemyHullFill.style.width = `${(eHullPct * 100).toFixed(1)}%`;
 
       const enemyHasShield = !(enemy.def && enemy.def.hasShield === false);
+      const enemyHasQuad = Boolean(enemy.hasQuadShields && enemy.shields);
+      const showFlatEnemyShield = enemyHasShield && !enemyHasQuad;
       if (this.elEnemyShieldRow) {
-        this.elEnemyShieldRow.classList.toggle('hidden', !enemyHasShield);
+        this.elEnemyShieldRow.classList.toggle('hidden', !showFlatEnemyShield);
       }
-      if (enemyHasShield) {
+      if (showFlatEnemyShield) {
         if (this.elEnemyReactorLabel) {
           this.elEnemyReactorLabel.textContent = 'SHIELDS';
         }
@@ -8240,7 +8306,7 @@
         } else if (!enemyHasShield) {
           this.elEnemyAspect.textContent = '';
           this.elEnemyAspect.className = 'aspect-tag hidden';
-        } else if (enemy.hasQuadShields && enemy.shields) {
+        } else if (enemyHasQuad) {
           const facingKey = enemy.classifyArmorArc(player.body.x, player.body.y);
           const facingUp = enemy.isShieldUpOnArc(facingKey);
           const lbl =
@@ -8278,8 +8344,25 @@
           const a = enemy.armor;
           this._drawQuadShipSchematic(this.elEnemyArmorCanvas, enemy);
           if (this.elEnemyArmorSummary) {
-            const arTag = a.armorRating > 0 ? ` · AR ${a.armorRating}` : '';
-            this.elEnemyArmorSummary.textContent = `F ${Math.ceil(a.front)} · P ${Math.ceil(a.left)} · S ${Math.ceil(a.right)} · A ${Math.ceil(a.rear)}${arTag}`;
+            this.elEnemyArmorSummary.classList.add('quad-readout-lines');
+            let summaryHtml = '';
+            if (enemyHasQuad) {
+              const s = enemy.shields;
+              const fmtShd = (k, lbl) =>
+                (s.downTimers[k] || 0) > 0
+                  ? `${lbl}DN`
+                  : `${lbl}${Math.round(enemy.getQuadShieldRatio(k) * 100)}`;
+              const shdLine = `SHD ${fmtShd('front', 'F')} ${fmtShd('left', 'P')} ${fmtShd('right', 'S')} ${fmtShd('rear', 'A')}`;
+              const armLine = `ARM F${Math.ceil(a.front)} P${Math.ceil(a.left)} S${Math.ceil(a.right)} A${Math.ceil(a.rear)}`;
+              summaryHtml = `<span class="quad-shd-line">${shdLine}</span><span>${armLine}</span>`;
+            } else {
+              const arTag = a.armorRating > 0 ? ` · AR ${a.armorRating}` : '';
+              summaryHtml = `<span>ARM F${Math.ceil(a.front)} P${Math.ceil(a.left)} S${Math.ceil(a.right)} A${Math.ceil(a.rear)}${arTag}</span>`;
+            }
+            if (this._lastEnemyArmorHtml !== summaryHtml) {
+              this._lastEnemyArmorHtml = summaryHtml;
+              this.elEnemyArmorSummary.innerHTML = summaryHtml;
+            }
           }
           if (this.elEnemySysAlerts) {
             const alerts = [];
