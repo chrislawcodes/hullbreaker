@@ -245,50 +245,55 @@
       shieldEnergyPerDamage: 0.95,
       shieldMinActivateEnergy: 42,
 
-      // Legacy hardpoints reference kept in sync with bow mounts
+      // Legacy hardpoints reference kept in sync with prow & dorsal spine mounts
       hardpoints: [
-        { x: 44, y: -13, mountSize: 'medium' },
-        { x: 44, y: 13, mountSize: 'medium' }
+        { x: 42, y: 0, mountSize: 'medium' },
+        { x: -18, y: 0, mountSize: 'medium' }
       ],
 
-      // 6 Role-Button Mounts: 1 Front LMB Knockout + 1 RMB Tactical Bay + 2 Steady Flank Auto-Turrets + 2 AUTO PD
+      // 6 Role-Button Mounts placed on distinct physical hull stations:
+      // 1 Centerline Prow Heavy Cannon (LMB) + 1 Dorsal Spine Tactical Bay (RMB)
+      // + 2 Wing Sponson Steady Auto-Turrets + 2 Aft Nacelle PD Cupolas
       mounts: [
         {
           id: 'bow_port',
-          label: 'FORE HEAVY',
-          x: 44,
-          y: -13,
+          label: 'PROW HEAVY',
+          x: 42,
+          y: 0,
           kind: 'turret',
+          mountStyle: 'prow_heavy',
           size: 'medium',
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 68 * HB.Math.DEG_TO_RAD,
           turnRate: 2.2,
-          pairId: 'bow_stbd',
+          pairId: null,
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
         },
         {
           id: 'bow_stbd',
-          label: 'TACTICAL BAY',
-          x: 44,
-          y: 13,
+          label: 'DORSAL TACTICAL',
+          x: -18,
+          y: 0,
           kind: 'turret',
+          mountStyle: 'tactical_bay',
           size: 'medium',
           armorArc: 'front',
           arcCenter: 0,
-          arcWidth: 120 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.6,
-          pairId: 'bow_port',
+          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.8,
+          pairId: null,
           defaultWeapon: 'multi_arc_cannon',
           defaultGroup: 'secondary'
         },
         {
           id: 'wing_port',
-          label: 'PORT STEADY',
-          x: -16,
-          y: -33,
+          label: 'PORT FLANK',
+          x: -25,
+          y: -35,
           kind: 'turret',
+          mountStyle: 'steady_turret',
           size: 'small',
           armorArc: 'left',
           arcCenter: -65 * HB.Math.DEG_TO_RAD,
@@ -300,10 +305,11 @@
         },
         {
           id: 'wing_stbd',
-          label: 'STBD STEADY',
-          x: -16,
-          y: 33,
+          label: 'STBD FLANK',
+          x: -25,
+          y: 35,
           kind: 'turret',
+          mountStyle: 'steady_turret',
           size: 'small',
           armorArc: 'right',
           arcCenter: 65 * HB.Math.DEG_TO_RAD,
@@ -316,9 +322,10 @@
         {
           id: 'stern_port',
           label: 'AFT PORT PD',
-          x: -44,
-          y: -20,
+          x: -50,
+          y: -17,
           kind: 'turret',
+          mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'left',
           arcCenter: -145 * HB.Math.DEG_TO_RAD,
@@ -331,9 +338,10 @@
         {
           id: 'stern_stbd',
           label: 'AFT STBD PD',
-          x: -44,
-          y: 20,
+          x: -50,
+          y: 17,
           kind: 'turret',
+          mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'right',
           arcCenter: 145 * HB.Math.DEG_TO_RAD,

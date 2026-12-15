@@ -7165,8 +7165,8 @@ body {
 }
 
 .weapon-slot {
-  min-width: 184px !important;
-  flex: 1 1 184px;
+  min-width: 150px !important;
+  flex: 1 1 150px;
 }
 
 .weapon-slot .weapon-name {
@@ -9288,3 +9288,18 @@ body {
 .weapon-split-fill.is-offline {
   background: #f43f5e;
 }
+
+.hud-bottom-center {
+  width: min(860px, calc(100vw - 410px));
+}
+
+.hud-bottom-center .systems-grid {
+  grid-template-columns: minmax(205px, 0.95fr) minmax(122px, 0.54fr) minmax(425px, 1.88fr);
+  gap: 10px;
+}
+
+.hud-bottom-center .weapon-slot {
+  min-width: 132px !important;
+  flex: 1 1 132px;
+}
+

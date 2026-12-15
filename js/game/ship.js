@@ -304,6 +304,8 @@
       this.shieldMode =
         this.def.hasShield === false ? 'off' : this.hasQuadShields ? 'balanced' : 'front';
       this.shieldModeShiftCooldown = 0;
+      this.shieldModePulseTimer = 0;
+      this.shieldModePulseMode = this.shieldMode;
       this.shieldThicknessVisual = 1.0;
       this.shieldActive = this.def.hasShield !== false;
       this.shieldRebootTimer = 0;
@@ -659,7 +661,7 @@
             turnMult: 0.80,
             regenMult: 1.60,
             hitDelay: 3.5,
-            visualThickness: 1.55
+            visualThickness: 2.15
           };
         }
         if (mode === 'high_engines' || mode === 'off') {
@@ -676,7 +678,7 @@
             turnMult: 1.20,
             regenMult: 0.35,
             hitDelay: 5.5,
-            visualThickness: 0.52
+            visualThickness: 0.36
           };
         }
         return {
@@ -753,6 +755,8 @@
 
         this.shieldMode = valid;
         this.shieldModeShiftCooldown = 0.8;
+        this.shieldModePulseTimer = 0.50;
+        this.shieldModePulseMode = valid;
         const cfg = this.getShieldModeConfig(valid);
         if (audio && this.isPlayer) {
           if (typeof audio.playPowerShift === 'function') {
@@ -764,7 +768,19 @@
         if (effects && this.isPlayer) {
           const col =
             valid === 'high_shields' ? '#7dd3fc' : valid === 'high_engines' ? '#ffd166' : '#52e5b7';
-          effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 14, cfg.label, col, 0.95);
+          effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 16, cfg.label, col, 1.05);
+          if (typeof effects.spawnRing === 'function') {
+            const sr = this.def.shieldRadius || this.body.radius + 20;
+            effects.spawnRing(
+              this.body.x,
+              this.body.y,
+              valid === 'high_engines' ? sr * 0.95 : this.body.radius * 0.7,
+              valid === 'high_shields' ? sr + 22 : valid === 'high_engines' ? sr * 0.45 : sr + 8,
+              col,
+              0.38,
+              valid === 'high_shields' ? 3.8 : 2.6
+            );
+          }
         }
         return valid;
       }
@@ -2243,6 +2259,9 @@
       if (this.shieldModeShiftCooldown > 0) {
         this.shieldModeShiftCooldown = Math.max(0, this.shieldModeShiftCooldown - dt);
       }
+      if (this.shieldModePulseTimer > 0) {
+        this.shieldModePulseTimer = Math.max(0, this.shieldModePulseTimer - dt);
+      }
       if (this.ionHoldChirpTimer > 0) {
         this.ionHoldChirpTimer = Math.max(0, this.ionHoldChirpTimer - dt);
       }
@@ -2433,7 +2452,7 @@
         this.shieldThicknessVisual = HB.Math.damp(
           this.shieldThicknessVisual || 1.0,
           shieldModeCfg.visualThickness || 1.0,
-          9.5,
+          12.5,
           dt
         );
       } else {

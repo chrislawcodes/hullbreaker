@@ -1179,6 +1179,54 @@
           ctx.closePath();
           ctx.fill();
           ctx.restore();
+        } else if (m.mountStyle === 'prow_heavy') {
+          // Centerline spinal prow heavy railgun icon (angular breech + long parallel forward rails)
+          const barrelAng = (m.arcCenter || 0) - Math.PI * 0.5;
+          const s = compact ? 0.72 : 1.0;
+          ctx.save();
+          ctx.rotate(barrelAng);
+          ctx.fillStyle = '#0c1524';
+          ctx.strokeStyle = grpCol;
+          ctx.lineWidth = compact ? 1.9 : 2.5;
+          ctx.beginPath();
+          ctx.moveTo(9 * s, -5.5 * s);
+          ctx.lineTo(-9 * s, -8.2 * s);
+          ctx.lineTo(-12 * s, -4.5 * s);
+          ctx.lineTo(-12 * s, 4.5 * s);
+          ctx.lineTo(-9 * s, 8.2 * s);
+          ctx.lineTo(9 * s, 5.5 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2edf8';
+          ctx.fillRect(3 * s, -4.5 * s, 17 * s, 2.5 * s);
+          ctx.fillRect(3 * s, 2.0 * s, 17 * s, 2.5 * s);
+          ctx.fillStyle = wDef.color;
+          ctx.fillRect(-3.5 * s, -2.0 * s, 10 * s, 4.0 * s);
+          ctx.restore();
+        } else if (m.mountStyle === 'tactical_bay') {
+          // Hexagonal dorsal tactical bay icon (visually distinct from gun turrets)
+          const s = compact ? 0.72 : 1.0;
+          ctx.fillStyle = '#0c1524';
+          ctx.strokeStyle = grpCol;
+          ctx.lineWidth = compact ? 1.9 : 2.5;
+          ctx.beginPath();
+          for (let hi = 0; hi < 6; hi++) {
+            const ha = (hi * Math.PI) / 3 - Math.PI * 0.5;
+            const hx = Math.cos(ha) * 11.4 * s;
+            const hy = Math.sin(ha) * 11.4 * s;
+            if (hi === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = wDef.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.4 * s, 0, HB.Math.TWO_PI);
+          ctx.fill();
         } else if (isMed) {
           const barrelAng = (m.arcCenter || 0) - Math.PI * 0.5;
           const s = compact ? 0.72 : 1.0;
@@ -1210,7 +1258,7 @@
           ctx.arc(0, 0, 4.8 * s, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else {
-          const sockR = compact ? (isFrigate ? 5.6 : 6.8) : isFrigate ? 8.2 : 9.8;
+          const sockR = compact ? (isFrigate ? 5.6 : 6.8) : isFrigate ? 8.2 : m.mountStyle === 'steady_turret' ? 10.2 : 8.4;
           ctx.fillStyle = '#0e1828';
           ctx.strokeStyle = grpCol;
           ctx.lineWidth = compact ? 1.7 : 2.2;
@@ -1220,17 +1268,26 @@
           ctx.stroke();
 
           const barrelAng = (m.arcCenter || 0) - Math.PI * 0.5;
-          ctx.strokeStyle = '#dce8f5';
-          ctx.lineWidth = compact ? 1.8 : 2.3;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(barrelAng) * (sockR + 3), Math.sin(barrelAng) * (sockR + 3));
-          ctx.stroke();
+          if (m.mountStyle === 'steady_turret') {
+            ctx.save();
+            ctx.rotate(barrelAng);
+            ctx.fillStyle = '#dce8f5';
+            ctx.fillRect(2, -3.2, sockR + 3, 2.0);
+            ctx.fillRect(2, 1.2, sockR + 3, 2.0);
+            ctx.restore();
+          } else {
+            ctx.strokeStyle = '#dce8f5';
+            ctx.lineWidth = compact ? 1.8 : 2.3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(barrelAng) * (sockR + 3), Math.sin(barrelAng) * (sockR + 3));
+            ctx.stroke();
+          }
 
           ctx.fillStyle = wDef.color;
           ctx.beginPath();
-          ctx.arc(0, 0, compact ? 2.8 : isFrigate ? 3.8 : 4.4, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, compact ? 2.8 : isFrigate ? 3.8 : 4.2, 0, HB.Math.TWO_PI);
           ctx.fill();
         }
         ctx.restore();
@@ -8160,11 +8217,13 @@
         { key: 'left', s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
       ];
 
-      // Outer Ring: 4-Quadrant Shields (scales thickness by [Q] Power Shift!)
+      // Outer Ring: 4-Quadrant Shields (dramatically mirrors [Q] Power Shift: double-ring HI SHIELDS vs solid BALANCED vs dashed HI ENGINES!)
       if (target.hasQuadShields && target.shields) {
         const s = target.shields;
-        const thick = HB.Math.clamp(target.shieldThicknessVisual || 1.0, 0.5, 1.6);
-        const lineW = 2.6 * thick;
+        const thick = HB.Math.clamp(target.shieldThicknessVisual || 1.0, 0.35, 2.2);
+        const isHiShd = thick > 1.38 || target.shieldMode === 'high_shields';
+        const isHiEng = thick < 0.65 || target.shieldMode === 'high_engines';
+        const lineW = isHiShd ? 4.4 : isHiEng ? 1.35 : 2.6;
         for (let i = 0; i < arcs.length; i++) {
           const sp = arcs[i];
           const isDown = (s.downTimers[sp.key] || 0) > 0 || (s[sp.key] || 0) <= 0;
@@ -8175,13 +8234,31 @@
             ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
             ctx.lineWidth = 1.6;
             ctx.setLineDash([2.5, 2.5]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
+            ctx.stroke();
           } else {
-            ctx.strokeStyle = pct <= 0.25 ? '#ff6b5a' : pct <= 0.55 ? '#fbbf24' : '#38bdf8';
+            const baseCol = pct <= 0.25 ? '#ff6b5a' : pct <= 0.55 ? '#fbbf24' : isHiShd ? '#7dd3fc' : '#38bdf8';
+            if (isHiEng) {
+              ctx.setLineDash([3.5, 3.0]);
+              ctx.globalAlpha = 0.62;
+            }
+            ctx.strokeStyle = baseCol;
             ctx.lineWidth = lineW;
+            ctx.beginPath();
+            ctx.arc(cx, cy, isHiShd ? 22.8 : isHiEng ? 21.2 : 22, up + sp.s, up + sp.e);
+            ctx.stroke();
+
+            // Double inner containment arc when in HIGH SHIELDS!
+            if (isHiShd && pct > 0.25) {
+              ctx.strokeStyle = '#e0f7ff';
+              ctx.globalAlpha = 0.72;
+              ctx.lineWidth = 1.25;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 19.2, up + sp.s + 0.04, up + sp.e - 0.04);
+              ctx.stroke();
+            }
           }
-          ctx.beginPath();
-          ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
-          ctx.stroke();
           ctx.restore();
         }
       } else if (target.def && target.def.hasShield !== false) {

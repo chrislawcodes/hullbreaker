@@ -2196,17 +2196,22 @@
       const shieldVis = ship.shieldActive ? Math.max(ship.shieldDeployVisual || 0, 0.08) : ship.shieldDeployVisual || 0;
       if (ship.hasQuadShields && ship.shields && ship.def.hasShield !== false) {
         const s = ship.shields;
-        const sr = ship.def.shieldRadius;
+        const baseSr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const isLargeHull = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
         const isMidHull = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
         const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const gap = 3.5 * HB.Math.DEG_TO_RAD;
-        const thickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.45, 1.7);
-        const isHighShields = thickScale > 1.22;
-        const isHighEngines = thickScale < 0.72;
-        const modeAlphaScale = isHighEngines ? 0.66 : isHighShields ? 1.08 : 1.0;
+        const thickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.32, 2.25);
+        const isHighShields = thickScale > 1.38 || ship.shieldMode === 'high_shields';
+        const isHighEngines = thickScale < 0.65 || ship.shieldMode === 'high_engines';
+        // Smooth radial swell in HIGH SHIELDS (+4px) vs tighter pulled-in veil in HIGH ENGINES (-4px)
+        const radiusShift = HB.Math.clamp((thickScale - 1.0) * (isLargeHull ? 4.4 : 3.4), -4.5, 5.2);
+        const sr = baseSr + radiusShift;
+        const pulseT = HB.Math.clamp((ship.shieldModePulseTimer || 0) / 0.50, 0, 1);
+        const pulseProg = 1 - pulseT;
+        const modeAlphaScale = isHighEngines ? 0.50 : isHighShields ? 1.15 : 1.0;
         const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
         const quadDefs = [
@@ -2261,9 +2266,17 @@
             : isStrained
               ? 0.84 + 0.16 * Math.sin(nowSec * 18 + qi * 1.7)
               : 1.0;
-          const effColor = isCritical ? '#ff6b5a' : isStrained ? '#f5b841' : shieldColor;
+          const effColor = isCritical
+            ? '#ff6b5a'
+            : isStrained
+              ? '#f5b841'
+              : isHighShields && ship.team === 'player'
+                ? '#7dd3fc'
+                : shieldColor;
           const effW = (isCritical ? 0.72 : isStrained ? 0.88 : 1.0) * thickScale;
-          const effAlpha = HB.Math.clamp(flicker * modeAlphaScale, 0.18, 1.0);
+          const effAlpha = HB.Math.clamp(flicker * modeAlphaScale, 0.22, 1.0);
+          const surgeBoost =
+            pulseT > 0 && ship.shieldModePulseMode === 'high_shields' ? pulseT * 0.55 : 0;
 
           const mid = (qd.a0 + qd.a1) * 0.5;
           const span = qd.a1 - qd.a0;
@@ -2275,53 +2288,103 @@
               ]
             : [[qd.a0, qd.a1]];
 
+          // HIGH SHIELDS: translucent armored energy-field band between inner containment & outer shell
+          if (isHighShields && !isCritical) {
+            const innerR = sr - (isLargeHull ? 12.5 : 9.2);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = effColor;
+            ctx.globalAlpha = (0.14 + surgeBoost * 0.18) * effAlpha;
+            ctx.beginPath();
+            ctx.arc(0, 0, sr, qd.a0, qd.a1);
+            ctx.arc(0, 0, innerR, qd.a1, qd.a0, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // Inner reinforced segmented containment arc (instantly reads as doubled fortress shield!)
+            ctx.strokeStyle = '#e0f7ff';
+            ctx.globalAlpha = (0.62 + surgeBoost * 0.3) * effAlpha;
+            ctx.lineWidth = isLargeHull ? 3.2 : 2.5;
+            ctx.setLineDash(isLargeHull ? [14, 7] : [10, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, innerR, qd.a0 + 0.03, qd.a1 - 0.03);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Bright radial pylon struts anchoring the double-wall at each quadrant end
+            ctx.strokeStyle = '#e0f7ff';
+            ctx.globalAlpha = 0.72 * effAlpha;
+            ctx.lineWidth = isLargeHull ? 2.4 : 1.9;
+            const endAngles = [qd.a0 + 0.02, qd.a1 - 0.02];
+            for (let ei = 0; ei < endAngles.length; ei++) {
+              const ea = endAngles[ei];
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ea) * innerR, Math.sin(ea) * innerR);
+              ctx.lineTo(Math.cos(ea) * (sr + 2), Math.sin(ea) * (sr + 2));
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
           for (let si = 0; si < drawSegs.length; si++) {
             const sa0 = drawSegs[si][0];
             const sa1 = drawSegs[si][1];
             if (sa1 <= sa0 + 0.01) continue;
 
-            // Additive outer halation (scales noticeably thicker in HIGH SHIELDS!)
+            if (isHighEngines && !isCritical) {
+              // HIGH ENGINES: unmistakably razor-thin, faint dashed low-power veil (power diverted to thrusters!)
+              ctx.save();
+              ctx.setLineDash(isLargeHull ? [14, 10] : [10, 8]);
+              ctx.strokeStyle = 'rgba(7, 14, 28, 0.35)';
+              ctx.globalAlpha = 0.38 * effAlpha;
+              ctx.lineWidth = isLargeHull ? 2.6 : 2.1;
+              ctx.beginPath();
+              ctx.arc(0, 0, sr, sa0, sa1);
+              ctx.stroke();
+
+              ctx.strokeStyle = effColor;
+              ctx.globalAlpha = 0.56 * effAlpha;
+              ctx.lineWidth = isLargeHull ? 1.85 : 1.55;
+              ctx.beginPath();
+              ctx.arc(0, 0, sr, sa0, sa1);
+              ctx.stroke();
+              ctx.restore();
+              continue;
+            }
+
+            // Additive outer halation (dramatically thicker & brighter in HIGH SHIELDS!)
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             ctx.strokeStyle = effColor;
-            ctx.globalAlpha = (isHighShields ? 0.32 : isHighEngines ? 0.14 : 0.23) * effAlpha;
-            ctx.lineWidth = (isLargeHull ? 16 : isMidHull ? 12 : 8.5) * effW;
+            ctx.globalAlpha = (isHighShields ? 0.40 + surgeBoost * 0.25 : 0.22) * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 15.5 : isMidHull ? 12.0 : 8.5) * effW;
             ctx.beginPath();
             ctx.arc(0, 0, sr, sa0, sa1);
             ctx.stroke();
-
-            // Extra reinforced double-barrier inner band when in HIGH SHIELDS!
-            if (isHighShields && !isCritical) {
-              ctx.globalAlpha = 0.42 * effAlpha;
-              ctx.lineWidth = isLargeHull ? 3.2 : 2.5;
-              ctx.beginPath();
-              ctx.arc(0, 0, sr - (isLargeHull ? 8.5 : 6.2), sa0 + 0.04, sa1 - 0.04);
-              ctx.stroke();
-            }
             ctx.restore();
 
             // Dark-inked cel rim behind primary band
-            ctx.strokeStyle = 'rgba(7, 14, 28, 0.55)';
-            ctx.globalAlpha = (isHighEngines ? 0.45 : 0.72) * effAlpha;
-            ctx.lineWidth = (isLargeHull ? 6.2 : isMidHull ? 5.0 : 4.0) * effW;
+            ctx.strokeStyle = 'rgba(7, 14, 28, 0.62)';
+            ctx.globalAlpha = 0.78 * effAlpha;
+            ctx.lineWidth = (isLargeHull ? 6.4 : isMidHull ? 5.2 : 4.0) * effW;
             ctx.beginPath();
             ctx.arc(0, 0, sr, sa0, sa1);
             ctx.stroke();
 
             // Primary saturated quadrant shield band
             ctx.strokeStyle = effColor;
-            ctx.globalAlpha = (isHighEngines ? 0.76 : 0.94) * effAlpha;
-            ctx.lineWidth = (isLargeHull ? 4.3 : isMidHull ? 3.4 : 2.7) * effW;
+            ctx.globalAlpha = Math.min(1, (isHighShields ? 0.98 : 0.92) * effAlpha);
+            ctx.lineWidth = (isLargeHull ? 4.4 : isMidHull ? 3.5 : 2.7) * effW;
             ctx.beginPath();
             ctx.arc(0, 0, sr, sa0, sa1);
             ctx.stroke();
 
-            // Anime specular highlight along inner edge
-            ctx.globalAlpha = (isCritical ? 0.44 : isHighShields ? 0.78 : 0.56) * effAlpha;
-            ctx.lineWidth = isHighShields ? 1.9 : 1.25;
-            ctx.strokeStyle = isCritical ? '#ffe4c4' : isStrained ? '#fff4cc' : '#ecfcff';
+            // Anime bright white-cyan specular core (extra bold in HIGH SHIELDS!)
+            ctx.globalAlpha = (isCritical ? 0.44 : isHighShields ? 0.90 : 0.54) * effAlpha;
+            ctx.lineWidth = isHighShields ? (isLargeHull ? 3.1 : 2.4) : 1.25;
+            ctx.strokeStyle = isCritical ? '#ffe4c4' : isStrained ? '#fff4cc' : '#f0fdff';
             ctx.beginPath();
-            ctx.arc(0, 0, sr - 3.2 * Math.min(thickScale, 1.35), sa0, sa1);
+            ctx.arc(0, 0, isHighShields ? sr : sr - 2.6, sa0, sa1);
             ctx.stroke();
           }
 
@@ -2344,6 +2407,50 @@
           }
         }
 
+        // Active [Q] Power-Shift Transition Energy Wave (visibly surges OUT for HIGH SHIELDS, collapses INWARD to engines for HIGH ENGINES!)
+        if (pulseT > 0.01) {
+          const easeOut = 1 - Math.pow(1 - pulseProg, 3);
+          const pMode = ship.shieldModePulseMode || ship.shieldMode;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          if (pMode === 'high_shields') {
+            const waveR = ship.body.radius * 0.8 + (sr + 12 - ship.body.radius * 0.8) * easeOut;
+            ctx.strokeStyle = '#bae6fd';
+            ctx.globalAlpha = pulseT * 0.88;
+            ctx.lineWidth = (isLargeHull ? 8.5 : 6.2) * pulseT;
+            ctx.beginPath();
+            ctx.arc(0, 0, waveR, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+          } else if (pMode === 'high_engines') {
+            // Energy drains INWARD from shield rim back into stern thrusters
+            const drainR = (baseSr + 4) * (1 - easeOut * 0.58);
+            ctx.strokeStyle = '#ffd166';
+            ctx.globalAlpha = pulseT * 0.86;
+            ctx.lineWidth = (isLargeHull ? 6.5 : 4.8) * pulseT;
+            ctx.setLineDash([12, 8]);
+            ctx.beginPath();
+            ctx.arc(0, 0, drainR, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Bright golden thruster surge flare at stern
+            const sternX = isLargeHull ? -136 : -68;
+            ctx.fillStyle = '#ffd166';
+            ctx.globalAlpha = pulseT * 0.58;
+            ctx.beginPath();
+            ctx.arc(sternX, 0, (isLargeHull ? 46 : 26) * (0.6 + easeOut * 0.8), 0, HB.Math.TWO_PI);
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = '#52e5b7';
+            ctx.globalAlpha = pulseT * 0.72;
+            ctx.lineWidth = (isLargeHull ? 5.2 : 3.8) * pulseT;
+            ctx.beginPath();
+            ctx.arc(0, 0, baseSr + (easeOut - 0.5) * 10, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         // Localized impact ripples on the impacted quadrant
         for (let i = 0; i < ship.shieldImpactRipples.length; i++) {
           const rip = ship.shieldImpactRipples[i];
@@ -2358,7 +2465,7 @@
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = fade * (rip.resisted ? 0.42 : 0.65);
           ctx.strokeStyle = rip.resisted ? '#93c5fd' : shieldColor;
-          ctx.lineWidth = (rip.resisted ? 9.0 : 14.0) * thickScale * (1 - progress * 0.45);
+          ctx.lineWidth = (rip.resisted ? 9.0 : 14.0) * Math.max(0.65, thickScale) * (1 - progress * 0.45);
           ctx.beginPath();
           ctx.arc(0, 0, sr + easeOut * 3.2, aStart, aEnd);
           ctx.stroke();
@@ -3106,9 +3213,11 @@
         ? pal.trim
         : sl.controlGroup === 'auto'
           ? '#f4b942'
-          : sl.controlGroup === 'secondary'
-            ? '#52e5b7'
-            : '#4cc9f0';
+          : sl.controlGroup === 'steady'
+            ? '#a78bfa'
+            : sl.controlGroup === 'secondary'
+              ? '#52e5b7'
+              : '#4cc9f0';
       const heat = Math.max(sl.spoolLevel || 0, (sl.barrelHeat || 0) * 0.9);
       const rawRec = HB.Math.clamp(sl.barrelRecoil || 0, 0, 1);
       // Cubic snap-in / smooth spring-return barrel kick
@@ -3122,16 +3231,365 @@
       const isMissilePod = Boolean(
         sl.def && (sl.def.category === 'ordnance' || sl.def.category === 'torpedo' || sl.def.category === 'mlrs')
       );
+      const isIonWep = Boolean(sl.def && sl.def.isIon);
+      const isFieldWep = Boolean(
+        sl.def && (sl.def.fireMode === 'vortex' || sl.def.fireMode === 'cone_wave' || sl.def.id === 'gravity_vortex' || sl.def.id === 'repulsor_cone')
+      );
+      const isMineWep = Boolean(sl.def && (sl.def.fireMode === 'mine' || sl.def.id === 'drift_mine'));
+      const isReady = Boolean(ship.isSlotReadyToFire && ship.isSlotReadyToFire(sl));
+      const mStyle = m.mountStyle || '';
 
       ctx.save();
       ctx.translate(m.x, m.y);
+
+      // Stationary hull-bolted prow gimbal trough for spinal prow_heavy mounts (anchored to bow spine before slewing!)
+      if (mStyle === 'prow_heavy') {
+        ctx.save();
+        if (!isBaseStyle) ctx.scale(1.12, 1.12);
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(14, -9.5);
+        ctx.lineTo(-14, -10.5);
+        ctx.lineTo(-17, -6.5);
+        ctx.lineTo(-17, 6.5);
+        ctx.lineTo(-14, 10.5);
+        ctx.lineTo(14, 9.5);
+        ctx.lineTo(10, 6.0);
+        ctx.lineTo(-11, 6.5);
+        ctx.lineTo(-11, -6.5);
+        ctx.lineTo(10, -6.0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (!isFlashing) {
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(-13.5, -8.8, 7.5, 2.2);
+          ctx.fillRect(-13.5, 6.6, 7.5, 2.2);
+        }
+        ctx.restore();
+      }
+
       ctx.rotate(sl.localAimAngle || 0);
       // +16% bolder weapon presence so turrets & charging barrels read clearly off capital decks
       if (!isBaseStyle) {
         ctx.scale(1.16, 1.16);
       }
 
-      if (m.kind === 'hardpoint') {
+      if (mStyle === 'prow_heavy') {
+        // SPINAL PROW HEAVY CANNON / RAILGUN CRADLE (elongated angular rail assembly — NOT a round turret!)
+        const bKick = recEase * 6.5;
+        const railLen = isMissilePod ? 18.0 : 28.5;
+        const barrelCol = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
+
+        if (isMissilePod || (sl.def && sl.def.id === 'plasma_mortar')) {
+          // Oversized recessed heavy torpedo / mortar prow bore
+          ctx.fillStyle = barrelCol;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+          ctx.lineWidth = 1.6;
+          ctx.fillRect(3 - bKick * 0.55, -6.4, railLen, 12.8);
+          ctx.strokeRect(3 - bKick * 0.55, -6.4, railLen, 12.8);
+          if (!isFlashing) {
+            ctx.fillStyle = pal.sleeve;
+            ctx.fillRect(3 - bKick * 0.55, -6.4, 7.5, 12.8);
+            ctx.strokeRect(3 - bKick * 0.55, -6.4, 7.5, 12.8);
+            ctx.fillStyle = sl.def ? sl.def.color : '#ff8a4c';
+            ctx.fillRect(railLen - 2.2 - bKick * 0.55, -4.0, 4.4, 8.0);
+          }
+        } else {
+          // Long twin parallel electromagnetic accelerator rails extending straight out the split prow!
+          ctx.fillStyle = barrelCol;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+          ctx.lineWidth = 1.45;
+          // Upper rail & lower rail with wide visible energy channel between them
+          ctx.fillRect(4 - bKick, -5.6, railLen, 3.0);
+          ctx.strokeRect(4 - bKick, -5.6, railLen, 3.0);
+          ctx.fillRect(4 - bKick, 2.6, railLen, 3.0);
+          ctx.strokeRect(4 - bKick, 2.6, railLen, 3.0);
+
+          // Braced magnetic accelerator collar ribs spanning the rails
+          if (!isFlashing) {
+            ctx.fillStyle = pal.sleeve;
+            const ribXs = [9, 17, 24.5];
+            for (let ri = 0; ri < ribXs.length; ri++) {
+              const rx = ribXs[ri] - bKick;
+              ctx.fillRect(rx, -6.1, 2.6, 12.2);
+              ctx.strokeRect(rx, -6.1, 2.6, 12.2);
+            }
+          }
+
+          // Open magnetic channel glow: subtle ready pulse when loaded, incandescent white-gold when charging!
+          if (!isFlashing && (chargePct > 0.02 || isReady)) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const glowAmt = chargePct > 0.02 ? 0.55 + chargePct * 0.45 : 0.34;
+            ctx.fillStyle = sl.def ? sl.def.color : '#62e8ff';
+            ctx.globalAlpha = glowAmt;
+            const gLen = chargePct > 0.02 ? (railLen + 2) * (0.25 + chargePct * 0.75) : railLen - 2;
+            ctx.fillRect(5 - bKick, -2.0, gLen, 4.0);
+            if (chargePct > 0.1) {
+              ctx.fillStyle = '#ffffff';
+              ctx.globalAlpha = 0.45 + chargePct * 0.55;
+              ctx.fillRect(6 - bKick, -0.9, railLen * chargePct, 1.8);
+            }
+            ctx.restore();
+          } else if (heat > 0.14 && !isFlashing) {
+            ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.72).toFixed(3)})`;
+            ctx.fillRect(6 - bKick, -2.2, railLen - 3, 4.4);
+          }
+        }
+
+        // Sleek armored trapezoidal prow breech housing (distinct angular silhouette, never a circle!)
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(9.5, -5.2);
+        ctx.lineTo(12.5, -3.2);
+        ctx.lineTo(12.5, 3.2);
+        ctx.lineTo(9.5, 5.2);
+        ctx.lineTo(-10.5, 7.6);
+        ctx.lineTo(-14.0, 4.4);
+        ctx.lineTo(-14.0, -4.4);
+        ctx.lineTo(-10.5, -7.6);
+        ctx.closePath();
+        ctx.fill();
+
+        if (!isFlashing) {
+          ctx.fillStyle = pal.shade;
+          ctx.beginPath();
+          ctx.moveTo(12.5, 0);
+          ctx.lineTo(12.5, 3.2);
+          ctx.lineTo(9.5, 5.2);
+          ctx.lineTo(-10.5, 7.6);
+          ctx.lineTo(-14.0, 4.4);
+          ctx.lineTo(-14.0, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bold LMB gold/cyan capacitor spine stripe + ready jewel
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(-11.5, -4.8, 3.8, 9.6);
+          ctx.fillStyle = chargePct > 0.25 ? '#ffffff' : isReady ? '#fde047' : (sl.def ? sl.def.color : '#4cc9f0');
+          ctx.fillRect(-4.5, -2.3, 10.0, 4.6);
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 1.0;
+          ctx.strokeRect(-4.5, -2.3, 10.0, 4.6);
+        }
+        ctx.stroke();
+
+        // Crisp player LMB collar stripe along rear breech
+        if (ship.isPlayer && !isFlashing) {
+          ctx.strokeStyle = isReady ? '#fde047' : grpColor;
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.moveTo(-13.2, -4.2);
+          ctx.lineTo(-13.2, 4.2);
+          ctx.stroke();
+        }
+      } else if (mStyle === 'tactical_bay') {
+        // DORSAL SPINE TACTICAL BAY (RMB) — low-profile hexagonal deck module (Ion dish / VLS cells / Field ring / Mine chute)
+        const bKick = recEase * 2.8;
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.9;
+        // Hexagonal armored deck bay housing
+        ctx.beginPath();
+        ctx.moveTo(10.5, -4.8);
+        ctx.lineTo(10.5, 4.8);
+        ctx.lineTo(3.5, 10.2);
+        ctx.lineTo(-7.5, 10.2);
+        ctx.lineTo(-11.5, 5.0);
+        ctx.lineTo(-11.5, -5.0);
+        ctx.lineTo(-7.5, -10.2);
+        ctx.lineTo(3.5, -10.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (!isFlashing) {
+          ctx.fillStyle = pal.base;
+          ctx.beginPath();
+          ctx.moveTo(9.2, -4.0);
+          ctx.lineTo(9.2, 0);
+          ctx.lineTo(-10.2, 0);
+          ctx.lineTo(-10.2, -4.4);
+          ctx.lineTo(-6.8, -8.8);
+          ctx.lineTo(3.0, -8.8);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const coreCol = isFlashing ? '#ffffff' : (sl.def && sl.def.color) || '#52e5b7';
+        if (isIonWep) {
+          // Forked twin-prong Ion / Tesla arc projector with crackling center emitter
+          ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+          ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(3 - bKick * 0.5, -7.2);
+          ctx.lineTo(14.5 - bKick * 0.5, -5.8);
+          ctx.lineTo(16.5 - bKick * 0.5, -3.0);
+          ctx.lineTo(12.5 - bKick * 0.5, -3.2);
+          ctx.lineTo(3 - bKick * 0.5, -4.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(3 - bKick * 0.5, 7.2);
+          ctx.lineTo(14.5 - bKick * 0.5, 5.8);
+          ctx.lineTo(16.5 - bKick * 0.5, 3.0);
+          ctx.lineTo(12.5 - bKick * 0.5, 3.2);
+          ctx.lineTo(3 - bKick * 0.5, 4.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = coreCol;
+          ctx.beginPath();
+          ctx.arc(3.5, 0, 4.4, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        } else if (isMissilePod) {
+          // Recessed 2x3 VLS tactical missile deck bay
+          ctx.fillStyle = coreCol;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+          ctx.lineWidth = 0.9;
+          for (let row = 0; row < 3; row++) {
+            const cy = -6.2 + row * 4.5;
+            ctx.fillRect(-3.8 - bKick * 0.3, cy, 3.2, 3.2);
+            ctx.strokeRect(-3.8 - bKick * 0.3, cy, 3.2, 3.2);
+            ctx.fillRect(1.8 - bKick * 0.3, cy, 3.2, 3.2);
+            ctx.strokeRect(1.8 - bKick * 0.3, cy, 3.2, 3.2);
+          }
+        } else if (isFieldWep) {
+          // Concentric Grav / Repulsor wave projector dish
+          ctx.strokeStyle = coreCol;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(1.5, 0, 6.2, -1.25, 1.25);
+          ctx.stroke();
+          ctx.fillStyle = coreCol;
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.6, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (isMineWep) {
+          // Armored tactical mine chute bay
+          ctx.fillStyle = '#0c1322';
+          ctx.fillRect(-6.5, -4.6, 12.0, 9.2);
+          ctx.fillStyle = coreCol;
+          ctx.beginPath();
+          ctx.arc(-1, 0, 3.4, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else {
+          // Generic dorsal tactical twin-emitter pod
+          ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+          ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(4 - bKick, -4.2, 10.5, 2.8);
+          ctx.strokeRect(4 - bKick, -4.2, 10.5, 2.8);
+          ctx.fillRect(4 - bKick, 1.4, 10.5, 2.8);
+          ctx.strokeRect(4 - bKick, 1.4, 10.5, 2.8);
+          ctx.fillStyle = coreCol;
+          ctx.fillRect(-3.5, -3.0, 6.5, 6.0);
+        }
+
+        // Crisp mint RMB perimeter highlight for player
+        if (ship.isPlayer && !isFlashing) {
+          ctx.strokeStyle = grpColor;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-7.5, -10.2);
+          ctx.lineTo(-11.5, -5.0);
+          ctx.lineTo(-11.5, 5.0);
+          ctx.lineTo(-7.5, 10.2);
+          ctx.stroke();
+        }
+      } else if (mStyle === 'steady_turret') {
+        // WING SPONSON STEADY AUTO-TURRET — seated circular wing-well ring + twin-barrel rotating flank turret!
+        const ringR = 10.4;
+        const bKick = recEase * 3.6;
+        const bLen = isChargeGun ? 15.5 : 13.8;
+
+        // Seated circular armored turret ring (matches Corvette wing turret wells!)
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Twin medium-light parallel flank barrels with recoil sleeves
+        ctx.fillStyle = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.25;
+        ctx.fillRect(4 - bKick, -4.2, bLen, 2.6);
+        ctx.strokeRect(4 - bKick, -4.2, bLen, 2.6);
+        ctx.fillRect(4 - bKick, 1.6, bLen, 2.6);
+        ctx.strokeRect(4 - bKick, 1.6, bLen, 2.6);
+
+        if (!isFlashing) {
+          ctx.fillStyle = pal.sleeve;
+          ctx.fillRect(4.5, -4.6, 4.4, 3.4);
+          ctx.strokeRect(4.5, -4.6, 4.4, 3.4);
+          ctx.fillRect(4.5, 1.2, 4.4, 3.4);
+          ctx.strokeRect(4.5, 1.2, 4.4, 3.4);
+        }
+
+        if (heat > 0.18 && !isFlashing) {
+          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.65).toFixed(3)})`;
+          ctx.fillRect(7 - bKick, -4.0, bLen - 3, 8.0);
+        }
+
+        // Faceted octagonal armored cupola over the ring
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.moveTo(7.5, -5.0);
+        ctx.lineTo(9.0, 0);
+        ctx.lineTo(7.5, 5.0);
+        ctx.lineTo(-5.8, 7.4);
+        ctx.lineTo(-8.5, 4.0);
+        ctx.lineTo(-8.5, -4.0);
+        ctx.lineTo(-5.8, -7.4);
+        ctx.closePath();
+        ctx.fill();
+
+        if (!isFlashing) {
+          ctx.fillStyle = pal.shade;
+          ctx.beginPath();
+          ctx.moveTo(9.0, 0);
+          ctx.lineTo(7.5, 5.0);
+          ctx.lineTo(-5.8, 7.4);
+          ctx.lineTo(-8.5, 4.0);
+          ctx.lineTo(-8.5, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.stroke();
+
+        // Player STEADY turret tracking collar & bright optic emitter
+        if (ship.isPlayer && !isFlashing) {
+          ctx.strokeStyle = grpColor;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR - 0.6, Math.PI * 0.58, Math.PI * 1.42);
+          ctx.stroke();
+        }
+        ctx.fillStyle = sl.def ? sl.def.color : '#38bdf8';
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.arc(0.8, 0, 2.7, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+      } else if (m.kind === 'hardpoint') {
         // Fixed Medium Bow Cannon Housing — hand-inked 2-tone cel plating + recoiling twin heavy barrels
         const bKick = recEase * 4.2;
         const bLen = isChargeGun ? 15.0 : isMissilePod ? 10.0 : 12.2;
@@ -3431,9 +3889,14 @@
 
       if (ovaSpr) {
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
-        const exhaustCol = ship.boosting
-          ? (ship.colors && ship.colors.boost) || '#ffd166'
-          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+        const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
+        const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
+        const exhaustCol =
+          ship.boosting || isHiEng
+            ? (ship.colors && ship.colors.boost) || '#ffd166'
+            : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+        const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
+        const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
         const nozzles =
           fid === 'treaty'
             ? [
@@ -3466,11 +3929,11 @@
             ctx,
             nz.x,
             nz.y,
-            27.5 * thrustV * diffMult,
-            nz.w,
+            27.5 * thrustV * diffMult * plumeLenScale,
+            nz.w * plumeWScale,
             exhaustCol,
             0,
-            ship.boosting,
+            ship.boosting || isHiEng,
             (ship.animPhase || 0) + i * 1.3
           );
         }
@@ -3672,9 +4135,14 @@
 
       if (ovaSpr) {
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
-        const exhaustCol = ship.boosting
-          ? (ship.colors && ship.colors.boost) || '#ffd166'
-          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+        const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
+        const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
+        const exhaustCol =
+          ship.boosting || isHiEng
+            ? (ship.colors && ship.colors.boost) || '#ffd166'
+            : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+        const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
+        const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
         const nozzles =
           fid === 'treaty'
             ? [
@@ -3709,11 +4177,11 @@
             ctx,
             nz.x,
             nz.y,
-            45 * thrustV * diffMult,
-            nz.w,
+            45 * thrustV * diffMult * plumeLenScale,
+            nz.w * plumeWScale,
             exhaustCol,
             0,
-            ship.boosting,
+            ship.boosting || isHiEng,
             (ship.animPhase || 0) + i * 1.1
           );
         }
