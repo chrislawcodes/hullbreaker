@@ -22,8 +22,8 @@
       callsignPrefix: 'BELLAR',
       role: 'The Rising Neighbor',
       playable: true,
-      tagline: 'Sleek Aerospace · Balanced 4-Quad Shields · Fast 4.5s Recovery',
-      reactorType: '4.5s Shield Recovery',
+      tagline: 'Sleek Aerospace · Balanced 4-Quad Shields · 5.0s Recovery (4.5s Aegis)',
+      reactorType: '5.0s Recovery (4.5s Aegis)',
       shieldType: 'Balanced 4-Quad Aegis',
       colors: {
         accent: '#38bdf8',
@@ -118,7 +118,7 @@
       callsignPrefix: 'CONCORD',
       role: 'The Crumbling Empire',
       playable: true,
-      tagline: 'Gilded Ironclads · Heavy Fore & Flank Shields · Slow 6.0s Recovery',
+      tagline: 'Gilded Ironclads · Heavy Fore & Flank Shields · Slow 6.2s Recovery',
       reactorType: 'Heavy Fore/Flank Shields',
       shieldType: 'Bastion 4-Quad Grid',
       colors: {

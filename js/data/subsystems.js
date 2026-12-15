@@ -437,9 +437,17 @@
         return { proText: `${hull} Hull · ${mass} Mass`, conText: 'Standard baseline', summary: `${hull} Hull · ${mass} Mass` };
       }
       if (opt.id === 'heavy') {
-        return { proText: `+30% Hull (${hull})`, conText: `+25% Mass (${mass})`, summary: opt.summary };
+        return {
+          proText: `+30% Hull (${hull})`,
+          conText: `+25% Mass (${mass})`,
+          summary: `+30% Hull (${hull}) · +25% Mass (${mass})`
+        };
       }
-      return { proText: `-20% Mass (${mass})`, conText: `-22% Hull (${hull})`, summary: opt.summary };
+      return {
+        proText: `-20% Mass (${mass})`,
+        conText: `-22% Hull (${hull})`,
+        summary: `-20% Mass (${mass}) · -22% Hull (${hull})`
+      };
     }
     return { proText: opt.proText, conText: opt.conText, summary: opt.summary };
   }

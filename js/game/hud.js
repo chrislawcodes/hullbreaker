@@ -28,6 +28,14 @@
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
+  const ENEMY_BOMBER_PRESET_OPTIONS = [
+    { value: 'random', label: 'Random Bomber Build' },
+    { value: 'torpedo_striker', label: 'Torpedo Striker' },
+    { value: 'shield_breaker', label: 'Mortar Striker' },
+    { value: 'salvo_carpet', label: 'Macross Raider' },
+    { value: 'mirror', label: 'Mirror Mine' }
+  ];
+
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
     { value: 'escort_flak', label: 'Escort Flak' },
@@ -436,8 +444,8 @@
         cy = h * 0.54;
         scale = Math.min(w / 370, h / 326);
       } else {
-        cy = h * 0.51;
-        scale = Math.min(w / 368, h / 296);
+        cy = h * 0.55;
+        scale = Math.min(w / 390, h / 324);
       }
     } else {
       // corvette_mk1
@@ -1506,6 +1514,8 @@
       this.elShieldName = document.getElementById('status-shield-name');
       this.elShieldState = document.getElementById('status-shield-state');
       this.elCtrlQ = document.getElementById('hud-ctrl-q');
+      this.elCtrlT = document.getElementById('hud-ctrl-t');
+      this.elCtrlV = document.getElementById('hud-ctrl-v');
       this.elBoostChip = document.getElementById('status-boost');
       this.elBoostState = document.getElementById('status-boost-state');
 
@@ -1513,6 +1523,18 @@
       this.elBtnToggleArcs = document.getElementById('btn-toggle-arcs');
       this.elBtnToggleKeys = document.getElementById('btn-toggle-keys');
       this.elControlsBar = document.getElementById('hud-controls-bar');
+      this.elCombatGuide = document.getElementById('hud-combat-guide');
+      this.elBtnCloseCombatGuide = document.getElementById('btn-close-combat-guide');
+      if (this.elBtnCloseCombatGuide) {
+        this.elBtnCloseCombatGuide.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.callbacks && this.callbacks.onToggleKeys) {
+            this.callbacks.onToggleKeys();
+          } else {
+            this.setControlsBarVisible(false);
+          }
+        });
+      }
       this.elTacticalPauseBanner = document.getElementById('tactical-pause-banner');
       this.elEnemyLockTag = document.getElementById('enemy-lock-tag');
       this.elFleetOrdersBar = document.getElementById('fleet-orders-bar');
@@ -1803,7 +1825,12 @@
 
     setControlsBarVisible(visible) {
       this.controlsBarVisible = Boolean(visible);
-      if (this.elControlsBar) {
+      if (this.elCombatGuide) {
+        this.elCombatGuide.classList.toggle('hidden', !this.controlsBarVisible);
+        if (this.elControlsBar) {
+          this.elControlsBar.classList.add('hidden');
+        }
+      } else if (this.elControlsBar) {
         this.elControlsBar.classList.toggle('hidden', !this.controlsBarVisible);
       }
       if (this.elBtnToggleKeys) {
@@ -1859,6 +1886,7 @@
       const primaryCls = getPrimaryEnemyClass(this.enemyFleet);
       if (primaryCls === 'frigate_mk1') return 'frigate';
       if (primaryCls === 'corvette_mk1') return 'corvette';
+      if (primaryCls === 'bomber_mk1') return 'bomber';
       return 'fighter';
     }
 
@@ -2168,10 +2196,11 @@
         ? HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems, fid)
         : HB.Data.getShipDef(hullId);
 
+      const isBomber = hullId === 'bomber_mk1';
       if (this.elTopbarHullTag) {
         if (pFac) {
           const hName = (pFac.shipNames && pFac.shipNames[hullId]) || eff.name;
-          const clsName = isFrigate ? 'FRIGATE' : isWarship ? 'CORVETTE' : 'FIGHTER';
+          const clsName = isFrigate ? 'FRIGATE' : isBomber ? 'BOMBER' : isWarship ? 'CORVETTE' : 'FIGHTER';
           this.elTopbarHullTag.textContent = `${pFac.shortName} · ${hName.toUpperCase()} ${clsName}`;
         } else {
           this.elTopbarHullTag.textContent = this._getHullTagText(hullId);
@@ -2180,7 +2209,7 @@
 
       if (this.elMissionHullTitle) {
         this.elMissionHullTitle.textContent = `${eff.name.toUpperCase()} · ${
-          isFrigate ? 'FRIGATE' : isWarship ? 'CORVETTE' : 'FIGHTER'
+          isFrigate ? 'FRIGATE' : isBomber ? 'BOMBER' : isWarship ? 'CORVETTE' : 'FIGHTER'
         }`;
       }
 
@@ -2428,6 +2457,10 @@
 
       const slotDef = HB.Data.SUBSYSTEMS[slotId];
       const fid = this.playerFaction || 'treaty';
+      const activeHullId = this._getActivePlayerHullId();
+      const facBaseShip = HB.Data.buildEffectiveShipDef
+        ? HB.Data.buildEffectiveShipDef(activeHullId, HB.Data.DEFAULT_SUBSYSTEMS, fid)
+        : baseShip;
       const selectedId = this.selectedSubsystems[slotId];
       const activeOpt = HB.Data.getSubsystemOption(slotId, selectedId);
 
@@ -2455,7 +2488,7 @@
         const isSel = entry.optionId === selectedId;
         entry.btn.classList.toggle('selected', isSel);
         const formatted = HB.Data.formatSubsystemOptionForShip
-          ? HB.Data.formatSubsystemOptionForShip(slotId, entry.optionId, baseShip)
+          ? HB.Data.formatSubsystemOptionForShip(slotId, entry.optionId, facBaseShip)
           : optDef;
         if (formatted) {
           const isTradeoff = entry.optionId !== slotDef.defaultId;
@@ -2766,7 +2799,9 @@
             ? 'ENEMY FRIGATE FIT'
             : enemyKind === 'corvette'
               ? 'ENEMY CORVETTE FIT'
-              : 'ENEMY FIGHTER FIT';
+              : enemyKind === 'bomber'
+                ? 'ENEMY BOMBER FIT'
+                : 'ENEMY FIGHTER FIT';
       }
 
       const opts =
@@ -2774,13 +2809,17 @@
           ? ENEMY_FRIGATE_PRESET_OPTIONS
           : enemyKind === 'corvette'
             ? ENEMY_CORVETTE_PRESET_OPTIONS
-            : ENEMY_FIGHTER_PRESET_OPTIONS;
+            : enemyKind === 'bomber'
+              ? ENEMY_BOMBER_PRESET_OPTIONS
+              : ENEMY_FIGHTER_PRESET_OPTIONS;
       const currentVal =
         enemyKind === 'frigate'
           ? this.enemyFrigatePreset
           : enemyKind === 'corvette'
             ? this.enemyCorvettePreset
-            : this.enemyPreset;
+            : enemyKind === 'bomber'
+              ? this.enemyBomberPreset || 'random'
+              : this.enemyPreset;
 
       this.elSelectEnemyPreset.innerHTML = '';
       opts.forEach((item) => {
@@ -3290,7 +3329,7 @@
           const tail =
             this.survivalMode === 'endless'
               ? 'Wave 6+: Endless scaling fleets · +50% Hull Resupply between waves'
-              : 'Clear Wave 5 to win · +50% Hull & full Reactor Resupply between waves';
+              : 'Clear Wave 5 to win · +50% Hull & full Shield / Boost Resupply between waves';
           this.elConvoyEnemyRoster.innerHTML = `
             <span class="roster-sec-label">WAVE ESCALATION (${isBrutal ? 'BRUTAL' : 'STANDARD'})</span>
             <div class="roster-item"><span class="stepper-dot dot-enemy-fighter"></span><strong>WAVE 1</strong><span>${w1}</span></div>
@@ -4120,6 +4159,11 @@
             if (this.callbacks.onPickEnemyCorvettePreset) {
               this.callbacks.onPickEnemyCorvettePreset(val);
             }
+          } else if (enemyKind === 'bomber') {
+            this.enemyBomberPreset = val;
+            if (this.callbacks.onPickEnemyPreset) {
+              this.callbacks.onPickEnemyPreset(val);
+            }
           } else {
             this.enemyPreset = val;
             if (this.callbacks.onPickEnemyPreset) {
@@ -4650,8 +4694,8 @@
       }
       if (this.elArsenalFilterLabel) {
         this.elArsenalFilterLabel.textContent = this.unlockAllWeapons
-          ? 'ALL 19 WEAPONS'
-          : `${pFac ? pFac.shortName : 'FACTION'} ARSENAL`;
+          ? 'ALL FACTIONS UNLOCKED'
+          : `MIX ALL FACTIONS (${pFac ? pFac.shortName : 'FACTION'} ONLY)`;
       }
 
       // Filter Fighter Armory cards by active faction arsenal unless sandbox unlocked
@@ -4719,6 +4763,9 @@
       if (this.elBtnToggleArcs) {
         this.elBtnToggleArcs.classList.toggle('hidden', isQuadPlayer);
       }
+      if (this.elCtrlV) {
+        this.elCtrlV.classList.toggle('hidden', isQuadPlayer);
+      }
       if (this.elShieldChip) {
         this.elShieldChip.classList.toggle('hidden', isShieldFree);
       }
@@ -4747,6 +4794,9 @@
         (playerShip.def.shipClass === 'Bomber' ||
           playerShip.def.shipClass === 'Corvette' ||
           playerShip.def.shipClass === 'Frigate');
+      if (this.elCtrlT) {
+        this.elCtrlT.classList.toggle('hidden', !isWarship);
+      }
       this.elWeaponSlots.classList.toggle('corvette-weapons-col', isWarship);
 
       if (isWarship) {
@@ -4977,7 +5027,7 @@
           this.elEndHeading.className = `overlay-subtitle ${won ? 'victory' : 'defeat'}`;
           this.elEndSummary.textContent = won
             ? 'Opposing force destroyed. Adjust your blueprint mounts, subsystems, or matchup for another sortie.'
-            : 'Your flagship was destroyed. Adapt your mounts, AUTO floor, subsystems, or flanking & Q-Shield angles.';
+            : 'Your flagship was destroyed. Adapt your mounts, subsystems, [Q] Power Shift, or flank exposed enemy facings.';
         }
 
         // Phase 2, 3 & 4 Campaign Debrief, Visual Reward Strip, Natural Lore Comms & Milestone Field Mods
@@ -7847,7 +7897,7 @@
           this.elShieldChip.classList.add('active-boost');
           this.elShieldState.textContent = 'HI ENGINES';
         } else {
-          this.elShieldChip.classList.add('active-shield');
+          this.elShieldChip.classList.add('active-balanced');
           this.elShieldState.textContent = 'BALANCED';
         }
       } else {
@@ -8162,8 +8212,11 @@
       // Locked Target Header Mini-Tag & Enemy AI Skill Tier Badge
       if (this.elEnemyLockTag) {
         const hasLock = Boolean(world.lockedTarget && world.lockedTarget.alive);
-        this.elEnemyLockTag.textContent = hasLock ? 'MARKED [TAB/X]' : 'AUTO [TAB/X]';
-        this.elEnemyLockTag.classList.toggle('unlocked', !hasLock);
+        this.elEnemyLockTag.classList.toggle('hidden', !hasLock);
+        if (hasLock) {
+          this.elEnemyLockTag.textContent = 'MARKED [TAB/X]';
+          this.elEnemyLockTag.classList.remove('unlocked');
+        }
       }
       if (this.elEnemySkillBadge) {
         const ai = world.enemyAI;

@@ -644,7 +644,7 @@
       name: 'MK-II Particle Lance',
       shortName: 'LANCE',
       roleLabel: 'Tachyon Flash · Sniper',
-      summary: '0.42s prism convergence -> instant 1,400m blinding flash beam. Melts Front Shields (1.5x) and slices missiles.',
+      summary: '0.42s prism convergence -> instant 1,420m blinding flash beam. Hits shields at 1.0x, punches armor, and slices missiles.',
       category: 'lance',
       damageType: 'energy',
       fireMode: 'flash_lance',

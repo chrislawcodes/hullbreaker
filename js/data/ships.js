@@ -1021,13 +1021,13 @@
     }
   };
 
-  /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Energy Shield-Strip · RMB = Kinetic Hull/Armor) */
+  /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Primary Gun · RMB = Strike/Tactical) */
   const FIGHTER_PRESETS = {
     dogfighter: {
       id: 'dogfighter',
       label: 'INTERCEPTOR',
       role: 'Multi-Role',
-      summary: 'Plasma Pulse (LMB Shield) · Salvo Rockets (RMB Armor/Hull) · Balanced frontline interceptor',
+      summary: 'Plasma Pulse (LMB) · Salvo Rockets (RMB Heavy) · Balanced frontline interceptor',
       primary: 'plasma_cannon',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
@@ -1036,7 +1036,7 @@
       id: 'swarm_striker',
       label: 'SWARM STRIKER',
       role: 'Flanker',
-      summary: 'Plasma Pulse (LMB Shield) · 4x Swarm Missiles (RMB Hull) · High-speed flanker',
+      summary: 'Plasma Pulse (LMB) · 4x Swarm Missiles (RMB Homing) · High-speed flanker',
       primary: 'plasma_cannon',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
@@ -1045,7 +1045,7 @@
       id: 'close_brawler',
       label: 'MINE TRAPPER',
       role: 'Area Denial',
-      summary: 'Energy Orb (LMB Shield) · Drift Mines (RMB Armor/Hull) · Heavy armor close-range trap fighter',
+      summary: 'Energy Orb (LMB Heavy) · Drift Mines (RMB Trap) · Heavy armor close-range trap fighter',
       primary: 'energy_orb',
       secondary: 'drift_mine',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
@@ -1054,7 +1054,7 @@
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
       role: 'Anti-Escort',
-      summary: 'Plasma Pulse (LMB Shield) · Autocannon (RMB Hull) · Sustained dogfighter vs. fighters & escorts',
+      summary: 'Plasma Pulse (LMB) · Autocannon (RMB Rapid) · Sustained dogfighter vs. fighters & escorts',
       primary: 'plasma_cannon',
       secondary: 'ballistic_stream',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
@@ -1063,14 +1063,14 @@
       id: 'ion_disruptor',
       label: 'ION RAIDER',
       role: 'Subsystem Hunter',
-      summary: 'Ion Blaster (LMB Cripple) · Salvo Rockets (RMB Armor/Hull) · Disables unshielded warship turrets & engines',
+      summary: 'Ion Blaster (LMB No-Shield) · Salvo Rockets (RMB Heavy) · Disables exposed warship mounts & engines',
       primary: 'ion_blaster',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Energy Shield-Strip · RMB = Medium Strike Bay · AUTO = Tail PD) */
+  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Nose Gun · RMB = Medium Strike Bay · AUTO = Tail PD) */
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
@@ -1086,8 +1086,8 @@
     },
     shield_breaker: {
       id: 'shield_breaker',
-      label: 'SHIELD BREAKER',
-      role: 'Anti-Shield',
+      label: 'MORTAR STRIKER',
+      role: 'Area Siege',
       summary: 'Energy Orb nose (LMB) · Plasma Mortar bay (RMB) · Auto Autocannon tail PD',
       mounts: {
         nose_gun: { weaponId: 'energy_orb', group: 'primary' },

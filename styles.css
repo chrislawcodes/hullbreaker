@@ -4657,37 +4657,39 @@ body {
   background: linear-gradient(90deg, #ff4d4d, #ffb347);
 }
 
-/* Zero-Scroll Widescreen Tab 1 Mission Layout (Active Vessel Column Removed) */
+/* Clean Widescreen Tab 1 Mission Layout (fits zero-clip at 1280x800, scrolls smoothly on shorter screens) */
 .mission-layout.mission-layout-single {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 9px 16px 8px;
-  overflow-y: hidden;
+  gap: 6px;
+  padding: 7px 14px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(76, 201, 240, 0.35) rgba(10, 17, 29, 0.4);
 }
 
 .mission-top-row {
   display: grid;
-  grid-template-columns: 1.88fr 0.78fr;
-  gap: 10px;
+  grid-template-columns: 1.88fr 0.84fr;
+  gap: 8px;
   align-items: stretch;
   flex-shrink: 0;
 }
 
 .mission-top-row .operation-mode-card {
-  padding: 8px 11px;
-  gap: 5px;
+  padding: 6px 10px;
+  gap: 4px;
 }
 
 .mission-top-row .sector-ai-card {
-  padding: 8px 11px;
+  padding: 6px 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 .mission-top-row .mode-card {
-  padding: 6px 8px;
+  padding: 5px 8px;
   gap: 1px;
 }
 
@@ -4702,7 +4704,7 @@ body {
 
 .mission-top-row .convoy-route-strip {
   margin-top: 2px;
-  padding-top: 6px;
+  padding-top: 5px;
   gap: 4px;
 }
 
@@ -4711,10 +4713,10 @@ body {
 }
 
 .mission-layout-single .mission-config-card {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 0;
-  padding: 8px 13px 10px;
-  gap: 6px;
+  padding: 7px 12px 8px;
+  gap: 5px;
   justify-content: flex-start;
 }
 
@@ -4724,29 +4726,29 @@ body {
 }
 
 .mission-layout-single #fleet-matchup-canvas {
-  height: 62px;
+  height: 50px;
 }
 
 .mission-layout-single .fleet-power-bar-wrap {
-  padding: 3px 10px 4px;
+  padding: 2px 10px 3px;
   gap: 2px;
 }
 
 .mission-layout-single .force-builder-grid {
-  gap: 10px;
-  flex: 1;
+  gap: 9px;
+  flex: 1 0 auto;
   min-height: 0;
 }
 
 .mission-layout-single .force-card {
-  padding: 6px 10px;
-  gap: 4px;
+  padding: 6px 9px;
+  gap: 3px;
 }
 
 .mission-layout-single .fleet-top-slot {
-  min-height: 40px;
-  padding: 4px 7px;
-  gap: 3px;
+  min-height: 36px;
+  padding: 3px 7px;
+  gap: 2px;
   margin-bottom: 1px;
 }
 
@@ -4755,21 +4757,21 @@ body {
 }
 
 .mission-layout-single .fleet-stepper-list {
-  gap: 3px;
+  gap: 2px;
 }
 
 .mission-layout-single .fleet-stepper-row {
-  padding: 3px 8px;
+  padding: 2px 8px;
 }
 
 .mission-layout-single .stepper-btn {
   width: 24px;
-  height: 21px;
+  height: 20px;
 }
 
 .mission-layout-single .fleet-ai-section {
-  padding-top: 5px;
-  gap: 3px;
+  padding-top: 4px;
+  gap: 2px;
 }
 
 /* Pinned Bottom Launch Bar on Tab 1 (Clean Centered Launch CTA) */
@@ -7708,28 +7710,31 @@ body {
 .refit-preset-right-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(76, 201, 240, 0.35) rgba(10, 17, 29, 0.4);
 }
 
 .refit-presets-card {
-  padding: 10px 12px;
+  padding: 7px 10px;
   flex-shrink: 0;
 }
 
 .compact-subsys-col {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .compact-subsys-col .subsystems-groups-stack {
-  gap: 7px;
+  gap: 5px;
 }
 
 .compact-subsys-col .subsystem-group-card {
-  padding: 7px 10px;
+  padding: 5px 9px;
 }
 
 .refit-hardpoints-view {
@@ -9629,5 +9634,317 @@ body {
 .corvette-toolbar {
   padding: 5px 10px;
 }
+
+/* ============================================================================
+   UI USABILITY POLISH PACK (Guide, Combat Reference, [Q] Clarity, 1024x700 Fit)
+   ============================================================================ */
+
+/* Distinct [Q] Power Shift visual hierarchy: BALANCED (calm slate-teal) vs HI SHIELDS (bright glowing cyan) */
+.sys-chip.active-balanced {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(148, 175, 206, 0.42);
+}
+
+.sys-chip.active-shield {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+}
+
+/* Top-left combat utility buttons ([ESC], ?, SFX): comfortable 10.5px legibility */
+.hud-top-left-slim .btn-hud-arcs,
+.hud-top-left-slim .btn-hud-keys,
+.hud-top-left-slim .btn-hud-audio {
+  font-size: 10.5px;
+  padding: 3px 7px;
+  line-height: 1.15;
+}
+
+/* In-Combat Quick Tactical Reference (toggled via top-left [?] button or [H]) */
+.hud-combat-guide {
+  position: absolute;
+  top: 56px;
+  left: 14px;
+  width: min(365px, calc(100vw - 28px));
+  z-index: 42;
+  padding: 9px 12px 10px;
+  pointer-events: auto;
+  background: rgba(9, 15, 26, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.52);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.hcg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(148, 175, 206, 0.2);
+}
+
+.hcg-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #38bdf8;
+}
+
+.hcg-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 175, 206, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hcg-close:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+}
+
+.hcg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.hcg-body strong {
+  color: #f8fafc;
+}
+
+.hcg-body em {
+  font-style: normal;
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.hcg-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 175, 206, 0.16);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.hcg-keys kbd {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1f5f9;
+  font-size: 9.5px;
+}
+
+/* Elevate controls bar cleanly above bottom HUD so it is never obscured */
+.hud-controls-bar {
+  bottom: 110px;
+  padding: 4px 11px;
+  border-radius: 6px;
+  background: rgba(9, 15, 26, 0.86);
+  border: 1px solid rgba(148, 175, 206, 0.24);
+  z-index: 36;
+}
+
+/* Pause menu tactical reminder */
+.pause-tactical-tip {
+  margin: 2px 0 6px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 175, 206, 0.22);
+  font-size: 11px;
+  line-height: 1.42;
+  color: #cbd5e1;
+  text-align: left;
+}
+
+.pause-tactical-tip strong {
+  color: #7dd3fc;
+}
+
+/* Command Deck ? GUIDE popover: tighter padding & visible thin scrollbar so Controls section never clips silently */
+.guide-popover .guide-pop-header {
+  padding: 9px 14px 8px;
+}
+
+.guide-popover .guide-pop-body {
+  gap: 8px;
+  padding: 9px 14px 11px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(76, 201, 240, 0.45) rgba(10, 17, 29, 0.5);
+}
+
+.guide-popover .guide-text,
+.guide-popover .guide-law-row,
+.guide-popover .guide-campaign-list {
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+
+/* Refit Presets & Subsystems right column: fit all 4 subsystem rows (incl. FIRE CONTROL) cleanly at 1280x800 */
+.refit-preset-right-col {
+  gap: 5px;
+}
+
+.refit-presets-card {
+  padding: 5px 9px;
+}
+
+.refit-presets-card .preset-cards-grid {
+  gap: 4px;
+}
+
+.refit-presets-card .preset-card {
+  padding: 4px 8px;
+  gap: 1px;
+}
+
+.refit-presets-card .preset-card-summary {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.compact-subsys-col .subsystems-groups-stack {
+  gap: 4px;
+}
+
+.compact-subsys-col .subsystem-group-card {
+  padding: 4px 8px;
+}
+
+.compact-subsys-col .subsystem-option-card {
+  padding: 4px 7px;
+  gap: 1px;
+}
+
+.compact-subsys-col .sub-opt-name {
+  font-size: 10.5px;
+}
+
+.compact-subsys-col .sub-opt-pro,
+.compact-subsys-col .sub-opt-con {
+  font-size: 9.5px;
+  line-height: 1.18;
+}
+
+.compact-subsys-col .subsystem-group-head {
+  margin-bottom: 3px;
+}
+
+/* Prevent MARKED [TAB/X] badge from wrapping onto two lines */
+.enemy-lock-tag {
+  white-space: nowrap;
+  font-size: 8.5px;
+  padding: 2px 5px;
+}
+
+/* Keep Radar title and sensor readout separated cleanly */
+.hud-sector-radar .radar-header {
+  gap: 6px;
+}
+
+/* Keep ← TITLE button strictly single-line across widths */
+.btn-back-title {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Tighten Skirmish slightly so AI Skill buttons fit comfortably at 1280x800 without scrolling */
+.mission-layout-single #fleet-matchup-canvas {
+  height: 40px;
+}
+
+.mission-layout-single .mission-config-card {
+  padding: 5px 11px 6px;
+  gap: 4px;
+}
+
+.mission-layout-single .force-card {
+  padding: 5px 9px;
+  gap: 2px;
+}
+
+.mission-layout-single .faction-picker-row {
+  gap: 2px;
+}
+
+.mission-layout-single .faction-pill,
+.mission-layout-single .flagship-pill {
+  padding: 4px 7px;
+}
+
+.mission-layout-single .piloted-flagship-box {
+  padding: 4px 7px;
+  margin-bottom: 2px;
+  gap: 2px;
+}
+
+.mission-layout-single .fleet-stepper-row {
+  padding: 1.5px 8px;
+}
+
+.mission-layout-single .ai-skill-btn {
+  padding: 3px 6px;
+}
+
+/* Responsive 1024x700 & narrow desktop fixes: zero HUD/Radar overlap, zero button clipping */
+@media (max-width: 1160px) {
+  .hud-bottom-center {
+    left: 12px;
+    transform: none;
+    width: min(566px, calc(100vw - 196px));
+    padding: 6px 9px;
+  }
+
+  .hud-bottom-center .systems-grid {
+    grid-template-columns: minmax(140px, 0.84fr) minmax(104px, 0.6fr) minmax(260px, 1.56fr);
+    gap: 6px;
+  }
+
+  .hud-bottom-center .weapons-column.corvette-weapons-col {
+    grid-template-columns: minmax(104px, 1.15fr) minmax(88px, 0.95fr) 54px;
+    gap: 5px;
+  }
+
+  .hud-sector-radar {
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 7px;
+  }
+
+  .hud-sector-radar .radar-header {
+    font-size: 8.5px;
+    gap: 5px;
+  }
+
+  .hud-sector-radar #sector-radar {
+    width: 138px;
+    height: 138px;
+  }
+
+  .inspector-weapon-list.medium-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mission-top-row .seg-btn {
+    padding: 5px 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+}
+
 
 

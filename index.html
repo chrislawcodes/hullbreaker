@@ -25,7 +25,7 @@
           <div class="brand-right">
             <button id="btn-hud-pause" class="btn-hud-arcs" type="button" title="Pause Menu (Esc)">[ESC]</button>
             <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle Weapon Range &amp; Turret Arcs (V)">ARCS</button>
-            <button id="btn-toggle-keys" class="btn-hud-keys" type="button" title="Toggle Controls Reference (H)" aria-pressed="false">?</button>
+            <button id="btn-toggle-keys" class="btn-hud-keys" type="button" title="Toggle Tactical Reference &amp; Controls (H)" aria-pressed="false">?</button>
             <button id="btn-toggle-audio" class="btn-hud-audio" type="button" title="Toggle Sound (M)">SFX</button>
           </div>
         </div>
@@ -158,12 +158,36 @@
       </section>
 
       <!-- Bottom-Right: Tactical Sector Radar -->
-      <aside id="sector-radar-panel" class="hud-panel hud-sector-radar hidden" aria-label="Tactical sector radar">
+      <aside id="sector-radar-panel" class="hud-panel hud-sector-radar hidden" aria-label="Tactical sector radar" title="Sensor Signature · Detection Range: COLD = drifting quietly (hardest to spot), THRUST = maneuvering, HOT = boosting or firing weapons (widest signature)">
         <div class="radar-header">
           <span class="radar-title">RADAR</span>
           <span id="radar-range-label" class="radar-range">2.5km</span>
         </div>
         <canvas id="sector-radar" width="168" height="168" aria-label="Tactical sector radar display"></canvas>
+      </aside>
+
+      <!-- In-Combat Quick Field Guide (toggled via top-left [?] button) -->
+      <aside id="hud-combat-guide" class="hud-panel hud-combat-guide hidden" role="dialog" aria-label="In-combat tactical reference">
+        <div class="hcg-head">
+          <span class="hcg-title">TACTICAL REFERENCE</span>
+          <button type="button" id="btn-close-combat-guide" class="hcg-close" aria-label="Close reference">×</button>
+        </div>
+        <div class="hcg-body">
+          <div><strong>[Q] POWER SHIFT:</strong> <em>HI SHIELDS</em> (-22% shd dmg, -30% spd, -72% turn) · <em>BALANCED</em> (+20% shd regen) · <em>HI ENGINES</em> (+30%/40% spd, +25% turn, thin veil).</div>
+          <div><strong>FIRING ARCS:</strong> Static <em>amber</em> = recharging (outer &amp; hull rim sweep) · <em>emerald</em> = ready · <em>dashed red</em> = offline (45s/60s passive repair, resets if hit).</div>
+          <div><strong>DAMAGE LAWS:</strong> All non-Ion guns hit shields at <strong>1.0×</strong>. Heavy <strong>LMB</strong> hits punch thick bare armor; <strong>Ion</strong> is blocked by shields and cripples open hull/mounts.</div>
+          <div class="hcg-keys">
+            <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
+            <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
+            <span><kbd>Shift</kbd> Boost</span>
+            <span><kbd>LMB</kbd> Heavy</span>
+            <span><kbd>RMB</kbd> Tactical</span>
+            <span><kbd>Q</kbd> Power</span>
+            <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
+            <span><kbd>T</kbd> PD</span>
+            <span><kbd>P</kbd> Tac-Pause</span>
+          </div>
+        </div>
       </aside>
 
       <!-- Bottom-Center: Player Command Strip -->
@@ -248,7 +272,8 @@
         <span><kbd>LMB</kbd> Heavy</span>
         <span><kbd>RMB</kbd> Tactical</span>
         <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
-        <span><kbd>V</kbd> Arcs</span>
+        <span id="hud-ctrl-t"><kbd>T</kbd> PD</span>
+        <span id="hud-ctrl-v"><kbd>V</kbd> Arcs</span>
         <span><kbd>P</kbd> Tac-Pause</span>
         <span><kbd>Esc</kbd> Menu</span>
         <span><kbd>H</kbd> Hide</span>
@@ -442,9 +467,9 @@
               </div>
             </div>
             <div class="guide-pop-section">
-              <div class="guide-sec-label">4-QUADRANT SHIELDS &amp; [Q] POWER SHIFT</div>
+              <div class="guide-sec-label">4-QUADRANT SHIELDS, ARCS &amp; PASSIVE REPAIR</div>
               <p class="guide-text">
-                Warships field independent <strong>FORE / PORT / STBD / AFT</strong> shields over 4 armor plates — taking fire on a <strong>SHIELDS DOWN</strong> facing resets its reboot timer, so rotate a fresh shield in! Press <kbd>Q</kbd> to shift power: <strong>HIGH SHIELDS</strong> (brace wall, -30% speed, -72% turn, reduced regen) ↔ <strong>BALANCED</strong> (best +20% recharge) ↔ <strong>HIGH ENGINES</strong> (+30%/+40% speed, +25% turn, thin dashed veil — dive inside 450m to out-flank slow turtles!).
+                Warships field independent <strong>FORE / PORT / STBD / AFT</strong> shields over 4 armor plates — taking fire on a <strong>SHIELDS DOWN</strong> facing resets its reboot timer, so rotate a fresh shield in! Press <kbd>Q</kbd> to shift power: <strong>HI SHIELDS</strong> (-22% shd dmg, -30% spd, -72% turn) ↔ <strong>BALANCED</strong> (+20% regen) ↔ <strong>HI ENGINES</strong> (+30%/40% spd, +25% turn, thin veil). Firing arcs shift <strong>amber → emerald</strong> when ready; knocked-offline mounts/engines repair passively (<strong>45s / 60s</strong>) only while kept out of fire (hits reset progress to 0).
               </p>
             </div>
             <div class="guide-pop-section">
@@ -465,7 +490,7 @@
                 <span><kbd>LMB</kbd>/<kbd>Space</kbd> Heavy Shot</span>
                 <span><kbd>RMB</kbd>/<kbd>F</kbd> Tactical Bay</span>
                 <span><kbd>Q</kbd> HI-SHD / BAL / HI-ENG</span>
-                <span><kbd>T</kbd> Steady &amp; PD · <kbd>R</kbd> Repair</span>
+                <span><kbd>T</kbd> Toggle PD · <kbd>H</kbd> Help</span>
                 <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark · <kbd>P</kbd> Pause</span>
               </div>
             </div>
@@ -581,7 +606,7 @@
                   <!-- 3 Streamlined Numbered Mission Cards -->
                   <div id="camp-turn-ops-list" class="camp-turn-ops-list" role="radiogroup" aria-label="Pick 1 of 3 Live Missions"></div>
                   <div id="camp-enemy-mods" class="camp-enemy-mods hidden"></div>
-                  <div id="camp-pending-mod-box" class="camp-pending-mod-box hidden"></div>
+                  <div id="camp-ops-pending-mod-box" class="camp-pending-mod-box hidden"></div>
 
                   <!-- Step 1 Actions: Primary PREPARE SORTIE (-> Ready Room) + Quick LAUNCH -->
                   <div class="camp-launch-bar camp-step1-actions">
@@ -880,16 +905,16 @@
                   <div class="faction-picker-row">
                     <div class="faction-picker-head">
                       <span class="field-label">FACTION</span>
-                      <span id="player-faction-meta" class="faction-meta-line">4.5s Shield Recovery · Balanced 4-Quad Aegis</span>
+                      <span id="player-faction-meta" class="faction-meta-line">5.0s Recovery (4.5s Aegis) · Balanced 4-Quad</span>
                     </div>
                     <div id="picker-player-faction" class="faction-pills" role="radiogroup" aria-label="Your Faction">
-                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, balanced 4-quadrant shields, fast 4.5s recovery">
+                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Fast aerospace hulls, balanced 4-quadrant shields, 5.0s base recovery (4.5s w/ Phase Aegis)">
                         <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, thick Fore/Flank 4-quadrant shields, 6.0s recovery">
+                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Heavy burgundy ironclads, thick Fore/Flank 4-quadrant shields, 6.2s recovery">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Q-ship merchant brawlers, tough Fore shield, +35% [Q] High-Engines speed burst">
+                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Q-ship merchant brawlers, tough Fore shield, +40% [Q] High-Engines speed burst">
                         <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
                       </button>
                     </div>
@@ -1175,9 +1200,9 @@
             <div id="refit-hardpoints-view" class="refit-hardpoints-view hidden">
               <div class="weapons-top-strip">
                 <div class="combat-law-bar">
-                  <label class="arsenal-sandbox-toggle" title="Uncheck to enforce your faction's authentic weapon arsenal; check to mix all weapons freely">
+                  <label class="arsenal-sandbox-toggle" title="Check to unlock weapons from all factions (unchecked restricts to your faction's arsenal)">
                     <input id="chk-unlock-all-weapons" type="checkbox" />
-                    <span id="arsenal-filter-label">ALL ARSENAL</span>
+                    <span id="arsenal-filter-label">MIX ALL FACTIONS</span>
                   </label>
                 </div>
                 <div id="weapons-reactor-load" class="weapons-reactor-load weapons-role-summary" aria-live="polite"></div>
@@ -1343,9 +1368,14 @@
           <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
           <span><kbd>Shift</kbd> Boost</span>
           <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
-          <span><kbd>Q</kbd> Warship Shield</span>
+          <span><kbd>Q</kbd> Power Shift</span>
+          <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
+          <span><kbd>T</kbd> Toggle PD</span>
           <span><kbd>P</kbd> Tac-Pause</span>
         </div>
+        <p class="pause-tactical-tip">
+          <strong>[Q]</strong> HI SHIELDS (brace, slow turn) · BALANCED (+20% regen) · HI ENGINES (fast flank). Firing arcs shift <strong>amber → emerald</strong> when ready. Knocked-out mounts repair passively (45s/60s) only while kept out of fire.
+        </p>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>

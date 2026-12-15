@@ -690,11 +690,12 @@
       }
       if (world.player && world.player.alive) {
         let detectedEnemies = 0;
+        const placedIndicators = [];
         for (let i = 0; i < world.ships.length; i++) {
           const sh = world.ships[i];
           if (!sh || !sh.alive || sh.isPlayer || sh.detectedByPlayer === false) continue;
           if (sh.team === 'enemy' && !sh.isOrbitalBase) detectedEnemies++;
-          this._drawOffscreenTargetIndicator(ctx, world.player, sh, camera, world);
+          this._drawOffscreenTargetIndicator(ctx, world.player, sh, camera, world, placedIndicators);
         }
         // When all hostiles are hidden in sensor fog, show subtle LAST INTEL bearing so player knows where to search
         if (detectedEnemies === 0 && world.missionNavPoint) {
@@ -735,8 +736,12 @@
             ctx.save();
             ctx.font = '700 10.5px ui-monospace, Menlo, Consolas, monospace';
             ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+            const intelText = `${np.label} ${(dMeters / 1000).toFixed(1)}km`;
+            const halfTextW = ctx.measureText(intelText).width * 0.5 + 8;
+            const labelX = HB.Math.clamp(ex, halfTextW, this.width - halfTextW);
+            const labelY = ey > this.height - 52 ? ey - 18 : ey + 20;
             ctx.textAlign = 'center';
-            ctx.fillText(`${np.label} ${(dMeters / 1000).toFixed(1)}km`, ex, ey + 20);
+            ctx.fillText(intelText, labelX, labelY);
             ctx.restore();
           }
         }
@@ -7620,7 +7625,7 @@
     }
 
     /** Screen-edge directional chevron whenever an enemy, Siege Bastion, or allied wingman leaves the viewport */
-    _drawOffscreenTargetIndicator(ctx, player, targetShip, camera, world) {
+    _drawOffscreenTargetIndicator(ctx, player, targetShip, camera, world, placedIndicators) {
       const isSiegeBastion = Boolean(targetShip.isSiegeBastion);
       if (targetShip.isOrbitalBase && !isSiegeBastion && (!world || world.lockedTarget !== targetShip)) {
         return;
@@ -7653,8 +7658,33 @@
       const scaleY = Math.abs(dy) > 0.001 ? maxY / Math.abs(dy) : Infinity;
       const t = Math.min(scaleX, scaleY);
 
-      const ix = cx + dx * t;
-      const iy = cy + dy * t;
+      let ix = cx + dx * t;
+      let iy = cy + dy * t;
+      if (Array.isArray(placedIndicators)) {
+        const onVerticalEdge = scaleX <= scaleY;
+        const step = onVerticalEdge ? 34 : 52;
+        const collides = (px, py) => {
+          for (let k = 0; k < placedIndicators.length; k++) {
+            const p = placedIndicators[k];
+            if (Math.abs(px - p.x) < 40 && Math.abs(py - p.y) < 30) return true;
+          }
+          return false;
+        };
+        if (collides(ix, iy)) {
+          for (let attempt = 1; attempt <= 8; attempt++) {
+            const sign = attempt % 2 === 1 ? 1 : -1;
+            const mult = Math.ceil(attempt / 2);
+            const nx = onVerticalEdge ? ix : HB.Math.clamp(ix + sign * mult * step, margin, this.width - margin);
+            const ny = onVerticalEdge ? HB.Math.clamp(iy + sign * mult * step, margin, this.height - margin) : iy;
+            if (!collides(nx, ny)) {
+              ix = nx;
+              iy = ny;
+              break;
+            }
+          }
+        }
+        placedIndicators.push({ x: ix, y: iy });
+      }
       const distance = Math.round(
         HB.Math.dist(player.body.x, player.body.y, targetShip.body.x, targetShip.body.y)
       );
