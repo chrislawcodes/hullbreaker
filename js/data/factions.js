@@ -64,7 +64,7 @@
         rear: 1.12,
         rechargeMult: 1.08,
         downDuration: 5.0,
-        highEnginesSpeedMult: 1.25
+        highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
         reactor: 'harmonic_grid',
@@ -160,7 +160,7 @@
         rear: 0.84,
         rechargeMult: 0.90,
         downDuration: 6.2,
-        highEnginesSpeedMult: 1.25
+        highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
         reactor: 'liturgical_core',
@@ -214,8 +214,8 @@
       callsignPrefix: 'FARLINE',
       role: 'The Merchant Syndicate',
       playable: true,
-      tagline: 'Industrial Kitbash · Tough Fore Shield · +35% High-Engines Burst',
-      reactorType: '+35% HI-ENG Burst',
+      tagline: 'Industrial Kitbash · Tough Fore Shield · +40% High-Engines Burst',
+      reactorType: '+40% HI-ENG Burst',
       shieldType: 'Fore-Heavy Baffle Grid',
       colors: {
         accent: '#f59e0b',
@@ -257,7 +257,7 @@
         rear: 0.80,
         rechargeMult: 0.95,
         downDuration: 5.2,
-        highEnginesSpeedMult: 1.35
+        highEnginesSpeedMult: 1.40
       },
       defaultSubsystems: {
         reactor: 'surge_capacitor',
@@ -353,7 +353,7 @@
         rear: 0.90,
         rechargeMult: 1.0,
         downDuration: 5.0,
-        highEnginesSpeedMult: 1.25
+        highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
         reactor: 'balanced',

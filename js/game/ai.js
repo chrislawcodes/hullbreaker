@@ -400,6 +400,12 @@
           (['front', 'left', 'right', 'rear'].some(
             (k) => k !== facingKey && (qs.downTimers[k] || 0) <= 0 && s.getQuadShieldRatio(k) > 0.25
           ));
+        const targetSpeed = target && target.body ? target.body.getSpeed() : 120;
+        const targetTurtling = Boolean(
+          target &&
+            target.hasQuadShields &&
+            (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
+        );
         const minRatio = Math.min(
           s.getQuadShieldRatio('front'),
           s.getQuadShieldRatio('left'),
@@ -408,27 +414,31 @@
         );
 
         let desired = 'balanced';
-        if (forceOff || distance > 1120 || ((this.flipCommitTimer || 0) > 1.0 && distance > 540)) {
+        if (forceOff || distance > 1120 || ((this.flipCommitTimer || 0) > 0.8 && distance > 480)) {
           desired = 'high_engines';
         } else if (facingDown && anyOtherHealthy) {
           // Facing shield is DOWN and fire resets reboot -> burst into HIGH ENGINES to swing a fresh shield in!
           desired = 'high_engines';
+        } else if (targetTurtling && !facingDown && facingRatio > 0.28) {
+          // Target is parked or turtling in HIGH SHIELDS -> shift HIGH ENGINES to out-orbit its -72% turn rate!
+          desired = 'high_engines';
         } else if (
           !facingDown &&
-          ((facingRatio > 0.08 && facingRatio < 0.48 && distance < 920) ||
-            (nearbyHostiles >= 2 && minRatio < 0.60))
+          ((facingRatio > 0.14 && facingRatio < 0.40 && distance < 900) ||
+            (nearbyHostiles >= 2 && facingRatio < 0.50))
         ) {
-          // Brace in HIGH SHIELDS only while facing shield is still holding (never trap at -45% turn with broken facing!)
+          // Brief brace in HIGH SHIELDS only when a still-standing facing is absorbing heavy focus
           desired = 'high_shields';
-        } else if (minRatio > 0.78 && distance > 680 && !broadsideActive) {
+        } else if (minRatio > 0.78 && distance > 640 && !broadsideActive) {
           desired = 'high_engines';
         } else {
+          // BALANCED gives the fastest +20% shield recharge & full turn authority
           desired = 'balanced';
         }
 
         if (s.shieldMode !== desired) {
           s.setShieldMode(desired, null, null, null, true);
-          this.shieldModeTimer = 1.4;
+          this.shieldModeTimer = 1.25;
         }
         return;
       }
@@ -1609,31 +1619,39 @@
         desiredAngle = distToConvoy > 340 ? angleToConvoy : angleToConvoy + this.broadsideSide * 0.75;
         thrust = distToConvoy > 380 ? 0.85 : 0.3;
       } else {
-        if (distance > preferredRange + 260) {
+        const targetSpeed = target && target.body ? target.body.getSpeed() : 120;
+        const targetTurtling = Boolean(
+          target &&
+            target.hasQuadShields &&
+            (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
+        );
+        const standoffMin = targetTurtling ? 350 : Math.max(400, preferredRange * 0.70);
+        const standoffMax = targetTurtling ? 470 : Math.max(620, preferredRange * 1.15);
+
+        if (distance > standoffMax + 260) {
           this.state = 'APPROACH';
         } else {
-          this.state = 'BROADSIDE';
+          this.state = targetTurtling ? 'FLANK' : 'BROADSIDE';
         }
-
-        const standoffMin = Math.max(380, preferredRange * 0.70);
-        const standoffMax = Math.max(620, preferredRange * 1.15);
 
         if (this.state === 'APPROACH') {
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
           thrust = 1.0;
-          if (distance > standoffMax + 340 && s.boostFuel > 55) boost = true;
+          if (distance > standoffMax + 240 && s.boostFuel > 45) boost = true;
         } else {
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
           if (distance < standoffMin) {
+            // Peel gently outward (~115-120 deg) so orbiting warships keep a clean 350-470m broadside lane without ramming
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(1.56, broadsideOffset + 0.22)
+              angleToTarget - this.broadsideSide * Math.min(2.08, broadsideOffset + 0.62)
             );
-            thrust = 0.52;
+            thrust = targetTurtling ? 0.88 : 0.62;
           } else if (distance > standoffMax) {
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.55);
-            thrust = 0.85;
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * (targetTurtling ? 0.42 : 0.55));
+            thrust = targetTurtling ? 1.0 : 0.85;
+            if (targetTurtling && distance > 560 && s.boostFuel > 40) boost = true;
           } else {
-            thrust = 0.42;
+            thrust = targetTurtling ? 0.92 : 0.48;
           }
         }
       }

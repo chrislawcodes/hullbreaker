@@ -721,22 +721,22 @@
 
       if (this.hasQuadShields || mode === 'high_shields' || mode === 'balanced' || mode === 'high_engines') {
         const highEngSpd =
-          (this.def.quadShields && this.def.quadShields.highEnginesSpeedMult) || 1.25;
+          (this.def.quadShields && this.def.quadShields.highEnginesSpeedMult) || 1.30;
         const highEngPct = Math.round((highEngSpd - 1) * 100);
         if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
           return {
             id: 'high_shields',
-            label: 'HIGH SHIELDS (-25% SPD · -45% TURN)',
+            label: 'HIGH SHIELDS (-30% SPD · -72% TURN)',
             short: 'HI SHIELDS',
             deg: 360,
             halfRad: Math.PI,
-            drainMult: 0.85,
-            shieldDmgMult: 0.85,
+            drainMult: 0.78,
+            shieldDmgMult: 0.78,
             upkeepMult: 0,
-            speedMult: 0.75,
-            turnMult: 0.55,
-            regenMult: 1.25,
-            hitDelay: 5.0,
+            speedMult: 0.70,
+            turnMult: 0.28,
+            regenMult: 0.75,
+            hitDelay: 6.5,
             visualThickness: 2.15
           };
         }
@@ -751,15 +751,15 @@
             shieldDmgMult: 1.20,
             upkeepMult: 0,
             speedMult: highEngSpd,
-            turnMult: 1.20,
-            regenMult: 0.30,
+            turnMult: 1.25,
+            regenMult: 0.35,
             hitDelay: 7.5,
             visualThickness: 0.36
           };
         }
         return {
           id: 'balanced',
-          label: 'BALANCED POWER',
+          label: 'BALANCED (+20% SHIELD REGEN)',
           short: 'BALANCED',
           deg: 360,
           halfRad: Math.PI,
@@ -768,8 +768,8 @@
           upkeepMult: 0,
           speedMult: 1.0,
           turnMult: 1.0,
-          regenMult: 1.0,
-          hitDelay: 6.0,
+          regenMult: 1.20,
+          hitDelay: 5.0,
           visualThickness: 1.0
         };
       }
@@ -2611,11 +2611,19 @@
       }
 
       // --- Rotational Force / Angular Acceleration ---
+      // Quad-shield warships lose 25% turn authority when parked dead in space (< 45 m/s) so moving ships out-turn stationary turtles
+      const curSpdForRudder = Math.hypot(this.body.vx, this.body.vy);
+      const rudderTurnMult =
+        this.hasQuadShields && !this.isOrbitalBase
+          ? HB.Math.lerp(0.75, 1.0, HB.Math.clamp(curSpdForRudder / 45, 0, 1))
+          : 1.0;
       const turnInput = HB.Math.clamp(this.controls.turn, -1, 1);
       if (Math.abs(turnInput) > 0.01) {
         const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
         const postureTurnMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
-        this.body.applyAngularAccel(turnInput * this.def.turnAccel * engineTurnMult * postureTurnMult * disruptTurnMult);
+        this.body.applyAngularAccel(
+          turnInput * this.def.turnAccel * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult
+        );
       }
 
       let targetTurnVis = 0;
@@ -3041,7 +3049,10 @@
       const engineSpdMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
       const postureTurnCapMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
       const engineTurnCapMult =
-        (this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0) * postureTurnCapMult * disruptTurnMult;
+        (this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0) *
+        postureTurnCapMult *
+        rudderTurnMult *
+        disruptTurnMult;
       this.body.maxTurnRate = this.def.maxTurnRate * engineTurnCapMult;
       this.body.activeSpeedCap = (this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed) * engineSpdMult;
       this.body.integrate(dt, gravitySources);

@@ -224,7 +224,7 @@
         rear: 85,
         rechargePoolPerSec: 15,
         downDuration: 5.5,
-        highEnginesSpeedMult: 1.25
+        highEnginesSpeedMult: 1.30
       },
 
       // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
@@ -406,7 +406,7 @@
         rear: 125,
         rechargePoolPerSec: 26,
         downDuration: 5.5,
-        highEnginesSpeedMult: 1.25
+        highEnginesSpeedMult: 1.30
       },
 
       // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum

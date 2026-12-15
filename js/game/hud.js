@@ -7852,16 +7852,16 @@
         if (sCfg.id === 'high_shields') {
           this.elShieldChip.classList.add('active-shield');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH SHIELDS';
-          this.elShieldState.textContent = '-25% SPD · -45% TRN';
+          this.elShieldState.textContent = '-30% SPD · -72% TRN';
         } else if (sCfg.id === 'high_engines') {
           this.elShieldChip.classList.add('active-boost');
           if (this.elShieldName) this.elShieldName.textContent = 'HIGH ENGINES';
-          const spdPct = Math.round(((sCfg.speedMult || 1.25) - 1) * 100);
+          const spdPct = Math.round(((sCfg.speedMult || 1.30) - 1) * 100);
           this.elShieldState.textContent = `+${spdPct}% SPD · THIN`;
         } else {
           this.elShieldChip.classList.add('active-shield');
           if (this.elShieldName) this.elShieldName.textContent = 'BALANCED';
-          this.elShieldState.textContent = '100% SPD · SHD';
+          this.elShieldState.textContent = '100% SPD · +20% REG';
         }
       } else {
         const sCfg =
