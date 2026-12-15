@@ -1741,7 +1741,9 @@
 
       ctx.rotate(b.angle);
 
-      // 1d. Ready-Only Gold Cones (Player Warship ONLY — drawn ONLY for loaded LMB heavy banks, brightening on hovered side!)
+      // 1d. Tactical Firing-Arc Reload Indicators (Player Warship ONLY — zero text in space!)
+      // Static whisper-faint fill shifts warm amber-yellow -> crisp emerald-green at 100% ready;
+      // symmetric progress rim sweeps both the outer range edge and a near-hull mirror arc (always visible even when 1580m range is off-screen).
       if (ship.isPlayer && ship.hasQuadShields && Array.isArray(ship.weapons)) {
         const hasAim =
           ship.controls &&
@@ -1751,11 +1753,13 @@
           isFinite(ship.controls.aimWorldY);
         const forgivingRad = 13 * HB.Math.DEG_TO_RAD;
         const invZ = 1 / Math.max(camera.zoom, 0.25);
+        const lwScale = Math.min(invZ, 1.8);
+        const dashScale = Math.min(invZ, 1.6);
+        const shieldR = (ship.def && ship.def.shieldRadius) || ship.body.radius + 16;
 
         for (let wi = 0; wi < ship.weapons.length; wi++) {
           const sl = ship.weapons[wi];
-          if (!sl || sl.controlGroup !== 'primary' || sl.offline) continue;
-          if (!ship.isSlotReadyToFire || !ship.isSlotReadyToFire(sl)) continue;
+          if (!sl || sl.controlGroup !== 'primary') continue;
           const m = sl.mount;
           const w = sl.def;
           if (!m || !w) continue;
@@ -1765,6 +1769,12 @@
           const arcCenter = m.arcCenter || 0;
           const halfArc = (m.arcWidth || 68 * HB.Math.DEG_TO_RAD) * 0.5;
           const coneRange = Math.max(220, w.range || 1000);
+          const a0 = arcCenter - halfArc;
+          const a1 = arcCenter + halfArc;
+
+          // Place near-hull mirror rim cleanly outside the 4-quadrant shield ring & outer glow halo
+          const mountProj = mx * Math.cos(arcCenter) + my * Math.sin(arcCenter);
+          const nearR = Math.min(coneRange * 0.55, Math.max(76, shieldR - mountProj + 52));
 
           let hovered = false;
           if (hasAim) {
@@ -1778,23 +1788,100 @@
             hovered = rel <= halfArc + forgivingRad;
           }
 
-          const a0 = arcCenter - halfArc;
-          const a1 = arcCenter + halfArc;
-
           ctx.save();
           ctx.translate(mx, my);
 
-          // Radial gold fade fill (bright luminous gold when hovered, whisper-faint when ready on off-side)
-          const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, coneRange);
-          if (hovered) {
-            grad.addColorStop(0, 'rgba(253, 224, 71, 0.19)');
-            grad.addColorStop(0.55, 'rgba(250, 204, 21, 0.085)');
-            grad.addColorStop(1, 'rgba(250, 204, 21, 0.015)');
-          } else {
-            grad.addColorStop(0, 'rgba(250, 204, 21, 0.055)');
-            grad.addColorStop(0.6, 'rgba(250, 204, 21, 0.025)');
-            grad.addColorStop(1, 'rgba(250, 204, 21, 0.005)');
+          if (sl.offline) {
+            // Knocked offline (45s/60s passive repair, resets to 0 on hit) — quiet dashed crimson arc + near-hull repair rim, zero fill
+            const resetFlash = sl.arcResetFlash || 0;
+            const outlineAlpha = 0.20 + resetFlash * 0.48;
+            ctx.setLineDash([8 * dashScale, 9 * dashScale]);
+            ctx.strokeStyle = `rgba(248, 113, 113, ${outlineAlpha.toFixed(3)})`;
+            ctx.lineWidth = (1.15 + resetFlash * 0.9) * lwScale;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
+            ctx.lineTo(Math.cos(a0) * coneRange, Math.sin(a0) * coneRange);
+            ctx.arc(0, 0, coneRange, a0, a1);
+            ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+            ctx.stroke();
+
+            // Near-hull passive repair baseline & symmetric orange progress rim
+            ctx.setLineDash([]);
+            ctx.strokeStyle = `rgba(248, 113, 113, ${(0.22 + resetFlash * 0.45).toFixed(3)})`;
+            ctx.lineWidth = 1.6 * lwScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, nearR, a0, a1);
+            ctx.stroke();
+
+            const rb = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+            if (rb > 0.01) {
+              const span = (a1 - a0) * rb;
+              ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+              ctx.lineWidth = 2.4 * lwScale;
+              ctx.beginPath();
+              ctx.arc(0, 0, nearR, arcCenter - span * 0.5, arcCenter + span * 0.5);
+              ctx.stroke();
+            }
+            ctx.restore();
+            continue;
           }
+
+          const isCharging = Boolean(sl.charge);
+          const ready =
+            !isCharging &&
+            (sl.reloadTimer || 0) <= 0 &&
+            (typeof ship.isSlotReadyToFire === 'function' ? ship.isSlotReadyToFire(sl) : (sl.cooldownTimer || 0) <= 0);
+
+          let frac = 1;
+          if (!ready && !isCharging) {
+            if ((sl.reloadTimer || 0) > 0 && w.reloadTime > 0) {
+              frac = HB.Math.clamp(1 - sl.reloadTimer / w.reloadTime, 0, 1);
+            } else if ((sl.cooldownTimer || 0) > 0) {
+              const cdMult = typeof ship.getWeaponCooldownMult === 'function' ? ship.getWeaponCooldownMult() : 1;
+              const denom = Math.max(0.05, (w.cooldown || 1) * cdMult);
+              frac = HB.Math.clamp(1 - sl.cooldownTimer / denom, 0, 1);
+            }
+          }
+
+          const readyFlash = sl.arcReadyFlash || 0;
+          let r;
+          let g;
+          let bl;
+          let fillInner;
+          let fillMid;
+          let fillOuter;
+          let edgeAlpha;
+          let rimAlpha;
+
+          if (ready || isCharging) {
+            // Crisp emerald-green when ready (brightening slightly on active charge telegraph)
+            const chBoost = isCharging ? 0.04 : 0;
+            r = isCharging ? 110 : 52;
+            g = isCharging ? 231 : 211;
+            bl = isCharging ? 183 : 153;
+            fillInner = (hovered ? 0.138 : 0.062) + chBoost + readyFlash * 0.12;
+            fillMid = (hovered ? 0.062 : 0.025) + chBoost * 0.5 + readyFlash * 0.055;
+            fillOuter = 0.007;
+            edgeAlpha = hovered ? 0.58 : 0.26;
+            rimAlpha = Math.min(1, (hovered ? 0.88 : 0.54) + readyFlash * 0.35);
+          } else {
+            // Calm amber-yellow -> soft yellow-lime while recharging (static fill, very low alpha)
+            const t = Math.pow(frac, 1.35);
+            r = Math.round(HB.Math.lerp(245, 198, t));
+            g = Math.round(HB.Math.lerp(178, 214, t));
+            bl = Math.round(HB.Math.lerp(52, 78, t));
+            fillInner = hovered ? 0.068 : 0.032;
+            fillMid = hovered ? 0.028 : 0.012;
+            fillOuter = 0.002;
+            edgeAlpha = hovered ? 0.30 : 0.14;
+            rimAlpha = hovered ? 0.72 : 0.44;
+          }
+
+          // 1. Static radial fill (zero sweeping motion inside the cone)
+          const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, coneRange);
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${bl}, ${fillInner.toFixed(3)})`);
+          grad.addColorStop(0.58, `rgba(${r}, ${g}, ${bl}, ${fillMid.toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${bl}, ${fillOuter.toFixed(3)})`);
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(0, 0);
@@ -1802,24 +1889,75 @@
           ctx.closePath();
           ctx.fill();
 
-          // Edge rays & exact range cap arc
-          ctx.strokeStyle = hovered ? 'rgba(253, 224, 71, 0.64)' : 'rgba(250, 204, 21, 0.22)';
-          ctx.lineWidth = (hovered ? 1.8 : 1.1) * Math.min(invZ, 1.8);
-          if (!hovered) {
-            ctx.setLineDash([12 * Math.min(invZ, 1.6), 10 * Math.min(invZ, 1.6)]);
+          // 2. Side boundary rays
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${edgeAlpha.toFixed(3)})`;
+          ctx.lineWidth = (hovered && ready ? 1.55 : 1.05) * lwScale;
+          if (!ready || !hovered) {
+            ctx.setLineDash([11 * dashScale, 10 * dashScale]);
           }
           ctx.beginPath();
           ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
           ctx.lineTo(Math.cos(a0) * coneRange, Math.sin(a0) * coneRange);
-          ctx.arc(0, 0, coneRange, a0, a1);
-          ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+          ctx.moveTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+          ctx.lineTo(Math.cos(a1) * coneRange, Math.sin(a1) * coneRange);
           ctx.stroke();
 
-          // Live barrel bearing line inside the hovered cone
-          if (hovered) {
-            ctx.setLineDash([6 * Math.min(invZ, 1.5), 8 * Math.min(invZ, 1.5)]);
-            ctx.strokeStyle = 'rgba(254, 240, 138, 0.42)';
-            ctx.lineWidth = 1.25 * Math.min(invZ, 1.6);
+          // 3. Outer range rim & near-hull mirror rim with symmetric reload sweep
+          ctx.setLineDash([]);
+          const span = (a1 - a0) * frac;
+          const s0 = arcCenter - span * 0.5;
+          const s1 = arcCenter + span * 0.5;
+
+          // Quiet full outer baseline
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(edgeAlpha * 0.55).toFixed(3)})`;
+          ctx.lineWidth = 1.05 * lwScale;
+          ctx.beginPath();
+          ctx.arc(0, 0, coneRange, a0, a1);
+          ctx.stroke();
+
+          // Crisp symmetric progress sweep along outer arc
+          if (frac > 0.005) {
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${rimAlpha.toFixed(3)})`;
+            ctx.lineWidth = (ready ? (hovered ? 2.3 : 1.8) : 2.0) * lwScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, coneRange, s0, s1);
+            ctx.stroke();
+          }
+
+          // Subtle near-hull mirror rim (keeps reload sweep readable even when 1580m outer arc is off-screen)
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.30 : 0.14).toFixed(3)})`;
+          ctx.lineWidth = 1.15 * lwScale;
+          ctx.beginPath();
+          ctx.arc(0, 0, nearR, a0, a1);
+          ctx.stroke();
+
+          if (frac > 0.005) {
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.86 : 0.72) : (hovered ? 0.78 : 0.62)).toFixed(3)})`;
+            ctx.lineWidth = (ready ? 2.15 : 1.95) * lwScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, nearR, s0, s1);
+            ctx.stroke();
+          }
+
+          // 4. Brief 0.25s emerald lock-in pulse right as bank hits 100% ready
+          if (ready && readyFlash > 0.01) {
+            const pulseAlpha = readyFlash * 0.62;
+            const pulseExpand = (1 - readyFlash) * 9 * lwScale;
+            ctx.strokeStyle = `rgba(110, 231, 183, ${pulseAlpha.toFixed(3)})`;
+            ctx.lineWidth = 2.4 * lwScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, coneRange + pulseExpand, a0, a1);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, nearR + pulseExpand * 0.75, a0, a1);
+            ctx.stroke();
+          }
+
+          // 5. Live barrel bearing sightline inside hovered ready cone
+          if (hovered && (ready || isCharging)) {
+            ctx.setLineDash([6 * dashScale, 8 * dashScale]);
+            ctx.strokeStyle = 'rgba(167, 243, 208, 0.44)';
+            ctx.lineWidth = 1.2 * lwScale;
             ctx.beginPath();
             ctx.moveTo(Math.cos(sl.localAimAngle) * 20, Math.sin(sl.localAimAngle) * 20);
             ctx.lineTo(Math.cos(sl.localAimAngle) * coneRange, Math.sin(sl.localAimAngle) * coneRange);

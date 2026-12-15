@@ -4759,18 +4759,18 @@
         const stbdBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_stbd');
         const isMirroredBroadside = Boolean(portBroad && stbdBroad);
 
-        const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored) => {
+        const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored, silentArcStatus) => {
           const card = document.createElement('div');
-          card.className = `weapon-slot slot-compact ${extraClass}`;
+          card.className = `weapon-slot slot-compact ${extraClass}${silentArcStatus ? ' slot-arc-silent' : ''}`;
           const barHtml = mirrored
             ? `
             <div class="weapon-split-bars">
               <div class="weapon-split-cell">
-                <div class="weapon-split-label" data-side="port"><span>P</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-label" data-side="port"><span>P</span>${silentArcStatus ? '' : '<span class="split-status">RDY</span>'}</div>
                 <div class="weapon-split-track"><div class="weapon-split-fill" data-side="port"></div></div>
               </div>
               <div class="weapon-split-cell">
-                <div class="weapon-split-label" data-side="stbd"><span>S</span><span class="split-status">RDY</span></div>
+                <div class="weapon-split-label" data-side="stbd"><span>S</span>${silentArcStatus ? '' : '<span class="split-status">RDY</span>'}</div>
                 <div class="weapon-split-track"><div class="weapon-split-fill" data-side="stbd"></div></div>
               </div>
             </div>`
@@ -4783,7 +4783,7 @@
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">${hotkey}</span>
-              <span class="weapon-cost">${mirrored ? '' : 'RDY'}</span>
+              <span class="weapon-cost">${mirrored || silentArcStatus ? '' : 'RDY'}</span>
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${summary.name}</span>
@@ -4830,8 +4830,9 @@
 
         const pSummary = this._summarizeGroup(primarySlots);
         const sSummary = this._summarizeGroup(secondarySlots);
-        const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside);
-        const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false);
+        const silentArcPrimary = isQuadPlayer;
+        const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary);
+        const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false);
         const aRef = makeCompactPdPill();
 
         aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
@@ -4844,10 +4845,11 @@
             ref: pRef,
             slots: primarySlots,
             isMirroredBroadside,
+            silentArcStatus: silentArcPrimary,
             portSlot: portBroad || null,
             stbdSlot: stbdBroad || null
           },
-          secondary: { ref: sRef, slots: secondarySlots },
+          secondary: { ref: sRef, slots: secondarySlots, silentArcStatus: false },
           auto: { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
         };
         return;
@@ -7889,11 +7891,15 @@
             fillEl.style.width = `${rb}%`;
             fillEl.classList.add('is-offline');
             fillEl.classList.remove('is-reloading');
-            if (labelEl) labelEl.classList.add('is-reloading');
+            if (labelEl) {
+              labelEl.classList.add('is-offline');
+              labelEl.classList.remove('is-reloading');
+            }
             if (statusEl) statusEl.textContent = rb > 0 ? `${rb}%` : 'OFF';
             return;
           }
           fillEl.classList.remove('is-offline');
+          if (labelEl) labelEl.classList.remove('is-offline');
           if (slot.charge) {
             const p = HB.Math.clamp(slot.charge.elapsed / Math.max(slot.charge.duration, 0.001), 0, 1);
             fillEl.style.width = `${(p * 100).toFixed(1)}%`;
@@ -7964,16 +7970,20 @@
 
           const allOffline = offlineCount >= slots.length;
           const partialOffline = offlineCount > 0 && !allOffline;
+          const isRecharging = !allOffline && !anyCharging && !anyBeam && !anyTether && minCdSec > 0.02 && minCdSec < Infinity;
 
           ref.card.classList.toggle('mount-offline', allOffline);
           ref.card.classList.toggle('mount-partial', partialOffline);
           ref.card.classList.toggle('charging', !allOffline && anyCharging);
           ref.card.classList.toggle('firing-beam', !allOffline && anyBeam);
           ref.card.classList.toggle('firing-tether', !allOffline && anyTether);
+          ref.card.classList.toggle('is-reloading', isRecharging);
           ref.card.classList.remove('low-energy');
 
           if (!entry.isMirroredBroadside && !entry.isPdPill && ref.costEl) {
-            if (allOffline) {
+            if (entry.silentArcStatus) {
+              ref.costEl.textContent = allOffline ? 'OFF' : '';
+            } else if (allOffline) {
               ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
             } else if (anyCharging) {
               ref.costEl.textContent = 'CHG';
@@ -7987,6 +7997,8 @@
           }
 
           if (ref.cdFill) {
+            ref.cdFill.classList.toggle('is-offline', allOffline);
+            ref.cdFill.classList.toggle('is-reloading', isRecharging);
             if (allOffline) {
               ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
             } else if (anyCharging) {

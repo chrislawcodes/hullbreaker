@@ -9284,33 +9284,49 @@ body {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  color: #fde68a;
+  color: #6ee7b7;
 }
 
 .weapon-split-label.is-reloading {
-  color: #94a3b8;
+  color: #fbbf24;
+}
+
+.weapon-split-label.is-offline {
+  color: #f87171;
 }
 
 .weapon-split-track {
   height: 5px;
   border-radius: 3px;
   background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(250, 204, 21, 0.28);
+  border: 1px solid rgba(52, 211, 153, 0.28);
   overflow: hidden;
 }
 
 .weapon-split-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #f59e0b, #fde047);
+  background: linear-gradient(90deg, #10b981, #6ee7b7);
   transition: width 0.06s linear;
 }
 
 .weapon-split-fill.is-reloading {
-  background: linear-gradient(90deg, #475569, #94a3b8);
+  background: linear-gradient(90deg, #d97706, #fbbf24);
 }
 
 .weapon-split-fill.is-offline {
+  background: #f43f5e;
+}
+
+.weapon-slot.slot-arc-silent .weapon-cd-fill {
+  background: linear-gradient(90deg, #10b981, #6ee7b7);
+}
+
+.weapon-slot.slot-arc-silent .weapon-cd-fill.is-reloading {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.weapon-slot.slot-arc-silent .weapon-cd-fill.is-offline {
   background: #f43f5e;
 }
 

@@ -267,7 +267,9 @@
           barrelHeat: 0,
           magAmmo: HB.Data.getWeapon(weaponId).magSize || 0,
           reloadTimer: 0,
-          aimErrorRad: 0
+          aimErrorRad: 0,
+          arcReadyFlash: 0,
+          arcResetFlash: 0
         };
       });
 
@@ -995,6 +997,7 @@
             sl.offline = false;
             sl.mountDamage = 0;
             sl.rebootProgress = 0;
+            sl.arcReadyFlash = 1.0;
             if (effects) {
               const mp = this.getMountWorldPos(sl);
               effects.spawnRing(mp.x, mp.y, 4, 22, '#52e5b7', 0.25, 2.0);
@@ -1122,6 +1125,7 @@
           const sl = this.weapons[i];
           if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
             sl.rebootProgress = 0;
+            sl.arcResetFlash = 1.0;
           }
         }
         if (arcKey === 'rear' && (this.engineDamage || 0) > 0) {
@@ -1139,6 +1143,7 @@
             sl.offline = true;
             sl.mountDamage = mountThresh;
             sl.rebootProgress = 0;
+            sl.arcResetFlash = 1.0;
             this._clearSlotChannels(sl);
             mountDisabled = sl;
           }
@@ -2373,12 +2378,24 @@
         const wSlot = this.weapons[i];
         if (wSlot.cooldownTimer > 0) {
           wSlot.cooldownTimer = Math.max(0, wSlot.cooldownTimer - dt);
+          if (wSlot.cooldownTimer <= 0 && (wSlot.reloadTimer || 0) <= 0 && !wSlot.offline) {
+            wSlot.arcReadyFlash = 1.0;
+          }
         }
         if (wSlot.reloadTimer > 0) {
           wSlot.reloadTimer = Math.max(0, wSlot.reloadTimer - dt);
           if (wSlot.reloadTimer <= 0 && wSlot.def && wSlot.def.magSize > 0) {
             wSlot.magAmmo = wSlot.def.magSize;
+            if ((wSlot.cooldownTimer || 0) <= 0 && !wSlot.offline) {
+              wSlot.arcReadyFlash = 1.0;
+            }
           }
+        }
+        if (wSlot.arcReadyFlash > 0) {
+          wSlot.arcReadyFlash = Math.max(0, wSlot.arcReadyFlash - dt * 3.8);
+        }
+        if (wSlot.arcResetFlash > 0) {
+          wSlot.arcResetFlash = Math.max(0, wSlot.arcResetFlash - dt * 2.2);
         }
         if (wSlot.barrelRecoil > 0) {
           const wId = wSlot.def ? wSlot.def.id : '';
