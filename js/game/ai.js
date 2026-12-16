@@ -413,26 +413,20 @@
           s.getQuadShieldRatio('rear')
         );
 
+        const facingHitTimer = (qs.hitTimers && qs.hitTimers[facingKey]) || 0;
         let desired = 'balanced';
-        if (forceOff || distance > 1120 || ((this.flipCommitTimer || 0) > 0.8 && distance > 480)) {
+        if (forceOff || distance > 1050) {
           desired = 'high_engines';
         } else if (facingDown && anyOtherHealthy) {
           // Facing shield is DOWN and fire resets reboot -> burst into HIGH ENGINES to swing a fresh shield in!
           desired = 'high_engines';
-        } else if (targetTurtling && !facingDown && facingRatio > 0.28) {
-          // Target is parked or turtling in HIGH SHIELDS -> shift HIGH ENGINES to out-orbit its -72% turn rate!
-          desired = 'high_engines';
-        } else if (
-          !facingDown &&
-          ((facingRatio > 0.14 && facingRatio < 0.40 && distance < 900) ||
-            (nearbyHostiles >= 2 && facingRatio < 0.50))
-        ) {
-          // Brief brace in HIGH SHIELDS only when a still-standing facing is absorbing heavy focus
+        } else if (!facingDown && minRatio < 0.72 && facingHitTimer >= 3.6 && distance > 520) {
+          // Out of immediate fire with depleted quadrants -> briefly spool HIGH SHIELDS for +30% recharge!
           desired = 'high_shields';
-        } else if (minRatio > 0.78 && distance > 640 && !broadsideActive) {
+        } else if (minRatio > 0.80 && distance > 760 && !broadsideActive) {
           desired = 'high_engines';
         } else {
-          // BALANCED gives the fastest +20% shield recharge & full turn authority
+          // BALANCED gives full turn authority, 1.0x shield integrity, and steady regen
           desired = 'balanced';
         }
 
@@ -488,6 +482,7 @@
         fleetCtx &&
           fleetCtx.player &&
           fleetCtx.player.alive &&
+          this.ship !== fleetCtx.player &&
           !this.ship.isPlayer &&
           !this.ship.isFreighter &&
           this.ship.team === fleetCtx.player.team
@@ -903,9 +898,9 @@
         count++;
       }
       const base = count > 0 ? sum / count : 460;
-      if (isCruiser) return HB.Math.clamp(base, 460, 690);
-      if (isDestroyer) return HB.Math.clamp(base, 380, 640);
-      if (isFrigate) return HB.Math.clamp(base, 390, 620);
+      if (isCruiser) return HB.Math.clamp(base, 460, 610);
+      if (isDestroyer) return HB.Math.clamp(base, 380, 590);
+      if (isFrigate) return HB.Math.clamp(base, 380, 540);
       return isCorvette ? Math.max(300, base) : base;
     }
 
@@ -1796,53 +1791,67 @@
             target.hasQuadShields &&
             (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
         );
-        const standoffPad = isCruiser ? 75 : 0;
-        const standoffMin = (targetTurtling ? 350 : Math.max(400, preferredRange * 0.70)) + standoffPad;
-        const standoffMax = (targetTurtling ? 470 : Math.max(600, preferredRange * 1.05)) + standoffPad;
+        const standoffPad = isCruiser ? 60 : 0;
+        const standoffMin = (targetTurtling ? 380 : Math.max(380, preferredRange * 0.68)) + standoffPad;
+        const standoffMax = (targetTurtling ? 520 : Math.max(540, preferredRange * 0.96)) + standoffPad;
 
         // Relative velocity along target line-of-sight (+ closing, - drifting outward)
         const rvx = s.body.vx - (target.body.vx || 0);
         const rvy = s.body.vy - (target.body.vy || 0);
         const invD = distance > 1 ? 1 / distance : 0;
-        const radSpd = (rvx * dx + rvy * dy) * invD;
-        // Predict range ~1.1s ahead under deep Newtonian drift
-        const predDist = distance - radSpd * 1.1;
+        const rX = dx * invD;
+        const rY = dy * invD;
+        const radSpd = rvx * rX + rvy * rY;
+        const predDist = distance - radSpd * 1.15;
+        const midRange = (standoffMin + standoffMax) * 0.5;
+        // Tangential unit vector in broadside orbit direction (perp to LOS)
+        const tX = rY * this.broadsideSide;
+        const tY = -rX * this.broadsideSide;
+        const cruiseSpd = s.def.maxCruiseSpeed || 160;
+        const orbitSpd = cruiseSpd * (targetTurtling ? 0.62 : 0.66);
+        const radWant = HB.Math.clamp((distance - midRange) * 0.48, -75, cruiseSpd * 0.85);
+        const wantVx = (target.body.vx || 0) + tX * orbitSpd + rX * radWant;
+        const wantVy = (target.body.vy || 0) + tY * orbitSpd + rY * radWant;
+        const errX = wantVx - s.body.vx;
+        const errY = wantVy - s.body.vy;
+        const fwdErr = errX * Math.cos(s.body.angle) + errY * Math.sin(s.body.angle);
 
-        // Close promptly whenever drifting past standoffMax + 210 (keeps 700-780m short-range broadsides active!)
-        if (distance > standoffMax + 210) {
+        // Close promptly whenever drifting past standoffMax + 200
+        if (distance > standoffMax + 200) {
           this.state = 'APPROACH';
         } else {
           this.state = targetTurtling ? 'FLANK' : 'BROADSIDE';
         }
 
         if (this.state === 'APPROACH') {
-          const wantSpd = (s.def.maxCruiseSpeed || 160) * 0.95;
-          const bvx = dx * invD * wantSpd - rvx * 0.50;
-          const bvy = dy * invD * wantSpd - rvy * 0.50;
+          const wantSpd = cruiseSpd * 0.90;
+          const bvx = rX * wantSpd - rvx * 0.58;
+          const bvy = rY * wantSpd - rvy * 0.58;
           desiredAngle =
             Math.hypot(bvx, bvy) > 12
               ? Math.atan2(bvy, bvx)
               : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
-          thrust = 1.0;
-          if (distance > standoffMax + 240 && s.boostFuel > 40) boost = true;
+          thrust = radSpd > cruiseSpd * 0.88 && distance < standoffMax + 340 ? 0.25 : 1.0;
+          if (distance > standoffMax + 340 && radSpd < cruiseSpd * 0.85 && s.boostFuel > 45) {
+            boost = true;
+          }
         } else {
-          const midRange = (standoffMin + standoffMax) * 0.5;
-          const inwardBias = HB.Math.clamp((predDist - midRange) / 340, -0.45, 0.52);
-          const orbitOff = HB.Math.clamp(broadsideOffset - inwardBias, 0.96, 2.06);
+          const inwardBias = HB.Math.clamp((predDist - midRange) / 280, -0.42, 0.62);
+          const orbitOff = HB.Math.clamp(broadsideOffset - inwardBias, 0.82, 2.02);
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * orbitOff);
           if (distance < standoffMin) {
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(2.06, broadsideOffset + 0.48)
+              angleToTarget - this.broadsideSide * Math.min(2.04, broadsideOffset + 0.45)
             );
-            thrust = radSpd > 35 ? -0.40 : targetTurtling ? 0.85 : 0.62;
+            thrust = radSpd > 30 ? -0.45 : HB.Math.clamp(fwdErr / 80, 0.15, 0.68);
           } else if (predDist > standoffMax) {
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.65 : 0.96)
+              angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.62 : 0.88)
             );
-            thrust = 0.95;
-            if (distance > standoffMax + 90 && s.boostFuel > 45) boost = true;
+            thrust = HB.Math.clamp(fwdErr / 70, 0.25, 0.92);
           } else {
-            thrust = targetTurtling ? 0.88 : 0.55;
+            // Centripetal velocity throttle: keep brisk 62-66% cruise orbit without flinging to 1500m!
+            thrust = fwdErr >= 0 ? HB.Math.clamp(fwdErr / 75, 0.18, 0.82) : HB.Math.clamp(fwdErr / 95, -0.55, 0);
           }
         }
       }
@@ -1945,9 +1954,9 @@
                       w.id === 'railgun' ||
                       w.id === 'mass_driver' ||
                       w.id === 'heavy_lance'
-                    ? 0.065
+                    ? 0.115
                     : w.fireMode === 'beam'
-                      ? 0.14
+                      ? 0.15
                       : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
                         ? 0.28
                         : 0.24;

@@ -561,6 +561,19 @@
       return Math.abs(HB.Math.angleDelta(center, localAngle)) <= halfArc + slack;
     }
 
+    /**
+     * Continuous Beyblade-spin overload [0..1] for quad-shield warships.
+     * Allows legitimate naval turns and ~150° broadside flips cleanly (0.0 penalty);
+     * activates only when holding same-direction full rudder past a full turn (>152° or >92% of a 180° flip).
+     */
+    getSpinOverload() {
+      if (!this.hasQuadShields || this.isOrbitalBase) return 0;
+      const flipSec = Math.PI / Math.max(0.25, this.def.maxTurnRate || 0.5);
+      const yawOver = HB.Math.clamp(((this.continuousYawRad || 0) - 2.65) / 1.45, 0, 1);
+      const timeOver = HB.Math.clamp(((this.sustainedSpinTime || 0) - flipSec * 0.92) / 2.2, 0, 1);
+      return Math.max(yawOver, timeOver);
+    }
+
     /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
     _slewMountToward(slot, desiredWorldAngle, dt) {
       const mount = slot.mount;
@@ -609,7 +622,21 @@
       const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
       const disruptMult = (this.disruptedTimer || 0) > 0 ? 0.65 : 1.0;
       const ecmMult = (this.ecmJammedTimer || 0) > 0 ? 0.58 : 1.0;
-      const maxStep = (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * disruptMult * ecmMult * dt;
+      let spinSlewMult = 1.0;
+      if (this.hasQuadShields && !this.isOrbitalBase) {
+        const yawFrac = HB.Math.clamp(
+          Math.abs(this.body.angularVelocity || 0) / Math.max(0.22, this.def.maxTurnRate || 0.5),
+          0,
+          1
+        );
+        const spinOverload = this.getSpinOverload();
+        const spinLoad = Math.max(yawFrac > 0.55 ? (yawFrac - 0.55) / 0.45 * 0.55 : 0, spinOverload);
+        if (spinLoad > 0) {
+          spinSlewMult = HB.Math.lerp(1.0, 0.42, spinLoad);
+        }
+      }
+      const maxStep =
+        (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * disruptMult * ecmMult * spinSlewMult * dt;
       const delta = isFull360
         ? HB.Math.angleDelta(curOffset, clampedOffset)
         : clampedOffset - curOffset;
@@ -875,17 +902,17 @@
         if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
           return {
             id: 'high_shields',
-            label: 'HIGH SHIELDS (-30% SPD · -72% TURN)',
+            label: 'HIGH SHIELDS (+30% REGEN · -40% SPD)',
             short: 'HI SHIELDS',
             deg: 360,
             halfRad: Math.PI,
-            drainMult: 0.78,
-            shieldDmgMult: 0.78,
+            drainMult: 1.0,
+            shieldDmgMult: 1.0,
             upkeepMult: 0,
-            speedMult: 0.70,
-            turnMult: 0.28,
-            regenMult: 0.75,
-            hitDelay: 6.5,
+            speedMult: 0.60,
+            turnMult: 0.26,
+            regenMult: 1.30,
+            hitDelay: 4.8,
             visualThickness: 2.15
           };
         }
@@ -896,19 +923,19 @@
             short: 'HI ENGINES',
             deg: 360,
             halfRad: Math.PI,
-            drainMult: 1.10,
-            shieldDmgMult: 1.10,
+            drainMult: 1.08,
+            shieldDmgMult: 1.08,
             upkeepMult: 0,
             speedMult: highEngSpd,
-            turnMult: 1.25,
-            regenMult: 0.55,
-            hitDelay: 6.5,
+            turnMult: 1.28,
+            regenMult: 0.45,
+            hitDelay: 6.8,
             visualThickness: 0.36
           };
         }
         return {
           id: 'balanced',
-          label: 'BALANCED (+20% SHIELD REGEN)',
+          label: 'BALANCED (FULL TURN & REGEN)',
           short: 'BALANCED',
           deg: 360,
           halfRad: Math.PI,
@@ -917,8 +944,8 @@
           upkeepMult: 0,
           speedMult: 1.0,
           turnMult: 1.0,
-          regenMult: 1.20,
-          hitDelay: 5.0,
+          regenMult: 1.0,
+          hitDelay: 5.5,
           visualThickness: 1.0
         };
       }
@@ -979,7 +1006,8 @@
         if (!bypassCooldown && (this.shieldModeShiftCooldown || 0) > 0) return this.shieldMode;
 
         this.shieldMode = valid;
-        this.shieldModeShiftCooldown = 0.8;
+        this.shieldModeShiftCooldown = 1.2;
+        this.highShieldWarmup = valid === 'high_shields' ? 1.25 : 0;
         this.shieldModePulseTimer = 0.50;
         this.shieldModePulseMode = valid;
         const cfg = this.getShieldModeConfig(valid);
@@ -1926,14 +1954,20 @@
       if ((this.ecmJammedTimer || 0) > 0) {
         effSpread += 0.11;
       }
-      if (slot.mount && slot.mount.mountStyle === 'broadside_heavy') {
+      if (this.hasQuadShields && !this.isOrbitalBase) {
         const yawFrac = HB.Math.clamp(
           Math.abs(this.body.angularVelocity || 0) / Math.max(0.22, this.def.maxTurnRate || 0.5),
           0,
           1
         );
-        if (yawFrac > 0.35) {
-          effSpread += ((yawFrac - 0.35) / 0.65) * 0.048;
+        const spinOverload = this.getSpinOverload();
+        const isBroad = slot.mount && slot.mount.mountStyle === 'broadside_heavy';
+        if (yawFrac > 0.55) {
+          const turnT = (yawFrac - 0.55) / 0.45;
+          effSpread += turnT * (isBroad ? 0.08 : slot.controlGroup === 'steady' ? 0.06 : 0.03);
+        }
+        if (spinOverload > 0) {
+          effSpread += spinOverload * (isBroad ? 0.52 : slot.controlGroup === 'steady' ? 0.42 : 0.30);
         }
       }
 
@@ -2504,11 +2538,12 @@
         return;
       }
       const pairId = firedSlot.mount.pairId;
+      const staggerSec = Math.max(1.8, (firedSlot.cooldownTimer || 3.2) * 0.75);
       for (let i = 0; i < this.weapons.length; i++) {
         const other = this.weapons[i];
         if (other && other !== firedSlot && other.mount && other.mount.id === pairId) {
-          if ((other.cooldownTimer || 0) < 1.5) {
-            other.cooldownTimer = 1.5;
+          if ((other.cooldownTimer || 0) < staggerSec) {
+            other.cooldownTimer = staggerSec;
           }
           break;
         }
@@ -2614,10 +2649,10 @@
           const isSmallCraft =
             sh.def && (sh.def.shipClass === 'Fighter' || sh.def.shipClass === 'Bomber');
           if (isSmallCraft && !canTrackSmallCraft) continue;
-          // Warship AUTO Point Defense prioritizes ordnance -> Fighters/Bombers -> close-in warships (<=560m)
+          // Warship AUTO Point Defense prioritizes ordnance -> Fighters/Bombers -> close-in warships (<=460m)
           const isPdCloseFallback =
             !isSteady && !this.isOrbitalBase && !this.isFreighter && !shipOverMissile && !isSmallCraft;
-          const effShipRange = isPdCloseFallback ? Math.min(maxRange, 560) : maxRange;
+          const effShipRange = isPdCloseFallback ? Math.min(maxRange, 460) : maxRange;
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
           if (d > effShipRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
@@ -2839,6 +2874,33 @@
       if (this.glanceCalloutTimer > 0) {
         this.glanceCalloutTimer = Math.max(0, this.glanceCalloutTimer - dt);
       }
+      if (this.highShieldWarmup > 0) {
+        this.highShieldWarmup = Math.max(0, this.highShieldWarmup - dt);
+      }
+      if (this.hasQuadShields && !this.isOrbitalBase) {
+        const tCmd = this.controls.turn || 0;
+        if (Math.abs(tCmd) > 0.65) {
+          const dir = tCmd > 0 ? 1 : -1;
+          if (this.sustainedSpinDir && this.sustainedSpinDir !== dir) {
+            this.sustainedSpinTime = 0;
+            this.continuousYawRad = 0;
+          }
+          this.sustainedSpinDir = dir;
+          this.sustainedSpinTime = Math.min(14.0, (this.sustainedSpinTime || 0) + dt);
+          this.continuousYawRad = Math.min(
+            8.0,
+            (this.continuousYawRad || 0) + Math.abs(this.body.angularVelocity || 0) * dt
+          );
+        } else {
+          if ((this.sustainedSpinTime || 0) > 0) {
+            this.sustainedSpinTime = Math.max(0, this.sustainedSpinTime - dt * 3.0);
+          }
+          if ((this.continuousYawRad || 0) > 0) {
+            this.continuousYawRad = Math.max(0, this.continuousYawRad - dt * 2.2);
+          }
+          if ((this.sustainedSpinTime || 0) <= 0.01) this.sustainedSpinDir = 0;
+        }
+      }
 
       // 0.20s LMB / RMB Input Buffering so clicking just before a reload finishes fires cleanly
       const rawFirePrimary = Boolean(this.controls.firePrimary);
@@ -2859,17 +2921,18 @@
 
       const effFirePrimary = rawFirePrimary || this.lmbBufferTimer > 0;
       const effFireSecondary = rawFireSecondary || this.rmbBufferTimer > 0;
+      const spinCdMult = HB.Math.lerp(1.0, 0.56, this.getSpinOverload());
 
       for (let i = 0; i < this.weapons.length; i++) {
         const wSlot = this.weapons[i];
         if (wSlot.cooldownTimer > 0) {
-          wSlot.cooldownTimer = Math.max(0, wSlot.cooldownTimer - dt);
+          wSlot.cooldownTimer = Math.max(0, wSlot.cooldownTimer - dt * spinCdMult);
           if (wSlot.cooldownTimer <= 0 && (wSlot.reloadTimer || 0) <= 0 && !wSlot.offline) {
             wSlot.arcReadyFlash = 1.0;
           }
         }
         if (wSlot.reloadTimer > 0) {
-          wSlot.reloadTimer = Math.max(0, wSlot.reloadTimer - dt);
+          wSlot.reloadTimer = Math.max(0, wSlot.reloadTimer - dt * spinCdMult);
           if (wSlot.reloadTimer <= 0 && wSlot.def && wSlot.def.magSize > 0) {
             wSlot.magAmmo = wSlot.def.magSize;
             if ((wSlot.cooldownTimer || 0) <= 0 && !wSlot.offline) {
@@ -3401,7 +3464,14 @@
       } else if (this.hasQuadShields && this.shields) {
         const s = this.shields;
         const quads = ['front', 'left', 'right', 'rear'];
-        const hitDelay = shieldModeCfg.hitDelay !== undefined ? shieldModeCfg.hitDelay : 4.5;
+        const warmupActive = this.shieldMode === 'high_shields' && (this.highShieldWarmup || 0) > 0;
+        const hitDelay = warmupActive
+          ? 5.5
+          : shieldModeCfg.hitDelay !== undefined
+            ? shieldModeCfg.hitDelay
+            : 4.5;
+        const spinOverload = this.getSpinOverload();
+        const spinDownRate = spinOverload > 0 ? HB.Math.lerp(1.0, 0.45, spinOverload) : 1.0;
         const eligible = [];
 
         for (let q = 0; q < quads.length; q++) {
@@ -3415,7 +3485,7 @@
           s.hitTimers[k] = (s.hitTimers[k] || 0) + dt;
 
           if ((s.downTimers[k] || 0) > 0) {
-            s.downTimers[k] = Math.max(0, s.downTimers[k] - dt);
+            s.downTimers[k] = Math.max(0, s.downTimers[k] - dt * spinDownRate);
             if (s.downTimers[k] <= 0) {
               // Quadrant reboots cleanly to 20% strength!
               s[k] = Math.round(maxK * 0.20);
@@ -3441,8 +3511,10 @@
 
         if (eligible.length > 0) {
           const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
+          const effRegenMult = warmupActive ? 1.0 : shieldModeCfg.regenMult || 1.0;
+          const spinRegenMult = spinOverload > 0 ? HB.Math.lerp(1.0, 0.0, spinOverload) : 1.0;
           const totalPool =
-            (s.rechargePoolPerSec || 28) * (shieldModeCfg.regenMult || 1.0) * coreRegenMult;
+            (s.rechargePoolPerSec || 28) * effRegenMult * coreRegenMult * spinRegenMult;
           const perQuad = (totalPool / eligible.length) * dt;
           for (let q = 0; q < eligible.length; q++) {
             const k = eligible[q];

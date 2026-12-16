@@ -451,7 +451,7 @@
           size: 'medium',
           armorArc: 'front',
           arcCenter: 0,
-          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          arcWidth: 220 * HB.Math.DEG_TO_RAD,
           turnRate: 1.45,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'steady'
@@ -609,19 +609,19 @@
       radius: 120,
       mass: 2150,
 
-      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: weaker shields/armor + crisp bare-hull fights)
-      maxHull: 2120,
-      weaponCooldownMult: 0.87,
+      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: sleek glass-hunter between Frigate & Cruiser)
+      maxHull: 1680,
+      weaponCooldownMult: 0.92,
       directionalArmor: {
-        front: 210,
-        left: 155,
-        right: 155,
-        rear: 105,
-        armorRating: 21,
+        front: 175,
+        left: 130,
+        right: 130,
+        rear: 90,
+        armorRating: 19,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
-        mountDisableThreshold: 140,
-        engineDisableThreshold: 155,
+        mountDisableThreshold: 120,
+        engineDisableThreshold: 135,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -630,12 +630,12 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 4.8,
       quadShields: {
-        front: 365,
-        left: 265,
-        right: 265,
-        rear: 175,
-        rechargePoolPerSec: 42,
-        downDuration: 4.5,
+        front: 285,
+        left: 215,
+        right: 215,
+        rear: 145,
+        rechargePoolPerSec: 32,
+        downDuration: 4.8,
         highEnginesSpeedMult: 1.34
       },
 
@@ -837,18 +837,19 @@
       radius: 154,
       mass: 4100,
 
-      // Survival & 4-Quadrant Shields (27pt Capital Scale: weaker shields/armor + ~2-min wounded-warship duels)
-      maxHull: 2050,
+      // Survival & 4-Quadrant Shields (27pt Capital Scale: crisp breaches + ~2-min wounded-warship duels & 1v3 parity)
+      maxHull: 3150,
+      weaponCooldownMult: 0.88,
       directionalArmor: {
-        front: 220,
-        left: 185,
-        right: 185,
-        rear: 125,
+        front: 245,
+        left: 205,
+        right: 205,
+        rear: 140,
         armorRating: 24,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 165,
-        engineDisableThreshold: 185,
+        mountDisableThreshold: 195,
+        engineDisableThreshold: 215,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -857,12 +858,12 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 335,
-        left: 285,
-        right: 285,
-        rear: 190,
-        rechargePoolPerSec: 36,
-        downDuration: 6.2,
+        front: 375,
+        left: 325,
+        right: 325,
+        rear: 215,
+        rechargePoolPerSec: 40,
+        downDuration: 6.0,
         highEnginesSpeedMult: 1.28
       },
 
