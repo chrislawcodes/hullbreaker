@@ -1444,15 +1444,30 @@
               desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.05);
             }
           }
-          if (distance < effPreferredRange * 0.62) {
-            thrust = isDestHull ? 0.45 : -0.45;
-            if (isDestHull) {
-              desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.orbitDir * 0.85);
+          // Newtonian drift compensation: reserve lateral-cancelling intercept burn for >1.45x range so prow guns keep bearing in combat!
+          const rvx = s.body.vx - (target.body.vx || 0);
+          const rvy = s.body.vy - (target.body.vy || 0);
+          const invD = distance > 1 ? 1 / distance : 0;
+          const radSpd = (rvx * dx + rvy * dy) * invD; // + closing, - drifting away
+          if (distance > effPreferredRange * 1.45 && radSpd < 15) {
+            const wantSpd = (s.def.maxCruiseSpeed || 200) * 0.92;
+            const bvx = dx * invD * wantSpd - rvx * 0.72;
+            const bvy = dy * invD * wantSpd - rvy * 0.72;
+            if (Math.hypot(bvx, bvy) > 12) {
+              desiredAngle = Math.atan2(bvy, bvx);
             }
-          } else if (distance > effPreferredRange * 1.12) {
-            thrust = 0.92;
+            thrust = 1.0;
+            if (s.boostFuel > 40) boost = true;
+          } else if (distance < effPreferredRange * 0.58) {
+            thrust = radSpd > 25 ? -0.85 : isDestHull ? 0.35 : -0.45;
+            if (isDestHull && radSpd <= 25) {
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.orbitDir * 0.72);
+            }
+          } else if (distance > effPreferredRange * 1.08) {
+            thrust = 0.95;
+            if (distance > effPreferredRange * 1.28 && radSpd < 0 && s.boostFuel > 45) boost = true;
           } else {
-            thrust = isDestHull ? 0.68 : 0.35;
+            thrust = radSpd > 55 ? -0.55 : radSpd < -25 ? 0.90 : isDestHull ? 0.55 : 0.32;
           }
         }
       }
@@ -1785,30 +1800,49 @@
         const standoffMin = (targetTurtling ? 350 : Math.max(400, preferredRange * 0.70)) + standoffPad;
         const standoffMax = (targetTurtling ? 470 : Math.max(600, preferredRange * 1.05)) + standoffPad;
 
-        if (distance > standoffMax + 260) {
+        // Relative velocity along target line-of-sight (+ closing, - drifting outward)
+        const rvx = s.body.vx - (target.body.vx || 0);
+        const rvy = s.body.vy - (target.body.vy || 0);
+        const invD = distance > 1 ? 1 / distance : 0;
+        const radSpd = (rvx * dx + rvy * dy) * invD;
+        // Predict range ~1.1s ahead under deep Newtonian drift
+        const predDist = distance - radSpd * 1.1;
+
+        // Close promptly whenever drifting past standoffMax + 210 (keeps 700-780m short-range broadsides active!)
+        if (distance > standoffMax + 210) {
           this.state = 'APPROACH';
         } else {
           this.state = targetTurtling ? 'FLANK' : 'BROADSIDE';
         }
 
         if (this.state === 'APPROACH') {
-          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
+          const wantSpd = (s.def.maxCruiseSpeed || 160) * 0.95;
+          const bvx = dx * invD * wantSpd - rvx * 0.50;
+          const bvy = dy * invD * wantSpd - rvy * 0.50;
+          desiredAngle =
+            Math.hypot(bvx, bvy) > 12
+              ? Math.atan2(bvy, bvx)
+              : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
           thrust = 1.0;
-          if (distance > standoffMax + 240 && s.boostFuel > 45) boost = true;
+          if (distance > standoffMax + 240 && s.boostFuel > 40) boost = true;
         } else {
-          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
+          const midRange = (standoffMin + standoffMax) * 0.5;
+          const inwardBias = HB.Math.clamp((predDist - midRange) / 340, -0.45, 0.52);
+          const orbitOff = HB.Math.clamp(broadsideOffset - inwardBias, 0.96, 2.06);
+          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * orbitOff);
           if (distance < standoffMin) {
-            // Peel gently outward (~115-120 deg) so orbiting warships keep a clean 350-470m broadside lane without ramming
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(2.08, broadsideOffset + 0.62)
+              angleToTarget - this.broadsideSide * Math.min(2.06, broadsideOffset + 0.48)
             );
-            thrust = targetTurtling ? 0.88 : 0.62;
-          } else if (distance > standoffMax) {
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * (targetTurtling ? 0.42 : 0.55));
-            thrust = targetTurtling ? 1.0 : 0.85;
-            if (targetTurtling && distance > 560 && s.boostFuel > 40) boost = true;
+            thrust = radSpd > 35 ? -0.40 : targetTurtling ? 0.85 : 0.62;
+          } else if (predDist > standoffMax) {
+            desiredAngle = HB.Math.normalizeAngle(
+              angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.65 : 0.96)
+            );
+            thrust = 0.95;
+            if (distance > standoffMax + 90 && s.boostFuel > 45) boost = true;
           } else {
-            thrust = targetTurtling ? 0.92 : 0.48;
+            thrust = targetTurtling ? 0.88 : 0.55;
           }
         }
       }

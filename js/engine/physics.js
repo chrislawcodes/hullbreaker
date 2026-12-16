@@ -127,15 +127,27 @@
         this.fy += -this.vy * this.linearDrag * this.mass;
       }
 
-      // 2. Soft cruise-speed governor above activeSpeedCap (caps runaway speed smoothly without killing glide)
+      // 2. Clean cruise-speed governor above activeSpeedCap:
+      //    - Prevents forward thrust from running away past maxCruiseSpeed under near-vacuum space drift
+      //    - Preserves 100% of perpendicular thrust so ships carve true Newtonian drift arcs at full speed
+      //    - Gently decays post-boost overspeed back down to cruise for smooth slingshot glides
       const cap = this.activeSpeedCap !== undefined ? this.activeSpeedCap : this.maxCruiseSpeed;
-      if (isFinite(cap) && cap > 0 && this.overspeedDrag > 0) {
+      if (isFinite(cap) && cap > 0) {
         const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
         if (speed > cap) {
-          const excess = speed - cap;
-          const oppMag = excess * this.overspeedDrag * this.mass;
-          this.fx += -(this.vx / speed) * oppMag;
-          this.fy += -(this.vy / speed) * oppMag;
+          const vxHat = this.vx / speed;
+          const vyHat = this.vy / speed;
+          const fAlongV = this.fx * vxHat + this.fy * vyHat;
+          if (fAlongV > 0) {
+            this.fx -= vxHat * fAlongV;
+            this.fy -= vyHat * fAlongV;
+          }
+          if (this.overspeedDrag > 0) {
+            const excess = speed - cap;
+            const oppMag = excess * this.overspeedDrag * this.mass;
+            this.fx += -vxHat * oppMag;
+            this.fy += -vyHat * oppMag;
+          }
         }
       }
 

@@ -27,15 +27,15 @@
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
 
-      // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
-      thrustForce: 27000, // 270 u/s^2
-      retroForce: 20000, // 200 u/s^2 punchy retro braking against real space glide
-      boostForce: 56000, // 560 u/s^2 total when boosting
+      // Strictly force-based thruster profile (a = F / m) + Deep Newtonian Space Drift
+      thrustForce: 23500, // 235 u/s^2 crisp vector-carving bite with real sideways drift
+      retroForce: 17500, // 175 u/s^2 retro braking
+      boostForce: 50000, // 500 u/s^2 punchy afterburner vector kick
       boostEnergyPerSec: 27,
-      linearDrag: 0.13, // Real space drift (~88% retained after 1s)
+      linearDrag: 0.045, // Deep space coasting (~95.6% retained per sec)
       maxCruiseSpeed: 350, // Soft cruise-speed governor onset
       maxBoostSpeed: 540, // Soft boost-speed governor onset
-      overspeedDrag: 1.35, // Smooth boost-release glide back to cruise
+      overspeedDrag: 0.85, // Long smooth boost-release glide back to cruise
 
       // Rotational weight & turn cap
       turnAccel: 17.5, // rad/s^2
@@ -111,15 +111,15 @@
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
 
-      // Slashing attack-run thrusters: faster than Corvettes, heavier turn than Fighters
-      thrustForce: 42000, // 200 u/s^2
-      retroForce: 31500, // 150 u/s^2
-      boostForce: 88000, // ~419 u/s^2
+      // Slashing attack-run thrusters + Deep Newtonian Space Drift
+      thrustForce: 37000, // 176 u/s^2
+      retroForce: 27500, // 131 u/s^2
+      boostForce: 78000, // ~371 u/s^2
       boostEnergyPerSec: 33,
-      linearDrag: 0.12,
+      linearDrag: 0.040,
       maxCruiseSpeed: 285,
       maxBoostSpeed: 430,
-      overspeedDrag: 1.30,
+      overspeedDrag: 0.80,
 
       // Heavy strike-jet turn feel (commits to attack runs, relies on aft tail turret vs tailers)
       turnAccel: 10.5,
@@ -227,15 +227,15 @@
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based thruster profile (a = F / m) + Real Space Drift Momentum
-      thrustForce: 72000, // 150 u/s^2
-      retroForce: 54000, // ~112.5 u/s^2 punchy retro braking
-      boostForce: 145000, // ~302 u/s^2
+      // Strictly force-based thruster profile (a = F / m) + Deep Newtonian Space Drift
+      thrustForce: 64000, // 133 u/s^2
+      retroForce: 48000, // 100 u/s^2 retro braking
+      boostForce: 132000, // 275 u/s^2
       boostEnergyPerSec: 40,
-      linearDrag: 0.10, // Real space drift (~90% retained after 1s)
+      linearDrag: 0.034, // Deep space coasting (~96.7% retained per sec)
       maxCruiseSpeed: 225,
       maxBoostSpeed: 350,
-      overspeedDrag: 1.25,
+      overspeedDrag: 0.78,
 
       // Rotational weight & turn cap
       turnAccel: 6.2,
@@ -381,7 +381,7 @@
       mass: 1800,
 
       // Survival & 4-Quadrant Shields (Weaker shields/armor for crisp breaches + ~2-min hull staying power)
-      maxHull: 1120,
+      maxHull: 1260,
       directionalArmor: {
         front: 110,
         left: 90,
@@ -409,15 +409,15 @@
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based capital thruster profile (a = F / m) + Real Space Drift Momentum
-      thrustForce: 245000,
-      retroForce: 180000,
-      boostForce: 410000,
+      // Strictly force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
+      thrustForce: 220000,
+      retroForce: 165000,
+      boostForce: 390000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.08,
+      linearDrag: 0.026,
       maxCruiseSpeed: 180,
       maxBoostSpeed: 280,
-      overspeedDrag: 1.15,
+      overspeedDrag: 0.72,
 
       // Deliberate naval warship turning weight (prevents spin-in-place circle strafing!)
       turnAccel: 2.15,
@@ -610,8 +610,8 @@
       mass: 2150,
 
       // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: weaker shields/armor + crisp bare-hull fights)
-      maxHull: 2220,
-      weaponCooldownMult: 0.81,
+      maxHull: 2120,
+      weaponCooldownMult: 0.87,
       directionalArmor: {
         front: 210,
         left: 155,
@@ -639,15 +639,15 @@
         highEnginesSpeedMult: 1.34
       },
 
-      // Fast aggressive hunter-killer propulsion + Real Space Drift Momentum
-      thrustForce: 325000,
-      retroForce: 245000,
-      boostForce: 620000,
+      // Fast aggressive hunter-killer propulsion + Deep Newtonian Space Drift
+      thrustForce: 290000,
+      retroForce: 215000,
+      boostForce: 560000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.09,
+      linearDrag: 0.030,
       maxCruiseSpeed: 196,
       maxBoostSpeed: 295,
-      overspeedDrag: 1.20,
+      overspeedDrag: 0.75,
 
       // Crisp bow-on prow tracking authority (noticeably nimbler than broadside Frigates)
       turnAccel: 3.6,
@@ -866,15 +866,15 @@
         highEnginesSpeedMult: 1.28
       },
 
-      // Heavy force-based capital thruster profile (a = F / m) + Real Space Drift Momentum
-      thrustForce: 420000,
-      retroForce: 310000,
-      boostForce: 750000,
+      // Heavy force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
+      thrustForce: 365000,
+      retroForce: 270000,
+      boostForce: 680000,
       boostEnergyPerSec: 46,
-      linearDrag: 0.07,
+      linearDrag: 0.022,
       maxCruiseSpeed: 146,
       maxBoostSpeed: 222,
-      overspeedDrag: 1.10,
+      overspeedDrag: 0.68,
 
       // Heavy deliberate capital turn authority
       turnAccel: 1.45,
