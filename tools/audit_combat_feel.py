@@ -21,12 +21,33 @@ Goes beyond symmetric AI-vs-AI win rates to catch real player-facing issues:
 
 import math
 import os
+import subprocess
 import sys
+import tempfile
 import time
 from playwright.sync_api import sync_playwright
 
-DEFAULT_BUNDLE = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ae554f9e-5415-4e0d-bfba-c735a11dd096/bitter_orbit.html"
-BUNDLE = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BUNDLE
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(line_buffering=True)
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def prepare_bundle(bundle_arg):
+    """Return (bundle_path, is_temp). Auto-builds a fresh standalone bundle if no path was passed."""
+    if bundle_arg:
+        path = os.path.abspath(bundle_arg)
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Bundle not found: {path}")
+        return path, False
+    fd, tmp_path = tempfile.mkstemp(prefix="bitter_orbit_audit_", suffix=".html")
+    os.close(fd)
+    subprocess.run(
+        ["node", os.path.join(REPO_ROOT, "tools", "build_standalone.js"), tmp_path],
+        cwd=REPO_ROOT,
+        check=True,
+    )
+    return tmp_path, True
 
 PHYSICS_AUDIT_JS = r"""
 () => {
@@ -538,132 +559,138 @@ def main():
     t0 = time.time()
     failures = []
     warnings = []
+    bundle_arg = sys.argv[1] if len(sys.argv) > 1 else None
+    bundle_path, is_temp = prepare_bundle(bundle_arg)
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
-        page.goto(f"file://{BUNDLE}", wait_until="load")
-        page.wait_for_timeout(350)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(f"file://{bundle_path}", wait_until="load")
+            page.wait_for_timeout(350)
 
-        # ==================================================================
-        # SUITE 1: PHYSICS & DRIFT INVARIANTS (ALL 6 PLAYABLE CLASSES)
-        # ==================================================================
-        print("\n=== SUITE 1: PHYSICS, DRIFT & RUDDER INVARIANTS (ALL 6 CLASSES) ===")
-        phys = page.evaluate(PHYSICS_AUDIT_JS)
-        print(f"  {'Class':<14} {'Cruise':>12} {'Boost':>12} {'Coast2s':>8} {'90°Slip':>8} {'BstGld':>7} {'Parked/Cruise °/s':>19} {'Rudder':>7}")
-        for r in phys:
-            c_ok = r['maxCruiseObs'] <= r['maxCruiseSpec'] * 1.03
-            b_ok = r['maxBoostObs'] <= r['maxBoostSpec'] * 1.05
-            coast_ok = r['coast2sPct'] >= 88.0
-            slip_ok = r['peakSlipDeg'] >= 22.0
-            rud_ok = True
-            if r['id'] in ('frigate_mk1', 'cruiser_mk1'):
-                rud_ok = r['rudderRatio'] <= 0.42
-            status = "OK" if (c_ok and b_ok and coast_ok and slip_ok and rud_ok) else "FAIL"
-            print(
-                f"  {r['id']:<14} {r['maxCruiseObs']:5.1f}/{r['maxCruiseSpec']:<6} "
-                f"{r['maxBoostObs']:5.1f}/{r['maxBoostSpec']:<6} "
-                f"{r['coast2sPct']:7.1f}% {r['peakSlipDeg']:7.1f}° {r['boostGlide15Pct']:6.1f}% "
-                f"{r['parkedDegSec']:7.1f} / {r['cruiseDegSec']:<7.1f}   {r['rudderRatio']:5.2f}x  [{status}]"
-            )
-            if not c_ok: failures.append(f"{r['id']}: cruise runaway {r['maxCruiseObs']} > {r['maxCruiseSpec']}")
-            if not b_ok: failures.append(f"{r['id']}: boost runaway {r['maxBoostObs']} > {r['maxBoostSpec']}")
-            if not coast_ok: failures.append(f"{r['id']}: coast 2s retention too low ({r['coast2sPct']}% < 88%)")
-            if not slip_ok: failures.append(f"{r['id']}: 90° turn slip too grippy ({r['peakSlipDeg']}° < 22°)")
-            if not rud_ok: failures.append(f"{r['id']}: parked rudder too strong ({r['rudderRatio']}x > 0.42x)")
+            # ==================================================================
+            # SUITE 1: PHYSICS & DRIFT INVARIANTS (ALL 6 PLAYABLE CLASSES)
+            # ==================================================================
+            print("\n=== SUITE 1: PHYSICS, DRIFT & RUDDER INVARIANTS (ALL 6 CLASSES) ===")
+            phys = page.evaluate(PHYSICS_AUDIT_JS)
+            print(f"  {'Class':<14} {'Cruise':>12} {'Boost':>12} {'Coast2s':>8} {'90°Slip':>8} {'BstGld':>7} {'Parked/Cruise °/s':>19} {'Rudder':>7}")
+            for r in phys:
+                c_ok = r['maxCruiseObs'] <= r['maxCruiseSpec'] * 1.03
+                b_ok = r['maxBoostObs'] <= r['maxBoostSpec'] * 1.05
+                coast_ok = r['coast2sPct'] >= 88.0
+                slip_ok = r['peakSlipDeg'] >= 22.0
+                rud_ok = True
+                if r['id'] in ('frigate_mk1', 'cruiser_mk1'):
+                    rud_ok = r['rudderRatio'] <= 0.42
+                status = "OK" if (c_ok and b_ok and coast_ok and slip_ok and rud_ok) else "FAIL"
+                print(
+                    f"  {r['id']:<14} {r['maxCruiseObs']:5.1f}/{r['maxCruiseSpec']:<6} "
+                    f"{r['maxBoostObs']:5.1f}/{r['maxBoostSpec']:<6} "
+                    f"{r['coast2sPct']:7.1f}% {r['peakSlipDeg']:7.1f}° {r['boostGlide15Pct']:6.1f}% "
+                    f"{r['parkedDegSec']:7.1f} / {r['cruiseDegSec']:<7.1f}   {r['rudderRatio']:5.2f}x  [{status}]"
+                )
+                if not c_ok: failures.append(f"{r['id']}: cruise runaway {r['maxCruiseObs']} > {r['maxCruiseSpec']}")
+                if not b_ok: failures.append(f"{r['id']}: boost runaway {r['maxBoostObs']} > {r['maxBoostSpec']}")
+                if not coast_ok: failures.append(f"{r['id']}: coast 2s retention too low ({r['coast2sPct']}% < 88%)")
+                if not slip_ok: failures.append(f"{r['id']}: 90° turn slip too grippy ({r['peakSlipDeg']}° < 22°)")
+                if not rud_ok: failures.append(f"{r['id']}: parked rudder too strong ({r['rudderRatio']}x > 0.42x)")
 
-        # ==================================================================
-        # SUITE 2: COMBAT FEEL & PACING BREAKDOWN (AI vs AI + HUMAN PROXY)
-        # ==================================================================
-        print("\n=== SUITE 2: COMBAT FEEL & PACING BREAKDOWN ===")
-        pacing_cases = [
-            ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
-            ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
-            ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},   8),
-            ("Cruiser 1v1 (AI vs AI)",       "normal",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
-            ("Cruiser 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
-        ]
-        print(f"  {'Scenario':<30} {'A-Win':>7} {'Draws':>6} {'MatchT':>7} {'1stShdBrk':>10} {'1stHull':>8} {'ShdUp%':>7} {'AvgDist':>8}")
-        for label, botA, sA, sB, n in pacing_cases:
-            runs = []
-            for k in range(n):
-                runs.append(page.evaluate(DUEL_JS, {"botA": botA, "shipA": sA, "shipB": sB, "seed": 4100 + k * 97}))
-            wins = sum(1 for r in runs if r["winner"] == "A")
-            draws = sum(1 for r in runs if r["winner"] == "DRAW")
-            sb = [r["firstShieldBreak"] for r in runs if r["firstShieldBreak"] is not None]
-            hd = [r["firstHullDmg"] for r in runs if r["firstHullDmg"] is not None]
-            shd_up = avg([r['shieldPhasePct'] for r in runs])
-            adist = avg([r['avgDist'] for r in runs])
-            print(
-                f"  {label:<30} {wins:2d}/{n:<2d}  {draws:2d}/{n:<2d}  "
-                f"{avg([r['totalTime'] for r in runs]):6.1f}s "
-                f"{(f'{avg(sb):.1f}s' if sb else 'n/a'):>10} "
-                f"{(f'{avg(hd):.1f}s' if hd else 'n/a'):>8} "
-                f"{shd_up:6.1f}% "
-                f"{adist:7.0f}m"
-            )
-            if draws / n > 0.25:
-                warnings.append(f"{label}: high draw rate ({draws}/{n})")
-            if sb and avg(sb) > 15.0:
-                warnings.append(f"{label}: 1st shield break slow ({avg(sb):.1f}s > 15s)")
-            if shd_up > 68.0:
-                warnings.append(f"{label}: target shields stay up {shd_up:.1f}% of combat (target <= 68%)")
+            # ==================================================================
+            # SUITE 2: COMBAT FEEL & PACING BREAKDOWN (AI vs AI + HUMAN PROXY)
+            # ==================================================================
+            print("\n=== SUITE 2: COMBAT FEEL & PACING BREAKDOWN ===")
+            pacing_cases = [
+                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
+                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
+                ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},   8),
+                ("Cruiser 1v1 (AI vs AI)",       "normal",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
+                ("Cruiser 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
+            ]
+            print(f"  {'Scenario':<30} {'A-Win':>7} {'Draws':>6} {'MatchT':>7} {'1stShdBrk':>10} {'1stHull':>8} {'ShdUp%':>7} {'AvgDist':>8}")
+            for label, botA, sA, sB, n in pacing_cases:
+                runs = []
+                for k in range(n):
+                    runs.append(page.evaluate(DUEL_JS, {"botA": botA, "shipA": sA, "shipB": sB, "seed": 4100 + k * 97}))
+                wins = sum(1 for r in runs if r["winner"] == "A")
+                draws = sum(1 for r in runs if r["winner"] == "DRAW")
+                sb = [r["firstShieldBreak"] for r in runs if r["firstShieldBreak"] is not None]
+                hd = [r["firstHullDmg"] for r in runs if r["firstHullDmg"] is not None]
+                shd_up = avg([r['shieldPhasePct'] for r in runs])
+                adist = avg([r['avgDist'] for r in runs])
+                print(
+                    f"  {label:<30} {wins:2d}/{n:<2d}  {draws:2d}/{n:<2d}  "
+                    f"{avg([r['totalTime'] for r in runs]):6.1f}s "
+                    f"{(f'{avg(sb):.1f}s' if sb else 'n/a'):>10} "
+                    f"{(f'{avg(hd):.1f}s' if hd else 'n/a'):>8} "
+                    f"{shd_up:6.1f}% "
+                    f"{adist:7.0f}m"
+                )
+                if draws / n > 0.25:
+                    warnings.append(f"{label}: high draw rate ({draws}/{n})")
+                if sb and avg(sb) > 15.0:
+                    warnings.append(f"{label}: 1st shield break slow ({avg(sb):.1f}s > 15s)")
+                if shd_up > 68.0:
+                    warnings.append(f"{label}: target shields stay up {shd_up:.1f}% of combat (target <= 68%)")
 
-        # ==================================================================
-        # SUITE 3: ADVERSARIAL STRATEGY & EXPLOIT-BOT MATRIX (10 ARCHETYPES)
-        # ==================================================================
-        print("\n=== SUITE 3: ADVERSARIAL EXPLOIT & SKILL MATRIX (vs Veteran ShipAI) ===")
-        # mode: 'max' = exploit must be <= gate; 'min' = skilled human baseline should be >= gate; 'info' = informational only
-        exploit_cases = [
-            ("SpinTurtle (Frigate)",          "spin_turtle",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "max",  "Parked + HighShd + spin A"),
-            ("SpinTurtle (Cruiser)",          "spin_turtle",          {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "max",  "Parked + HighShd + spin A"),
-            ("MovingSpin HiShd (Frigate)",    "moving_spin",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A circle-spin (HighShd)"),
-            ("MovingSpin Balanced (Frigate)", "moving_spin_balanced", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A full-turn circle-spin!"),
-            ("MovingSpin Balanced (Cruiser)", "moving_spin_balanced", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "W+A full-turn circle-spin!"),
-            ("HighShdCamp (Frigate)",         "high_shields_camp",    {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Locked on High Shields"),
-            ("HighShdCamp (Cruiser)",         "high_shields_camp",    {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Locked on High Shields"),
-            ("QFlickerCheese (Frigate)",      "q_flicker_cheese",     {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Flicker Q before hits"),
-            ("QFlickerCheese (Cruiser)",      "q_flicker_cheese",     {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Flicker Q before hits"),
-            ("FaceTankRam (Frigate)",         "face_tank_ram",        {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 25.0, "max",  "Brain-dead W-key charge"),
-            ("CloakHitRun (Ghost Sub)",       "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
-            ("CloakHitRun (Rail Lancer)",     "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "rail_lancer"},       {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
-            ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "twin_cannon_cruiser"},8, 75.0,"info", "Sniper vs brawler (info)"),
-            ("MaxRangeKiter (Cruiser)",       "max_range_kiter",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},   8, 75.0, "info", "Sniper vs torp (info)"),
-            ("ShieldEdgeTurner (Frigate)",    "shield_edge_turner",   {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "min",  "Skilled tactical human proxy"),
-            ("ShieldEdgeTurner (Cruiser)",    "shield_edge_turner",   {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "min",  "Skilled tactical human proxy"),
-        ]
-        print(f"  {'Strategy / Bot':<30} {'BotWin':>10} {'AIWin':>6} {'Draws':>6} {'Time':>7} {'Gate':>8}  {'Status'}")
-        for label, botA, sA, sB, n, gate, mode, note in exploit_cases:
-            runs = []
-            for k in range(n):
-                runs.append(page.evaluate(DUEL_JS, {"botA": botA, "shipA": sA, "shipB": sB, "seed": 7700 + k * 131}))
-            winsA = sum(1 for r in runs if r["winner"] == "A")
-            winsB = sum(1 for r in runs if r["winner"] == "B")
-            draws = sum(1 for r in runs if r["winner"] == "DRAW")
-            pct = (winsA / n) * 100.0
-            if mode == "max":
-                ok = pct <= gate
-                gate_str = f"<={gate:4.0f}%"
-                tag = "PASS" if ok else "EXPLOIT!"
-                if not ok:
-                    failures.append(f"EXPLOIT DETECTED — {label}: won {winsA}/{n} ({pct:.0f}% > {gate:.0f}%)")
-            elif mode == "min":
-                ok = pct >= gate
-                gate_str = f">={gate:4.0f}%"
-                tag = "VIABLE" if ok else "WEAK"
-                if not ok:
-                    warnings.append(f"SKILLED BASELINE WEAK — {label}: won {winsA}/{n} ({pct:.0f}% < {gate:.0f}%)")
-            else:
-                gate_str = "  info"
-                tag = "INFO"
-            print(
-                f"  {label:<30} {winsA:2d}/{n} ({pct:3.0f}%) {winsB:2d}/{n}  {draws:2d}/{n}  "
-                f"{avg([r['totalTime'] for r in runs]):6.1f}s {gate_str:>8}  [{tag:<8}] {note}"
-            )
-            if draws / n >= 0.5:
-                warnings.append(f"{label}: stalled into draws ({draws}/{n})")
+            # ==================================================================
+            # SUITE 3: ADVERSARIAL STRATEGY & EXPLOIT-BOT MATRIX (9 ARCHETYPES)
+            # ==================================================================
+            print("\n=== SUITE 3: ADVERSARIAL EXPLOIT & SKILL MATRIX (vs Veteran ShipAI) ===")
+            # mode: 'max' = exploit must be <= gate; 'min' = skilled human baseline should be >= gate; 'info' = informational only
+            exploit_cases = [
+                ("SpinTurtle (Frigate)",          "spin_turtle",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "max",  "Parked + HighShd + spin A"),
+                ("SpinTurtle (Cruiser)",          "spin_turtle",          {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "max",  "Parked + HighShd + spin A"),
+                ("MovingSpin HiShd (Frigate)",    "moving_spin",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A circle-spin (HighShd)"),
+                ("MovingSpin Balanced (Frigate)", "moving_spin_balanced", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A full-turn circle-spin!"),
+                ("MovingSpin Balanced (Cruiser)", "moving_spin_balanced", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "W+A full-turn circle-spin!"),
+                ("HighShdCamp (Frigate)",         "high_shields_camp",    {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Locked on High Shields"),
+                ("HighShdCamp (Cruiser)",         "high_shields_camp",    {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Locked on High Shields"),
+                ("QFlickerCheese (Frigate)",      "q_flicker_cheese",     {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Flicker Q before hits"),
+                ("QFlickerCheese (Cruiser)",      "q_flicker_cheese",     {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Flicker Q before hits"),
+                ("FaceTankRam (Frigate)",         "face_tank_ram",        {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 25.0, "max",  "Brain-dead W-key charge"),
+                ("CloakHitRun (Ghost Sub)",       "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
+                ("CloakHitRun (Rail Lancer)",     "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "rail_lancer"},       {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
+                ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "twin_cannon_cruiser"},8, 75.0,"info", "Sniper vs brawler (info)"),
+                ("MaxRangeKiter (Cruiser)",       "max_range_kiter",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},   8, 75.0, "info", "Sniper vs torp (info)"),
+                ("ShieldEdgeTurner (Frigate)",    "shield_edge_turner",   {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "min",  "Skilled tactical human proxy"),
+                ("ShieldEdgeTurner (Cruiser)",    "shield_edge_turner",   {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "min",  "Skilled tactical human proxy"),
+            ]
+            print(f"  {'Strategy / Bot':<30} {'BotWin':>10} {'AIWin':>6} {'Draws':>6} {'Time':>7} {'Gate':>8}  {'Status'}")
+            for label, botA, sA, sB, n, gate, mode, note in exploit_cases:
+                runs = []
+                for k in range(n):
+                    runs.append(page.evaluate(DUEL_JS, {"botA": botA, "shipA": sA, "shipB": sB, "seed": 7700 + k * 131}))
+                winsA = sum(1 for r in runs if r["winner"] == "A")
+                winsB = sum(1 for r in runs if r["winner"] == "B")
+                draws = sum(1 for r in runs if r["winner"] == "DRAW")
+                pct = (winsA / n) * 100.0
+                if mode == "max":
+                    ok = pct <= gate
+                    gate_str = f"<={gate:4.0f}%"
+                    tag = "PASS" if ok else "EXPLOIT!"
+                    if not ok:
+                        failures.append(f"EXPLOIT DETECTED — {label}: won {winsA}/{n} ({pct:.0f}% > {gate:.0f}%)")
+                elif mode == "min":
+                    ok = pct >= gate
+                    gate_str = f">={gate:4.0f}%"
+                    tag = "VIABLE" if ok else "WEAK"
+                    if not ok:
+                        warnings.append(f"SKILLED BASELINE WEAK — {label}: won {winsA}/{n} ({pct:.0f}% < {gate:.0f}%)")
+                else:
+                    gate_str = "  info"
+                    tag = "INFO"
+                print(
+                    f"  {label:<30} {winsA:2d}/{n} ({pct:3.0f}%) {winsB:2d}/{n}  {draws:2d}/{n}  "
+                    f"{avg([r['totalTime'] for r in runs]):6.1f}s {gate_str:>8}  [{tag:<8}] {note}"
+                )
+                if draws / n >= 0.5:
+                    warnings.append(f"{label}: stalled into draws ({draws}/{n})")
 
-        browser.close()
+            browser.close()
+    finally:
+        if is_temp and os.path.exists(bundle_path):
+            os.remove(bundle_path)
 
     print(f"\n=== AUDIT SUMMARY ({time.time() - t0:.1f}s) ===")
     if warnings:
