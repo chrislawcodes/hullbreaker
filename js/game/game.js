@@ -9416,7 +9416,7 @@
         this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
       }
 
-      // 2. Bonus anti-ordnance pop inside 90m: wipes Swarm Missiles, Drift Mines AND 28-HP Siege Torpedoes!
+      // 2. Bonus anti-ordnance pop inside airburst radius: wipes light Swarm/MLRS missiles and chips armored Torpedoes
       for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
         const m = projectiles[mIdx];
         if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
@@ -9424,7 +9424,7 @@
         if (d <= splashR + (m.weapon.interceptRadius || 15)) {
           this._damageInterceptable(
             m,
-            32,
+            18,
             p.owner,
             '#ffb84d',
             m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD',

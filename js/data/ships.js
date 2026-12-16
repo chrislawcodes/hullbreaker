@@ -609,18 +609,18 @@
       radius: 154,
       mass: 3800,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 2100 + 490 Front Armor, AR 40 — balanced for ~2m duels & 1 Cruiser ≈ 2 Frigates)
+      // Survival & 4-Quadrant Shields (Inner Hull 2100 + 440 Front Armor, AR 34 — balanced for ~2m duels & 1 Cruiser ≈ 2 Frigates)
       maxHull: 2100,
       directionalArmor: {
-        front: 490,
-        left: 410,
-        right: 410,
-        rear: 275,
-        armorRating: 40,
+        front: 440,
+        left: 370,
+        right: 370,
+        rear: 250,
+        armorRating: 34,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 220,
-        engineDisableThreshold: 240,
+        mountDisableThreshold: 210,
+        engineDisableThreshold: 230,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -629,11 +629,11 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 400,
-        left: 345,
-        right: 345,
-        rear: 225,
-        rechargePoolPerSec: 45,
+        front: 385,
+        left: 330,
+        right: 330,
+        rear: 220,
+        rechargePoolPerSec: 42,
         downDuration: 6.0,
         highEnginesSpeedMult: 1.28
       },
@@ -665,7 +665,7 @@
       // 12 Classic Capital Broadside Mounts:
       // - 2x Large (L) Independent Port & Starboard Broadside Main Batteries (LMB)
       // - 1x Large (L) Dorsal Capital Tactical Bay (RMB: Gravity Vortex / Repulsor / ECM Jammer)
-      // - 2x Medium (M) Fore-Flank Steady Secondary Batteries (STEADY)
+      // - 2x Medium (M) Fore-Flank Steady Secondary Batteries (STEADY — one per broadside, both dead-ahead)
       // - 1x Medium (M) Aft Dorsal Flak Curtain (AUTO) + 6x Small (S) PD Ring (AUTO)
       mounts: [
         {
@@ -724,8 +724,8 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: -34 * HB.Math.DEG_TO_RAD,
-          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          arcCenter: -52 * HB.Math.DEG_TO_RAD,
+          arcWidth: 112 * HB.Math.DEG_TO_RAD,
           turnRate: 1.55,
           pairId: 'steady_stbd',
           defaultWeapon: 'plasma_battery',
@@ -740,8 +740,8 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: 34 * HB.Math.DEG_TO_RAD,
-          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          arcCenter: 52 * HB.Math.DEG_TO_RAD,
+          arcWidth: 112 * HB.Math.DEG_TO_RAD,
           turnRate: 1.55,
           pairId: 'steady_port',
           defaultWeapon: 'plasma_battery',
