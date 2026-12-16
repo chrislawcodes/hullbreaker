@@ -549,6 +549,12 @@
       if (world.plasmaClouds && world.plasmaClouds.length > 0) {
         this._drawPlasmaClouds(ctx, world.plasmaClouds);
       }
+      if (world.tractorBeams && world.tractorBeams.length > 0) {
+        this._drawTractorBeams(ctx, world.tractorBeams);
+      }
+      if (world.decoys && world.decoys.length > 0) {
+        this._drawWildWeaselDecoys(ctx, world.decoys);
+      }
 
       // Size-tiered 1-split Asteroid Field Terrain
       if (world.asteroids && world.asteroids.length > 0) {
@@ -3553,10 +3559,12 @@
           (sl.def.fireMode === 'vortex' ||
             sl.def.fireMode === 'cone' ||
             sl.def.fireMode === 'cone_wave' ||
-            sl.def.fireMode === 'ecm' ||
+            sl.def.fireMode === 'decoy' ||
+            sl.def.fireMode === 'tractor' ||
             sl.def.id === 'gravity_vortex' ||
             sl.def.id === 'repulsor_cone' ||
-            sl.def.id === 'ecm_jammer')
+            sl.def.id === 'wild_weasel' ||
+            sl.def.id === 'tractor_beam')
       );
       const isMineWep = Boolean(sl.def && (sl.def.fireMode === 'mine' || sl.def.id === 'drift_mine'));
       const isLanceWep = Boolean(
@@ -7850,6 +7858,146 @@
         ctx.arc(0, 0, 8.5 + Math.sin(spin * 4) * 1.4, 0, HB.Math.TWO_PI);
         ctx.fill();
 
+        ctx.restore();
+      }
+    }
+
+    /** Render Wild Weasel Holo-Decoy Shuttles (shimmering wireframe echo + pulsing lure ring + HP arc) */
+    _drawWildWeaselDecoys(ctx, decoys) {
+      for (let i = 0; i < decoys.length; i++) {
+        const dec = decoys[i];
+        if (!dec || !dec.alive || !dec.body) continue;
+        const x = dec.body.x;
+        const y = dec.body.y;
+        const ang = dec.body.angle || 0;
+        const r = dec.body.radius || 34;
+        const fade = HB.Math.clamp(dec.life / 0.7, 0.15, 1.0);
+        const pulse = 0.72 + 0.28 * Math.sin(dec.phase * 2.4);
+        const hpFrac = HB.Math.clamp((dec.hp || 0) / Math.max(1, dec.maxHp || 1), 0, 1);
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Outer pulsing lure beacon ring
+        ctx.strokeStyle =
+          dec.hitFlash > 0
+            ? `rgba(255, 255, 255, ${(0.9 * fade).toFixed(3)})`
+            : `rgba(56, 242, 216, ${(0.34 * pulse * fade).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (1.28 + 0.08 * Math.sin(dec.phase * 1.8)), dec.phase * 0.4, dec.phase * 0.4 + HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // HP arc around decoy core
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.75 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, -Math.PI * 0.5, -Math.PI * 0.5 + HB.Math.TWO_PI * hpFrac);
+        ctx.stroke();
+
+        // Holographic mini-cruiser echo silhouette
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(56, 242, 216, ${(0.22 * pulse * fade).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(186, 255, 244, ${(0.88 * fade).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.78, 0);
+        ctx.lineTo(r * 0.18, -r * 0.34);
+        ctx.lineTo(-r * 0.62, -r * 0.44);
+        ctx.lineTo(-r * 0.76, -r * 0.16);
+        ctx.lineTo(-r * 0.76, r * 0.16);
+        ctx.lineTo(-r * 0.62, r * 0.44);
+        ctx.lineTo(r * 0.18, r * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Holographic emitter core + scanlines
+        ctx.fillStyle = `rgba(255, 246, 204, ${(0.92 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.2, 0, HB.Math.TWO_PI);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    /** Render active Capital Tractor Beams (glowing emerald-cyan lock beam + animated sliding hold rings) */
+    _drawTractorBeams(ctx, tractorBeams) {
+      for (let i = 0; i < tractorBeams.length; i++) {
+        const tb = tractorBeams[i];
+        if (!tb || !tb.owner || !tb.owner.alive || !tb.target || !tb.target.alive) continue;
+        const sx = tb.slot && typeof tb.owner.getMountMuzzleWorldPos === 'function'
+          ? tb.owner.getMountMuzzleWorldPos(tb.slot).x
+          : tb.owner.body.x;
+        const sy = tb.slot && typeof tb.owner.getMountMuzzleWorldPos === 'function'
+          ? tb.owner.getMountMuzzleWorldPos(tb.slot).y
+          : tb.owner.body.y;
+        const ex = tb.target.body.x;
+        const ey = tb.target.body.y;
+        const dx = ex - sx;
+        const dy = ey - sy;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const ang = Math.atan2(dy, dx);
+        const fade = HB.Math.clamp(tb.life / 0.45, 0.2, 1.0);
+
+        ctx.save();
+        // Outer translucent emerald corridor cone
+        const nx = -dy / dist;
+        const ny = dx / dist;
+        const endHalfW = Math.min(44, (tb.target.body.radius || 32) * 0.55);
+        ctx.fillStyle = `rgba(52, 211, 153, ${(0.14 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sx + nx * 6, sy + ny * 6);
+        ctx.lineTo(ex + nx * endHalfW, ey + ny * endHalfW);
+        ctx.lineTo(ex - nx * endHalfW, ey - ny * endHalfW);
+        ctx.lineTo(sx - nx * 6, sy - ny * 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Central glowing tractor beam
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.72 * fade).toFixed(3)})`;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(209, 250, 229, ${(0.88 * fade).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Animated rings sliding from target back toward the Cruiser
+        const ringCount = Math.max(4, Math.min(9, Math.floor(dist / 78)));
+        ctx.strokeStyle = `rgba(110, 231, 183, ${(0.78 * fade).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        for (let rIdx = 0; rIdx < ringCount; rIdx++) {
+          const t = ((rIdx / ringCount) - ((tb.phase * 0.24) % 1) + 1) % 1;
+          const rx = sx + dx * t;
+          const ry = sy + dy * t;
+          const halfH = HB.Math.lerp(7, endHalfW * 0.92, t);
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, Math.max(3, halfH * 0.28), halfH, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Target lock ring
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.65 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(ex, ey, (tb.target.body.radius || 36) + 10, tb.phase, tb.phase + HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.restore();
       }
     }

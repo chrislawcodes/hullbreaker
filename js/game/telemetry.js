@@ -9,7 +9,14 @@
   const TIMELINE_INTERVAL_SEC = 5.0;
   const DIST_SAMPLE_INTERVAL_SEC = 0.25;
   const GITHUB_REPO = 'chrislawcodes/hullbreaker';
-  const BUILD_TAG = '2026-12-16-base-hulls-v1';
+
+  function getVersionInfo() {
+    const v = HB.VERSION || {};
+    return {
+      version: v.semver || '0.15.0',
+      build: v.tag || 'v0.15.0'
+    };
+  }
 
   function round1(v) {
     return Math.round((Number(v) || 0) * 10) / 10;
@@ -263,11 +270,13 @@
           ? global.location.hostname || global.location.protocol || 'local'
           : 'local';
 
+      const verInfo = getVersionInfo();
       this.active = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         id: `m_${now}_${randTag}`,
         recordedAt: new Date(now).toISOString(),
-        build: BUILD_TAG,
+        version: verInfo.version,
+        build: verInfo.build,
         host,
         mode: ctx.campaignActive ? 'campaign' : 'skirmish',
         gameMode: ctx.gameMode || 'dogfight',
@@ -956,9 +965,11 @@
 
     exportAllPayload() {
       const logs = safeStorageGet();
+      const verInfo = getVersionInfo();
       return {
         exportedAt: new Date().toISOString(),
-        build: BUILD_TAG,
+        version: verInfo.version,
+        build: verInfo.build,
         matchCount: logs.length,
         matches: logs
       };
@@ -993,7 +1004,8 @@
             ? `${m.enemies[0].shipClass} (${m.enemies[0].presetId || m.enemies[0].factionId})`
             : `${m.enemies.length}x hostiles`
           : 'hostiles';
-      const title = `[Playtest] ${m.player.shipClass} (${m.player.presetId || m.player.factionId}) vs ${enemySummary} — ${m.outcome} (${m.durationSec}s)`;
+      const verTag = m.version ? `v${m.version}` : m.build || 'dev';
+      const title = `[Playtest ${verTag}] ${m.player.shipClass} (${m.player.presetId || m.player.factionId}) vs ${enemySummary} — ${m.outcome} (${m.durationSec}s)`;
       // Keep issue URL safely under browser GET limits (~5,500 chars) by trimming dense timeline if large
       const compact = Object.assign({}, m);
       if (compact.timeline && compact.timeline.length > 16) {
@@ -1001,7 +1013,7 @@
         compact.timeline = compact.timeline.filter((_, idx) => idx % step === 0 || idx === compact.timeline.length - 1);
       }
       const noteBlock = m.note ? `**Player Feedback:**\n${m.note}\n\n` : `**Player Feedback:**\n_(add notes here)_\n\n`;
-      const body = `${noteBlock}**Match Summary:** ${m.outcome} in \`${m.durationSec}s\` | \`${m.player.factionId} ${m.player.shipClass}\` (${m.player.endHullPct}% hull left) vs ${enemySummary} | Avg dist \`${m.pacing.avgCombatDistM}m\`\n\n<details>\n<summary>Combat Telemetry JSON (${m.id})</summary>\n\n\`\`\`json\n${JSON.stringify(compact)}\n\`\`\`\n</details>`;
+      const body = `${noteBlock}**Match Summary (${verTag}):** ${m.outcome} in \`${m.durationSec}s\` | \`${m.player.factionId} ${m.player.shipClass}\` (${m.player.endHullPct}% hull left) vs ${enemySummary} | Avg dist \`${m.pacing.avgCombatDistM}m\`\n\n<details>\n<summary>Combat Telemetry JSON (${m.id})</summary>\n\n\`\`\`json\n${JSON.stringify(compact)}\n\`\`\`\n</details>`;
       return `https://github.com/${GITHUB_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
     }
   }

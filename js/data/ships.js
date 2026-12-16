@@ -2006,11 +2006,11 @@
       id: 'photon_flagship',
       label: 'PHOTON FLAGSHIP',
       role: 'Torpedo Line Ship',
-      summary: 'Broadside Photon Torpedoes (LMB) · ECM Jammer (RMB) · Twin Heavy Rotaries · Flak + 6x PD',
+      summary: 'Broadside Photon Torpedoes (LMB) · Wild Weasel (RMB) · Twin Heavy Rotaries · Flak + 6x PD',
       mounts: {
         broad_port: { weaponId: 'photon_torpedo', group: 'primary' },
         broad_stbd: { weaponId: 'photon_torpedo', group: 'primary' },
-        dorsal_mid: { weaponId: 'ecm_jammer', group: 'secondary' },
+        dorsal_mid: { weaponId: 'wild_weasel', group: 'secondary' },
         steady_port: { weaponId: 'heavy_rotary', group: 'steady' },
         steady_stbd: { weaponId: 'heavy_rotary', group: 'steady' },
         flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
@@ -2048,11 +2048,11 @@
       id: 'siege_mortar',
       label: 'SIEGE MORTAR',
       role: 'Area Bombard',
-      summary: 'Broadside Plasma Mortars (LMB) · Gravity Vortex (RMB) · Twin Plasma Batteries · Flak + 6x PD',
+      summary: 'Broadside Plasma Mortars (LMB) · Tractor Beam (RMB) · Twin Plasma Batteries · Flak + 6x PD',
       mounts: {
         broad_port: { weaponId: 'plasma_mortar', group: 'primary' },
         broad_stbd: { weaponId: 'plasma_mortar', group: 'primary' },
-        dorsal_mid: { weaponId: 'gravity_vortex', group: 'secondary' },
+        dorsal_mid: { weaponId: 'tractor_beam', group: 'secondary' },
         steady_port: { weaponId: 'plasma_battery', group: 'steady' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
         flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
@@ -2064,6 +2064,27 @@
         pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
+    },
+    ion_sovereign: {
+      id: 'ion_sovereign',
+      label: 'ION SOVEREIGN',
+      role: 'System-Fry Flagship',
+      summary: 'Broadside Mass Drivers (LMB) · Capital Ion Disruptor (RMB) · Twin Cutting Beams · Flak + 6x PD',
+      mounts: {
+        broad_port: { weaponId: 'mass_driver', group: 'primary' },
+        broad_stbd: { weaponId: 'mass_driver', group: 'primary' },
+        dorsal_mid: { weaponId: 'capital_ion', group: 'secondary' },
+        steady_port: { weaponId: 'channeled_laser', group: 'steady' },
+        steady_stbd: { weaponId: 'channeled_laser', group: 'steady' },
+        flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     }
   };
 

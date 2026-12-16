@@ -283,11 +283,15 @@
       // Active per-quadrant thermal DoT burns (Thermite Torpedo, Plasma Jet)
       this.quadBurns = { front: null, left: null, right: null, rear: null };
 
-      // Pending instant Arc Emitter, Repulsor Wave, Particle Lance & ECM Jammer discharges resolved by Game on the same fixed tick
+      // Pending instant Arc, Cone, Lance, Wild Weasel Decoy, Capital Ion & Tractor discharges resolved by Game
       this.pendingArcDischarges = [];
       this.pendingConeDischarges = [];
       this.pendingLanceDischarges = [];
       this.pendingEcmDischarges = [];
+      this.pendingDecoyLaunches = [];
+      this.pendingCapitalIonDischarges = [];
+      this.pendingTractorLocks = [];
+      this.tractorLockedTimer = 0;
       this.ecmJammedTimer = 0;
       this.ecmPulseAnimTimer = 0;
       this.cloaked = false;
@@ -868,7 +872,7 @@
     }
 
     isSlotReadyToFire(slot) {
-      if (!slot || slot.offline || slot.charge || (slot.reloadTimer || 0) > 0) return false;
+      if (!slot || slot.offline || (slot.ionFriedTimer || 0) > 0 || slot.charge || (slot.reloadTimer || 0) > 0) return false;
       if (slot.def && (slot.def.fireMode === 'cloak' || slot.def.isCloak)) {
         return this.cloaked || (slot.cooldownTimer || 0) <= 0;
       }
@@ -1083,6 +1087,37 @@
       if (!wasDisrupted && effects) {
         effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 10, 'DISRUPTED', '#62e8ff', 0.92);
       }
+    }
+
+    /** Temporarily fry 1 active weapon mount (preferring hit facing / primary-secondary banks) via Capital Ion Disruptor */
+    applyCapitalIonMountFry(arcKey, durationSec, effects) {
+      if (!this.alive || !durationSec || durationSec <= 0 || !Array.isArray(this.weapons)) return null;
+      const candidates = [];
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (!sl || sl.offline || (sl.ionFriedTimer || 0) > 0.2) continue;
+        if (sl.controlGroup === 'auto') continue;
+        const prio =
+          (sl.armorArc === arcKey ? 4 : 0) +
+          (sl.controlGroup === 'primary' ? 3 : sl.controlGroup === 'secondary' ? 2 : 1);
+        candidates.push({ sl, prio });
+      }
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => b.prio - a.prio);
+      const picked = candidates[0].sl;
+      picked.ionFriedTimer = Math.max(picked.ionFriedTimer || 0, durationSec);
+      this._clearSlotChannels(picked);
+      if (effects) {
+        const lbl = (picked.mount && picked.mount.label) || (picked.def && picked.def.shortName) || 'WEAPON';
+        effects.spawnCallout(
+          this.body.x,
+          this.body.y - this.body.radius - 26,
+          `${lbl} FRIED!`,
+          '#c084fc',
+          1.08
+        );
+      }
+      return picked.mount ? picked.mount.id : picked.weaponId;
     }
 
     /**
@@ -2393,7 +2428,7 @@
     /** Fire a specific weapon slot (all weapons cost 0 Reactor EN) */
     tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
       const slot = this.weapons[slotIndex];
-      if (!slot || slot.charge || slot.offline || (slot.reloadTimer || 0) > 0) return false;
+      if (!slot || slot.charge || slot.offline || (slot.ionFriedTimer || 0) > 0 || (slot.reloadTimer || 0) > 0) return false;
 
       const weaponDef = slot.def;
       const cdMult = this.getWeaponCooldownMult();
@@ -2491,6 +2526,49 @@
 
       if (this.cloaked) {
         this.breakCloak('AMBUSH', effects, audio, camera);
+      }
+
+      if (weaponDef.fireMode === 'decoy' || weaponDef.isDecoy) {
+        slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
+        this.pendingDecoyLaunches.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'capital_ion' || weaponDef.isCapitalIon) {
+        slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
+        if (weaponDef.recoilImpulse > 0) {
+          this.body.applyImpulse(
+            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
+            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
+          );
+        }
+        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
+        this.pendingCapitalIonDischarges.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
+      if (weaponDef.fireMode === 'tractor' || weaponDef.isTractor) {
+        slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
+        this.pendingTractorLocks.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
       }
 
       if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
@@ -2876,6 +2954,17 @@
       }
       if (this.disruptedTimer > 0) {
         this.disruptedTimer = Math.max(0, this.disruptedTimer - dt);
+      }
+      if (this.tractorLockedTimer > 0) {
+        this.tractorLockedTimer = Math.max(0, this.tractorLockedTimer - dt);
+      }
+      if (Array.isArray(this.weapons)) {
+        for (let wi = 0; wi < this.weapons.length; wi++) {
+          const sl = this.weapons[wi];
+          if (sl && (sl.ionFriedTimer || 0) > 0) {
+            sl.ionFriedTimer = Math.max(0, sl.ionFriedTimer - dt);
+          }
+        }
       }
       if (this.ecmJammedTimer > 0) {
         this.ecmJammedTimer = Math.max(0, this.ecmJammedTimer - dt);
@@ -3412,7 +3501,7 @@
 
       for (let i = 0; i < this.weapons.length; i++) {
         const slot = this.weapons[i];
-        if (slot.offline) {
+        if (slot.offline || (slot.ionFriedTimer || 0) > 0) {
           this._clearSlotChannels(slot);
           continue;
         }
@@ -3456,7 +3545,7 @@
           slot.canBearOnCursor = true;
         }
 
-        if (slot.def && (slot.def.isEcm || slot.def.isCloak)) {
+        if (slot.def && (slot.def.isEcm || slot.def.isCloak || slot.def.isDecoy)) {
           canFireOnAim = true;
         }
         let wantsFire =

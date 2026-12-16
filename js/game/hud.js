@@ -65,9 +65,10 @@
   const ENEMY_CRUISER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Mass Driver + Vortex)' },
-    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torp + ECM)' },
+    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torp + Wild Weasel)' },
     { value: 'lance_command', label: 'Lance Command (Heavy Lance + Repulsor)' },
-    { value: 'siege_mortar', label: 'Siege Mortar (Plasma Mortar + Vortex)' },
+    { value: 'siege_mortar', label: 'Siege Mortar (Plasma Mortar + Tractor Beam)' },
+    { value: 'ion_sovereign', label: 'Ion Sovereign (Mass Driver + Capital Ion)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -321,11 +322,13 @@
       w.id === 'swarm_missile' ||
       w.id === 'gravity_vortex' ||
       w.id === 'repulsor_cone' ||
-      w.id === 'ecm_jammer' ||
+      w.id === 'wild_weasel' ||
+      w.id === 'tractor_beam' ||
       w.id === 'drift_mine' ||
       w.isCloak ||
       w.isMine ||
-      w.isEcm ||
+      w.isDecoy ||
+      w.isTractor ||
       w.isVortexLauncher ||
       w.fireMode === 'cone_wave'
     ) {
@@ -2054,6 +2057,11 @@
       this.elBtnCloseLogs = document.getElementById('btn-close-logs');
       this.elLogsPopover = document.getElementById('logs-popover');
       this.elTopbarLogsCount = document.getElementById('topbar-logs-count');
+      this.elTopbarVersionTag = document.getElementById('topbar-version-tag');
+      if (this.elTopbarVersionTag && HB.VERSION) {
+        this.elTopbarVersionTag.textContent = `v${HB.VERSION.semver}`;
+        this.elTopbarVersionTag.title = `Build ${HB.VERSION.tag} (${HB.VERSION.date})`;
+      }
       this.elTopbarLogsDirDot = document.getElementById('topbar-logs-dir-dot');
       this.elLogsFolderBadge = document.getElementById('logs-folder-badge');
       this.elLogsFolderLabel = document.getElementById('logs-folder-label');

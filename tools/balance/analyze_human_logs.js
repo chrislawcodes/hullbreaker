@@ -50,6 +50,7 @@ function parseArgs(argv) {
     paths: [],
     hull: null,
     mode: null,
+    version: null,
     build: null,
     since: null,
     asJson: false
@@ -59,11 +60,12 @@ function parseArgs(argv) {
     if (arg === '--json') opts.asJson = true;
     else if (arg === '--hull' && argv[i + 1]) opts.hull = argv[++i].toLowerCase();
     else if (arg === '--mode' && argv[i + 1]) opts.mode = argv[++i].toLowerCase();
+    else if (arg === '--version' && argv[i + 1]) opts.version = argv[++i].toLowerCase().replace(/^v/, '');
     else if (arg === '--build' && argv[i + 1]) opts.build = argv[++i].toLowerCase();
     else if (arg === '--since' && argv[i + 1]) opts.since = argv[++i];
     else if (arg === '-h' || arg === '--help') {
       console.log(
-        'Usage: node tools/balance/analyze_human_logs.js <folder-or-file> [more...] [--hull Frigate] [--mode skirmish] [--build tag] [--since YYYY-MM-DD] [--json]'
+        'Usage: node tools/balance/analyze_human_logs.js <folder-or-file> [more...] [--hull Frigate] [--mode skirmish] [--version 0.15.0] [--build tag] [--since YYYY-MM-DD] [--json]'
       );
       process.exit(0);
     } else if (!arg.startsWith('--')) {
@@ -170,6 +172,10 @@ function filterMatches(matches, opts) {
     if (opts.mode && String(m.mode || '').toLowerCase() !== opts.mode) {
       return false;
     }
+    if (opts.version) {
+      const mv = String(m.version || m.build || '').toLowerCase();
+      if (!mv.includes(opts.version)) return false;
+    }
     if (opts.build && !String(m.build || '').toLowerCase().includes(opts.build)) {
       return false;
     }
@@ -218,6 +224,7 @@ function buildReport(matches, meta) {
   let cloakAmbushesTotal = 0;
   let cloakDisruptedTotal = 0;
 
+  const byVersion = Object.create(null);
   const byHull = Object.create(null);
   const byMatchup = Object.create(null);
   const dealtByWeapon = Object.create(null);
@@ -232,6 +239,12 @@ function buildReport(matches, meta) {
   const signals = [];
 
   for (const m of matches) {
+    const verKey = m.version ? `v${m.version}` : m.build || 'legacy';
+    if (!byVersion[verKey]) byVersion[verKey] = { n: 0, wins: 0, durSum: 0 };
+    byVersion[verKey].n += 1;
+    if (m.outcome === 'VICTORY') byVersion[verKey].wins += 1;
+    byVersion[verKey].durSum += m.durationSec || 0;
+
     if (m.build) builds.add(m.build);
     if (m.outcome === 'VICTORY') wins += 1;
     else if (m.outcome === 'DISENGAGED') disengaged += 1;
@@ -427,6 +440,7 @@ function buildReport(matches, meta) {
       cloakAmbushesTotal,
       cloakDisruptedTotal
     },
+    byVersion,
     byHull,
     byMatchup,
     dealtByWeapon,
@@ -476,6 +490,15 @@ function printTextReport(r) {
         ? ` | Cloak: ${r.controls.cloakEngagesTotal} engages, ${r.controls.cloakAmbushesTotal} ambushes, ${r.controls.cloakDisruptedTotal} disrupted`
         : '')
   );
+
+  if (r.byVersion && Object.keys(r.byVersion).length > 0) {
+    console.log('\n--- By Game Version ---');
+    for (const [ver, bv] of Object.entries(r.byVersion)) {
+      console.log(
+        `  ${ver.padEnd(28)} n=${String(bv.n).padEnd(3)} WR=${pct(bv.wins, bv.n).padEnd(6)} dur=${(bv.durSum / bv.n).toFixed(1)}s`
+      );
+    }
+  }
 
   console.log('\n--- By Player Hull & Faction ---');
   for (const [key, bh] of Object.entries(r.byHull).sort((a, b) => b[1].n - a[1].n)) {

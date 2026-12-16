@@ -369,6 +369,8 @@
         projectiles: [],
         vortices: [],
         plasmaClouds: [],
+        decoys: [],
+        tractorBeams: [],
         effects: this.effects,
         gravitySources: []
       };
@@ -3246,6 +3248,10 @@
       this.world.vortices.length = 0;
       if (this.world.plasmaClouds) this.world.plasmaClouds.length = 0;
       else this.world.plasmaClouds = [];
+      if (this.world.decoys) this.world.decoys.length = 0;
+      else this.world.decoys = [];
+      if (this.world.tractorBeams) this.world.tractorBeams.length = 0;
+      else this.world.tractorBeams = [];
       this.world.ships.length = 0;
       this.world.ais.length = 0;
       this.world.asteroids = [];
@@ -7947,8 +7953,9 @@
         }
       }
 
-      // Active Gravity Vortices & Planetary Upper Atmosphere drag apply forces BEFORE ship integration
+      // Active Gravity Vortices, Tractor Beams & Planetary Upper Atmosphere drag apply forces BEFORE ship integration
       this._updateVortices(dt);
+      this._updateTractorBeams(dt);
       this._updatePlanetAtmosphere(dt);
 
       // Update all ships (force-based physics, Newtonian gravity wells, space glide, unified reactor, turrets)
@@ -8003,6 +8010,8 @@
       this._updateActiveTethers(dt);
       this._updateConeDischarges();
       this._updateEcmDischarges();
+      this._updateWildWeaselDecoys(dt);
+      this._updateCapitalIonDischarges();
       this._updateCloakStealth(dt);
       this._updateArcDischarges();
 
@@ -9545,6 +9554,416 @@
       }
     }
 
+    /** Wild Weasel Holo-Decoy Shuttles: sensor-flare cloaked ships, hijack hostile torpedoes/missiles & lure fire */
+    _updateWildWeaselDecoys(dt) {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      if (!this.world.decoys) this.world.decoys = [];
+      const decoys = this.world.decoys;
+
+      // 1. Spawn newly launched decoys
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive || !ship.pendingDecoyLaunches || ship.pendingDecoyLaunches.length === 0) {
+          continue;
+        }
+        while (ship.pendingDecoyLaunches.length > 0) {
+          const req = ship.pendingDecoyLaunches.shift();
+          const w = req.weaponDef || {};
+          const slot = req.slot;
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const origin = slot ? ship.getMountMuzzleWorldPos(slot) : { x: ship.body.x, y: ship.body.y };
+          const launchSpd = w.decoySpeed || 235;
+          const life = w.decoyDuration || 5.5;
+          const hp = w.decoyHp || 220;
+          const radius = w.decoyRadius || 36;
+          const pullRadius = w.decoyPullRadius || 920;
+          const revealRadius = w.decoyRevealRadius || 820;
+
+          const dec = {
+            id: `decoy_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+            alive: true,
+            isDecoy: true,
+            owner: ship,
+            team: ship.team,
+            hp,
+            maxHp: hp,
+            life,
+            maxLife: life,
+            pullRadius,
+            hitFlash: 0,
+            phase: 0,
+            scale: Math.max(2.2, (ship.def && ship.def.scale ? ship.def.scale * 0.42 : 3.2)),
+            body: {
+              x: origin.x + Math.cos(aimAngle) * 28,
+              y: origin.y + Math.sin(aimAngle) * 28,
+              vx: (ship.body ? ship.body.vx * 0.45 : 0) + Math.cos(aimAngle) * launchSpd,
+              vy: (ship.body ? ship.body.vy * 0.45 : 0) + Math.sin(aimAngle) * launchSpd,
+              angle: aimAngle,
+              radius
+            }
+          };
+          decoys.push(dec);
+
+          if (this.effects) {
+            this.effects.spawnRing(origin.x, origin.y, 16, 150, '#38f2d8', 0.42, 2.4);
+          }
+          if (this.audio && typeof this.audio.playEcmPulse === 'function') {
+            this.audio.playEcmPulse(origin.x, origin.y, this.camera);
+          }
+
+          // Immediate launch sensor flare: expose cloaked ships within revealRadius
+          let exposed = 0;
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const target = ships[tIdx];
+            if (!target || !target.alive || target.team === ship.team || !target.cloaked) continue;
+            if (HB.Math.dist(ship.body.x, ship.body.y, target.body.x, target.body.y) <= revealRadius) {
+              if (typeof target.breakCloak === 'function') {
+                target.breakCloak('ECM', this.effects, this.audio, this.camera);
+              }
+              exposed += 1;
+            }
+          }
+
+          // Immediately redirect hostile homing missiles & torpedoes within pullRadius to the decoy
+          let lured = 0;
+          for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
+            const pr = projectiles[pIdx];
+            if (!pr || !pr.alive || pr.team === ship.team) continue;
+            if (!pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
+            if (HB.Math.dist(dec.body.x, dec.body.y, pr.x, pr.y) <= pullRadius) {
+              pr.target = dec;
+              lured += 1;
+            }
+          }
+
+          if (ship.isPlayer && this.effects) {
+            const msg =
+              exposed > 0
+                ? 'WILD WEASEL · CLOAK EXPOSED!'
+                : lured > 0
+                  ? `WILD WEASEL · ${lured} LOCKS LURED`
+                  : 'WILD WEASEL DEPLOYED';
+            this.effects.spawnCallout(ship.body.x, ship.body.y - (ship.body.radius || 90) - 22, msg, '#38f2d8', 1.12);
+          }
+        }
+      }
+
+      // 2. Tick active decoys: coast with smooth drag & continuously hijack nearby hostile homing ordnance
+      for (let i = decoys.length - 1; i >= 0; i--) {
+        const dec = decoys[i];
+        dec.life -= dt;
+        dec.phase += dt * 5.2;
+        if (dec.hitFlash > 0) dec.hitFlash = Math.max(0, dec.hitFlash - dt);
+        if (!dec.alive || dec.life <= 0) {
+          dec.alive = false;
+          if (this.effects) {
+            this.effects.spawnRing(dec.body.x, dec.body.y, 10, 52, '#38f2d8', 0.25, 1.8);
+          }
+          decoys.splice(i, 1);
+          continue;
+        }
+        const drag = Math.exp(-0.55 * dt);
+        dec.body.vx *= drag;
+        dec.body.vy *= drag;
+        dec.body.x += dec.body.vx * dt;
+        dec.body.y += dec.body.vy * dt;
+
+        // Continuously lure hostile homing projectiles within pullRadius
+        for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
+          const pr = projectiles[pIdx];
+          if (!pr || !pr.alive || pr.team === dec.team) continue;
+          if (!pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
+          if (pr.target === dec) continue;
+          if (HB.Math.dist(dec.body.x, dec.body.y, pr.x, pr.y) <= dec.pullRadius) {
+            pr.target = dec;
+          }
+        }
+      }
+    }
+
+    /** Capital Ion Disruptor: shield-blocked 920m capital lightning lance that fries an exposed mount + chains 1 hop */
+    _updateCapitalIonDischarges() {
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      const hasLOS = (x1, y1, x2, y2) =>
+        !(
+          (asteroids &&
+            asteroids.length > 0 &&
+            HB.AsteroidUtils &&
+            HB.AsteroidUtils.segmentBlockedByAsteroid(x1, y1, x2, y2, asteroids)) ||
+          (planets &&
+            planets.length > 0 &&
+            HB.PlanetUtils &&
+            HB.PlanetUtils.segmentBlockedByPlanet(x1, y1, x2, y2, planets))
+        );
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive || !ship.pendingCapitalIonDischarges || ship.pendingCapitalIonDischarges.length === 0) {
+          continue;
+        }
+
+        while (ship.pendingCapitalIonDischarges.length > 0) {
+          const req = ship.pendingCapitalIonDischarges.shift();
+          const w = req.weaponDef || {};
+          const slot = req.slot;
+          const origin = slot ? ship.getMountMuzzleWorldPos(slot) : { x: ship.body.x, y: ship.body.y };
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const range = w.range || 920;
+          const cone = w.arcConeHalfAngle || 28 * HB.Math.DEG_TO_RAD;
+          const boltLife = w.arcDuration || 0.32;
+
+          if (this.effects) {
+            this.effects.spawnMuzzleFlash(origin.x, origin.y, aimAngle, w.color || '#a855f7', w.muzzleFlashSize || 28);
+          }
+          if (this.audio && typeof this.audio.playArcDischarge === 'function') {
+            this.audio.playArcDischarge(ship.def.scale || 1, origin.x, origin.y, this.camera);
+          }
+
+          let bestTarget = null;
+          let bestScore = Infinity;
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const cand = ships[tIdx];
+            if (!cand || !cand.alive || cand.team === ship.team) continue;
+            const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
+            const effRange = range + (cand.body ? cand.body.radius : 40);
+            if (d > effRange) continue;
+            const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
+            const angErr = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
+            if (angErr > cone) continue;
+            if (!hasLOS(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
+            const score = angErr * 320 + d * 0.25;
+            if (score < bestScore) {
+              bestScore = score;
+              bestTarget = cand;
+            }
+          }
+
+          if (!bestTarget) {
+            const missX = origin.x + Math.cos(aimAngle) * Math.min(range * 0.65, 520);
+            const missY = origin.y + Math.sin(aimAngle) * Math.min(range * 0.65, 520);
+            if (this.effects && typeof this.effects.spawnLightningBolt === 'function') {
+              this.effects.spawnLightningBolt(origin.x, origin.y, missX, missY, '#a855f7', '#f3e8ff', 0.22, 4.8, false);
+            }
+            continue;
+          }
+
+          const applyCapitalIonHit = (srcX, srcY, target, dmgMult, boltW) => {
+            const toSrc = Math.atan2(srcY - target.body.y, srcX - target.body.x);
+            const shieldUp =
+              typeof target.isShieldUpFacingPoint === 'function'
+                ? target.isShieldUpFacingPoint(srcX, srcY)
+                : Boolean(target.shieldActive);
+            const contactR = shieldUp ? target.def.shieldRadius : target.body.radius;
+            const hitX = target.body.x + Math.cos(toSrc) * contactR;
+            const hitY = target.body.y + Math.sin(toSrc) * contactR;
+            const len = Math.max(1, HB.Math.dist(srcX, srcY, hitX, hitY));
+            const dirX = (hitX - srcX) / len;
+            const dirY = (hitY - srcY) / len;
+
+            if (this.effects && typeof this.effects.spawnLightningBolt === 'function') {
+              this.effects.spawnLightningBolt(srcX, srcY, hitX, hitY, '#a855f7', '#f3e8ff', boltLife, boltW, false);
+            }
+
+            if (target.cloaked && typeof target.breakCloak === 'function') {
+              target.breakCloak('HIT', this.effects, this.audio, this.camera);
+            }
+
+            const res = this._resolveDirectHit(ship, w, target, hitX, hitY, dirX, dirY, (w.damage || 55) * dmgMult, 0);
+            if (res && !res.blocked && target.alive) {
+              const frySec = w.ionDisableMountSec || 5.5;
+              const hitArc =
+                res.armorArc ||
+                (typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(hitX, hitY) : 'front');
+              if (typeof target.applyCapitalIonMountFry === 'function') {
+                target.applyCapitalIonMountFry(hitArc, frySec, this.effects);
+              }
+              if (this.effects) {
+                this.effects.spawnRing(hitX, hitY, 10, 68, '#a855f7', 0.34, 2.8);
+              }
+              if (ship.isPlayer || target.isPlayer) {
+                this.camera.addShake(0.24);
+              }
+            } else if (res && res.blocked && this.effects) {
+              this.effects.spawnCallout(hitX, hitY - 14, 'ION BLOCKED', '#60a5fa', 0.9);
+            }
+            return { hitX, hitY, blocked: Boolean(res && res.blocked) };
+          };
+
+          const primaryRes = applyCapitalIonHit(origin.x, origin.y, bestTarget, 1.0, 5.8);
+
+          // Secondary capital chain hop (up to 1 nearby exposed hostile within 270m)
+          if (!primaryRes.blocked && (w.arcChainCount || 0) > 0) {
+            const chainR = w.arcChainRange || 270;
+            let chainTarget = null;
+            let bestChainD = Infinity;
+            for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+              const cand = ships[tIdx];
+              if (!cand || !cand.alive || cand.team === ship.team || cand === bestTarget) continue;
+              const d = HB.Math.dist(primaryRes.hitX, primaryRes.hitY, cand.body.x, cand.body.y);
+              if (d <= chainR && d < bestChainD && hasLOS(primaryRes.hitX, primaryRes.hitY, cand.body.x, cand.body.y)) {
+                bestChainD = d;
+                chainTarget = cand;
+              }
+            }
+            if (chainTarget) {
+              applyCapitalIonHit(primaryRes.hitX, primaryRes.hitY, chainTarget, 0.72, 4.0);
+            }
+          }
+        }
+      }
+    }
+
+    /** Capital Tractor Beam: locks onto a target within 760m, arrests relative drift & holds them in broadside range */
+    _updateTractorBeams(dt) {
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+      if (!this.world.tractorBeams) this.world.tractorBeams = [];
+      const beams = this.world.tractorBeams;
+
+      const hasLOS = (x1, y1, x2, y2) =>
+        !(
+          (asteroids &&
+            asteroids.length > 0 &&
+            HB.AsteroidUtils &&
+            HB.AsteroidUtils.segmentBlockedByAsteroid(x1, y1, x2, y2, asteroids)) ||
+          (planets &&
+            planets.length > 0 &&
+            HB.PlanetUtils &&
+            HB.PlanetUtils.segmentBlockedByPlanet(x1, y1, x2, y2, planets))
+        );
+
+      // 1. Spawn new tractor locks
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive || !ship.pendingTractorLocks || ship.pendingTractorLocks.length === 0) {
+          continue;
+        }
+        while (ship.pendingTractorLocks.length > 0) {
+          const req = ship.pendingTractorLocks.shift();
+          const w = req.weaponDef || {};
+          const slot = req.slot;
+          const origin = slot ? ship.getMountMuzzleWorldPos(slot) : { x: ship.body.x, y: ship.body.y };
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const range = w.range || 760;
+          const cone = w.tractorConeHalfAngle || 38 * HB.Math.DEG_TO_RAD;
+
+          let bestTarget = null;
+          let bestScore = Infinity;
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const cand = ships[tIdx];
+            if (!cand || !cand.alive || cand.team === ship.team || cand.cloaked) continue;
+            const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
+            if (d > range + (cand.body ? cand.body.radius : 40)) continue;
+            const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
+            const angErr = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
+            if (angErr > cone) continue;
+            if (!hasLOS(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
+            const score = angErr * 280 + d * 0.2;
+            if (score < bestScore) {
+              bestScore = score;
+              bestTarget = cand;
+            }
+          }
+
+          if (!bestTarget) {
+            // Refund half cooldown on clean whiff so it never feels punishing
+            if (slot) slot.cooldownTimer *= 0.45;
+            if (ship.isPlayer && this.effects) {
+              this.effects.spawnCallout(ship.body.x, ship.body.y - (ship.body.radius || 90) - 20, 'NO TRACTOR LOCK', '#94a3b8', 0.85);
+            }
+            continue;
+          }
+
+          // Replace any existing tractor beam owned by this ship
+          for (let bIdx = beams.length - 1; bIdx >= 0; bIdx--) {
+            if (beams[bIdx].owner === ship) beams.splice(bIdx, 1);
+          }
+
+          const dur = w.tractorDuration || 3.6;
+          beams.push({
+            owner: ship,
+            target: bestTarget,
+            slot,
+            weapon: w,
+            life: dur,
+            maxLife: dur,
+            maxRange: w.tractorMaxRange || 860,
+            holdRange: Math.min(w.tractorHoldRange || 440, HB.Math.dist(ship.body.x, ship.body.y, bestTarget.body.x, bestTarget.body.y)),
+            pullForce: w.tractorPullForce || 155000,
+            damp: w.tractorDamp || 3.6,
+            phase: 0
+          });
+
+          if (this.effects) {
+            this.effects.spawnCallout(
+              bestTarget.body.x,
+              bestTarget.body.y - (bestTarget.body.radius || 40) - 22,
+              'TRACTOR LOCK!',
+              '#34d399',
+              1.12
+            );
+            this.effects.spawnRing(bestTarget.body.x, bestTarget.body.y, 16, (bestTarget.body.radius || 40) + 28, '#34d399', 0.32, 2.4);
+          }
+          if (this.audio && typeof this.audio.playEcmPulse === 'function') {
+            this.audio.playEcmPulse(origin.x, origin.y, this.camera);
+          }
+        }
+      }
+
+      // 2. Tick active tractor beams & apply Newtonian hold/pull forces
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const tb = beams[i];
+        tb.life -= dt;
+        tb.phase += dt * 4.5;
+        const owner = tb.owner;
+        const target = tb.target;
+        if (!owner || !owner.alive || !target || !target.alive || target.cloaked || tb.life <= 0) {
+          beams.splice(i, 1);
+          continue;
+        }
+        const dx = owner.body.x - target.body.x;
+        const dy = owner.body.y - target.body.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > tb.maxRange + (owner.body.radius || 0) + (target.body.radius || 0)) {
+          beams.splice(i, 1);
+          continue;
+        }
+
+        target.tractorLockedTimer = Math.max(target.tractorLockedTimer || 0, 0.25);
+
+        // Arrest relative escape velocity & pull target toward broadside holdRange
+        const nx = dist > 1 ? dx / dist : 1;
+        const ny = dist > 1 ? dy / dist : 0;
+        const relVx = target.body.vx - owner.body.vx;
+        const relVy = target.body.vy - owner.body.vy;
+
+        // Damping force matching target velocity toward Cruiser's frame (scaled gently by mass so Cruisers & Frigates both feel it)
+        const massScale = HB.Math.clamp((target.body.mass || 1000) / 1600, 0.45, 2.2);
+        const dampFx = -relVx * tb.damp * 900 * massScale;
+        const dampFy = -relVy * tb.damp * 900 * massScale;
+
+        // Radial pull if farther than holdRange (or mild push if closer than 220m so ships don't ram involuntarily)
+        let radialMag = 0;
+        if (dist > tb.holdRange) {
+          const stretch = HB.Math.clamp((dist - tb.holdRange) / 260, 0.25, 1.0);
+          radialMag = tb.pullForce * stretch;
+        } else if (dist < 220) {
+          radialMag = -tb.pullForce * 0.35;
+        }
+
+        const fx = nx * radialMag + dampFx;
+        const fy = ny * radialMag + dampFy;
+        target.body.applyForce(fx, fy);
+        // Gentle reciprocal Newtonian tug on the firing Cruiser (0.16x)
+        owner.body.applyForce(-fx * 0.16, -fy * 0.16);
+      }
+    }
+
     /** Resolve Cloak Field phase-shift FX/SFX, break hostile homing locks, and check 220m proximity sensor reveal */
     _updateCloakStealth(dt) {
       const ships = this.world.ships;
@@ -10069,6 +10488,42 @@
               false
             );
             if (!shooterProj.alive) break;
+          }
+        }
+      }
+
+      // 2a. Wild Weasel Holo-Decoy interception: hostile projectiles & torpedoes smash into active decoys
+      const decoys = this.world.decoys;
+      if (decoys && decoys.length > 0) {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          if (!p || !p.alive) continue;
+          for (let dIdx = decoys.length - 1; dIdx >= 0; dIdx--) {
+            const dec = decoys[dIdx];
+            if (!dec || !dec.alive || dec.team === p.team) continue;
+            const hitR = (dec.body ? dec.body.radius : 34) + (p.radius || 4);
+            const distSq = HB.Math.distSq(p.x, p.y, dec.body.x, dec.body.y);
+            if (distSq <= hitR * hitR) {
+              const dmg = (p.weapon && p.weapon.damage) || 20;
+              dec.hp -= dmg;
+              dec.hitFlash = 0.16;
+              p.alive = false;
+              if (this.effects) {
+                this.effects.spawnHitBurst(p.x, p.y, Math.random() * HB.Math.TWO_PI, '#38f2d8', 10, 32);
+                if (p.weapon && (p.weapon.splashRadius || 0) >= 60) {
+                  this.effects.spawnRing(p.x, p.y, 8, Math.min(85, p.weapon.splashRadius * 0.7), '#38f2d8', 0.28, 2.4);
+                }
+              }
+              if (dec.hp <= 0) {
+                dec.alive = false;
+                if (this.effects) {
+                  this.effects.spawnRing(dec.body.x, dec.body.y, 12, 78, '#38f2d8', 0.34, 2.8);
+                  this.effects.spawnCallout(dec.body.x, dec.body.y - 26, 'DECOY DESTROYED', '#7dd3fc', 0.9);
+                }
+                decoys.splice(dIdx, 1);
+              }
+              break;
+            }
           }
         }
       }

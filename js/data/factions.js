@@ -95,7 +95,7 @@
           'channeled_laser',
           'flak_cannon'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -231,7 +231,7 @@
           'channeled_laser',
           'flak_cannon'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -368,7 +368,7 @@
           'heavy_rotary',
           'flak_cannon'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -410,7 +410,7 @@
         cruiser_mk1: {
           broad_port: { weapon: 'photon_torpedo', group: 'primary' },
           broad_stbd: { weapon: 'photon_torpedo', group: 'primary' },
-          dorsal_mid: { weapon: 'ecm_jammer', group: 'secondary' },
+          dorsal_mid: { weapon: 'wild_weasel', group: 'secondary' },
           steady_port: { weapon: 'heavy_rotary', group: 'steady' },
           steady_stbd: { weapon: 'heavy_rotary', group: 'steady' },
           flak_aft: { weapon: 'flak_cannon', group: 'auto' },
@@ -504,7 +504,7 @@
           'heavy_rotary',
           'flak_cannon'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],

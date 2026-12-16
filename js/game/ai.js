@@ -880,7 +880,9 @@
         else if (id === 'channeled_laser') sum += 500;
         else if (id === 'rocket_salvo') sum += 510;
         else if (id === 'gravity_vortex') sum += 580;
-        else if (id === 'ecm_jammer') sum += 620;
+        else if (id === 'wild_weasel') sum += 600;
+        else if (id === 'capital_ion') sum += 580;
+        else if (id === 'tractor_beam') sum += 540;
         else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 660;
@@ -1979,22 +1981,37 @@
           if (distance > maxR * 0.96) continue;
           if (!this._isSlotReady(i, 0)) continue;
 
-          if (w.fireMode === 'ecm' || w.isEcm) {
-            const ecmR = w.ecmRadius || 860;
+          if (w.fireMode === 'decoy' || w.isDecoy) {
+            const pullR = w.decoyPullRadius || 920;
             let inboundOrdnance = false;
             if (Array.isArray(projectiles)) {
               for (let pi = 0; pi < projectiles.length; pi++) {
                 const pr = projectiles[pi];
                 if (!pr || !pr.alive || pr.team === s.team || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
-                if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= ecmR * 0.92) {
+                if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= pullR * 0.92) {
                   inboundOrdnance = true;
                   break;
                 }
               }
             }
-            if (inboundOrdnance || distance <= ecmR * 0.88) {
+            const cloakedNear = Boolean(target && target.cloaked && distance <= (w.decoyRevealRadius || 820));
+            const lowShieldPressure = Boolean(s.shields && distance <= 760 && (s.hull / Math.max(1, s.maxHull)) < 0.85);
+            if (inboundOrdnance || cloakedNear || lowShieldPressure) {
               if (sl.controlGroup === 'secondary') fireSecondary = true;
               else firePrimary = true;
+            }
+            continue;
+          }
+
+          if (w.fireMode === 'tractor' || w.isTractor) {
+            if (!target.cloaked && clearLOS && distance <= (w.range || 760) * 0.96) {
+              const mountPos = s.getMountWorldPos(sl);
+              const wantedAngle = Math.atan2(target.body.y - mountPos.y, target.body.x - mountPos.x);
+              const aimErr = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantedAngle));
+              if (aimErr <= 0.55) {
+                if (sl.controlGroup === 'secondary') fireSecondary = true;
+                else firePrimary = true;
+              }
             }
             continue;
           }
