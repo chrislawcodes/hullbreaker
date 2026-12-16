@@ -3531,11 +3531,13 @@
         ? pal.trim
         : sl.controlGroup === 'auto'
           ? '#f4b942'
-          : sl.controlGroup === 'steady'
-            ? '#a78bfa'
-            : sl.controlGroup === 'secondary'
-              ? '#52e5b7'
-              : '#4cc9f0';
+          : sl.controlGroup === 'secondary_bank'
+            ? '#38bdf8'
+            : sl.controlGroup === 'steady'
+              ? '#a78bfa'
+              : sl.controlGroup === 'secondary'
+                ? '#52e5b7'
+                : '#4cc9f0';
       const heat = Math.max(sl.spoolLevel || 0, (sl.barrelHeat || 0) * 0.9);
       const rawRec = HB.Math.clamp(sl.barrelRecoil || 0, 0, 1);
       // Cubic snap-in / smooth spring-return barrel kick
@@ -8500,7 +8502,14 @@
       const manualSlots = [];
       for (let i = 0; i < player.weapons.length; i++) {
         const sl = player.weapons[i];
-        if (!sl.mount || sl.controlGroup === 'auto') continue;
+        if (
+          !sl.mount ||
+          sl.controlGroup === 'auto' ||
+          sl.controlGroup === 'steady' ||
+          sl.controlGroup === 'secondary_bank'
+        ) {
+          continue;
+        }
         manualSlots.push(sl);
       }
 

@@ -141,12 +141,10 @@
         factionId: this.state.playerFaction || 'treaty',
         shipDefId: 'corvette_mk1',
         mountConfigs: {
-          bow_port: { weaponId: 'repulsor_cone', group: 'primary' },
-          bow_stbd: { weaponId: 'flak_cannon', group: 'secondary' },
-          wing_port: { weaponId: 'plasma_cannon', group: 'primary' },
-          wing_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
-          stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-          stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+          bow_port: { weaponId: 'twin_cannon', group: 'primary' },
+          bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
+          wing_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+          wing_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
         },
         subsystems: {
           reactor: 'high_capacity',

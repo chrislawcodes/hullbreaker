@@ -10289,8 +10289,26 @@ body {
   background: linear-gradient(90deg, #d97706, #fbbf24);
 }
 
-.blueprint-legend .leg-secbank {
+.blueprint-legend .leg-secbank,
+.rl-metric.rl-secbank strong {
   color: #7dd3fc;
+}
+
+.fit-chip.chip-secbank {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 42, 68, 0.72);
+  color: #bae6fd;
+}
+
+.fit-chip.chip-secbank strong {
+  color: #7dd3fc;
+}
+
+.dmg-pill.pill-secbank,
+.detail-law-tag.law-secbank {
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.48);
 }
 
 .picker-subgroup-header.group-secbank {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -272,7 +272,8 @@
         <span><kbd>Shift</kbd> Boost</span>
         <span><kbd>LMB</kbd> Heavy</span>
         <span><kbd>RMB</kbd> Tactical</span>
-        <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
+        <span id="hud-ctrl-mmb" class="hidden"><kbd>MMB</kbd>/<kbd>Space</kbd> Sec/PD</span>
+        <span><kbd>Tab</kbd> Mark</span>
         <span id="hud-ctrl-t"><kbd>T</kbd> PD</span>
         <span id="hud-ctrl-v"><kbd>V</kbd> Arcs</span>
         <span><kbd>P</kbd> Tac-Pause</span>
@@ -416,7 +417,7 @@
           <div class="topbar-brand">
             <button type="button" id="btn-deck-back-title" class="btn-back-title" title="Return to Title Screen">← TITLE</button>
             <h1 id="title-heading" class="deck-wordmark">BITTER ORBIT</h1>
-            <span id="topbar-version-tag" class="topbar-version-tag" title="Current build version">v0.16.0</span>
+            <span id="topbar-version-tag" class="topbar-version-tag" title="Current build version">v0.16.1</span>
             <span id="topbar-hull-tag" class="topbar-hull-tag">KESTREL · FIGHTER</span>
           </div>
 
@@ -496,12 +497,12 @@
                 <span><strong>Knockout Shots:</strong> Every non-Ion gun hits shields at <strong>1.0×</strong>. Once a quadrant drops, big single hits (Railgun, Lance, Torpedo) punch straight through thick armor.</span>
               </div>
               <div class="guide-law-row">
-                <span class="guide-badge guide-energy">STEADY · AUTO</span>
-                <span><strong>Arc-Locked Auto-Turrets:</strong> Automatically fire at your Marked Target (<code>Tab</code> / Middle-Click) to wear down shields, but glance off thick bare armor.</span>
+                <span class="guide-badge guide-energy">MMB / SPACE · SECONDARY BANK</span>
+                <span><strong>Manual Capacitor &amp; Point Defense:</strong> All warships share one <strong>100% capacitor</strong> (18%/s regen, 0.7s pause, 25% lockout) — spend it to pin enemy shields OR intercept incoming missiles, torpedoes &amp; fighters inside each weapon's PD cone.</span>
               </div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-energy">RMB · TACTICAL</span>
-                <span><strong>Playmakers &amp; Ion:</strong> Missiles, Traps, Mines, and Ion. <strong>Ion</strong> is blocked by active shields (auto-holds with a chirp) and cripples exposed ships.</span>
+                <span><strong>Playmakers &amp; Ion:</strong> Missiles, Cloak, Wild Weasel, Tractor, Traps &amp; Ion. <strong>Ion</strong> is blocked by active shields (auto-holds with a chirp) and cripples exposed ships.</span>
               </div>
             </div>
             <div class="guide-pop-section">
@@ -525,11 +526,11 @@
                 <span><kbd>A</kbd><kbd>D</kbd> Turn Ship</span>
                 <span><kbd>W</kbd><kbd>S</kbd> Thrust / Brake</span>
                 <span><kbd>Shift</kbd> Thrust Boost</span>
-                <span><kbd>LMB</kbd>/<kbd>Space</kbd> Heavy Shot</span>
+                <span><kbd>LMB</kbd> Heavy Shot</span>
                 <span><kbd>RMB</kbd>/<kbd>F</kbd> Tactical Bay</span>
+                <span><kbd>MMB</kbd>/<kbd>Space</kbd> Secondary &amp; PD</span>
                 <span><kbd>Q</kbd> HI-SHD / BAL / HI-ENG</span>
-                <span><kbd>T</kbd> Toggle PD · <kbd>H</kbd> Help</span>
-                <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark · <kbd>P</kbd> Pause</span>
+                <span><kbd>Tab</kbd> Mark · <kbd>P</kbd> Pause</span>
               </div>
             </div>
           </div>
@@ -1361,8 +1362,7 @@
                     <div id="blueprint-legend" class="blueprint-legend">
                       <span class="leg-lmb">LMB · HEAVY</span>
                       <span class="leg-rmb">RMB · TACTICAL</span>
-                      <span class="leg-steady">STEADY · FLANK</span>
-                      <span class="leg-auto">AUTO · PD</span>
+                      <span class="leg-secbank">MMB · SECONDARY BANK</span>
                     </div>
                     <canvas id="corvette-blueprint" width="420" height="316" aria-label="Interactive Warship Mount Blueprint"></canvas>
                     <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect exact firing arcs</div>
@@ -1466,9 +1466,9 @@
           <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
           <span><kbd>Shift</kbd> Boost</span>
           <span><kbd>LMB</kbd>/<kbd>RMB</kbd> Fire</span>
+          <span><kbd>MMB</kbd>/<kbd>Space</kbd> Sec/PD</span>
           <span><kbd>Q</kbd> Power Shift</span>
-          <span><kbd>Tab</kbd>/<kbd>MMB</kbd> Mark</span>
-          <span><kbd>T</kbd> Toggle PD</span>
+          <span><kbd>Tab</kbd> Mark</span>
           <span><kbd>P</kbd> Tac-Pause</span>
         </div>
         <p class="pause-tactical-tip">
@@ -1545,17 +1545,17 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=2"></script>
+  <script src="js/data/version.js?v=3"></script>
   <script src="js/engine/math.js?v=4"></script>
   <script src="js/engine/physics.js?v=5"></script>
   <script src="js/engine/camera.js?v=7"></script>
   <script src="js/engine/audio.js?v=12"></script>
   <script src="js/data/weapons.js?v=16"></script>
-  <script src="js/data/factions.js?v=15"></script>
+  <script src="js/data/factions.js?v=16"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
   <script src="js/data/subsystems.js?v=12"></script>
-  <script src="js/data/ships.js?v=27"></script>
+  <script src="js/data/ships.js?v=28"></script>
   <script src="js/data/sprites.js?v=12"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=10"></script>
@@ -1563,12 +1563,12 @@
   <script src="js/game/ship.js?v=36"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=21"></script>
+  <script src="js/game/ai.js?v=22"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
-  <script src="js/game/campaign.js?v=13"></script>
+  <script src="js/game/campaign.js?v=14"></script>
   <script src="js/game/telemetry.js?v=4"></script>
-  <script src="js/game/renderer.js?v=36"></script>
-  <script src="js/game/hud.js?v=44"></script>
+  <script src="js/game/renderer.js?v=37"></script>
+  <script src="js/game/hud.js?v=45"></script>
   <script src="js/game/game.js?v=38"></script>
   <script src="js/main.js?v=7"></script>
 </body>

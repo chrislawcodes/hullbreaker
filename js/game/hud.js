@@ -312,6 +312,7 @@
    */
   function getWeaponSfbRole(w) {
     if (!w) return 'steady';
+    if (w.isSecondaryBank) return 'secbank';
     if (w.isIon) return 'ion';
     if (
       w.id === 'cloak_field' ||
@@ -389,31 +390,39 @@
 
     const sfbRole = getWeaponSfbRole(w);
     const roleBadge =
-      sfbRole === 'ion'
-        ? 'ION · NO-SHIELD'
-        : sfbRole === 'heavy'
-          ? 'HEAVY · LMB'
-          : sfbRole === 'tactical'
-            ? 'TACTICAL · RMB'
-            : sfbRole === 'pd'
-              ? 'PD · AUTO'
-              : 'STEADY · AUTO';
+      sfbRole === 'secbank'
+        ? 'MMB · SECONDARY BANK'
+        : sfbRole === 'ion'
+          ? 'ION · NO-SHIELD'
+          : sfbRole === 'heavy'
+            ? 'HEAVY · LMB'
+            : sfbRole === 'tactical'
+              ? 'TACTICAL · RMB'
+              : sfbRole === 'pd'
+                ? 'PD · AUTO'
+                : 'STEADY · AUTO';
     const multBadge =
-      w.isShieldDisruptor
-        ? 'SHIELD STRIPPER · 0.1× HULL'
-        : w.isBreacher
-          ? '2.8× ARMOR STRIP · 0.65× SHD'
-          : sfbRole === 'ion'
-            ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
-            : w.quadBurnDamage > 0
-              ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
-              : sfbRole === 'heavy'
-                ? '1.0× SHIELDS · PUNCHES ARMOR'
-                : sfbRole === 'tactical'
-                  ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
-                  : sfbRole === 'pd'
-                    ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
-                    : '1.0× SHIELDS · STEADY PRESSURE';
+      sfbRole === 'secbank'
+        ? `${(w.weaponSystem || 'SECONDARY').toUpperCase()} · ${w.pdConeDeg || 24}° PD CONE · ${
+            w.secCapMode === 'continuous'
+              ? `${w.secCapDrainPerSec || 32}%/s CAP`
+              : `${w.secCapCost || 20}%/TAP`
+          }`
+        : w.isShieldDisruptor
+          ? 'SHIELD STRIPPER · 0.1× HULL'
+          : w.isBreacher
+            ? '2.8× ARMOR STRIP · 0.65× SHD'
+            : sfbRole === 'ion'
+              ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
+              : w.quadBurnDamage > 0
+                ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
+                : sfbRole === 'heavy'
+                  ? '1.0× SHIELDS · PUNCHES ARMOR'
+                  : sfbRole === 'tactical'
+                    ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
+                    : sfbRole === 'pd'
+                      ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
+                      : '1.0× SHIELDS · STEADY PRESSURE';
 
     let dmgText = String(w.damage || 0);
     let dps = 0;
@@ -423,7 +432,9 @@
       const d = w.damagePerSec || w.damage || 0;
       dmgText = `${d}/s`;
       dps = d;
-      cycleText = `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
+      cycleText = w.isSecondaryBank
+        ? `${w.secCapDrainPerSec || 32}%/s CAP`
+        : `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
     } else if (w.isVortexLauncher) {
       const d = w.damagePerSec || w.damage || 0;
       const vDur = w.vortexDuration || 2.3;
@@ -435,7 +446,9 @@
       const minCd = Math.max(w.minCooldown || w.cooldown || 0.1, 0.02);
       dmgText = String(w.damage || 0);
       dps = (w.damage || 0) / minCd;
-      cycleText = `${minCd.toFixed(2)}s SPOOL`;
+      cycleText = w.isSecondaryBank
+        ? `${w.secCapDrainPerSec || 38}%/s CAP`
+        : `${minCd.toFixed(2)}s SPOOL`;
     } else {
       const pellets = w.pelletCount && w.pelletCount > 1 ? w.pelletCount : 1;
       const burst = w.burstCount && w.burstCount > 1 ? w.burstCount : 1;
@@ -1545,6 +1558,30 @@
         secondary: 'ballistic_stream'
       };
 
+      const activeMountObj = !compact
+        ? mounts.find((m) => m.id === (opts.hoveredMountId || opts.selectedMountId))
+        : null;
+      const highlightLinkedBank = Boolean(activeMountObj && activeMountObj.linkedBank);
+      if (!compact && shipDef && shipDef.usesSecondaryCapacitor) {
+        const linkedMounts = mounts.filter((m) => m.linkedBank);
+        if (linkedMounts.length >= 2) {
+          ctx.save();
+          ctx.strokeStyle = highlightLinkedBank ? 'rgba(125, 211, 252, 0.72)' : 'rgba(56, 189, 248, 0.24)';
+          ctx.lineWidth = highlightLinkedBank ? 1.8 : 1.1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          for (let li = 0; li < linkedMounts.length; li++) {
+            const lp = pt(linkedMounts[li].x, linkedMounts[li].y);
+            if (li === 0) ctx.moveTo(lp.x, lp.y);
+            else ctx.lineTo(lp.x, lp.y);
+          }
+          if (linkedMounts.length >= 3) ctx.closePath();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
+
       for (let i = 0; i < mounts.length; i++) {
         const m = mounts[i];
         const pos = pt(m.x, m.y);
@@ -1562,7 +1599,8 @@
         const grpCol = GROUP_COLORS[cfg.group] || GROUP_COLORS.primary;
         const isSelected = !compact && m.id === opts.selectedMountId;
         const isHovered = !compact && m.id === opts.hoveredMountId;
-        const isPair = !compact && m.id === pairHighlightId;
+        const isLinkedSibling = !compact && highlightLinkedBank && Boolean(m.linkedBank) && !isSelected;
+        const isPair = !compact && (m.id === pairHighlightId || isLinkedSibling);
         const isMed = m.size === 'medium';
 
         ctx.save();
@@ -1571,8 +1609,8 @@
         // Selection / hover halo
         if (isSelected || isHovered || isPair) {
           ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
-          ctx.globalAlpha = isSelected ? 0.96 : isHovered ? 0.82 : 0.48;
-          ctx.lineWidth = isSelected ? 2.4 : 1.6;
+          ctx.globalAlpha = isSelected ? 0.96 : isHovered ? 0.82 : isLinkedSibling ? 0.78 : 0.48;
+          ctx.lineWidth = isSelected ? 2.4 : isLinkedSibling ? 2.0 : 1.6;
           ctx.beginPath();
           ctx.arc(0, 0, isMed ? 17 : isFighter ? 16 : 13, 0, HB.Math.TWO_PI);
           ctx.stroke();
@@ -1731,7 +1769,7 @@
         }
         ctx.restore();
 
-        // Crisp leader-line station + role callout pills in Weapons mode (makes Prow, Dorsal, Left/Right Steady & Aft PD unmistakable!)
+        // Crisp leader-line station + role callout pills in Weapons mode
         if (showMountLabels) {
           const grpLabel = GROUP_LABELS[cfg.group] || 'LMB';
           const isCenterline = Math.abs(m.y) < 4;
@@ -1739,14 +1777,16 @@
           ctx.save();
           if (isCenterline) {
             const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun';
-            const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner';
-            const pillY = isStern ? pos.y + 24 : isProw ? pos.y - 30 : pos.y + 30;
+            const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner' || m.id === 'sec_aft';
+            const pillY = isStern ? pos.y + 26 : isProw ? pos.y - 30 : pos.y + 30;
             const locTag =
               m.mountStyle === 'prow_heavy'
                 ? 'PROW'
                 : m.mountStyle === 'tactical_bay'
                   ? 'DORSAL'
-                  : '';
+                  : m.linkedBank
+                    ? 'BANK'
+                    : '';
             const txt = locTag ? `${locTag} ${grpLabel} · ${wDef.shortName}` : `${grpLabel} · ${wDef.shortName}`;
             ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
             const tw = ctx.measureText(txt).width + 14;
@@ -1773,7 +1813,7 @@
             ctx.fillText(txt, pos.x, pillY + 0.5);
           } else {
             const isPort = m.y < 0;
-            const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady';
+            const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
             const offset = isFighter ? 24 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
@@ -1917,6 +1957,7 @@
       this.elShieldName = document.getElementById('status-shield-name');
       this.elShieldState = document.getElementById('status-shield-state');
       this.elCtrlQ = document.getElementById('hud-ctrl-q');
+      this.elCtrlMmb = document.getElementById('hud-ctrl-mmb');
       this.elCtrlT = document.getElementById('hud-ctrl-t');
       this.elCtrlV = document.getElementById('hud-ctrl-v');
       this.elBoostChip = document.getElementById('status-boost');
@@ -2379,6 +2420,9 @@
 
     _getDamagePillHtml(weaponDef) {
       const role = getWeaponSfbRole(weaponDef);
+      if (role === 'secbank') {
+        return '<span class="dmg-pill pill-secbank">MMB · SECONDARY BANK</span>';
+      }
       if (role === 'ion') {
         return '<span class="dmg-pill pill-ion">ION · NO-SHIELD</span>';
       }
@@ -2988,7 +3032,7 @@
       const shipDef = HB.Data.getShipDef(hullId);
       const mounts = (shipDef && shipDef.mounts) || [];
       const mountsMap = this._getActiveWarshipMountsMap(hullId);
-      const counts = { primary: 0, secondary: 0, steady: 0, auto: 0 };
+      const counts = { primary: 0, secondary: 0, secondary_bank: 0, steady: 0, auto: 0 };
       for (let i = 0; i < mounts.length; i++) {
         const m = mounts[i];
         const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
@@ -2996,17 +3040,30 @@
         counts[g]++;
       }
 
-      this.elWeaponsReactorLoad.innerHTML = `
-        <div class="rl-head role-summary-head">
-          <div class="rl-metrics">
-            <span class="rl-label">ROLES</span>
-            <span class="rl-metric rl-lmb">LMB <strong>${counts.primary}</strong></span>
-            <span class="rl-metric rl-rmb">RMB <strong>${counts.secondary}</strong></span>
-            <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
-            <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
+      if (shipDef && shipDef.usesSecondaryCapacitor) {
+        this.elWeaponsReactorLoad.innerHTML = `
+          <div class="rl-head role-summary-head">
+            <div class="rl-metrics">
+              <span class="rl-label">ROLES</span>
+              <span class="rl-metric rl-lmb">LMB <strong>${counts.primary}</strong></span>
+              <span class="rl-metric rl-rmb">RMB <strong>${counts.secondary}</strong></span>
+              <span class="rl-metric rl-secbank">MMB BANK <strong>${counts.secondary_bank}</strong></span>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      } else {
+        this.elWeaponsReactorLoad.innerHTML = `
+          <div class="rl-head role-summary-head">
+            <div class="rl-metrics">
+              <span class="rl-label">ROLES</span>
+              <span class="rl-metric rl-lmb">LMB <strong>${counts.primary}</strong></span>
+              <span class="rl-metric rl-rmb">RMB <strong>${counts.secondary}</strong></span>
+              <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
+              <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
+            </div>
+          </div>
+        `;
+      }
     }
 
     _renderWeaponDetailFooter(container, weaponId) {
@@ -3015,13 +3072,15 @@
       if (!w) return;
       const m = computeWeaponMetrics(w);
       const lawClass =
-        m.sfbRole === 'ion'
-          ? 'law-ion'
-          : m.sfbRole === 'heavy'
-            ? 'law-hull'
-            : m.sfbRole === 'steady'
-              ? 'law-steady'
-              : 'law-energy';
+        m.sfbRole === 'secbank'
+          ? 'law-secbank'
+          : m.sfbRole === 'ion'
+            ? 'law-ion'
+            : m.sfbRole === 'heavy'
+              ? 'law-hull'
+              : m.sfbRole === 'steady'
+                ? 'law-steady'
+                : 'law-energy';
 
       container.innerHTML = `
         <div class="detail-top-row">
@@ -3147,7 +3206,7 @@
           const shipDef = HB.Data.getShipDef(hullId);
           const mounts = shipDef.mounts || [];
           const mountsMap = this._getActiveWarshipMountsMap(hullId);
-          const byGrp = { primary: [], secondary: [], steady: [], auto: [] };
+          const byGrp = { primary: [], secondary: [], secondary_bank: [], steady: [], auto: [] };
           for (let i = 0; i < mounts.length; i++) {
             const m = mounts[i];
             const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
@@ -3168,15 +3227,24 @@
             });
             return order.map((n) => (counts[n] > 1 ? `${counts[n]}x ${n}` : n)).join(' + ');
           };
-          const steadyChip = byGrp.steady.length
-            ? `<span class="fit-chip chip-steady"><strong>STEADY</strong> ${fmtGrp(byGrp.steady)}</span>`
-            : '';
-          this.elMissionWeaponsSummary.innerHTML = `
-            <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
-            <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
-            ${steadyChip}
-            <span class="fit-chip chip-auto"><strong>PD</strong> ${fmtGrp(byGrp.auto)}</span>
-          `;
+          if (shipDef && shipDef.usesSecondaryCapacitor) {
+            const secName = byGrp.secondary_bank.length ? byGrp.secondary_bank[0] : 'NONE';
+            this.elMissionWeaponsSummary.innerHTML = `
+              <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
+              <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
+              <span class="fit-chip chip-secbank"><strong>MMB</strong> ${secName}</span>
+            `;
+          } else {
+            const steadyChip = byGrp.steady.length
+              ? `<span class="fit-chip chip-steady"><strong>STEADY</strong> ${fmtGrp(byGrp.steady)}</span>`
+              : '';
+            this.elMissionWeaponsSummary.innerHTML = `
+              <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
+              <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
+              ${steadyChip}
+              <span class="fit-chip chip-auto"><strong>PD</strong> ${fmtGrp(byGrp.auto)}</span>
+            `;
+          }
         }
       }
 
@@ -3613,18 +3681,20 @@
       if (this.elPilotingHullSub) {
         const pFac = HB.Factions && HB.Factions.getFaction ? HB.Factions.getFaction(this.playerFaction || 'treaty') : null;
         const facHullName = pFac && pFac.shipNames && pFac.shipNames[activeHull];
+        const hDef = HB.Data && HB.Data.getShipDef ? HB.Data.getShipDef(activeHull) : null;
+        const mCount = (hDef && hDef.mounts && hDef.mounts.length) || 2;
         const meta =
           activeHull === 'cruiser_mk1'
-            ? `${facHullName || 'Sovereign'} · Capital · 12 Mounts`
+            ? `${facHullName || 'Sovereign'} · Capital · ${mCount} Mounts`
             : activeHull === 'destroyer_mk1'
-              ? `${facHullName || 'Valkyrie'} · Hunter · 9 Mounts`
+              ? `${facHullName || 'Valkyrie'} · Hunter · ${mCount} Mounts`
               : activeHull === 'frigate_mk1'
-                ? `${facHullName || 'Aegis'} · Heavy · 9 Mounts`
+                ? `${facHullName || 'Aegis'} · Heavy · ${mCount} Mounts`
                 : activeHull === 'corvette_mk1'
-                  ? `${facHullName || 'Vanguard'} · Medium · 6 Mounts`
+                  ? `${facHullName || 'Vanguard'} · Medium · ${mCount} Mounts`
                   : activeHull === 'bomber_mk1'
-                    ? `${facHullName || 'Harrier'} · Strike · 3 Mounts`
-                    : `${facHullName || 'Kestrel'} · Light · 2 Mounts`;
+                    ? `${facHullName || 'Harrier'} · Strike · ${mCount} Mounts`
+                    : `${facHullName || 'Kestrel'} · Light · ${mCount} Mounts`;
         this.elPilotingHullSub.textContent = meta;
       }
 
@@ -3632,13 +3702,13 @@
       if (playstyleEl) {
         playstyleEl.textContent =
           activeHull === 'cruiser_mk1'
-            ? '2× Large Broadsides (LMB) · Capital Tactical (RMB) · 2× M Steady · Flak + 6× PD'
+            ? '2× Large Broadsides (LMB) · Capital Tactical (RMB) · 3× Linked Secondary/PD Bank (MMB/Space)'
             : activeHull === 'destroyer_mk1'
-              ? 'Twin Spinal Prow Guns (LMB) · Cloak / Tactical Bay (RMB) · 2× Wing Steady · Fast Hunter'
+              ? 'Twin Spinal Prow Guns (LMB) · Cloak/Tactical (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
               : activeHull === 'frigate_mk1'
-                ? 'Port/Stbd Broadsides only (LMB) · Dorsal Steady (Tab) · 4-Quad Shields [Q]'
+                ? 'Port/Stbd Broadsides (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                 : activeHull === 'corvette_mk1'
-                  ? 'Prow Heavy (LMB) · Cloak / Tactical (RMB) · Wing Steady · 4-Quad Shields [Q]'
+                  ? 'Prow Heavy (LMB) · Cloak/Tactical (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                   : activeHull === 'bomber_mk1'
                     ? 'Heavy strike craft · Nose gun + Strike Bay · Aft AUTO tail-gunner'
                     : 'Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)';
@@ -4418,8 +4488,7 @@
               ? `
               <span class="leg-lmb">LMB · 2× PROW</span>
               <span class="leg-rmb">RMB · STEALTH/TAC</span>
-              <span class="leg-steady">STEADY · 2×M</span>
-              <span class="leg-auto">AUTO · 4× PD</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (2× LINKED)</span>
             `
             : isFrigate
               ? `
@@ -4437,9 +4506,8 @@
             `
             : `
               <span class="leg-lmb">LMB · PROW</span>
-              <span class="leg-rmb">RMB · DORSAL</span>
-              <span class="leg-steady">STEADY · FLANKS</span>
-              <span class="leg-auto">AUTO · PD</span>
+              <span class="leg-rmb">RMB · TACTICAL</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (2× LINKED)</span>
             `;
       }
 
@@ -4648,6 +4716,8 @@
         this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank);
         const pills = this.elInspectorChannels.querySelectorAll('.channel-pill');
         pills.forEach((p) => {
+          const isLegacyAuto = p.dataset.group === 'steady' || p.dataset.group === 'auto';
+          p.classList.toggle('hidden', Boolean(shipDef.usesSecondaryCapacitor && isLegacyAuto));
           p.classList.toggle('selected', p.dataset.group === cfg.group);
         });
       }
@@ -4666,8 +4736,8 @@
           : rawCompat.filter(
               (w) =>
                 cfg.weaponId === w.id ||
-                !w.prowHunterOnly ||
-                (isProwHunterHull && isTacticalBayMount)
+                (!(shipDef.usesSecondaryCapacitor && w.isSecondaryBank) &&
+                  (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount)))
             );
         const fid = this.playerFaction || 'treaty';
         const compat =
@@ -5939,6 +6009,9 @@
           playerShip.def.shipClass === 'Destroyer' ||
           playerShip.def.shipClass === 'Cruiser');
       const usesSecCap = Boolean(playerShip.usesSecondaryCapacitor);
+      if (this.elCtrlMmb) {
+        this.elCtrlMmb.classList.toggle('hidden', !usesSecCap);
+      }
       if (this.elCtrlT) {
         this.elCtrlT.classList.toggle('hidden', !isWarship || usesSecCap);
       }

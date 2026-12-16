@@ -1699,6 +1699,15 @@
       s.controls.shield = s.shieldMode !== 'off';
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
+      if (s.usesSecondaryCapacitor) {
+        if (s.cloaked) {
+          s.controls.fireSecondaryBank = false;
+          s.controls.secondaryAimWorldX = null;
+          s.controls.secondaryAimWorldY = null;
+        } else {
+          this._updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS);
+        }
+      }
     }
 
     /**
