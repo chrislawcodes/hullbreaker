@@ -599,6 +599,283 @@
       subParts: []
     },
 
+    cruiser_mk1: {
+      id: 'cruiser_mk1',
+      name: 'Sovereign Cruiser',
+      shipClass: 'Cruiser',
+
+      // ~1.47x Frigate linear scale = 8.8x Fighter; capital line ship (~1 Cruiser ≈ 2 Frigates)
+      scale: 8.8,
+      radius: 154,
+      mass: 3800,
+
+      // Survival & 4-Quadrant Shields (Inner Hull 2100 + 490 Front Armor, AR 40 — balanced for ~2m duels & 1 Cruiser ≈ 2 Frigates)
+      maxHull: 2100,
+      directionalArmor: {
+        front: 490,
+        left: 410,
+        right: 410,
+        rear: 275,
+        armorRating: 40,
+        frontHalfDeg: 35,
+        rearHalfDeg: 35,
+        mountDisableThreshold: 220,
+        engineDisableThreshold: 240,
+        rebootDelay: 2.5,
+        rebootDuration: 60.0
+      },
+      maxEnergy: 520,
+      energyRegenPerSec: 86,
+      energyRegenDelay: 0.35,
+      shieldHitRegenDelay: 6.0,
+      quadShields: {
+        front: 400,
+        left: 345,
+        right: 345,
+        rear: 225,
+        rechargePoolPerSec: 45,
+        downDuration: 6.0,
+        highEnginesSpeedMult: 1.28
+      },
+
+      // Heavy force-based capital thruster profile (a = F / m)
+      thrustForce: 390000,
+      retroForce: 290000,
+      boostForce: 700000,
+      boostEnergyPerSec: 46,
+      linearDrag: 0.27,
+      maxCruiseSpeed: 146,
+      maxBoostSpeed: 222,
+      overspeedDrag: 2.2,
+
+      // Deliberate capital turn authority
+      turnAccel: 2.85,
+      maxTurnRate: 0.68,
+      angularDrag: 3.4,
+
+      // Directional Shield Geometry
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 208,
+      shieldUpkeepPerSec: 26,
+      shieldEnergyPerDamage: 0.85,
+      shieldMinActivateEnergy: 96,
+
+      hardpoints: [],
+
+      // 12 Classic Capital Broadside Mounts:
+      // - 2x Large (L) Independent Port & Starboard Broadside Main Batteries (LMB)
+      // - 1x Large (L) Dorsal Capital Tactical Bay (RMB: Gravity Vortex / Repulsor / ECM Jammer)
+      // - 2x Medium (M) Fore-Flank Steady Secondary Batteries (STEADY)
+      // - 1x Medium (M) Aft Dorsal Flak Curtain (AUTO) + 6x Small (S) PD Ring (AUTO)
+      mounts: [
+        {
+          id: 'broad_port',
+          label: 'PORT CAPITAL BATTERY',
+          x: -20,
+          y: -78,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          size: 'large',
+          armorArc: 'left',
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.05,
+          pairId: 'broad_stbd',
+          defaultWeapon: 'mass_driver',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_stbd',
+          label: 'STBD CAPITAL BATTERY',
+          x: -20,
+          y: 78,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          size: 'large',
+          armorArc: 'right',
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.05,
+          pairId: 'broad_port',
+          defaultWeapon: 'mass_driver',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'dorsal_mid',
+          label: 'CAPITAL TACTICAL BAY',
+          x: 8,
+          y: 0,
+          kind: 'turret',
+          mountStyle: 'tactical_bay',
+          size: 'large',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 280 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          defaultWeapon: 'gravity_vortex',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'steady_port',
+          label: 'FORE PORT SECONDARY',
+          x: 74,
+          y: -36,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: -34 * HB.Math.DEG_TO_RAD,
+          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.55,
+          pairId: 'steady_stbd',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'steady'
+        },
+        {
+          id: 'steady_stbd',
+          label: 'FORE STBD SECONDARY',
+          x: 74,
+          y: 36,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: 34 * HB.Math.DEG_TO_RAD,
+          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.55,
+          pairId: 'steady_port',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'steady'
+        },
+        {
+          id: 'flak_aft',
+          label: 'AFT FLAK CURTAIN',
+          x: -86,
+          y: 0,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'medium',
+          armorArc: 'rear',
+          arcCenter: Math.PI,
+          arcWidth: HB.Math.TWO_PI,
+          turnRate: 2.35,
+          defaultWeapon: 'flak_cannon',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_bow_port',
+          label: 'BOW PORT PD',
+          x: 106,
+          y: -26,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: -55 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_bow_stbd',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_bow_stbd',
+          label: 'BOW STBD PD',
+          x: 106,
+          y: 26,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: 55 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_bow_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_mid_port',
+          label: 'MID PORT PD',
+          x: 18,
+          y: -66,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'left',
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_mid_stbd',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_mid_stbd',
+          label: 'MID STBD PD',
+          x: 18,
+          y: 66,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'right',
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_mid_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_port',
+          label: 'AFT PORT PD',
+          x: -98,
+          y: -48,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'rear',
+          arcCenter: -125 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_aft_stbd',
+          defaultWeapon: 'shrapnel_cone',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_stbd',
+          label: 'AFT STBD PD',
+          x: -98,
+          y: 48,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'rear',
+          arcCenter: 125 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.8,
+          pairId: 'pd_aft_port',
+          defaultWeapon: 'shrapnel_cone',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: [
+        'mass_driver',
+        'mass_driver',
+        'gravity_vortex',
+        'plasma_battery',
+        'plasma_battery',
+        'flak_cannon',
+        'ballistic_stream',
+        'ballistic_stream',
+        'ballistic_stream',
+        'ballistic_stream',
+        'shrapnel_cone',
+        'shrapnel_cone'
+      ],
+      subParts: []
+    },
+
     freighter_mk1: {
       id: 'freighter_mk1',
       name: 'Hauler MK-I',
@@ -1394,6 +1671,94 @@
     }
   };
 
+  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 2x Large Broadsides · RMB = Large Tactical Bay · STEADY = 2x M Secondaries · AUTO = Flak + 6x PD) */
+  const CRUISER_PRESETS = {
+    line_breaker: {
+      id: 'line_breaker',
+      label: 'LINE BREAKER',
+      role: 'Standoff Capital',
+      summary: 'Broadside Mass Drivers (LMB) · Gravity Vortex (RMB) · Twin Plasma Batteries · Flak + 6x PD',
+      mounts: {
+        broad_port: { weaponId: 'mass_driver', group: 'primary' },
+        broad_stbd: { weaponId: 'mass_driver', group: 'primary' },
+        dorsal_mid: { weaponId: 'gravity_vortex', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
+        flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    photon_flagship: {
+      id: 'photon_flagship',
+      label: 'PHOTON FLAGSHIP',
+      role: 'Torpedo Line Ship',
+      summary: 'Broadside Photon Torpedoes (LMB) · ECM Jammer (RMB) · Twin Heavy Rotaries · Flak + 6x PD',
+      mounts: {
+        broad_port: { weaponId: 'photon_torpedo', group: 'primary' },
+        broad_stbd: { weaponId: 'photon_torpedo', group: 'primary' },
+        dorsal_mid: { weaponId: 'ecm_jammer', group: 'secondary' },
+        steady_port: { weaponId: 'heavy_rotary', group: 'steady' },
+        steady_stbd: { weaponId: 'heavy_rotary', group: 'steady' },
+        flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_mid_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
+    },
+    lance_command: {
+      id: 'lance_command',
+      label: 'LANCE COMMAND',
+      role: 'Beam Sovereign',
+      summary: 'Broadside Heavy Lances (LMB) · Repulsor Wave (RMB) · Twin Cutting Beams · Flak + 6x PD',
+      mounts: {
+        broad_port: { weaponId: 'heavy_lance', group: 'primary' },
+        broad_stbd: { weaponId: 'heavy_lance', group: 'primary' },
+        dorsal_mid: { weaponId: 'repulsor_cone', group: 'secondary' },
+        steady_port: { weaponId: 'channeled_laser', group: 'steady' },
+        steady_stbd: { weaponId: 'channeled_laser', group: 'steady' },
+        flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+    },
+    siege_mortar: {
+      id: 'siege_mortar',
+      label: 'SIEGE MORTAR',
+      role: 'Area Bombard',
+      summary: 'Broadside Plasma Mortars (LMB) · Gravity Vortex (RMB) · Twin Plasma Batteries · Flak + 6x PD',
+      mounts: {
+        broad_port: { weaponId: 'plasma_mortar', group: 'primary' },
+        broad_stbd: { weaponId: 'plasma_mortar', group: 'primary' },
+        dorsal_mid: { weaponId: 'gravity_vortex', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
+        flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_mid_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_mid_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
+    }
+  };
+
   function getShipDef(shipId) {
     return SHIPS[shipId] || SHIPS.fighter_mk1;
   }
@@ -1422,6 +1787,17 @@
 
   function cloneFrigatePresetMounts(presetId) {
     const preset = FRIGATE_PRESETS[presetId] || FRIGATE_PRESETS.broadside_brawler;
+    const out = {};
+    const keys = Object.keys(preset.mounts);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = Object.assign({}, preset.mounts[k]);
+    }
+    return out;
+  }
+
+  function cloneCruiserPresetMounts(presetId) {
+    const preset = CRUISER_PRESETS[presetId] || CRUISER_PRESETS.line_breaker;
     const out = {};
     const keys = Object.keys(preset.mounts);
     for (let i = 0; i < keys.length; i++) {
@@ -1629,9 +2005,11 @@
   HB.Data.BOMBER_PRESETS = BOMBER_PRESETS;
   HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
   HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
+  HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
   HB.Data.getShipDef = getShipDef;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;
+  HB.Data.cloneCruiserPresetMounts = cloneCruiserPresetMounts;
   HB.Data.buildEffectiveShipDef = buildEffectiveShipDef;
 })(window);

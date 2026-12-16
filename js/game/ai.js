@@ -513,7 +513,13 @@
       }
 
       const baseRad =
-        s.def.shipClass === 'Frigate' ? 320 : s.def.shipClass === 'Corvette' ? 280 : 250;
+        s.def.shipClass === 'Cruiser'
+          ? 420
+          : s.def.shipClass === 'Frigate'
+            ? 320
+            : s.def.shipClass === 'Corvette'
+              ? 280
+              : 250;
       const sideSign = slotIdx % 2 === 0 ? -1 : 1;
       const tier = Math.floor(slotIdx / 2);
       const fanOffset =
@@ -566,7 +572,8 @@
           score += s.def.shipClass === 'Bomber' ? 450 : 2200; // Bombers gladly run strikes on Capture Outposts!
         }
         if (s.def.shipClass === 'Bomber') {
-          if (cand.def && cand.def.shipClass === 'Frigate') score *= 0.62;
+          if (cand.def && cand.def.shipClass === 'Cruiser') score *= 0.54;
+          else if (cand.def && cand.def.shipClass === 'Frigate') score *= 0.62;
           else if (cand.def && cand.def.shipClass === 'Corvette') score *= 0.72;
           else if (cand.isFreighter || cand.isSiegeBastion) score *= 0.70;
         }
@@ -708,7 +715,14 @@
         const gLocal = (pl.gravityConstant * pl.mass) / Math.max(dist * dist, pl.radius * pl.radius * 0.25);
 
         // Look-ahead altitude accounting for current inward velocity & gravitational acceleration
-        const lookTime = s.def.shipClass === 'Frigate' ? 1.55 : s.def.shipClass === 'Corvette' ? 1.25 : 1.0;
+        const lookTime =
+          s.def.shipClass === 'Cruiser'
+            ? 1.9
+            : s.def.shipClass === 'Frigate'
+              ? 1.55
+              : s.def.shipClass === 'Corvette'
+                ? 1.25
+                : 1.0;
         const predAlt = altitude - Math.max(0, vInward) * lookTime - 0.5 * gLocal * lookTime * lookTime * 0.65;
 
         const safeAlt = 540 + s.body.radius * 1.45;
@@ -838,9 +852,10 @@
     /** Compute ideal engagement distance from the ship's non-auto weapons & hull class */
     _getPreferredRange() {
       const s = this.ship;
+      const isCruiser = s.def.shipClass === 'Cruiser';
       const isFrigate = s.def.shipClass === 'Frigate';
       const isCorvette = s.def.shipClass === 'Corvette';
-      const isWarship = isFrigate || isCorvette;
+      const isWarship = isCruiser || isFrigate || isCorvette;
       let sum = 0;
       let count = 0;
       for (let i = 0; i < s.weapons.length; i++) {
@@ -849,12 +864,12 @@
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
         else if (id === 'siphon_tether') sum += 325;
-        else if (id === 'repulsor_cone') sum += 340;
+        else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;
         else if (id === 'twin_cannon') sum += 420;
         else if (id === 'mine_launcher') sum += 450;
-        else if (id === 'drift_mine') sum += 520; // Layer 3 proven: kiting at ~480-640m quadruples mine value
+        else if (id === 'drift_mine') sum += 520;
         else if (id === 'ballistic_stream') sum += 365;
         else if (id === 'dumbfire_rocket') sum += 380;
         else if (id === 'multi_arc_cannon') sum += 410;
@@ -864,10 +879,11 @@
         else if (id === 'heavy_rotary') sum += 460;
         else if (id === 'channeled_laser') sum += 500;
         else if (id === 'rocket_salvo') sum += 510;
-        else if (id === 'gravity_vortex') sum += 510;
+        else if (id === 'gravity_vortex') sum += 580;
+        else if (id === 'ecm_jammer') sum += 620;
         else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
-        else if (id === 'plasma_mortar') sum += 560;
+        else if (id === 'plasma_mortar') sum += 660;
         else if (id === 'plasma_bolt') sum += 570;
         else if (id === 'shield_disruptor') sum += 580;
         else if (id === 'mlrs_barrage') sum += 580;
@@ -876,10 +892,14 @@
         else if (id === 'flanker_missiles') sum += 620;
         else if (id === 'particle_lance') sum += 630;
         else if (id === 'railgun') sum += 660;
+        else if (id === 'photon_torpedo') sum += 580;
+        else if (id === 'heavy_lance') sum += 600;
+        else if (id === 'mass_driver') sum += 670;
         else sum += 460;
         count++;
       }
       const base = count > 0 ? sum / count : 460;
+      if (isCruiser) return HB.Math.clamp(base, 460, 690);
       if (isFrigate) return HB.Math.clamp(base, 390, 620);
       return isCorvette ? Math.max(300, base) : base;
     }
@@ -1116,7 +1136,8 @@
           score = distance >= 220 && distance <= 1050 ? 92 : 18;
           if (
             target.def &&
-            (target.def.shipClass === 'Frigate' ||
+            (target.def.shipClass === 'Cruiser' ||
+              target.def.shipClass === 'Frigate' ||
               target.def.shipClass === 'Corvette' ||
               target.isOrbitalBase)
           ) {
@@ -1504,6 +1525,7 @@
      */
     _updateFrigate(dt, target, allShips, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
+      const isCruiser = s.def.shipClass === 'Cruiser';
       const dx = target.body.x - s.body.x;
       const dy = target.body.y - s.body.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
@@ -1520,19 +1542,38 @@
 
       this.flipCommitTimer = Math.max(0, (this.flipCommitTimer || 0) - dt);
 
-      // Pick dominant lead speed from manual LMB/RMB turrets for aim convergence
+      // Pick dominant lead speed from manual LMB primary turret for aim convergence
+      // (Hitscan flash_lance & beam primaries aim directly at target center instead of leading at 760 u/s!)
       let leadSpeed = 760;
+      let primaryIsHitscan = false;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
-        if (sl.controlGroup === 'primary' && sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
+        if (sl.controlGroup !== 'primary') continue;
+        if (
+          sl.def.fireMode === 'flash_lance' ||
+          sl.def.fireMode === 'beam' ||
+          sl.def.projectileSpeed >= 5000
+        ) {
+          primaryIsHitscan = true;
+          break;
+        }
+        if (sl.def.projectileSpeed > 0) {
           leadSpeed = sl.def.projectileSpeed;
           break;
         }
       }
-      const aimPt = this._computeLeadPoint(target, leadSpeed);
-      s.controls.aimWorldX = aimPt.x;
-      s.controls.aimWorldY = aimPt.y;
+      const aimPt = primaryIsHitscan
+        ? { x: target.body.x, y: target.body.y }
+        : this._computeLeadPoint(target, leadSpeed);
+      if ((s.ecmJammedTimer || 0) > 0) {
+        const jamAng = (s.animPhase || 0) * 3.7;
+        const jamDist = Math.min(220, distance * 0.22);
+        s.controls.aimWorldX = aimPt.x + Math.cos(jamAng) * jamDist;
+        s.controls.aimWorldY = aimPt.y + Math.sin(jamAng) * jamDist;
+      } else {
+        s.controls.aimWorldX = aimPt.x;
+        s.controls.aimWorldY = aimPt.y;
+      }
       s.controls.markedTarget = target;
 
       if (s.canTriggerRepair && s.canTriggerRepair() && (s.getOfflineMountCount() >= 1 || s.engineDamage >= 0.4)) {
@@ -1582,7 +1623,7 @@
       if (this.flipCommitTimer <= 0) {
         if ((activeOnLongCd && oppReady && oppScore >= curScore - 0.15) || oppScore > curScore + 0.45) {
           this.broadsideSide = oppSide;
-          this.flipCommitTimer = 2.5;
+          this.flipCommitTimer = isCruiser ? 3.4 : 2.5;
         }
       }
 
@@ -1638,8 +1679,9 @@
             target.hasQuadShields &&
             (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
         );
-        const standoffMin = targetTurtling ? 350 : Math.max(400, preferredRange * 0.70);
-        const standoffMax = targetTurtling ? 470 : Math.max(620, preferredRange * 1.15);
+        const standoffPad = isCruiser ? 75 : 0;
+        const standoffMin = (targetTurtling ? 350 : Math.max(400, preferredRange * 0.70)) + standoffPad;
+        const standoffMax = (targetTurtling ? 470 : Math.max(600, preferredRange * 1.05)) + standoffPad;
 
         if (distance > standoffMax + 260) {
           this.state = 'APPROACH';
@@ -1713,6 +1755,26 @@
           if (distance > maxR * 0.96) continue;
           if (!this._isSlotReady(i, 0)) continue;
 
+          if (w.fireMode === 'ecm' || w.isEcm) {
+            const ecmR = w.ecmRadius || 860;
+            let inboundOrdnance = false;
+            if (Array.isArray(projectiles)) {
+              for (let pi = 0; pi < projectiles.length; pi++) {
+                const pr = projectiles[pi];
+                if (!pr || !pr.alive || pr.team === s.team || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
+                if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= ecmR * 0.92) {
+                  inboundOrdnance = true;
+                  break;
+                }
+              }
+            }
+            if (inboundOrdnance || distance <= ecmR * 0.88) {
+              if (sl.controlGroup === 'secondary') fireSecondary = true;
+              else firePrimary = true;
+            }
+            continue;
+          }
+
           if (!clearLOS && (w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
             continue;
           }
@@ -1743,8 +1805,12 @@
                 ? 0.62
                 : w.fireMode === 'arc'
                   ? 0.52
-                  : w.fireMode === 'beam' || w.fireMode === 'flash_lance' || w.id === 'railgun'
-                    ? 0.15
+                  : w.fireMode === 'beam' ||
+                      w.fireMode === 'flash_lance' ||
+                      w.id === 'railgun' ||
+                      w.id === 'mass_driver' ||
+                      w.id === 'heavy_lance'
+                    ? 0.16
                     : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
                       ? 0.28
                       : 0.24;
@@ -2252,7 +2318,14 @@
               : null;
           const px = plat ? plat.body.x : 0;
           const py = plat ? plat.body.y : 0;
-          const orbitR = s.def.shipClass === 'Frigate' ? 360 : s.def.shipClass === 'Corvette' ? 320 : 280;
+          const orbitR =
+            s.def.shipClass === 'Cruiser'
+              ? 460
+              : s.def.shipClass === 'Frigate'
+                ? 360
+                : s.def.shipClass === 'Corvette'
+                  ? 320
+                  : 280;
           const dx = s.body.x - px;
           const dy = s.body.y - py;
           const dist = Math.hypot(dx, dy) || 1;
@@ -2349,8 +2422,8 @@
         this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
       }
 
-      // Dedicated multi-mount capital warship controllers for Frigates & Corvettes
-      if (s.def.shipClass === 'Frigate') {
+      // Dedicated multi-mount capital warship controllers for Cruisers, Frigates & Corvettes
+      if (s.def.shipClass === 'Cruiser' || s.def.shipClass === 'Frigate') {
         this._updateFrigate(dt, target, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
         return;
       }
@@ -2362,7 +2435,8 @@
       // Rational 3-phase slashing attack-run AI for Fighters & Strike Bombers against Warships/Bastions
       const targetIsCapital =
         target.def &&
-        (target.def.shipClass === 'Frigate' ||
+        (target.def.shipClass === 'Cruiser' ||
+          target.def.shipClass === 'Frigate' ||
           target.def.shipClass === 'Corvette' ||
           target.isSiegeBastion);
       if (
@@ -2392,7 +2466,13 @@
       const angleToTarget = Math.atan2(dy, dx);
       const targetExposedArc = target.classifyHitArc(s.body.x, s.body.y);
       const targetClassPad =
-        target.def.shipClass === 'Frigate' ? 145 : target.def.shipClass === 'Corvette' ? 65 : 0;
+        target.def.shipClass === 'Cruiser'
+          ? 215
+          : target.def.shipClass === 'Frigate'
+            ? 145
+            : target.def.shipClass === 'Corvette'
+              ? 65
+              : 0;
       const preferredRange = this._getPreferredRange() + targetClassPad;
       const clearLOS = this._hasClearLOS(target, asteroids, planets);
       const shieldWin = this.skill ? this.skill.shieldWindow : 0.52;

@@ -944,6 +944,10 @@
                         <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
                         <span>Frigate</span>
                       </button>
+                      <button type="button" class="flagship-pill" data-hull="cruiser_mk1">
+                        <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
+                        <span>Cruiser</span>
+                      </button>
                     </div>
                     <div id="piloting-playstyle-strip" class="piloting-playstyle-strip">Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)</div>
                   </div>
@@ -1003,6 +1007,19 @@
                           <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="frigate_mk1" data-delta="1" aria-label="Add allied Frigate">+</button>
                         </div>
                       </div>
+
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="cruiser_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
+                          <span class="stepper-name">Cruisers</span>
+                          <span class="stepper-cap">18pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove allied Cruiser">−</button>
+                          <span class="stepper-val" data-count-for="ally:cruiser_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="cruiser_mk1" data-delta="1" aria-label="Add allied Cruiser">+</button>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -1022,7 +1039,7 @@
                   </div>
                 </div>
 
-                <!-- Right Roster: ENEMY FLEET (Faction + Loadout Box + 3 Aligned Enemy Steppers + Enemy AI Skill) -->
+                <!-- Right Roster: ENEMY FLEET (Faction + Loadout Box + Aligned Enemy Steppers + Enemy AI Skill) -->
                 <div class="force-card force-enemy-card">
                   <div class="force-card-head">
                     <span class="force-card-title">
@@ -1115,6 +1132,19 @@
                           <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove enemy Frigate">−</button>
                           <span class="stepper-val" data-count-for="enemy:frigate_mk1">0</span>
                           <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="frigate_mk1" data-delta="1" aria-label="Add enemy Frigate">+</button>
+                        </div>
+                      </div>
+
+                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="cruiser_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-cruiser" aria-hidden="true"></span>
+                          <span class="stepper-name">Cruisers</span>
+                          <span class="stepper-cap">18pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove enemy Cruiser">−</button>
+                          <span class="stepper-val" data-count-for="enemy:cruiser_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="cruiser_mk1" data-delta="1" aria-label="Add enemy Cruiser">+</button>
                         </div>
                       </div>
                     </div>

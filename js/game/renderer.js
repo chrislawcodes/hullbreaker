@@ -83,8 +83,12 @@
     /** Capture active ship sprite image + world draw size for capital death cascades & split hulks */
     getShipSpriteSnapshot(ship) {
       if (!ship || !HB.Sprites || typeof HB.Sprites.getShipSprite !== 'function') return null;
-      const isFrig = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const targetDevPx = Math.max(96, (isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1));
+      const isCruiser = ship.def.shipClass === 'Cruiser';
+      const isFrig = isCruiser || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const targetDevPx = Math.max(
+        96,
+        (isCruiser ? 410 : isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1)
+      );
       return HB.Sprites.getShipSprite(ship, 0, targetDevPx);
     }
 
@@ -1713,7 +1717,15 @@
 
           // Outer warm orange plasma shock wave
           ctx.strokeStyle = `rgba(255, 118, 42, ${(0.42 * inten * jitter).toFixed(3)})`;
-          ctx.lineWidth = (ship.def.shipClass === 'Frigate' ? 14 : ship.def.shipClass === 'Corvette' ? 10 : 7) * (0.7 + inten * 0.45);
+          ctx.lineWidth =
+            (ship.def.shipClass === 'Cruiser'
+              ? 18
+              : ship.def.shipClass === 'Frigate'
+                ? 14
+                : ship.def.shipClass === 'Corvette'
+                  ? 10
+                  : 7) *
+            (0.7 + inten * 0.45);
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.arc(0, 0, bowR + 2, -1.05, 1.05);
@@ -1721,7 +1733,14 @@
 
           // Inner incandescent yellow-white bow compression arc
           ctx.strokeStyle = `rgba(255, 232, 178, ${(0.78 * inten * jitter).toFixed(3)})`;
-          ctx.lineWidth = (ship.def.shipClass === 'Frigate' ? 5.2 : ship.def.shipClass === 'Corvette' ? 3.8 : 2.6);
+          ctx.lineWidth =
+            ship.def.shipClass === 'Cruiser'
+              ? 6.8
+              : ship.def.shipClass === 'Frigate'
+                ? 5.2
+                : ship.def.shipClass === 'Corvette'
+                  ? 3.8
+                  : 2.6;
           ctx.beginPath();
           ctx.arc(0, 0, bowR, -0.78, 0.78);
           ctx.stroke();
@@ -2062,7 +2081,7 @@
         // - 0%:       pulsing crimson-orange dashed breach glow + drifting smoke/sparks
         const breachR = ship.body.radius + 3.5;
         const pulse = 0.68 + 0.32 * Math.sin(performance.now() * 0.008);
-        const isFrig = ship.def.shipClass === 'Frigate';
+        const isFrig = ship.def.shipClass === 'Cruiser' || ship.def.shipClass === 'Frigate';
         for (let i = 0; i < arcSpecs.length; i++) {
           const sp = arcSpecs[i];
           const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
@@ -2141,9 +2160,11 @@
         ctx.restore();
       }
 
-      // 3 & 4. Hull Geometry + Thrusters (Orbital Bases, Frigate 6x, Corvette 3x, Freighter 2x, Fighter 1x)
+      // 3 & 4. Hull Geometry + Thrusters (Orbital Bases, Cruiser 9x, Frigate 6x, Corvette 3x, Freighter 2x, Fighter 1x)
       if (ship.isOrbitalBase) {
         this._drawOrbitalBaseHull(ctx, ship);
+      } else if (ship.def.shipClass === 'Cruiser') {
+        this._drawCruiserHull(ctx, ship);
       } else if (ship.def.shipClass === 'Frigate') {
         this._drawFrigateHull(ctx, ship);
       } else if (ship.def.shipClass === 'Corvette') {
@@ -2362,7 +2383,8 @@
         const s = ship.shields;
         const baseSr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
-        const isLargeHull = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+        const isLargeHull =
+          ship.def.shipClass === 'Cruiser' || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
         const isMidHull = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
         const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
@@ -2648,7 +2670,7 @@
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
         const isLargeHull =
-          ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+          ship.def.shipClass === 'Cruiser' || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
         const isMidHull =
           ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
         // Smooth cubic-out unzip from bow outward (0 -> 1 over ~0.15s)
@@ -3392,17 +3414,30 @@
         ? HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1)
         : 0;
       const isChargeGun = Boolean(
-        sl.def && (sl.def.chargeTime > 0 || sl.def.fireMode === 'flash_lance' || sl.def.id === 'railgun')
+        sl.def &&
+          (sl.def.chargeTime > 0 ||
+            sl.def.fireMode === 'flash_lance' ||
+            sl.def.id === 'railgun' ||
+            sl.def.id === 'mass_driver')
       );
       const isMissilePod = Boolean(
         sl.def && (sl.def.category === 'ordnance' || sl.def.category === 'torpedo' || sl.def.category === 'mlrs')
       );
       const isIonWep = Boolean(sl.def && sl.def.isIon);
       const isFieldWep = Boolean(
-        sl.def && (sl.def.fireMode === 'vortex' || sl.def.fireMode === 'cone' || sl.def.fireMode === 'cone_wave' || sl.def.id === 'gravity_vortex' || sl.def.id === 'repulsor_cone')
+        sl.def &&
+          (sl.def.fireMode === 'vortex' ||
+            sl.def.fireMode === 'cone' ||
+            sl.def.fireMode === 'cone_wave' ||
+            sl.def.fireMode === 'ecm' ||
+            sl.def.id === 'gravity_vortex' ||
+            sl.def.id === 'repulsor_cone' ||
+            sl.def.id === 'ecm_jammer')
       );
       const isMineWep = Boolean(sl.def && (sl.def.fireMode === 'mine' || sl.def.id === 'drift_mine'));
-      const isLanceWep = Boolean(sl.def && (sl.def.fireMode === 'flash_lance' || sl.def.id === 'particle_lance'));
+      const isLanceWep = Boolean(
+        sl.def && (sl.def.fireMode === 'flash_lance' || sl.def.id === 'particle_lance' || sl.def.id === 'heavy_lance')
+      );
       const isMortarWep = Boolean(sl.def && sl.def.id === 'plasma_mortar');
       const isRotaryWep = Boolean(sl.def && (sl.def.fireMode === 'rotary' || sl.def.id === 'heavy_rotary'));
       const isBeamWep = Boolean(sl.def && (sl.def.fireMode === 'beam' || sl.def.id === 'channeled_laser'));
@@ -3492,9 +3527,10 @@
       }
 
       ctx.rotate(sl.localAimAngle || 0);
-      // +16% bolder weapon presence on capital warships; compact 1:1 on Fighters/Bombers
+      // +44% monumental scale for Large (L) capital turrets; +16% on M/S capital mounts
       if (!isBaseStyle && mStyle !== 'wing_pylon' && mStyle !== 'bomber_nose_gun' && mStyle !== 'bomber_strike_bay' && mStyle !== 'tail_turret') {
-        ctx.scale(1.16, 1.16);
+        const tScale = m.size === 'large' ? 1.44 : 1.16;
+        ctx.scale(tScale, tScale);
       }
 
       if (mStyle === 'broadside_heavy') {
@@ -4935,6 +4971,343 @@
       ctx.restore();
     }
 
+    /** Monumental 9x Capital Cruiser hull (1984 OVA Cel-Shaded Procedural Battleship + 12 Live Turrets) */
+    _drawCruiserHull(ctx, ship) {
+      const isFlashing = ship.hitFlashTimer > 0;
+      const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
+      const turnV = ship.turnVisual || 0;
+      const thrustV =
+        ship.thrustVisual !== undefined
+          ? ship.thrustVisual
+          : ship.boosting
+            ? 1.58
+            : ship.thrustingForward
+              ? 1.0
+              : 0.34;
+      const recoilX = -(ship.recoilVisual || 0) * 3.0;
+      const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
+      const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
+
+      // Faction-authentic 1984 OVA cel-shaded steel palettes
+      const pal =
+        fid === 'concord'
+          ? {
+              hull: '#6e2336',
+              light: '#9f334d',
+              shade: '#431220',
+              deck: '#291018',
+              trim: '#eab308',
+              accent: '#f59e0b',
+              ink: '#17070c',
+              bridge: '#fde047'
+            }
+          : fid === 'freehold'
+            ? {
+                hull: '#6c5a44',
+                light: '#937b5e',
+                shade: '#453829',
+                deck: '#2c2319',
+                trim: '#f59e0b',
+                accent: '#fb923c',
+                ink: '#18120c',
+                bridge: '#fde68a'
+              }
+            : fid === 'union'
+              ? {
+                  hull: '#3b574c',
+                  light: '#547868',
+                  shade: '#23362f',
+                  deck: '#16241f',
+                  trim: '#34d399',
+                  accent: '#6ee7b7',
+                  ink: '#0c1713',
+                  bridge: '#a7f3d0'
+                }
+              : {
+                  hull: '#475e78',
+                  light: '#6b87a8',
+                  shade: '#2b3b4e',
+                  deck: '#1b2636',
+                  trim: '#38bdf8',
+                  accent: '#7dd3fc',
+                  ink: '#0d1522',
+                  bridge: '#bae6fd'
+                };
+
+      const exhaustCol =
+        ship.boosting || isHiEng
+          ? (ship.colors && ship.colors.boost) || '#ffd166'
+          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+      const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
+      const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
+
+      ctx.save();
+      ctx.translate(recoilX, 0);
+
+      // 1. Quad Heavy Capital Thruster Plumes (drawn behind stern engine bells)
+      const nozzles = [
+        { x: -156, y: -44, w: 10.5 },
+        { x: -162, y: -16, w: 12.2 },
+        { x: -162, y: 16, w: 12.2 },
+        { x: -156, y: 44, w: 10.5 }
+      ];
+      for (let i = 0; i < nozzles.length; i++) {
+        const nz = nozzles[i];
+        const sideBias = nz.y < 0 ? 1 : -1;
+        const lever = Math.abs(nz.y) > 28 ? 0.28 : 0.14;
+        const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
+        this._drawOVAThrusterPlume(
+          ctx,
+          nz.x,
+          nz.y,
+          62 * thrustV * diffMult * plumeLenScale,
+          nz.w * plumeWScale,
+          exhaustCol,
+          0,
+          ship.boosting || isHiEng,
+          (ship.animPhase || 0) + i * 1.15
+        );
+      }
+
+      // 2. Armored Engine Nacelle Pods & Stern Transom
+      ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+      ctx.lineWidth = 2.6;
+      const drawNacelle = (sign) => {
+        ctx.beginPath();
+        ctx.moveTo(-78, sign * 24);
+        ctx.lineTo(-148, sign * 28);
+        ctx.lineTo(-158, sign * 35);
+        ctx.lineTo(-158, sign * 56);
+        ctx.lineTo(-136, sign * 64);
+        ctx.lineTo(-76, sign * 62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      drawNacelle(-1);
+      drawNacelle(1);
+
+      // Center stern engine block
+      ctx.beginPath();
+      ctx.moveTo(-110, -28);
+      ctx.lineTo(-162, -26);
+      ctx.lineTo(-162, 26);
+      ctx.lineTo(-110, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. Broadside Heavy Barbette Sponsons (Port & Stbd L-class gun decks)
+      ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+      const drawSponson = (sign) => {
+        ctx.beginPath();
+        ctx.moveTo(42, sign * 54);
+        ctx.lineTo(24, sign * 86);
+        ctx.lineTo(-56, sign * 92);
+        ctx.lineTo(-82, sign * 74);
+        ctx.lineTo(-82, sign * 54);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Recessed heavy barbette deck trim
+        if (!isFlashing) {
+          ctx.fillStyle = pal.deck;
+          ctx.beginPath();
+          ctx.arc(-20, sign * 78, 22, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.strokeStyle = pal.trim;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(-20, sign * 78, 20, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 2.6;
+          ctx.fillStyle = pal.shade;
+        }
+      };
+      drawSponson(-1);
+      drawSponson(1);
+
+      // 4. Primary Monumental Armored Keel Silhouette (1984 OVA Battleship Proportions)
+      ctx.fillStyle = isFlashing ? '#ffffff' : pal.hull;
+      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      if (fid === 'freehold') {
+        // Heavy blunt industrial ram-prow & armored fore bulkheads
+        ctx.moveTo(156, -24);
+        ctx.lineTo(164, -14);
+        ctx.lineTo(164, 14);
+        ctx.lineTo(156, 24);
+        ctx.lineTo(116, 48);
+        ctx.lineTo(54, 62);
+        ctx.lineTo(-96, 62);
+        ctx.lineTo(-142, 40);
+        ctx.lineTo(-142, -40);
+        ctx.lineTo(-96, -62);
+        ctx.lineTo(54, -62);
+        ctx.lineTo(116, -48);
+      } else if (fid === 'concord') {
+        // Swept imperial cathedral spearhead prow with stepped flanking bulwarks
+        ctx.moveTo(172, 0);
+        ctx.lineTo(136, 24);
+        ctx.lineTo(94, 48);
+        ctx.lineTo(48, 60);
+        ctx.lineTo(-96, 64);
+        ctx.lineTo(-144, 42);
+        ctx.lineTo(-144, -42);
+        ctx.lineTo(-96, -64);
+        ctx.lineTo(48, -60);
+        ctx.lineTo(94, -48);
+        ctx.lineTo(136, -24);
+      } else {
+        // Treaty / Union crisp naval lance-bow with chamfered armor shoulders
+        ctx.moveTo(168, -8);
+        ctx.lineTo(168, 8);
+        ctx.lineTo(134, 34);
+        ctx.lineTo(78, 56);
+        ctx.lineTo(-96, 60);
+        ctx.lineTo(-142, 38);
+        ctx.lineTo(-142, -38);
+        ctx.lineTo(-96, -60);
+        ctx.lineTo(78, -56);
+        ctx.lineTo(134, -34);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (!isFlashing) {
+        // 5. Two-Tone OVA Cel Lighting (Sunlit Port Upper Deck vs Shaded Starboard Bevel)
+        ctx.fillStyle = pal.light;
+        ctx.beginPath();
+        ctx.moveTo(156, -4);
+        ctx.lineTo(126, -26);
+        ctx.lineTo(72, -46);
+        ctx.lineTo(-92, -48);
+        ctx.lineTo(-132, -28);
+        ctx.lineTo(-132, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = pal.shade;
+        ctx.beginPath();
+        ctx.moveTo(156, 4);
+        ctx.lineTo(126, 26);
+        ctx.lineTo(72, 46);
+        ctx.lineTo(-92, 48);
+        ctx.lineTo(-132, 28);
+        ctx.lineTo(-132, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 6. Raised Central Spine Deck & Dorsal Superstructure Citadel
+        ctx.fillStyle = pal.deck;
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(134, -14);
+        ctx.lineTo(134, 14);
+        ctx.lineTo(82, 28);
+        ctx.lineTo(-104, 28);
+        ctx.lineTo(-124, 18);
+        ctx.lineTo(-124, -18);
+        ctx.lineTo(-104, -28);
+        ctx.lineTo(82, -28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Armored Command Bridge Tower (aft-mid dorsal citadel, clear of dorsal_mid bay at x=8 and flak_aft at x=-86)
+        ctx.fillStyle = pal.hull;
+        ctx.beginPath();
+        ctx.moveTo(-24, -18);
+        ctx.lineTo(-24, 18);
+        ctx.lineTo(-58, 22);
+        ctx.lineTo(-68, 12);
+        ctx.lineTo(-68, -12);
+        ctx.lineTo(-58, -22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bridge Tower Upper Deck + Glowing Visor Slit
+        ctx.fillStyle = pal.light;
+        ctx.fillRect(-56, -13, 26, 13);
+        ctx.fillStyle = pal.bridge;
+        ctx.fillRect(-30, -10, 4.5, 20);
+
+        // Dorsal Capital Tactical Bay Ring (x=8, y=0)
+        ctx.strokeStyle = pal.trim;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(8, 0, 21, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+
+        // Hand-Inked Armor Panel Seams & Faction Identification Stripes
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(106, -38);
+        ctx.lineTo(106, 38);
+        ctx.moveTo(46, -56);
+        ctx.lineTo(46, 56);
+        ctx.moveTo(-14, -58);
+        ctx.lineTo(-14, -28);
+        ctx.moveTo(-14, 28);
+        ctx.lineTo(-14, 58);
+        ctx.moveTo(-76, -56);
+        ctx.lineTo(-76, 56);
+        ctx.stroke();
+
+        // Bold Faction Hull Racing Stripes along bow shoulders
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(92, -32, 34, 4.5);
+        ctx.fillRect(92, 27.5, 34, 4.5);
+        ctx.fillRect(-114, -36, 22, 4.0);
+        ctx.fillRect(-114, 32, 22, 4.0);
+
+        // Glowing Reactor Radiator Vents
+        ctx.fillStyle = exhaustCol;
+        ctx.globalAlpha = 0.78;
+        ctx.fillRect(-108, -22, 26, 4.5);
+        ctx.fillRect(-108, 17.5, 26, 4.5);
+        ctx.fillRect(54, -44, 18, 3.6);
+        ctx.fillRect(54, 40.4, 18, 3.6);
+        ctx.globalAlpha = 1;
+
+        // Quad Engine Nozzle Core Glow
+        ctx.fillStyle = '#ff9a52';
+        ctx.fillRect(-158, -50, 7, 12);
+        ctx.fillRect(-163, -23, 8, 14);
+        ctx.fillRect(-163, 9, 8, 14);
+        ctx.fillRect(-158, 38, 7, 12);
+      }
+
+      // 7. Live 12 Rotating Capital Weapon Turrets (2x Large Broadsides + 1x Large Dorsal + 2x M Steady + 1x M Flak + 6x S PD)
+      for (let i = 0; i < ship.weapons.length; i++) {
+        this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
+      }
+
+      // 8. ECM Jammed Static Interference Halo (visual indicator when ship fire-control is scrambled!)
+      if ((ship.ecmJammedTimer || 0) > 0 && !isFlashing) {
+        const t = performance.now() * 0.012;
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.45 + 0.35 * Math.sin(t)).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([12, 8, 4, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, (ship.body.radius || 154) + 14, t * 0.3, t * 0.3 + HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     /** Compact 2x industrial Convoy Freighter (80s OVA HD Sprite + amber thrusters & nav beacons) */
     _drawFreighterHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
@@ -5521,14 +5894,16 @@
     }
 
     _drawWorldMiniBars(ctx, ship, camera) {
-      const invZoom = 1 / Math.max(camera.zoom, 0.28);
+      const invZoom = 1 / Math.max(camera.zoom, 0.24);
+      const isCruiser = ship.def.shipClass === 'Cruiser';
       const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
       const isCorvette = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
       const isFreighter = Boolean(ship.isFreighter);
       const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
-      const barW = (isSiege ? 132 : isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
-      const barH = (isSiege ? 7 : isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
+      const barW =
+        (isSiege ? 132 : isCruiser ? 128 : isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
+      const barH = (isSiege || isCruiser ? 7 : isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
       const yOffset = -((ship.def.shieldRadius || ship.body.radius + 12) + 18 * invZoom);
       const x = ship.body.x - barW * 0.5;
       const y = ship.body.y + yOffset;
@@ -5614,9 +5989,9 @@
               : '#ef5350';
       ctx.fillRect(x, y, barW * hullPct, barH);
 
-      // Crisp LoL-style segmented HP tick notches on Corvettes, Frigates & Siege Bastions
-      if (isCorvette || isFrigate || isSiege) {
-        const notches = isSiege ? 8 : isFrigate ? 6 : 4;
+      // Crisp LoL-style segmented HP tick notches on Corvettes, Frigates, Cruisers & Siege Bastions
+      if (isCorvette || isFrigate || isCruiser || isSiege) {
+        const notches = isSiege || isCruiser ? 8 : isFrigate ? 6 : 4;
         ctx.fillStyle = 'rgba(7, 11, 18, 0.65)';
         const tickW = Math.max(1.0, 1.0 * invZoom);
         for (let ni = 1; ni < notches; ni++) {
@@ -7222,7 +7597,12 @@
       ctx.save();
 
       // 1. Turret Firing Arc Wedges (underneath ship hull so broadside & wing coverage reads instantly)
-      const capWedgeR = player.def && player.def.shipClass === 'Frigate' ? 310 : 240;
+      const capWedgeR =
+        player.def && player.def.shipClass === 'Cruiser'
+          ? 390
+          : player.def && player.def.shipClass === 'Frigate'
+            ? 310
+            : 240;
       for (let i = 0; i < player.weapons.length; i++) {
         const sl = player.weapons[i];
         if (!sl || !sl.mount || sl.mount.kind !== 'turret') continue;
@@ -7581,14 +7961,18 @@
       // 1. Subtle Active-Arc Hull Wedge around player Corvette/Frigate for manual turrets that can bear on cursor
       if (
         player.def &&
-        (player.def.shipClass === 'Corvette' || player.def.shipClass === 'Frigate') &&
+        (player.def.shipClass === 'Corvette' ||
+          player.def.shipClass === 'Frigate' ||
+          player.def.shipClass === 'Cruiser') &&
         manualSlots.length > 0
       ) {
         ctx.save();
         ctx.translate(player.body.x, player.body.y);
         ctx.rotate(player.body.angle);
         const wedgeInner = player.body.radius * 0.92;
-        const wedgeOuter = (player.def.shieldRadius || player.body.radius + 26) + (player.def.shipClass === 'Frigate' ? 68 : 48);
+        const wedgeOuter =
+          (player.def.shieldRadius || player.body.radius + 26) +
+          (player.def.shipClass === 'Cruiser' ? 92 : player.def.shipClass === 'Frigate' ? 68 : 48);
         for (let i = 0; i < manualSlots.length; i++) {
           const sl = manualSlots[i];
           if (sl.offline || !sl.canBearOnCursor || sl.mount.kind !== 'turret') continue;
@@ -7956,9 +8340,10 @@
       }
 
       const isAlly = targetShip.team === player.team;
+      const isCruiser = targetShip.def && targetShip.def.shipClass === 'Cruiser';
       const isFrigate = targetShip.def && targetShip.def.shipClass === 'Frigate';
       const isCorvette = targetShip.def && targetShip.def.shipClass === 'Corvette';
-      const chevScale = isFrigate ? 1.54 : isCorvette ? 1.28 : isFreighter ? 1.1 : isAlly ? 0.88 : 1.0;
+      const chevScale = isCruiser ? 1.82 : isFrigate ? 1.54 : isCorvette ? 1.28 : isFreighter ? 1.1 : isAlly ? 0.88 : 1.0;
 
       ctx.save();
       ctx.translate(ix, iy);
@@ -8944,19 +9329,40 @@
           const hostileP = Boolean(sh._diplomacy && sh._diplomacy.unionHostileToPlayer);
           ctx.fillStyle = hostileP ? '#fb923c' : '#34d399';
           ctx.beginPath();
-          const rad = sh.def.shipClass === 'Frigate' ? 4.8 : sh.def.shipClass === 'Corvette' ? 3.6 : 2.6;
+          const rad =
+            sh.def.shipClass === 'Cruiser'
+              ? 6.2
+              : sh.def.shipClass === 'Frigate'
+                ? 4.8
+                : sh.def.shipClass === 'Corvette'
+                  ? 3.6
+                  : 2.6;
           ctx.arc(pt.x, pt.y, rad, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else if (sh.team === player.team) {
           ctx.fillStyle = '#4cc9f0';
           ctx.beginPath();
-          const rad = sh.def.shipClass === 'Frigate' ? 4.8 : sh.def.shipClass === 'Corvette' ? 3.4 : 2.5;
+          const rad =
+            sh.def.shipClass === 'Cruiser'
+              ? 6.0
+              : sh.def.shipClass === 'Frigate'
+                ? 4.8
+                : sh.def.shipClass === 'Corvette'
+                  ? 3.4
+                  : 2.5;
           ctx.arc(pt.x, pt.y, rad, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else {
           ctx.fillStyle = '#ef5350';
           ctx.beginPath();
-          const rad = sh.def.shipClass === 'Frigate' ? 5.2 : sh.def.shipClass === 'Corvette' ? 3.8 : 2.7;
+          const rad =
+            sh.def.shipClass === 'Cruiser'
+              ? 6.6
+              : sh.def.shipClass === 'Frigate'
+                ? 5.2
+                : sh.def.shipClass === 'Corvette'
+                  ? 3.8
+                  : 2.7;
           ctx.arc(pt.x, pt.y, rad, 0, HB.Math.TWO_PI);
           ctx.fill();
           // Brief expanding contact acquisition ripple when a dark contact flares onto scanners

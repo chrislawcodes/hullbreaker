@@ -283,10 +283,13 @@
       // Active per-quadrant thermal DoT burns (Thermite Torpedo, Plasma Jet)
       this.quadBurns = { front: null, left: null, right: null, rear: null };
 
-      // Pending instant Arc Emitter, Repulsor Wave & Particle Lance discharges resolved by Game on the same fixed tick
+      // Pending instant Arc Emitter, Repulsor Wave, Particle Lance & ECM Jammer discharges resolved by Game on the same fixed tick
       this.pendingArcDischarges = [];
       this.pendingConeDischarges = [];
       this.pendingLanceDischarges = [];
+      this.pendingEcmDischarges = [];
+      this.ecmJammedTimer = 0;
+      this.ecmPulseAnimTimer = 0;
       this.mineDeploySide = 1;
 
       // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
@@ -472,7 +475,9 @@
       if (!m) return { fwd: 10, lat: 0 };
 
       const style = m.mountStyle || '';
-      const isChargeGun = Boolean(w && (w.chargeTime > 0 || w.fireMode === 'flash_lance' || w.id === 'railgun'));
+      const isChargeGun = Boolean(
+        w && (w.chargeTime > 0 || w.fireMode === 'flash_lance' || w.id === 'railgun' || w.id === 'mass_driver')
+      );
       const isMissilePod = Boolean(w && (w.category === 'ordnance' || w.category === 'torpedo' || w.category === 'mlrs'));
       const isIonWep = Boolean(w && w.isIon);
       const isMortar = Boolean(w && w.id === 'plasma_mortar');
@@ -480,8 +485,9 @@
       const altSign = idx % 2 === 0 ? -1 : 1;
 
       if (style === 'broadside_heavy') {
-        const fwd = isChargeGun ? 40 : isMissilePod ? 27 : isMortar ? 27 : 35;
-        const lat = (isChargeGun || isMissilePod || isMortar) ? 0 : altSign * 5.8;
+        const sizeScale = m.size === 'large' ? 1.32 : 1.0;
+        const fwd = (isChargeGun ? 40 : isMissilePod ? 27 : isMortar ? 27 : 35) * sizeScale;
+        const lat = (isChargeGun || isMissilePod || isMortar) ? 0 : altSign * 5.8 * sizeScale;
         return { fwd, lat };
       }
       if (style === 'prow_heavy') {
@@ -594,7 +600,8 @@
       const weaponTraverseMult = slot.def && slot.def.traverseMult ? slot.def.traverseMult : 1.0;
       const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
       const disruptMult = (this.disruptedTimer || 0) > 0 ? 0.65 : 1.0;
-      const maxStep = (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * disruptMult * dt;
+      const ecmMult = (this.ecmJammedTimer || 0) > 0 ? 0.58 : 1.0;
+      const maxStep = (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * disruptMult * ecmMult * dt;
       const delta = isFull360
         ? HB.Math.angleDelta(curOffset, clampedOffset)
         : clampedOffset - curOffset;
@@ -1644,13 +1651,17 @@
       const isRapid = weaponDef.category === 'ballistic' || weaponDef.category === 'rotary';
       const isHeavy =
         weaponDef.id === 'railgun' ||
+        weaponDef.id === 'mass_driver' ||
         weaponDef.id === 'twin_cannon' ||
         weaponDef.id === 'airburst_howitzer' ||
         weaponDef.id === 'particle_lance' ||
+        weaponDef.id === 'heavy_lance' ||
         weaponDef.id === 'plasma_mortar' ||
         weaponDef.id === 'siege_torpedo' ||
+        weaponDef.id === 'photon_torpedo' ||
         weaponDef.id === 'shield_disruptor' ||
         weaponDef.id === 'breacher_pod' ||
+        weaponDef.mountSize === 'large' ||
         weaponDef.category === 'kinetic' ||
         weaponDef.category === 'flak';
       const kick = isHeavy ? 1.0 : isRapid ? 0.56 : 0.82;
@@ -1659,7 +1670,7 @@
       slot.barrelHeat = Math.min(1, (slot.barrelHeat || 0) + heatStep);
 
       if (this.isPlayer && camera && typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 350) {
-        const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 360, 1.8, 5.8);
+        const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 360, 1.8, 7.2);
         camera.addImpulse(-Math.cos(fireAngle), -Math.sin(fireAngle), px);
       }
     }
@@ -1680,15 +1691,18 @@
       const isPD = slot.controlGroup === 'auto';
       const isHeavyTier = Boolean(
         weaponDef.id === 'railgun' ||
+          weaponDef.id === 'mass_driver' ||
           weaponDef.id === 'twin_cannon' ||
           weaponDef.id === 'airburst_howitzer' ||
           weaponDef.id === 'siege_torpedo' ||
+          weaponDef.id === 'photon_torpedo' ||
           weaponDef.id === 'rocket_salvo' ||
           weaponDef.id === 'plasma_mortar' ||
           weaponDef.id === 'mlrs_barrage' ||
           weaponDef.id === 'flanker_missiles' ||
           weaponDef.id === 'shield_disruptor' ||
           weaponDef.id === 'breacher_pod' ||
+          weaponDef.mountSize === 'large' ||
           weaponDef.isIon ||
           slot.controlGroup === 'primary'
       );
@@ -1727,7 +1741,14 @@
             -Math.cos(baseAngle) * weaponDef.recoilImpulse,
             -Math.sin(baseAngle) * weaponDef.recoilImpulse
           );
-          const hullMult = this.def.shipClass === 'Frigate' ? 0.25 : this.def.shipClass === 'Corvette' ? 0.4 : 1.0;
+          const hullMult =
+            this.def.shipClass === 'Cruiser'
+              ? 0.14
+              : this.def.shipClass === 'Frigate'
+                ? 0.25
+                : this.def.shipClass === 'Corvette'
+                  ? 0.4
+                  : 1.0;
           this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.72 * hullMult));
         }
         this._kickSlotRecoil(slot, weaponDef, baseAngle, camera);
@@ -1757,6 +1778,9 @@
       if (weaponDef.fireMode === 'rotary') {
         const minSp = weaponDef.minSpreadRad !== undefined ? weaponDef.minSpreadRad : effSpread * 0.45;
         effSpread = HB.Math.lerp(minSp, effSpread, HB.Math.clamp(slot.spoolLevel || 0, 0, 1));
+      }
+      if ((this.ecmJammedTimer || 0) > 0) {
+        effSpread += 0.11;
       }
 
       let spread = HB.Math.randRange(-effSpread, effSpread);
@@ -1820,7 +1844,14 @@
       });
       projectiles.push(proj);
 
-      const hullRecoilMult = this.def.shipClass === 'Frigate' ? 0.22 : this.def.shipClass === 'Corvette' ? 0.38 : 1.0;
+      const hullRecoilMult =
+        this.def.shipClass === 'Cruiser'
+          ? 0.14
+          : this.def.shipClass === 'Frigate'
+            ? 0.22
+            : this.def.shipClass === 'Corvette'
+              ? 0.38
+              : 1.0;
       if (weaponDef.recoilImpulse > 0) {
         this.body.applyImpulse(
           -Math.cos(fireAngle) * weaponDef.recoilImpulse,
@@ -1837,15 +1868,18 @@
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
           (weaponDef.id === 'railgun' ||
+            weaponDef.id === 'mass_driver' ||
             weaponDef.id === 'twin_cannon' ||
             weaponDef.id === 'airburst_howitzer' ||
             weaponDef.id === 'siege_torpedo' ||
+            weaponDef.id === 'photon_torpedo' ||
             weaponDef.id === 'rocket_salvo' ||
             weaponDef.id === 'plasma_mortar' ||
             weaponDef.id === 'mlrs_barrage' ||
             weaponDef.id === 'flanker_missiles' ||
             weaponDef.id === 'shield_disruptor' ||
             weaponDef.id === 'breacher_pod' ||
+            weaponDef.mountSize === 'large' ||
             weaponDef.isIon)
         ) {
           effects.spawnHeavyMuzzle(
@@ -2220,6 +2254,18 @@
         return true;
       }
 
+      if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
+        slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        this.ecmPulseAnimTimer = 0.85;
+        this.pendingEcmDischarges.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
       if (weaponDef.fireMode === 'mine' || weaponDef.isMine) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
         this._spawnDriftMine(slot, projectiles, effects, audio, camera);
@@ -2376,7 +2422,10 @@
           const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
           const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture;
           let score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
-          if (shipOverMissile && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')) {
+          if (
+            shipOverMissile &&
+            (sh.def.shipClass === 'Cruiser' || sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')
+          ) {
             score -= 120;
           }
           if (score < bestScore) {
@@ -2546,6 +2595,12 @@
       if (this.disruptedTimer > 0) {
         this.disruptedTimer = Math.max(0, this.disruptedTimer - dt);
       }
+      if (this.ecmJammedTimer > 0) {
+        this.ecmJammedTimer = Math.max(0, this.ecmJammedTimer - dt);
+      }
+      if (this.ecmPulseAnimTimer > 0) {
+        this.ecmPulseAnimTimer = Math.max(0, this.ecmPulseAnimTimer - dt);
+      }
       if (this.glanceCalloutTimer > 0) {
         this.glanceCalloutTimer = Math.max(0, this.glanceCalloutTimer - dt);
       }
@@ -2597,9 +2652,13 @@
           const mSt = wSlot.mount ? wSlot.mount.mountStyle : '';
           const isHeavyRec =
             wId === 'railgun' ||
+            wId === 'mass_driver' ||
             wId === 'particle_lance' ||
+            wId === 'heavy_lance' ||
             wId === 'plasma_mortar' ||
             wId === 'siege_torpedo' ||
+            wId === 'photon_torpedo' ||
+            (wSlot.def && wSlot.def.mountSize === 'large') ||
             mSt === 'broadside_heavy' ||
             mSt === 'prow_heavy';
           const recRate = isHeavyRec ? 3.1 : 7.8;
@@ -2902,11 +2961,13 @@
       const engineThrustMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
       const baseBoostBurn =
-        this.def.shipClass === 'Frigate'
-          ? 24
-          : this.def.shipClass === 'Corvette'
-            ? 28
-            : 32;
+        this.def.shipClass === 'Cruiser'
+          ? 20
+          : this.def.shipClass === 'Frigate'
+            ? 24
+            : this.def.shipClass === 'Corvette'
+              ? 28
+              : 32;
       const boostRatioMod =
         this.def.boostEnergyPerSec && this.def.maxEnergy
           ? HB.Math.clamp(this.def.boostEnergyPerSec / Math.max(10, this.def.maxEnergy * 0.25), 0.72, 1.35)
@@ -3026,6 +3087,9 @@
           slot.canBearOnCursor = true;
         }
 
+        if (slot.def && slot.def.isEcm) {
+          canFireOnAim = true;
+        }
         let wantsFire =
           canFireOnAim &&
           (group === 'primary' ? effFirePrimary : effFireSecondary);
@@ -3251,8 +3315,12 @@
           const smokeInterval = Math.max(0.045, 0.13 - this.engineDamage * 0.08);
           if (this.engineSmokeTimer >= smokeInterval) {
             this.engineSmokeTimer = 0;
-            const aftX = this.def.shipClass === 'Frigate' ? -98 : -54;
-            const aftY = HB.Math.randRange(-18, 18);
+            const aftX =
+              this.def.shipClass === 'Cruiser' ? -144 : this.def.shipClass === 'Frigate' ? -98 : -54;
+            const aftY = HB.Math.randRange(
+              this.def.shipClass === 'Cruiser' ? -30 : -18,
+              this.def.shipClass === 'Cruiser' ? 30 : 18
+            );
             const sp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, aftX, aftY);
             const backAng = this.body.angle + Math.PI + HB.Math.randRange(-0.35, 0.35);
             effects.spawnParticle({
@@ -3261,8 +3329,13 @@
               vx: this.body.vx * 0.35 + Math.cos(backAng) * HB.Math.randRange(40, 100),
               vy: this.body.vy * 0.35 + Math.sin(backAng) * HB.Math.randRange(40, 100),
               drag: 1.5,
-              size: this.def.shipClass === 'Frigate' ? HB.Math.randRange(5.5, 9.5) : HB.Math.randRange(3.8, 6.8),
-              endSize: this.def.shipClass === 'Frigate' ? 14 : 10,
+              size:
+                this.def.shipClass === 'Cruiser'
+                  ? HB.Math.randRange(7.5, 12.5)
+                  : this.def.shipClass === 'Frigate'
+                    ? HB.Math.randRange(5.5, 9.5)
+                    : HB.Math.randRange(3.8, 6.8),
+              endSize: this.def.shipClass === 'Cruiser' ? 19 : this.def.shipClass === 'Frigate' ? 14 : 10,
               life: 0.65,
               color: this.repairActiveTimer > 0 ? '#38bdf8' : '#334155',
               alpha: 0.62
@@ -3330,7 +3403,32 @@
         const interval = this.boosting ? 0.024 : this.isFreighter ? 0.080 : 0.048;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
-          if (this.def.shipClass === 'Frigate') {
+          if (this.def.shipClass === 'Cruiser') {
+            const offsets = [
+              { x: -148, y: -44 },
+              { x: -154, y: -16 },
+              { x: -154, y: 16 },
+              { x: -148, y: 44 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                this.boosting,
+                this.colors.engine
+              );
+            }
+          } else if (this.def.shipClass === 'Frigate') {
             const offsets = [
               { x: -102, y: -32 },
               { x: -106, y: -12 },

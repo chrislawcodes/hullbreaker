@@ -40,6 +40,7 @@
         bomber_mk1: 'Harrier',
         corvette_mk1: 'Vanguard',
         frigate_mk1: 'Aegis',
+        cruiser_mk1: 'Sovereign',
         freighter_mk1: 'Osteron Skimmer',
         orbital_base_mk1: 'Treaty Relay Bastion'
       },
@@ -91,7 +92,8 @@
           'plasma_battery',
           'channeled_laser',
           'flak_cannon'
-        ]
+        ],
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -118,6 +120,20 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'ballistic_stream', group: 'auto' }
+        },
+        cruiser_mk1: {
+          broad_port: { weapon: 'mass_driver', group: 'primary' },
+          broad_stbd: { weapon: 'mass_driver', group: 'primary' },
+          dorsal_mid: { weapon: 'gravity_vortex', group: 'secondary' },
+          steady_port: { weapon: 'plasma_battery', group: 'steady' },
+          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
+          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         }
       }
     },
@@ -147,6 +163,7 @@
         bomber_mk1: 'Halberd',
         corvette_mk1: 'Signet',
         frigate_mk1: 'Regent',
+        cruiser_mk1: 'Imperator',
         freighter_mk1: 'Concord Bulk Ore',
         orbital_base_mk1: 'Cinder Bastion'
       },
@@ -198,7 +215,8 @@
           'plasma_battery',
           'channeled_laser',
           'flak_cannon'
-        ]
+        ],
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -225,6 +243,20 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        cruiser_mk1: {
+          broad_port: { weapon: 'heavy_lance', group: 'primary' },
+          broad_stbd: { weapon: 'heavy_lance', group: 'primary' },
+          dorsal_mid: { weapon: 'repulsor_cone', group: 'secondary' },
+          steady_port: { weapon: 'channeled_laser', group: 'steady' },
+          steady_stbd: { weapon: 'channeled_laser', group: 'steady' },
+          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         }
       }
     },
@@ -254,6 +286,7 @@
         bomber_mk1: 'Brimstone',
         corvette_mk1: 'Mule-Rig',
         frigate_mk1: 'Ironclad',
+        cruiser_mk1: 'Foundry',
         freighter_mk1: 'Stillwater Hauler',
         orbital_base_mk1: 'Pier Zero Redoubt'
       },
@@ -306,7 +339,8 @@
           'flechette_cannon',
           'heavy_rotary',
           'flak_cannon'
-        ]
+        ],
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -333,6 +367,20 @@
           pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
           pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        cruiser_mk1: {
+          broad_port: { weapon: 'photon_torpedo', group: 'primary' },
+          broad_stbd: { weapon: 'photon_torpedo', group: 'primary' },
+          dorsal_mid: { weapon: 'ecm_jammer', group: 'secondary' },
+          steady_port: { weapon: 'heavy_rotary', group: 'steady' },
+          steady_stbd: { weapon: 'heavy_rotary', group: 'steady' },
+          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_mid_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         }
       }
     },
@@ -362,6 +410,7 @@
         bomber_mk1: 'Driller',
         corvette_mk1: 'Hearth Picket',
         frigate_mk1: 'Dusk Gun-Barge',
+        cruiser_mk1: 'Bulwark',
         freighter_mk1: 'Hearth Grain Tender',
         orbital_base_mk1: 'Union Defense Platform'
       },
@@ -413,7 +462,8 @@
           'plasma_battery',
           'heavy_rotary',
           'flak_cannon'
-        ]
+        ],
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'ecm_jammer']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -440,6 +490,20 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        cruiser_mk1: {
+          broad_port: { weapon: 'plasma_mortar', group: 'primary' },
+          broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
+          dorsal_mid: { weapon: 'gravity_vortex', group: 'secondary' },
+          steady_port: { weapon: 'plasma_battery', group: 'steady' },
+          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
+          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_mid_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_mid_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         }
       }
     }
@@ -452,7 +516,12 @@
   function isWeaponAllowedForFaction(factionId, weaponId, mountSize) {
     const f = getFaction(factionId);
     if (!f || !f.weapons) return true;
-    const pool = mountSize === 'medium' ? f.weapons.medium : f.weapons.small;
+    const pool =
+      mountSize === 'large'
+        ? f.weapons.large
+        : mountSize === 'medium'
+          ? f.weapons.medium
+          : f.weapons.small;
     if (!Array.isArray(pool) || pool.length === 0) return true;
     return pool.indexOf(weaponId) !== -1;
   }

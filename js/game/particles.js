@@ -1545,23 +1545,50 @@
       this.spawnRing(x, y, sr * 0.92, sr * 1.48, '#ffffff', 0.24, 3.0);
     }
 
-    /** Multi-stage critical death cascade for Corvettes & Frigates culminating in split drifting hulks */
+    /** Capital ECM Countermeasure Pulse: concentric indigo/cyan interference rings + static sparks */
+    spawnEcmPulse(x, y, radius) {
+      const r = radius || 860;
+      this.spawnRing(x, y, 42, r, '#38bdf8', 0.62, 5.5);
+      this.spawnRing(x, y, 28, r * 0.82, '#818cf8', 0.48, 3.5);
+      this.spawnRing(x, y, 18, r * 0.56, '#e0f2fe', 0.34, 2.5);
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * HB.Math.TWO_PI + HB.Math.randRange(-0.08, 0.08);
+        const spd = HB.Math.randRange(220, 560);
+        this.spawnParticle({
+          x: x + Math.cos(a) * 34,
+          y: y + Math.sin(a) * 34,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 1.8,
+          size: HB.Math.randRange(3.2, 6.4),
+          endSize: 0.6,
+          life: HB.Math.randRange(0.32, 0.64),
+          color: i % 2 === 0 ? '#38bdf8' : '#a5b4fc',
+          alpha: 0.88
+        });
+      }
+    }
+
+    /** Multi-stage critical death cascade for Corvettes, Frigates & Cruisers culminating in split drifting hulks */
     spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate) {
       if (!ship) return;
-      const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const duration = isFrigate ? 1.25 : 0.88;
+      const isCruiser = ship.def.shipClass === 'Cruiser';
+      const isFrigate = isCruiser || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const duration = isCruiser ? 1.68 : isFrigate ? 1.25 : 0.88;
       const cascade = {
         x: ship.body.x,
         y: ship.body.y,
         vx: ship.body.vx * 0.62,
         vy: ship.body.vy * 0.62,
         angle: ship.body.angle,
-        spin: (ship.body.angularVelocity || 0) * 0.5 + (Math.random() < 0.5 ? -1 : 1) * (isFrigate ? 0.22 : 0.42),
-        radius: ship.body.radius || (isFrigate ? 110 : 54),
-        scale: ship.def.scale || (isFrigate ? 5.2 : 2.8),
+        spin:
+          (ship.body.angularVelocity || 0) * 0.5 +
+          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isFrigate ? 0.22 : 0.42),
+        radius: ship.body.radius || (isCruiser ? 154 : isFrigate ? 110 : 54),
+        scale: ship.def.scale || (isCruiser ? 8.8 : isFrigate ? 5.2 : 2.8),
         shipClass: ship.def.shipClass,
         spriteImg: spriteSnap && spriteSnap.img ? spriteSnap.img : null,
-        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isFrigate ? 280 : 148,
+        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isCruiser ? 410 : isFrigate ? 280 : 148,
         hullColor: (ship.colors && ship.colors.hull) || '#94a3b8',
         trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
         elapsed: 0,
@@ -1573,25 +1600,40 @@
       };
       this.deathCascades.push(cascade);
       // Immediate first rupture blast so the kill moment feels instantly responsive
-      this.spawnHitBurst(ship.body.x, ship.body.y, Math.random() * HB.Math.TWO_PI, '#ffd166', 18, isFrigate ? 68 : 44);
+      this.spawnHitBurst(
+        ship.body.x,
+        ship.body.y,
+        Math.random() * HB.Math.TWO_PI,
+        '#ffd166',
+        isCruiser ? 26 : 18,
+        isCruiser ? 96 : isFrigate ? 68 : 44
+      );
     }
 
     _spawnSplitHulksFromCascade(c) {
-      const isFrigate = c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+      const isCruiser = c.shipClass === 'Cruiser';
+      const isFrigate = isCruiser || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
       const cosA = Math.cos(c.angle);
       const sinA = Math.sin(c.angle);
-      const sepBase = isFrigate ? 44 : 58;
-      // Split cleanly into Fore & Aft (and an extra mid-flank shard on Frigates)
-      const chunks = isFrigate
+      const sepBase = isCruiser ? 38 : isFrigate ? 44 : 58;
+      // Split cleanly into Fore & Aft (plus flank shards on Frigates & Cruisers)
+      const chunks = isCruiser
         ? [
-            { half: 'fore', offX: 28, offY: -6, vxPush: 1.0, vyPush: -0.35, spin: -0.45 },
-            { half: 'aft', offX: -30, offY: 6, vxPush: -0.95, vyPush: 0.4, spin: 0.52 },
-            { half: 'port', offX: 0, offY: -22, vxPush: 0.15, vyPush: -1.15, spin: -0.78 }
+            { half: 'fore', offX: 44, offY: -8, vxPush: 1.0, vyPush: -0.35, spin: -0.32 },
+            { half: 'aft', offX: -46, offY: 8, vxPush: -0.95, vyPush: 0.4, spin: 0.36 },
+            { half: 'port', offX: -4, offY: -36, vxPush: 0.15, vyPush: -1.12, spin: -0.55 },
+            { half: 'stbd', offX: 4, offY: 36, vxPush: -0.12, vyPush: 1.12, spin: 0.58 }
           ]
-        : [
-            { half: 'fore', offX: 16, offY: -4, vxPush: 1.0, vyPush: -0.3, spin: -0.68 },
-            { half: 'aft', offX: -16, offY: 4, vxPush: -0.95, vyPush: 0.35, spin: 0.74 }
-          ];
+        : isFrigate
+          ? [
+              { half: 'fore', offX: 28, offY: -6, vxPush: 1.0, vyPush: -0.35, spin: -0.45 },
+              { half: 'aft', offX: -30, offY: 6, vxPush: -0.95, vyPush: 0.4, spin: 0.52 },
+              { half: 'port', offX: 0, offY: -22, vxPush: 0.15, vyPush: -1.15, spin: -0.78 }
+            ]
+          : [
+              { half: 'fore', offX: 16, offY: -4, vxPush: 1.0, vyPush: -0.3, spin: -0.68 },
+              { half: 'aft', offX: -16, offY: 4, vxPush: -0.95, vyPush: 0.35, spin: 0.74 }
+            ];
 
       for (let i = 0; i < chunks.length; i++) {
         const ch = chunks[i];
@@ -1612,8 +1654,8 @@
           radius: c.radius,
           trimColor: c.trimColor,
           smokeTimer: HB.Math.randRange(0, 0.12),
-          life: isFrigate ? 3.2 : 2.5,
-          maxLife: isFrigate ? 3.2 : 2.5
+          life: isCruiser ? 4.2 : isFrigate ? 3.2 : 2.5,
+          maxLife: isCruiser ? 4.2 : isFrigate ? 3.2 : 2.5
         });
       }
     }
@@ -1705,7 +1747,7 @@
         if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt);
 
         if (c.elapsed >= c.nextPopAt && c.elapsed < c.duration) {
-          const isFrig = c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+          const isFrig = c.shipClass === 'Cruiser' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
           c.nextPopAt = c.elapsed + (isFrig ? HB.Math.randRange(0.14, 0.21) : HB.Math.randRange(0.13, 0.19));
           c.popsDone += 1;
           c.flashTimer = 0.085;
