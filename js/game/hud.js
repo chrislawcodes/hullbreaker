@@ -558,48 +558,48 @@
       }
     } else if (hullId === 'cruiser_mk1') {
       if (mode === 'subsystems') {
-        cy = h * 0.53;
-        scale = Math.min(w / 540, h / 465);
+        cy = h * 0.54;
+        scale = Math.min(w / 590, h / 535);
       } else if (mode === 'mission') {
         cy = h * 0.54;
         scale = Math.min(w / 500, h / 430);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 520, h / 435);
+        scale = Math.min(w / 580, h / 515);
       }
     } else if (hullId === 'destroyer_mk1') {
       if (mode === 'subsystems') {
-        cy = h * 0.53;
-        scale = Math.min(w / 440, h / 375);
+        cy = h * 0.54;
+        scale = Math.min(w / 480, h / 430);
       } else if (mode === 'mission') {
         cy = h * 0.54;
         scale = Math.min(w / 405, h / 345);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 420, h / 350);
+        scale = Math.min(w / 470, h / 415);
       }
     } else if (hullId === 'frigate_mk1') {
       if (mode === 'subsystems') {
-        cy = h * 0.53;
-        scale = Math.min(w / 408, h / 356);
+        cy = h * 0.54;
+        scale = Math.min(w / 445, h / 400);
       } else if (mode === 'mission') {
         cy = h * 0.54;
         scale = Math.min(w / 370, h / 326);
       } else {
         cy = h * 0.55;
-        scale = Math.min(w / 390, h / 324);
+        scale = Math.min(w / 435, h / 385);
       }
     } else {
       // corvette_mk1
       if (mode === 'subsystems') {
-        cy = h * 0.53;
-        scale = Math.min(w / 248, h / 214);
+        cy = h * 0.54;
+        scale = Math.min(w / 268, h / 236);
       } else if (mode === 'mission') {
         cy = h * 0.54;
         scale = Math.min(w / 225, h / 194);
       } else {
-        cy = h * 0.52;
-        scale = Math.min(w / 216, h / 176);
+        cy = h * 0.53;
+        scale = Math.min(w / 248, h / 222);
       }
     }
 
@@ -966,74 +966,169 @@
       ctx.restore();
     }
 
-    // 4. Turret Firing Arc Wedges (Warships in Weapons mode)
+    // 4. Concentric Firing Arcs Aligned Directly with the 4-Quadrant Shield Ring
     const mountsMap = opts.mountsMap || {};
     const selMount = mounts.find((m) => m.id === opts.selectedMountId) || mounts[0];
     const pairHighlightId =
       opts.mirrorPairs && selMount && selMount.pairId ? selMount.pairId : null;
 
-    if (!isFighter && (mode === 'weapons' || (showSubsystemVisuals && (isFrigate || isCruiser)))) {
+    if (!isFighter && (mode === 'weapons' || showSubsystemVisuals)) {
+      const hasShipShield = shipDef.hasShield !== false;
+      const baseShieldR = hasShipShield
+        ? (shipDef.shieldRadius || 60) * xform.scale
+        : 52 * xform.scale;
+      const fh =
+        (shipDef.directionalArmor && shipDef.directionalArmor.frontHalfDeg
+          ? shipDef.directionalArmor.frontHalfDeg
+          : 35) * HB.Math.DEG_TO_RAD;
+      const rh =
+        (shipDef.directionalArmor && shipDef.directionalArmor.rearHalfDeg
+          ? shipDef.directionalArmor.rearHalfDeg
+          : 35) * HB.Math.DEG_TO_RAD;
+      const qGap = 4.5 * HB.Math.DEG_TO_RAD;
+      const up = -Math.PI * 0.5;
+      const quadArcBounds = {
+        front: { a0: up - fh + qGap, a1: up + fh - qGap },
+        right: { a0: up + fh + qGap, a1: up + Math.PI - rh - qGap },
+        rear: { a0: up + Math.PI - rh + qGap, a1: up + Math.PI + rh - qGap },
+        left: { a0: up - (Math.PI - rh) + qGap, a1: up - fh - qGap }
+      };
+
+      const mountQuadKey = (m) => {
+        const ac = m.arcCenter || 0;
+        if (Math.abs(ac) < 0.45) return 'front';
+        if (ac > 0.45 && ac < Math.PI - 0.45) return 'right';
+        if (ac < -0.45 && ac > -(Math.PI - 0.45)) return 'left';
+        return 'rear';
+      };
+
+      const drawConcentricBand = (a0, a1, innerR, outerR, col, fillAlpha, strokeAlpha, lineW, drawEdges) => {
+        const span = a1 - a0;
+        const isFullRing = span >= HB.Math.TWO_PI - 0.04;
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        // Translucent concentric annular band hugging outside the shield arc
+        if (fillAlpha > 0.005) {
+          ctx.beginPath();
+          if (isFullRing) {
+            ctx.arc(xform.cx, xform.cy, outerR, 0, HB.Math.TWO_PI);
+            ctx.arc(xform.cx, xform.cy, innerR, HB.Math.TWO_PI, 0, true);
+          } else {
+            ctx.arc(xform.cx, xform.cy, outerR, a0, a1);
+            ctx.arc(xform.cx, xform.cy, innerR, a1, a0, true);
+          }
+          ctx.closePath();
+          ctx.fillStyle = col;
+          ctx.globalAlpha = fillAlpha;
+          ctx.fill();
+        }
+
+        // Crisp concentric outer arc rim matching shield arc curvature
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = strokeAlpha;
+        ctx.lineWidth = lineW;
+        ctx.beginPath();
+        if (isFullRing) {
+          ctx.arc(xform.cx, xform.cy, outerR, 0, HB.Math.TWO_PI);
+        } else {
+          ctx.arc(xform.cx, xform.cy, outerR, a0, a1);
+        }
+        ctx.stroke();
+
+        // Subtle radial end-ticks anchoring the firing arc cleanly to the shield ring
+        if (drawEdges && !isFullRing) {
+          ctx.globalAlpha = Math.min(1, strokeAlpha * 0.72);
+          ctx.lineWidth = Math.max(1.1, lineW * 0.58);
+          ctx.beginPath();
+          ctx.moveTo(xform.cx + Math.cos(a0) * innerR, xform.cy + Math.sin(a0) * innerR);
+          ctx.lineTo(xform.cx + Math.cos(a0) * outerR, xform.cy + Math.sin(a0) * outerR);
+          ctx.moveTo(xform.cx + Math.cos(a1) * innerR, xform.cy + Math.sin(a1) * innerR);
+          ctx.lineTo(xform.cx + Math.cos(a1) * outerR, xform.cy + Math.sin(a1) * outerR);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      const innerBase = baseShieldR + (showSubsystemVisuals ? 5.5 : 4.5);
+      const maxOuterLimit = Math.min(w * 0.47, h * 0.45);
+      const drawnIdleQuads = new Set();
+
+      // Pass 1: Idle Primary LMB concentric arcs (deduplicated per quadrant so paired prows draw ONE clean Fore band)
       for (let i = 0; i < mounts.length; i++) {
         const m = mounts[i];
-        if (m.kind !== 'turret') continue;
         const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
-        const isPrimaryBroad = (isFrigate || isCruiser) && cfg.group === 'primary';
-        if (mode !== 'weapons' && !isPrimaryBroad) continue;
+        if (cfg.group !== 'primary') continue;
+        if (!hasShipShield && m.kind !== 'turret') continue;
 
-        const pos = pt(m.x, m.y);
-        const grpCol = GROUP_COLORS[cfg.group] || GROUP_COLORS.secondary;
         const isActive = mode === 'weapons' && (m.id === opts.hoveredMountId || m.id === opts.selectedMountId);
         const isPair = mode === 'weapons' && m.id === pairHighlightId;
-        const arcCenterCanvas = (m.arcCenter || 0) - Math.PI * 0.5;
-        const halfArc = (m.arcWidth || 2.75) * 0.5;
-        const isSteady = cfg.group === 'steady';
-        const baseR = m.size === 'medium' ? 102 : 84;
-        const wedgeR = isActive
-          ? baseR
-          : isPair
-            ? baseR * 0.82
-            : isPrimaryBroad
-              ? mode === 'weapons'
-                ? 76
-                : 88
-              : isSteady
-                ? isFrigate
-                  ? 52
-                  : 62
-                : isFrigate
-                  ? 34
-                  : 44;
+        if (isActive || isPair) continue;
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(pos.x, pos.y);
-        ctx.arc(pos.x, pos.y, wedgeR, arcCenterCanvas - halfArc, arcCenterCanvas + halfArc);
-        ctx.closePath();
-        ctx.fillStyle = grpCol;
-        ctx.globalAlpha = isActive
-          ? 0.24
-          : isPair
-            ? 0.14
-            : isPrimaryBroad
-              ? 0.12
-              : isSteady
-                ? 0.10
-                : 0.045;
-        ctx.fill();
+        const qKey = mountQuadKey(m);
+        if (drawnIdleQuads.has(qKey)) continue;
+        drawnIdleQuads.add(qKey);
 
-        ctx.strokeStyle = grpCol;
-        ctx.globalAlpha = isActive
-          ? 0.86
-          : isPair
-            ? 0.50
-            : isPrimaryBroad
-              ? 0.44
-              : isSteady
-                ? 0.34
-                : 0.17;
-        ctx.lineWidth = isActive ? 1.8 : isPrimaryBroad || isSteady ? 1.25 : 1.0;
-        ctx.stroke();
-        ctx.restore();
+        const qb = quadArcBounds[qKey];
+        const grpCol = GROUP_COLORS.primary;
+        const outerR = Math.min(maxOuterLimit, innerBase + (showSubsystemVisuals ? 8.5 : 7.5));
+        drawConcentricBand(
+          qb.a0,
+          qb.a1,
+          innerBase,
+          outerR,
+          grpCol,
+          showSubsystemVisuals ? 0.14 : 0.09,
+          showSubsystemVisuals ? 0.68 : 0.44,
+          showSubsystemVisuals ? 2.2 : 1.7,
+          showSubsystemVisuals
+        );
+      }
+
+      // Pass 2: Active / Hovered / Mirrored Pair concentric arcs in Weapons (Edit Hardpoints) mode
+      if (mode === 'weapons') {
+        const drawnActiveKeys = new Set();
+        for (let i = 0; i < mounts.length; i++) {
+          const m = mounts[i];
+          const isActive = m.id === opts.hoveredMountId || m.id === opts.selectedMountId;
+          const isPair = m.id === pairHighlightId;
+          if (!isActive && !isPair) continue;
+
+          const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+          const grpCol = GROUP_COLORS[cfg.group] || GROUP_COLORS.secondary;
+
+          let a0;
+          let a1;
+          if (hasShipShield && cfg.group === 'primary') {
+            // Primary LMB arcs align directly to their matching 4-quadrant shield facing
+            const qKey = mountQuadKey(m);
+            const qb = quadArcBounds[qKey];
+            a0 = qb.a0;
+            a1 = qb.a1;
+            const dedupKey = `pri:${qKey}`;
+            if (drawnActiveKeys.has(dedupKey)) continue;
+            drawnActiveKeys.add(dedupKey);
+          } else {
+            const arcCenterCanvas = (m.arcCenter || 0) - Math.PI * 0.5;
+            const halfArc = m.kind === 'hardpoint' ? 0.24 : (m.arcWidth || 2.75) * 0.5;
+            a0 = arcCenterCanvas - halfArc;
+            a1 = arcCenterCanvas + halfArc;
+          }
+
+          const radialW = isActive ? 15.5 : 11.5;
+          const outerR = Math.min(maxOuterLimit, innerBase + radialW);
+          drawConcentricBand(
+            a0,
+            a1,
+            innerBase,
+            outerR,
+            grpCol,
+            isActive ? 0.22 : 0.13,
+            isActive ? 0.92 : 0.58,
+            isActive ? 2.6 : 1.9,
+            true
+          );
+        }
       }
     }
 
@@ -3920,7 +4015,7 @@
         selectedMountId: this.selectedMountId,
         hoveredMountId: this.hoveredMountId,
         mirrorPairs: this.mirrorPairs,
-        showShieldArc: false,
+        showShieldArc: true,
         showMountSockets: true,
         showMountLabels: true,
         showTitle: true
