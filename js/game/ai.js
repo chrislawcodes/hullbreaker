@@ -1544,7 +1544,7 @@
         }
         const readyToAmbush =
           !s.cloaked ||
-          (cloakElapsed >= 1.25 && primaryLoadedForAmbush && (onEnemyStern || cloakElapsed >= 1.65 || (s.cloakTimer || 0) <= 1.3));
+          (cloakElapsed >= 1.08 && primaryLoadedForAmbush && (onEnemyStern || cloakElapsed >= 1.35 || (s.cloakTimer || 0) <= 1.3));
 
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
@@ -1553,21 +1553,77 @@
 
           if (w.fireMode === 'cloak' || w.isCloak) {
             if (!s.cloaked && (sl.cooldownTimer || 0) <= 0 && !sl.offline) {
-              let inboundHoming = false;
-              if (Array.isArray(projectiles)) {
-                for (let pi = 0; pi < projectiles.length; pi++) {
-                  const pr = projectiles[pi];
-                  if (!pr || !pr.alive || pr.team === s.team || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
-                  if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= 440) {
-                    inboundHoming = true;
-                    break;
+              let nearestHostileDist = distance;
+              let closeHostiles = 0;
+              let ecmThreat = false;
+              if (Array.isArray(allShips)) {
+                for (let hi = 0; hi < allShips.length; hi++) {
+                  const h = allShips[hi];
+                  if (!h || !h.alive || h === s) continue;
+                  const hostile =
+                    HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
+                      ? HB.Factions.areTeamsHostile(s.team, h.team, s._diplomacy)
+                      : h.team !== s.team;
+                  if (!hostile) continue;
+                  const hd = HB.Math.dist(s.body.x, s.body.y, h.body.x, h.body.y);
+                  if (hd < nearestHostileDist) nearestHostileDist = hd;
+                  if (hd <= 640) closeHostiles++;
+                  if (
+                    hd <= 840 &&
+                    Array.isArray(h.weapons) &&
+                    h.weapons.some((hw) => hw && hw.def && hw.def.isEcm && !hw.offline)
+                  ) {
+                    ecmThreat = true;
                   }
                 }
               }
-              const frontShieldDown = s.hasQuadShields && !s.isShieldUpOnArc('front');
+
+              let inboundHoming = false;
+              let inboundHeavyHoming = false;
+              let inboundDirect = false;
+              if (Array.isArray(projectiles)) {
+                for (let pi = 0; pi < projectiles.length; pi++) {
+                  const pr = projectiles[pi];
+                  if (!pr || !pr.alive || pr.team === s.team || !pr.weapon) continue;
+                  const pdx = s.body.x - pr.x;
+                  const pdy = s.body.y - pr.y;
+                  const pd = Math.hypot(pdx, pdy);
+                  if (pr.weapon.homingTurnRate > 0) {
+                    if (pd <= 440) {
+                      inboundHoming = true;
+                      if ((pr.weapon.damage || 0) >= 45) inboundHeavyHoming = true;
+                    }
+                  } else if (pd <= 290) {
+                    const pspd = Math.hypot(pr.vx || 0, pr.vy || 0);
+                    if (pspd > 40) {
+                      const closing = ((pr.vx || 0) * pdx + (pr.vy || 0) * pdy) / Math.max(1, pd * pspd);
+                      if (closing > 0.72) inboundDirect = true;
+                    }
+                  }
+                }
+              }
+
+              const safeDistance = nearestHostileDist >= 400 && !inboundDirect;
+              const safeMulti = closeHostiles <= 1;
+              const frontShieldDown =
+                s.hasQuadShields &&
+                !s.isShieldUpOnArc('front') &&
+                nearestHostileDist >= 440 &&
+                safeMulti &&
+                !inboundDirect;
               const ambushReady =
-                primaryLoadedForAmbush && distance >= 460 && distance <= 860 && (s.hull / Math.max(1, s.maxHull)) > 0.45;
-              if (inboundHoming || frontShieldDown || ambushReady) {
+                primaryLoadedForAmbush &&
+                safeDistance &&
+                safeMulti &&
+                !ecmThreat &&
+                distance >= 460 &&
+                distance <= 880 &&
+                (s.hull / Math.max(1, s.maxHull)) > 0.42;
+              const dodgeHoming =
+                (inboundHeavyHoming && nearestHostileDist >= 260 && !inboundDirect) ||
+                (inboundHoming && safeDistance && safeMulti);
+
+              if (dodgeHoming || frontShieldDown || ambushReady) {
                 fireSecondary = true;
               }
             }

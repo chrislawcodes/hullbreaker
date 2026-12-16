@@ -841,14 +841,14 @@
       mass: 4100,
 
       // Survival & 4-Quadrant Shields (27pt Capital Scale: crisp breaches + ~2-min wounded-warship duels & 1v3 parity)
-      maxHull: 5100,
-      weaponCooldownMult: 0.76,
+      maxHull: 5550,
+      weaponCooldownMult: 0.74,
       directionalArmor: {
-        front: 325,
-        left: 275,
-        right: 275,
-        rear: 185,
-        armorRating: 28,
+        front: 350,
+        left: 300,
+        right: 300,
+        rear: 205,
+        armorRating: 30,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 195,

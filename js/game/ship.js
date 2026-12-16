@@ -1530,7 +1530,7 @@
         if (isQuadUp) {
           const modeCfg = this.getShieldModeConfig();
           const ionBlocked = Boolean(weapon && weapon.isIon);
-          const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.28 : 1.0;
+          const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.40 : 1.0;
           const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0) * rerouteFragile;
 
           if (!hitInfo.suppressRipple) {
@@ -3222,8 +3222,10 @@
         this.hasQuadShields && !this.isOrbitalBase
           ? HB.Math.lerp(0.35, 1.0, HB.Math.clamp(curSpdForRudder / rudderRefSpd, 0, 1))
           : 1.0;
+      const rerouteActive = (this.shieldModeReroutePause || 0) > 0;
       const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
-      const postureTurnMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
+      const rawPostureTurn = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
+      const postureTurnMult = rerouteActive ? Math.min(rawPostureTurn, 0.85) : rawPostureTurn;
       this.body.activeMaxTurnRate =
         (this.def.maxTurnRate || 2.5) * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult;
       const turnInput = HB.Math.clamp(this.controls.turn, -1, 1);
@@ -3284,7 +3286,8 @@
       const cos = Math.cos(this.body.angle);
       const sin = Math.sin(this.body.angle);
 
-      const postureSpeedMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
+      const rawPostureSpeed = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
+      const postureSpeedMult = rerouteActive ? Math.min(rawPostureSpeed, 0.88) : rawPostureSpeed;
       const engineThrustMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
       const baseBoostBurn =
@@ -3715,7 +3718,7 @@
 
       // Update soft cruise/boost speed cap & turn cap (applying Rear engine damage, [Q] Engines Overdrive, & EMP Disruption)
       const engineSpdMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
-      const postureTurnCapMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
+      const postureTurnCapMult = postureTurnMult;
       const engineTurnCapMult =
         (this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0) *
         postureTurnCapMult *
