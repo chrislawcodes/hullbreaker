@@ -525,9 +525,6 @@
       ctx.save();
       camera.applyTransform(ctx);
 
-      // Zoom-adaptive subtle world grid (scales smoothly from fighter to planetary 0.025x zoom)
-      this._drawAdaptiveWorldGrid(ctx, camera);
-
       // True-to-Scale Celestial Planets & Gravity Wells (rendered behind asteroids, routes & ships!)
       if (world.planets && world.planets.length > 0) {
         this._drawPlanets(ctx, world.planets, camera);

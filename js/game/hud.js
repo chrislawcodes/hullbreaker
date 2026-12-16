@@ -6977,47 +6977,7 @@
         ctx.fill();
       }
 
-      // 2. Expanse CIC Top-Down Polar Grid & Outer Astrolabe Compass Ticks
-      ctx.save();
-      const polarRings = [
-        { r: 0.27, label: '1.5 AU' },
-        { r: 0.40, label: '' },
-        { r: 0.56, label: 'CINDER BELT' },
-        { r: 0.78, label: '' },
-        { r: 0.96, label: '9.6 AU · OUTER RIM' }
-      ];
-      ctx.font = '700 8.5px ui-monospace, Menlo, Consolas, monospace';
-      ctx.textAlign = 'center';
-      for (let ri = 0; ri < polarRings.length; ri++) {
-        const ring = polarRings[ri];
-        drawOrbitEllipse(ring.r, 84);
-        ctx.strokeStyle =
-          ri === polarRings.length - 1
-            ? 'rgba(116, 186, 238, 0.24)'
-            : 'rgba(86, 168, 226, 0.13)';
-        ctx.lineWidth = ri === polarRings.length - 1 ? 1.15 : 0.9;
-        ctx.stroke();
-        if (ring.label) {
-          const topPt = project(0, -ring.r);
-          ctx.fillStyle = 'rgba(148, 190, 226, 0.42)';
-          ctx.fillText(ring.label, topPt.x, topPt.y - 5);
-        }
-      }
-
-      // 24 subtle azimuth ticks around outer compass rim + 8 faint radial spokes
-      for (let k = 0; k < 24; k++) {
-        const ang = (k / 24) * Math.PI * 2;
-        const isMajor = k % 3 === 0;
-        const p0 = project(Math.cos(ang) * (isMajor ? 0.14 : 0.93), Math.sin(ang) * (isMajor ? 0.14 : 0.93));
-        const p1 = project(Math.cos(ang) * 0.985, Math.sin(ang) * 0.985);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = isMajor ? 'rgba(86, 168, 226, 0.085)' : 'rgba(125, 211, 252, 0.22)';
-        ctx.lineWidth = isMajor ? 0.85 : 1.0;
-        ctx.stroke();
-      }
-      ctx.restore();
+      // 2. Clean open-space backdrop (polar grid & spokes removed per user preference)
 
       // 3. Tilted 360° Cinder Belt Debris Field (340 crisp dust & rock flecks with carved crossings!)
       ctx.save();
