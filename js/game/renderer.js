@@ -87,7 +87,7 @@
       const isFrig = isCruiser || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
       const targetDevPx = Math.max(
         96,
-        (isCruiser ? 410 : isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1)
+        (isCruiser ? 432 : isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1)
       );
       return HB.Sprites.getShipSprite(ship, 0, targetDevPx);
     }
@@ -5289,9 +5289,14 @@
       ctx.restore();
     }
 
-    /** Monumental 9x Capital Cruiser hull (1984 OVA Cel-Shaded Procedural Battleship + 12 Live Turrets) */
+    /** Monumental 9x Capital Cruiser hull (4 Faction 1984 OVA HD Sprites + 12 Live Turrets, with procedural fallback) */
     _drawCruiserHull(ctx, ship) {
       const isFlashing = ship.hitFlashTimer > 0;
+      const baseDrawSize =
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 432;
+      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+
       const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
       const turnV = ship.turnVisual || 0;
       const thrustV =
@@ -5306,52 +5311,6 @@
       const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
       const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
 
-      // Faction-authentic 1984 OVA cel-shaded steel palettes
-      const pal =
-        fid === 'concord'
-          ? {
-              hull: '#6e2336',
-              light: '#9f334d',
-              shade: '#431220',
-              deck: '#291018',
-              trim: '#eab308',
-              accent: '#f59e0b',
-              ink: '#17070c',
-              bridge: '#fde047'
-            }
-          : fid === 'freehold'
-            ? {
-                hull: '#6c5a44',
-                light: '#937b5e',
-                shade: '#453829',
-                deck: '#2c2319',
-                trim: '#f59e0b',
-                accent: '#fb923c',
-                ink: '#18120c',
-                bridge: '#fde68a'
-              }
-            : fid === 'union'
-              ? {
-                  hull: '#3b574c',
-                  light: '#547868',
-                  shade: '#23362f',
-                  deck: '#16241f',
-                  trim: '#34d399',
-                  accent: '#6ee7b7',
-                  ink: '#0c1713',
-                  bridge: '#a7f3d0'
-                }
-              : {
-                  hull: '#475e78',
-                  light: '#6b87a8',
-                  shade: '#2b3b4e',
-                  deck: '#1b2636',
-                  trim: '#38bdf8',
-                  accent: '#7dd3fc',
-                  ink: '#0d1522',
-                  bridge: '#bae6fd'
-                };
-
       const exhaustCol =
         ship.boosting || isHiEng
           ? (ship.colors && ship.colors.boost) || '#ffd166'
@@ -5362,246 +5321,363 @@
       ctx.save();
       ctx.translate(recoilX, 0);
 
-      // 1. Quad Heavy Capital Thruster Plumes (drawn behind stern engine bells)
-      const nozzles = [
-        { x: -156, y: -44, w: 10.5 },
-        { x: -162, y: -16, w: 12.2 },
-        { x: -162, y: 16, w: 12.2 },
-        { x: -156, y: 44, w: 10.5 }
-      ];
-      for (let i = 0; i < nozzles.length; i++) {
-        const nz = nozzles[i];
-        const sideBias = nz.y < 0 ? 1 : -1;
-        const lever = Math.abs(nz.y) > 28 ? 0.28 : 0.14;
-        const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
-        this._drawOVAThrusterPlume(
-          ctx,
-          nz.x,
-          nz.y,
-          62 * thrustV * diffMult * plumeLenScale,
-          nz.w * plumeWScale,
-          exhaustCol,
-          0,
-          ship.boosting || isHiEng,
-          (ship.animPhase || 0) + i * 1.15
-        );
-      }
-
-      // 2. Armored Engine Nacelle Pods & Stern Transom
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
-      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-      ctx.lineWidth = 2.6;
-      const drawNacelle = (sign) => {
-        ctx.beginPath();
-        ctx.moveTo(-78, sign * 24);
-        ctx.lineTo(-148, sign * 28);
-        ctx.lineTo(-158, sign * 35);
-        ctx.lineTo(-158, sign * 56);
-        ctx.lineTo(-136, sign * 64);
-        ctx.lineTo(-76, sign * 62);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      };
-      drawNacelle(-1);
-      drawNacelle(1);
-
-      // Center stern engine block
-      ctx.beginPath();
-      ctx.moveTo(-110, -28);
-      ctx.lineTo(-162, -26);
-      ctx.lineTo(-162, 26);
-      ctx.lineTo(-110, 28);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 3. Broadside Heavy Barbette Sponsons (Port & Stbd L-class gun decks)
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
-      const drawSponson = (sign) => {
-        ctx.beginPath();
-        ctx.moveTo(42, sign * 54);
-        ctx.lineTo(24, sign * 86);
-        ctx.lineTo(-56, sign * 92);
-        ctx.lineTo(-82, sign * 74);
-        ctx.lineTo(-82, sign * 54);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Recessed heavy barbette deck trim
-        if (!isFlashing) {
-          ctx.fillStyle = pal.deck;
-          ctx.beginPath();
-          ctx.arc(-20, sign * 78, 22, 0, HB.Math.TWO_PI);
-          ctx.fill();
-          ctx.strokeStyle = pal.trim;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(-20, sign * 78, 20, 0, HB.Math.TWO_PI);
-          ctx.stroke();
-          ctx.strokeStyle = pal.ink;
-          ctx.lineWidth = 2.6;
-          ctx.fillStyle = pal.shade;
+      if (ovaSpr) {
+        const nozzles =
+          fid === 'concord'
+            ? [
+                { x: -188, y: -53.8, w: 9.6 },
+                { x: -194.5, y: -18.5, w: 9.6 },
+                { x: -194.5, y: 18.5, w: 9.6 },
+                { x: -188, y: 53.8, w: 9.6 }
+              ]
+            : fid === 'freehold'
+              ? [
+                  { x: -169, y: -78.6, w: 10.0 },
+                  { x: -196, y: -26.8, w: 12.4 },
+                  { x: -196, y: 26.8, w: 12.4 },
+                  { x: -169, y: 78.6, w: 10.0 }
+                ]
+              : fid === 'union'
+                ? [
+                    { x: -198.7, y: -69.8, w: 8.4 },
+                    { x: -198.7, y: -40.1, w: 8.6 },
+                    { x: -198.7, y: 40.1, w: 8.6 },
+                    { x: -198.7, y: 69.8, w: 8.4 }
+                  ]
+                : [
+                    { x: -196, y: -57.8, w: 6.6 },
+                    { x: -196, y: -36.3, w: 6.6 },
+                    { x: -196, y: -13.7, w: 7.6 },
+                    { x: -196, y: 13.7, w: 7.6 },
+                    { x: -196, y: 36.3, w: 6.6 },
+                    { x: -196, y: 57.8, w: 6.6 }
+                  ];
+        for (let i = 0; i < nozzles.length; i++) {
+          const nz = nozzles[i];
+          const sideBias = nz.y < 0 ? 1 : -1;
+          const lever = Math.abs(nz.y) > 32 ? 0.28 : 0.14;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
+          this._drawOVAThrusterPlume(
+            ctx,
+            nz.x,
+            nz.y,
+            62 * thrustV * diffMult * plumeLenScale,
+            nz.w * plumeWScale,
+            exhaustCol,
+            0,
+            ship.boosting || isHiEng,
+            (ship.animPhase || 0) + i * 1.15
+          );
         }
-      };
-      drawSponson(-1);
-      drawSponson(1);
 
-      // 4. Primary Monumental Armored Keel Silhouette (1984 OVA Battleship Proportions)
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.hull;
-      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      if (fid === 'freehold') {
-        // Heavy blunt industrial ram-prow & armored fore bulkheads
-        ctx.moveTo(156, -24);
-        ctx.lineTo(164, -14);
-        ctx.lineTo(164, 14);
-        ctx.lineTo(156, 24);
-        ctx.lineTo(116, 48);
-        ctx.lineTo(54, 62);
-        ctx.lineTo(-96, 62);
-        ctx.lineTo(-142, 40);
-        ctx.lineTo(-142, -40);
-        ctx.lineTo(-96, -62);
-        ctx.lineTo(54, -62);
-        ctx.lineTo(116, -48);
-      } else if (fid === 'concord') {
-        // Swept imperial cathedral spearhead prow with stepped flanking bulwarks
-        ctx.moveTo(172, 0);
-        ctx.lineTo(136, 24);
-        ctx.lineTo(94, 48);
-        ctx.lineTo(48, 60);
-        ctx.lineTo(-96, 64);
-        ctx.lineTo(-144, 42);
-        ctx.lineTo(-144, -42);
-        ctx.lineTo(-96, -64);
-        ctx.lineTo(48, -60);
-        ctx.lineTo(94, -48);
-        ctx.lineTo(136, -24);
+        // Crisp capital afterburner Mach ring + broadside speed streaks
+        this._drawBoostAndBankFX(ctx, ship, {
+          nozzleX: -202,
+          ringR: 64,
+          wingX: -24,
+          wingY: 112,
+          streakLen: 92,
+          color: exhaustCol
+        });
+
+        // Opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
+        this._drawShipVernierRCS(ctx, ship, {
+          bowX: 148,
+          bowY: 40,
+          sternX: -148,
+          sternY: 62,
+          retroX: 154,
+          retroY: 42,
+          len: 46,
+          halfW: 5.8,
+          retroLen: 48
+        });
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const half = ovaSpr.size * 0.5;
+        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        this._drawThermalGlow(ctx, ship, 72, -120, 40);
+        if (isFlashing) {
+          const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.80, '#fffaf0');
+        }
       } else {
-        // Treaty / Union crisp naval lance-bow with chamfered armor shoulders
-        ctx.moveTo(168, -8);
-        ctx.lineTo(168, 8);
-        ctx.lineTo(134, 34);
-        ctx.lineTo(78, 56);
-        ctx.lineTo(-96, 60);
-        ctx.lineTo(-142, 38);
-        ctx.lineTo(-142, -38);
-        ctx.lineTo(-96, -60);
-        ctx.lineTo(78, -56);
-        ctx.lineTo(134, -34);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+        // Faction-authentic 1984 OVA cel-shaded steel palettes (procedural fallback)
+        const pal =
+          fid === 'concord'
+            ? {
+                hull: '#6e2336',
+                light: '#9f334d',
+                shade: '#431220',
+                deck: '#291018',
+                trim: '#eab308',
+                accent: '#f59e0b',
+                ink: '#17070c',
+                bridge: '#fde047'
+              }
+            : fid === 'freehold'
+              ? {
+                  hull: '#6c5a44',
+                  light: '#937b5e',
+                  shade: '#453829',
+                  deck: '#2c2319',
+                  trim: '#f59e0b',
+                  accent: '#fb923c',
+                  ink: '#18120c',
+                  bridge: '#fde68a'
+                }
+              : fid === 'union'
+                ? {
+                    hull: '#3b574c',
+                    light: '#547868',
+                    shade: '#23362f',
+                    deck: '#16241f',
+                    trim: '#34d399',
+                    accent: '#6ee7b7',
+                    ink: '#0c1713',
+                    bridge: '#a7f3d0'
+                  }
+                : {
+                    hull: '#475e78',
+                    light: '#6b87a8',
+                    shade: '#2b3b4e',
+                    deck: '#1b2636',
+                    trim: '#38bdf8',
+                    accent: '#7dd3fc',
+                    ink: '#0d1522',
+                    bridge: '#bae6fd'
+                  };
 
-      if (!isFlashing) {
-        // 5. Two-Tone OVA Cel Lighting (Sunlit Port Upper Deck vs Shaded Starboard Bevel)
-        ctx.fillStyle = pal.light;
-        ctx.beginPath();
-        ctx.moveTo(156, -4);
-        ctx.lineTo(126, -26);
-        ctx.lineTo(72, -46);
-        ctx.lineTo(-92, -48);
-        ctx.lineTo(-132, -28);
-        ctx.lineTo(-132, -2);
-        ctx.closePath();
-        ctx.fill();
+        // 1. Quad Heavy Capital Thruster Plumes (drawn behind stern engine bells)
+        const nozzles = [
+          { x: -156, y: -44, w: 10.5 },
+          { x: -162, y: -16, w: 12.2 },
+          { x: -162, y: 16, w: 12.2 },
+          { x: -156, y: 44, w: 10.5 }
+        ];
+        for (let i = 0; i < nozzles.length; i++) {
+          const nz = nozzles[i];
+          const sideBias = nz.y < 0 ? 1 : -1;
+          const lever = Math.abs(nz.y) > 28 ? 0.28 : 0.14;
+          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
+          this._drawOVAThrusterPlume(
+            ctx,
+            nz.x,
+            nz.y,
+            62 * thrustV * diffMult * plumeLenScale,
+            nz.w * plumeWScale,
+            exhaustCol,
+            0,
+            ship.boosting || isHiEng,
+            (ship.animPhase || 0) + i * 1.15
+          );
+        }
 
-        ctx.fillStyle = pal.shade;
-        ctx.beginPath();
-        ctx.moveTo(156, 4);
-        ctx.lineTo(126, 26);
-        ctx.lineTo(72, 46);
-        ctx.lineTo(-92, 48);
-        ctx.lineTo(-132, 28);
-        ctx.lineTo(-132, 2);
-        ctx.closePath();
-        ctx.fill();
+        // 2. Armored Engine Nacelle Pods & Stern Transom
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 2.6;
+        const drawNacelle = (sign) => {
+          ctx.beginPath();
+          ctx.moveTo(-78, sign * 24);
+          ctx.lineTo(-148, sign * 28);
+          ctx.lineTo(-158, sign * 35);
+          ctx.lineTo(-158, sign * 56);
+          ctx.lineTo(-136, sign * 64);
+          ctx.lineTo(-76, sign * 62);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        };
+        drawNacelle(-1);
+        drawNacelle(1);
 
-        // 6. Raised Central Spine Deck & Dorsal Superstructure Citadel
-        ctx.fillStyle = pal.deck;
-        ctx.strokeStyle = pal.ink;
-        ctx.lineWidth = 2.0;
+        // Center stern engine block
         ctx.beginPath();
-        ctx.moveTo(134, -14);
-        ctx.lineTo(134, 14);
-        ctx.lineTo(82, 28);
-        ctx.lineTo(-104, 28);
-        ctx.lineTo(-124, 18);
-        ctx.lineTo(-124, -18);
-        ctx.lineTo(-104, -28);
-        ctx.lineTo(82, -28);
+        ctx.moveTo(-110, -28);
+        ctx.lineTo(-162, -26);
+        ctx.lineTo(-162, 26);
+        ctx.lineTo(-110, 28);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Armored Command Bridge Tower (aft-mid dorsal citadel, clear of dorsal_mid bay at x=8 and flak_aft at x=-86)
-        ctx.fillStyle = pal.hull;
+        // 3. Broadside Heavy Barbette Sponsons (Port & Stbd L-class gun decks)
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        const drawSponson = (sign) => {
+          ctx.beginPath();
+          ctx.moveTo(42, sign * 54);
+          ctx.lineTo(24, sign * 86);
+          ctx.lineTo(-56, sign * 92);
+          ctx.lineTo(-82, sign * 74);
+          ctx.lineTo(-82, sign * 54);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Recessed heavy barbette deck trim
+          if (!isFlashing) {
+            ctx.fillStyle = pal.deck;
+            ctx.beginPath();
+            ctx.arc(-20, sign * 78, 22, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.strokeStyle = pal.trim;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(-20, sign * 78, 20, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+            ctx.strokeStyle = pal.ink;
+            ctx.lineWidth = 2.6;
+            ctx.fillStyle = pal.shade;
+          }
+        };
+        drawSponson(-1);
+        drawSponson(1);
+
+        // 4. Primary Monumental Armored Keel Silhouette (1984 OVA Battleship Proportions)
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.hull;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(-24, -18);
-        ctx.lineTo(-24, 18);
-        ctx.lineTo(-58, 22);
-        ctx.lineTo(-68, 12);
-        ctx.lineTo(-68, -12);
-        ctx.lineTo(-58, -22);
+        if (fid === 'freehold') {
+          ctx.moveTo(156, -24);
+          ctx.lineTo(164, -14);
+          ctx.lineTo(164, 14);
+          ctx.lineTo(156, 24);
+          ctx.lineTo(116, 48);
+          ctx.lineTo(54, 62);
+          ctx.lineTo(-96, 62);
+          ctx.lineTo(-142, 40);
+          ctx.lineTo(-142, -40);
+          ctx.lineTo(-96, -62);
+          ctx.lineTo(54, -62);
+          ctx.lineTo(116, -48);
+        } else if (fid === 'concord') {
+          ctx.moveTo(172, 0);
+          ctx.lineTo(136, 24);
+          ctx.lineTo(94, 48);
+          ctx.lineTo(48, 60);
+          ctx.lineTo(-96, 64);
+          ctx.lineTo(-144, 42);
+          ctx.lineTo(-144, -42);
+          ctx.lineTo(-96, -64);
+          ctx.lineTo(48, -60);
+          ctx.lineTo(94, -48);
+          ctx.lineTo(136, -24);
+        } else {
+          ctx.moveTo(168, -8);
+          ctx.lineTo(168, 8);
+          ctx.lineTo(134, 34);
+          ctx.lineTo(78, 56);
+          ctx.lineTo(-96, 60);
+          ctx.lineTo(-142, 38);
+          ctx.lineTo(-142, -38);
+          ctx.lineTo(-96, -60);
+          ctx.lineTo(78, -56);
+          ctx.lineTo(134, -34);
+        }
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Bridge Tower Upper Deck + Glowing Visor Slit
-        ctx.fillStyle = pal.light;
-        ctx.fillRect(-56, -13, 26, 13);
-        ctx.fillStyle = pal.bridge;
-        ctx.fillRect(-30, -10, 4.5, 20);
+        if (!isFlashing) {
+          ctx.fillStyle = pal.light;
+          ctx.beginPath();
+          ctx.moveTo(156, -4);
+          ctx.lineTo(126, -26);
+          ctx.lineTo(72, -46);
+          ctx.lineTo(-92, -48);
+          ctx.lineTo(-132, -28);
+          ctx.lineTo(-132, -2);
+          ctx.closePath();
+          ctx.fill();
 
-        // Dorsal Capital Tactical Bay Ring (x=8, y=0)
-        ctx.strokeStyle = pal.trim;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(8, 0, 21, 0, HB.Math.TWO_PI);
-        ctx.stroke();
+          ctx.fillStyle = pal.shade;
+          ctx.beginPath();
+          ctx.moveTo(156, 4);
+          ctx.lineTo(126, 26);
+          ctx.lineTo(72, 46);
+          ctx.lineTo(-92, 48);
+          ctx.lineTo(-132, 28);
+          ctx.lineTo(-132, 2);
+          ctx.closePath();
+          ctx.fill();
 
-        // Hand-Inked Armor Panel Seams & Faction Identification Stripes
-        ctx.strokeStyle = pal.ink;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(106, -38);
-        ctx.lineTo(106, 38);
-        ctx.moveTo(46, -56);
-        ctx.lineTo(46, 56);
-        ctx.moveTo(-14, -58);
-        ctx.lineTo(-14, -28);
-        ctx.moveTo(-14, 28);
-        ctx.lineTo(-14, 58);
-        ctx.moveTo(-76, -56);
-        ctx.lineTo(-76, 56);
-        ctx.stroke();
+          ctx.fillStyle = pal.deck;
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(134, -14);
+          ctx.lineTo(134, 14);
+          ctx.lineTo(82, 28);
+          ctx.lineTo(-104, 28);
+          ctx.lineTo(-124, 18);
+          ctx.lineTo(-124, -18);
+          ctx.lineTo(-104, -28);
+          ctx.lineTo(82, -28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-        // Bold Faction Hull Racing Stripes along bow shoulders
-        ctx.fillStyle = pal.trim;
-        ctx.fillRect(92, -32, 34, 4.5);
-        ctx.fillRect(92, 27.5, 34, 4.5);
-        ctx.fillRect(-114, -36, 22, 4.0);
-        ctx.fillRect(-114, 32, 22, 4.0);
+          ctx.fillStyle = pal.hull;
+          ctx.beginPath();
+          ctx.moveTo(-24, -18);
+          ctx.lineTo(-24, 18);
+          ctx.lineTo(-58, 22);
+          ctx.lineTo(-68, 12);
+          ctx.lineTo(-68, -12);
+          ctx.lineTo(-58, -22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-        // Glowing Reactor Radiator Vents
-        ctx.fillStyle = exhaustCol;
-        ctx.globalAlpha = 0.78;
-        ctx.fillRect(-108, -22, 26, 4.5);
-        ctx.fillRect(-108, 17.5, 26, 4.5);
-        ctx.fillRect(54, -44, 18, 3.6);
-        ctx.fillRect(54, 40.4, 18, 3.6);
-        ctx.globalAlpha = 1;
+          ctx.fillStyle = pal.light;
+          ctx.fillRect(-56, -13, 26, 13);
+          ctx.fillStyle = pal.bridge;
+          ctx.fillRect(-30, -10, 4.5, 20);
 
-        // Quad Engine Nozzle Core Glow
-        ctx.fillStyle = '#ff9a52';
-        ctx.fillRect(-158, -50, 7, 12);
-        ctx.fillRect(-163, -23, 8, 14);
-        ctx.fillRect(-163, 9, 8, 14);
-        ctx.fillRect(-158, 38, 7, 12);
+          ctx.strokeStyle = pal.trim;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(8, 0, 21, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(106, -38);
+          ctx.lineTo(106, 38);
+          ctx.moveTo(46, -56);
+          ctx.lineTo(46, 56);
+          ctx.moveTo(-14, -58);
+          ctx.lineTo(-14, -28);
+          ctx.moveTo(-14, 28);
+          ctx.lineTo(-14, 58);
+          ctx.moveTo(-76, -56);
+          ctx.lineTo(-76, 56);
+          ctx.stroke();
+
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(92, -32, 34, 4.5);
+          ctx.fillRect(92, 27.5, 34, 4.5);
+          ctx.fillRect(-114, -36, 22, 4.0);
+          ctx.fillRect(-114, 32, 22, 4.0);
+
+          ctx.fillStyle = exhaustCol;
+          ctx.globalAlpha = 0.78;
+          ctx.fillRect(-108, -22, 26, 4.5);
+          ctx.fillRect(-108, 17.5, 26, 4.5);
+          ctx.fillRect(54, -44, 18, 3.6);
+          ctx.fillRect(54, 40.4, 18, 3.6);
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = '#ff9a52';
+          ctx.fillRect(-158, -50, 7, 12);
+          ctx.fillRect(-163, -23, 8, 14);
+          ctx.fillRect(-163, 9, 8, 14);
+          ctx.fillRect(-158, 38, 7, 12);
+        }
       }
 
       // 7. Live 12 Rotating Capital Weapon Turrets (2x Large Broadsides + 1x Large Dorsal + 2x M Steady + 1x M Flak + 6x S PD)

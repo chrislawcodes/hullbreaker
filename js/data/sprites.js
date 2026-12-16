@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v12';
+  const ASSET_VERSION = 'v13';
 
   const SPRITE_MANIFEST = {
     fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
@@ -37,15 +37,21 @@
     frigate_ally: 'assets/sprites/frigate_ally.png',
     frigate_wing: 'assets/sprites/frigate_wing.png',
     frigate_enemy: 'assets/sprites/frigate_enemy.png',
+    cruiser_ally: 'assets/sprites/cruiser_ally.png',
+    cruiser_wing: 'assets/sprites/cruiser_wing.png',
+    cruiser_enemy: 'assets/sprites/cruiser_enemy.png',
     fighter_concord_0: 'assets/sprites/fighter_concord_0.png',
     corvette_concord: 'assets/sprites/corvette_concord.png',
     frigate_concord: 'assets/sprites/frigate_concord.png',
+    cruiser_concord: 'assets/sprites/cruiser_concord.png',
     fighter_freehold_0: 'assets/sprites/fighter_freehold_0.png',
     corvette_freehold: 'assets/sprites/corvette_freehold.png',
     frigate_freehold: 'assets/sprites/frigate_freehold.png',
+    cruiser_freehold: 'assets/sprites/cruiser_freehold.png',
     fighter_union_0: 'assets/sprites/fighter_union_0.png',
     corvette_union: 'assets/sprites/corvette_union.png',
     frigate_union: 'assets/sprites/frigate_union.png',
+    cruiser_union: 'assets/sprites/cruiser_union.png',
     platform_union: 'assets/sprites/platform_union.png',
     freighter: 'assets/sprites/freighter.png',
     asteroid_monolith_1: 'assets/sprites/asteroid_monolith_1.png',
@@ -62,6 +68,7 @@
     bomber_mk1: 104,       // radius 32 -> 1.5x Fighter heavy strike bomber wingspan & strike bay
     corvette_mk1: 164,     // radius 56 -> ~2.93x radius covers twin prow & sponsons
     frigate_mk1: 312,      // radius 108 -> ~2.89x radius covers broadside decks & capital thrusters
+    cruiser_mk1: 432,      // radius 154 -> ~2.81x radius covers monumental broadside barbettes & stern bells
     freighter_mk1: 108,    // radius 36 -> ~3.0x radius covers 4 cargo pods & tug prow
     orbital_base_mk1: 316  // radius 142 -> octagonal Aravel Union Orbital Defense Platform
   };
@@ -325,6 +332,8 @@
       key = `corvette_${v}`;
     } else if (hullId === 'frigate_mk1') {
       key = `frigate_${v}`;
+    } else if (hullId === 'cruiser_mk1') {
+      key = `cruiser_${v}`;
     }
     if (!key) return null;
     const img = targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
@@ -379,6 +388,8 @@
         key = `corvette_${variant}`;
       } else if (defId === 'frigate_mk1') {
         key = `frigate_${variant}`;
+      } else if (defId === 'cruiser_mk1') {
+        key = `cruiser_${variant}`;
       }
     }
     if (!key) return null;

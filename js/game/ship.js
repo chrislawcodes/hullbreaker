@@ -571,7 +571,8 @@
       const flipSec = Math.PI / Math.max(0.25, this.def.maxTurnRate || 0.5);
       const yawOver = HB.Math.clamp(((this.continuousYawRad || 0) - 2.65) / 1.45, 0, 1);
       const timeOver = HB.Math.clamp(((this.sustainedSpinTime || 0) - flipSec * 0.92) / 2.2, 0, 1);
-      return Math.max(yawOver, timeOver);
+      const churnOver = HB.Math.clamp(((this.yawChurnTime || 0) - flipSec * 1.15) / 2.6, 0, 1);
+      return Math.max(yawOver, timeOver, churnOver);
     }
 
     /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
@@ -902,17 +903,17 @@
         if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
           return {
             id: 'high_shields',
-            label: 'HIGH SHIELDS (+30% REGEN · -40% SPD)',
+            label: 'HIGH SHIELDS (+22% REGEN · -52% SPD)',
             short: 'HI SHIELDS',
             deg: 360,
             halfRad: Math.PI,
             drainMult: 1.0,
             shieldDmgMult: 1.0,
             upkeepMult: 0,
-            speedMult: 0.60,
-            turnMult: 0.26,
-            regenMult: 1.30,
-            hitDelay: 4.8,
+            speedMult: 0.48,
+            turnMult: 0.16,
+            regenMult: 1.22,
+            hitDelay: 5.2,
             visualThickness: 2.15
           };
         }
@@ -1005,9 +1006,12 @@
         if (this.shieldMode === valid) return valid;
         if (!bypassCooldown && (this.shieldModeShiftCooldown || 0) > 0) return this.shieldMode;
 
+        const rapidShift = (this.shieldModeRapidWindow || 0) > 0;
         this.shieldMode = valid;
         this.shieldModeShiftCooldown = 1.2;
         this.highShieldWarmup = valid === 'high_shields' ? 1.25 : 0;
+        this.shieldModeReroutePause = rapidShift ? 1.1 : 0;
+        this.shieldModeRapidWindow = 2.6;
         this.shieldModePulseTimer = 0.50;
         this.shieldModePulseMode = valid;
         const cfg = this.getShieldModeConfig(valid);
@@ -2877,6 +2881,12 @@
       if (this.highShieldWarmup > 0) {
         this.highShieldWarmup = Math.max(0, this.highShieldWarmup - dt);
       }
+      if (this.shieldModeReroutePause > 0) {
+        this.shieldModeReroutePause = Math.max(0, this.shieldModeReroutePause - dt);
+      }
+      if (this.shieldModeRapidWindow > 0) {
+        this.shieldModeRapidWindow = Math.max(0, this.shieldModeRapidWindow - dt);
+      }
       if (this.hasQuadShields && !this.isOrbitalBase) {
         const tCmd = this.controls.turn || 0;
         if (Math.abs(tCmd) > 0.65) {
@@ -2891,12 +2901,16 @@
             8.0,
             (this.continuousYawRad || 0) + Math.abs(this.body.angularVelocity || 0) * dt
           );
+          this.yawChurnTime = Math.min(18.0, (this.yawChurnTime || 0) + dt);
         } else {
           if ((this.sustainedSpinTime || 0) > 0) {
             this.sustainedSpinTime = Math.max(0, this.sustainedSpinTime - dt * 3.0);
           }
           if ((this.continuousYawRad || 0) > 0) {
             this.continuousYawRad = Math.max(0, this.continuousYawRad - dt * 2.2);
+          }
+          if (Math.abs(tCmd) < 0.45 && (this.yawChurnTime || 0) > 0) {
+            this.yawChurnTime = Math.max(0, this.yawChurnTime - dt * 2.8);
           }
           if ((this.sustainedSpinTime || 0) <= 0.01) this.sustainedSpinDir = 0;
         }
@@ -3193,7 +3207,11 @@
       // --- Rotational Force / Angular Acceleration ---
       // Momentum-weighted naval rudder: warships parked dead in space pivot sluggishly (0.35x turn authority),
       // ramping smoothly to 1.0x at >=55% cruise speed so ships must commit forward headway to carve arcs.
-      const curSpdForRudder = Math.hypot(this.body.vx, this.body.vy);
+      const rudderCos = Math.cos(this.body.angle);
+      const rudderSin = Math.sin(this.body.angle);
+      const vFwdRudder = this.body.vx * rudderCos + this.body.vy * rudderSin;
+      const totalSpdForRudder = Math.hypot(this.body.vx, this.body.vy);
+      const curSpdForRudder = vFwdRudder < -8 ? totalSpdForRudder * 0.25 : totalSpdForRudder;
       const rudderRefSpd = Math.max(45, (this.def.maxCruiseSpeed || 180) * 0.55);
       const rudderTurnMult =
         this.hasQuadShields && !this.isOrbitalBase
@@ -3306,8 +3324,22 @@
           this.body.applyForce(cos * f, sin * f);
         } else if (thrustInput < -0.01) {
           this.thrustingReverse = true;
-          const f = this.def.retroForce * thrustInput * engineThrustMult;
-          this.body.applyForce(cos * f, sin * f);
+          if (this.hasQuadShields && !this.isOrbitalBase) {
+            const vFwd = this.body.vx * cos + this.body.vy * sin;
+            const maxRevSpd = (this.def.maxCruiseSpeed || 160) * 0.42 * postureSpeedMult;
+            if (vFwd > 8) {
+              // Full retro-braking power while arresting forward momentum
+              const f = this.def.retroForce * thrustInput * engineThrustMult;
+              this.body.applyForce(cos * f, sin * f);
+            } else if (vFwd > -maxRevSpd) {
+              // Bow retro thrusters backpedal gently up to 42% cruise (cannot full-speed reverse-kite!)
+              const f = this.def.retroForce * 0.45 * thrustInput * engineThrustMult;
+              this.body.applyForce(cos * f, sin * f);
+            }
+          } else {
+            const f = this.def.retroForce * thrustInput * engineThrustMult;
+            this.body.applyForce(cos * f, sin * f);
+          }
         }
       }
 
@@ -3509,7 +3541,7 @@
           }
         }
 
-        if (eligible.length > 0) {
+        if (eligible.length > 0 && (this.shieldModeReroutePause || 0) <= 0) {
           const coreRegenMult = this.coreStrain ? 0.80 : 1.0;
           const effRegenMult = warmupActive ? 1.0 : shieldModeCfg.regenMult || 1.0;
           const spinRegenMult = spinOverload > 0 ? HB.Math.lerp(1.0, 0.0, spinOverload) : 1.0;

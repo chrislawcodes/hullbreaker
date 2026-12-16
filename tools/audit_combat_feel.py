@@ -224,7 +224,7 @@ DUEL_JS = r"""
     g.world.enemy = sB;
 
     const botA = cfg.botA || 'normal';
-    if (botA === 'normal' || botA === 'high_shields_camp' || botA === 'human_proxy') {
+    if (botA === 'normal' || botA === 'high_shields_camp' || botA === 'human_proxy' || botA === 'q_flicker_cheese') {
       g.world.ais.push(g._createAI(sA));
     }
     g.world.ais.push(g._createAI(sB));
@@ -423,6 +423,50 @@ DUEL_JS = r"""
         return;
       }
 
+      if (botA === 'drift_kite_spin' || botA === 'reverse_wiggle') {
+        const awayAng = HB.Math.normalizeAngle(angToB + Math.PI);
+        const invD = dist > 1 ? 1 / dist : 0;
+        const outSpd = -(sA.body.vx * dx + sA.body.vy * dy) * invD;
+        if (botA === 'drift_kite_spin') {
+          if (dist < 780 || outSpd < 90) {
+            if (sA.hasQuadShields) sA.setShieldMode('high_engines');
+            const d = HB.Math.angleDelta(sA.body.angle, awayAng);
+            sA.controls.turn = HB.Math.clamp(d * 3.0, -1, 1);
+            sA.controls.thrust = Math.abs(d) < 0.7 ? 1.0 : 0.25;
+            sA.controls.boost = Math.abs(d) < 0.45 && dist < 820 && sA.boostFuel > 25;
+          } else {
+            if (sA.hasQuadShields) sA.setShieldMode('balanced');
+            sA.controls.thrust = 0.0;
+            sA.controls.boost = false;
+            sA.controls.turn = 1.0;
+          }
+        } else {
+          if (sA.hasQuadShields) sA.setShieldMode('balanced');
+          if (sA._wigDir === undefined) sA._wigDir = 1;
+          sA._wigT = (sA._wigT || 0) + dt;
+          if (sA._wigT > 3.2) {
+            sA._wigT = 0;
+            sA._wigDir = -sA._wigDir;
+          }
+          sA.controls.thrust = -1.0;
+          sA.controls.boost = false;
+          sA.controls.turn = sA._wigDir;
+        }
+        sA.controls.aimWorldX = aimX;
+        sA.controls.aimWorldY = aimY;
+        let canPri = false, canSec = false;
+        for (const sl of sA.weapons) {
+          if (sl.offline) continue;
+          const rel = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, Math.atan2(aimY - sA.body.y, aimX - sA.body.x)));
+          if (sl.controlGroup === 'primary' && sl.cooldownTimer <= 0 && rel < 0.14 && dist <= (sl.def.range || 1350)) canPri = true;
+          if (sl.controlGroup === 'secondary' && sl.cooldownTimer <= 0 && rel < 0.35 && dist <= (sl.def.range || 950)) canSec = true;
+        }
+        sA.controls.firePrimary = canPri;
+        sA.controls.fireSecondary = canSec;
+        sA.controls.markedTarget = sB;
+        return;
+      }
+
       if (botA === 'cloak_hit_run') {
         const cSlot = sA.getCloakSlot ? sA.getCloakSlot() : null;
         sA.controls.markedTarget = sB;
@@ -455,9 +499,8 @@ DUEL_JS = r"""
     };
 
     const aiDrivenBots = new Set(['normal', 'high_shields_camp', 'human_proxy', 'q_flicker_cheese']);
-    // Ensure AI is registered for q_flicker_cheese too
-    if (botA === 'q_flicker_cheese' && g.world.ais.length < 2) {
-      g.world.ais.unshift(g._createAI(sA));
+    if ((botA === 'q_flicker_cheese' || botA === 'high_shields_camp') && g.world.ais.length >= 1) {
+      g.world.ais[0].shieldModeTimer = 9999;
     }
 
     const origApplyInputs = g._applyPlayerInputs;
@@ -480,15 +523,16 @@ DUEL_JS = r"""
             const pdx = sA.body.x - pr.x, pdy = sA.body.y - pr.y;
             const pd = Math.hypot(pdx, pdy);
             const pspd = Math.hypot(pr.vx || 0, pr.vy || 0);
-            if (pspd > 40 && pd / pspd < 0.48) {
+            if (pspd > 40 && pd / pspd < 0.55) {
               const closing = (pr.vx * pdx + pr.vy * pdy) / Math.max(1, pd * pspd);
-              if (closing > 0.82 && (pr.weapon && (pr.weapon.damage || 0) >= 25)) {
+              if (closing > 0.80 && (pr.weapon && (pr.weapon.damage || 0) >= 25)) {
                 incomingSoon = true;
                 break;
               }
             }
           }
-          sA.setShieldMode(incomingSoon ? 'high_shields' : 'balanced');
+          // Authentic Q-flicker cheese: farm high_engines speed between shots, flick to high_shields before impact
+          sA.setShieldMode(incomingSoon ? 'high_shields' : 'high_engines');
         } else if (botA === 'human_proxy') {
           aimHistory.push({ x: sA.controls.aimWorldX, y: sA.controls.aimWorldY });
           if (aimHistory.length > 7) aimHistory.shift();
@@ -644,6 +688,8 @@ def main():
                 ("MovingSpin HiShd (Frigate)",    "moving_spin",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A circle-spin (HighShd)"),
                 ("MovingSpin Balanced (Frigate)", "moving_spin_balanced", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A full-turn circle-spin!"),
                 ("MovingSpin Balanced (Cruiser)", "moving_spin_balanced", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "W+A full-turn circle-spin!"),
+                ("KiteSpinCombo (Cruiser)",       "drift_kite_spin",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "Boost-drift kite + spin"),
+                ("ReverseWiggle (Cruiser)",       "reverse_wiggle",       {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "Hold S reverse + A/D spin"),
                 ("HighShdCamp (Frigate)",         "high_shields_camp",    {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Locked on High Shields"),
                 ("HighShdCamp (Cruiser)",         "high_shields_camp",    {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Locked on High Shields"),
                 ("QFlickerCheese (Frigate)",      "q_flicker_cheese",     {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Flicker Q before hits"),

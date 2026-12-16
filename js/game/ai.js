@@ -415,15 +415,15 @@
 
         const facingHitTimer = (qs.hitTimers && qs.hitTimers[facingKey]) || 0;
         let desired = 'balanced';
-        if (forceOff || distance > 1050) {
+        if (forceOff || distance > 980) {
           desired = 'high_engines';
-        } else if (facingDown && anyOtherHealthy) {
-          // Facing shield is DOWN and fire resets reboot -> burst into HIGH ENGINES to swing a fresh shield in!
+        } else if (facingDown && anyOtherHealthy && (this.flipCommitTimer || 0) > 1.0) {
+          // Facing shield is DOWN mid-flip -> brief HIGH ENGINES burst to finish swinging a fresh shield in!
           desired = 'high_engines';
-        } else if (!facingDown && minRatio < 0.72 && facingHitTimer >= 3.6 && distance > 520) {
-          // Out of immediate fire with depleted quadrants -> briefly spool HIGH SHIELDS for +30% recharge!
+        } else if (!facingDown && minRatio < 0.72 && facingHitTimer >= 6.0 && distance > 820) {
+          // Truly disengaged with depleted quadrants -> spool HIGH SHIELDS for +30% recharge!
           desired = 'high_shields';
-        } else if (minRatio > 0.80 && distance > 760 && !broadsideActive) {
+        } else if (minRatio > 0.80 && distance > 820 && !broadsideActive) {
           desired = 'high_engines';
         } else {
           // BALANCED gives full turn authority, 1.0x shield integrity, and steady regen
@@ -1824,16 +1824,24 @@
         }
 
         if (this.state === 'APPROACH') {
-          const wantSpd = cruiseSpd * 0.90;
-          const bvx = rX * wantSpd - rvx * 0.58;
-          const bvy = rY * wantSpd - rvy * 0.58;
-          desiredAngle =
-            Math.hypot(bvx, bvy) > 12
-              ? Math.atan2(bvy, bvx)
-              : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
-          thrust = radSpd > cruiseSpd * 0.88 && distance < standoffMax + 340 ? 0.25 : 1.0;
-          if (distance > standoffMax + 340 && radSpd < cruiseSpd * 0.85 && s.boostFuel > 45) {
-            boost = true;
+          const primaryRange =
+            (activeBroadSlot && activeBroadSlot.def && activeBroadSlot.def.range) || (isCruiser ? 1200 : 950);
+          if (activeBroadReady && distance <= primaryRange * 0.90 && distance > standoffMax) {
+            // Closing broadside tack: keep advancing while unmasking loaded broadside against kiters!
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 1.02);
+            thrust = 0.88;
+          } else {
+            const wantSpd = cruiseSpd * 0.92;
+            const bvx = rX * wantSpd - rvx * 0.58;
+            const bvy = rY * wantSpd - rvy * 0.58;
+            desiredAngle =
+              Math.hypot(bvx, bvy) > 12
+                ? Math.atan2(bvy, bvx)
+                : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
+            thrust = radSpd > cruiseSpd * 0.88 && distance < standoffMax + 340 ? 0.25 : 1.0;
+            if (distance > standoffMax + 260 && radSpd < cruiseSpd * 0.85 && s.boostFuel > 35) {
+              boost = true;
+            }
           }
         } else {
           const inwardBias = HB.Math.clamp((predDist - midRange) / 280, -0.42, 0.62);

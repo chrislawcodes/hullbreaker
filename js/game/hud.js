@@ -908,17 +908,52 @@
           drawVernierJet(-18, 26, 1, 10);
         }
       } else if (isCruiser) {
-        const engYs = [-44, -16, 16, 44];
-        const engX = -156;
-        for (let i = 0; i < engYs.length; i++) {
-          const center = Math.abs(engYs[i]) < 24;
-          drawPlume(engX, engYs[i], (center ? 10.5 : 8.2) * (isHi ? 1.2 : 1.0), (center ? 44 : 34) * lenMult, isHi);
+        const cruiserNozzles = ovaSpr
+          ? facId === 'concord'
+            ? [
+                { x: -188, y: -53.8, w: 9.0 },
+                { x: -194.5, y: -18.5, w: 9.6 },
+                { x: -194.5, y: 18.5, w: 9.6 },
+                { x: -188, y: 53.8, w: 9.0 }
+              ]
+            : facId === 'freehold'
+              ? [
+                  { x: -169, y: -78.6, w: 9.6 },
+                  { x: -196, y: -26.8, w: 11.6 },
+                  { x: -196, y: 26.8, w: 11.6 },
+                  { x: -169, y: 78.6, w: 9.6 }
+                ]
+              : facId === 'union'
+                ? [
+                    { x: -198.7, y: -69.8, w: 8.2 },
+                    { x: -198.7, y: -40.1, w: 8.5 },
+                    { x: -198.7, y: 40.1, w: 8.5 },
+                    { x: -198.7, y: 69.8, w: 8.2 }
+                  ]
+                : [
+                    { x: -196, y: -57.8, w: 6.4 },
+                    { x: -196, y: -36.3, w: 6.4 },
+                    { x: -196, y: -13.7, w: 7.4 },
+                    { x: -196, y: 13.7, w: 7.4 },
+                    { x: -196, y: 36.3, w: 6.4 },
+                    { x: -196, y: 57.8, w: 6.4 }
+                  ]
+          : [
+              { x: -156, y: -44, w: 8.2 },
+              { x: -156, y: -16, w: 10.5 },
+              { x: -156, y: 16, w: 10.5 },
+              { x: -156, y: 44, w: 8.2 }
+            ];
+        for (let i = 0; i < cruiserNozzles.length; i++) {
+          const nz = cruiserNozzles[i];
+          const center = Math.abs(nz.y) < 30;
+          drawPlume(nz.x, nz.y, nz.w * (isHi ? 1.2 : 1.0), (center ? 46 : 36) * lenMult, isHi);
         }
         if (showSubsystemVisuals && isAgile) {
-          drawVernierJet(96, -54, -1, 24);
-          drawVernierJet(96, 54, 1, 24);
-          drawVernierJet(-96, -64, -1, 22);
-          drawVernierJet(-96, 64, 1, 22);
+          drawVernierJet(116, -54, -1, 24);
+          drawVernierJet(116, 54, 1, 24);
+          drawVernierJet(-118, -66, -1, 22);
+          drawVernierJet(-118, 66, 1, 22);
         }
       } else if (isDestroyer) {
         const engYs = [-24, 24];
