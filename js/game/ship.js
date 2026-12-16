@@ -206,6 +206,16 @@
           ? config.weaponLoadout
           : this.def.weaponLoadout;
 
+      let syncedSecBankWeaponId = null;
+      if (this.def && this.def.usesSecondaryCapacitor && mountConfigs && !Array.isArray(mountConfigs)) {
+        const firstLinked = baseMounts.find((m) => m.linkedBank || m.defaultGroup === 'secondary_bank');
+        const mcFirst = firstLinked ? mountConfigs[firstLinked.id] : null;
+        const candId = (mcFirst && (mcFirst.weaponId || mcFirst.weapon)) || null;
+        if (candId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(candId) !== -1) {
+          syncedSecBankWeaponId = candId;
+        }
+      }
+
       this.weapons = baseMounts.map((mount, idx) => {
         let weaponId = mount.defaultWeapon || 'plasma_cannon';
         let controlGroup = mount.defaultGroup || (idx === 1 ? 'secondary' : 'primary');
@@ -213,11 +223,19 @@
         if (mountConfigs) {
           const mc = Array.isArray(mountConfigs) ? mountConfigs[idx] : mountConfigs[mount.id];
           if (mc) {
-            if (mc.weaponId) weaponId = mc.weaponId;
+            if (mc.weaponId || mc.weapon) weaponId = mc.weaponId || mc.weapon;
             if (mc.group || mc.controlGroup) controlGroup = mc.group || mc.controlGroup;
           }
         } else if (Array.isArray(loadoutIds) && loadoutIds[idx]) {
           weaponId = loadoutIds[idx];
+        }
+
+        if (this.def && this.def.usesSecondaryCapacitor && (mount.linkedBank || mount.defaultGroup === 'secondary_bank')) {
+          controlGroup = 'secondary_bank';
+          if (syncedSecBankWeaponId) weaponId = syncedSecBankWeaponId;
+          else if (HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
+            weaponId = mount.defaultWeapon || 'plasma_battery';
+          }
         }
 
         const localAim = mount.arcCenter || 0;
@@ -354,18 +372,60 @@
       this.wingTrails = [[], []];
       this._wingTrailSampleTimer = 0;
 
+      // Unified Manual Secondary Capacitor (MMB / SPACE on Frigates & Cruisers)
+      this.usesSecondaryCapacitor = Boolean(this.def && this.def.usesSecondaryCapacitor);
+      const secCfg = (this.def && this.def.secondaryCapacitorConfig) || {
+        max: 100,
+        regenPerSec: 18,
+        regenDelay: 0.70,
+        emptyLockThreshold: 25
+      };
+      this.secCapMax = secCfg.max || 100;
+      this.secCap = this.secCapMax;
+      this.secCapRegenPerSec = secCfg.regenPerSec || 18;
+      this.secCapRegenDelay = secCfg.regenDelay || 0.70;
+      this.secCapEmptyLockThreshold = secCfg.emptyLockThreshold || 25;
+      this.secCapRegenPause = 0;
+      this.secCapLocked = false;
+      this.secCapCadenceTimer = 0;
+      this.secCapActive = false;
+
       // Control inputs applied each tick by Player or AI
       this.controls = {
         thrust: 0, // -1 (retro) to +1 (forward)
         turn: 0, // -1 (left/CCW) to +1 (right/CW)
         boost: false,
         shield: false,
-        firePrimary: false, // Fires loaded 'primary' heavy bank(s) (LMB / Space)
-        fireSecondary: false, // Fires 'secondary' tactical bay (RMB / F)
+        firePrimary: false, // Fires loaded 'primary' heavy bank(s) (LMB)
+        fireSecondary: false, // Fires 'secondary' tactical bay (RMB)
+        fireSecondaryBank: false, // Fires unified Secondary/PD Capacitor Bank (MMB / Space on Frigate & Cruiser)
         aimWorldX: null, // Mouse cursor world X (or AI target aim X) for slewing turrets
         aimWorldY: null,
-        markedTarget: null // [TAB] / Middle-Click marked target for STEADY auto-turrets & Ion check
+        secondaryAimWorldX: null, // Optional independent AI aim point for Secondary Capacitor PD intercepts
+        secondaryAimWorldY: null,
+        markedTarget: null // [TAB] marked target for STEADY auto-turrets & Ion check
       };
+    }
+
+    getSecondaryBankWeaponDef() {
+      if (!Array.isArray(this.weapons)) return null;
+      for (let i = 0; i < this.weapons.length; i++) {
+        if (this.weapons[i] && this.weapons[i].controlGroup === 'secondary_bank') {
+          return this.weapons[i].def || null;
+        }
+      }
+      return null;
+    }
+
+    isPrimaryWeaponDef(weaponDef) {
+      if (!weaponDef || !Array.isArray(this.weapons)) return false;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (sl && sl.controlGroup === 'primary' && sl.def && sl.def.id === weaponDef.id) {
+          return true;
+        }
+      }
+      return false;
     }
 
     getWeaponSlot(index) {
@@ -2024,12 +2084,14 @@
         );
         const spinOverload = this.getSpinOverload();
         const isBroad = slot.mount && slot.mount.mountStyle === 'broadside_heavy';
+        const isSecOrSteady =
+          slot.controlGroup === 'steady' || slot.controlGroup === 'secondary_bank';
         if (yawFrac > 0.55) {
           const turnT = (yawFrac - 0.55) / 0.45;
-          effSpread += turnT * (isBroad ? 0.08 : slot.controlGroup === 'steady' ? 0.06 : 0.03);
+          effSpread += turnT * (isBroad ? 0.08 : isSecOrSteady ? 0.07 : 0.03);
         }
         if (spinOverload > 0) {
-          effSpread += spinOverload * (isBroad ? 0.52 : slot.controlGroup === 'steady' ? 0.42 : 0.30);
+          effSpread += spinOverload * (isBroad ? 0.52 : isSecOrSteady ? 0.48 : 0.30);
         }
       }
 
@@ -2053,21 +2115,20 @@
       }
       const fireAngle = baseAngle + spread;
 
-      // Airburst Howitzer timed fuse: detonates at cursor distance (player) or target distance (AI), clamped to [minDetonateRange..range]
+      // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
       let maxRangeOverride;
-      if (weaponDef.cursorDetonate) {
+      if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
         let aimDist = weaponDef.range * 0.75;
-        if (
-          typeof this.controls.aimWorldX === 'number' &&
-          typeof this.controls.aimWorldY === 'number' &&
-          isFinite(this.controls.aimWorldX) &&
-          isFinite(this.controls.aimWorldY)
-        ) {
-          aimDist = HB.Math.dist(worldPos.x, worldPos.y, this.controls.aimWorldX, this.controls.aimWorldY);
+        const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
+        const ay = typeof slot._secAimY === 'number' ? slot._secAimY : this.controls.aimWorldY;
+        if (typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay)) {
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, ax, ay);
         } else if (targetShip && targetShip.alive) {
-          aimDist = HB.Math.dist(worldPos.x, worldPos.y, targetShip.body.x, targetShip.body.y);
+          const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+          const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
         }
-        maxRangeOverride = HB.Math.clamp(aimDist, weaponDef.minDetonateRange || 220, weaponDef.range);
+        maxRangeOverride = HB.Math.clamp(aimDist, weaponDef.minDetonateRange || 160, weaponDef.range);
       }
 
       // Flanker Missiles outward dogleg side alternation (left, right, alternating)
@@ -2077,11 +2138,16 @@
         doglegSign = this._flankerAlt;
       }
 
+      let homingTarget = weaponDef.homingTurnRate > 0 ? targetShip : null;
+      if (weaponDef.isInterceptor && Array.isArray(slot._interceptorTargets) && slot._interceptorTargets.length > 0) {
+        homingTarget = slot._interceptorTargets[idx % slot._interceptorTargets.length];
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
         weapon: weaponDef,
-        target: weaponDef.homingTurnRate > 0 ? targetShip : null,
+        target: homingTarget,
         x: worldPos.x,
         y: worldPos.y,
         angle: fireAngle,
@@ -3507,6 +3573,9 @@
         }
         const group = slot.controlGroup || (i === 1 ? 'secondary' : 'primary');
 
+        if (group === 'secondary_bank') {
+          continue;
+        }
         if (group === 'auto' || group === 'steady') {
           this._updateAutoMount(slot, dt, shipsList, projectiles, effects, audio, camera, gravitySources);
           continue;
@@ -3601,6 +3670,18 @@
             else this.rmbBufferTimer = 0;
           }
         }
+      }
+
+      if (this.usesSecondaryCapacitor) {
+        this._updateSecondaryCapacitorBank(
+          dt,
+          shipsList,
+          projectiles,
+          effects,
+          audio,
+          camera,
+          targetShip
+        );
       }
 
       // --- 4-Quadrant Shared Shield Recharge Pool & Per-Quadrant SHIELDS DOWN Recovery ---
@@ -4094,9 +4175,13 @@
 
       const firingWeapon =
         Boolean(this.recoilVisual > 0.05) ||
+        Boolean(this.secCapFiring) ||
         (typeof this.isFiringBeam === 'function' && this.isFiringBeam()) ||
         (typeof this.isFiringTether === 'function' && this.isFiringTether()) ||
-        Boolean(this.controls && (this.controls.firePrimary || this.controls.fireSecondary));
+        Boolean(
+          this.controls &&
+            (this.controls.firePrimary || this.controls.fireSecondary || this.controls.fireSecondaryBank)
+        );
       const activeBurn =
         Boolean(this.thrustingForward || this.thrustingReverse) ||
         Math.abs((this.controls && this.controls.strafe) || 0) > 0.12 ||
@@ -4137,6 +4222,358 @@
       );
       if (this.radarPingFlash > 0) {
         this.radarPingFlash = Math.max(0, this.radarPingFlash - dt * 1.4);
+      }
+    }
+
+    /**
+     * Find hostile interceptable ordnance (torpedoes/missiles) and strike craft (Fighters/Bombers)
+     * inside the Secondary Bank weapon's configured PD aim cone (`pdConeDeg`).
+     */
+    _findSecondaryPdTargets(mountPos, aimAngle, bankDef, shipsList, projectiles) {
+      const halfCone = ((bankDef.pdConeDeg || 24) * 0.5) * HB.Math.DEG_TO_RAD;
+      const maxRange = (bankDef.range || 680) * 1.04;
+      const hits = [];
+
+      if (Array.isArray(projectiles)) {
+        for (let i = 0; i < projectiles.length; i++) {
+          const p = projectiles[i];
+          if (!p || !p.alive || p.team === this.team) continue;
+          if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
+          const dx = p.x - mountPos.x;
+          const dy = p.y - mountPos.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxRange || dist < 12) continue;
+          const bearing = Math.atan2(dy, dx);
+          const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
+          if (angDiff > halfCone) continue;
+
+          // Prioritize high-threat torpedoes & missiles closing on our hull
+          const closing =
+            (p.vx * (this.body.x - p.x) + p.vy * (this.body.y - p.y)) / Math.max(1, dist);
+          const dmgWeight = p.weapon && p.weapon.damage ? p.weapon.damage : 25;
+          const score =
+            (closing > 20 ? 120 : 35) +
+            dmgWeight * 1.1 +
+            (1 - dist / maxRange) * 90 +
+            (1 - angDiff / Math.max(0.05, halfCone)) * 55;
+          hits.push({
+            kind: 'ordnance',
+            ref: p,
+            x: p.x,
+            y: p.y,
+            vx: p.vx || 0,
+            vy: p.vy || 0,
+            dist,
+            angDiff,
+            score
+          });
+        }
+      }
+
+      if (Array.isArray(shipsList)) {
+        for (let i = 0; i < shipsList.length; i++) {
+          const s = shipsList[i];
+          if (!s || !s.alive || s.team === this.team || s.cloaked) continue;
+          const cls = s.def && s.def.shipClass;
+          if (cls !== 'Fighter' && cls !== 'Bomber') continue;
+          const dx = s.body.x - mountPos.x;
+          const dy = s.body.y - mountPos.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxRange || dist < 24) continue;
+          const bearing = Math.atan2(dy, dx);
+          const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
+          if (angDiff > halfCone) continue;
+          const score =
+            40 +
+            (cls === 'Bomber' ? 35 : 20) +
+            (1 - dist / maxRange) * 60 +
+            (1 - angDiff / Math.max(0.05, halfCone)) * 45;
+          hits.push({
+            kind: 'craft',
+            ref: s,
+            x: s.body.x,
+            y: s.body.y,
+            vx: s.body.vx || 0,
+            vy: s.body.vy || 0,
+            dist,
+            angDiff,
+            score
+          });
+        }
+      }
+
+      hits.sort((a, b) => b.score - a.score);
+      return hits;
+    }
+
+    /**
+     * Manual Secondary Capacitor Bank controller (Frigates & Cruisers — MMB / Space).
+     * Zero passive auto-fire: player or AI explicitly fires the ship's unified Secondary Bank
+     * from a shared 0-100% capacitor (18%/s regen, 0.70s pause, 0%->25% lockout).
+     */
+    _updateSecondaryCapacitorBank(dt, shipsList, projectiles, effects, audio, camera, targetShip) {
+      const bankSlots = [];
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (sl && sl.controlGroup === 'secondary_bank') {
+          bankSlots.push(sl);
+        }
+      }
+      if (bankSlots.length === 0) return;
+
+      const bankDef = bankSlots[0].def;
+      this.secCapFiring = false;
+      this.secCapCadenceTimer = Math.max(0, (this.secCapCadenceTimer || 0) - dt);
+
+      // Determine aim coordinates (AI may provide independent secondaryAimWorldX/Y for PD intercepts)
+      let aimX = this.controls && this.controls.secondaryAimWorldX;
+      let aimY = this.controls && this.controls.secondaryAimWorldY;
+      if (typeof aimX !== 'number' || typeof aimY !== 'number' || !isFinite(aimX) || !isFinite(aimY)) {
+        aimX = this.controls && this.controls.aimWorldX;
+        aimY = this.controls && this.controls.aimWorldY;
+      }
+      if (typeof aimX !== 'number' || typeof aimY !== 'number' || !isFinite(aimX) || !isFinite(aimY)) {
+        if (targetShip && targetShip.alive) {
+          aimX = targetShip.body.x;
+          aimY = targetShip.body.y;
+        } else {
+          aimX = this.body.x + Math.cos(this.body.angle) * 420;
+          aimY = this.body.y + Math.sin(this.body.angle) * 420;
+        }
+      }
+
+      // Slew all online secondary_bank mounts and pick the single best-bearing active mount
+      let activeSlot = null;
+      let bestArcRatio = Infinity;
+      const FORGIVING_MARGIN = 0.16;
+
+      for (let i = 0; i < bankSlots.length; i++) {
+        const sl = bankSlots[i];
+        if (sl.offline || (sl.ionFriedTimer || 0) > 0) {
+          this._clearSlotChannels(sl);
+          continue;
+        }
+        const mPos = this.getMountWorldPos(sl);
+        const desiredWorld = Math.atan2(aimY - mPos.y, aimX - mPos.x);
+        this._slewMountToward(sl, desiredWorld, dt);
+
+        const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
+        const relToCenter = HB.Math.angleDelta((sl.mount && sl.mount.arcCenter) || 0, desiredLocal);
+        const halfArc = ((sl.mount && sl.mount.arcWidth) || Math.PI * 2) * 0.5;
+        if (Math.abs(relToCenter) <= halfArc + FORGIVING_MARGIN) {
+          const ratio = Math.abs(relToCenter) / Math.max(0.1, halfArc);
+          if (ratio < bestArcRatio) {
+            bestArcRatio = ratio;
+            activeSlot = sl;
+          }
+        }
+      }
+
+      const wantsFire = Boolean(this.controls && this.controls.fireSecondaryBank);
+      const mode = bankDef.secCapMode || 'tap';
+      const canFire = Boolean(wantsFire && !this.secCapLocked && activeSlot && this.secCap > 0);
+
+      // Helper to shut down any non-active linked beams / rotaries
+      const shutDownOtherSlots = (keepSlot) => {
+        for (let i = 0; i < bankSlots.length; i++) {
+          const sl = bankSlots[i];
+          if (sl === keepSlot) continue;
+          if (sl.beamActive) {
+            sl.beamActive = false;
+            sl.beamData = null;
+          }
+          if ((sl.beamRamp || 0) > 0) {
+            sl.beamRamp = Math.max(0, sl.beamRamp - dt / Math.max(0.4, bankDef.beamDecaySec || 1.6));
+          }
+          if ((sl.spoolLevel || 0) > 0) {
+            sl.spoolLevel = Math.max(0, sl.spoolLevel - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));
+          }
+        }
+      };
+
+      if (canFire) {
+        const mountPos = this.getMountWorldPos(activeSlot);
+        const rawAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
+        const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
+        const pdTargets = this._findSecondaryPdTargets(
+          mountPos,
+          rawAimAngle,
+          bankDef,
+          shipsList,
+          projectiles
+        );
+
+        // Apply cone-based PD aim assist / targeting inside bankDef.pdConeDeg
+        let resolvedAimAngle = rawAimAngle;
+        if (bankDef.id === 'interceptor_pods') {
+          const lockList = [];
+          for (let k = 0; k < pdTargets.length && lockList.length < (bankDef.burstCount || 4); k++) {
+            lockList.push(pdTargets[k].ref);
+          }
+          if (lockList.length === 0 && targetShip && targetShip.alive && !targetShip.cloaked) {
+            const dxT = targetShip.body.x - mountPos.x;
+            const dyT = targetShip.body.y - mountPos.y;
+            const angT = Math.atan2(dyT, dxT);
+            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5) * HB.Math.DEG_TO_RAD) {
+              lockList.push(targetShip);
+            }
+          }
+          activeSlot._interceptorTargets = lockList;
+          if (pdTargets.length > 0) {
+            resolvedAimAngle = Math.atan2(pdTargets[0].y - mountPos.y, pdTargets[0].x - mountPos.x);
+          }
+        } else if (bankDef.id === 'flak_cannon') {
+          if (pdTargets.length > 0) {
+            const pt = pdTargets[0];
+            const spd = Math.max(300, bankDef.projectileSpeed || 720);
+            const tLead = HB.Math.clamp(pt.dist / spd, 0.02, 0.9);
+            const lx = pt.x + pt.vx * tLead;
+            const ly = pt.y + pt.vy * tLead;
+            resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
+            activeSlot._flakAimDist = HB.Math.clamp(
+              Math.hypot(lx - mountPos.x, ly - mountPos.y),
+              110,
+              bankDef.range || 720
+            );
+          } else {
+            activeSlot._flakAimDist = HB.Math.clamp(rawAimDist, 120, bankDef.range || 720);
+          }
+        } else if (pdTargets.length > 0) {
+          const pt = pdTargets[0];
+          if (bankDef.fireMode === 'beam') {
+            resolvedAimAngle = Math.atan2(pt.y - mountPos.y, pt.x - mountPos.x);
+          } else {
+            const spd = Math.max(350, bankDef.projectileSpeed || 740);
+            const tLead = HB.Math.clamp(pt.dist / spd, 0.02, 0.85);
+            const lx = pt.x + pt.vx * tLead;
+            const ly = pt.y + pt.vy * tLead;
+            resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
+          }
+        }
+
+        // Clamp resolved aim angle inside the active mount's legal firing arc
+        const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
+        if (spinOverload > 0 && bankDef.fireMode === 'beam') {
+          this._secSpinPhase = (this._secSpinPhase || 0) + dt * 11.5;
+          resolvedAimAngle += Math.sin(this._secSpinPhase) * spinOverload * 0.34;
+        }
+        const resolvedLocal = HB.Math.angleDelta(this.body.angle, resolvedAimAngle);
+        const arcCenter = (activeSlot.mount && activeSlot.mount.arcCenter) || 0;
+        const halfArc = ((activeSlot.mount && activeSlot.mount.arcWidth) || Math.PI * 2) * 0.5;
+        const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
+        activeSlot.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
+        activeSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + activeSlot.localAimAngle);
+
+        shutDownOtherSlots(activeSlot);
+
+        if (mode === 'continuous' && bankDef.fireMode === 'beam') {
+          const igniteCost = bankDef.secCapIgniteCost !== undefined ? bankDef.secCapIgniteCost : 8;
+          const drainPerSec = bankDef.secCapDrainPerSec || 32;
+          if (!activeSlot.beamActive) {
+            if (this.secCap >= igniteCost) {
+              this.secCap = Math.max(0, this.secCap - igniteCost);
+              activeSlot.beamActive = true;
+              activeSlot.beamHeat = 0;
+              activeSlot.beamOverheated = false;
+              activeSlot.beamCalloutTimer = 0;
+              activeSlot.beamCalloutDamage = 0;
+              if (HB.activeTelemetry && this.isPlayer) {
+                HB.activeTelemetry.recordShot(this, activeSlot, bankDef);
+              }
+            }
+          }
+          if (activeSlot.beamActive) {
+            this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
+            this.secCapFiring = true;
+            this.secCapRegenPause = this.secCapRegenDelay;
+            const rampUpSec = Math.max(0.4, bankDef.beamRampUpSec || 2.0);
+            activeSlot.beamRamp = Math.min(1, (activeSlot.beamRamp || 0) + dt / rampUpSec);
+            activeSlot.beamHeat = 1 - this.secCap / Math.max(1, this.secCapMax);
+            if (this.secCap <= 0.01) {
+              this.secCap = 0;
+              this.secCapLocked = true;
+              activeSlot.beamActive = false;
+              activeSlot.beamData = null;
+            }
+          }
+        } else if (mode === 'continuous' && bankDef.fireMode === 'rotary') {
+          const drainPerSec = bankDef.secCapDrainPerSec || 38;
+          const upTime = Math.max(0.05, bankDef.spoolUpTime || 0.55);
+          const baseCd = bankDef.cooldown || 0.22;
+          const minCd = bankDef.minCooldown || 0.068;
+          const prevSpool = activeSlot.spoolLevel || 0;
+          activeSlot.spoolLevel = Math.min(1, prevSpool + dt / upTime);
+          activeSlot.rotarySpinSoundTimer = Math.max(0, (activeSlot.rotarySpinSoundTimer || 0) - dt);
+          if (
+            prevSpool < 0.06 &&
+            activeSlot.rotarySpinSoundTimer <= 0 &&
+            audio &&
+            typeof audio.playRotarySpinUp === 'function'
+          ) {
+            audio.playRotarySpinUp(this.def.scale, mountPos.x, mountPos.y, camera);
+            activeSlot.rotarySpinSoundTimer = 0.55;
+          }
+          this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
+          this.secCapFiring = true;
+          this.secCapRegenPause = this.secCapRegenDelay;
+          if (activeSlot.cooldownTimer <= 0) {
+            activeSlot.cooldownTimer = HB.Math.lerp(baseCd, minCd, activeSlot.spoolLevel);
+            this._spawnWeaponShot(activeSlot, projectiles, effects, audio, camera, targetShip, 0);
+          }
+          if (this.secCap <= 0.01) {
+            this.secCap = 0;
+            this.secCapLocked = true;
+            activeSlot.spoolLevel = 0;
+          }
+        } else {
+          // Tap-cadence Secondary Bank (Plasma Battery / Flak Curtain / Interceptor Pods)
+          const shotCost = bankDef.secCapCost || 20;
+          const cadence = bankDef.secCapCadence || 0.55;
+          if (this.secCapCadenceTimer > 0 && this.secCap >= shotCost) {
+            this.secCapRegenPause = this.secCapRegenDelay;
+          }
+          if (this.secCapCadenceTimer <= 0 && this.secCap >= shotCost) {
+            this.secCap = Math.max(0, this.secCap - shotCost);
+            this.secCapCadenceTimer = cadence;
+            this.secCapRegenPause = this.secCapRegenDelay;
+            this.secCapFiring = true;
+            if (this.cloaked) {
+              this.breakCloak('AMBUSH', effects, audio, camera);
+            }
+            this._spawnWeaponShot(activeSlot, projectiles, effects, audio, camera, targetShip, 0);
+            const extraShots = (bankDef.burstCount || 1) - 1;
+            for (let b = 1; b <= extraShots; b++) {
+              this.burstQueue.push({
+                slot: activeSlot,
+                weaponDef: bankDef,
+                targetShip,
+                shotIndex: b,
+                timer: b * (bankDef.burstInterval || 0.06)
+              });
+            }
+            // Clean empty lockout on final full-bar shot (e.g. 3x33% Flak leaves 1% -> lock cleanly)
+            if (this.secCap <= 1.5) {
+              this.secCap = 0;
+              this.secCapLocked = true;
+            }
+          }
+        }
+      } else {
+        shutDownOtherSlots(null);
+      }
+
+      // Recharge Secondary Capacitor independently of [Q] Shield/Engine Posture (damped only under continuous beyblade spinOverload)
+      if (!this.secCapFiring) {
+        if (this.secCapRegenPause > 0) {
+          this.secCapRegenPause = Math.max(0, this.secCapRegenPause - dt);
+        } else if (this.secCap < this.secCapMax) {
+          const spinOv = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
+          const spinRegenMult = spinOv > 0 ? HB.Math.lerp(1.0, 0.25, spinOv) : 1.0;
+          this.secCap = Math.min(this.secCapMax, this.secCap + this.secCapRegenPerSec * spinRegenMult * dt);
+          if (this.secCapLocked && this.secCap >= (this.secCapEmptyLockThreshold || 25)) {
+            this.secCapLocked = false;
+          }
+        }
       }
     }
   }

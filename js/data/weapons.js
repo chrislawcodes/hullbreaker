@@ -1785,6 +1785,55 @@
       glowColor: 'rgba(52, 211, 153, 0.85)',
       trailStyle: 'tractor',
       muzzleFlashSize: 22
+    },
+
+    interceptor_pods: {
+      id: 'interceptor_pods',
+      name: 'Interceptor Pods',
+      shortName: 'INTERCEPT',
+      roleLabel: 'Ordnance · 46° Lock · 25% Cap',
+      navalRole: 'INTERCEPTOR PODS',
+      summary: 'Widest 46° homing counter-missiles (680m, 4 salvos/bar). Launches 4 agile interceptors that chase down Flankers, Torpedoes & Fighters; light hull chip.',
+      category: 'missile',
+      damageType: 'explosive',
+      fireMode: 'projectile',
+      mountSize: 'medium',
+      isSecondaryBank: true,
+      isInterceptor: true,
+      zeroEnergy: true,
+      energyCost: 0,
+      cooldown: 0.65,
+      chargeTime: 0,
+      burstCount: 4,
+      burstInterval: 0.045,
+      projectileSpeed: 420,
+      ignitionDelay: 0,
+      projectileAccel: 260,
+      maxProjectileSpeed: 540,
+      inheritVelocityFactor: 0.2,
+      homingTurnRate: 4.4,
+      homingDelay: 0.04,
+      swirlAmplitude: 0.14,
+      swirlFrequency: 9.5,
+      range: 680,
+      maxLifetime: 1.9,
+      spreadRad: 0.18,
+      damage: 11,
+      antiOrdnanceDamage: 24,
+      shieldDamageMult: 1.0,
+      hullDamageMult: 1.0,
+      armorDamageMult: 1.0,
+      splashRadius: 24,
+      interceptable: false,
+      recoilImpulse: 180,
+      impactImpulse: 420,
+      projectileRadius: 3.4,
+      projectileLength: 12,
+      color: '#e0f2fe',
+      coreColor: '#ffffff',
+      glowColor: 'rgba(125, 211, 252, 0.85)',
+      trailStyle: 'swarm',
+      muzzleFlashSize: 14
     }
   };
 
@@ -1816,11 +1865,12 @@
     'siphon_tether',
     'mine_launcher',
     'flechette_cannon',
-    // 3 Medium STEADY + 1 Medium AUTO PD
-    'plasma_battery',
-    'heavy_rotary',
+    // 5 Unified Secondary Capacitor Banks (Laser · Plasma · Explosive · Kinetic · Ordnance)
     'channeled_laser',
+    'plasma_battery',
     'flak_cannon',
+    'heavy_rotary',
+    'interceptor_pods',
     // 9 Large (L) Capital Weapons (4 LMB Direct Knockout + 5 RMB Tactical Playmakers)
     'mass_driver',
     'photon_torpedo',
@@ -1849,6 +1899,7 @@
     // Medium Anti-Ship Weapons
     cloak_field: 1.0,
     flak_cannon: 1.05,
+    interceptor_pods: 1.08,
     flechette_cannon: 1.05,
     plasma_battery: 0.96,
     plasma_bolt: 0.98,
@@ -2004,44 +2055,93 @@
       summary: 'Continuous electric-violet Ion beam (620m, 28 DPS). BLOCKED BY SHIELDS (auto-held if shield UP); cripples exposed turrets & engines.'
     },
 
-    // --- 3 MEDIUM (M) STEADY + 1 MEDIUM (M) AUTO PD ---
+    // --- 5 UNIFIED SECONDARY CAPACITOR BANKS (MMB / SPACE on Frigates & Cruisers; also STEADY on Destroyers) ---
     plasma_battery: {
       name: 'Plasma Battery', shortName: 'PLASMA BAT',
+      weaponSystem: 'Plasma',
+      isSecondaryBank: true,
+      pdConeDeg: 18,
+      secCapMode: 'tap',
+      secCapCost: 20,
+      secCapCadence: 0.55,
+      secCapTicks: 5,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 2, burstInterval: 0.09, cooldown: 0.94, damage: 16, projectileSpeed: 760, range: 850,
+      burstCount: 2, burstInterval: 0.08, cooldown: 0.85, damage: 20, projectileSpeed: 820, range: 840,
+      antiSmallDamageMult: 1.45,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Steady Mid-Range', navalRole: 'STEADY PLASMA',
-      summary: 'Arc-locked twin plasma repeater (~34 DPS, 850m). Reliable steady shield timer while orbiting; bounces off fresh battleship armor.'
+      roleLabel: 'Plasma · 18° Tight · 20% Cap', navalRole: 'PLASMA BATTERY',
+      summary: 'Tight 18° twin plasma salvo (840m, 5 taps/bar). Longest standoff reach to pin enemy 6s shield regen between broadsides & snipe missiles.'
     },
     heavy_rotary: {
       name: 'Heavy Rotary', shortName: 'ROTARY',
+      weaponSystem: 'Kinetic',
+      isSecondaryBank: true,
+      pdConeDeg: 34,
+      secCapMode: 'continuous',
+      secCapDrainPerSec: 38,
+      secCapTicks: 0,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 28, reloadTime: 2.30, cooldown: 0.24, minCooldown: 0.14, damage: 7.2, range: 630,
+      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 9.8, projectileSpeed: 860, range: 560,
+      antiSmallDamageMult: 1.65,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Steady Close Brawler', navalRole: 'HEAVY ROTARY',
-      summary: 'Close-range spooling rotary belt (~51 DPS, 630m). High close-range shield shred; tiny shells glance off fresh heavy steel.'
+      roleLabel: 'Kinetic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
+      summary: 'Wide 34° close-range gatling hose (560m, ~2.6s burn). Forgiving anti-fighter/swarm sweep & highest close-in shield DPS; glances off heavy armor.'
     },
     channeled_laser: {
       name: 'Cutting Beam', shortName: 'CUTTER',
+      weaponSystem: 'Thermal Laser',
+      isSecondaryBank: true,
+      pdConeDeg: 10,
+      secCapMode: 'continuous',
+      secCapIgniteCost: 8,
+      secCapDrainPerSec: 32,
+      secCapTicks: 0,
       damageType: 'kinetic',
       color: '#ff9238', coreColor: '#fff6d6', glowColor: 'rgba(255, 132, 46, 0.62)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.25, damagePerSec: 30, range: 700,
-      beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 3.0, beamDecaySec: 2.0,
-      beamRampMin: 0.70, beamRampMax: 1.65,
-      beamArmorDMin: 15, beamArmorDMax: 52,
+      cooldown: 0.25, damagePerSec: 36, range: 700,
+      beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 2.6, beamDecaySec: 2.0,
+      beamRampMin: 0.70, beamRampMax: 1.70,
+      beamArmorDMin: 16, beamArmorDMax: 56,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Steady Ramping Beam', navalRole: 'CUTTING BEAM',
-      summary: 'Arc-locked thermal cutting beam (700m, 30→50 DPS). Ramps up to 1.65x while held on target, decaying slowly over 2s when arc breaks.'
+      roleLabel: 'Laser · 10° Surgical · 32%/s', navalRole: 'CUTTING BEAM',
+      summary: 'Surgical 10° thermal beam (700m, ~2.9s burn). Slices ordnance in its line and ramps 0.7x→1.7x + armor-piercing when held smoothly on a hull.'
     },
     flak_cannon: {
       name: 'Flak Curtain', shortName: 'FLAK',
+      weaponSystem: 'Explosive',
+      isSecondaryBank: true,
+      pdConeDeg: 26,
+      secCapMode: 'tap',
+      secCapCost: 33,
+      secCapCadence: 0.85,
+      secCapTicks: 3,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 4, reloadTime: 2.10, cooldown: 0.56, damage: 15, splashRadius: 135, range: 960,
-      antiSmallDamageMult: 1.75,
+      magSize: 4, reloadTime: 2.10, cooldown: 0.85, damage: 32, antiOrdnanceDamage: 52, splashRadius: 115, range: 720,
+      projectileSpeed: 640, maxProjectileSpeed: 640,
+      antiSmallDamageMult: 1.80,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '135m Anti-Air Curtain', navalRole: 'FLAK CURTAIN',
-      summary: 'Long-range 135m airburst curtain (4rd clip, 1.75x vs craft). Shreds incoming missiles & fighters; chips close-in shields & exposed hulls.'
+      roleLabel: 'Explosive · 26° Blast · 33% Cap', navalRole: 'FLAK CURTAIN',
+      summary: '26° timed airburst shell (720m, 115m blast, 3 bursts/bar). Wipes MLRS clusters, chunks 165-HP Photon Torpedoes & cracks bare armor.'
+    },
+    interceptor_pods: {
+      name: 'Interceptor Pods', shortName: 'INTERCEPT',
+      weaponSystem: 'Ordnance',
+      isSecondaryBank: true,
+      isInterceptor: true,
+      pdConeDeg: 46,
+      secCapMode: 'tap',
+      secCapCost: 25,
+      secCapCadence: 0.65,
+      secCapTicks: 4,
+      zeroEnergy: true, energyCost: 0, energyPerSec: 0,
+      burstCount: 4, burstInterval: 0.045, cooldown: 0.65, damage: 11, antiOrdnanceDamage: 24,
+      projectileSpeed: 420, maxProjectileSpeed: 540, projectileAccel: 260, homingTurnRate: 4.4,
+      range: 680, splashRadius: 24,
+      antiSmallDamageMult: 1.85,
+      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
+      roleLabel: 'Ordnance · 46° Lock · 25% Cap', navalRole: 'INTERCEPTOR PODS',
+      summary: 'Widest 46° homing counter-missiles (680m, 4 salvos/bar). Launches 4 agile interceptors that chase down Flankers, Torpedoes & Fighters; light hull chip.'
     },
 
     // --- LARGE (L) CAPITAL OVERRIDES (27pt Cruiser Scale) ---
@@ -2109,16 +2209,25 @@
       w.hullDamageMult = 1.0;
       w.armorDamageMult = 1.0;
     }
-    // Clear anti-fighter tracking tag: S-class weapons, Flak Curtain, and Flechette Cannon track nimble craft
-    w.antiFighter = w.mountSize === 'small' || wId === 'flak_cannon' || wId === 'flechette_cannon';
+    // Clear anti-fighter tracking tag: S-class weapons, Secondary Banks, and Flechette Cannon track nimble craft
+    w.antiFighter = w.mountSize === 'small' || Boolean(w.isSecondaryBank) || wId === 'flechette_cannon';
   });
+
+  const SECONDARY_BANK_IDS = [
+    'channeled_laser',
+    'plasma_battery',
+    'flak_cannon',
+    'heavy_rotary',
+    'interceptor_pods'
+  ];
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Missiles, Torpedoes & Mines
   const PD_WEAPON_IDS = new Set([
     'ballistic_stream',
     'shrapnel_cone',
     'plasma_cannon',
-    'flak_cannon'
+    'flak_cannon',
+    'interceptor_pods'
   ]);
 
   function getWeapon(weaponId) {
@@ -2134,6 +2243,10 @@
     return WEAPON_ORDER.map((id) => WEAPONS[id]).filter((w) => w && w.mountSize === size && !w.hiddenInPicker);
   }
 
+  function getSecondaryBankWeapons() {
+    return SECONDARY_BANK_IDS.map((id) => WEAPONS[id]).filter(Boolean);
+  }
+
   function isPDWeapon(weaponId) {
     return PD_WEAPON_IDS.has(weaponId);
   }
@@ -2141,8 +2254,10 @@
   HB.Data = HB.Data || {};
   HB.Data.WEAPONS = WEAPONS;
   HB.Data.WEAPON_ORDER = WEAPON_ORDER;
+  HB.Data.SECONDARY_BANK_IDS = SECONDARY_BANK_IDS;
   HB.Data.getWeapon = getWeapon;
   HB.Data.getWeaponList = getWeaponList;
   HB.Data.getWeaponsForMountSize = getWeaponsForMountSize;
+  HB.Data.getSecondaryBankWeapons = getSecondaryBankWeapons;
   HB.Data.isPDWeapon = isPDWeapon;
 })(window);

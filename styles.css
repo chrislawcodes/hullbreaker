@@ -10229,5 +10229,89 @@ body {
   }
 }
 
+/* --- v0.16.0 Manual Secondary Capacitor Bank (MMB / Space) --- */
+.hud-bottom-center .weapons-column.corvette-weapons-col:has(.slot-sec-cap-hud) {
+  grid-template-columns: minmax(112px, 1.15fr) minmax(96px, 0.95fr) minmax(112px, 1.05fr);
+}
+
+.weapon-slot.slot-sec-cap-hud {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: linear-gradient(180deg, rgba(14, 34, 54, 0.92), rgba(8, 20, 34, 0.94));
+}
+
+.weapon-slot.slot-sec-cap-hud .weapon-hotkey {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+
+.weapon-slot.slot-sec-cap-hud .sec-cap-pct {
+  color: #bae6fd;
+  font-weight: 700;
+}
+
+.weapon-slot.slot-sec-cap-hud .sec-cap-track {
+  position: relative;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.85);
+}
+
+.weapon-slot.slot-sec-cap-hud .sec-cap-fill {
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #7dd3fc);
+  transition: width 60ms linear;
+}
+
+.weapon-slot.slot-sec-cap-hud .sec-cap-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: rgba(7, 13, 24, 0.86);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.weapon-slot.slot-sec-cap-hud.sec-cap-firing {
+  border-color: rgba(125, 211, 252, 0.88);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);
+}
+
+.weapon-slot.slot-sec-cap-hud.sec-cap-locked {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: linear-gradient(180deg, rgba(46, 30, 12, 0.92), rgba(26, 17, 7, 0.94));
+}
+
+.weapon-slot.slot-sec-cap-hud.sec-cap-locked .sec-cap-pct {
+  color: #fcd34d;
+}
+
+.weapon-slot.slot-sec-cap-hud.sec-cap-locked .sec-cap-fill {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.blueprint-legend .leg-secbank {
+  color: #7dd3fc;
+}
+
+.picker-subgroup-header.group-secbank {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.picker-option.selected-mount-weapon.grp-secondary_bank {
+  border-color: rgba(56, 189, 248, 0.86);
+  background: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35) inset;
+}
+
+@media (max-width: 1366px) {
+  .hud-bottom-center .weapons-column.corvette-weapons-col:has(.slot-sec-cap-hud) {
+    grid-template-columns: minmax(98px, 1.1fr) minmax(84px, 0.92fr) minmax(98px, 1.0fr);
+    gap: 5px;
+  }
+}
+
+
 
 

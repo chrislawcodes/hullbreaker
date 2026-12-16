@@ -218,10 +218,14 @@
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
 
-        const distToTarget = HB.Math.dist(this.x, this.y, this.target.body.x, this.target.body.y);
+        const tx = this.target.body ? this.target.body.x : this.target.x;
+        const ty = this.target.body ? this.target.body.y : this.target.y;
+        const tvx = this.target.body ? this.target.body.vx : (this.target.vx || 0);
+        const tvy = this.target.body ? this.target.body.vy : (this.target.vy || 0);
+        const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
         const leadT = HB.Math.clamp(distToTarget / Math.max(curSpeed, 180), 0, 0.5);
-        const aimX = this.target.body.x + this.target.body.vx * leadT * 0.45;
-        const aimY = this.target.body.y + this.target.body.vy * leadT * 0.45;
+        const aimX = tx + tvx * leadT * 0.45;
+        const aimY = ty + tvy * leadT * 0.45;
 
         let desiredAngle = Math.atan2(aimY - this.y, aimX - this.x);
 

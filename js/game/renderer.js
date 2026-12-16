@@ -8656,6 +8656,61 @@
           ctx.fill();
         }
       }
+      if (player.usesSecondaryCapacitor) {
+        const capFrac = HB.Math.clamp(
+          (player.secCap || 0) / Math.max(1, player.secCapMax || 100),
+          0,
+          1
+        );
+        const locked = Boolean(player.secCapLocked);
+        const firing = Boolean(player.secCapFiring);
+        const arcR = 23 * invZ;
+        const span = Math.PI * 0.72;
+        const startA = Math.PI * 0.5 - span * 0.5;
+        const endA = startA + span;
+
+        // Subtle track under cursor reticle
+        ctx.strokeStyle = 'rgba(148, 175, 206, 0.24)';
+        ctx.lineWidth = 2.0 * invZ;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(ax, ay, arcR, startA, endA);
+        ctx.stroke();
+
+        // Live charge fill (cyan when ready, bright cyan when firing, amber during 0->25% lockout)
+        if (capFrac > 0.005) {
+          ctx.strokeStyle = locked
+            ? 'rgba(251, 191, 36, 0.88)'
+            : firing
+              ? 'rgba(125, 211, 252, 0.96)'
+              : 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = (firing ? 2.6 : 2.1) * invZ;
+          ctx.beginPath();
+          ctx.arc(ax, ay, arcR, startA, startA + span * capFrac);
+          ctx.stroke();
+        }
+
+        // Faint cone-generosity ticks around ship->cursor aim line so 10° vs 46° feels tactile
+        const bankDef =
+          typeof player.getSecondaryBankWeaponDef === 'function'
+            ? player.getSecondaryBankWeaponDef()
+            : null;
+        if (bankDef && bankDef.pdConeDeg > 0) {
+          const aimAng = Math.atan2(ay - player.body.y, ax - player.body.x);
+          const halfCone = (bankDef.pdConeDeg * 0.5) * HB.Math.DEG_TO_RAD;
+          const coneR = Math.min(Math.hypot(ax - player.body.x, ay - player.body.y), bankDef.range || 680);
+          if (coneR > (player.body.radius || 32) + 28) {
+            ctx.strokeStyle = firing
+              ? 'rgba(56, 189, 248, 0.34)'
+              : 'rgba(56, 189, 248, 0.11)';
+            ctx.lineWidth = (firing ? 1.5 : 1.0) * invZ;
+            ctx.beginPath();
+            ctx.arc(player.body.x, player.body.y, coneR, aimAng - halfCone, aimAng + halfCone);
+            ctx.stroke();
+          }
+        }
+      }
+
       ctx.restore();
     }
 

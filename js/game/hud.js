@@ -6,6 +6,7 @@
   const GROUP_COLORS = {
     primary: '#fde047',
     secondary: '#52e5b7',
+    secondary_bank: '#38bdf8',
     steady: '#a78bfa',
     auto: '#f4b942'
   };
@@ -13,6 +14,7 @@
   const GROUP_LABELS = {
     primary: 'LMB',
     secondary: 'RMB',
+    secondary_bank: 'MMB',
     steady: 'STEADY',
     auto: 'AUTO'
   };
@@ -4409,9 +4411,8 @@
           hullId === 'cruiser_mk1'
             ? `
               <span class="leg-lmb">LMB · L BROADSIDE</span>
-              <span class="leg-rmb">RMB · L BAY</span>
-              <span class="leg-steady">STEADY · 2×M</span>
-              <span class="leg-auto">AUTO · FLAK+PD</span>
+              <span class="leg-rmb">RMB · L TACTICAL</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (3× LINKED)</span>
             `
             : hullId === 'destroyer_mk1'
               ? `
@@ -4422,10 +4423,9 @@
             `
             : isFrigate
               ? `
-              <span class="leg-lmb">LMB · BROADSIDE</span>
-              <span class="leg-rmb">RMB · TACTICAL</span>
-              <span class="leg-steady">STEADY · DORSAL</span>
-              <span class="leg-auto">AUTO · PD</span>
+              <span class="leg-lmb">LMB · M BROADSIDE</span>
+              <span class="leg-rmb">RMB · M TACTICAL</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (2× LINKED)</span>
             `
           : hullId === 'bomber_mk1'
             ? `
@@ -4615,25 +4615,37 @@
               : '●';
       const sizeStr = mount.size.toUpperCase();
       const kindStr = mount.kind === 'hardpoint' ? 'HARDPOINT' : 'TURRET';
+      const isLinkedSecBank = Boolean(shipDef.usesSecondaryCapacitor && mount.linkedBank);
+      const linkedCount = isLinkedSecBank
+        ? mounts.filter((m) => m.linkedBank).length
+        : 0;
       if (this.elInspectorTitle) {
-        this.elInspectorTitle.textContent = `${mount.label} · ${icon} ${sizeStr} ${kindStr}`;
+        this.elInspectorTitle.textContent = isLinkedSecBank
+          ? `SHIP-WIDE SECONDARY BANK · MMB / SPACE (${linkedCount}× TURRETS)`
+          : `${mount.label} · ${icon} ${sizeStr} ${kindStr}`;
       }
       if (this.elInspectorSub) {
-        const arcStr =
-          mount.kind === 'turret'
-            ? `${Math.round((mount.arcWidth || 2.75) * HB.Math.RAD_TO_DEG)}° Rotating Arc`
-            : 'Fixed Forward Bow Mount';
-        const pairMount = mount.pairId ? mounts.find((m) => m.id === mount.pairId) : null;
-        const mirrorStr =
-          this.mirrorPairs && pairMount
-            ? ` · Mirrored ↔ ${pairMount.label}`
-            : pairMount
-              ? ' · Independent Mount'
-              : ' · Centerline Mount';
-        this.elInspectorSub.textContent = `${arcStr}${mirrorStr}`;
+        if (isLinkedSecBank) {
+          this.elInspectorSub.textContent =
+            '100% Manual Capacitor (18%/s · 0.7s pause · 25% unlock) · 1-Click Syncs All Linked Turrets';
+        } else {
+          const arcStr =
+            mount.kind === 'turret'
+              ? `${Math.round((mount.arcWidth || 2.75) * HB.Math.RAD_TO_DEG)}° Rotating Arc`
+              : 'Fixed Forward Bow Mount';
+          const pairMount = mount.pairId ? mounts.find((m) => m.id === mount.pairId) : null;
+          const mirrorStr =
+            this.mirrorPairs && pairMount
+              ? ` · Mirrored ↔ ${pairMount.label}`
+              : pairMount
+                ? ' · Independent Mount'
+                : ' · Centerline Mount';
+          this.elInspectorSub.textContent = `${arcStr}${mirrorStr}`;
+        }
       }
 
       if (this.elInspectorChannels) {
+        this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank);
         const pills = this.elInspectorChannels.querySelectorAll('.channel-pill');
         pills.forEach((p) => {
           p.classList.toggle('selected', p.dataset.group === cfg.group);
@@ -4641,27 +4653,32 @@
       }
 
       if (this.elInspectorWeapons) {
-        const rawCompat = HB.Data.getWeaponsForMountSize(mount.size);
+        const rawCompat = isLinkedSecBank && typeof HB.Data.getSecondaryBankWeapons === 'function'
+          ? HB.Data.getSecondaryBankWeapons()
+          : HB.Data.getWeaponsForMountSize(mount.size);
         const isProwHunterHull = hullId === 'corvette_mk1' || hullId === 'destroyer_mk1';
         const isTacticalBayMount =
           mount.id === 'dorsal_mid' ||
           mount.mountStyle === 'tactical_bay' ||
           mount.defaultGroup === 'secondary';
-        const hullCompat = rawCompat.filter(
-          (w) =>
-            cfg.weaponId === w.id ||
-            !w.prowHunterOnly ||
-            (isProwHunterHull && isTacticalBayMount)
-        );
-        const fid = this.playerFaction || 'treaty';
-        const compat = this.unlockAllWeapons
-          ? hullCompat
-          : hullCompat.filter(
+        const hullCompat = isLinkedSecBank
+          ? rawCompat
+          : rawCompat.filter(
               (w) =>
                 cfg.weaponId === w.id ||
-                !HB.Factions ||
-                HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
+                !w.prowHunterOnly ||
+                (isProwHunterHull && isTacticalBayMount)
             );
+        const fid = this.playerFaction || 'treaty';
+        const compat =
+          isLinkedSecBank || this.unlockAllWeapons
+            ? hullCompat
+            : hullCompat.filter(
+                (w) =>
+                  cfg.weaponId === w.id ||
+                  !HB.Factions ||
+                  HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
+              );
         const isLarge = mount.size === 'large';
         const isMedium = mount.size === 'medium';
 
@@ -4691,6 +4708,14 @@
             btn.dataset.weaponId = w.id;
             btn.title = `${w.name} — ${w.summary}`;
             const displayName = w.name.replace(/^MK-I+\s+/i, '');
+            const statsLabel = isLinkedSecBank
+              ? w.secCapMode === 'continuous'
+                ? `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 18}° CONE`
+                : `${w.secCapCost || 20}%/TAP · ${w.pdConeDeg || 24}° CONE`
+              : this._formatPickerStats(w);
+            const roleLabel = isLinkedSecBank
+              ? `${w.weaponSystem || 'Secondary'} · ${w.roleLabel}`
+              : w.roleLabel;
 
             btn.innerHTML = `
               <div class="picker-opt-top">
@@ -4698,10 +4723,10 @@
                   <span class="weapon-swatch" style="background:${w.color}"></span>
                   <span>${displayName}</span>
                 </span>
-                <span class="picker-opt-stats">${this._formatPickerStats(w)}</span>
+                <span class="picker-opt-stats">${statsLabel}</span>
               </div>
               <div class="picker-opt-meta">
-                <span class="picker-opt-role">${w.roleLabel}</span>
+                <span class="picker-opt-role">${roleLabel}</span>
                 <span class="picker-opt-range">${this._formatRangeLabel(w)}</span>
               </div>
             `;
@@ -4716,7 +4741,10 @@
             });
             btn.addEventListener('click', () => {
               this.inspectedWarshipWeaponId = w.id;
-              this._applyWarshipMountChange(mount.id, { weaponId: w.id });
+              this._applyWarshipMountChange(
+                mount.id,
+                isLinkedSecBank ? { weaponId: w.id, group: 'secondary_bank' } : { weaponId: w.id }
+              );
             });
             listEl.appendChild(btn);
           });
@@ -4725,7 +4753,10 @@
           return grp;
         };
 
-        if (isLarge) {
+        if (isLinkedSecBank) {
+          const secGroup = buildGroup('SECONDARY BANK · MMB / SPACE', 'group-secbank', compat);
+          if (secGroup) this.elInspectorWeapons.appendChild(secGroup);
+        } else if (isLarge) {
           const capMainList = compat.filter((w) => w.capitalSlot === 'primary' || getWeaponSfbRole(w) === 'heavy');
           const capTacList = compat.filter((w) => w.capitalSlot === 'secondary' || getWeaponSfbRole(w) === 'tactical');
           [
@@ -4785,20 +4816,29 @@
       const mount = (shipDef.mounts || []).find((m) => m.id === mountId);
       if (!mount) return;
 
-      const cur = mountsMap[mountId] || {
-        weaponId: mount.defaultWeapon,
-        group: mount.defaultGroup
-      };
-      mountsMap[mountId] = Object.assign({}, cur, patch);
+      if (shipDef.usesSecondaryCapacitor && mount.linkedBank) {
+        const nextWeaponId = patch.weaponId || (mountsMap[mountId] && mountsMap[mountId].weaponId) || mount.defaultWeapon;
+        (shipDef.mounts || []).forEach((m) => {
+          if (m.linkedBank) {
+            mountsMap[m.id] = { weaponId: nextWeaponId, group: 'secondary_bank' };
+          }
+        });
+      } else {
+        const cur = mountsMap[mountId] || {
+          weaponId: mount.defaultWeapon,
+          group: mount.defaultGroup
+        };
+        mountsMap[mountId] = Object.assign({}, cur, patch);
 
-      if (this.mirrorPairs && mount.pairId) {
-        const pairMount = (shipDef.mounts || []).find((m) => m.id === mount.pairId);
-        if (pairMount) {
-          const pCur = mountsMap[pairMount.id] || {
-            weaponId: pairMount.defaultWeapon,
-            group: pairMount.defaultGroup
-          };
-          mountsMap[pairMount.id] = Object.assign({}, pCur, patch);
+        if (this.mirrorPairs && mount.pairId) {
+          const pairMount = (shipDef.mounts || []).find((m) => m.id === mount.pairId);
+          if (pairMount) {
+            const pCur = mountsMap[pairMount.id] || {
+              weaponId: pairMount.defaultWeapon,
+              group: pairMount.defaultGroup
+            };
+            mountsMap[pairMount.id] = Object.assign({}, pCur, patch);
+          }
         }
       }
 
@@ -5898,14 +5938,16 @@
           playerShip.def.shipClass === 'Frigate' ||
           playerShip.def.shipClass === 'Destroyer' ||
           playerShip.def.shipClass === 'Cruiser');
+      const usesSecCap = Boolean(playerShip.usesSecondaryCapacitor);
       if (this.elCtrlT) {
-        this.elCtrlT.classList.toggle('hidden', !isWarship);
+        this.elCtrlT.classList.toggle('hidden', !isWarship || usesSecCap);
       }
       this.elWeaponSlots.classList.toggle('corvette-weapons-col', isWarship);
 
       if (isWarship) {
         const primarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'primary');
         const secondarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary');
+        const secBankSlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary_bank');
         const steadySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'steady');
         const autoSlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'auto');
 
@@ -5961,6 +6003,47 @@
           };
         };
 
+        const makeSecondaryCapacitorCard = (bankSlots) => {
+          const w = bankSlots && bankSlots[0] && bankSlots[0].def;
+          const displayName = w ? w.name.replace(/^MK-I+\s+/i, '') : 'Secondary Bank';
+          const ticks = w && w.secCapTicks > 1 ? w.secCapTicks : 0;
+          let tickMarksHtml = '';
+          if (ticks > 1) {
+            for (let t = 1; t < ticks; t++) {
+              const pct = ((t / ticks) * 100).toFixed(2);
+              tickMarksHtml += `<span class="sec-cap-tick" style="left:${pct}%"></span>`;
+            }
+          }
+          const card = document.createElement('div');
+          card.className = 'weapon-slot slot-compact slot-sec-cap-hud';
+          card.id = 'hud-sec-cap-card';
+          card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (${w && w.pdConeDeg ? w.pdConeDeg + '° PD cone' : 'Manual PD & Offense'})`;
+          card.innerHTML = `
+            <div class="weapon-slot-top">
+              <span class="weapon-hotkey">MMB / SPACE</span>
+              <span class="weapon-cost sec-cap-pct">100%</span>
+            </div>
+            <div class="weapon-name-row">
+              <span class="weapon-name">${displayName}</span>
+            </div>
+            <div class="weapon-single-bar-wrap">
+              <div class="weapon-cd-track compact-track sec-cap-track">
+                <div class="weapon-cd-fill sec-cap-fill" style="width:100%"></div>
+                ${tickMarksHtml}
+              </div>
+            </div>
+          `;
+          this.elWeaponSlots.appendChild(card);
+          return {
+            card,
+            hotkeyEl: card.querySelector('.weapon-hotkey'),
+            costEl: card.querySelector('.sec-cap-pct'),
+            roleEl: null,
+            baseRole: '',
+            cdFill: card.querySelector('.sec-cap-fill')
+          };
+        };
+
         const makeCompactPdPill = () => {
           const card = document.createElement('div');
           card.className = 'weapon-slot slot-auto-hud slot-pd-pill';
@@ -5987,12 +6070,14 @@
         const silentArcPrimary = isQuadPlayer;
         const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary);
         const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false);
-        const aRef = makeCompactPdPill();
+        const aRef = usesSecCap ? makeSecondaryCapacitorCard(secBankSlots) : makeCompactPdPill();
 
-        aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
-        aRef.card.addEventListener('click', () => {
-          if (this.callbacks.onToggleAutoLive) this.callbacks.onToggleAutoLive();
-        });
+        if (!usesSecCap) {
+          aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
+          aRef.card.addEventListener('click', () => {
+            if (this.callbacks.onToggleAutoLive) this.callbacks.onToggleAutoLive();
+          });
+        }
 
         this.corvetteHudRefs = {
           primary: {
@@ -6004,7 +6089,9 @@
             stbdSlot: stbdBroad || null
           },
           secondary: { ref: sRef, slots: secondarySlots, silentArcStatus: false },
-          auto: { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
+          auto: usesSecCap
+            ? { ref: aRef, slots: secBankSlots, isSecCap: true }
+            : { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
         };
         return;
       }
@@ -9267,13 +9354,39 @@
 
         updateGroup(this.corvetteHudRefs.primary);
         updateGroup(this.corvetteHudRefs.secondary);
-        updateGroup(this.corvetteHudRefs.auto);
 
-        const aRef = this.corvetteHudRefs.auto.ref;
-        aRef.card.classList.toggle('auto-off', !player.autoEnabled);
-        aRef.card.classList.toggle('auto-hold', false);
-        if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
-        if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
+        const autoGroup = this.corvetteHudRefs.auto;
+        const aRef = autoGroup.ref;
+        if (autoGroup.isSecCap && player.usesSecondaryCapacitor) {
+          const capPct = HB.Math.clamp(
+            ((player.secCap || 0) / Math.max(1, player.secCapMax || 100)) * 100,
+            0,
+            100
+          );
+          const locked = Boolean(player.secCapLocked);
+          const firing = Boolean(player.secCapFiring);
+          const allOffline =
+            autoGroup.slots.length > 0 && autoGroup.slots.every((sl) => sl.offline || (sl.ionFriedTimer || 0) > 0);
+          aRef.card.classList.toggle('sec-cap-locked', locked);
+          aRef.card.classList.toggle('sec-cap-firing', firing);
+          aRef.card.classList.toggle('slot-offline', allOffline);
+          if (aRef.cdFill) {
+            aRef.cdFill.style.width = `${capPct.toFixed(1)}%`;
+          }
+          if (aRef.costEl) {
+            aRef.costEl.textContent = allOffline
+              ? 'OFFLINE'
+              : locked
+                ? `LOCK ${Math.round(capPct)}%`
+                : `${Math.round(capPct)}%`;
+          }
+        } else {
+          updateGroup(autoGroup);
+          aRef.card.classList.toggle('auto-off', !player.autoEnabled);
+          aRef.card.classList.toggle('auto-hold', false);
+          if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
+          if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
+        }
       } else {
         let playerActiveMines = 0;
         if (world.projectiles) {

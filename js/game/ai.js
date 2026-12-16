@@ -859,7 +859,7 @@
       let count = 0;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (isWarship && sl.controlGroup === 'auto') continue;
+        if (isWarship && (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank')) continue;
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
@@ -875,6 +875,8 @@
         else if (id === 'multi_arc_cannon') sum += 410;
         else if (id === 'energy_orb') sum += 430;
         else if (id === 'plasma_cannon') sum += 460;
+        else if (id === 'plasma_battery') sum += 540;
+        else if (id === 'interceptor_pods') sum += 520;
         else if (id === 'swarm_missile') sum += 470;
         else if (id === 'heavy_rotary') sum += 460;
         else if (id === 'channeled_laser') sum += 500;
@@ -1550,7 +1552,7 @@
 
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
-          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
+          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady' || sl.controlGroup === 'secondary_bank') continue;
           const w = sl.def;
 
           if (w.fireMode === 'cloak' || w.isCloak) {
@@ -1975,7 +1977,7 @@
       if (this.state !== 'ESCORT') {
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
-          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
+          if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady' || sl.controlGroup === 'secondary_bank') continue;
           const w = sl.def;
           const maxR = (w.range || 680) + target.body.radius;
           if (distance > maxR * 0.96) continue;
@@ -2079,6 +2081,112 @@
       s.controls.shield = s.shieldMode !== 'off';
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
+
+      if (s.usesSecondaryCapacitor) {
+        this._updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS);
+      }
+    }
+
+    /**
+     * AI Secondary Capacitor Bank manager for Frigates & Cruisers:
+     * Priority 1: Intercept incoming hostile torpedoes/missiles and close Fighters/Bombers.
+     * Priority 2: Suppress enemy warship shields/armor while keeping a capacitor reserve if target carries ordnance.
+     */
+    _updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS) {
+      const s = this.ship;
+      s.controls.fireSecondaryBank = false;
+      s.controls.secondaryAimWorldX = null;
+      s.controls.secondaryAimWorldY = null;
+
+      if (!s.usesSecondaryCapacitor || s.secCapLocked || (s.secCap || 0) < 6) return;
+      const bankDef = typeof s.getSecondaryBankWeaponDef === 'function' ? s.getSecondaryBankWeaponDef() : null;
+      if (!bankDef) return;
+
+      const maxRange = bankDef.range || 680;
+
+      // Priority 1: Hostile interceptable ordnance or strike craft inside bank range
+      let bestThreat = null;
+      let bestScore = -1;
+
+      if (Array.isArray(projectiles)) {
+        for (let i = 0; i < projectiles.length; i++) {
+          const p = projectiles[i];
+          if (!p || !p.alive || p.team === s.team) continue;
+          if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
+          const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
+          if (d > maxRange * 0.98) continue;
+          const closing =
+            (p.vx * (s.body.x - p.x) + p.vy * (s.body.y - p.y)) / Math.max(1, d);
+          if (closing < -40) continue; // Ignore ordnance flying away
+          const dmg = (p.weapon && p.weapon.damage) || 24;
+          const score = 150 + dmg * 1.4 + (1 - d / maxRange) * 120 + (closing > 30 ? 80 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestThreat = { x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, dist: d, isOrdnance: true };
+          }
+        }
+      }
+
+      if (!bestThreat && Array.isArray(allShips)) {
+        for (let i = 0; i < allShips.length; i++) {
+          const e = allShips[i];
+          if (!e || !e.alive || e.team === s.team || e.cloaked) continue;
+          const cls = e.def && e.def.shipClass;
+          if (cls !== 'Fighter' && cls !== 'Bomber') continue;
+          const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
+          if (d > maxRange * 0.92) continue;
+          const score = (cls === 'Bomber' ? 95 : 70) + (1 - d / maxRange) * 60;
+          if (score > bestScore) {
+            bestScore = score;
+            bestThreat = { x: e.body.x, y: e.body.y, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
+          }
+        }
+      }
+
+      if (bestThreat) {
+        const projSpd = bankDef.fireMode === 'beam' ? 9999 : Math.max(360, bankDef.projectileSpeed || 720);
+        const leadT = projSpd > 5000 ? 0 : HB.Math.clamp(bestThreat.dist / projSpd, 0.02, 0.75);
+        s.controls.secondaryAimWorldX = bestThreat.x + bestThreat.vx * leadT;
+        s.controls.secondaryAimWorldY = bestThreat.y + bestThreat.vy * leadT;
+        s.controls.fireSecondaryBank = true;
+        return;
+      }
+
+      // Priority 2: Offensive shield-pin / sustained pressure on primary warship target
+      if (!target || !target.alive || target.cloaked || this.state === 'ESCORT') return;
+      if (distance > maxRange * 0.96 + (target.body.radius || 0)) return;
+      if (!clearLOS && !(bankDef.homingTurnRate > 0)) return;
+
+      // Keep a PD capacitor reserve when dueling an ordnance-armed opponent
+      let targetHasOrdnance = false;
+      if (Array.isArray(target.weapons)) {
+        for (let i = 0; i < target.weapons.length; i++) {
+          const tw = target.weapons[i] && target.weapons[i].def;
+          if (tw && (tw.category === 'torpedo' || tw.category === 'missile' || tw.category === 'mlrs')) {
+            targetHasOrdnance = true;
+            break;
+          }
+        }
+      }
+
+      const reserve =
+        bankDef.id === 'interceptor_pods'
+          ? targetHasOrdnance
+            ? 74
+            : 50
+          : targetHasOrdnance
+            ? 28
+            : 12;
+      if ((s.secCap || 0) < reserve) return;
+
+      const projSpd = bankDef.fireMode === 'beam' ? 9999 : Math.max(380, bankDef.projectileSpeed || 740);
+      const aimPt =
+        projSpd > 5000
+          ? { x: target.body.x, y: target.body.y }
+          : this._computeLeadPoint(target, projSpd);
+      s.controls.secondaryAimWorldX = aimPt.x;
+      s.controls.secondaryAimWorldY = aimPt.y;
+      s.controls.fireSecondaryBank = true;
     }
 
     /**

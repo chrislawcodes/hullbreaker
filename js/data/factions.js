@@ -93,7 +93,9 @@
           'siphon_tether',
           'plasma_battery',
           'channeled_laser',
-          'flak_cannon'
+          'flak_cannon',
+          'heavy_rotary',
+          'interceptor_pods'
         ],
         large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
@@ -113,15 +115,11 @@
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'plasma_battery', group: 'steady' },
+          dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
+          sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
           broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_stern: { weapon: 'ballistic_stream', group: 'auto' }
+          broad_stbd: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
@@ -138,15 +136,9 @@
           broad_port: { weapon: 'mass_driver', group: 'primary' },
           broad_stbd: { weapon: 'mass_driver', group: 'primary' },
           dorsal_mid: { weapon: 'gravity_vortex', group: 'secondary' },
-          steady_port: { weapon: 'plasma_battery', group: 'steady' },
-          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
-          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' }
+          steady_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' },
+          sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' }
         }
       }
     },
@@ -229,7 +221,9 @@
           'siphon_tether',
           'plasma_battery',
           'channeled_laser',
-          'flak_cannon'
+          'flak_cannon',
+          'heavy_rotary',
+          'interceptor_pods'
         ],
         large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
@@ -249,15 +243,11 @@
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'channeled_laser', group: 'steady' },
+          dorsal_fore: { weapon: 'channeled_laser', group: 'secondary_bank' },
+          sec_aft: { weapon: 'channeled_laser', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'breacher_pod', group: 'secondary' },
           broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+          broad_stbd: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'siege_torpedo', group: 'primary' },
@@ -274,15 +264,9 @@
           broad_port: { weapon: 'heavy_lance', group: 'primary' },
           broad_stbd: { weapon: 'heavy_lance', group: 'primary' },
           dorsal_mid: { weapon: 'repulsor_cone', group: 'secondary' },
-          steady_port: { weapon: 'channeled_laser', group: 'steady' },
-          steady_stbd: { weapon: 'channeled_laser', group: 'steady' },
-          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
+          steady_port: { weapon: 'channeled_laser', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'channeled_laser', group: 'secondary_bank' },
+          sec_aft: { weapon: 'channeled_laser', group: 'secondary_bank' }
         }
       }
     },
@@ -366,7 +350,10 @@
           'mine_launcher',
           'flechette_cannon',
           'heavy_rotary',
-          'flak_cannon'
+          'flak_cannon',
+          'plasma_battery',
+          'channeled_laser',
+          'interceptor_pods'
         ],
         large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
@@ -386,15 +373,11 @@
           stern_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'heavy_rotary', group: 'steady' },
+          dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
+          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
           broad_port: { weapon: 'siege_torpedo', group: 'primary' },
-          broad_stbd: { weapon: 'siege_torpedo', group: 'primary' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+          broad_stbd: { weapon: 'siege_torpedo', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'twin_cannon', group: 'primary' },
@@ -411,15 +394,9 @@
           broad_port: { weapon: 'photon_torpedo', group: 'primary' },
           broad_stbd: { weapon: 'photon_torpedo', group: 'primary' },
           dorsal_mid: { weapon: 'wild_weasel', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'steady' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'steady' },
-          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_mid_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
+          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' },
+          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         }
       }
     },
@@ -502,7 +479,9 @@
           'flechette_cannon',
           'plasma_battery',
           'heavy_rotary',
-          'flak_cannon'
+          'flak_cannon',
+          'channeled_laser',
+          'interceptor_pods'
         ],
         large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
       },
@@ -522,15 +501,11 @@
           stern_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'plasma_battery', group: 'steady' },
+          dorsal_fore: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
           broad_port: { weapon: 'rocket_salvo', group: 'primary' },
-          broad_stbd: { weapon: 'rocket_salvo', group: 'primary' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+          broad_stbd: { weapon: 'rocket_salvo', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'siege_torpedo', group: 'primary' },
@@ -546,16 +521,10 @@
         cruiser_mk1: {
           broad_port: { weapon: 'plasma_mortar', group: 'primary' },
           broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
-          dorsal_mid: { weapon: 'gravity_vortex', group: 'secondary' },
-          steady_port: { weapon: 'plasma_battery', group: 'steady' },
-          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
-          flak_aft: { weapon: 'flak_cannon', group: 'auto' },
-          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
-          pd_mid_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_mid_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
-          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
+          dorsal_mid: { weapon: 'tractor_beam', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' }
         }
       }
     }

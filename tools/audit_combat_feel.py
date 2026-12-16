@@ -261,6 +261,35 @@ DUEL_JS = r"""
       const aimX = sB.body.x + sB.body.vx * leadT;
       const aimY = sB.body.y + sB.body.vy * leadT;
 
+      const driveSecBank = (smartPd) => {
+        sA.controls.fireSecondaryBank = false;
+        sA.controls.secondaryAimWorldX = null;
+        sA.controls.secondaryAimWorldY = null;
+        if (!sA.usesSecondaryCapacitor || sA.secCapLocked) return;
+        const bDef = sA.getSecondaryBankWeaponDef ? sA.getSecondaryBankWeaponDef() : null;
+        if (!bDef) return;
+        const bRange = bDef.range || 680;
+        if (smartPd && g.world.projectiles) {
+          let bestP = null, bestD = bRange;
+          for (const pr of g.world.projectiles) {
+            if (!pr.alive || pr.team === sA.team || !pr.isInterceptable || !pr.isInterceptable()) continue;
+            const pd = Math.hypot(pr.x - sA.body.x, pr.y - sA.body.y);
+            if (pd < bestD) { bestD = pd; bestP = pr; }
+          }
+          if (bestP) {
+            sA.controls.secondaryAimWorldX = bestP.x;
+            sA.controls.secondaryAimWorldY = bestP.y;
+            sA.controls.fireSecondaryBank = true;
+            return;
+          }
+        }
+        if (dist <= bRange * 0.96 + (sB.body.radius || 0) && (sA.secCap || 0) >= (smartPd ? 22 : 10)) {
+          sA.controls.secondaryAimWorldX = aimX;
+          sA.controls.secondaryAimWorldY = aimY;
+          sA.controls.fireSecondaryBank = true;
+        }
+      };
+
       if (botA === 'spin_turtle' || botA === 'moving_spin' || botA === 'moving_spin_balanced') {
         if (sA.hasQuadShields) {
           sA.setShieldMode(botA === 'moving_spin_balanced' ? 'balanced' : 'high_shields');
@@ -280,6 +309,7 @@ DUEL_JS = r"""
         }
         sA.controls.firePrimary = canPri;
         sA.controls.fireSecondary = canSec;
+        driveSecBank(false);
         sA.controls.markedTarget = sB;
         return;
       }
@@ -309,6 +339,7 @@ DUEL_JS = r"""
         }
         sA.controls.firePrimary = canPri;
         sA.controls.fireSecondary = canSec;
+        driveSecBank(true);
         sA.controls.markedTarget = sB;
         return;
       }
@@ -332,6 +363,7 @@ DUEL_JS = r"""
         }
         sA.controls.firePrimary = canPri;
         sA.controls.fireSecondary = canSec;
+        driveSecBank(false);
         sA.controls.markedTarget = sB;
         return;
       }
@@ -346,6 +378,7 @@ DUEL_JS = r"""
         sA.controls.aimWorldY = aimY;
         sA.controls.firePrimary = dist <= 900;
         sA.controls.fireSecondary = dist <= 800;
+        driveSecBank(false);
         sA.controls.markedTarget = sB;
         return;
       }
@@ -419,6 +452,7 @@ DUEL_JS = r"""
         }
         sA.controls.firePrimary = canPri;
         sA.controls.fireSecondary = canSec;
+        driveSecBank(true);
         sA.controls.markedTarget = sB;
         return;
       }
@@ -463,6 +497,7 @@ DUEL_JS = r"""
         }
         sA.controls.firePrimary = canPri;
         sA.controls.fireSecondary = canSec;
+        driveSecBank(false);
         sA.controls.markedTarget = sB;
         return;
       }

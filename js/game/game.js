@@ -377,14 +377,16 @@
 
       this.matchStats = this._createEmptyStats();
 
-      // Input state (WASD + Q Shield + Shift Boost + T AUTO toggle + LMB/RMB + Mouse Aim)
+      // Input state (WASD + Q Shield + Shift Boost + T AUTO toggle + LMB/RMB/MMB + Space + Mouse Aim)
       this.keys = new Set();
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
+      this.mouseMiddleDown = false;
       this.mouseScreenX = null;
       this.mouseScreenY = null;
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
+      this.pendingSecondaryBankShot = false;
       this.playerShieldToggled = false;
 
       this.hud.initLoadoutPicker(
@@ -7138,7 +7140,7 @@
 
     toggleAutoTurrets() {
       const p = this.world.player;
-      if (!p) return;
+      if (!p || p.usesSecondaryCapacitor) return;
       p.autoEnabled = !p.autoEnabled;
       this.audio.unlock();
       this.audio.playWeaponSwitch();
@@ -7319,8 +7321,10 @@
         this.keys.clear();
         this.mouseLeftDown = false;
         this.mouseRightDown = false;
+        this.mouseMiddleDown = false;
         this.pendingPrimaryShot = false;
         this.pendingSecondaryShot = false;
+        this.pendingSecondaryBankShot = false;
         this.audio.updateContinuous(this.world.player, false, this.world);
         if (typeof this.audio.playUiBlip === 'function') {
           this.audio.playUiBlip(0.92);
@@ -7347,8 +7351,10 @@
         this.keys.clear();
         this.mouseLeftDown = false;
         this.mouseRightDown = false;
+        this.mouseMiddleDown = false;
         this.pendingPrimaryShot = false;
         this.pendingSecondaryShot = false;
+        this.pendingSecondaryBankShot = false;
         this.audio.updateContinuous(this.world.player, false, this.world);
         this.hud.setScreenState('PAUSED', this.matchStats);
       } else if (this.state === 'PAUSED') {
@@ -8182,8 +8188,21 @@
       player.controls.boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
       player.controls.shield =
         player.def && player.def.hasShield === false ? false : player.shieldMode !== 'off';
-      player.controls.firePrimary = this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
-      player.controls.fireSecondary = this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+      if (player.usesSecondaryCapacitor) {
+        player.controls.firePrimary = this.mouseLeftDown || this.pendingPrimaryShot;
+        player.controls.fireSecondary =
+          this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+        player.controls.fireSecondaryBank =
+          this.mouseMiddleDown || this.keys.has('Space') || this.pendingSecondaryBankShot;
+        player.controls.secondaryAimWorldX = null;
+        player.controls.secondaryAimWorldY = null;
+      } else {
+        player.controls.firePrimary =
+          this.keys.has('Space') || this.mouseLeftDown || this.pendingPrimaryShot;
+        player.controls.fireSecondary =
+          this.keys.has('KeyF') || this.mouseRightDown || this.pendingSecondaryShot;
+        player.controls.fireSecondaryBank = false;
+      }
       player.controls.markedTarget = this.world.lockedTarget || null;
 
       if (this.mouseScreenX !== null && this.mouseScreenY !== null) {
@@ -8194,6 +8213,7 @@
 
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
+      this.pendingSecondaryBankShot = false;
     }
 
     /** Spawn a swirling Gravity Vortex singularity in world space */
@@ -8790,10 +8810,15 @@
             ramp: HB.Math.clamp(slot.beamRamp !== undefined ? slot.beamRamp : slot.beamHeat || 0, 0, 1)
           };
 
+          const secBeamMult =
+            slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryPowerMult
+              ? ship.def.secondaryPowerMult
+              : 1.0;
+
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
             const missile = projectiles[mIdx];
             if (!missile.alive || missile.team === ship.team || !missile.isInterceptable()) continue;
-            const sliceR = (missile.weapon.interceptRadius || 15) + 4;
+            const sliceR = (missile.weapon.interceptRadius || 15) + 5;
             const dSq = HB.Math.pointToSegmentDistSq(
               missile.x,
               missile.y,
@@ -8804,13 +8829,15 @@
             );
             if (dSq <= sliceR * sliceR) {
               const sliceDmg =
-                missile.maxInterceptHp > 1 ? (w.damagePerSec || 28) * 1.45 * dt : 99;
+                missile.maxInterceptHp > 1
+                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * secBeamMult * dt
+                  : 99;
               this._damageInterceptable(
                 missile,
                 sliceDmg,
                 ship,
                 missile.isMine ? '#ff9f43' : w.color,
-                missile.isMine ? 'MINE CLEAR' : 'INTERCEPT',
+                missile.isMine ? 'MINE CLEAR' : 'BEAM SLICE',
                 missile.maxInterceptHp > 1
               );
             }
@@ -8827,7 +8854,7 @@
               slot.beamSparkTimer = 0.04;
             }
           } else if (hitAsteroid && hitAsteroid.alive) {
-            const tickDmg = (w.damagePerSec || w.damage || 28) * dt;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * secBeamMult * dt;
             this._resolveAsteroidHit(hitAsteroid, w, endX, endY, dx, dy, tickDmg, true);
             if (slot.beamSparkTimer <= 0) {
               this.effects.spawnBeamSizzle(endX, endY, aimAngle + Math.PI, '#c8b498');
@@ -8843,7 +8870,7 @@
             const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
             const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
             const rampMult = HB.Math.lerp(rampMin, rampMax, rampFrac);
-            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * dt;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * secBeamMult * dt;
             const beamArmorD =
               w.beamArmorDMin !== undefined
                 ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, rampFrac)
@@ -10225,6 +10252,11 @@
       }
 
       // 2. Bonus anti-ordnance pop inside airburst radius: wipes light Swarm/MLRS missiles and chips armored Torpedoes
+      const flakSecMult =
+        p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryPowerMult
+          ? p.owner.def.secondaryPowerMult
+          : 1.0;
+      const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
       for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
         const m = projectiles[mIdx];
         if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
@@ -10232,7 +10264,7 @@
         if (d <= splashR + (m.weapon.interceptRadius || 15)) {
           this._damageInterceptable(
             m,
-            18,
+            flakPdDmg,
             p.owner,
             '#ffb84d',
             m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD',
@@ -10479,12 +10511,24 @@
             if (!shooterProj.weapon.piercesMissiles) {
               shooterProj.alive = false;
             }
+            const sw = shooterProj.weapon;
+            const secMult =
+              shooterProj.owner &&
+              shooterProj.owner.usesSecondaryCapacitor &&
+              sw &&
+              sw.isSecondaryBank &&
+              shooterProj.owner.def &&
+              shooterProj.owner.def.secondaryPowerMult
+                ? shooterProj.owner.def.secondaryPowerMult
+                : 1.0;
+            const interceptDmg = ((sw && (sw.antiOrdnanceDamage || sw.damage)) || 10) * secMult;
+            const label = sw && sw.id === 'interceptor_pods' ? 'POD INTERCEPT' : null;
             this._damageInterceptable(
               missile,
-              shooterProj.weapon.damage || 10,
+              interceptDmg,
               shooterProj.owner,
-              shooterProj.weapon.color,
-              null,
+              sw ? sw.color : '#38bdf8',
+              label,
               false
             );
             if (!shooterProj.alive) break;
@@ -10787,10 +10831,23 @@
 
     /** Unified discrete hit resolver for Projectiles, Flak, Repulsor Wave, and Arc Lightning */
     _resolveDirectHit(attacker, w, target, hitX, hitY, dirX, dirY, baseDamage, angularImpulse) {
+      let scaledDamage = baseDamage;
+      if (attacker && attacker.usesSecondaryCapacitor && w) {
+        if (w.isSecondaryBank && attacker.def && attacker.def.secondaryPowerMult) {
+          scaledDamage *= attacker.def.secondaryPowerMult;
+        } else if (
+          typeof attacker.isPrimaryWeaponDef === 'function' &&
+          attacker.isPrimaryWeaponDef(w) &&
+          attacker.def &&
+          attacker.def.primaryDamageMult
+        ) {
+          scaledDamage *= attacker.def.primaryDamageMult;
+        }
+      }
       const result = target.applyHit({
         x: hitX,
         y: hitY,
-        damage: baseDamage,
+        damage: scaledDamage,
         weapon: w,
         impulseX: dirX * (w.impactImpulse || 0),
         impulseY: dirY * (w.impactImpulse || 0),
@@ -11240,6 +11297,7 @@
         this.keys.clear();
         this.mouseLeftDown = false;
         this.mouseRightDown = false;
+        this.mouseMiddleDown = false;
       });
 
       this.canvas.addEventListener(
@@ -11288,7 +11346,12 @@
           this.pendingSecondaryShot = true;
         } else if (e.button === 1) {
           e.preventDefault();
-          this.lockHostileNearestCursor();
+          if (this.world.player && this.world.player.usesSecondaryCapacitor) {
+            this.mouseMiddleDown = true;
+            this.pendingSecondaryBankShot = true;
+          } else {
+            this.lockHostileNearestCursor();
+          }
         }
       });
 
@@ -11297,6 +11360,8 @@
           this.mouseLeftDown = false;
         } else if (e.button === 2) {
           this.mouseRightDown = false;
+        } else if (e.button === 1) {
+          this.mouseMiddleDown = false;
         }
       });
 

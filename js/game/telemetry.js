@@ -317,6 +317,8 @@
           avgAngularDegPerSec: 0,
           lmbShots: 0,
           rmbShots: 0,
+          mmbShots: 0,
+          secCapFireSec: 0,
           cloakEngages: 0,
           cloakAmbushes: 0,
           cloakDisrupted: 0,
@@ -399,6 +401,7 @@
       const group = (slot && slot.controlGroup) || 'primary';
       if (group === 'primary') a.playerControls.lmbShots += 1;
       else if (group === 'secondary') a.playerControls.rmbShots += 1;
+      else if (group === 'secondary_bank') a.playerControls.mmbShots += 1;
     }
 
     recordShieldShift(ship, newMode, rapidShift) {
@@ -583,6 +586,7 @@
         }
         if ((p.shieldModeReroutePause || 0) > 0) ctrl.reroutePenaltySec += dt;
         if (p.boosting) ctrl.boostSec += dt;
+        if (p.secCapFiring) ctrl.secCapFireSec += dt;
         if (p.thrustingForward) ctrl.thrustFwdSec += dt;
         if (p.thrustingReverse) ctrl.thrustRevSec += dt;
         if (Math.abs((p.controls && p.controls.turn) || 0) > 0.65) ctrl.fullTurnSec += dt;
@@ -677,6 +681,7 @@
       ctrl.shieldModeSec.high_engines = round1(ctrl.shieldModeSec.high_engines);
       ctrl.reroutePenaltySec = round1(ctrl.reroutePenaltySec);
       ctrl.boostSec = round1(ctrl.boostSec);
+      ctrl.secCapFireSec = round1(ctrl.secCapFireSec || 0);
       ctrl.thrustFwdSec = round1(ctrl.thrustFwdSec);
       ctrl.thrustRevSec = round1(ctrl.thrustRevSec);
       ctrl.fullTurnSec = round1(ctrl.fullTurnSec);
