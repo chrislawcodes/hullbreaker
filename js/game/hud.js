@@ -2054,6 +2054,12 @@
       this.elBtnCloseLogs = document.getElementById('btn-close-logs');
       this.elLogsPopover = document.getElementById('logs-popover');
       this.elTopbarLogsCount = document.getElementById('topbar-logs-count');
+      this.elTopbarLogsDirDot = document.getElementById('topbar-logs-dir-dot');
+      this.elLogsFolderBadge = document.getElementById('logs-folder-badge');
+      this.elLogsFolderLabel = document.getElementById('logs-folder-label');
+      this.elBtnLogsLinkFolder = document.getElementById('btn-logs-link-folder');
+      this.elBtnLogsSyncFolder = document.getElementById('btn-logs-sync-folder');
+      this.elBtnLogsUnlinkFolder = document.getElementById('btn-logs-unlink-folder');
       this.elLogsPopStatus = document.getElementById('logs-pop-status');
       this.elLogsPopList = document.getElementById('logs-pop-list');
       this.elBtnLogsCopyLatest = document.getElementById('btn-logs-copy-latest');
@@ -2061,8 +2067,10 @@
       this.elBtnLogsGithubLatest = document.getElementById('btn-logs-github-latest');
       this.elBtnLogsClear = document.getElementById('btn-logs-clear');
       this.elEndTelemetryBox = document.getElementById('end-telemetry-box');
+      this.elEndTelemetryTitle = document.getElementById('end-telemetry-title');
       this.elEndTelemetryCount = document.getElementById('end-telemetry-count');
       this.elEndTelemetryNote = document.getElementById('end-telemetry-note');
+      this.elBtnEndFolderAction = document.getElementById('btn-end-folder-action');
       this.elBtnCopyMatchLog = document.getElementById('btn-copy-match-log');
       this.elBtnExportAllLogs = document.getElementById('btn-export-all-logs');
       this.elBtnGithubFeedback = document.getElementById('btn-github-feedback');
@@ -2617,6 +2625,59 @@
         });
       }
 
+      if (this.telemetry && typeof this.telemetry.onFolderStateChange === 'function') {
+        this.telemetry.onFolderStateChange(() => {
+          this.syncTelemetryUI();
+        });
+      }
+
+      const handleLinkOrReconnect = () => {
+        if (!this.telemetry) return;
+        const st = this.telemetry.getFolderStatus();
+        const op = st.state === 'prompt' ? this.telemetry.reconnectFolder() : this.telemetry.linkFolder();
+        Promise.resolve(op).then((res) => {
+          if (res && res.ok) {
+            const syncMsg =
+              res.syncedCount > 0 ? ` Synced ${res.syncedCount} existing match(es).` : '';
+            this._setLogsStatus(`Auto-saving matches to "${res.dirName}/".${syncMsg}`);
+          } else if (res && res.reason === 'unsupported') {
+            this._setLogsStatus('Auto-save folder requires Chrome/Edge on HTTPS or localhost.');
+          } else if (res && res.reason !== 'cancelled') {
+            this._setLogsStatus(`Could not link folder (${res.reason || 'permission denied'}).`);
+          }
+          this.syncTelemetryUI();
+        });
+      };
+
+      if (this.elBtnLogsLinkFolder) {
+        this.elBtnLogsLinkFolder.addEventListener('click', handleLinkOrReconnect);
+      }
+      if (this.elBtnEndFolderAction) {
+        this.elBtnEndFolderAction.addEventListener('click', handleLinkOrReconnect);
+      }
+      if (this.elBtnLogsSyncFolder) {
+        this.elBtnLogsSyncFolder.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          this.telemetry.syncAllToFolder(true).then((res) => {
+            if (res && res.ok) {
+              this._setLogsStatus(`Synced ${res.written} match file(s) to "${this.telemetry.dirName}/".`);
+            } else {
+              this._setLogsStatus('Reconnect the folder first to sync.');
+            }
+            this.syncTelemetryUI();
+          });
+        });
+      }
+      if (this.elBtnLogsUnlinkFolder) {
+        this.elBtnLogsUnlinkFolder.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          this.telemetry.unlinkFolder().then(() => {
+            this._setLogsStatus('Unlinked auto-save folder (browser logs kept).');
+            this.syncTelemetryUI();
+          });
+        });
+      }
+
       this.syncTelemetryUI();
     }
 
@@ -2625,9 +2686,82 @@
       const logs = this.telemetry.getLogs();
       const count = logs.length;
       const latest = this.telemetry.getLatest();
+      const folder =
+        typeof this.telemetry.getFolderStatus === 'function'
+          ? this.telemetry.getFolderStatus()
+          : { supported: false, state: 'unsupported', dirName: null, lastDiskWrite: null };
 
       if (this.elTopbarLogsCount) {
         this.elTopbarLogsCount.textContent = String(count);
+      }
+      if (this.elTopbarLogsDirDot) {
+        const showDot = folder.state === 'granted' || folder.state === 'prompt';
+        this.elTopbarLogsDirDot.classList.toggle('hidden', !showDot);
+        this.elTopbarLogsDirDot.classList.toggle('prompt', folder.state === 'prompt');
+        this.elTopbarLogsDirDot.title =
+          folder.state === 'granted'
+            ? `Auto-saving matches to ${folder.dirName}/`
+            : folder.state === 'prompt'
+              ? `Click LOGS to reconnect auto-save folder "${folder.dirName}"`
+              : '';
+      }
+
+      // Sync Auto-Save Folder Bar inside LOGS popover
+      if (this.elLogsFolderBadge && this.elLogsFolderLabel && this.elBtnLogsLinkFolder) {
+        if (!folder.supported) {
+          this.elLogsFolderBadge.textContent = 'BROWSER';
+          this.elLogsFolderBadge.className = 'logs-folder-badge off';
+          this.elLogsFolderLabel.textContent = 'Folder auto-save requires Chrome/Edge on HTTPS';
+          this.elBtnLogsLinkFolder.classList.add('hidden');
+          if (this.elBtnLogsSyncFolder) this.elBtnLogsSyncFolder.classList.add('hidden');
+          if (this.elBtnLogsUnlinkFolder) this.elBtnLogsUnlinkFolder.classList.add('hidden');
+        } else if (folder.state === 'granted') {
+          this.elLogsFolderBadge.textContent = 'AUTO-SAVE';
+          this.elLogsFolderBadge.className = 'logs-folder-badge on';
+          this.elLogsFolderLabel.textContent = `Writing JSON → ${folder.dirName}/`;
+          this.elBtnLogsLinkFolder.classList.remove('hidden');
+          this.elBtnLogsLinkFolder.textContent = 'CHANGE FOLDER';
+          this.elBtnLogsLinkFolder.className = 'btn-secondary logs-act-btn';
+          if (this.elBtnLogsSyncFolder) this.elBtnLogsSyncFolder.classList.remove('hidden');
+          if (this.elBtnLogsUnlinkFolder) this.elBtnLogsUnlinkFolder.classList.remove('hidden');
+        } else if (folder.state === 'prompt') {
+          this.elLogsFolderBadge.textContent = 'PAUSED';
+          this.elLogsFolderBadge.className = 'logs-folder-badge prompt';
+          this.elLogsFolderLabel.textContent = `Click Reconnect to resume → ${folder.dirName}/`;
+          this.elBtnLogsLinkFolder.classList.remove('hidden');
+          this.elBtnLogsLinkFolder.textContent = `RECONNECT "${folder.dirName}"`;
+          this.elBtnLogsLinkFolder.className = 'btn-primary logs-act-btn';
+          if (this.elBtnLogsSyncFolder) this.elBtnLogsSyncFolder.classList.add('hidden');
+          if (this.elBtnLogsUnlinkFolder) this.elBtnLogsUnlinkFolder.classList.remove('hidden');
+        } else {
+          this.elLogsFolderBadge.textContent = 'OFF';
+          this.elLogsFolderBadge.className = 'logs-folder-badge off';
+          this.elLogsFolderLabel.textContent = 'Pick a folder once to auto-save every match to disk';
+          this.elBtnLogsLinkFolder.classList.remove('hidden');
+          this.elBtnLogsLinkFolder.textContent = 'LINK LOG FOLDER';
+          this.elBtnLogsLinkFolder.className = 'btn-primary logs-act-btn';
+          if (this.elBtnLogsSyncFolder) this.elBtnLogsSyncFolder.classList.add('hidden');
+          if (this.elBtnLogsUnlinkFolder) this.elBtnLogsUnlinkFolder.classList.add('hidden');
+        }
+      }
+
+      if (this.elEndTelemetryTitle) {
+        if (folder.state === 'granted' && folder.dirName) {
+          this.elEndTelemetryTitle.textContent = `AUTO-SAVED → ${folder.dirName}/`;
+        } else {
+          this.elEndTelemetryTitle.textContent = 'MATCH LOGGED LOCALLY';
+        }
+      }
+      if (this.elBtnEndFolderAction) {
+        if (folder.supported && folder.state === 'prompt') {
+          this.elBtnEndFolderAction.classList.remove('hidden');
+          this.elBtnEndFolderAction.textContent = `RECONNECT "${folder.dirName}"`;
+        } else if (folder.supported && folder.state === 'unlinked') {
+          this.elBtnEndFolderAction.classList.remove('hidden');
+          this.elBtnEndFolderAction.textContent = 'LINK LOG FOLDER';
+        } else {
+          this.elBtnEndFolderAction.classList.add('hidden');
+        }
       }
       if (this.elEndTelemetryCount) {
         this.elEndTelemetryCount.textContent = `${count} SAVED`;

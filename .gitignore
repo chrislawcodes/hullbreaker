@@ -1,0 +1,4 @@
+# Local personal playtest logs (auto-saved from Chrome via LINK LOG FOLDER)
+playtest_logs/
+*.human_logs*.json
+.DS_Store

@@ -122,10 +122,111 @@
     };
   }
 
+  const IDB_NAME = 'bitter_orbit_telemetry_fs_v1';
+  const IDB_STORE = 'handles';
+  const IDB_KEY = 'logDir';
+
+  function sanitizeToken(str) {
+    return String(str || 'unknown')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24) || 'unknown';
+  }
+
+  function makeMatchFilename(match) {
+    const iso = (match && match.recordedAt) || new Date().toISOString();
+    const stamp = iso.replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
+    const hull = sanitizeToken(match && match.player && match.player.shipClass);
+    const outcome = sanitizeToken(match && match.outcome);
+    const id = sanitizeToken(match && match.id);
+    return `match_${stamp}_${hull}_${outcome}_${id}.json`;
+  }
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      try {
+        if (typeof global.indexedDB === 'undefined') {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = global.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IDB open failed'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function idbGetHandle() {
+    return idbOpen().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          } catch (err) {
+            reject(err);
+          }
+        })
+    );
+  }
+
+  function idbSetHandle(handle) {
+    return idbOpen().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            const req = tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          } catch (err) {
+            reject(err);
+          }
+        })
+    );
+  }
+
+  function idbDeleteHandle() {
+    return idbOpen().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            const req = tx.objectStore(IDB_STORE).delete(IDB_KEY);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+          } catch (err) {
+            reject(err);
+          }
+        })
+    );
+  }
+
   class BattleTelemetry {
     constructor() {
       this.active = null;
       this.lastSavedMatch = null;
+      this.dirHandle = null;
+      this.dirName = null;
+      this.dirSupported = typeof global.showDirectoryPicker === 'function';
+      this.dirPermission = this.dirSupported ? 'unlinked' : 'unsupported';
+      this.lastDiskWrite = null;
+      this._folderListeners = [];
+      this._noteWriteTimers = Object.create(null);
+      if (this.dirSupported) {
+        this._restoreSavedDirectory();
+      }
     }
 
     startMatch(ctx) {
@@ -611,7 +712,195 @@
       const logs = safeStorageGet();
       logs.push(a);
       safeStorageSet(logs);
+      if (this.dirHandle && this.dirPermission === 'granted') {
+        this.writeMatchToFolder(a);
+      }
       return a;
+    }
+
+    onFolderStateChange(fn) {
+      if (typeof fn === 'function' && this._folderListeners.indexOf(fn) === -1) {
+        this._folderListeners.push(fn);
+      }
+    }
+
+    _notifyFolderState() {
+      const status = this.getFolderStatus();
+      for (let i = 0; i < this._folderListeners.length; i++) {
+        try {
+          this._folderListeners[i](status);
+        } catch (_) {
+          // Ignore UI listener errors
+        }
+      }
+    }
+
+    getFolderStatus() {
+      return {
+        supported: Boolean(this.dirSupported),
+        state: this.dirPermission,
+        dirName: this.dirName,
+        lastDiskWrite: this.lastDiskWrite
+      };
+    }
+
+    async _restoreSavedDirectory() {
+      try {
+        const handle = await idbGetHandle();
+        if (!handle) {
+          this.dirHandle = null;
+          this.dirName = null;
+          this.dirPermission = this.dirSupported ? 'unlinked' : 'unsupported';
+          this._notifyFolderState();
+          return;
+        }
+        this.dirHandle = handle;
+        this.dirName = handle.name || 'logs';
+        let perm = 'prompt';
+        if (typeof handle.queryPermission === 'function') {
+          perm = await handle.queryPermission({ mode: 'readwrite' });
+        }
+        this.dirPermission = perm === 'granted' ? 'granted' : 'prompt';
+        this._notifyFolderState();
+      } catch (_) {
+        this.dirHandle = null;
+        this.dirName = null;
+        this.dirPermission = this.dirSupported ? 'unlinked' : 'unsupported';
+        this._notifyFolderState();
+      }
+    }
+
+    async linkFolder() {
+      if (!this.dirSupported) {
+        return { ok: false, reason: 'unsupported' };
+      }
+      try {
+        const handle = await global.showDirectoryPicker({
+          id: 'bitter-orbit-logs',
+          mode: 'readwrite'
+        });
+        if (!handle) return { ok: false, reason: 'cancelled' };
+        this.dirHandle = handle;
+        this.dirName = handle.name || 'logs';
+        this.dirPermission = 'granted';
+        try {
+          await idbSetHandle(handle);
+        } catch (_) {
+          // Non-fatal if IndexedDB blocked
+        }
+        const synced = await this.syncAllToFolder(false);
+        this._notifyFolderState();
+        return { ok: true, dirName: this.dirName, syncedCount: synced.written };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { ok: false, reason: 'cancelled' };
+        }
+        return { ok: false, reason: (err && err.message) || 'error' };
+      }
+    }
+
+    async reconnectFolder() {
+      if (!this.dirHandle) {
+        return this.linkFolder();
+      }
+      try {
+        let perm = 'denied';
+        if (typeof this.dirHandle.requestPermission === 'function') {
+          perm = await this.dirHandle.requestPermission({ mode: 'readwrite' });
+        }
+        if (perm !== 'granted') {
+          this.dirPermission = 'prompt';
+          this._notifyFolderState();
+          return { ok: false, reason: 'denied' };
+        }
+        this.dirPermission = 'granted';
+        const synced = await this.syncAllToFolder(false);
+        this._notifyFolderState();
+        return { ok: true, dirName: this.dirName, syncedCount: synced.written };
+      } catch (err) {
+        return { ok: false, reason: (err && err.message) || 'error' };
+      }
+    }
+
+    async unlinkFolder() {
+      this.dirHandle = null;
+      this.dirName = null;
+      this.dirPermission = this.dirSupported ? 'unlinked' : 'unsupported';
+      this.lastDiskWrite = null;
+      try {
+        await idbDeleteHandle();
+      } catch (_) {
+        // Ignore
+      }
+      this._notifyFolderState();
+      return true;
+    }
+
+    async writeMatchToFolder(match) {
+      if (!match || !this.dirHandle || this.dirPermission !== 'granted') {
+        return { ok: false, reason: 'not_linked' };
+      }
+      try {
+        if (typeof this.dirHandle.queryPermission === 'function') {
+          const perm = await this.dirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') {
+            this.dirPermission = 'prompt';
+            this._notifyFolderState();
+            return { ok: false, reason: 'prompt' };
+          }
+        }
+        const filename = makeMatchFilename(match);
+        const fileHandle = await this.dirHandle.getFileHandle(filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(JSON.stringify(match, null, 2));
+        await writable.close();
+        this.lastDiskWrite = {
+          ok: true,
+          matchId: match.id,
+          filename,
+          dirName: this.dirName
+        };
+        this._notifyFolderState();
+        return { ok: true, filename, dirName: this.dirName };
+      } catch (err) {
+        this.lastDiskWrite = {
+          ok: false,
+          matchId: match.id,
+          dirName: this.dirName,
+          error: (err && err.message) || 'write failed'
+        };
+        this._notifyFolderState();
+        return { ok: false, reason: (err && err.message) || 'write_failed' };
+      }
+    }
+
+    async syncAllToFolder(overwriteExisting) {
+      if (!this.dirHandle || this.dirPermission !== 'granted') {
+        return { ok: false, written: 0, skipped: 0 };
+      }
+      const logs = safeStorageGet();
+      let written = 0;
+      let skipped = 0;
+      for (let i = 0; i < logs.length; i++) {
+        const m = logs[i];
+        const filename = makeMatchFilename(m);
+        if (!overwriteExisting) {
+          let exists = false;
+          try {
+            await this.dirHandle.getFileHandle(filename, { create: false });
+            exists = true;
+          } catch (_) {
+            exists = false;
+          }
+          if (exists) {
+            skipped += 1;
+            continue;
+          }
+        }
+        const res = await this.writeMatchToFolder(m);
+        if (res.ok) written += 1;
+      }
+      return { ok: true, written, skipped };
     }
 
     getLogs() {
@@ -630,19 +919,33 @@
 
     setNote(matchId, noteText) {
       const clean = String(noteText || '').trim().slice(0, 400);
+      let targetMatch = null;
       if (this.lastSavedMatch && (!matchId || this.lastSavedMatch.id === matchId)) {
         this.lastSavedMatch.note = clean;
+        targetMatch = this.lastSavedMatch;
       }
       const logs = safeStorageGet();
       let updated = false;
       for (let i = logs.length - 1; i >= 0; i--) {
         if (!matchId || logs[i].id === matchId) {
           logs[i].note = clean;
+          if (!targetMatch) targetMatch = logs[i];
           updated = true;
           break;
         }
       }
-      if (updated) safeStorageSet(logs);
+      if (updated) {
+        safeStorageSet(logs);
+        if (targetMatch && this.dirHandle && this.dirPermission === 'granted') {
+          const key = targetMatch.id;
+          if (this._noteWriteTimers[key]) clearTimeout(this._noteWriteTimers[key]);
+          const snapshot = Object.assign({}, targetMatch);
+          this._noteWriteTimers[key] = setTimeout(() => {
+            delete this._noteWriteTimers[key];
+            this.writeMatchToFolder(snapshot);
+          }, 400);
+        }
+      }
       return updated;
     }
 
