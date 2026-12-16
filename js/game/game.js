@@ -182,6 +182,7 @@
       this.effects = new HB.EffectsManager();
       this.audio = new HB.AudioEngine();
       this.btnToggleAudio = document.getElementById('btn-toggle-audio');
+      this.btnToggleMusic = document.getElementById('btn-toggle-music');
 
       this.state = 'LANDING'; // 'LANDING' | 'CONTRACT' | 'TITLE' | 'BRIEFING' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
       this.fixedDt = 1 / 60;
@@ -5191,8 +5192,29 @@
           sh.detectedByPlayer = nowDet;
           sh.detectedByEnemy = true;
 
+          // Sensor edge "hint of contact" sting when an unseen enemy first approaches 1.48x sensor range
+          if (!nowDet && !instant && !sh._sensorHintTriggered && !sh.isFreighter && playerObservers.length > 0) {
+            const sigRange = sh.sensorDetectRange || 2200;
+            const hintRange = sigRange * 1.48;
+            for (let o = 0; o < playerObservers.length; o++) {
+              const obs = playerObservers[o];
+              const d = HB.Math.dist(obs.body.x, obs.body.y, sh.body.x, sh.body.y);
+              if (d <= hintRange) {
+                sh._sensorHintTriggered = true;
+                if (this.audio && typeof this.audio.triggerSensorContactSting === 'function') {
+                  this.audio.triggerSensorContactSting(sh.def ? sh.def.shipClass : 'Fighter', true);
+                }
+                break;
+              }
+            }
+          }
+
           if (nowDet && !wasDet && !instant) {
             sh.radarPingFlash = 1.0;
+            sh._sensorHintTriggered = true;
+            if (!sh.isFreighter && this.audio && typeof this.audio.triggerSensorContactSting === 'function') {
+              this.audio.triggerSensorContactSting(sh.def ? sh.def.shipClass : 'Fighter', false);
+            }
           }
           if (nowDet) {
             sh.lastKnownPlayerPos = {
@@ -6851,8 +6873,18 @@
       this.audio.unlock();
       const muted = this.audio.toggleMute();
       if (this.btnToggleAudio) {
-        this.btnToggleAudio.textContent = muted ? 'SFX OFF' : 'SFX ON';
+        this.btnToggleAudio.textContent = muted ? 'SFX OFF' : 'SFX';
         this.btnToggleAudio.classList.toggle('muted', muted);
+      }
+      this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
+    }
+
+    toggleMusicMute() {
+      this.audio.unlock();
+      const muted = this.audio.toggleMusicMute();
+      if (this.btnToggleMusic) {
+        this.btnToggleMusic.textContent = muted ? 'BGM OFF' : 'BGM';
+        this.btnToggleMusic.classList.toggle('muted', muted);
       }
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
     }
@@ -9958,6 +9990,10 @@
           this.toggleAudioMute();
           return;
         }
+        if (e.code === 'KeyN') {
+          this.toggleMusicMute();
+          return;
+        }
 
         if (this.state === 'BRIEFING') {
           if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
@@ -10159,6 +10195,12 @@
         this.btnToggleAudio.addEventListener('click', (e) => {
           e.stopPropagation();
           this.toggleAudioMute();
+        });
+      }
+      if (this.btnToggleMusic) {
+        this.btnToggleMusic.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleMusicMute();
         });
       }
     }

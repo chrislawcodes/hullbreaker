@@ -19,11 +19,14 @@
       this.brownBuffer = null;
 
       this.muted = false;
+      this.musicMuted = false;
       this.masterVolume = 0.62;
+      this.musicVolume = 0.36;
       this.unlocked = false;
 
-      // Continuous player engine / boost / shield hum nodes
+      // Continuous player engine / boost / shield hum nodes & Homeworld Adaptive Score engine
       this.engineNodes = null;
+      this.music = null;
       this._lastShrapnelHitTime = -1;
     }
 
@@ -96,6 +99,7 @@
         this.noiseBuffer = this._createNoiseBuffer(1.6, false);
         this.brownBuffer = this._createNoiseBuffer(1.6, true);
         this._initContinuousBeds();
+        this._initMusicEngine();
 
         if (this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
@@ -291,6 +295,24 @@
 
     toggleMute() {
       return this.setMuted(!this.muted);
+    }
+
+    setMusicMuted(muted) {
+      this.musicMuted = Boolean(muted);
+      if (this.ctx && this.music && this.music.masterGain) {
+        const now = this.ctx.currentTime;
+        this.music.masterGain.gain.cancelScheduledValues(now);
+        this.music.masterGain.gain.setTargetAtTime(
+          this.muted || this.musicMuted ? 0 : this.musicVolume,
+          now,
+          0.12
+        );
+      }
+      return this.musicMuted;
+    }
+
+    toggleMusicMute() {
+      return this.setMusicMuted(!this.musicMuted);
     }
 
     /** Compute subtle spatial pan (-0.75..0.75) and distance volume factor (0.2..1.0) */
@@ -556,6 +578,9 @@
         this.engineNodes.reentryGain.gain.setTargetAtTime(targetReentryGain, now, 0.06);
         this.engineNodes.reentryFilter.frequency.setTargetAtTime(targetReentryFreq, now, 0.08);
       }
+
+      // Advance Homeworld Adaptive Score (Void -> Sensor Contact -> Hand Drums -> War Drums & Brass -> Vocal Climax)
+      this.updateMusic(player, isPlaying, world);
     }
 
     /** MK-II Railgun (Opt 1 — Mass Driver) low magnetic coil hum charge */
@@ -600,6 +625,20 @@
     /** Modular weapon firing audio mapped to all 19 bespoke user-selected profiles */
     playWeaponFire(weaponDef, scale, worldX, worldY, camera, spoolLevel) {
       if (!this._canPlay()) return;
+      const isHeavyWpn =
+        weaponDef &&
+        (weaponDef.id === 'railgun' ||
+          weaponDef.id === 'twin_cannon' ||
+          weaponDef.id === 'airburst_howitzer' ||
+          weaponDef.id === 'siege_torpedo' ||
+          weaponDef.id === 'rocket_salvo' ||
+          weaponDef.id === 'plasma_bolt' ||
+          weaponDef.id === 'plasma_jet' ||
+          weaponDef.id === 'shield_disruptor' ||
+          weaponDef.id === 'breacher_pod' ||
+          weaponDef.id === 'flanker_missiles' ||
+          weaponDef.id === 'mlrs_barrage');
+      this.notifyMusicCombat(isHeavyWpn ? 0.14 : 0.045, false);
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
 
@@ -827,6 +866,7 @@
     /** MK-II Particle Lance (Opt 1 — Reactor Charge) seismic bass tear + warm plasma blast */
     playParticleLanceFire(scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
+      this.notifyMusicCombat(0.11, false);
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale);
       const out = this._createOutNode(spatial.pan, 0.54 * spatial.gain);
@@ -1003,6 +1043,7 @@
     /** Distinct descending overload crack when Q-Shield breaks from zero energy */
     playShieldBreak(scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
+      this.notifyMusicCombat(0.30, true);
       const now = this.ctx.currentTime;
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale);
@@ -1121,6 +1162,7 @@
     /** Hull impact audio: Anti-Hull Kinetic/Explosive (1.5x heavy armor crack) vs Energy hull chip (0.75x lighter tap) */
     playHullHit(arc, weaponDef, scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
+      this.notifyMusicCombat(0.08, false);
       const now = this.ctx.currentTime;
       if (weaponDef && weaponDef.category === 'shrapnel') {
         if (now - this._lastShrapnelHitTime < 0.04) return;
@@ -1210,6 +1252,7 @@
     /** Layered sub-bass + debris roar ship destruction explosion */
     playExplosion(scale, worldX, worldY, camera) {
       if (!this._canPlay()) return;
+      this.notifyMusicCombat(0.28, true);
       const now = this.ctx.currentTime;
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale);
@@ -1462,7 +1505,7 @@
       noise.stop(now + 0.16);
     }
 
-    /** Clean tactical cadence on Victory or Defeat */
+    /** Clean tactical cadence + Homeworld modal resolution chord on Victory or Defeat */
     playMatchResult(isVictory) {
       if (!this._canPlay()) return;
       const now = this.ctx.currentTime;
@@ -1483,6 +1526,615 @@
         osc.start(t);
         osc.stop(t + 0.36);
       });
+
+      // Homeworld reverbed modal resolution chord (D Major Picardie on Victory · D Phrygian sigh on Defeat)
+      if (this.music && !this.musicMuted) {
+        this.music.combatHeat = 0;
+        const chord = isVictory ? [146.83, 220.0, 369.99, 587.33] : [146.83, 220.0, 311.13, 293.66];
+        for (let i = 0; i < chord.length; i++) {
+          this._musicBrassNote(chord[i], now + 0.08 + i * 0.09, 3.6, 0.14 / (1 + i * 0.15), 1100);
+        }
+      }
+    }
+
+    // =========================================================================
+    // HOMEWORLD-INSPIRED ADAPTIVE PROCEDURAL SCORE ENGINE
+    // Deep-Space D Phrygian/Dorian Void Drone -> Sensor Hint & First Contact ->
+    // Polyrhythmic Hand Percussion (Doumbek / Riq) -> War Drums & Low Brass ->
+    // Singing Vocal / Duduk Formant Climax Lead (all drenched in 3.2s stereo reverb!)
+    // =========================================================================
+
+    _createReverbImpulse(durationSec, decay) {
+      const sr = this.ctx.sampleRate;
+      const length = Math.max(1, Math.floor(sr * durationSec));
+      const impulse = this.ctx.createBuffer(2, length, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < length; i++) {
+          const t = i / length;
+          const env = Math.pow(1 - t, decay);
+          // Smooth dark cathedral damping so reverb tails feel warm & cavernous, never hissy
+          const white = Math.random() * 2 - 1;
+          lp = lp * 0.72 + white * 0.28;
+          // Early reflection micro-clusters in first 70ms
+          const early = i < sr * 0.07 ? (i % 410 < 12 ? 0.55 : 0.18) : 1.0;
+          data[i] = lp * env * early * 0.9;
+        }
+      }
+      return impulse;
+    }
+
+    _initMusicEngine() {
+      if (!this.ctx || !this.masterGain) return;
+      const now = this.ctx.currentTime;
+
+      const musicMasterGain = this.ctx.createGain();
+      musicMasterGain.gain.setValueAtTime(this.muted || this.musicMuted ? 0 : this.musicVolume, now);
+
+      const duckGain = this.ctx.createGain();
+      duckGain.gain.setValueAtTime(1.0, now);
+
+      const toneLP = this.ctx.createBiquadFilter();
+      toneLP.type = 'lowpass';
+      toneLP.frequency.setValueAtTime(1050, now);
+      toneLP.Q.setValueAtTime(0.6, now);
+
+      const dryBus = this.ctx.createGain();
+      dryBus.gain.setValueAtTime(0.76, now);
+
+      const wetBus = this.ctx.createGain();
+      wetBus.gain.setValueAtTime(0.46, now);
+
+      const convolver = this.ctx.createConvolver();
+      convolver.buffer = this._createReverbImpulse(3.2, 2.65);
+
+      const musicInput = this.ctx.createGain();
+      musicInput.gain.setValueAtTime(1.0, now);
+
+      musicInput.connect(dryBus);
+      musicInput.connect(convolver);
+      convolver.connect(wetBus);
+      dryBus.connect(toneLP);
+      wetBus.connect(toneLP);
+      toneLP.connect(duckGain);
+      duckGain.connect(musicMasterGain);
+      musicMasterGain.connect(this.masterGain);
+
+      // Continuous Deep-Space D-Pedal Cosmic Drone (D2 73.42Hz + A2 110Hz + D3 146.83Hz)
+      const droneFilter = this.ctx.createBiquadFilter();
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.setValueAtTime(240, now);
+      droneFilter.Q.setValueAtTime(1.4, now);
+
+      const droneGain = this.ctx.createGain();
+      droneGain.gain.setValueAtTime(0.001, now);
+
+      const droneSpecs = [
+        { type: 'sawtooth', freq: 73.42, detune: -5, g: 0.24 },
+        { type: 'triangle', freq: 73.42, detune: 5, g: 0.28 },
+        { type: 'triangle', freq: 110.0, detune: -3, g: 0.16 },
+        { type: 'sine', freq: 146.83, detune: 4, g: 0.14 }
+      ];
+      const droneOscs = [];
+      for (let i = 0; i < droneSpecs.length; i++) {
+        const sp = droneSpecs[i];
+        const o = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        o.type = sp.type;
+        o.frequency.setValueAtTime(sp.freq, now);
+        o.detune.setValueAtTime(sp.detune, now);
+        og.gain.setValueAtTime(sp.g, now);
+        o.connect(og);
+        og.connect(droneFilter);
+        o.start(now);
+        droneOscs.push(o);
+      }
+
+      // Slow 0.07Hz cosmic breathing LFO modulating the void drone cutoff
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(0.07, now);
+      lfoGain.gain.setValueAtTime(75, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(droneFilter.frequency);
+      lfo.start(now);
+
+      // Subtle filtered cosmic dust breath (gives Homeworld open-void shimmer)
+      const airSrc = this.ctx.createBufferSource();
+      airSrc.buffer = this.brownBuffer;
+      airSrc.loop = true;
+      const airFilter = this.ctx.createBiquadFilter();
+      airFilter.type = 'bandpass';
+      airFilter.frequency.setValueAtTime(520, now);
+      airFilter.Q.setValueAtTime(1.6, now);
+      const airGain = this.ctx.createGain();
+      airGain.gain.setValueAtTime(0.032, now);
+      airSrc.connect(airFilter);
+      airFilter.connect(airGain);
+      airGain.connect(droneGain);
+      airSrc.start(now);
+
+      droneFilter.connect(droneGain);
+      droneGain.connect(musicInput);
+
+      this.music = {
+        masterGain: musicMasterGain,
+        duckGain,
+        toneLP,
+        input: musicInput,
+        wetBus,
+        droneFilter,
+        droneGain,
+        droneOscs,
+        bpm: 92,
+        stepDur: 60 / 92 / 4, // 16th-note step (~0.163s)
+        stepIndex: 0,
+        nextStepTime: now + 0.2,
+        lastUpdateTime: now,
+        intensity: 0.05,
+        targetIntensity: 0.05,
+        combatHeat: 0,
+        sensorHintHeat: 0,
+        lastContactStingTime: -99,
+        lastHintStingTime: -99,
+        activeLeadUntil: 0
+      };
+    }
+
+    /** Bump live combat intensity when weapons fire, shields collapse, or hulls explode */
+    notifyMusicCombat(amount, duckBig) {
+      if (!this.music || !this.ctx) return;
+      const add = Math.max(0, amount || 0.05);
+      this.music.combatHeat = Math.min(1.0, (this.music.combatHeat || 0) + add);
+      if (duckBig && !this.muted && !this.musicMuted) {
+        const now = this.ctx.currentTime;
+        const dg = this.music.duckGain.gain;
+        dg.cancelScheduledValues(now);
+        dg.setTargetAtTime(0.68, now, 0.03);
+        dg.setTargetAtTime(1.0, now + 0.16, 0.35);
+      }
+    }
+
+    /**
+     * Trigger Homeworld-style haunting sensor audio cue:
+     * - isHint = true: unseen enemy approaching outer sensor edge (eerie low harmonic breath)
+     * - isHint = false: first confirmed sensor lock (glassy D5/A5 sonar chime + deep cello swell)
+     */
+    triggerSensorContactSting(shipClass, isHint) {
+      if (!this._canPlay() || this.musicMuted || !this.music) return;
+      const now = this.ctx.currentTime;
+      const m = this.music;
+
+      if (isHint) {
+        if (now - m.lastHintStingTime < 14.0) return;
+        m.lastHintStingTime = now;
+        m.sensorHintHeat = Math.max(m.sensorHintHeat || 0, 0.45);
+        // Subtle eerie D3 -> Eb3 ghostly breath in deep void reverb
+        this._musicVocalFormant(146.83, now, 1.9, 0.065, 155.56);
+        return;
+      }
+
+      if (now - m.lastContactStingTime < 7.5) return;
+      m.lastContactStingTime = now;
+      m.sensorHintHeat = 1.0;
+
+      const isCapital = shipClass === 'Frigate' || shipClass === 'Corvette' || shipClass === 'Bastion';
+      // Glassy Homeworld sonar bell (D5 -> A5) + deep resonant bowed cello swell
+      this._musicPluck(isCapital ? 587.33 : 880.0, now, 2.2, 0.11);
+      this._musicPluck(isCapital ? 880.0 : 1174.66, now + 0.18, 2.0, 0.075);
+      this._musicBrassNote(isCapital ? 73.42 : 146.83, now + 0.04, 2.4, isCapital ? 0.15 : 0.10, 560);
+    }
+
+    // --- Homeworld Procedural Score Voices ---
+
+    _musicDoumbek(time, isDum, vol) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = isDum ? 'sine' : 'triangle';
+      const f0 = isDum ? 132 : 340;
+      const f1 = isDum ? 58 : 175;
+      const dur = isDum ? 0.24 : 0.09;
+      o.frequency.setValueAtTime(f0, time);
+      o.frequency.exponentialRampToValueAtTime(f1, time + dur);
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      o.connect(g);
+      g.connect(m.input);
+      o.start(time);
+      o.stop(time + dur + 0.02);
+
+      // Crisp finger-skin transient slap
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(isDum ? 620 : 1850, time);
+      f.Q.setValueAtTime(isDum ? 1.4 : 2.6, time);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(vol * (isDum ? 0.35 : 0.65), time);
+      ng.gain.exponentialRampToValueAtTime(0.001, time + (isDum ? 0.055 : 0.04));
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(m.input);
+      n.start(time);
+      n.stop(time + 0.07);
+    }
+
+    _musicShaker(time, vol, accent) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(accent ? 4200 : 3200, time);
+      f.Q.setValueAtTime(2.2, time);
+      const g = this.ctx.createGain();
+      const dur = accent ? 0.075 : 0.042;
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      n.connect(f);
+      f.connect(g);
+      g.connect(m.input);
+      n.start(time);
+      n.stop(time + dur + 0.02);
+    }
+
+    _musicWarDrum(time, vol) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(98, time);
+      o.frequency.exponentialRampToValueAtTime(38, time + 0.36);
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.42);
+      o.connect(g);
+      g.connect(m.input);
+      o.start(time);
+      o.stop(time + 0.45);
+
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.brownBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(420, time);
+      f.frequency.exponentialRampToValueAtTime(110, time + 0.22);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.72, time);
+      ng.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(m.input);
+      n.start(time);
+      n.stop(time + 0.26);
+    }
+
+    _musicPluck(freq, time, dur, vol) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const o = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o2.type = 'sine';
+      o.frequency.setValueAtTime(freq, time);
+      o2.frequency.setValueAtTime(freq * 2.0, time);
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(3400, freq * 5.2), time);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.15), time + dur * 0.75);
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      const g2 = this.ctx.createGain();
+      g2.gain.setValueAtTime(0.28, time);
+      o.connect(flt);
+      o2.connect(g2);
+      g2.connect(flt);
+      flt.connect(g);
+      g.connect(m.input);
+      o.start(time);
+      o2.start(time);
+      o.stop(time + dur + 0.04);
+      o2.stop(time + dur + 0.04);
+    }
+
+    _musicBrassNote(freq, time, dur, vol, peakCut) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o1.type = 'sawtooth';
+      o2.type = 'sawtooth';
+      o1.frequency.setValueAtTime(freq, time);
+      o2.frequency.setValueAtTime(freq, time);
+      o1.detune.setValueAtTime(-7, time);
+      o2.detune.setValueAtTime(7, time);
+      const cut = peakCut || 820;
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.max(150, cut * 0.32), time);
+      flt.frequency.exponentialRampToValueAtTime(cut, time + Math.min(0.65, dur * 0.42));
+      flt.frequency.exponentialRampToValueAtTime(Math.max(160, cut * 0.45), time + dur);
+      flt.Q.setValueAtTime(1.1, time);
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + Math.min(0.32, dur * 0.25));
+      g.gain.setValueAtTime(vol * 0.85, time + dur * 0.65);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      o1.connect(flt);
+      o2.connect(flt);
+      flt.connect(g);
+      g.connect(m.input);
+      o1.start(time);
+      o2.start(time);
+      o1.stop(time + dur + 0.05);
+      o2.stop(time + dur + 0.05);
+    }
+
+    /** Expressive Homeworld singing vocal / duduk dual-formant solo voice */
+    _musicVocalFormant(freq, time, dur, vol, slideToFreq) {
+      const m = this.music;
+      if (!m || vol <= 0.002) return;
+      const o = this.ctx.createOscillator();
+      const vib = this.ctx.createOscillator();
+      const vibG = this.ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(freq, time);
+      if (slideToFreq && slideToFreq !== freq) {
+        o.frequency.exponentialRampToValueAtTime(slideToFreq, time + dur * 0.82);
+      }
+      vib.type = 'sine';
+      vib.frequency.setValueAtTime(5.1, time);
+      vibG.gain.setValueAtTime(0, time);
+      vibG.gain.linearRampToValueAtTime(freq * 0.011, time + Math.min(0.55, dur * 0.4));
+      vib.connect(vibG);
+      vibG.connect(o.frequency);
+
+      const f1 = this.ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.setValueAtTime(580, time);
+      f1.Q.setValueAtTime(3.2, time);
+
+      const f2 = this.ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.setValueAtTime(1180, time);
+      f2.Q.setValueAtTime(4.2, time);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, time);
+      g.gain.linearRampToValueAtTime(vol, time + Math.min(0.45, dur * 0.35));
+      g.gain.setValueAtTime(vol * 0.85, time + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+      o.connect(f1);
+      o.connect(f2);
+      f1.connect(g);
+      f2.connect(g);
+      g.connect(m.input);
+
+      o.start(time);
+      vib.start(time);
+      o.stop(time + dur + 0.06);
+      vib.stop(time + dur + 0.06);
+    }
+
+    /** Schedule one 16th-note step across all active Homeworld intensity layers */
+    _scheduleMusicStep(stepIdx, time, intensity) {
+      const m = this.music;
+      if (!m || intensity < 0.13) return;
+
+      const stepInBar = stepIdx % 16;
+      const barInCycle = Math.floor(stepIdx / 16) % 8;
+      // 8-bar Homeworld modal chord progression in D Phrygian / Dorian
+      // Bars 0-1: Dm | Bars 2-3: Eb/D | Bars 4-5: Cm/D | Bars 6-7: A7b9/D
+      const section = Math.floor(barInCycle / 2);
+      const rootBass = [73.42, 77.78, 65.41, 55.0][section]; // D2, Eb2, C2, A1
+      const brassFifth = [146.83, 155.56, 130.81, 110.0][section]; // D3, Eb3, C3, A2
+      const oudPools = [
+        [293.66, 349.23, 440.0, 311.13], // D4, F4, A4, Eb4
+        [311.13, 392.0, 466.16, 293.66], // Eb4, G4, Bb4, D4
+        [261.63, 311.13, 392.0, 440.0], // C4, Eb4, G4, A4
+        [220.0, 293.66, 311.13, 349.23] // A3, D4, Eb4, F4
+      ];
+      const pool = oudPools[section];
+
+      // --- LAYER 1 (0.14+): Sensor Contact Frame-Drum Heartbeat & Sparse Plucked Oud ---
+      const l1 = HB.Math.clamp((intensity - 0.13) / 0.22, 0, 1);
+      if (l1 > 0) {
+        if (stepInBar === 0 || stepInBar === 10) {
+          this._musicDoumbek(time, true, 0.14 * (0.55 + 0.45 * l1));
+        } else if (stepInBar === 6 || stepInBar === 14) {
+          this._musicDoumbek(time, false, 0.08 * l1);
+        }
+        if (stepInBar === 0 || stepInBar === 6 || stepInBar === 12) {
+          const note = pool[(barInCycle + stepInBar) % pool.length];
+          this._musicPluck(note, time, 0.95, 0.055 * l1);
+        }
+      }
+
+      // --- LAYER 2 (0.34+): Closing / Skirmish Polyrhythmic Hand Percussion & Bowed Bass ---
+      const l2 = HB.Math.clamp((intensity - 0.34) / 0.22, 0, 1);
+      if (l2 > 0) {
+        if (stepInBar === 3 || stepInBar === 8 || stepInBar === 13) {
+          this._musicDoumbek(time, stepInBar === 8, (stepInBar === 8 ? 0.13 : 0.075) * l2);
+        }
+        if (stepInBar % 2 === 0 || stepInBar === 7 || stepInBar === 15) {
+          this._musicShaker(time, (stepInBar % 4 === 2 ? 0.052 : 0.028) * l2, stepInBar % 4 === 2);
+        }
+        if (stepInBar === 0 || stepInBar === 8) {
+          this._musicBrassNote(rootBass, time, m.stepDur * 7.5, 0.13 * l2, 340 + 220 * l2);
+        }
+      }
+
+      // --- LAYER 3 (0.56+): Broadside Brawl Taiko War Drums, Low Brass Swells & String Ostinato ---
+      const l3 = HB.Math.clamp((intensity - 0.56) / 0.22, 0, 1);
+      if (l3 > 0) {
+        if (stepInBar === 0 || stepInBar === 6 || stepInBar === 12 || (barInCycle % 2 === 1 && stepInBar === 14)) {
+          this._musicWarDrum(time, (stepInBar === 0 ? 0.22 : 0.15) * l3);
+        }
+        if (stepInBar === 0 && barInCycle % 2 === 0) {
+          this._musicBrassNote(brassFifth, time, m.stepDur * 14.5, 0.13 * l3, 720 + 380 * l3);
+          this._musicBrassNote(brassFifth * 1.5, time + 0.02, m.stepDur * 14.0, 0.08 * l3, 840 + 320 * l3);
+        }
+        if (stepInBar % 2 === 0) {
+          const ostNote = pool[Math.floor(stepInBar / 2) % pool.length] * 0.5;
+          this._musicPluck(ostNote, time, m.stepDur * 2.1, 0.068 * l3);
+        }
+      }
+
+      // --- LAYER 4 (0.78+): Climax Haunting Homeworld Singing Vocal / Duduk Formant Solo ---
+      const l4 = HB.Math.clamp((intensity - 0.78) / 0.22, 0, 1);
+      if (l4 > 0) {
+        if (stepInBar === 0 && time >= (m.activeLeadUntil || 0)) {
+          const leadPhrases = [
+            { f0: 440.0, f1: 466.16, steps: 12 }, // A4 -> Bb4
+            { f0: 466.16, f1: 392.0, steps: 12 }, // Bb4 -> G4
+            { f0: 349.23, f1: 311.13, steps: 12 }, // F4 -> Eb4
+            { f0: 311.13, f1: 293.66, steps: 14 }, // Eb4 -> D4
+            { f0: 587.33, f1: 523.25, steps: 12 }, // D5 -> C5
+            { f0: 466.16, f1: 440.0, steps: 14 } // Bb4 -> A4
+          ];
+          const phr = leadPhrases[barInCycle % leadPhrases.length];
+          const dur = phr.steps * m.stepDur;
+          this._musicVocalFormant(phr.f0, time, dur, 0.125 * l4, phr.f1);
+          m.activeLeadUntil = time + dur * 0.95;
+        }
+        // Extra urgent war-drum syncopation during climax
+        if (stepInBar === 4 || stepInBar === 10) {
+          this._musicWarDrum(time, 0.13 * l4);
+        }
+      }
+    }
+
+    /** Compute live battlefield intensity (Sensor Hint -> Contact -> Proximity -> Live Fire -> Climax) and advance sequencer */
+    updateMusic(player, isPlaying, world) {
+      if (!this.ctx || !this.music) return;
+      const m = this.music;
+      const now = this.ctx.currentTime;
+      const dt = HB.Math.clamp(now - (m.lastUpdateTime || now), 0, 0.12);
+      m.lastUpdateTime = now;
+
+      // Decay event heat smoothly
+      m.combatHeat = Math.max(0, (m.combatHeat || 0) - dt * 0.115);
+      m.sensorHintHeat = Math.max(0, (m.sensorHintHeat || 0) - dt * 0.08);
+
+      const silent = this.muted || this.musicMuted;
+      m.masterGain.gain.setTargetAtTime(silent ? 0 : this.musicVolume, now, 0.14);
+      if (silent) return;
+
+      let targetIntensity = 0.05; // Warm meditative Void Drone in menus / Star Map / Pause
+
+      if (isPlaying && player && player.alive && world) {
+        const ships = world.ships || [];
+        const projs = world.projectiles || [];
+        const pTeam = player.team || 'player';
+
+        let sensorSignal = m.sensorHintHeat * 0.45;
+        let minHostileDist = Infinity;
+        let nearbyWeight = 0;
+        let shieldsDownPressure = 0;
+
+        for (let i = 0; i < ships.length; i++) {
+          const sh = ships[i];
+          if (!sh || !sh.alive || sh.team === pTeam || sh.isFreighter) continue;
+          const d = HB.Math.dist(player.body.x, player.body.y, sh.body.x, sh.body.y);
+          if (d < minHostileDist) minHostileDist = d;
+
+          const sigRange = sh.sensorDetectRange || 2200;
+          if (sh.detectedByPlayer) {
+            sensorSignal = Math.max(sensorSignal, 1.0);
+          } else if (d <= sigRange * 1.48) {
+            // Unseen enemy approaching outer sensor edge -> builds ominous musical tension before visual lock!
+            const edgeProx = 1 - (d - sigRange) / Math.max(1, sigRange * 0.48);
+            sensorSignal = Math.max(sensorSignal, 0.25 + edgeProx * 0.65);
+          }
+
+          if (d <= 1550) {
+            const clsW = sh.def && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette') ? 1.0 : 0.42;
+            nearbyWeight += clsW * HB.Math.clamp(1 - (d - 450) / 1100, 0.25, 1.0);
+          }
+
+          if (sh.hasQuadShields && sh.shields && sh.detectedByPlayer && d <= 1350) {
+            const dtMap = sh.shields.downTimers;
+            if (dtMap.front > 0 || dtMap.left > 0 || dtMap.right > 0 || dtMap.rear > 0) {
+              shieldsDownPressure = Math.max(shieldsDownPressure, 0.45);
+            }
+          }
+          if (sh.detectedByPlayer && sh.def && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')) {
+            if (sh.hull / Math.max(1, sh.maxHull) < 0.38) {
+              shieldsDownPressure = Math.max(shieldsDownPressure, 0.65);
+            }
+          }
+        }
+
+        // Player hull / shields-down / active burn pressure
+        let playerDanger = 0;
+        const pHullFrac = player.hull / Math.max(1, player.maxHull);
+        if (pHullFrac < 0.60) {
+          playerDanger = Math.max(playerDanger, HB.Math.clamp((0.60 - pHullFrac) / 0.42, 0, 1));
+        }
+        if (player.hasQuadShields && player.shields) {
+          const dtMap = player.shields.downTimers;
+          if (dtMap.front > 0 || dtMap.left > 0 || dtMap.right > 0 || dtMap.rear > 0) {
+            playerDanger = Math.max(playerDanger, 0.52);
+          }
+        }
+        if (player.quadBurns) {
+          const qb = player.quadBurns;
+          if (qb.front || qb.left || qb.right || qb.rear) {
+            playerDanger = Math.max(playerDanger, 0.58);
+          }
+        }
+
+        const proximityHeat =
+          minHostileDist < 1750
+            ? HB.Math.clamp(((1750 - minHostileDist) / 1200) * 0.72 + Math.min(0.45, nearbyWeight * 0.22), 0, 1)
+            : 0;
+        const projHeat = HB.Math.clamp(projs.length * 0.028, 0, 0.35);
+        const liveCombat = Math.min(1.0, m.combatHeat + projHeat);
+        const climaxHeat = Math.max(playerDanger, shieldsDownPressure);
+
+        targetIntensity = HB.Math.clamp(
+          0.08 + sensorSignal * 0.24 + proximityHeat * 0.24 + liveCombat * 0.34 + climaxHeat * 0.22,
+          0.08,
+          1.0
+        );
+      }
+
+      // Asymmetrical Homeworld envelope: fast tension rise (~1.2s), slow eerie fade back to void (~5.2s)
+      m.targetIntensity = targetIntensity;
+      const tau = targetIntensity > m.intensity ? 1.15 : 5.2;
+      const alpha = 1 - Math.exp(-dt / tau);
+      m.intensity += (targetIntensity - m.intensity) * alpha;
+
+      // Sculpt drone filter, drone gain & master warmth filter smoothly with intensity
+      const targetDroneGain = isPlaying ? 0.15 + m.intensity * 0.14 : 0.11;
+      const targetDroneCut = isPlaying ? 210 + m.intensity * 420 : 190;
+      const targetMasterLP = isPlaying ? 1500 + m.intensity * 2900 : 880;
+      m.droneGain.gain.setTargetAtTime(targetDroneGain, now, 0.22);
+      m.droneFilter.frequency.setTargetAtTime(targetDroneCut, now, 0.25);
+      m.toneLP.frequency.setTargetAtTime(targetMasterLP, now, 0.28);
+
+      // Lookahead step scheduling (sample-accurate Web Audio timing)
+      if (m.nextStepTime < now - 0.35) {
+        m.nextStepTime = now + 0.05;
+      }
+      const lookahead = 0.14;
+      while (m.nextStepTime < now + lookahead) {
+        this._scheduleMusicStep(m.stepIndex, m.nextStepTime, m.intensity);
+        m.stepIndex = (m.stepIndex + 1) % 128;
+        m.nextStepTime += m.stepDur;
+      }
     }
   }
 
