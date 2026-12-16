@@ -4445,7 +4445,7 @@
 
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(cfg.subsystems, this.playerFaction)
-        : { reactor: 'harmonic_grid', engine: 'balanced', shield: 'phase_aegis', armor: 'standard' };
+        : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
       this.corvettePreset = cfg.corvettePreset || 'escort_flak';
       this.corvetteMounts = {};
       const srcMounts = cfg.corvetteMounts || HB.Data.cloneCorvettePresetMounts(this.corvettePreset);
@@ -6293,9 +6293,11 @@
         if (this.callbacks && this.callbacks.onPickPrimary) this.callbacks.onPickPrimary(safePrimary);
         if (this.callbacks && this.callbacks.onPickSecondary) this.callbacks.onPickSecondary(safeSecondary);
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (typeof this._syncWeaponSelectionUI === 'function') this._syncWeaponSelectionUI();
@@ -6308,9 +6310,11 @@
           this.callbacks.onUpdateCorvetteMounts(this.corvetteMounts, p.id);
         }
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (this.elCorvettePresetSelect) this.elCorvettePresetSelect.value = p.id;
@@ -6324,9 +6328,11 @@
           this.callbacks.onUpdateFrigateMounts(this.frigateMounts, p.id);
         }
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (this.elCorvettePresetSelect) this.elCorvettePresetSelect.value = p.id;
@@ -6340,9 +6346,11 @@
           this.callbacks.onUpdateDestroyerMounts(this.destroyerMounts, p.id);
         }
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (this.elCorvettePresetSelect) this.elCorvettePresetSelect.value = p.id;
@@ -6356,9 +6364,11 @@
           this.callbacks.onUpdateCruiserMounts(this.cruiserMounts, p.id);
         }
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (this.elCorvettePresetSelect) this.elCorvettePresetSelect.value = p.id;
@@ -6372,9 +6382,11 @@
           this.callbacks.onUpdateBomberMounts(HB.Data.cloneBomberPresetMounts(p.id), p.id);
         }
         if (p.subsystems) {
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, p.subsystems);
+          this.selectedSubsystems = HB.Data.normalizeSubsystems
+            ? HB.Data.normalizeSubsystems(Object.assign({}, this.selectedSubsystems, p.subsystems), this.playerFaction)
+            : Object.assign({}, this.selectedSubsystems, p.subsystems);
           if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem('reactor', this.selectedSubsystems.reactor, this.selectedSubsystems);
+            this.callbacks.onPickSubsystem('targeting', this.selectedSubsystems.targeting, this.selectedSubsystems);
           }
         }
         if (this.elCorvettePresetSelect) this.elCorvettePresetSelect.value = p.id;
@@ -6481,13 +6493,15 @@
       if (!box || !HB.Data || !HB.Data.SUBSYSTEMS) return;
       const hullId = this._getActivePlayerHullId();
       const shipDef = HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
-      const hasShield = !shipDef || shipDef.hasShield !== false;
       const hasTurrets =
         shipDef && HB.Data.shipHasTurrets ? HB.Data.shipHasTurrets(shipDef) : false;
       const slots = [];
-      if (hasShield) slots.push('shield');
-      slots.push('engine', 'armor');
       if (hasTurrets) slots.push('targeting');
+      box.classList.toggle('hidden', slots.length === 0);
+      if (slots.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
 
       const fid =
         (this.campaign && this.campaign.state && this.campaign.state.playerFaction) ||

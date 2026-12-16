@@ -233,11 +233,11 @@ SIM_JS = r"""
 }
 """
 
-CRUISER_PRESETS = ['line_breaker', 'photon_dreadnought', 'lance_command', 'siege_mortar']
+CRUISER_PRESETS = ['line_breaker', 'photon_flagship', 'lance_command', 'siege_mortar']
 DESTROYER_PRESETS = ['ghost_sub', 'rail_lancer', 'breach_hound', 'ion_stalker']
 FRIGATE_PRESETS = [
-    'broadside_brawler', 'siege_torp', 'lance_escort', 'twin_cannon_cruiser',
-    'howitzer_siege', 'rocket_flanker', 'plasma_corsair', 'thermal_cutter'
+    'broadside_brawler', 'lance_escort', 'siphon_fortress', 'siege_artillery',
+    'rocket_salvo_line', 'beam_guardian', 'tempo_cruiser', 'plasma_brawler'
 ]
 
 

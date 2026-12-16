@@ -645,8 +645,8 @@ def main():
             # ==================================================================
             print("\n=== SUITE 2: COMBAT FEEL & PACING BREAKDOWN ===")
             pacing_cases = [
-                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
-                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "howitzer_siege"}, 8),
+                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "siege_artillery"}, 8),
+                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "siege_artillery"}, 8),
                 ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},   8),
                 ("Cruiser 1v1 (AI vs AI)",       "normal",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
                 ("Cruiser 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
@@ -697,7 +697,7 @@ def main():
                 ("FaceTankRam (Frigate)",         "face_tank_ram",        {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 25.0, "max",  "Brain-dead W-key charge"),
                 ("CloakHitRun (Ghost Sub)",       "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
                 ("CloakHitRun (Rail Lancer)",     "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "rail_lancer"},       {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
-                ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "twin_cannon_cruiser"},8, 75.0,"info", "Sniper vs brawler (info)"),
+                ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "lance_escort"},      8, 75.0,"info", "Sniper vs brawler (info)"),
                 ("MaxRangeKiter (Cruiser)",       "max_range_kiter",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},   8, 75.0, "info", "Sniper vs torp (info)"),
                 ("ShieldEdgeTurner (Frigate)",    "shield_edge_turner",   {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "min",  "Skilled tactical human proxy"),
                 ("ShieldEdgeTurner (Cruiser)",    "shield_edge_turner",   {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "min",  "Skilled tactical human proxy"),

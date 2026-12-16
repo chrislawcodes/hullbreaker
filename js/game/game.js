@@ -296,7 +296,7 @@
       this.selectedSecondary = 'dumbfire_rocket';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(null, this.playerFaction)
-        : { reactor: 'harmonic_grid', engine: 'balanced', shield: 'phase_aegis', armor: 'standard' };
+        : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
       this.enemyPreset = 'random';
       this.enemyCorvettePreset = 'random';
       this.enemyFrigatePreset = 'random';

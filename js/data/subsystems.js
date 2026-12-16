@@ -4,11 +4,12 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   /**
-   * Layer 1 Ship Subsystems Registry (Plain-English Sidegrades).
-   * Four core slots x three meaningful options each — zero sci-fi jargon,
-   * every non-default option carries clear tactical pros and cons.
+   * Layer 1 Ship Subsystems Registry.
+   * Customizable Shield, Engine, and Armor sidegrades are intentionally locked to pure
+   * base hull baselines so ship classes and faction hulls remain cleanly balanced;
+   * Fire Control (`targeting`) remains customizable on turreted warships/bombers.
    */
-  const SUBSYSTEM_ORDER = ['shield', 'engine', 'armor', 'targeting'];
+  const SUBSYSTEM_ORDER = ['targeting'];
 
   const DEFAULT_SUBSYSTEMS = Object.freeze({
     shield: 'standard',
@@ -363,7 +364,12 @@
   function normalizeSubsystems(selection, factionId) {
     const src = selection && typeof selection === 'object' ? selection : {};
     const f = factionId && HB.Factions ? HB.Factions.getFaction(factionId) : null;
-    const out = {};
+    // Customizable armor, shield, and engine sidegrades are locked to pure base-hull baselines.
+    const out = {
+      shield: 'standard',
+      engine: 'balanced',
+      armor: 'standard'
+    };
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       const slot = SUBSYSTEMS[slotId];
@@ -382,7 +388,11 @@
   }
 
   function getRandomSubsystems(factionId) {
-    const out = {};
+    const out = {
+      shield: 'standard',
+      engine: 'balanced',
+      armor: 'standard'
+    };
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       const opts = getOptionsForFaction(slotId, factionId);

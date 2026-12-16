@@ -1008,10 +1008,10 @@
 
         const rapidShift = (this.shieldModeRapidWindow || 0) > 0;
         this.shieldMode = valid;
-        this.shieldModeShiftCooldown = 1.2;
-        this.highShieldWarmup = valid === 'high_shields' ? 1.25 : 0;
-        this.shieldModeReroutePause = rapidShift ? 1.1 : 0;
-        this.shieldModeRapidWindow = 2.6;
+        this.shieldModeShiftCooldown = 1.5;
+        this.highShieldWarmup = valid === 'high_shields' ? 1.5 : 0;
+        this.shieldModeReroutePause = rapidShift ? 1.8 : 0;
+        this.shieldModeRapidWindow = 3.8;
         this.shieldModePulseTimer = 0.50;
         this.shieldModePulseMode = valid;
         const cfg = this.getShieldModeConfig(valid);
@@ -1491,8 +1491,12 @@
 
       const hitX = hitInfo.x;
       const hitY = hitInfo.y;
-      const baseDamage = hitInfo.damage;
       const weapon = hitInfo.weapon;
+      const isSmallCraft =
+        this.def && (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber');
+      const antiSmallMult =
+        isSmallCraft && weapon && weapon.antiSmallDamageMult ? weapon.antiSmallDamageMult : 1.0;
+      const baseDamage = hitInfo.damage * antiSmallMult;
       const arc = this.classifyHitArc(hitX, hitY);
       const isContinuous = Boolean(hitInfo.continuous);
 
@@ -1526,7 +1530,8 @@
         if (isQuadUp) {
           const modeCfg = this.getShieldModeConfig();
           const ionBlocked = Boolean(weapon && weapon.isIon);
-          const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0);
+          const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.28 : 1.0;
+          const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0) * rerouteFragile;
 
           if (!hitInfo.suppressRipple) {
             const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);

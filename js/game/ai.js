@@ -414,8 +414,9 @@
         );
 
         const facingHitTimer = (qs.hitTimers && qs.hitTimers[facingKey]) || 0;
+        const farEngDist = s.def && s.def.shipClass === 'Cruiser' ? 1320 : 980;
         let desired = 'balanced';
-        if (forceOff || distance > 980) {
+        if (forceOff || distance > farEngDist) {
           desired = 'high_engines';
         } else if (facingDown && anyOtherHealthy && (this.flipCommitTimer || 0) > 1.0) {
           // Facing shield is DOWN mid-flip -> brief HIGH ENGINES burst to finish swinging a fresh shield in!
@@ -1115,15 +1116,15 @@
         } else if (w.id === 'multi_arc_cannon') {
           score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
         } else if (w.id === 'ballistic_stream') {
-          score = distance <= 560 ? 64 : 16;
+          score = distance <= 640 ? 52 : 16;
         } else if (w.id === 'shrapnel_cone') {
           score = distance <= 325 ? 86 : 8;
         } else if (w.id === 'dumbfire_rocket') {
-          score = distance > 150 && distance < 700 ? 58 : 16;
-          if (bypassingShieldArc) score += 18 * smartW;
+          score = distance > 150 && distance < 700 ? 64 : 16;
+          if (bypassingShieldArc) score += 10 * smartW;
         } else if (w.id === 'swarm_missile') {
-          score = distance > 240 && distance < 980 ? 68 : 22;
-          if (hittingFrontShield) score += 16 * smartW;
+          score = distance > 220 && distance < 980 ? 72 : 22;
+          if (hittingFrontShield) score += 12 * smartW;
         } else if (w.id === 'drift_mine') {
           const underCap = ownMines.count < (w.maxActiveMines || 3);
           score = distance <= 440 && underCap ? 52 : 6;
@@ -1152,14 +1153,20 @@
           if (bypassingShieldArc) score += 14 * smartW;
         } else if (w.id === 'heavy_rotary') {
           score = distance <= 720 ? 78 : 16;
+        } else if (w.id === 'airburst_howitzer') {
+          score = distance >= 180 && distance <= 900 ? 86 : 18;
+        } else if (w.mountSize === 'medium' || w.mountSize === 'large') {
+          score = distance <= (w.range || 800) * 0.94 ? 82 : 18;
+        } else {
+          score = distance <= (w.range || 650) * 0.94 ? 54 : 16;
         }
 
-        if (w.damageType === 'energy') {
-          if (hittingFrontShield) score += 34 * smartW;
-          else if (bypassingShieldArc) score -= 6 * smartW;
-        } else if (w.id !== 'swarm_missile' && w.id !== 'drift_mine') {
-          if (hittingFrontShield) score -= 24 * smartW;
-          else score += 28 * smartW;
+        if (w.isIon || w.isBreacher) {
+          if (hittingFrontShield) score -= 40 * smartW;
+          else score += 16 * smartW;
+        } else if (w.isShieldDisruptor) {
+          if (hittingFrontShield) score += 30 * smartW;
+          else score -= 35 * smartW;
         }
 
         if (w.fireMode === 'beam' || w.fireMode === 'tether') {
@@ -1264,7 +1271,7 @@
         : this._computeLeadPoint(target, prowLeadSpeed);
       if ((s.ecmJammedTimer || 0) > 0) {
         const jamAng = (s.animPhase || 0) * 3.7;
-        const jamDist = Math.min(200, distance * 0.22);
+        const jamDist = Math.min(130, distance * 0.135);
         s.controls.aimWorldX = turretLead.x + Math.cos(jamAng) * jamDist;
         s.controls.aimWorldY = turretLead.y + Math.sin(jamAng) * jamDist;
       } else {
@@ -1446,8 +1453,13 @@
           const radSpd = (rvx * dx + rvy * dy) * invD; // + closing, - drifting away
           if (distance > effPreferredRange * 1.45 && radSpd < 15) {
             const wantSpd = (s.def.maxCruiseSpeed || 200) * 0.92;
-            const bvx = dx * invD * wantSpd - rvx * 0.72;
-            const bvy = dy * invD * wantSpd - rvy * 0.72;
+            const rX = dx * invD;
+            const rY = dy * invD;
+            const perpX = -rY;
+            const perpY = rX;
+            const latSpd = rvx * perpX + rvy * perpY;
+            const bvx = rX * wantSpd - perpX * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
+            const bvy = rY * wantSpd - perpY * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
             if (Math.hypot(bvx, bvy) > 12) {
               desiredAngle = Math.atan2(bvy, bvx);
             }
@@ -1599,9 +1611,9 @@
                 : w.fireMode === 'arc'
                   ? 0.48
                   : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
-                    ? 0.15
+                    ? 0.19
                     : w.id === 'railgun' || w.id === 'particle_lance'
-                      ? 0.14
+                      ? 0.19
                       : 0.24;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
@@ -1679,7 +1691,7 @@
         : this._computeLeadPoint(target, leadSpeed);
       if ((s.ecmJammedTimer || 0) > 0) {
         const jamAng = (s.animPhase || 0) * 3.7;
-        const jamDist = Math.min(220, distance * 0.22);
+        const jamDist = Math.min(135, distance * 0.135);
         s.controls.aimWorldX = aimPt.x + Math.cos(jamAng) * jamDist;
         s.controls.aimWorldY = aimPt.y + Math.sin(jamAng) * jamDist;
       } else {
@@ -1832,8 +1844,11 @@
             thrust = 0.88;
           } else {
             const wantSpd = cruiseSpd * 0.92;
-            const bvx = rX * wantSpd - rvx * 0.58;
-            const bvy = rY * wantSpd - rvy * 0.58;
+            const perpX = -rY;
+            const perpY = rX;
+            const latSpd = rvx * perpX + rvy * perpY;
+            const bvx = rX * wantSpd - perpX * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
+            const bvy = rY * wantSpd - perpY * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
             desiredAngle =
               Math.hypot(bvx, bvy) > 12
                 ? Math.atan2(bvy, bvx)
@@ -1962,9 +1977,9 @@
                       w.id === 'railgun' ||
                       w.id === 'mass_driver' ||
                       w.id === 'heavy_lance'
-                    ? 0.115
+                    ? 0.185
                     : w.fireMode === 'beam'
-                      ? 0.15
+                      ? 0.19
                       : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
                         ? 0.28
                         : 0.24;
@@ -2975,17 +2990,27 @@
 
             if (aimErr <= aimTolerance && distance <= maxFireDist + target.body.radius && readyToAttack) {
               triggerSlot(chosenSlotIdx);
-              // Lv 8–10 Aces chain dual-weapon alpha salvos at progressively lower reactor thresholds
+              // Lv 8–10 Aces chain dual-weapon alpha salvos; all skill levels dual-fire twin rapid direct guns (e.g. Plasma + Autocannon)
               const dualMin = this.skill && this.skill.dualSalvoMinEnergy ? this.skill.dualSalvoMinEnergy : 0;
-              if (dualMin > 0 && s.energy > s.maxEnergy * dualMin && s.weapons.length >= 2) {
+              if (s.weapons.length >= 2) {
                 const otherIdx = chosenSlotIdx === 0 ? 1 : 0;
                 const otherSlot = s.weapons[otherIdx];
+                const isRapidDirectPair = Boolean(
+                  otherSlot &&
+                    otherSlot.def &&
+                    otherSlot.def.zeroEnergy &&
+                    !otherSlot.def.isMine &&
+                    otherSlot.def.fireMode === 'projectile' &&
+                    (otherSlot.def.cooldown || 9) <= 1.60
+                );
+                const allowDual = isRapidDirectPair || (dualMin > 0 && s.energy > s.maxEnergy * dualMin);
                 if (
+                  allowDual &&
                   otherSlot &&
                   otherSlot.controlGroup !== 'auto' &&
                   !otherSlot.def.isMine &&
-                  distance <= otherSlot.def.range * 0.88 + target.body.radius &&
-                  this._isSlotReady(otherIdx, this.skill.apexDuelist ? 14 : 22) &&
+                  distance <= otherSlot.def.range * 0.92 + target.body.radius &&
+                  this._isSlotReady(otherIdx, this.skill && this.skill.apexDuelist ? 14 : 22) &&
                   aimErr <= Math.min(0.28, aimTolerance * 1.2)
                 ) {
                   triggerSlot(otherIdx);

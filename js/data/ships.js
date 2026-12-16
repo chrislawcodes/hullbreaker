@@ -106,7 +106,8 @@
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 350,
+      maxHull: 425,
+      weaponCooldownMult: 1.82,
       maxEnergy: 145,
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
@@ -193,23 +194,24 @@
       name: 'Vanguard MK-I',
       shipClass: 'Corvette',
 
-      // 3x Fighter linear scale, heavy escort warship momentum
+      // 3x Fighter linear scale, nimble 3pt escort warship (3 Corvettes ≈ 1 Frigate ≈ 9 Fighters)
       scale: 3.0,
       radius: 56,
       mass: 480,
 
-      // Survival & 4-Quadrant Shields (Weaker shields/armor for crisp breaches + solid inner hull)
-      maxHull: 700,
+      // Survival & 4-Quadrant Shields (Sized strictly for 3pt escort parity vs Fighters, Bombers & Frigates)
+      maxHull: 340,
+      weaponCooldownMult: 1.78,
       directionalArmor: {
-        front: 85,
-        left: 65,
-        right: 65,
-        rear: 50,
-        armorRating: 9,
+        front: 40,
+        left: 30,
+        right: 30,
+        rear: 21,
+        armorRating: 6,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 55,
-        engineDisableThreshold: 65,
+        mountDisableThreshold: 36,
+        engineDisableThreshold: 42,
         rebootDelay: 2.5,
         rebootDuration: 45.0
       },
@@ -218,11 +220,11 @@
       energyRegenDelay: 0.38,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 105,
-        left: 85,
-        right: 85,
-        rear: 60,
-        rechargePoolPerSec: 11,
+        front: 45,
+        left: 34,
+        right: 34,
+        rear: 23,
+        rechargePoolPerSec: 5.0,
         downDuration: 5.5,
         highEnginesSpeedMult: 1.30
       },
@@ -380,14 +382,15 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (Weaker shields/armor for crisp breaches + ~2-min hull staying power)
-      maxHull: 1260,
+      // Survival & 4-Quadrant Shields (9pt Line Frigate: crisp breaches + ~2-min hull staying power)
+      maxHull: 1650,
+      weaponCooldownMult: 0.92,
       directionalArmor: {
-        front: 110,
-        left: 90,
-        right: 90,
-        rear: 60,
-        armorRating: 14,
+        front: 136,
+        left: 112,
+        right: 112,
+        rear: 76,
+        armorRating: 15,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 80,
@@ -400,11 +403,11 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 155,
-        left: 130,
-        right: 130,
-        rear: 85,
-        rechargePoolPerSec: 18,
+        front: 192,
+        left: 165,
+        right: 165,
+        rear: 108,
+        rechargePoolPerSec: 18.0,
         downDuration: 5.5,
         highEnginesSpeedMult: 1.30
       },
@@ -610,14 +613,14 @@
       mass: 2150,
 
       // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: sleek glass-hunter between Frigate & Cruiser)
-      maxHull: 1680,
-      weaponCooldownMult: 0.92,
+      maxHull: 2480,
+      weaponCooldownMult: 0.82,
       directionalArmor: {
-        front: 175,
-        left: 130,
-        right: 130,
-        rear: 90,
-        armorRating: 19,
+        front: 225,
+        left: 178,
+        right: 178,
+        rear: 120,
+        armorRating: 22,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
         mountDisableThreshold: 120,
@@ -630,11 +633,11 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 4.8,
       quadShields: {
-        front: 285,
-        left: 215,
-        right: 215,
-        rear: 145,
-        rechargePoolPerSec: 32,
+        front: 345,
+        left: 270,
+        right: 270,
+        rear: 182,
+        rechargePoolPerSec: 38,
         downDuration: 4.8,
         highEnginesSpeedMult: 1.34
       },
@@ -838,14 +841,14 @@
       mass: 4100,
 
       // Survival & 4-Quadrant Shields (27pt Capital Scale: crisp breaches + ~2-min wounded-warship duels & 1v3 parity)
-      maxHull: 3150,
-      weaponCooldownMult: 0.88,
+      maxHull: 5100,
+      weaponCooldownMult: 0.76,
       directionalArmor: {
-        front: 245,
-        left: 205,
-        right: 205,
-        rear: 140,
-        armorRating: 24,
+        front: 325,
+        left: 275,
+        right: 275,
+        rear: 185,
+        armorRating: 28,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 195,
@@ -858,11 +861,11 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 375,
-        left: 325,
-        right: 325,
-        rear: 215,
-        rechargePoolPerSec: 40,
+        front: 410,
+        left: 360,
+        right: 360,
+        rear: 235,
+        rechargePoolPerSec: 38,
         downDuration: 6.0,
         highEnginesSpeedMult: 1.28
       },
@@ -1560,9 +1563,9 @@
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
       role: 'Anti-Escort',
-      summary: 'Plasma Pulse (LMB) · Autocannon (RMB Rapid) · Sustained dogfighter vs. fighters & escorts',
-      primary: 'plasma_cannon',
-      secondary: 'ballistic_stream',
+      summary: 'Autocannon (LMB Rapid) · 4x Swarm Missiles (RMB Homing) · Missile-sweeping escort & fighter hunter',
+      primary: 'ballistic_stream',
+      secondary: 'swarm_missile',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     },
     ion_disruptor: {
@@ -1594,9 +1597,9 @@
       id: 'shield_breaker',
       label: 'AIRBURST STRIKER',
       role: 'Area Siege',
-      summary: 'Energy Orb nose (LMB) · Airburst Howitzer bay (RMB) · Auto PD tail',
+      summary: 'Plasma Cannon nose (LMB) · Airburst Howitzer bay (RMB) · Auto PD tail',
       mounts: {
-        nose_gun: { weaponId: 'energy_orb', group: 'primary' },
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'airburst_howitzer', group: 'secondary' },
         tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
       },
@@ -1606,9 +1609,9 @@
       id: 'salvo_carpet',
       label: 'MLRS RAIDER',
       role: 'Convoy Raider',
-      summary: 'Plasma Cannon nose (LMB) · 8x Tracking MLRS bay (RMB) · Auto Shrapnel tail PD',
+      summary: 'Energy Orb nose (LMB) · 8x Tracking MLRS bay (RMB) · Auto Shrapnel tail PD',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
+        nose_gun: { weaponId: 'energy_orb', group: 'primary' },
         strike_bay: { weaponId: 'mlrs_barrage', group: 'secondary' },
         tail_gunner: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
@@ -1618,9 +1621,9 @@
       id: 'rail_breacher',
       label: 'RAIL BREACHER',
       role: 'Stand-Off Strike',
-      summary: 'Plasma Cannon nose (LMB) · Piercing Railgun bay (RMB) · Auto PD tail',
+      summary: 'Salvo Rockets nose (LMB) · Piercing Railgun bay (RMB) · Auto PD tail',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
+        nose_gun: { weaponId: 'dumbfire_rocket', group: 'primary' },
         strike_bay: { weaponId: 'railgun', group: 'secondary' },
         tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
       },
