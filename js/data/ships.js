@@ -198,13 +198,13 @@
       radius: 56,
       mass: 480,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 660 + 165 Front Armor, AR 12 — tuned for ~2m duels)
+      // Survival & 4-Quadrant Shields (Inner Hull 660 + 120 Front Armor, AR 12 — crisp armor breach feel)
       maxHull: 660,
       directionalArmor: {
-        front: 165,
-        left: 135,
-        right: 135,
-        rear: 100,
+        front: 120,
+        left: 95,
+        right: 95,
+        rear: 70,
         armorRating: 12,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
@@ -380,18 +380,18 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 960 + 250 Front Armor, AR 22 — tuned for ~2m broadside duels)
+      // Survival & 4-Quadrant Shields (Inner Hull 960 + 165 Front Armor, AR 20 — punchy broadside breaches)
       maxHull: 960,
       directionalArmor: {
-        front: 250,
-        left: 210,
-        right: 210,
-        rear: 160,
-        armorRating: 22,
+        front: 165,
+        left: 135,
+        right: 135,
+        rear: 95,
+        armorRating: 20,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 110,
-        engineDisableThreshold: 125,
+        mountDisableThreshold: 95,
+        engineDisableThreshold: 110,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -419,10 +419,10 @@
       maxBoostSpeed: 280,
       overspeedDrag: 2.2,
 
-      // Rotational weight & turn cap
-      turnAccel: 4.0,
-      maxTurnRate: 0.9,
-      angularDrag: 4.4,
+      // Deliberate naval warship turning weight (prevents spin-in-place circle strafing!)
+      turnAccel: 2.55,
+      maxTurnRate: 0.64,
+      angularDrag: 3.4,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -599,59 +599,287 @@
       subParts: []
     },
 
+    destroyer_mk1: {
+      id: 'destroyer_mk1',
+      name: 'Valkyrie Destroyer',
+      shipClass: 'Destroyer',
+
+      // ~1.18x Frigate length, sleek narrow-beam twin-prow capital hunter (18pt ≈ 2 Frigates)
+      scale: 7.1,
+      radius: 120,
+      mass: 2150,
+
+      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: stout Fore prow shields/glacis, rapid autoloaders)
+      maxHull: 2300,
+      weaponCooldownMult: 0.81,
+      directionalArmor: {
+        front: 300,
+        left: 220,
+        right: 220,
+        rear: 150,
+        armorRating: 30,
+        frontHalfDeg: 40,
+        rearHalfDeg: 35,
+        mountDisableThreshold: 165,
+        engineDisableThreshold: 180,
+        rebootDelay: 2.5,
+        rebootDuration: 60.0
+      },
+      maxEnergy: 380,
+      energyRegenPerSec: 68,
+      energyRegenDelay: 0.35,
+      shieldHitRegenDelay: 4.8,
+      quadShields: {
+        front: 515,
+        left: 375,
+        right: 375,
+        rear: 255,
+        rechargePoolPerSec: 58,
+        downDuration: 4.5,
+        highEnginesSpeedMult: 1.34
+      },
+
+      // Fast aggressive hunter-killer propulsion (faster & snappier than broadside Frigates)
+      thrustForce: 325000,
+      retroForce: 245000,
+      boostForce: 620000,
+      boostEnergyPerSec: 38,
+      linearDrag: 0.30,
+      maxCruiseSpeed: 196,
+      maxBoostSpeed: 295,
+      overspeedDrag: 2.35,
+
+      // Crisp bow-on prow tracking authority (noticeably nimbler than broadside Frigates)
+      turnAccel: 3.6,
+      maxTurnRate: 0.92,
+      angularDrag: 3.5,
+
+      // Directional Shield Geometry
+      frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
+      shieldRadius: 162,
+      shieldUpkeepPerSec: 20,
+      shieldEnergyPerDamage: 0.85,
+      shieldMinActivateEnergy: 76,
+
+      hardpoints: [],
+
+      // 9 Twin-Prow Stealth Hunter Mounts:
+      // - 2x Medium (M) Paired Forward Spinal Batteries (LMB, 78 deg prow cone)
+      // - 1x Medium (M) Dorsal Tactical Bay (RMB: Cloak Field / Breacher / Shield Disruptor / Ion / MLRS)
+      // - 2x Medium (M) Wing-Flank Steady Secondaries (STEADY) + 4x Small (S) PD Ring (AUTO)
+      mounts: [
+        {
+          id: 'prow_port',
+          label: 'PORT PROW BATTERY',
+          x: 68,
+          y: -22,
+          kind: 'turret',
+          mountStyle: 'prow_heavy',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 78 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          pairId: 'prow_stbd',
+          defaultWeapon: 'siege_torpedo',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'prow_stbd',
+          label: 'STBD PROW BATTERY',
+          x: 68,
+          y: 22,
+          kind: 'turret',
+          mountStyle: 'prow_heavy',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 78 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          pairId: 'prow_port',
+          defaultWeapon: 'siege_torpedo',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'dorsal_mid',
+          label: 'STEALTH / TACTICAL BAY',
+          x: 6,
+          y: 0,
+          kind: 'turret',
+          mountStyle: 'tactical_bay',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.9,
+          defaultWeapon: 'cloak_field',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'steady_port',
+          label: 'PORT WING SECONDARY',
+          x: 16,
+          y: -46,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'left',
+          arcCenter: -48 * HB.Math.DEG_TO_RAD,
+          arcWidth: 118 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.8,
+          pairId: 'steady_stbd',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'steady'
+        },
+        {
+          id: 'steady_stbd',
+          label: 'STBD WING SECONDARY',
+          x: 16,
+          y: 46,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'right',
+          arcCenter: 48 * HB.Math.DEG_TO_RAD,
+          arcWidth: 118 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.8,
+          pairId: 'steady_port',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'steady'
+        },
+        {
+          id: 'pd_bow_port',
+          label: 'FORE PORT PD',
+          x: 56,
+          y: -34,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: -58 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.9,
+          pairId: 'pd_bow_stbd',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_bow_stbd',
+          label: 'FORE STBD PD',
+          x: 56,
+          y: 34,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: 58 * HB.Math.DEG_TO_RAD,
+          arcWidth: 130 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.9,
+          pairId: 'pd_bow_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_port',
+          label: 'AFT PORT PD',
+          x: -58,
+          y: -36,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'left',
+          arcCenter: -124 * HB.Math.DEG_TO_RAD,
+          arcWidth: 135 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.9,
+          pairId: 'pd_aft_stbd',
+          defaultWeapon: 'shrapnel_cone',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'pd_aft_stbd',
+          label: 'AFT STBD PD',
+          x: -58,
+          y: 36,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'right',
+          arcCenter: 124 * HB.Math.DEG_TO_RAD,
+          arcWidth: 135 * HB.Math.DEG_TO_RAD,
+          turnRate: 4.9,
+          pairId: 'pd_aft_port',
+          defaultWeapon: 'shrapnel_cone',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: [
+        'siege_torpedo',
+        'siege_torpedo',
+        'cloak_field',
+        'plasma_battery',
+        'plasma_battery',
+        'ballistic_stream',
+        'ballistic_stream',
+        'shrapnel_cone',
+        'shrapnel_cone'
+      ],
+
+      subParts: []
+    },
+
     cruiser_mk1: {
       id: 'cruiser_mk1',
       name: 'Sovereign Cruiser',
       shipClass: 'Cruiser',
 
-      // ~1.47x Frigate linear scale = 8.8x Fighter; capital line ship (~1 Cruiser ≈ 2 Frigates)
+      // ~1.47x Frigate linear scale = 8.8x Fighter; 27pt capital line ship (1 Cruiser ≈ 3 Frigates)
       scale: 8.8,
       radius: 154,
-      mass: 3800,
+      mass: 4100,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 2100 + 440 Front Armor, AR 34 — balanced for ~2m duels & 1 Cruiser ≈ 2 Frigates)
-      maxHull: 2100,
+      // Survival & 4-Quadrant Shields (27pt Capital Scale: equal-faction 50/50 vs 3 Frigates, punchy ~75-90s Cruiser 1v1)
+      maxHull: 2450,
       directionalArmor: {
-        front: 440,
-        left: 370,
-        right: 370,
-        rear: 250,
-        armorRating: 34,
+        front: 325,
+        left: 270,
+        right: 270,
+        rear: 185,
+        armorRating: 35,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 210,
-        engineDisableThreshold: 230,
+        mountDisableThreshold: 195,
+        engineDisableThreshold: 220,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
-      maxEnergy: 520,
-      energyRegenPerSec: 86,
+      maxEnergy: 580,
+      energyRegenPerSec: 94,
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 385,
-        left: 330,
-        right: 330,
-        rear: 220,
-        rechargePoolPerSec: 42,
-        downDuration: 6.0,
+        front: 475,
+        left: 410,
+        right: 410,
+        rear: 275,
+        rechargePoolPerSec: 50,
+        downDuration: 6.2,
         highEnginesSpeedMult: 1.28
       },
 
       // Heavy force-based capital thruster profile (a = F / m)
-      thrustForce: 390000,
-      retroForce: 290000,
-      boostForce: 700000,
+      thrustForce: 420000,
+      retroForce: 310000,
+      boostForce: 750000,
       boostEnergyPerSec: 46,
       linearDrag: 0.27,
       maxCruiseSpeed: 146,
       maxBoostSpeed: 222,
       overspeedDrag: 2.2,
 
-      // Deliberate capital turn authority
-      turnAccel: 2.85,
-      maxTurnRate: 0.68,
-      angularDrag: 3.4,
+      // Heavy deliberate capital turn authority
+      turnAccel: 1.95,
+      maxTurnRate: 0.48,
+      angularDrag: 2.9,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -1671,6 +1899,82 @@
     }
   };
 
+  /** Ready-to-fly Destroyer Blueprint Presets (LMB = Twin Forward Prow M Batteries · RMB = Cloak / Tactical Bay · STEADY = 2x Wing M · AUTO = 4x PD) */
+  const DESTROYER_PRESETS = {
+    ghost_sub: {
+      id: 'ghost_sub',
+      label: 'GHOST SUB',
+      role: 'Stealth Torp',
+      summary: 'Twin Thermite Torpedoes (LMB) · Cloak Field (RMB) · Twin Plasma Batteries · 4x PD',
+      mounts: {
+        prow_port: { weaponId: 'siege_torpedo', group: 'primary' },
+        prow_stbd: { weaponId: 'siege_torpedo', group: 'primary' },
+        dorsal_mid: { weaponId: 'cloak_field', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+    },
+    rail_lancer: {
+      id: 'rail_lancer',
+      label: 'RAIL LANCER',
+      role: 'Stealth Sniper',
+      summary: 'Twin Railguns (LMB) · Cloak Field (RMB) · Twin Plasma Batteries · 4x PD',
+      mounts: {
+        prow_port: { weaponId: 'railgun', group: 'primary' },
+        prow_stbd: { weaponId: 'railgun', group: 'primary' },
+        dorsal_mid: { weaponId: 'cloak_field', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+    },
+    breach_hound: {
+      id: 'breach_hound',
+      label: 'BREACH HOUND',
+      role: 'Prow Brawler',
+      summary: 'Twin Cannons x2 (LMB) · Breacher Pod (RMB) · Twin Heavy Rotaries · 4x PD',
+      mounts: {
+        prow_port: { weaponId: 'twin_cannon', group: 'primary' },
+        prow_stbd: { weaponId: 'twin_cannon', group: 'primary' },
+        dorsal_mid: { weaponId: 'breacher_pod', group: 'secondary' },
+        steady_port: { weaponId: 'heavy_rotary', group: 'steady' },
+        steady_stbd: { weaponId: 'heavy_rotary', group: 'steady' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'focused', armor: 'standard' }
+    },
+    ion_stalker: {
+      id: 'ion_stalker',
+      label: 'ION STALKER',
+      role: 'Shield Striker',
+      summary: 'Twin Plasma Bolts (LMB) · Shield Disruptor (RMB) · Twin Plasma Batteries · 4x PD',
+      mounts: {
+        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        dorsal_mid: { weaponId: 'shield_disruptor', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+    }
+  };
+
   /** Ready-to-fly Cruiser Blueprint Presets (LMB = 2x Large Broadsides · RMB = Large Tactical Bay · STEADY = 2x M Secondaries · AUTO = Flak + 6x PD) */
   const CRUISER_PRESETS = {
     line_breaker: {
@@ -1719,20 +2023,20 @@
       id: 'lance_command',
       label: 'LANCE COMMAND',
       role: 'Beam Sovereign',
-      summary: 'Broadside Heavy Lances (LMB) · Repulsor Wave (RMB) · Twin Cutting Beams · Flak + 6x PD',
+      summary: 'Broadside Heavy Lances (LMB) · Repulsor Wave (RMB) · Twin Plasma Batteries · Flak + 6x PD',
       mounts: {
         broad_port: { weaponId: 'heavy_lance', group: 'primary' },
         broad_stbd: { weaponId: 'heavy_lance', group: 'primary' },
         dorsal_mid: { weaponId: 'repulsor_cone', group: 'secondary' },
-        steady_port: { weaponId: 'channeled_laser', group: 'steady' },
-        steady_stbd: { weaponId: 'channeled_laser', group: 'steady' },
+        steady_port: { weaponId: 'plasma_battery', group: 'steady' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'steady' },
         flak_aft: { weaponId: 'flak_cannon', group: 'auto' },
         pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_mid_port: { weaponId: 'ballistic_stream', group: 'auto' },
         pd_mid_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     },
@@ -1787,6 +2091,17 @@
 
   function cloneFrigatePresetMounts(presetId) {
     const preset = FRIGATE_PRESETS[presetId] || FRIGATE_PRESETS.broadside_brawler;
+    const out = {};
+    const keys = Object.keys(preset.mounts);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      out[k] = Object.assign({}, preset.mounts[k]);
+    }
+    return out;
+  }
+
+  function cloneDestroyerPresetMounts(presetId) {
+    const preset = DESTROYER_PRESETS[presetId] || DESTROYER_PRESETS.ghost_sub;
     const out = {};
     const keys = Object.keys(preset.mounts);
     for (let i = 0; i < keys.length; i++) {
@@ -2005,11 +2320,13 @@
   HB.Data.BOMBER_PRESETS = BOMBER_PRESETS;
   HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
   HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
+  HB.Data.DESTROYER_PRESETS = DESTROYER_PRESETS;
   HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
   HB.Data.getShipDef = getShipDef;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;
+  HB.Data.cloneDestroyerPresetMounts = cloneDestroyerPresetMounts;
   HB.Data.cloneCruiserPresetMounts = cloneCruiserPresetMounts;
   HB.Data.buildEffectiveShipDef = buildEffectiveShipDef;
 })(window);

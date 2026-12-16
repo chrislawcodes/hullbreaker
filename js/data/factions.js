@@ -40,6 +40,7 @@
         bomber_mk1: 'Harrier',
         corvette_mk1: 'Vanguard',
         frigate_mk1: 'Aegis',
+        destroyer_mk1: 'Valkyrie',
         cruiser_mk1: 'Sovereign',
         freighter_mk1: 'Osteron Skimmer',
         orbital_base_mk1: 'Treaty Relay Bastion'
@@ -86,6 +87,7 @@
           'plasma_bolt',
           'particle_lance',
           'airburst_howitzer',
+          'cloak_field',
           'mlrs_barrage',
           'shield_disruptor',
           'siphon_tether',
@@ -120,6 +122,17 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'ballistic_stream', group: 'auto' }
+        },
+        destroyer_mk1: {
+          prow_port: { weapon: 'railgun', group: 'primary' },
+          prow_stbd: { weapon: 'railgun', group: 'primary' },
+          dorsal_mid: { weapon: 'cloak_field', group: 'secondary' },
+          steady_port: { weapon: 'plasma_battery', group: 'steady' },
+          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'mass_driver', group: 'primary' },
@@ -163,6 +176,7 @@
         bomber_mk1: 'Halberd',
         corvette_mk1: 'Signet',
         frigate_mk1: 'Regent',
+        destroyer_mk1: 'Vindicator',
         cruiser_mk1: 'Imperator',
         freighter_mk1: 'Concord Bulk Ore',
         orbital_base_mk1: 'Cinder Bastion'
@@ -209,6 +223,7 @@
           'siege_torpedo',
           'particle_lance',
           'plasma_bolt',
+          'cloak_field',
           'flanker_missiles',
           'breacher_pod',
           'siphon_tether',
@@ -243,6 +258,17 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        destroyer_mk1: {
+          prow_port: { weapon: 'siege_torpedo', group: 'primary' },
+          prow_stbd: { weapon: 'siege_torpedo', group: 'primary' },
+          dorsal_mid: { weapon: 'cloak_field', group: 'secondary' },
+          steady_port: { weapon: 'channeled_laser', group: 'steady' },
+          steady_stbd: { weapon: 'channeled_laser', group: 'steady' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'heavy_lance', group: 'primary' },
@@ -286,6 +312,7 @@
         bomber_mk1: 'Brimstone',
         corvette_mk1: 'Mule-Rig',
         frigate_mk1: 'Ironclad',
+        destroyer_mk1: 'Corsair',
         cruiser_mk1: 'Foundry',
         freighter_mk1: 'Stillwater Hauler',
         orbital_base_mk1: 'Pier Zero Redoubt'
@@ -333,6 +360,7 @@
           'siege_torpedo',
           'rocket_salvo',
           'plasma_jet',
+          'cloak_field',
           'mlrs_barrage',
           'breacher_pod',
           'mine_launcher',
@@ -367,6 +395,17 @@
           pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
           pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        destroyer_mk1: {
+          prow_port: { weapon: 'twin_cannon', group: 'primary' },
+          prow_stbd: { weapon: 'twin_cannon', group: 'primary' },
+          dorsal_mid: { weapon: 'cloak_field', group: 'secondary' },
+          steady_port: { weapon: 'heavy_rotary', group: 'steady' },
+          steady_stbd: { weapon: 'heavy_rotary', group: 'steady' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'photon_torpedo', group: 'primary' },
@@ -410,6 +449,7 @@
         bomber_mk1: 'Driller',
         corvette_mk1: 'Hearth Picket',
         frigate_mk1: 'Dusk Gun-Barge',
+        destroyer_mk1: 'Tempest',
         cruiser_mk1: 'Bulwark',
         freighter_mk1: 'Hearth Grain Tender',
         orbital_base_mk1: 'Union Defense Platform'
@@ -456,6 +496,7 @@
           'airburst_howitzer',
           'rocket_salvo',
           'siege_torpedo',
+          'cloak_field',
           'mlrs_barrage',
           'mine_launcher',
           'flechette_cannon',
@@ -490,6 +531,17 @@
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_stern: { weapon: 'shrapnel_cone', group: 'auto' }
+        },
+        destroyer_mk1: {
+          prow_port: { weapon: 'siege_torpedo', group: 'primary' },
+          prow_stbd: { weapon: 'siege_torpedo', group: 'primary' },
+          dorsal_mid: { weapon: 'cloak_field', group: 'secondary' },
+          steady_port: { weapon: 'plasma_battery', group: 'steady' },
+          steady_stbd: { weapon: 'plasma_battery', group: 'steady' },
+          pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
+          pd_aft_port: { weapon: 'shrapnel_cone', group: 'auto' },
+          pd_aft_stbd: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'plasma_mortar', group: 'primary' },

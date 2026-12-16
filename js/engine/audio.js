@@ -1721,7 +1721,11 @@
       m.sensorHintHeat = 1.0;
 
       const isCapital =
-        shipClass === 'Cruiser' || shipClass === 'Frigate' || shipClass === 'Corvette' || shipClass === 'Bastion';
+        shipClass === 'Cruiser' ||
+        shipClass === 'Destroyer' ||
+        shipClass === 'Frigate' ||
+        shipClass === 'Corvette' ||
+        shipClass === 'Bastion';
       // Glassy Homeworld sonar bell (D5 -> A5) + deep resonant bowed cello swell
       this._musicPluck(isCapital ? 587.33 : 880.0, now, 2.2, 0.11);
       this._musicPluck(isCapital ? 880.0 : 1174.66, now + 0.18, 2.0, 0.075);
@@ -1732,6 +1736,40 @@
         shipClass === 'Cruiser' ? 0.18 : isCapital ? 0.15 : 0.10,
         560
       );
+    }
+
+    /** Stealth Cloak Field engage / decloak crystalline phase-shift shimmer */
+    playCloakToggle(engaging, worldX, worldY, camera) {
+      if (!this.ready || this.muted) return;
+      const att = this._spatialAttenuation(worldX, worldY, camera);
+      if (att <= 0.02) return;
+      const now = this.ctx.currentTime;
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o1.type = 'sine';
+      o2.type = 'triangle';
+      if (engaging) {
+        o1.frequency.setValueAtTime(520, now);
+        o1.frequency.exponentialRampToValueAtTime(165, now + 0.42);
+        o2.frequency.setValueAtTime(780, now);
+        o2.frequency.exponentialRampToValueAtTime(248, now + 0.42);
+      } else {
+        o1.frequency.setValueAtTime(175, now);
+        o1.frequency.exponentialRampToValueAtTime(620, now + 0.34);
+        o2.frequency.setValueAtTime(260, now);
+        o2.frequency.exponentialRampToValueAtTime(930, now + 0.34);
+      }
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.18 * att, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (engaging ? 0.46 : 0.38));
+      o1.connect(g);
+      o2.connect(g);
+      g.connect(this.masterGain);
+      o1.start(now);
+      o2.start(now);
+      o1.stop(now + 0.48);
+      o2.stop(now + 0.48);
     }
 
     /** Capital ECM Countermeasure Pulse: sweeping resonant electromagnetic warble + static burst */
@@ -2105,9 +2143,11 @@
             const clsW =
               sh.def && sh.def.shipClass === 'Cruiser'
                 ? 1.45
-                : sh.def && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')
-                  ? 1.0
-                  : 0.42;
+                : sh.def && sh.def.shipClass === 'Destroyer'
+                  ? 1.18
+                  : sh.def && (sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')
+                    ? 1.0
+                    : 0.42;
             nearbyWeight += clsW * HB.Math.clamp(1 - (d - 450) / 1300, 0.25, 1.0);
           }
 
@@ -2120,7 +2160,10 @@
           if (
             sh.detectedByPlayer &&
             sh.def &&
-            (sh.def.shipClass === 'Cruiser' || sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')
+            (sh.def.shipClass === 'Cruiser' ||
+              sh.def.shipClass === 'Destroyer' ||
+              sh.def.shipClass === 'Frigate' ||
+              sh.def.shipClass === 'Corvette')
           ) {
             if (sh.hull / Math.max(1, sh.maxHull) < 0.38) {
               shieldsDownPressure = Math.max(shieldsDownPressure, 0.65);

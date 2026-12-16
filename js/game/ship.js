@@ -290,6 +290,14 @@
       this.pendingEcmDischarges = [];
       this.ecmJammedTimer = 0;
       this.ecmPulseAnimTimer = 0;
+      this.cloaked = false;
+      this.cloakTimer = 0;
+      this.cloakMaxDuration = 6.5;
+      this.cloakAlpha = 1.0;
+      this.cloakRevealTimer = 0;
+      this.cloakShieldLockTimer = 0;
+      this.cloakSlotIndex = -1;
+      this.pendingCloakEvents = [];
       this.mineDeploySide = 1;
 
       // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
@@ -666,7 +674,7 @@
       if (this.runningHot && !this.overheated && this.reactorHot && this.reactorHot.hotFireRateBonus) {
         rof *= 1 + this.reactorHot.hotFireRateBonus;
       }
-      const baseMult = 1 / Math.max(rof, 0.25);
+      const baseMult = (1 / Math.max(rof, 0.25)) * (this.def.weaponCooldownMult || 1.0);
       return this.overheated ? baseMult * 1.40 : baseMult;
     }
 
@@ -690,6 +698,7 @@
 
     isShieldUpOnArc(arcKey) {
       if (this.def.hasShield === false) return false;
+      if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) return false;
       if (this.hasQuadShields && this.shields) {
         return Boolean((this.shields[arcKey] || 0) > 0 && (this.shields.downTimers[arcKey] || 0) <= 0);
       }
@@ -698,6 +707,7 @@
 
     isShieldUpFacingPoint(worldX, worldY) {
       if (this.def.hasShield === false) return false;
+      if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) return false;
       if (this.hasQuadShields && this.shields) {
         const k = this.classifyArmorArc(worldX, worldY);
         return this.isShieldUpOnArc(k);
@@ -710,6 +720,10 @@
       const s = this.shields;
       this.maxEnergy = s.maxFront + s.maxLeft + s.maxRight + s.maxRear;
       this.energy = s.front + s.left + s.right + s.rear;
+      if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) {
+        this.shieldActive = false;
+        return;
+      }
       this.shieldActive =
         (s.front > 0 && s.downTimers.front <= 0) ||
         (s.left > 0 && s.downTimers.left <= 0) ||
@@ -717,8 +731,110 @@
         (s.rear > 0 && s.downTimers.rear <= 0);
     }
 
+    isCloakedFrom(observerTeam) {
+      if (!this.cloaked || !this.alive) return false;
+      if (observerTeam && observerTeam === this.team) return false;
+      return (this.cloakRevealTimer || 0) <= 0;
+    }
+
+    getCloakSlot() {
+      if (this.cloakSlotIndex >= 0 && this.weapons[this.cloakSlotIndex]) {
+        return this.weapons[this.cloakSlotIndex];
+      }
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (sl && sl.def && (sl.def.fireMode === 'cloak' || sl.def.isCloak)) {
+          this.cloakSlotIndex = i;
+          return sl;
+        }
+      }
+      return null;
+    }
+
+    engageCloak(slot, effects, audio, camera) {
+      if (!slot || !slot.def || this.cloaked || !this.alive) return false;
+      const w = slot.def;
+      this.cloaked = true;
+      this.cloakSlotIndex = slot.index;
+      this.cloakMaxDuration = w.cloakDuration || 6.5;
+      this.cloakTimer = this.cloakMaxDuration;
+      this.cloakRevealTimer = 0;
+      this.shieldActive = false;
+      this._clearActiveChannels();
+      this.pendingCloakEvents.push({
+        type: 'engage',
+        x: this.body.x,
+        y: this.body.y,
+        radius: this.body.radius
+      });
+      if (effects && typeof effects.spawnCloakRipple === 'function') {
+        effects.spawnCloakRipple(this.body.x, this.body.y, this.body.radius * 1.15, true);
+      }
+      if (audio && typeof audio.playCloakToggle === 'function') {
+        audio.playCloakToggle(true, this.body.x, this.body.y, camera);
+      }
+      if (this.isPlayer && effects && typeof effects.spawnCallout === 'function') {
+        effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 18, 'CLOAK ENGAGED', '#c4b5fd', 0.95);
+      }
+      return true;
+    }
+
+    breakCloak(reason, effects, audio, camera) {
+      if (!this.cloaked) return false;
+      const elapsedStealth = (this.cloakMaxDuration || 6.5) - (this.cloakTimer || 0);
+      this.cloaked = false;
+      this.cloakTimer = 0;
+      if (reason === 'AMBUSH' && elapsedStealth >= 1.0) {
+        this.cloakAmbushTimer = 1.05;
+      }
+      const slot = this.getCloakSlot();
+      const w = slot && slot.def ? slot.def : null;
+      const cdMult = this.getWeaponCooldownMult();
+      if (slot && w) {
+        slot.cooldownTimer = (w.cooldown || 13.0) * cdMult;
+      }
+      const forcedExpose = reason === 'ECM' || reason === 'HIT';
+      this.cloakShieldLockTimer = forcedExpose
+        ? (w && w.decloakShieldDelay) || 1.5
+        : 0.65;
+      this.pendingCloakEvents.push({
+        type: 'decloak',
+        reason: reason || 'MANUAL',
+        x: this.body.x,
+        y: this.body.y,
+        radius: this.body.radius
+      });
+      if (effects && typeof effects.spawnCloakRipple === 'function') {
+        effects.spawnCloakRipple(this.body.x, this.body.y, this.body.radius * 1.15, false);
+      }
+      if (audio && typeof audio.playCloakToggle === 'function') {
+        audio.playCloakToggle(false, this.body.x, this.body.y, camera);
+      }
+      if (this.isPlayer && effects && typeof effects.spawnCallout === 'function') {
+        const msg =
+          reason === 'AMBUSH'
+            ? 'AMBUSH STRIKE · +40% DMG!'
+            : reason === 'ECM'
+              ? 'ECM EXPOSED! · SHD 1.5s'
+              : reason === 'HIT'
+                ? 'CLOAK DISRUPTED!'
+                : 'DECLOAKED';
+        effects.spawnCallout(
+          this.body.x,
+          this.body.y - this.body.radius - 18,
+          msg,
+          reason === 'AMBUSH' ? '#fbbf24' : '#f472b6',
+          1.05
+        );
+      }
+      return true;
+    }
+
     isSlotReadyToFire(slot) {
       if (!slot || slot.offline || slot.charge || (slot.reloadTimer || 0) > 0) return false;
+      if (slot.def && (slot.def.fireMode === 'cloak' || slot.def.isCloak)) {
+        return this.cloaked || (slot.cooldownTimer || 0) <= 0;
+      }
       if (slot.def && (slot.def.fireMode === 'beam' || slot.def.fireMode === 'tether')) {
         return !slot.beamOverheated && (slot.beamActive || slot.tetherActive || slot.cooldownTimer <= 0);
       }
@@ -727,6 +843,26 @@
 
     /** [Q] 3-State Power Shift on Quad-Shield Warships (HIGH SHIELDS / BALANCED / HIGH ENGINES) */
     getShieldModeConfig(modeOverride) {
+      if (!modeOverride && this.cloaked) {
+        const highEngSpd =
+          (this.def.quadShields && this.def.quadShields.highEnginesSpeedMult) || 1.32;
+        const highEngPct = Math.round((highEngSpd - 1) * 100);
+        return {
+          id: 'cloaked',
+          label: `CLOAKED · SHIELDS OFF (+${highEngPct}% SPD)`,
+          short: 'CLOAKED',
+          deg: 0,
+          halfRad: 0,
+          drainMult: 1.0,
+          shieldDmgMult: 1.0,
+          upkeepMult: 0,
+          speedMult: highEngSpd,
+          turnMult: 1.24,
+          regenMult: 1.0,
+          hitDelay: 4.5,
+          visualThickness: 0
+        };
+      }
       const mode =
         modeOverride ||
         this.shieldMode ||
@@ -1340,12 +1476,20 @@
         this.body.applyAngularImpulse(hitInfo.angularImpulse);
       }
 
-      // --- 4-Quadrant Warship Shield Routing (Corvettes & Frigates) ---
+      if (this.cloaked && baseDamage > 0) {
+        this.breakCloak('HIT', null, null, null);
+      }
+
+      // --- 4-Quadrant Warship Shield Routing (Corvettes, Frigates, Destroyers & Cruisers) ---
       if (this.hasQuadShields && this.shields) {
         const s = this.shields;
         const quadKey = this.classifyArmorArc(hitX, hitY);
         const curQuad = s[quadKey] || 0;
-        const isQuadUp = curQuad > 0 && (s.downTimers[quadKey] || 0) <= 0;
+        const isQuadUp =
+          !this.cloaked &&
+          (this.cloakShieldLockTimer || 0) <= 0 &&
+          curQuad > 0 &&
+          (s.downTimers[quadKey] || 0) <= 0;
 
         if (isQuadUp) {
           const modeCfg = this.getShieldModeConfig();
@@ -1842,6 +1986,15 @@
         swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),
         swirlSign: idx % 2 === 0 ? 1 : -1
       });
+      if ((this.cloakAmbushTimer || 0) > 0 && slot.controlGroup === 'primary') {
+        proj.damage *= 1.4;
+        if (proj.interceptHp > 0) {
+          proj.interceptHp *= 2.2;
+          proj.vx *= 1.25;
+          proj.vy *= 1.25;
+        }
+        proj.isAmbushShot = true;
+      }
       projectiles.push(proj);
 
       const hullRecoilMult =
@@ -2254,6 +2407,19 @@
         return true;
       }
 
+      if (weaponDef.fireMode === 'cloak' || weaponDef.isCloak) {
+        if (this.cloaked) {
+          this.breakCloak('MANUAL', effects, audio, camera);
+          return true;
+        }
+        if (slot.cooldownTimer > 0) return false;
+        return this.engageCloak(slot, effects, audio, camera);
+      }
+
+      if (this.cloaked) {
+        this.breakCloak('AMBUSH', effects, audio, camera);
+      }
+
       if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
         this.ecmPulseAnimTimer = 0.85;
@@ -2319,7 +2485,7 @@
      * - AUTO mounts: point-defense & anti-fighter turrets intercepting incoming missiles/torpedoes/mines first.
      */
     _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
-      if (this.isCaptureTarget && this.captureState === 'suppressed') {
+      if (this.cloaked || (this.isCaptureTarget && this.captureState === 'suppressed')) {
         slot.beamActive = false;
         slot.tetherActive = false;
         slot.trackedTargetId = null;
@@ -2362,6 +2528,7 @@
         if (!isSteady) return;
         const mt = this.controls && this.controls.markedTarget;
         if (!mt || !mt.alive || !isHostileTeam(mt.team)) return;
+        if (typeof mt.isCloakedFrom === 'function' && mt.isCloakedFrom(this.team)) return;
         if (mt.isCaptureTarget && mt.captureState !== 'hostile') return;
         const isSmallCraft =
           mt.def && (mt.def.shipClass === 'Fighter' || mt.def.shipClass === 'Bomber');
@@ -2403,18 +2570,19 @@
         for (let i = 0; i < allShips.length; i++) {
           const sh = allShips[i];
           if (!sh || !sh.alive || !isHostileTeam(sh.team)) continue;
+          if (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(this.team)) continue;
           if (this.isOrbitalBase && (sh.isOrbitalBase || sh.isFreighter)) continue;
           if (sh.isCaptureTarget && sh.captureState !== 'hostile') continue;
           // Naval Size Discipline: M-class anti-ship guns do NOT track Fighters or Bombers (only S guns & Flak do!)
           const isSmallCraft =
             sh.def && (sh.def.shipClass === 'Fighter' || sh.def.shipClass === 'Bomber');
           if (isSmallCraft && !canTrackSmallCraft) continue;
-          // Warship AUTO Point Defense strictly intercepts ordnance + Fighters/Bombers (never enemy Corvettes/Frigates!)
-          if (!isSteady && !this.isOrbitalBase && !this.isFreighter && !shipOverMissile && !isSmallCraft) {
-            continue;
-          }
+          // Warship AUTO Point Defense prioritizes ordnance -> Fighters/Bombers -> close-in warships (<=560m)
+          const isPdCloseFallback =
+            !isSteady && !this.isOrbitalBase && !this.isFreighter && !shipOverMissile && !isSmallCraft;
+          const effShipRange = isPdCloseFallback ? Math.min(maxRange, 560) : maxRange;
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
-          if (d > maxRange + sh.body.radius) continue;
+          if (d > effShipRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
@@ -2422,9 +2590,17 @@
           const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
           const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture;
           let score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
+          if (!isSteady && isSmallCraft) {
+            score -= 450;
+          } else if (isPdCloseFallback) {
+            score += 220;
+          }
           if (
             shipOverMissile &&
-            (sh.def.shipClass === 'Cruiser' || sh.def.shipClass === 'Frigate' || sh.def.shipClass === 'Corvette')
+            (sh.def.shipClass === 'Cruiser' ||
+              sh.def.shipClass === 'Destroyer' ||
+              sh.def.shipClass === 'Frigate' ||
+              sh.def.shipClass === 'Corvette')
           ) {
             score -= 120;
           }
@@ -2601,6 +2777,28 @@
       if (this.ecmPulseAnimTimer > 0) {
         this.ecmPulseAnimTimer = Math.max(0, this.ecmPulseAnimTimer - dt);
       }
+      if (this.cloakRevealTimer > 0) {
+        this.cloakRevealTimer = Math.max(0, this.cloakRevealTimer - dt);
+      }
+      if (this.cloakShieldLockTimer > 0) {
+        this.cloakShieldLockTimer = Math.max(0, this.cloakShieldLockTimer - dt);
+      }
+      if (this.cloakAmbushTimer > 0) {
+        this.cloakAmbushTimer = Math.max(0, this.cloakAmbushTimer - dt);
+      }
+      if (this.cloaked) {
+        this.cloakTimer = Math.max(0, (this.cloakTimer || 0) - dt);
+        if (this.cloakTimer <= 0) {
+          this.breakCloak('EXPIRED', effects, audio, camera);
+        }
+      }
+      const targetCloakAlpha = this.cloaked ? (this.cloakRevealTimer > 0 ? 0.55 : 0.0) : 1.0;
+      this.cloakAlpha = HB.Math.damp(
+        this.cloakAlpha !== undefined ? this.cloakAlpha : 1.0,
+        targetCloakAlpha,
+        8.5,
+        dt
+      );
       if (this.glanceCalloutTimer > 0) {
         this.glanceCalloutTimer = Math.max(0, this.glanceCalloutTimer - dt);
       }
@@ -2608,12 +2806,13 @@
       // 0.20s LMB / RMB Input Buffering so clicking just before a reload finishes fires cleanly
       const rawFirePrimary = Boolean(this.controls.firePrimary);
       const rawFireSecondary = Boolean(this.controls.fireSecondary);
+      const rmbJustPressed = rawFireSecondary && !this._prevFireSecondary;
       if (rawFirePrimary && !this._prevFirePrimary) {
         this.lmbBufferTimer = 0.20;
       } else if (!rawFirePrimary && this.lmbBufferTimer > 0) {
         this.lmbBufferTimer = Math.max(0, this.lmbBufferTimer - dt);
       }
-      if (rawFireSecondary && !this._prevFireSecondary) {
+      if (rmbJustPressed) {
         this.rmbBufferTimer = 0.20;
       } else if (!rawFireSecondary && this.rmbBufferTimer > 0) {
         this.rmbBufferTimer = Math.max(0, this.rmbBufferTimer - dt);
@@ -3087,12 +3286,16 @@
           slot.canBearOnCursor = true;
         }
 
-        if (slot.def && slot.def.isEcm) {
+        if (slot.def && (slot.def.isEcm || slot.def.isCloak)) {
           canFireOnAim = true;
         }
         let wantsFire =
           canFireOnAim &&
-          (group === 'primary' ? effFirePrimary : effFireSecondary);
+          (slot.def && slot.def.isCloak
+            ? group === 'secondary' && rmbJustPressed
+            : group === 'primary'
+              ? effFirePrimary
+              : effFireSecondary);
 
         // RMB Ion Auto-Hold Guardrail: if target's facing shield is UP, hold fire & chirp instead of wasting cooldown
         if (wantsFire && group === 'secondary' && slot.def && slot.def.isIon) {
@@ -3310,16 +3513,22 @@
           }
         }
 
-        if (this.engineDamage > 0.12) {
+        if (this.engineDamage > 0.12 && !this.cloaked) {
           this.engineSmokeTimer = (this.engineSmokeTimer || 0) + dt;
           const smokeInterval = Math.max(0.045, 0.13 - this.engineDamage * 0.08);
           if (this.engineSmokeTimer >= smokeInterval) {
             this.engineSmokeTimer = 0;
             const aftX =
-              this.def.shipClass === 'Cruiser' ? -144 : this.def.shipClass === 'Frigate' ? -98 : -54;
+              this.def.shipClass === 'Cruiser'
+                ? -144
+                : this.def.shipClass === 'Destroyer'
+                  ? -112
+                  : this.def.shipClass === 'Frigate'
+                    ? -98
+                    : -54;
             const aftY = HB.Math.randRange(
-              this.def.shipClass === 'Cruiser' ? -30 : -18,
-              this.def.shipClass === 'Cruiser' ? 30 : 18
+              this.def.shipClass === 'Cruiser' ? -30 : this.def.shipClass === 'Destroyer' ? -20 : -18,
+              this.def.shipClass === 'Cruiser' ? 30 : this.def.shipClass === 'Destroyer' ? 20 : 18
             );
             const sp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, aftX, aftY);
             const backAng = this.body.angle + Math.PI + HB.Math.randRange(-0.35, 0.35);
@@ -3332,10 +3541,19 @@
               size:
                 this.def.shipClass === 'Cruiser'
                   ? HB.Math.randRange(7.5, 12.5)
-                  : this.def.shipClass === 'Frigate'
-                    ? HB.Math.randRange(5.5, 9.5)
-                    : HB.Math.randRange(3.8, 6.8),
-              endSize: this.def.shipClass === 'Cruiser' ? 19 : this.def.shipClass === 'Frigate' ? 14 : 10,
+                  : this.def.shipClass === 'Destroyer'
+                    ? HB.Math.randRange(6.0, 10.5)
+                    : this.def.shipClass === 'Frigate'
+                      ? HB.Math.randRange(5.5, 9.5)
+                      : HB.Math.randRange(3.8, 6.8),
+              endSize:
+                this.def.shipClass === 'Cruiser'
+                  ? 19
+                  : this.def.shipClass === 'Destroyer'
+                    ? 16
+                    : this.def.shipClass === 'Frigate'
+                      ? 14
+                      : 10,
               life: 0.65,
               color: this.repairActiveTimer > 0 ? '#38bdf8' : '#334155',
               alpha: 0.62
@@ -3397,8 +3615,8 @@
         slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
       }
 
-      // Thruster plumes
-      if (effects && (this.thrustingForward || this.boosting)) {
+      // Thruster plumes (suppressed while silent-running under Cloak Field!)
+      if (effects && (this.thrustingForward || this.boosting) && !(this.cloaked && this.cloakRevealTimer <= 0)) {
         this.thrusterParticleTimer += dt;
         const interval = this.boosting ? 0.024 : this.isFreighter ? 0.080 : 0.048;
         if (this.thrusterParticleTimer >= interval) {
@@ -3409,6 +3627,29 @@
               { x: -154, y: -16 },
               { x: -154, y: 16 },
               { x: -148, y: 44 }
+            ];
+            for (let o = 0; o < offsets.length; o++) {
+              const nozzle = HB.Math.localToWorld(
+                this.body.x,
+                this.body.y,
+                this.body.angle,
+                offsets[o].x,
+                offsets[o].y
+              );
+              effects.spawnThrusterPlume(
+                nozzle.x,
+                nozzle.y,
+                this.body.angle + Math.PI,
+                this.body.vx,
+                this.body.vy,
+                this.boosting,
+                this.colors.engine
+              );
+            }
+          } else if (this.def.shipClass === 'Destroyer') {
+            const offsets = [
+              { x: -116, y: -22 },
+              { x: -116, y: 22 }
             ];
             for (let o = 0; o < offsets.length; o++) {
               const nozzle = HB.Math.localToWorld(

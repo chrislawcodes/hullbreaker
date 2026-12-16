@@ -1557,6 +1557,16 @@ body {
   box-shadow: 0 0 6px rgba(255, 176, 32, 0.7);
 }
 
+.dot-destroyer {
+  background: #a78bfa;
+  box-shadow: 0 0 7px rgba(167, 139, 250, 0.8);
+}
+
+.dot-enemy-destroyer {
+  background: #e879f9;
+  box-shadow: 0 0 7px rgba(232, 121, 249, 0.8);
+}
+
 .dot-cruiser {
   background: #fde047;
   box-shadow: 0 0 8px rgba(253, 224, 71, 0.8);
@@ -4289,7 +4299,7 @@ body {
 
 .flagship-pills {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 

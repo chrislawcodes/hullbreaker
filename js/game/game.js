@@ -8,6 +8,7 @@
     bomber_mk1: 3,
     corvette_mk1: 2,
     frigate_mk1: 1,
+    destroyer_mk1: 1,
     cruiser_mk1: 1
   };
 
@@ -15,7 +16,8 @@
     fighter_mk1: 6,
     bomber_mk1: 4,
     corvette_mk1: 3,
-    frigate_mk1: 2,
+    frigate_mk1: 3,
+    destroyer_mk1: 2,
     cruiser_mk1: 2
   };
 
@@ -24,6 +26,7 @@
       shipClass === 'fighter_mk1' ||
       shipClass === 'bomber_mk1' ||
       shipClass === 'frigate_mk1' ||
+      shipClass === 'destroyer_mk1' ||
       shipClass === 'cruiser_mk1'
     ) {
       return shipClass;
@@ -38,11 +41,18 @@
       bomber_mk1: HB.Math.clamp(Math.round(src.bomber_mk1 || 0), 0, maxMap.bomber_mk1 || 0),
       corvette_mk1: HB.Math.clamp(Math.round(src.corvette_mk1 || 0), 0, maxMap.corvette_mk1),
       frigate_mk1: HB.Math.clamp(Math.round(src.frigate_mk1 || 0), 0, maxMap.frigate_mk1),
+      destroyer_mk1: HB.Math.clamp(Math.round(src.destroyer_mk1 || 0), 0, maxMap.destroyer_mk1 || 0),
       cruiser_mk1: HB.Math.clamp(Math.round(src.cruiser_mk1 || 0), 0, maxMap.cruiser_mk1 || 0)
     };
     if (
       ensureAtLeastOne &&
-      out.fighter_mk1 + out.bomber_mk1 + out.corvette_mk1 + out.frigate_mk1 + out.cruiser_mk1 <= 0
+      out.fighter_mk1 +
+        out.bomber_mk1 +
+        out.corvette_mk1 +
+        out.frigate_mk1 +
+        out.destroyer_mk1 +
+        out.cruiser_mk1 <=
+        0
     ) {
       out[normalizeShipClassId(fallbackClass || 'corvette_mk1')] = 1;
     }
@@ -56,6 +66,7 @@
       (fleet.bomber_mk1 || 0) +
       (fleet.corvette_mk1 || 0) +
       (fleet.frigate_mk1 || 0) +
+      (fleet.destroyer_mk1 || 0) +
       (fleet.cruiser_mk1 || 0)
     );
   }
@@ -67,12 +78,14 @@
       (a.bomber_mk1 || 0) === (b.bomber_mk1 || 0) &&
       (a.corvette_mk1 || 0) === (b.corvette_mk1 || 0) &&
       (a.frigate_mk1 || 0) === (b.frigate_mk1 || 0) &&
+      (a.destroyer_mk1 || 0) === (b.destroyer_mk1 || 0) &&
       (a.cruiser_mk1 || 0) === (b.cruiser_mk1 || 0)
     );
   }
 
   function getPrimaryEnemyClass(enemyFleet) {
     if (enemyFleet && enemyFleet.cruiser_mk1 > 0) return 'cruiser_mk1';
+    if (enemyFleet && enemyFleet.destroyer_mk1 > 0) return 'destroyer_mk1';
     if (enemyFleet && enemyFleet.frigate_mk1 > 0) return 'frigate_mk1';
     if (enemyFleet && enemyFleet.corvette_mk1 > 0) return 'corvette_mk1';
     if (enemyFleet && enemyFleet.bomber_mk1 > 0) return 'bomber_mk1';
@@ -85,8 +98,8 @@
       label: 'FIGHTER DUEL',
       playerHull: 'fighter_mk1',
       playerShipClass: 'fighter_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 1.0,
       launchText: 'LAUNCH 1v1 FIGHTER DUEL'
     },
@@ -95,8 +108,8 @@
       label: 'CORVETTE CLASH',
       playerHull: 'corvette_mk1',
       playerShipClass: 'corvette_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 0.72,
       launchText: 'LAUNCH 1v1 CORVETTE CLASH'
     },
@@ -105,8 +118,8 @@
       label: 'SQUADRON 1v3',
       playerHull: 'corvette_mk1',
       playerShipClass: 'corvette_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 0.72,
       launchText: 'LAUNCH 1v3 CORVETTE vs 3 FIGHTERS'
     },
@@ -115,8 +128,8 @@
       label: '3v1 RAID',
       playerHull: 'fighter_mk1',
       playerShipClass: 'fighter_mk1',
-      allyFleet: { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 1.0,
       launchText: 'LAUNCH 3v1 FLEET BATTLE'
     },
@@ -125,8 +138,8 @@
       label: 'FRIGATE BATTLE',
       playerHull: 'frigate_mk1',
       playerShipClass: 'frigate_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 0.48,
       launchText: 'LAUNCH 1v1 FRIGATE BATTLE'
     },
@@ -135,30 +148,50 @@
       label: 'FRIGATE vs 2 CORVETTES',
       playerHull: 'frigate_mk1',
       playerShipClass: 'frigate_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 2, frigate_mk1: 0, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 2, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 0.48,
       launchText: 'LAUNCH 1v2 FRIGATE vs 2 CORVETTES'
+    },
+    destroyer_1v1: {
+      id: 'destroyer_1v1',
+      label: 'DESTROYER HUNT',
+      playerHull: 'destroyer_mk1',
+      playerShipClass: 'destroyer_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 1, cruiser_mk1: 0 },
+      defaultZoom: 0.44,
+      launchText: 'LAUNCH 1v1 DESTROYER HUNT'
+    },
+    destroyer_vs_2_frigates: {
+      id: 'destroyer_vs_2_frigates',
+      label: 'DESTROYER vs 2 FRIGATES',
+      playerHull: 'destroyer_mk1',
+      playerShipClass: 'destroyer_mk1',
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 2, destroyer_mk1: 0, cruiser_mk1: 0 },
+      defaultZoom: 0.44,
+      launchText: 'LAUNCH DESTROYER vs 2 FRIGATES'
     },
     cruiser_1v1: {
       id: 'cruiser_1v1',
       label: 'CRUISER DUEL',
       playerHull: 'cruiser_mk1',
       playerShipClass: 'cruiser_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 1 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 1 },
       defaultZoom: 0.36,
       launchText: 'LAUNCH 1v1 CRUISER BATTLE'
     },
-    cruiser_vs_2_frigates: {
-      id: 'cruiser_vs_2_frigates',
-      label: 'CRUISER vs 2 FRIGATES',
+    cruiser_vs_3_frigates: {
+      id: 'cruiser_vs_3_frigates',
+      label: 'CRUISER vs 3 FRIGATES',
       playerHull: 'cruiser_mk1',
       playerShipClass: 'cruiser_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 2, cruiser_mk1: 0 },
+      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 3, destroyer_mk1: 0, cruiser_mk1: 0 },
       defaultZoom: 0.36,
-      launchText: 'LAUNCH CRUISER vs 2 FRIGATES'
+      launchText: 'LAUNCH CRUISER vs 3 FRIGATES'
     }
   };
 
@@ -256,9 +289,9 @@
       this._skirmishBackup = null;
 
       // Mixed-Fleet Dogfight / Skirmish Force Builder State (Default: 1v1 Fighter Duel for smooth onboarding)
-      this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'bomber_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'cruiser_mk1'
-      this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 };
-      this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, cruiser_mk1: 0 };
+      this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'bomber_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'destroyer_mk1' | 'cruiser_mk1'
+      this.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 };
+      this.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 };
       this.selectedPrimary = 'plasma_cannon';
       this.selectedSecondary = 'dumbfire_rocket';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
@@ -267,9 +300,10 @@
       this.enemyPreset = 'random';
       this.enemyCorvettePreset = 'random';
       this.enemyFrigatePreset = 'random';
+      this.enemyDestroyerPreset = 'random';
       this.enemyCruiserPreset = 'random';
 
-      // Warship & Strike Bomber Blueprint Refit State (Bomber 3, Corvette 6, Frigate 9, Cruiser 12 turrets)
+      // Warship & Strike Bomber Blueprint Refit State (Bomber 3, Corvette 6, Frigate 9, Destroyer 9, Cruiser 12 turrets)
       this.bomberPreset = 'torpedo_striker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
         ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
@@ -281,6 +315,10 @@
       this.frigatePreset = 'broadside_brawler';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
         ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        : {};
+      this.destroyerPreset = 'ghost_sub';
+      this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts
+        ? HB.Data.cloneDestroyerPresetMounts('ghost_sub')
         : {};
       this.cruiserPreset = 'line_breaker';
       this.cruiserMounts = HB.Data.cloneCruiserPresetMounts
@@ -375,6 +413,7 @@
           enemyPreset: this.enemyPreset,
           enemyCorvettePreset: this.enemyCorvettePreset,
           enemyFrigatePreset: this.enemyFrigatePreset,
+          enemyDestroyerPreset: this.enemyDestroyerPreset,
           enemyCruiserPreset: this.enemyCruiserPreset,
           subsystems: this.selectedSubsystems,
           bomberPreset: this.bomberPreset,
@@ -383,6 +422,8 @@
           corvetteMounts: this.corvetteMounts,
           frigatePreset: this.frigatePreset,
           frigateMounts: this.frigateMounts,
+          destroyerPreset: this.destroyerPreset,
+          destroyerMounts: this.destroyerMounts,
           cruiserPreset: this.cruiserPreset,
           cruiserMounts: this.cruiserMounts,
           autoSafetyFloor: this.autoSafetyFloor
@@ -530,6 +571,11 @@
             this.enemyFrigatePreset = preset;
             this.audio.playWeaponSwitch();
           },
+          onPickEnemyDestroyerPreset: (preset) => {
+            this.audio.unlock();
+            this.enemyDestroyerPreset = preset;
+            this.audio.playWeaponSwitch();
+          },
           onPickEnemyCruiserPreset: (preset) => {
             this.audio.unlock();
             this.enemyCruiserPreset = preset;
@@ -551,6 +597,12 @@
             this.audio.unlock();
             this.frigateMounts = mountsMap;
             if (presetId !== undefined) this.frigatePreset = presetId;
+            this.audio.playWeaponSwitch();
+          },
+          onUpdateDestroyerMounts: (mountsMap, presetId) => {
+            this.audio.unlock();
+            this.destroyerMounts = mountsMap;
+            if (presetId !== undefined) this.destroyerPreset = presetId;
             this.audio.playWeaponSwitch();
           },
           onUpdateCruiserMounts: (mountsMap, presetId) => {
@@ -907,6 +959,41 @@
       };
     }
 
+    _resolveEnemyDestroyerBuild(variantIndex) {
+      const presets = HB.Data.DESTROYER_PRESETS || {};
+      if (this.enemyDestroyerPreset === 'mirror' && this.playerShipClass === 'destroyer_mk1') {
+        const copy = {};
+        const keys = Object.keys(this.destroyerMounts);
+        for (let i = 0; i < keys.length; i++) {
+          copy[keys[i]] = Object.assign({}, this.destroyerMounts[keys[i]]);
+        }
+        return {
+          mountConfigs: copy,
+          subsystems: Object.assign({}, this.selectedSubsystems)
+        };
+      }
+      if (presets[this.enemyDestroyerPreset]) {
+        const p = presets[this.enemyDestroyerPreset];
+        return {
+          mountConfigs: HB.Data.cloneDestroyerPresetMounts(p.id),
+          subsystems: Object.assign({}, p.subsystems)
+        };
+      }
+      const ids = Object.keys(presets);
+      const chosenIdx =
+        ids.length > 0
+          ? variantIndex !== undefined
+            ? (Math.floor(Math.random() * ids.length) + variantIndex) % ids.length
+            : Math.floor(Math.random() * ids.length)
+          : 0;
+      const chosenId = ids.length > 0 ? ids[chosenIdx] : 'ghost_sub';
+      const chosen = presets[chosenId];
+      return {
+        mountConfigs: HB.Data.cloneDestroyerPresetMounts(chosenId),
+        subsystems: chosen ? Object.assign({}, chosen.subsystems) : HB.Data.normalizeSubsystems()
+      };
+    }
+
     _resolveEnemyCruiserBuild(variantIndex) {
       const presets = HB.Data.CRUISER_PRESETS || {};
       if (this.enemyCruiserPreset === 'mirror' && this.playerShipClass === 'cruiser_mk1') {
@@ -992,6 +1079,16 @@
           }
           this.frigateMounts = outF;
         }
+        if (f.defaultLoadouts.destroyer_mk1) {
+          const outD = {};
+          const keys = Object.keys(f.defaultLoadouts.destroyer_mk1);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            const entry = f.defaultLoadouts.destroyer_mk1[k];
+            outD[k] = { weaponId: entry.weapon, group: entry.group };
+          }
+          this.destroyerMounts = outD;
+        }
         if (f.defaultLoadouts.cruiser_mk1) {
           const outCr = {};
           const keys = Object.keys(f.defaultLoadouts.cruiser_mk1);
@@ -1011,13 +1108,15 @@
         (f && f.shipNames && f.shipNames[hullId]) ||
         (hullId === 'cruiser_mk1'
           ? 'SOVEREIGN'
-          : hullId === 'frigate_mk1'
-            ? 'AEGIS'
-            : hullId === 'corvette_mk1'
-              ? 'VANGUARD'
-              : hullId === 'bomber_mk1'
-                ? 'HARRIER'
-                : 'KESTREL');
+          : hullId === 'destroyer_mk1'
+            ? 'VALKYRIE'
+            : hullId === 'frigate_mk1'
+              ? 'AEGIS'
+              : hullId === 'corvette_mk1'
+                ? 'VANGUARD'
+                : hullId === 'bomber_mk1'
+                  ? 'HARRIER'
+                  : 'KESTREL');
       const shipName = `${hullLabel.toUpperCase()}-01`;
       if (hullId === 'cruiser_mk1') {
         return new HB.Ship({
@@ -1029,6 +1128,24 @@
           isPlayer: true,
           shipDefId: 'cruiser_mk1',
           mountConfigs: this.cruiserMounts,
+          autoSafetyFloor: this.autoSafetyFloor,
+          subsystems: Object.assign({}, this.selectedSubsystems),
+          x,
+          y,
+          angle,
+          colors
+        });
+      }
+      if (hullId === 'destroyer_mk1') {
+        return new HB.Ship({
+          id: 'player_destroyer',
+          name: shipName,
+          team: 'player',
+          factionId: this.playerFaction,
+          diplomacy: this.world.diplomacy,
+          isPlayer: true,
+          shipDefId: 'destroyer_mk1',
+          mountConfigs: this.destroyerMounts,
           autoSafetyFloor: this.autoSafetyFloor,
           subsystems: Object.assign({}, this.selectedSubsystems),
           x,
@@ -1966,6 +2083,7 @@
         !target.isOrbitalBase &&
         !target.isFreighter &&
         (target.def.shipClass === 'Cruiser' ||
+          target.def.shipClass === 'Destroyer' ||
           target.def.shipClass === 'Corvette' ||
           target.def.shipClass === 'Frigate');
       const playerInvolved = Boolean(
@@ -1982,16 +2100,22 @@
             : null;
         this.audio.playExplosion(target.def.scale * 0.55, target.body.x, target.body.y, this.camera);
         const isCruiserT = target.def.shipClass === 'Cruiser';
+        const isDestroyerT = target.def.shipClass === 'Destroyer';
         const isFrigT = target.def.shipClass === 'Frigate';
-        this.camera.addShake(isCruiserT ? 0.68 : isFrigT ? 0.52 : 0.38);
+        this.camera.addShake(isCruiserT ? 0.68 : isDestroyerT ? 0.58 : isFrigT ? 0.52 : 0.38);
         if (this.camera.addImpulse) {
-          this.camera.addImpulse(pushDirX, pushDirY, isCruiserT ? 15 : isFrigT ? 11 : 7.5);
+          this.camera.addImpulse(
+            pushDirX,
+            pushDirY,
+            isCruiserT ? 15 : isDestroyerT ? 12.5 : isFrigT ? 11 : 7.5
+          );
         }
         if (playerInvolved) {
-          this._triggerHitstop(isCruiserT ? 0.054 : isFrigT ? 0.048 : 0.038);
+          this._triggerHitstop(isCruiserT ? 0.054 : isDestroyerT ? 0.050 : isFrigT ? 0.048 : 0.038);
         }
         this.effects.spawnCapitalDeathCascade(target, spriteSnap, (c) => {
-          const isFrig = c.shipClass === 'Cruiser' || c.shipClass === 'Frigate';
+          const isFrig =
+            c.shipClass === 'Cruiser' || c.shipClass === 'Destroyer' || c.shipClass === 'Frigate';
           this.camera.addShake(c.shipClass === 'Cruiser' ? 0.92 : isFrig ? 0.78 : 0.56);
           if (this.camera.addImpulse) {
             const pb = this.world.player && this.world.player.body;
@@ -3238,13 +3362,15 @@
         defaultZoom =
           playerClass === 'cruiser_mk1'
             ? 0.36
-            : playerClass === 'frigate_mk1'
-              ? 0.48
-              : playerClass === 'corvette_mk1'
-                ? 0.72
-                : playerClass === 'bomber_mk1'
-                  ? 0.86
-                  : 1.0;
+            : playerClass === 'destroyer_mk1'
+              ? 0.44
+              : playerClass === 'frigate_mk1'
+                ? 0.48
+                : playerClass === 'corvette_mk1'
+                  ? 0.72
+                  : playerClass === 'bomber_mk1'
+                    ? 0.86
+                    : 1.0;
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
@@ -3252,6 +3378,10 @@
           playerClass === 'cruiser_mk1' ||
           (allyFleet.cruiser_mk1 || 0) > 0 ||
           (enemyFleet.cruiser_mk1 || 0) > 0;
+        const hasAnyDestroyer =
+          playerClass === 'destroyer_mk1' ||
+          (allyFleet.destroyer_mk1 || 0) > 0 ||
+          (enemyFleet.destroyer_mk1 || 0) > 0;
         const hasAnyFrigate =
           playerClass === 'frigate_mk1' ||
           allyFleet.frigate_mk1 > 0 ||
@@ -3260,7 +3390,15 @@
           playerClass === 'corvette_mk1' ||
           allyFleet.corvette_mk1 > 0 ||
           enemyFleet.corvette_mk1 > 0;
-        const maxScale = hasAnyCruiser ? 9 : hasAnyFrigate ? 6 : hasAnyCorvette ? 3 : 1;
+        const maxScale = hasAnyCruiser
+          ? 9
+          : hasAnyDestroyer
+            ? 7
+            : hasAnyFrigate
+              ? 6
+              : hasAnyCorvette
+                ? 3
+                : 1;
 
         // Tactical lead-up:
         // - Campaign missions start enemies on PATROL ~11.2km out for a 20s+ tactical approach + arrival story beat
@@ -3270,7 +3408,13 @@
           ((enemyPrimaryDef && enemyPrimaryDef.maxCruiseSpeed) || 350);
         const baseX = this.campaignActive
           ? Math.round(HB.Math.clamp(closingSpeed * 7.8 + 750, 3200, 5600))
-          : Math.round(HB.Math.clamp(closingSpeed * 6.0 + (hasAnyCruiser ? 750 : 350), 2400, 4450));
+          : Math.round(
+              HB.Math.clamp(
+                closingSpeed * 6.0 + (hasAnyCruiser ? 750 : hasAnyDestroyer ? 520 : 350),
+                2400,
+                4450
+              )
+            );
 
         // 1. Spawn Player Flagship on the left facing East (angle 0)
         player = this._createPlayerShip(playerClass, -baseX, 0, 0, playerColors);
@@ -3278,15 +3422,17 @@
 
         const playerRad = playerDef.radius || 24;
 
-        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Cruisers, Frigates, Corvettes, Bombers, Fighters)
+        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Cruisers, Destroyers, Frigates, Corvettes, Bombers, Fighters)
         const pShipNames = (pFac && pFac.shipNames) || {};
         const eShipNames = (eFac && eFac.shipNames) || {};
         const allyCruisName = (pShipNames.cruiser_mk1 || 'SOVEREIGN').toUpperCase();
+        const allyDestName = (pShipNames.destroyer_mk1 || 'VALKYRIE').toUpperCase();
         const allyFrigName = (pShipNames.frigate_mk1 || 'AEGIS').toUpperCase();
         const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
         const allyBombName = (pShipNames.bomber_mk1 || 'HARRIER').toUpperCase();
         const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
         const enemyCruisName = (eShipNames.cruiser_mk1 || 'IMPERATOR').toUpperCase();
+        const enemyDestName = (eShipNames.destroyer_mk1 || 'VINDICATOR').toUpperCase();
         const enemyFrigName = (eShipNames.frigate_mk1 || 'REGENT').toUpperCase();
         const enemyCorvName = (eShipNames.corvette_mk1 || 'SIGNET').toUpperCase();
         const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
@@ -3317,6 +3463,33 @@
           });
           this.world.ships.push(allyCruis);
           this.world.ais.push(this._createAI(allyCruis));
+        }
+
+        // 2a1. Allied Destroyers (0..1) stealth capital hunter wing
+        const allyDestPresets = ['ghost_sub', 'rail_lancer'];
+        for (let i = 0; i < (allyFleet.destroyer_mk1 || 0); i++) {
+          const pId = allyDestPresets[i % allyDestPresets.length];
+          const pDef = HB.Data.DESTROYER_PRESETS && HB.Data.DESTROYER_PRESETS[pId];
+          const allyDest = new HB.Ship({
+            id: `ally_destroyer_${i + 1}`,
+            name: `${allyDestName}-A${i + 1}`,
+            team: 'player',
+            factionId: this.playerFaction,
+            diplomacy: this.world.diplomacy,
+            isPlayer: false,
+            shipDefId: 'destroyer_mk1',
+            mountConfigs: HB.Data.cloneDestroyerPresetMounts(pId),
+            autoSafetyFloor: 0.25,
+            subsystems: pDef
+              ? Object.assign({}, pDef.subsystems)
+              : { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' },
+            x: -baseX - (playerRad + 260),
+            y: i === 0 ? 250 : -250,
+            angle: 0,
+            colors: allyColors
+          });
+          this.world.ships.push(allyDest);
+          this.world.ais.push(this._createAI(allyDest));
         }
 
         // 2a. Allied Frigates (0..1) astern-center support
@@ -3455,16 +3628,20 @@
 
         // 3. Spawn ALL Enemy Ships from this.enemyFleet in tiered battle formation facing West (Math.PI)
         const nEnemyCruis = enemyFleet.cruiser_mk1 || 0;
+        const nEnemyDest = enemyFleet.destroyer_mk1 || 0;
         const nEnemyFrig = enemyFleet.frigate_mk1;
         const nEnemyCorv = enemyFleet.corvette_mk1;
         const nEnemyBomb = enemyFleet.bomber_mk1 || 0;
         const nEnemyFight = enemyFleet.fighter_mk1;
-        const totalEnemies = nEnemyCruis + nEnemyFrig + nEnemyCorv + nEnemyBomb + nEnemyFight;
-        const hasEnemyWarships = nEnemyCruis > 0 || nEnemyFrig > 0 || nEnemyCorv > 0;
+        const totalEnemies =
+          nEnemyCruis + nEnemyDest + nEnemyFrig + nEnemyCorv + nEnemyBomb + nEnemyFight;
+        const hasEnemyWarships =
+          nEnemyCruis > 0 || nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0;
 
         // 3a0. Enemy Cruisers (0..2) — Heavy Capital Line Anchor
         if (nEnemyCruis > 0) {
-          const cruisX = baseX + (nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 340 : 0);
+          const cruisX =
+            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 340 : 0);
           const cruisPositions =
             nEnemyCruis === 1
               ? [{ x: cruisX, y: 0 }]
@@ -3496,16 +3673,60 @@
           }
         }
 
-        // 3a. Enemy Frigates (0..2) — Anchor core / rear battle line
-        if (nEnemyFrig > 0) {
-          const frigX = baseX + (nEnemyCruis > 0 ? -90 : nEnemyCorv > 0 || nEnemyFight > 0 ? 230 : 0);
-          const frigPositions =
-            nEnemyFrig === 1
-              ? [{ x: frigX, y: 0 }]
+        // 3a1. Enemy Destroyers (0..2) — Twin-Prow Stealth Hunters
+        if (nEnemyDest > 0) {
+          const destX =
+            baseX + (nEnemyCruis > 0 ? -120 : nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 180 : 0);
+          const destPositions =
+            nEnemyDest === 1
+              ? [{ x: destX, y: 0 }]
               : [
-                  { x: frigX, y: -215 },
-                  { x: frigX, y: 215 }
+                  { x: destX, y: -255 },
+                  { x: destX, y: 255 }
                 ];
+          for (let i = 0; i < destPositions.length; i++) {
+            const pos = destPositions[i];
+            const eBuild = this._resolveEnemyDestroyerBuild(i);
+            const enemyShip = new HB.Ship({
+              id: nEnemyDest === 1 ? 'enemy_destroyer' : `enemy_destroyer_${i + 1}`,
+              name: nEnemyDest === 1 ? `${enemyDestName}-01` : `${enemyDestName}-0${i + 1}`,
+              team: 'enemy',
+              factionId: this.enemyFaction,
+              diplomacy: this.world.diplomacy,
+              isPlayer: false,
+              shipDefId: 'destroyer_mk1',
+              mountConfigs: eBuild.mountConfigs,
+              autoSafetyFloor: 0.25,
+              subsystems: eBuild.subsystems,
+              x: pos.x,
+              y: pos.y,
+              angle: Math.PI,
+              colors: enemyColors
+            });
+            this.world.ships.push(enemyShip);
+            this.world.ais.push(this._createAI(enemyShip));
+          }
+        }
+
+        // 3a. Enemy Frigates (0..3) — Anchor core / battle line
+        if (nEnemyFrig > 0) {
+          const frigX =
+            baseX + (nEnemyCruis > 0 ? -90 : nEnemyDest > 0 ? 90 : nEnemyCorv > 0 || nEnemyFight > 0 ? 230 : 0);
+          let frigPositions;
+          if (nEnemyFrig === 1) {
+            frigPositions = [{ x: frigX, y: 0 }];
+          } else if (nEnemyFrig === 2) {
+            frigPositions = [
+              { x: frigX, y: -215 },
+              { x: frigX, y: 215 }
+            ];
+          } else {
+            frigPositions = [
+              { x: frigX - 85, y: 0 },
+              { x: frigX + 85, y: -295 },
+              { x: frigX + 85, y: 295 }
+            ];
+          }
           for (let i = 0; i < frigPositions.length; i++) {
             const pos = frigPositions[i];
             const eBuild = this._resolveEnemyFrigateBuild(i);
@@ -3753,11 +3974,13 @@
           defaultZoom =
             playerClass === 'cruiser_mk1'
               ? 0.32
-              : playerClass === 'frigate_mk1'
-                ? 0.44
-                : playerClass === 'corvette_mk1'
-                  ? 0.64
-                  : 0.86;
+              : playerClass === 'destroyer_mk1'
+                ? 0.38
+                : playerClass === 'frigate_mk1'
+                  ? 0.44
+                  : playerClass === 'corvette_mk1'
+                    ? 0.64
+                    : 0.86;
         } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
           this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
             spawnZones
@@ -4037,7 +4260,14 @@
       } else if (!this.campaign.isHullUnlocked(this.playerShipClass)) {
         this.playerShipClass = mission.recommendedHull || 'fighter_mk1';
       } else if (mission.recommendedHull && this.campaign.isHullUnlocked(mission.recommendedHull)) {
-        const rank = { fighter_mk1: 1, bomber_mk1: 1, corvette_mk1: 2, frigate_mk1: 3, cruiser_mk1: 4 };
+        const rank = {
+          fighter_mk1: 1,
+          bomber_mk1: 1,
+          corvette_mk1: 2,
+          frigate_mk1: 3,
+          destroyer_mk1: 4,
+          cruiser_mk1: 5
+        };
         if ((rank[this.playerShipClass] || 1) < (rank[mission.recommendedHull] || 1)) {
           this.playerShipClass = mission.recommendedHull;
         }
@@ -6482,7 +6712,13 @@
       const hostiles = [];
       for (let i = 0; i < this.world.ships.length; i++) {
         const sh = this.world.ships[i];
-        if (sh && sh.alive && sh.team !== playerTeam && sh.detectedByPlayer !== false) {
+        if (
+          sh &&
+          sh.alive &&
+          sh.team !== playerTeam &&
+          sh.detectedByPlayer !== false &&
+          !(typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(playerTeam))
+        ) {
           hostiles.push(sh);
         }
       }
@@ -6493,7 +6729,16 @@
     setLockedTarget(ship, options) {
       const opts = options || {};
       const playerTeam = this.world.player ? this.world.player.team : 'player';
-      if (ship && ship.alive && ship.team !== playerTeam && ship.detectedByPlayer !== false) {
+      const cloakedHidden = Boolean(
+        ship && typeof ship.isCloakedFrom === 'function' && ship.isCloakedFrom(playerTeam)
+      );
+      if (
+        ship &&
+        ship.alive &&
+        ship.team !== playerTeam &&
+        ship.detectedByPlayer !== false &&
+        !cloakedHidden
+      ) {
         this.lockedTargetId = ship.id;
       } else {
         this.lockedTargetId = null;
@@ -6584,7 +6829,13 @@
           (sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture) || isNeutralUnion
         );
         if (!isNeutralBase) anyHostile = anyHostile || sh;
-        if (!sh.alive || sh.detectedByPlayer === false) continue;
+        if (
+          !sh.alive ||
+          sh.detectedByPlayer === false ||
+          (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(playerTeam))
+        ) {
+          continue;
+        }
         if (this.lockedTargetId && sh.id === this.lockedTargetId) {
           lockedAlive = sh;
         }
@@ -7707,6 +7958,7 @@
       this._updateActiveTethers(dt);
       this._updateConeDischarges();
       this._updateEcmDischarges();
+      this._updateCloakStealth(dt);
       this._updateArcDischarges();
 
       // Update projectiles, Flak airbursts, Gravity Vortex blooms, missile shootdowns, asteroid & ship hits
@@ -9184,8 +9436,9 @@
             this.camera.addShake(0.14);
           }
 
-          // 1. Scramble hostile ships within ECM radius
+          // 1. Scramble hostile ships within ECM radius & expose cloaked vessels
           let jammedShips = 0;
+          let exposedCloaks = 0;
           for (let tIdx = 0; tIdx < ships.length; tIdx++) {
             const target = ships[tIdx];
             if (!target || !target.alive || target.team === ship.team) continue;
@@ -9193,11 +9446,15 @@
             if (d > radius + (target.body.radius || 0)) continue;
             target.ecmJammedTimer = Math.max(target.ecmJammedTimer || 0, dur);
             jammedShips += 1;
+            if (target.cloaked && typeof target.breakCloak === 'function') {
+              target.breakCloak('ECM', this.effects, this.audio, this.camera);
+              exposedCloaks += 1;
+            }
             if (this.effects) {
               this.effects.spawnCallout(
                 target.body.x,
                 target.body.y - (target.body.radius || 40) - 22,
-                'ECM JAMMED',
+                exposedCloaks > 0 && target.cloakShieldLockTimer > 0 ? 'CLOAK EXPOSED!' : 'ECM JAMMED',
                 '#38bdf8',
                 1.15
               );
@@ -9226,12 +9483,95 @@
 
           if (ship.isPlayer && this.effects) {
             const msg =
-              spoofedOrdnance > 0
-                ? `ECM PULSE · ${spoofedOrdnance} LOCKS BROKEN`
-                : jammedShips > 0
-                  ? `ECM PULSE · ${jammedShips} TARGET${jammedShips > 1 ? 'S' : ''} JAMMED`
-                  : 'ECM PULSE ACTIVE';
+              exposedCloaks > 0
+                ? `ECM PULSE · CLOAK EXPOSED!`
+                : spoofedOrdnance > 0
+                  ? `ECM PULSE · ${spoofedOrdnance} LOCKS BROKEN`
+                  : jammedShips > 0
+                    ? `ECM PULSE · ${jammedShips} TARGET${jammedShips > 1 ? 'S' : ''} JAMMED`
+                    : 'ECM PULSE ACTIVE';
             this.effects.spawnCallout(ox, oy - (ship.body.radius || 90) - 24, msg, '#7dd3fc', 1.15);
+          }
+        }
+      }
+    }
+
+    /** Resolve Cloak Field phase-shift FX/SFX, break hostile homing locks, and check 220m proximity sensor reveal */
+    _updateCloakStealth(dt) {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive) continue;
+
+        // 1. Drain pending engage / decloak visual & audio events
+        if (ship.pendingCloakEvents && ship.pendingCloakEvents.length > 0) {
+          while (ship.pendingCloakEvents.length > 0) {
+            const ev = ship.pendingCloakEvents.shift();
+            const engaged = ev.type === 'engage';
+            if (this.effects && typeof this.effects.spawnCloakRipple === 'function') {
+              this.effects.spawnCloakRipple(ev.x, ev.y, ev.radius || ship.body.radius || 64, engaged);
+            }
+            if (this.audio && typeof this.audio.playCloakToggle === 'function') {
+              this.audio.playCloakToggle(engaged, ev.x, ev.y, this.camera);
+            }
+            if (this.effects) {
+              const showCallout =
+                ship.isPlayer || !engaged || (ship.cloakRevealTimer || 0) > 0;
+              if (showCallout) {
+                const label = engaged
+                  ? 'CLOAK ENGAGED'
+                  : ev.reason === 'AMBUSH'
+                    ? 'AMBUSH DECLOAK!'
+                    : ev.reason === 'ECM'
+                      ? 'ECM EXPOSED!'
+                      : ev.reason === 'HIT'
+                        ? 'CLOAK DISRUPTED!'
+                        : 'DECLOAKED · SHD 1.5s';
+                const col = engaged
+                  ? '#c4b5fd'
+                  : ev.reason === 'AMBUSH'
+                    ? '#fde047'
+                    : ev.reason === 'ECM' || ev.reason === 'HIT'
+                      ? '#38bdf8'
+                      : '#a78bfa';
+                this.effects.spawnCallout(
+                  ev.x,
+                  ev.y - (ship.body.radius || 64) - 22,
+                  label,
+                  col,
+                  1.05
+                );
+              }
+            }
+          }
+        }
+
+        if (!ship.cloaked) continue;
+
+        // 2. Break homing missile & torpedo locks targeting this cloaked ship
+        for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
+          const proj = projectiles[pIdx];
+          if (!proj || !proj.alive || proj.team === ship.team) continue;
+          if (proj.target === ship) {
+            proj.target = null;
+          }
+        }
+
+        // 3. Proximity sensor shimmer reveal: hostile ships closing within 220m (or ~70m hull-to-hull on capitals) expose cloak silhouette
+        const cloakSlot = typeof ship.getCloakSlot === 'function' ? ship.getCloakSlot() : null;
+        const revealMargin =
+          (cloakSlot && cloakSlot.def && cloakSlot.def.cloakRevealRadius) || 220;
+        const shipRad = ship.body.radius || 64;
+        for (let j = 0; j < ships.length; j++) {
+          const other = ships[j];
+          if (!other || !other.alive || other.team === ship.team || other.isFreighter) continue;
+          const d = HB.Math.dist(ship.body.x, ship.body.y, other.body.x, other.body.y);
+          const proxR = Math.max(revealMargin, shipRad + (other.body.radius || 24) + 70);
+          if (d <= proxR) {
+            ship.cloakRevealTimer = Math.max(ship.cloakRevealTimer || 0, 0.35);
+            break;
           }
         }
       }

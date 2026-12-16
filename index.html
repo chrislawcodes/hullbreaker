@@ -944,6 +944,10 @@
                         <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
                         <span>Frigate</span>
                       </button>
+                      <button type="button" class="flagship-pill" data-hull="destroyer_mk1">
+                        <span class="stepper-dot dot-destroyer" aria-hidden="true"></span>
+                        <span>Destroyer</span>
+                      </button>
                       <button type="button" class="flagship-pill" data-hull="cruiser_mk1">
                         <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
                         <span>Cruiser</span>
@@ -1008,11 +1012,24 @@
                         </div>
                       </div>
 
+                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="destroyer_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-destroyer" aria-hidden="true"></span>
+                          <span class="stepper-name">Destroyers</span>
+                          <span class="stepper-cap">18pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="destroyer_mk1" data-delta="-1" aria-label="Remove allied Destroyer">−</button>
+                          <span class="stepper-val" data-count-for="ally:destroyer_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="destroyer_mk1" data-delta="1" aria-label="Add allied Destroyer">+</button>
+                        </div>
+                      </div>
+
                       <div class="fleet-stepper-row" data-fleet="ally" data-hull="cruiser_mk1">
                         <div class="stepper-ship-info">
                           <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
                           <span class="stepper-name">Cruisers</span>
-                          <span class="stepper-cap">18pt</span>
+                          <span class="stepper-cap">27pt</span>
                         </div>
                         <div class="stepper-control">
                           <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove allied Cruiser">−</button>
@@ -1135,11 +1152,24 @@
                         </div>
                       </div>
 
+                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="destroyer_mk1">
+                        <div class="stepper-ship-info">
+                          <span class="stepper-dot dot-enemy-destroyer" aria-hidden="true"></span>
+                          <span class="stepper-name">Destroyers</span>
+                          <span class="stepper-cap">18pt</span>
+                        </div>
+                        <div class="stepper-control">
+                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="destroyer_mk1" data-delta="-1" aria-label="Remove enemy Destroyer">−</button>
+                          <span class="stepper-val" data-count-for="enemy:destroyer_mk1">0</span>
+                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="destroyer_mk1" data-delta="1" aria-label="Add enemy Destroyer">+</button>
+                        </div>
+                      </div>
+
                       <div class="fleet-stepper-row" data-fleet="enemy" data-hull="cruiser_mk1">
                         <div class="stepper-ship-info">
                           <span class="stepper-dot dot-enemy-cruiser" aria-hidden="true"></span>
                           <span class="stepper-name">Cruisers</span>
-                          <span class="stepper-cap">18pt</span>
+                          <span class="stepper-cap">27pt</span>
                         </div>
                         <div class="stepper-control">
                           <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove enemy Cruiser">−</button>

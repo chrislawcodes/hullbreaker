@@ -561,7 +561,8 @@
       for (let i = 0; i < shipsOrTarget.length; i++) {
         const cand = shipsOrTarget[i];
         if (!cand || !cand.alive || !isHostile(cand.team)) continue;
-        // Respect live thermal/EM scanner detection (cold-drifting or occluded ships cannot be locked!)
+        // Respect live thermal/EM scanner detection & Cloak Field stealth
+        if (typeof cand.isCloakedFrom === 'function' && cand.isCloakedFrom(s.team)) continue;
         if (s.team === 'enemy' && cand.detectedByEnemy === false) continue;
         if (s.team === 'player' && cand.detectedByPlayer === false) continue;
         // Skip neutral non-siege orbital bases (allow hostile Capture Outposts until suppressed so allies help soften them!)
@@ -573,6 +574,7 @@
         }
         if (s.def.shipClass === 'Bomber') {
           if (cand.def && cand.def.shipClass === 'Cruiser') score *= 0.54;
+          else if (cand.def && cand.def.shipClass === 'Destroyer') score *= 0.58;
           else if (cand.def && cand.def.shipClass === 'Frigate') score *= 0.62;
           else if (cand.def && cand.def.shipClass === 'Corvette') score *= 0.72;
           else if (cand.isFreighter || cand.isSiegeBastion) score *= 0.70;
@@ -853,14 +855,16 @@
     _getPreferredRange() {
       const s = this.ship;
       const isCruiser = s.def.shipClass === 'Cruiser';
+      const isDestroyer = s.def.shipClass === 'Destroyer';
       const isFrigate = s.def.shipClass === 'Frigate';
       const isCorvette = s.def.shipClass === 'Corvette';
-      const isWarship = isCruiser || isFrigate || isCorvette;
+      const isWarship = isCruiser || isDestroyer || isFrigate || isCorvette;
       let sum = 0;
       let count = 0;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
         if (isWarship && sl.controlGroup === 'auto') continue;
+        if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
         else if (id === 'siphon_tether') sum += 325;
@@ -900,6 +904,7 @@
       }
       const base = count > 0 ? sum / count : 460;
       if (isCruiser) return HB.Math.clamp(base, 460, 690);
+      if (isDestroyer) return HB.Math.clamp(base, 380, 640);
       if (isFrigate) return HB.Math.clamp(base, 390, 620);
       return isCorvette ? Math.max(300, base) : base;
     }
@@ -1244,21 +1249,47 @@
           ? fleetCtx.player
           : null;
 
-      // Aim all manual turrets smoothly at lead-predicted target position
-      const turretLead = this._computeLeadPoint(target, 600);
-      s.controls.aimWorldX = turretLead.x;
-      s.controls.aimWorldY = turretLead.y;
+      // Pick exact primary weapon lead speed (hitscan Burst Laser aims directly at target!)
+      let prowLeadSpeed = 760;
+      let prowHitscan = false;
+      for (let i = 0; i < s.weapons.length; i++) {
+        const sl = s.weapons[i];
+        if (sl.controlGroup !== 'primary') continue;
+        if (sl.def.fireMode === 'flash_lance' || sl.def.fireMode === 'beam' || sl.def.projectileSpeed >= 5000) {
+          prowHitscan = true;
+          break;
+        }
+        if (sl.def.projectileSpeed > 0) {
+          prowLeadSpeed = sl.def.projectileSpeed;
+          break;
+        }
+      }
+      const turretLead = prowHitscan
+        ? { x: target.body.x, y: target.body.y }
+        : this._computeLeadPoint(target, prowLeadSpeed);
+      if ((s.ecmJammedTimer || 0) > 0) {
+        const jamAng = (s.animPhase || 0) * 3.7;
+        const jamDist = Math.min(200, distance * 0.22);
+        s.controls.aimWorldX = turretLead.x + Math.cos(jamAng) * jamDist;
+        s.controls.aimWorldY = turretLead.y + Math.sin(jamAng) * jamDist;
+      } else {
+        s.controls.aimWorldX = turretLead.x;
+        s.controls.aimWorldY = turretLead.y;
+      }
 
-      // Keep bow lined up while charging twin Railguns (unless emergency planet climb required!)
+      // Keep bow lined up while charging Railguns / Burst Lasers — still allow paired prow gun to fire!
       if (s.isAnyCharging() && !planetSafe.emergency) {
         this.state = 'RAIL LOCK';
-        const leadAngle = this._computeLeadAngle(target, 1180);
+        const leadAngle = prowHitscan
+          ? angleToTarget
+          : this._computeLeadAngle(target, prowLeadSpeed);
         s.controls.turn = this._steerToward(leadAngle);
-        s.controls.thrust = 0.15;
+        s.controls.thrust = s.def.shipClass === 'Destroyer' ? 0.72 : 0.4;
         s.controls.boost = false;
         s.controls.shield = false;
-        s.controls.firePrimary = false;
+        s.controls.firePrimary = true;
         s.controls.fireSecondary = false;
+        this._updateWarshipShieldPosture(dt, target, distance, allShips, false, false);
         return;
       }
 
@@ -1369,7 +1400,8 @@
           s.triggerRepair(null, null, null);
         }
 
-        // Corvette deliberate standoff positioning (bow LMB hunter + flank shield rotation when Fore shield is DOWN)
+        // Corvette / Destroyer prow-hunter positioning: weave-orbit inside prow arc while keeping guns bearing!
+        const isDestHull = s.def.shipClass === 'Destroyer';
         if (this.state === 'RECHARGE') {
           desiredAngle = angleToTarget;
           thrust = distance < 340 ? -0.55 : 0.25;
@@ -1378,16 +1410,26 @@
           thrust = 1.0;
           if (distance > effPreferredRange + 300 && s.boostFuel > 45) boost = true;
         } else {
-          desiredAngle = bowAimAngle;
-          // Rotate a fresh flank toward enemy fire when Fore shield is DOWN (or bow guns offline / armor breached)
+          // Gentle weave-offset inside twin 78° prow cone so Destroyer stays mobile & dodges incoming fire without losing bow guns
+          const weaveOffset = isDestHull ? this.orbitDir * 0.34 : 0;
+          desiredAngle = HB.Math.normalizeAngle(bowAimAngle + weaveOffset);
+
+          // Rotate a fresh flank shield ONLY when Fore shield is DOWN and primary guns are reloading (never turn away while loaded!)
+          let primaryReadyNow = false;
+          for (let wi = 0; wi < s.weapons.length; wi++) {
+            if (s.weapons[wi].controlGroup === 'primary' && this._isSlotReady(wi, 0)) {
+              primaryReadyNow = true;
+              break;
+            }
+          }
           const foreShieldDown = Boolean(s.hasQuadShields && !s.isShieldUpOnArc('front'));
           const leftShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('left') : 0;
           const rightShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('right') : 0;
           const bestFlankShield = Math.max(leftShieldRatio, rightShieldRatio);
 
-          if (foreShieldDown && bestFlankShield > 0.25) {
+          if (foreShieldDown && bestFlankShield > 0.25 && (!isDestHull || !primaryReadyNow)) {
             const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.12);
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * (isDestHull ? 0.92 : 1.12));
           } else if (s.hasDirectionalArmor && s.armor) {
             let bowOnline = false;
             for (let wi = 0; wi < s.weapons.length; wi++) {
@@ -1397,17 +1439,20 @@
               }
             }
             const bestFlankArmor = Math.max(s.armor.left || 0, s.armor.right || 0);
-            if ((!bowOnline || (s.armor.front <= 0 && !s.isShieldUpOnArc('front'))) && bestFlankArmor > 15) {
+            if ((!bowOnline || (s.armor.front <= 0 && !s.isShieldUpOnArc('front'))) && bestFlankArmor > 15 && !primaryReadyNow) {
               const flankSign = (s.armor.left || 0) >= (s.armor.right || 0) ? 1 : -1;
               desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.05);
             }
           }
           if (distance < effPreferredRange * 0.62) {
-            thrust = -0.45;
+            thrust = isDestHull ? 0.45 : -0.45;
+            if (isDestHull) {
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.orbitDir * 0.85);
+            }
           } else if (distance > effPreferredRange * 1.12) {
-            thrust = 0.85;
+            thrust = 0.92;
           } else {
-            thrust = 0.35;
+            thrust = isDestHull ? 0.68 : 0.35;
           }
         }
       }
@@ -1446,12 +1491,69 @@
         if (planetSafe.emergency) this.state = 'ORBIT CLIMB';
       }
 
-      // Evaluate firing for 'primary' (LMB Knockout) and 'secondary' (RMB Tactical) independently
+      // Submarine Cloak Field steering: orbit cleanly for ~1.25s to break lock, then turn in for a +40% ambush volley!
+      const cloakElapsed = (s.cloakMaxDuration || 6.5) - (s.cloakTimer || 0);
+      if (s.cloaked && !planetSafe.emergency) {
+        this.state = 'STEALTH FLANK';
+        const safeStandOff = Math.max(430, (s.body.radius || 120) + (target.body.radius || 100) + 140);
+        if (cloakElapsed < 1.15 || distance < safeStandOff * 0.85) {
+          const tangentAngle = HB.Math.normalizeAngle(
+            angleToTarget + this.orbitDir * (distance < safeStandOff ? 1.65 : 0.95)
+          );
+          desiredAngle = tangentAngle;
+          thrust = 1.0;
+          if (s.boostFuel > 35) boost = true;
+        } else {
+          desiredAngle = prowHitscan ? angleToTarget : this._computeLeadAngle(target, prowLeadSpeed);
+          thrust = distance > safeStandOff + 140 ? 0.9 : 0.5;
+        }
+      }
+
+      // Evaluate firing for 'primary' (LMB Knockout) and 'secondary' (RMB Tactical / Cloak Field) independently
       if (this.state !== 'RECHARGE' && this.state !== 'ESCORT') {
+        const angleFromTargetToUs = Math.atan2(s.body.y - target.body.y, s.body.x - target.body.x);
+        const onEnemyStern = Math.abs(HB.Math.angleDelta(target.body.angle, angleFromTargetToUs)) > 2.1;
+        let primaryLoadedForAmbush = false;
+        for (let pi = 0; pi < s.weapons.length; pi++) {
+          if (s.weapons[pi].controlGroup === 'primary' && this._isSlotReady(pi, 0)) {
+            primaryLoadedForAmbush = true;
+            break;
+          }
+        }
+        const readyToAmbush =
+          !s.cloaked ||
+          (cloakElapsed >= 1.25 && primaryLoadedForAmbush && (onEnemyStern || cloakElapsed >= 1.65 || (s.cloakTimer || 0) <= 1.3));
+
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
           if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady') continue;
           const w = sl.def;
+
+          if (w.fireMode === 'cloak' || w.isCloak) {
+            if (!s.cloaked && (sl.cooldownTimer || 0) <= 0 && !sl.offline) {
+              let inboundHoming = false;
+              if (Array.isArray(projectiles)) {
+                for (let pi = 0; pi < projectiles.length; pi++) {
+                  const pr = projectiles[pi];
+                  if (!pr || !pr.alive || pr.team === s.team || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
+                  if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= 440) {
+                    inboundHoming = true;
+                    break;
+                  }
+                }
+              }
+              const frontShieldDown = s.hasQuadShields && !s.isShieldUpOnArc('front');
+              const ambushReady =
+                primaryLoadedForAmbush && distance >= 460 && distance <= 860 && (s.hull / Math.max(1, s.maxHull)) > 0.45;
+              if (inboundHoming || frontShieldDown || ambushReady) {
+                fireSecondary = true;
+              }
+            }
+            continue;
+          }
+
+          if (sl.controlGroup === 'primary' && !readyToAmbush) continue;
+
           const maxR = (w.range || 600) + target.body.radius;
           if (distance > maxR * 0.94) continue;
           if (!this._isSlotReady(i, s.maxEnergy * 0.12)) continue;
@@ -1486,10 +1588,10 @@
                 ? 0.62
                 : w.fireMode === 'arc'
                   ? 0.48
-                  : w.fireMode === 'beam'
-                    ? 0.14
+                  : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
+                    ? 0.15
                     : w.id === 'railgun' || w.id === 'particle_lance'
-                      ? 0.12
+                      ? 0.14
                       : 0.24;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
@@ -1805,15 +1907,16 @@
                 ? 0.62
                 : w.fireMode === 'arc'
                   ? 0.52
-                  : w.fireMode === 'beam' ||
-                      w.fireMode === 'flash_lance' ||
+                  : w.fireMode === 'flash_lance' ||
                       w.id === 'railgun' ||
                       w.id === 'mass_driver' ||
                       w.id === 'heavy_lance'
-                    ? 0.16
-                    : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
-                      ? 0.28
-                      : 0.24;
+                    ? 0.065
+                    : w.fireMode === 'beam'
+                      ? 0.14
+                      : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
+                        ? 0.28
+                        : 0.24;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
           const inFixedArc = Boolean(
@@ -2422,12 +2525,12 @@
         this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
       }
 
-      // Dedicated multi-mount capital warship controllers for Cruisers, Frigates & Corvettes
+      // Dedicated multi-mount capital warship controllers for Cruisers, Frigates, Destroyers & Corvettes
       if (s.def.shipClass === 'Cruiser' || s.def.shipClass === 'Frigate') {
         this._updateFrigate(dt, target, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
         return;
       }
-      if (s.def.shipClass === 'Corvette') {
+      if (s.def.shipClass === 'Corvette' || s.def.shipClass === 'Destroyer') {
         this._updateCorvette(dt, target, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
         return;
       }
@@ -2436,6 +2539,7 @@
       const targetIsCapital =
         target.def &&
         (target.def.shipClass === 'Cruiser' ||
+          target.def.shipClass === 'Destroyer' ||
           target.def.shipClass === 'Frigate' ||
           target.def.shipClass === 'Corvette' ||
           target.isSiegeBastion);

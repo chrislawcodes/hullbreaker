@@ -1569,12 +1569,39 @@
       }
     }
 
-    /** Multi-stage critical death cascade for Corvettes, Frigates & Cruisers culminating in split drifting hulks */
+    /** Stealth Cloak Field phase shimmer ripple (violet-cyan refraction burst on cloak / decloak) */
+    spawnCloakRipple(x, y, radius, engaging) {
+      const r = radius || 130;
+      const colA = engaging ? '#a78bfa' : '#f472b6';
+      const colB = engaging ? '#38bdf8' : '#fde68a';
+      this.spawnRing(x, y, engaging ? r * 1.15 : 18, engaging ? 16 : r * 1.25, colA, 0.36, 3.2);
+      this.spawnRing(x, y, engaging ? r * 0.78 : 28, engaging ? 10 : r * 0.92, colB, 0.28, 2.0);
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * HB.Math.TWO_PI + HB.Math.randRange(-0.1, 0.1);
+        const spd = engaging ? HB.Math.randRange(-140, -55) : HB.Math.randRange(95, 220);
+        const startR = engaging ? r * 0.95 : r * 0.32;
+        this.spawnParticle({
+          x: x + Math.cos(a) * startR,
+          y: y + Math.sin(a) * startR,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 2.4,
+          size: HB.Math.randRange(2.4, 4.6),
+          endSize: 0.4,
+          life: HB.Math.randRange(0.24, 0.44),
+          color: i % 2 === 0 ? colA : colB,
+          alpha: 0.78
+        });
+      }
+    }
+
+    /** Multi-stage critical death cascade for Corvettes, Frigates, Destroyers & Cruisers culminating in split drifting hulks */
     spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate) {
       if (!ship) return;
       const isCruiser = ship.def.shipClass === 'Cruiser';
-      const isFrigate = isCruiser || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const duration = isCruiser ? 1.68 : isFrigate ? 1.25 : 0.88;
+      const isDestroyer = ship.def.shipClass === 'Destroyer';
+      const isFrigate = isCruiser || isDestroyer || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+      const duration = isCruiser ? 1.68 : isDestroyer ? 1.38 : isFrigate ? 1.25 : 0.88;
       const cascade = {
         x: ship.body.x,
         y: ship.body.y,
@@ -1583,12 +1610,12 @@
         angle: ship.body.angle,
         spin:
           (ship.body.angularVelocity || 0) * 0.5 +
-          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isFrigate ? 0.22 : 0.42),
-        radius: ship.body.radius || (isCruiser ? 154 : isFrigate ? 110 : 54),
-        scale: ship.def.scale || (isCruiser ? 8.8 : isFrigate ? 5.2 : 2.8),
+          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.20 : isFrigate ? 0.22 : 0.42),
+        radius: ship.body.radius || (isCruiser ? 154 : isDestroyer ? 120 : isFrigate ? 110 : 54),
+        scale: ship.def.scale || (isCruiser ? 8.8 : isDestroyer ? 7.1 : isFrigate ? 5.2 : 2.8),
         shipClass: ship.def.shipClass,
         spriteImg: spriteSnap && spriteSnap.img ? spriteSnap.img : null,
-        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isCruiser ? 410 : isFrigate ? 280 : 148,
+        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isCruiser ? 410 : isDestroyer ? 320 : isFrigate ? 280 : 148,
         hullColor: (ship.colors && ship.colors.hull) || '#94a3b8',
         trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
         elapsed: 0,
@@ -1605,18 +1632,19 @@
         ship.body.y,
         Math.random() * HB.Math.TWO_PI,
         '#ffd166',
-        isCruiser ? 26 : 18,
-        isCruiser ? 96 : isFrigate ? 68 : 44
+        isCruiser ? 26 : isDestroyer ? 22 : 18,
+        isCruiser ? 96 : isDestroyer ? 78 : isFrigate ? 68 : 44
       );
     }
 
     _spawnSplitHulksFromCascade(c) {
       const isCruiser = c.shipClass === 'Cruiser';
-      const isFrigate = isCruiser || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+      const isFrigate =
+        isCruiser || c.shipClass === 'Destroyer' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
       const cosA = Math.cos(c.angle);
       const sinA = Math.sin(c.angle);
       const sepBase = isCruiser ? 38 : isFrigate ? 44 : 58;
-      // Split cleanly into Fore & Aft (plus flank shards on Frigates & Cruisers)
+      // Split cleanly into Fore & Aft (plus flank shards on Frigates, Destroyers & Cruisers)
       const chunks = isCruiser
         ? [
             { half: 'fore', offX: 44, offY: -8, vxPush: 1.0, vyPush: -0.35, spin: -0.32 },
