@@ -46,12 +46,13 @@
             : 1;
       this.radius = config.weapon.projectileRadius;
       this.distanceTraveled = 0;
-      this.maxRange = config.weapon.range;
+      this.maxRange =
+        config.maxRangeOverride !== undefined ? config.maxRangeOverride : config.weapon.range;
       this.maxLifetime = config.weapon.maxLifetime || 4.0;
       this.age = 0;
       this.alive = true;
 
-      // Armored interceptable HP (1 for Swarm Missiles / Mines, 28 for Siege Torpedoes)
+      // Armored interceptable HP (1 for Swarm Missiles / Mines, 22 for Thermite Torpedoes)
       this.maxInterceptHp =
         config.weapon.interceptHp !== undefined
           ? config.weapon.interceptHp
@@ -72,10 +73,11 @@
       // Two-stage rocket ignition state (starts false when ignitionDelay > 0)
       this.ignited = !(config.weapon.ignitionDelay > 0);
 
-      // Unique per-missile swirl phase so a 4-missile Robotech salvo weaves in intersecting arcs
+      // Unique per-missile swirl phase & Flanker dogleg hook direction
       this.swirlPhase =
         config.swirlPhase !== undefined ? config.swirlPhase : Math.random() * HB.Math.TWO_PI;
       this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : Math.random() < 0.5 ? 1 : -1;
+      this.doglegSign = config.doglegSign !== undefined ? config.doglegSign : this.swirlSign;
 
       this.trail = this.isMine ? [] : [{ x: this.x, y: this.y }];
       this.trailSampleTimer = 0;
@@ -195,8 +197,19 @@
         }
       }
 
-      // 2. Robotech-Style Swirling Homing Guidance
-      if (
+      // 2. Curved Dogleg Outward Hook (Flanker Missiles) & Homing Guidance
+      if (this.weapon.doglegDuration > 0 && this.age < this.weapon.doglegDuration) {
+        const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+        const curAngle = Math.atan2(this.vy, this.vx);
+        const hookAngle = HB.Math.normalizeAngle(
+          this.launchAngle + this.doglegSign * (this.weapon.doglegAngleRad || 1.0)
+        );
+        const delta = HB.Math.angleDelta(curAngle, hookAngle);
+        const maxTurn = Math.max(3.6, this.weapon.homingTurnRate || 4.0) * dt;
+        const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
+        this.vx = Math.cos(newAngle) * curSpeed;
+        this.vy = Math.sin(newAngle) * curSpeed;
+      } else if (
         this.weapon.homingTurnRate > 0 &&
         this.age >= (this.weapon.homingDelay || 0) &&
         this.target &&
@@ -273,56 +286,61 @@
       }
       this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
 
-      // Record trail samples (crisp slender anime contrails for Swarm Missiles, Torpedoes, MLRS, Rockets, Orbs & Railgun wakes)
+      // Record trail samples (crisp slender anime contrails for Missiles, Torpedoes, MLRS, Rockets, Plasma & Railgun wakes)
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
         this.trailSampleTimer = 0;
         this.trail.push({ x: this.x, y: this.y });
+        const ts = this.weapon.trailStyle;
         const maxPoints =
-          this.weapon.trailStyle === 'swarm'
+          ts === 'swarm' || ts === 'flanker'
             ? 22
-            : this.weapon.trailStyle === 'torpedo'
+            : ts === 'torpedo'
               ? 18
-              : this.weapon.trailStyle === 'mlrs'
+              : ts === 'mlrs'
                 ? 16
-                : this.weapon.trailStyle === 'rail'
+                : ts === 'rail'
                   ? 20
-                  : this.weapon.trailStyle === 'rocket'
+                  : ts === 'rocket' || ts === 'breacher'
                     ? 13
-                    : this.weapon.trailStyle === 'orb' ||
-                        this.weapon.trailStyle === 'vortex' ||
-                        this.weapon.trailStyle === 'mortar'
+                    : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
                       ? 14
-                      : this.weapon.trailStyle === 'flak'
-                        ? 9
-                        : this.weapon.trailStyle === 'rotary'
-                          ? 6
-                          : this.weapon.trailStyle === 'ballistic'
-                            ? 5
-                            : this.weapon.trailStyle === 'shrapnel'
-                              ? 4
-                              : 8;
+                      : ts === 'plasma_jet'
+                        ? 11
+                        : ts === 'flak' || ts === 'twin_cannon' || ts === 'plasma_bolt'
+                          ? 9
+                          : ts === 'rotary'
+                            ? 6
+                            : ts === 'ballistic'
+                              ? 5
+                              : ts === 'shrapnel'
+                                ? 4
+                                : 8;
         if (this.trail.length > maxPoints) {
           this.trail.shift();
         }
       }
 
-      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs plumes & plasma orb wake particles
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker plumes & plasma wake particles
+      const ts = this.weapon.trailStyle;
       if (
         effects &&
-        (this.weapon.trailStyle === 'rocket' ||
-          this.weapon.trailStyle === 'torpedo' ||
-          this.weapon.trailStyle === 'mlrs' ||
-          this.weapon.trailStyle === 'swarm' ||
-          this.weapon.trailStyle === 'orb' ||
-          this.weapon.trailStyle === 'mortar' ||
-          this.weapon.trailStyle === 'vortex' ||
-          this.weapon.trailStyle === 'flak')
+        (ts === 'rocket' ||
+          ts === 'torpedo' ||
+          ts === 'mlrs' ||
+          ts === 'flanker' ||
+          ts === 'breacher' ||
+          ts === 'swarm' ||
+          ts === 'orb' ||
+          ts === 'mortar' ||
+          ts === 'vortex' ||
+          ts === 'flak' ||
+          ts === 'plasma_jet' ||
+          ts === 'shield_disruptor')
       ) {
         this.smokeTimer += dt;
-        const ts = this.weapon.trailStyle;
         const interval =
-          ts === 'rocket' || ts === 'mlrs'
+          ts === 'rocket' || ts === 'mlrs' || ts === 'flanker' || ts === 'breacher'
             ? this.ignited
               ? 0.048
               : 0.11
@@ -330,18 +348,20 @@
               ? this.ignited
                 ? 0.045
                 : 0.1
-              : ts === 'orb' || ts === 'vortex' || ts === 'mortar'
+              : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
                 ? 0.036
-                : ts === 'flak'
-                  ? 0.035
-                  : 0.058;
+                : ts === 'plasma_jet'
+                  ? 0.032
+                  : ts === 'flak'
+                    ? 0.035
+                    : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          if (ts === 'orb' || ts === 'vortex') {
+          if (ts === 'orb' || ts === 'vortex' || ts === 'shield_disruptor') {
             if (typeof effects.spawnOrbWake === 'function') {
               effects.spawnOrbWake(this.x, this.y, this.weapon.color, this.radius);
             }
-          } else if (ts === 'mortar') {
+          } else if (ts === 'mortar' || ts === 'plasma_jet') {
             if (typeof effects.spawnMortarEmber === 'function') {
               effects.spawnMortarEmber(this.x, this.y, this.angle + Math.PI, this.weapon.color);
             } else if (typeof effects.spawnOrbWake === 'function') {
@@ -363,11 +383,11 @@
           } else {
             const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.5);
             const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.5);
-            if (ts === 'swarm') {
+            if (ts === 'swarm' || ts === 'flanker') {
               effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
             } else if (ts === 'torpedo' && typeof effects.spawnTorpedoTrail === 'function') {
               effects.spawnTorpedoTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
-            } else if (ts === 'mlrs' && typeof effects.spawnMlrsTrail === 'function') {
+            } else if ((ts === 'mlrs' || ts === 'breacher') && typeof effects.spawnMlrsTrail === 'function') {
               effects.spawnMlrsTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
             } else {
               effects.spawnRocketTrail(tailX, tailY, this.angle + Math.PI, this.ignited);

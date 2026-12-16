@@ -603,7 +603,39 @@
       const spatial = this._computeSpatial(worldX, worldY, camera);
       const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
 
-      if (weaponDef.id === 'plasma_mortar' || weaponDef.category === 'mortar') {
+      if (weaponDef.id === 'twin_cannon') {
+        // Heavy Twin Cannon — punchy naval dual-breech shell thump
+        const out = this._createOutNode(spatial.pan, 0.44 * spatial.gain);
+        this._tone(out, 'sawtooth', 165 * pitch, 34 * pitch, 0.16, 0.92, 0, { type: 'lowpass', f0: 680 * pitch, Q: 1.4 }, 0.003);
+        this._noise(out, 980 * pitch, 240 * pitch, 0.75, 'lowpass', 0.14, 0.84, 0, 0.002, true);
+      } else if (weaponDef.id === 'airburst_howitzer') {
+        // Airburst Howitzer — deep heavy naval artillery thoomp
+        const out = this._createOutNode(spatial.pan, 0.50 * spatial.gain);
+        this._tone(out, 'sine', 115 * pitch, 26 * pitch, 0.28, 0.98, 0, null, 0.004);
+        this._noise(out, 740 * pitch, 180 * pitch, 0.7, 'lowpass', 0.22, 0.86, 0, 0.003, true);
+      } else if (weaponDef.id === 'plasma_jet') {
+        // Plasma Jet — roaring superheated torch pulse
+        const out = this._createOutNode(spatial.pan, 0.36 * spatial.gain);
+        this._tone(out, 'sawtooth', 260 * pitch, 110 * pitch, 0.18, 0.68, 0, { type: 'bandpass', f0: 640 * pitch, Q: 1.2 }, 0.008);
+        this._noise(out, 1180 * pitch, 380 * pitch, 0.9, 'bandpass', 0.19, 0.82, 0, 0.01, true);
+      } else if (weaponDef.id === 'shield_disruptor') {
+        // Shield Disruptor — resonant phase-capacitor discharge pulse
+        const out = this._createOutNode(spatial.pan, 0.46 * spatial.gain);
+        this._tone(out, 'sine', 520 * pitch, 140 * pitch, 0.26, 0.86, 0, null, 0.004);
+        this._tone(out, 'triangle', 780 * pitch, 240 * pitch, 0.22, 0.55, 0.02, null, 0.004);
+        this._noise(out, 1600 * pitch, 520 * pitch, 1.4, 'bandpass', 0.14, 0.52, 0, 0.003, false);
+      } else if (weaponDef.id === 'breacher_pod') {
+        // Breacher Pod — metallic armored spike rocket volley launch
+        const out = this._createOutNode(spatial.pan, 0.40 * spatial.gain);
+        this._tone(out, 'sine', 145 * pitch, 42 * pitch, 0.12, 0.90, 0, null, 0.004);
+        this._clack(out, [260 * pitch, 440 * pitch], 0.05, 0.62, 0);
+        this._noise(out, 620 * pitch, 260 * pitch, 0.9, 'bandpass', 0.15, 0.78, 0.01, 0.006, true);
+      } else if (weaponDef.id === 'plasma_bolt') {
+        // Plasma Bolt — crisp high-tempo snap-shot
+        const out = this._createOutNode(spatial.pan, 0.38 * spatial.gain);
+        this._tone(out, 'sine', 290 * pitch, 92 * pitch, 0.16, 0.94, 0, null, 0.003);
+        this._noise(out, 1120 * pitch, 360 * pitch, 1.6, 'bandpass', 0.09, 0.62, 0, 0.003, false);
+      } else if (weaponDef.id === 'plasma_mortar' || weaponDef.category === 'mortar') {
         // MK-II Plasma Mortar — Opt 1 (Hollow THOOMP)
         const out = this._createOutNode(spatial.pan, 0.48 * spatial.gain);
         this._tone(out, 'sine', 130 * pitch, 32 * pitch, 0.32, 0.95, 0, null, 0.005);

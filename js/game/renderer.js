@@ -2116,6 +2116,30 @@
               ctx.stroke();
             }
           }
+
+          // Active Quadrant Burn DoT visual (Thermite Torpedo / Plasma Jet)
+          const burn = ship.quadBurns && ship.quadBurns[sp.key];
+          if (burn && burn.remaining > 0) {
+            const flicker = 0.72 + 0.28 * Math.sin(performance.now() * 0.026 + i * 2.1);
+            const burnFrac = HB.Math.clamp(burn.remaining / Math.max(0.5, burn.duration || 3.0), 0.25, 1.0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 122, 41, ${(0.78 * flicker * burnFrac).toFixed(3)})`;
+            ctx.lineWidth = (isFrig ? 6.8 : 5.0) * (0.82 + 0.22 * flicker);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, breachR + 2.5, sp.s, sp.e);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(255, 245, 204, ${(0.88 * flicker * burnFrac).toFixed(3)})`;
+            ctx.lineWidth = isFrig ? 2.4 : 1.8;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, breachR + 2.5, sp.s, sp.e);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
         }
         ctx.restore();
       }
@@ -5671,12 +5695,26 @@
             if (p.ignited) {
               this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
             }
-          } else if (w.trailStyle === 'mlrs') {
-            // Clean tapered silver-orange MLRS barrage ribbon
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.85, 'rgba(242, 232, 218, 0.48)', 'rgba(220, 210, 198, 0)', false);
+          } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'breacher') {
+            // Clean tapered silver-orange MLRS / Breacher barrage ribbon
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, w.trailStyle === 'breacher' ? 2.3 : 1.85, 'rgba(242, 232, 218, 0.50)', 'rgba(220, 210, 198, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1, 'rgba(255, 168, 86, 0.78)', 'rgba(255, 128, 56, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, w.trailStyle === 'breacher' ? 1.5 : 1.1, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
             }
+          } else if (w.trailStyle === 'flanker') {
+            // Sweeping gold-white dogleg missile contrail ribbon
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.9, 'rgba(254, 249, 195, 0.54)', 'rgba(250, 204, 21, 0)', false);
+            if (p.ignited) {
+              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.35, 'rgba(250, 204, 21, 0.88)', 'rgba(234, 179, 8, 0)', true);
+            }
+          } else if (w.trailStyle === 'plasma_jet') {
+            // Roaring thermal orange-white plasma torch wake
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8, 'rgba(255, 138, 61, 0.68)', 'rgba(255, 90, 30, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9, 'rgba(255, 248, 220, 0.90)', 'rgba(255, 160, 72, 0)', true);
+          } else if (w.trailStyle === 'shield_disruptor') {
+            // Electric resonant cyan-white phase pulse wake
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
             // Smooth glowing cyan/teal plasma wake ribbon
             const rgb = w.trailStyle === 'mortar' ? '34, 227, 208' : '43, 228, 255';
@@ -5695,9 +5733,9 @@
             ctx.lineTo(p.x, p.y);
             ctx.stroke();
 
-            if (w.trailStyle === 'rail') {
+            if (w.trailStyle === 'rail' || w.trailStyle === 'twin_cannon' || w.trailStyle === 'plasma_bolt') {
               ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-              ctx.lineWidth = 2.0;
+              ctx.lineWidth = w.trailStyle === 'rail' ? 2.0 : 1.5;
               ctx.stroke();
             }
           }
@@ -6274,20 +6312,29 @@
             }
             ctx.restore();
           }
-        } else if (w.trailStyle === 'mlrs') {
-          // Hand-inked 1984 OVA rapid-ripple MK-II MLRS corridor rocket
-          const halfL = w.projectileLength * 0.54;
-          const bodyW = 3.1;
+        } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'flanker' || w.trailStyle === 'breacher') {
+          // Hand-inked 1984 OVA MLRS / Flanker Dogleg / Heavy Breacher Rocket Pod
+          const isBreach = w.trailStyle === 'breacher';
+          const isFlank = w.trailStyle === 'flanker';
+          const halfL = w.projectileLength * (isBreach ? 0.62 : 0.54);
+          const bodyW = isBreach ? 4.4 : isFlank ? 3.5 : 3.1;
 
           if (p.ignited) {
-            this._drawOVAThrusterPlume(ctx, -halfL, 0, 14 + Math.random() * 5, 2.6, '#ff7a33');
+            this._drawOVAThrusterPlume(
+              ctx,
+              -halfL,
+              0,
+              (isBreach ? 18 : 14) + Math.random() * 5,
+              isBreach ? 3.4 : 2.6,
+              isFlank ? '#facc15' : '#ff7a33'
+            );
           }
 
-          ctx.fillStyle = '#e2e9f2';
+          ctx.fillStyle = isBreach ? '#78350f' : isFlank ? '#fef3c7' : '#e2e9f2';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = isBreach ? 1.6 : 1.3;
           ctx.beginPath();
-          ctx.moveTo(halfL, 0);
+          ctx.moveTo(halfL + (isBreach ? 2 : 0), 0);
           ctx.lineTo(halfL * 0.3, bodyW);
           ctx.lineTo(-halfL, bodyW * 0.85);
           ctx.lineTo(-halfL, -bodyW * 0.85);
@@ -6298,10 +6345,110 @@
 
           ctx.fillStyle = w.color;
           ctx.beginPath();
-          ctx.moveTo(halfL + 1, 0);
+          ctx.moveTo(halfL + (isBreach ? 3 : 1), 0);
           ctx.lineTo(halfL * 0.25, bodyW);
           ctx.lineTo(halfL * 0.25, -bodyW);
           ctx.closePath();
+          ctx.fill();
+        } else if (w.trailStyle === 'twin_cannon') {
+          // Heavy Twin Cannon armor-piercing brass/gold naval shell
+          const halfL = w.projectileLength * 0.58;
+          const r = w.projectileRadius * 1.18;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, halfL * 1.35, r * 1.85, 0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2, 0);
+          ctx.lineTo(halfL * 0.25, r);
+          ctx.lineTo(-halfL * 0.9, r * 0.85);
+          ctx.lineTo(-halfL * 0.9, -r * 0.85);
+          ctx.lineTo(halfL * 0.25, -r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(-halfL * 0.35, -1.8, halfL * 1.15, 3.6);
+        } else if (w.trailStyle === 'shield_disruptor') {
+          // Resonant electric-cyan phase capacitor ring-orb designed to crack standing shields
+          const r = Math.max(6.5, w.projectileRadius * 1.15);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.4);
+          sg.addColorStop(0, '#ffffff');
+          sg.addColorStop(0.38, '#22d3ee');
+          sg.addColorStop(0.76, 'rgba(56, 189, 248, 0.42)');
+          sg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 2.4, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          const pulse = 1 + 0.14 * Math.sin(p.age * 32);
+          ctx.strokeStyle = '#ecfeff';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.45 * pulse, r * 0.92 * pulse, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.92 * pulse, r * 1.45 * pulse, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#ecfeff';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.55, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (w.trailStyle === 'plasma_jet') {
+          // Roaring superheated plasma torch globule (orange-gold shell, white-hot core)
+          const halfL = w.projectileLength * 0.58;
+          const r = w.projectileRadius * 1.15;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const jg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.25);
+          jg.addColorStop(0, '#ffffff');
+          jg.addColorStop(0.35, '#fde047');
+          jg.addColorStop(0.68, 'rgba(255, 138, 61, 0.72)');
+          jg.addColorStop(1, 'rgba(255, 90, 30, 0)');
+          ctx.fillStyle = jg;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, halfL * 1.28, r * 1.75, 0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.ellipse(halfL * 0.15, 0, halfL * 0.62, r * 0.55, 0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (w.trailStyle === 'plasma_bolt') {
+          // Crisp fast-tempo sky-blue M Plasma Bolt
+          const halfL = w.projectileLength * 0.62;
+          const r = w.projectileRadius * 1.15;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const bg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.15);
+          bg.addColorStop(0, '#ffffff');
+          bg.addColorStop(0.4, '#38bdf8');
+          bg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, halfL * 1.2, r * 1.7, 0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.ellipse(halfL * 0.1, 0, halfL * 0.78, r * 0.56, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else if (w.trailStyle === 'rotary') {
           // Chunky molten-orange armor-shredding Heavy Rotary bolt (clearly thicker & hotter than PD needles)

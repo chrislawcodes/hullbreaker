@@ -850,6 +850,10 @@
         if (id === 'shrapnel_cone') sum += 235;
         else if (id === 'siphon_tether') sum += 325;
         else if (id === 'repulsor_cone') sum += 340;
+        else if (id === 'flechette_cannon') sum += 380;
+        else if (id === 'plasma_jet') sum += 410;
+        else if (id === 'twin_cannon') sum += 420;
+        else if (id === 'mine_launcher') sum += 450;
         else if (id === 'drift_mine') sum += 520; // Layer 3 proven: kiting at ~480-640m quadruples mine value
         else if (id === 'ballistic_stream') sum += 365;
         else if (id === 'dumbfire_rocket') sum += 380;
@@ -857,15 +861,21 @@
         else if (id === 'energy_orb') sum += 430;
         else if (id === 'plasma_cannon') sum += 460;
         else if (id === 'swarm_missile') sum += 470;
-        else if (id === 'heavy_rotary') sum += 480;
+        else if (id === 'heavy_rotary') sum += 460;
         else if (id === 'channeled_laser') sum += 500;
+        else if (id === 'rocket_salvo') sum += 510;
         else if (id === 'gravity_vortex') sum += 510;
+        else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 560;
+        else if (id === 'plasma_bolt') sum += 570;
+        else if (id === 'shield_disruptor') sum += 580;
         else if (id === 'mlrs_barrage') sum += 580;
-        else if (id === 'siege_torpedo') sum += 620;
-        else if (id === 'particle_lance') sum += 680;
-        else if (id === 'railgun') sum += 700;
+        else if (id === 'siege_torpedo') sum += 600;
+        else if (id === 'airburst_howitzer') sum += 620;
+        else if (id === 'flanker_missiles') sum += 620;
+        else if (id === 'particle_lance') sum += 630;
+        else if (id === 'railgun') sum += 660;
         else sum += 460;
         count++;
       }
@@ -1430,12 +1440,15 @@
           }
 
           const mountPos = s.getMountWorldPos(sl);
-          // Hold Ion tactical bay if target's facing shield is UP
-          if (
-            w.isIon &&
-            typeof target.isShieldUpFacingPoint === 'function' &&
-            target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
-          ) {
+          const targetShieldUp =
+            typeof target.isShieldUpFacingPoint === 'function'
+              ? target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
+              : Boolean(target.shieldActive);
+          // Hold Ion or Breacher Pod if target's facing shield is UP; hold Shield Disruptor if facing shield is DOWN
+          if ((w.isIon || w.isBreacher) && targetShieldUp) {
+            continue;
+          }
+          if (w.isShieldDisruptor && !targetShieldUp) {
             continue;
           }
 
@@ -1705,12 +1718,15 @@
           }
 
           const mountPos = s.getMountWorldPos(sl);
-          // Hold Ion tactical bay if target's facing shield is UP
-          if (
-            w.isIon &&
-            typeof target.isShieldUpFacingPoint === 'function' &&
-            target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
-          ) {
+          const targetShieldUp =
+            typeof target.isShieldUpFacingPoint === 'function'
+              ? target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
+              : Boolean(target.shieldActive);
+          // Hold Ion or Breacher Pod if target's facing shield is UP; hold Shield Disruptor if facing shield is DOWN
+          if ((w.isIon || w.isBreacher) && targetShieldUp) {
+            continue;
+          }
+          if (w.isShieldDisruptor && !targetShieldUp) {
             continue;
           }
 

@@ -278,6 +278,10 @@
 
       // Pending burst shots (Salvo Rockets, 4x Robotech Swarm Missiles, 8x MLRS Barrage)
       this.burstQueue = [];
+      // Pending multi-tick Burst Laser discharges
+      this.lanceBurstQueue = [];
+      // Active per-quadrant thermal DoT burns (Thermite Torpedo, Plasma Jet)
+      this.quadBurns = { front: null, left: null, right: null, rear: null };
 
       // Pending instant Arc Emitter, Repulsor Wave & Particle Lance discharges resolved by Game on the same fixed tick
       this.pendingArcDischarges = [];
@@ -749,13 +753,13 @@
             short: 'HI ENGINES',
             deg: 360,
             halfRad: Math.PI,
-            drainMult: 1.20,
-            shieldDmgMult: 1.20,
+            drainMult: 1.10,
+            shieldDmgMult: 1.10,
             upkeepMult: 0,
             speedMult: highEngSpd,
             turnMult: 1.25,
-            regenMult: 0.35,
-            hitDelay: 7.5,
+            regenMult: 0.55,
+            hitDelay: 6.5,
             visualThickness: 0.36
           };
         }
@@ -891,6 +895,119 @@
       this.disruptedTimer = Math.max(this.disruptedTimer || 0, durationSec);
       if (!wasDisrupted && effects) {
         effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 10, 'DISRUPTED', '#62e8ff', 0.92);
+      }
+    }
+
+    /**
+     * Attach a thermal Quadrant Burn DoT (Thermite Torpedo / Plasma Jet) to a specific hull facing.
+     * Delays shield recharge & pauses SHIELDS DOWN reboot while burning, WITHOUT resetting offline mount repair!
+     */
+    applyQuadBurn(quadKey, totalDamage, durationSec, color, effects) {
+      if (!this.alive || !totalDamage || totalDamage <= 0 || !durationSec || durationSec <= 0) return;
+      const k =
+        quadKey === 'front' || quadKey === 'left' || quadKey === 'right' || quadKey === 'rear'
+          ? quadKey
+          : 'front';
+      if (!this.quadBurns) {
+        this.quadBurns = { front: null, left: null, right: null, rear: null };
+      }
+      const dps = totalDamage / Math.max(0.5, durationSec);
+      const existing = this.quadBurns[k];
+      if (existing && existing.remaining > 0) {
+        existing.dps = Math.max(existing.dps, dps);
+        existing.remaining = Math.max(existing.remaining, durationSec);
+        existing.duration = Math.max(existing.duration, durationSec);
+        if (color) existing.color = color;
+      } else {
+        this.quadBurns[k] = {
+          dps,
+          remaining: durationSec,
+          duration: durationSec,
+          tickTimer: 0.45,
+          emberTimer: 0.05,
+          color: color || '#ff8c3a'
+        };
+        if (effects) {
+          const label = k === 'front' ? 'FORE' : k === 'rear' ? 'AFT' : k === 'left' ? 'PORT' : 'STBD';
+          effects.spawnCallout(
+            this.body.x,
+            this.body.y - this.body.radius - 14,
+            `${label} BURNING`,
+            color || '#ff8c3a',
+            0.88
+          );
+        }
+      }
+    }
+
+    _updateQuadBurns(dt, effects) {
+      if (!this.alive || !this.quadBurns) return;
+      const quads = ['front', 'left', 'right', 'rear'];
+      const tickInterval = 0.45;
+      for (let i = 0; i < quads.length; i++) {
+        const k = quads[i];
+        const b = this.quadBurns[k];
+        if (!b) continue;
+        b.remaining -= dt;
+        if (this.hasQuadShields && this.shields) {
+          this.shields.hitTimers[k] = 0;
+        }
+        const localAng =
+          k === 'front' ? 0 : k === 'rear' ? Math.PI : k === 'left' ? -Math.PI * 0.5 : Math.PI * 0.5;
+        const worldAng = this.body.angle + localAng;
+        const rimR = (this.body.radius || 28) * 0.85;
+        const bx = this.body.x + Math.cos(worldAng) * rimR;
+        const by = this.body.y + Math.sin(worldAng) * rimR;
+
+        if (effects) {
+          b.emberTimer -= dt;
+          if (b.emberTimer <= 0) {
+            b.emberTimer = 0.11;
+            const spreadAng = worldAng + HB.Math.randRange(-0.45, 0.45);
+            const ex = this.body.x + Math.cos(spreadAng) * rimR;
+            const ey = this.body.y + Math.sin(spreadAng) * rimR;
+            effects.spawnParticle({
+              x: ex,
+              y: ey,
+              vx: this.body.vx * 0.55 + Math.cos(spreadAng) * HB.Math.randRange(18, 52),
+              vy: this.body.vy * 0.55 + Math.sin(spreadAng) * HB.Math.randRange(18, 52),
+              drag: 2.0,
+              size: HB.Math.randRange(2.4, 4.4),
+              endSize: 0.4,
+              life: HB.Math.randRange(0.24, 0.42),
+              color: Math.random() < 0.35 ? '#fff7d6' : b.color || '#ff8c3a',
+              alpha: 0.88
+            });
+          }
+        }
+
+        b.tickTimer -= dt;
+        if (b.tickTimer <= 0) {
+          b.tickTimer += tickInterval;
+          const tickDmg = b.dps * tickInterval;
+          const hitRes = this.applyHit({
+            x: bx,
+            y: by,
+            damage: tickDmg,
+            weapon: {
+              id: 'quad_burn',
+              shieldDamageMult: 1.0,
+              hullDamageMult: 1.0
+            },
+            continuous: true,
+            skipRepairReset: true,
+            suppressRipple: true,
+            isBurnTick: true
+          });
+          if (effects && hitRes && this.alive) {
+            effects.spawnRing(bx, by, 3, 13, b.color || '#ff8c3a', 0.18, 1.4);
+          }
+          if (!this.alive) return;
+        }
+
+        if (b.remaining <= 0) {
+          this.quadBurns[k] = null;
+        }
       }
     }
 
@@ -1054,12 +1171,20 @@
      *   massive slugs & torpedoes (95-150 dmg) crack it open; once breached (LiveAR = 0), everything hits at 100%!
      * - Ion weapons deal 2.4x mount/engine disable damage once shields are down.
      */
-    _applyDirectionalHullDamage(dmg, hitX, hitY, isContinuous, weapon, effectiveHitSizeOverride) {
+    _applyDirectionalHullDamage(
+      dmg,
+      hitX,
+      hitY,
+      isContinuous,
+      weapon,
+      effectiveHitSizeOverride,
+      skipRepairReset
+    ) {
       const a = this.armor;
       const da = this.def.directionalArmor || {};
       const arcKey = this.classifyArmorArc(hitX, hitY);
 
-      if (!isContinuous || dmg >= 0.45) {
+      if (!skipRepairReset && (!isContinuous || dmg >= 0.45)) {
         a.hitTimers[arcKey] = 0;
       }
 
@@ -1083,9 +1208,10 @@
               ? Math.max(8, ((weapon && weapon.damagePerSec) || 30) * 0.25)
               : dmg;
         penRatio = liveAR > 0 ? effectiveHitSize / (effectiveHitSize + liveAR) : 1.0;
-        glanced = liveAR > 0 && penRatio < 0.35;
+        glanced = liveAR > 0 && penRatio < 0.35 && !(weapon && weapon.armorAblationMult > 1);
 
-        const effectiveArmorDmg = dmg * penRatio;
+        const ablationMult = (weapon && weapon.armorAblationMult) || 1.0;
+        const effectiveArmorDmg = dmg * penRatio * ablationMult;
         armorAbsorbed = Math.min(prevArmor, effectiveArmorDmg);
         a[arcKey] = Math.max(0, prevArmor - armorAbsorbed);
         a.breachFlash[arcKey] = Math.max(
@@ -1120,16 +1246,19 @@
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - innerHullDmg);
 
-        // Taking fire on an open/breached side resets ALL ongoing repair progress on that side back to 0!
-        for (let i = 0; i < this.weapons.length; i++) {
-          const sl = this.weapons[i];
-          if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
-            sl.rebootProgress = 0;
-            sl.arcResetFlash = 1.0;
+        // Taking direct fire on an open/breached side resets ALL ongoing repair progress on that side back to 0!
+        // (Quadrant burn DoT ticks pass skipRepairReset: true so fire delays shields without resetting mount repair.)
+        if (!skipRepairReset) {
+          for (let i = 0; i < this.weapons.length; i++) {
+            const sl = this.weapons[i];
+            if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
+              sl.rebootProgress = 0;
+              sl.arcResetFlash = 1.0;
+            }
           }
-        }
-        if (arcKey === 'rear' && (this.engineDamage || 0) > 0) {
-          this.engineRebootProgress = 0;
+          if (arcKey === 'rear' && (this.engineDamage || 0) > 0) {
+            this.engineRebootProgress = 0;
+          }
         }
       }
 
@@ -1274,7 +1403,8 @@
                 hitY,
                 isContinuous,
                 weapon,
-                hitInfo.effectiveHitSize
+                hitInfo.effectiveHitSize,
+                Boolean(hitInfo.skipRepairReset)
               );
             } else {
               this.hull = Math.max(0, this.hull - bleedDamage);
@@ -1318,7 +1448,7 @@
               y: hitY
             };
           }
-        } else if (baseDamage > 0 && (!isContinuous || baseDamage >= 0.35)) {
+        } else if (baseDamage > 0 && !hitInfo.isBurnTick && (!isContinuous || baseDamage >= 0.35)) {
           // Option 3: Taking fire on an already SHIELDS DOWN facing resets its reboot timer!
           // Forces defender to shift to HIGH ENGINES / rotate a fresh shield quadrant instead of camping.
           s.downTimers[quadKey] = Math.max(s.downTimers[quadKey] || 0, s.downDuration || 5.5);
@@ -1434,7 +1564,15 @@
 
       let dirInfo = null;
       if (this.hasDirectionalArmor && this.armor) {
-        dirInfo = this._applyDirectionalHullDamage(finalDamage, hitX, hitY, isContinuous, weapon, hitInfo.effectiveHitSize);
+        dirInfo = this._applyDirectionalHullDamage(
+          finalDamage,
+          hitX,
+          hitY,
+          isContinuous,
+          weapon,
+          hitInfo.effectiveHitSize,
+          Boolean(hitInfo.skipRepairReset)
+        );
       } else {
         const minHullFloor =
           this.isCaptureTarget && this.captureState !== 'captured'
@@ -1506,9 +1644,13 @@
       const isRapid = weaponDef.category === 'ballistic' || weaponDef.category === 'rotary';
       const isHeavy =
         weaponDef.id === 'railgun' ||
+        weaponDef.id === 'twin_cannon' ||
+        weaponDef.id === 'airburst_howitzer' ||
         weaponDef.id === 'particle_lance' ||
         weaponDef.id === 'plasma_mortar' ||
         weaponDef.id === 'siege_torpedo' ||
+        weaponDef.id === 'shield_disruptor' ||
+        weaponDef.id === 'breacher_pod' ||
         weaponDef.category === 'kinetic' ||
         weaponDef.category === 'flak';
       const kick = isHeavy ? 1.0 : isRapid ? 0.56 : 0.82;
@@ -1538,14 +1680,20 @@
       const isPD = slot.controlGroup === 'auto';
       const isHeavyTier = Boolean(
         weaponDef.id === 'railgun' ||
+          weaponDef.id === 'twin_cannon' ||
+          weaponDef.id === 'airburst_howitzer' ||
           weaponDef.id === 'siege_torpedo' ||
+          weaponDef.id === 'rocket_salvo' ||
           weaponDef.id === 'plasma_mortar' ||
           weaponDef.id === 'mlrs_barrage' ||
+          weaponDef.id === 'flanker_missiles' ||
+          weaponDef.id === 'shield_disruptor' ||
+          weaponDef.id === 'breacher_pod' ||
           weaponDef.isIon ||
           slot.controlGroup === 'primary'
       );
 
-      // Simultaneous multi-pellet scatter burst (MK-I Shrapnel Cone — 7 pellets across ±19°)
+      // Simultaneous multi-pellet scatter burst (Shrapnel Cone & Flechette Cannon)
       if (weaponDef.pelletCount && weaponDef.pelletCount > 1) {
         const count = weaponDef.pelletCount;
         const coneHalf = weaponDef.coneSpreadHalfAngle || 19 * HB.Math.DEG_TO_RAD;
@@ -1617,8 +1765,8 @@
       }
       if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
-      } else if (weaponDef.category === 'mlrs' && (weaponDef.burstCount || 1) > 1) {
-        // Fan 8 MLRS rockets cleanly out of the fixed pod in an alternating outward Macross wave
+      } else if ((weaponDef.category === 'mlrs' || weaponDef.launchFanHalfRad > 0) && (weaponDef.burstCount || 1) > 1) {
+        // Fan MLRS / Rocket Salvo / Flanker Missiles cleanly out of the pod in an alternating outward wave
         const count = weaponDef.burstCount || 8;
         const halfIdx = Math.floor(idx / 2);
         const halfSpan = Math.max(1, Math.ceil(count / 2) - 1);
@@ -1631,6 +1779,30 @@
       }
       const fireAngle = baseAngle + spread;
 
+      // Airburst Howitzer timed fuse: detonates at cursor distance (player) or target distance (AI), clamped to [minDetonateRange..range]
+      let maxRangeOverride;
+      if (weaponDef.cursorDetonate) {
+        let aimDist = weaponDef.range * 0.75;
+        if (
+          typeof this.controls.aimWorldX === 'number' &&
+          typeof this.controls.aimWorldY === 'number' &&
+          isFinite(this.controls.aimWorldX) &&
+          isFinite(this.controls.aimWorldY)
+        ) {
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, this.controls.aimWorldX, this.controls.aimWorldY);
+        } else if (targetShip && targetShip.alive) {
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, targetShip.body.x, targetShip.body.y);
+        }
+        maxRangeOverride = HB.Math.clamp(aimDist, weaponDef.minDetonateRange || 220, weaponDef.range);
+      }
+
+      // Flanker Missiles outward dogleg side alternation (left, right, alternating)
+      let doglegSign = idx % 2 === 0 ? -1 : 1;
+      if (weaponDef.doglegDuration > 0 && idx >= 2) {
+        this._flankerAlt = -(this._flankerAlt || 1);
+        doglegSign = this._flankerAlt;
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
@@ -1639,6 +1811,8 @@
         x: worldPos.x,
         y: worldPos.y,
         angle: fireAngle,
+        maxRangeOverride,
+        doglegSign,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
         inheritVy: this.body.vy * weaponDef.inheritVelocityFactor,
         swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),
@@ -1663,9 +1837,15 @@
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
           (weaponDef.id === 'railgun' ||
+            weaponDef.id === 'twin_cannon' ||
+            weaponDef.id === 'airburst_howitzer' ||
             weaponDef.id === 'siege_torpedo' ||
+            weaponDef.id === 'rocket_salvo' ||
             weaponDef.id === 'plasma_mortar' ||
             weaponDef.id === 'mlrs_barrage' ||
+            weaponDef.id === 'flanker_missiles' ||
+            weaponDef.id === 'shield_disruptor' ||
+            weaponDef.id === 'breacher_pod' ||
             weaponDef.isIon)
         ) {
           effects.spawnHeavyMuzzle(
@@ -1724,11 +1904,12 @@
     }
 
     /**
-     * Deploy a floating MK-I Drift Mine while enforcing the strict per-ship active cap (3).
+     * Deploy floating proximity mines (Drift Mine or aimed 2-mine Mine Launcher) enforcing per-ship active cap.
      */
     _spawnDriftMine(slot, projectiles, effects, audio, camera) {
       const weaponDef = slot.def;
       const maxMines = weaponDef.maxActiveMines || 3;
+      const count = weaponDef.burstCount || 1;
       const ownedMines = [];
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
@@ -1737,7 +1918,7 @@
         }
       }
 
-      while (ownedMines.length >= maxMines) {
+      while (ownedMines.length + count > maxMines && ownedMines.length > 0) {
         const oldest = ownedMines.shift();
         oldest.alive = false;
         oldest.fizzled = true;
@@ -1746,60 +1927,70 @@
         }
       }
 
-      let worldPos;
-      let deployAngle;
-      if (this.def.shipClass === 'Fighter') {
-        this.mineDeploySide = -(this.mineDeploySide || 1);
-        const side = this.mineDeploySide;
-        worldPos = HB.Math.localToWorld(
-          this.body.x,
-          this.body.y,
-          this.body.angle,
-          -22 * this.def.scale,
-          side * 13 * this.def.scale
-        );
-        deployAngle =
-          this.body.angle +
-          Math.PI +
-          side * 0.42 +
-          HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
-      } else {
-        worldPos = this.getMountMuzzleWorldPos(slot);
-        deployAngle = slot.worldAimAngle + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
-      }
+      let lastWorldPos = null;
+      let lastAngle = slot.worldAimAngle;
+      for (let mIdx = 0; mIdx < count; mIdx++) {
+        let worldPos;
+        let deployAngle;
+        const fanOffset = count > 1 ? (mIdx - (count - 1) * 0.5) * 0.28 : 0;
+        if (this.def.shipClass === 'Fighter' && !weaponDef.lobbedMine) {
+          this.mineDeploySide = -(this.mineDeploySide || 1);
+          const side = this.mineDeploySide;
+          worldPos = HB.Math.localToWorld(
+            this.body.x,
+            this.body.y,
+            this.body.angle,
+            -22 * this.def.scale,
+            side * 13 * this.def.scale
+          );
+          deployAngle =
+            this.body.angle +
+            Math.PI +
+            side * 0.42 +
+            fanOffset +
+            HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+        } else {
+          worldPos = this.getMountMuzzleWorldPos(slot, mIdx);
+          deployAngle =
+            slot.worldAimAngle + fanOffset + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+        }
 
-      const mine = new HB.Projectile({
-        owner: this,
-        team: this.team,
-        weapon: weaponDef,
-        target: null,
-        x: worldPos.x,
-        y: worldPos.y,
-        angle: deployAngle,
-        inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
-        inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
-      });
-      projectiles.push(mine);
+        const mine = new HB.Projectile({
+          owner: this,
+          team: this.team,
+          weapon: weaponDef,
+          target: null,
+          x: worldPos.x,
+          y: worldPos.y,
+          angle: deployAngle,
+          inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
+          inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
+        });
+        projectiles.push(mine);
+        lastWorldPos = worldPos;
+        lastAngle = deployAngle;
+      }
 
       if (weaponDef.recoilImpulse > 0) {
         this.body.applyImpulse(
-          -Math.cos(deployAngle) * weaponDef.recoilImpulse,
-          -Math.sin(deployAngle) * weaponDef.recoilImpulse
+          -Math.cos(lastAngle) * weaponDef.recoilImpulse,
+          -Math.sin(lastAngle) * weaponDef.recoilImpulse
         );
       }
+      this._kickSlotRecoil(slot, weaponDef, lastAngle, camera);
 
-      if (effects) {
+      if (effects && lastWorldPos) {
         effects.spawnMuzzleFlash(
-          worldPos.x,
-          worldPos.y,
-          deployAngle,
+          lastWorldPos.x,
+          lastWorldPos.y,
+          lastAngle,
           weaponDef.color,
           weaponDef.muzzleFlashSize
         );
       }
 
-      if (audio) {
-        audio.playWeaponFire(weaponDef, this.def.scale, worldPos.x, worldPos.y, camera);
+      if (audio && lastWorldPos) {
+        audio.playWeaponFire(weaponDef, this.def.scale, lastWorldPos.x, lastWorldPos.y, camera);
       }
     }
 
@@ -2172,6 +2363,10 @@
           const isSmallCraft =
             sh.def && (sh.def.shipClass === 'Fighter' || sh.def.shipClass === 'Bomber');
           if (isSmallCraft && !canTrackSmallCraft) continue;
+          // Warship AUTO Point Defense strictly intercepts ordnance + Fighters/Bombers (never enemy Corvettes/Frigates!)
+          if (!isSteady && !this.isOrbitalBase && !this.isFreighter && !shipOverMissile && !isSmallCraft) {
+            continue;
+          }
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
           if (d > maxRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
@@ -2469,14 +2664,48 @@
               slot: sl,
               slotIndex: i,
               weaponDef: sl.def,
-              targetShip: chTarget
+              targetShip: chTarget,
+              tickIndex: 0
             });
+            const totalTicks = sl.def.lanceTicks || 1;
+            const tickInterval = sl.def.lanceBurstInterval || 0.14;
+            for (let t = 1; t < totalTicks; t++) {
+              this.lanceBurstQueue.push({
+                slot: sl,
+                slotIndex: i,
+                weaponDef: sl.def,
+                targetShip: chTarget,
+                tickIndex: t,
+                timer: t * tickInterval
+              });
+            }
           } else {
             this._spawnWeaponShot(sl, projectiles, effects, audio, camera, chTarget, 0);
           }
         }
       }
       this._syncWeaponChargeRef();
+
+      // Process queued Burst Laser follow-up ticks
+      for (let i = this.lanceBurstQueue.length - 1; i >= 0; i--) {
+        this.lanceBurstQueue[i].timer -= dt;
+        if (this.lanceBurstQueue[i].timer <= 0) {
+          const item = this.lanceBurstQueue[i];
+          this.lanceBurstQueue.splice(i, 1);
+          const lSlot = item.slot;
+          if (lSlot && !lSlot.offline) {
+            lSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + lSlot.localAimAngle);
+            this._kickSlotRecoil(lSlot, item.weaponDef, lSlot.worldAimAngle, camera);
+            this.pendingLanceDischarges.push({
+              slot: lSlot,
+              slotIndex: item.slotIndex,
+              weaponDef: item.weaponDef,
+              targetShip: item.targetShip || targetShip,
+              tickIndex: item.tickIndex
+            });
+          }
+        }
+      }
 
       // Process queued burst follow-up shots
       for (let i = this.burstQueue.length - 1; i >= 0; i--) {
@@ -2498,6 +2727,13 @@
             );
           }
         }
+      }
+
+      // Advance per-quadrant thermal DoT burns (Thermite Torpedo / Plasma Jet)
+      this._updateQuadBurns(dt, effects);
+      if (!this.alive) {
+        this._clearActiveChannels();
+        return;
       }
 
       // --- Orbital Base / Siege Bastion Station-Keeping, Spinning Shield Control & Crippled Failure ---
@@ -2862,6 +3098,11 @@
         for (let q = 0; q < quads.length; q++) {
           const k = quads[q];
           const maxK = this.getQuadShieldMax(k);
+          const isBurning = Boolean(this.quadBurns && this.quadBurns[k] && this.quadBurns[k].remaining > 0);
+          if (isBurning) {
+            s.hitTimers[k] = 0;
+            continue;
+          }
           s.hitTimers[k] = (s.hitTimers[k] || 0) + dt;
 
           if ((s.downTimers[k] || 0) > 0) {

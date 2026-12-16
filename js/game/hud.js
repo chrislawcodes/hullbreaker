@@ -32,30 +32,31 @@
     { value: 'random', label: 'Random Bomber Build' },
     { value: 'torpedo_striker', label: 'Torpedo Striker' },
     { value: 'shield_breaker', label: 'Mortar Striker' },
-    { value: 'salvo_carpet', label: 'Macross Raider' },
+    { value: 'salvo_carpet', label: 'MLRS Raider' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Flak' },
-    { value: 'gravity_brawler', label: 'Gravity Brawler' },
-    { value: 'railgun_sniper', label: 'Railgun Sniper' },
-    { value: 'siphon_duelist', label: 'Siphon Duelist' },
-    { value: 'lance_rotary', label: 'Lance & Rotary' },
-    { value: 'siege_barrage', label: 'Siege Barrage' },
-    { value: 'storm_mortar', label: 'Arc & Mortar' },
-    { value: 'beam_repulsor', label: 'Beam & Repulsor' },
+    { value: 'escort_flak', label: 'Vanguard Line (Rail + Disruptor)' },
+    { value: 'gravity_brawler', label: 'Breach Brawler (Twin + Breacher)' },
+    { value: 'railgun_sniper', label: 'Burst Hunter (Laser + Flankers)' },
+    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion)' },
+    { value: 'lance_rotary', label: 'Rocket & Mines' },
+    { value: 'siege_barrage', label: 'Thermite Raider (Torp + MLRS)' },
+    { value: 'storm_mortar', label: 'Airburst Line (Howitzer + MLRS)' },
+    { value: 'beam_repulsor', label: 'Torch Flanker (Jet + Flechette)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
-    { value: 'broadside_brawler', label: 'Broadside Brawler' },
-    { value: 'lance_escort', label: 'Lance Escort' },
-    { value: 'siege_artillery', label: 'Siege Artillery' },
-    { value: 'siphon_fortress', label: 'Siphon Fortress' },
-    { value: 'beam_guardian', label: 'Beam Guardian' },
+    { value: 'broadside_brawler', label: 'Aegis Line (Rail + Disruptor)' },
+    { value: 'lance_escort', label: 'Breach Line (Twin + Breacher)' },
+    { value: 'siege_artillery', label: 'Thermite Line (Torp + MLRS)' },
+    { value: 'siphon_fortress', label: 'Airburst Flanker (Howitzer + Flankers)' },
+    { value: 'beam_guardian', label: 'Burst & Ion (Laser + Ion)' },
+    { value: 'plasma_brawler', label: 'Scorch & Mines (Jet + Mines)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -231,16 +232,12 @@
     if (!w) return 'steady';
     if (w.isIon) return 'ion';
     if (
-      w.id === 'ballistic_stream' ||
-      w.id === 'shrapnel_cone' ||
-      w.id === 'flak_cannon' ||
-      w.category === 'flak' ||
-      w.category === 'shrapnel'
-    ) {
-      return 'pd';
-    }
-    if (
       w.id === 'mlrs_barrage' ||
+      w.id === 'flanker_missiles' ||
+      w.id === 'shield_disruptor' ||
+      w.id === 'breacher_pod' ||
+      w.id === 'mine_launcher' ||
+      w.id === 'flechette_cannon' ||
       w.id === 'swarm_missile' ||
       w.id === 'gravity_vortex' ||
       w.id === 'repulsor_cone' ||
@@ -252,9 +249,23 @@
       return 'tactical';
     }
     if (
+      w.id === 'ballistic_stream' ||
+      w.id === 'shrapnel_cone' ||
+      w.id === 'flak_cannon' ||
+      w.category === 'flak' ||
+      w.category === 'shrapnel'
+    ) {
+      return 'pd';
+    }
+    if (
       w.id === 'railgun' ||
-      w.id === 'particle_lance' ||
+      w.id === 'twin_cannon' ||
+      w.id === 'airburst_howitzer' ||
       w.id === 'siege_torpedo' ||
+      w.id === 'rocket_salvo' ||
+      w.id === 'particle_lance' ||
+      w.id === 'plasma_bolt' ||
+      w.id === 'plasma_jet' ||
       w.id === 'plasma_mortar' ||
       w.id === 'dumbfire_rocket' ||
       w.id === 'energy_orb'
@@ -266,7 +277,7 @@
 
   /**
    * Compute analytical combat & cycle metrics for any modular weapon definition.
-   * Pure 1.0x shields on all non-Ion guns; heavy single hits punch thick armor.
+   * Pure 1.0x shields on all non-Ion/non-specialist guns; heavy single hits punch thick armor.
    */
   function computeWeaponMetrics(w) {
     if (!w) {
@@ -297,15 +308,21 @@
               ? 'PD · AUTO'
               : 'STEADY · AUTO';
     const multBadge =
-      sfbRole === 'ion'
-        ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
-        : sfbRole === 'heavy'
-          ? '1.0× SHIELDS · PUNCHES ARMOR'
-          : sfbRole === 'tactical'
-            ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
-            : sfbRole === 'pd'
-              ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
-              : '1.0× SHIELDS · STEADY PRESSURE';
+      w.isShieldDisruptor
+        ? 'SHIELD STRIPPER · 0.1× HULL'
+        : w.isBreacher
+          ? '2.8× ARMOR STRIP · 0.65× SHD'
+          : sfbRole === 'ion'
+            ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
+            : w.quadBurnDamage > 0
+              ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
+              : sfbRole === 'heavy'
+                ? '1.0× SHIELDS · PUNCHES ARMOR'
+                : sfbRole === 'tactical'
+                  ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
+                  : sfbRole === 'pd'
+                    ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
+                    : '1.0× SHIELDS · STEADY PRESSURE';
 
     let dmgText = String(w.damage || 0);
     let dps = 0;
@@ -331,19 +348,36 @@
     } else {
       const pellets = w.pelletCount && w.pelletCount > 1 ? w.pelletCount : 1;
       const burst = w.burstCount && w.burstCount > 1 ? w.burstCount : 1;
-      const totalHits = pellets * burst;
+      const ticks =
+        w.lanceTicks && w.lanceTicks > 1
+          ? w.lanceTicks
+          : w.airburstTicks && w.airburstTicks > 1
+            ? w.airburstTicks
+            : 1;
+      const totalHits = pellets * burst * ticks;
       const baseDmg = w.damage || 0;
+      const burnBonus = w.quadBurnDamage || 0;
       if (pellets > 1) {
         dmgText = `${baseDmg}×${pellets}`;
       } else if (burst > 1) {
         dmgText = `${baseDmg}×${burst}`;
+      } else if (ticks > 1) {
+        dmgText = `${baseDmg}×${ticks}`;
       } else {
         dmgText = String(baseDmg);
       }
+      if (burnBonus > 0) {
+        dmgText += `+${burnBonus}`;
+      }
       const charge = w.chargeTime || 0;
-      const burstSpan = burst > 1 ? (burst - 1) * (w.burstInterval || 0) : 0;
-      const cycle = Math.max(charge + (w.cooldown || 0.5), burstSpan, 0.05);
-      dps = (baseDmg * totalHits) / cycle;
+      const burstSpan =
+        w.lanceTicks > 1
+          ? (w.lanceTicks - 1) * (w.lanceBurstInterval || 0.14)
+          : burst > 1
+            ? (burst - 1) * (w.burstInterval || 0)
+            : 0;
+      const cycle = Math.max(charge + (w.cooldown || 0.5) + (w.lanceTicks > 1 ? burstSpan : 0), burstSpan, 0.05);
+      dps = (baseDmg * totalHits + burnBonus) / cycle;
       if (w.magSize > 0) {
         cycleText = `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s`;
       } else {
@@ -353,7 +387,7 @@
 
     let rangeText;
     if (w.isMine) {
-      rangeText = `MINE ${w.triggerRadius || 56}m`;
+      rangeText = w.lobbedMine ? `LOB ${Math.round(w.range || 620)}m` : `MINE ${w.triggerRadius || 56}m`;
     } else if (w.range >= 9000) {
       rangeText = 'AREA';
     } else {
@@ -1922,8 +1956,9 @@
       if (w.magSize > 0) {
         return `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s CLIP`;
       }
+      const m = computeWeaponMetrics(w);
       const cdStr = w.cooldown < 0.25 ? w.cooldown.toFixed(2) : w.cooldown.toFixed(1);
-      return `${w.damage || 0} DMG · ${cdStr}s`;
+      return `${m.dmgText} DMG · ${cdStr}s`;
     }
 
     _formatSlotCost(w) {
@@ -1934,7 +1969,7 @@
     }
 
     _formatRangeLabel(w) {
-      if (w.isMine) return '3 MAX · 72m';
+      if (w.isMine) return `${w.maxActiveMines || 3} MAX · ${w.triggerRadius || 72}m`;
       if (w.range >= 9000) return 'AREA';
       return `${w.range}m`;
     }

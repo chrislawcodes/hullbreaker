@@ -80,7 +80,18 @@
       },
       weapons: {
         small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
-        medium: ['plasma_battery', 'particle_lance', 'channeled_laser', 'multi_arc_cannon', 'repulsor_cone', 'siphon_tether', 'railgun', 'flak_cannon', 'mlrs_barrage']
+        medium: [
+          'railgun',
+          'plasma_bolt',
+          'particle_lance',
+          'airburst_howitzer',
+          'mlrs_barrage',
+          'shield_disruptor',
+          'siphon_tether',
+          'plasma_battery',
+          'channeled_laser',
+          'flak_cannon'
+        ]
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -90,8 +101,8 @@
           tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'railgun', group: 'primary' },
-          bow_stbd: { weapon: 'multi_arc_cannon', group: 'secondary' },
+          bow_port: { weapon: 'plasma_bolt', group: 'primary' },
+          bow_stbd: { weapon: 'shield_disruptor', group: 'secondary' },
           wing_port: { weapon: 'plasma_cannon', group: 'steady' },
           wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -176,7 +187,18 @@
       },
       weapons: {
         small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'dumbfire_rocket', 'drift_mine', 'shrapnel_cone'],
-        medium: ['plasma_battery', 'railgun', 'plasma_mortar', 'channeled_laser', 'flak_cannon', 'particle_lance', 'heavy_rotary', 'siege_torpedo', 'repulsor_cone']
+        medium: [
+          'railgun',
+          'siege_torpedo',
+          'particle_lance',
+          'plasma_bolt',
+          'flanker_missiles',
+          'breacher_pod',
+          'siphon_tether',
+          'plasma_battery',
+          'channeled_laser',
+          'flak_cannon'
+        ]
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -187,7 +209,7 @@
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
-          bow_stbd: { weapon: 'repulsor_cone', group: 'secondary' },
+          bow_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           wing_port: { weapon: 'plasma_cannon', group: 'steady' },
           wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -195,7 +217,7 @@
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'channeled_laser', group: 'steady' },
-          dorsal_mid: { weapon: 'repulsor_cone', group: 'secondary' },
+          dorsal_mid: { weapon: 'breacher_pod', group: 'secondary' },
           broad_port: { weapon: 'railgun', group: 'primary' },
           broad_stbd: { weapon: 'railgun', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -273,7 +295,18 @@
       },
       weapons: {
         small: ['plasma_cannon', 'ion_blaster', 'ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile', 'drift_mine'],
-        medium: ['plasma_battery', 'heavy_rotary', 'flak_cannon', 'siege_torpedo', 'mlrs_barrage', 'gravity_vortex', 'plasma_mortar', 'siphon_tether', 'multi_arc_cannon', 'channeled_laser']
+        medium: [
+          'twin_cannon',
+          'siege_torpedo',
+          'rocket_salvo',
+          'plasma_jet',
+          'mlrs_barrage',
+          'breacher_pod',
+          'mine_launcher',
+          'flechette_cannon',
+          'heavy_rotary',
+          'flak_cannon'
+        ]
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -283,8 +316,8 @@
           tail_gunner: { weapon: 'shrapnel_cone', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'siege_torpedo', group: 'primary' },
-          bow_stbd: { weapon: 'gravity_vortex', group: 'secondary' },
+          bow_port: { weapon: 'twin_cannon', group: 'primary' },
+          bow_stbd: { weapon: 'breacher_pod', group: 'secondary' },
           wing_port: { weapon: 'plasma_cannon', group: 'steady' },
           wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'shrapnel_cone', group: 'auto' },
@@ -369,7 +402,18 @@
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'drift_mine', 'dumbfire_rocket', 'plasma_cannon', 'ion_blaster'],
-        medium: ['plasma_battery', 'flak_cannon', 'repulsor_cone', 'heavy_rotary', 'plasma_mortar', 'siege_torpedo', 'mlrs_barrage']
+        medium: [
+          'twin_cannon',
+          'airburst_howitzer',
+          'rocket_salvo',
+          'siege_torpedo',
+          'mlrs_barrage',
+          'mine_launcher',
+          'flechette_cannon',
+          'plasma_battery',
+          'heavy_rotary',
+          'flak_cannon'
+        ]
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -379,8 +423,8 @@
           tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'plasma_mortar', group: 'primary' },
-          bow_stbd: { weapon: 'mlrs_barrage', group: 'secondary' },
+          bow_port: { weapon: 'airburst_howitzer', group: 'primary' },
+          bow_stbd: { weapon: 'mine_launcher', group: 'secondary' },
           wing_port: { weapon: 'plasma_cannon', group: 'steady' },
           wing_stbd: { weapon: 'plasma_cannon', group: 'steady' },
           stern_port: { weapon: 'ballistic_stream', group: 'auto' },
@@ -389,8 +433,8 @@
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'steady' },
           dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
-          broad_port: { weapon: 'plasma_mortar', group: 'primary' },
-          broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
+          broad_port: { weapon: 'rocket_salvo', group: 'primary' },
+          broad_stbd: { weapon: 'rocket_salvo', group: 'primary' },
           pd_bow_port: { weapon: 'ballistic_stream', group: 'auto' },
           pd_bow_stbd: { weapon: 'ballistic_stream', group: 'auto' },
           pd_aft_port: { weapon: 'ballistic_stream', group: 'auto' },
