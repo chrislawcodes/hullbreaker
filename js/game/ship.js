@@ -1926,6 +1926,16 @@
       if ((this.ecmJammedTimer || 0) > 0) {
         effSpread += 0.11;
       }
+      if (slot.mount && slot.mount.mountStyle === 'broadside_heavy') {
+        const yawFrac = HB.Math.clamp(
+          Math.abs(this.body.angularVelocity || 0) / Math.max(0.22, this.def.maxTurnRate || 0.5),
+          0,
+          1
+        );
+        if (yawFrac > 0.35) {
+          effSpread += ((yawFrac - 0.35) / 0.65) * 0.048;
+        }
+      }
 
       let spread = HB.Math.randRange(-effSpread, effSpread);
       if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
@@ -2461,6 +2471,7 @@
       }
 
       slot.cooldownTimer = weaponDef.cooldown * cdMult;
+      this._applyBroadsideStagger(slot);
       this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
       this._consumeSlotAmmo(slot);
 
@@ -2476,6 +2487,32 @@
       }
 
       return true;
+    }
+
+    /**
+     * Cross-broadside fire-control stagger (1.5s): firing Port puts Starboard on a brief 1.5s link cooldown
+     * (and vice versa), preventing spin-in-place 2x broadside DPS exploits while still allowing deliberate shield-flipping.
+     */
+    _applyBroadsideStagger(firedSlot) {
+      if (
+        !firedSlot ||
+        !firedSlot.mount ||
+        firedSlot.mount.mountStyle !== 'broadside_heavy' ||
+        !firedSlot.mount.pairId ||
+        !Array.isArray(this.weapons)
+      ) {
+        return;
+      }
+      const pairId = firedSlot.mount.pairId;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const other = this.weapons[i];
+        if (other && other !== firedSlot && other.mount && other.mount.id === pairId) {
+          if ((other.cooldownTimer || 0) < 1.5) {
+            other.cooldownTimer = 1.5;
+          }
+          break;
+        }
+      }
     }
 
     /**
@@ -2909,6 +2946,7 @@
           const chTarget = sl.charge.targetShip || targetShip;
           sl.charge = null;
           sl.cooldownTimer = sl.def.cooldown * this.getWeaponCooldownMult();
+          this._applyBroadsideStagger(sl);
           sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
           if (sl.def.fireMode === 'flash_lance') {
             if (sl.def.recoilImpulse > 0) {
@@ -3090,16 +3128,20 @@
       }
 
       // --- Rotational Force / Angular Acceleration ---
-      // Quad-shield warships lose 25% turn authority when parked dead in space (< 45 m/s) so moving ships out-turn stationary turtles
+      // Momentum-weighted naval rudder: warships parked dead in space pivot sluggishly (0.35x turn authority),
+      // ramping smoothly to 1.0x at >=55% cruise speed so ships must commit forward headway to carve arcs.
       const curSpdForRudder = Math.hypot(this.body.vx, this.body.vy);
+      const rudderRefSpd = Math.max(45, (this.def.maxCruiseSpeed || 180) * 0.55);
       const rudderTurnMult =
         this.hasQuadShields && !this.isOrbitalBase
-          ? HB.Math.lerp(0.75, 1.0, HB.Math.clamp(curSpdForRudder / 45, 0, 1))
+          ? HB.Math.lerp(0.35, 1.0, HB.Math.clamp(curSpdForRudder / rudderRefSpd, 0, 1))
           : 1.0;
+      const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
+      const postureTurnMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
+      this.body.activeMaxTurnRate =
+        (this.def.maxTurnRate || 2.5) * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult;
       const turnInput = HB.Math.clamp(this.controls.turn, -1, 1);
       if (Math.abs(turnInput) > 0.01) {
-        const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
-        const postureTurnMult = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
         this.body.applyAngularAccel(
           turnInput * this.def.turnAccel * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult
         );

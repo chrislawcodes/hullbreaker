@@ -32,10 +32,10 @@
       retroForce: 20000, // 200 u/s^2 punchy retro braking against real space glide
       boostForce: 56000, // 560 u/s^2 total when boosting
       boostEnergyPerSec: 27,
-      linearDrag: 0.24, // Low coasting drag (~78% retained after 1s, ~61% after 2s)
+      linearDrag: 0.13, // Real space drift (~88% retained after 1s)
       maxCruiseSpeed: 350, // Soft cruise-speed governor onset
       maxBoostSpeed: 540, // Soft boost-speed governor onset
-      overspeedDrag: 2.8, // Smooth governor drag strictly above active speed cap
+      overspeedDrag: 1.35, // Smooth boost-release glide back to cruise
 
       // Rotational weight & turn cap
       turnAccel: 17.5, // rad/s^2
@@ -116,10 +116,10 @@
       retroForce: 31500, // 150 u/s^2
       boostForce: 88000, // ~419 u/s^2
       boostEnergyPerSec: 33,
-      linearDrag: 0.25,
+      linearDrag: 0.12,
       maxCruiseSpeed: 285,
       maxBoostSpeed: 430,
-      overspeedDrag: 2.8,
+      overspeedDrag: 1.30,
 
       // Heavy strike-jet turn feel (commits to attack runs, relies on aft tail turret vs tailers)
       turnAccel: 10.5,
@@ -198,18 +198,18 @@
       radius: 56,
       mass: 480,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 660 + 120 Front Armor, AR 12 — crisp armor breach feel)
-      maxHull: 660,
+      // Survival & 4-Quadrant Shields (Weaker shields/armor for crisp breaches + solid inner hull)
+      maxHull: 700,
       directionalArmor: {
-        front: 120,
-        left: 95,
-        right: 95,
-        rear: 70,
-        armorRating: 12,
+        front: 85,
+        left: 65,
+        right: 65,
+        rear: 50,
+        armorRating: 9,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 65,
-        engineDisableThreshold: 75,
+        mountDisableThreshold: 55,
+        engineDisableThreshold: 65,
         rebootDelay: 2.5,
         rebootDuration: 45.0
       },
@@ -218,24 +218,24 @@
       energyRegenDelay: 0.38,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 145,
-        left: 120,
-        right: 120,
-        rear: 85,
-        rechargePoolPerSec: 15,
+        front: 105,
+        left: 85,
+        right: 85,
+        rear: 60,
+        rechargePoolPerSec: 11,
         downDuration: 5.5,
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based thruster profile (a = F / m) + Space Glide Momentum
+      // Strictly force-based thruster profile (a = F / m) + Real Space Drift Momentum
       thrustForce: 72000, // 150 u/s^2
       retroForce: 54000, // ~112.5 u/s^2 punchy retro braking
       boostForce: 145000, // ~302 u/s^2
       boostEnergyPerSec: 40,
-      linearDrag: 0.26, // Low coasting drag (~77% retained after 1s)
+      linearDrag: 0.10, // Real space drift (~90% retained after 1s)
       maxCruiseSpeed: 225,
       maxBoostSpeed: 350,
-      overspeedDrag: 2.8,
+      overspeedDrag: 1.25,
 
       // Rotational weight & turn cap
       turnAccel: 6.2,
@@ -380,18 +380,18 @@
       radius: 108,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (Inner Hull 960 + 165 Front Armor, AR 20 — punchy broadside breaches)
-      maxHull: 960,
+      // Survival & 4-Quadrant Shields (Weaker shields/armor for crisp breaches + ~2-min hull staying power)
+      maxHull: 1120,
       directionalArmor: {
-        front: 165,
-        left: 135,
-        right: 135,
-        rear: 95,
-        armorRating: 20,
+        front: 110,
+        left: 90,
+        right: 90,
+        rear: 60,
+        armorRating: 14,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 95,
-        engineDisableThreshold: 110,
+        mountDisableThreshold: 80,
+        engineDisableThreshold: 95,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -400,29 +400,29 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 220,
-        left: 185,
-        right: 185,
-        rear: 125,
-        rechargePoolPerSec: 26,
+        front: 155,
+        left: 130,
+        right: 130,
+        rear: 85,
+        rechargePoolPerSec: 18,
         downDuration: 5.5,
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based capital thruster profile (a = F / m) + Space Glide Momentum
-      thrustForce: 215000,
-      retroForce: 155000,
-      boostForce: 390000,
+      // Strictly force-based capital thruster profile (a = F / m) + Real Space Drift Momentum
+      thrustForce: 245000,
+      retroForce: 180000,
+      boostForce: 410000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.28,
+      linearDrag: 0.08,
       maxCruiseSpeed: 180,
       maxBoostSpeed: 280,
-      overspeedDrag: 2.2,
+      overspeedDrag: 1.15,
 
       // Deliberate naval warship turning weight (prevents spin-in-place circle strafing!)
-      turnAccel: 2.55,
-      maxTurnRate: 0.64,
-      angularDrag: 3.4,
+      turnAccel: 2.15,
+      maxTurnRate: 0.50,
+      angularDrag: 3.1,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -609,19 +609,19 @@
       radius: 120,
       mass: 2150,
 
-      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: stout Fore prow shields/glacis, rapid autoloaders)
-      maxHull: 2300,
+      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: weaker shields/armor + crisp bare-hull fights)
+      maxHull: 2220,
       weaponCooldownMult: 0.81,
       directionalArmor: {
-        front: 300,
-        left: 220,
-        right: 220,
-        rear: 150,
-        armorRating: 30,
+        front: 210,
+        left: 155,
+        right: 155,
+        rear: 105,
+        armorRating: 21,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
-        mountDisableThreshold: 165,
-        engineDisableThreshold: 180,
+        mountDisableThreshold: 140,
+        engineDisableThreshold: 155,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -630,24 +630,24 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 4.8,
       quadShields: {
-        front: 515,
-        left: 375,
-        right: 375,
-        rear: 255,
-        rechargePoolPerSec: 58,
+        front: 365,
+        left: 265,
+        right: 265,
+        rear: 175,
+        rechargePoolPerSec: 42,
         downDuration: 4.5,
         highEnginesSpeedMult: 1.34
       },
 
-      // Fast aggressive hunter-killer propulsion (faster & snappier than broadside Frigates)
+      // Fast aggressive hunter-killer propulsion + Real Space Drift Momentum
       thrustForce: 325000,
       retroForce: 245000,
       boostForce: 620000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.30,
+      linearDrag: 0.09,
       maxCruiseSpeed: 196,
       maxBoostSpeed: 295,
-      overspeedDrag: 2.35,
+      overspeedDrag: 1.20,
 
       // Crisp bow-on prow tracking authority (noticeably nimbler than broadside Frigates)
       turnAccel: 3.6,
@@ -837,18 +837,18 @@
       radius: 154,
       mass: 4100,
 
-      // Survival & 4-Quadrant Shields (27pt Capital Scale: equal-faction 50/50 vs 3 Frigates, punchy ~75-90s Cruiser 1v1)
-      maxHull: 2450,
+      // Survival & 4-Quadrant Shields (27pt Capital Scale: weaker shields/armor + ~2-min wounded-warship duels)
+      maxHull: 2050,
       directionalArmor: {
-        front: 325,
-        left: 270,
-        right: 270,
-        rear: 185,
-        armorRating: 35,
+        front: 220,
+        left: 185,
+        right: 185,
+        rear: 125,
+        armorRating: 24,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 195,
-        engineDisableThreshold: 220,
+        mountDisableThreshold: 165,
+        engineDisableThreshold: 185,
         rebootDelay: 2.5,
         rebootDuration: 60.0
       },
@@ -857,29 +857,29 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 475,
-        left: 410,
-        right: 410,
-        rear: 275,
-        rechargePoolPerSec: 50,
+        front: 335,
+        left: 285,
+        right: 285,
+        rear: 190,
+        rechargePoolPerSec: 36,
         downDuration: 6.2,
         highEnginesSpeedMult: 1.28
       },
 
-      // Heavy force-based capital thruster profile (a = F / m)
+      // Heavy force-based capital thruster profile (a = F / m) + Real Space Drift Momentum
       thrustForce: 420000,
       retroForce: 310000,
       boostForce: 750000,
       boostEnergyPerSec: 46,
-      linearDrag: 0.27,
+      linearDrag: 0.07,
       maxCruiseSpeed: 146,
       maxBoostSpeed: 222,
-      overspeedDrag: 2.2,
+      overspeedDrag: 1.10,
 
       // Heavy deliberate capital turn authority
-      turnAccel: 1.95,
-      maxTurnRate: 0.48,
-      angularDrag: 2.9,
+      turnAccel: 1.45,
+      maxTurnRate: 0.34,
+      angularDrag: 2.7,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,

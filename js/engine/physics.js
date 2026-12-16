@@ -150,10 +150,14 @@
       this.y += this.vy * dt;
 
       // Rotational integration with damping so turning has weight while external spin kicks damp cleanly
+      const turnCap =
+        this.activeMaxTurnRate !== undefined && this.activeMaxTurnRate > 0
+          ? this.activeMaxTurnRate
+          : this.maxTurnRate;
       const prevAbsOmega = Math.abs(this.angularVelocity);
       const netAlpha = this.angularAccel - this.angularVelocity * this.angularDrag;
       this.angularVelocity += netAlpha * dt;
-      const effectiveCap = Math.min(Math.max(this.maxTurnRate, prevAbsOmega), this.maxTurnRate * 2.4);
+      const effectiveCap = Math.min(Math.max(turnCap, prevAbsOmega), this.maxTurnRate * 2.4);
       this.angularVelocity = HB.Math.clamp(
         this.angularVelocity,
         -effectiveCap,
