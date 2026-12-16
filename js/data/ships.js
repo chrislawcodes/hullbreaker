@@ -1126,8 +1126,9 @@
   const CORVETTE_PRESETS = {
     escort_flak: {
       id: 'escort_flak',
-      label: 'VANGUARD LINE',
-      summary: 'Railgun Bow (LMB) · Shield Disruptor Bay (RMB) · Twin Steady Plasma Flanks · Auto PD',
+      label: 'VANGUARD SNIPER',
+      role: 'Stand-Off',
+      summary: 'Railgun (LMB) · Shield Disruptor (RMB) · Steady Plasma Flanks · Auto PD',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
         bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
@@ -1138,66 +1139,11 @@
       },
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    railgun_sniper: {
-      id: 'railgun_sniper',
-      label: 'BURST HUNTER',
-      summary: 'Burst Laser Bow (LMB) · Flanker Missiles Bay (RMB) · Twin Steady Plasma Flanks · Auto PD',
-      mounts: {
-        bow_port: { weaponId: 'particle_lance', group: 'primary' },
-        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
-        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
-      },
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
-    },
-    siege_barrage: {
-      id: 'siege_barrage',
-      label: 'THERMITE RAIDER',
-      summary: 'Thermite Torpedo Bow (LMB Burn) · 8x MLRS Saturation Bay (RMB) · Steady Flanks · Auto PD',
-      mounts: {
-        bow_port: { weaponId: 'siege_torpedo', group: 'primary' },
-        bow_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
-        stern_port: { weaponId: 'shrapnel_cone', group: 'auto' },
-        stern_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
-    },
-    storm_mortar: {
-      id: 'storm_mortar',
-      label: 'AIRBURST LINE',
-      summary: 'Airburst Howitzer Bow (LMB Cursor Fuse) · 8x MLRS Bay (RMB) · Steady Flanks · Auto PD',
-      mounts: {
-        bow_port: { weaponId: 'airburst_howitzer', group: 'primary' },
-        bow_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
-        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
-    },
-    siphon_duelist: {
-      id: 'siphon_duelist',
-      label: 'ION DUELIST',
-      summary: 'Plasma Bolt Bow (LMB Fast Snap) · Ion Beam Bay (RMB) · Steady Flanks · Auto PD',
-      mounts: {
-        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
-        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
-        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
-    },
     gravity_brawler: {
       id: 'gravity_brawler',
       label: 'BREACH BRAWLER',
-      summary: 'Twin Cannon Bow (LMB Close Punch) · Breacher Pod Bay (RMB Armor Strip) · Steady Flanks · Auto PD',
+      role: 'Brawler',
+      summary: 'Twin Cannon (LMB) · Breacher Pod (RMB Armor Strip) · Steady Flanks · Shrapnel PD',
       mounts: {
         bow_port: { weaponId: 'twin_cannon', group: 'primary' },
         bow_stbd: { weaponId: 'breacher_pod', group: 'secondary' },
@@ -1208,10 +1154,41 @@
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
+    storm_mortar: {
+      id: 'storm_mortar',
+      label: 'AIRBURST PICKET',
+      role: 'Zone Flak',
+      summary: 'Airburst Howitzer (LMB Fuse) · Flechette Cannon (RMB) · Steady Flanks · Auto PD',
+      mounts: {
+        bow_port: { weaponId: 'airburst_howitzer', group: 'primary' },
+        bow_stbd: { weaponId: 'flechette_cannon', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
+    },
+    siege_barrage: {
+      id: 'siege_barrage',
+      label: 'THERMITE RAIDER',
+      role: 'Burn Siege',
+      summary: 'Thermite Torpedo (LMB Burn) · 8x MLRS Saturation (RMB) · Steady Flanks · Shrapnel PD',
+      mounts: {
+        bow_port: { weaponId: 'siege_torpedo', group: 'primary' },
+        bow_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
+        stern_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        stern_stbd: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
+    },
     lance_rotary: {
       id: 'lance_rotary',
-      label: 'ROCKET & MINES',
-      summary: 'Rocket Salvo Bow (LMB 6x Fan) · Mine Launcher Bay (RMB) · Steady Flanks · Auto PD',
+      label: 'CORSAIR SALVO',
+      role: 'Mine Trap',
+      summary: 'Rocket Salvo (LMB 6x Fan) · Mine Launcher (RMB) · Steady Flanks · Auto PD',
       mounts: {
         bow_port: { weaponId: 'rocket_salvo', group: 'primary' },
         bow_stbd: { weaponId: 'mine_launcher', group: 'secondary' },
@@ -1220,15 +1197,46 @@
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
         stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+    },
+    railgun_sniper: {
+      id: 'railgun_sniper',
+      label: 'BURST FLANKER',
+      role: 'Hitscan',
+      summary: 'Burst Laser (LMB 4-Tick) · Flanker Missiles (RMB Dogleg) · Steady Flanks · Auto PD',
+      mounts: {
+        bow_port: { weaponId: 'particle_lance', group: 'primary' },
+        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
+    },
+    siphon_duelist: {
+      id: 'siphon_duelist',
+      label: 'ION DUELIST',
+      role: 'Ion Fry',
+      summary: 'Plasma Bolt (LMB Fast Snap) · Ion Beam (RMB Fry) · Steady Flanks · Auto PD',
+      mounts: {
+        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
+        wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
+        stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
     beam_repulsor: {
       id: 'beam_repulsor',
-      label: 'TORCH FLANKER',
-      summary: 'Plasma Jet Bow (LMB Thermal Scorch) · Flechette Cannon Bay (RMB) · Steady Flanks · Auto PD',
+      label: 'TORCH SKIRMISHER',
+      role: 'Burn',
+      summary: 'Plasma Jet (LMB Scorch) · Shield Disruptor (RMB) · Steady Flanks · Auto PD',
       mounts: {
         bow_port: { weaponId: 'plasma_jet', group: 'primary' },
-        bow_stbd: { weaponId: 'flechette_cannon', group: 'secondary' },
+        bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
         wing_port: { weaponId: 'plasma_cannon', group: 'steady' },
         wing_stbd: { weaponId: 'plasma_cannon', group: 'steady' },
         stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
@@ -1243,7 +1251,8 @@
     broadside_brawler: {
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
-      summary: 'Broadside Railguns (LMB Port/Stbd) · Shield Disruptor (RMB) · Fore Steady Plasma Battery · 5x PD',
+      role: 'Stand-Off',
+      summary: 'Broadside Railguns (LMB) · Shield Disruptor (RMB) · Fore Plasma Battery · 5x PD',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'steady' },
         dorsal_mid: { weaponId: 'shield_disruptor', group: 'secondary' },
@@ -1257,44 +1266,11 @@
       },
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    beam_guardian: {
-      id: 'beam_guardian',
-      label: 'BURST & ION',
-      summary: 'Broadside Burst Lasers (LMB Port/Stbd) · Ion Beam (RMB) · Fore Steady Cutting Beam · 5x PD',
-      mounts: {
-        dorsal_fore: { weaponId: 'channeled_laser', group: 'steady' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
-        broad_port: { weaponId: 'particle_lance', group: 'primary' },
-        broad_stbd: { weaponId: 'particle_lance', group: 'primary' },
-        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
-    },
-    siege_artillery: {
-      id: 'siege_artillery',
-      label: 'THERMITE LINE',
-      summary: 'Broadside Thermite Torpedoes (LMB Burn) · 8x MLRS Wave (RMB) · Fore Steady Heavy Rotary · 5x PD',
-      mounts: {
-        dorsal_fore: { weaponId: 'heavy_rotary', group: 'steady' },
-        dorsal_mid: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        broad_port: { weaponId: 'siege_torpedo', group: 'primary' },
-        broad_stbd: { weaponId: 'siege_torpedo', group: 'primary' },
-        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
-    },
     lance_escort: {
       id: 'lance_escort',
-      label: 'BREACH LINE',
-      summary: 'Broadside Twin Cannons (LMB Close Punch) · Breacher Pod (RMB Armor Strip) · Fore Steady Rotary · 5x PD',
+      label: 'BREACH IRONCLAD',
+      role: 'Brawler',
+      summary: 'Broadside Twin Cannons (LMB) · Breacher Pod (RMB) · Fore Heavy Rotary · 5x PD',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'steady' },
         dorsal_mid: { weaponId: 'breacher_pod', group: 'secondary' },
@@ -1306,12 +1282,13 @@
         pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
         pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'standard' }
+      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'heavy' }
     },
     siphon_fortress: {
       id: 'siphon_fortress',
       label: 'AIRBURST FLANKER',
-      summary: 'Broadside Airburst Howitzers (LMB Cursor Fuse) · Flanker Missiles (RMB Dogleg) · Fore Plasma · 5x PD',
+      role: 'Artillery',
+      summary: 'Broadside Airburst Howitzers (LMB) · Flanker Missiles (RMB) · Fore Plasma · 5x PD',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'steady' },
         dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1325,10 +1302,83 @@
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     },
+    siege_artillery: {
+      id: 'siege_artillery',
+      label: 'THERMITE SIEGE',
+      role: 'Burn Siege',
+      summary: 'Broadside Thermite Torpedoes (LMB) · 8x MLRS Wave (RMB) · Fore Heavy Rotary · 5x PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'heavy_rotary', group: 'steady' },
+        dorsal_mid: { weaponId: 'mlrs_barrage', group: 'secondary' },
+        broad_port: { weaponId: 'siege_torpedo', group: 'primary' },
+        broad_stbd: { weaponId: 'siege_torpedo', group: 'primary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
+    },
+    rocket_salvo_line: {
+      id: 'rocket_salvo_line',
+      label: 'SALVO CORSAIR',
+      role: 'Anti-Swarm',
+      summary: 'Broadside Rocket Salvos (LMB) · Flechette Cannon (RMB) · Fore Flak Curtain · 5x PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'flak_cannon', group: 'auto' },
+        dorsal_mid: { weaponId: 'flechette_cannon', group: 'secondary' },
+        broad_port: { weaponId: 'rocket_salvo', group: 'primary' },
+        broad_stbd: { weaponId: 'rocket_salvo', group: 'primary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'shrapnel_cone', group: 'auto' },
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+    },
+    beam_guardian: {
+      id: 'beam_guardian',
+      label: 'BURST & ION',
+      role: 'Ion Fry',
+      summary: 'Broadside Burst Lasers (LMB) · Ion Beam (RMB) · Fore Cutting Beam · 5x PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'steady' },
+        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        broad_port: { weaponId: 'particle_lance', group: 'primary' },
+        broad_stbd: { weaponId: 'particle_lance', group: 'primary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+    },
+    tempo_cruiser: {
+      id: 'tempo_cruiser',
+      label: 'PULSE VANGUARD',
+      role: 'Tempo',
+      summary: 'Broadside Plasma Bolts (LMB) · Flanker Missiles (RMB) · Fore Cutting Beam · 5x PD',
+      mounts: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'steady' },
+        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
+        broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        pd_bow_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_bow_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
+        pd_stern: { weaponId: 'shrapnel_cone', group: 'auto' }
+      },
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
+    },
     plasma_brawler: {
       id: 'plasma_brawler',
       label: 'SCORCH & MINES',
-      summary: 'Broadside Plasma Jets (LMB Scorch) · Mine Launcher (RMB Sea-Mines) · Fore Steady Plasma · 5x PD',
+      role: 'Mine Trap',
+      summary: 'Broadside Plasma Jets (LMB Burn) · Mine Launcher (RMB) · Fore Plasma Battery · 5x PD',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'steady' },
         dorsal_mid: { weaponId: 'mine_launcher', group: 'secondary' },

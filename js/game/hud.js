@@ -38,24 +38,26 @@
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Vanguard Line (Rail + Disruptor)' },
+    { value: 'escort_flak', label: 'Vanguard Sniper (Rail + Disruptor)' },
     { value: 'gravity_brawler', label: 'Breach Brawler (Twin + Breacher)' },
-    { value: 'railgun_sniper', label: 'Burst Hunter (Laser + Flankers)' },
-    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion)' },
-    { value: 'lance_rotary', label: 'Rocket & Mines' },
+    { value: 'storm_mortar', label: 'Airburst Picket (Howitzer + Flechette)' },
     { value: 'siege_barrage', label: 'Thermite Raider (Torp + MLRS)' },
-    { value: 'storm_mortar', label: 'Airburst Line (Howitzer + MLRS)' },
-    { value: 'beam_repulsor', label: 'Torch Flanker (Jet + Flechette)' },
+    { value: 'lance_rotary', label: 'Corsair Salvo (Rockets + Mines)' },
+    { value: 'railgun_sniper', label: 'Burst Flanker (Laser + Flankers)' },
+    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion)' },
+    { value: 'beam_repulsor', label: 'Torch Skirmisher (Jet + Disruptor)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
     { value: 'broadside_brawler', label: 'Aegis Line (Rail + Disruptor)' },
-    { value: 'lance_escort', label: 'Breach Line (Twin + Breacher)' },
-    { value: 'siege_artillery', label: 'Thermite Line (Torp + MLRS)' },
+    { value: 'lance_escort', label: 'Breach Ironclad (Twin + Breacher)' },
     { value: 'siphon_fortress', label: 'Airburst Flanker (Howitzer + Flankers)' },
+    { value: 'siege_artillery', label: 'Thermite Siege (Torp + MLRS)' },
+    { value: 'rocket_salvo_line', label: 'Salvo Corsair (Rockets + Flechette + Flak)' },
     { value: 'beam_guardian', label: 'Burst & Ion (Laser + Ion)' },
+    { value: 'tempo_cruiser', label: 'Pulse Vanguard (Plasma Bolt + Flankers)' },
     { value: 'plasma_brawler', label: 'Scorch & Mines (Jet + Mines)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -5620,12 +5622,10 @@
     _getActivePresetListForHull(hullId) {
       const hid = hullId || this._getActivePlayerHullId();
       if (hid === 'frigate_mk1' && HB.Data && HB.Data.FRIGATE_PRESETS) {
-        return Object.keys(HB.Data.FRIGATE_PRESETS)
-          .slice(0, 4)
-          .map((k) => {
-            const p = HB.Data.FRIGATE_PRESETS[k];
-            return { id: p.id, label: p.label, role: 'Frigate', summary: p.summary, raw: p };
-          });
+        return Object.keys(HB.Data.FRIGATE_PRESETS).map((k) => {
+          const p = HB.Data.FRIGATE_PRESETS[k];
+          return { id: p.id, label: p.label, role: p.role || 'Frigate', summary: p.summary, raw: p };
+        });
       }
       if (hid === 'bomber_mk1' && HB.Data && HB.Data.BOMBER_PRESETS) {
         return Object.keys(HB.Data.BOMBER_PRESETS).map((k) => {
@@ -5634,12 +5634,10 @@
         });
       }
       if (hid === 'corvette_mk1' && HB.Data && HB.Data.CORVETTE_PRESETS) {
-        return ['escort_flak', 'gravity_brawler', 'railgun_sniper', 'siege_barrage']
-          .filter((k) => HB.Data.CORVETTE_PRESETS[k])
-          .map((k) => {
-            const p = HB.Data.CORVETTE_PRESETS[k];
-            return { id: p.id, label: p.label, role: 'Corvette', summary: p.summary, raw: p };
-          });
+        return Object.keys(HB.Data.CORVETTE_PRESETS).map((k) => {
+          const p = HB.Data.CORVETTE_PRESETS[k];
+          return { id: p.id, label: p.label, role: p.role || 'Corvette', summary: p.summary, raw: p };
+        });
       }
       if (HB.Data && HB.Data.FIGHTER_PRESETS) {
         return Object.keys(HB.Data.FIGHTER_PRESETS).map((k) => {
@@ -5757,12 +5755,15 @@
         return parts.slice(0, 2).join(' · ') || p.summary;
       };
 
+      const isMultiRowGrid = !isReadyCompact && presets.length > 4;
+      box.classList.toggle('cols-4-compact', isMultiRowGrid);
+
       box.innerHTML = presets
         .map((p) => {
           const sel = p.id === activeId;
-          const desc = isReadyCompact ? compactWeaponLine(p) : p.summary;
+          const desc = isReadyCompact || isMultiRowGrid ? compactWeaponLine(p) : p.summary;
           return (
-            `<button type="button" class="preset-card-btn${sel ? ' selected' : ''}" data-apply-preset="${p.id}">` +
+            `<button type="button" class="preset-card-btn${sel ? ' selected' : ''}" data-apply-preset="${p.id}" title="${p.summary || ''}">` +
             `<div class="pc-head"><span class="pc-name">${p.label}</span><span class="pc-role">${p.role}</span></div>` +
             `<div class="pc-summary">${desc}</div>` +
             `</button>`
