@@ -717,6 +717,10 @@
       if (this.hud && typeof this.hud.bindCampaignManager === 'function' && this.campaign) {
         this.hud.bindCampaignManager(this.campaign);
       }
+      this.telemetry = HB.BattleTelemetry ? new HB.BattleTelemetry() : null;
+      if (this.hud && typeof this.hud.bindTelemetry === 'function' && this.telemetry) {
+        this.hud.bindTelemetry(this.telemetry);
+      }
 
       this._bindEvents();
       this._handleResize();
@@ -4171,6 +4175,33 @@
       if (typeof this.hud.bindConvoyHud === 'function') {
         this.hud.bindConvoyHud(this.world.convoy);
       }
+      if (this.telemetry && !(this.aptitudeTest && this.aptitudeTest.active)) {
+        const sortie = this.activeCampaignSortie;
+        const m = sortie && sortie.mission;
+        const pPreset =
+          this.playerShipClass === 'cruiser_mk1'
+            ? this.selectedCruiserPreset
+            : this.playerShipClass === 'destroyer_mk1'
+              ? this.selectedDestroyerPreset
+              : this.playerShipClass === 'frigate_mk1'
+                ? this.selectedFrigatePreset
+                : this.playerShipClass === 'corvette_mk1'
+                  ? this.selectedCorvettePreset
+                  : this.playerShipClass === 'bomber_mk1'
+                    ? this.selectedBomberPreset
+                    : this.selectedFighterPreset;
+        this.telemetry.startMatch({
+          world: this.world,
+          campaignActive: Boolean(this.campaignActive),
+          gameMode: this.gameMode,
+          matchupId: this.matchupMode || null,
+          missionTitle: m ? `${m.code} ${m.title}` : null,
+          arenaMode: this.arenaMode,
+          aiDifficulty: this.enemyAiDifficulty || this.aiDifficulty || 'veteran',
+          playerPresetId: pPreset || null,
+          enemyPresetId: this.enemyPreset || null
+        });
+      }
       this.hud.update(this.world, this.camera);
     }
 
@@ -6508,6 +6539,17 @@
           this.hud.syncCampaignUI();
         }
       }
+      if (this.telemetry) {
+        this.telemetry.finishMatch({
+          world: this.world,
+          matchStats: this.matchStats,
+          won: Boolean(won),
+          disengaged: Boolean(disengaged)
+        });
+        if (this.hud && typeof this.hud.syncTelemetryUI === 'function') {
+          this.hud.syncTelemetryUI();
+        }
+      }
       this.hud.setScreenState(this.state, this.matchStats, outcome);
     }
 
@@ -7831,6 +7873,9 @@
 
       if (this.state === 'PLAYING') {
         this.matchStats.duration += dt;
+        if (this.telemetry) {
+          this.telemetry.sampleTick(dt, this.world);
+        }
         const inLaunchGrace = (this.world.launchGraceTimer || 0) > 0;
         if (inLaunchGrace) {
           this.world.launchGraceTimer = Math.max(0, this.world.launchGraceTimer - dt);
@@ -8231,6 +8276,7 @@
             suppressRipple: c.rippleTimer > 0
           });
           if (result) {
+            if (this.telemetry) this.telemetry.recordHit(c.owner, target, c.weapon, result);
             if (result.blocked && c.rippleTimer <= 0) c.rippleTimer = 0.22;
             if (result.shieldBreak) {
               this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.1);
@@ -8302,6 +8348,7 @@
           });
 
           if (result) {
+            if (this.telemetry) this.telemetry.recordHit(v.owner, target, w, result);
             if (v.owner && v.owner.isPlayer) {
               this.matchStats.playerDamageDealt += result.hullDamage;
               if (result.shieldEnergyDrained > 0) {
@@ -8521,6 +8568,7 @@
           let isIonBlocked = false;
 
           if (result) {
+            if (this.telemetry) this.telemetry.recordHit(ship, target, w, result);
             isIonBlocked = Boolean(result.blocked);
             if (ship.isPlayer) {
               this.matchStats.playerDamageDealt += result.effectiveDamage || result.hullDamage;
@@ -8804,6 +8852,7 @@
             });
 
             if (result) {
+              if (this.telemetry) this.telemetry.recordHit(ship, hitTarget, w, result);
               if (ship.isPlayer) {
                 this.matchStats.playerDamageDealt += result.hullDamage;
                 if (result.shieldEnergyDrained > 0) {
@@ -10294,6 +10343,7 @@
       });
 
       if (!result) return null;
+      if (this.telemetry) this.telemetry.recordHit(attacker, target, w, result);
       this._notifyUnionProvocation(attacker, target);
       // Shield-Blocked Ion Law: active enemy shield BLOCKS Ion disruption completely!
       if (!result.blocked && w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
@@ -10595,6 +10645,12 @@
       }
 
       window.addEventListener('keydown', (e) => {
+        if (
+          e.target &&
+          (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
+        ) {
+          return;
+        }
         this.audio.unlock();
 
         const inTacticalView = this.state === 'PLAYING' || this.state === 'TACTICAL_PAUSE';

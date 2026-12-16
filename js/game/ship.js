@@ -804,6 +804,9 @@
       if (this.isPlayer && effects && typeof effects.spawnCallout === 'function') {
         effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 18, 'CLOAK ENGAGED', '#c4b5fd', 0.95);
       }
+      if (HB.activeTelemetry) {
+        HB.activeTelemetry.recordCloakEvent(this, 'ENGAGE');
+      }
       return true;
     }
 
@@ -814,6 +817,12 @@
       this.cloakTimer = 0;
       if (reason === 'AMBUSH' && elapsedStealth >= 1.0) {
         this.cloakAmbushTimer = 1.05;
+      }
+      if (HB.activeTelemetry) {
+        HB.activeTelemetry.recordCloakEvent(
+          this,
+          reason === 'AMBUSH' && elapsedStealth >= 1.0 ? 'AMBUSH' : reason || 'MANUAL'
+        );
       }
       const slot = this.getCloakSlot();
       const w = slot && slot.def ? slot.def : null;
@@ -1012,6 +1021,9 @@
         this.highShieldWarmup = valid === 'high_shields' ? 1.5 : 0;
         this.shieldModeReroutePause = rapidShift ? 1.8 : 0;
         this.shieldModeRapidWindow = 3.8;
+        if (HB.activeTelemetry) {
+          HB.activeTelemetry.recordShieldShift(this, valid, rapidShift);
+        }
         this.shieldModePulseTimer = 0.50;
         this.shieldModePulseMode = valid;
         const cfg = this.getShieldModeConfig(valid);
@@ -1174,6 +1186,9 @@
             suppressRipple: true,
             isBurnTick: true
           });
+          if (hitRes && HB.activeTelemetry) {
+            HB.activeTelemetry.recordHit(null, this, { id: 'quad_burn' }, hitRes);
+          }
           if (effects && hitRes && this.alive) {
             effects.spawnRing(bx, by, 3, 13, b.color || '#ff8c3a', 0.18, 1.4);
           }
@@ -1859,6 +1874,9 @@
     /** Spawn projectile(s) from the slot's exact barrel muzzle tip & live worldAimAngle */
     _spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, shotIndex) {
       const weaponDef = slot.def;
+      if (HB.activeTelemetry && this.isPlayer && (!shotIndex || shotIndex === 0)) {
+        HB.activeTelemetry.recordShot(this, slot, weaponDef);
+      }
       const idx = shotIndex !== undefined ? shotIndex : (slot._barrelToggle || 0);
       slot._barrelToggle = ((slot._barrelToggle || 0) + 1) % 2;
       const worldPos = this.getMountMuzzleWorldPos(slot, idx);
@@ -2426,6 +2444,7 @@
 
       if (weaponDef.fireMode === 'arc') {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
         if (weaponDef.recoilImpulse > 0) {
           this.body.applyImpulse(
             -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
@@ -2444,6 +2463,7 @@
 
       if (weaponDef.fireMode === 'cone') {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
         if (weaponDef.recoilImpulse > 0) {
           this.body.applyImpulse(
             -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
@@ -2475,6 +2495,7 @@
 
       if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
         this.ecmPulseAnimTimer = 0.85;
         this.pendingEcmDischarges.push({
           slot,
@@ -2487,12 +2508,16 @@
 
       if (weaponDef.fireMode === 'mine' || weaponDef.isMine) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
         this._spawnDriftMine(slot, projectiles, effects, audio, camera);
         return true;
       }
 
       // Per-slot charged telegraph weapon (Railgun & Particle Lance charge independently per mount!)
       if (weaponDef.chargeTime > 0) {
+        if (HB.activeTelemetry && this.isPlayer && weaponDef.fireMode === 'flash_lance') {
+          HB.activeTelemetry.recordShot(this, slot, weaponDef);
+        }
         slot.charge = {
           elapsed: 0,
           duration: weaponDef.chargeTime * (this.overheated ? 1.25 : 1.0),

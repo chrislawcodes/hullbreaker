@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -438,12 +438,35 @@
           </nav>
 
           <div class="topbar-actions">
+            <button type="button" id="btn-toggle-logs" class="btn-guide btn-logs" aria-expanded="false" aria-controls="logs-popover" title="View & export locally recorded human match logs">
+              <span class="guide-q logs-icon">▤</span>
+              <span>LOGS (<span id="topbar-logs-count">0</span>)</span>
+            </button>
             <button type="button" id="btn-toggle-guide" class="btn-guide" aria-expanded="false" aria-controls="guide-popover">
               <span class="guide-q">?</span>
               <span>GUIDE</span>
             </button>
           </div>
         </header>
+
+        <!-- Local Combat Telemetry Logs Popover -->
+        <aside id="logs-popover" class="guide-popover logs-popover hidden" role="dialog" aria-label="Local Combat Telemetry Logs">
+          <div class="guide-pop-header">
+            <span class="guide-pop-title">HUMAN MATCH TELEMETRY</span>
+            <button type="button" id="btn-close-logs" class="btn-guide-close" aria-label="Close logs">×</button>
+          </div>
+          <div class="guide-pop-body">
+            <p class="logs-pop-lead">Every human match is auto-recorded locally in this browser (up to 120 matches). Export JSON or copy a match to share real telemetry alongside feedback.</p>
+            <div class="logs-pop-actions">
+              <button type="button" id="btn-logs-copy-latest" class="btn-secondary logs-act-btn">COPY LATEST JSON</button>
+              <button type="button" id="btn-logs-download-all" class="btn-primary logs-act-btn">DOWNLOAD ALL (.JSON)</button>
+              <button type="button" id="btn-logs-github-latest" class="btn-secondary logs-act-btn">FILE ON GITHUB</button>
+              <button type="button" id="btn-logs-clear" class="btn-secondary logs-act-btn logs-clear-btn">CLEAR</button>
+            </div>
+            <div id="logs-pop-status" class="logs-pop-status"></div>
+            <div id="logs-pop-list" class="logs-pop-list"></div>
+          </div>
+        </aside>
 
         <!-- Self-Contained ? GUIDE Popover (Cleanly Anchored Beneath Top-Right ? GUIDE Button) -->
         <aside id="guide-popover" class="guide-popover hidden" role="dialog" aria-label="Combat Guide and Controls">
@@ -1484,6 +1507,19 @@
         <div id="end-campaign-debrief" class="campaign-debrief-box hidden"></div>
         <div id="end-field-mod-picker" class="end-field-mod-picker hidden" aria-label="Pick 1 of 3 Field Mods"></div>
 
+        <div id="end-telemetry-box" class="end-telemetry-box" aria-label="Combat telemetry log">
+          <div class="end-telemetry-head">
+            <span>MATCH LOGGED LOCALLY</span>
+            <span id="end-telemetry-count">0 SAVED</span>
+          </div>
+          <input id="end-telemetry-note" class="end-telemetry-note" type="text" maxlength="400" placeholder="Optional balance/feel note for this match (auto-saved to log)..." autocomplete="off" />
+          <div class="end-telemetry-actions">
+            <button id="btn-copy-match-log" class="btn-secondary end-tel-btn" type="button">COPY MATCH LOG</button>
+            <button id="btn-export-all-logs" class="btn-secondary end-tel-btn" type="button">EXPORT ALL (.JSON)</button>
+            <button id="btn-github-feedback" class="btn-secondary end-tel-btn" type="button">FILE ON GITHUB</button>
+          </div>
+        </div>
+
         <div class="overlay-actions">
           <button id="btn-restart-match" class="btn-primary" type="button">PLAY AGAIN</button>
           <button id="btn-change-loadout" class="btn-secondary" type="button">CHANGE LOADOUT</button>
@@ -1508,15 +1544,16 @@
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=10"></script>
   <script src="js/game/projectile.js?v=4"></script>
-  <script src="js/game/ship.js?v=33"></script>
+  <script src="js/game/ship.js?v=34"></script>
   <script src="js/game/asteroid.js?v=6"></script>
   <script src="js/game/planet.js?v=7"></script>
   <script src="js/game/ai.js?v=19"></script>
   <script src="js/game/neural_pilot.js?v=8"></script>
   <script src="js/game/campaign.js?v=13"></script>
+  <script src="js/game/telemetry.js?v=1"></script>
   <script src="js/game/renderer.js?v=34"></script>
-  <script src="js/game/hud.js?v=40"></script>
-  <script src="js/game/game.js?v=35"></script>
+  <script src="js/game/hud.js?v=41"></script>
+  <script src="js/game/game.js?v=36"></script>
   <script src="js/main.js?v=7"></script>
 </body>
 </html>

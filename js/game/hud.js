@@ -2050,6 +2050,22 @@
       this.elBtnGuide = document.getElementById('btn-toggle-guide');
       this.elBtnCloseGuide = document.getElementById('btn-close-guide');
       this.elGuidePopover = document.getElementById('guide-popover');
+      this.elBtnLogs = document.getElementById('btn-toggle-logs');
+      this.elBtnCloseLogs = document.getElementById('btn-close-logs');
+      this.elLogsPopover = document.getElementById('logs-popover');
+      this.elTopbarLogsCount = document.getElementById('topbar-logs-count');
+      this.elLogsPopStatus = document.getElementById('logs-pop-status');
+      this.elLogsPopList = document.getElementById('logs-pop-list');
+      this.elBtnLogsCopyLatest = document.getElementById('btn-logs-copy-latest');
+      this.elBtnLogsDownloadAll = document.getElementById('btn-logs-download-all');
+      this.elBtnLogsGithubLatest = document.getElementById('btn-logs-github-latest');
+      this.elBtnLogsClear = document.getElementById('btn-logs-clear');
+      this.elEndTelemetryBox = document.getElementById('end-telemetry-box');
+      this.elEndTelemetryCount = document.getElementById('end-telemetry-count');
+      this.elEndTelemetryNote = document.getElementById('end-telemetry-note');
+      this.elBtnCopyMatchLog = document.getElementById('btn-copy-match-log');
+      this.elBtnExportAllLogs = document.getElementById('btn-export-all-logs');
+      this.elBtnGithubFeedback = document.getElementById('btn-github-feedback');
 
       // Tab 1: Unified 3-Step Mission Deck & Readiness Card
       this.elPickerGameMode = document.getElementById('picker-game-mode');
@@ -2138,6 +2154,10 @@
       // Refit & Command Deck State (Default: 1v1 Fighter Duel)
       this.activeTab = 'mission'; // 'mission' | 'weapons' | 'subsystems'
       this.guideOpen = false;
+      this.logsOpen = false;
+      this.telemetry = null;
+      this._telemetryBound = false;
+      this._logsClearArmed = false;
       this.controlsBarVisible = true;
       this.gameMode = 'skirmish'; // 'skirmish' | 'convoy' | 'siege' | 'survival'
       this.arenaMode = 'asteroids'; // 'asteroids' | 'open' | 'planet'
@@ -2388,12 +2408,304 @@
 
     setGuideOpen(open) {
       this.guideOpen = Boolean(open);
+      if (this.guideOpen) {
+        this.setLogsOpen(false);
+      }
       if (this.elGuidePopover) {
         this.elGuidePopover.classList.toggle('hidden', !this.guideOpen);
       }
       if (this.elBtnGuide) {
         this.elBtnGuide.classList.toggle('active', this.guideOpen);
         this.elBtnGuide.setAttribute('aria-expanded', this.guideOpen ? 'true' : 'false');
+      }
+    }
+
+    setLogsOpen(open) {
+      this.logsOpen = Boolean(open);
+      if (this.logsOpen) {
+        if (this.guideOpen) this.setGuideOpen(false);
+        this.syncTelemetryUI();
+      } else {
+        this._logsClearArmed = false;
+        if (this.elBtnLogsClear) this.elBtnLogsClear.textContent = 'CLEAR';
+      }
+      if (this.elLogsPopover) {
+        this.elLogsPopover.classList.toggle('hidden', !this.logsOpen);
+      }
+      if (this.elBtnLogs) {
+        this.elBtnLogs.classList.toggle('active', this.logsOpen);
+        this.elBtnLogs.setAttribute('aria-expanded', this.logsOpen ? 'true' : 'false');
+      }
+    }
+
+    _copyTextToClipboard(text) {
+      const str = String(text || '');
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(str).then(
+          () => true,
+          () => this._fallbackCopyText(str)
+        );
+      }
+      return Promise.resolve(this._fallbackCopyText(str));
+    }
+
+    _fallbackCopyText(str) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    _flashButtonText(btn, tempText, fallbackText) {
+      if (!btn) return;
+      const orig = fallbackText || btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = orig;
+      btn.textContent = tempText;
+      if (btn._flashTimer) clearTimeout(btn._flashTimer);
+      btn._flashTimer = setTimeout(() => {
+        btn.textContent = orig;
+      }, 1700);
+    }
+
+    _setLogsStatus(msg) {
+      if (!this.elLogsPopStatus) return;
+      this.elLogsPopStatus.textContent = msg || '';
+    }
+
+    bindTelemetry(telemetry) {
+      this.telemetry = telemetry || null;
+      if (this._telemetryBound) {
+        this.syncTelemetryUI();
+        return;
+      }
+      this._telemetryBound = true;
+
+      if (this.elBtnLogs) {
+        this.elBtnLogs.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.setLogsOpen(!this.logsOpen);
+        });
+      }
+      if (this.elBtnCloseLogs) {
+        this.elBtnCloseLogs.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.setLogsOpen(false);
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (
+          this.logsOpen &&
+          this.elLogsPopover &&
+          !this.elLogsPopover.contains(e.target) &&
+          (!this.elBtnLogs || !this.elBtnLogs.contains(e.target))
+        ) {
+          this.setLogsOpen(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (this.logsOpen && e.code === 'Escape') {
+          this.setLogsOpen(false);
+        }
+      });
+
+      if (this.elEndTelemetryNote) {
+        this.elEndTelemetryNote.addEventListener('input', () => {
+          if (!this.telemetry) return;
+          const latest = this.telemetry.getLatest();
+          if (latest) {
+            this.telemetry.setNote(latest.id, this.elEndTelemetryNote.value);
+          }
+        });
+      }
+
+      if (this.elBtnCopyMatchLog) {
+        this.elBtnCopyMatchLog.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const latest = this.telemetry.getLatest();
+          if (!latest) {
+            this._flashButtonText(this.elBtnCopyMatchLog, 'NO LOG YET', 'COPY MATCH LOG');
+            return;
+          }
+          this._copyTextToClipboard(JSON.stringify(latest, null, 2)).then((ok) => {
+            this._flashButtonText(this.elBtnCopyMatchLog, ok ? 'COPIED ✓' : 'COPY FAILED', 'COPY MATCH LOG');
+          });
+        });
+      }
+
+      if (this.elBtnExportAllLogs) {
+        this.elBtnExportAllLogs.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const ok = this.telemetry.downloadAllJson();
+          this._flashButtonText(this.elBtnExportAllLogs, ok ? 'DOWNLOADED ✓' : 'EXPORT FAILED', 'EXPORT ALL (.JSON)');
+        });
+      }
+
+      if (this.elBtnGithubFeedback) {
+        this.elBtnGithubFeedback.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const latest = this.telemetry.getLatest();
+          const url = this.telemetry.buildGitHubIssueUrl(latest);
+          global.open(url, '_blank', 'noopener,noreferrer');
+        });
+      }
+
+      if (this.elBtnLogsCopyLatest) {
+        this.elBtnLogsCopyLatest.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const latest = this.telemetry.getLatest();
+          if (!latest) {
+            this._setLogsStatus('No human matches recorded yet. Play a sortie first.');
+            return;
+          }
+          this._copyTextToClipboard(JSON.stringify(latest, null, 2)).then((ok) => {
+            this._setLogsStatus(ok ? `Copied latest match (${latest.id}) JSON to clipboard.` : 'Clipboard copy failed — use DOWNLOAD ALL.');
+          });
+        });
+      }
+
+      if (this.elBtnLogsDownloadAll) {
+        this.elBtnLogsDownloadAll.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const count = this.telemetry.getCount();
+          if (count <= 0) {
+            this._setLogsStatus('No human matches recorded yet.');
+            return;
+          }
+          const ok = this.telemetry.downloadAllJson();
+          this._setLogsStatus(ok ? `Downloaded ${count} match log(s) as JSON.` : 'Download blocked by browser.');
+        });
+      }
+
+      if (this.elBtnLogsGithubLatest) {
+        this.elBtnLogsGithubLatest.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          const latest = this.telemetry.getLatest();
+          if (!latest) {
+            this._setLogsStatus('No human matches recorded yet.');
+            return;
+          }
+          const url = this.telemetry.buildGitHubIssueUrl(latest);
+          global.open(url, '_blank', 'noopener,noreferrer');
+          this._setLogsStatus('Opened pre-filled GitHub issue draft in a new tab.');
+        });
+      }
+
+      if (this.elBtnLogsClear) {
+        this.elBtnLogsClear.addEventListener('click', () => {
+          if (!this.telemetry) return;
+          if (!this._logsClearArmed) {
+            this._logsClearArmed = true;
+            this.elBtnLogsClear.textContent = 'CONFIRM CLEAR';
+            this._setLogsStatus('Click CONFIRM CLEAR again to wipe local logs.');
+            return;
+          }
+          this._logsClearArmed = false;
+          this.elBtnLogsClear.textContent = 'CLEAR';
+          this.telemetry.clearLogs();
+          this._setLogsStatus('Cleared all local human match logs.');
+          this.syncTelemetryUI();
+        });
+      }
+
+      this.syncTelemetryUI();
+    }
+
+    syncTelemetryUI() {
+      if (!this.telemetry) return;
+      const logs = this.telemetry.getLogs();
+      const count = logs.length;
+      const latest = this.telemetry.getLatest();
+
+      if (this.elTopbarLogsCount) {
+        this.elTopbarLogsCount.textContent = String(count);
+      }
+      if (this.elEndTelemetryCount) {
+        this.elEndTelemetryCount.textContent = `${count} SAVED`;
+      }
+      if (this.elEndTelemetryBox) {
+        this.elEndTelemetryBox.classList.toggle('hidden', !latest);
+      }
+      if (this.elEndTelemetryNote && document.activeElement !== this.elEndTelemetryNote) {
+        this.elEndTelemetryNote.value = latest && latest.note ? latest.note : '';
+      }
+
+      if (!this.elLogsPopList) return;
+      this.elLogsPopList.textContent = '';
+      if (count === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'logs-list-row';
+        empty.textContent = 'No matches logged yet. Play a Skirmish or Campaign sortie — telemetry records automatically.';
+        this.elLogsPopList.appendChild(empty);
+        return;
+      }
+
+      const recent = logs.slice(-15).reverse();
+      for (let i = 0; i < recent.length; i++) {
+        const m = recent[i];
+        const row = document.createElement('div');
+        row.className = 'logs-list-row';
+
+        const top = document.createElement('div');
+        top.className = 'logs-row-top';
+
+        const left = document.createElement('div');
+        const badge = document.createElement('span');
+        const outcome = m.outcome || 'DONE';
+        badge.className =
+          'logs-badge ' + (outcome === 'VICTORY' ? 'win' : outcome === 'DISENGAGED' ? 'dis' : 'loss');
+        badge.textContent = outcome;
+        left.appendChild(badge);
+
+        const pInfo = m.player || {};
+        const pTag = `${pInfo.shipClass || 'Ship'} (${pInfo.presetId || pInfo.factionId || '?'})`;
+        const enemies = Array.isArray(m.enemies) ? m.enemies : [];
+        const eTag =
+          enemies.length === 1
+            ? `${enemies[0].shipClass || 'Enemy'} (${enemies[0].presetId || enemies[0].factionId || '?'})`
+            : `${enemies.length} hostiles`;
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = ` ${pTag} vs ${eTag}`;
+        left.appendChild(titleSpan);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-secondary logs-act-btn';
+        copyBtn.textContent = 'COPY';
+        copyBtn.addEventListener('click', () => {
+          this._copyTextToClipboard(JSON.stringify(m, null, 2)).then((ok) => {
+            this._setLogsStatus(ok ? `Copied ${m.id} JSON.` : 'Clipboard copy failed.');
+          });
+        });
+
+        top.appendChild(left);
+        top.appendChild(copyBtn);
+        row.appendChild(top);
+
+        const meta = document.createElement('div');
+        const dist = m.pacing && m.pacing.avgCombatDistM ? `${m.pacing.avgCombatDistM}m avg` : '—';
+        const hull = pInfo.endHullPct !== undefined ? `${pInfo.endHullPct}% hull` : '';
+        const mode = m.mode === 'campaign' ? 'CAMP' : 'SKIRM';
+        meta.textContent = `${mode} · ${m.durationSec || 0}s · ${dist} · ${hull}`;
+        row.appendChild(meta);
+
+        if (m.note) {
+          const noteEl = document.createElement('div');
+          noteEl.className = 'logs-row-note';
+          noteEl.textContent = `"${m.note}"`;
+          row.appendChild(noteEl);
+        }
+
+        this.elLogsPopList.appendChild(row);
       }
     }
 
@@ -2404,6 +2716,7 @@
       const prevTab = this.activeTab;
       this.activeTab = valid;
       this.setGuideOpen(false);
+      this.setLogsOpen(false);
 
       if (this.elCommandTabs) {
         const tabs = this.elCommandTabs.querySelectorAll('.cmd-tab');
@@ -5661,6 +5974,9 @@
           this.setCampaignStep('map');
         }
         this.setActiveTab(this._lastScreenWasCampaign ? 'campaign' : 'mission');
+        this.syncTelemetryUI();
+      } else if (isEnd) {
+        this.syncTelemetryUI();
       }
 
       if (isEnd && matchStats) {

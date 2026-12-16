@@ -947,6 +947,7 @@ body {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 8px;
   flex: 1 1 auto;
   flex-shrink: 0;
   min-width: max-content;
@@ -984,12 +985,163 @@ body {
   font-weight: 800;
 }
 
+.btn-logs .logs-icon {
+  background: rgba(82, 229, 183, 0.18);
+  color: #52e5b7;
+  font-size: 10.5px;
+}
+
 .btn-guide:hover,
 .btn-guide.active {
   background: rgba(76, 201, 240, 0.2);
   border-color: var(--accent-player);
   color: #f0faff;
   box-shadow: 0 0 14px rgba(76, 201, 240, 0.22);
+}
+
+.logs-popover {
+  width: min(490px, calc(100% - 32px));
+}
+
+.logs-pop-lead {
+  margin: 0 0 10px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary, #9eb4cc);
+}
+
+.logs-pop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.logs-act-btn {
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+  letter-spacing: 0.07em;
+}
+
+.logs-clear-btn {
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fca5a5 !important;
+}
+
+.logs-pop-status {
+  min-height: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #52e5b7;
+  margin-bottom: 6px;
+}
+
+.logs-pop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.logs-list-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 184, 220, 0.18);
+  background: rgba(10, 20, 34, 0.72);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.logs-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.logs-badge {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.logs-badge.win {
+  background: rgba(82, 229, 183, 0.18);
+  color: #52e5b7;
+}
+
+.logs-badge.loss {
+  background: rgba(248, 113, 113, 0.18);
+  color: #f87171;
+}
+
+.logs-badge.dis {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fbbf24;
+}
+
+.logs-row-note {
+  color: #fcd34d;
+  font-size: 10.5px;
+  font-family: var(--font-ui, sans-serif);
+}
+
+.end-telemetry-box {
+  margin: 10px 0 12px 0;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(82, 229, 183, 0.3);
+  background: rgba(8, 18, 30, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.end-telemetry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #52e5b7;
+}
+
+.end-telemetry-note {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 184, 220, 0.28);
+  background: rgba(4, 10, 18, 0.85);
+  color: #eaf4ff;
+  font-family: var(--font-ui, sans-serif);
+  font-size: 12px;
+}
+
+.end-telemetry-note:focus {
+  outline: none;
+  border-color: #52e5b7;
+}
+
+.end-telemetry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.end-tel-btn {
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em;
 }
 
 /* ? GUIDE Popover — Cleanly Anchored Beneath Top-Right ? GUIDE Button */
