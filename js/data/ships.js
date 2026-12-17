@@ -531,7 +531,6 @@
 
       // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: sleek glass-hunter between Frigate & Cruiser)
       maxHull: 2480,
-      weaponCooldownMult: 0.82,
       directionalArmor: {
         front: 225,
         left: 178,
@@ -1668,7 +1667,7 @@
     },
     ion_stalker: {
       id: 'ion_stalker',
-      label: 'ION STALKER',
+      label: 'SHIELD STALKER',
       role: 'Shield Striker',
       summary: 'Twin Plasma Bolts (LMB) · Shield Disruptor (RMB) · Cutting Beam Bank (MMB)',
       mounts: {

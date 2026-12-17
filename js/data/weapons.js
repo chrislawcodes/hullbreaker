@@ -1029,7 +1029,7 @@
       name: 'Twin Cannon',
       shortName: 'TWIN CANNON',
       roleLabel: 'Close Armor Brawler · LMB',
-      summary: 'Close-range dual naval barrels (560m) firing twin heavy brass AP shells (56x2). Brutal close armor punch.',
+      summary: 'Close-range dual naval barrels firing twin heavy brass AP shells. Brutal close armor punch.',
       category: 'kinetic',
       damageType: 'kinetic',
       fireMode: 'projectile',
@@ -1070,7 +1070,7 @@
       name: 'Airburst Howitzer',
       shortName: 'AIRBURST',
       roleLabel: 'Timed-Fuse Flak · LMB',
-      summary: 'Naval timed-fuse shell (920m) detonating at cursor distance into a 96m heavy tungsten ring (54x2). Catches dodgers & cracks flank plate.',
+      summary: 'Naval timed-fuse shell detonating at cursor distance into a 96m heavy tungsten ring. Catches dodgers & cracks flank plate.',
       category: 'airburst',
       damageType: 'kinetic',
       fireMode: 'projectile',
@@ -1114,7 +1114,7 @@
       name: 'Rocket Salvo',
       shortName: 'ROCKET SALVO',
       roleLabel: '6x Unguided Wave · LMB',
-      summary: 'Fast unguided 6-rocket corridor salvo (840m, 45x6). Too fast for PD; shreds shields & broadsides when led cleanly.',
+      summary: 'Fast unguided 6-rocket corridor salvo. Too fast for PD; shreds shields & broadsides when led cleanly.',
       category: 'ordnance',
       damageType: 'explosive',
       fireMode: 'projectile',
@@ -1157,7 +1157,7 @@
       name: 'Plasma Bolt',
       shortName: 'PLASMA BOLT',
       roleLabel: 'Fast Tempo Bolt · LMB',
-      summary: 'Snappy 1.85s cycling manual plasma bolt (860m, 59 dmg). Agile mid-range maneuver gun with zero charge delay.',
+      summary: 'Snappy rapid-cycling manual plasma bolt. Agile mid-range maneuver gun with zero charge delay.',
       category: 'energy',
       damageType: 'energy',
       fireMode: 'projectile',
@@ -1197,7 +1197,7 @@
       name: 'Plasma Jet',
       shortName: 'PLASMA JET',
       roleLabel: 'Close Thermal Stream · LMB',
-      summary: 'Roaring close-range plasma stream (680m, 30x4 + 48 scorch DoT over 3.2s). Melts close shields, bites armor & delays quadrant recovery.',
+      summary: 'Roaring close-range plasma stream with 3.2s scorch burn DoT. Melts close shields, bites armor & delays quadrant recovery.',
       category: 'energy',
       damageType: 'energy',
       fireMode: 'projectile',
@@ -1241,7 +1241,7 @@
       name: 'Flanker Missiles',
       shortName: 'FLANKERS',
       roleLabel: 'Curved Dogleg · RMB',
-      summary: '3 armored missiles curving wide left/right in dogleg arcs before snapping inward into the enemy flank (980m, 30x3, 8 HP). Bypasses Fore shields.',
+      summary: '3 armored missiles (8 HP) curving wide left/right in dogleg arcs before snapping inward into the enemy flank. Bypasses Fore shields.',
       category: 'mlrs',
       damageType: 'explosive',
       fireMode: 'projectile',
@@ -1290,9 +1290,9 @@
     shield_disruptor: {
       id: 'shield_disruptor',
       name: 'Shield Disruptor',
-      shortName: 'SHIELD DISRUPT',
+      shortName: 'SHD DISRUPT',
       roleLabel: 'Shield Stripper · RMB',
-      summary: 'Resonant phase pulse (840m) tuned to collapse a standing shield quadrant (66 shd dmg). Minimal effect on bare hull.',
+      summary: 'Resonant phase pulse tuned to collapse a standing shield quadrant. Minimal effect on bare hull.',
       category: 'energy',
       damageType: 'energy',
       fireMode: 'projectile',
@@ -1333,7 +1333,7 @@
       name: 'Breacher Pod',
       shortName: 'BREACHER',
       roleLabel: 'Armor Stripper · RMB',
-      summary: '3 shaped-charge breaching rounds (780m, 22x3) that peel bare armor plating 2.4x faster, dropping Live AR to 0 for all guns.',
+      summary: '3 shaped-charge breaching rounds that peel bare armor plating 2.4× faster, dropping Live AR to 0 for all guns.',
       category: 'kinetic',
       damageType: 'kinetic',
       fireMode: 'projectile',
@@ -1376,7 +1376,7 @@
       name: 'Mine Launcher',
       shortName: 'MINES',
       roleLabel: 'Lane Control · RMB',
-      summary: 'Projects 2 armored proximity sea-mines (620m, 74 dmg, 112m blast, 14 HP, max 4 active). Seals asteroid lanes & punishes chasers.',
+      summary: 'Projects 2 armored proximity sea-mines (112m blast, 14 HP, max 4 active). Seals asteroid lanes & punishes chasers.',
       category: 'mine',
       damageType: 'explosive',
       fireMode: 'mine',
@@ -1421,7 +1421,7 @@
       name: 'Flechette Cannon',
       shortName: 'FLECHETTE',
       roleLabel: 'Close Scatter · RMB',
-      summary: 'Close ±11° tungsten dart cone (660m, 20x7, 1.5x vs craft). Shreds diving Bombers, agile Corvettes & close shields; bounces off thick steel.',
+      summary: 'Close ±11° tungsten dart cone (1.5× vs craft). Shreds diving Bombers, agile Corvettes & close shields; bounces off thick steel.',
       category: 'shrapnel',
       damageType: 'kinetic',
       fireMode: 'projectile',
@@ -1466,7 +1466,7 @@
       shortName: 'CLOAK FIELD',
       roleLabel: 'Stealth Ambush · RMB',
       navalRole: 'CLOAK FIELD',
-      summary: 'Prow-hunter stealth cloak (6.5s max, 13s CD). Drops shields while recharging them silently, breaks locks & missiles; firing LMB after 1s stealth unleashes a +40% AMBUSH volley (0.65s shield snap-up; 1.5s if exposed by Wild Weasel/hits).',
+      summary: 'Prow-hunter stealth cloak (6.5s max). Drops shields while recharging them silently, breaks locks & missiles; firing LMB after 1s stealth unleashes a +40% AMBUSH volley (0.65s shield snap-up; 1.5s if exposed).',
       category: 'cloak',
       damageType: 'energy',
       fireMode: 'cloak',
@@ -1512,7 +1512,7 @@
       shortName: 'MASS DRIVER',
       roleLabel: 'Capital Rail Slug · LMB',
       navalRole: 'MASS DRIVER',
-      summary: 'Charged 1750 u/s capital tungsten slug (1420m, 415 dmg, 93% pen vs Cruiser AR). Pierces hulls at standoff range.',
+      summary: 'Charged 1750 u/s capital tungsten slug (93% pen vs Cruiser AR). Pierces hulls at standoff range.',
       category: 'railgun',
       damageType: 'kinetic',
       fireMode: 'projectile',
@@ -1556,7 +1556,7 @@
       shortName: 'PHOTON TORP',
       roleLabel: 'Overload Torpedo · LMB',
       navalRole: 'PHOTON TORP',
-      summary: 'Heavy armored luminous capital torpedo (1240m, 305 dmg, 122m blast, 165 HP). Punches through PD; counter with Wild Weasel, Cloak, Repulsor, or combined Flak/PD.',
+      summary: 'Heavy armored luminous capital torpedo (122m blast, 165 HP). Punches through PD; counter with Wild Weasel, Cloak, Repulsor, or combined Flak/PD.',
       category: 'torpedo',
       damageType: 'explosive',
       fireMode: 'projectile',
@@ -1606,7 +1606,7 @@
       shortName: 'HEAVY LANCE',
       roleLabel: 'Capital Flash Beam · LMB',
       navalRole: 'HEAVY LANCE',
-      summary: '0.24s convergence -> instant 1220m capital flash beam (232 dmg). Never misses, punishes exposed broadsides & slices ordnance.',
+      summary: '0.24s convergence → instant capital flash beam. Never misses, punishes exposed broadsides & slices ordnance.',
       category: 'lance',
       damageType: 'energy',
       fireMode: 'flash_lance',
@@ -1699,7 +1699,7 @@
       shortName: 'CAP ION',
       roleLabel: 'Capital System Fry · RMB',
       navalRole: 'CAPITAL ION',
-      summary: 'Heavy 920m capital ion discharge (55 dmg, chains to 1 nearby hull). BLOCKED BY SHIELDS (auto-held if shield UP); fries an exposed weapon mount & disrupts systems for 5.5s.',
+      summary: 'Heavy capital ion discharge (chains to 1 nearby hull). BLOCKED BY SHIELDS (auto-held if shield UP); fries an exposed weapon mount & disrupts systems for 5.5s.',
       category: 'ion',
       damageType: 'ion',
       fireMode: 'capital_ion',
@@ -2010,16 +2010,16 @@
       cooldown: 3.85, chargeTime: 0.22, damage: 102, projectileSpeed: 1320, range: 1150, pierceShips: true,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Standoff Sniper · LMB', navalRole: 'RAILGUN',
-      summary: 'Charged 1320 u/s tungsten hyper-slug (1150m, 102 dmg, 87% pen vs Frigate AR). Precision standoff armor-cracker.'
+      summary: 'Charged 1320 u/s tungsten hyper-slug (87% pen vs Frigate AR). Precision standoff armor-cracker.'
     },
     siege_torpedo: {
-      name: 'Thermite Torpedo', shortName: 'THERMITE TORP',
+      name: 'Thermite Torpedo', shortName: 'THERMITE',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 5.00, damage: 60, quadBurnDamage: 54, quadBurnDuration: 4.5, quadBurnColor: '#ff7a2b',
       splashRadius: 108, homingTurnRate: 1.18, projectileSpeed: 265, maxProjectileSpeed: 455, range: 980, interceptHp: 62,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Homing DoT · LMB', navalRole: 'THERMITE TORPEDO',
-      summary: 'Armored homing warhead (980m, 62 HP — screen with MLRS!). 60 breaching hit + 54 thermite burn over 4.5s delaying that quadrant\'s shield recovery.'
+      summary: 'Armored homing warhead (62 HP — screen with MLRS!). Breaching blast + 4.5s thermite burn delaying that quadrant\'s shield recovery.'
     },
     particle_lance: {
       name: 'Burst Laser', shortName: 'BURST LASER',
@@ -2028,7 +2028,7 @@
       lanceTrailDuration: 0.18, beamWidth: 7.4,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0, shieldBreakExtendSec: 0,
       roleLabel: 'Instant Hitscan · LMB', navalRole: 'BURST LASER',
-      summary: 'Instant 0.6s focusing laser pulsing 4 rapid hits (860m, 24x4). Catches agile Corvettes & slices missiles; light ticks ablate heavy plate steadily.'
+      summary: 'Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; light ticks ablate heavy plate steadily.'
     },
 
     // --- 7 MEDIUM (M) RMB TACTICAL PLAYMAKERS ---
@@ -2043,7 +2043,7 @@
       splashRadius: 36,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'PD Saturation · RMB', navalRole: 'MLRS BARRAGE',
-      summary: '8-missile tactical corridor salvo (1100m, 15.5x8). Soaks enemy Flak/PD so Thermite Torpedoes & Bombers punch through.'
+      summary: '8-missile tactical corridor salvo (11 HP each). Soaks enemy Flak/PD so Thermite Torpedoes & Bombers punch through.'
     },
     siphon_tether: {
       name: 'Ion Beam', shortName: 'ION BEAM',
@@ -2052,7 +2052,7 @@
       isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.55, armorDamageMult: 1.0,
       disruptDuration: 2.0, subsystemDamageMult: 2.4,
       roleLabel: 'System Fry · RMB', navalRole: 'ION BEAM',
-      summary: 'Continuous electric-violet Ion beam (620m, 28 DPS). BLOCKED BY SHIELDS (auto-held if shield UP); cripples exposed turrets & engines.'
+      summary: 'Continuous electric-violet Ion beam. BLOCKED BY SHIELDS (auto-held if shield UP); cripples exposed turrets & engines.'
     },
 
     // --- 5 UNIFIED SECONDARY CAPACITOR BANKS (MMB / SPACE on Frigates & Cruisers; also STEADY on Destroyers) ---
@@ -2070,7 +2070,7 @@
       antiSmallDamageMult: 1.45,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Plasma · 18° Tight · 20% Cap', navalRole: 'PLASMA BATTERY',
-      summary: 'Tight 18° twin plasma salvo (840m, 5 taps/bar). Longest standoff reach to pin enemy 6s shield regen between broadsides & snipe missiles.'
+      summary: 'Tight 18° twin plasma salvo (5 taps/bar). Longest standoff reach to pin enemy 6s shield regen between broadsides & snipe missiles.'
     },
     heavy_rotary: {
       name: 'Heavy Rotary', shortName: 'ROTARY',
@@ -2085,7 +2085,7 @@
       antiSmallDamageMult: 1.65,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Kinetic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
-      summary: 'Wide 34° close-range gatling hose (560m, ~2.6s burn). Forgiving anti-fighter/swarm sweep & highest close-in shield DPS; glances off heavy armor.'
+      summary: 'Wide 34° close-range gatling hose (~2.6s burn). Forgiving anti-fighter/swarm sweep & highest close-in shield DPS; glances off heavy armor.'
     },
     channeled_laser: {
       name: 'Cutting Beam', shortName: 'CUTTER',
@@ -2105,7 +2105,7 @@
       beamArmorDMin: 16, beamArmorDMax: 56,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Laser · 10° Surgical · 32%/s', navalRole: 'CUTTING BEAM',
-      summary: 'Surgical 10° thermal beam (700m, ~2.9s burn). Slices ordnance in its line and ramps 0.7x→1.7x + armor-piercing when held smoothly on a hull.'
+      summary: 'Surgical 10° thermal beam (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
     },
     flak_cannon: {
       name: 'Flak Curtain', shortName: 'FLAK',
@@ -2122,7 +2122,7 @@
       antiSmallDamageMult: 1.80,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Explosive · 26° Blast · 33% Cap', navalRole: 'FLAK CURTAIN',
-      summary: '26° timed airburst shell (720m, 115m blast, 3 bursts/bar). Wipes MLRS clusters, chunks 165-HP Photon Torpedoes & cracks bare armor.'
+      summary: '26° timed airburst shell (115m blast, 3 bursts/bar). Wipes MLRS clusters, chunks 165-HP Photon Torpedoes & cracks bare armor.'
     },
     interceptor_pods: {
       name: 'Interceptor Pods', shortName: 'INTERCEPT',
@@ -2141,7 +2141,7 @@
       antiSmallDamageMult: 1.85,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Ordnance · 46° Lock · 25% Cap', navalRole: 'INTERCEPTOR PODS',
-      summary: 'Widest 46° homing counter-missiles (680m, 4 salvos/bar). Launches 4 agile interceptors that chase down Flankers, Torpedoes & Fighters; light hull chip.'
+      summary: 'Widest 46° homing counter-missiles (4 salvos/bar). Launches 4 agile interceptors that chase down Flankers, Torpedoes & Fighters; light hull chip.'
     },
 
     // --- LARGE (L) CAPITAL OVERRIDES (27pt Cruiser Scale) ---
@@ -2156,7 +2156,7 @@
       burnDuration: 3.5, burnRadius: 168, burnDps: 40,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Capital Area Cloud · LMB', navalRole: 'PLASMA MORTAR',
-      summary: 'Capital mortar shell (1180m, 195 dmg) leaving a 168m burning plasma cloud (40 DPS for 3.5s).'
+      summary: 'Capital mortar shell leaving a 168m burning plasma cloud (40 DPS for 3.5s) that punishes slow line ships.'
     },
     repulsor_cone: {
       name: 'Repulsor Wave', shortName: 'REPULSOR',

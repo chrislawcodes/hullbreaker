@@ -422,7 +422,7 @@
         : w.isShieldDisruptor
           ? 'SHIELD STRIPPER · 0.1× HULL'
           : w.isBreacher
-            ? '2.8× ARMOR STRIP · 0.65× SHD'
+            ? `${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
             : sfbRole === 'ion'
               ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
               : w.quadBurnDamage > 0
@@ -851,7 +851,7 @@
         const badgeText = `${(shieldOpt ? shieldOpt.name : 'BALANCED GRID').toUpperCase()} · 4-QUAD SHIELDS`;
         ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
         const bw = ctx.measureText(badgeText).width + 14;
-        const by = Math.max(14, xform.cy - sr - 13);
+        const by = isDestroyer ? 13 : Math.max(13, xform.cy - sr - 16);
         ctx.fillStyle = 'rgba(7, 16, 28, 0.9)';
         ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
         ctx.lineWidth = 1.1;
@@ -1414,39 +1414,27 @@
       ctx.fill();
       ctx.stroke();
     } else if (isDestroyer) {
-      const destHull = [
-        [136, -8], [136, 8], [108, 26], [62, 42], [28, 56],
-        [-14, 62], [-66, 52], [-102, 44], [-116, 32], [-112, 16],
-        [-118, 12], [-118, -12], [-112, -16], [-116, -32], [-102, -44],
-        [-66, -52], [-14, -62], [28, -56], [62, -42], [108, -26]
-      ];
-      ctx.fillStyle = 'rgba(20, 32, 52, 0.96)';
-      ctx.strokeStyle = hullStrokeCol;
-      ctx.lineWidth = Math.max(1.35, 2.15 + armorStrokeBoost);
-      tracePoly(destHull);
-      ctx.fill();
-      ctx.stroke();
-
-      // Twin Prow Spinal Gun Channels
-      ctx.fillStyle = 'rgba(34, 52, 78, 0.92)';
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
-      ctx.lineWidth = 1.25;
-      tracePoly([[116, -12], [116, -28], [40, -34], [34, -14]]);
-      ctx.fill();
-      ctx.stroke();
-      tracePoly([[116, 12], [116, 28], [40, 34], [34, 14]]);
-      ctx.fill();
-      ctx.stroke();
-
-      // Stealth Angular Spine & Dorsal Cloak Core
-      tracePoly([
-        [96, 0], [54, 18], [-74, 22], [-96, 12], [-96, -12], [-74, -22], [54, -18]
-      ]);
-      ctx.fillStyle = 'rgba(26, 38, 64, 0.9)';
-      ctx.strokeStyle = 'rgba(138, 174, 214, 0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.fill();
-      ctx.stroke();
+      if (HB.Renderer && typeof HB.Renderer.drawProceduralDestroyerHull === 'function') {
+        ctx.save();
+        ctx.translate(xform.cx, xform.cy);
+        ctx.rotate(-Math.PI * 0.5);
+        ctx.scale(xform.scale, xform.scale);
+        HB.Renderer.drawProceduralDestroyerHull(ctx, opts.factionId || 'treaty');
+        ctx.restore();
+      } else {
+        const destHull = [
+          [136, -8], [136, 8], [108, 26], [62, 42], [28, 56],
+          [-14, 62], [-66, 52], [-102, 44], [-116, 32], [-112, 16],
+          [-118, 12], [-118, -12], [-112, -16], [-116, -32], [-102, -44],
+          [-66, -52], [-14, -62], [28, -56], [62, -42], [108, -26]
+        ];
+        ctx.fillStyle = 'rgba(20, 32, 52, 0.96)';
+        ctx.strokeStyle = hullStrokeCol;
+        ctx.lineWidth = Math.max(1.35, 2.15 + armorStrokeBoost);
+        tracePoly(destHull);
+        ctx.fill();
+        ctx.stroke();
+      }
     } else if (isFrigate) {
       const frigHull = [
         [116, -24], [100, -10], [94, 0], [100, 10], [116, 24],
@@ -1821,14 +1809,24 @@
           if (isCenterline) {
             const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun';
             const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner' || m.id === 'sec_aft';
-            const pillY = isStern ? pos.y + 26 : isProw ? pos.y - 30 : pos.y + 30;
+            const pillY = isStern
+              ? pos.y + 26
+              : isProw
+                ? pos.y - 30
+                : isDestroyer && m.id === 'dorsal_mid'
+                  ? pos.y + 48
+                  : pos.y + 30;
             const locTag =
               m.mountStyle === 'prow_heavy'
                 ? 'PROW'
                 : m.mountStyle === 'tactical_bay'
                   ? 'DORSAL'
                   : m.linkedBank
-                    ? 'BANK'
+                    ? m.id === 'dorsal_fore'
+                      ? 'FORE'
+                      : m.id === 'sec_aft'
+                        ? 'AFT'
+                        : 'BANK'
                     : '';
             const txt = locTag ? `${locTag} ${grpLabel} · ${wDef.shortName}` : `${grpLabel} · ${wDef.shortName}`;
             ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
@@ -1857,13 +1855,13 @@
           } else {
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const offset = isFighter ? 24 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
+            const offset = isFighter ? 24 : isDestroyer && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isDestroyer) {
-              if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -22;
+              if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
               else if (m.id === 'pd_bow_port' || m.id === 'pd_bow_stbd') tagYOff = 2;
-              else if (m.id === 'steady_port' || m.id === 'steady_stbd') tagYOff = 10;
+              else if (m.id === 'steady_port' || m.id === 'steady_stbd') tagYOff = -2;
               else if (m.id === 'pd_aft_port' || m.id === 'pd_aft_stbd') tagYOff = 12;
             }
             const tagY = pos.y + tagYOff;
@@ -2490,7 +2488,7 @@
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         if (w.isSecondaryBank) return `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 10}° CONE`;
         const dur = (w.beamMaxDuration || 3.0).toFixed(1);
-        return `${dur}s HEAT BEAM`;
+        return w.isIon ? `NO-SHD · ${dur}s BEAM` : `${dur}s HEAT BEAM`;
       }
       if (w.magSize > 0) {
         const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
@@ -2501,7 +2499,8 @@
       const cdMult = usesSec && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
       const effCd = (w.cooldown || 0.5) * cdMult;
       const cdStr = effCd < 0.25 ? effCd.toFixed(2) : effCd.toFixed(1);
-      return `${m.dmgText} DMG · ${cdStr}s`;
+      const unit = w.isShieldDisruptor ? 'SHD' : 'DMG';
+      return `${m.dmgText} ${unit} · ${cdStr}s`;
     }
 
     _formatSlotCost(w) {
@@ -2512,6 +2511,7 @@
     }
 
     _formatRangeLabel(w) {
+      if (w.isCloak) return `REVEAL ${w.cloakRevealRadius || w.range || 220}m`;
       if (w.isMine) return `${w.maxActiveMines || 3} MAX · ${w.triggerRadius || 72}m`;
       if (w.range >= 9000) return 'AREA';
       return `${w.range}m`;
@@ -3138,6 +3138,7 @@
                 : 'law-energy';
       const stat1Key = m.isUtility ? 'EFFECT' : 'DMG';
       const stat2Key = m.isUtility ? 'ROLE' : 'DPS';
+      const rangeKey = w.isCloak ? 'REVEAL' : 'RANGE';
 
       container.innerHTML = `
         <div class="detail-top-row">
@@ -3149,7 +3150,7 @@
           <div class="detail-stat-pills">
             <span class="wstat-pill"><span class="wstat-k">${stat1Key}</span><strong>${m.dmgText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">${stat2Key}</span><strong>${m.dpsText}</strong></span>
-            <span class="wstat-pill"><span class="wstat-k">RANGE</span><strong>${m.rangeText}</strong></span>
+            <span class="wstat-pill"><span class="wstat-k">${rangeKey}</span><strong>${m.rangeText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">CYCLE</span><strong>${m.cycleText}</strong></span>
           </div>
         </div>
@@ -4796,14 +4797,17 @@
 
       const isLarge = mount.size === 'large';
       const isMedium = mount.size === 'medium';
-      const isRoleLockedBroadside = Boolean(isLarge && mount.mountStyle === 'broadside_heavy');
-      const isRoleLockedTacBay = Boolean(
-        isLarge && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')
+      const isRoleLockedPrimary = Boolean(
+        (isLarge || isMedium) &&
+          (mount.mountStyle === 'broadside_heavy' || mount.mountStyle === 'prow_heavy')
       );
-      const isRoleLockedLarge = isRoleLockedBroadside || isRoleLockedTacBay;
+      const isRoleLockedTactical = Boolean(
+        (isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')
+      );
+      const isRoleLockedMount = isRoleLockedPrimary || isRoleLockedTactical;
 
       if (this.elInspectorChannels) {
-        this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank || isRoleLockedLarge);
+        this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank || isRoleLockedMount);
         const pills = this.elInspectorChannels.querySelectorAll('.channel-pill');
         pills.forEach((p) => {
           const isLegacyAuto = p.dataset.group === 'steady' || p.dataset.group === 'auto';
@@ -4841,10 +4845,14 @@
               );
 
         this.elInspectorWeapons.innerHTML = '';
-        this.elInspectorWeapons.classList.toggle('secbank-fullwidth', isLinkedSecBank || isRoleLockedLarge);
+        this.elInspectorWeapons.classList.toggle('secbank-fullwidth', isLinkedSecBank || isRoleLockedMount);
         this.elInspectorWeapons.classList.toggle(
           'medium-list',
-          !isLinkedSecBank && !isRoleLockedLarge && (isMedium || isLarge)
+          !isLinkedSecBank && !isRoleLockedMount && (isMedium || isLarge)
+        );
+        this.elInspectorWeapons.classList.toggle(
+          'cols-2-medium',
+          Boolean(!isLinkedSecBank && !isRoleLockedMount && isMedium && shipDef.usesSecondaryCapacitor)
         );
 
         const buildGroup = (title, headerClass, list) => {
@@ -4903,9 +4911,9 @@
               this.inspectedWarshipWeaponId = w.id;
               const patch = isLinkedSecBank
                 ? { weaponId: w.id, group: 'secondary_bank' }
-                : isRoleLockedBroadside
+                : isRoleLockedPrimary
                   ? { weaponId: w.id, group: 'primary' }
-                  : isRoleLockedTacBay
+                  : isRoleLockedTactical
                     ? { weaponId: w.id, group: 'secondary' }
                     : { weaponId: w.id };
               this._applyWarshipMountChange(mount.id, patch);
@@ -4923,9 +4931,9 @@
         } else if (isLarge) {
           const capMainList = compat.filter((w) => w.capitalSlot === 'primary' || getWeaponSfbRole(w) === 'heavy');
           const capTacList = compat.filter((w) => w.capitalSlot === 'secondary' || getWeaponSfbRole(w) === 'tactical');
-          const groups = isRoleLockedBroadside
+          const groups = isRoleLockedPrimary
             ? [buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList)]
-            : isRoleLockedTacBay
+            : isRoleLockedTactical
               ? [buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)]
               : [
                   buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList),
@@ -4940,15 +4948,22 @@
             const r = getWeaponSfbRole(w);
             return r === 'tactical' || r === 'ion';
           });
-          const steadyPdList = compat.filter((w) => {
-            const r = getWeaponSfbRole(w);
-            return r === 'steady' || r === 'pd';
-          });
-          [
-            buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList),
-            buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList),
-            buildGroup('STEADY & PD · AUTO', 'group-steady', steadyPdList)
-          ].forEach((el) => {
+          const steadyPdList = shipDef.usesSecondaryCapacitor
+            ? []
+            : compat.filter((w) => {
+                const r = getWeaponSfbRole(w);
+                return r === 'steady' || r === 'pd';
+              });
+          const groups = isRoleLockedPrimary
+            ? [buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList)]
+            : isRoleLockedTactical
+              ? [buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList)]
+              : [
+                  buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList),
+                  buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList),
+                  buildGroup('STEADY & PD · AUTO', 'group-steady', steadyPdList)
+                ];
+          groups.forEach((el) => {
             if (el) this.elInspectorWeapons.appendChild(el);
           });
         } else {
@@ -6162,6 +6177,8 @@
           return {
             card,
             hotkeyEl: card.querySelector('.weapon-hotkey'),
+            nameEl: card.querySelector('.weapon-name'),
+            baseName: summary.name,
             costEl: card.querySelector('.weapon-cost'),
             roleEl: null,
             baseRole: '',
@@ -7157,10 +7174,13 @@
         return p.summary || '';
       };
 
-      const isCols3Spacious = !isReadyCompact && presets.length >= 4 && presets.length <= 6;
-      const isCols4Compact = !isReadyCompact && presets.length > 6;
+      const isCols2Four = !isReadyCompact && presets.length === 4;
+      const isCols3Spacious = !isReadyCompact && presets.length >= 5 && presets.length <= 6;
+      const isCols2Frigate = !isReadyCompact && presets.length > 6;
+      box.classList.toggle('cols-2-spacious', isCols2Four);
       box.classList.toggle('cols-3-cruiser', isCols3Spacious);
-      box.classList.toggle('cols-4-compact', isCols4Compact);
+      box.classList.toggle('cols-2-frigate', isCols2Frigate);
+      box.classList.toggle('cols-4-compact', false);
 
       box.innerHTML = presets
         .map((p) => {
@@ -9186,12 +9206,18 @@
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
         if (showRadar && this.elRadarRangeLabel) {
-          const sigSt = (player.sensorState || 'cold').toUpperCase();
-          const sigKm = ((player.sensorDetectRange || 1800) / 1000).toFixed(1);
-          const rMeters = world.radarRange || (hasConvoy ? 4600 : hasPlanets ? 4200 : 3200);
-          this.elRadarRangeLabel.textContent = `${sigSt} ${sigKm}km · ${(rMeters / 1000).toFixed(1)}km`;
-          this.elRadarRangeLabel.style.color =
-            sigSt === 'HOT' ? '#fb923c' : sigSt === 'THRUST' ? '#7dd3fc' : '#38bdf8';
+          if (player.cloaked) {
+            const revKm = ((player.cloakRevealRadius || 220) / 1000).toFixed(2);
+            this.elRadarRangeLabel.textContent = `CLOAKED · ${revKm}km`;
+            this.elRadarRangeLabel.style.color = '#c4b5fd';
+          } else {
+            const sigSt = (player.sensorState || 'cold').toUpperCase();
+            const sigKm = ((player.sensorDetectRange || 1800) / 1000).toFixed(1);
+            const rMeters = world.radarRange || (hasConvoy ? 4600 : hasPlanets ? 4200 : 3200);
+            this.elRadarRangeLabel.textContent = `${sigSt} ${sigKm}km · ${(rMeters / 1000).toFixed(1)}km`;
+            this.elRadarRangeLabel.style.color =
+              sigSt === 'HOT' ? '#fb923c' : sigSt === 'THRUST' ? '#7dd3fc' : '#38bdf8';
+          }
         }
       }
 
@@ -9254,16 +9280,25 @@
             { k: 'right', n: 'STBD' },
             { k: 'rear', n: 'AFT' }
           ];
+          const a = player.hasDirectionalArmor && player.armor ? player.armor : null;
+          const downQuads = {};
           for (let qi = 0; qi < qLabels.length; qi++) {
-            const dt = s.downTimers[qLabels[qi].k] || 0;
-            if (dt > 0) alerts.push(`${qLabels[qi].n} DN ${dt.toFixed(0)}s`);
+            const q = qLabels[qi];
+            const dt = s.downTimers[q.k] || 0;
+            if (dt > 0) {
+              downQuads[q.k] = true;
+              const isOpen = a && a[q.k] <= 0;
+              alerts.push(isOpen ? `${q.n} DN ${dt.toFixed(0)}s (OPEN)` : `${q.n} DN ${dt.toFixed(0)}s`);
+            }
           }
-          if (player.hasDirectionalArmor && player.armor) {
-            const a = player.armor;
-            if (a.front <= 0) alerts.push('FORE OPEN');
-            else if (a.left <= 0) alerts.push('PORT OPEN');
-            else if (a.right <= 0) alerts.push('STBD OPEN');
-            else if (a.rear <= 0) alerts.push('AFT OPEN');
+          if (a) {
+            for (let qi = 0; qi < qLabels.length; qi++) {
+              const q = qLabels[qi];
+              if (a[q.k] <= 0 && !downQuads[q.k]) {
+                alerts.push(`${q.n} OPEN`);
+                break;
+              }
+            }
           }
           if ((player.engineDamage || 0) >= 0.15) {
             alerts.push(`ENG -${Math.round(player.engineDamage * 30)}%`);
@@ -9272,7 +9307,7 @@
           this.elPlayerQuadState.classList.toggle('hidden', !hasAlerts);
           this.elPlayerQuadState.classList.toggle('has-alerts', hasAlerts);
           if (hasAlerts) {
-            this.elPlayerQuadState.textContent = alerts.slice(0, 2).join(' · ');
+            this.elPlayerQuadState.textContent = alerts[0];
           }
         }
       } else {
@@ -9330,23 +9365,30 @@
       if (!playerHasShield) {
         this.elShieldChip.className = 'sys-chip hidden';
       } else if (playerHasQuad) {
-        const sCfg = player.getShieldModeConfig();
         this.elShieldChip.className = 'sys-chip';
-        if (sCfg.id === 'high_shields') {
-          this.elShieldChip.classList.add('active-shield');
-          this.elShieldState.textContent = 'HI SHIELDS';
-          if (this.elShieldName) this.elShieldName.textContent = '-72% TURN';
-          this.elShieldChip.title = 'HI SHIELDS [Q]: +38% shield soak & +60% regen, but -72% turn rate and slower cruise';
-        } else if (sCfg.id === 'high_engines') {
-          this.elShieldChip.classList.add('active-boost');
-          this.elShieldState.textContent = 'HI ENGINES';
-          if (this.elShieldName) this.elShieldName.textContent = '+SPD -SHD';
-          this.elShieldChip.title = 'HI ENGINES [Q]: +26% speed & faster turning, but -35% shield soak & paused regen';
+        if (player.cloaked) {
+          this.elShieldChip.classList.add('active-cloak');
+          this.elShieldState.textContent = 'CLOAKED';
+          if (this.elShieldName) this.elShieldName.textContent = 'SHD OFF';
+          this.elShieldChip.title = 'CLOAKED: Shields offline & silently recharging until decloak';
         } else {
-          this.elShieldChip.classList.add('active-balanced');
-          this.elShieldState.textContent = 'BALANCED';
-          if (this.elShieldName) this.elShieldName.textContent = 'REGEN +20%';
-          this.elShieldChip.title = 'BALANCED [Q]: Full agility & baseline shields with +20% regen bonus';
+          const sCfg = player.getShieldModeConfig();
+          if (sCfg.id === 'high_shields') {
+            this.elShieldChip.classList.add('active-shield');
+            this.elShieldState.textContent = 'HI SHIELDS';
+            if (this.elShieldName) this.elShieldName.textContent = '-72% TURN';
+            this.elShieldChip.title = 'HI SHIELDS [Q]: +38% shield soak & +60% regen, but -72% turn rate and slower cruise';
+          } else if (sCfg.id === 'high_engines') {
+            this.elShieldChip.classList.add('active-boost');
+            this.elShieldState.textContent = 'HI ENGINES';
+            if (this.elShieldName) this.elShieldName.textContent = '+SPD -SHD';
+            this.elShieldChip.title = 'HI ENGINES [Q]: +26% speed & faster turning, but -35% shield soak & paused regen';
+          } else {
+            this.elShieldChip.classList.add('active-balanced');
+            this.elShieldState.textContent = 'BALANCED';
+            if (this.elShieldName) this.elShieldName.textContent = 'REGEN +20%';
+            this.elShieldChip.title = 'BALANCED [Q]: Full agility & baseline shields with +20% regen bonus';
+          }
         }
       } else {
         const sCfg =
@@ -9476,7 +9518,14 @@
 
           const hasCloakSlot = slots.some((sl) => sl.def && sl.def.isCloak);
           const hasIonSlot = slots.some((sl) => sl.def && sl.def.isIon);
+          const hasShieldDisruptorSlot = slots.some((sl) => sl.def && sl.def.isShieldDisruptor);
+          const mineSlot = slots.find((sl) => sl.def && sl.def.isMine);
           const cloakActiveNow = Boolean(hasCloakSlot && player.cloaked);
+          const cloakAmbushReady = Boolean(
+            cloakActiveNow &&
+              (player.cloakMaxDuration || 6.5) - (player.cloakTimer || 0) >= 1.0 &&
+              (player.cloakRevealTimer || 0) <= 0
+          );
           const cloakWarmupNow = Boolean(
             hasCloakSlot && !player.cloaked && (player.cloakShieldLockTimer || 0) > 0.05
           );
@@ -9484,13 +9533,21 @@
           const partialOffline = offlineCount > 0 && !allOffline;
           const ionTarget =
             world.lockedTarget && world.lockedTarget.alive ? world.lockedTarget : enemy;
-          const ionShieldBlocked = Boolean(
-            hasIonSlot &&
-              !allOffline &&
-              ionTarget &&
+          const targetFacingShieldUp = Boolean(
+            ionTarget &&
               ionTarget.alive &&
               typeof ionTarget.isShieldUpFacingPoint === 'function' &&
               ionTarget.isShieldUpFacingPoint(player.x, player.y)
+          );
+          const ionShieldBlocked = Boolean(
+            hasIonSlot && !allOffline && ionTarget && ionTarget.alive && targetFacingShieldUp
+          );
+          const shdDisruptorNoShield = Boolean(
+            hasShieldDisruptorSlot &&
+              !allOffline &&
+              ionTarget &&
+              ionTarget.alive &&
+              !targetFacingShieldUp
           );
           const isRecharging =
             !allOffline &&
@@ -9501,13 +9558,29 @@
             minCdSec > 0.02 &&
             minCdSec < Infinity;
 
+          if (mineSlot && ref.nameEl) {
+            let activeMines = 0;
+            if (world.projectiles) {
+              for (let mi = 0; mi < world.projectiles.length; mi++) {
+                const p = world.projectiles[mi];
+                if (p.alive && p.isMine && p.owner === player) activeMines++;
+              }
+            }
+            const maxMines = mineSlot.def.maxActiveMines || 4;
+            ref.nameEl.textContent = `MINES ${activeMines}/${maxMines}`;
+          }
+
           ref.card.classList.toggle('mount-offline', allOffline);
           ref.card.classList.toggle('mount-partial', partialOffline);
           ref.card.classList.toggle('charging', !allOffline && anyCharging);
           ref.card.classList.toggle('firing-beam', !allOffline && anyBeam);
           ref.card.classList.toggle('firing-tether', !allOffline && (anyTether || cloakActiveNow));
+          ref.card.classList.toggle('cloak-ambush-ready', cloakAmbushReady);
           ref.card.classList.toggle('is-reloading', isRecharging);
-          ref.card.classList.toggle('ion-shield-blocked', ionShieldBlocked && !isRecharging);
+          ref.card.classList.toggle(
+            'ion-shield-blocked',
+            (ionShieldBlocked || shdDisruptorNoShield) && !isRecharging
+          );
           ref.card.classList.remove('low-energy');
 
           if (!entry.isMirroredBroadside && !entry.isPdPill && ref.costEl) {
@@ -9516,7 +9589,8 @@
             } else if (allOffline) {
               ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
             } else if (cloakActiveNow) {
-              ref.costEl.textContent = `CLOAK ${Math.max(0, player.cloakTimer || 0).toFixed(1)}s`;
+              const remStr = Math.max(0, player.cloakTimer || 0).toFixed(1);
+              ref.costEl.textContent = cloakAmbushReady ? `+40% ${remStr}s` : `CLOAK ${remStr}s`;
             } else if (cloakWarmupNow) {
               ref.costEl.textContent = `SHD ${(player.cloakShieldLockTimer || 0).toFixed(1)}s`;
             } else if (anyCharging) {
@@ -9527,6 +9601,8 @@
               ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
             } else if (ionShieldBlocked) {
               ref.costEl.textContent = 'SHD BLK';
+            } else if (shdDisruptorNoShield) {
+              ref.costEl.textContent = 'NO SHD';
             } else {
               ref.costEl.textContent = 'RDY';
             }

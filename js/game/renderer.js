@@ -604,18 +604,22 @@
           } else {
             this._drawShip(ctx, ship, camera, world.asteroids, world.planets);
           }
-          // Ghostly violet-cyan cloak phase shimmer halo (bright timer arc for player, faint distortion for enemies)
+          // Ghostly violet-cyan cloak phase shimmer halo (bright timer arc + ambush-armed cue for player)
           if (ship.cloaked) {
             const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.011 + (ship.animPhase || 0));
             const rr = (ship.body.radius || 80) * 1.12;
             const revealed = (ship.cloakRevealTimer || 0) > 0;
+            const elapsedStealth = (ship.cloakMaxDuration || 6.5) - (ship.cloakTimer || 0);
+            const ambushArmed = Boolean(isAllyView && ship.isPlayer && elapsedStealth >= 1.0 && !revealed);
             ctx.save();
             ctx.translate(ship.body.x, ship.body.y);
-            ctx.strokeStyle = isAllyView
-              ? `rgba(167, 139, 250, ${(0.52 + pulse * 0.28).toFixed(3)})`
-              : revealed
-                ? `rgba(56, 189, 248, ${(0.58 + pulse * 0.32).toFixed(3)})`
-                : `rgba(167, 139, 250, ${(0.14 + pulse * 0.10).toFixed(3)})`;
+            ctx.strokeStyle = ambushArmed
+              ? `rgba(125, 211, 252, ${(0.62 + pulse * 0.30).toFixed(3)})`
+              : isAllyView
+                ? `rgba(167, 139, 250, ${(0.52 + pulse * 0.28).toFixed(3)})`
+                : revealed
+                  ? `rgba(56, 189, 248, ${(0.58 + pulse * 0.32).toFixed(3)})`
+                  : `rgba(167, 139, 250, ${(0.14 + pulse * 0.10).toFixed(3)})`;
             ctx.lineWidth = isAllyView || revealed ? 2.4 : 1.4;
             ctx.setLineDash([12, 8]);
             ctx.beginPath();
@@ -624,11 +628,28 @@
             ctx.setLineDash([]);
             if (isAllyView && ship.cloakMaxDuration > 0) {
               const frac = HB.Math.clamp((ship.cloakTimer || 0) / ship.cloakMaxDuration, 0, 1);
-              ctx.strokeStyle = '#c4b5fd';
+              ctx.strokeStyle = ambushArmed ? '#7dd3fc' : '#c4b5fd';
               ctx.lineWidth = 3.2;
               ctx.beginPath();
               ctx.arc(0, 0, rr + 6, -Math.PI * 0.5, -Math.PI * 0.5 + HB.Math.TWO_PI * frac);
               ctx.stroke();
+            }
+            if (ambushArmed) {
+              const invZ = 1 / Math.max(camera.zoom || 1, 0.32);
+              const labelY = -(rr + 22);
+              ctx.font = `800 ${Math.round(10 * invZ)}px ui-monospace, Menlo, Consolas, monospace`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              const txt = 'AMBUSH +40% ARMED';
+              const tw = ctx.measureText(txt).width + 12 * invZ;
+              const th = 16 * invZ;
+              ctx.fillStyle = 'rgba(12, 22, 42, 0.86)';
+              ctx.strokeStyle = 'rgba(125, 211, 252, 0.82)';
+              ctx.lineWidth = 1.2 * invZ;
+              ctx.fillRect(-tw * 0.5, labelY - th * 0.5, tw, th);
+              ctx.strokeRect(-tw * 0.5, labelY - th * 0.5, tw, th);
+              ctx.fillStyle = '#bae6fd';
+              ctx.fillText(txt, 0, labelY + 0.5 * invZ);
             }
             ctx.restore();
           }
@@ -1833,9 +1854,10 @@
         };
         const shieldThickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.32, 2.25);
         const shieldSwell = (shieldThickScale - 1.0) * 4.5;
-        const timingClearance = ship.def && ship.def.shipClass === 'Cruiser' ? 32 : 22;
+        const timingClearance = ship.def && ship.def.shipClass === 'Cruiser' ? 32 : 29;
         const timingRingR = shieldR + shieldSwell + timingClearance;
         const drawnQuadTiming = {};
+        let drawnUnifiedProwCone = false;
 
         for (let wi = 0; wi < ship.weapons.length; wi++) {
           const sl = ship.weapons[wi];
@@ -1844,8 +1866,13 @@
           const w = sl.def;
           if (!m || !w) continue;
 
+          // Paired spinal prow mounts share an identical forward cone — draw one crisp centered cone
+          const isPairedProw = Boolean(m.mountStyle === 'prow_heavy' && m.pairId);
+          if (isPairedProw && drawnUnifiedProwCone) continue;
+          if (isPairedProw) drawnUnifiedProwCone = true;
+
           const mx = m.x || 0;
-          const my = m.y || 0;
+          const my = isPairedProw ? 0 : m.y || 0;
           const arcCenter = m.arcCenter || 0;
           const halfArc = (m.arcWidth || 68 * HB.Math.DEG_TO_RAD) * 0.5;
           const coneRange = Math.max(220, w.range || 1000);
@@ -5137,8 +5164,8 @@
       const recoilX = -(ship.recoilVisual || 0) * 6.5;
       ctx.translate(recoilX, 0);
 
-      // 1. Twin High-Output Aft Thruster Cones (suppressed when silent-running cloaked)
-      if (!(ship.cloaked && (ship.cloakRevealTimer || 0) <= 0)) {
+      // 1. Twin High-Output Aft Thruster Cones (suppressed when silent-running cloaked or blueprint-rendered)
+      if (!ship._skipThrusters && !(ship.cloaked && (ship.cloakRevealTimer || 0) <= 0)) {
         const nozzles = [
           { x: -116, y: -22 },
           { x: -116, y: 22 }
@@ -10053,6 +10080,18 @@
       ctx.stroke();
     }
   }
+
+  Renderer.drawProceduralDestroyerHull = function (ctx, factionId) {
+    Renderer.prototype._drawDestroyerHull.call(Renderer.prototype, ctx, {
+      factionId: factionId || 'treaty',
+      team: 'player',
+      hitFlashTimer: 0,
+      recoilVisual: 0,
+      cloaked: false,
+      _skipThrusters: true,
+      weapons: []
+    });
+  };
 
   HB.Renderer = Renderer;
 })(window);
