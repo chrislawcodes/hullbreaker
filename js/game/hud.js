@@ -47,7 +47,7 @@
     { value: 'lance_rotary', label: 'Corsair Salvo (Rockets + Mines)' },
     { value: 'railgun_sniper', label: 'Burst Flanker (Laser + Flankers)' },
     { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion)' },
-    { value: 'beam_repulsor', label: 'Torch Skirmisher (Jet + Disruptor)' },
+    { value: 'beam_repulsor', label: 'Cloak Skirmisher (Jet + Cloak)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -851,7 +851,7 @@
         const badgeText = `${(shieldOpt ? shieldOpt.name : 'BALANCED GRID').toUpperCase()} · 4-QUAD SHIELDS`;
         ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
         const bw = ctx.measureText(badgeText).width + 14;
-        const by = isDestroyer ? 13 : Math.max(13, xform.cy - sr - 16);
+        const by = isDestroyer || (!isFrigate && !isCruiser) ? 13 : Math.max(13, xform.cy - sr - 16);
         ctx.fillStyle = 'rgba(7, 16, 28, 0.9)';
         ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
         ctx.lineWidth = 1.1;
@@ -1807,15 +1807,20 @@
 
           ctx.save();
           if (isCenterline) {
+            const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun';
             const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner' || m.id === 'sec_aft';
             const pillY = isStern
               ? pos.y + 26
               : isProw
-                ? pos.y - 30
+                ? isCorvette
+                  ? pos.y - 36
+                  : pos.y - 30
                 : isDestroyer && m.id === 'dorsal_mid'
                   ? pos.y + 48
-                  : pos.y + 30;
+                  : isCorvette && m.id === 'bow_stbd'
+                    ? pos.y + 42
+                    : pos.y + 30;
             const locTag =
               m.mountStyle === 'prow_heavy'
                 ? 'PROW'
@@ -1853,12 +1858,15 @@
             ctx.fillStyle = isSelected ? '#ffffff' : grpCol;
             ctx.fillText(txt, pos.x, pillY + 0.5);
           } else {
+            const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const offset = isFighter ? 24 : isDestroyer && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
+            const offset = isFighter ? 24 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
-            if (isDestroyer) {
+            if (isCorvette && isSteadyWing) {
+              tagYOff = -10;
+            } else if (isDestroyer) {
               if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
               else if (m.id === 'pd_bow_port' || m.id === 'pd_bow_stbd') tagYOff = 2;
               else if (m.id === 'steady_port' || m.id === 'steady_stbd') tagYOff = -2;
@@ -4805,6 +4813,12 @@
         (isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')
       );
       const isRoleLockedMount = isRoleLockedPrimary || isRoleLockedTactical;
+
+      if (this.elChkMirrorPairs && typeof this.elChkMirrorPairs.closest === 'function') {
+        const hasEditablePairs = mounts.some((m) => Boolean(m.pairId && !(shipDef.usesSecondaryCapacitor && m.linkedBank)));
+        const mirrorWrap = this.elChkMirrorPairs.closest('.mirror-toggle');
+        if (mirrorWrap) mirrorWrap.classList.toggle('hidden', !hasEditablePairs);
+      }
 
       if (this.elInspectorChannels) {
         this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank || isRoleLockedMount);

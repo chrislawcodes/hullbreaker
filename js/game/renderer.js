@@ -2083,21 +2083,21 @@
             const isCruiserTiming = Boolean(ship.def && ship.def.shipClass === 'Cruiser');
 
             // Subtle dark contrast track so reload arc pops cleanly over stars/glow
-            ctx.strokeStyle = 'rgba(7, 13, 24, 0.58)';
-            ctx.lineWidth = (isCruiserTiming ? 4.4 : 3.4) * lwScale;
+            ctx.strokeStyle = 'rgba(7, 13, 24, 0.62)';
+            ctx.lineWidth = (isCruiserTiming ? 4.4 : 3.9) * lwScale;
             ctx.beginPath();
             ctx.arc(0, 0, timingRingR, qa0, qa1);
             ctx.stroke();
 
-            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.34 : 0.22).toFixed(3)})`;
-            ctx.lineWidth = (isCruiserTiming ? 1.6 : 1.35) * lwScale;
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.36 : 0.24).toFixed(3)})`;
+            ctx.lineWidth = (isCruiserTiming ? 1.6 : 1.5) * lwScale;
             ctx.beginPath();
             ctx.arc(0, 0, timingRingR, qa0, qa1);
             ctx.stroke();
 
             if (frac > 0.005) {
-              ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.94 : 0.78) : (hovered ? 0.90 : 0.74)).toFixed(3)})`;
-              ctx.lineWidth = (ready ? (isCruiserTiming ? 2.9 : 2.4) : (isCruiserTiming ? 2.6 : 2.15)) * lwScale;
+              ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.94 : 0.80) : (hovered ? 0.92 : 0.78)).toFixed(3)})`;
+              ctx.lineWidth = (ready ? (isCruiserTiming ? 2.9 : 2.65) : (isCruiserTiming ? 2.6 : 2.4)) * lwScale;
               ctx.beginPath();
               ctx.arc(0, 0, timingRingR, qs0, qs1);
               ctx.stroke();

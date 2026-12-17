@@ -10550,6 +10550,17 @@ body {
   white-space: nowrap;
 }
 
+/* --- v0.16.4 Corvette UX Polish --- */
+@media (max-width: 1366px) {
+  .topbar-hull-tag {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    padding: 3px 7px;
+  }
+}
+
+
 
 
 

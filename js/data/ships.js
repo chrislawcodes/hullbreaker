@@ -201,7 +201,6 @@
 
       // Survival & 4-Quadrant Shields (Sized strictly for 3pt escort parity vs Fighters, Bombers & Frigates)
       maxHull: 340,
-      weaponCooldownMult: 1.78,
       directionalArmor: {
         front: 40,
         left: 30,
@@ -1492,12 +1491,12 @@
     },
     beam_repulsor: {
       id: 'beam_repulsor',
-      label: 'TORCH SKIRMISHER',
-      role: 'Burn',
-      summary: 'Plasma Jet (LMB Scorch) · Shield Disruptor (RMB) · Heavy Rotary Bank (MMB)',
+      label: 'CLOAK SKIRMISHER',
+      role: 'Stealth Burn',
+      summary: 'Plasma Jet (LMB Scorch) · Cloak Field (RMB) · Heavy Rotary Bank (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_jet', group: 'primary' },
-        bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
+        bow_stbd: { weaponId: 'cloak_field', group: 'secondary' },
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },

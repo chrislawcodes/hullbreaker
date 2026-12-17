@@ -2010,7 +2010,7 @@
       cooldown: 3.85, chargeTime: 0.22, damage: 102, projectileSpeed: 1320, range: 1150, pierceShips: true,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Standoff Sniper · LMB', navalRole: 'RAILGUN',
-      summary: 'Charged 1320 u/s tungsten hyper-slug (87% pen vs Frigate AR). Precision standoff armor-cracker.'
+      summary: 'Charged 1320 u/s tungsten hyper-slug (high armor pen). Precision standoff armor-cracker.'
     },
     siege_torpedo: {
       name: 'Thermite Torpedo', shortName: 'THERMITE',
