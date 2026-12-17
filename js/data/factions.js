@@ -104,7 +104,7 @@
         bomber_mk1: {
           nose_gun: { weapon: 'plasma_cannon', group: 'primary' },
           strike_bay: { weapon: 'railgun', group: 'secondary' },
-          tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
+          tail_gunner: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_bolt', group: 'primary' },
@@ -226,7 +226,7 @@
         bomber_mk1: {
           nose_gun: { weapon: 'energy_orb', group: 'primary' },
           strike_bay: { weapon: 'siege_torpedo', group: 'secondary' },
-          tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
+          tail_gunner: { weapon: 'plasma_battery', group: 'secondary_bank' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
@@ -350,7 +350,7 @@
         bomber_mk1: {
           nose_gun: { weapon: 'plasma_cannon', group: 'primary' },
           strike_bay: { weapon: 'siege_torpedo', group: 'secondary' },
-          tail_gunner: { weapon: 'shrapnel_cone', group: 'auto' }
+          tail_gunner: { weapon: 'flak_cannon', group: 'secondary_bank' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'twin_cannon', group: 'primary' },
@@ -472,7 +472,7 @@
         bomber_mk1: {
           nose_gun: { weapon: 'plasma_cannon', group: 'primary' },
           strike_bay: { weapon: 'mlrs_barrage', group: 'secondary' },
-          tail_gunner: { weapon: 'ballistic_stream', group: 'auto' }
+          tail_gunner: { weapon: 'channeled_laser', group: 'secondary_bank' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'airburst_howitzer', group: 'primary' },

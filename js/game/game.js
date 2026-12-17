@@ -8741,7 +8741,11 @@
           const aimAngle = slot.worldAimAngle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
-          const maxDist = w.range || 460;
+          const secRangeMult =
+            slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryRangeMult
+              ? ship.def.secondaryRangeMult
+              : 1.0;
+          const maxDist = (w.range || 460) * secRangeMult;
 
           let bestDist = maxDist;
           let hitTarget = null;
@@ -10252,7 +10256,11 @@
     /** Detonate a MK-II Flak Cannon proximity airburst: 90m shrapnel damage + bonus anti-ordnance pop (kills Swarm Missiles, Mines & 28-HP Siege Torpedoes!) */
     _detonateFlakAirburst(p, skipAsteroid) {
       const w = p.weapon;
-      const splashR = w.splashRadius || 90;
+      const flakRangeMult =
+        p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryRangeMult
+          ? p.owner.def.secondaryRangeMult
+          : 1.0;
+      const splashR = (w.splashRadius || 90) * flakRangeMult;
       const ships = this.world.ships;
       const projectiles = this.world.projectiles;
       const asteroids = this.world.asteroids;

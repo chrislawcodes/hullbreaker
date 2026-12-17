@@ -31,9 +31,10 @@
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Torpedo Striker' },
-    { value: 'shield_breaker', label: 'Mortar Striker' },
-    { value: 'salvo_carpet', label: 'MLRS Raider' },
+    { value: 'torpedo_striker', label: 'Thermite Striker (Plasma + Torp + Rotary)' },
+    { value: 'shield_breaker', label: 'Airburst Striker (Plasma + Howitzer + Flak)' },
+    { value: 'salvo_carpet', label: 'MLRS Raider (Plasma + MLRS + Interceptor)' },
+    { value: 'rail_breacher', label: 'Flanker Striker (Plasma + Flankers + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -542,7 +543,11 @@
     } else if (w.range >= 9000) {
       rangeText = 'AREA';
     } else {
-      rangeText = `${Math.round(w.range || 0)}m`;
+      const rangeMult =
+        usesSecCap && w.isSecondaryBank && shipDef && shipDef.secondaryRangeMult
+          ? shipDef.secondaryRangeMult
+          : 1.0;
+      rangeText = `${Math.round((w.range || 0) * rangeMult)}m`;
     }
 
     return {
@@ -1842,10 +1847,12 @@
           ctx.save();
           if (isCenterline) {
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
-            const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun';
+            const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun' || m.id === 'strike_bay';
             const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner' || m.id === 'sec_aft';
             const pillY = isStern
-              ? pos.y + 26
+              ? isBomber
+                ? pos.y + 44
+                : pos.y + 26
               : isProw
                 ? isCorvette
                   ? pos.y - 36
@@ -1862,15 +1869,19 @@
             const locTag =
               m.mountStyle === 'prow_heavy'
                 ? 'PROW'
-                : m.mountStyle === 'tactical_bay'
-                  ? 'DORSAL'
-                  : m.linkedBank
-                    ? m.id === 'dorsal_fore'
-                      ? 'FORE'
-                      : m.id === 'sec_aft'
-                        ? 'AFT'
-                        : 'BANK'
-                    : '';
+                : m.mountStyle === 'bomber_strike_bay'
+                  ? 'BAY'
+                  : m.mountStyle === 'tactical_bay'
+                    ? 'DORSAL'
+                    : m.linkedBank
+                      ? m.id === 'dorsal_fore'
+                        ? 'FORE'
+                        : m.id === 'tail_gunner'
+                          ? 'TAIL'
+                          : m.id === 'sec_aft'
+                            ? 'AFT'
+                            : 'BANK'
+                      : '';
             const txt = locTag ? `${locTag} ${grpLabel} · ${wDef.shortName}` : `${grpLabel} · ${wDef.shortName}`;
             ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
             const tw = ctx.measureText(txt).width + 14;
@@ -1899,11 +1910,13 @@
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const offset = isFighter ? 24 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
+            const offset = isFighter ? 24 : isBomber ? 32 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isCorvette && isSteadyWing) {
               tagYOff = -10;
+            } else if (isBomber && m.id === 'nose_gun') {
+              tagYOff = 2;
             } else if (isDestroyer) {
               if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
               else if (m.id === 'pd_bow_port' || m.id === 'pd_bow_stbd') tagYOff = 2;
@@ -1914,9 +1927,11 @@
 
             const line1 = isSteadyWing
               ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
-              : m.id === 'stern_port' || m.id === 'stern_stbd'
-                ? `AFT ${grpLabel}`
-                : grpLabel;
+              : isBomber && m.id === 'nose_gun'
+                ? `NOSE ${grpLabel}`
+                : m.id === 'stern_port' || m.id === 'stern_stbd'
+                  ? `AFT ${grpLabel}`
+                  : grpLabel;
             const line2 = wDef.shortName;
 
             // Crisp leader line connecting mount socket to callout pill
@@ -2563,11 +2578,15 @@
       return w.navalRole ? w.navalRole : 'SALVO';
     }
 
-    _formatRangeLabel(w) {
+    _formatRangeLabel(w, shipDef) {
       if (w.isCloak) return `REVEAL ${w.cloakRevealRadius || w.range || 220}m`;
       if (w.isMine) return `${w.maxActiveMines || 3} MAX · ${w.triggerRadius || 72}m`;
       if (w.range >= 9000) return 'AREA';
-      return `${w.range}m`;
+      const rangeMult =
+        w.isSecondaryBank && shipDef && shipDef.usesSecondaryCapacitor && shipDef.secondaryRangeMult
+          ? shipDef.secondaryRangeMult
+          : 1.0;
+      return `${Math.round((w.range || 0) * rangeMult)}m`;
     }
 
     _formatRegenRate(rate) {
@@ -3846,7 +3865,7 @@
                 : activeHull === 'corvette_mk1'
                   ? 'Prow Heavy (LMB) · Cloak/Tactical (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                   : activeHull === 'bomber_mk1'
-                    ? 'Heavy strike craft · Nose gun + Strike Bay · Aft AUTO tail-gunner'
+                    ? 'Nose Gun (LMB) · Medium Strike Bay (RMB) · Manual 165° Aft Tail Turret (MMB/Space)'
                     : 'Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)';
       }
 
@@ -4634,11 +4653,9 @@
             `
           : hullId === 'bomber_mk1'
             ? `
-              <span><strong>▲</strong> Fixed Nose / Strike Bay</span>
-              <span><strong>●</strong> Tail Turret + Arc</span>
-              <span class="leg-lmb">LMB</span>
-              <span class="leg-rmb">RMB</span>
-              <span class="leg-auto">AUTO</span>
+              <span class="leg-lmb">LMB · NOSE GUN</span>
+              <span class="leg-rmb">RMB · STRIKE BAY</span>
+              <span class="leg-secbank">MMB · AFT TAIL TURRET (165°)</span>
             `
             : `
               <span class="leg-lmb">LMB · PROW</span>
@@ -4824,14 +4841,27 @@
         ? mounts.filter((m) => m.linkedBank).length
         : 0;
       if (this.elInspectorTitle) {
-        this.elInspectorTitle.textContent = isLinkedSecBank
-          ? `SHIP-WIDE SECONDARY BANK · MMB / SPACE (${linkedCount}× TURRETS)`
-          : `${mount.label} · ${icon} ${sizeStr} ${kindStr}`;
+        if (isLinkedSecBank) {
+          this.elInspectorTitle.textContent =
+            linkedCount > 1
+              ? `SHIP-WIDE SECONDARY BANK · MMB / SPACE (${linkedCount}× TURRETS)`
+              : `${mount.label} · MMB / SPACE (${Math.round((mount.arcWidth || Math.PI) * HB.Math.RAD_TO_DEG)}° REAR ARC)`;
+        } else {
+          this.elInspectorTitle.textContent = `${mount.label} · ${icon} ${sizeStr} ${kindStr}`;
+        }
       }
       if (this.elInspectorSub) {
         if (isLinkedSecBank) {
-          this.elInspectorSub.textContent =
-            '100% Manual Capacitor (18%/s · 0.7s pause · 25% unlock) · 1-Click Syncs All Linked Turrets';
+          const capCfg = shipDef.secondaryCapacitorConfig || { regenPerSec: 18, regenDelay: 0.7, emptyLockThreshold: 25 };
+          if (linkedCount > 1) {
+            this.elInspectorSub.textContent =
+              `100% Manual Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock) · 1-Click Syncs All Linked Turrets`;
+          } else {
+            const pwrPct = Math.round((shipDef.secondaryPowerMult || 1) * 100);
+            const rngPct = Math.round((shipDef.secondaryRangeMult || 1) * 100);
+            this.elInspectorSub.textContent =
+              `100% Manual Tail Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock) · Bomber-Scaled (${pwrPct}% Power · ${rngPct}% Range)`;
+          }
         } else {
           const arcStr =
             mount.kind === 'turret'
@@ -4961,7 +4991,7 @@
               </div>
               <div class="picker-opt-meta">
                 <span class="picker-opt-role">${roleLabel}</span>
-                <span class="picker-opt-range">${this._formatRangeLabel(w)}</span>
+                <span class="picker-opt-range">${this._formatRangeLabel(w, shipDef)}</span>
               </div>
             `;
 
@@ -6213,10 +6243,13 @@
         this.elCtrlV.classList.toggle('hidden', isQuadPlayer || !hasTurrets);
       }
       const hcgWarship = document.getElementById('hcg-body-warship');
+      const hcgBomber = document.getElementById('hcg-body-bomber');
       const hcgStrike = document.getElementById('hcg-body-strike');
+      const isBomberGuide = Boolean(isShieldFree && playerShip && playerShip.usesSecondaryCapacitor);
       if (hcgWarship && hcgStrike) {
         hcgWarship.classList.toggle('hidden', isShieldFree);
-        hcgStrike.classList.toggle('hidden', !isShieldFree);
+        if (hcgBomber) hcgBomber.classList.toggle('hidden', !isBomberGuide);
+        hcgStrike.classList.toggle('hidden', !isShieldFree || isBomberGuide);
       }
       if (this.elShieldChip) {
         this.elShieldChip.classList.toggle('hidden', isShieldFree);
@@ -9913,7 +9946,9 @@
               ? 'OFFLINE'
               : locked
                 ? `LOCK ${Math.round(capPct)}%`
-                : `${Math.round(capPct)}%`;
+                : player.secCapOutOfArc
+                  ? 'AFT ARC'
+                  : `${Math.round(capPct)}%`;
           }
         } else {
           updateGroup(autoGroup);

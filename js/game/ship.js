@@ -2087,19 +2087,30 @@
       const fireAngle = baseAngle + spread;
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
-      let maxRangeOverride;
+      const secRangeMult =
+        slot.controlGroup === 'secondary_bank' && this.def && this.def.secondaryRangeMult
+          ? this.def.secondaryRangeMult
+          : 1.0;
+      const effMaxRange = Math.round((weaponDef.range || 680) * secRangeMult);
+      let maxRangeOverride = secRangeMult !== 1.0 ? effMaxRange : undefined;
       if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
-        let aimDist = weaponDef.range * 0.75;
-        const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
-        const ay = typeof slot._secAimY === 'number' ? slot._secAimY : this.controls.aimWorldY;
-        if (typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay)) {
-          aimDist = HB.Math.dist(worldPos.x, worldPos.y, ax, ay);
-        } else if (targetShip && targetShip.alive) {
-          const tx = targetShip.body ? targetShip.body.x : targetShip.x;
-          const ty = targetShip.body ? targetShip.body.y : targetShip.y;
-          aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
+        let aimDist =
+          typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist)
+            ? slot._flakAimDist
+            : effMaxRange * 0.75;
+        if (!(typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist))) {
+          const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
+          const ay = typeof slot._secAimY === 'number' ? slot._secAimY : this.controls.aimWorldY;
+          if (typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay)) {
+            aimDist = HB.Math.dist(worldPos.x, worldPos.y, ax, ay);
+          } else if (targetShip && targetShip.alive) {
+            const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+            const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+            aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
+          }
         }
-        maxRangeOverride = HB.Math.clamp(aimDist, weaponDef.minDetonateRange || 160, weaponDef.range);
+        const minDet = Math.round((weaponDef.minDetonateRange || 160) * secRangeMult);
+        maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 
       // Flanker Missiles outward dogleg side alternation (left, right, alternating)
@@ -4202,7 +4213,8 @@
      */
     _findSecondaryPdTargets(mountPos, aimAngle, bankDef, shipsList, projectiles) {
       const halfCone = ((bankDef.pdConeDeg || 24) * 0.5) * HB.Math.DEG_TO_RAD;
-      const maxRange = (bankDef.range || 680) * 1.04;
+      const secRangeMult = (this.def && this.def.secondaryRangeMult) || 1.0;
+      const maxRange = (bankDef.range || 680) * secRangeMult * 1.04;
       const hits = [];
 
       if (Array.isArray(projectiles)) {
@@ -4342,6 +4354,9 @@
 
       const wantsFire = Boolean(this.controls && this.controls.fireSecondaryBank);
       const mode = bankDef.secCapMode || 'tap';
+      const secRangeMult = (this.def && this.def.secondaryRangeMult) || 1.0;
+      const effBankRange = (bankDef.range || 720) * secRangeMult;
+      this.secCapOutOfArc = Boolean(wantsFire && !this.secCapLocked && !activeSlot && this.secCap > 0);
       const canFire = Boolean(wantsFire && !this.secCapLocked && activeSlot && this.secCap > 0);
 
       // Helper to shut down any non-active linked beams / rotaries
@@ -4394,6 +4409,7 @@
             resolvedAimAngle = Math.atan2(pdTargets[0].y - mountPos.y, pdTargets[0].x - mountPos.x);
           }
         } else if (bankDef.id === 'flak_cannon') {
+          const minFlakDist = Math.round(110 * secRangeMult);
           if (pdTargets.length > 0) {
             const pt = pdTargets[0];
             const spd = Math.max(300, bankDef.projectileSpeed || 720);
@@ -4403,11 +4419,11 @@
             resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
             activeSlot._flakAimDist = HB.Math.clamp(
               Math.hypot(lx - mountPos.x, ly - mountPos.y),
-              110,
-              bankDef.range || 720
+              Math.max(85, minFlakDist),
+              effBankRange
             );
           } else {
-            activeSlot._flakAimDist = HB.Math.clamp(rawAimDist, 120, bankDef.range || 720);
+            activeSlot._flakAimDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
           }
         } else if (pdTargets.length > 0) {
           const pt = pdTargets[0];

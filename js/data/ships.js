@@ -106,7 +106,7 @@
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 425,
+      maxHull: 385,
       weaponCooldownMult: 1.82,
       maxEnergy: 145,
       energyRegenPerSec: 25,
@@ -135,12 +135,23 @@
       shieldEnergyPerDamage: 0,
       shieldMinActivateEnergy: 0,
 
+      // Manual Aft Tail Turret Secondary Capacitor (MMB / Space) scaled to 2pt Bomber size
+      usesSecondaryCapacitor: true,
+      secondaryPowerMult: 0.52,
+      secondaryRangeMult: 0.72,
+      secondaryCapacitorConfig: {
+        max: 100,
+        regenPerSec: 20,
+        regenDelay: 0.65,
+        emptyLockThreshold: 25
+      },
+
       hardpoints: [
         { x: 24, y: -12, mountSize: 'small' },
         { x: 34, y: 0, mountSize: 'medium' }
       ],
 
-      // 3 Distinct Hardpoints: Small Energy Nose Gun (LMB) + Medium Strike Bay (RMB) + Small Aft Tail Gunner (AUTO)
+      // 3 Distinct Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB) + Manual 165° Aft Tail Turret (MMB / Space)
       mounts: [
         {
           id: 'nose_gun',
@@ -172,7 +183,7 @@
         },
         {
           id: 'tail_gunner',
-          label: 'TAIL GUNNER',
+          label: 'AFT TAIL TURRET',
           x: -16,
           y: 0,
           kind: 'turret',
@@ -180,12 +191,13 @@
           size: 'small',
           arcCenter: Math.PI,
           arcWidth: 165 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.4,
-          defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          turnRate: 4.2,
+          linkedBank: true,
+          defaultWeapon: 'heavy_rotary',
+          defaultGroup: 'secondary_bank'
         }
       ],
-      weaponLoadout: ['plasma_cannon', 'siege_torpedo', 'ballistic_stream'],
+      weaponLoadout: ['plasma_cannon', 'siege_torpedo', 'heavy_rotary'],
       subParts: []
     },
 
@@ -1344,17 +1356,17 @@
     }
   };
 
-  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Nose Gun · RMB = Medium Strike Bay · AUTO = Tail PD) */
+  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Nose Gun · RMB = Medium Strike Bay · MMB/Space = Manual Aft Tail Turret) */
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
       label: 'THERMITE STRIKER',
       role: 'Anti-Capital',
-      summary: 'Plasma Cannon nose (LMB) · Thermite Torpedo bay (RMB) · Auto PD tail',
+      summary: 'Plasma Cannon (LMB) · Thermite Torpedo (RMB) · Heavy Rotary Tail (MMB)',
       mounts: {
         nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'siege_torpedo', group: 'secondary' },
-        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+        tail_gunner: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
     },
@@ -1362,11 +1374,11 @@
       id: 'shield_breaker',
       label: 'AIRBURST STRIKER',
       role: 'Area Siege',
-      summary: 'Plasma Cannon nose (LMB) · Airburst Howitzer bay (RMB) · Auto PD tail',
+      summary: 'Plasma Cannon (LMB) · Airburst Howitzer (RMB) · Flak Curtain Tail (MMB)',
       mounts: {
         nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'airburst_howitzer', group: 'secondary' },
-        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+        tail_gunner: { weaponId: 'flak_cannon', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
     },
@@ -1374,23 +1386,23 @@
       id: 'salvo_carpet',
       label: 'MLRS RAIDER',
       role: 'Convoy Raider',
-      summary: 'Energy Orb nose (LMB) · 8x Tracking MLRS bay (RMB) · Auto Shrapnel tail PD',
+      summary: 'Plasma Cannon (LMB) · 8x Tracking MLRS (RMB) · Interceptor Pods Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'energy_orb', group: 'primary' },
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        tail_gunner: { weaponId: 'shrapnel_cone', group: 'auto' }
+        tail_gunner: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     rail_breacher: {
       id: 'rail_breacher',
-      label: 'RAIL BREACHER',
-      role: 'Stand-Off Strike',
-      summary: 'Salvo Rockets nose (LMB) · Piercing Railgun bay (RMB) · Auto PD tail',
+      label: 'FLANKER STRIKER',
+      role: 'Shield-Wrap Strike',
+      summary: 'Plasma Cannon (LMB) · Curving Flanker Missiles (RMB) · Plasma Battery Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'dumbfire_rocket', group: 'primary' },
-        strike_bay: { weaponId: 'railgun', group: 'secondary' },
-        tail_gunner: { weaponId: 'ballistic_stream', group: 'auto' }
+        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
+        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
+        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }

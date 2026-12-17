@@ -871,7 +871,7 @@
       let count = 0;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (isWarship && (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank')) continue;
+        if (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
@@ -1107,7 +1107,7 @@
 
       for (let i = 0; i < s.weapons.length; i++) {
         const slot = s.weapons[i];
-        if (slot.controlGroup === 'auto') continue;
+        if (slot.controlGroup === 'auto' || slot.controlGroup === 'secondary_bank') continue;
         const w = slot.def;
         let score = 0;
 
@@ -2126,9 +2126,33 @@
       const bankDef = typeof s.getSecondaryBankWeaponDef === 'function' ? s.getSecondaryBankWeaponDef() : null;
       if (!bankDef) return;
 
-      const maxRange = bankDef.range || 680;
+      const bankSlots = [];
+      for (let i = 0; i < s.weapons.length; i++) {
+        const sl = s.weapons[i];
+        if (sl && sl.controlGroup === 'secondary_bank' && !sl.offline && (sl.ionFriedTimer || 0) <= 0) {
+          bankSlots.push(sl);
+        }
+      }
+      if (bankSlots.length === 0) return;
 
-      // Priority 1: Hostile interceptable ordnance or strike craft inside bank range
+      const isInSecBankArc = (wx, wy) => {
+        for (let i = 0; i < bankSlots.length; i++) {
+          const sl = bankSlots[i];
+          const m = sl.mount;
+          if (!m || (m.arcWidth || Math.PI * 2) >= Math.PI * 1.95) return true;
+          const mPos = s.getMountWorldPos(sl);
+          const worldAng = Math.atan2(wy - mPos.y, wx - mPos.x);
+          const localAng = HB.Math.angleDelta(s.body.angle, worldAng);
+          const rel = HB.Math.angleDelta(m.arcCenter || 0, localAng);
+          if (Math.abs(rel) <= (m.arcWidth || Math.PI) * 0.5 + 0.14) return true;
+        }
+        return false;
+      };
+
+      const secRangeMult = (s.def && s.def.secondaryRangeMult) || 1.0;
+      const maxRange = (bankDef.range || 680) * secRangeMult;
+
+      // Priority 1: Hostile interceptable ordnance or strike craft inside bank range & arc
       let bestThreat = null;
       let bestScore = -1;
 
@@ -2139,6 +2163,7 @@
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
           if (d > maxRange * 0.98) continue;
+          if (!isInSecBankArc(p.x, p.y)) continue;
           const closing =
             (p.vx * (s.body.x - p.x) + p.vy * (s.body.y - p.y)) / Math.max(1, d);
           if (closing < -40) continue; // Ignore ordnance flying away
@@ -2158,7 +2183,8 @@
           const cls = e.def && e.def.shipClass;
           if (cls !== 'Fighter' && cls !== 'Bomber') continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
-          if (d > maxRange * 0.92) continue;
+          if (d > maxRange * 0.94) continue;
+          if (!isInSecBankArc(e.body.x, e.body.y)) continue;
           const score = (cls === 'Bomber' ? 95 : 70) + (1 - d / maxRange) * 60;
           if (score > bestScore) {
             bestScore = score;
@@ -2176,9 +2202,10 @@
         return;
       }
 
-      // Priority 2: Offensive shield-pin / sustained pressure on primary warship target
+      // Priority 2: Offensive shield-pin / sustained pressure on primary warship target (when inside bank arc)
       if (!target || !target.alive || target.cloaked || this.state === 'ESCORT') return;
       if (distance > maxRange * 0.96 + (target.body.radius || 0)) return;
+      if (!isInSecBankArc(target.body.x, target.body.y)) return;
       if (!clearLOS && !(bankDef.homingTurnRate > 0)) return;
 
       // Keep a PD capacitor reserve when dueling an ordnance-armed opponent
@@ -2356,7 +2383,7 @@
 
       const triggerSlot = (idx) => {
         const sl = s.weapons[idx];
-        if (!sl || sl.controlGroup === 'auto' || sl.offline) return;
+        if (!sl || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank' || sl.offline) return;
         if (sl.controlGroup === 'secondary') fireSecondary = true;
         else firePrimary = true;
       };
@@ -2479,7 +2506,7 @@
           for (let i = 0; i < s.weapons.length; i++) {
             if (i === chosenSlotIdx) continue;
             const other = s.weapons[i];
-            if (!other || other.controlGroup === 'auto' || other.offline || !other.def || other.def.isMine) continue;
+            if (!other || other.controlGroup === 'auto' || other.controlGroup === 'secondary_bank' || other.offline || !other.def || other.def.isMine) continue;
             const otherMax =
               other.def.id === 'siege_torpedo'
                 ? 740
@@ -2591,6 +2618,10 @@
       s.controls.shield = false;
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
+      if (s.usesSecondaryCapacitor) {
+        const allShipsList = Array.isArray(shipsOrTarget) ? shipsOrTarget : target ? [target] : [];
+        this._updateSecondaryBankAI(target, distance, allShipsList, projectiles, clearLOS);
+      }
     }
 
     update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx) {
@@ -3346,6 +3377,10 @@
       s.controls.shield = hasShield ? shield : false;
       s.controls.firePrimary = firePrimary;
       s.controls.fireSecondary = fireSecondary;
+      if (s.usesSecondaryCapacitor) {
+        const allShipsList = Array.isArray(shipsOrTarget) ? shipsOrTarget : target ? [target] : [];
+        this._updateSecondaryBankAI(target, distance, allShipsList, projectiles, clearLOS);
+      }
     }
   }
 

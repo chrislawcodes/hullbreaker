@@ -8787,7 +8787,10 @@
           ctx.fill();
         }
       }
+      ctx.restore();
+
       if (player.usesSecondaryCapacitor) {
+        ctx.save();
         const capFrac = HB.Math.clamp(
           (player.secCap || 0) / Math.max(1, player.secCapMax || 100),
           0,
@@ -8827,22 +8830,69 @@
             ? player.getSecondaryBankWeaponDef()
             : null;
         if (bankDef && bankDef.pdConeDeg > 0) {
+          const secRangeMult = (player.def && player.def.secondaryRangeMult) || 1.0;
           const aimAng = Math.atan2(ay - player.body.y, ax - player.body.x);
-          const halfCone = (bankDef.pdConeDeg * 0.5) * HB.Math.DEG_TO_RAD;
-          const coneR = Math.min(Math.hypot(ax - player.body.x, ay - player.body.y), bankDef.range || 680);
-          if (coneR > (player.body.radius || 32) + 28) {
-            ctx.strokeStyle = firing
-              ? 'rgba(56, 189, 248, 0.34)'
-              : 'rgba(56, 189, 248, 0.11)';
-            ctx.lineWidth = (firing ? 1.5 : 1.0) * invZ;
+          const localAim = HB.Math.angleDelta(player.body.angle, aimAng);
+          const bankSlots = (player.weapons || []).filter(
+            (sl) => sl && sl.controlGroup === 'secondary_bank' && !sl.offline && (sl.ionFriedTimer || 0) <= 0
+          );
+          let canBearSec = bankSlots.length > 0;
+          let restrictedMount = null;
+          if (bankSlots.length > 0) {
+            canBearSec = false;
+            for (let i = 0; i < bankSlots.length; i++) {
+              const m = bankSlots[i].mount;
+              const arcW = (m && m.arcWidth) || Math.PI * 2;
+              if (arcW < Math.PI * 1.92) restrictedMount = m;
+              if (arcW >= Math.PI * 1.92) {
+                canBearSec = true;
+                break;
+              }
+              const rel = HB.Math.angleDelta((m && m.arcCenter) || 0, localAim);
+              if (Math.abs(rel) <= arcW * 0.5 + 0.16) {
+                canBearSec = true;
+                break;
+              }
+            }
+          }
+
+          // For restricted-arc secondary banks (e.g. Bomber 165° aft tail turret), show subtle aft firing-arc guide
+          if (restrictedMount && (canBearSec || player.secCapOutOfArc || firing)) {
+            const cA = player.body.angle + (restrictedMount.arcCenter || Math.PI);
+            const hA = (restrictedMount.arcWidth || Math.PI * 0.9) * 0.5;
+            const guideR = (player.body.radius || 32) + 38;
+            ctx.save();
+            ctx.strokeStyle = player.secCapOutOfArc
+              ? 'rgba(251, 191, 36, 0.52)'
+              : firing
+                ? 'rgba(56, 189, 248, 0.42)'
+                : 'rgba(56, 189, 248, 0.18)';
+            ctx.lineWidth = (player.secCapOutOfArc || firing ? 1.7 : 1.1) * invZ;
+            if (player.secCapOutOfArc) ctx.setLineDash([5 * invZ, 4 * invZ]);
             ctx.beginPath();
-            ctx.arc(player.body.x, player.body.y, coneR, aimAng - halfCone, aimAng + halfCone);
+            ctx.arc(player.body.x, player.body.y, guideR, cA - hA, cA + hA);
             ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          if (canBearSec) {
+            const halfCone = (bankDef.pdConeDeg * 0.5) * HB.Math.DEG_TO_RAD;
+            const effRange = (bankDef.range || 680) * secRangeMult;
+            const coneR = Math.min(Math.hypot(ax - player.body.x, ay - player.body.y), effRange);
+            if (coneR > (player.body.radius || 32) + 28) {
+              ctx.strokeStyle = firing
+                ? 'rgba(56, 189, 248, 0.34)'
+                : 'rgba(56, 189, 248, 0.11)';
+              ctx.lineWidth = (firing ? 1.5 : 1.0) * invZ;
+              ctx.beginPath();
+              ctx.arc(player.body.x, player.body.y, coneR, aimAng - halfCone, aimAng + halfCone);
+              ctx.stroke();
+            }
           }
         }
+        ctx.restore();
       }
-
-      ctx.restore();
     }
 
     /** Subtle pulsing amber objective ring around living Convoy Freighters in RAID mode */
