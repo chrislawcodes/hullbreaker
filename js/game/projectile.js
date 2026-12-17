@@ -489,7 +489,11 @@
     checkHitShip(ship) {
       if (!this.alive || !ship.alive || ship.team === this.team) return false;
       if (this.isMine && !this.armed) return false;
-      const hitRadius = ship.body.radius + this.radius;
+      const fighterBonus =
+        ship.def && ship.def.shipClass === 'Fighter' && this.antiFighterHitBonus > 0
+          ? this.antiFighterHitBonus
+          : 0;
+      const hitRadius = ship.body.radius + this.radius + fighterBonus;
       const dSq = HB.Math.pointToSegmentDistSq(
         ship.body.x,
         ship.body.y,

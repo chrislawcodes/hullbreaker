@@ -608,35 +608,35 @@
     if (hullId === 'fighter_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 128, h / 108);
+        scale = Math.min(w / 56, h / 48);
       } else if (mode === 'mission') {
         cy = h * 0.55;
-        scale = Math.min(w / 120, h / 96);
+        scale = Math.min(w / 54, h / 44);
       } else {
         cy = h * 0.58;
-        scale = Math.min(w / 116, h / 104);
+        scale = Math.min(w / 52, h / 46);
       }
     } else if (hullId === 'bomber_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 168, h / 146);
+        scale = Math.min(w / 84, h / 73);
       } else if (mode === 'mission') {
         cy = h * 0.55;
-        scale = Math.min(w / 156, h / 132);
+        scale = Math.min(w / 78, h / 66);
       } else {
         cy = h * 0.56;
-        scale = Math.min(w / 152, h / 136);
+        scale = Math.min(w / 76, h / 68);
       }
     } else if (hullId === 'cruiser_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.565;
-        scale = Math.min(w / 610, h / 565);
+        scale = Math.min(w / 895, h / 830);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 500, h / 430);
+        scale = Math.min(w / 740, h / 635);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 580, h / 515);
+        scale = Math.min(w / 850, h / 755);
       }
     } else if (hullId === 'destroyer_mk1') {
       if (mode === 'subsystems') {
@@ -652,25 +652,25 @@
     } else if (hullId === 'frigate_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 445, h / 400);
+        scale = Math.min(w / 314, h / 282);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 370, h / 326);
+        scale = Math.min(w / 260, h / 230);
       } else {
         cy = h * 0.55;
-        scale = Math.min(w / 435, h / 385);
+        scale = Math.min(w / 306, h / 272);
       }
     } else {
       // corvette_mk1
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 268, h / 236);
+        scale = Math.min(w / 166, h / 146);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 225, h / 194);
+        scale = Math.min(w / 140, h / 120);
       } else {
         cy = h * 0.53;
-        scale = Math.min(w / 248, h / 222);
+        scale = Math.min(w / 154, h / 138);
       }
     }
 
@@ -4239,15 +4239,19 @@
 
         if (previewSpr) {
           const drawPx =
-            kind === 'frigate_mk1'
-              ? 60
-              : kind === 'corvette_mk1'
-                ? 44
-                : kind === 'freighter_mk1'
-                  ? 38
-                  : kind === 'bomber_mk1'
-                    ? 36
-                    : 27;
+            kind === 'cruiser_mk1'
+              ? 74
+              : kind === 'destroyer_mk1'
+                ? 54
+                : kind === 'frigate_mk1'
+                  ? 42
+                  : kind === 'freighter_mk1'
+                    ? 34
+                    : kind === 'corvette_mk1'
+                      ? 26
+                      : kind === 'bomber_mk1'
+                        ? 19
+                        : 13;
 
           // Subtle faction backlight under player flagship
           if (isPlayer) {

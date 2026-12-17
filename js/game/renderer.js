@@ -2465,6 +2465,33 @@
             this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.88, '#fffaf0');
           }
           ctx.restore();
+
+          // Crisp zoom-compensated tactical diamond pip when Fighter/Bomber gnats shrink < 20px at capital zoom
+          const onScreenPx = baseDrawSize * (this._currentZoom || 1);
+          if (onScreenPx < 20 && !ship._isBlueprint) {
+            const invZ = 1 / Math.max(this._currentZoom || 0.25, 0.08);
+            const pipR = (isBomber ? 7.2 : 5.4) * invZ;
+            const pipCol =
+              ship.isPlayer
+                ? '#38bdf8'
+                : ship.team === 'player'
+                  ? '#34d399'
+                  : ship.team === 'union'
+                    ? '#4ade80'
+                    : '#f97316';
+            ctx.save();
+            ctx.strokeStyle = pipCol;
+            ctx.globalAlpha = HB.Math.clamp((20 - onScreenPx) / 11, 0.28, 0.86);
+            ctx.lineWidth = 1.25 * invZ;
+            ctx.beginPath();
+            ctx.moveTo(pipR * 1.25, 0);
+            ctx.lineTo(0, pipR * 0.85);
+            ctx.lineTo(-pipR * 0.95, 0);
+            ctx.lineTo(0, -pipR * 0.85);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+          }
         } else {
           // Fallback procedural Fighter hull if sprite hasn't finished decoding
           if (ship.thrustingForward || ship.boosting) {
@@ -3702,6 +3729,25 @@
 
       ctx.save();
       ctx.translate(m.x, m.y);
+      const cls = ship && ship.def && ship.def.shipClass;
+      const turretScale = isBaseStyle
+        ? 1.0
+        : cls === 'Cruiser'
+          ? 1.42
+          : cls === 'Destroyer'
+            ? 1.0
+            : cls === 'Frigate'
+              ? 0.74
+              : cls === 'Corvette'
+                ? 0.65
+                : cls === 'Bomber'
+                  ? 0.56
+                  : cls === 'Fighter'
+                    ? 0.48
+                    : 1.0;
+      if (Math.abs(turretScale - 1.0) > 0.02) {
+        ctx.scale(turretScale, turretScale);
+      }
 
       // Stationary hull-bolted prow gimbal trough for spinal prow_heavy mounts (anchored to bow spine before slewing!)
       if (mStyle === 'prow_heavy') {
@@ -4693,6 +4739,9 @@
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
+        const sprScale = baseDrawSize / 164;
+        ctx.save();
+        ctx.scale(sprScale, sprScale);
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
         const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
@@ -4768,13 +4817,14 @@
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = ovaSpr.size * 0.5;
-        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        const half = 82;
+        ctx.drawImage(ovaSpr.img, -half, -half, 164, 164);
         this._drawThermalGlow(ctx, ship, 32, -44, 15);
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.84, '#fffaf0');
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 164, flashAlpha * 0.84, '#fffaf0');
         }
+        ctx.restore();
       } else {
         const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
         const hullFill = isFlashing ? '#ffffff' : '#182334';
@@ -4939,6 +4989,9 @@
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
+        const sprScale = baseDrawSize / 312;
+        ctx.save();
+        ctx.scale(sprScale, sprScale);
         const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
         const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
         const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
@@ -5016,13 +5069,14 @@
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = ovaSpr.size * 0.5;
-        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        const half = 156;
+        ctx.drawImage(ovaSpr.img, -half, -half, 312, 312);
         this._drawThermalGlow(ctx, ship, 56, -88, 30);
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.80, '#fffaf0');
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 312, flashAlpha * 0.80, '#fffaf0');
         }
+        ctx.restore();
       } else {
       const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
       const hullFill = isFlashing ? '#ffffff' : '#141e2e';
@@ -5453,6 +5507,9 @@
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
+        const sprScale = baseDrawSize / 432;
+        ctx.save();
+        ctx.scale(sprScale, sprScale);
         const nozzles =
           fid === 'concord'
             ? [
@@ -5526,13 +5583,14 @@
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = ovaSpr.size * 0.5;
-        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        const half = 216;
+        ctx.drawImage(ovaSpr.img, -half, -half, 432, 432);
         this._drawThermalGlow(ctx, ship, 72, -120, 40);
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.80, '#fffaf0');
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 432, flashAlpha * 0.80, '#fffaf0');
         }
+        ctx.restore();
       } else {
         // Faction-authentic 1984 OVA cel-shaded steel palettes (procedural fallback)
         const pal =
@@ -5844,13 +5902,16 @@
       const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
       if (ovaSpr) {
+        const sprScale = baseDrawSize / 108;
+        ctx.save();
+        ctx.scale(sprScale, sprScale);
         const tScale = ship.thrustingForward ? 0.90 : 0.30;
         this._drawOVAThrusterPlume(ctx, -44, -14, 18 * tScale, 3.9, '#f4b942');
         this._drawOVAThrusterPlume(ctx, -44, 14, 18 * tScale, 3.9, '#f4b942');
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = ovaSpr.size * 0.5;
-        ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
+        const half = 54;
+        ctx.drawImage(ovaSpr.img, -half, -half, 108, 108);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 32, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
         } else {
@@ -5860,6 +5921,7 @@
           ctx.arc(22, 24, 2.3, 0, HB.Math.TWO_PI);
           ctx.fill();
         }
+        ctx.restore();
         return;
       }
 
@@ -5977,17 +6039,17 @@
 
       // Hand-inked 1984 OVA Octagonal Aravel Union Orbital Defense Platform
       if (isUnionPlatform && HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
-        const baseDrawSize = (HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE.orbital_base_mk1) || 316;
+        const baseDrawSize = Math.round((ship.body.radius || 180) * 2.55);
         const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
         const uSpr = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
         if (uSpr) {
           ctx.save();
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          const half = uSpr.size * 0.5;
-          ctx.drawImage(uSpr.img, -half, -half, uSpr.size, uSpr.size);
+          const half = baseDrawSize * 0.5;
+          ctx.drawImage(uSpr.img, -half, -half, baseDrawSize, baseDrawSize);
           if (isFlashing) {
-            this._drawAnamorphicFlare(ctx, 0, 0, 90, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.0));
+            this._drawAnamorphicFlare(ctx, 0, 0, baseDrawSize * 0.28, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.0));
           }
           // Subtle central docking beacon pulse
           const hostileToPlayer = Boolean(ship._diplomacy && ship._diplomacy.unionHostileToPlayer);
@@ -5995,7 +6057,7 @@
             ? `rgba(239, 68, 68, ${(0.55 + pulse * 0.35).toFixed(3)})`
             : `rgba(52, 211, 153, ${(0.45 + pulse * 0.35).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(0, 0, 7, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, 9, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
           // Draw active rotating turrets on top of platform sprite
@@ -6056,8 +6118,14 @@
             : '#c084fc';
 
       ctx.save();
-      if (isSiege) {
-        ctx.scale(1.12, 1.12);
+      const baseScale =
+        tier === 'bastion'
+          ? (ship.body.radius || 180) / 96
+          : tier === 'outpost'
+            ? (ship.body.radius || 84) / 50
+            : 1.0;
+      if (Math.abs(baseScale - 1.0) > 0.02) {
+        ctx.scale(baseScale, baseScale);
       }
 
       if (tier === 'bastion') {
@@ -6427,13 +6495,14 @@
       const isDestroyer = ship.def.shipClass === 'Destroyer';
       const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
       const isCorvette = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
+      const isBomber = ship.def.shipClass === 'Bomber';
       const isFreighter = Boolean(ship.isFreighter);
       const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
       const barW =
-        (isSiege ? 132 : isCruiser ? 128 : isDestroyer ? 114 : isFrigate ? 104 : isCorvette ? 72 : isFreighter ? 58 : 46) * invZoom;
-      const barH = (isSiege || isCruiser ? 7 : isDestroyer || isFrigate ? 6 : isCorvette || isFreighter ? 5 : 4) * invZoom;
-      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 12) + 18 * invZoom);
+        (isSiege ? 124 : isCruiser ? 114 : isDestroyer ? 92 : isFrigate ? 74 : isCorvette ? 48 : isFreighter ? 46 : isBomber ? 32 : 24) * invZoom;
+      const barH = (isSiege || isCruiser ? 6 : isDestroyer || isFrigate ? 5 : isCorvette || isFreighter ? 4 : 3) * invZoom;
+      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 8) + (isCruiser || isSiege || isDestroyer || isFrigate ? 18 : 13) * invZoom);
       const x = ship.body.x - barW * 0.5;
       const y = ship.body.y + yOffset;
 

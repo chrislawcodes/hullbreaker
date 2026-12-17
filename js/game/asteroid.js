@@ -34,23 +34,23 @@
       const rand = createSeededRand(this.seed);
 
       if (this.tier === 'monolith') {
-        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(140 + rand() * 100);
+        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(230 + rand() * 160);
         this.indestructible = true;
         this.canSplit = false;
         this.maxHull = Infinity;
         this.hull = Infinity;
       } else if (this.tier === 'chunk') {
-        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(34 + rand() * 18);
+        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(48 + rand() * 27);
         this.indestructible = false;
         this.canSplit = false;
-        this.maxHull = cfg.maxHull !== undefined ? cfg.maxHull : 95;
+        this.maxHull = cfg.maxHull !== undefined ? cfg.maxHull : 110;
         this.hull = this.maxHull;
       } else {
         this.tier = 'fractured';
-        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(60 + rand() * 45);
+        this.radius = cfg.radius !== undefined ? cfg.radius : Math.round(95 + rand() * 70);
         this.indestructible = false;
         this.canSplit = cfg.canSplit !== undefined ? Boolean(cfg.canSplit) : true;
-        this.maxHull = cfg.maxHull !== undefined ? cfg.maxHull : Math.round(this.radius * 3.2);
+        this.maxHull = cfg.maxHull !== undefined ? cfg.maxHull : Math.round(this.radius * 2.5);
         this.hull = this.maxHull;
       }
 
@@ -413,7 +413,7 @@
         return true;
       };
 
-      // 1. Place 4 Giant Monoliths (3-5 range) anchoring North/South flanks & outer quadrants
+      // 1. Place 3-5 Monumental Monoliths (230-380m indestructible cover that shelters 640px Cruisers)
       const monolithTarget = 3 + Math.floor(rand() * 3); // 3..5
       const anchorAngles = [
         Math.PI * 0.48,
@@ -423,14 +423,14 @@
         Math.PI * 0.81
       ];
       for (let i = 0; i < monolithTarget; i++) {
-        const radius = Math.round(145 + rand() * 88); // 145..233m
+        const radius = Math.round(230 + rand() * 150); // 230..380m
         let placed = false;
         for (let attempt = 0; attempt < 40; attempt++) {
           const baseA = anchorAngles[i % anchorAngles.length] + (rand() - 0.5) * 0.55;
-          const dist = i < 2 ? 480 + rand() * 360 : 880 + rand() * 680;
+          const dist = i < 2 ? 740 + rand() * 480 : 1240 + rand() * 920;
           const x = Math.cos(baseA) * dist;
           const y = Math.sin(baseA) * dist;
-          if (isClear(x, y, radius, 210)) {
+          if (isClear(x, y, radius, 340)) {
             asteroids.push(
               new Asteroid({
                 tier: 'monolith',
@@ -447,16 +447,16 @@
         void placed;
       }
 
-      // 2. Place 6-9 Corvette-sized Fractured Rocks (60-105m) creating breakable flank lanes
-      const fracturedTarget = 6 + Math.floor(rand() * 4); // 6..9
+      // 2. Place 7-10 Destructible Fractured Rocks (95-165m): Fighters/Corvettes/Frigates weave through; Cruisers blast lanes open!
+      const fracturedTarget = 7 + Math.floor(rand() * 4); // 7..10
       for (let i = 0; i < fracturedTarget; i++) {
-        const radius = Math.round(62 + rand() * 42); // 62..104m
+        const radius = Math.round(95 + rand() * 68); // 95..163m
         for (let attempt = 0; attempt < 50; attempt++) {
           const a = rand() * HB.Math.TWO_PI;
-          const dist = 340 + rand() * 1360; // within ~1,700m radius (~3,400m field)
+          const dist = 480 + rand() * 1760;
           const x = Math.cos(a) * dist;
           const y = Math.sin(a) * dist;
-          if (isClear(x, y, radius, 175)) {
+          if (isClear(x, y, radius, 235)) {
             asteroids.push(
               new Asteroid({
                 tier: 'fractured',
@@ -542,17 +542,17 @@
         const nx = -uy;
         const ny = ux;
 
-        // Place ~1 monolith per ~1,350m of corridor + ~2 fractured rocks per ~650m
-        const monolithSlices = Math.max(1, Math.round(segLen / 1350));
+        // Place ~1 monolith per ~1,600m of corridor + ~2 fractured rocks per ~750m
+        const monolithSlices = Math.max(1, Math.round(segLen / 1600));
         for (let m = 0; m < monolithSlices; m++) {
           const t = (m + 0.35 + rand() * 0.35) / monolithSlices;
           const side = (seg + m) % 2 === 0 ? 1 : -1;
-          const radius = Math.round(145 + rand() * 88);
+          const radius = Math.round(230 + rand() * 140);
           for (let attempt = 0; attempt < 18; attempt++) {
-            const lateral = side * (360 + radius + rand() * 440);
+            const lateral = side * (460 + radius + rand() * 520);
             const x = p0.x + ux * (segLen * t) + nx * lateral;
             const y = p0.y + uy * (segLen * t) + ny * lateral;
-            if (isClear(x, y, radius, 260, 210)) {
+            if (isClear(x, y, radius, 320, 280)) {
               const ast = new Asteroid({
                 tier: 'monolith',
                 radius,
@@ -567,16 +567,16 @@
           }
         }
 
-        const rockSlices = Math.max(2, Math.round(segLen / 650));
+        const rockSlices = Math.max(2, Math.round(segLen / 750));
         for (let r = 0; r < rockSlices; r++) {
           const t = (r + 0.2 + rand() * 0.6) / rockSlices;
           const side = r % 2 === 0 ? -1 : 1;
-          const radius = Math.round(62 + rand() * 40);
+          const radius = Math.round(95 + rand() * 64);
           for (let attempt = 0; attempt < 18; attempt++) {
-            const lateral = side * (225 + radius + rand() * 520);
+            const lateral = side * (290 + radius + rand() * 580);
             const x = p0.x + ux * (segLen * t) + nx * lateral;
             const y = p0.y + uy * (segLen * t) + ny * lateral;
-            if (isClear(x, y, radius, 195, 165)) {
+            if (isClear(x, y, radius, 250, 220)) {
               const ast = new Asteroid({
                 tier: 'fractured',
                 radius,
@@ -654,14 +654,14 @@
         Math.PI * 0.82
       ];
       for (let i = 0; i < monolithAngles.length; i++) {
-        const radius = Math.round(168 + rand() * 92);
+        const radius = Math.round(245 + rand() * 145);
         for (let attempt = 0; attempt < 30; attempt++) {
           const ang = monolithAngles[i] + (rand() - 0.5) * arcRad(1400);
           const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
           const rOrb = planet.radius + alt;
           const x = planet.x + Math.cos(ang) * rOrb;
           const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 420)) {
+          if (isClear(x, y, radius, 440)) {
             const ast = new Asteroid({
               tier: 'monolith',
               radius,
@@ -679,7 +679,7 @@
       // Place 14 Fractured 1-Split Rocks curving along the doubled Low-to-Mid orbital band
       const fracturedCount = 14;
       for (let i = 0; i < fracturedCount; i++) {
-        const radius = Math.round(72 + rand() * 46);
+        const radius = Math.round(105 + rand() * 65);
         // Concentrate first 8 near northern orbital horizon for immediate tactical cover, rest around full ring
         const nearNorth = i < 8;
         for (let attempt = 0; attempt < 36; attempt++) {
@@ -690,7 +690,7 @@
           const rOrb = planet.radius + alt;
           const x = planet.x + Math.cos(ang) * rOrb;
           const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 300)) {
+          if (isClear(x, y, radius, 260)) {
             const ast = new Asteroid({
               tier: 'fractured',
               radius,

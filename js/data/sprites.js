@@ -64,13 +64,13 @@
 
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
   const HULL_DRAW_SIZE = {
-    fighter_mk1: 68,       // radius 22 -> ~3.1x radius covers full swept wingspan
-    bomber_mk1: 104,       // radius 32 -> 1.5x Fighter heavy strike bomber wingspan & strike bay
-    corvette_mk1: 164,     // radius 56 -> ~2.93x radius covers twin prow & sponsons
-    frigate_mk1: 312,      // radius 108 -> ~2.89x radius covers broadside decks & capital thrusters
-    cruiser_mk1: 432,      // radius 154 -> ~2.81x radius covers monumental broadside barbettes & stern bells
-    freighter_mk1: 108,    // radius 36 -> ~3.0x radius covers 4 cargo pods & tug prow
-    orbital_base_mk1: 316  // radius 142 -> octagonal Aravel Union Orbital Defense Platform
+    fighter_mk1: 30,       // radius 10 -> tiny missile-sized gnat next to 640px Cruisers (21.3x ratio!)
+    bomber_mk1: 52,        // radius 17 -> 1.73x Fighter heavy strike bomber wingspan & strike bay
+    corvette_mk1: 102,     // radius 34 -> 3.4x Fighter agile escort hull
+    frigate_mk1: 220,      // radius 74 -> 7.3x Fighter line frigate
+    cruiser_mk1: 640,      // radius 220 -> 21.3x Fighter monumental capital battleship
+    freighter_mk1: 165,    // radius 55 -> industrial bulk convoy freighter
+    orbital_base_mk1: 490  // radius 180-240 -> monumental Aravel Union Orbital Defense Platform
   };
 
   const images = {};

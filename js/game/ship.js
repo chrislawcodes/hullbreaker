@@ -2125,6 +2125,16 @@
         homingTarget = slot._interceptorTargets[idx % slot._interceptorTargets.length];
       }
 
+      const isCruiserVsFighter =
+        this.def &&
+        this.def.shipClass === 'Cruiser' &&
+        ((homingTarget && homingTarget.def && homingTarget.def.shipClass === 'Fighter') ||
+          (targetShip && targetShip.def && targetShip.def.shipClass === 'Fighter'));
+      let finalFireAngle = fireAngle;
+      if (isCruiserVsFighter && slot.controlGroup !== 'secondary_bank') {
+        finalFireAngle += HB.Math.randRange(-0.16, 0.16);
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
@@ -2132,7 +2142,7 @@
         target: homingTarget,
         x: worldPos.x,
         y: worldPos.y,
-        angle: fireAngle,
+        angle: finalFireAngle,
         maxRangeOverride,
         doglegSign,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
@@ -2140,6 +2150,20 @@
         swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),
         swirlSign: idx % 2 === 0 ? 1 : -1
       });
+      if (this.def && this.def.antiFighterHitBonus > 0) {
+        proj.antiFighterHitBonus = this.def.antiFighterHitBonus;
+      }
+      if (
+        this.def &&
+        this.def.shipClass === 'Cruiser' &&
+        weaponDef.isInterceptor &&
+        homingTarget &&
+        homingTarget.def &&
+        homingTarget.def.shipClass === 'Fighter'
+      ) {
+        // Heavy Cruiser pods track torpedoes/bombers cleanly, but agile gnats often juke their wider turn arc
+        proj.homingTurnRate = (proj.homingTurnRate || weaponDef.homingTurnRate || 4.0) * 0.34;
+      }
       if ((this.cloakAmbushTimer || 0) > 0 && slot.controlGroup === 'primary') {
         proj.damage *= 1.4;
         if (proj.interceptHp > 0) {
@@ -4254,6 +4278,8 @@
       }
 
       if (Array.isArray(shipsList)) {
+        const craftConeMult = (this.def && this.def.antiFighterConeMult) || 1.0;
+        const craftHalfCone = halfCone * craftConeMult;
         for (let i = 0; i < shipsList.length; i++) {
           const s = shipsList[i];
           if (!s || !s.alive || s.team === this.team || s.cloaked) continue;
@@ -4265,12 +4291,12 @@
           if (dist > maxRange || dist < 24) continue;
           const bearing = Math.atan2(dy, dx);
           const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
-          if (angDiff > halfCone) continue;
+          if (angDiff > craftHalfCone) continue;
           const score =
             40 +
             (cls === 'Bomber' ? 35 : 20) +
             (1 - dist / maxRange) * 60 +
-            (1 - angDiff / Math.max(0.05, halfCone)) * 45;
+            (1 - angDiff / Math.max(0.05, craftHalfCone)) * 45;
           hits.push({
             kind: 'craft',
             ref: s,
@@ -4391,6 +4417,20 @@
 
         // Apply cone-based PD aim assist / targeting inside bankDef.pdConeDeg
         let resolvedAimAngle = rawAimAngle;
+        const lockedPt = pdTargets.length > 0 ? pdTargets[0] : null;
+        const lockedOnFighter = Boolean(
+          lockedPt &&
+            lockedPt.kind === 'craft' &&
+            lockedPt.ref &&
+            lockedPt.ref.def &&
+            lockedPt.ref.def.shipClass === 'Fighter'
+        );
+        const aimingAtFighter = Boolean(
+          lockedOnFighter ||
+            (!lockedPt && targetShip && targetShip.alive && targetShip.def && targetShip.def.shipClass === 'Fighter')
+        );
+        const afErr = (this.def && this.def.antiFighterAimError) || 0;
+
         if (bankDef.id === 'interceptor_pods') {
           const lockList = [];
           for (let k = 0; k < pdTargets.length && lockList.length < (bankDef.burstCount || 4); k++) {
@@ -4400,7 +4440,11 @@
             const dxT = targetShip.body.x - mountPos.x;
             const dyT = targetShip.body.y - mountPos.y;
             const angT = Math.atan2(dyT, dxT);
-            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5) * HB.Math.DEG_TO_RAD) {
+            const fallbackConeMult =
+              targetShip.def && (targetShip.def.shipClass === 'Fighter' || targetShip.def.shipClass === 'Bomber')
+                ? (this.def && this.def.antiFighterConeMult) || 1.0
+                : 1.0;
+            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5 * fallbackConeMult) * HB.Math.DEG_TO_RAD) {
               lockList.push(targetShip);
             }
           }
@@ -4417,13 +4461,18 @@
             const lx = pt.x + pt.vx * tLead;
             const ly = pt.y + pt.vy * tLead;
             resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
-            activeSlot._flakAimDist = HB.Math.clamp(
-              Math.hypot(lx - mountPos.x, ly - mountPos.y),
-              Math.max(85, minFlakDist),
-              effBankRange
-            );
+            let aimD = Math.hypot(lx - mountPos.x, ly - mountPos.y);
+            if (lockedOnFighter && this.def && this.def.shipClass === 'Cruiser') {
+              // Heavy capital flak shells struggle to time airburst fuses on tiny agile gnats
+              aimD += HB.Math.randRange(-125, 125);
+            }
+            activeSlot._flakAimDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
           } else {
-            activeSlot._flakAimDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
+            let aimD = rawAimDist;
+            if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser') {
+              aimD += HB.Math.randRange(-125, 125);
+            }
+            activeSlot._flakAimDist = HB.Math.clamp(aimD, Math.max(90, minFlakDist), effBankRange);
           }
         } else if (pdTargets.length > 0) {
           const pt = pdTargets[0];
@@ -4438,18 +4487,27 @@
           }
         }
 
+        if (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance')) {
+          resolvedAimAngle += HB.Math.randRange(-afErr, afErr);
+        }
+
         // Clamp resolved aim angle inside the active mount's legal firing arc
         const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
         if (spinOverload > 0 && bankDef.fireMode === 'beam') {
           this._secSpinPhase = (this._secSpinPhase || 0) + dt * 11.5;
           resolvedAimAngle += Math.sin(this._secSpinPhase) * spinOverload * 0.34;
         }
-        const resolvedLocal = HB.Math.angleDelta(this.body.angle, resolvedAimAngle);
-        const arcCenter = (activeSlot.mount && activeSlot.mount.arcCenter) || 0;
-        const halfArc = ((activeSlot.mount && activeSlot.mount.arcWidth) || Math.PI * 2) * 0.5;
-        const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
-        activeSlot.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
-        activeSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + activeSlot.localAimAngle);
+        if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser' && !(lockedPt && lockedPt.kind === 'ordnance')) {
+          // Cruiser heavy turrets physically lag behind tiny zipping Fighter gnats instead of instant-snapping
+          this._slewMountToward(activeSlot, resolvedAimAngle, dt);
+        } else {
+          const resolvedLocal = HB.Math.angleDelta(this.body.angle, resolvedAimAngle);
+          const arcCenter = (activeSlot.mount && activeSlot.mount.arcCenter) || 0;
+          const halfArc = ((activeSlot.mount && activeSlot.mount.arcWidth) || Math.PI * 2) * 0.5;
+          const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
+          activeSlot.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
+          activeSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + activeSlot.localAimAngle);
+        }
 
         shutDownOtherSlots(activeSlot);
 

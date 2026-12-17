@@ -3411,16 +3411,16 @@
 
         defaultZoom =
           playerClass === 'cruiser_mk1'
-            ? 0.36
+            ? 0.26
             : playerClass === 'destroyer_mk1'
-              ? 0.44
+              ? 0.40
               : playerClass === 'frigate_mk1'
-                ? 0.48
+                ? 0.50
                 : playerClass === 'corvette_mk1'
-                  ? 0.72
+                  ? 0.78
                   : playerClass === 'bomber_mk1'
-                    ? 0.86
-                    : 1.0;
+                    ? 1.00
+                    : 1.15;
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
@@ -3488,6 +3488,11 @@
         const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
         const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
 
+        const playerClear = Math.max(
+          playerRad + 65,
+          ((player.def && player.def.shieldRadius) || playerRad) + 55
+        );
+
         // 2a0. Allied Cruisers (0..1) heavy capital line anchor
         const allyCruisPresets = ['line_breaker', 'lance_command'];
         for (let i = 0; i < (allyFleet.cruiser_mk1 || 0); i++) {
@@ -3506,8 +3511,8 @@
             subsystems: pDef
               ? Object.assign({}, pDef.subsystems)
               : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' },
-            x: -baseX - (playerRad + 340),
-            y: i === 0 ? -240 : 240,
+            x: -baseX - (playerClear + 310),
+            y: i === 0 ? -(playerClear + 270) : (playerClear + 270),
             angle: 0,
             colors: allyColors
           });
@@ -3533,8 +3538,8 @@
             subsystems: pDef
               ? Object.assign({}, pDef.subsystems)
               : { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' },
-            x: -baseX - (playerRad + 260),
-            y: i === 0 ? 250 : -250,
+            x: -baseX - (playerClear + 210),
+            y: i === 0 ? (playerClear + 165) : -(playerClear + 165),
             angle: 0,
             colors: allyColors
           });
@@ -3542,7 +3547,7 @@
           this.world.ais.push(this._createAI(allyDest));
         }
 
-        // 2a. Allied Frigates (0..1) astern-center support
+        // 2a. Allied Frigates (0..1) staggered flank-astern support (off-axis so faster frigates never clip flagship stern)
         const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
         for (let i = 0; i < allyFleet.frigate_mk1; i++) {
           const pId = allyFrigPresets[i % allyFrigPresets.length];
@@ -3560,8 +3565,8 @@
             subsystems: pDef
               ? Object.assign({}, pDef.subsystems)
               : { reactor: 'balanced', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' },
-            x: -baseX - (playerRad + 220),
-            y: i === 0 ? 0 : (i % 2 === 1 ? -340 : 340),
+            x: -baseX - (playerClear + 175),
+            y: i === 0 ? -(playerClear + 120) : (i % 2 === 1 ? (playerClear + 120) : -(playerClear + 360)),
             angle: 0,
             colors: allyColors
           });
@@ -3571,8 +3576,8 @@
 
         // 2b. Allied Corvettes (0..2) flanking upper/lower mid-line
         const allyCorvPresets = ['escort_flak', 'lance_rotary'];
-        const allyCorvY = Math.max(245, playerRad + 165);
-        const allyCorvX = -baseX - Math.max(150, playerRad + 70);
+        const allyCorvY = Math.max(245, playerClear + 150);
+        const allyCorvX = -baseX - Math.max(120, playerClear * 0.45);
         for (let i = 0; i < allyFleet.corvette_mk1; i++) {
           const pId = allyCorvPresets[i % allyCorvPresets.length];
           const pDef = HB.Data.CORVETTE_PRESETS && HB.Data.CORVETTE_PRESETS[pId];
@@ -3619,8 +3624,8 @@
             subsystems: pDef
               ? Object.assign({}, pDef.subsystems)
               : { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' },
-            x: -baseX - 95 - tier * 110,
-            y: sideSign * (Math.max(195, playerRad + 140) + tier * 130),
+            x: -baseX - Math.max(95, playerClear * 0.3) - tier * 110,
+            y: sideSign * (Math.max(195, playerClear + 105) + tier * 130),
             angle: 0,
             colors: allyColors
           });
@@ -3647,12 +3652,12 @@
             subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
           }
         ];
-        const fLatBase = Math.max(150, playerRad + 112);
+        const fLatBase = Math.max(150, playerClear + 75);
         const allyFighterSlots = [
-          { x: -baseX - 30, y: -fLatBase },
-          { x: -baseX - 30, y: fLatBase },
-          { x: -baseX - 185, y: -(fLatBase + 160) },
-          { x: -baseX - 185, y: fLatBase + 160 }
+          { x: -baseX + Math.min(80, playerRad * 0.3), y: -fLatBase },
+          { x: -baseX + Math.min(80, playerRad * 0.3), y: fLatBase },
+          { x: -baseX - Math.max(145, playerClear * 0.5), y: -(fLatBase + 150) },
+          { x: -baseX - Math.max(145, playerClear * 0.5), y: fLatBase + 150 }
         ];
         for (let i = 0; i < allyFleet.fighter_mk1; i++) {
           const tpl = allyFighterTemplates[i % allyFighterTemplates.length];
@@ -3691,13 +3696,13 @@
         // 3a0. Enemy Cruisers (0..2) — Heavy Capital Line Anchor
         if (nEnemyCruis > 0) {
           const cruisX =
-            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 340 : 0);
+            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 460 : 0);
           const cruisPositions =
             nEnemyCruis === 1
               ? [{ x: cruisX, y: 0 }]
               : [
-                  { x: cruisX, y: -320 },
-                  { x: cruisX, y: 320 }
+                  { x: cruisX, y: -450 },
+                  { x: cruisX, y: 450 }
                 ];
           for (let i = 0; i < cruisPositions.length; i++) {
             const pos = cruisPositions[i];
@@ -10275,13 +10280,20 @@
       }
       this.camera.addShake(0.16);
 
-      // 1. Damage hostile ships inside 90m airburst radius (0.75x RESISTED Shield / 1.5x Hull)
+      // 1. Damage hostile ships inside airburst radius (Cruiser heavy flak shells are fused for ships/bombers, tighter vs tiny r=10 Fighters)
       for (let sIdx = 0; sIdx < ships.length; sIdx++) {
         const target = ships[sIdx];
         if (!target.alive || target.team === p.team) continue;
 
         const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const effR = splashR + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        const isCruiserVsFighter =
+          p.owner &&
+          p.owner.def &&
+          p.owner.def.shipClass === 'Cruiser' &&
+          target.def &&
+          target.def.shipClass === 'Fighter';
+        const effSplash = isCruiserVsFighter ? splashR * 0.48 : splashR;
+        const effR = effSplash + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
         if (d > effR) continue;
 
         const dx = target.body.x - p.x;
@@ -10892,6 +10904,18 @@
         ) {
           scaledDamage *= attacker.def.primaryDamageMult;
         }
+      }
+      if (
+        target &&
+        target.def &&
+        target.def.shipClass === 'Fighter' &&
+        attacker &&
+        attacker.def &&
+        typeof attacker.def.antiFighterDmgMult === 'number' &&
+        w &&
+        w.isSecondaryBank
+      ) {
+        scaledDamage *= attacker.def.antiFighterDmgMult;
       }
       const result = target.applyHit({
         x: hitX,

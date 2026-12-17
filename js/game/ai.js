@@ -522,12 +522,14 @@
 
       const baseRad =
         s.def.shipClass === 'Cruiser'
-          ? 420
-          : s.def.shipClass === 'Frigate'
-            ? 320
-            : s.def.shipClass === 'Corvette'
-              ? 280
-              : 250;
+          ? 280
+          : s.def.shipClass === 'Destroyer'
+            ? 210
+            : s.def.shipClass === 'Frigate'
+              ? 175
+              : s.def.shipClass === 'Corvette'
+                ? 145
+                : 120;
       const sideSign = slotIdx % 2 === 0 ? -1 : 1;
       const tier = Math.floor(slotIdx / 2);
       const fanOffset =
@@ -535,7 +537,8 @@
           ? Math.PI * 0.72 * this.orbitDir
           : sideSign * (Math.PI * 0.56 + tier * 0.42);
       const anchorAng = HB.Math.normalizeAngle(player.body.angle + fanOffset);
-      const radius = baseRad + tier * 42 + player.body.radius * 0.45;
+      const playerClear = Math.max(player.body.radius, (player.def && player.def.shieldRadius) || 0);
+      const radius = baseRad + tier * 52 + playerClear + s.body.radius;
       return {
         x: player.body.x + Math.cos(anchorAng) * radius,
         y: player.body.y + Math.sin(anchorAng) * radius
@@ -915,10 +918,10 @@
         count++;
       }
       const base = count > 0 ? sum / count : 460;
-      if (isCruiser) return HB.Math.clamp(base, 460, 610);
+      if (isCruiser) return HB.Math.clamp(base * 1.24, 620, 820);
       if (isDestroyer) return HB.Math.clamp(base, 380, 590);
-      if (isFrigate) return HB.Math.clamp(base, 380, 540);
-      return isCorvette ? Math.max(300, base) : base;
+      if (isFrigate) return HB.Math.clamp(base, 360, 520);
+      return isCorvette ? Math.max(280, base) : base;
     }
 
     /** Detect hostile armed Drift Mines obstructing the AI's flight path */
@@ -1859,14 +1862,15 @@
         const playerSpeed = followPlayer.body.getSpeed();
         const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
 
-        if (distToPlayer > 420 || distToAnchor > 200) {
+        const followClear = Math.max(followPlayer.body.radius, (followPlayer.def && followPlayer.def.shieldRadius) || 0) + s.body.radius;
+        if (distToPlayer > followClear + 320 || distToAnchor > 220) {
           desiredAngle = angleToAnchor;
-          thrust = distToAnchor > 230 ? 0.96 : Math.max(0.48, matchCruise);
-          if (distToPlayer > 560 && s.boostFuel > 45) boost = true;
+          thrust = distToAnchor > 240 ? 0.96 : Math.max(0.48, matchCruise);
+          if (distToPlayer > followClear + 460 && s.boostFuel > 45) boost = true;
         } else if (distTargetToPlayer <= 950 || distance <= 880) {
           this.state = 'DEFEND';
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
-          thrust = distToPlayer < 230 ? -0.18 : Math.max(0.24, matchCruise * 0.55);
+          thrust = distToPlayer < followClear + 115 ? -0.18 : Math.max(0.24, matchCruise * 0.55);
         } else {
           desiredAngle = distToAnchor > 105 ? angleToAnchor : followPlayer.body.angle;
           thrust = distToAnchor > 105 ? Math.max(0.4, matchCruise) : matchCruise;
@@ -1884,7 +1888,8 @@
             target.hasQuadShields &&
             (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
         );
-        const standoffPad = isCruiser ? 60 : 0;
+        const targetIsCruiser = Boolean(target && target.def && target.def.shipClass === 'Cruiser');
+        const standoffPad = isCruiser ? (targetIsCruiser ? 240 : 170) : targetIsCruiser ? 140 : 0;
         const standoffMin = (targetTurtling ? 380 : Math.max(380, preferredRange * 0.68)) + standoffPad;
         const standoffMax = (targetTurtling ? 520 : Math.max(540, preferredRange * 0.96)) + standoffPad;
 
@@ -1918,7 +1923,7 @@
 
         if (this.state === 'APPROACH') {
           const primaryRange =
-            (activeBroadSlot && activeBroadSlot.def && activeBroadSlot.def.range) || (isCruiser ? 1050 : 950);
+            (activeBroadSlot && activeBroadSlot.def && activeBroadSlot.def.range) || (isCruiser ? 1240 : 950);
           if (activeBroadReady && distance <= primaryRange * 0.94 && distance > standoffMax) {
             // Closing broadside tack: keep advancing at full thrust while unmasking loaded broadside against kiters!
             desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.92);
