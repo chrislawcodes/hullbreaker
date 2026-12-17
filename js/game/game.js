@@ -3369,8 +3369,8 @@
             : this.convoyHull === 'corvette_mk1'
               ? 0.58
               : this.convoyHull === 'bomber_mk1'
-                ? 0.78
-                : 0.90;
+                ? 0.84
+                : 1.00;
       } else if (this.gameMode === 'siege') {
         this.world.matchupMode = `siege_${this.siegeSide}`;
         player = this._initSiegeMission(playerColors, allyColors, enemyColors);
@@ -3385,8 +3385,8 @@
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.52
                     : this.playerShipClass === 'bomber_mk1'
-                      ? 0.72
-                      : 0.85
+                      ? 0.78
+                      : 0.95
             : this.playerShipClass === 'cruiser_mk1'
               ? 0.20
               : this.playerShipClass === 'destroyer_mk1'
@@ -3396,8 +3396,8 @@
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.58
                     : this.playerShipClass === 'bomber_mk1'
-                      ? 0.78
-                      : 0.90;
+                      ? 0.84
+                      : 1.02;
       } else if (this.gameMode === 'survival') {
         this.world.matchupMode = `survival_${this.survivalMode}`;
         player = this._initSurvivalMission(playerColors, allyColors, enemyColors);
@@ -3412,8 +3412,8 @@
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.52
                     : this.playerShipClass === 'bomber_mk1'
-                      ? 0.72
-                      : 0.85
+                      ? 0.78
+                      : 0.95
             : this.playerShipClass === 'cruiser_mk1'
               ? 0.20
               : this.playerShipClass === 'destroyer_mk1'
@@ -3423,8 +3423,8 @@
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.58
                     : this.playerShipClass === 'bomber_mk1'
-                      ? 0.78
-                      : 0.92;
+                      ? 0.84
+                      : 1.02;
       } else {
         const playerClass = normalizeShipClassId(this.playerShipClass);
         const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
@@ -3445,8 +3445,8 @@
                 : playerClass === 'corvette_mk1'
                   ? 0.58
                   : playerClass === 'bomber_mk1'
-                    ? 0.78
-                    : 0.90;
+                    ? 0.85
+                    : 1.05;
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
@@ -4068,8 +4068,8 @@
                   : playerClass === 'corvette_mk1'
                     ? 0.52
                     : playerClass === 'bomber_mk1'
-                      ? 0.72
-                      : 0.85;
+                      ? 0.78
+                      : 0.95;
         } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
           this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
             spawnZones
