@@ -3731,17 +3731,17 @@
       ctx.translate(m.x, m.y);
       const cls = ship && ship.def && ship.def.shipClass;
       const turretScale = isBaseStyle
-        ? 1.25
+        ? 2.2
         : cls === 'Cruiser'
-          ? 2.05
+          ? 3.85
           : cls === 'Destroyer'
-            ? 1.48
+            ? 2.55
             : cls === 'Frigate'
-              ? 1.24
+              ? 1.98
               : cls === 'Corvette'
-                ? 1.18
+                ? 1.62
                 : cls === 'Bomber'
-                  ? 1.0
+                  ? 1.08
                   : cls === 'Fighter'
                     ? 1.0
                     : 1.0;

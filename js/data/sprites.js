@@ -64,13 +64,13 @@
 
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
   const HULL_DRAW_SIZE = {
-    fighter_mk1: 82,       // radius 22 -> crisp full-size hero dogfighter (1.0x baseline anchor)
-    bomber_mk1: 114,       // radius 32 -> 1.39x Fighter heavy armored strike bomber
-    corvette_mk1: 205,     // radius 68 -> 2.50x Fighter agile escort warship
-    frigate_mk1: 390,      // radius 130 -> 4.76x Fighter line frigate
-    cruiser_mk1: 900,      // radius 295 -> 11.0x Fighter (120x area!) colossal capital battleship
-    freighter_mk1: 290,    // radius 96 -> industrial bulk convoy freighter
-    orbital_base_mk1: 860  // radius 300-380 -> monumental Aravel Union Orbital Defense Platform
+    fighter_mk1: 82,        // radius 22 -> normal full-size hero dogfighter (1.0x anchor)
+    bomber_mk1: 124,        // radius 35 -> 1.51x Fighter heavy armored strike bomber
+    corvette_mk1: 280,      // radius 92 -> 3.41x Fighter agile escort warship
+    frigate_mk1: 640,       // radius 212 -> 7.80x Fighter line frigate
+    cruiser_mk1: 1800,      // radius 590 -> 22.0x Fighter (482x area!) colossal capital battleship
+    freighter_mk1: 440,     // radius 146 -> massive bulk convoy freighter
+    orbital_base_mk1: 1720  // radius 520-680 -> monumental Aravel Union Orbital Defense Fortress
   };
 
   const images = {};

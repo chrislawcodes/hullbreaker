@@ -608,69 +608,69 @@
     if (hullId === 'fighter_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 128, h / 110);
+        scale = Math.min(w / 136, h / 118);
       } else if (mode === 'mission') {
         cy = h * 0.55;
-        scale = Math.min(w / 122, h / 100);
+        scale = Math.min(w / 130, h / 108);
       } else {
         cy = h * 0.58;
-        scale = Math.min(w / 118, h / 104);
+        scale = Math.min(w / 126, h / 112);
       }
     } else if (hullId === 'bomber_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 168, h / 146);
+        scale = Math.min(w / 188, h / 164);
       } else if (mode === 'mission') {
         cy = h * 0.55;
-        scale = Math.min(w / 156, h / 132);
+        scale = Math.min(w / 176, h / 148);
       } else {
         cy = h * 0.56;
-        scale = Math.min(w / 152, h / 136);
+        scale = Math.min(w / 170, h / 152);
       }
     } else if (hullId === 'cruiser_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.565;
-        scale = Math.min(w / 1255, h / 1165);
+        scale = Math.min(w / 2510, h / 2330);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 1040, h / 890);
+        scale = Math.min(w / 2080, h / 1780);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 1190, h / 1060);
+        scale = Math.min(w / 2380, h / 2120);
       }
     } else if (hullId === 'destroyer_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 720, h / 645);
+        scale = Math.min(w / 1280, h / 1145);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 608, h / 518);
+        scale = Math.min(w / 1080, h / 920);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 705, h / 622);
+        scale = Math.min(w / 1250, h / 1105);
       }
     } else if (hullId === 'frigate_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 555, h / 500);
+        scale = Math.min(w / 910, h / 820);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 460, h / 408);
+        scale = Math.min(w / 755, h / 670);
       } else {
         cy = h * 0.55;
-        scale = Math.min(w / 542, h / 482);
+        scale = Math.min(w / 890, h / 790);
       }
     } else {
       // corvette_mk1
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 332, h / 292);
+        scale = Math.min(w / 452, h / 398);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 280, h / 240);
+        scale = Math.min(w / 382, h / 328);
       } else {
         cy = h * 0.53;
-        scale = Math.min(w / 308, h / 276);
+        scale = Math.min(w / 420, h / 376);
       }
     }
 

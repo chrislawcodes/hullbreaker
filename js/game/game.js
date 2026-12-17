@@ -3365,9 +3365,9 @@
         player = this._initConvoyMission(playerColors, allyColors, enemyColors);
         defaultZoom =
           this.convoyHull === 'frigate_mk1'
-            ? 0.38
+            ? 0.26
             : this.convoyHull === 'corvette_mk1'
-              ? 0.58
+              ? 0.48
               : this.convoyHull === 'bomber_mk1'
                 ? 0.84
                 : 1.00;
@@ -3377,24 +3377,24 @@
         defaultZoom =
           this.arenaMode === 'planet'
             ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.18
+              ? 0.105
               : this.playerShipClass === 'destroyer_mk1'
-                ? 0.27
+                ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.34
+                  ? 0.23
                   : this.playerShipClass === 'corvette_mk1'
-                    ? 0.52
+                    ? 0.43
                     : this.playerShipClass === 'bomber_mk1'
                       ? 0.78
                       : 0.95
             : this.playerShipClass === 'cruiser_mk1'
-              ? 0.20
+              ? 0.12
               : this.playerShipClass === 'destroyer_mk1'
-                ? 0.30
+                ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.38
+                  ? 0.26
                   : this.playerShipClass === 'corvette_mk1'
-                    ? 0.58
+                    ? 0.48
                     : this.playerShipClass === 'bomber_mk1'
                       ? 0.84
                       : 1.02;
@@ -3404,24 +3404,24 @@
         defaultZoom =
           this.arenaMode === 'planet'
             ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.18
+              ? 0.105
               : this.playerShipClass === 'destroyer_mk1'
-                ? 0.27
+                ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.34
+                  ? 0.23
                   : this.playerShipClass === 'corvette_mk1'
-                    ? 0.52
+                    ? 0.43
                     : this.playerShipClass === 'bomber_mk1'
                       ? 0.78
                       : 0.95
             : this.playerShipClass === 'cruiser_mk1'
-              ? 0.20
+              ? 0.12
               : this.playerShipClass === 'destroyer_mk1'
-                ? 0.30
+                ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.38
+                  ? 0.26
                   : this.playerShipClass === 'corvette_mk1'
-                    ? 0.58
+                    ? 0.48
                     : this.playerShipClass === 'bomber_mk1'
                       ? 0.84
                       : 1.02;
@@ -3437,13 +3437,13 @@
 
         defaultZoom =
           playerClass === 'cruiser_mk1'
-            ? 0.20
+            ? 0.12
             : playerClass === 'destroyer_mk1'
-              ? 0.30
+              ? 0.19
               : playerClass === 'frigate_mk1'
-                ? 0.38
+                ? 0.26
                 : playerClass === 'corvette_mk1'
-                  ? 0.58
+                  ? 0.48
                   : playerClass === 'bomber_mk1'
                     ? 0.85
                     : 1.05;
@@ -3478,7 +3478,7 @@
 
         // Tactical lead-up:
         // - Campaign missions start enemies on PATROL ~11.2km out for a 20s+ tactical approach + arrival story beat
-        // - Skirmish sandbox uses ~11-13s head-on max-thrust closing time
+        // - Skirmish sandbox uses ~12-16s head-on max-thrust closing time scaled cleanly for 1800px Cruisers
         const closingSpeed =
           ((playerDef && playerDef.maxCruiseSpeed) || 350) +
           ((enemyPrimaryDef && enemyPrimaryDef.maxCruiseSpeed) || 350);
@@ -3486,9 +3486,9 @@
           ? Math.round(HB.Math.clamp(closingSpeed * 7.8 + 750, 3200, 5600))
           : Math.round(
               HB.Math.clamp(
-                closingSpeed * 6.0 + (hasAnyCruiser ? 750 : hasAnyDestroyer ? 520 : 350),
+                closingSpeed * 6.0 + (hasAnyCruiser ? 2200 : hasAnyDestroyer ? 1150 : hasAnyFrigate ? 750 : 350),
                 2400,
-                4450
+                5200
               )
             );
 
@@ -3728,13 +3728,13 @@
         // 3a0. Enemy Cruisers (0..2) — Heavy Capital Line Anchor
         if (nEnemyCruis > 0) {
           const cruisX =
-            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 640 : 0);
+            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 1150 : 0);
           const cruisPositions =
             nEnemyCruis === 1
               ? [{ x: cruisX, y: 0 }]
               : [
-                  { x: cruisX, y: -560 },
-                  { x: cruisX, y: 560 }
+                  { x: cruisX, y: -1020 },
+                  { x: cruisX, y: 1020 }
                 ];
           for (let i = 0; i < cruisPositions.length; i++) {
             const pos = cruisPositions[i];
@@ -3763,13 +3763,13 @@
         // 3a1. Enemy Destroyers (0..2) — Twin-Prow Stealth Hunters
         if (nEnemyDest > 0) {
           const destX =
-            baseX + (nEnemyCruis > 0 ? -180 : nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 240 : 0);
+            baseX + (nEnemyCruis > 0 ? -360 : nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 440 : 0);
           const destPositions =
             nEnemyDest === 1
               ? [{ x: destX, y: 0 }]
               : [
-                  { x: destX, y: -340 },
-                  { x: destX, y: 340 }
+                  { x: destX, y: -620 },
+                  { x: destX, y: 620 }
                 ];
           for (let i = 0; i < destPositions.length; i++) {
             const pos = destPositions[i];
@@ -4060,13 +4060,13 @@
           // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
           defaultZoom =
             playerClass === 'cruiser_mk1'
-              ? 0.18
+              ? 0.105
               : playerClass === 'destroyer_mk1'
-                ? 0.27
+                ? 0.17
                 : playerClass === 'frigate_mk1'
-                  ? 0.34
+                  ? 0.23
                   : playerClass === 'corvette_mk1'
-                    ? 0.52
+                    ? 0.43
                     : playerClass === 'bomber_mk1'
                       ? 0.78
                       : 0.95;
@@ -8780,11 +8780,11 @@
           const aimAngle = slot.worldAimAngle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
-          const secRangeMult =
-            slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryRangeMult
-              ? ship.def.secondaryRangeMult
-              : 1.0;
-          const maxDist = (w.range || 460) * secRangeMult;
+          const beamRangeMult =
+            slot.controlGroup === 'secondary_bank'
+              ? (ship.def && ship.def.secondaryRangeMult) || 1.0
+              : (ship.def && ship.def.primaryRangeMult) || 1.0;
+          const maxDist = (w.range || 460) * beamRangeMult;
 
           let bestDist = maxDist;
           let hitTarget = null;
@@ -9127,7 +9127,8 @@
           const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
-          const maxDist = w.range || 1400;
+          const lanceRangeMult = (ship.def && ship.def.primaryRangeMult) || 1.0;
+          const maxDist = (w.range || 1400) * lanceRangeMult;
 
           let bestDist = maxDist;
           let hitTarget = null;

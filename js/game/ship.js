@@ -2087,12 +2087,12 @@
       const fireAngle = baseAngle + spread;
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
-      const secRangeMult =
-        slot.controlGroup === 'secondary_bank' && this.def && this.def.secondaryRangeMult
-          ? this.def.secondaryRangeMult
-          : 1.0;
-      const effMaxRange = Math.round((weaponDef.range || 680) * secRangeMult);
-      let maxRangeOverride = secRangeMult !== 1.0 ? effMaxRange : undefined;
+      const rangeMult =
+        slot.controlGroup === 'secondary_bank'
+          ? (this.def && this.def.secondaryRangeMult) || 1.0
+          : (this.def && this.def.primaryRangeMult) || 1.0;
+      const effMaxRange = Math.round((weaponDef.range || 680) * rangeMult);
+      let maxRangeOverride = rangeMult !== 1.0 ? effMaxRange : undefined;
       if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
         let aimDist =
           typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist)
@@ -2109,7 +2109,7 @@
             aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
           }
         }
-        const minDet = Math.round((weaponDef.minDetonateRange || 160) * secRangeMult);
+        const minDet = Math.round((weaponDef.minDetonateRange || 160) * rangeMult);
         maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 

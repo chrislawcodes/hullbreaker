@@ -918,10 +918,10 @@
         count++;
       }
       const base = count > 0 ? sum / count : 460;
-      if (isCruiser) return HB.Math.clamp(base * 1.45, 760, 1020);
-      if (isDestroyer) return HB.Math.clamp(base * 1.12, 460, 680);
-      if (isFrigate) return HB.Math.clamp(base * 1.08, 420, 600);
-      return isCorvette ? Math.max(320, base) : base;
+      if (isCruiser) return HB.Math.clamp(base * 2.25, 1380, 1850);
+      if (isDestroyer) return HB.Math.clamp(base * 1.55, 760, 1120);
+      if (isFrigate) return HB.Math.clamp(base * 1.38, 620, 920);
+      return isCorvette ? Math.max(410, base) : base;
     }
 
     /** Detect hostile armed Drift Mines obstructing the AI's flight path */
@@ -1889,9 +1889,15 @@
             (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
         );
         const targetIsCruiser = Boolean(target && target.def && target.def.shipClass === 'Cruiser');
-        const standoffPad = isCruiser ? (targetIsCruiser ? 440 : 280) : targetIsCruiser ? 220 : 0;
-        const standoffMin = (targetTurtling ? 400 : Math.max(400, preferredRange * 0.68)) + standoffPad;
-        const standoffMax = (targetTurtling ? 560 : Math.max(580, preferredRange * 0.96)) + standoffPad;
+        const targetShd = (target && target.def && (target.def.shieldRadius || target.body.radius)) || 40;
+        const ownShd = (s.def && (s.def.shieldRadius || s.body.radius)) || 40;
+        const standoffPad = isCruiser
+          ? Math.max(460, ownShd + targetShd * 0.72)
+          : targetIsCruiser
+            ? targetShd + ownShd * 0.5
+            : Math.max(0, (ownShd + targetShd) * 0.45);
+        const standoffMin = (targetTurtling ? 420 : Math.max(420, preferredRange * 0.68)) + standoffPad;
+        const standoffMax = (targetTurtling ? 620 : Math.max(620, preferredRange * 0.96)) + standoffPad;
 
         // Relative velocity along target line-of-sight (+ closing, - drifting outward)
         const rvx = s.body.vx - (target.body.vx || 0);
