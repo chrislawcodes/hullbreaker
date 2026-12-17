@@ -93,9 +93,23 @@
     }
 
     spawnCallout(x, y, text, color, scale) {
+      let spawnY = y - 16;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        let overlaps = false;
+        for (let i = 0; i < this.callouts.length; i++) {
+          const c = this.callouts[i];
+          if (c.maxLife - c.life > 0.42) continue;
+          if (Math.abs(c.x - x) < 110 && Math.abs(c.y - spawnY) < 22) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (!overlaps) break;
+        spawnY -= 22;
+      }
       this.callouts.push({
         x: x + HB.Math.randRange(-10, 10),
-        y: y - 16,
+        y: spawnY,
         vy: -38,
         text,
         color: color || '#e7eef7',

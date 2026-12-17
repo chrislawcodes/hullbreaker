@@ -1860,19 +1860,58 @@
         let drawnUnifiedProwCone = false;
 
         for (let wi = 0; wi < ship.weapons.length; wi++) {
-          const sl = ship.weapons[wi];
-          if (!sl || sl.controlGroup !== 'primary') continue;
+          const rawSl = ship.weapons[wi];
+          if (!rawSl || rawSl.controlGroup !== 'primary') continue;
+          const rawM = rawSl.mount;
+          const rawW = rawSl.def;
+          if (!rawM || !rawW) continue;
+
+          // Paired spinal prow mounts share an identical forward cone when mirrored with the same weapon
+          const isPairedProw = Boolean(rawM.mountStyle === 'prow_heavy' && rawM.pairId);
+          const pairSlot = isPairedProw
+            ? ship.weapons.find((s2) => s2 && s2 !== rawSl && s2.mount && s2.mount.id === rawM.pairId)
+            : null;
+          const isSamePairedProw = Boolean(
+            isPairedProw && pairSlot && pairSlot.def && pairSlot.def.id === rawW.id
+          );
+          if (isSamePairedProw && drawnUnifiedProwCone) continue;
+          if (isSamePairedProw) drawnUnifiedProwCone = true;
+
+          // Pick the representative active slot for a unified paired prow so one knocked/fried tube
+          // never masks the other online tube as OFFLINE or FRIED
+          let sl = rawSl;
+          let unifiedReboot = rawSl.rebootProgress || 0;
+          let unifiedIonFried = rawSl.ionFriedTimer || 0;
+          if (isSamePairedProw && pairSlot) {
+            const aOff = Boolean(rawSl.offline);
+            const bOff = Boolean(pairSlot.offline);
+            if (aOff && bOff) {
+              unifiedReboot = Math.max(rawSl.rebootProgress || 0, pairSlot.rebootProgress || 0);
+            } else if (aOff && !bOff) {
+              sl = pairSlot;
+            } else if (!aOff && bOff) {
+              sl = rawSl;
+            } else {
+              const aFried = (rawSl.ionFriedTimer || 0) > 0.05;
+              const bFried = (pairSlot.ionFriedTimer || 0) > 0.05;
+              if (aFried && bFried) {
+                unifiedIonFried = Math.min(rawSl.ionFriedTimer || 0, pairSlot.ionFriedTimer || 0);
+              } else if (aFried && !bFried) {
+                sl = pairSlot;
+              } else if (!aFried && bFried) {
+                sl = rawSl;
+              } else if ((pairSlot.cooldownTimer || 0) < (rawSl.cooldownTimer || 0)) {
+                sl = pairSlot;
+              }
+            }
+          }
+
           const m = sl.mount;
           const w = sl.def;
           if (!m || !w) continue;
 
-          // Paired spinal prow mounts share an identical forward cone — draw one crisp centered cone
-          const isPairedProw = Boolean(m.mountStyle === 'prow_heavy' && m.pairId);
-          if (isPairedProw && drawnUnifiedProwCone) continue;
-          if (isPairedProw) drawnUnifiedProwCone = true;
-
           const mx = m.x || 0;
-          const my = isPairedProw ? 0 : m.y || 0;
+          const my = isSamePairedProw ? 0 : m.y || 0;
           const arcCenter = m.arcCenter || 0;
           const halfArc = (m.arcWidth || 68 * HB.Math.DEG_TO_RAD) * 0.5;
           const coneRange = Math.max(220, w.range || 1000);
@@ -1892,8 +1931,14 @@
           const qa0 = qb.a0;
           const qa1 = qb.a1;
           const qCenter = (qa0 + qa1) * 0.5;
-          const drawTimingOnThisSlot = !drawnQuadTiming[quadKey];
-          drawnQuadTiming[quadKey] = true;
+          const otherUnmirroredOnline = Boolean(
+            isPairedProw && !isSamePairedProw && pairSlot && !pairSlot.offline && (pairSlot.ionFriedTimer || 0) <= 0.05
+          );
+          const deferTimingToOnlinePair = Boolean(
+            otherUnmirroredOnline && (sl.offline || (sl.ionFriedTimer || 0) > 0.05)
+          );
+          const drawTimingOnThisSlot = !drawnQuadTiming[quadKey] && !deferTimingToOnlinePair;
+          if (drawTimingOnThisSlot) drawnQuadTiming[quadKey] = true;
 
           let hovered = false;
           if (hasAim) {
@@ -1934,7 +1979,7 @@
               ctx.arc(0, 0, timingRingR, qa0, qa1);
               ctx.stroke();
 
-              const rb = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+              const rb = HB.Math.clamp(isSamePairedProw ? unifiedReboot : sl.rebootProgress || 0, 0, 1);
               if (rb > 0.01) {
                 const span = (qa1 - qa0) * rb;
                 ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
@@ -1943,6 +1988,46 @@
                 ctx.arc(0, 0, timingRingR, qCenter - span * 0.5, qCenter + span * 0.5);
                 ctx.stroke();
               }
+              ctx.restore();
+            }
+            continue;
+          }
+
+          const ionFriedRem = isSamePairedProw ? unifiedIonFried : sl.ionFriedTimer || 0;
+          if (ionFriedRem > 0.05) {
+            // Temporarily disabled by Capital Ion / Ion hit — dashed violet cone & shrinking countdown rim
+            const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+            const pulse = 0.5 + 0.5 * Math.sin(nowSec * 9.5);
+            const outlineAlpha = 0.34 + pulse * 0.24;
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.setLineDash([7 * dashScale, 7 * dashScale]);
+            ctx.strokeStyle = `rgba(192, 132, 252, ${outlineAlpha.toFixed(3)})`;
+            ctx.lineWidth = 1.45 * lwScale;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
+            ctx.lineTo(Math.cos(a0) * coneRange, Math.sin(a0) * coneRange);
+            ctx.arc(0, 0, coneRange, a0, a1);
+            ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+            ctx.stroke();
+            ctx.restore();
+
+            if (drawTimingOnThisSlot) {
+              ctx.save();
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = 'rgba(139, 92, 246, 0.28)';
+              ctx.lineWidth = 1.8 * lwScale;
+              ctx.beginPath();
+              ctx.arc(0, 0, timingRingR, qa0, qa1);
+              ctx.stroke();
+
+              const friedFrac = HB.Math.clamp(ionFriedRem / 6.0, 0.05, 1);
+              const span = (qa1 - qa0) * friedFrac;
+              ctx.strokeStyle = 'rgba(216, 180, 254, 0.92)';
+              ctx.lineWidth = 2.6 * lwScale;
+              ctx.beginPath();
+              ctx.arc(0, 0, timingRingR, qCenter - span * 0.5, qCenter + span * 0.5);
+              ctx.stroke();
               ctx.restore();
             }
             continue;

@@ -859,15 +859,6 @@
         y: this.body.y,
         radius: this.body.radius
       });
-      if (effects && typeof effects.spawnCloakRipple === 'function') {
-        effects.spawnCloakRipple(this.body.x, this.body.y, this.body.radius * 1.15, true);
-      }
-      if (audio && typeof audio.playCloakToggle === 'function') {
-        audio.playCloakToggle(true, this.body.x, this.body.y, camera);
-      }
-      if (this.isPlayer && effects && typeof effects.spawnCallout === 'function') {
-        effects.spawnCallout(this.body.x, this.body.y - this.body.radius - 18, 'CLOAK ENGAGED', '#c4b5fd', 0.95);
-      }
       if (HB.activeTelemetry) {
         HB.activeTelemetry.recordCloakEvent(this, 'ENGAGE');
       }
@@ -877,15 +868,16 @@
     breakCloak(reason, effects, audio, camera) {
       if (!this.cloaked) return false;
       const elapsedStealth = (this.cloakMaxDuration || 6.5) - (this.cloakTimer || 0);
+      const earnedAmbush = reason === 'AMBUSH' && elapsedStealth >= 1.0;
       this.cloaked = false;
       this.cloakTimer = 0;
-      if (reason === 'AMBUSH' && elapsedStealth >= 1.0) {
+      if (earnedAmbush) {
         this.cloakAmbushTimer = 1.05;
       }
       if (HB.activeTelemetry) {
         HB.activeTelemetry.recordCloakEvent(
           this,
-          reason === 'AMBUSH' && elapsedStealth >= 1.0 ? 'AMBUSH' : reason || 'MANUAL'
+          earnedAmbush ? 'AMBUSH' : reason || 'MANUAL'
         );
       }
       const slot = this.getCloakSlot();
@@ -901,33 +893,12 @@
       this.pendingCloakEvents.push({
         type: 'decloak',
         reason: reason || 'MANUAL',
+        ambushArmed: earnedAmbush,
+        shieldDelay: this.cloakShieldLockTimer,
         x: this.body.x,
         y: this.body.y,
         radius: this.body.radius
       });
-      if (effects && typeof effects.spawnCloakRipple === 'function') {
-        effects.spawnCloakRipple(this.body.x, this.body.y, this.body.radius * 1.15, false);
-      }
-      if (audio && typeof audio.playCloakToggle === 'function') {
-        audio.playCloakToggle(false, this.body.x, this.body.y, camera);
-      }
-      if (this.isPlayer && effects && typeof effects.spawnCallout === 'function') {
-        const msg =
-          reason === 'AMBUSH'
-            ? 'AMBUSH STRIKE · +40% DMG!'
-            : reason === 'ECM'
-              ? 'ECM EXPOSED! · SHD 1.5s'
-              : reason === 'HIT'
-                ? 'CLOAK DISRUPTED!'
-                : 'DECLOAKED';
-        effects.spawnCallout(
-          this.body.x,
-          this.body.y - this.body.radius - 18,
-          msg,
-          reason === 'AMBUSH' ? '#fbbf24' : '#f472b6',
-          1.05
-        );
-      }
       return true;
     }
 

@@ -591,6 +591,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   margin-bottom: 3px;
 }
 
@@ -10559,6 +10560,138 @@ body {
     padding: 3px 7px;
   }
 }
+
+/* --- v0.16.5 Fleet-Wide UX Polish (Fighter, Frigate, Destroyer, Cruiser) --- */
+#corvette-refit-panel .blueprint-legend .leg-lmb {
+  color: #fde047;
+}
+
+.meter-label-row .meter-label {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.enemy-skill-badge {
+  white-space: nowrap;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  padding: 2px 5px;
+}
+
+#subsystems-fit-tag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mirror-toggle.mirror-inactive {
+  opacity: 0.54;
+}
+
+.weapon-split-label.is-asymmetric {
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weapon-split-label.is-ion-fried {
+  color: #d8b4fe;
+}
+
+.weapon-split-fill.is-ion-fried,
+.weapon-slot.slot-arc-silent .weapon-cd-fill.is-ion-fried,
+.weapon-slot.is-ion-fried .weapon-cd-fill {
+  background: linear-gradient(90deg, #7c3aed, #c084fc);
+}
+
+.weapon-slot.is-ion-fried {
+  border-color: rgba(192, 132, 252, 0.78);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.28);
+}
+
+.weapon-slot.is-ion-fried .weapon-cost {
+  color: #e9d5ff;
+}
+
+.weapon-slot.active-tractor {
+  border-color: rgba(52, 211, 153, 0.88);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.28);
+}
+
+.weapon-slot.active-tractor .weapon-cost {
+  color: #6ee7b7;
+}
+
+.weapon-slot.active-tractor .weapon-cd-fill {
+  background: linear-gradient(90deg, #059669, #34d399, #a7f3d0);
+}
+
+.weapon-slot.active-decoy {
+  border-color: rgba(56, 189, 248, 0.88);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+}
+
+.weapon-slot.active-decoy .weapon-cost {
+  color: #7dd3fc;
+}
+
+.weapon-slot.active-decoy .weapon-cd-fill {
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd);
+}
+
+.sys-chip.active-cloak-warmup {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.sys-chip.active-cloak-warmup .sys-state {
+  color: #fde68a;
+}
+
+@media (min-width: 900px) {
+  .fleet-stepper-list.compact-steppers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+  }
+
+  .fleet-stepper-list.compact-steppers .fleet-stepper-row {
+    padding: 3px 6px;
+    min-height: 27px;
+  }
+
+  .fleet-stepper-list.compact-steppers .stepper-name {
+    font-size: 11px;
+  }
+
+  .fleet-stepper-list.compact-steppers .stepper-cap {
+    font-size: 9px;
+  }
+}
+
+@media (max-height: 760px) {
+  .inspector-weapon-list.secbank-fullwidth .picker-list {
+    gap: 4px;
+  }
+
+  .inspector-weapon-list.secbank-fullwidth .picker-option {
+    padding: 4.5px 8px;
+    gap: 2px;
+  }
+
+  .weapon-detail-footer {
+    padding: 6px 10px;
+    gap: 3px;
+  }
+
+  .weapon-detail-footer .detail-desc-line {
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+}
+
 
 
 

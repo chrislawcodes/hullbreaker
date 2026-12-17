@@ -196,24 +196,37 @@
   };
 
   const ENEMY_BUILD_PRESETS = {
-    skirmisher: {
+    dogfighter: {
       weapons: ['plasma_cannon', 'dumbfire_rocket'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
-    brawler: {
-      weapons: ['energy_orb', 'drift_mine'],
-      subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
+    swarm_striker: {
+      weapons: ['plasma_cannon', 'swarm_missile'],
+      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
-    knife_fighter: {
-      weapons: ['plasma_cannon', 'dumbfire_rocket'],
+    close_brawler: {
+      weapons: ['energy_orb', 'drift_mine'],
+      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
+    },
+    shield_hunter: {
+      weapons: ['ballistic_stream', 'swarm_missile'],
+      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
+    },
+    ion_disruptor: {
+      weapons: ['ion_blaster', 'dumbfire_rocket'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
+    },
+    // Back-compat aliases for legacy preset keys
+    skirmisher: {
+      weapons: ['plasma_cannon', 'dumbfire_rocket'],
+      subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     zoner: {
       weapons: ['energy_orb', 'drift_mine'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'light' }
     },
     sweeper: {
-      weapons: ['plasma_cannon', 'ballistic_stream'],
+      weapons: ['ballistic_stream', 'swarm_missile'],
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'standard' }
     },
     flanker: {
@@ -1067,6 +1080,27 @@
           }
           this.bomberMounts = outB;
         }
+        const matchPresetId = (presetsMap, mountsObj) => {
+          if (!presetsMap || !mountsObj) return 'custom';
+          const pKeys = Object.keys(presetsMap);
+          const mKeys = Object.keys(mountsObj);
+          for (let pi = 0; pi < pKeys.length; pi++) {
+            const p = presetsMap[pKeys[pi]];
+            if (!p || !p.mounts) continue;
+            let exact = true;
+            for (let mi = 0; mi < mKeys.length; mi++) {
+              const mk = mKeys[mi];
+              const a = mountsObj[mk];
+              const b = p.mounts[mk];
+              if (!a || !b || a.weaponId !== b.weaponId || a.group !== b.group) {
+                exact = false;
+                break;
+              }
+            }
+            if (exact) return p.id;
+          }
+          return 'custom';
+        };
         if (f.defaultLoadouts.corvette_mk1) {
           const outC = {};
           const keys = Object.keys(f.defaultLoadouts.corvette_mk1);
@@ -1076,6 +1110,7 @@
             outC[k] = { weaponId: entry.weapon, group: entry.group };
           }
           this.corvetteMounts = outC;
+          this.corvettePreset = matchPresetId(HB.Data && HB.Data.CORVETTE_PRESETS, outC);
         }
         if (f.defaultLoadouts.frigate_mk1) {
           const outF = {};
@@ -1086,6 +1121,7 @@
             outF[k] = { weaponId: entry.weapon, group: entry.group };
           }
           this.frigateMounts = outF;
+          this.frigatePreset = matchPresetId(HB.Data && HB.Data.FRIGATE_PRESETS, outF);
         }
         if (f.defaultLoadouts.destroyer_mk1) {
           const outD = {};
@@ -1096,6 +1132,7 @@
             outD[k] = { weaponId: entry.weapon, group: entry.group };
           }
           this.destroyerMounts = outD;
+          this.destroyerPreset = matchPresetId(HB.Data && HB.Data.DESTROYER_PRESETS, outD);
         }
         if (f.defaultLoadouts.cruiser_mk1) {
           const outCr = {};
@@ -1106,6 +1143,7 @@
             outCr[k] = { weaponId: entry.weapon, group: entry.group };
           }
           this.cruiserMounts = outCr;
+          this.cruiserPreset = matchPresetId(HB.Data && HB.Data.CRUISER_PRESETS, outCr);
         }
       }
     }
@@ -10015,25 +10053,28 @@
               const showCallout =
                 ship.isPlayer || !engaged || (ship.cloakRevealTimer || 0) > 0;
               if (showCallout) {
+                const delayStr = ev.shieldDelay ? `${Number(ev.shieldDelay).toFixed(ev.shieldDelay < 1 ? 2 : 1)}s` : '0.65s';
                 const label = engaged
                   ? 'CLOAK ENGAGED'
                   : ev.reason === 'AMBUSH'
-                    ? 'AMBUSH DECLOAK!'
+                    ? ev.ambushArmed
+                      ? 'AMBUSH STRIKE · +40% DMG!'
+                      : 'AMBUSH DECLOAK!'
                     : ev.reason === 'ECM'
-                      ? 'ECM EXPOSED!'
+                      ? `ECM EXPOSED! · SHD ${delayStr}`
                       : ev.reason === 'HIT'
-                        ? 'CLOAK DISRUPTED!'
-                        : 'DECLOAKED · SHD 1.5s';
+                        ? `CLOAK DISRUPTED! · SHD ${delayStr}`
+                        : `DECLOAKED · SHD ${delayStr}`;
                 const col = engaged
                   ? '#c4b5fd'
                   : ev.reason === 'AMBUSH'
                     ? '#fde047'
                     : ev.reason === 'ECM' || ev.reason === 'HIT'
-                      ? '#38bdf8'
+                      ? '#f472b6'
                       : '#a78bfa';
                 this.effects.spawnCallout(
                   ev.x,
-                  ev.y - (ship.body.radius || 64) - 22,
+                  ev.y - (ship.body.radius || 64) - 20,
                   label,
                   col,
                   1.05

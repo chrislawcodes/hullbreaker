@@ -1310,7 +1310,7 @@
       id: 'swarm_striker',
       label: 'SWARM STRIKER',
       role: 'Flanker',
-      summary: 'Plasma Pulse (LMB) · 4x Swarm Missiles (RMB Homing) · High-speed flanker',
+      summary: 'Plasma Pulse (LMB) · 4x Swarm Missiles (RMB Homing) · Homing flanker & pursuer',
       primary: 'plasma_cannon',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
@@ -1319,7 +1319,7 @@
       id: 'close_brawler',
       label: 'MINE TRAPPER',
       role: 'Area Denial',
-      summary: 'Energy Orb (LMB Heavy) · Drift Mines (RMB Trap) · Heavy armor close-range trap fighter',
+      summary: 'Energy Orb (LMB Heavy) · Drift Mines (RMB Trap) · Close-range ambush & choke-point trapper',
       primary: 'energy_orb',
       secondary: 'drift_mine',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
@@ -1654,7 +1654,7 @@
       id: 'breach_hound',
       label: 'BREACH HOUND',
       role: 'Prow Brawler',
-      summary: 'Twin Cannons x2 (LMB) · Breacher Pod (RMB) · Heavy Rotary Bank (MMB)',
+      summary: '2× Twin Cannons (LMB) · Breacher Pod (RMB) · Heavy Rotary Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'twin_cannon', group: 'primary' },
         prow_stbd: { weaponId: 'twin_cannon', group: 'primary' },
