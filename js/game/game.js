@@ -3377,7 +3377,7 @@
         defaultZoom =
           this.arenaMode === 'planet'
             ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.105
+              ? 0.13
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
@@ -3388,7 +3388,7 @@
                       ? 0.78
                       : 0.95
             : this.playerShipClass === 'cruiser_mk1'
-              ? 0.12
+              ? 0.15
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
@@ -3404,7 +3404,7 @@
         defaultZoom =
           this.arenaMode === 'planet'
             ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.105
+              ? 0.13
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
@@ -3415,7 +3415,7 @@
                       ? 0.78
                       : 0.95
             : this.playerShipClass === 'cruiser_mk1'
-              ? 0.12
+              ? 0.15
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
@@ -3437,7 +3437,7 @@
 
         defaultZoom =
           playerClass === 'cruiser_mk1'
-            ? 0.12
+            ? 0.15
             : playerClass === 'destroyer_mk1'
               ? 0.19
               : playerClass === 'frigate_mk1'
@@ -4060,7 +4060,7 @@
           // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
           defaultZoom =
             playerClass === 'cruiser_mk1'
-              ? 0.105
+              ? 0.13
               : playerClass === 'destroyer_mk1'
                 ? 0.17
                 : playerClass === 'frigate_mk1'

@@ -182,9 +182,13 @@
         config.autoSafetyFloor !== undefined ? HB.Math.clamp(config.autoSafetyFloor, 0, 0.9) : 0.25;
 
       // Unified Mounts -> Weapon Slots (primary / secondary / steady / auto)
+      const resolvedMounts =
+        HB.Data && typeof HB.Data.resolveShipMounts === 'function'
+          ? HB.Data.resolveShipMounts(this.def, this.factionId)
+          : this.def.mounts;
       const baseMounts =
-        Array.isArray(this.def.mounts) && this.def.mounts.length > 0
-          ? this.def.mounts
+        Array.isArray(resolvedMounts) && resolvedMounts.length > 0
+          ? resolvedMounts
           : (this.def.hardpoints || []).map((hp, idx) => ({
               id: `hp_${idx}`,
               label: `MOUNT ${idx + 1}`,
@@ -208,11 +212,19 @@
 
       let syncedSecBankWeaponId = null;
       if (this.def && this.def.usesSecondaryCapacitor && mountConfigs && !Array.isArray(mountConfigs)) {
-        const firstLinked = baseMounts.find((m) => m.linkedBank || m.defaultGroup === 'secondary_bank');
-        const mcFirst = firstLinked ? mountConfigs[firstLinked.id] : null;
-        const candId = (mcFirst && (mcFirst.weaponId || mcFirst.weapon)) || null;
-        if (candId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(candId) !== -1) {
-          syncedSecBankWeaponId = candId;
+        const linkedCandidates = baseMounts.filter((m) => m.linkedBank || m.defaultGroup === 'secondary_bank');
+        for (let ci = 0; ci < linkedCandidates.length && !syncedSecBankWeaponId; ci++) {
+          const mc = mountConfigs[linkedCandidates[ci].id];
+          const candId = (mc && (mc.weaponId || mc.weapon)) || null;
+          if (candId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(candId) !== -1) {
+            syncedSecBankWeaponId = candId;
+          }
+        }
+        if (!syncedSecBankWeaponId && mountConfigs.sec_aft) {
+          const legId = mountConfigs.sec_aft.weaponId || mountConfigs.sec_aft.weapon || null;
+          if (legId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(legId) !== -1) {
+            syncedSecBankWeaponId = legId;
+          }
         }
       }
 
@@ -1930,6 +1942,8 @@
       slot.barrelRecoil = Math.max(slot.barrelRecoil || 0, kick);
       const heatStep = isRapid ? 0.14 : isHeavy ? 0.42 : 0.24;
       slot.barrelHeat = Math.min(1, (slot.barrelHeat || 0) + heatStep);
+      slot.muzzleGlowTimer = Math.max(slot.muzzleGlowTimer || 0, isHeavy ? 0.24 : isRapid ? 0.10 : 0.15);
+      slot.muzzleGlowColor = weaponDef.color || '#38bdf8';
 
       if (this.isPlayer && camera && typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 350) {
         const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 360, 1.8, 7.2);
@@ -3171,8 +3185,12 @@
         if (wSlot.barrelHeat > 0) {
           wSlot.barrelHeat = Math.max(0, wSlot.barrelHeat - dt * 0.45);
         }
+        if (wSlot.muzzleGlowTimer > 0) {
+          wSlot.muzzleGlowTimer = Math.max(0, wSlot.muzzleGlowTimer - dt);
+        }
         if (wSlot.beamActive) {
           wSlot.barrelHeat = Math.min(1, (wSlot.barrelHeat || 0) + dt * 0.95);
+          wSlot.muzzleGlowTimer = Math.max(wSlot.muzzleGlowTimer || 0, 0.14);
         }
       }
 
@@ -4351,9 +4369,10 @@
         }
       }
 
-      // Slew all online secondary_bank mounts and pick the single best-bearing active mount
+      // Slew all online secondary_bank mounts, collect all in-arc turrets, and track best-bearing lead mount
       let activeSlot = null;
       let bestArcRatio = Infinity;
+      const inArcSlots = [];
       const FORGIVING_MARGIN = 0.16;
 
       for (let i = 0; i < bankSlots.length; i++) {
@@ -4370,12 +4389,18 @@
         const relToCenter = HB.Math.angleDelta((sl.mount && sl.mount.arcCenter) || 0, desiredLocal);
         const halfArc = ((sl.mount && sl.mount.arcWidth) || Math.PI * 2) * 0.5;
         if (Math.abs(relToCenter) <= halfArc + FORGIVING_MARGIN) {
+          inArcSlots.push(sl);
           const ratio = Math.abs(relToCenter) / Math.max(0.1, halfArc);
           if (ratio < bestArcRatio) {
             bestArcRatio = ratio;
             activeSlot = sl;
           }
         }
+      }
+
+      // Order in-arc turrets bow-to-stern so multi-turret Cruisers ripple cleanly down the flank
+      if (inArcSlots.length > 1) {
+        inArcSlots.sort((a, b) => ((b.mount && b.mount.x) || 0) - ((a.mount && a.mount.x) || 0));
       }
 
       const wantsFire = Boolean(this.controls && this.controls.fireSecondaryBank);
@@ -4386,7 +4411,7 @@
       const canFire = Boolean(wantsFire && !this.secCapLocked && activeSlot && this.secCap > 0);
 
       // Helper to shut down any non-active linked beams / rotaries
-      const shutDownOtherSlots = (keepSlot) => {
+      const shutDownOtherSlots = (keepSlot, keepAllInArcRotary) => {
         for (let i = 0; i < bankSlots.length; i++) {
           const sl = bankSlots[i];
           if (sl === keepSlot) continue;
@@ -4397,14 +4422,23 @@
           if ((sl.beamRamp || 0) > 0) {
             sl.beamRamp = Math.max(0, sl.beamRamp - dt / Math.max(0.4, bankDef.beamDecaySec || 1.6));
           }
-          if ((sl.spoolLevel || 0) > 0) {
-            sl.spoolLevel = Math.max(0, sl.spoolLevel - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));
+          if (!keepAllInArcRotary || inArcSlots.indexOf(sl) === -1) {
+            if ((sl.spoolLevel || 0) > 0) {
+              sl.spoolLevel = Math.max(0, sl.spoolLevel - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));
+            }
           }
         }
       };
 
       if (canFire) {
-        const mountPos = this.getMountWorldPos(activeSlot);
+        const useRippleBank =
+          inArcSlots.length > 1 &&
+          !(mode === 'continuous' && bankDef.fireMode === 'beam');
+        if (useRippleBank) {
+          this._secCapRippleIdx = (this._secCapRippleIdx || 0) % inArcSlots.length;
+        }
+        const leadSlot = useRippleBank ? inArcSlots[this._secCapRippleIdx] : activeSlot;
+        const mountPos = this.getMountWorldPos(leadSlot);
         const rawAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
         const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
         const pdTargets = this._findSecondaryPdTargets(
@@ -4431,6 +4465,8 @@
         );
         const afErr = (this.def && this.def.antiFighterAimError) || 0;
 
+        let sharedInterceptorTargets = null;
+        let sharedFlakDist = null;
         if (bankDef.id === 'interceptor_pods') {
           const lockList = [];
           for (let k = 0; k < pdTargets.length && lockList.length < (bankDef.burstCount || 4); k++) {
@@ -4448,7 +4484,8 @@
               lockList.push(targetShip);
             }
           }
-          activeSlot._interceptorTargets = lockList;
+          sharedInterceptorTargets = lockList;
+          leadSlot._interceptorTargets = lockList;
           if (pdTargets.length > 0) {
             resolvedAimAngle = Math.atan2(pdTargets[0].y - mountPos.y, pdTargets[0].x - mountPos.x);
           }
@@ -4466,13 +4503,15 @@
               // Heavy capital flak shells struggle to time airburst fuses on tiny agile gnats
               aimD += HB.Math.randRange(-125, 125);
             }
-            activeSlot._flakAimDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
+            sharedFlakDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
+            leadSlot._flakAimDist = sharedFlakDist;
           } else {
             let aimD = rawAimDist;
             if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser') {
               aimD += HB.Math.randRange(-125, 125);
             }
-            activeSlot._flakAimDist = HB.Math.clamp(aimD, Math.max(90, minFlakDist), effBankRange);
+            sharedFlakDist = HB.Math.clamp(aimD, Math.max(90, minFlakDist), effBankRange);
+            leadSlot._flakAimDist = sharedFlakDist;
           }
         } else if (pdTargets.length > 0) {
           const pt = pdTargets[0];
@@ -4491,25 +4530,43 @@
           resolvedAimAngle += HB.Math.randRange(-afErr, afErr);
         }
 
-        // Clamp resolved aim angle inside the active mount's legal firing arc
+        // Helper to clamp/slew any firing secondary turret cleanly onto resolved aim angle
+        const alignBankSlot = (sl, angleRad) => {
+          if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser' && !(lockedPt && lockedPt.kind === 'ordnance')) {
+            this._slewMountToward(sl, angleRad, dt);
+          } else {
+            const resolvedLocal = HB.Math.angleDelta(this.body.angle, angleRad);
+            const arcCenter = (sl.mount && sl.mount.arcCenter) || 0;
+            const halfArc = ((sl.mount && sl.mount.arcWidth) || Math.PI * 2) * 0.5;
+            const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
+            sl.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
+            sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
+          }
+        };
+
+        // Clamp resolved aim angle inside the firing mount's legal firing arc
         const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
         if (spinOverload > 0 && bankDef.fireMode === 'beam') {
           this._secSpinPhase = (this._secSpinPhase || 0) + dt * 11.5;
           resolvedAimAngle += Math.sin(this._secSpinPhase) * spinOverload * 0.34;
         }
-        if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser' && !(lockedPt && lockedPt.kind === 'ordnance')) {
-          // Cruiser heavy turrets physically lag behind tiny zipping Fighter gnats instead of instant-snapping
-          this._slewMountToward(activeSlot, resolvedAimAngle, dt);
-        } else {
-          const resolvedLocal = HB.Math.angleDelta(this.body.angle, resolvedAimAngle);
-          const arcCenter = (activeSlot.mount && activeSlot.mount.arcCenter) || 0;
-          const halfArc = ((activeSlot.mount && activeSlot.mount.arcWidth) || Math.PI * 2) * 0.5;
-          const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
-          activeSlot.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
-          activeSlot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + activeSlot.localAimAngle);
+        alignBankSlot(leadSlot, resolvedAimAngle);
+        if (useRippleBank) {
+          for (let ri = 0; ri < inArcSlots.length; ri++) {
+            const rSlot = inArcSlots[ri];
+            if (rSlot === leadSlot) continue;
+            const rPos = this.getMountWorldPos(rSlot);
+            const rAng = lockedPt
+              ? Math.atan2(lockedPt.y - rPos.y, lockedPt.x - rPos.x)
+              : Math.atan2(aimY - rPos.y, aimX - rPos.x);
+            alignBankSlot(rSlot, rAng + (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance') ? HB.Math.randRange(-afErr, afErr) : 0));
+            if (sharedInterceptorTargets) rSlot._interceptorTargets = sharedInterceptorTargets;
+            if (sharedFlakDist !== null) rSlot._flakAimDist = sharedFlakDist;
+          }
         }
 
-        shutDownOtherSlots(activeSlot);
+        const isRotaryMode = mode === 'continuous' && bankDef.fireMode === 'rotary';
+        shutDownOtherSlots(leadSlot, isRotaryMode && useRippleBank);
 
         if (mode === 'continuous' && bankDef.fireMode === 'beam') {
           const igniteCost = bankDef.secCapIgniteCost !== undefined ? bankDef.secCapIgniteCost : 8;
@@ -4541,34 +4598,50 @@
               activeSlot.beamData = null;
             }
           }
-        } else if (mode === 'continuous' && bankDef.fireMode === 'rotary') {
+        } else if (isRotaryMode) {
           const drainPerSec = bankDef.secCapDrainPerSec || 38;
           const upTime = Math.max(0.05, bankDef.spoolUpTime || 0.55);
           const baseCd = bankDef.cooldown || 0.22;
           const minCd = bankDef.minCooldown || 0.068;
-          const prevSpool = activeSlot.spoolLevel || 0;
-          activeSlot.spoolLevel = Math.min(1, prevSpool + dt / upTime);
-          activeSlot.rotarySpinSoundTimer = Math.max(0, (activeSlot.rotarySpinSoundTimer || 0) - dt);
+          const prevSpool = this._secRotarySpool || leadSlot.spoolLevel || 0;
+          const nextSpool = Math.min(1, prevSpool + dt / upTime);
+          this._secRotarySpool = nextSpool;
+          if (useRippleBank) {
+            for (let ri = 0; ri < inArcSlots.length; ri++) {
+              inArcSlots[ri].spoolLevel = nextSpool;
+            }
+          } else {
+            leadSlot.spoolLevel = nextSpool;
+          }
+          leadSlot.rotarySpinSoundTimer = Math.max(0, (leadSlot.rotarySpinSoundTimer || 0) - dt);
           if (
             prevSpool < 0.06 &&
-            activeSlot.rotarySpinSoundTimer <= 0 &&
+            leadSlot.rotarySpinSoundTimer <= 0 &&
             audio &&
             typeof audio.playRotarySpinUp === 'function'
           ) {
             audio.playRotarySpinUp(this.def.scale, mountPos.x, mountPos.y, camera);
-            activeSlot.rotarySpinSoundTimer = 0.55;
+            leadSlot.rotarySpinSoundTimer = 0.55;
           }
           this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
           this.secCapFiring = true;
           this.secCapRegenPause = this.secCapRegenDelay;
-          if (activeSlot.cooldownTimer <= 0) {
-            activeSlot.cooldownTimer = HB.Math.lerp(baseCd, minCd, activeSlot.spoolLevel);
-            this._spawnWeaponShot(activeSlot, projectiles, effects, audio, camera, targetShip, 0);
+          this._secCapRotaryCd = Math.max(0, (this._secCapRotaryCd || 0) - dt);
+          if (this._secCapRotaryCd <= 0) {
+            this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool);
+            const fireSlot = useRippleBank
+              ? inArcSlots[this._secCapRippleIdx % inArcSlots.length]
+              : leadSlot;
+            if (useRippleBank) {
+              this._secCapRippleIdx = (this._secCapRippleIdx + 1) % inArcSlots.length;
+            }
+            this._spawnWeaponShot(fireSlot, projectiles, effects, audio, camera, targetShip, 0);
           }
           if (this.secCap <= 0.01) {
             this.secCap = 0;
             this.secCapLocked = true;
-            activeSlot.spoolLevel = 0;
+            this._secRotarySpool = 0;
+            for (let ri = 0; ri < bankSlots.length; ri++) bankSlots[ri].spoolLevel = 0;
           }
         } else {
           // Tap-cadence Secondary Bank (Plasma Battery / Flak Curtain / Interceptor Pods)
@@ -4585,16 +4658,24 @@
             if (this.cloaked) {
               this.breakCloak('AMBUSH', effects, audio, camera);
             }
-            this._spawnWeaponShot(activeSlot, projectiles, effects, audio, camera, targetShip, 0);
+            const baseIdx = useRippleBank ? this._secCapRippleIdx % inArcSlots.length : 0;
+            const firstSlot = useRippleBank ? inArcSlots[baseIdx] : leadSlot;
+            this._spawnWeaponShot(firstSlot, projectiles, effects, audio, camera, targetShip, 0);
             const extraShots = (bankDef.burstCount || 1) - 1;
             for (let b = 1; b <= extraShots; b++) {
+              const burstSlot = useRippleBank
+                ? inArcSlots[(baseIdx + b) % inArcSlots.length]
+                : leadSlot;
               this.burstQueue.push({
-                slot: activeSlot,
+                slot: burstSlot,
                 weaponDef: bankDef,
                 targetShip,
                 shotIndex: b,
                 timer: b * (bankDef.burstInterval || 0.06)
               });
+            }
+            if (useRippleBank) {
+              this._secCapRippleIdx = (baseIdx + Math.max(1, bankDef.burstCount || 1)) % inArcSlots.length;
             }
             // Clean empty lockout on final full-bar shot (e.g. 3x33% Flak leaves 1% -> lock cleanly)
             if (this.secCap <= 1.5) {
@@ -4604,7 +4685,8 @@
           }
         }
       } else {
-        shutDownOtherSlots(null);
+        this._secRotarySpool = Math.max(0, (this._secRotarySpool || 0) - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));
+        shutDownOtherSlots(null, false);
       }
 
       // Recharge Secondary Capacitor independently of [Q] Shield/Engine Posture (damped only under continuous beyblade spinOverload)

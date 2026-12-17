@@ -787,23 +787,23 @@
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 750,
+      shieldRadius: 895,
       shieldUpkeepPerSec: 26,
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 96,
 
       hardpoints: [],
 
-      // 6 Unified Capital Broadside Mounts (100% Manual Controls):
+      // 11 Unified Capital Broadside Mounts (100% Manual Controls):
       // - 2x Large (L) Independent Port & Starboard Broadside Main Batteries (LMB — weighty 5.1–6.5s reload)
       // - 1x Large (L) Dorsal Capital Tactical Bay (RMB — deliberate 8.6–13s CD)
-      // - 3x Linked Medium (M) Secondary Capacitor Bank Turrets (MMB / SPACE — 360° combined coverage, 1-click ship-wide refit)
+      // - 8x Linked Small-Profile Secondary Capacitor Bank Turrets (MMB / SPACE — spread bow-to-stern across hull, ripple-fire, 1-click ship-wide refit)
       mounts: [
         {
           id: 'broad_port',
           label: 'PORT CAPITAL BATTERY',
-          x: -84,
-          y: -324,
+          x: -272,
+          y: -222,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'large',
@@ -818,8 +818,8 @@
         {
           id: 'broad_stbd',
           label: 'STBD CAPITAL BATTERY',
-          x: -84,
-          y: 324,
+          x: -272,
+          y: 222,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'large',
@@ -834,7 +834,7 @@
         {
           id: 'dorsal_mid',
           label: 'CAPITAL TACTICAL BAY',
-          x: 34,
+          x: 82,
           y: 0,
           kind: 'turret',
           mountStyle: 'tactical_bay',
@@ -848,16 +848,16 @@
         },
         {
           id: 'steady_port',
-          label: 'PORT SECONDARY BANK',
-          x: 308,
-          y: -150,
+          label: 'FORE-PORT SECONDARY',
+          x: 160,
+          y: -130,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
           arcCenter: -55 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.25,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
           linkedBank: true,
           pairId: 'steady_stbd',
           defaultWeapon: 'plasma_battery',
@@ -865,42 +865,188 @@
         },
         {
           id: 'steady_stbd',
-          label: 'STBD SECONDARY BANK',
-          x: 308,
-          y: 150,
+          label: 'FORE-STBD SECONDARY',
+          x: 160,
+          y: 130,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
           arcCenter: 55 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.25,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
           linkedBank: true,
           pairId: 'steady_port',
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         },
         {
-          id: 'sec_aft',
-          label: 'AFT SECONDARY BANK',
-          x: -358,
-          y: 0,
+          id: 'sec_bow_port',
+          label: 'BOW-PORT SECONDARY',
+          x: 444,
+          y: -96,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: -40 * HB.Math.DEG_TO_RAD,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          linkedBank: true,
+          pairId: 'sec_bow_stbd',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'secondary_bank'
+        },
+        {
+          id: 'sec_bow_stbd',
+          label: 'BOW-STBD SECONDARY',
+          x: 444,
+          y: 96,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'front',
+          arcCenter: 40 * HB.Math.DEG_TO_RAD,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          linkedBank: true,
+          pairId: 'sec_bow_port',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'secondary_bank'
+        },
+        {
+          id: 'sec_mid_port',
+          label: 'MID-PORT SECONDARY',
+          x: -135,
+          y: -98,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'left',
+          arcCenter: -90 * HB.Math.DEG_TO_RAD,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          linkedBank: true,
+          pairId: 'sec_mid_stbd',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'secondary_bank'
+        },
+        {
+          id: 'sec_mid_stbd',
+          label: 'MID-STBD SECONDARY',
+          x: -135,
+          y: 98,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'right',
+          arcCenter: 90 * HB.Math.DEG_TO_RAD,
+          arcWidth: 200 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          linkedBank: true,
+          pairId: 'sec_mid_port',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'secondary_bank'
+        },
+        {
+          id: 'sec_aft_port',
+          label: 'AFT-PORT SECONDARY',
+          x: -665,
+          y: -142,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'rear',
-          arcCenter: Math.PI,
-          arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.25,
+          arcCenter: -135 * HB.Math.DEG_TO_RAD,
+          arcWidth: 220 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
           linkedBank: true,
+          pairId: 'sec_aft_stbd',
+          defaultWeapon: 'plasma_battery',
+          defaultGroup: 'secondary_bank'
+        },
+        {
+          id: 'sec_aft_stbd',
+          label: 'AFT-STBD SECONDARY',
+          x: -665,
+          y: 142,
+          kind: 'turret',
+          mountStyle: 'steady_turret',
+          size: 'medium',
+          armorArc: 'rear',
+          arcCenter: 135 * HB.Math.DEG_TO_RAD,
+          arcWidth: 220 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.35,
+          linkedBank: true,
+          pairId: 'sec_aft_port',
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         }
       ],
+      // Pixel-measured barbette alignment for each faction's unique 1984 OVA Cruiser hull
+      factionMounts: {
+        treaty: {
+          broad_port: { x: -272, y: -222 },
+          broad_stbd: { x: -272, y: 222 },
+          dorsal_mid: { x: 82, y: 0 },
+          steady_port: { x: 160, y: -130 },
+          steady_stbd: { x: 160, y: 130 },
+          sec_bow_port: { x: 444, y: -96 },
+          sec_bow_stbd: { x: 444, y: 96 },
+          sec_mid_port: { x: -135, y: -98 },
+          sec_mid_stbd: { x: -135, y: 98 },
+          sec_aft_port: { x: -665, y: -142 },
+          sec_aft_stbd: { x: -665, y: 142 }
+        },
+        concord: {
+          broad_port: { x: -418, y: -228 },
+          broad_stbd: { x: -418, y: 228 },
+          dorsal_mid: { x: 48, y: 0 },
+          steady_port: { x: 70, y: -134 },
+          steady_stbd: { x: 70, y: 134 },
+          sec_bow_port: { x: 234, y: -86 },
+          sec_bow_stbd: { x: 234, y: 86 },
+          sec_mid_port: { x: -58, y: -148 },
+          sec_mid_stbd: { x: -58, y: 148 },
+          sec_aft_port: { x: -232, y: -96 },
+          sec_aft_stbd: { x: -232, y: 96 }
+        },
+        freehold: {
+          broad_port: { x: -88, y: -200 },
+          broad_stbd: { x: -88, y: 200 },
+          dorsal_mid: { x: -248, y: 0 },
+          steady_port: { x: 314, y: -148 },
+          steady_stbd: { x: 314, y: 148 },
+          sec_bow_port: { x: 470, y: -120 },
+          sec_bow_stbd: { x: 470, y: 120 },
+          sec_mid_port: { x: 154, y: -148 },
+          sec_mid_stbd: { x: 154, y: 148 },
+          sec_aft_port: { x: -350, y: -164 },
+          sec_aft_stbd: { x: -350, y: 164 }
+        },
+        union: {
+          broad_port: { x: -268, y: -296 },
+          broad_stbd: { x: -268, y: 296 },
+          dorsal_mid: { x: 162, y: 0 },
+          steady_port: { x: 256, y: -198 },
+          steady_stbd: { x: 256, y: 198 },
+          sec_bow_port: { x: 398, y: -164 },
+          sec_bow_stbd: { x: 398, y: 164 },
+          sec_mid_port: { x: 116, y: -198 },
+          sec_mid_stbd: { x: 116, y: 198 },
+          sec_aft_port: { x: -578, y: -222 },
+          sec_aft_stbd: { x: -578, y: 222 }
+        }
+      },
       weaponLoadout: [
         'mass_driver',
         'mass_driver',
         'gravity_vortex',
+        'plasma_battery',
+        'plasma_battery',
+        'plasma_battery',
+        'plasma_battery',
+        'plasma_battery',
         'plasma_battery',
         'plasma_battery',
         'plasma_battery'
@@ -1715,87 +1861,90 @@
     }
   };
 
-  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 2x Large Broadsides · RMB = Large Tactical Bay · STEADY = 2x M Secondaries · AUTO = Flak + 6x PD) */
+  const CRUISER_SEC_BANK_IDS = [
+    'steady_port',
+    'steady_stbd',
+    'sec_bow_port',
+    'sec_bow_stbd',
+    'sec_mid_port',
+    'sec_mid_stbd',
+    'sec_aft_port',
+    'sec_aft_stbd'
+  ];
+
+  function buildCruiserPresetMounts(broadWeapon, dorsalWeapon, secWeapon) {
+    const m = {
+      broad_port: { weaponId: broadWeapon, group: 'primary' },
+      broad_stbd: { weaponId: broadWeapon, group: 'primary' },
+      dorsal_mid: { weaponId: dorsalWeapon, group: 'secondary' }
+    };
+    for (let i = 0; i < CRUISER_SEC_BANK_IDS.length; i++) {
+      m[CRUISER_SEC_BANK_IDS[i]] = { weaponId: secWeapon, group: 'secondary_bank' };
+    }
+    return m;
+  }
+
+  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 2x Large Broadsides · RMB = Large Tactical Bay · MMB = 8x Linked Small Secondary Turrets) */
   const CRUISER_PRESETS = {
     line_breaker: {
       id: 'line_breaker',
       label: 'LINE BREAKER',
       role: 'Standoff Capital',
-      summary: 'Mass Drivers (LMB) · Gravity Vortex (RMB) · Plasma Battery Bank (MMB)',
-      mounts: {
-        broad_port: { weaponId: 'mass_driver', group: 'primary' },
-        broad_stbd: { weaponId: 'mass_driver', group: 'primary' },
-        dorsal_mid: { weaponId: 'gravity_vortex', group: 'secondary' },
-        steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' }
-      },
+      summary: 'Mass Drivers (LMB) · Gravity Vortex (RMB) · 8x Plasma Battery Bank (MMB)',
+      mounts: buildCruiserPresetMounts('mass_driver', 'gravity_vortex', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
       id: 'photon_flagship',
       label: 'PHOTON FLAGSHIP',
       role: 'Torpedo Line Ship',
-      summary: 'Photon Torpedoes (LMB) · Wild Weasel (RMB) · Heavy Rotary Bank (MMB)',
-      mounts: {
-        broad_port: { weaponId: 'photon_torpedo', group: 'primary' },
-        broad_stbd: { weaponId: 'photon_torpedo', group: 'primary' },
-        dorsal_mid: { weaponId: 'wild_weasel', group: 'secondary' },
-        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
-      },
+      summary: 'Photon Torpedoes (LMB) · Wild Weasel (RMB) · 8x Heavy Rotary Bank (MMB)',
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'wild_weasel', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
     lance_command: {
       id: 'lance_command',
       label: 'LANCE COMMAND',
       role: 'Beam Sovereign',
-      summary: 'Heavy Lances (LMB) · Repulsor Wave (RMB) · Interceptor Pods (MMB)',
-      mounts: {
-        broad_port: { weaponId: 'heavy_lance', group: 'primary' },
-        broad_stbd: { weaponId: 'heavy_lance', group: 'primary' },
-        dorsal_mid: { weaponId: 'repulsor_cone', group: 'secondary' },
-        steady_port: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
-      },
+      summary: 'Heavy Lances (LMB) · Repulsor Wave (RMB) · 8x Interceptor Pods (MMB)',
+      mounts: buildCruiserPresetMounts('heavy_lance', 'repulsor_cone', 'interceptor_pods'),
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     },
     siege_mortar: {
       id: 'siege_mortar',
       label: 'SIEGE MORTAR',
       role: 'Area Bombard',
-      summary: 'Plasma Mortars (LMB) · Tractor Beam (RMB) · Flak Curtain Bank (MMB)',
-      mounts: {
-        broad_port: { weaponId: 'plasma_mortar', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_mortar', group: 'primary' },
-        dorsal_mid: { weaponId: 'tractor_beam', group: 'secondary' },
-        steady_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'flak_cannon', group: 'secondary_bank' }
-      },
+      summary: 'Plasma Mortars (LMB) · Tractor Beam (RMB) · 8x Flak Curtain Bank (MMB)',
+      mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'flak_cannon'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
     },
     ion_sovereign: {
       id: 'ion_sovereign',
       label: 'ION SOVEREIGN',
       role: 'System-Fry Flagship',
-      summary: 'Mass Drivers (LMB) · Capital Ion (RMB) · Cutting Beam Bank (MMB)',
-      mounts: {
-        broad_port: { weaponId: 'mass_driver', group: 'primary' },
-        broad_stbd: { weaponId: 'mass_driver', group: 'primary' },
-        dorsal_mid: { weaponId: 'capital_ion', group: 'secondary' },
-        steady_port: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' }
-      },
+      summary: 'Mass Drivers (LMB) · Capital Ion (RMB) · 8x Cutting Beam Bank (MMB)',
+      mounts: buildCruiserPresetMounts('mass_driver', 'capital_ion', 'channeled_laser'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     }
   };
 
   function getShipDef(shipId) {
     return SHIPS[shipId] || SHIPS.fighter_mk1;
+  }
+
+  /**
+   * Resolves a ShipDef's mounts with faction-specific barbette coordinates (when defined),
+   * keeping each faction's Cruiser turrets locked onto its unique painted hull barbettes.
+   */
+  function resolveShipMounts(shipDef, factionId) {
+    if (!shipDef || !Array.isArray(shipDef.mounts)) return [];
+    const fid = factionId || shipDef.factionId || null;
+    const overrides = fid && shipDef.factionMounts ? shipDef.factionMounts[fid] : null;
+    if (!overrides) return shipDef.mounts;
+    return shipDef.mounts.map((m) => {
+      const ov = overrides[m.id];
+      return ov ? Object.assign({}, m, ov) : m;
+    });
   }
 
   function cloneBomberPresetMounts(presetId) {
@@ -2042,6 +2191,10 @@
       }
     });
 
+    if (effective.factionMounts && Array.isArray(effective.mounts)) {
+      effective.mounts = resolveShipMounts(effective, factionId || effective.factionId);
+    }
+
     return effective;
   }
 
@@ -2054,6 +2207,7 @@
   HB.Data.DESTROYER_PRESETS = DESTROYER_PRESETS;
   HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
   HB.Data.getShipDef = getShipDef;
+  HB.Data.resolveShipMounts = resolveShipMounts;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;

@@ -2470,7 +2470,8 @@
           const onScreenPx = baseDrawSize * (this._currentZoom || 1);
           if (onScreenPx < 24 && !ship._isBlueprint) {
             const invZ = 1 / Math.max(this._currentZoom || 0.25, 0.08);
-            const pipR = (isBomber ? 7.2 : 5.4) * invZ;
+            const atCapZoom = (this._currentZoom || 1) < 0.24;
+            const pipR = (isBomber ? (atCapZoom ? 4.8 : 6.4) : atCapZoom ? 3.2 : 4.8) * invZ;
             const pipCol =
               ship.isPlayer
                 ? '#38bdf8'
@@ -2481,13 +2482,13 @@
                     : '#f97316';
             ctx.save();
             ctx.strokeStyle = pipCol;
-            ctx.globalAlpha = HB.Math.clamp((24 - onScreenPx) / 12, 0.28, 0.86);
-            ctx.lineWidth = 1.25 * invZ;
+            ctx.globalAlpha = HB.Math.clamp((24 - onScreenPx) / 14, 0.24, atCapZoom ? 0.68 : 0.84);
+            ctx.lineWidth = (atCapZoom ? 1.05 : 1.25) * invZ;
             ctx.beginPath();
             ctx.moveTo(pipR * 1.25, 0);
-            ctx.lineTo(0, pipR * 0.85);
+            ctx.lineTo(0, pipR * 0.82);
             ctx.lineTo(-pipR * 0.95, 0);
-            ctx.lineTo(0, -pipR * 0.85);
+            ctx.lineTo(0, -pipR * 0.82);
             ctx.closePath();
             ctx.stroke();
             ctx.restore();
@@ -3730,24 +3731,54 @@
       ctx.save();
       ctx.translate(m.x, m.y);
       const cls = ship && ship.def && ship.def.shipClass;
+      const isSecBankMount = mStyle === 'steady_turret' || sl.controlGroup === 'secondary_bank';
       const turretScale = isBaseStyle
         ? 2.2
         : cls === 'Cruiser'
-          ? 3.85
+          ? isSecBankMount
+            ? 1.32
+            : mStyle === 'tactical_bay'
+              ? 2.25
+              : 2.65
           : cls === 'Destroyer'
-            ? 2.55
+            ? isSecBankMount
+              ? 1.78
+              : 2.55
             : cls === 'Frigate'
-              ? 1.98
+              ? isSecBankMount
+                ? 1.48
+                : 1.98
               : cls === 'Corvette'
-                ? 1.62
+                ? 1.56
                 : cls === 'Bomber'
                   ? 1.08
                   : cls === 'Fighter'
                     ? 1.0
                     : 1.0;
+
+      // Deck-reflected muzzle flash light cast onto surrounding capital hull armor when this turret fires
+      if ((sl.muzzleGlowTimer || 0) > 0 && !isFlashing && cls && cls !== 'Fighter') {
+        const gFrac = HB.Math.clamp((sl.muzzleGlowTimer || 0) / (m.size === 'large' ? 0.24 : 0.14), 0, 1);
+        const gR = (m.size === 'large' ? 56 : 24) * turretScale;
+        const gCol = sl.muzzleGlowColor || (sl.def && sl.def.color) || '#38bdf8';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = gFrac * (m.size === 'large' ? 0.42 : 0.30);
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, gR);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.28, gCol);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, gR, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (Math.abs(turretScale - 1.0) > 0.02) {
         ctx.scale(turretScale, turretScale);
       }
+      const strokeNorm = cls === 'Cruiser' ? 1 / Math.pow(Math.max(1, turretScale), 0.38) : 1.0;
 
       // Stationary hull-bolted prow gimbal trough for spinal prow_heavy mounts (anchored to bow spine before slewing!)
       if (mStyle === 'prow_heavy') {
@@ -3755,7 +3786,7 @@
         if (!isBaseStyle) ctx.scale(1.12, 1.12);
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.8 * strokeNorm;
         ctx.beginPath();
         ctx.moveTo(14, -9.5);
         ctx.lineTo(-14, -10.5);
@@ -3779,10 +3810,10 @@
       } else if (mStyle === 'tactical_bay') {
         // Stationary hull-bolted hexagonal deck well — stays rigidly aligned to hull while inner emitter aims!
         ctx.save();
-        if (!isBaseStyle) ctx.scale(1.16, 1.16);
+        if (!isBaseStyle) ctx.scale(1.12, 1.12);
         ctx.fillStyle = isFlashing ? '#ffffff' : '#141d2e';
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 2.0;
+        ctx.lineWidth = 1.8 * strokeNorm;
         ctx.beginPath();
         ctx.moveTo(11.5, -5.2);
         ctx.lineTo(11.5, 5.2);
@@ -3797,7 +3828,7 @@
         ctx.stroke();
         if (!isFlashing) {
           ctx.strokeStyle = ship.isPlayer ? grpColor : pal.trim;
-          ctx.lineWidth = 1.35;
+          ctx.lineWidth = 1.25 * strokeNorm;
           ctx.beginPath();
           ctx.moveTo(-7.6, -9.8);
           ctx.lineTo(3.4, -9.8);
@@ -3807,21 +3838,21 @@
         }
         ctx.restore();
       } else if (mStyle === 'broadside_heavy') {
-        // Stationary armored broadside sponson deck barbette bolted to Frigate flank
+        // Stationary armored broadside sponson deck barbette bolted to capital flank
         ctx.save();
-        if (!isBaseStyle) ctx.scale(1.18, 1.18);
+        if (!isBaseStyle) ctx.scale(1.12, 1.12);
         ctx.fillStyle = isFlashing ? '#ffffff' : '#162033';
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 2.1;
+        ctx.lineWidth = 1.8 * strokeNorm;
         ctx.beginPath();
-        ctx.arc(0, 0, 16.5, 0, HB.Math.TWO_PI);
+        ctx.arc(0, 0, 15.8, 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.stroke();
         if (ship.isPlayer && !isFlashing) {
           ctx.strokeStyle = isReady ? '#fde047' : 'rgba(250, 204, 21, 0.35)';
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.45 * strokeNorm;
           ctx.beginPath();
-          ctx.arc(0, 0, 15.0, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, 14.4, 0, HB.Math.TWO_PI);
           ctx.stroke();
         }
         ctx.restore();
@@ -5512,49 +5543,50 @@
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
-        const sprScale = baseDrawSize / 432;
-        ctx.save();
-        ctx.scale(sprScale, sprScale);
+        const halfDraw = baseDrawSize * 0.5;
+        const sc = baseDrawSize / 1800;
+
+        // Pixel-calibrated stern engine nozzles for all 4 1984 OVA Cruiser masterplates (world space)
         const nozzles =
           fid === 'concord'
             ? [
-                { x: -188, y: -53.8, w: 9.6 },
-                { x: -194.5, y: -18.5, w: 9.6 },
-                { x: -194.5, y: 18.5, w: 9.6 },
-                { x: -188, y: 53.8, w: 9.6 }
+                { x: -768 * sc, y: -158 * sc, w: 28 * sc },
+                { x: -816 * sc, y: -64 * sc, w: 34 * sc },
+                { x: -816 * sc, y: 64 * sc, w: 34 * sc },
+                { x: -768 * sc, y: 158 * sc, w: 28 * sc }
               ]
             : fid === 'freehold'
               ? [
-                  { x: -169, y: -78.6, w: 10.0 },
-                  { x: -196, y: -26.8, w: 12.4 },
-                  { x: -196, y: 26.8, w: 12.4 },
-                  { x: -169, y: 78.6, w: 10.0 }
+                  { x: -808 * sc, y: -152 * sc, w: 34 * sc },
+                  { x: -828 * sc, y: -52 * sc, w: 36 * sc },
+                  { x: -828 * sc, y: 52 * sc, w: 36 * sc },
+                  { x: -808 * sc, y: 152 * sc, w: 34 * sc }
                 ]
               : fid === 'union'
                 ? [
-                    { x: -198.7, y: -69.8, w: 8.4 },
-                    { x: -198.7, y: -40.1, w: 8.6 },
-                    { x: -198.7, y: 40.1, w: 8.6 },
-                    { x: -198.7, y: 69.8, w: 8.4 }
+                    { x: -806 * sc, y: -216 * sc, w: 30 * sc },
+                    { x: -818 * sc, y: -98 * sc, w: 34 * sc },
+                    { x: -818 * sc, y: 98 * sc, w: 34 * sc },
+                    { x: -806 * sc, y: 216 * sc, w: 30 * sc }
                   ]
                 : [
-                    { x: -196, y: -57.8, w: 6.6 },
-                    { x: -196, y: -36.3, w: 6.6 },
-                    { x: -196, y: -13.7, w: 7.6 },
-                    { x: -196, y: 13.7, w: 7.6 },
-                    { x: -196, y: 36.3, w: 6.6 },
-                    { x: -196, y: 57.8, w: 6.6 }
+                    { x: -812 * sc, y: -152 * sc, w: 21 * sc },
+                    { x: -812 * sc, y: -92 * sc, w: 21 * sc },
+                    { x: -812 * sc, y: -31 * sc, w: 23 * sc },
+                    { x: -812 * sc, y: 31 * sc, w: 23 * sc },
+                    { x: -812 * sc, y: 92 * sc, w: 21 * sc },
+                    { x: -812 * sc, y: 152 * sc, w: 21 * sc }
                   ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
           const sideBias = nz.y < 0 ? 1 : -1;
-          const lever = Math.abs(nz.y) > 32 ? 0.28 : 0.14;
+          const lever = Math.abs(nz.y) > 100 * sc ? 0.28 : 0.14;
           const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
             nz.y,
-            62 * thrustV * diffMult * plumeLenScale,
+            195 * sc * thrustV * diffMult * plumeLenScale,
             nz.w * plumeWScale,
             exhaustCol,
             0,
@@ -5563,39 +5595,207 @@
           );
         }
 
-        // Crisp capital afterburner Mach ring + broadside speed streaks
+        // Crisp capital afterburner Mach ring + broadside speed streaks (world-scaled, never bloated)
         this._drawBoostAndBankFX(ctx, ship, {
-          nozzleX: -202,
-          ringR: 64,
-          wingX: -24,
-          wingY: 112,
-          streakLen: 92,
+          nozzleX: -835 * sc,
+          ringR: 185 * sc,
+          wingX: -140 * sc,
+          wingY: 310 * sc,
+          streakLen: 260 * sc,
           color: exhaustCol
         });
 
-        // Opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
+        // Compact, realistic capital bow & stern RCS maneuvering verniers (sized to true warship scale)
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: 148,
-          bowY: 40,
-          sternX: -148,
-          sternY: 62,
-          retroX: 154,
-          retroY: 42,
-          len: 46,
-          halfW: 5.8,
-          retroLen: 48
+          bowX: 540 * sc,
+          bowY: 118 * sc,
+          sternX: -620 * sc,
+          sternY: 185 * sc,
+          retroX: 600 * sc,
+          retroY: 122 * sc,
+          len: 82 * sc,
+          halfW: 11 * sc,
+          retroLen: 88 * sc
         });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = 216;
-        ctx.drawImage(ovaSpr.img, -half, -half, 432, 432);
-        this._drawThermalGlow(ctx, ship, 72, -120, 40);
+        ctx.drawImage(ovaSpr.img, -halfDraw, -halfDraw, baseDrawSize, baseDrawSize);
+        this._drawThermalGlow(ctx, ship, 240 * sc, -480 * sc, 130 * sc);
+
+        // Live Capital-Ship Surface Polish (Reactor Vents, Sweeping Bridge Radar, Nav Beacons, Quadrant Battle Damage)
+        if (!isFlashing) {
+          const nowS = performance.now() * 0.001;
+          const phase = (ship.animPhase || 0) * 0.7;
+          const engPulse = 0.52 + 0.48 * Math.sin(nowS * (ship.boosting || isHiEng ? 9.5 : 3.2) + phase);
+          const reactorBoost = ship.boosting ? 1.0 : isHiEng ? 0.85 : isHiShd ? 0.35 : 0.55;
+
+          const fxSpec =
+            fid === 'concord'
+              ? {
+                  ventCol: '#fb923c',
+                  vents: [{ x: -435, y: -125, w: 96, h: 24 }, { x: -435, y: 125, w: 96, h: 24 }],
+                  radar: { x: -490, y: 0, r: 30, col: '#fde047' },
+                  navPort: { x: -425, y: -338 },
+                  navStbd: { x: -425, y: 338 },
+                  navBow: [{ x: 830, y: 0 }]
+                }
+              : fid === 'freehold'
+                ? {
+                    ventCol: '#f59e0b',
+                    vents: [{ x: 290, y: -68, w: 145, h: 22 }, { x: 290, y: 68, w: 145, h: 22 }],
+                    radar: { x: -515, y: 0, r: 28, col: '#fde68a' },
+                    navPort: { x: -88, y: -302 },
+                    navStbd: { x: -88, y: 302 },
+                    navBow: [{ x: 820, y: -74 }, { x: 820, y: 74 }]
+                  }
+                : fid === 'union'
+                  ? {
+                      ventCol: '#34d399',
+                      vents: [{ x: -355, y: -152, w: 72, h: 20 }, { x: -355, y: 152, w: 72, h: 20 }],
+                      radar: { x: -342, y: 0, r: 32, col: '#a7f3d0' },
+                      navPort: { x: -268, y: -414 },
+                      navStbd: { x: -268, y: 414 },
+                      navBow: [{ x: 830, y: -88 }, { x: 830, y: 88 }]
+                    }
+                  : {
+                      ventCol: '#38bdf8',
+                      vents: [{ x: -265, y: -118, w: 108, h: 20 }, { x: -265, y: 118, w: 108, h: 20 }],
+                      radar: { x: -388, y: 0, r: 30, col: '#bae6fd' },
+                      navPort: { x: -272, y: -302 },
+                      navStbd: { x: -272, y: 302 },
+                      navBow: [{ x: 832, y: -44 }, { x: 832, y: 44 }]
+                    };
+
+          // 1. Pulsing Reactor Radiator Vents (intensify under Boost or [Q] High Engines)
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let vi = 0; vi < fxSpec.vents.length; vi++) {
+            const v = fxSpec.vents[vi];
+            const vx = v.x * sc;
+            const vy = v.y * sc;
+            const vw = v.w * sc;
+            const vh = v.h * sc;
+            const vg = ctx.createRadialGradient(vx, vy, vh * 0.2, vx, vy, vw * 0.72);
+            vg.addColorStop(0, '#ffffff');
+            vg.addColorStop(0.32, fxSpec.ventCol);
+            vg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = (0.18 + 0.24 * engPulse) * reactorBoost;
+            ctx.fillStyle = vg;
+            ctx.fillRect(vx - vw * 0.75, vy - vh * 1.9, vw * 1.5, vh * 3.8);
+          }
+          ctx.restore();
+
+          // 2. Rotating Bridge Command Radar Mast
+          if (fxSpec.radar) {
+            const rx = fxSpec.radar.x * sc;
+            const ry = fxSpec.radar.y * sc;
+            const rr = fxSpec.radar.r * sc;
+            const rAng = nowS * 1.35 + phase;
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.rotate(rAng);
+            ctx.strokeStyle = '#0c1320';
+            ctx.lineWidth = 4.5 * sc;
+            ctx.beginPath();
+            ctx.moveTo(-rr, 0);
+            ctx.lineTo(rr, 0);
+            ctx.stroke();
+            ctx.strokeStyle = fxSpec.radar.col;
+            ctx.lineWidth = 2.0 * sc;
+            ctx.beginPath();
+            ctx.moveTo(-rr * 0.85, 0);
+            ctx.lineTo(rr * 0.85, 0);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.2 * sc, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 3. Tiny Real-Scale Navigation Strobes (Port Red, Starboard Green, Bow White)
+          const strobeCycle = (nowS + phase * 0.3) % 1.8;
+          const strobeOn = strobeCycle < 0.16 || (strobeCycle > 0.28 && strobeCycle < 0.42);
+          if (!ship._isBlueprint) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const drawBeacon = (bx, by, col, bright) => {
+              const rHalo = (bright ? 22 : 11) * sc;
+              const bg = ctx.createRadialGradient(bx, by, 1 * sc, bx, by, rHalo);
+              bg.addColorStop(0, '#ffffff');
+              bg.addColorStop(0.35, col);
+              bg.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.globalAlpha = bright ? 0.92 : 0.44;
+              ctx.fillStyle = bg;
+              ctx.beginPath();
+              ctx.arc(bx, by, rHalo, 0, HB.Math.TWO_PI);
+              ctx.fill();
+            };
+            drawBeacon(fxSpec.navPort.x * sc, fxSpec.navPort.y * sc, '#ef4444', strobeOn);
+            drawBeacon(fxSpec.navStbd.x * sc, fxSpec.navStbd.y * sc, '#22c55e', strobeOn);
+            for (let bi = 0; bi < fxSpec.navBow.length; bi++) {
+              const nb = fxSpec.navBow[bi];
+              drawBeacon(nb.x * sc, nb.y * sc, '#e0f2fe', strobeCycle > 0.9 && strobeCycle < 1.06);
+            }
+            ctx.restore();
+          }
+
+          // 4. Quadrant Battle-Damage Scarring & Flickering Hull Breach Embers (< 55% armor)
+          if (ship.armor && !ship._isBlueprint) {
+            const quadAnchors = {
+              front: [{ x: 460, y: -38 }, { x: 265, y: 46 }, { x: 590, y: 22 }],
+              rear: [{ x: -580, y: -48 }, { x: -690, y: 42 }, { x: -450, y: 18 }],
+              left: [{ x: -40, y: -165 }, { x: -240, y: -155 }, { x: 180, y: -115 }],
+              right: [{ x: -40, y: 165 }, { x: -240, y: 155 }, { x: 180, y: 115 }]
+            };
+            const qKeys = ['front', 'rear', 'left', 'right'];
+            const qMaxKeys = { front: 'maxFront', rear: 'maxRear', left: 'maxLeft', right: 'maxRight' };
+            for (let qi = 0; qi < qKeys.length; qi++) {
+              const qk = qKeys[qi];
+              const qm = Math.max(1, ship.armor[qMaxKeys[qk]] || 100);
+              const qf = HB.Math.clamp((ship.armor[qk] || 0) / qm, 0, 1);
+              if (qf >= 0.58) continue;
+              const sev = HB.Math.clamp((0.58 - qf) / 0.58, 0, 1);
+              const pts = quadAnchors[qk];
+              const scarCount = sev > 0.65 ? 3 : sev > 0.3 ? 2 : 1;
+              for (let si = 0; si < scarCount; si++) {
+                const sp = pts[si];
+                const sx = sp.x * sc;
+                const sy = sp.y * sc;
+                const sr = (34 + si * 9) * sc * (0.7 + 0.5 * sev);
+                // Charred scorch plate
+                ctx.save();
+                const scGrad = ctx.createRadialGradient(sx, sy, 2 * sc, sx, sy, sr);
+                scGrad.addColorStop(0, `rgba(12, 8, 8, ${(0.72 * sev).toFixed(3)})`);
+                scGrad.addColorStop(0.55, `rgba(28, 16, 12, ${(0.45 * sev).toFixed(3)})`);
+                scGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = scGrad;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, HB.Math.TWO_PI);
+                ctx.fill();
+                // Glowing breach embers
+                const flick = 0.6 + 0.4 * Math.sin(nowS * (13 + si * 4.7) + qi * 2.1);
+                ctx.globalCompositeOperation = 'lighter';
+                const emGrad = ctx.createRadialGradient(sx, sy, 1 * sc, sx, sy, sr * 0.55);
+                emGrad.addColorStop(0, '#fff7ed');
+                emGrad.addColorStop(0.35, '#f97316');
+                emGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.globalAlpha = (0.35 + 0.55 * sev) * flick;
+                ctx.fillStyle = emGrad;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr * 0.55, 0, HB.Math.TWO_PI);
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          }
+        }
+
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 432, flashAlpha * 0.80, '#fffaf0');
+          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, halfDraw, baseDrawSize, flashAlpha * 0.80, '#fffaf0');
         }
-        ctx.restore();
       } else {
         // Faction-authentic 1984 OVA cel-shaded steel palettes (procedural fallback)
         const pal =
@@ -6495,6 +6695,10 @@
       if (ship.team !== 'player' && typeof ship.isCloakedFrom === 'function' && ship.isCloakedFrom('player')) {
         return;
       }
+      const isFighterClass = ship.def && ship.def.shipClass === 'Fighter';
+      if (isFighterClass && !ship.isPlayer && camera && camera.zoom < 0.24 && ship.hull >= ship.maxHull * 0.99) {
+        return;
+      }
       const invZoom = 1 / Math.max(camera.zoom, 0.24);
       const isCruiser = ship.def.shipClass === 'Cruiser';
       const isDestroyer = ship.def.shipClass === 'Destroyer';
@@ -6505,7 +6709,7 @@
       const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
       const barW =
-        (isSiege ? 124 : isCruiser ? 114 : isDestroyer ? 92 : isFrigate ? 74 : isCorvette ? 48 : isFreighter ? 46 : isBomber ? 32 : 24) * invZoom;
+        (isSiege ? 124 : isCruiser ? 114 : isDestroyer ? 92 : isFrigate ? 74 : isCorvette ? 48 : isFreighter ? 46 : isBomber ? 28 : 20) * invZoom;
       const barH = (isSiege || isCruiser ? 6 : isDestroyer || isFrigate ? 5 : isCorvette || isFreighter ? 4 : 3) * invZoom;
       const yOffset = -((ship.def.shieldRadius || ship.body.radius + 8) + (isCruiser || isSiege || isDestroyer || isFrigate ? 18 : 13) * invZoom);
       const x = ship.body.x - barW * 0.5;

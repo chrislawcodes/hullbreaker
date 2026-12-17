@@ -629,14 +629,14 @@
       }
     } else if (hullId === 'cruiser_mk1') {
       if (mode === 'subsystems') {
-        cy = h * 0.565;
-        scale = Math.min(w / 2510, h / 2330);
+        cy = h * 0.56;
+        scale = Math.min(w / 2740, h / 2540);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 2080, h / 1780);
+        scale = Math.min(w / 2300, h / 2020);
       } else {
         cy = h * 0.54;
-        scale = Math.min(w / 2380, h / 2120);
+        scale = Math.min(w / 2620, h / 2340);
       }
     } else if (hullId === 'destroyer_mk1') {
       if (mode === 'subsystems') {
@@ -1805,10 +1805,23 @@
           ctx.arc(0, 0, 4.8 * s, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else {
-          const sockR = compact ? (isFrigate ? 5.6 : 6.8) : isFrigate ? 8.2 : m.mountStyle === 'steady_turret' ? 10.2 : 8.4;
+          const isCruiserSec = isCruiser && m.linkedBank;
+          const sockR = compact
+            ? isCruiserSec
+              ? 3.8
+              : isFrigate
+                ? 5.6
+                : 6.8
+            : isCruiserSec
+              ? 5.6
+              : isFrigate
+                ? 8.2
+                : m.mountStyle === 'steady_turret'
+                  ? 10.2
+                  : 8.4;
           ctx.fillStyle = '#0e1828';
           ctx.strokeStyle = grpCol;
-          ctx.lineWidth = compact ? 1.7 : 2.2;
+          ctx.lineWidth = compact || isCruiserSec ? 1.5 : 2.2;
           ctx.beginPath();
           ctx.arc(0, 0, sockR, 0, HB.Math.TWO_PI);
           ctx.fill();
@@ -1816,11 +1829,13 @@
 
           const barrelAng = (m.arcCenter || 0) - Math.PI * 0.5;
           if (m.mountStyle === 'steady_turret') {
+            const bW = isCruiserSec ? 1.3 : 2.0;
+            const bOff = isCruiserSec ? 1.9 : 3.2;
             ctx.save();
             ctx.rotate(barrelAng);
             ctx.fillStyle = '#dce8f5';
-            ctx.fillRect(2, -3.2, sockR + 3, 2.0);
-            ctx.fillRect(2, 1.2, sockR + 3, 2.0);
+            ctx.fillRect(1.5, -bOff, sockR + (isCruiserSec ? 1.8 : 3), bW);
+            ctx.fillRect(1.5, bOff - bW, sockR + (isCruiserSec ? 1.8 : 3), bW);
             ctx.restore();
           } else {
             ctx.strokeStyle = '#dce8f5';
@@ -1834,13 +1849,15 @@
 
           ctx.fillStyle = wDef.color;
           ctx.beginPath();
-          ctx.arc(0, 0, compact ? 2.8 : isFrigate ? 3.8 : 4.2, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, compact ? 2.4 : isCruiserSec ? 2.5 : isFrigate ? 3.8 : 4.2, 0, HB.Math.TWO_PI);
           ctx.fill();
         }
         ctx.restore();
 
         // Crisp leader-line station + role callout pills in Weapons mode
-        if (showMountLabels) {
+        // On Cruisers with 8 spread-out linked MMB turrets, collapse all 8 into one clean 'MMB BANK (8x)' pill on steady_port
+        const skipDuplicateCruiserSecLabel = isCruiser && m.linkedBank && m.id !== 'steady_port';
+        if (showMountLabels && !skipDuplicateCruiserSecLabel) {
           const grpLabel = GROUP_LABELS[cfg.group] || 'LMB';
           const isCenterline = Math.abs(m.y) < 4;
 
@@ -1858,7 +1875,7 @@
                   ? pos.y - 36
                   : pos.y - 30
                 : isCruiser && m.id === 'dorsal_mid'
-                  ? Math.max(38, pos.y - 122)
+                  ? Math.max(34, pos.y - 118)
                   : isFrigate && m.id === 'dorsal_mid'
                     ? pos.y - 29
                     : isDestroyer && m.id === 'dorsal_mid'
@@ -1910,13 +1927,15 @@
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const offset = isFighter ? 24 : isBomber ? 32 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
+            const offset = isFighter ? 24 : isBomber ? 32 : isCruiser && isSteadyWing ? 54 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isCorvette && isSteadyWing) {
               tagYOff = -10;
             } else if (isBomber && m.id === 'nose_gun') {
               tagYOff = 2;
+            } else if (isCruiser && isSteadyWing) {
+              tagYOff = -26;
             } else if (isDestroyer) {
               if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
               else if (m.id === 'pd_bow_port' || m.id === 'pd_bow_stbd') tagYOff = 2;
@@ -1925,13 +1944,17 @@
             }
             const tagY = pos.y + tagYOff;
 
-            const line1 = isSteadyWing
-              ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
-              : isBomber && m.id === 'nose_gun'
-                ? `NOSE ${grpLabel}`
-                : m.id === 'stern_port' || m.id === 'stern_stbd'
-                  ? `AFT ${grpLabel}`
-                  : grpLabel;
+            const linkedBankCount = isCruiser && m.linkedBank ? mounts.filter((lm) => lm.linkedBank).length : 0;
+            const line1 =
+              isCruiser && m.linkedBank
+                ? `${grpLabel} BANK (${linkedBankCount}x)`
+                : isSteadyWing
+                  ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
+                  : isBomber && m.id === 'nose_gun'
+                    ? `NOSE ${grpLabel}`
+                    : m.id === 'stern_port' || m.id === 'stern_stbd'
+                      ? `AFT ${grpLabel}`
+                      : grpLabel;
             const line2 = wDef.shortName;
 
             // Crisp leader line connecting mount socket to callout pill
@@ -2207,6 +2230,11 @@
       if (this.elTopbarVersionTag && HB.VERSION) {
         this.elTopbarVersionTag.textContent = `v${HB.VERSION.semver}`;
         this.elTopbarVersionTag.title = `Build ${HB.VERSION.tag} (${HB.VERSION.date})`;
+      }
+      this.elPauseVersionTag = document.getElementById('pause-version-tag');
+      if (this.elPauseVersionTag && HB.VERSION) {
+        this.elPauseVersionTag.textContent = `BUILD ${HB.VERSION.tag}`;
+        this.elPauseVersionTag.title = `Released ${HB.VERSION.date}`;
       }
       this.elTopbarLogsDirDot = document.getElementById('topbar-logs-dir-dot');
       this.elLogsFolderBadge = document.getElementById('logs-folder-badge');
@@ -4641,7 +4669,7 @@
             ? `
               <span class="leg-lmb">LMB · L BROADSIDE</span>
               <span class="leg-rmb">RMB · L TACTICAL</span>
-              <span class="leg-secbank">MMB · SECONDARY BANK (3× LINKED)</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (8× LINKED)</span>
             `
             : hullId === 'destroyer_mk1'
               ? `
@@ -4798,10 +4826,13 @@
 
     _getBlueprintMountAt(canvas, hullId, canvasX, canvasY) {
       const shipDef = HB.Data.getShipDef(hullId);
-      const mounts = shipDef.mounts || [];
+      const mounts =
+        HB.Data && typeof HB.Data.resolveShipMounts === 'function'
+          ? HB.Data.resolveShipMounts(shipDef, this.selectedFaction || 'treaty')
+          : shipDef.mounts || [];
       const xform = computeBlueprintTransform(canvas, hullId, 'weapons');
       let bestId = null;
-      let bestDist = hullId === 'frigate_mk1' ? 22 : hullId === 'fighter_mk1' ? 28 : 26;
+      let bestDist = hullId === 'cruiser_mk1' ? 18 : hullId === 'frigate_mk1' ? 22 : hullId === 'fighter_mk1' ? 28 : 26;
       for (let i = 0; i < mounts.length; i++) {
         const m = mounts[i];
         const pos = localToCanvasPt(xform, m.x, m.y);

@@ -471,6 +471,41 @@
         }
       }
 
+      // 3. Scatter 10-14 Small Destructible Reference Boulders (55-108m): crisp Fighter-sized rocks drifting near giant monoliths so Cruisers feel truly massive
+      const chunkTarget = 10 + Math.floor(rand() * 5); // 10..14
+      for (let i = 0; i < chunkTarget; i++) {
+        const radius = Math.round(55 + rand() * 53); // 55..108m
+        const parent = asteroids.length > 0 ? asteroids[Math.floor(rand() * asteroids.length)] : null;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          let x, y;
+          if (parent && attempt < 20) {
+            const ang = rand() * HB.Math.TWO_PI;
+            const ringDist = parent.radius + radius + 160 + rand() * 440;
+            x = parent.x + Math.cos(ang) * ringDist;
+            y = parent.y + Math.sin(ang) * ringDist;
+          } else {
+            const a = rand() * HB.Math.TWO_PI;
+            const dist = 950 + rand() * 3400;
+            x = Math.cos(a) * dist;
+            y = Math.sin(a) * dist;
+          }
+          if (isClear(x, y, radius, 120)) {
+            asteroids.push(
+              new Asteroid({
+                tier: 'chunk',
+                radius,
+                x,
+                y,
+                vx: (rand() - 0.5) * 14,
+                vy: (rand() - 0.5) * 14,
+                seed: Math.floor(rand() * 1e9)
+              })
+            );
+            break;
+          }
+        }
+      }
+
       return asteroids;
     },
 
