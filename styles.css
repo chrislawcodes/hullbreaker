@@ -9554,6 +9554,15 @@ body {
   color: #f87171;
 }
 
+.weapon-split-label.side-bearing > span:first-child {
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 2px;
+  padding: 0 3px;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+}
+
 .weapon-split-track {
   height: 5px;
   border-radius: 3px;
@@ -10061,6 +10070,43 @@ body {
   gap: 5px;
 }
 
+.refit-presets-card .preset-cards-grid.cols-3-cruiser {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.refit-presets-card .preset-cards-grid.cols-3-cruiser .preset-card-btn {
+  padding: 8px 10px;
+  gap: 4px;
+}
+
+.refit-presets-card .preset-cards-grid.cols-3-cruiser .pc-name {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.refit-presets-card .preset-cards-grid.cols-3-cruiser .pc-role {
+  font-size: 8.5px;
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.refit-presets-card .preset-cards-grid.cols-3-cruiser .pc-summary {
+  font-size: 10px;
+  line-height: 1.38;
+  color: #b8cde3;
+}
+
+.preset-card-btn .pc-mmb {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.preset-card-btn .pc-sub {
+  color: #94a3b8;
+}
+
 .refit-presets-card .preset-cards-grid.cols-4-compact {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
@@ -10092,9 +10138,10 @@ body {
 }
 
 @media (max-width: 1120px) {
+  .refit-presets-card .preset-cards-grid.cols-3-cruiser,
   .refit-presets-card .preset-cards-grid.cols-4-compact {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 148px;
+    max-height: 168px;
     overflow-y: auto;
     padding-right: 2px;
   }
@@ -10229,9 +10276,19 @@ body {
   }
 }
 
-/* --- v0.16.0 Manual Secondary Capacitor Bank (MMB / Space) --- */
+/* --- v0.16.0 Manual Secondary Capacitor Bank (MMB / Space) & v0.16.2 Cruiser UX Polish --- */
+.hud-bottom-center:has(.slot-sec-cap-hud) {
+  width: min(760px, calc(100vw - 380px));
+  min-width: 752px;
+}
+
+.hud-bottom-center:has(.slot-sec-cap-hud) .systems-grid {
+  grid-template-columns: minmax(156px, 0.84fr) minmax(112px, 0.58fr) minmax(354px, 1.88fr);
+}
+
 .hud-bottom-center .weapons-column.corvette-weapons-col:has(.slot-sec-cap-hud) {
-  grid-template-columns: minmax(112px, 1.15fr) minmax(96px, 0.95fr) minmax(112px, 1.05fr);
+  grid-template-columns: minmax(118px, 1.06fr) minmax(104px, 0.96fr) minmax(134px, 1.18fr);
+  gap: 6px;
 }
 
 .weapon-slot.slot-sec-cap-hud {
@@ -10239,15 +10296,26 @@ body {
   background: linear-gradient(180deg, rgba(14, 34, 54, 0.92), rgba(8, 20, 34, 0.94));
 }
 
+.weapon-slot.slot-sec-cap-hud .weapon-slot-top {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
 .weapon-slot.slot-sec-cap-hud .weapon-hotkey {
   color: #7dd3fc;
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.42);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 1px 4px;
+  font-size: 9px;
 }
 
 .weapon-slot.slot-sec-cap-hud .sec-cap-pct {
   color: #bae6fd;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .weapon-slot.slot-sec-cap-hud .sec-cap-track {
@@ -10289,6 +10357,46 @@ body {
   background: linear-gradient(90deg, #d97706, #fbbf24);
 }
 
+.weapon-slot.ion-shield-blocked {
+  border-color: rgba(125, 211, 252, 0.36);
+  background: linear-gradient(180deg, rgba(16, 26, 42, 0.92), rgba(10, 16, 28, 0.94));
+}
+
+.weapon-slot.ion-shield-blocked .weapon-cost {
+  color: #7dd3fc;
+  letter-spacing: 0.03em;
+}
+
+.weapon-slot.ion-shield-blocked .weapon-cd-fill {
+  background: linear-gradient(90deg, #334155, #64748b);
+}
+
+.inspector-weapon-list.secbank-fullwidth {
+  grid-template-columns: 1fr;
+}
+
+.inspector-weapon-list.secbank-fullwidth .picker-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.inspector-weapon-list.secbank-fullwidth .picker-option {
+  padding: 7px 9px;
+  gap: 3px;
+}
+
+.inspector-weapon-list.secbank-fullwidth .picker-opt-name {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.inspector-weapon-list.secbank-fullwidth .picker-opt-stats {
+  font-size: 9.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .blueprint-legend .leg-secbank,
 .rl-metric.rl-secbank strong {
   color: #7dd3fc;
@@ -10324,9 +10432,25 @@ body {
 }
 
 @media (max-width: 1366px) {
+  .hud-bottom-center:has(.slot-sec-cap-hud) {
+    min-width: 740px;
+  }
+
   .hud-bottom-center .weapons-column.corvette-weapons-col:has(.slot-sec-cap-hud) {
-    grid-template-columns: minmax(98px, 1.1fr) minmax(84px, 0.92fr) minmax(98px, 1.0fr);
+    grid-template-columns: minmax(110px, 1.05fr) minmax(98px, 0.95fr) minmax(126px, 1.18fr);
     gap: 5px;
+  }
+}
+
+@media (max-width: 1160px) {
+  .hud-bottom-center:has(.slot-sec-cap-hud) {
+    min-width: 0;
+    width: min(620px, calc(100vw - 196px));
+  }
+
+  .hud-bottom-center:has(.slot-sec-cap-hud) .systems-grid {
+    grid-template-columns: minmax(136px, 0.8fr) minmax(100px, 0.56fr) minmax(310px, 1.84fr);
+    gap: 6px;
   }
 }
 

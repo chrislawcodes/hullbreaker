@@ -371,7 +371,7 @@
    * Compute analytical combat & cycle metrics for any modular weapon definition.
    * Pure 1.0x shields on all non-Ion/non-specialist guns; heavy single hits punch thick armor.
    */
-  function computeWeaponMetrics(w) {
+  function computeWeaponMetrics(w, shipDef) {
     if (!w) {
       return {
         dmgText: '0',
@@ -384,11 +384,22 @@
         sfbRole: 'steady',
         roleBadge: 'STEADY · AUTO',
         multBadge: '1.0× SHD · STEADY',
-        isEnergy: false
+        isEnergy: false,
+        isUtility: false
       };
     }
 
     const sfbRole = getWeaponSfbRole(w);
+    const usesSecCap = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
+    const cdMult = usesSecCap && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
+    const dmgMult = usesSecCap
+      ? w.isSecondaryBank
+        ? (shipDef.secondaryPowerMult || 1.0)
+        : sfbRole === 'heavy'
+          ? (shipDef.primaryDamageMult || 1.0)
+          : 1.0
+      : 1.0;
+
     const roleBadge =
       sfbRole === 'secbank'
         ? 'MMB · SECONDARY BANK'
@@ -424,28 +435,49 @@
                       ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
                       : '1.0× SHIELDS · STEADY PRESSURE';
 
-    let dmgText = String(w.damage || 0);
+    let dmgText = String(Math.round((w.damage || 0) * dmgMult));
     let dps = 0;
-    let cycleText = `${(w.cooldown || 0.5).toFixed(1)}s`;
+    let dpsText = null;
+    let isUtility = false;
+    let cycleText = `${((w.cooldown || 0.5) * cdMult).toFixed(1)}s`;
 
-    if (w.fireMode === 'beam' || w.fireMode === 'tether') {
-      const d = w.damagePerSec || w.damage || 0;
+    if (w.isDecoy) {
+      isUtility = true;
+      const life = Math.round(w.decoyDuration || 12);
+      dmgText = `DECOY ${life}s`;
+      dpsText = 'MISSILE LURE';
+      cycleText = `${((w.cooldown || 8.8) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isTractor) {
+      isUtility = true;
+      const hold = (w.tractorDuration || 4.2).toFixed(1);
+      dmgText = `LOCK ${hold}s`;
+      dpsText = 'PIN + DRAG';
+      cycleText = `${((w.cooldown || 8.5) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isCloak) {
+      isUtility = true;
+      const dur = (w.cloakDuration || 6.5).toFixed(1);
+      dmgText = `CLOAK ${dur}s`;
+      dpsText = 'STEALTH';
+      cycleText = `${((w.cooldown || 14) * cdMult).toFixed(1)}s CD`;
+    } else if (w.fireMode === 'beam' || w.fireMode === 'tether') {
+      const d = Math.round((w.damagePerSec || w.damage || 0) * dmgMult);
       dmgText = `${d}/s`;
       dps = d;
       cycleText = w.isSecondaryBank
         ? `${w.secCapDrainPerSec || 32}%/s CAP`
         : `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
     } else if (w.isVortexLauncher) {
-      const d = w.damagePerSec || w.damage || 0;
+      const d = Math.round((w.damagePerSec || w.damage || 0) * dmgMult);
       const vDur = w.vortexDuration || 2.3;
-      const cycle = Math.max(w.cooldown || 1, 0.05);
+      const cycle = Math.max((w.cooldown || 1) * cdMult, 0.05);
       dmgText = `${d}/s`;
       dps = (d * vDur) / cycle;
       cycleText = `${cycle.toFixed(1)}s CD`;
     } else if (w.fireMode === 'rotary') {
       const minCd = Math.max(w.minCooldown || w.cooldown || 0.1, 0.02);
-      dmgText = String(w.damage || 0);
-      dps = (w.damage || 0) / minCd;
+      const d = Math.round((w.damage || 0) * dmgMult);
+      dmgText = String(d);
+      dps = d / minCd;
       cycleText = w.isSecondaryBank
         ? `${w.secCapDrainPerSec || 38}%/s CAP`
         : `${minCd.toFixed(2)}s SPOOL`;
@@ -459,7 +491,7 @@
             ? w.airburstTicks
             : 1;
       const totalHits = pellets * burst * ticks;
-      const baseDmg = w.damage || 0;
+      const baseDmg = Math.round((w.damage || 0) * dmgMult);
       const burnBonus = w.quadBurnDamage || 0;
       if (pellets > 1) {
         dmgText = `${baseDmg}×${pellets}`;
@@ -480,12 +512,22 @@
           : burst > 1
             ? (burst - 1) * (w.burstInterval || 0)
             : 0;
-      const cycle = Math.max(charge + (w.cooldown || 0.5) + (w.lanceTicks > 1 ? burstSpan : 0), burstSpan, 0.05);
-      dps = (baseDmg * totalHits + burnBonus) / cycle;
-      if (w.magSize > 0) {
-        cycleText = `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s`;
+      if (w.isSecondaryBank && w.secCapCadence > 0) {
+        const cycle = Math.max(w.secCapCadence, 0.05);
+        dps = (baseDmg * totalHits + burnBonus) / cycle;
+        cycleText = `${cycle.toFixed(2)}s TAP`;
       } else {
-        cycleText = cycle < 0.25 ? `${cycle.toFixed(2)}s` : `${cycle.toFixed(1)}s CD`;
+        const cycle = Math.max(
+          charge + (w.cooldown || 0.5) * cdMult + (w.lanceTicks > 1 ? burstSpan : 0),
+          burstSpan,
+          0.05
+        );
+        dps = (baseDmg * totalHits + burnBonus) / cycle;
+        if (w.magSize > 0) {
+          cycleText = `${w.magSize}rd / ${((w.reloadTime || 1.6) * cdMult).toFixed(1)}s`;
+        } else {
+          cycleText = cycle < 0.25 ? `${cycle.toFixed(2)}s` : `${cycle.toFixed(1)}s CD`;
+        }
       }
     }
 
@@ -501,7 +543,7 @@
     return {
       dmgText,
       dps,
-      dpsText: `${Math.round(dps)} DPS`,
+      dpsText: dpsText || `${Math.round(dps)} DPS`,
       rangeText,
       cycleText,
       energyPerSec: 0,
@@ -509,7 +551,8 @@
       sfbRole,
       roleBadge,
       multBadge,
-      isEnergy: sfbRole === 'ion' || sfbRole === 'tactical'
+      isEnergy: sfbRole === 'ion' || sfbRole === 'tactical',
+      isUtility
     };
   }
 
@@ -1894,17 +1937,18 @@
                   ? 'Aegis'
                   : 'Vanguard')
       ).toUpperCase();
+      const mCnt = mounts.length;
       const titleText = isFighter
-        ? `▲ ${hullTitle} · LIGHT FIGHTER (2 HARDPOINTS)`
+        ? `▲ ${hullTitle} · LIGHT FIGHTER (${mCnt} HARDPOINTS)`
         : isBomber
-          ? `▲ ${hullTitle} · STRIKE BOMBER (3 HARDPOINTS)`
+          ? `▲ ${hullTitle} · STRIKE BOMBER (${mCnt} HARDPOINTS)`
           : isCruiser
-            ? `▲ ${hullTitle} · CAPITAL CRUISER (12 TURRETS)`
+            ? `▲ ${hullTitle} · CAPITAL CRUISER (${mCnt} TURRETS)`
             : isDestroyer
-              ? `▲ ${hullTitle} · STEALTH DESTROYER (9 TURRETS)`
+              ? `▲ ${hullTitle} · STEALTH DESTROYER (${mCnt} TURRETS)`
               : isFrigate
-                ? `▲ ${hullTitle} · HEAVY FRIGATE (9 TURRETS)`
-                : `▲ ${hullTitle} · MEDIUM CORVETTE (6 MOUNTS)`;
+                ? `▲ ${hullTitle} · HEAVY FRIGATE (${mCnt} TURRETS)`
+                : `▲ ${hullTitle} · MEDIUM CORVETTE (${mCnt} TURRETS)`;
       ctx.fillText(titleText, xform.cx, 15);
       ctx.restore();
     }
@@ -2438,16 +2482,25 @@
       return '<span class="dmg-pill pill-steady">STEADY · AUTO</span>';
     }
 
-    _formatPickerStats(w) {
+    _formatPickerStats(w, shipDef) {
+      const m = computeWeaponMetrics(w, shipDef);
+      if (m.isUtility) {
+        return `${m.dmgText} · ${m.cycleText.replace(/\s*CD$/, '')}`;
+      }
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
+        if (w.isSecondaryBank) return `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 10}° CONE`;
         const dur = (w.beamMaxDuration || 3.0).toFixed(1);
         return `${dur}s HEAT BEAM`;
       }
       if (w.magSize > 0) {
-        return `${w.magSize}rd / ${(w.reloadTime || 1.6).toFixed(1)}s CLIP`;
+        const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
+        const cdMult = usesSec && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
+        return `${w.magSize}rd / ${((w.reloadTime || 1.6) * cdMult).toFixed(1)}s CLIP`;
       }
-      const m = computeWeaponMetrics(w);
-      const cdStr = w.cooldown < 0.25 ? w.cooldown.toFixed(2) : w.cooldown.toFixed(1);
+      const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
+      const cdMult = usesSec && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
+      const effCd = (w.cooldown || 0.5) * cdMult;
+      const cdStr = effCd < 0.25 ? effCd.toFixed(2) : effCd.toFixed(1);
       return `${m.dmgText} DMG · ${cdStr}s`;
     }
 
@@ -3066,11 +3119,13 @@
       }
     }
 
-    _renderWeaponDetailFooter(container, weaponId) {
+    _renderWeaponDetailFooter(container, weaponId, shipDef) {
       if (!container || !weaponId) return;
       const w = HB.Data.getWeapon(weaponId);
       if (!w) return;
-      const m = computeWeaponMetrics(w);
+      const activeShipDef =
+        shipDef || (HB.Data.getShipDef ? HB.Data.getShipDef(this._getActivePlayerHullId()) : null);
+      const m = computeWeaponMetrics(w, activeShipDef);
       const lawClass =
         m.sfbRole === 'secbank'
           ? 'law-secbank'
@@ -3081,6 +3136,8 @@
               : m.sfbRole === 'steady'
                 ? 'law-steady'
                 : 'law-energy';
+      const stat1Key = m.isUtility ? 'EFFECT' : 'DMG';
+      const stat2Key = m.isUtility ? 'ROLE' : 'DPS';
 
       container.innerHTML = `
         <div class="detail-top-row">
@@ -3090,8 +3147,8 @@
             <span class="detail-law-tag ${lawClass}">${m.multBadge}</span>
           </div>
           <div class="detail-stat-pills">
-            <span class="wstat-pill"><span class="wstat-k">DMG</span><strong>${m.dmgText}</strong></span>
-            <span class="wstat-pill"><span class="wstat-k">DPS</span><strong>${m.dpsText}</strong></span>
+            <span class="wstat-pill"><span class="wstat-k">${stat1Key}</span><strong>${m.dmgText}</strong></span>
+            <span class="wstat-pill"><span class="wstat-k">${stat2Key}</span><strong>${m.dpsText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">RANGE</span><strong>${m.rangeText}</strong></span>
             <span class="wstat-pill"><span class="wstat-k">CYCLE</span><strong>${m.cycleText}</strong></span>
           </div>
@@ -3253,8 +3310,11 @@
         const isShieldFree = Boolean(baseShip && baseShip.hasShield === false);
         const hasTurrets =
           HB.Data.shipHasTurrets && baseShip ? HB.Data.shipHasTurrets(baseShip) : true;
+        const usesSecCap = Boolean(baseShip && baseShip.usesSecondaryCapacitor);
         this.elMissionSubBadges.innerHTML = HB.Data.SUBSYSTEM_ORDER.filter(
-          (slotId) => !(isShieldFree && slotId === 'shield') && !(slotId === 'targeting' && !hasTurrets)
+          (slotId) =>
+            !(isShieldFree && slotId === 'shield') &&
+            !(slotId === 'targeting' && (!hasTurrets || usesSecCap))
         )
           .map((slotId) => {
             const slotDef = HB.Data.SUBSYSTEMS[slotId];
@@ -3329,6 +3389,11 @@
       const base = HB.Data.getShipDef(hullId);
       const fid = this.playerFaction || 'treaty';
       const fac = HB.Factions ? HB.Factions.getFaction(fid) : null;
+      const facBase = HB.Data.buildEffectiveShipDef(
+        hullId,
+        HB.Data.DEFAULT_SUBSYSTEMS || { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' },
+        fid
+      );
       const eff = HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems, fid);
 
       if (this.elSubsystemsHullHeading) {
@@ -3337,14 +3402,14 @@
         this.elSubsystemsHullHeading.textContent = `${fTag}${fHullName.toUpperCase()} SCHEMATIC`;
       }
       if (this.elSubsystemsFitTag && HB.Data.formatSubsystemSummary) {
-        this.elSubsystemsFitTag.textContent = HB.Data.formatSubsystemSummary(
-          this.selectedSubsystems,
-          base,
-          fid
-        );
+        const fitSummary = HB.Data.formatSubsystemSummary(this.selectedSubsystems, base, fid);
+        this.elSubsystemsFitTag.textContent =
+          fitSummary === 'STANDARD FIT' && fac && fac.shortName
+            ? `${fac.shortName} SPEC`
+            : fitSummary;
       }
 
-      const baseTurn = Math.round(base.maxTurnRate * HB.Math.RAD_TO_DEG);
+      const refTurn = Math.round(facBase.maxTurnRate * HB.Math.RAD_TO_DEG);
       const effTurn = Math.round(eff.maxTurnRate * HB.Math.RAD_TO_DEG);
 
       const updateBar = (key, curVal, refVal, maxScale, textVal, customDelta) => {
@@ -3375,7 +3440,7 @@
         ref.tickEl.style.left = `${refPct.toFixed(1)}%`;
       };
 
-      updateBar('hull', eff.maxHull, base.maxHull, base.maxHull * 1.48, `${eff.maxHull} HP`);
+      updateBar('hull', eff.maxHull, facBase.maxHull, base.maxHull * 1.48, `${eff.maxHull} HP`);
 
       const isShieldFree = base.hasShield === false || !eff.quadShields;
       const shdRef = this.statBarRefs.shields;
@@ -3383,25 +3448,28 @@
       if (shdRef && shdRef.rowEl) shdRef.rowEl.classList.toggle('hidden', isShieldFree);
       if (recRef && recRef.rowEl) recRef.rowEl.classList.toggle('hidden', isShieldFree);
 
-      if (!isShieldFree && eff.quadShields && base.quadShields) {
+      if (!isShieldFree && eff.quadShields && facBase.quadShields && base.quadShields) {
         const bQ = base.quadShields;
+        const fQ = facBase.quadShields;
         const eQ = eff.quadShields;
         const baseTot = (bQ.front || 0) + (bQ.left || 0) + (bQ.right || 0) + (bQ.rear || 0);
+        const refTot = (fQ.front || 0) + (fQ.left || 0) + (fQ.right || 0) + (fQ.rear || 0);
         const effTot = (eQ.front || 0) + (eQ.left || 0) + (eQ.right || 0) + (eQ.rear || 0);
         updateBar(
           'shields',
           effTot,
-          baseTot,
+          refTot,
           baseTot * 1.42,
           `F ${eQ.front} · S ${eQ.left} · A ${eQ.rear}`
         );
         const baseReg = bQ.rechargePoolPerSec || 28;
+        const refReg = fQ.rechargePoolPerSec || 28;
         const effReg = eQ.rechargePoolPerSec || 28;
         const downSec = (eQ.downDuration || 5.0).toFixed(1);
         updateBar(
           'recharge',
           effReg,
-          baseReg,
+          refReg,
           baseReg * 1.48,
           `${this._formatRegenRate(effReg)}/s · ${downSec}s DOWN`
         );
@@ -3410,11 +3478,12 @@
       updateBar(
         'speed',
         eff.maxBoostSpeed,
-        base.maxBoostSpeed,
+        facBase.maxBoostSpeed,
         base.maxBoostSpeed * 1.40,
         `${Math.round(eff.maxCruiseSpeed)} / ${Math.round(eff.maxBoostSpeed)} m/s`
       );
-      updateBar('turn', effTurn, baseTurn, baseTurn * 1.38, `${effTurn}°/s`);
+      const baseTurnScale = Math.round(base.maxTurnRate * HB.Math.RAD_TO_DEG) * 1.38;
+      updateBar('turn', effTurn, refTurn, baseTurnScale, `${effTurn}°/s`);
     }
 
     _syncSubsystemGroupUI(slotId) {
@@ -3425,8 +3494,8 @@
       const hideTargetingSlot =
         slotId === 'targeting' &&
         baseShip &&
-        HB.Data.shipHasTurrets &&
-        !HB.Data.shipHasTurrets(baseShip);
+        (baseShip.usesSecondaryCapacitor ||
+          (HB.Data.shipHasTurrets && !HB.Data.shipHasTurrets(baseShip)));
       const hideSlot = Boolean(hideShieldSlot || hideTargetingSlot);
       if (ref.groupCard) {
         ref.groupCard.classList.toggle('hidden', hideSlot);
@@ -3492,6 +3561,19 @@
     _syncAllSubsystemsUI() {
       if (!HB.Data.SUBSYSTEM_ORDER) return;
       HB.Data.SUBSYSTEM_ORDER.forEach((slotId) => this._syncSubsystemGroupUI(slotId));
+      const anyVisibleSubsys = HB.Data.SUBSYSTEM_ORDER.some((slotId) => {
+        const ref = this.subsystemGroupRefs && this.subsystemGroupRefs[slotId];
+        return Boolean(ref && ref.groupCard && !ref.groupCard.classList.contains('hidden'));
+      });
+      const subsysCol =
+        this.elPickerSubsystems && typeof this.elPickerSubsystems.closest === 'function'
+          ? this.elPickerSubsystems.closest('.compact-subsys-col')
+          : null;
+      if (subsysCol) subsysCol.classList.toggle('hidden', !anyVisibleSubsys);
+      const bPreset = document.getElementById('btn-refit-mode-preset');
+      if (bPreset) {
+        bPreset.textContent = anyVisibleSubsys ? 'PRESETS & FIRE CONTROL' : 'LOADOUT PRESETS';
+      }
       this._renderSubsystemsStatBars();
       this.redrawSubsystemsSchematic();
       this._renderMissionReadiness();
@@ -4712,8 +4794,16 @@
         }
       }
 
+      const isLarge = mount.size === 'large';
+      const isMedium = mount.size === 'medium';
+      const isRoleLockedBroadside = Boolean(isLarge && mount.mountStyle === 'broadside_heavy');
+      const isRoleLockedTacBay = Boolean(
+        isLarge && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')
+      );
+      const isRoleLockedLarge = isRoleLockedBroadside || isRoleLockedTacBay;
+
       if (this.elInspectorChannels) {
-        this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank);
+        this.elInspectorChannels.classList.toggle('hidden', isLinkedSecBank || isRoleLockedLarge);
         const pills = this.elInspectorChannels.querySelectorAll('.channel-pill');
         pills.forEach((p) => {
           const isLegacyAuto = p.dataset.group === 'steady' || p.dataset.group === 'auto';
@@ -4749,11 +4839,13 @@
                   !HB.Factions ||
                   HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
               );
-        const isLarge = mount.size === 'large';
-        const isMedium = mount.size === 'medium';
 
         this.elInspectorWeapons.innerHTML = '';
-        this.elInspectorWeapons.classList.toggle('medium-list', isMedium || isLarge);
+        this.elInspectorWeapons.classList.toggle('secbank-fullwidth', isLinkedSecBank || isRoleLockedLarge);
+        this.elInspectorWeapons.classList.toggle(
+          'medium-list',
+          !isLinkedSecBank && !isRoleLockedLarge && (isMedium || isLarge)
+        );
 
         const buildGroup = (title, headerClass, list) => {
           if (!list || list.length === 0) return null;
@@ -4782,10 +4874,8 @@
               ? w.secCapMode === 'continuous'
                 ? `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 18}° CONE`
                 : `${w.secCapCost || 20}%/TAP · ${w.pdConeDeg || 24}° CONE`
-              : this._formatPickerStats(w);
-            const roleLabel = isLinkedSecBank
-              ? `${w.weaponSystem || 'Secondary'} · ${w.roleLabel}`
-              : w.roleLabel;
+              : this._formatPickerStats(w, shipDef);
+            const roleLabel = w.roleLabel;
 
             btn.innerHTML = `
               <div class="picker-opt-top">
@@ -4803,18 +4893,22 @@
 
             btn.addEventListener('mouseenter', () => {
               this.inspectedWarshipWeaponId = w.id;
-              this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id);
+              this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
             });
             btn.addEventListener('focus', () => {
               this.inspectedWarshipWeaponId = w.id;
-              this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id);
+              this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
             });
             btn.addEventListener('click', () => {
               this.inspectedWarshipWeaponId = w.id;
-              this._applyWarshipMountChange(
-                mount.id,
-                isLinkedSecBank ? { weaponId: w.id, group: 'secondary_bank' } : { weaponId: w.id }
-              );
+              const patch = isLinkedSecBank
+                ? { weaponId: w.id, group: 'secondary_bank' }
+                : isRoleLockedBroadside
+                  ? { weaponId: w.id, group: 'primary' }
+                  : isRoleLockedTacBay
+                    ? { weaponId: w.id, group: 'secondary' }
+                    : { weaponId: w.id };
+              this._applyWarshipMountChange(mount.id, patch);
             });
             listEl.appendChild(btn);
           });
@@ -4829,10 +4923,15 @@
         } else if (isLarge) {
           const capMainList = compat.filter((w) => w.capitalSlot === 'primary' || getWeaponSfbRole(w) === 'heavy');
           const capTacList = compat.filter((w) => w.capitalSlot === 'secondary' || getWeaponSfbRole(w) === 'tactical');
-          [
-            buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList),
-            buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)
-          ].forEach((el) => {
+          const groups = isRoleLockedBroadside
+            ? [buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList)]
+            : isRoleLockedTacBay
+              ? [buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)]
+              : [
+                  buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList),
+                  buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)
+                ];
+          groups.forEach((el) => {
             if (el) this.elInspectorWeapons.appendChild(el);
           });
         } else if (isMedium) {
@@ -4870,7 +4969,7 @@
         }
       }
 
-      this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, cfg.weaponId);
+      this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, cfg.weaponId, shipDef);
       this._renderWeaponsReactorLoad();
     }
 
@@ -6093,7 +6192,7 @@
           card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (${w && w.pdConeDeg ? w.pdConeDeg + '° PD cone' : 'Manual PD & Offense'})`;
           card.innerHTML = `
             <div class="weapon-slot-top">
-              <span class="weapon-hotkey">MMB / SPACE</span>
+              <span class="weapon-hotkey">MMB · SPC</span>
               <span class="weapon-cost sec-cap-pct">100%</span>
             </div>
             <div class="weapon-name-row">
@@ -7039,27 +7138,38 @@
         activeId = match ? match.id : '';
       }
 
-      const compactWeaponLine = (p) => {
+      const formatPresetSummaryHtml = (p) => {
         if (hullId === 'fighter_mk1' && p.raw && HB.Data && HB.Data.getWeapon) {
           const w1 = HB.Data.getWeapon(p.raw.primary);
           const w2 = HB.Data.getWeapon(p.raw.secondary);
           return `${w1 ? w1.name : 'Autocannon'} · ${w2 ? w2.name : 'Salvo Rockets'}`;
         }
         const parts = String(p.summary || '').split('·').map((s) => s.trim()).filter(Boolean);
-        return parts.slice(0, 2).join(' · ') || p.summary;
+        if (parts.length >= 3) {
+          const third = parts[2];
+          const isMmb = /\(MMB\)/i.test(third);
+          const line1 = `${parts[0]} · ${parts[1]}`;
+          const line2 = isMmb
+            ? `<span class="pc-mmb">${third}</span>`
+            : `<span class="pc-sub">${third}</span>`;
+          return `${line1}<br>${line2}`;
+        }
+        return p.summary || '';
       };
 
-      const isMultiRowGrid = !isReadyCompact && presets.length > 4;
-      box.classList.toggle('cols-4-compact', isMultiRowGrid);
+      const isCols3Spacious = !isReadyCompact && presets.length >= 4 && presets.length <= 6;
+      const isCols4Compact = !isReadyCompact && presets.length > 6;
+      box.classList.toggle('cols-3-cruiser', isCols3Spacious);
+      box.classList.toggle('cols-4-compact', isCols4Compact);
 
       box.innerHTML = presets
         .map((p) => {
           const sel = p.id === activeId;
-          const desc = isReadyCompact || isMultiRowGrid ? compactWeaponLine(p) : p.summary;
+          const descHtml = formatPresetSummaryHtml(p);
           return (
             `<button type="button" class="preset-card-btn${sel ? ' selected' : ''}" data-apply-preset="${p.id}" title="${p.summary || ''}">` +
             `<div class="pc-head"><span class="pc-name">${p.label}</span><span class="pc-role">${p.role}</span></div>` +
-            `<div class="pc-summary">${desc}</div>` +
+            `<div class="pc-summary">${descHtml}</div>` +
             `</button>`
           );
         })
@@ -7113,8 +7223,9 @@
       const shipDef = HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
       const hasTurrets =
         shipDef && HB.Data.shipHasTurrets ? HB.Data.shipHasTurrets(shipDef) : false;
+      const usesSecCap = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
       const slots = [];
-      if (hasTurrets) slots.push('targeting');
+      if (hasTurrets && !usesSecCap) slots.push('targeting');
       box.classList.toggle('hidden', slots.length === 0);
       if (slots.length === 0) {
         box.innerHTML = '';
@@ -9215,22 +9326,27 @@
         }
       }
 
-      // [Q] 3-State Power Shift Chip (concise 1-word combat label)
+      // [Q] 3-State Power Shift Chip (concise combat label + posture mechanical cue)
       if (!playerHasShield) {
         this.elShieldChip.className = 'sys-chip hidden';
       } else if (playerHasQuad) {
         const sCfg = player.getShieldModeConfig();
         this.elShieldChip.className = 'sys-chip';
-        if (this.elShieldName) this.elShieldName.textContent = 'POWER';
         if (sCfg.id === 'high_shields') {
           this.elShieldChip.classList.add('active-shield');
           this.elShieldState.textContent = 'HI SHIELDS';
+          if (this.elShieldName) this.elShieldName.textContent = '-72% TURN';
+          this.elShieldChip.title = 'HI SHIELDS [Q]: +38% shield soak & +60% regen, but -72% turn rate and slower cruise';
         } else if (sCfg.id === 'high_engines') {
           this.elShieldChip.classList.add('active-boost');
           this.elShieldState.textContent = 'HI ENGINES';
+          if (this.elShieldName) this.elShieldName.textContent = '+SPD -SHD';
+          this.elShieldChip.title = 'HI ENGINES [Q]: +26% speed & faster turning, but -35% shield soak & paused regen';
         } else {
           this.elShieldChip.classList.add('active-balanced');
           this.elShieldState.textContent = 'BALANCED';
+          if (this.elShieldName) this.elShieldName.textContent = 'REGEN +20%';
+          this.elShieldChip.title = 'BALANCED [Q]: Full agility & baseline shields with +20% regen bonus';
         }
       } else {
         const sCfg =
@@ -9265,9 +9381,14 @@
       }
 
       // Weapon Slots Update (Compact Warship Cooldown Tiles vs Fighter 2-Slot Strip)
+      const cdMult =
+        typeof player.getWeaponCooldownMult === 'function' ? player.getWeaponCooldownMult() : 1;
       if (this.corvetteHudRefs) {
         const updateSplitSide = (slot, fillEl, labelEl, statusEl) => {
           if (!slot || !fillEl) return;
+          if (labelEl) {
+            labelEl.classList.toggle('side-bearing', Boolean(slot.canBearOnCursor && !slot.offline));
+          }
           if (slot.offline) {
             const rb = Math.round((slot.rebootProgress || 0) * 100);
             fillEl.style.width = `${rb}%`;
@@ -9289,7 +9410,8 @@
             if (labelEl) labelEl.classList.remove('is-reloading');
             if (statusEl) statusEl.textContent = 'CHG';
           } else if ((slot.cooldownTimer || 0) > 0.02) {
-            const p = HB.Math.clamp(1 - slot.cooldownTimer / Math.max(slot.def.cooldown || 1, 0.01), 0, 1);
+            const effCd = Math.max((slot.def.cooldown || 1) * cdMult, 0.01);
+            const p = HB.Math.clamp(1 - slot.cooldownTimer / effCd, 0, 1);
             fillEl.style.width = `${(p * 100).toFixed(1)}%`;
             fillEl.classList.add('is-reloading');
             if (labelEl) labelEl.classList.add('is-reloading');
@@ -9341,22 +9463,35 @@
             const remSec =
               (sl.reloadTimer || 0) > 0 ? sl.reloadTimer : (sl.cooldownTimer || 0);
             if (remSec < minCdSec) minCdSec = remSec;
+            const effRel = (sl.def.reloadTime || 0) * cdMult;
+            const effCd = (sl.def.cooldown || 0) * cdMult;
             const r =
-              (sl.reloadTimer || 0) > 0 && sl.def.reloadTime > 0
-                ? HB.Math.clamp(1 - sl.reloadTimer / sl.def.reloadTime, 0, 1)
-                : sl.def.cooldown > 0
-                  ? HB.Math.clamp(1 - sl.cooldownTimer / sl.def.cooldown, 0, 1)
+              (sl.reloadTimer || 0) > 0 && effRel > 0
+                ? HB.Math.clamp(1 - sl.reloadTimer / effRel, 0, 1)
+                : effCd > 0
+                  ? HB.Math.clamp(1 - sl.cooldownTimer / effCd, 0, 1)
                   : 1;
             if (r > maxReady) maxReady = r;
           }
 
           const hasCloakSlot = slots.some((sl) => sl.def && sl.def.isCloak);
+          const hasIonSlot = slots.some((sl) => sl.def && sl.def.isIon);
           const cloakActiveNow = Boolean(hasCloakSlot && player.cloaked);
           const cloakWarmupNow = Boolean(
             hasCloakSlot && !player.cloaked && (player.cloakShieldLockTimer || 0) > 0.05
           );
           const allOffline = offlineCount >= slots.length;
           const partialOffline = offlineCount > 0 && !allOffline;
+          const ionTarget =
+            world.lockedTarget && world.lockedTarget.alive ? world.lockedTarget : enemy;
+          const ionShieldBlocked = Boolean(
+            hasIonSlot &&
+              !allOffline &&
+              ionTarget &&
+              ionTarget.alive &&
+              typeof ionTarget.isShieldUpFacingPoint === 'function' &&
+              ionTarget.isShieldUpFacingPoint(player.x, player.y)
+          );
           const isRecharging =
             !allOffline &&
             !cloakActiveNow &&
@@ -9372,6 +9507,7 @@
           ref.card.classList.toggle('firing-beam', !allOffline && anyBeam);
           ref.card.classList.toggle('firing-tether', !allOffline && (anyTether || cloakActiveNow));
           ref.card.classList.toggle('is-reloading', isRecharging);
+          ref.card.classList.toggle('ion-shield-blocked', ionShieldBlocked && !isRecharging);
           ref.card.classList.remove('low-energy');
 
           if (!entry.isMirroredBroadside && !entry.isPdPill && ref.costEl) {
@@ -9389,6 +9525,8 @@
               ref.costEl.textContent = 'FIRE';
             } else if (minCdSec > 0.05 && minCdSec < Infinity) {
               ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
+            } else if (ionShieldBlocked) {
+              ref.costEl.textContent = 'SHD BLK';
             } else {
               ref.costEl.textContent = 'RDY';
             }
@@ -9503,12 +9641,12 @@
           } else if (isBeaming) {
             ref.cdFill.style.width = `${(pEnergyPct * 100).toFixed(1)}%`;
           } else if ((slot.reloadTimer || 0) > 0 && slot.def.reloadTime > 0) {
-            const relRatio = HB.Math.clamp(1 - slot.reloadTimer / slot.def.reloadTime, 0, 1);
+            const relRatio = HB.Math.clamp(1 - slot.reloadTimer / (slot.def.reloadTime * cdMult), 0, 1);
             ref.cdFill.style.width = `${(relRatio * 100).toFixed(1)}%`;
           } else {
             const readyRatio =
               slot.def.cooldown > 0
-                ? HB.Math.clamp(1 - slot.cooldownTimer / slot.def.cooldown, 0, 1)
+                ? HB.Math.clamp(1 - slot.cooldownTimer / (slot.def.cooldown * cdMult), 0, 1)
                 : 1;
             ref.cdFill.style.width = `${(readyRatio * 100).toFixed(1)}%`;
           }
@@ -9595,7 +9733,7 @@
         const hasLock = Boolean(world.lockedTarget && world.lockedTarget.alive);
         this.elEnemyLockTag.classList.toggle('hidden', !hasLock);
         if (hasLock) {
-          this.elEnemyLockTag.textContent = 'MARKED [TAB/X]';
+          this.elEnemyLockTag.textContent = 'MARKED [TAB]';
           this.elEnemyLockTag.classList.remove('unlocked');
         }
       }

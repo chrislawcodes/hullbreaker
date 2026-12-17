@@ -1832,8 +1832,9 @@
           left: { a0: -(Math.PI - rearHalfRad) + qGap, a1: -frontHalfRad - qGap }
         };
         const shieldThickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.32, 2.25);
-        const shieldSwell = (shieldThickScale - 1.0) * 3.8;
-        const timingRingR = shieldR + shieldSwell + 18;
+        const shieldSwell = (shieldThickScale - 1.0) * 4.5;
+        const timingClearance = ship.def && ship.def.shipClass === 'Cruiser' ? 32 : 22;
+        const timingRingR = shieldR + shieldSwell + timingClearance;
         const drawnQuadTiming = {};
 
         for (let wi = 0; wi < ship.weapons.length; wi++) {
@@ -2052,26 +2053,34 @@
             const qSpan = (qa1 - qa0) * frac;
             const qs0 = qCenter - qSpan * 0.5;
             const qs1 = qCenter + qSpan * 0.5;
+            const isCruiserTiming = Boolean(ship.def && ship.def.shipClass === 'Cruiser');
 
-            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.30 : 0.16).toFixed(3)})`;
-            ctx.lineWidth = 1.25 * lwScale;
+            // Subtle dark contrast track so reload arc pops cleanly over stars/glow
+            ctx.strokeStyle = 'rgba(7, 13, 24, 0.58)';
+            ctx.lineWidth = (isCruiserTiming ? 4.4 : 3.4) * lwScale;
+            ctx.beginPath();
+            ctx.arc(0, 0, timingRingR, qa0, qa1);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.34 : 0.22).toFixed(3)})`;
+            ctx.lineWidth = (isCruiserTiming ? 1.6 : 1.35) * lwScale;
             ctx.beginPath();
             ctx.arc(0, 0, timingRingR, qa0, qa1);
             ctx.stroke();
 
             if (frac > 0.005) {
-              ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.88 : 0.72) : (hovered ? 0.80 : 0.64)).toFixed(3)})`;
-              ctx.lineWidth = (ready ? 2.3 : 2.05) * lwScale;
+              ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.94 : 0.78) : (hovered ? 0.90 : 0.74)).toFixed(3)})`;
+              ctx.lineWidth = (ready ? (isCruiserTiming ? 2.9 : 2.4) : (isCruiserTiming ? 2.6 : 2.15)) * lwScale;
               ctx.beginPath();
               ctx.arc(0, 0, timingRingR, qs0, qs1);
               ctx.stroke();
             }
 
             if (ready && readyFlash > 0.01) {
-              const pulseAlpha = readyFlash * 0.62;
-              const pulseExpand = (1 - readyFlash) * 7 * lwScale;
+              const pulseAlpha = readyFlash * 0.68;
+              const pulseExpand = (1 - readyFlash) * 8 * lwScale;
               ctx.strokeStyle = `rgba(110, 231, 183, ${pulseAlpha.toFixed(3)})`;
-              ctx.lineWidth = 2.3 * lwScale;
+              ctx.lineWidth = 2.6 * lwScale;
               ctx.beginPath();
               ctx.arc(0, 0, timingRingR + pulseExpand, qa0, qa1);
               ctx.stroke();
@@ -8620,12 +8629,13 @@
           continue;
         }
 
-        // Compute reload / salvo cooldown progress (0 -> 1 ready)
+        // Compute reload / salvo cooldown progress (0 -> 1 ready) using hull cooldown multiplier
+        const cdMult = typeof player.getWeaponCooldownMult === 'function' ? player.getWeaponCooldownMult() : 1;
         let reloadFrac = 1;
         if ((sl.reloadTimer || 0) > 0 && w && w.reloadTime > 0) {
-          reloadFrac = HB.Math.clamp(1 - sl.reloadTimer / w.reloadTime, 0, 1);
+          reloadFrac = HB.Math.clamp(1 - sl.reloadTimer / Math.max(0.05, w.reloadTime * cdMult), 0, 1);
         } else if ((sl.cooldownTimer || 0) > 0.14 && w && (w.cooldown || 0) > 0.35) {
-          reloadFrac = HB.Math.clamp(1 - sl.cooldownTimer / w.cooldown, 0, 1);
+          reloadFrac = HB.Math.clamp(1 - sl.cooldownTimer / Math.max(0.05, w.cooldown * cdMult), 0, 1);
         }
 
         if (reloadFrac < 0.99) {
