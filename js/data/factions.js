@@ -589,13 +589,15 @@
       }
       if (shipDef.quadShields) {
         const qs = shipDef.quadShields;
+        const hullDown = qs.downDuration || 5.5;
+        const facDownDelta = qm.downDuration !== undefined ? qm.downDuration - 5.5 : 0;
         out.quadShields = Object.assign({}, qs, {
           front: Math.round((qs.front || 100) * (qm.front || 1)),
           left: Math.round((qs.left || 90) * (qm.left || 1)),
           right: Math.round((qs.right || 90) * (qm.right || 1)),
           rear: Math.round((qs.rear || 70) * (qm.rear || 1)),
           rechargePoolPerSec: Number(((qs.rechargePoolPerSec || 28) * (qm.rechargeMult || 1)).toFixed(2)),
-          downDuration: qm.downDuration !== undefined ? qm.downDuration : qs.downDuration || 5.0,
+          downDuration: Number(Math.max(4.2, hullDown + facDownDelta).toFixed(1)),
           highEnginesSpeedMult:
             qm.highEnginesSpeedMult !== undefined ? qm.highEnginesSpeedMult : qs.highEnginesSpeedMult || 1.25
         });
