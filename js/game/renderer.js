@@ -2466,9 +2466,9 @@
           }
           ctx.restore();
 
-          // Crisp zoom-compensated tactical diamond pip when Fighter/Bomber gnats shrink < 20px at capital zoom
+          // Crisp zoom-compensated tactical diamond pip when Fighter/Bomber gnats shrink < 24px at capital zoom
           const onScreenPx = baseDrawSize * (this._currentZoom || 1);
-          if (onScreenPx < 20 && !ship._isBlueprint) {
+          if (onScreenPx < 24 && !ship._isBlueprint) {
             const invZ = 1 / Math.max(this._currentZoom || 0.25, 0.08);
             const pipR = (isBomber ? 7.2 : 5.4) * invZ;
             const pipCol =
@@ -2481,7 +2481,7 @@
                     : '#f97316';
             ctx.save();
             ctx.strokeStyle = pipCol;
-            ctx.globalAlpha = HB.Math.clamp((20 - onScreenPx) / 11, 0.28, 0.86);
+            ctx.globalAlpha = HB.Math.clamp((24 - onScreenPx) / 12, 0.28, 0.86);
             ctx.lineWidth = 1.25 * invZ;
             ctx.beginPath();
             ctx.moveTo(pipR * 1.25, 0);
@@ -3731,19 +3731,19 @@
       ctx.translate(m.x, m.y);
       const cls = ship && ship.def && ship.def.shipClass;
       const turretScale = isBaseStyle
-        ? 1.0
+        ? 1.25
         : cls === 'Cruiser'
-          ? 1.42
+          ? 2.05
           : cls === 'Destroyer'
-            ? 1.0
+            ? 1.48
             : cls === 'Frigate'
-              ? 0.74
+              ? 1.24
               : cls === 'Corvette'
-                ? 0.65
+                ? 1.18
                 : cls === 'Bomber'
-                  ? 0.56
+                  ? 1.0
                   : cls === 'Fighter'
-                    ? 0.48
+                    ? 1.0
                     : 1.0;
       if (Math.abs(turretScale - 1.0) > 0.02) {
         ctx.scale(turretScale, turretScale);
@@ -5300,8 +5300,13 @@
               : { base: '#253958', light: '#3e5d8c', dark: '#111c2e', trim: '#38bdf8', accent: '#bae6fd', glow: '#38bdf8' };
 
       ctx.save();
-      const recoilX = -(ship.recoilVisual || 0) * 6.5;
+      const ddRadius = (ship.def && ship.def.radius) || (ship.body && ship.body.radius) || 120;
+      const ddScale = ddRadius / 120;
+      const recoilX = -(ship.recoilVisual || 0) * 6.5 * ddScale;
       ctx.translate(recoilX, 0);
+      if (Math.abs(ddScale - 1.0) > 0.01) {
+        ctx.scale(ddScale, ddScale);
+      }
 
       // 1. Twin High-Output Aft Thruster Cones (suppressed when silent-running cloaked or blueprint-rendered)
       if (!ship._skipThrusters && !(ship.cloaked && (ship.cloakRevealTimer || 0) <= 0)) {
@@ -10286,7 +10291,9 @@
   }
 
   Renderer.drawProceduralDestroyerHull = function (ctx, factionId) {
+    const ddDef = HB.Data && HB.Data.getShipDef ? HB.Data.getShipDef('destroyer_mk1') : { radius: 180 };
     Renderer.prototype._drawDestroyerHull.call(Renderer.prototype, ctx, {
+      def: ddDef,
       factionId: factionId || 'treaty',
       team: 'player',
       hitFlashTimer: 0,

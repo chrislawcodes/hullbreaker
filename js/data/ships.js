@@ -16,9 +16,9 @@
       name: 'Kestrel MK-I',
       shipClass: 'Fighter',
 
-      // Spatial & physical scale (tiny agile missile-sized gnat next to 640px Cruisers)
-      scale: 0.45,
-      radius: 10,
+      // Spatial & physical scale (1.0x normal agile dogfighter anchor — bigger warships scale up around this!)
+      scale: 1.0,
+      radius: 22,
       mass: 100,
 
       // Survival & Unified Reactor Energy (Shield-Free Agile Dogfighter)
@@ -52,16 +52,16 @@
 
       // Weapon mount offsets in ship-local space (x = forward, y = starboard)
       hardpoints: [
-        { x: 8, y: -5, mountSize: 'small' },
-        { x: 8, y: 5, mountSize: 'small' }
+        { x: 18, y: -12, mountSize: 'small' },
+        { x: 18, y: 12, mountSize: 'small' }
       ],
       // Unified Starsector-style mounts array (preserved alongside hardpoints compatibility)
       mounts: [
         {
           id: 'wing_port',
           label: 'PORT POD',
-          x: 8,
-          y: -5,
+          x: 18,
+          y: -12,
           kind: 'hardpoint',
           mountStyle: 'wing_pylon',
           size: 'small',
@@ -75,8 +75,8 @@
         {
           id: 'wing_stbd',
           label: 'STBD POD',
-          x: 8,
-          y: 5,
+          x: 18,
+          y: 12,
           kind: 'hardpoint',
           mountStyle: 'wing_pylon',
           size: 'small',
@@ -100,9 +100,9 @@
       name: 'Harrier MK-I',
       shipClass: 'Bomber',
 
-      // 1.73x Fighter linear scale — heavy shieldless armored strike bomber (2pt fleet class)
-      scale: 0.76,
-      radius: 17,
+      // 1.46x Fighter linear scale — heavy shieldless armored strike bomber (2pt fleet class)
+      scale: 1.46,
+      radius: 32,
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
@@ -138,7 +138,7 @@
       // Manual Aft Tail Turret Secondary Capacitor (MMB / Space) scaled to 2pt Bomber size
       usesSecondaryCapacitor: true,
       secondaryPowerMult: 0.52,
-      secondaryRangeMult: 0.72,
+      secondaryRangeMult: 0.82,
       antiFighterConeMult: 1.05,
       secondaryCapacitorConfig: {
         max: 100,
@@ -148,8 +148,8 @@
       },
 
       hardpoints: [
-        { x: 12, y: -6, mountSize: 'small' },
-        { x: 17, y: 0, mountSize: 'medium' }
+        { x: 22, y: -12, mountSize: 'small' },
+        { x: 32, y: 0, mountSize: 'medium' }
       ],
 
       // 3 Distinct Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB) + Manual 165° Aft Tail Turret (MMB / Space)
@@ -157,8 +157,8 @@
         {
           id: 'nose_gun',
           label: 'NOSE GUN',
-          x: 12,
-          y: -6,
+          x: 22,
+          y: -12,
           kind: 'hardpoint',
           mountStyle: 'bomber_nose_gun',
           size: 'small',
@@ -171,7 +171,7 @@
         {
           id: 'strike_bay',
           label: 'STRIKE BAY',
-          x: 17,
+          x: 32,
           y: 0,
           kind: 'hardpoint',
           mountStyle: 'bomber_strike_bay',
@@ -185,7 +185,7 @@
         {
           id: 'tail_gunner',
           label: 'AFT TAIL TURRET',
-          x: -8,
+          x: -15,
           y: 0,
           kind: 'turret',
           mountStyle: 'tail_turret',
@@ -207,9 +207,9 @@
       name: 'Vanguard MK-I',
       shipClass: 'Corvette',
 
-      // 3.4x Fighter linear scale, nimble 3pt escort warship (best anti-fighter swatter in the fleet)
-      scale: 1.86,
-      radius: 34,
+      // 2.77x Fighter linear scale, nimble 3pt escort warship (best anti-fighter swatter in the fleet)
+      scale: 2.77,
+      radius: 68,
       mass: 480,
 
       // Survival & 4-Quadrant Shields (Sized strictly for 3pt escort parity vs Fighters, Bombers & Frigates)
@@ -259,7 +259,7 @@
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      shieldRadius: 52,
+      shieldRadius: 98,
       shieldUpkeepPerSec: 17,
       shieldEnergyPerDamage: 0.95,
       shieldMinActivateEnergy: 42,
@@ -271,8 +271,8 @@
       secondaryPowerMult: 0.72,
       antiFighterConeMult: 1.55,
       antiFighterAimError: 0.0,
-      antiFighterHitBonus: 14,
-      antiFighterDmgMult: 1.50,
+      antiFighterHitBonus: 8,
+      antiFighterDmgMult: 1.55,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -282,8 +282,8 @@
 
       // Legacy hardpoints reference kept in sync with prow & dorsal spine mounts
       hardpoints: [
-        { x: 26, y: 0, mountSize: 'medium' },
-        { x: -11, y: 0, mountSize: 'medium' }
+        { x: 52, y: 0, mountSize: 'medium' },
+        { x: -22, y: 0, mountSize: 'medium' }
       ],
 
       // 4 Clean Warship Mounts:
@@ -293,7 +293,7 @@
         {
           id: 'bow_port',
           label: 'PROW HEAVY',
-          x: 26,
+          x: 52,
           y: 0,
           kind: 'turret',
           mountStyle: 'prow_heavy',
@@ -309,7 +309,7 @@
         {
           id: 'bow_stbd',
           label: 'DORSAL TACTICAL',
-          x: -11,
+          x: -22,
           y: 0,
           kind: 'turret',
           mountStyle: 'tactical_bay',
@@ -325,15 +325,15 @@
         {
           id: 'wing_port',
           label: 'PORT SECONDARY BANK',
-          x: -15,
-          y: -22,
+          x: -30,
+          y: -44,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'left',
           arcCenter: -82 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 5.0,
+          turnRate: 6.0,
           pairId: 'wing_stbd',
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
@@ -342,15 +342,15 @@
         {
           id: 'wing_stbd',
           label: 'STBD SECONDARY BANK',
-          x: -15,
-          y: 22,
+          x: -30,
+          y: 44,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'right',
           arcCenter: 82 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 5.0,
+          turnRate: 6.0,
           pairId: 'wing_port',
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
@@ -373,9 +373,9 @@
       name: 'Aegis MK-I',
       shipClass: 'Frigate',
 
-      // 7.3x Fighter linear scale (2.16x Corvette); 9pt line frigate & fleet anti-fighter screen
-      scale: 4.23,
-      radius: 74,
+      // 5.27x Fighter linear scale (1.90x Corvette); 9pt line frigate & fleet anti-fighter screen
+      scale: 5.27,
+      radius: 130,
       mass: 1800,
 
       // Survival & 4-Quadrant Shields (9pt Line Frigate: crisp breaches + ~90-115s duels & 1v3 / 1v2 parity)
@@ -383,10 +383,11 @@
       weaponCooldownMult: 1.48,
       primaryDamageMult: 1.28,
       secondaryPowerMult: 1.0,
-      antiFighterConeMult: 1.35,
+      secondaryRangeMult: 1.15,
+      antiFighterConeMult: 1.25,
       antiFighterAimError: 0.01,
-      antiFighterHitBonus: 12,
-      antiFighterDmgMult: 1.35,
+      antiFighterHitBonus: 2,
+      antiFighterDmgMult: 1.15,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -434,7 +435,7 @@
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      shieldRadius: 104,
+      shieldRadius: 178,
       shieldUpkeepPerSec: 20,
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 72,
@@ -450,7 +451,7 @@
         {
           id: 'dorsal_fore',
           label: 'FORE SECONDARY BANK',
-          x: 41,
+          x: 73,
           y: 0,
           kind: 'turret',
           mountStyle: 'steady_turret',
@@ -458,7 +459,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.6,
+          turnRate: 4.5,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
@@ -466,7 +467,7 @@
         {
           id: 'sec_aft',
           label: 'AFT SECONDARY BANK',
-          x: -46,
+          x: -81,
           y: 0,
           kind: 'turret',
           mountStyle: 'steady_turret',
@@ -474,7 +475,7 @@
           armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.6,
+          turnRate: 4.5,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
@@ -482,7 +483,7 @@
         {
           id: 'dorsal_mid',
           label: 'TACTICAL BAY',
-          x: -11,
+          x: -19,
           y: 0,
           kind: 'turret',
           mountStyle: 'tactical_bay',
@@ -497,8 +498,8 @@
         {
           id: 'broad_port',
           label: 'PORT BROADSIDE',
-          x: -17,
-          y: -39,
+          x: -30,
+          y: -69,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'medium',
@@ -513,8 +514,8 @@
         {
           id: 'broad_stbd',
           label: 'STBD BROADSIDE',
-          x: -17,
-          y: 39,
+          x: -30,
+          y: 69,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'medium',
@@ -544,9 +545,9 @@
       name: 'Valkyrie Destroyer',
       shipClass: 'Destroyer',
 
-      // ~1.18x Frigate length, sleek narrow-beam twin-prow capital hunter (18pt ≈ 2 Frigates)
-      scale: 7.1,
-      radius: 120,
+      // 7.3x Fighter linear scale, sleek narrow-beam twin-prow capital hunter (18pt ≈ 2 Frigates)
+      scale: 7.3,
+      radius: 180,
       mass: 2150,
 
       // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: sleek glass-hunter between Frigate & Cruiser)
@@ -595,7 +596,7 @@
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 162,
+      shieldRadius: 240,
       shieldUpkeepPerSec: 20,
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 76,
@@ -605,10 +606,11 @@
       weaponCooldownMult: 1.38,
       primaryDamageMult: 1.20,
       secondaryPowerMult: 1.18,
-      antiFighterConeMult: 0.92,
+      secondaryRangeMult: 1.28,
+      antiFighterConeMult: 0.95,
       antiFighterAimError: 0.06,
-      antiFighterHitBonus: 4,
-      antiFighterDmgMult: 0.85,
+      antiFighterHitBonus: 0,
+      antiFighterDmgMult: 0.90,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -626,8 +628,8 @@
         {
           id: 'prow_port',
           label: 'PORT PROW BATTERY',
-          x: 68,
-          y: -22,
+          x: 102,
+          y: -33,
           kind: 'turret',
           mountStyle: 'prow_heavy',
           size: 'medium',
@@ -642,8 +644,8 @@
         {
           id: 'prow_stbd',
           label: 'STBD PROW BATTERY',
-          x: 68,
-          y: 22,
+          x: 102,
+          y: 33,
           kind: 'turret',
           mountStyle: 'prow_heavy',
           size: 'medium',
@@ -658,7 +660,7 @@
         {
           id: 'dorsal_mid',
           label: 'STEALTH / TACTICAL BAY',
-          x: 6,
+          x: 9,
           y: 0,
           kind: 'turret',
           mountStyle: 'tactical_bay',
@@ -673,15 +675,15 @@
         {
           id: 'steady_port',
           label: 'PORT SECONDARY BANK',
-          x: -6,
-          y: -46,
+          x: -9,
+          y: -69,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'left',
           arcCenter: -82 * HB.Math.DEG_TO_RAD,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.5,
+          turnRate: 3.6,
           pairId: 'steady_stbd',
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
@@ -690,15 +692,15 @@
         {
           id: 'steady_stbd',
           label: 'STBD SECONDARY BANK',
-          x: -6,
-          y: 46,
+          x: -9,
+          y: 69,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'right',
           arcCenter: 82 * HB.Math.DEG_TO_RAD,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.5,
+          turnRate: 3.6,
           pairId: 'steady_port',
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
@@ -721,21 +723,21 @@
       name: 'Sovereign Cruiser',
       shipClass: 'Cruiser',
 
-      // Monumental 21.3x Fighter linear scale (2.9x Frigate); 27pt capital line battleship
-      scale: 13.0,
-      radius: 220,
+      // Colossal 12.2x Fighter linear scale (148x area!) anchored around normal 74px Fighters; 27pt capital line battleship
+      scale: 12.2,
+      radius: 295,
       mass: 4100,
 
-      // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 640px target compensated for ~75-95s duels & 1v3 Frigate parity)
+      // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 900px hull balanced for ~80s duels & 1v3 Frigate parity)
       maxHull: 4600,
       weaponCooldownMult: 1.21,
       primaryDamageMult: 1.76,
       secondaryPowerMult: 2.20,
-      secondaryRangeMult: 1.18,
-      antiFighterConeMult: 0.20,
-      antiFighterAimError: 0.44,
+      secondaryRangeMult: 1.55,
+      antiFighterConeMult: 0.16,
+      antiFighterAimError: 0.58,
       antiFighterHitBonus: 0,
-      antiFighterDmgMult: 0.18,
+      antiFighterDmgMult: 0.12,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -782,7 +784,7 @@
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 285,
+      shieldRadius: 380,
       shieldUpkeepPerSec: 26,
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 96,
@@ -797,8 +799,8 @@
         {
           id: 'broad_port',
           label: 'PORT CAPITAL BATTERY',
-          x: -30,
-          y: -115,
+          x: -42,
+          y: -162,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'large',
@@ -813,8 +815,8 @@
         {
           id: 'broad_stbd',
           label: 'STBD CAPITAL BATTERY',
-          x: -30,
-          y: 115,
+          x: -42,
+          y: 162,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           size: 'large',
@@ -829,7 +831,7 @@
         {
           id: 'dorsal_mid',
           label: 'CAPITAL TACTICAL BAY',
-          x: 12,
+          x: 17,
           y: 0,
           kind: 'turret',
           mountStyle: 'tactical_bay',
@@ -844,15 +846,15 @@
         {
           id: 'steady_port',
           label: 'PORT SECONDARY BANK',
-          x: 110,
-          y: -53,
+          x: 154,
+          y: -75,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
           arcCenter: -55 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: 1.25,
           linkedBank: true,
           pairId: 'steady_stbd',
           defaultWeapon: 'plasma_battery',
@@ -861,15 +863,15 @@
         {
           id: 'steady_stbd',
           label: 'STBD SECONDARY BANK',
-          x: 110,
-          y: 53,
+          x: 154,
+          y: 75,
           kind: 'turret',
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
           arcCenter: 55 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: 1.25,
           linkedBank: true,
           pairId: 'steady_port',
           defaultWeapon: 'plasma_battery',
@@ -878,7 +880,7 @@
         {
           id: 'sec_aft',
           label: 'AFT SECONDARY BANK',
-          x: -127,
+          x: -179,
           y: 0,
           kind: 'turret',
           mountStyle: 'steady_turret',
@@ -886,7 +888,7 @@
           armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: 1.25,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
@@ -910,8 +912,8 @@
       isFreighter: true,
 
       // Compact armored industrial cargo transport (3-ship Convoy Escort objective)
-      scale: 3.0,
-      radius: 55,
+      scale: 3.9,
+      radius: 96,
       mass: 320,
 
       // Survival & Reactor (armored unarmed transport — survives initial raid bursts so escorts can intercept)
@@ -935,7 +937,7 @@
       angularDrag: 5.2,
 
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 72,
+      shieldRadius: 128,
       shieldUpkeepPerSec: 10,
       shieldEnergyPerDamage: 0.68,
       shieldMinActivateEnergy: 20,
@@ -1013,12 +1015,12 @@
       isOrbitalBase: true,
       dualShieldArcs: true,
       baseTier: 'outpost',
-      baseEngagementCap: 560,
+      baseEngagementCap: 680,
       spinRate: 0.36,
 
       // Frigate-sized mid-orbit defense relay platform
-      scale: 4.4,
-      radius: 84,
+      scale: 5.8,
+      radius: 148,
       mass: 430,
 
       maxHull: 620,
@@ -1041,7 +1043,7 @@
 
       // Dual opposing 90° spinning shield arcs (180° total shield, 180° exposed docking trench!)
       frontArcHalfAngle: 45 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 116,
+      shieldRadius: 202,
       shieldUpkeepPerSec: 1.8,
       shieldEnergyPerDamage: 0.74,
       shieldMinActivateEnergy: 38,
@@ -1066,7 +1068,7 @@
           label: 'EAST PD',
           size: 'small',
           kind: 'turret',
-          x: 56,
+          x: 98,
           y: 0,
           arcCenter: 0,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
@@ -1079,7 +1081,7 @@
           label: 'WEST PD',
           size: 'small',
           kind: 'turret',
-          x: -56,
+          x: -98,
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
@@ -1099,12 +1101,12 @@
       isOrbitalBase: true,
       dualShieldArcs: true,
       baseTier: 'bastion',
-      baseEngagementCap: 780,
+      baseEngagementCap: 980,
       spinRate: 0.24,
 
       // Monumental geosynchronous orbital defense fortress
-      scale: 9.8,
-      radius: 180,
+      scale: 12.6,
+      radius: 300,
       mass: 1200,
 
       maxHull: 1450,
@@ -1127,7 +1129,7 @@
 
       // Dual opposing 104° spinning heavy shield arcs (208° shield, 152° exposed flank bays!)
       frontArcHalfAngle: 52 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 238,
+      shieldRadius: 395,
       shieldUpkeepPerSec: 2.4,
       shieldEnergyPerDamage: 0.70,
       shieldMinActivateEnergy: 56,
@@ -1140,7 +1142,7 @@
           size: 'medium',
           kind: 'turret',
           x: 0,
-          y: -96,
+          y: -160,
           arcCenter: -Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: 1.9,
@@ -1153,7 +1155,7 @@
           size: 'medium',
           kind: 'turret',
           x: 0,
-          y: 96,
+          y: 160,
           arcCenter: Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: 2.1,
@@ -1165,7 +1167,7 @@
           label: 'EAST PD',
           size: 'small',
           kind: 'turret',
-          x: 124,
+          x: 206,
           y: 0,
           arcCenter: 0,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
@@ -1178,7 +1180,7 @@
           label: 'WEST PD',
           size: 'small',
           kind: 'turret',
-          x: -124,
+          x: -206,
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
@@ -1199,12 +1201,12 @@
       isSiegeBastion: true,
       dualShieldArcs: true,
       baseTier: 'bastion',
-      baseEngagementCap: 880,
+      baseEngagementCap: 1120,
       spinRate: 0.22,
 
-      // Monumental Hardened Fortress Bastion objective for Orbital Siege (towers over Cruisers)
-      scale: 13.8,
-      radius: 240,
+      // Monumental Hardened Fortress Bastion objective for Orbital Siege (towers over 900px Cruisers)
+      scale: 16.0,
+      radius: 380,
       mass: 1650,
 
       maxHull: 4150,
@@ -1227,7 +1229,7 @@
 
       // Dual opposing 106° spinning heavy shield arcs (212° shielded, 148° exposed flank weapon bays)
       frontArcHalfAngle: 53 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 310,
+      shieldRadius: 490,
       shieldUpkeepPerSec: 0,
       shieldEnergyPerDamage: 0.42,
       shieldMinActivateEnergy: 70,
@@ -1240,7 +1242,7 @@
           size: 'medium',
           kind: 'turret',
           x: 0,
-          y: -124,
+          y: -196,
           arcCenter: -Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: 2.3,
@@ -1253,7 +1255,7 @@
           size: 'medium',
           kind: 'turret',
           x: 0,
-          y: 124,
+          y: 196,
           arcCenter: Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: 2.4,
@@ -1265,8 +1267,8 @@
           label: 'DORSAL LANCE',
           size: 'medium',
           kind: 'turret',
-          x: 90,
-          y: -82,
+          x: 142,
+          y: -130,
           arcCenter: -Math.PI * 0.25,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: 2.2,
@@ -1278,8 +1280,8 @@
           label: 'VENTRAL MORTAR',
           size: 'medium',
           kind: 'turret',
-          x: -90,
-          y: 82,
+          x: -142,
+          y: 130,
           arcCenter: Math.PI * 0.75,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: 2.2,
@@ -1291,7 +1293,7 @@
           label: 'EAST PD',
           size: 'small',
           kind: 'turret',
-          x: 158,
+          x: 250,
           y: 0,
           arcCenter: 0,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
@@ -1304,7 +1306,7 @@
           label: 'WEST PD',
           size: 'small',
           kind: 'turret',
-          x: -158,
+          x: -250,
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
