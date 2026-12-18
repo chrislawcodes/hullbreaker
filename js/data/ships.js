@@ -52,16 +52,16 @@
 
       // Weapon mount offsets in ship-local space (x = forward, y = starboard)
       hardpoints: [
-        { x: 18, y: -12, mountSize: 'small' },
-        { x: 18, y: 12, mountSize: 'small' }
+        { x: 6, y: -11, mountSize: 'small' },
+        { x: 6, y: 11, mountSize: 'small' }
       ],
       // Unified Starsector-style mounts array (preserved alongside hardpoints compatibility)
       mounts: [
         {
           id: 'wing_port',
           label: 'PORT POD',
-          x: 18,
-          y: -12,
+          x: 6,
+          y: -11,
           kind: 'hardpoint',
           mountStyle: 'wing_pylon',
           size: 'small',
@@ -75,8 +75,8 @@
         {
           id: 'wing_stbd',
           label: 'STBD POD',
-          x: 18,
-          y: 12,
+          x: 6,
+          y: 11,
           kind: 'hardpoint',
           mountStyle: 'wing_pylon',
           size: 'small',
@@ -88,6 +88,25 @@
           defaultGroup: 'secondary'
         }
       ],
+      // Faction-specific wing-root pylon coordinates locked onto each faction's painted fighter airframe
+      factionMounts: {
+        treaty: {
+          wing_port: { x: 6, y: -11 },
+          wing_stbd: { x: 6, y: 11 }
+        },
+        concord: {
+          wing_port: { x: -4, y: -10 },
+          wing_stbd: { x: -4, y: 10 }
+        },
+        freehold: {
+          wing_port: { x: 14, y: -10 },
+          wing_stbd: { x: 14, y: 10 }
+        },
+        union: {
+          wing_port: { x: 4, y: -18 },
+          wing_stbd: { x: 4, y: 18 }
+        }
+      },
       // Default 2-slot loadout (LMB = Shield-Breaker Energy · RMB = Armor/Hull Kinetic); overridden by Refit
       weaponLoadout: ['plasma_cannon', 'dumbfire_rocket'],
 
@@ -252,9 +271,9 @@
       overspeedDrag: 0.78,
 
       // Rotational weight & turn cap
-      turnAccel: 6.2,
-      maxTurnRate: 1.25,
-      angularDrag: 5.2,
+      turnAccel: 4.5,
+      maxTurnRate: 0.98,
+      angularDrag: 4.4,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -429,10 +448,10 @@
       maxBoostSpeed: 292,
       overspeedDrag: 0.72,
 
-      // Deliberate naval warship turning weight (prevents spin-in-place circle strafing!)
-      turnAccel: 2.15,
-      maxTurnRate: 0.50,
-      angularDrag: 3.1,
+      // Deliberate naval warship turning weight (wider, heavier broadside sweep)
+      turnAccel: 1.40,
+      maxTurnRate: 0.38,
+      angularDrag: 2.4,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -591,10 +610,10 @@
       maxBoostSpeed: 338,
       overspeedDrag: 0.75,
 
-      // Crisp bow-on prow tracking authority (noticeably nimbler than broadside Frigates)
-      turnAccel: 3.6,
-      maxTurnRate: 0.92,
-      angularDrag: 3.5,
+      // Agile hunter-killer prow tracking (wider naval arc, still clearly nimbler than Frigates & Cruisers)
+      turnAccel: 1.85,
+      maxTurnRate: 0.52,
+      angularDrag: 2.6,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -780,10 +799,10 @@
       maxBoostSpeed: 246,
       overspeedDrag: 0.68,
 
-      // Heavy deliberate capital turn authority
-      turnAccel: 1.45,
-      maxTurnRate: 0.34,
-      angularDrag: 2.7,
+      // Heavy deliberate capital battleship turn authority (wide majestic broadside arcs)
+      turnAccel: 0.82,
+      maxTurnRate: 0.22,
+      angularDrag: 2.0,
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -1060,18 +1079,44 @@
       shipClass: 'Freighter',
       isFreighter: true,
 
-      // Compact armored industrial cargo transport (3-ship Convoy Escort objective)
+      // Armored industrial cargo transport (3-ship Convoy Escort / Raid objective)
+      // Equipped with 360° 4-quadrant shields, rear-vulnerable engines, and 2 light dorsal PD turrets
       scale: 5.4,
       radius: 146,
       mass: 320,
 
-      // Survival & Reactor (armored unarmed transport — survives initial raid bursts so escorts can intercept)
+      // Survival, Directional Armor & Engine Damage
       maxHull: 560,
-      maxEnergy: 160,
+      directionalArmor: {
+        front: 55,
+        left: 50,
+        right: 50,
+        rear: 38,
+        armorRating: 8,
+        frontHalfDeg: 35,
+        rearHalfDeg: 35,
+        mountDisableThreshold: 55,
+        engineDisableThreshold: 55,
+        rebootDelay: 2.5,
+        rebootDuration: 26.0
+      },
+      maxEnergy: 335,
       energyRegenPerSec: 22,
       energyRegenDelay: 0.45,
+      shieldHitRegenDelay: 6.0,
+      kineticWeaponCostMult: 0,
+      energyWeaponCostMult: 0,
+      quadShields: {
+        front: 95,
+        left: 85,
+        right: 85,
+        rear: 70,
+        rechargePoolPerSec: 18,
+        downDuration: 7.5,
+        highEnginesSpeedMult: 1.0
+      },
 
-      // Steady convoy cruise propulsion (~60-68 u/s)
+      // Steady convoy cruise propulsion (~60-68 u/s; drops sharply when rear engines are damaged!)
       thrustForce: 16500,
       retroForce: 17000,
       boostForce: 16500,
@@ -1081,19 +1126,50 @@
       maxBoostSpeed: 68,
       overspeedDrag: 3.4,
 
-      turnAccel: 4.8,
-      maxTurnRate: 1.15,
-      angularDrag: 5.2,
+      turnAccel: 2.4,
+      maxTurnRate: 0.58,
+      angularDrag: 3.6,
 
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
-      shieldRadius: 192,
+      shieldRadius: 228,
       shieldUpkeepPerSec: 10,
       shieldEnergyPerDamage: 0.68,
       shieldMinActivateEnergy: 20,
 
       hardpoints: [],
-      mounts: [],
-      weaponLoadout: [],
+      mounts: [
+        {
+          id: 'freighter_fore_pd',
+          label: 'FORE DEFENSE TURRET',
+          x: 56,
+          y: 0,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.6,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        },
+        {
+          id: 'freighter_aft_pd',
+          label: 'AFT DEFENSE TURRET',
+          x: -54,
+          y: 0,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'rear',
+          arcCenter: Math.PI,
+          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          turnRate: 2.6,
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'auto'
+        }
+      ],
+      weaponLoadout: ['ballistic_stream', 'ballistic_stream'],
       subParts: []
     },
 

@@ -138,7 +138,7 @@
     }
 
     spawnRocketIgnitionFlash(x, y, backAngle) {
-      this.spawnRing(x, y, 4, 28, '#ff8a3d', 0.24, 2.4);
+      this.spawnRing(x, y, 3, 16, '#ff8a3d', 0.22, 1.8);
       for (let i = 0; i < 12; i++) {
         const a = backAngle + HB.Math.randRange(-0.55, 0.55);
         const spd = HB.Math.randRange(90, 240);
@@ -264,9 +264,12 @@
       const sz = size || 8;
       const sc = Math.max(1.0, sz / 14);
       if (!isPD) {
-        const lRad = Math.max(38, sz * (o.heavy ? 6.8 : 4.8));
-        const lInt = o.heavy ? 0.62 : o.steady ? 0.34 : 0.42;
-        this.spawnLightFlash(x, y, lRad, color || '#ffd699', o.heavy ? 0.14 : 0.085, lInt);
+        const lRad =
+          sz <= 10 && !o.heavy
+            ? Math.max(16, sz * 2.6)
+            : Math.max(38, sz * (o.heavy ? 6.8 : 4.8));
+        const lInt = o.heavy ? 0.62 : sz <= 10 ? 0.32 : o.steady ? 0.34 : 0.42;
+        this.spawnLightFlash(x, y, lRad, color || '#ffd699', o.heavy ? 0.14 : sz <= 10 ? 0.065 : 0.085, lInt);
         if (sz >= 18 || o.heavy) {
           this.spawnRing(x, y, 4 * sc, Math.min(95, sz * 1.35), color || '#ffd699', 0.15, Math.min(5.5, 1.8 * sc));
         }

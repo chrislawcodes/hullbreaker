@@ -3876,7 +3876,11 @@
             sl.def.id === 'mass_driver')
       );
       const isMissilePod = Boolean(
-        sl.def && (sl.def.category === 'ordnance' || sl.def.category === 'torpedo' || sl.def.category === 'mlrs')
+        sl.def &&
+          (sl.def.category === 'ordnance' ||
+            sl.def.category === 'torpedo' ||
+            sl.def.category === 'mlrs' ||
+            sl.def.category === 'missile')
       );
       const isIonWep = Boolean(sl.def && sl.def.isIon);
       const isFieldWep = Boolean(
@@ -3929,7 +3933,7 @@
                 : cls === 'Bomber'
                   ? 1.08
                   : cls === 'Fighter'
-                    ? 1.0
+                    ? 0.68
                     : 1.0;
 
       // Deck-reflected muzzle flash light cast onto surrounding capital hull armor when this turret fires
@@ -4626,25 +4630,25 @@
         }
       } else if (mStyle === 'wing_pylon') {
         // Kestrel Fighter compact weapon-typed underwing hardpoint pylon (Port = LMB, Stbd = RMB)
-        const bKick = recEase * 2.2;
+        const bKick = recEase * 1.9;
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 0.9;
         if (isMissilePod) {
           // Compact rocket / swarm pod box
-          ctx.fillRect(-4.5 - bKick * 0.4, -2.6, 10.5, 5.2);
-          ctx.strokeRect(-4.5 - bKick * 0.4, -2.6, 10.5, 5.2);
+          ctx.fillRect(-4.0 - bKick * 0.4, -2.3, 9.2, 4.6);
+          ctx.strokeRect(-4.0 - bKick * 0.4, -2.3, 9.2, 4.6);
           if (!isFlashing) {
             ctx.fillStyle = (sl.def && sl.def.color) || '#ff8a4c';
-            ctx.fillRect(3.2 - bKick * 0.4, -1.7, 2.4, 3.4);
+            ctx.fillRect(2.8 - bKick * 0.4, -1.45, 2.0, 2.9);
           }
         } else {
           // Compact blaster / autocannon barrel pod
-          ctx.fillRect(-3.0 - bKick, -1.5, 11.0, 3.0);
-          ctx.strokeRect(-3.0 - bKick, -1.5, 11.0, 3.0);
+          ctx.fillRect(-2.6 - bKick, -1.35, 9.6, 2.7);
+          ctx.strokeRect(-2.6 - bKick, -1.35, 9.6, 2.7);
           if (!isFlashing) {
             ctx.fillStyle = (sl.def && sl.def.color) || '#4cc9f0';
-            ctx.fillRect(5.8 - bKick, -0.95, 2.2, 1.9);
+            ctx.fillRect(4.8 - bKick, -0.8, 2.0, 1.6);
           }
         }
       } else if (m.kind === 'hardpoint') {
@@ -6303,6 +6307,9 @@
           ctx.fill();
         }
         ctx.restore();
+        for (let i = 0; i < ship.weapons.length; i++) {
+          this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
+        }
         return;
       }
 
@@ -6398,6 +6405,12 @@
         ctx.arc(-32, -16, 2.0, 0, HB.Math.TWO_PI);
         ctx.arc(-32, 16, 2.0, 0, HB.Math.TWO_PI);
         ctx.fill();
+      }
+
+      if (Array.isArray(ship.weapons) && ship.weapons.length > 0) {
+        for (let i = 0; i < ship.weapons.length; i++) {
+          this._drawOVATurret(ctx, ship, ship.weapons[i], isFlashing);
+        }
       }
     }
 
@@ -7115,12 +7128,12 @@
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
             // Smooth glowing cyan/teal plasma wake ribbon
             const rgb = w.trailStyle === 'mortar' ? '34, 227, 208' : '43, 228, 255';
-            const hw = Math.max(3.0, (w.projectileRadius || 4) * 0.78);
+            const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78));
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.64)`, `rgba(${rgb}, 0)`, true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 254, 255, 0.88)', `rgba(${rgb}, 0)`, true);
           } else {
             ctx.strokeStyle = w.glowColor;
-            ctx.lineWidth = w.projectileRadius * 1.25;
+            ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25);
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(p.trail[0].x, p.trail[0].y);
@@ -7193,13 +7206,13 @@
           ctx.globalCompositeOperation = 'lighter';
           ctx.fillStyle = w.glowColor;
           ctx.beginPath();
-          ctx.arc(-2, 0, w.projectileRadius * 1.75, 0, HB.Math.TWO_PI);
+          ctx.arc(-2, 0, w.projectileRadius * 1.5, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
 
           ctx.fillStyle = '#ebf1f8';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(w.projectileLength * 0.6, 0);
           ctx.lineTo(0, w.projectileRadius * 0.52);
@@ -7213,20 +7226,20 @@
 
           ctx.fillStyle = w.color;
           ctx.beginPath();
-          ctx.arc(w.projectileLength * 0.3, 0, 2.0, 0, HB.Math.TWO_PI);
+          ctx.arc(w.projectileLength * 0.3, 0, 1.5, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(-w.projectileLength * 0.42, 0, 2.1, 0, HB.Math.TWO_PI);
+          ctx.arc(-w.projectileLength * 0.42, 0, 1.6, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           // Crisp shootable target diamond on hostile Swarm Missiles
           if (p.team !== 'player') {
             const pulse = 0.5 + 0.5 * Math.sin(p.age * 16 + p.swirlPhase);
             ctx.strokeStyle = `rgba(255, 118, 76, ${(0.34 + pulse * 0.5).toFixed(3)})`;
-            ctx.lineWidth = 1.25;
-            const d = 10.5 + pulse * 2.5;
+            ctx.lineWidth = 1.15;
+            const d = 7.5 + pulse * 1.8;
             ctx.beginPath();
             ctx.moveTo(d, 0);
             ctx.lineTo(0, d);
@@ -7236,16 +7249,24 @@
             ctx.stroke();
           }
         } else if (w.trailStyle === 'rocket') {
-          // 1984 OVA Hand-Inked Two-Stage Salvo Rocket
+          // 1984 OVA Hand-Inked Two-Stage Salvo Rocket (scales to mount size: sleek on Fighter, chunky on Warship)
+          const isSmallRocket = w.mountSize === 'small';
           const halfL = w.projectileLength * 0.52;
-          const bodyW = 4.4;
+          const bodyW = isSmallRocket ? Math.min(2.6, (w.projectileRadius || 4.2) * 0.62) : 4.4;
 
           if (p.ignited) {
-            this._drawOVAThrusterPlume(ctx, -halfL, 0, 20 + Math.random() * 8, 3.8, '#ff7832');
+            this._drawOVAThrusterPlume(
+              ctx,
+              -halfL,
+              0,
+              isSmallRocket ? 11 + Math.random() * 4 : 20 + Math.random() * 8,
+              isSmallRocket ? 2.2 : 3.8,
+              '#ff7832'
+            );
           } else {
             ctx.fillStyle = 'rgba(255, 180, 90, 0.72)';
             ctx.beginPath();
-            ctx.arc(-halfL - 2, 0, 2.5, 0, HB.Math.TWO_PI);
+            ctx.arc(-halfL - 1.5, 0, isSmallRocket ? 1.8 : 2.5, 0, HB.Math.TWO_PI);
             ctx.fill();
           }
 
@@ -7422,14 +7443,14 @@
           ctx.restore();
 
           // 8 protruding hand-inked proximity spikes
-          const rBody = w.projectileRadius || 11;
+          const rBody = w.projectileRadius || 7.5;
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
           for (let s = 0; s < 8; s++) {
             const a = (s / 8) * HB.Math.TWO_PI;
             ctx.moveTo(Math.cos(a) * (rBody * 0.72), Math.sin(a) * (rBody * 0.72));
-            ctx.lineTo(Math.cos(a) * (rBody + 5.0), Math.sin(a) * (rBody + 5.0));
+            ctx.lineTo(Math.cos(a) * (rBody + 3.0), Math.sin(a) * (rBody + 3.0));
           }
           ctx.stroke();
           ctx.strokeStyle = '#c8d4e2';
@@ -8110,54 +8131,58 @@
           ctx.fillRect(-halfL * 0.2, -0.75, halfL * 1.08, 1.5);
         } else if (w.isIon) {
           // Crackling electric-violet Ion Blaster bolt with live zig-zag lightning arcs (distinct from smooth cyan plasma!)
-          const halfL = w.projectileLength * 0.6;
-          const r = Math.max(3.6, w.projectileRadius * 1.15);
+          const isSmallIon = w.mountSize === 'small';
+          const halfL = w.projectileLength * (isSmallIon ? 0.54 : 0.6);
+          const r = isSmallIon ? Math.max(2.6, w.projectileRadius * 0.95) : Math.max(3.6, w.projectileRadius * 1.15);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const ig = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.1);
+          const ig = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * (isSmallIon ? 0.92 : 1.1));
           ig.addColorStop(0, '#ffffff');
           ig.addColorStop(0.36, '#a78bfa');
           ig.addColorStop(0.75, 'rgba(139, 92, 246, 0.42)');
           ig.addColorStop(1, 'rgba(139, 92, 246, 0)');
           ctx.fillStyle = ig;
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.1, r * 1.8, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * (isSmallIon ? 0.92 : 1.1), r * (isSmallIon ? 1.35 : 1.8), 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           // Live crackling dual micro-lightning arcs wrapping the ion bolt
           const phase = p.age * 38 + (p.swirlPhase || 0);
           ctx.strokeStyle = '#e9d5ff';
-          ctx.lineWidth = 1.45;
+          ctx.lineWidth = isSmallIon ? 1.15 : 1.45;
           for (let k = -1; k <= 1; k += 2) {
             ctx.beginPath();
             ctx.moveTo(-halfL * 0.7, 0);
-            ctx.lineTo(-halfL * 0.2, k * (r * 0.9 + Math.sin(phase + k) * 2.2));
-            ctx.lineTo(halfL * 0.25, k * (r * 0.55 + Math.cos(phase * 1.3 - k) * 2.4));
+            ctx.lineTo(-halfL * 0.2, k * (r * 0.8 + Math.sin(phase + k) * (isSmallIon ? 1.5 : 2.2)));
+            ctx.lineTo(halfL * 0.25, k * (r * 0.5 + Math.cos(phase * 1.3 - k) * (isSmallIon ? 1.6 : 2.4)));
             ctx.lineTo(halfL * 0.75, 0);
             ctx.stroke();
           }
 
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.ellipse(1.5, 0, halfL * 0.42, r * 0.44, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(1.2, 0, halfL * 0.42, r * 0.42, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
         } else {
           // 1984 80s OVA Film plasma bolt (soft additive cyan halation + crisp white core filament)
+          const isSmallPlasma = w.mountSize === 'small';
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, w.projectileLength * 0.78);
+          const gx = w.projectileLength * (isSmallPlasma ? 0.64 : 0.82);
+          const gy = w.projectileRadius * (isSmallPlasma ? 1.15 : 1.45);
+          const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, gx);
           pg.addColorStop(0, '#ffffff');
           pg.addColorStop(0.38, w.color);
           pg.addColorStop(1, 'rgba(56, 217, 255, 0)');
           ctx.fillStyle = pg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, w.projectileLength * 0.82, w.projectileRadius * 1.45, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, gx, gy, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           ctx.fillStyle = w.coreColor;
           ctx.beginPath();
-          ctx.ellipse(1.5, 0, w.projectileLength * 0.44, w.projectileRadius * 0.44, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(1.2, 0, w.projectileLength * 0.44, w.projectileRadius * 0.44, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
         }

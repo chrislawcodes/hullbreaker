@@ -1802,7 +1802,7 @@
           ctx.globalAlpha = isPreviewTarget ? 0.98 : isSelected ? 0.94 : isHovered ? 0.82 : isLinkedSibling ? 0.78 : 0.48;
           ctx.lineWidth = isPreviewTarget ? 2.8 : isSelected ? 2.3 : isLinkedSibling ? 2.0 : 1.6;
           ctx.beginPath();
-          ctx.arc(0, 0, isLarge ? 19 : isMed ? 17 : isFighter ? 16 : 13, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, isLarge ? 19 : isMed ? 17 : isFighter ? 12 : 13, 0, HB.Math.TWO_PI);
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
@@ -1819,17 +1819,17 @@
             ctx.setLineDash([4, 4]);
             ctx.lineWidth = isSelected ? 1.8 : 1.4;
             ctx.beginPath();
-            ctx.moveTo(0, -13);
-            ctx.lineTo(0, isFighter ? -64 : -50);
+            ctx.moveTo(0, isFighter ? -10 : -13);
+            ctx.lineTo(0, isFighter ? -58 : -50);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.globalAlpha = 1;
           }
 
-          const s = compact ? 0.72 : 1.0;
+          const s = compact ? (isFighter ? 0.60 : 0.72) : isFighter ? 0.76 : 1.0;
           ctx.fillStyle = '#0c1626';
           ctx.strokeStyle = grpCol;
-          ctx.lineWidth = compact ? 1.9 : 2.5;
+          ctx.lineWidth = compact ? 1.7 : isFighter ? 2.0 : 2.5;
           ctx.beginPath();
           ctx.moveTo(0, -12.5 * s);
           ctx.lineTo(10.5 * s, 8.5 * s);

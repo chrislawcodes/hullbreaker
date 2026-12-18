@@ -3597,7 +3597,8 @@
 
       const speed = s.body.getSpeed();
       const angleErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
-      const speedErr = this.targetCruiseSpeed - speed;
+      const effTargetSpeed = this.targetCruiseSpeed * (1 - 0.58 * (s.engineDamage || 0));
+      const speedErr = effTargetSpeed - speed;
       const throttle = angleErr > 1.1
         ? 0.25
         : HB.Math.clamp(0.75 + speedErr * 0.04, 0.2, 1.0);

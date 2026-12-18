@@ -58,13 +58,13 @@
       recoilImpulse: 450,
       impactImpulse: 1200,
 
-      projectileRadius: 4.5,
-      projectileLength: 18,
+      projectileRadius: 3.0,
+      projectileLength: 12,
       color: '#5ce1ff',
       coreColor: '#e8fbff',
       glowColor: 'rgba(76, 201, 240, 0.48)',
       trailStyle: 'plasma',
-      muzzleFlashSize: 10
+      muzzleFlashSize: 6.5
     },
 
     repulsor_cone: {
@@ -194,13 +194,13 @@
       recoilImpulse: 750,
       impactImpulse: 2600,
 
-      projectileRadius: 15,
-      projectileLength: 30,
+      projectileRadius: 9.5,
+      projectileLength: 18,
       color: '#2be4ff',
       coreColor: '#f0feff',
       glowColor: 'rgba(43, 228, 255, 0.58)',
       trailStyle: 'orb',
-      muzzleFlashSize: 15
+      muzzleFlashSize: 9.5
     },
 
     ballistic_stream: {
@@ -238,13 +238,13 @@
       recoilImpulse: 220,
       impactImpulse: 620,
 
-      projectileRadius: 2.8,
-      projectileLength: 16,
+      projectileRadius: 2.2,
+      projectileLength: 12,
       color: '#ffb84d',
       coreColor: '#fff9e0',
       glowColor: 'rgba(255, 184, 77, 0.52)',
       trailStyle: 'ballistic',
-      muzzleFlashSize: 8
+      muzzleFlashSize: 5.5
     },
 
     shrapnel_cone: {
@@ -335,13 +335,13 @@
       recoilImpulse: 1700,
       impactImpulse: 4500,
 
-      projectileRadius: 6.5,
-      projectileLength: 21,
+      projectileRadius: 4.2,
+      projectileLength: 13,
       color: '#ff6438',
       coreColor: '#fff4c2',
       glowColor: 'rgba(255, 108, 48, 0.56)',
       trailStyle: 'rocket',
-      muzzleFlashSize: 14
+      muzzleFlashSize: 8.5
     },
 
     swarm_missile: {
@@ -389,13 +389,13 @@
       recoilImpulse: 420,
       impactImpulse: 1200,
 
-      projectileRadius: 4.2,
-      projectileLength: 13,
+      projectileRadius: 2.9,
+      projectileLength: 9.5,
       color: '#ff9f43',
       coreColor: '#fff6dd',
       glowColor: 'rgba(255, 159, 67, 0.52)',
       trailStyle: 'swarm',
-      muzzleFlashSize: 10
+      muzzleFlashSize: 6.5
     },
 
     drift_mine: {
@@ -440,13 +440,13 @@
       recoilImpulse: 180,
       impactImpulse: 5200,
 
-      projectileRadius: 11,
-      projectileLength: 22,
+      projectileRadius: 7.5,
+      projectileLength: 15,
       color: '#ff7b38',
       coreColor: '#ffe8b6',
       glowColor: 'rgba(255, 123, 56, 0.55)',
       trailStyle: 'mine',
-      muzzleFlashSize: 9
+      muzzleFlashSize: 6
     },
 
     // Phase 3A Tier 2 Medium Warship Arsenal (mountSize: 'medium', strict 1.5x / 0.75x)
@@ -966,13 +966,13 @@
       recoilImpulse: 520,
       impactImpulse: 1200,
 
-      projectileRadius: 4.8,
-      projectileLength: 19,
+      projectileRadius: 3.1,
+      projectileLength: 13,
       color: '#3b82f6',
       coreColor: '#dbeafe',
       glowColor: 'rgba(59, 130, 246, 0.62)',
       trailStyle: 'plasma',
-      muzzleFlashSize: 13
+      muzzleFlashSize: 7.5
     },
 
     plasma_battery: {

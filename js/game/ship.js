@@ -82,10 +82,8 @@
       this._shieldWarnDown = false;
       this.alive = true;
 
-      // 4-Arc Cardinal Directional Armor (Corvettes & Frigates only; Fighters & Bombers stay single-HP)
-      this.hasDirectionalArmor = Boolean(
-        this.def.directionalArmor && !this.isOrbitalBase && !this.isFreighter
-      );
+      // 4-Arc Cardinal Directional Armor (Warships & Armored Freighters; Fighters & Bombers stay single-HP)
+      this.hasDirectionalArmor = Boolean(this.def.directionalArmor && !this.isOrbitalBase);
       if (this.hasDirectionalArmor) {
         const da = this.def.directionalArmor;
         this.armor = {
@@ -122,11 +120,9 @@
       this.overheatStallTimer = 0;
       this.heatVentParticleTimer = 0;
 
-      // Active states & 4-Quadrant Warship Shields (FORE / PORT / STBD / AFT)
+      // Active states & 4-Quadrant 360° Shields (Warships & Freighters: FORE / PORT / STBD / AFT)
       this.hasShield = this.def.hasShield !== false;
-      this.hasQuadShields = Boolean(
-        this.hasShield && this.def.quadShields && !this.isOrbitalBase && !this.isFreighter
-      );
+      this.hasQuadShields = Boolean(this.hasShield && this.def.quadShields && !this.isOrbitalBase);
       if (this.hasQuadShields) {
         const qs = this.def.quadShields;
         this.shields = {
@@ -611,7 +607,7 @@
         return { fwd: 12, lat: 0 };
       }
       if (style === 'wing_pylon') {
-        return { fwd: 9, lat: 0 };
+        return { fwd: 5.5, lat: 0 };
       }
       if (m.kind === 'hardpoint') {
         return { fwd: isChargeGun ? 21 : 17, lat: 0 };
@@ -816,6 +812,7 @@
 
     /** Scale weapon energy cost by reactor specialization (0 EN Kinetics/Ordnance return 0 cleanly) */
     getWeaponEnergyCost(weaponDef, rawCost) {
+      if (this.isFreighter) return 0;
       if (weaponDef && weaponDef.zeroEnergy) return 0;
       const base =
         rawCost !== undefined
@@ -1026,7 +1023,7 @@
             shieldDmgMult: 1.0,
             upkeepMult: 0,
             speedMult: 0.48,
-            turnMult: 0.16,
+            turnMult: 0.24,
             regenMult: 1.22,
             hitDelay: 5.2,
             visualThickness: 2.15
@@ -2103,23 +2100,25 @@
       const baseAngle = slot.worldAimAngle;
       const sideSignForMount = slot.mount && slot.mount.y < 0 ? -1 : 1;
       const isPD = slot.controlGroup === 'auto';
-      const isHeavyTier = Boolean(
-        weaponDef.id === 'railgun' ||
-          weaponDef.id === 'mass_driver' ||
-          weaponDef.id === 'twin_cannon' ||
-          weaponDef.id === 'airburst_howitzer' ||
-          weaponDef.id === 'siege_torpedo' ||
-          weaponDef.id === 'photon_torpedo' ||
-          weaponDef.id === 'rocket_salvo' ||
-          weaponDef.id === 'plasma_mortar' ||
-          weaponDef.id === 'mlrs_barrage' ||
-          weaponDef.id === 'flanker_missiles' ||
-          weaponDef.id === 'shield_disruptor' ||
-          weaponDef.id === 'breacher_pod' ||
-          weaponDef.mountSize === 'large' ||
-          weaponDef.isIon ||
-          slot.controlGroup === 'primary'
-      );
+      const isHeavyTier =
+        weaponDef.mountSize !== 'small' &&
+        Boolean(
+          weaponDef.id === 'railgun' ||
+            weaponDef.id === 'mass_driver' ||
+            weaponDef.id === 'twin_cannon' ||
+            weaponDef.id === 'airburst_howitzer' ||
+            weaponDef.id === 'siege_torpedo' ||
+            weaponDef.id === 'photon_torpedo' ||
+            weaponDef.id === 'rocket_salvo' ||
+            weaponDef.id === 'plasma_mortar' ||
+            weaponDef.id === 'mlrs_barrage' ||
+            weaponDef.id === 'flanker_missiles' ||
+            weaponDef.id === 'shield_disruptor' ||
+            weaponDef.id === 'breacher_pod' ||
+            weaponDef.mountSize === 'large' ||
+            weaponDef.isIon ||
+            slot.controlGroup === 'primary'
+        );
 
       // Simultaneous multi-pellet scatter burst (Shrapnel Cone & Flechette Cannon)
       if (weaponDef.pelletCount && weaponDef.pelletCount > 1) {
@@ -2371,6 +2370,7 @@
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
           !weaponDef.isMacrossSwarm &&
+          weaponDef.mountSize !== 'small' &&
           (weaponDef.id === 'railgun' ||
             weaponDef.id === 'mass_driver' ||
             weaponDef.id === 'twin_cannon' ||
@@ -3738,7 +3738,8 @@
 
       const rawPostureSpeed = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
       const postureSpeedMult = rerouteActive ? Math.min(rawPostureSpeed, 0.88) : rawPostureSpeed;
-      const engineThrustMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
+      const engThrustPenalty = this.isFreighter ? 0.58 : 0.30;
+      const engineThrustMult = (this.hasDirectionalArmor ? 1 - engThrustPenalty * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
       const baseBoostBurn =
         this.def.shipClass === 'Cruiser'
@@ -4214,7 +4215,8 @@
       }
 
       // Update soft cruise/boost speed cap & turn cap (applying Rear engine damage, [Q] Engines Overdrive, & EMP Disruption)
-      const engineSpdMult = (this.hasDirectionalArmor ? 1 - 0.30 * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
+      const engSpdPenalty = this.isFreighter ? 0.58 : 0.30;
+      const engineSpdMult = (this.hasDirectionalArmor ? 1 - engSpdPenalty * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
       const postureTurnCapMult = postureTurnMult;
       const engineTurnCapMult =
         (this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0) *
