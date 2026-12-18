@@ -11406,18 +11406,6 @@
           scaledDamage *= attacker.def.primaryDamageMult;
         }
       }
-      if (
-        target &&
-        target.def &&
-        target.def.shipClass === 'Fighter' &&
-        attacker &&
-        attacker.def &&
-        typeof attacker.def.antiFighterDmgMult === 'number' &&
-        w &&
-        w.isSecondaryBank
-      ) {
-        scaledDamage *= attacker.def.antiFighterDmgMult;
-      }
       const result = target.applyHit({
         x: hitX,
         y: hitY,

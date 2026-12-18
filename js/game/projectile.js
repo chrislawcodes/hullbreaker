@@ -507,6 +507,10 @@
         return HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y) <= trigR * trigR;
       }
       if (this.weapon.proximityTriggerRadius > 0) {
+        if (this.weapon.proximityWarshipOnly || this.weapon.mountSize === 'large') {
+          const cls = ship.def && ship.def.shipClass;
+          if (cls === 'Fighter' || cls === 'Bomber') return false;
+        }
         const trigR =
           this.weapon.proximityTriggerRadius +
           (this.weapon.airburstFlak ? ship.body.radius * 0.55 : ship.body.radius);

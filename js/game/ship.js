@@ -1640,11 +1640,7 @@
       const hitX = hitInfo.x;
       const hitY = hitInfo.y;
       const weapon = hitInfo.weapon;
-      const isSmallCraft =
-        this.def && (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber');
-      const antiSmallMult =
-        isSmallCraft && weapon && weapon.antiSmallDamageMult ? weapon.antiSmallDamageMult : 1.0;
-      const baseDamage = hitInfo.damage * antiSmallMult;
+      const baseDamage = hitInfo.damage;
       const arc = this.classifyHitArc(hitX, hitY);
       const isContinuous = Boolean(hitInfo.continuous);
 

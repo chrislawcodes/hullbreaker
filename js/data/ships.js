@@ -292,7 +292,6 @@
       antiFighterConeMult: 1.55,
       antiFighterAimError: 0.0,
       antiFighterHitBonus: 8,
-      antiFighterDmgMult: 1.55,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -408,7 +407,6 @@
       antiFighterConeMult: 1.25,
       antiFighterAimError: 0.01,
       antiFighterHitBonus: 2,
-      antiFighterDmgMult: 1.15,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -571,18 +569,18 @@
       radius: 320,
       mass: 2150,
 
-      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: fast predatory twin-prow capital killer)
-      maxHull: 3350,
+      // Survival & 4-Quadrant Shields (18pt Stealth Hunter-Killer: sits cleanly between Frigate 9pt & Cruiser 27pt)
+      maxHull: 2150,
       directionalArmor: {
-        front: 255,
-        left: 205,
-        right: 205,
-        rear: 135,
-        armorRating: 23,
+        front: 180,
+        left: 145,
+        right: 145,
+        rear: 95,
+        armorRating: 18,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
-        mountDisableThreshold: 200,
-        engineDisableThreshold: 190,
+        mountDisableThreshold: 175,
+        engineDisableThreshold: 165,
         rebootDelay: 2.0,
         rebootDuration: 30.0
       },
@@ -591,12 +589,12 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 5.5,
       quadShields: {
-        front: 295,
-        left: 240,
-        right: 240,
-        rear: 165,
-        rechargePoolPerSec: 31,
-        downDuration: 8.5,
+        front: 230,
+        left: 190,
+        right: 190,
+        rear: 130,
+        rechargePoolPerSec: 22,
+        downDuration: 9.5,
         highEnginesSpeedMult: 1.34
       },
 
@@ -632,7 +630,6 @@
       antiFighterConeMult: 0.95,
       antiFighterAimError: 0.06,
       antiFighterHitBonus: 0,
-      antiFighterDmgMult: 0.90,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -759,7 +756,6 @@
       antiFighterConeMult: 0.16,
       antiFighterAimError: 0.58,
       antiFighterHitBonus: 0,
-      antiFighterDmgMult: 0.12,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -767,7 +763,7 @@
         left: 225,
         right: 225,
         rear: 145,
-        armorRating: 21,
+        armorRating: 23,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 340,
@@ -829,7 +825,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.90,
+          turnRate: 0.48,
           pairId: 'broad_stbd',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -845,7 +841,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.90,
+          turnRate: 0.48,
           pairId: 'broad_port',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -862,7 +858,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.94,
+          turnRate: 0.52,
           pairId: 'broad_stbd_fore',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -879,7 +875,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.94,
+          turnRate: 0.52,
           pairId: 'broad_port_fore',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -895,7 +891,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 280 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.15,
+          turnRate: 0.62,
           defaultWeapon: 'spinal_siege',
           defaultGroup: 'secondary'
         },
