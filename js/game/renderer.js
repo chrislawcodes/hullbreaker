@@ -8849,26 +8849,27 @@
      * - Racing concentric violet-cyan shock-wave arcs streaking to target on each pulse!
      */
     _drawPpdVolleys(ctx, volleys, waves, player, ships) {
-      // 0. Subtle 850m dead-zone warning ring when player equips PPD and a hostile is near dead-zone
+      // 0. Clear dead-zone warning ring when player equips PPD and a hostile approaches the <650m arming band
       if (player && player.alive && Array.isArray(ships)) {
         const ppdSlot = player.weapons && player.weapons.find((sl) => sl && sl.def && sl.def.isPpd);
         if (ppdSlot) {
           const minR = ppdSlot.def.ppdMinRange || 650;
           const pRad = player.body.radius || 0;
+          const unit = Math.max(1.0, (player.def && player.def.shieldRadius ? player.def.shieldRadius : pRad) / 180);
           let nearEnemy = false;
           let insideDeadZone = false;
           for (let i = 0; i < ships.length; i++) {
             const s = ships[i];
             if (!s || !s.alive || s.team === player.team || s.cloaked) continue;
             const edgeD = Math.max(0, HB.Math.dist(player.body.x, player.body.y, s.body.x, s.body.y) - pRad - (s.body.radius || 0));
-            if (edgeD < minR + 360) nearEnemy = true;
+            if (edgeD < minR + 550) nearEnemy = true;
             if (edgeD < minR) insideDeadZone = true;
           }
           if (nearEnemy) {
             ctx.save();
-            ctx.strokeStyle = insideDeadZone ? 'rgba(245, 158, 11, 0.42)' : 'rgba(192, 132, 252, 0.22)';
-            ctx.lineWidth = insideDeadZone ? 3.2 : 2.0;
-            ctx.setLineDash([18, 14]);
+            ctx.strokeStyle = insideDeadZone ? 'rgba(245, 158, 11, 0.56)' : 'rgba(192, 132, 252, 0.30)';
+            ctx.lineWidth = (insideDeadZone ? 3.2 : 2.0) * unit;
+            ctx.setLineDash([22 * unit, 16 * unit]);
             ctx.beginPath();
             ctx.arc(player.body.x, player.body.y, pRad + minR, 0, HB.Math.TWO_PI);
             ctx.stroke();
@@ -8878,75 +8879,154 @@
         }
       }
 
-      // 1. Active PPD lock guide beams + target lock reticle
+      // 1. Active PPD harmonic lock conduit + rotating capital lock brackets + remaining-pulse pips
       for (let i = 0; i < volleys.length; i++) {
         const v = volleys[i];
         if (!v || !v.owner || !v.owner.alive || !v.target || !v.target.alive) continue;
         const orig = v.slot ? v.owner.getMountMuzzleWorldPos(v.slot, 0) : { x: v.owner.body.x, y: v.owner.body.y };
         const ex = v.target.body.x;
         const ey = v.target.body.y;
+        const tSr = v.target.def && v.target.def.shieldRadius ? v.target.def.shieldRadius : v.target.body.radius || 60;
+        const unit = Math.max(1.4, tSr / 170);
+
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.34)';
-        ctx.lineWidth = 3.0;
-        ctx.setLineDash([14, 10]);
+
+        // Outer luminous violet harmonic tether
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.42)';
+        ctx.lineWidth = 8.5 * unit;
+        ctx.beginPath();
+        ctx.moveTo(orig.x, orig.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Crisp streaming cyan dashed harmonic lock guide
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.84)';
+        ctx.lineWidth = 2.8 * unit;
+        ctx.setLineDash([28 * unit, 18 * unit]);
+        ctx.lineDashOffset = -v.phase * 26 * unit;
         ctx.beginPath();
         ctx.moveTo(orig.x, orig.y);
         ctx.lineTo(ex, ey);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
 
-        // Rotating violet-cyan pulsar lock bracket around target
-        const lockR = (v.target.def && v.target.def.shieldRadius ? v.target.def.shieldRadius : v.target.body.radius) + 18;
-        ctx.strokeStyle = 'rgba(165, 243, 252, 0.72)';
-        ctx.lineWidth = 3.2;
+        // Rotating chunky violet-cyan harmonic lock brackets around target shields
+        const lockR = tSr + 26 * unit;
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.88)';
+        ctx.lineWidth = 5.5 * unit;
+        ctx.lineCap = 'round';
         for (let k = 0; k < 4; k++) {
-          const a = v.phase * 0.45 + k * (Math.PI * 0.5);
+          const a = v.phase * 0.48 + k * (Math.PI * 0.5);
           ctx.beginPath();
-          ctx.arc(ex, ey, lockR, a - 0.28, a + 0.28);
+          ctx.arc(ex, ey, lockR, a - 0.30, a + 0.30);
           ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(236, 254, 255, 0.92)';
+        ctx.lineWidth = 2.2 * unit;
+        for (let k = 0; k < 4; k++) {
+          const a = v.phase * 0.48 + k * (Math.PI * 0.5);
+          ctx.beginPath();
+          ctx.arc(ex, ey, lockR, a - 0.24, a + 0.24);
+          ctx.stroke();
+        }
+
+        // Orbiting remaining-pulse orbs showing how many shock-waves are left in the lock
+        const rem = Math.max(0, v.pulsesRemaining || 0);
+        for (let pIdx = 0; pIdx < rem; pIdx++) {
+          const pa = -v.phase * 0.8 + pIdx * (HB.Math.TWO_PI / Math.max(1, v.pulsesTotal || 4));
+          const px = ex + Math.cos(pa) * (lockR + 22 * unit);
+          const py = ey + Math.sin(pa) * (lockR + 22 * unit);
+          ctx.fillStyle = '#a5f3fc';
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5 * unit, 0, HB.Math.TWO_PI);
+          ctx.fill();
         }
         ctx.restore();
       }
 
-      // 2. Racing violet-cyan pulsar shock-wave packets streaking from Cruiser to target!
+      // 2. Colossal racing violet-cyan pulsar shock-wave packets streaking from Cruiser to target!
       for (let i = 0; i < waves.length; i++) {
         const wv = waves[i];
         const frac = 1 - HB.Math.clamp(wv.life / Math.max(0.01, wv.maxLife), 0, 1);
         const fade = HB.Math.clamp(wv.life / Math.max(0.01, wv.maxLife), 0, 1);
         const dx = wv.x2 - wv.x1;
         const dy = wv.y2 - wv.y1;
+        const dist = Math.max(1, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
+        const scale = HB.Math.clamp(dist / 900, 1.4, 3.6);
 
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        // Faint ionized beam spine
-        ctx.strokeStyle = `rgba(192, 132, 252, ${(0.42 * fade).toFixed(3)})`;
-        ctx.lineWidth = 8.0 * fade;
+        ctx.lineCap = 'round';
+
+        // Blazing triple-layered pulsar beam spine across full shot vector
+        ctx.strokeStyle = `rgba(192, 132, 252, ${(0.38 * fade).toFixed(3)})`;
+        ctx.lineWidth = 24 * scale * fade;
         ctx.beginPath();
         ctx.moveTo(wv.x1, wv.y1);
         ctx.lineTo(wv.x2, wv.y2);
         ctx.stroke();
 
-        // 3 racing concentric bow-shock wave arcs along the vector
-        for (let k = 0; k < 3; k++) {
-          const t = HB.Math.clamp(frac * 1.15 - k * 0.14, 0, 1);
-          if (t <= 0 || t >= 1) continue;
+        ctx.strokeStyle = `rgba(165, 243, 252, ${(0.76 * fade).toFixed(3)})`;
+        ctx.lineWidth = 10 * scale * fade;
+        ctx.beginPath();
+        ctx.moveTo(wv.x1, wv.y1);
+        ctx.lineTo(wv.x2, wv.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`;
+        ctx.lineWidth = 4.0 * scale * fade;
+        ctx.beginPath();
+        ctx.moveTo(wv.x1, wv.y1);
+        ctx.lineTo(wv.x2, wv.y2);
+        ctx.stroke();
+
+        // 4 colossal racing parabolic bow-shock plasma wave crescents surging down the beam!
+        for (let k = 0; k < 4; k++) {
+          const t = HB.Math.clamp(frac * 1.32 - k * 0.14, 0, 1);
+          if (t <= 0.01 || t >= 0.99) continue;
           const px = wv.x1 + dx * t;
           const py = wv.y1 + dy * t;
-          const arcR = 26 + t * 58 + k * 8;
+          const arcR = (48 + t * 95 + k * 14) * scale;
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate(ang);
-          ctx.strokeStyle = k === 0
-            ? `rgba(165, 243, 252, ${(0.95 * fade).toFixed(3)})`
-            : `rgba(192, 132, 252, ${(0.76 * fade).toFixed(3)})`;
-          ctx.lineWidth = k === 0 ? 5.2 : 3.4;
+
+          // Wide violet plasma wave aura (stays vivid throughout flight!)
+          const arcFade = Math.pow(fade, 0.55);
+          ctx.strokeStyle = `rgba(192, 132, 252, ${(0.76 * arcFade).toFixed(3)})`;
+          ctx.lineWidth = 14 * scale * (0.60 + 0.40 * arcFade);
           ctx.beginPath();
-          ctx.arc(-arcR * 0.4, 0, arcR, -0.78, 0.78);
+          ctx.arc(-arcR * 0.44, 0, arcR, -0.82, 0.82);
+          ctx.stroke();
+
+          // Incandescent cyan-white leading shockwave crescent
+          ctx.strokeStyle = k === 0
+            ? `rgba(255, 255, 255, ${(0.98 * arcFade).toFixed(3)})`
+            : `rgba(165, 243, 252, ${(0.94 * arcFade).toFixed(3)})`;
+          ctx.lineWidth = (k === 0 ? 6.8 : 4.6) * scale * (0.60 + 0.40 * arcFade);
+          ctx.beginPath();
+          ctx.arc(-arcR * 0.44, 0, arcR, -0.76, 0.76);
           ctx.stroke();
           ctx.restore();
         }
+
+        // Blazing emitter & target sunburst flares
+        const drawBurst = (bx, by, br) => {
+          const g = ctx.createRadialGradient(bx, by, br * 0.08, bx, by, br);
+          g.addColorStop(0, `rgba(255, 255, 255, ${(0.96 * fade).toFixed(3)})`);
+          g.addColorStop(0.38, `rgba(165, 243, 252, ${(0.82 * fade).toFixed(3)})`);
+          g.addColorStop(0.75, `rgba(192, 132, 252, ${(0.42 * fade).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(192, 132, 252, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        };
+        drawBurst(wv.x1, wv.y1, 76 * scale * (0.5 + 0.5 * fade));
+        drawBurst(wv.x2, wv.y2, 118 * scale * (0.5 + 0.5 * fade));
         ctx.restore();
       }
     }

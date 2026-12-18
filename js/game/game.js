@@ -10306,14 +10306,28 @@
           const w = req.weaponDef || {};
           const slot = req.slot;
           const origin = slot ? ship.getMountMuzzleWorldPos(slot, 0) : { x: ship.body.x, y: ship.body.y };
-          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          // Aim toward live cursor for players (never blocked by slow turret slew!), turret aim for AI
+          const hasCursorAim =
+            ship.isPlayer &&
+            ship.controls &&
+            typeof ship.controls.aimWorldX === 'number' &&
+            typeof ship.controls.aimWorldY === 'number' &&
+            isFinite(ship.controls.aimWorldX) &&
+            isFinite(ship.controls.aimWorldY);
+          const aimAngle = hasCursorAim
+            ? Math.atan2(ship.controls.aimWorldY - origin.y, ship.controls.aimWorldX - origin.x)
+            : slot
+              ? slot.worldAimAngle
+              : ship.body.angle;
           const minR = w.ppdMinRange || 650;
-          const maxR = w.ppdMaxRange || 2550;
-          const cone = w.ppdConeHalfAngle || 36 * HB.Math.DEG_TO_RAD;
+          const maxR = w.ppdMaxRange || 3400;
+          const cone = w.ppdConeHalfAngle || 55 * HB.Math.DEG_TO_RAD;
 
           let bestTarget = null;
           let bestScore = Infinity;
           let tooCloseTarget = null;
+          let tooFarTarget = null;
+          let losBlockedTarget = null;
           const marked = ship.controls && ship.controls.markedTarget;
 
           for (let tIdx = 0; tIdx < ships.length; tIdx++) {
@@ -10321,17 +10335,24 @@
             if (!cand || !cand.alive || cand.team === ship.team || cand.cloaked) continue;
             const centerD = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
             const edgeD = Math.max(0, centerD - (ship.body.radius || 0) - (cand.body.radius || 0));
-            if (edgeD > maxR) continue;
             const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
             const angErr = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
-            if (angErr > cone) continue;
-            if (!hasLOS(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
+            const isMarked = cand === marked;
+            if (!isMarked && angErr > cone) continue;
+            if (edgeD > maxR) {
+              tooFarTarget = cand;
+              continue;
+            }
             if (edgeD < minR) {
               tooCloseTarget = cand;
               continue;
             }
-            const markBonus = cand === marked ? -160 : 0;
-            const score = angErr * 320 + edgeD * 0.14 + markBonus;
+            if (!hasLOS(origin.x, origin.y, cand.body.x, cand.body.y)) {
+              losBlockedTarget = cand;
+              continue;
+            }
+            const markBonus = isMarked ? -220 : 0;
+            const score = angErr * 320 + edgeD * 0.12 + markBonus;
             if (score < bestScore) {
               bestScore = score;
               bestTarget = cand;
@@ -10339,14 +10360,22 @@
           }
 
           if (!bestTarget) {
-            if (slot) slot.cooldownTimer *= tooCloseTarget ? 0.25 : 0.45;
+            // Brief 0.55s retry lockout instead of burning full 10s cooldown on a range/LOS miss
+            if (slot) slot.cooldownTimer = Math.min(slot.cooldownTimer || 0.55, 0.55);
             if (ship.isPlayer && this.effects) {
+              const reasonText = tooCloseTarget
+                ? `PPD TOO CLOSE (<${minR}m)`
+                : tooFarTarget
+                  ? `PPD OUT OF RANGE (>${maxR}m)`
+                  : losBlockedTarget
+                    ? 'PPD BLOCKED — NO LOS'
+                    : 'NO PPD TARGET IN ARC';
               this.effects.spawnCallout(
                 ship.body.x,
-                ship.body.y - (ship.body.radius || 120) - 24,
-                tooCloseTarget ? `PPD MIN RANGE (${minR}m)` : 'NO PPD LOCK',
-                tooCloseTarget ? '#f59e0b' : '#94a3b8',
-                0.95
+                ship.body.y - (ship.body.radius || 120) * 0.65,
+                reasonText,
+                tooCloseTarget ? '#f59e0b' : '#c084fc',
+                1.15
               );
             }
             if (ship.isPlayer && this.audio && typeof this.audio.playIonBlockedChirp === 'function') {
@@ -10368,22 +10397,30 @@
             pulsesTotal: w.ppdPulseCount || 4,
             pulsesRemaining: w.ppdPulseCount || 4,
             pulseIndex: 0,
-            pulseTimer: 0.02,
+            pulseTimer: 0.01,
             interval: w.ppdPulseInterval || 0.55,
             minRange: minR,
-            breakRange: w.ppdBreakRange || maxR + 250,
+            breakRange: w.ppdBreakRange || maxR + 350,
             phase: 0
           });
 
           if (this.effects) {
             this.effects.spawnCallout(
               bestTarget.body.x,
-              bestTarget.body.y - (bestTarget.body.radius || 60) - 28,
+              bestTarget.body.y - (bestTarget.body.radius || 60) - 36,
               `PPD LOCK! (${w.ppdPulseCount || 4}×)`,
               '#c084fc',
-              1.15
+              1.25
             );
-            this.effects.spawnRing(bestTarget.body.x, bestTarget.body.y, 18, (bestTarget.body.radius || 60) + 46, '#c084fc', 0.34, 2.8);
+            this.effects.spawnRing(
+              bestTarget.body.x,
+              bestTarget.body.y,
+              28,
+              (bestTarget.def && bestTarget.def.shieldRadius ? bestTarget.def.shieldRadius : bestTarget.body.radius || 60) + 90,
+              '#c084fc',
+              0.42,
+              6.0
+            );
           }
         }
       }
@@ -10410,10 +10447,10 @@
           if ((owner.isPlayer || target.isPlayer) && this.effects) {
             this.effects.spawnCallout(
               target.body.x,
-              target.body.y - (target.body.radius || 60) - 24,
+              target.body.y - (target.body.radius || 60) - 28,
               breakReason,
               '#38bdf8',
-              0.98
+              1.05
             );
           }
           volleys.splice(i, 1);
@@ -10434,14 +10471,17 @@
           const hitR = target.def && target.def.shieldRadius ? target.def.shieldRadius : target.body.radius;
           const hitX = target.body.x - nx * hitR;
           const hitY = target.body.y - ny * hitR;
+          const fireAng = Math.atan2(ny, nx);
 
           if (v.slot) {
-            owner._kickSlotRecoil(v.slot, v.weapon, Math.atan2(ny, nx), this.camera);
+            v.slot.worldAimAngle = fireAng;
+            v.slot.localAimAngle = HB.Math.angleDelta(owner.body.angle, fireAng);
+            owner._kickSlotRecoil(v.slot, v.weapon, fireAng, this.camera);
           }
 
           this._resolveDirectHit(owner, v.weapon, target, hitX, hitY, nx, ny, v.weapon.damage || 90, 0);
 
-          // Animated pulsar wave packet streaking from Cruiser to target!
+          // Colossal animated pulsar shock-wave packet streaking from Cruiser to target!
           waves.push({
             x1: origin.x,
             y1: origin.y,
@@ -10449,19 +10489,23 @@
             y2: hitY,
             color: v.weapon.color || '#c084fc',
             coreColor: v.weapon.coreColor || '#a5f3fc',
-            life: 0.36,
-            maxLife: 0.36,
+            life: 0.52,
+            maxLife: 0.52,
             pulseIndex: v.pulseIndex
           });
 
           if (this.effects) {
-            this.effects.spawnRing(hitX, hitY, 16, 130, '#c084fc', 0.34, 3.4);
-            this.effects.spawnRing(origin.x, origin.y, 12, 64, '#a5f3fc', 0.24, 2.4);
+            this.effects.spawnLightFlash(origin.x, origin.y, 260, '#a5f3fc', 0.22, 0.85);
+            this.effects.spawnRing(origin.x, origin.y, 22, 165, '#a5f3fc', 0.34, 6.5);
+            this.effects.spawnLightFlash(hitX, hitY, 340, '#c084fc', 0.28, 0.92);
+            this.effects.spawnRing(hitX, hitY, 32, 260, '#c084fc', 0.44, 8.5);
+            this.effects.spawnRing(hitX, hitY, 18, 160, '#a5f3fc', 0.30, 5.5);
+            this.effects.spawnHitBurst(hitX, hitY, Math.atan2(-ny, -nx), '#c084fc', 16, 72);
           }
           if (this.audio && typeof this.audio.playEcmPulse === 'function') {
             this.audio.playEcmPulse(origin.x, origin.y, this.camera);
           }
-          this.camera.addShake(owner.isPlayer || target.isPlayer ? 0.16 : 0.08);
+          this.camera.addShake(owner.isPlayer || target.isPlayer ? 0.26 : 0.10);
 
           if (v.pulsesRemaining <= 0) {
             volleys.splice(i, 1);

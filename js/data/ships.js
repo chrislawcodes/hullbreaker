@@ -222,10 +222,10 @@
         armorRating: 6,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 36,
-        engineDisableThreshold: 42,
-        rebootDelay: 2.5,
-        rebootDuration: 45.0
+        mountDisableThreshold: 62,
+        engineDisableThreshold: 60,
+        rebootDelay: 2.0,
+        rebootDuration: 22.5
       },
       maxEnergy: 205,
       energyRegenPerSec: 36,
@@ -400,10 +400,10 @@
         armorRating: 15,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 75,
-        engineDisableThreshold: 90,
-        rebootDelay: 2.5,
-        rebootDuration: 60.0
+        mountDisableThreshold: 125,
+        engineDisableThreshold: 125,
+        rebootDelay: 2.0,
+        rebootDuration: 30.0
       },
       maxEnergy: 360,
       energyRegenPerSec: 65,
@@ -562,10 +562,10 @@
         armorRating: 23,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
-        mountDisableThreshold: 120,
-        engineDisableThreshold: 135,
-        rebootDelay: 2.5,
-        rebootDuration: 60.0
+        mountDisableThreshold: 200,
+        engineDisableThreshold: 190,
+        rebootDelay: 2.0,
+        rebootDuration: 30.0
       },
       maxEnergy: 380,
       energyRegenPerSec: 68,
@@ -751,10 +751,10 @@
         armorRating: 21,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 195,
-        engineDisableThreshold: 215,
-        rebootDelay: 2.5,
-        rebootDuration: 60.0
+        mountDisableThreshold: 340,
+        engineDisableThreshold: 300,
+        rebootDelay: 2.0,
+        rebootDuration: 30.0
       },
       maxEnergy: 580,
       energyRegenPerSec: 94,

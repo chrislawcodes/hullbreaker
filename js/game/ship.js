@@ -1426,11 +1426,11 @@
       this.repairActiveTimer = 0;
 
       const da = this.def.directionalArmor || {};
-      const rebootDelay = da.rebootDelay !== undefined ? da.rebootDelay : 2.5;
-      const rebootDur = Math.max(5.0, da.rebootDuration || 45.0);
+      const rebootDelay = da.rebootDelay !== undefined ? da.rebootDelay : 2.0;
+      const rebootDur = Math.max(5.0, da.rebootDuration || 22.5);
       const passiveRate = dt / rebootDur;
 
-      // Purely passive reboot for offline mounts (requires breached side out of fire; taking a hit resets progress to 0!)
+      // Purely passive reboot for offline mounts (requires breached side out of fire; taking a hit sets back progress by 25%)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
         if (!sl.offline) continue;
@@ -1453,7 +1453,7 @@
         }
       }
 
-      // Purely passive recovery for damaged rear engines (resets to 0 if open rear takes another hit!)
+      // Purely passive recovery for damaged rear engines
       if (this.engineDamage > 0) {
         if ((a.hitTimers.rear || 0) >= rebootDelay) {
           this.engineRebootProgress = Math.min(1, (this.engineRebootProgress || 0) + passiveRate);
@@ -1573,24 +1573,23 @@
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - innerHullDmg);
 
-        // Taking direct fire on an open/breached side resets ALL ongoing repair progress on that side back to 0!
-        // (Quadrant burn DoT ticks pass skipRepairReset: true so fire delays shields without resetting mount repair.)
+        // Taking direct fire on an open/breached side sets back ongoing repair progress by 25% (instead of a full wipe)
         if (!skipRepairReset) {
           for (let i = 0; i < this.weapons.length; i++) {
             const sl = this.weapons[i];
             if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
-              sl.rebootProgress = 0;
-              sl.arcResetFlash = 1.0;
+              sl.rebootProgress = Math.max(0, sl.rebootProgress - 0.25);
+              sl.arcResetFlash = 0.7;
             }
           }
           if (arcKey === 'rear' && (this.engineDamage || 0) > 0) {
-            this.engineRebootProgress = 0;
+            this.engineRebootProgress = Math.max(0, (this.engineRebootProgress || 0) - 0.25);
           }
         }
       }
 
       if (subsystemHitDmg > 0) {
-        const mountThresh = Math.max(20, da.mountDisableThreshold || 55);
+        const mountThresh = Math.max(35, da.mountDisableThreshold || 95);
         for (let i = 0; i < this.weapons.length; i++) {
           const sl = this.weapons[i];
           if (sl.offline || sl.armorArc !== arcKey) continue;
@@ -3882,6 +3881,7 @@
             slot.def.isCloak ||
             slot.def.isDecoy ||
             slot.def.isSpinalSiege ||
+            slot.def.isPpd ||
             slot.def.vlsOmniLaunch)
         ) {
           canFireOnAim = true;
