@@ -1556,7 +1556,7 @@
       shortName: 'PHOTON TORP',
       roleLabel: 'Twin Overload Salvo · LMB',
       navalRole: 'PHOTON TORP',
-      summary: 'Twin-tube armored luminous capital torpedoes (2/turret, 4 per broadside, 280m blast). Overwhelms PD; counter with Wild Weasel, Cloak, Repulsor, or heavy Flak.',
+      summary: 'Twin-tube armored luminous capital torpedoes (2/turret, 4 per broadside, 280m blast). Overwhelms PD; counter with Cloak, Cutting Beams, or heavy Flak.',
       category: 'torpedo',
       damageType: 'explosive',
       fireMode: 'projectile',

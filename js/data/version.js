@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.18.4',
-    label: 'capital-rmb',
+    semver: '0.18.5',
+    label: 'battery-refit',
     date: '2026-12-17',
-    tag: 'v0.18.4-capital-rmb'
+    tag: 'v0.18.5-battery-refit'
   };
 
   HB.VERSION = VERSION;

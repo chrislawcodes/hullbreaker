@@ -3357,8 +3357,8 @@ body {
 .mount-inspector-wrap {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 10px 14px;
   background: rgba(15, 24, 38, 0.72);
   border: 1px solid var(--border-hairline);
   border-radius: 8px;
@@ -3366,12 +3366,140 @@ body {
   min-height: 0;
 }
 
+.battery-tabs-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.battery-tab-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(10, 18, 30, 0.76);
+  border: 1px solid rgba(148, 178, 214, 0.22);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+  min-width: 0;
+}
+
+.battery-tab-card:hover {
+  background: rgba(20, 34, 54, 0.92);
+  border-color: rgba(148, 198, 245, 0.56);
+  transform: translateY(-1px);
+}
+
+.battery-tab-card.bat-primary.selected {
+  background: rgba(76, 201, 240, 0.16);
+  border-color: rgba(76, 201, 240, 0.92);
+  box-shadow: 0 0 0 1px rgba(76, 201, 240, 0.28), inset 0 0 14px rgba(76, 201, 240, 0.12);
+}
+
+.battery-tab-card.bat-secondary.selected {
+  background: rgba(244, 185, 66, 0.16);
+  border-color: rgba(244, 185, 66, 0.92);
+  box-shadow: 0 0 0 1px rgba(244, 185, 66, 0.28), inset 0 0 14px rgba(244, 185, 66, 0.12);
+}
+
+.battery-tab-card.bat-secbank.selected {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.92);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28), inset 0 0 14px rgba(56, 189, 248, 0.12);
+}
+
+.battery-tab-card.is-individual-focus {
+  border-style: dashed;
+}
+
+.battery-tab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.battery-key-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.battery-tab-card.bat-primary .battery-key-pill {
+  background: rgba(76, 201, 240, 0.20);
+  color: #7ee3ff;
+}
+
+.battery-tab-card.bat-secondary .battery-key-pill {
+  background: rgba(244, 185, 66, 0.20);
+  color: #ffd875;
+}
+
+.battery-tab-card.bat-secbank .battery-key-pill {
+  background: rgba(56, 189, 248, 0.20);
+  color: #7dd3fc;
+}
+
+.battery-count-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.battery-weapon-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.battery-weapon-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #eef6ff;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sync-battery-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: rgba(76, 201, 240, 0.16);
+  border: 1px solid rgba(76, 201, 240, 0.65);
+  color: #b7f0ff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sync-battery-btn:hover {
+  background: rgba(76, 201, 240, 0.28);
+  border-color: #7ee3ff;
+  color: #ffffff;
+}
+
 .mount-inspector-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 9px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border-hairline);
   flex-shrink: 0;
 }

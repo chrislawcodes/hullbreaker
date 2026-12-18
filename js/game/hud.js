@@ -1119,6 +1119,26 @@
     const selMount = mounts.find((m) => m.id === opts.selectedMountId) || mounts[0];
     const pairHighlightId =
       opts.mirrorPairs && selMount && selMount.pairId ? selMount.pairId : null;
+    const activeMountSet = new Set(
+      Array.isArray(opts.activeMountIds) && opts.activeMountIds.length > 0
+        ? opts.activeMountIds
+        : selMount
+          ? [selMount.id]
+          : []
+    );
+    // Only show hover preview highlights & banner when the hovered weapon differs from at least one active mount
+    let activePreviewWeaponId = null;
+    if (!opts.compact && mode === 'weapons' && opts.previewWeaponId && !opts.hoveredMountId) {
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        if (!activeMountSet.has(m.id)) continue;
+        const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+        if (cfg.weaponId !== opts.previewWeaponId) {
+          activePreviewWeaponId = opts.previewWeaponId;
+          break;
+        }
+      }
+    }
 
     if (!isFighter && (mode === 'weapons' || showSubsystemVisuals)) {
       const hasShipShield = shipDef.hasShield !== false;
@@ -1209,7 +1229,9 @@
         if (cfg.group !== 'primary') continue;
         if (!hasShipShield && m.kind !== 'turret') continue;
 
-        const isActive = mode === 'weapons' && (m.id === opts.hoveredMountId || m.id === opts.selectedMountId);
+        const isActive =
+          mode === 'weapons' &&
+          (m.id === opts.hoveredMountId || m.id === opts.selectedMountId || activeMountSet.has(m.id));
         const isPair = mode === 'weapons' && m.id === pairHighlightId;
         if (isActive || isPair) continue;
 
@@ -1233,7 +1255,7 @@
         );
       }
 
-      // Pass 2: Active / Hovered / Mirrored Pair / Linked Secondary Bank concentric arcs in Weapons (Edit Hardpoints) mode
+      // Pass 2: Active Battery / Hovered / Mirrored Pair / Linked Secondary Bank concentric arcs in Weapons mode
       if (mode === 'weapons') {
         const activeIdPass2 = opts.hoveredMountId || opts.selectedMountId;
         const activeObjPass2 = activeIdPass2 ? mounts.find((mm) => mm.id === activeIdPass2) : null;
@@ -1241,7 +1263,10 @@
         const drawnActiveKeys = new Set();
         for (let i = 0; i < mounts.length; i++) {
           const m = mounts[i];
-          const isActive = m.id === opts.hoveredMountId || m.id === opts.selectedMountId;
+          const isActive =
+            m.id === opts.hoveredMountId ||
+            (!opts.hoveredMountId && activeMountSet.has(m.id)) ||
+            m.id === opts.selectedMountId;
           const isLinkedSibling = highlightLinkedBankPass2 && Boolean(m.linkedBank) && !isActive;
           const isPair = m.id === pairHighlightId || isLinkedSibling;
           if (!isActive && !isPair) continue;
@@ -1250,7 +1275,18 @@
           const grpCol = GROUP_COLORS[cfg.group] || GROUP_COLORS.secondary;
 
           const arcCenterCanvas = (m.arcCenter || 0) - Math.PI * 0.5;
-          const halfArc = m.kind === 'hardpoint' ? 0.24 : (m.arcWidth || 2.75) * 0.5;
+          const effW =
+            activePreviewWeaponId && activeMountSet.has(m.id)
+              ? HB.Data.getWeapon(activePreviewWeaponId)
+              : HB.Data.getWeapon(cfg.weaponId);
+          const halfArc =
+            effW && effW.fixedForwardBow
+              ? 0.12
+              : effW && effW.vlsOmniLaunch
+                ? Math.PI
+                : m.kind === 'hardpoint'
+                  ? 0.24
+                  : (m.arcWidth || 2.75) * 0.5;
           const a0 = arcCenterCanvas - halfArc;
           const a1 = arcCenterCanvas + halfArc;
           const dedupKey = `${cfg.group}:${Math.round(a0 * 100)}:${Math.round(a1 * 100)}`;
@@ -1672,12 +1708,15 @@
         } else {
           cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
         }
-        const wDef = HB.Data.getWeapon(cfg.weaponId);
+        const isPreviewTarget =
+          Boolean(activePreviewWeaponId) && activeMountSet.has(m.id);
+        const effWeaponId = isPreviewTarget ? activePreviewWeaponId : cfg.weaponId;
+        const wDef = HB.Data.getWeapon(effWeaponId);
         const grpCol =
           isFighter && cfg.group === 'primary'
             ? '#4cc9f0'
             : GROUP_COLORS[cfg.group] || GROUP_COLORS.primary;
-        const isSelected = !compact && m.id === opts.selectedMountId;
+        const isSelected = !compact && (m.id === opts.selectedMountId || activeMountSet.has(m.id));
         const isHovered = !compact && m.id === opts.hoveredMountId;
         const isLinkedSibling = !compact && highlightLinkedBank && Boolean(m.linkedBank) && !isSelected;
         const isPair = !compact && (m.id === pairHighlightId || isLinkedSibling);
@@ -1687,11 +1726,81 @@
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Selection / hover halo
+        // Live weapon-specific preview geometry (Spinal bow beam / Macross 360° VLS starburst / PPD waves / Plasma orb)
+        if (!compact && isSelected && wDef) {
+          if (wDef.isSpinalSiege) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.78)';
+            ctx.lineWidth = 4.5;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -132);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -132);
+            ctx.stroke();
+            ctx.restore();
+          } else if (wDef.isMacrossSwarm) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+            ctx.lineWidth = 1.6;
+            for (let mk = 0; mk < 8; mk++) {
+              const a = (mk / 8) * HB.Math.TWO_PI;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+              ctx.quadraticCurveTo(
+                Math.cos(a + 0.35) * 34,
+                Math.sin(a + 0.35) * 34,
+                Math.cos(a) * 48,
+                Math.sin(a) * 48
+              );
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (wDef.isPpd) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)';
+            ctx.lineWidth = 2.0;
+            for (let pk = 0; pk < 3; pk++) {
+              ctx.beginPath();
+              ctx.arc(0, -24 - pk * 18, 14 + pk * 6, -Math.PI * 0.82, -Math.PI * 0.18);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (wDef.isHellbore) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 82, 102, 0.75)';
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (wDef.isPlasmaTorpedo) {
+            ctx.save();
+            const pg = ctx.createRadialGradient(0, -28, 2, 0, -28, 18);
+            pg.addColorStop(0, 'rgba(255, 255, 250, 0.92)');
+            pg.addColorStop(0.5, 'rgba(52, 245, 197, 0.65)');
+            pg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.fillStyle = pg;
+            ctx.beginPath();
+            ctx.arc(0, -28, 18, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Selection / hover / live-preview halo
         if (isSelected || isHovered || isPair) {
-          ctx.strokeStyle = isSelected ? '#ffffff' : grpCol;
-          ctx.globalAlpha = isSelected ? 0.96 : isHovered ? 0.82 : isLinkedSibling ? 0.78 : 0.48;
-          ctx.lineWidth = isSelected ? 2.4 : isLinkedSibling ? 2.0 : 1.6;
+          ctx.strokeStyle = isPreviewTarget ? wDef.color : isSelected ? '#ffffff' : grpCol;
+          ctx.globalAlpha = isPreviewTarget ? 0.98 : isSelected ? 0.94 : isHovered ? 0.82 : isLinkedSibling ? 0.78 : 0.48;
+          ctx.lineWidth = isPreviewTarget ? 2.8 : isSelected ? 2.3 : isLinkedSibling ? 2.0 : 1.6;
           ctx.beginPath();
           ctx.arc(0, 0, isLarge ? 19 : isMed ? 17 : isFighter ? 16 : 13, 0, HB.Math.TWO_PI);
           ctx.stroke();
@@ -2104,6 +2213,34 @@
       ctx.fillText(titleText, xform.cx, 15);
       ctx.restore();
     }
+
+    // 9. Live Hover Preview Banner at bottom of blueprint when browsing weapons in the picker
+    if (activePreviewWeaponId) {
+      const pw = HB.Data.getWeapon(activePreviewWeaponId);
+      if (pw) {
+        const cnt = activeMountSet.size || 1;
+        const label = `PREVIEWING · ${cnt > 1 ? `${cnt}× ` : ''}${pw.name.toUpperCase()}`;
+        ctx.save();
+        ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
+        const tw = ctx.measureText(label).width;
+        const bw = tw + 20;
+        const bh = 20;
+        const bx = xform.cx - bw * 0.5;
+        const by = h - bh - 6;
+        ctx.fillStyle = 'rgba(7, 14, 24, 0.90)';
+        ctx.strokeStyle = pw.color || '#4cc9f0';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = pw.color || '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, xform.cx, by + bh * 0.5 + 0.5);
+        ctx.restore();
+      }
+    }
   }
 
   /**
@@ -2398,11 +2535,15 @@
       this.elBlueprintCanvas = document.getElementById('corvette-blueprint');
       this.elBlueprintLegend = document.getElementById('blueprint-legend');
       this.elChkMirrorPairs = document.getElementById('chk-mirror-pairs');
+      this.elWarshipBatteryTabs = document.getElementById('warship-battery-tabs');
+      this.elBtnSyncBattery = document.getElementById('btn-sync-whole-battery');
       this.elInspectorTitle = document.getElementById('inspector-mount-title');
       this.elInspectorSub = document.getElementById('inspector-mount-sub');
       this.elInspectorChannels = document.getElementById('inspector-channel-pills');
       this.elInspectorWeapons = document.getElementById('inspector-weapon-list');
       this.elWarshipWeaponDetail = document.getElementById('warship-weapon-detail');
+      this.batteryEditMode = true;
+      this.previewWeaponId = null;
 
       // Tab 3: Subsystems (Live Schematic + 6 Stat Bars + 4 Sidegrade Groups)
       this.elSubsystemsHullHeading = document.getElementById('subsystems-hull-heading');
@@ -4817,6 +4958,131 @@
       });
     }
 
+    _getWarshipBatteries(shipDef) {
+      const mounts = (shipDef && shipDef.mounts) || [];
+      const primary = [];
+      const secondary = [];
+      const secBank = [];
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        if (m.linkedBank || m.defaultGroup === 'secondary_bank') {
+          secBank.push(m);
+        } else if (m.defaultGroup === 'secondary') {
+          secondary.push(m);
+        } else {
+          primary.push(m);
+        }
+      }
+      const list = [];
+      if (primary.length > 0) {
+        list.push({
+          key: 'primary',
+          badge: 'LMB',
+          cssClass: 'bat-primary',
+          title: primary.length > 1 ? 'MAIN BATTERY' : 'PRIMARY MOUNT',
+          mounts: primary
+        });
+      }
+      if (secondary.length > 0) {
+        list.push({
+          key: 'secondary',
+          badge: 'RMB',
+          cssClass: 'bat-secondary',
+          title: 'TACTICAL BAY',
+          mounts: secondary
+        });
+      }
+      if (secBank.length > 0) {
+        list.push({
+          key: 'secondary_bank',
+          badge: 'MMB',
+          cssClass: 'bat-secbank',
+          title: secBank.length > 1 ? 'SECONDARY BANK' : 'TAIL TURRET',
+          mounts: secBank
+        });
+      }
+      return list;
+    }
+
+    _getBatteryForMount(shipDef, mount) {
+      if (!mount) return null;
+      const bats = this._getWarshipBatteries(shipDef);
+      return bats.find((b) => b.mounts.some((m) => m.id === mount.id)) || bats[0] || null;
+    }
+
+    _getActiveTargetMountIds(hullId) {
+      const shipDef = HB.Data.getShipDef(hullId);
+      const mounts = shipDef.mounts || [];
+      const mount = mounts.find((m) => m.id === this.selectedMountId) || mounts[0];
+      if (!mount) return [];
+      const bat = this._getBatteryForMount(shipDef, mount);
+      if ((this.batteryEditMode || mount.linkedBank) && bat) {
+        return bat.mounts.map((m) => m.id);
+      }
+      const ids = [mount.id];
+      if (this.mirrorPairs && mount.pairId && mounts.some((m) => m.id === mount.pairId)) {
+        ids.push(mount.pairId);
+      }
+      return ids;
+    }
+
+    _renderWarshipBatteryTabs(hullId) {
+      if (!this.elWarshipBatteryTabs) return;
+      const shipDef = HB.Data.getShipDef(hullId);
+      const mountsMap = this._getActiveWarshipMountsMap(hullId);
+      const mounts = shipDef.mounts || [];
+      const curMount = mounts.find((m) => m.id === this.selectedMountId) || mounts[0];
+      const activeBat = this._getBatteryForMount(shipDef, curMount);
+      const batteries = this._getWarshipBatteries(shipDef);
+
+      this.elWarshipBatteryTabs.innerHTML = '';
+      this.elWarshipBatteryTabs.style.gridTemplateColumns = `repeat(${Math.max(1, batteries.length)}, minmax(0, 1fr))`;
+
+      batteries.forEach((bat) => {
+        const isSelectedBat = Boolean(activeBat && activeBat.key === bat.key);
+        const equippedIds = bat.mounts.map((m) => (mountsMap[m.id] && mountsMap[m.id].weaponId) || m.defaultWeapon);
+        const uniqueIds = Array.from(new Set(equippedIds));
+        const firstW = HB.Data.getWeapon(equippedIds[0]);
+        const isMixed = uniqueIds.length > 1;
+        const countStr = bat.mounts.length > 1 ? `${bat.mounts.length}×` : '1×';
+        const wepName = isMixed
+          ? `MIXED (${uniqueIds.length})`
+          : (firstW.shortName || firstW.name).replace(/^MK-I+\s+/i, '');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', isSelectedBat ? 'true' : 'false');
+        btn.dataset.batteryKey = bat.key;
+        btn.className =
+          `battery-tab-card ${bat.cssClass}` +
+          (isSelectedBat ? ' selected' : '') +
+          (isSelectedBat && !this.batteryEditMode && bat.mounts.length > 1 && bat.key !== 'secondary_bank'
+            ? ' is-individual-focus'
+            : '');
+        btn.title = `Select ${bat.badge} ${bat.title} (${countStr}) — edits all ${bat.mounts.length} mount${bat.mounts.length > 1 ? 's' : ''} together`;
+        btn.innerHTML = `
+          <div class="battery-tab-top">
+            <span class="battery-key-pill">${bat.badge}</span>
+            <span class="battery-count-tag">${countStr} ${bat.title}</span>
+          </div>
+          <div class="battery-weapon-row">
+            <span class="weapon-swatch" style="background:${isMixed ? '#94a3b8' : firstW.color}"></span>
+            <span class="battery-weapon-name">${wepName}</span>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          this.batteryEditMode = true;
+          this.previewWeaponId = null;
+          this.selectedMountId = bat.mounts[0].id;
+          this.selectedMountByHull[hullId] = bat.mounts[0].id;
+          this._renderMountInspector();
+          this.redrawWarshipBlueprint();
+        });
+        this.elWarshipBatteryTabs.appendChild(btn);
+      });
+    }
+
     redrawWarshipBlueprint() {
       if (!this.elBlueprintCanvas) return;
       const hullId = this._isWarshipHull() ? this._getActivePlayerHullId() : 'corvette_mk1';
@@ -4826,6 +5092,8 @@
         subsystems: this.selectedSubsystems,
         mountsMap: this._getActiveWarshipMountsMap(hullId),
         selectedMountId: this.selectedMountId,
+        activeMountIds: this._getActiveTargetMountIds(hullId),
+        previewWeaponId: this.previewWeaponId,
         hoveredMountId: this.hoveredMountId,
         mirrorPairs: this.mirrorPairs,
         showShieldArc: true,
@@ -4925,6 +5193,8 @@
       this.selectedMountId = mount.id;
       this.selectedMountByHull[hullId] = mount.id;
 
+      this._renderWarshipBatteryTabs(hullId);
+
       const cfg = mountsMap[mount.id] || {
         weaponId: mount.defaultWeapon,
         group: mount.defaultGroup
@@ -4945,12 +5215,26 @@
       const linkedCount = isLinkedSecBank
         ? mounts.filter((m) => m.linkedBank).length
         : 0;
+      const activeBat = this._getBatteryForMount(shipDef, mount);
+      const batCount = activeBat ? activeBat.mounts.length : 1;
+      const isWholeBat = Boolean((this.batteryEditMode || isLinkedSecBank) && activeBat);
+
+      if (this.elBtnSyncBattery) {
+        const showSync = Boolean(!this.batteryEditMode && !isLinkedSecBank && activeBat && batCount > 1);
+        this.elBtnSyncBattery.classList.toggle('hidden', !showSync);
+        if (showSync) {
+          this.elBtnSyncBattery.textContent = `SYNC ALL ${batCount}× ${activeBat.badge}`;
+        }
+      }
+
       if (this.elInspectorTitle) {
         if (isLinkedSecBank) {
           this.elInspectorTitle.textContent =
             linkedCount > 1
               ? `SHIP-WIDE SECONDARY BANK · MMB / SPACE (${linkedCount}× TURRETS)`
               : `${mount.label} · MMB / SPACE (${Math.round((mount.arcWidth || Math.PI) * HB.Math.RAD_TO_DEG)}° REAR ARC)`;
+        } else if (isWholeBat && batCount > 1) {
+          this.elInspectorTitle.textContent = `${activeBat.title} · ${activeBat.badge} (${batCount}× ${icon} ${sizeStr} ${kindStr}S)`;
         } else {
           this.elInspectorTitle.textContent = `${mount.label} · ${icon} ${sizeStr} ${kindStr}`;
         }
@@ -4967,6 +5251,12 @@
             this.elInspectorSub.textContent =
               `100% Manual Tail Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock) · Bomber-Scaled (${pwrPct}% Power · ${rngPct}% Range)`;
           }
+        } else if (isWholeBat && batCount > 1) {
+          const arcStr =
+            mount.kind === 'turret'
+              ? `${Math.round((mount.arcWidth || 2.75) * HB.Math.RAD_TO_DEG)}° Arc`
+              : 'Fixed Bow';
+          this.elInspectorSub.textContent = `Hover any weapon to preview live on ship · 1-Click equips all ${batCount} ${activeBat.badge} mounts (${arcStr})`;
         } else {
           const arcStr =
             mount.kind === 'turret'
@@ -5102,14 +5392,19 @@
 
             btn.addEventListener('mouseenter', () => {
               this.inspectedWarshipWeaponId = w.id;
+              this.previewWeaponId = w.id;
               this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
+              this.redrawWarshipBlueprint();
             });
             btn.addEventListener('focus', () => {
               this.inspectedWarshipWeaponId = w.id;
+              this.previewWeaponId = w.id;
               this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
+              this.redrawWarshipBlueprint();
             });
             btn.addEventListener('click', () => {
               this.inspectedWarshipWeaponId = w.id;
+              this.previewWeaponId = null;
               const patch = isLinkedSecBank
                 ? { weaponId: w.id, group: 'secondary_bank' }
                 : isRoleLockedPrimary
@@ -5195,11 +5490,11 @@
 
     _applyWarshipMountChange(mountId, patch) {
       const hullId = this._isWarshipHull() ? this._getActivePlayerHullId() : 'corvette_mk1';
-      const isFrigate = hullId === 'frigate_mk1';
       const shipDef = HB.Data.getShipDef(hullId);
       const mountsMap = this._getActiveWarshipMountsMap(hullId);
       const mount = (shipDef.mounts || []).find((m) => m.id === mountId);
       if (!mount) return;
+      this.previewWeaponId = null;
 
       if (shipDef.usesSecondaryCapacitor && mount.linkedBank) {
         const nextWeaponId = patch.weaponId || (mountsMap[mountId] && mountsMap[mountId].weaponId) || mount.defaultWeapon;
@@ -5208,6 +5503,17 @@
             mountsMap[m.id] = { weaponId: nextWeaponId, group: 'secondary_bank' };
           }
         });
+      } else if (this.batteryEditMode) {
+        const activeBat = this._getBatteryForMount(shipDef, mount);
+        const targets = activeBat ? activeBat.mounts : [mount];
+        for (let ti = 0; ti < targets.length; ti++) {
+          const tm = targets[ti];
+          const tCur = mountsMap[tm.id] || {
+            weaponId: tm.defaultWeapon,
+            group: tm.defaultGroup
+          };
+          mountsMap[tm.id] = Object.assign({}, tCur, patch);
+        }
       } else {
         const cur = mountsMap[mountId] || {
           weaponId: mount.defaultWeapon,
@@ -5951,12 +6257,45 @@
           const pt = getCanvasPt(e);
           const hit = this._getBlueprintMountAt(this.elBlueprintCanvas, hullId, pt.x, pt.y);
           if (hit) {
+            const shipDef = HB.Data.getShipDef(hullId);
+            const hitMount = (shipDef.mounts || []).find((m) => m.id === hit);
+            const bat = this._getBatteryForMount(shipDef, hitMount);
+            // Clicking a specific turret in a multi-mount LMB battery lets power users customize per-mount!
+            this.batteryEditMode = Boolean(
+              (hitMount && hitMount.linkedBank) || !bat || bat.mounts.length <= 1
+            );
+            this.previewWeaponId = null;
             this.selectedMountId = hit;
             this.selectedMountByHull[hullId] = hit;
             this._renderMountInspector();
             this.redrawWarshipBlueprint();
           }
         });
+        if (this.elInspectorWeapons) {
+          this.elInspectorWeapons.addEventListener('mouseleave', () => {
+            if (this.previewWeaponId !== null) {
+              this.previewWeaponId = null;
+              this.redrawWarshipBlueprint();
+            }
+          });
+        }
+        if (this.elBtnSyncBattery) {
+          this.elBtnSyncBattery.addEventListener('click', () => {
+            const hullId = this._isWarshipHull() ? this._getActivePlayerHullId() : 'corvette_mk1';
+            const shipDef = HB.Data.getShipDef(hullId);
+            const mountsMap = this._getActiveWarshipMountsMap(hullId);
+            const mount = (shipDef.mounts || []).find((m) => m.id === this.selectedMountId);
+            this.batteryEditMode = true;
+            this.previewWeaponId = null;
+            if (mount) {
+              const cur = mountsMap[mount.id] || { weaponId: mount.defaultWeapon, group: mount.defaultGroup };
+              this._applyWarshipMountChange(mount.id, { weaponId: cur.weaponId, group: cur.group });
+            } else {
+              this._renderMountInspector();
+              this.redrawWarshipBlueprint();
+            }
+          });
+        }
         this._blueprintBound = true;
       }
 

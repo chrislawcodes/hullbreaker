@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1392,15 +1392,17 @@
                       <span class="leg-secbank">MMB · SECONDARY BANK</span>
                     </div>
                     <canvas id="corvette-blueprint" width="420" height="316" aria-label="Interactive Warship Mount Blueprint"></canvas>
-                    <div class="blueprint-hint">Click any mount socket · Hover turrets to inspect exact firing arcs</div>
+                    <div class="blueprint-hint">Use <strong>LMB / RMB / MMB</strong> tabs to swap whole batteries live · Click a turret to customize individually</div>
                   </div>
 
                   <div class="mount-inspector-wrap">
+                    <div id="warship-battery-tabs" class="battery-tabs-strip" role="tablist" aria-label="Ship Weapon Batteries"></div>
                     <div class="mount-inspector-header">
                       <div class="mount-inspector-title-col">
                         <div id="inspector-mount-title" class="inspector-mount-title">PROW HEAVY · MEDIUM MOUNT</div>
                         <div id="inspector-mount-sub" class="inspector-mount-sub">Centerline Prow · 68° Arc</div>
                       </div>
+                      <button type="button" id="btn-sync-whole-battery" class="sync-battery-btn hidden" title="Switch back to editing all mounts in this battery together">SYNC ALL</button>
                       <div id="inspector-channel-pills" class="channel-pills" role="radiogroup" aria-label="Mount Firing Group">
                         <button type="button" class="channel-pill ch-lmb selected" data-group="primary">LMB</button>
                         <button type="button" class="channel-pill ch-rmb" data-group="secondary">RMB</button>
@@ -1573,12 +1575,12 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=14"></script>
+  <script src="js/data/version.js?v=15"></script>
   <script src="js/engine/math.js?v=4"></script>
   <script src="js/engine/physics.js?v=5"></script>
   <script src="js/engine/camera.js?v=7"></script>
   <script src="js/engine/audio.js?v=12"></script>
-  <script src="js/data/weapons.js?v=24"></script>
+  <script src="js/data/weapons.js?v=25"></script>
   <script src="js/data/factions.js?v=19"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
@@ -1596,7 +1598,7 @@
   <script src="js/game/campaign.js?v=14"></script>
   <script src="js/game/telemetry.js?v=4"></script>
   <script src="js/game/renderer.js?v=46"></script>
-  <script src="js/game/hud.js?v=54"></script>
+  <script src="js/game/hud.js?v=55"></script>
   <script src="js/game/game.js?v=43"></script>
   <script src="js/main.js?v=7"></script>
 </body>
