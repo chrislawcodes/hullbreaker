@@ -83,12 +83,12 @@
       if (mag < 1e-4 || !pixels) return;
       const nx = dirX / mag;
       const ny = dirY / mag;
-      const kick = HB.Math.clamp(pixels, 0, 24);
-      // Immediate slight displacement + velocity kick for snappy LoL/Hades punch
-      this.punchX = HB.Math.clamp(this.punchX + nx * kick * 0.45, -24, 24);
-      this.punchY = HB.Math.clamp(this.punchY + ny * kick * 0.45, -24, 24);
-      this.punchVx = HB.Math.clamp(this.punchVx + nx * kick * 14, -360, 360);
-      this.punchVy = HB.Math.clamp(this.punchVy + ny * kick * 14, -360, 360);
+      const kick = HB.Math.clamp(pixels, 0, 34);
+      // Immediate slight displacement + velocity kick for snappy bridge-jolt impact punch
+      this.punchX = HB.Math.clamp(this.punchX + nx * kick * 0.5, -34, 34);
+      this.punchY = HB.Math.clamp(this.punchY + ny * kick * 0.5, -34, 34);
+      this.punchVx = HB.Math.clamp(this.punchVx + nx * kick * 15, -460, 460);
+      this.punchVy = HB.Math.clamp(this.punchVy + ny * kick * 15, -460, 460);
     }
 
     getEffectiveZoom() {
@@ -130,14 +130,14 @@
         Math.abs(this.punchVx) > 0.1 ||
         Math.abs(this.punchVy) > 0.1
       ) {
-        const k = 300;
-        const damp = 24;
+        const k = 280;
+        const damp = 22;
         const ax = -k * this.punchX - damp * this.punchVx;
         const ay = -k * this.punchY - damp * this.punchVy;
         this.punchVx += ax * stepDt;
         this.punchVy += ay * stepDt;
-        this.punchX = HB.Math.clamp(this.punchX + this.punchVx * stepDt, -26, 26);
-        this.punchY = HB.Math.clamp(this.punchY + this.punchVy * stepDt, -26, 26);
+        this.punchX = HB.Math.clamp(this.punchX + this.punchVx * stepDt, -36, 36);
+        this.punchY = HB.Math.clamp(this.punchY + this.punchVy * stepDt, -36, 36);
       } else {
         this.punchX = 0;
         this.punchY = 0;
@@ -146,8 +146,8 @@
       }
 
       if (this.shakeTrauma > 0) {
-        this.shakeTrauma = Math.max(0, this.shakeTrauma - stepDt * 2.8);
-        const mag = this.shakeTrauma * this.shakeTrauma * 12;
+        this.shakeTrauma = Math.max(0, this.shakeTrauma - stepDt * 1.95);
+        const mag = Math.pow(this.shakeTrauma, 1.55) * 28;
         this.shakeOffsetX = (Math.random() * 2 - 1) * mag;
         this.shakeOffsetY = (Math.random() * 2 - 1) * mag;
       } else {

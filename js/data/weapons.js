@@ -1591,13 +1591,13 @@
       interceptRadius: 42,
       recoilImpulse: 4200,
       impactImpulse: 16500,
-      projectileRadius: 38,
-      projectileLength: 94,
-      color: '#ff9b26',
-      coreColor: '#fffbe6',
-      glowColor: 'rgba(255, 166, 48, 0.92)',
-      trailStyle: 'torpedo',
-      muzzleFlashSize: 78
+      projectileRadius: 44,
+      projectileLength: 108,
+      color: '#ff2438',
+      coreColor: '#fff2f5',
+      glowColor: 'rgba(255, 34, 58, 0.96)',
+      trailStyle: 'photon_torpedo',
+      muzzleFlashSize: 96
     },
 
     heavy_lance: {

@@ -10886,7 +10886,9 @@
         this._spawnPlasmaCloud(p);
         this.camera.addShake(0.28);
       } else if (w.category === 'torpedo') {
-        if (typeof this.effects.spawnSiegeTorpedoExplosion === 'function') {
+        if (w.id === 'photon_torpedo' && typeof this.effects.spawnPhotonTorpedoExplosion === 'function') {
+          this.effects.spawnPhotonTorpedoExplosion(p.x, p.y, splashR);
+        } else if (typeof this.effects.spawnSiegeTorpedoExplosion === 'function') {
           this.effects.spawnSiegeTorpedoExplosion(p.x, p.y, splashR);
         } else {
           this.effects.spawnMineExplosion(p.x, p.y, splashR);
@@ -10894,7 +10896,10 @@
         if (typeof this.audio.playSiegeTorpedoExplosion === 'function') {
           this.audio.playSiegeTorpedoExplosion(scale, p.x, p.y, this.camera);
         }
-        this.camera.addShake(0.52);
+        const pl = this.world && this.world.player;
+        const distToPl = pl && pl.alive ? HB.Math.dist(p.x, p.y, pl.body.x, pl.body.y) : 9999;
+        const nearMult = distToPl < 950 ? 1.0 : distToPl < 2200 ? 0.65 : 0.35;
+        this.camera.addShake((w.id === 'photon_torpedo' ? 0.62 : 0.52) * nearMult);
       } else if (w.category === 'mlrs') {
         if (typeof this.effects.spawnMlrsExplosion === 'function') {
           this.effects.spawnMlrsExplosion(p.x, p.y, splashR);
@@ -11458,15 +11463,56 @@
           shieldPct
         );
         if (target.isPlayer) {
-          this.camera.addShake(result.resisted ? 0.05 : 0.09);
+          const hitDmg = result.shieldDamage || result.effectiveDamage || (w && w.damage) || 16;
+          const quadMax =
+            target.hasQuadShields && target.shields
+              ? Math.max(80, target.shields.maxFront || target.shields.maxLeft || 160)
+              : Math.max(80, target.maxEnergy || 160);
+          const dmgFrac = HB.Math.clamp(hitDmg / quadMax, 0, 1);
+          const isCapHeavy = Boolean(
+            w &&
+              (w.mountSize === 'large' ||
+                w.isHellbore ||
+                w.isPlasmaTorpedo ||
+                w.isSpinalSiege ||
+                w.id === 'photon_torpedo' ||
+                w.id === 'mass_driver' ||
+                w.id === 'heavy_lance' ||
+                w.id === 'siege_torpedo')
+          );
+          const isMedHeavy = Boolean(
+            w &&
+              (w.id === 'railgun' ||
+                w.id === 'twin_cannon' ||
+                w.id === 'particle_lance' ||
+                w.id === 'plasma_mortar' ||
+                w.id === 'shield_disruptor' ||
+                w.category === 'torpedo' ||
+                w.category === 'lance')
+          );
+          const baseSh = result.resisted
+            ? 0.08 + dmgFrac * 0.16
+            : isCapHeavy
+              ? 0.44 + dmgFrac * 0.34
+              : isMedHeavy
+                ? 0.28 + dmgFrac * 0.28
+                : 0.12 + dmgFrac * 0.28;
+          this.camera.addShake(HB.Math.clamp(baseSh, 0.08, 0.78));
           if (this.camera.addImpulse) {
-            this.camera.addImpulse(dirX, dirY, result.resisted ? 2.4 : 4.2);
+            const punch = result.resisted
+              ? 3.0 + dmgFrac * 5
+              : isCapHeavy
+                ? 11 + dmgFrac * 12
+                : isMedHeavy
+                  ? 6.5 + dmgFrac * 8
+                  : 3.5 + dmgFrac * 6;
+            this.camera.addImpulse(dirX, dirY, punch);
           }
         }
       } else if (result.shieldBreak) {
-        this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 18, 46);
+        this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 22, 62);
         if (w && w.isShieldDisruptor) {
-          this.effects.spawnRing(result.x, result.y, 12, 64, '#38bdf8', 0.34, 3.4);
+          this.effects.spawnRing(result.x, result.y, 12, 74, '#38bdf8', 0.34, 3.8);
         }
         if (typeof this.effects.spawnShieldShatter === 'function') {
           const shatterHalfAngle =
@@ -11508,12 +11554,12 @@
             : `${quadLabel}SHIELDS DOWN!`;
         this.effects.spawnCallout(result.x, result.y, breakText, '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
-        this.camera.addShake(0.32);
+        this.camera.addShake(target.isPlayer ? 0.84 : 0.36);
         if (this.camera.addImpulse) {
-          this.camera.addImpulse(dirX, dirY, target.isPlayer ? 11 : 7.5);
+          this.camera.addImpulse(dirX, dirY, target.isPlayer ? 20 : 8.5);
         }
         if (target.isPlayer || (attacker && attacker.isPlayer)) {
-          this._triggerHitstop(0.042);
+          this._triggerHitstop(target.isPlayer ? 0.052 : 0.042);
         }
       } else if (result.glanced) {
         // Tier 1: GLANCE / RICOCHET (pen < 35% against thick intact armor — sideways metallic sparks, no screen punch!)
@@ -11552,23 +11598,26 @@
           w.id === 'heavy_lance' ||
           w.id === 'siege_torpedo' ||
           w.id === 'photon_torpedo' ||
+          w.id === 'plasma_torpedo' ||
+          w.id === 'hellbore' ||
+          w.id === 'spinal_siege' ||
           w.id === 'plasma_mortar';
         const isShieldDownKnockout = Boolean(result.shieldDownHit && (isUltraHeavy || isHeavy));
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
         const hitColor = w.isIon ? '#62e8ff' : w.isBreacher ? '#fb923c' : isAntiHull ? '#ff7b4a' : w.color;
-        const burstCount = isShieldDownKnockout ? 24 : isUltraHeavy ? 18 : isHeavy ? 15 : isRapid ? 6 : 10;
+        const burstCount = isShieldDownKnockout ? 26 : isUltraHeavy ? 20 : isHeavy ? 16 : isRapid ? 6 : 11;
         const ringR =
           isShieldDownKnockout
-            ? 50
-            : w.id === 'mass_driver' || w.id === 'heavy_lance'
-              ? 44
+            ? 68
+            : w.id === 'mass_driver' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
+              ? 60
               : w.id === 'railgun' || w.id === 'particle_lance'
-                ? 38
+                ? 46
                 : w.splashRadius > 0
-                  ? Math.min(w.splashRadius, 52)
+                  ? Math.min(w.splashRadius, 64)
                   : isRapid
-                    ? 12
-                    : 20;
+                    ? 14
+                    : 26;
 
         if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
           this.effects.spawnArmorCrack(result.x, result.y, sparkNormal, isHeavy || isUltraHeavy);
@@ -11576,11 +11625,11 @@
           this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
         }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {
-          this.effects.spawnRing(result.x, result.y, 6, 34, '#fb923c', 0.22, 2.8);
+          this.effects.spawnRing(result.x, result.y, 6, 40, '#fb923c', 0.24, 3.2);
         }
         if (isShieldDownKnockout) {
           // Bright crisp gold-white knockout impact flash when an LMB hit connects on a SHIELDS DOWN facing!
-          this.effects.spawnRing(result.x, result.y, 8, ringR * 1.18, '#fde68a', 0.24, 3.4);
+          this.effects.spawnRing(result.x, result.y, 10, ringR * 1.25, '#fde68a', 0.26, 4.2);
         }
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
@@ -11603,45 +11652,56 @@
         const dmgScale = isShieldDownKnockout ? 1.14 : isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
         this.effects.spawnCallout(result.x, result.y, dmgText, dmgColor, dmgScale);
 
+        const hullFrac = HB.Math.clamp(shownDmg / Math.max(120, target.maxHull || 400), 0, 1);
         const shakeAmt = target.isPlayer
-          ? isShieldDownKnockout
-            ? 0.28
-            : isHeavy
-              ? 0.22
-              : isRapid
-                ? 0.07
-                : 0.14
+          ? HB.Math.clamp(
+              (isShieldDownKnockout
+                ? 0.72
+                : isUltraHeavy
+                  ? 0.62
+                  : isHeavy
+                    ? 0.46
+                    : isRapid
+                      ? 0.14
+                      : 0.28) + hullFrac * 0.45,
+              0.12,
+              0.95
+            )
           : isShieldDownKnockout
-            ? 0.18
-            : isHeavy
-              ? 0.12
-              : isRapid
-                ? 0.03
-                : 0.07;
+            ? 0.24
+            : isUltraHeavy
+              ? 0.18
+              : isHeavy
+                ? 0.12
+                : isRapid
+                  ? 0.03
+                  : 0.07;
         this.camera.addShake(shakeAmt);
         const playerInvolved = Boolean(target.isPlayer || (attacker && attacker.isPlayer));
         if (playerInvolved && this.camera.addImpulse) {
           const punchPx = target.isPlayer
-            ? isUltraHeavy
-              ? 13
-              : isHeavy
-                ? 8.5
-                : isRapid
-                  ? 2.2
-                  : 4.5
-            : isShieldDownKnockout
-              ? 9.0
+            ? isShieldDownKnockout
+              ? 24
               : isUltraHeavy
-                ? 7.0
+                ? 19
                 : isHeavy
-                  ? 4.0
+                  ? 13
+                  : isRapid
+                    ? 3.2
+                    : 7.5
+            : isShieldDownKnockout
+              ? 10.5
+              : isUltraHeavy
+                ? 8.0
+                : isHeavy
+                  ? 4.5
                   : 0;
           if (punchPx > 0) {
             this.camera.addImpulse(dirX, dirY, punchPx);
           }
         }
         if (playerInvolved && (isUltraHeavy || isShieldDownKnockout || result.armorStripped)) {
-          this._triggerHitstop(result.armorStripped ? 0.042 : 0.032);
+          this._triggerHitstop(result.armorStripped ? 0.048 : target.isPlayer ? 0.042 : 0.032);
         }
       }
 

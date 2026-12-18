@@ -1710,8 +1710,12 @@
           quadKey = bestQ;
           hellboreEnveloping = true;
           hellboreQuad = quadKey;
-          this.hellboreCageTimer = 0.68;
+          this.hellboreCageDuration = 1.35;
+          this.hellboreCageTimer = 1.35;
           this.hellboreCageQuad = quadKey;
+          this.hellboreImpactLocalAngle = HB.Math.normalizeAngle(
+            Math.atan2(hitY - this.body.y, hitX - this.body.x) - this.body.angle
+          );
           const qLocalAng =
             quadKey === 'front' ? 0 : quadKey === 'right' ? Math.PI * 0.5 : quadKey === 'left' ? -Math.PI * 0.5 : Math.PI;
           const qWorldAng = this.body.angle + qLocalAng;
@@ -2067,12 +2071,19 @@
       slot.barrelRecoil = Math.max(slot.barrelRecoil || 0, kick);
       const heatStep = isRapid ? 0.14 : isHeavy ? 0.42 : 0.24;
       slot.barrelHeat = Math.min(1, (slot.barrelHeat || 0) + heatStep);
-      slot.muzzleGlowTimer = Math.max(slot.muzzleGlowTimer || 0, isHeavy ? 0.24 : isRapid ? 0.10 : 0.15);
+      slot.muzzleGlowTimer = Math.max(slot.muzzleGlowTimer || 0, isHeavy ? 0.30 : isRapid ? 0.12 : 0.18);
       slot.muzzleGlowColor = weaponDef.color || '#38bdf8';
 
-      if (this.isPlayer && camera && typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 350) {
-        const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 360, 1.8, 7.2);
-        camera.addImpulse(-Math.cos(fireAngle), -Math.sin(fireAngle), px);
+      if (this.isPlayer && camera) {
+        if (typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 300) {
+          const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 340, 2.0, 9.5);
+          camera.addImpulse(-Math.cos(fireAngle), -Math.sin(fireAngle), px);
+        }
+        if (typeof camera.addShake === 'function' && isHeavy && !isRapid) {
+          const fireShake =
+            weaponDef.mountSize === 'large' ? 0.14 : (weaponDef.recoilImpulse || 0) >= 1200 ? 0.10 : 0.06;
+          camera.addShake(fireShake);
+        }
       }
     }
 

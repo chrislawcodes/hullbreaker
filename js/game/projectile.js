@@ -322,31 +322,35 @@
         const maxPoints =
           ts === 'swarm' || ts === 'flanker'
             ? 22
-            : ts === 'torpedo' || ts === 'plasma_torpedo'
-              ? 18
-              : ts === 'mlrs'
-                ? 16
-                : ts === 'macross'
-                  ? 15
-                  : ts === 'rail'
-                    ? 20
-                    : ts === 'hellbore'
-                      ? 14
-                      : ts === 'rocket' || ts === 'breacher'
-                        ? 13
-                        : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
-                          ? 14
-                          : ts === 'plasma_jet'
-                            ? 11
-                            : ts === 'flak' || ts === 'twin_cannon' || ts === 'plasma_bolt'
-                              ? 9
-                              : ts === 'rotary'
-                                ? 6
-                                : ts === 'ballistic'
-                                  ? 5
-                                  : ts === 'shrapnel'
-                                    ? 4
-                                    : 8;
+            : ts === 'rail'
+              ? 24
+              : ts === 'photon_torpedo'
+                ? 20
+                : ts === 'torpedo' || ts === 'plasma_torpedo'
+                  ? 18
+                  : ts === 'mlrs'
+                    ? 16
+                    : ts === 'macross'
+                      ? 15
+                      : ts === 'hellbore'
+                        ? 16
+                        : ts === 'rocket' || ts === 'breacher'
+                          ? 13
+                          : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
+                            ? 14
+                            : ts === 'twin_cannon' || ts === 'plasma_bolt'
+                              ? 14
+                              : ts === 'plasma_jet'
+                                ? 12
+                                : ts === 'flak'
+                                  ? 10
+                                  : ts === 'rotary'
+                                    ? 8
+                                    : ts === 'ballistic'
+                                      ? 5
+                                      : ts === 'shrapnel'
+                                        ? 4
+                                        : 9;
         if (this.trail.length > maxPoints) {
           this.trail.shift();
         }
@@ -358,6 +362,7 @@
         effects &&
         (ts === 'rocket' ||
           ts === 'torpedo' ||
+          ts === 'photon_torpedo' ||
           ts === 'plasma_torpedo' ||
           ts === 'hellbore' ||
           ts === 'macross' ||
@@ -382,22 +387,31 @@
               ? this.ignited
                 ? 0.048
                 : 0.11
-              : ts === 'torpedo'
-                ? this.ignited
-                  ? 0.045
-                  : 0.1
-                : ts === 'plasma_torpedo' || ts === 'hellbore'
-                  ? 0.032
-                  : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
-                    ? 0.036
-                    : ts === 'plasma_jet'
-                      ? 0.032
-                      : ts === 'flak'
-                        ? 0.035
-                        : 0.058;
+              : ts === 'photon_torpedo'
+                ? 0.028
+                : ts === 'torpedo'
+                  ? this.ignited
+                    ? 0.045
+                    : 0.1
+                  : ts === 'plasma_torpedo' || ts === 'hellbore'
+                    ? 0.032
+                    : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
+                      ? 0.036
+                      : ts === 'plasma_jet'
+                        ? 0.032
+                        : ts === 'flak'
+                          ? 0.035
+                          : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          if (ts === 'orb' || ts === 'vortex' || ts === 'shield_disruptor' || ts === 'plasma_torpedo' || ts === 'hellbore') {
+          if (
+            ts === 'orb' ||
+            ts === 'vortex' ||
+            ts === 'shield_disruptor' ||
+            ts === 'plasma_torpedo' ||
+            ts === 'photon_torpedo' ||
+            ts === 'hellbore'
+          ) {
             if (typeof effects.spawnOrbWake === 'function') {
               effects.spawnOrbWake(this.x, this.y, this.weapon.color, this.radius);
             }
