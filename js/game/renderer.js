@@ -3739,7 +3739,9 @@
             ? 1.32
             : mStyle === 'tactical_bay'
               ? 2.25
-              : 2.65
+              : m.subStyle === 'fore_broadside'
+                ? 1.95
+                : 2.65
           : cls === 'Destroyer'
             ? isSecBankMount
               ? 1.78

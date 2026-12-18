@@ -1927,7 +1927,27 @@
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const offset = isFighter ? 24 : isBomber ? 32 : isCruiser && isSteadyWing ? 54 : (isDestroyer || isCorvette) && isSteadyWing ? 32 : isMed ? 24 : isSteadyWing ? 28 : isDestroyer ? 22 : isFrigate ? 18 : 24;
+            const isCruiserForeBroad = isCruiser && (m.id === 'broad_port_fore' || m.id === 'broad_stbd_fore');
+            const isCruiserAftBroad = isCruiser && (m.id === 'broad_port' || m.id === 'broad_stbd');
+            const offset = isFighter
+              ? 24
+              : isBomber
+                ? 32
+                : isCruiser && isSteadyWing
+                  ? 52
+                  : isCruiserForeBroad
+                    ? 46
+                    : (isDestroyer || isCorvette) && isSteadyWing
+                      ? 32
+                      : isMed
+                        ? 24
+                        : isSteadyWing
+                          ? 28
+                          : isDestroyer
+                            ? 22
+                            : isFrigate
+                              ? 18
+                              : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isCorvette && isSteadyWing) {
@@ -1935,7 +1955,11 @@
             } else if (isBomber && m.id === 'nose_gun') {
               tagYOff = 2;
             } else if (isCruiser && isSteadyWing) {
-              tagYOff = -26;
+              tagYOff = -24;
+            } else if (isCruiserForeBroad) {
+              tagYOff = -10;
+            } else if (isCruiserAftBroad) {
+              tagYOff = 14;
             } else if (isDestroyer) {
               if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
               else if (m.id === 'pd_bow_port' || m.id === 'pd_bow_stbd') tagYOff = 2;
@@ -1948,13 +1972,17 @@
             const line1 =
               isCruiser && m.linkedBank
                 ? `${grpLabel} BANK (${linkedBankCount}x)`
-                : isSteadyWing
-                  ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
-                  : isBomber && m.id === 'nose_gun'
-                    ? `NOSE ${grpLabel}`
-                    : m.id === 'stern_port' || m.id === 'stern_stbd'
-                      ? `AFT ${grpLabel}`
-                      : grpLabel;
+                : isCruiserForeBroad
+                  ? `FORE ${grpLabel}`
+                  : isCruiserAftBroad
+                    ? `AFT ${grpLabel}`
+                    : isSteadyWing
+                      ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
+                      : isBomber && m.id === 'nose_gun'
+                        ? `NOSE ${grpLabel}`
+                        : m.id === 'stern_port' || m.id === 'stern_stbd'
+                          ? `AFT ${grpLabel}`
+                          : grpLabel;
             const line2 = wDef.shortName;
 
             // Crisp leader line connecting mount socket to callout pill
@@ -4667,9 +4695,9 @@
         this.elBlueprintLegend.innerHTML =
           hullId === 'cruiser_mk1'
             ? `
-              <span class="leg-lmb">LMB · L BROADSIDE</span>
+              <span class="leg-lmb">LMB · 4× L BROADSIDE</span>
               <span class="leg-rmb">RMB · L TACTICAL</span>
-              <span class="leg-secbank">MMB · SECONDARY BANK (8× LINKED)</span>
+              <span class="leg-secbank">MMB · SECONDARY BANK (6× VOLLEY)</span>
             `
             : hullId === 'destroyer_mk1'
               ? `

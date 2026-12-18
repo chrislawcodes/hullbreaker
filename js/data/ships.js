@@ -735,7 +735,7 @@
       maxHull: 4600,
       weaponCooldownMult: 1.21,
       primaryDamageMult: 1.76,
-      secondaryPowerMult: 2.20,
+      secondaryPowerMult: 0.98, // 3 simultaneous in-arc MMB turrets = ~2.94x real broadside volley firepower!
       secondaryRangeMult: 2.35,
       antiFighterConeMult: 0.16,
       antiFighterAimError: 0.58,
@@ -794,14 +794,14 @@
 
       hardpoints: [],
 
-      // 11 Unified Capital Broadside Mounts (100% Manual Controls):
-      // - 2x Large (L) Independent Port & Starboard Broadside Main Batteries (LMB — weighty 5.1–6.5s reload)
-      // - 1x Large (L) Dorsal Capital Tactical Bay (RMB — deliberate 8.6–13s CD)
-      // - 8x Linked Small-Profile Secondary Capacitor Bank Turrets (MMB / SPACE — spread bow-to-stern across hull, ripple-fire, 1-click ship-wide refit)
+      // 11 Unified Capital Battleship Mounts (100% Manual Controls):
+      // - 4x Large (L) Broadside Main Batteries: 2 Port + 2 Starboard (LMB — twin-turret broadside thunder!)
+      // - 1x Large (L) Dorsal Capital Tactical Bay (RMB)
+      // - 6x Linked Small-Profile Secondary Capacitor Bank Turrets: 3 Port + 3 Starboard (MMB / SPACE — simultaneous multi-turret broadside volleys!)
       mounts: [
         {
           id: 'broad_port',
-          label: 'PORT CAPITAL BATTERY',
+          label: 'PORT AFT CAPITAL BATTERY',
           x: -272,
           y: -222,
           kind: 'turret',
@@ -809,15 +809,15 @@
           size: 'large',
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.88,
+          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          turnRate: 0.90,
           pairId: 'broad_stbd',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
         },
         {
           id: 'broad_stbd',
-          label: 'STBD CAPITAL BATTERY',
+          label: 'STBD AFT CAPITAL BATTERY',
           x: -272,
           y: 222,
           kind: 'turret',
@@ -825,9 +825,43 @@
           size: 'large',
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.88,
+          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          turnRate: 0.90,
           pairId: 'broad_port',
+          defaultWeapon: 'mass_driver',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_port_fore',
+          label: 'PORT FORE CAPITAL BATTERY',
+          x: 160,
+          y: -130,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          subStyle: 'fore_broadside',
+          size: 'large',
+          armorArc: 'left',
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          turnRate: 0.94,
+          pairId: 'broad_stbd_fore',
+          defaultWeapon: 'mass_driver',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_stbd_fore',
+          label: 'STBD FORE CAPITAL BATTERY',
+          x: 160,
+          y: 130,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          subStyle: 'fore_broadside',
+          size: 'large',
+          armorArc: 'right',
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          turnRate: 0.94,
+          pairId: 'broad_port_fore',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
         },
@@ -848,40 +882,6 @@
         },
         {
           id: 'steady_port',
-          label: 'FORE-PORT SECONDARY',
-          x: 160,
-          y: -130,
-          kind: 'turret',
-          mountStyle: 'steady_turret',
-          size: 'medium',
-          armorArc: 'front',
-          arcCenter: -55 * HB.Math.DEG_TO_RAD,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
-          linkedBank: true,
-          pairId: 'steady_stbd',
-          defaultWeapon: 'plasma_battery',
-          defaultGroup: 'secondary_bank'
-        },
-        {
-          id: 'steady_stbd',
-          label: 'FORE-STBD SECONDARY',
-          x: 160,
-          y: 130,
-          kind: 'turret',
-          mountStyle: 'steady_turret',
-          size: 'medium',
-          armorArc: 'front',
-          arcCenter: 55 * HB.Math.DEG_TO_RAD,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
-          linkedBank: true,
-          pairId: 'steady_port',
-          defaultWeapon: 'plasma_battery',
-          defaultGroup: 'secondary_bank'
-        },
-        {
-          id: 'sec_bow_port',
           label: 'BOW-PORT SECONDARY',
           x: 444,
           y: -96,
@@ -889,16 +889,16 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: -40 * HB.Math.DEG_TO_RAD,
-          arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcCenter: -45 * HB.Math.DEG_TO_RAD,
+          arcWidth: 215 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
-          pairId: 'sec_bow_stbd',
+          pairId: 'steady_stbd',
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         },
         {
-          id: 'sec_bow_stbd',
+          id: 'steady_stbd',
           label: 'BOW-STBD SECONDARY',
           x: 444,
           y: 96,
@@ -906,11 +906,11 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: 40 * HB.Math.DEG_TO_RAD,
-          arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcCenter: 45 * HB.Math.DEG_TO_RAD,
+          arcWidth: 215 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
-          pairId: 'sec_bow_port',
+          pairId: 'steady_port',
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         },
@@ -924,8 +924,8 @@
           size: 'medium',
           armorArc: 'left',
           arcCenter: -90 * HB.Math.DEG_TO_RAD,
-          arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
           pairId: 'sec_mid_stbd',
           defaultWeapon: 'plasma_battery',
@@ -941,8 +941,8 @@
           size: 'medium',
           armorArc: 'right',
           arcCenter: 90 * HB.Math.DEG_TO_RAD,
-          arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
           pairId: 'sec_mid_port',
           defaultWeapon: 'plasma_battery',
@@ -958,8 +958,8 @@
           size: 'medium',
           armorArc: 'rear',
           arcCenter: -135 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcWidth: 225 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
           pairId: 'sec_aft_stbd',
           defaultWeapon: 'plasma_battery',
@@ -975,24 +975,24 @@
           size: 'medium',
           armorArc: 'rear',
           arcCenter: 135 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          arcWidth: 225 * HB.Math.DEG_TO_RAD,
+          turnRate: 1.38,
           linkedBank: true,
           pairId: 'sec_aft_port',
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         }
       ],
-      // Pixel-measured barbette alignment for each faction's unique 1984 OVA Cruiser hull
+      // Pixel-measured barbette alignment for each faction's unique 1984 OVA Cruiser hull (4 LMB + 1 RMB + 6 MMB)
       factionMounts: {
         treaty: {
           broad_port: { x: -272, y: -222 },
           broad_stbd: { x: -272, y: 222 },
+          broad_port_fore: { x: 160, y: -130 },
+          broad_stbd_fore: { x: 160, y: 130 },
           dorsal_mid: { x: 82, y: 0 },
-          steady_port: { x: 160, y: -130 },
-          steady_stbd: { x: 160, y: 130 },
-          sec_bow_port: { x: 444, y: -96 },
-          sec_bow_stbd: { x: 444, y: 96 },
+          steady_port: { x: 444, y: -96 },
+          steady_stbd: { x: 444, y: 96 },
           sec_mid_port: { x: -135, y: -98 },
           sec_mid_stbd: { x: -135, y: 98 },
           sec_aft_port: { x: -665, y: -142 },
@@ -1001,39 +1001,39 @@
         concord: {
           broad_port: { x: -418, y: -228 },
           broad_stbd: { x: -418, y: 228 },
+          broad_port_fore: { x: -58, y: -148 },
+          broad_stbd_fore: { x: -58, y: 148 },
           dorsal_mid: { x: 48, y: 0 },
-          steady_port: { x: 70, y: -134 },
-          steady_stbd: { x: 70, y: 134 },
-          sec_bow_port: { x: 234, y: -86 },
-          sec_bow_stbd: { x: 234, y: 86 },
-          sec_mid_port: { x: -58, y: -148 },
-          sec_mid_stbd: { x: -58, y: 148 },
+          steady_port: { x: 234, y: -86 },
+          steady_stbd: { x: 234, y: 86 },
+          sec_mid_port: { x: 70, y: -134 },
+          sec_mid_stbd: { x: 70, y: 134 },
           sec_aft_port: { x: -232, y: -96 },
           sec_aft_stbd: { x: -232, y: 96 }
         },
         freehold: {
           broad_port: { x: -88, y: -200 },
           broad_stbd: { x: -88, y: 200 },
+          broad_port_fore: { x: 154, y: -148 },
+          broad_stbd_fore: { x: 154, y: 148 },
           dorsal_mid: { x: -248, y: 0 },
-          steady_port: { x: 314, y: -148 },
-          steady_stbd: { x: 314, y: 148 },
-          sec_bow_port: { x: 470, y: -120 },
-          sec_bow_stbd: { x: 470, y: 120 },
-          sec_mid_port: { x: 154, y: -148 },
-          sec_mid_stbd: { x: 154, y: 148 },
+          steady_port: { x: 470, y: -120 },
+          steady_stbd: { x: 470, y: 120 },
+          sec_mid_port: { x: 314, y: -148 },
+          sec_mid_stbd: { x: 314, y: 148 },
           sec_aft_port: { x: -350, y: -164 },
           sec_aft_stbd: { x: -350, y: 164 }
         },
         union: {
           broad_port: { x: -268, y: -296 },
           broad_stbd: { x: -268, y: 296 },
+          broad_port_fore: { x: 116, y: -198 },
+          broad_stbd_fore: { x: 116, y: 198 },
           dorsal_mid: { x: 162, y: 0 },
-          steady_port: { x: 256, y: -198 },
-          steady_stbd: { x: 256, y: 198 },
-          sec_bow_port: { x: 398, y: -164 },
-          sec_bow_stbd: { x: 398, y: 164 },
-          sec_mid_port: { x: 116, y: -198 },
-          sec_mid_stbd: { x: 116, y: 198 },
+          steady_port: { x: 398, y: -164 },
+          steady_stbd: { x: 398, y: 164 },
+          sec_mid_port: { x: 256, y: -198 },
+          sec_mid_stbd: { x: 256, y: 198 },
           sec_aft_port: { x: -578, y: -222 },
           sec_aft_stbd: { x: -578, y: 222 }
         }
@@ -1041,9 +1041,9 @@
       weaponLoadout: [
         'mass_driver',
         'mass_driver',
+        'mass_driver',
+        'mass_driver',
         'gravity_vortex',
-        'plasma_battery',
-        'plasma_battery',
         'plasma_battery',
         'plasma_battery',
         'plasma_battery',
@@ -1864,18 +1864,19 @@
   const CRUISER_SEC_BANK_IDS = [
     'steady_port',
     'steady_stbd',
-    'sec_bow_port',
-    'sec_bow_stbd',
     'sec_mid_port',
     'sec_mid_stbd',
     'sec_aft_port',
     'sec_aft_stbd'
   ];
 
-  function buildCruiserPresetMounts(broadWeapon, dorsalWeapon, secWeapon) {
+  function buildCruiserPresetMounts(broadWeapon, dorsalWeapon, secWeapon, foreBroadWeapon) {
+    const fw = foreBroadWeapon || broadWeapon;
     const m = {
       broad_port: { weaponId: broadWeapon, group: 'primary' },
       broad_stbd: { weaponId: broadWeapon, group: 'primary' },
+      broad_port_fore: { weaponId: fw, group: 'primary' },
+      broad_stbd_fore: { weaponId: fw, group: 'primary' },
       dorsal_mid: { weaponId: dorsalWeapon, group: 'secondary' }
     };
     for (let i = 0; i < CRUISER_SEC_BANK_IDS.length; i++) {
@@ -1884,21 +1885,21 @@
     return m;
   }
 
-  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 2x Large Broadsides · RMB = Large Tactical Bay · MMB = 8x Linked Small Secondary Turrets) */
+  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 4x Large Broadsides · RMB = Large Tactical Bay · MMB = 6x Multi-Turret Volley Bank) */
   const CRUISER_PRESETS = {
     line_breaker: {
       id: 'line_breaker',
       label: 'LINE BREAKER',
-      role: 'Standoff Capital',
-      summary: 'Mass Drivers (LMB) · Gravity Vortex (RMB) · 8x Plasma Battery Bank (MMB)',
+      role: 'Standoff Battleship',
+      summary: '4x Mass Drivers (LMB) · Gravity Vortex (RMB) · 6x Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'gravity_vortex', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
       id: 'photon_flagship',
       label: 'PHOTON FLAGSHIP',
-      role: 'Torpedo Line Ship',
-      summary: 'Photon Torpedoes (LMB) · Wild Weasel (RMB) · 8x Heavy Rotary Bank (MMB)',
+      role: 'Torpedo Dreadnought',
+      summary: '4x Photon Torpedoes (LMB) · Wild Weasel (RMB) · 6x Heavy Rotary Bank (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'wild_weasel', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
@@ -1906,7 +1907,7 @@
       id: 'lance_command',
       label: 'LANCE COMMAND',
       role: 'Beam Sovereign',
-      summary: 'Heavy Lances (LMB) · Repulsor Wave (RMB) · 8x Interceptor Pods (MMB)',
+      summary: '4x Heavy Lances (LMB) · Repulsor Wave (RMB) · 6x Interceptor Pods (MMB)',
       mounts: buildCruiserPresetMounts('heavy_lance', 'repulsor_cone', 'interceptor_pods'),
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     },
@@ -1914,7 +1915,7 @@
       id: 'siege_mortar',
       label: 'SIEGE MORTAR',
       role: 'Area Bombard',
-      summary: 'Plasma Mortars (LMB) · Tractor Beam (RMB) · 8x Flak Curtain Bank (MMB)',
+      summary: '4x Plasma Mortars (LMB) · Tractor Beam (RMB) · 6x Flak Wall Bank (MMB)',
       mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'flak_cannon'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
     },
@@ -1922,7 +1923,7 @@
       id: 'ion_sovereign',
       label: 'ION SOVEREIGN',
       role: 'System-Fry Flagship',
-      summary: 'Mass Drivers (LMB) · Capital Ion (RMB) · 8x Cutting Beam Bank (MMB)',
+      summary: '4x Mass Drivers (LMB) · Capital Ion (RMB) · 6x Cutting Beam Array (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'capital_ion', 'channeled_laser'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     }
