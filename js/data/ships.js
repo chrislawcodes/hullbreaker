@@ -420,13 +420,13 @@
       },
 
       // Strictly force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
-      thrustForce: 220000,
-      retroForce: 165000,
-      boostForce: 390000,
+      thrustForce: 232000,
+      retroForce: 174000,
+      boostForce: 408000,
       boostEnergyPerSec: 38,
       linearDrag: 0.026,
-      maxCruiseSpeed: 180,
-      maxBoostSpeed: 280,
+      maxCruiseSpeed: 190,
+      maxBoostSpeed: 292,
       overspeedDrag: 0.72,
 
       // Deliberate naval warship turning weight (prevents spin-in-place circle strafing!)
@@ -552,14 +552,14 @@
       radius: 320,
       mass: 2150,
 
-      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: sleek glass-hunter between Frigate & Cruiser)
-      maxHull: 2480,
+      // Survival & 4-Quadrant Shields (18pt = 2x Frigate Hunter: fast predatory twin-prow capital killer)
+      maxHull: 3350,
       directionalArmor: {
-        front: 225,
-        left: 178,
-        right: 178,
-        rear: 120,
-        armorRating: 22,
+        front: 255,
+        left: 205,
+        right: 205,
+        rear: 135,
+        armorRating: 23,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
         mountDisableThreshold: 120,
@@ -570,25 +570,25 @@
       maxEnergy: 380,
       energyRegenPerSec: 68,
       energyRegenDelay: 0.35,
-      shieldHitRegenDelay: 4.8,
+      shieldHitRegenDelay: 5.5,
       quadShields: {
-        front: 345,
-        left: 270,
-        right: 270,
-        rear: 182,
-        rechargePoolPerSec: 38,
-        downDuration: 4.8,
+        front: 295,
+        left: 240,
+        right: 240,
+        rear: 165,
+        rechargePoolPerSec: 31,
+        downDuration: 8.5,
         highEnginesSpeedMult: 1.34
       },
 
-      // Fast aggressive hunter-killer propulsion + Deep Newtonian Space Drift
-      thrustForce: 290000,
-      retroForce: 215000,
-      boostForce: 560000,
+      // Fast aggressive hunter-killer propulsion (fastest warship) + Deep Newtonian Space Drift
+      thrustForce: 335000,
+      retroForce: 248000,
+      boostForce: 640000,
       boostEnergyPerSec: 38,
       linearDrag: 0.030,
-      maxCruiseSpeed: 196,
-      maxBoostSpeed: 295,
+      maxCruiseSpeed: 226,
+      maxBoostSpeed: 338,
       overspeedDrag: 0.75,
 
       // Crisp bow-on prow tracking authority (noticeably nimbler than broadside Frigates)
@@ -603,12 +603,12 @@
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 76,
 
-      // Unified Manual Secondary Capacitor Bank (MMB / Space) + weightier Twin-Prow cadence
+      // Unified Manual Secondary Capacitor Bank (MMB / Space) + lethal 18pt Twin-Prow firepower
       usesSecondaryCapacitor: true,
-      weaponCooldownMult: 1.38,
-      primaryDamageMult: 1.20,
+      weaponCooldownMult: 1.15,
+      primaryDamageMult: 1.82,
       primaryRangeMult: 1.75,
-      secondaryPowerMult: 1.18,
+      secondaryPowerMult: 1.72,
       secondaryRangeMult: 1.80,
       antiFighterConeMult: 0.95,
       antiFighterAimError: 0.06,
@@ -731,11 +731,11 @@
       radius: 590,
       mass: 4100,
 
-      // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 1800px hull)
-      maxHull: 4600,
-      weaponCooldownMult: 1.21,
-      primaryDamageMult: 1.76,
-      secondaryPowerMult: 0.98, // 3 simultaneous in-arc MMB turrets = ~2.94x real broadside volley firepower!
+      // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 1800px hull, balanced vs 3 Frigates & 2 Destroyers)
+      maxHull: 3350,
+      weaponCooldownMult: 1.24,
+      primaryDamageMult: 0.84, // Calibrated for 4x multi-barrel broadsides (~560+ dmg per full broadside!)
+      secondaryPowerMult: 0.65, // 3 simultaneous in-arc MMB turrets = ~1.95x real broadside volley firepower!
       secondaryRangeMult: 2.35,
       antiFighterConeMult: 0.16,
       antiFighterAimError: 0.58,
@@ -744,11 +744,11 @@
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
-        front: 360,
-        left: 310,
-        right: 310,
-        rear: 210,
-        armorRating: 42,
+        front: 260,
+        left: 225,
+        right: 225,
+        rear: 145,
+        armorRating: 21,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 195,
@@ -761,23 +761,23 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 345,
-        left: 300,
-        right: 300,
-        rear: 200,
-        rechargePoolPerSec: 32,
+        front: 300,
+        left: 255,
+        right: 255,
+        rear: 170,
+        rechargePoolPerSec: 26,
         downDuration: 10.3,
         highEnginesSpeedMult: 1.28
       },
 
-      // Heavy force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
-      thrustForce: 510000,
-      retroForce: 380000,
-      boostForce: 950000,
+      // Heavy force-based capital thruster profile (slower than Frigates & Destroyers so flanking works!) + Deep Newtonian Drift
+      thrustForce: 405000,
+      retroForce: 300000,
+      boostForce: 755000,
       boostEnergyPerSec: 46,
       linearDrag: 0.022,
-      maxCruiseSpeed: 205,
-      maxBoostSpeed: 310,
+      maxCruiseSpeed: 162,
+      maxBoostSpeed: 246,
       overspeedDrag: 0.68,
 
       // Heavy deliberate capital turn authority
@@ -1849,10 +1849,10 @@
       id: 'ion_stalker',
       label: 'SHIELD STALKER',
       role: 'Shield Striker',
-      summary: 'Twin Plasma Bolts (LMB) · Shield Disruptor (RMB) · Cutting Beam Bank (MMB)',
+      summary: 'Twin Particle Lances (LMB) · Shield Disruptor (RMB) · Cutting Beam Bank (MMB)',
       mounts: {
-        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        prow_port: { weaponId: 'particle_lance', group: 'primary' },
+        prow_stbd: { weaponId: 'particle_lance', group: 'primary' },
         dorsal_mid: { weaponId: 'shield_disruptor', group: 'secondary' },
         steady_port: { weaponId: 'channeled_laser', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'channeled_laser', group: 'secondary_bank' }

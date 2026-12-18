@@ -400,7 +400,7 @@ DUEL_JS = r"""
           sA._skillSide = -sA._skillSide;
           sA._flipHold = sA.def.shipClass === 'Cruiser' ? 4.2 : 3.0;
         }
-        const optDist = sA.def.shipClass === 'Cruiser' ? 600 : 510;
+        const optDist = sA.def.shipClass === 'Cruiser' ? 1450 : 560;
         const rvx = sA.body.vx - (sB.body.vx || 0);
         const rvy = sA.body.vy - (sB.body.vy || 0);
         const invD = dist > 1 ? 1 / dist : 0;
