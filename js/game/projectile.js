@@ -88,6 +88,21 @@
       return Boolean(this.weapon.interceptable);
     }
 
+    /** Live SFB Plasma Torpedo warhead energy ratio [0.15..1.0] combining travel-distance bleed and PD damage */
+    getPlasmaEnergyMult() {
+      if (!this.weapon || !this.weapon.isPlasmaTorpedo) return 1.0;
+      const startD = this.weapon.plasmaDecayStartDist || 700;
+      const maxD = Math.max(startD + 100, this.maxRange || 2750);
+      const minM = this.weapon.plasmaMinMult !== undefined ? this.weapon.plasmaMinMult : 0.22;
+      const distFrac = HB.Math.clamp((this.distanceTraveled - startD) / (maxD - startD), 0, 1);
+      const distDecay = 1.0 - (1.0 - minM) * distFrac;
+      const hpRatio =
+        this.maxInterceptHp > 0
+          ? HB.Math.clamp(this.interceptHp / this.maxInterceptHp, 0.15, 1.0)
+          : 1.0;
+      return HB.Math.clamp(distDecay * hpRatio, 0.15, 1.0);
+    }
+
     /** Apply interception damage to shootable ordnance (1-HP missiles die instantly; 28-HP Siege Torpedoes take sustained hits/Flak) */
     applyInterceptDamage(amount) {
       if (!this.alive || !this.isInterceptable()) {
@@ -96,6 +111,10 @@
       const dmg = Math.max(0.01, amount || 1);
       this.interceptHp = Math.max(0, this.interceptHp - dmg);
       this.hitFlashTimer = 0.09;
+      if (this.weapon && this.weapon.isPlasmaTorpedo) {
+        const mult = this.getPlasmaEnergyMult();
+        this.radius = Math.max(15, (this.weapon.projectileRadius || 44) * (0.36 + 0.64 * Math.sqrt(mult)));
+      }
       if (this.interceptHp <= 0.001) {
         this.interceptHp = 0;
         this.alive = false;
@@ -112,7 +131,7 @@
       if (this.weapon.id === 'railgun' || this.weapon.trailStyle === 'rail') {
         return 0.55;
       }
-      if (this.weapon.id === 'swarm_missile' || this.weapon.trailStyle === 'swarm') {
+      if (this.weapon.id === 'swarm_missile' || this.weapon.trailStyle === 'swarm' || this.weapon.trailStyle === 'macross') {
         return 1.2;
       }
       return 1.85;
@@ -187,7 +206,7 @@
           const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.45);
           effects.spawnRocketIgnitionFlash(tailX, tailY, this.angle + Math.PI);
         }
-        if (audio) {
+        if (audio && (!this.weapon.isMacrossSwarm || Math.random() < 0.22)) {
           audio.playRocketIgnition(
             this.owner ? this.owner.def.scale : 1,
             this.x,
@@ -289,6 +308,10 @@
         this.angle = Math.atan2(this.vy, this.vx);
       }
       this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
+      if (this.weapon && this.weapon.isPlasmaTorpedo) {
+        const pMult = this.getPlasmaEnergyMult();
+        this.radius = Math.max(15, (this.weapon.projectileRadius || 44) * (0.36 + 0.64 * Math.sqrt(pMult)));
+      }
 
       // Record trail samples (crisp slender anime contrails for Missiles, Torpedoes, MLRS, Rockets, Plasma & Railgun wakes)
       this.trailSampleTimer += dt;
@@ -299,38 +322,45 @@
         const maxPoints =
           ts === 'swarm' || ts === 'flanker'
             ? 22
-            : ts === 'torpedo'
+            : ts === 'torpedo' || ts === 'plasma_torpedo'
               ? 18
               : ts === 'mlrs'
                 ? 16
-                : ts === 'rail'
-                  ? 20
-                  : ts === 'rocket' || ts === 'breacher'
-                    ? 13
-                    : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
+                : ts === 'macross'
+                  ? 15
+                  : ts === 'rail'
+                    ? 20
+                    : ts === 'hellbore'
                       ? 14
-                      : ts === 'plasma_jet'
-                        ? 11
-                        : ts === 'flak' || ts === 'twin_cannon' || ts === 'plasma_bolt'
-                          ? 9
-                          : ts === 'rotary'
-                            ? 6
-                            : ts === 'ballistic'
-                              ? 5
-                              : ts === 'shrapnel'
-                                ? 4
-                                : 8;
+                      : ts === 'rocket' || ts === 'breacher'
+                        ? 13
+                        : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
+                          ? 14
+                          : ts === 'plasma_jet'
+                            ? 11
+                            : ts === 'flak' || ts === 'twin_cannon' || ts === 'plasma_bolt'
+                              ? 9
+                              : ts === 'rotary'
+                                ? 6
+                                : ts === 'ballistic'
+                                  ? 5
+                                  : ts === 'shrapnel'
+                                    ? 4
+                                    : 8;
         if (this.trail.length > maxPoints) {
           this.trail.shift();
         }
       }
 
-      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker plumes & plasma wake particles
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes & plasma wake particles
       const ts = this.weapon.trailStyle;
       if (
         effects &&
         (ts === 'rocket' ||
           ts === 'torpedo' ||
+          ts === 'plasma_torpedo' ||
+          ts === 'hellbore' ||
+          ts === 'macross' ||
           ts === 'mlrs' ||
           ts === 'flanker' ||
           ts === 'breacher' ||
@@ -344,24 +374,30 @@
       ) {
         this.smokeTimer += dt;
         const interval =
-          ts === 'rocket' || ts === 'mlrs' || ts === 'flanker' || ts === 'breacher'
+          ts === 'macross'
             ? this.ignited
-              ? 0.048
-              : 0.11
-            : ts === 'torpedo'
+              ? 0.085
+              : 0.16
+            : ts === 'rocket' || ts === 'mlrs' || ts === 'flanker' || ts === 'breacher'
               ? this.ignited
-                ? 0.045
-                : 0.1
-              : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
-                ? 0.036
-                : ts === 'plasma_jet'
+                ? 0.048
+                : 0.11
+              : ts === 'torpedo'
+                ? this.ignited
+                  ? 0.045
+                  : 0.1
+                : ts === 'plasma_torpedo' || ts === 'hellbore'
                   ? 0.032
-                  : ts === 'flak'
-                    ? 0.035
-                    : 0.058;
+                  : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
+                    ? 0.036
+                    : ts === 'plasma_jet'
+                      ? 0.032
+                      : ts === 'flak'
+                        ? 0.035
+                        : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          if (ts === 'orb' || ts === 'vortex' || ts === 'shield_disruptor') {
+          if (ts === 'orb' || ts === 'vortex' || ts === 'shield_disruptor' || ts === 'plasma_torpedo' || ts === 'hellbore') {
             if (typeof effects.spawnOrbWake === 'function') {
               effects.spawnOrbWake(this.x, this.y, this.weapon.color, this.radius);
             }
@@ -387,7 +423,7 @@
           } else {
             const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.5);
             const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.5);
-            if (ts === 'swarm' || ts === 'flanker') {
+            if (ts === 'swarm' || ts === 'flanker' || ts === 'macross') {
               effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
             } else if (ts === 'torpedo' && typeof effects.spawnTorpedoTrail === 'function') {
               effects.spawnTorpedoTrail(tailX, tailY, this.angle + Math.PI, this.ignited);

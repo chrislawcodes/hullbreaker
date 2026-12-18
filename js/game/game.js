@@ -384,6 +384,8 @@
         plasmaClouds: [],
         decoys: [],
         tractorBeams: [],
+        ppdVolleys: [],
+        ppdWaves: [],
         effects: this.effects,
         gravitySources: []
       };
@@ -3292,6 +3294,10 @@
       else this.world.decoys = [];
       if (this.world.tractorBeams) this.world.tractorBeams.length = 0;
       else this.world.tractorBeams = [];
+      if (this.world.ppdVolleys) this.world.ppdVolleys.length = 0;
+      else this.world.ppdVolleys = [];
+      if (this.world.ppdWaves) this.world.ppdWaves.length = 0;
+      else this.world.ppdWaves = [];
       this.world.ships.length = 0;
       this.world.ais.length = 0;
       this.world.asteroids = [];
@@ -8090,6 +8096,8 @@
       // Resolve continuous beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
       this._updateActiveBeams(dt);
       this._updateLanceDischarges();
+      this._updateSpinalDischarges();
+      this._updatePpdVolleys(dt);
       this._updateActiveTethers(dt);
       this._updateConeDischarges();
       this._updateEcmDischarges();
@@ -10073,6 +10081,401 @@
       }
     }
 
+    /**
+     * Spinal Siege Cannon: fixed-forward telegraphed bow mega-beam.
+     * Vaporizes destructible fractured/chunk asteroids along its corridor, stops only at planets &
+     * indestructible monoliths, slices hostile ordnance, and pierces up to 2 warships!
+     */
+    _updateSpinalDischarges() {
+      const ships = this.world.ships;
+      const projectiles = this.world.projectiles;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive || !ship.pendingSpinalDischarges || ship.pendingSpinalDischarges.length === 0) {
+          continue;
+        }
+        while (ship.pendingSpinalDischarges.length > 0) {
+          const req = ship.pendingSpinalDischarges.shift();
+          const w = req.weaponDef;
+          const slot = req.slot;
+          const origin = ship.getMountMuzzleWorldPos(slot, 0);
+          const aimAngle = ship.body.angle;
+          const dx = Math.cos(aimAngle);
+          const dy = Math.sin(aimAngle);
+          const maxDist = w.range || 3400;
+
+          let endDist = maxDist;
+          let hitPlanet = null;
+          let hitMonolith = null;
+
+          // 0. Planet horizon stops the beam
+          if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+            const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, endDist, planets);
+            if (pHit) {
+              endDist = pHit.t;
+              hitPlanet = pHit.planet;
+            }
+          }
+
+          // 1. Indestructible monolith asteroids stop the beam; destructible rocks get vaporized!
+          if (asteroids && asteroids.length > 0) {
+            for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+              const ast = asteroids[aIdx];
+              if (!ast || !ast.alive || !ast.indestructible) continue;
+              const tAst = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                endDist,
+                ast.body.x,
+                ast.body.y,
+                ast.body.radius
+              );
+              if (tAst !== null && tAst < endDist) {
+                endDist = tAst;
+                hitMonolith = ast;
+                hitPlanet = null;
+              }
+            }
+          }
+
+          const endX = origin.x + dx * endDist;
+          const endY = origin.y + dy * endDist;
+
+          // 2. Vaporize every destructible fractured/chunk asteroid in the beam corridor!
+          if (asteroids && asteroids.length > 0) {
+            const corridorR = (w.beamWidth || 68) * 0.45;
+            for (let aIdx = asteroids.length - 1; aIdx >= 0; aIdx--) {
+              const ast = asteroids[aIdx];
+              if (!ast || !ast.alive || ast.indestructible) continue;
+              const hitR = ast.body.radius + corridorR;
+              const dSq = HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, origin.x, origin.y, endX, endY);
+              if (dSq <= hitR * hitR) {
+                // Vaporize cleanly without splitting into blocking rubble
+                ast.canSplit = false;
+                this._resolveAsteroidHit(ast, w, ast.body.x, ast.body.y, dx, dy, Math.max(w.damage * 4, (ast.hull || 200) + 500), false);
+              }
+            }
+          }
+
+          // 3. Slice all hostile interceptable ordnance along the corridor
+          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+            const m = projectiles[mIdx];
+            if (!m || !m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+            const sliceR = (m.weapon.interceptRadius || 16) + 24;
+            const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
+            if (dSq <= sliceR * sliceR) {
+              this._damageInterceptable(m, w.damage || 460, ship, w.color, 'SPINAL VAPORIZED', false);
+            }
+          }
+
+          // 4. Collect hostile ships along corridor & pierce up to pierceMaxTargets (2)
+          const hits = [];
+          const beamHalfW = (w.beamWidth || 68) * 0.35;
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const target = ships[tIdx];
+            if (!target || !target.alive || target.team === ship.team) continue;
+            const hasQuadSh = Boolean(target.hasQuadShields);
+            let tHit = null;
+            if (hasQuadSh ? target.shieldMode !== 'off' : target.shieldActive && target.energy > 0) {
+              const tSh = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                endDist,
+                target.body.x,
+                target.body.y,
+                target.def.shieldRadius + beamHalfW * 0.4
+              );
+              if (tSh !== null) {
+                const sx = origin.x + dx * tSh;
+                const sy = origin.y + dy * tSh;
+                const blocks = hasQuadSh
+                  ? typeof target.isShieldUpFacingPoint === 'function' && target.isShieldUpFacingPoint(sx, sy)
+                  : target.classifyHitArc(sx, sy) === 'FRONT';
+                if (blocks) tHit = tSh;
+              }
+            }
+            if (tHit === null) {
+              tHit = HB.Math.rayCircleIntersect(
+                origin.x,
+                origin.y,
+                dx,
+                dy,
+                endDist,
+                target.body.x,
+                target.body.y,
+                target.body.radius + beamHalfW
+              );
+            }
+            if (tHit !== null && tHit <= endDist) {
+              hits.push({ target, t: tHit });
+            }
+          }
+          hits.sort((a, b) => a.t - b.t);
+
+          const maxPierce = w.pierceMaxTargets || 2;
+          const falloff = w.pierceFalloff || 0.65;
+          let hitCount = 0;
+          for (let hIdx = 0; hIdx < hits.length && hitCount < maxPierce; hIdx++) {
+            const h = hits[hIdx];
+            const hx = origin.x + dx * h.t;
+            const hy = origin.y + dy * h.t;
+            const dmg = (w.damage || 460) * Math.pow(falloff, hitCount);
+            this._resolveDirectHit(ship, w, h.target, hx, hy, dx, dy, dmg, 0);
+            if (this.effects) {
+              this.effects.spawnRing(hx, hy, 22, (h.target.body.radius || 80) + 70, w.color, 0.36, 4.2);
+            }
+            hitCount++;
+          }
+
+          if (hitPlanet) {
+            const outAng = Math.atan2(endY - hitPlanet.y, endX - hitPlanet.x);
+            if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
+              this.effects.spawnPlanetEntryBurn(endX, endY, outAng, w.color);
+            }
+          } else if (hitMonolith && hitMonolith.alive) {
+            this._resolveAsteroidHit(hitMonolith, w, endX, endY, dx, dy, w.damage, false);
+          }
+
+          // 5. Colossal OVA Spinal Mega-Beam visual + heavy shake + cannon boom
+          if (this.effects && typeof this.effects.spawnFlashLance === 'function') {
+            this.effects.spawnFlashLance(
+              origin.x,
+              origin.y,
+              endX,
+              endY,
+              w.color || '#ffd166',
+              w.coreColor || '#ffffff',
+              w.lanceTrailDuration || 0.58,
+              w.beamWidth || 68,
+              hitCount > 0 ? 'ship' : hitMonolith ? 'asteroid' : hitPlanet ? 'planet' : 'none'
+            );
+            this.effects.spawnRing(origin.x, origin.y, 18, 128, '#ffd166', 0.34, 4.0);
+          }
+          if (this.audio && typeof this.audio.playParticleLanceFire === 'function') {
+            this.audio.playParticleLanceFire(Math.max(ship.def.scale || 10, 18), origin.x, origin.y, this.camera);
+          }
+          this.camera.addShake(ship.isPlayer ? 0.52 : 0.24);
+        }
+      }
+    }
+
+    /**
+     * Classic SFB ISC Plasmatic Pulsar Device (PPD):
+     * - Arming band: 850m–2950m (<850m is an unarmed dead-zone!).
+     * - Locks target and fires 4 rhythmic violet-cyan shock-waves (0.55s apart) that hammer shields & stall regen.
+     * - Counterplay: charge inside <850m dead-zone, duck behind an asteroid/planet, cloak, or flee >3180m to cancel remaining pulses!
+     */
+    _updatePpdVolleys(dt) {
+      if (!this.world.ppdVolleys) this.world.ppdVolleys = [];
+      if (!this.world.ppdWaves) this.world.ppdWaves = [];
+      const volleys = this.world.ppdVolleys;
+      const waves = this.world.ppdWaves;
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+
+      const hasLOS = (x1, y1, x2, y2) =>
+        !(
+          (asteroids &&
+            asteroids.length > 0 &&
+            HB.AsteroidUtils &&
+            HB.AsteroidUtils.segmentBlockedByAsteroid &&
+            HB.AsteroidUtils.segmentBlockedByAsteroid(x1, y1, x2, y2, asteroids)) ||
+          (planets &&
+            planets.length > 0 &&
+            HB.PlanetUtils &&
+            HB.PlanetUtils.segmentBlockedByPlanet &&
+            HB.PlanetUtils.segmentBlockedByPlanet(x1, y1, x2, y2, planets))
+        );
+
+      // 1. Initiate new PPD locks
+      for (let i = 0; i < ships.length; i++) {
+        const ship = ships[i];
+        if (!ship || !ship.alive || !ship.pendingPpdLocks || ship.pendingPpdLocks.length === 0) {
+          continue;
+        }
+        while (ship.pendingPpdLocks.length > 0) {
+          const req = ship.pendingPpdLocks.shift();
+          const w = req.weaponDef || {};
+          const slot = req.slot;
+          const origin = slot ? ship.getMountMuzzleWorldPos(slot, 0) : { x: ship.body.x, y: ship.body.y };
+          const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
+          const minR = w.ppdMinRange || 650;
+          const maxR = w.ppdMaxRange || 2550;
+          const cone = w.ppdConeHalfAngle || 36 * HB.Math.DEG_TO_RAD;
+
+          let bestTarget = null;
+          let bestScore = Infinity;
+          let tooCloseTarget = null;
+          const marked = ship.controls && ship.controls.markedTarget;
+
+          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+            const cand = ships[tIdx];
+            if (!cand || !cand.alive || cand.team === ship.team || cand.cloaked) continue;
+            const centerD = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
+            const edgeD = Math.max(0, centerD - (ship.body.radius || 0) - (cand.body.radius || 0));
+            if (edgeD > maxR) continue;
+            const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
+            const angErr = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
+            if (angErr > cone) continue;
+            if (!hasLOS(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
+            if (edgeD < minR) {
+              tooCloseTarget = cand;
+              continue;
+            }
+            const markBonus = cand === marked ? -160 : 0;
+            const score = angErr * 320 + edgeD * 0.14 + markBonus;
+            if (score < bestScore) {
+              bestScore = score;
+              bestTarget = cand;
+            }
+          }
+
+          if (!bestTarget) {
+            if (slot) slot.cooldownTimer *= tooCloseTarget ? 0.25 : 0.45;
+            if (ship.isPlayer && this.effects) {
+              this.effects.spawnCallout(
+                ship.body.x,
+                ship.body.y - (ship.body.radius || 120) - 24,
+                tooCloseTarget ? `PPD MIN RANGE (${minR}m)` : 'NO PPD LOCK',
+                tooCloseTarget ? '#f59e0b' : '#94a3b8',
+                0.95
+              );
+            }
+            if (ship.isPlayer && this.audio && typeof this.audio.playIonBlockedChirp === 'function') {
+              this.audio.playIonBlockedChirp(ship.body.x, ship.body.y, this.camera);
+            }
+            continue;
+          }
+
+          // Replace any existing PPD volley owned by this ship
+          for (let vIdx = volleys.length - 1; vIdx >= 0; vIdx--) {
+            if (volleys[vIdx].owner === ship) volleys.splice(vIdx, 1);
+          }
+
+          volleys.push({
+            owner: ship,
+            target: bestTarget,
+            slot,
+            weapon: w,
+            pulsesTotal: w.ppdPulseCount || 4,
+            pulsesRemaining: w.ppdPulseCount || 4,
+            pulseIndex: 0,
+            pulseTimer: 0.02,
+            interval: w.ppdPulseInterval || 0.55,
+            minRange: minR,
+            breakRange: w.ppdBreakRange || maxR + 250,
+            phase: 0
+          });
+
+          if (this.effects) {
+            this.effects.spawnCallout(
+              bestTarget.body.x,
+              bestTarget.body.y - (bestTarget.body.radius || 60) - 28,
+              `PPD LOCK! (${w.ppdPulseCount || 4}×)`,
+              '#c084fc',
+              1.15
+            );
+            this.effects.spawnRing(bestTarget.body.x, bestTarget.body.y, 18, (bestTarget.body.radius || 60) + 46, '#c084fc', 0.34, 2.8);
+          }
+        }
+      }
+
+      // 2. Tick active 4-wave PPD volleys
+      for (let i = volleys.length - 1; i >= 0; i--) {
+        const v = volleys[i];
+        v.phase += dt * 5.2;
+        const owner = v.owner;
+        const target = v.target;
+        if (!owner || !owner.alive || !target || !target.alive || target.cloaked || v.pulsesRemaining <= 0) {
+          volleys.splice(i, 1);
+          continue;
+        }
+        const centerDist = HB.Math.dist(owner.body.x, owner.body.y, target.body.x, target.body.y);
+        const edgeDist = Math.max(0, centerDist - (owner.body.radius || 0) - (target.body.radius || 0));
+        const origin = v.slot ? owner.getMountMuzzleWorldPos(v.slot, 0) : { x: owner.body.x, y: owner.body.y };
+        let breakReason = null;
+        if (edgeDist < v.minRange) breakReason = 'PPD BROKEN — MIN RANGE!';
+        else if (edgeDist > v.breakRange) breakReason = 'PPD BROKEN — RANGE';
+        else if (!hasLOS(origin.x, origin.y, target.body.x, target.body.y)) breakReason = 'PPD BROKEN — LOS';
+
+        if (breakReason) {
+          if ((owner.isPlayer || target.isPlayer) && this.effects) {
+            this.effects.spawnCallout(
+              target.body.x,
+              target.body.y - (target.body.radius || 60) - 24,
+              breakReason,
+              '#38bdf8',
+              0.98
+            );
+          }
+          volleys.splice(i, 1);
+          continue;
+        }
+
+        v.pulseTimer -= dt;
+        if (v.pulseTimer <= 0) {
+          v.pulseIndex++;
+          v.pulsesRemaining--;
+          v.pulseTimer = v.interval;
+
+          const dx = target.body.x - origin.x;
+          const dy = target.body.y - origin.y;
+          const dLen = Math.max(1, Math.hypot(dx, dy));
+          const nx = dx / dLen;
+          const ny = dy / dLen;
+          const hitR = target.def && target.def.shieldRadius ? target.def.shieldRadius : target.body.radius;
+          const hitX = target.body.x - nx * hitR;
+          const hitY = target.body.y - ny * hitR;
+
+          if (v.slot) {
+            owner._kickSlotRecoil(v.slot, v.weapon, Math.atan2(ny, nx), this.camera);
+          }
+
+          this._resolveDirectHit(owner, v.weapon, target, hitX, hitY, nx, ny, v.weapon.damage || 90, 0);
+
+          // Animated pulsar wave packet streaking from Cruiser to target!
+          waves.push({
+            x1: origin.x,
+            y1: origin.y,
+            x2: hitX,
+            y2: hitY,
+            color: v.weapon.color || '#c084fc',
+            coreColor: v.weapon.coreColor || '#a5f3fc',
+            life: 0.36,
+            maxLife: 0.36,
+            pulseIndex: v.pulseIndex
+          });
+
+          if (this.effects) {
+            this.effects.spawnRing(hitX, hitY, 16, 130, '#c084fc', 0.34, 3.4);
+            this.effects.spawnRing(origin.x, origin.y, 12, 64, '#a5f3fc', 0.24, 2.4);
+          }
+          if (this.audio && typeof this.audio.playEcmPulse === 'function') {
+            this.audio.playEcmPulse(origin.x, origin.y, this.camera);
+          }
+          this.camera.addShake(owner.isPlayer || target.isPlayer ? 0.16 : 0.08);
+
+          if (v.pulsesRemaining <= 0) {
+            volleys.splice(i, 1);
+          }
+        }
+      }
+
+      // 3. Tick visual pulsar wave packets
+      for (let i = waves.length - 1; i >= 0; i--) {
+        waves[i].life -= dt;
+        if (waves[i].life <= 0) waves.splice(i, 1);
+      }
+    }
+
     /** Resolve Cloak Field phase-shift FX/SFX, break hostile homing locks, and check 220m proximity sensor reveal */
     _updateCloakStealth(dt) {
       const ships = this.world.ships;
@@ -10921,7 +11324,21 @@
         hitY = target.body.y - dirY * target.body.radius;
       }
 
-      const dmgOut = w.damage * (projectile.pierceMult || 1.0);
+      const plasmaMult =
+        w.isPlasmaTorpedo && typeof projectile.getPlasmaEnergyMult === 'function'
+          ? projectile.getPlasmaEnergyMult()
+          : 1.0;
+      const dmgOut = w.damage * (projectile.pierceMult || 1.0) * plasmaMult;
+      if (w.isPlasmaTorpedo && this.effects) {
+        this.effects.spawnRing(hitX, hitY, 18, Math.round(95 + 145 * plasmaMult), '#34f5c5', 0.42, 4.2);
+        this.effects.spawnCallout(
+          hitX,
+          hitY - 26,
+          `PLASMA ${Math.round(plasmaMult * 100)}%`,
+          '#34f5c5',
+          1.12
+        );
+      }
       this._resolveDirectHit(projectile.owner, w, target, hitX, hitY, dirX, dirY, dmgOut, 0);
     }
 
@@ -10965,6 +11382,18 @@
       if (!result) return null;
       if (this.telemetry) this.telemetry.recordHit(attacker, target, w, result);
       this._notifyUnionProvocation(attacker, target);
+      if (result.hellboreEnveloping && this.effects) {
+        const qLabel = (result.hellboreQuad || 'WEAKEST').toUpperCase();
+        const cageR = (target.def && target.def.shieldRadius ? target.def.shieldRadius : target.body.radius) + 34;
+        this.effects.spawnRing(target.body.x, target.body.y, target.body.radius * 0.45, cageR, '#ff5266', 0.46, 4.4);
+        this.effects.spawnCallout(
+          target.body.x,
+          target.body.y - (target.body.radius || 60) - 24,
+          `ENVELOPING! [${qLabel}]`,
+          '#ff6b6b',
+          1.18
+        );
+      }
       // Shield-Blocked Ion Law: active enemy shield BLOCKS Ion disruption completely!
       if (!result.blocked && w && w.disruptDuration > 0 && target.alive && typeof target.applyDisruption === 'function') {
         target.applyDisruption(w.disruptDuration, this.effects);
@@ -11013,7 +11442,7 @@
           this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
         } else if (result.resisted) {
           this.effects.spawnCallout(result.x, result.y, 'RESISTED', '#d0b892', 0.84);
-        } else {
+        } else if (!result.hellboreEnveloping) {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
         const shieldPct =

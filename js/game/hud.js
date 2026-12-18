@@ -327,11 +327,21 @@
       w.id === 'repulsor_cone' ||
       w.id === 'wild_weasel' ||
       w.id === 'tractor_beam' ||
+      w.id === 'spinal_siege' ||
+      w.id === 'plasma_torpedo' ||
+      w.id === 'hellbore' ||
+      w.id === 'ppd_pulsar' ||
+      w.id === 'macross_swarm' ||
       w.id === 'drift_mine' ||
       w.isCloak ||
       w.isMine ||
       w.isDecoy ||
       w.isTractor ||
+      w.isSpinalSiege ||
+      w.isPlasmaTorpedo ||
+      w.isHellbore ||
+      w.isPpd ||
+      w.isMacrossSwarm ||
       w.isVortexLauncher ||
       w.fireMode === 'cone_wave'
     ) {
@@ -425,21 +435,31 @@
             ? 'DECOY · MISSILE & LOCK BAIT'
             : w.isTractor
               ? 'TRACTOR · LOCK & PULL'
-              : w.isShieldDisruptor
-                ? 'SHIELD STRIPPER · 0.1× HULL'
-                : w.isBreacher
-                  ? `${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
-                  : sfbRole === 'ion'
-                    ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
-                    : w.quadBurnDamage > 0
-                      ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
-                      : sfbRole === 'heavy'
-                        ? '1.0× SHIELDS · PUNCHES ARMOR'
-                        : sfbRole === 'tactical'
-                          ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
-                          : sfbRole === 'pd'
-                            ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
-                            : '1.0× SHIELDS · STEADY PRESSURE';
+              : w.isSpinalSiege
+                ? '1.2s BOW CHARGE · PIERCES 2 · VAPORIZES ROCKS'
+                : w.isPlasmaTorpedo
+                  ? 'DECAYS OVER RANGE & PD · 220 PD HP'
+                  : w.isHellbore
+                    ? 'ENVELOPING · HITS WEAKEST / DOWN SHIELD'
+                    : w.isPpd
+                      ? '650–2550m BAND · 1.35× SHD · 4 WAVES'
+                      : w.isMacrossSwarm
+                        ? '360° VLS · 32× CURLING SWARM · 6 PD HP'
+                        : w.isShieldDisruptor
+                          ? 'SHIELD STRIPPER · 0.1× HULL'
+                          : w.isBreacher
+                            ? `${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
+                            : sfbRole === 'ion'
+                              ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
+                              : w.quadBurnDamage > 0
+                                ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
+                                : sfbRole === 'heavy'
+                                  ? '1.0× SHIELDS · PUNCHES ARMOR'
+                                  : sfbRole === 'tactical'
+                                    ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
+                                    : sfbRole === 'pd'
+                                      ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
+                                      : '1.0× SHIELDS · STEADY PRESSURE';
 
     let dmgText = String(Math.round((w.damage || 0) * dmgMult));
     let dps = 0;
@@ -459,6 +479,28 @@
       dmgText = `LOCK ${hold}s`;
       dpsText = 'PIN + DRAG';
       cycleText = `${((w.cooldown || 8.5) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isSpinalSiege) {
+      dmgText = `${Math.round(w.damage || 460)} BEAM`;
+      dps = (w.damage || 460) / Math.max((w.cooldown || 11.5) * cdMult, 0.1);
+      cycleText = `1.2s CHG · ${((w.cooldown || 11.5) * cdMult).toFixed(1)}s`;
+    } else if (w.isPlasmaTorpedo) {
+      dmgText = `${Math.round(w.damage || 520)} MAX`;
+      dps = (w.damage || 520) / Math.max((w.cooldown || 10.5) * cdMult, 0.1);
+      cycleText = `${((w.cooldown || 10.5) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isHellbore) {
+      dmgText = `${Math.round(w.damage || 285)} ENV`;
+      dps = (w.damage || 285) / Math.max((w.cooldown || 8.6) * cdMult, 0.1);
+      cycleText = `${((w.cooldown || 8.6) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isPpd) {
+      const cnt = w.ppdPulseCount || 4;
+      dmgText = `${Math.round(w.damage || 90)}×${cnt}`;
+      dps = ((w.damage || 90) * cnt) / Math.max((w.cooldown || 10.2) * cdMult, 0.1);
+      cycleText = `${((w.cooldown || 10.2) * cdMult).toFixed(1)}s CD`;
+    } else if (w.isMacrossSwarm) {
+      const cnt = w.burstCount || 32;
+      dmgText = `${Math.round(w.damage || 12)}×${cnt}`;
+      dps = ((w.damage || 12) * cnt) / Math.max((w.cooldown || 11.2) * cdMult, 0.1);
+      cycleText = `${((w.cooldown || 11.2) * cdMult).toFixed(1)}s CD`;
     } else if (w.isCloak) {
       isUtility = true;
       const dur = (w.cloakDuration || 6.5).toFixed(1);
@@ -9826,6 +9868,7 @@
 
           const hasCloakSlot = slots.some((sl) => sl.def && sl.def.isCloak);
           const hasTractorSlot = slots.some((sl) => sl.def && sl.def.isTractor);
+          const hasPpdSlot = slots.some((sl) => sl.def && sl.def.isPpd);
           const hasDecoySlot = slots.some((sl) => sl.def && sl.def.isDecoy);
           const hasIonSlot = slots.some((sl) => sl.def && sl.def.isIon);
           const hasShieldDisruptorSlot = slots.some((sl) => sl.def && sl.def.isShieldDisruptor);
@@ -9843,6 +9886,22 @@
             hasTractorSlot && world.tractorBeams
               ? world.tractorBeams.find((tb) => tb && tb.owner === player && (tb.life || 0) > 0.02)
               : null;
+          const activePpd =
+            hasPpdSlot && world.ppdVolleys
+              ? world.ppdVolleys.find((pv) => pv && pv.owner === player && (pv.pulsesRemaining || 0) > 0)
+              : null;
+          const ppdTooClose = Boolean(
+            hasPpdSlot &&
+              !activePpd &&
+              ionTargetShared &&
+              ionTargetShared.alive &&
+              Math.max(
+                0,
+                HB.Math.dist(player.body.x, player.body.y, ionTargetShared.body.x, ionTargetShared.body.y) -
+                  (player.body.radius || 0) -
+                  (ionTargetShared.body.radius || 0)
+              ) < 650
+          );
           const activeDecoy =
             hasDecoySlot && world.decoys
               ? world.decoys.find((dec) => dec && dec.alive && dec.owner === player && (dec.life || 0) > 0.02)
@@ -9866,6 +9925,7 @@
             !allFried &&
             !cloakActiveNow &&
             !activeTractor &&
+            !activePpd &&
             !activeDecoy &&
             !anyCharging &&
             !anyBeam &&
@@ -9892,12 +9952,12 @@
           ref.card.classList.toggle('firing-beam', !allOffline && !allFried && anyBeam);
           ref.card.classList.toggle('firing-tether', !allOffline && !allFried && (anyTether || cloakActiveNow));
           ref.card.classList.toggle('cloak-ambush-ready', cloakAmbushReady);
-          ref.card.classList.toggle('active-tractor', Boolean(activeTractor));
+          ref.card.classList.toggle('active-tractor', Boolean(activeTractor || activePpd));
           ref.card.classList.toggle('active-decoy', Boolean(activeDecoy));
           ref.card.classList.toggle('is-reloading', isRecharging);
           ref.card.classList.toggle(
             'ion-shield-blocked',
-            (ionShieldBlocked || shdDisruptorNoShield) && !isRecharging
+            (ionShieldBlocked || shdDisruptorNoShield || ppdTooClose) && !isRecharging
           );
           ref.card.classList.remove('low-energy');
 
@@ -9915,6 +9975,8 @@
               ref.costEl.textContent = cloakAmbushReady ? `+40% ${remStr}s` : `CLOAK ${remStr}s`;
             } else if (activeTractor) {
               ref.costEl.textContent = `LOCK ${activeTractor.life.toFixed(1)}s`;
+            } else if (activePpd) {
+              ref.costEl.textContent = `PPD ${activePpd.pulsesRemaining}×`;
             } else if (activeDecoy) {
               ref.costEl.textContent = `DECOY ${activeDecoy.life.toFixed(1)}s`;
             } else if (cloakWarmupNow) {
@@ -9923,6 +9985,8 @@
               ref.costEl.textContent = 'CHG';
             } else if (anyBeam || anyTether) {
               ref.costEl.textContent = 'FIRE';
+            } else if (ppdTooClose && !isRecharging) {
+              ref.costEl.textContent = '<650m';
             } else if (minCdSec > 0.05 && minCdSec < Infinity) {
               ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
             } else if (ionShieldBlocked) {

@@ -552,6 +552,13 @@
       if (world.tractorBeams && world.tractorBeams.length > 0) {
         this._drawTractorBeams(ctx, world.tractorBeams);
       }
+      if (
+        (world.ppdVolleys && world.ppdVolleys.length > 0) ||
+        (world.ppdWaves && world.ppdWaves.length > 0) ||
+        (world.player && world.player.alive && world.player.weapons && world.player.weapons.some((sl) => sl && sl.def && sl.def.isPpd))
+      ) {
+        this._drawPpdVolleys(ctx, world.ppdVolleys || [], world.ppdWaves || [], world.player, world.ships);
+      }
       if (world.decoys && world.decoys.length > 0) {
         this._drawWildWeaselDecoys(ctx, world.decoys);
       }
@@ -603,6 +610,10 @@
             ctx.restore();
           } else {
             this._drawShip(ctx, ship, camera, world.asteroids, world.planets);
+          }
+          // Hellbore 360° Enveloping Plasma Cage wrapping all 4 shield quadrants + flaring weakest quadrant!
+          if ((ship.hellboreCageTimer || 0) > 0) {
+            this._drawHellboreCage(ctx, ship);
           }
           // Ghostly violet-cyan cloak phase shimmer halo (bright timer arc + ambush-armed cue for player)
           if (ship.cloaked) {
@@ -3191,9 +3202,18 @@
         if (!sl.charge) continue;
         const pct = HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1);
         const easeOut = 1 - Math.pow(1 - pct, 2.2);
+        const isSpinal = sl.def.fireMode === 'spinal_siege';
         const isLance = sl.def.fireMode === 'flash_lance';
         const isLockedFinal = pct >= 0.72;
-        let beamLen = isLance ? sl.def.range || 1400 : (sl.def.range || 1400) * 0.78;
+        const drawMx = isSpinal ? (b.radius || 120) * 0.88 : mx;
+        const drawMy = isSpinal ? 0 : my;
+        const drawAng = isSpinal ? 0 : ang;
+        const drawMuzzleX = isSpinal ? 0 : muzzleX;
+        let beamLen = isSpinal
+          ? sl.def.range || 3400
+          : isLance
+            ? sl.def.range || 1400
+            : (sl.def.range || 1400) * 0.78;
         if (
           (asteroids && asteroids.length > 0) ||
           (planets && planets.length > 0)
@@ -3201,21 +3221,31 @@
           const originW =
             typeof ship.getMountMuzzleWorldPos === 'function'
               ? ship.getMountMuzzleWorldPos(sl, 0)
-              : HB.Math.localToWorld(b.x, b.y, b.angle, mx, my);
-          const worldAng = b.angle + ang;
+              : HB.Math.localToWorld(b.x, b.y, b.angle, drawMx, drawMy);
+          const worldAng = b.angle + drawAng;
           const rdx = Math.cos(worldAng);
           const rdy = Math.sin(worldAng);
-          if (asteroids && asteroids.length > 0 && HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
-            const hit = HB.AsteroidUtils.raycastAsteroids(
-              originW.x,
-              originW.y,
-              rdx,
-              rdy,
-              beamLen + 8,
-              asteroids
-            );
-            if (hit) {
-              beamLen = Math.max(0, hit.t - 8);
+          if (asteroids && asteroids.length > 0) {
+            if (isSpinal) {
+              // Spinal Siege Cannon vaporizes destructible rocks; telegraph only clips on indestructible monoliths!
+              for (let ai = 0; ai < asteroids.length; ai++) {
+                const a = asteroids[ai];
+                if (!a || !a.alive || !a.indestructible) continue;
+                const tA = HB.Math.rayCircleIntersect(originW.x, originW.y, rdx, rdy, beamLen + 8, a.body.x, a.body.y, a.body.radius);
+                if (tA !== null && tA < beamLen) beamLen = Math.max(0, tA - 8);
+              }
+            } else if (HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
+              const hit = HB.AsteroidUtils.raycastAsteroids(
+                originW.x,
+                originW.y,
+                rdx,
+                rdy,
+                beamLen + 8,
+                asteroids
+              );
+              if (hit) {
+                beamLen = Math.max(0, hit.t - 8);
+              }
             }
           }
           if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
@@ -3234,35 +3264,63 @@
         }
 
         ctx.save();
-        ctx.translate(mx, my);
-        ctx.rotate(ang);
+        ctx.translate(drawMx, drawMy);
+        ctx.rotate(drawAng);
         const invZ = 1 / Math.max(camera.getEffectiveZoom ? camera.getEffectiveZoom() : camera.zoom, 0.42);
-        // Particle Lance = crisp electric cyan prism; Railgun = warm tungsten-gold accelerator sightline!
-        const rgb = isLance
-          ? ship.team === 'player' ? '92, 234, 255' : '150, 224, 255'
-          : ship.team === 'player' ? '255, 206, 110' : '255, 114, 86';
+        // Spinal = blazing gold-amber hazard corridor; Particle Lance = electric cyan; Railgun = tungsten-gold
+        const rgb = isSpinal
+          ? ship.team === 'player' ? '255, 209, 102' : '255, 96, 82'
+          : isLance
+            ? ship.team === 'player' ? '92, 234, 255' : '150, 224, 255'
+            : ship.team === 'player' ? '255, 206, 110' : '255, 114, 86';
 
-        // 1. Forward targeting laser sightline (dashed during charge -> solid bright LOCK line in final 28%)
+        // 1. Forward targeting laser sightline (Spinal = full 68px tightening hazard lane; Lance = converging prism; Rail = sightline)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        if (isLance) {
+        if (isSpinal) {
+          const halfLane = HB.Math.lerp(72, 34, easeOut);
+          const pulse = 0.5 + 0.5 * Math.sin(pct * Math.PI * 16);
+          // Translucent hazard warning corridor so enemies can read & sidestep!
+          ctx.fillStyle = `rgba(${rgb}, ${(0.06 + pct * 0.14 + (isLockedFinal ? pulse * 0.08 : 0)).toFixed(3)})`;
+          ctx.fillRect(drawMuzzleX, -halfLane, beamLen, halfLane * 2);
+
+          // Twin tightening outer hazard rails (dashed -> solid white-hot lock)
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.45 + pct * 0.52).toFixed(3)})`;
+          ctx.lineWidth = (2.2 + pct * 2.4) * invZ;
+          if (!isLockedFinal) ctx.setLineDash([28 * invZ, 16 * invZ]);
+          ctx.beginPath();
+          ctx.moveTo(drawMuzzleX, -halfLane);
+          ctx.lineTo(drawMuzzleX + beamLen, -halfLane);
+          ctx.moveTo(drawMuzzleX, halfLane);
+          ctx.lineTo(drawMuzzleX + beamLen, halfLane);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // White-hot centerline core lock line
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.32 + pct * 0.68).toFixed(3)})`;
+          ctx.lineWidth = (1.6 + pct * 3.4) * invZ;
+          ctx.beginPath();
+          ctx.moveTo(drawMuzzleX, 0);
+          ctx.lineTo(drawMuzzleX + beamLen, 0);
+          ctx.stroke();
+        } else if (isLance) {
           const spreadAngle = (1 - easeOut) * 0.095;
           const nearOff = (1 - easeOut) * 16;
           ctx.strokeStyle = `rgba(${rgb}, ${(0.24 + pct * 0.72).toFixed(3)})`;
           ctx.lineWidth = (1.6 + pct * 1.6) * invZ;
           ctx.beginPath();
-          ctx.moveTo(muzzleX, -nearOff);
-          ctx.lineTo(muzzleX + Math.cos(-spreadAngle) * beamLen, -nearOff * 0.2 + Math.sin(-spreadAngle) * beamLen);
-          ctx.moveTo(muzzleX, nearOff);
-          ctx.lineTo(muzzleX + Math.cos(spreadAngle) * beamLen, nearOff * 0.2 + Math.sin(spreadAngle) * beamLen);
+          ctx.moveTo(drawMuzzleX, -nearOff);
+          ctx.lineTo(drawMuzzleX + Math.cos(-spreadAngle) * beamLen, -nearOff * 0.2 + Math.sin(-spreadAngle) * beamLen);
+          ctx.moveTo(drawMuzzleX, nearOff);
+          ctx.lineTo(drawMuzzleX + Math.cos(spreadAngle) * beamLen, nearOff * 0.2 + Math.sin(spreadAngle) * beamLen);
           ctx.stroke();
 
           if (pct > 0.32) {
             ctx.strokeStyle = `rgba(255, 255, 255, ${((pct - 0.32) * 1.15).toFixed(3)})`;
             ctx.lineWidth = (1.2 + pct * 2.0) * invZ;
             ctx.beginPath();
-            ctx.moveTo(muzzleX, 0);
-            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.moveTo(drawMuzzleX, 0);
+            ctx.lineTo(drawMuzzleX + beamLen, 0);
             ctx.stroke();
           }
         } else {
@@ -3271,8 +3329,8 @@
             ctx.lineWidth = (2.4 - pct * 0.8) * invZ;
             ctx.setLineDash([12 * invZ, 7 * invZ]);
             ctx.beginPath();
-            ctx.moveTo(muzzleX, 0);
-            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.moveTo(drawMuzzleX, 0);
+            ctx.lineTo(drawMuzzleX + beamLen, 0);
             ctx.stroke();
             ctx.setLineDash([]);
           } else {
@@ -3281,48 +3339,48 @@
             ctx.strokeStyle = `rgba(${rgb}, ${(0.62 + lockFrac * 0.36).toFixed(3)})`;
             ctx.lineWidth = (3.4 + lockFrac * 1.6) * invZ;
             ctx.beginPath();
-            ctx.moveTo(muzzleX, 0);
-            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.moveTo(drawMuzzleX, 0);
+            ctx.lineTo(drawMuzzleX + beamLen, 0);
             ctx.stroke();
 
             ctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 + lockFrac * 0.28).toFixed(3)})`;
             ctx.lineWidth = (1.3 + lockFrac * 0.9) * invZ;
             ctx.beginPath();
-            ctx.moveTo(muzzleX, 0);
-            ctx.lineTo(muzzleX + beamLen, 0);
+            ctx.moveTo(drawMuzzleX, 0);
+            ctx.lineTo(drawMuzzleX + beamLen, 0);
             ctx.stroke();
           }
         }
 
         // 2. Additive bloom glow + shrinking convergence ring + 4 inward-pulling anime charge streaks
-        const bloomR = 14 + pct * 24;
-        const bGrad = ctx.createRadialGradient(muzzleX, 0, 1, muzzleX, 0, bloomR);
+        const bloomR = (isSpinal ? 46 : 14) + pct * (isSpinal ? 82 : 24);
+        const bGrad = ctx.createRadialGradient(drawMuzzleX, 0, 1, drawMuzzleX, 0, bloomR);
         bGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.55 + pct * 0.45).toFixed(3)})`);
         bGrad.addColorStop(0.38, `rgba(${rgb}, ${(0.36 + pct * 0.48).toFixed(3)})`);
         bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = bGrad;
         ctx.beginPath();
-        ctx.arc(muzzleX, 0, bloomR, 0, HB.Math.TWO_PI);
+        ctx.arc(drawMuzzleX, 0, bloomR, 0, HB.Math.TWO_PI);
         ctx.fill();
 
-        const outerR = Math.max(5.5, 34 - easeOut * 27);
+        const outerR = Math.max(isSpinal ? 16 : 5.5, (isSpinal ? 115 : 34) - easeOut * (isSpinal ? 86 : 27));
         ctx.strokeStyle = `rgba(${rgb}, ${(0.38 + pct * 0.62).toFixed(3)})`;
-        ctx.lineWidth = isLockedFinal ? 2.4 : 1.8;
+        ctx.lineWidth = isSpinal ? 4.2 : isLockedFinal ? 2.4 : 1.8;
         ctx.beginPath();
-        ctx.arc(muzzleX, 0, outerR, 0, HB.Math.TWO_PI);
+        ctx.arc(drawMuzzleX, 0, outerR, 0, HB.Math.TWO_PI);
         ctx.stroke();
 
         // 4 inward-rushing energy streaks pulling into the muzzle core
         const streakInner = Math.max(3, outerR * 0.36);
-        const streakOuter = outerR + 7 * (1 - pct * 0.5);
+        const streakOuter = outerR + (isSpinal ? 28 : 7) * (1 - pct * 0.5);
         ctx.strokeStyle = `rgba(255, 252, 240, ${(0.45 + pct * 0.55).toFixed(3)})`;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = isSpinal ? 3.2 : 1.6;
         const rotBase = pct * Math.PI * 1.4;
         ctx.beginPath();
         for (let k = 0; k < 4; k++) {
           const sa = rotBase + k * (Math.PI * 0.5);
-          ctx.moveTo(muzzleX + Math.cos(sa) * streakOuter, Math.sin(sa) * streakOuter);
-          ctx.lineTo(muzzleX + Math.cos(sa) * streakInner, Math.sin(sa) * streakInner);
+          ctx.moveTo(drawMuzzleX + Math.cos(sa) * streakOuter, Math.sin(sa) * streakOuter);
+          ctx.lineTo(drawMuzzleX + Math.cos(sa) * streakInner, Math.sin(sa) * streakInner);
         }
         ctx.stroke();
 
@@ -6896,6 +6954,22 @@
             // Electric resonant cyan-white phase pulse wake
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
+          } else if (w.trailStyle === 'macross') {
+            // Classic 1984 Macross Itano Circus curling ivory-white smoke ribbons + incandescent orange core!
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 7.8, 'rgba(246, 248, 255, 0.82)', 'rgba(210, 224, 246, 0)', false);
+            if (p.ignited) {
+              this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 3.8, 'rgba(255, 168, 76, 0.96)', 'rgba(255, 112, 42, 0)', true);
+            }
+          } else if (w.trailStyle === 'plasma_torpedo') {
+            // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
+            const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
+            const hw = Math.max(10, (p.radius || 32) * (0.72 + 0.32 * pMult));
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(52, 245, 197, ${(0.42 + 0.34 * pMult).toFixed(3)})`, 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.45, 'rgba(240, 255, 250, 0.92)', 'rgba(52, 245, 197, 0)', true);
+          } else if (w.trailStyle === 'hellbore') {
+            // Blazing Hydran crimson-gold enveloping fusion comet tail
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 17, 'rgba(255, 76, 98, 0.74)', 'rgba(255, 62, 72, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 7.5, 'rgba(255, 238, 178, 0.94)', 'rgba(255, 148, 72, 0)', true);
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
             // Smooth glowing cyan/teal plasma wake ribbon
             const rgb = w.trailStyle === 'mortar' ? '34, 227, 208' : '43, 228, 255';
@@ -7531,6 +7605,113 @@
           ctx.lineTo(halfL * 0.25, -bodyW);
           ctx.closePath();
           ctx.fill();
+        } else if (w.trailStyle === 'macross') {
+          // 1984 Macross OVA micro-missile silhouette with bright orange rocket flare
+          const halfL = (w.projectileLength || 22) * 0.56;
+          const bodyW = 4.2;
+          if (p.ignited) {
+            this._drawOVAThrusterPlume(ctx, -halfL, 0, 20 + Math.random() * 8, 3.8, '#ff8c38');
+          }
+          ctx.fillStyle = '#f1f5f9';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3, 0);
+          ctx.lineTo(halfL * 0.2, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.85);
+          ctx.lineTo(-halfL, -bodyW * 0.85);
+          ctx.lineTo(halfL * 0.2, -bodyW);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3, 0);
+          ctx.lineTo(halfL * 0.25, bodyW);
+          ctx.lineTo(halfL * 0.25, -bodyW);
+          ctx.closePath();
+          ctx.fill();
+        } else if (w.trailStyle === 'plasma_torpedo') {
+          // Colossal SFB Decaying Plasma Sun — visibly shrinks as distance bleeds energy or PD damages it!
+          const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
+          const r = Math.max(15, p.radius || 38);
+          const spin = p.age * 3.8;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const halo = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r * 2.15);
+          halo.addColorStop(0, 'rgba(255, 255, 250, 0.96)');
+          halo.addColorStop(0.28, 'rgba(110, 255, 218, 0.86)');
+          halo.addColorStop(0.62, 'rgba(16, 185, 129, 0.42)');
+          halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 2.15, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Swirling solar plasma corona arcs
+          ctx.strokeStyle = 'rgba(167, 243, 208, 0.88)';
+          ctx.lineWidth = Math.max(2.2, r * 0.11);
+          for (let k = 0; k < 3; k++) {
+            const a0 = spin + k * (HB.Math.TWO_PI / 3);
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, a0, a0 + 1.15);
+            ctx.stroke();
+          }
+
+          // White-hot solar core
+          ctx.fillStyle = p.hitFlashTimer > 0 ? '#ffffff' : '#ecfdf5';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.56, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          // Live SFB warhead energy gauge arc around the plasma sun (world-aligned)
+          ctx.save();
+          ctx.rotate(-p.angle);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 10, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.strokeStyle = pMult > 0.55 ? '#34f5c5' : pMult > 0.30 ? '#fbbf24' : '#f87171';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 10, -Math.PI * 0.5, -Math.PI * 0.5 + HB.Math.TWO_PI * pMult);
+          ctx.stroke();
+          ctx.restore();
+        } else if (w.trailStyle === 'hellbore') {
+          // Classic SFB Hydran Hellbore: blazing crimson-gold enveloping fusion bolt with twin counter-rotating rings
+          const r = w.projectileRadius || 24;
+          const spin = p.age * 7.5;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const hg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.1);
+          hg.addColorStop(0, 'rgba(255, 250, 224, 0.98)');
+          hg.addColorStop(0.32, 'rgba(255, 138, 76, 0.88)');
+          hg.addColorStop(0.66, 'rgba(255, 58, 92, 0.46)');
+          hg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 2.1, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          // Twin counter-rotating enveloping plasma rings
+          ctx.strokeStyle = 'rgba(255, 214, 102, 0.92)';
+          ctx.lineWidth = 3.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.18, r * 0.52, spin, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 76, 108, 0.92)';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.18, r * 0.52, -spin, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff9db';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.48, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
         } else if (w.trailStyle === 'twin_cannon') {
           // Heavy Twin Cannon armor-piercing brass/gold naval shell
           const halfL = w.projectileLength * 0.58;
@@ -8403,6 +8584,157 @@
         ctx.setLineDash([]);
         ctx.restore();
       }
+    }
+
+    /**
+     * Render classic SFB ISC Plasmatic Pulsar Device (PPD):
+     * - Subtle 850m amber min-range ring around player Cruiser when an enemy closes inside 1150m
+     * - Active lock tether + remaining-pulse pips
+     * - Racing concentric violet-cyan shock-wave arcs streaking to target on each pulse!
+     */
+    _drawPpdVolleys(ctx, volleys, waves, player, ships) {
+      // 0. Subtle 850m dead-zone warning ring when player equips PPD and a hostile is near dead-zone
+      if (player && player.alive && Array.isArray(ships)) {
+        const ppdSlot = player.weapons && player.weapons.find((sl) => sl && sl.def && sl.def.isPpd);
+        if (ppdSlot) {
+          const minR = ppdSlot.def.ppdMinRange || 650;
+          const pRad = player.body.radius || 0;
+          let nearEnemy = false;
+          let insideDeadZone = false;
+          for (let i = 0; i < ships.length; i++) {
+            const s = ships[i];
+            if (!s || !s.alive || s.team === player.team || s.cloaked) continue;
+            const edgeD = Math.max(0, HB.Math.dist(player.body.x, player.body.y, s.body.x, s.body.y) - pRad - (s.body.radius || 0));
+            if (edgeD < minR + 360) nearEnemy = true;
+            if (edgeD < minR) insideDeadZone = true;
+          }
+          if (nearEnemy) {
+            ctx.save();
+            ctx.strokeStyle = insideDeadZone ? 'rgba(245, 158, 11, 0.42)' : 'rgba(192, 132, 252, 0.22)';
+            ctx.lineWidth = insideDeadZone ? 3.2 : 2.0;
+            ctx.setLineDash([18, 14]);
+            ctx.beginPath();
+            ctx.arc(player.body.x, player.body.y, pRad + minR, 0, HB.Math.TWO_PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        }
+      }
+
+      // 1. Active PPD lock guide beams + target lock reticle
+      for (let i = 0; i < volleys.length; i++) {
+        const v = volleys[i];
+        if (!v || !v.owner || !v.owner.alive || !v.target || !v.target.alive) continue;
+        const orig = v.slot ? v.owner.getMountMuzzleWorldPos(v.slot, 0) : { x: v.owner.body.x, y: v.owner.body.y };
+        const ex = v.target.body.x;
+        const ey = v.target.body.y;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.34)';
+        ctx.lineWidth = 3.0;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.moveTo(orig.x, orig.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rotating violet-cyan pulsar lock bracket around target
+        const lockR = (v.target.def && v.target.def.shieldRadius ? v.target.def.shieldRadius : v.target.body.radius) + 18;
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.72)';
+        ctx.lineWidth = 3.2;
+        for (let k = 0; k < 4; k++) {
+          const a = v.phase * 0.45 + k * (Math.PI * 0.5);
+          ctx.beginPath();
+          ctx.arc(ex, ey, lockR, a - 0.28, a + 0.28);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2. Racing violet-cyan pulsar shock-wave packets streaking from Cruiser to target!
+      for (let i = 0; i < waves.length; i++) {
+        const wv = waves[i];
+        const frac = 1 - HB.Math.clamp(wv.life / Math.max(0.01, wv.maxLife), 0, 1);
+        const fade = HB.Math.clamp(wv.life / Math.max(0.01, wv.maxLife), 0, 1);
+        const dx = wv.x2 - wv.x1;
+        const dy = wv.y2 - wv.y1;
+        const ang = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // Faint ionized beam spine
+        ctx.strokeStyle = `rgba(192, 132, 252, ${(0.42 * fade).toFixed(3)})`;
+        ctx.lineWidth = 8.0 * fade;
+        ctx.beginPath();
+        ctx.moveTo(wv.x1, wv.y1);
+        ctx.lineTo(wv.x2, wv.y2);
+        ctx.stroke();
+
+        // 3 racing concentric bow-shock wave arcs along the vector
+        for (let k = 0; k < 3; k++) {
+          const t = HB.Math.clamp(frac * 1.15 - k * 0.14, 0, 1);
+          if (t <= 0 || t >= 1) continue;
+          const px = wv.x1 + dx * t;
+          const py = wv.y1 + dy * t;
+          const arcR = 26 + t * 58 + k * 8;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(ang);
+          ctx.strokeStyle = k === 0
+            ? `rgba(165, 243, 252, ${(0.95 * fade).toFixed(3)})`
+            : `rgba(192, 132, 252, ${(0.76 * fade).toFixed(3)})`;
+          ctx.lineWidth = k === 0 ? 5.2 : 3.4;
+          ctx.beginPath();
+          ctx.arc(-arcR * 0.4, 0, arcR, -0.78, 0.78);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    /** Render Hellbore 360-degree crimson-gold enveloping plasma cage wrapping all 4 quadrants */
+    _drawHellboreCage(ctx, ship) {
+      const pct = HB.Math.clamp((ship.hellboreCageTimer || 0) / 0.68, 0, 1);
+      if (pct <= 0.01) return;
+      const b = ship.body;
+      const r = (ship.def && ship.def.shieldRadius ? ship.def.shieldRadius : b.radius) * 1.04;
+      const q = ship.hellboreCageQuad || 'front';
+      const qLocalAng =
+        q === 'front' ? 0 : q === 'right' ? Math.PI * 0.5 : q === 'left' ? -Math.PI * 0.5 : Math.PI;
+      const spin = (1 - pct) * 2.2;
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Full 360° enveloping crimson-gold plasma shell wrapping all 4 shields
+      ctx.strokeStyle = `rgba(255, 82, 102, ${(0.75 * pct).toFixed(3)})`;
+      ctx.lineWidth = 6.5 * pct + 2.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
+      ctx.stroke();
+
+      // Secondary counter-spinning gold lattice arcs
+      ctx.strokeStyle = `rgba(255, 214, 102, ${(0.70 * pct).toFixed(3)})`;
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([24, 16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.96, spin, spin + HB.Math.TWO_PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Intense breach flare focusing onto the WEAKEST / DOWN target quadrant!
+      ctx.strokeStyle = `rgba(255, 245, 200, ${(0.96 * pct).toFixed(3)})`;
+      ctx.lineWidth = 11.0 * pct + 3.0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, qLocalAng - Math.PI * 0.25, qLocalAng + Math.PI * 0.25);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     /** Render curved animated Bézier Siphon Tether ribbons + backward-streaming energy leech orbs */

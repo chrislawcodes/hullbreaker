@@ -97,7 +97,7 @@
           'heavy_rotary',
           'interceptor_pods'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'spinal_siege', 'plasma_torpedo', 'hellbore', 'ppd_pulsar', 'macross_swarm', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'swarm_missile'],
@@ -129,7 +129,7 @@
         cruiser_mk1: {
           broad_port: { weapon: 'mass_driver', group: 'primary' },
           broad_stbd: { weapon: 'mass_driver', group: 'primary' },
-          dorsal_mid: { weapon: 'gravity_vortex', group: 'secondary' },
+          dorsal_mid: { weapon: 'spinal_siege', group: 'secondary' },
           steady_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
           steady_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' },
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' }
@@ -219,7 +219,7 @@
           'heavy_rotary',
           'interceptor_pods'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'spinal_siege', 'plasma_torpedo', 'hellbore', 'ppd_pulsar', 'macross_swarm', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -251,7 +251,7 @@
         cruiser_mk1: {
           broad_port: { weapon: 'heavy_lance', group: 'primary' },
           broad_stbd: { weapon: 'heavy_lance', group: 'primary' },
-          dorsal_mid: { weapon: 'capital_ion', group: 'secondary' },
+          dorsal_mid: { weapon: 'ppd_pulsar', group: 'secondary' },
           steady_port: { weapon: 'channeled_laser', group: 'secondary_bank' },
           steady_stbd: { weapon: 'channeled_laser', group: 'secondary_bank' },
           sec_aft: { weapon: 'channeled_laser', group: 'secondary_bank' }
@@ -343,7 +343,7 @@
           'channeled_laser',
           'interceptor_pods'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'spinal_siege', 'plasma_torpedo', 'hellbore', 'ppd_pulsar', 'macross_swarm', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -375,7 +375,7 @@
         cruiser_mk1: {
           broad_port: { weapon: 'photon_torpedo', group: 'primary' },
           broad_stbd: { weapon: 'photon_torpedo', group: 'primary' },
-          dorsal_mid: { weapon: 'wild_weasel', group: 'secondary' },
+          dorsal_mid: { weapon: 'macross_swarm', group: 'secondary' },
           steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' }
@@ -465,7 +465,7 @@
           'channeled_laser',
           'interceptor_pods'
         ],
-        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'gravity_vortex', 'repulsor_cone', 'wild_weasel', 'capital_ion', 'tractor_beam']
+        large: ['mass_driver', 'photon_torpedo', 'heavy_lance', 'plasma_mortar', 'spinal_siege', 'plasma_torpedo', 'hellbore', 'ppd_pulsar', 'macross_swarm', 'capital_ion', 'tractor_beam']
       },
       defaultLoadouts: {
         fighter_mk1: ['plasma_cannon', 'dumbfire_rocket'],
@@ -497,7 +497,7 @@
         cruiser_mk1: {
           broad_port: { weapon: 'plasma_mortar', group: 'primary' },
           broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
-          dorsal_mid: { weapon: 'tractor_beam', group: 'secondary' },
+          dorsal_mid: { weapon: 'hellbore', group: 'secondary' },
           steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
           steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' },
           sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' }

@@ -325,7 +325,11 @@
       this.pendingDecoyLaunches = [];
       this.pendingCapitalIonDischarges = [];
       this.pendingTractorLocks = [];
+      this.pendingPpdLocks = [];
+      this.pendingSpinalDischarges = [];
       this.tractorLockedTimer = 0;
+      this.hellboreCageTimer = 0;
+      this.hellboreCageQuad = null;
       this.ecmJammedTimer = 0;
       this.ecmPulseAnimTimer = 0;
       this.cloaked = false;
@@ -618,6 +622,23 @@
 
     /** Compute world coordinates at the exact barrel muzzle tip of a weapon slot */
     getMountMuzzleWorldPos(slot, shotIndex) {
+      const w = slot && slot.def ? slot.def : null;
+      // Spinal Siege Cannon fires straight out of the warship's armored prow centerline!
+      if (w && w.fixedForwardBow) {
+        const prowFwd = (this.body ? this.body.radius : 120) * 0.88;
+        return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, prowFwd, 0);
+      }
+      // Macross 32-VLS Swarm ripples out of twin staggered dorsal VLS bays along the hull spine!
+      if (w && w.isMacrossSwarm) {
+        const idx = shotIndex !== undefined ? shotIndex : slot._barrelToggle || 0;
+        const side = idx % 2 === 0 ? -1 : 1;
+        const row = Math.floor(idx / 2) % 8; // 8 rows × 2 flanks = 16 dorsal VLS cells
+        const r = this.body ? this.body.radius : 200;
+        const baseX = slot.mount ? slot.mount.x : 0;
+        const localX = baseX + (row - 3.5) * (r * 0.105);
+        const localY = side * (r * 0.145);
+        return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, localX, localY);
+      }
       const base = this.getMountWorldPos(slot, shotIndex);
       const off = this.getMountMuzzleOffset(slot, shotIndex);
       const aimAng =
@@ -641,6 +662,18 @@
       return Math.abs(HB.Math.angleDelta(center, localAngle)) <= halfArc + slack;
     }
 
+    /** Returns active turn-rate lock multiplier when charging a Spinal Siege Cannon (0.25) */
+    getSpinalChargeTurnMult() {
+      if (!this.weapons) return 1.0;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (sl && sl.charge && sl.def && sl.def.spinalTurnLockMult > 0) {
+          return sl.def.spinalTurnLockMult;
+        }
+      }
+      return 1.0;
+    }
+
     /**
      * Continuous Beyblade-spin overload [0..1] for quad-shield warships.
      * Allows legitimate naval turns and ~150° broadside flips cleanly (0.0 penalty);
@@ -658,6 +691,26 @@
     /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
     _slewMountToward(slot, desiredWorldAngle, dt) {
       const mount = slot.mount;
+      if (slot.def && slot.def.fixedForwardBow) {
+        slot.localAimAngle = 0;
+        slot.worldAimAngle = this.body.angle;
+        slot.aimErrorRad =
+          desiredWorldAngle === null
+            ? 0
+            : Math.abs(HB.Math.angleDelta(this.body.angle, desiredWorldAngle));
+        slot.canBearOnCursor = true;
+        return;
+      }
+      if (slot.def && slot.def.vlsOmniLaunch) {
+        const desiredLocal =
+          desiredWorldAngle === null ? 0 : HB.Math.angleDelta(this.body.angle, desiredWorldAngle);
+        slot.localAimAngle = desiredLocal;
+        slot.worldAimAngle =
+          desiredWorldAngle === null ? this.body.angle : desiredWorldAngle;
+        slot.aimErrorRad = 0;
+        slot.canBearOnCursor = true;
+        return;
+      }
       const isFixedPod = Boolean(slot.def && slot.def.fixedPodLaunch);
       if (isFixedPod) {
         const center = (mount && mount.arcCenter) || 0;
@@ -1614,9 +1667,68 @@
       }
 
       // --- 4-Quadrant Warship Shield Routing (Corvettes, Frigates, Destroyers & Cruisers) ---
+      let effHitX = hitX;
+      let effHitY = hitY;
+      let hellboreEnveloping = false;
+      let hellboreQuad = null;
       if (this.hasQuadShields && this.shields) {
         const s = this.shields;
-        const quadKey = this.classifyArmorArc(hitX, hitY);
+        let quadKey = this.classifyArmorArc(hitX, hitY);
+        if (weapon && weapon.isHellbore) {
+          // Classic SFB Hydran Hellbore: wraps all 4 quadrants and dumps payload into the WEAKEST or DOWN facing!
+          const quads = ['front', 'left', 'right', 'rear'];
+          const maxMap = {
+            front: Math.max(1, s.maxFront || 1),
+            left: Math.max(1, s.maxLeft || 1),
+            right: Math.max(1, s.maxRight || 1),
+            rear: Math.max(1, s.maxRear || 1)
+          };
+          let bestQ = quadKey;
+          let bestDown = false;
+          let bestScore = Infinity;
+          for (let qi = 0; qi < quads.length; qi++) {
+            const q = quads[qi];
+            const isDown = (s.downTimers[q] || 0) > 0 || (s[q] || 0) <= 0.01;
+            const ratio = (s[q] || 0) / maxMap[q];
+            if (isDown) {
+              const armRatio = this.armor ? (this.armor[q] || 0) / Math.max(1, this.armor['max' + q[0].toUpperCase() + q.slice(1)] || 1) : 1;
+              if (!bestDown || armRatio < bestScore) {
+                bestDown = true;
+                bestScore = armRatio;
+                bestQ = q;
+              }
+            } else if (!bestDown) {
+              const sc = ratio + (s[q] || 0) * 1e-6;
+              if (sc < bestScore) {
+                bestScore = sc;
+                bestQ = q;
+              }
+            }
+          }
+          quadKey = bestQ;
+          hellboreEnveloping = true;
+          hellboreQuad = quadKey;
+          this.hellboreCageTimer = 0.68;
+          this.hellboreCageQuad = quadKey;
+          const qLocalAng =
+            quadKey === 'front' ? 0 : quadKey === 'right' ? Math.PI * 0.5 : quadKey === 'left' ? -Math.PI * 0.5 : Math.PI;
+          const qWorldAng = this.body.angle + qLocalAng;
+          effHitX = this.body.x + Math.cos(qWorldAng) * this.body.radius;
+          effHitY = this.body.y + Math.sin(qWorldAng) * this.body.radius;
+          // Flash enveloping ripples across all 4 quadrants
+          if (!hitInfo.suppressRipple) {
+            const qAngs = [0, -Math.PI * 0.5, Math.PI * 0.5, Math.PI];
+            for (let ri = 0; ri < 4; ri++) {
+              this.shieldImpactRipples.push({
+                localAngle: qAngs[ri],
+                quadKey: quads[ri],
+                life: 0.42,
+                maxLife: 0.42,
+                resisted: false
+              });
+            }
+          }
+        }
         const curQuad = s[quadKey] || 0;
         const isQuadUp =
           !this.cloaked &&
@@ -1630,8 +1742,8 @@
           const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.40 : 1.0;
           const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0) * rerouteFragile;
 
-          if (!hitInfo.suppressRipple) {
-            const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
+          if (!hitInfo.suppressRipple && !hellboreEnveloping) {
+            const impactAngle = Math.atan2(effHitY - this.body.y, effHitX - this.body.x);
             const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
             this.shieldImpactRipples.push({
               localAngle: localImpactAngle,
@@ -1643,7 +1755,8 @@
           }
 
           if (!isContinuous || shieldCost >= 0.4) {
-            s.hitTimers[quadKey] = 0;
+            const stallSec = weapon && weapon.ppdRegenStallSec > 0 ? weapon.ppdRegenStallSec : 0;
+            s.hitTimers[quadKey] = stallSec > 0 ? -stallSec : 0;
           }
 
           if (curQuad >= shieldCost) {
@@ -1652,6 +1765,8 @@
             return {
               arc: quadKey.toUpperCase(),
               shieldArc: quadKey,
+              hellboreEnveloping,
+              hellboreQuad,
               blocked: true,
               ionBlocked,
               resisted: ionBlocked,
@@ -1664,8 +1779,8 @@
               penRatio: 1,
               glanced: false,
               killed: false,
-              x: hitX,
-              y: hitY
+              x: effHitX,
+              y: effHitY
             };
           } else {
             const prevSh = curQuad;
@@ -1684,8 +1799,8 @@
             if (this.hasDirectionalArmor && this.armor) {
               dirInfo = this._applyDirectionalHullDamage(
                 bleedDamage,
-                hitX,
-                hitY,
+                effHitX,
+                effHitY,
                 isContinuous,
                 weapon,
                 hitInfo.effectiveHitSize,
@@ -1708,6 +1823,8 @@
               arc: quadKey.toUpperCase(),
               shieldArc: quadKey,
               shieldBreakArc: quadKey,
+              hellboreEnveloping,
+              hellboreQuad,
               shieldDownDuration: s.downTimers[quadKey],
               armorArc: dirInfo ? dirInfo.armorArc : quadKey,
               armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
@@ -1729,8 +1846,8 @@
               effectiveDamage: dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : bleedDamage,
               hullMultiplier: hullMult,
               killed,
-              x: hitX,
-              y: hitY
+              x: effHitX,
+              y: effHitY
             };
           }
         } else if (baseDamage > 0 && !hitInfo.isBurnTick && (!isContinuous || baseDamage >= 0.35)) {
@@ -1851,8 +1968,8 @@
       if (this.hasDirectionalArmor && this.armor) {
         dirInfo = this._applyDirectionalHullDamage(
           finalDamage,
-          hitX,
-          hitY,
+          effHitX,
+          effHitY,
           isContinuous,
           weapon,
           hitInfo.effectiveHitSize,
@@ -1897,8 +2014,10 @@
       const effectiveDmg = dirInfo ? dirInfo.armorAbsorbed + dirInfo.innerHullDmg : finalDamage;
       return {
         arc,
-        shieldArc: dirInfo ? dirInfo.armorArc : null,
-        armorArc: dirInfo ? dirInfo.armorArc : null,
+        shieldArc: hellboreQuad || (dirInfo ? dirInfo.armorArc : null),
+        armorArc: dirInfo ? dirInfo.armorArc : hellboreQuad,
+        hellboreEnveloping,
+        hellboreQuad,
         armorAbsorbed: dirInfo ? dirInfo.armorAbsorbed : 0,
         armorStripped: dirInfo ? dirInfo.armorStripped : false,
         mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
@@ -1919,8 +2038,8 @@
         multiplier: hullMult,
         hullMultiplier: hullMult,
         killed,
-        x: hitX,
-        y: hitY
+        x: effHitX,
+        y: effHitY
       };
     }
 
@@ -2088,7 +2207,12 @@
       if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
         spread += HB.Math.randRange(-slot.autoAimJitter, slot.autoAimJitter);
       }
-      if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
+      if (weaponDef.isMacrossSwarm) {
+        // 360° Macross Itano Circus starburst fan erupting alternating port/starboard from dorsal VLS bays!
+        const side = idx % 2 === 0 ? -1 : 1;
+        const wave = (Math.floor(idx / 2) % 16) / 15; // 0..1 across 16 pairs
+        spread = side * (0.46 + wave * 2.18) + HB.Math.randRange(-0.14, 0.14);
+      } else if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if ((weaponDef.category === 'mlrs' || weaponDef.launchFanHalfRad > 0) && (weaponDef.burstCount || 1) > 1) {
         // Fan MLRS / Rocket Salvo / Flanker Missiles cleanly out of the pod in an alternating outward wave
@@ -2102,7 +2226,7 @@
         const sideSign = (idx % 2 === 0 ? -1 : 1) * (sideSignForMount < 0 ? 1 : -1);
         spread += sideSign * weaponDef.launchSpreadBias;
       }
-      const fireAngle = baseAngle + spread;
+      const fireAngle = (weaponDef.isMacrossSwarm ? this.body.angle : baseAngle) + spread;
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
       const rangeMult =
@@ -2225,6 +2349,7 @@
       if (effects) {
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
+          !weaponDef.isMacrossSwarm &&
           (weaponDef.id === 'railgun' ||
             weaponDef.id === 'mass_driver' ||
             weaponDef.id === 'twin_cannon' ||
@@ -2283,7 +2408,7 @@
         }
       }
 
-      if (audio) {
+      if (audio && (!weaponDef.isMacrossSwarm || idx % 4 === 0)) {
         audio.playWeaponFire(
           weaponDef,
           this.def.scale,
@@ -2670,6 +2795,18 @@
         return true;
       }
 
+      if (weaponDef.fireMode === 'ppd' || weaponDef.isPpd) {
+        slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
+        this.pendingPpdLocks.push({
+          slot,
+          slotIndex,
+          weaponDef,
+          targetShip
+        });
+        return true;
+      }
+
       if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
         if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
@@ -2690,9 +2827,13 @@
         return true;
       }
 
-      // Per-slot charged telegraph weapon (Railgun & Particle Lance charge independently per mount!)
+      // Per-slot charged telegraph weapon (Railgun, Particle Lance & Spinal Siege Cannon!)
       if (weaponDef.chargeTime > 0) {
-        if (HB.activeTelemetry && this.isPlayer && weaponDef.fireMode === 'flash_lance') {
+        if (
+          HB.activeTelemetry &&
+          this.isPlayer &&
+          (weaponDef.fireMode === 'flash_lance' || weaponDef.fireMode === 'spinal_siege')
+        ) {
           HB.activeTelemetry.recordShot(this, slot, weaponDef);
         }
         slot.charge = {
@@ -2702,12 +2843,18 @@
         };
         this._syncWeaponChargeRef();
         if (audio) {
-          const pos = this.getMountWorldPos(slot);
+          const pos = this.getMountMuzzleWorldPos(slot, 0);
           if (
-            weaponDef.fireMode === 'flash_lance' &&
+            (weaponDef.fireMode === 'flash_lance' || weaponDef.fireMode === 'spinal_siege') &&
             typeof audio.playLanceCharge === 'function'
           ) {
-            audio.playLanceCharge(this.def.scale, pos.x, pos.y, camera, slot.charge.duration);
+            audio.playLanceCharge(
+              weaponDef.fireMode === 'spinal_siege' ? Math.max(this.def.scale, 16) : this.def.scale,
+              pos.x,
+              pos.y,
+              camera,
+              slot.charge.duration
+            );
           } else {
             audio.playRailgunCharge(this.def.scale, pos.x, pos.y, camera, slot.charge.duration);
           }
@@ -3228,6 +3375,10 @@
         this._updateDirectionalArmorAndRepair(dt, effects);
       }
 
+      if (this.hellboreCageTimer > 0) {
+        this.hellboreCageTimer = Math.max(0, this.hellboreCageTimer - dt);
+      }
+
       for (let i = this.shieldImpactRipples.length - 1; i >= 0; i--) {
         this.shieldImpactRipples[i].life -= dt;
         if (this.shieldImpactRipples[i].life <= 0) {
@@ -3235,7 +3386,7 @@
         }
       }
 
-      // Advance per-slot active weapon charge telegraphs (Railguns & Particle Lances — 0 EN!)
+      // Advance per-slot active weapon charge telegraphs (Railguns, Particle Lances & Spinal Siege Cannons)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
         if (sl.offline) {
@@ -3249,8 +3400,24 @@
           sl.charge = null;
           sl.cooldownTimer = sl.def.cooldown * this.getWeaponCooldownMult();
           this._applyBroadsideStagger(sl);
-          sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
-          if (sl.def.fireMode === 'flash_lance') {
+          sl.worldAimAngle = sl.def.fixedForwardBow
+            ? this.body.angle
+            : HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
+          if (sl.def.fireMode === 'spinal_siege') {
+            if (sl.def.recoilImpulse > 0) {
+              this.body.applyImpulse(
+                -Math.cos(sl.worldAimAngle) * sl.def.recoilImpulse,
+                -Math.sin(sl.worldAimAngle) * sl.def.recoilImpulse
+              );
+            }
+            this._kickSlotRecoil(sl, sl.def, sl.worldAimAngle, camera);
+            this.pendingSpinalDischarges.push({
+              slot: sl,
+              slotIndex: i,
+              weaponDef: sl.def,
+              targetShip: chTarget
+            });
+          } else if (sl.def.fireMode === 'flash_lance') {
             if (sl.def.recoilImpulse > 0) {
               this.body.applyImpulse(
                 -Math.cos(sl.worldAimAngle) * sl.def.recoilImpulse,
@@ -3446,12 +3613,28 @@
       const engineTurnMult = this.hasDirectionalArmor ? 1 - 0.15 * (this.engineDamage || 0) : 1.0;
       const rawPostureTurn = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.turnMult;
       const postureTurnMult = rerouteActive ? Math.min(rawPostureTurn, 0.85) : rawPostureTurn;
+      const spinalTurnMult = this.getSpinalChargeTurnMult();
       this.body.activeMaxTurnRate =
-        (this.def.maxTurnRate || 2.5) * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult;
+        (this.def.maxTurnRate || 2.5) *
+        engineTurnMult *
+        postureTurnMult *
+        rudderTurnMult *
+        disruptTurnMult *
+        spinalTurnMult;
+      if (spinalTurnMult < 1.0 && Math.abs(this.body.angularVelocity || 0) > this.body.activeMaxTurnRate) {
+        this.body.angularVelocity =
+          Math.sign(this.body.angularVelocity) * this.body.activeMaxTurnRate;
+      }
       const turnInput = HB.Math.clamp(this.controls.turn, -1, 1);
       if (Math.abs(turnInput) > 0.01) {
         this.body.applyAngularAccel(
-          turnInput * this.def.turnAccel * engineTurnMult * postureTurnMult * rudderTurnMult * disruptTurnMult
+          turnInput *
+            this.def.turnAccel *
+            engineTurnMult *
+            postureTurnMult *
+            rudderTurnMult *
+            disruptTurnMult *
+            spinalTurnMult
         );
       }
 
@@ -3654,7 +3837,14 @@
           slot.canBearOnCursor = true;
         }
 
-        if (slot.def && (slot.def.isEcm || slot.def.isCloak || slot.def.isDecoy)) {
+        if (
+          slot.def &&
+          (slot.def.isEcm ||
+            slot.def.isCloak ||
+            slot.def.isDecoy ||
+            slot.def.isSpinalSiege ||
+            slot.def.vlsOmniLaunch)
+        ) {
           canFireOnAim = true;
         }
         let wantsFire =
@@ -3704,7 +3894,31 @@
         } else if (slot.def.fireMode === 'rotary') {
           this._updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip);
         } else if (wantsFire) {
-          const fired = this.tryFireSlot(i, projectiles, effects, audio, camera, targetShip);
+          let fireTarget = (this.controls && this.controls.markedTarget && this.controls.markedTarget.alive)
+            ? this.controls.markedTarget
+            : targetShip;
+          if (
+            slot.def &&
+            slot.def.homingTurnRate > 0 &&
+            (!fireTarget || !fireTarget.alive || fireTarget.isCloakedFrom(this.team)) &&
+            Array.isArray(shipsList)
+          ) {
+            const refX = hasAimPoint ? this.controls.aimWorldX : this.body.x;
+            const refY = hasAimPoint ? this.controls.aimWorldY : this.body.y;
+            let bestCand = null;
+            let bestD = Infinity;
+            for (let si = 0; si < shipsList.length; si++) {
+              const cand = shipsList[si];
+              if (!cand || !cand.alive || cand.team === this.team || cand.isCloakedFrom(this.team)) continue;
+              const d = HB.Math.dist(refX, refY, cand.body.x, cand.body.y);
+              if (d < bestD) {
+                bestD = d;
+                bestCand = cand;
+              }
+            }
+            if (bestCand) fireTarget = bestCand;
+          }
+          const fired = this.tryFireSlot(i, projectiles, effects, audio, camera, fireTarget);
           if (fired) {
             if (group === 'primary') this.lmbBufferTimer = 0;
             else this.rmbBufferTimer = 0;

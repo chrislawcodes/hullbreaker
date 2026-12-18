@@ -900,6 +900,11 @@
         else if (id === 'wild_weasel') sum += 600;
         else if (id === 'capital_ion') sum += 580;
         else if (id === 'tractor_beam') sum += 540;
+        else if (id === 'spinal_siege') sum += 640;
+        else if (id === 'plasma_torpedo') sum += 560;
+        else if (id === 'hellbore') sum += 620;
+        else if (id === 'ppd_pulsar') sum += 680;
+        else if (id === 'macross_swarm') sum += 640;
         else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 660;
@@ -2050,6 +2055,46 @@
                 else firePrimary = true;
               }
             }
+            continue;
+          }
+
+          if (w.fireMode === 'ppd' || w.isPpd) {
+            const minR = (w.ppdMinRange || 650) + 40;
+            const maxR = (w.ppdMaxRange || 2550) * 0.96;
+            const edgeDist = Math.max(0, distance - (s.body.radius || 0) - (target.body.radius || 0));
+            if (!target.cloaked && clearLOS && edgeDist >= minR && edgeDist <= maxR) {
+              const mountPos = s.getMountWorldPos(sl);
+              const wantedAngle = Math.atan2(target.body.y - mountPos.y, target.body.x - mountPos.x);
+              const aimErr = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantedAngle));
+              if (aimErr <= 0.52) {
+                if (sl.controlGroup === 'secondary') fireSecondary = true;
+                else firePrimary = true;
+              }
+            }
+            continue;
+          }
+
+          if (w.fireMode === 'spinal_siege' || w.isSpinalSiege) {
+            if (!target.cloaked && distance <= (w.range || 3400) * 0.94) {
+              const wantedAngle = Math.atan2(target.body.y - s.body.y, target.body.x - s.body.x);
+              const bowErr = Math.abs(HB.Math.angleDelta(s.body.angle, wantedAngle));
+              if (bowErr <= 0.24) {
+                if (sl.controlGroup === 'secondary') fireSecondary = true;
+                else firePrimary = true;
+              }
+            }
+            continue;
+          }
+
+          if (w.isMacrossSwarm) {
+            if (!target.cloaked && distance <= (w.range || 2850) * 0.94) {
+              if (sl.controlGroup === 'secondary') fireSecondary = true;
+              else firePrimary = true;
+            }
+            continue;
+          }
+
+          if (w.isPlasmaTorpedo && distance > Math.min(2150, (w.range || 2750) * 0.80)) {
             continue;
           }
 

@@ -877,7 +877,7 @@
           arcCenter: 0,
           arcWidth: 280 * HB.Math.DEG_TO_RAD,
           turnRate: 1.15,
-          defaultWeapon: 'gravity_vortex',
+          defaultWeapon: 'spinal_siege',
           defaultGroup: 'secondary'
         },
         {
@@ -1043,7 +1043,7 @@
         'mass_driver',
         'mass_driver',
         'mass_driver',
-        'gravity_vortex',
+        'spinal_siege',
         'plasma_battery',
         'plasma_battery',
         'plasma_battery',
@@ -1890,31 +1890,47 @@
     line_breaker: {
       id: 'line_breaker',
       label: 'LINE BREAKER',
-      role: 'Standoff Battleship',
-      summary: '4x Mass Drivers (LMB) · Gravity Vortex (RMB) · 6x Plasma Volley Bank (MMB)',
-      mounts: buildCruiserPresetMounts('mass_driver', 'gravity_vortex', 'plasma_battery'),
+      role: 'Spinal Dreadnought',
+      summary: '4x Mass Drivers (LMB) · Spinal Siege Cannon (RMB) · 6x Plasma Volley Bank (MMB)',
+      mounts: buildCruiserPresetMounts('mass_driver', 'spinal_siege', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
       id: 'photon_flagship',
-      label: 'PHOTON FLAGSHIP',
-      role: 'Torpedo Dreadnought',
-      summary: '4x Photon Torpedoes (LMB) · Wild Weasel (RMB) · 6x Heavy Rotary Bank (MMB)',
-      mounts: buildCruiserPresetMounts('photon_torpedo', 'wild_weasel', 'heavy_rotary'),
+      label: 'PLASMA DREADNOUGHT',
+      role: 'Torpedo Brawler',
+      summary: '4x Photon Torpedoes (LMB) · Plasma Torpedo (RMB) · 6x Heavy Rotary Bank (MMB)',
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'plasma_torpedo', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
     lance_command: {
       id: 'lance_command',
-      label: 'LANCE COMMAND',
-      role: 'Beam Sovereign',
-      summary: '4x Heavy Lances (LMB) · Repulsor Wave (RMB) · 6x Interceptor Pods (MMB)',
-      mounts: buildCruiserPresetMounts('heavy_lance', 'repulsor_cone', 'interceptor_pods'),
+      label: 'PULSAR SOVEREIGN',
+      role: 'ISC Standoff Cruiser',
+      summary: '4x Heavy Lances (LMB) · PPD Pulsar (RMB) · 6x Interceptor Pods (MMB)',
+      mounts: buildCruiserPresetMounts('heavy_lance', 'ppd_pulsar', 'interceptor_pods'),
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+    },
+    hellbore_raider: {
+      id: 'hellbore_raider',
+      label: 'HELLBORE RAIDER',
+      role: 'Enveloping Shield-Cracker',
+      summary: '4x Photon Torpedoes (LMB) · Hellbore (RMB) · 6x Plasma Volley Bank (MMB)',
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'hellbore', 'plasma_battery'),
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    macross_carrier: {
+      id: 'macross_carrier',
+      label: 'MACROSS BARRAGE',
+      role: '32-VLS Missile Battleship',
+      summary: '4x Heavy Lances (LMB) · 32x Macross VLS Swarm (RMB) · 6x Flak Wall Bank (MMB)',
+      mounts: buildCruiserPresetMounts('heavy_lance', 'macross_swarm', 'flak_cannon'),
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     siege_mortar: {
       id: 'siege_mortar',
       label: 'SIEGE MORTAR',
-      role: 'Area Bombard',
+      role: 'Tractor Bombard',
       summary: '4x Plasma Mortars (LMB) · Tractor Beam (RMB) · 6x Flak Wall Bank (MMB)',
       mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'flak_cannon'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
