@@ -2267,11 +2267,18 @@
         maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 
-      // Flanker Missiles outward dogleg side alternation (left, right, alternating)
-      let doglegSign = idx % 2 === 0 ? -1 : 1;
-      if (weaponDef.doglegDuration > 0 && idx >= 2) {
-        this._flankerAlt = -(this._flankerAlt || 1);
-        doglegSign = this._flankerAlt;
+      // Flanker Missiles: crisp symmetric twin-wing pincer alternation (5 left, 5 right)
+      // with layered outward sweep angles & durations so missiles form sweeping multi-arc golden wings!
+      const doglegSign = idx % 2 === 0 ? -1 : 1;
+      let doglegAngleOverride;
+      let doglegDurationOverride;
+      if (weaponDef.doglegDuration > 0 && (weaponDef.burstCount || 1) >= 4) {
+        const pairCount = Math.max(1, Math.ceil((weaponDef.burstCount || 10) / 2) - 1);
+        const pairFrac = Math.min(1, Math.floor(idx / 2) / pairCount); // 0..1 inner -> outer wing
+        const baseAng = weaponDef.doglegAngleRad || 1.04;
+        const baseDur = weaponDef.doglegDuration || 0.58;
+        doglegAngleOverride = baseAng * (0.74 + pairFrac * 0.52);
+        doglegDurationOverride = baseDur * (0.80 + pairFrac * 0.44);
       }
 
       let homingTarget = weaponDef.homingTurnRate > 0 ? targetShip : null;
@@ -2308,6 +2315,8 @@
         angle: finalFireAngle,
         maxRangeOverride,
         doglegSign,
+        doglegAngleOverride,
+        doglegDurationOverride,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
         inheritVy: this.body.vy * weaponDef.inheritVelocityFactor,
         swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),

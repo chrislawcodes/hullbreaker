@@ -462,6 +462,34 @@
         return;
       }
 
+      if (id === 'flanker_missiles') {
+        // Punchy golden VLS twin-wing ripple flash + launch sparks + lateral exhaust puff
+        this.spawnLightFlash(x, y, 68 * sc, '#facc15', 0.10, 0.48);
+        this.spawnRing(x + dx * 4, y + dy * 4, 4 * sc, 24 * sc, '#fde047', 0.14, 2.2);
+        for (let i = 0; i < 5; i++) {
+          const isBackSmoke = i >= 3;
+          const a = isBackSmoke
+            ? angle + Math.PI + HB.Math.randRange(-0.7, 0.7)
+            : angle + HB.Math.randRange(-0.55, 0.55);
+          const spd = isBackSmoke ? HB.Math.randRange(40, 110) : HB.Math.randRange(110, 270);
+          this.spawnParticle({
+            x,
+            y,
+            vx: svx * 0.4 + Math.cos(a) * spd,
+            vy: svy * 0.4 + Math.sin(a) * spd,
+            drag: isBackSmoke ? 2.6 : 4.6,
+            size: isBackSmoke ? HB.Math.randRange(4.2, 7.0) : HB.Math.randRange(2.8, 5.2),
+            endSize: isBackSmoke ? 12.0 : 0.5,
+            life: isBackSmoke ? HB.Math.randRange(0.24, 0.42) : HB.Math.randRange(0.11, 0.22),
+            color: isBackSmoke ? '#e2e8f0' : i === 0 ? '#fffbeb' : '#facc15',
+            alpha: isBackSmoke ? 0.38 : 0.96,
+            shape: isBackSmoke ? 'circle' : 'spark',
+            additive: !isBackSmoke
+          });
+        }
+        return;
+      }
+
       if (id === 'mlrs_barrage') {
         // Crisp compact VLS smoke puff + orange launch glint per missile
         this.spawnLightFlash(x, y, 42 * sc, '#ff9442', 0.07, 0.30);

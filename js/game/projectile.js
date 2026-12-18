@@ -78,6 +78,8 @@
         config.swirlPhase !== undefined ? config.swirlPhase : Math.random() * HB.Math.TWO_PI;
       this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : Math.random() < 0.5 ? 1 : -1;
       this.doglegSign = config.doglegSign !== undefined ? config.doglegSign : this.swirlSign;
+      this.doglegAngleOverride = config.doglegAngleOverride;
+      this.doglegDurationOverride = config.doglegDurationOverride;
 
       this.trail = this.isMine ? [] : [{ x: this.x, y: this.y }];
       this.trailSampleTimer = 0;
@@ -217,14 +219,20 @@
       }
 
       // 2. Curved Dogleg Outward Hook (Flanker Missiles) & Homing Guidance
-      if (this.weapon.doglegDuration > 0 && this.age < this.weapon.doglegDuration) {
+      const effDoglegDur =
+        typeof this.doglegDurationOverride === 'number'
+          ? this.doglegDurationOverride
+          : this.weapon.doglegDuration || 0;
+      if (effDoglegDur > 0 && this.age < effDoglegDur) {
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
-        const hookAngle = HB.Math.normalizeAngle(
-          this.launchAngle + this.doglegSign * (this.weapon.doglegAngleRad || 1.0)
-        );
+        const effDoglegAng =
+          typeof this.doglegAngleOverride === 'number'
+            ? this.doglegAngleOverride
+            : this.weapon.doglegAngleRad || 1.0;
+        const hookAngle = HB.Math.normalizeAngle(this.launchAngle + this.doglegSign * effDoglegAng);
         const delta = HB.Math.angleDelta(curAngle, hookAngle);
-        const maxTurn = Math.max(3.6, this.weapon.homingTurnRate || 4.0) * dt;
+        const maxTurn = Math.max(4.4, this.weapon.homingTurnRate || 4.8) * dt;
         const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
         this.vx = Math.cos(newAngle) * curSpeed;
         this.vy = Math.sin(newAngle) * curSpeed;
@@ -320,8 +328,10 @@
         this.trail.push({ x: this.x, y: this.y });
         const ts = this.weapon.trailStyle;
         const maxPoints =
-          ts === 'swarm' || ts === 'flanker'
-            ? 22
+          ts === 'flanker'
+            ? 26
+            : ts === 'swarm'
+              ? 22
             : ts === 'rail'
               ? 24
               : ts === 'photon_torpedo'

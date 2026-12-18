@@ -7057,10 +7057,11 @@
               this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, w.trailStyle === 'breacher' ? 1.5 : 1.1, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
             }
           } else if (w.trailStyle === 'flanker') {
-            // Sweeping gold-white dogleg missile contrail ribbon
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.9, 'rgba(254, 249, 195, 0.54)', 'rgba(250, 204, 21, 0)', false);
+            // Bold sweeping ivory-gold twin-wing pincer contrail ribbons (unmistakable at warship zoom!)
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.6, 'rgba(254, 249, 195, 0.76)', 'rgba(250, 204, 21, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.35, 'rgba(250, 204, 21, 0.88)', 'rgba(234, 179, 8, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.7, 'rgba(250, 204, 21, 0.96)', 'rgba(234, 179, 8, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.4, 'rgba(255, 255, 240, 0.96)', 'rgba(250, 204, 21, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_jet') {
             // Roaring thermal orange-white plasma torch wake
@@ -7812,18 +7813,27 @@
           // Hand-inked 1984 OVA MLRS / Flanker Dogleg / Heavy Breacher Rocket Pod
           const isBreach = w.trailStyle === 'breacher';
           const isFlank = w.trailStyle === 'flanker';
-          const halfL = w.projectileLength * (isBreach ? 0.62 : 0.54);
-          const bodyW = isBreach ? 4.4 : isFlank ? 3.5 : 3.1;
+          const halfL = w.projectileLength * (isBreach ? 0.62 : isFlank ? 0.60 : 0.54);
+          const bodyW = isBreach ? 4.4 : isFlank ? 4.8 : 3.1;
 
           if (p.ignited) {
             this._drawOVAThrusterPlume(
               ctx,
               -halfL,
               0,
-              (isBreach ? 18 : 14) + Math.random() * 5,
-              isBreach ? 3.4 : 2.6,
+              (isFlank ? 24 : isBreach ? 18 : 14) + Math.random() * (isFlank ? 8 : 5),
+              isFlank ? 4.4 : isBreach ? 3.4 : 2.6,
               isFlank ? '#facc15' : '#ff7a33'
             );
+          }
+          if (isFlank) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+            ctx.beginPath();
+            ctx.arc(0, 0, bodyW * 2.1, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
           }
 
           ctx.fillStyle = isBreach ? '#78350f' : isFlank ? '#fef3c7' : '#e2e9f2';
