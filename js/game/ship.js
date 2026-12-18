@@ -141,6 +141,8 @@
           downTimers: { front: 0, left: 0, right: 0, rear: 0 },
           hitTimers: { front: 99, left: 99, right: 99, rear: 99 },
           warnState: { front: 0, left: 0, right: 0, rear: 0 },
+          ghostRatios: { front: 1, left: 1, right: 1, rear: 1 },
+          ghostHoldTimers: { front: 0, left: 0, right: 0, rear: 0 },
           rechargePoolPerSec: qs.rechargePoolPerSec || 28,
           downDuration: qs.downDuration || 5.0
         };
@@ -3368,6 +3370,32 @@
           const gap = this.hullDrainVisual - this.hull;
           const drainRate = Math.max(this.maxHull * 0.52, gap * 6.8);
           this.hullDrainVisual = Math.max(this.hull, this.hullDrainVisual - drainRate * dt);
+        }
+      }
+
+      if (this.hasQuadShields && this.shields && this.shields.ghostRatios) {
+        const s = this.shields;
+        const keys = ['front', 'left', 'right', 'rear'];
+        for (let qi = 0; qi < keys.length; qi++) {
+          const k = keys[qi];
+          const curR = (s.downTimers[k] || 0) > 0 ? 0 : this.getQuadShieldRatio(k);
+          const prevG = typeof s.ghostRatios[k] === 'number' ? s.ghostRatios[k] : curR;
+          if (curR >= prevG) {
+            s.ghostRatios[k] = curR;
+            s.ghostHoldTimers[k] = 0;
+          } else {
+            // Brief hold when a fresh hit lands so big chunks visually pop before draining inward
+            if ((s.hitTimers[k] || 99) < 0.06 && prevG - curR > 0.025) {
+              s.ghostHoldTimers[k] = Math.max(s.ghostHoldTimers[k] || 0, 0.14);
+            }
+            if ((s.ghostHoldTimers[k] || 0) > 0) {
+              s.ghostHoldTimers[k] = Math.max(0, s.ghostHoldTimers[k] - dt);
+            } else {
+              const gap = prevG - curR;
+              const drainRate = Math.max(0.42, gap * 4.2);
+              s.ghostRatios[k] = Math.max(curR, prevG - drainRate * dt);
+            }
+          }
         }
       }
 
