@@ -7196,12 +7196,13 @@
               this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, (w.trailStyle === 'breacher' ? 1.5 : 1.1) * vs, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
             }
           } else if (w.trailStyle === 'flanker') {
-            // Bold sweeping ivory-gold twin-wing pincer contrail ribbons (unmistakable at warship zoom!)
-            const fSc = Math.min(vs, 1.85);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.6 * fSc, 'rgba(254, 249, 195, 0.76)', 'rgba(250, 204, 21, 0)', false);
+            // Silky 1984 OVA Macross-style curved vapor contrail + incandescent amber-gold nozzle flare streak
+            const fSc = Math.min(vs, 1.65);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.1 * fSc, 'rgba(148, 163, 184, 0.26)', 'rgba(148, 163, 184, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.45 * fSc, 'rgba(248, 250, 252, 0.78)', 'rgba(226, 232, 240, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.7 * fSc, 'rgba(250, 204, 21, 0.96)', 'rgba(234, 179, 8, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.4 * fSc, 'rgba(255, 255, 240, 0.96)', 'rgba(250, 204, 21, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.1 * fSc, 'rgba(251, 191, 36, 0.92)', 'rgba(245, 158, 11, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.05 * fSc, 'rgba(255, 255, 244, 0.98)', 'rgba(253, 224, 71, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_jet') {
             // Superheated emerald-teal Plasma Torch wake
@@ -8003,34 +8004,153 @@
             }
             ctx.restore();
           }
-        } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'flanker' || w.trailStyle === 'breacher') {
-          // Hand-inked 1984 OVA MLRS / Flanker Dogleg / Heavy Breacher Rocket Pod
+        } else if (w.trailStyle === 'flanker') {
+          // Dedicated 1984 Japanese OVA Flanker Dart: swept delta fins, cel-shaded metallic fuselage, gleaming gold seeker cone & optical nozzle star
+          const halfL = (w.projectileLength || 24) * 0.56;
+          const bodyW = 3.2;
+
+          if (p.ignited) {
+            // Soft radial nozzle bloom (replaces harsh flat circle!)
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const nGrad = ctx.createRadialGradient(-halfL - 2, 0, 0.8, -halfL - 2, 0, bodyW * 3.8);
+            nGrad.addColorStop(0, 'rgba(255, 252, 224, 0.88)');
+            nGrad.addColorStop(0.35, 'rgba(250, 204, 21, 0.52)');
+            nGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = nGrad;
+            ctx.beginPath();
+            ctx.arc(-halfL - 2, 0, bodyW * 3.8, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+
+            this._drawOVAThrusterPlume(
+              ctx,
+              -halfL,
+              0,
+              19 + Math.random() * 6,
+              3.2,
+              '#fbbf24'
+            );
+          }
+
+          // Swept dark-slate rear delta stabilizer fins + tiny forward steering canards
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.25;
+          // Rear fins
+          ctx.beginPath();
+          ctx.moveTo(-halfL * 0.15, -bodyW * 0.72);
+          ctx.lineTo(-halfL - 1.5, -bodyW * 2.15);
+          ctx.lineTo(-halfL - 3.0, -bodyW * 1.9);
+          ctx.lineTo(-halfL, -bodyW * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-halfL * 0.15, bodyW * 0.72);
+          ctx.lineTo(-halfL - 1.5, bodyW * 2.15);
+          ctx.lineTo(-halfL - 3.0, bodyW * 1.9);
+          ctx.lineTo(-halfL, bodyW * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Forward micro-canards (pincer guidance vanes)
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.36, -bodyW * 0.8);
+          ctx.lineTo(halfL * 0.12, -bodyW * 1.48);
+          ctx.lineTo(halfL * 0.02, -bodyW * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.36, bodyW * 0.8);
+          ctx.lineTo(halfL * 0.12, bodyW * 1.48);
+          ctx.lineTo(halfL * 0.02, bodyW * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Two-tone cel-shaded metallic pearl fuselage
+          ctx.fillStyle = '#f1f5f9';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.5, 0);
+          ctx.lineTo(halfL * 0.42, -bodyW);
+          ctx.lineTo(-halfL, -bodyW * 0.82);
+          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.closePath();
+          ctx.fill();
+
+          // Lower cel-shadow half of fuselage
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.0, 0);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(-halfL, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Gleaming amber-gold seeker warhead cone + crisp dark collar band
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.5, 0);
+          ctx.lineTo(halfL * 0.38, -bodyW);
+          ctx.lineTo(halfL * 0.38, bodyW);
+          ctx.closePath();
+          ctx.fill();
+
+          // Sunlit gold-white upper warhead facet
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.2, 0);
+          ctx.lineTo(halfL * 0.40, -bodyW * 0.92);
+          ctx.lineTo(halfL * 0.40, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Inked outer silhouette + armored warhead collar stripe
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.5, 0);
+          ctx.lineTo(halfL * 0.42, -bodyW);
+          ctx.lineTo(-halfL, -bodyW * 0.82);
+          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(halfL * 0.24, -bodyW * 0.92, 2.2, bodyW * 1.84);
+
+          // Crisp 4-point anime optical glint at ignited nozzle
+          if (p.ignited) {
+            this._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.55, '#fde047', 0.92);
+          }
+        } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'breacher') {
+          // Hand-inked 1984 OVA MLRS / Heavy Breacher Rocket Pod
           const isBreach = w.trailStyle === 'breacher';
-          const isFlank = w.trailStyle === 'flanker';
-          const halfL = w.projectileLength * (isBreach ? 0.62 : isFlank ? 0.60 : 0.54);
-          const bodyW = isBreach ? 4.4 : isFlank ? 4.8 : 3.1;
+          const halfL = w.projectileLength * (isBreach ? 0.62 : 0.54);
+          const bodyW = isBreach ? 4.4 : 3.1;
 
           if (p.ignited) {
             this._drawOVAThrusterPlume(
               ctx,
               -halfL,
               0,
-              (isFlank ? 24 : isBreach ? 18 : 14) + Math.random() * (isFlank ? 8 : 5),
-              isFlank ? 4.4 : isBreach ? 3.4 : 2.6,
-              isFlank ? '#facc15' : '#ff7a33'
+              (isBreach ? 18 : 14) + Math.random() * 5,
+              isBreach ? 3.4 : 2.6,
+              '#ff7a33'
             );
           }
-          if (isFlank) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
-            ctx.beginPath();
-            ctx.arc(0, 0, bodyW * 2.1, 0, HB.Math.TWO_PI);
-            ctx.fill();
-            ctx.restore();
-          }
 
-          ctx.fillStyle = isBreach ? '#78350f' : isFlank ? '#fef3c7' : '#e2e9f2';
+          ctx.fillStyle = isBreach ? '#78350f' : '#e2e9f2';
           ctx.strokeStyle = '#090d16';
           ctx.lineWidth = isBreach ? 1.6 : 1.3;
           ctx.beginPath();

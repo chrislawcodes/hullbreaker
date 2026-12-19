@@ -329,7 +329,7 @@
         const ts = this.weapon.trailStyle;
         const maxPoints =
           ts === 'flanker'
-            ? 26
+            ? 38
             : ts === 'swarm'
               ? 22
             : ts === 'rail'
@@ -445,9 +445,40 @@
               alpha: 0.38
             });
           } else {
-            const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.5);
-            const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.5);
-            if (ts === 'swarm' || ts === 'flanker' || ts === 'macross') {
+            const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.52);
+            const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.52);
+            if (ts === 'flanker') {
+              const pSc = typeof HB.getWeaponVisualScale === 'function' ? Math.min(1.6, HB.getWeaponVisualScale(this.owner, this.weapon)) : 1.0;
+              // Soft, overlapping wispy smoke (no high-contrast beaded circles) + crisp gold thruster embers
+              effects.spawnParticle({
+                x: tailX + HB.Math.randRange(-2.5, 2.5),
+                y: tailY + HB.Math.randRange(-2.5, 2.5),
+                vx: -Math.cos(this.angle) * 20 + HB.Math.randRange(-18, 18),
+                vy: -Math.sin(this.angle) * 20 + HB.Math.randRange(-18, 18),
+                drag: 2.2,
+                size: HB.Math.randRange(2.2, 3.6) * pSc,
+                endSize: HB.Math.randRange(8.0, 12.5) * pSc,
+                life: HB.Math.randRange(0.24, 0.42),
+                color: '#cbd5e1',
+                alpha: this.ignited ? 0.24 : 0.18
+              });
+              if (this.ignited && Math.random() < 0.65) {
+                effects.spawnParticle({
+                  x: tailX,
+                  y: tailY,
+                  vx: -Math.cos(this.angle) * HB.Math.randRange(65, 130) + HB.Math.randRange(-20, 20),
+                  vy: -Math.sin(this.angle) * HB.Math.randRange(65, 130) + HB.Math.randRange(-20, 20),
+                  drag: 3.6,
+                  size: HB.Math.randRange(1.4, 2.4) * pSc,
+                  endSize: 0.25,
+                  life: HB.Math.randRange(0.10, 0.20),
+                  color: Math.random() < 0.45 ? '#fffbeb' : '#fbbf24',
+                  alpha: 0.92,
+                  shape: 'spark',
+                  additive: true
+                });
+              }
+            } else if (ts === 'swarm' || ts === 'macross') {
               effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
             } else if (ts === 'torpedo' && typeof effects.spawnTorpedoTrail === 'function') {
               effects.spawnTorpedoTrail(tailX, tailY, this.angle + Math.PI, this.ignited);

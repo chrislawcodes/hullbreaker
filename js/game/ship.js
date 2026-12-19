@@ -2251,17 +2251,19 @@
       }
 
       // Flanker Missiles: crisp symmetric twin-wing pincer alternation (5 left, 5 right)
-      // with layered outward sweep angles & durations so missiles form sweeping multi-arc golden wings!
+      // with layered outward sweep angles, durations & lateral cell spacing so the 10-missile fan looks razor-sharp!
       const doglegSign = idx % 2 === 0 ? -1 : 1;
       let doglegAngleOverride;
       let doglegDurationOverride;
+      let spawnLatOffset = 0;
       if (weaponDef.doglegDuration > 0 && (weaponDef.burstCount || 1) >= 4) {
         const pairCount = Math.max(1, Math.ceil((weaponDef.burstCount || 10) / 2) - 1);
         const pairFrac = Math.min(1, Math.floor(idx / 2) / pairCount); // 0..1 inner -> outer wing
-        const baseAng = weaponDef.doglegAngleRad || 1.04;
-        const baseDur = weaponDef.doglegDuration || 0.58;
-        doglegAngleOverride = baseAng * (0.74 + pairFrac * 0.52);
-        doglegDurationOverride = baseDur * (0.80 + pairFrac * 0.44);
+        const baseAng = weaponDef.doglegAngleRad || 0.86;
+        const baseDur = weaponDef.doglegDuration || 0.44;
+        doglegAngleOverride = baseAng * (0.72 + pairFrac * 0.48);
+        doglegDurationOverride = baseDur * (0.78 + pairFrac * 0.40);
+        spawnLatOffset = doglegSign * (7 + pairFrac * 11);
       }
 
       let homingTarget = weaponDef.homingTurnRate > 0 ? targetShip : null;
@@ -2288,13 +2290,15 @@
             })
           : weaponDef;
 
+      const latPerpX = -Math.sin(finalFireAngle) * spawnLatOffset;
+      const latPerpY = Math.cos(finalFireAngle) * spawnLatOffset;
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
         weapon: projWeapon,
         target: homingTarget,
-        x: worldPos.x,
-        y: worldPos.y,
+        x: worldPos.x + latPerpX,
+        y: worldPos.y + latPerpY,
         angle: finalFireAngle,
         maxRangeOverride,
         doglegSign,
