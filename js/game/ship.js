@@ -2363,6 +2363,8 @@
       this._kickSlotRecoil(slot, weaponDef, fireAngle, camera);
 
       if (effects) {
+        const visScale =
+          typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(this, weaponDef) : 1.0;
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
           !weaponDef.isMacrossSwarm &&
@@ -2375,6 +2377,9 @@
             weaponDef.id === 'photon_torpedo' ||
             weaponDef.id === 'rocket_salvo' ||
             weaponDef.id === 'plasma_mortar' ||
+            weaponDef.id === 'plasma_bolt' ||
+            weaponDef.id === 'plasma_jet' ||
+            weaponDef.id === 'plasma_battery' ||
             weaponDef.id === 'mlrs_barrage' ||
             weaponDef.id === 'flanker_missiles' ||
             weaponDef.id === 'shield_disruptor' ||
@@ -2388,7 +2393,8 @@
             fireAngle,
             weaponDef,
             this.body.vx,
-            this.body.vy
+            this.body.vy,
+            visScale
           );
         } else if (weaponDef.category === 'rotary' && typeof effects.spawnRotaryMuzzle === 'function') {
           effects.spawnRotaryMuzzle(
@@ -2419,7 +2425,7 @@
             worldPos.y,
             fireAngle,
             weaponDef.color,
-            weaponDef.muzzleFlashSize,
+            (weaponDef.muzzleFlashSize || 10) * Math.min(visScale, 2.2),
             { isPD, steady: slot.controlGroup === 'steady', heavy: isHeavyTier && !isPD }
           );
         }
@@ -5016,6 +5022,32 @@
       }
     }
   }
+
+  /**
+   * Hull-proportional visual scale for Medium warship weapons so Frigate/Destroyer/Cruiser shots
+   * match their scaled-up turrets & silhouettes without inflating collision hitboxes against Fighters.
+   */
+  HB.getWeaponVisualScale = function getWeaponVisualScale(ship, weaponDef) {
+    if (!weaponDef || weaponDef.mountSize === 'small' || weaponDef.mountSize === 'large') {
+      return 1.0;
+    }
+    const r =
+      (ship && ship.def && ship.def.radius) ||
+      (ship && ship.body && ship.body.radius) ||
+      90;
+    let sc = 1.0;
+    if (r <= 50) sc = 1.0; // Bomber (r=35)
+    else if (r <= 130) sc = 1.45; // Corvette (r=92)
+    else if (r <= 250) sc = 2.45; // Frigate (r=212)
+    else if (r <= 400) sc = 2.75; // Destroyer (r=320)
+    else sc = 2.6; // Cruiser MMB Secondary Bank (r=590)
+
+    // Keep MMB Secondary Bank rapid-fire weapons punchy (~2.0x on Frigate) yet visibly one caliber below LMB/RMB main cannons
+    if (weaponDef.isSecondaryBank && sc > 1.0) {
+      return 1.0 + (sc - 1.0) * 0.72;
+    }
+    return sc;
+  };
 
   HB.Ship = Ship;
 })(window);

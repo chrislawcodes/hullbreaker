@@ -7057,14 +7057,16 @@
         const p = projectiles[i];
         if (!p.alive) continue;
         const w = p.weapon;
+        const vs =
+          typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(p.owner, w) : 1.0;
 
         // 1. Contrails & tracer ribbons
         if (p.trail.length > 1) {
           ctx.save();
           if (w.trailStyle === 'swarm') {
             // Silky Macross/LoL tapered silver-white contrail ribbon (single smooth polygon fill)
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.55, 'rgba(232, 244, 255, 0.56)', 'rgba(200, 224, 248, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15, 'rgba(255, 224, 152, 0.72)', 'rgba(255, 178, 92, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.55 * vs, 'rgba(232, 244, 255, 0.56)', 'rgba(200, 224, 248, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * vs, 'rgba(255, 224, 152, 0.72)', 'rgba(255, 178, 92, 0)', true);
           } else if (w.trailStyle === 'rocket') {
             // Smooth tapered booster ribbon
             this._drawTaperedRibbon(
@@ -7072,50 +7074,52 @@
               p.trail,
               p.x,
               p.y,
-              p.ignited ? 2.2 : 1.2,
+              (p.ignited ? 2.2 : 1.2) * vs,
               p.ignited ? 'rgba(255, 168, 92, 0.54)' : 'rgba(180, 198, 218, 0.24)',
               p.ignited ? 'rgba(255, 120, 48, 0)' : 'rgba(155, 175, 198, 0)',
               Boolean(p.ignited)
             );
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1, 'rgba(255, 242, 200, 0.85)', 'rgba(255, 180, 96, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1 * vs, 'rgba(255, 242, 200, 0.85)', 'rgba(255, 180, 96, 0)', true);
             }
           } else if (w.trailStyle === 'torpedo') {
             // Bold tapered amber-white Siege Torpedo booster ribbon
+            const tSc = Math.min(vs, 1.85);
             this._drawTaperedRibbon(
               ctx,
               p.trail,
               p.x,
               p.y,
-              p.ignited ? 3.2 : 1.6,
+              (p.ignited ? 3.2 : 1.6) * tSc,
               p.ignited ? 'rgba(255, 148, 76, 0.56)' : 'rgba(190, 206, 222, 0.28)',
               p.ignited ? 'rgba(255, 100, 44, 0)' : 'rgba(165, 185, 204, 0)',
               Boolean(p.ignited)
             );
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5 * tSc, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
             }
           } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'breacher') {
             // Clean tapered silver-orange MLRS / Breacher barrage ribbon
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, w.trailStyle === 'breacher' ? 2.3 : 1.85, 'rgba(242, 232, 218, 0.50)', 'rgba(220, 210, 198, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, (w.trailStyle === 'breacher' ? 2.3 : 1.85) * vs, 'rgba(242, 232, 218, 0.50)', 'rgba(220, 210, 198, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, w.trailStyle === 'breacher' ? 1.5 : 1.1, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, (w.trailStyle === 'breacher' ? 1.5 : 1.1) * vs, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
             }
           } else if (w.trailStyle === 'flanker') {
             // Bold sweeping ivory-gold twin-wing pincer contrail ribbons (unmistakable at warship zoom!)
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.6, 'rgba(254, 249, 195, 0.76)', 'rgba(250, 204, 21, 0)', false);
+            const fSc = Math.min(vs, 1.85);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.6 * fSc, 'rgba(254, 249, 195, 0.76)', 'rgba(250, 204, 21, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.7, 'rgba(250, 204, 21, 0.96)', 'rgba(234, 179, 8, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.4, 'rgba(255, 255, 240, 0.96)', 'rgba(250, 204, 21, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.7 * fSc, 'rgba(250, 204, 21, 0.96)', 'rgba(234, 179, 8, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.4 * fSc, 'rgba(255, 255, 240, 0.96)', 'rgba(250, 204, 21, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_jet') {
             // Superheated emerald-teal Plasma Torch wake
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8 * vs, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
           } else if (w.trailStyle === 'shield_disruptor') {
             // Electric resonant cyan-white phase pulse wake
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
           } else if (w.trailStyle === 'macross') {
             // Classic 1984 Macross Itano Circus curling ivory-white smoke ribbons + incandescent orange core!
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 7.8, 'rgba(246, 248, 255, 0.82)', 'rgba(210, 224, 246, 0)', false);
@@ -7139,38 +7143,38 @@
             this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 9.5, 'rgba(255, 238, 178, 0.96)', 'rgba(255, 148, 72, 0)', true);
           } else if (w.trailStyle === 'rail') {
             // Hypervelocity electromagnetic silver-white & pale-blue Railgun / Heavy Railgun ionized wake
-            const hw = Math.max(4.8, (w.projectileRadius || 6) * 1.18);
+            const hw = Math.max(4.8, (w.projectileRadius || 6) * 1.18) * vs;
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(147, 197, 253, 0.82)', 'rgba(59, 130, 246, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-9), p.x, p.y, hw * 0.46, 'rgba(248, 252, 255, 0.98)', 'rgba(186, 230, 253, 0)', true);
           } else if (w.trailStyle === 'twin_cannon') {
             // Heavy naval artillery golden-amber tracer ribbon
-            const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15);
+            const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15) * vs;
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', 'rgba(251, 191, 36, 0)', true);
           } else if (w.trailStyle === 'plasma_bolt') {
-            // Luminous emerald-teal Plasma Bolt streak ribbon
-            const hw = Math.max(4.2, (w.projectileRadius || 4) * 1.28);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.80)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
+            // Menacing luminous emerald-teal Plasma Bolt spear ribbon
+            const hw = Math.max(5.2, (w.projectileRadius || 5.8) * 1.45) * vs;
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.84)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
           } else if (w.trailStyle === 'rotary') {
             // Hot molten-orange Heavy Rotary tracer ribbon
-            const hw = Math.max(3.2, (w.projectileRadius || 3.5) * 1.05);
+            const hw = Math.max(3.2, (w.projectileRadius || 3.5) * 1.05) * vs;
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 130, 42, 0.72)', 'rgba(234, 88, 12, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.45, 'rgba(255, 242, 200, 0.90)', 'rgba(255, 130, 42, 0)', true);
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
             // Smooth glowing emerald-teal plasma wake ribbon
             const rgb = '43, 228, 200';
-            const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78));
+            const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78)) * vs;
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
           } else if (w.trailStyle === 'plasma' && !w.isIon) {
             // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
-            const hw = w.mountSize === 'small' ? 2.0 : 3.8;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.45, 'rgba(236, 255, 251, 0.92)', 'rgba(43, 228, 200, 0)', true);
+            const hw = (w.mountSize === 'small' ? 2.0 : 4.6) * vs;
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.78)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
           } else {
             ctx.strokeStyle = w.glowColor;
-            ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25);
+            ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25) * vs;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(p.trail[0].x, p.trail[0].y);
@@ -7183,10 +7187,14 @@
           ctx.restore();
         }
 
-        // 2. Projectile body silhouettes
+        // 2. Projectile body silhouettes (scaled proportionally for Medium warship calibers!)
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.angle);
+        if (vs > 1.01 && w.trailStyle !== 'mine') {
+          const bodySc = w.trailStyle === 'torpedo' ? Math.min(vs, 1.85) : vs;
+          ctx.scale(bodySc, bodySc);
+        }
 
         if (w.trailStyle === 'rail') {
           // Hypervelocity Electromagnetic Silver-Blue Railgun / Heavy Railgun Lance + crisp double Mach shock-cones
@@ -7503,6 +7511,12 @@
             ctx.setLineDash([]);
           }
           ctx.restore();
+
+          // Scale physical mine casing cleanly for warships while keeping the dashed gameplay trigger ring exact
+          if (vs > 1.01) {
+            const mSc = Math.min(vs, 1.75);
+            ctx.scale(mSc, mSc);
+          }
 
           // 8 protruding hand-inked proximity spikes
           const rBody = w.projectileRadius || 7.5;
@@ -8172,28 +8186,38 @@
           ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'plasma_bolt') {
-          // Glossy 1984 OVA emerald-teal Plasma Bolt teardrop + leading 4-point mint glint
-          const halfL = w.projectileLength * 0.62;
-          const r = w.projectileRadius * 1.15;
+          // Menacing 1984 OVA superheated emerald-teal Plasma Bolt spear + crisp 4-point mint glint
+          const halfL = w.projectileLength * 0.72;
+          const r = w.projectileRadius * 1.32;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const bg = ctx.createRadialGradient(halfL * 0.15, 0, 1, 0, 0, halfL * 1.2);
+          const bg = ctx.createRadialGradient(halfL * 0.20, 0, 1, 0, 0, halfL * 1.32);
           bg.addColorStop(0, '#ffffff');
-          bg.addColorStop(0.42, '#2be4c8');
+          bg.addColorStop(0.36, '#5eead4');
+          bg.addColorStop(0.68, 'rgba(43, 228, 200, 0.72)');
           bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.25, r * 1.72, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * 1.35, r * 1.88, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          this._drawOVAOpticalGlint(ctx, halfL * 0.44, 0, halfL * 0.72, r * 0.32, '#5eead4', '#ffffff', 0);
+          this._drawOVAOpticalGlint(ctx, halfL * 0.48, 0, halfL * 0.92, r * 0.38, '#5eead4', '#ffffff', 0);
           ctx.restore();
+
+          // Emerald containment sheath + blazing white-mint plasma teardrop core
+          ctx.fillStyle = '#2be4c8';
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.94, 0);
+          ctx.quadraticCurveTo(halfL * 0.24, r * 0.84, -halfL * 0.84, 0);
+          ctx.quadraticCurveTo(halfL * 0.24, -r * 0.84, halfL * 0.94, 0);
+          ctx.closePath();
+          ctx.fill();
 
           ctx.fillStyle = '#ecfffb';
           ctx.beginPath();
-          ctx.moveTo(halfL * 0.86, 0);
-          ctx.quadraticCurveTo(halfL * 0.22, r * 0.62, -halfL * 0.76, 0);
-          ctx.quadraticCurveTo(halfL * 0.22, -r * 0.62, halfL * 0.86, 0);
+          ctx.moveTo(halfL * 0.82, 0);
+          ctx.quadraticCurveTo(halfL * 0.20, r * 0.52, -halfL * 0.66, 0);
+          ctx.quadraticCurveTo(halfL * 0.20, -r * 0.52, halfL * 0.82, 0);
           ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'rotary') {
@@ -8422,9 +8446,11 @@
 
           const b = slot.beamData;
           const w = slot.def;
+          const vs =
+            typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(ship, w) : 1.0;
           const ramp = HB.Math.clamp(b.ramp !== undefined ? b.ramp : slot.beamRamp || 0, 0, 1);
           const rampScale = 1.0 + ramp * 0.95;
-          const baseW = (w.beamWidth || 3.4) * pulse * rampScale;
+          const baseW = (w.beamWidth || 3.4) * pulse * rampScale * vs;
           const sheathColor = w.color || '#5ce1ff';
           const hotGlow =
             ramp > 0.55
@@ -8464,22 +8490,23 @@
 
           // Focusing aperture glow + crisp 1984 OVA 4-point optical lens star
           const nowSpin = performance.now() * 0.0024;
+          const apSc = Math.min(vs, 2.2);
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = sheathColor;
           ctx.beginPath();
-          ctx.arc(b.startX, b.startY, (5.5 + ramp * 3.5) * pulse, 0, HB.Math.TWO_PI);
+          ctx.arc(b.startX, b.startY, (5.5 + ramp * 3.5) * pulse * apSc, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(b.startX, b.startY, (2.8 + ramp * 1.8) * pulse, 0, HB.Math.TWO_PI);
+          ctx.arc(b.startX, b.startY, (2.8 + ramp * 1.8) * pulse * apSc, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.globalAlpha = 0.78 + ramp * 0.20;
           this._drawOVAOpticalGlint(
             ctx,
             b.startX,
             b.startY,
-            (10.5 + ramp * 8.5) * pulse,
-            (1.9 + ramp * 1.2) * pulse,
+            (10.5 + ramp * 8.5) * pulse * apSc,
+            (1.9 + ramp * 1.2) * pulse * apSc,
             sheathColor,
             '#ffffff',
             nowSpin
@@ -8487,7 +8514,7 @@
 
           // Sizzling impact flare + sharp anime contact star at exact beam termination point
           if (b.hitType === 'shield' || b.hitType === 'ship') {
-            const flareR = (b.hitType === 'shield' ? 13 : 11) * (1 + ramp * 0.65) * pulse;
+            const flareR = (b.hitType === 'shield' ? 13 : 11) * (1 + ramp * 0.65) * pulse * apSc;
             const flareCol = b.hitType === 'shield' ? '#7be0ff' : sheathColor;
             ctx.globalAlpha = 0.45 + ramp * 0.25;
             ctx.fillStyle = flareCol;
@@ -8516,7 +8543,7 @@
             ctx.globalAlpha = 0.55;
             ctx.fillStyle = sheathColor;
             ctx.beginPath();
-            ctx.arc(b.endX, b.endY, 3.2 * pulse, 0, HB.Math.TWO_PI);
+            ctx.arc(b.endX, b.endY, 3.2 * pulse * apSc, 0, HB.Math.TWO_PI);
             ctx.fill();
           }
 

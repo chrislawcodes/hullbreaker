@@ -297,7 +297,7 @@
     }
 
     /** Bespoke high-impact muzzle signatures for Heavy LMB & Tactical RMB weapons */
-    spawnHeavyMuzzle(x, y, angle, weaponDef, shipVx, shipVy) {
+    spawnHeavyMuzzle(x, y, angle, weaponDef, shipVx, shipVy, visualScale) {
       const id = (weaponDef && weaponDef.id) || '';
       const svx = shipVx || 0;
       const svy = shipVy || 0;
@@ -306,7 +306,8 @@
       const px = -dy;
       const py = dx;
       const isLarge = Boolean(weaponDef && weaponDef.mountSize === 'large');
-      const sc = isLarge ? 2.6 : 1.35;
+      const vMult = HB.Math.clamp(visualScale || 1.0, 1.0, 1.85);
+      const sc = isLarge ? 2.6 : 1.25 * vMult;
 
       if (id === 'railgun' || id === 'mass_driver') {
         // Electromagnetic silver-white & ice-blue Railgun shock rings + ionized accelerator sparks
@@ -428,25 +429,35 @@
         return;
       }
 
-      if (id === 'plasma_torpedo' || id === 'hellbore' || id === 'shield_disruptor') {
-        // Colossal capital plasma/hellbore ignition bloom + twin expanding energy launch rings
-        const pCol = (weaponDef && weaponDef.color) || '#34f5c5';
-        const pCore = id === 'hellbore' ? '#fff7d6' : id === 'plasma_torpedo' ? '#ecfdf5' : '#ecfeff';
-        this.spawnLightFlash(x, y, 140 * sc, pCol, 0.22, 0.86);
-        this.spawnRing(x + dx * 8, y + dy * 8, 8 * sc, 48 * sc, pCol, 0.28, 4.2 * Math.min(2.2, sc));
-        this.spawnRing(x + dx * 12, y + dy * 12, 4 * sc, 28 * sc, pCore, 0.18, 3.0 * Math.min(2.2, sc));
-        for (let i = 0; i < 14; i++) {
-          const a = angle + HB.Math.randRange(-0.75, 0.75);
-          const spd = HB.Math.randRange(140, 380) * Math.min(1.8, sc);
+      if (
+        id === 'plasma_torpedo' ||
+        id === 'hellbore' ||
+        id === 'shield_disruptor' ||
+        id === 'plasma_bolt' ||
+        id === 'plasma_jet' ||
+        id === 'plasma_battery'
+      ) {
+        // High-impact emerald-teal / aqua plasma muzzle bloom + expanding energy launch rings
+        const isLightPlasma = id === 'plasma_battery' || id === 'plasma_jet';
+        const pSc = isLightPlasma ? sc * 0.72 : sc;
+        const pCol = (weaponDef && weaponDef.color) || '#2be4c8';
+        const pCore = id === 'hellbore' ? '#fff7d6' : id === 'shield_disruptor' ? '#ecfeff' : '#ecfffb';
+        this.spawnLightFlash(x, y, 128 * pSc, pCol, isLightPlasma ? 0.14 : 0.20, isLightPlasma ? 0.68 : 0.84);
+        this.spawnRing(x + dx * 8, y + dy * 8, 6 * pSc, 42 * pSc, pCol, isLightPlasma ? 0.18 : 0.25, 3.6 * Math.min(2.2, pSc));
+        this.spawnRing(x + dx * 12, y + dy * 12, 3 * pSc, 24 * pSc, pCore, 0.16, 2.6 * Math.min(2.2, pSc));
+        const sparkCnt = isLightPlasma ? 8 : 12;
+        for (let i = 0; i < sparkCnt; i++) {
+          const a = angle + HB.Math.randRange(-0.68, 0.68);
+          const spd = HB.Math.randRange(140, 360) * Math.min(1.8, pSc);
           this.spawnParticle({
             x,
             y,
             vx: svx * 0.28 + Math.cos(a) * spd,
             vy: svy * 0.28 + Math.sin(a) * spd,
-            drag: 4.0,
-            size: HB.Math.randRange(4.0, 8.2) * Math.min(2.0, sc),
+            drag: 4.2,
+            size: HB.Math.randRange(3.6, 7.6) * Math.min(2.0, pSc),
             endSize: 0.8,
-            life: HB.Math.randRange(0.16, 0.34),
+            life: HB.Math.randRange(0.14, 0.30),
             color: i % 3 === 0 ? pCore : pCol,
             alpha: 0.96,
             shape: 'spark',

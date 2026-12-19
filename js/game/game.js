@@ -9254,6 +9254,8 @@
 
           // 4. Visual flash lance trail + radial lens bursts + tachyon crack SFX
           if (typeof this.effects.spawnFlashLance === 'function') {
+            const lanceVisScale =
+              typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(ship, w) : 1.0;
             this.effects.spawnFlashLance(
               origin.x,
               origin.y,
@@ -9262,7 +9264,7 @@
               w.color,
               w.coreColor,
               w.lanceTrailDuration || 0.28,
-              w.beamWidth || 9.0,
+              (w.beamWidth || 9.0) * lanceVisScale,
               hitType
             );
           }
@@ -9321,10 +9323,18 @@
           const boltLife = w.arcDuration || 0.16;
           const chainsToShips = Boolean(w.chainsToShips);
           const isHeavy = w.mountSize === 'medium';
-          const primaryBoltWidth = isHeavy ? 4.4 : 3.0;
-          const chainBoltWidth = isHeavy ? 3.5 : 2.1;
+          const arcVisScale =
+            typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(ship, w) : 1.0;
+          const primaryBoltWidth = (isHeavy ? 4.4 : 3.0) * Math.min(arcVisScale, 2.2);
+          const chainBoltWidth = (isHeavy ? 3.5 : 2.1) * Math.min(arcVisScale, 2.2);
 
-          this.effects.spawnMuzzleFlash(origin.x, origin.y, aimAngle, w.color, w.muzzleFlashSize);
+          this.effects.spawnMuzzleFlash(
+            origin.x,
+            origin.y,
+            aimAngle,
+            w.color,
+            (w.muzzleFlashSize || 12) * Math.min(arcVisScale, 2.2)
+          );
 
           const hasLOS = (x1, y1, x2, y2) =>
             !(
