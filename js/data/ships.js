@@ -1281,7 +1281,7 @@
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
           turnRate: 2.3,
-          defaultWeapon: 'flak_cannon',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
         {
@@ -1311,7 +1311,7 @@
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['flak_cannon', 'ballistic_stream', 'plasma_cannon'],
+      weaponLoadout: ['heavy_rotary', 'ballistic_stream', 'plasma_cannon'],
       subParts: []
     },
 
@@ -1367,7 +1367,7 @@
           arcCenter: -Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: 1.9,
-          defaultWeapon: 'flak_cannon',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
         {
@@ -1410,7 +1410,7 @@
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['flak_cannon', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
+      weaponLoadout: ['heavy_rotary', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
       subParts: []
     },
 
@@ -1467,7 +1467,7 @@
           arcCenter: -Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: 2.3,
-          defaultWeapon: 'flak_cannon',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
         {
@@ -1537,7 +1537,7 @@
         }
       ],
       weaponLoadout: [
-        'flak_cannon',
+        'heavy_rotary',
         'repulsor_cone',
         'particle_lance',
         'plasma_mortar',
@@ -1606,11 +1606,11 @@
       id: 'shield_breaker',
       label: 'AIRBURST STRIKER',
       role: 'Area Siege',
-      summary: 'Plasma Cannon (LMB) · Airburst Howitzer (RMB) · Flak Curtain Tail (MMB)',
+      summary: 'Plasma Cannon (LMB) · Airburst Howitzer (RMB) · Cutting Laser Tail (MMB)',
       mounts: {
         nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
         strike_bay: { weaponId: 'airburst_howitzer', group: 'secondary' },
-        tail_gunner: { weaponId: 'flak_cannon', group: 'secondary_bank' }
+        tail_gunner: { weaponId: 'channeled_laser', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
     },
@@ -1659,7 +1659,7 @@
       id: 'gravity_brawler',
       label: 'BREACH BRAWLER',
       role: 'Brawler',
-      summary: 'Twin Cannon (LMB) · Breacher Pod (RMB) · Heavy Rotary Bank (MMB)',
+      summary: 'Twin Cannon (LMB) · Breacher Pod (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'twin_cannon', group: 'primary' },
         bow_stbd: { weaponId: 'breacher_pod', group: 'secondary' },
@@ -1671,13 +1671,13 @@
     storm_mortar: {
       id: 'storm_mortar',
       label: 'AIRBURST PICKET',
-      role: 'Zone Flak',
-      summary: 'Airburst Howitzer (LMB) · Flechette Cannon (RMB) · Flak Curtain Bank (MMB)',
+      role: 'Anti-Strike',
+      summary: 'Airburst Howitzer (LMB) · Flechette Cannon (RMB) · Interceptor Pods (MMB)',
       mounts: {
         bow_port: { weaponId: 'airburst_howitzer', group: 'primary' },
         bow_stbd: { weaponId: 'flechette_cannon', group: 'secondary' },
-        wing_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
+        wing_port: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
+        wing_stbd: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
     },
@@ -1698,12 +1698,12 @@
       id: 'lance_rotary',
       label: 'CORSAIR SALVO',
       role: 'Mine Trap',
-      summary: 'Rocket Salvo (LMB 6x) · Mine Launcher (RMB) · Flak Curtain Bank (MMB)',
+      summary: 'Rocket Salvo (LMB 6x) · Mine Launcher (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'rocket_salvo', group: 'primary' },
         bow_stbd: { weaponId: 'mine_launcher', group: 'secondary' },
-        wing_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
+        wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+        wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
@@ -1737,7 +1737,7 @@
       id: 'beam_repulsor',
       label: 'CLOAK SKIRMISHER',
       role: 'Stealth Burn',
-      summary: 'Plasma Jet (LMB Scorch) · Cloak Field (RMB) · Heavy Rotary Bank (MMB)',
+      summary: 'Plasma Jet (LMB Scorch) · Cloak Field (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_jet', group: 'primary' },
         bow_stbd: { weaponId: 'cloak_field', group: 'secondary' },
@@ -1748,7 +1748,7 @@
     }
   };
 
-  /** Ready-to-fly 6x Frigate Blueprint Presets (LMB = Independent Port/Stbd Broadsides · RMB = Tactical Bay · STEADY = Fore Auto-Turret · AUTO = 5x PD) */
+  /** Ready-to-fly Frigate Blueprint Presets (LMB = Independent Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2x Linked Secondary Bank) */
   const FRIGATE_PRESETS = {
     broadside_brawler: {
       id: 'broadside_brawler',
@@ -1768,7 +1768,7 @@
       id: 'lance_escort',
       label: 'BREACH IRONCLAD',
       role: 'Brawler',
-      summary: 'Twin Cannons (LMB) · Breacher Pod (RMB) · Heavy Rotary Bank (MMB)',
+      summary: 'Twin Cannons (LMB) · Breacher Pod (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1796,7 +1796,7 @@
       id: 'siege_artillery',
       label: 'THERMITE SIEGE',
       role: 'Burn Siege',
-      summary: 'Thermite Torpedoes (LMB) · 8x MLRS Wave (RMB) · Heavy Rotary Bank (MMB)',
+      summary: 'Thermite Torpedoes (LMB) · 8x MLRS Wave (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1810,10 +1810,10 @@
       id: 'rocket_salvo_line',
       label: 'SALVO CORSAIR',
       role: 'Anti-Swarm',
-      summary: 'Rocket Salvos (LMB) · Flechette Cannon (RMB) · Flak Curtain Bank (MMB)',
+      summary: 'Rocket Salvos (LMB) · Flechette Cannon (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
-        dorsal_fore: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'flechette_cannon', group: 'secondary' },
         broad_port: { weaponId: 'rocket_salvo', group: 'primary' },
         broad_stbd: { weaponId: 'rocket_salvo', group: 'primary' }
@@ -1986,16 +1986,16 @@
       id: 'macross_carrier',
       label: 'MACROSS BARRAGE',
       role: '32-VLS Missile Battleship',
-      summary: '4x Heavy Lances (LMB) · 32x Macross VLS Swarm (RMB) · 6x Flak Wall Bank (MMB)',
-      mounts: buildCruiserPresetMounts('heavy_lance', 'macross_swarm', 'flak_cannon'),
+      summary: '4x Heavy Lances (LMB) · 32x Macross VLS Swarm (RMB) · 6x Interceptor Pods (MMB)',
+      mounts: buildCruiserPresetMounts('heavy_lance', 'macross_swarm', 'interceptor_pods'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     siege_mortar: {
       id: 'siege_mortar',
       label: 'SIEGE MORTAR',
       role: 'Tractor Bombard',
-      summary: '4x Plasma Mortars (LMB) · Tractor Beam (RMB) · 6x Flak Wall Bank (MMB)',
-      mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'flak_cannon'),
+      summary: '4x Plasma Mortars (LMB) · Tractor Beam (RMB) · 6x Heavy Rotary CIWS (MMB)',
+      mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
     },
     ion_sovereign: {

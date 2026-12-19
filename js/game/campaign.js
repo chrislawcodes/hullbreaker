@@ -143,8 +143,8 @@
         mountConfigs: {
           bow_port: { weaponId: 'twin_cannon', group: 'primary' },
           bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
-          wing_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
-          wing_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
+          wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+          wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
         },
         subsystems: {
           reactor: 'high_capacity',

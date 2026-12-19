@@ -2316,41 +2316,47 @@
       summary: 'Continuous electric-violet Ion beam. BLOCKED BY SHIELDS (auto-held if shield UP); cripples exposed turrets & engines.'
     },
 
-    // --- 5 UNIFIED SECONDARY CAPACITOR BANKS (MMB / SPACE on Frigates & Cruisers; also STEADY on Destroyers) ---
+    // --- 4 UNIFIED SECONDARY CAPACITOR BANKS (2x2 Matrix: Anti-Strike CIWS/PD vs Anti-Warship Support × Tap/Continuous) ---
     plasma_battery: {
       name: 'Plasma Battery', shortName: 'PLASMA BAT',
       weaponSystem: 'Plasma',
       isSecondaryBank: true,
-      pdConeDeg: 24,
+      preserveDamageMults: true,
+      traverseMult: 0.85,
+      pdConeDeg: 22,
       secCapMode: 'tap',
       secCapCost: 20,
       secCapCadence: 0.55,
       secCapTicks: 5,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 2, burstInterval: 0.08, cooldown: 0.85, damage: 22, projectileSpeed: 1080, range: 840,
-      shieldDamageMult: 1.30, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Plasma · 24° Fast · 20% Cap', navalRole: 'PLASMA BATTERY',
-      summary: 'Fast 24° twin plasma salvo (1080 u/s, 1.3× vs shields, 5 taps/bar). Longest standoff reach to strip shields and snipe bombers & missiles.'
+      burstCount: 2, burstInterval: 0.08, cooldown: 0.85, damage: 22, projectileSpeed: 960, range: 840,
+      shieldDamageMult: 1.40, hullDamageMult: 0.85, armorDamageMult: 1.0,
+      roleLabel: 'Anti-Shield · 1.4× Shd · 20% Cap', navalRole: 'PLASMA BATTERY',
+      summary: 'Long-range twin plasma salvo (840u, 1.4× shields / 0.85× hull, 5 taps/bar). Strips & pins warship shields; moderate turret slew.'
     },
     heavy_rotary: {
-      name: 'Heavy Rotary', shortName: 'ROTARY',
+      name: 'Heavy Rotary', shortName: 'ROTARY CIWS',
       weaponSystem: 'Ballistic',
       isSecondaryBank: true,
+      preserveDamageMults: true,
+      traverseMult: 1.80,
       pdConeDeg: 34,
       secCapMode: 'continuous',
       secCapDrainPerSec: 38,
       secCapTicks: 0,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 15.5, projectileSpeed: 1150, range: 700,
-      shieldDamageMult: 0.80, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Ballistic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
-      summary: 'Wide 34° high-velocity gatling hose (1150 u/s, ~2.6s burn). Shreds Fighters, Bombers & missile swarms; light slugs glance off heavy armor.'
+      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13, projectileSpeed: 1450, range: 720,
+      shieldDamageMult: 0.60, hullDamageMult: 1.50, armorDamageMult: 1.0,
+      roleLabel: 'Anti-Fighter · 1.8× Slew · 1.5× Hull', navalRole: 'HEAVY ROTARY',
+      summary: 'Blistering 1450 u/s CIWS gatling with 1.8× turret slew (1.5× hull / 0.6× shields). Tracks & shreds Fighters, Bombers & missiles; tiny slugs glance off heavy armor.'
     },
     channeled_laser: {
       name: 'Cutting Laser', shortName: 'CUT LASER',
       weaponSystem: 'Laser',
       isSecondaryBank: true,
-      pdConeDeg: 16,
+      preserveDamageMults: true,
+      traverseMult: 0.70,
+      pdConeDeg: 14,
       secCapMode: 'continuous',
       secCapIgniteCost: 8,
       secCapDrainPerSec: 32,
@@ -2358,47 +2364,52 @@
       damageType: 'energy',
       color: '#5ce1ff', coreColor: '#ffffff', glowColor: 'rgba(92, 225, 255, 0.72)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.25, damagePerSec: 42, range: 700,
+      cooldown: 0.25, damagePerSec: 40, range: 700,
       beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 2.6, beamDecaySec: 2.0,
       beamRampMin: 0.70, beamRampMax: 1.70,
       beamArmorDMin: 16, beamArmorDMax: 56,
-      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Laser · 16° Surgical · 32%/s', navalRole: 'CUTTING LASER',
-      summary: 'Surgical 16° continuous laser (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
+      shieldDamageMult: 0.90, hullDamageMult: 1.15, armorDamageMult: 1.0,
+      roleLabel: 'Anti-Armor · 0.7× Slew · Ramp AP', navalRole: 'CUTTING LASER',
+      summary: 'Deliberate surgical beam (0.7× slew, ~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing (16→56) on big hulls.'
     },
     flak_cannon: {
       name: 'Flak Curtain', shortName: 'FLAK',
       weaponSystem: 'Ordnance',
       isSecondaryBank: true,
+      hiddenInPicker: true,
+      preserveDamageMults: true,
+      traverseMult: 1.35,
       pdConeDeg: 26,
       secCapMode: 'tap',
       secCapCost: 25,
-      secCapCadence: 0.72,
+      secCapCadence: 0.78,
       secCapTicks: 4,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       magSize: 4, reloadTime: 2.10, cooldown: 0.78, damage: 42, antiOrdnanceDamage: 64, splashRadius: 118, range: 740,
       projectileSpeed: 680, maxProjectileSpeed: 680,
-      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Ordnance · 26° Blast · 25% Cap', navalRole: 'FLAK CURTAIN',
-      summary: '26° timed airburst shell (120m blast, 4 bursts/bar). Physically catches dodging Fighters, Bombers & MLRS swarms in shrapnel.'
+      shieldDamageMult: 0.70, hullDamageMult: 1.35, armorDamageMult: 1.0,
+      roleLabel: 'Retired · Legacy Flak', navalRole: 'FLAK CURTAIN',
+      summary: 'Retired legacy airburst cannon (superseded by Heavy Rotary CIWS & Interceptor Pods).'
     },
     interceptor_pods: {
       name: 'Interceptor Pods', shortName: 'INTERCEPT',
       weaponSystem: 'Ordnance',
       isSecondaryBank: true,
+      preserveDamageMults: true,
       isInterceptor: true,
+      traverseMult: 1.40,
       pdConeDeg: 46,
       secCapMode: 'tap',
       secCapCost: 25,
       secCapCadence: 0.65,
       secCapTicks: 4,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 4, burstInterval: 0.045, cooldown: 0.65, damage: 16.5, antiOrdnanceDamage: 28,
-      projectileSpeed: 420, maxProjectileSpeed: 540, projectileAccel: 260, homingTurnRate: 4.4,
-      range: 680, splashRadius: 24,
-      shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Ordnance · 46° Lock · 25% Cap', navalRole: 'INTERCEPTOR PODS',
-      summary: 'Widest 46° homing counter-missiles (4 salvos/bar). Agile interceptors chase down Fighters, Bombers & Torpedoes; light hits glance off capital plate.'
+      burstCount: 4, burstInterval: 0.045, cooldown: 0.65, damage: 14, antiOrdnanceDamage: 32,
+      projectileSpeed: 460, maxProjectileSpeed: 580, projectileAccel: 280, homingTurnRate: 4.8,
+      range: 700, splashRadius: 24,
+      shieldDamageMult: 0.65, hullDamageMult: 1.35, armorDamageMult: 1.0,
+      roleLabel: 'Anti-Ordnance · 46° Lock · 1.35× Hull', navalRole: 'INTERCEPTOR PODS',
+      summary: 'Wide 46° homing counter-missiles (1.4× slew, 1.35× hull / 0.65× shields, 4 salvos/bar). Chases Bombers & Torpedoes; light warheads glance off capital steel.'
     },
 
     // --- LARGE (L) CAPITAL OVERRIDES (27pt Cruiser Scale) ---
@@ -2556,7 +2567,7 @@
         w.coreColor = '#ecfffb';
         w.glowColor = 'rgba(43, 228, 200, 0.72)';
       }
-      if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
+      if (!w.preserveDamageMults && !w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
         w.shieldDamageMult = 1.30;
         w.hullDamageMult = 1.0;
         w.armorDamageMult = 1.0;
@@ -2565,9 +2576,11 @@
       w.color = '#5ce1ff';
       w.coreColor = '#ffffff';
       w.glowColor = 'rgba(92, 225, 255, 0.78)';
-      w.shieldDamageMult = 1.0;
-      w.hullDamageMult = 1.0;
-      w.armorDamageMult = 1.0;
+      if (!w.preserveDamageMults) {
+        w.shieldDamageMult = 1.0;
+        w.hullDamageMult = 1.0;
+        w.armorDamageMult = 1.0;
+      }
     } else if (famId === 'ion') {
       w.color = '#a855f7';
       w.coreColor = '#f3e8ff';
@@ -2576,16 +2589,18 @@
       w.color = wId === 'mass_driver' ? '#dbeafe' : '#bae6fd';
       w.coreColor = '#ffffff';
       w.glowColor = 'rgba(147, 197, 253, 0.86)';
-      w.shieldDamageMult = 0.80;
-      w.hullDamageMult = 1.0;
-      w.armorDamageMult = 1.0;
+      if (!w.preserveDamageMults) {
+        w.shieldDamageMult = 0.80;
+        w.hullDamageMult = 1.0;
+        w.armorDamageMult = 1.0;
+      }
     } else if (famId === 'ballistic') {
-      if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
+      if (!w.preserveDamageMults && !w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
         w.shieldDamageMult = wId === 'twin_cannon' ? 0.85 : wId === 'ballistic_stream' || wId === 'shrapnel_cone' ? 0.75 : 0.80;
         w.hullDamageMult = 1.0;
         w.armorDamageMult = 1.0;
       }
-    } else if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
+    } else if (!w.preserveDamageMults && !w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
       w.shieldDamageMult = 1.0;
       w.hullDamageMult = 1.0;
       w.armorDamageMult = 1.0;
@@ -2595,11 +2610,10 @@
   });
 
   const SECONDARY_BANK_IDS = [
-    'channeled_laser',
-    'plasma_battery',
-    'flak_cannon',
     'heavy_rotary',
-    'interceptor_pods'
+    'interceptor_pods',
+    'plasma_battery',
+    'channeled_laser'
   ];
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Missiles, Torpedoes & Mines
@@ -2607,7 +2621,7 @@
     'ballistic_stream',
     'shrapnel_cone',
     'plasma_cannon',
-    'flak_cannon',
+    'heavy_rotary',
     'interceptor_pods'
   ]);
 

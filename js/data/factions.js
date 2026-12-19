@@ -93,7 +93,6 @@
           'siphon_tether',
           'plasma_battery',
           'channeled_laser',
-          'flak_cannon',
           'heavy_rotary',
           'interceptor_pods'
         ],
@@ -215,7 +214,6 @@
           'siphon_tether',
           'plasma_battery',
           'channeled_laser',
-          'flak_cannon',
           'heavy_rotary',
           'interceptor_pods'
         ],
@@ -338,7 +336,6 @@
           'mine_launcher',
           'flechette_cannon',
           'heavy_rotary',
-          'flak_cannon',
           'plasma_battery',
           'channeled_laser',
           'interceptor_pods'
@@ -350,7 +347,7 @@
         bomber_mk1: {
           nose_gun: { weapon: 'plasma_cannon', group: 'primary' },
           strike_bay: { weapon: 'siege_torpedo', group: 'secondary' },
-          tail_gunner: { weapon: 'flak_cannon', group: 'secondary_bank' }
+          tail_gunner: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'twin_cannon', group: 'primary' },
@@ -461,7 +458,6 @@
           'flechette_cannon',
           'plasma_battery',
           'heavy_rotary',
-          'flak_cannon',
           'channeled_laser',
           'interceptor_pods'
         ],
@@ -477,12 +473,12 @@
         corvette_mk1: {
           bow_port: { weapon: 'airburst_howitzer', group: 'primary' },
           bow_stbd: { weapon: 'mine_launcher', group: 'secondary' },
-          wing_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
-          wing_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' }
+          wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
+          wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'flak_cannon', group: 'secondary_bank' },
-          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          dorsal_fore: { weapon: 'interceptor_pods', group: 'secondary_bank' },
+          sec_aft: { weapon: 'interceptor_pods', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'mlrs_barrage', group: 'secondary' },
           broad_port: { weapon: 'rocket_salvo', group: 'primary' },
           broad_stbd: { weapon: 'rocket_salvo', group: 'primary' }
@@ -491,16 +487,16 @@
           prow_port: { weapon: 'siege_torpedo', group: 'primary' },
           prow_stbd: { weapon: 'siege_torpedo', group: 'primary' },
           dorsal_mid: { weapon: 'cloak_field', group: 'secondary' },
-          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' }
+          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'plasma_mortar', group: 'primary' },
           broad_stbd: { weapon: 'plasma_mortar', group: 'primary' },
           dorsal_mid: { weapon: 'hellbore', group: 'secondary' },
-          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' },
-          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' }
+          steady_port: { weapon: 'interceptor_pods', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'interceptor_pods', group: 'secondary_bank' },
+          sec_aft: { weapon: 'interceptor_pods', group: 'secondary_bank' }
         }
       }
     }

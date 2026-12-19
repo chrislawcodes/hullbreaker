@@ -4705,7 +4705,7 @@
         }
         const mPos = this.getMountWorldPos(sl);
         const desiredWorld = Math.atan2(aimY - mPos.y, aimX - mPos.x);
-        this._slewMountToward(sl, desiredWorld, dt);
+        sl._secDesiredWorld = desiredWorld;
 
         const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
         const relToCenter = HB.Math.angleDelta((sl.mount && sl.mount.arcCenter) || 0, desiredLocal);
@@ -4850,21 +4850,12 @@
           resolvedAimAngle += HB.Math.randRange(-afErr, afErr);
         }
 
-        // Helper to clamp/slew any firing secondary turret cleanly onto resolved aim angle
+        // Physically slew every MMB turret at mount.turnRate * weapon.traverseMult (fast for CIWS/PD, heavier for Plasma/Beam)
         const alignBankSlot = (sl, angleRad) => {
-          if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser' && !(lockedPt && lockedPt.kind === 'ordnance')) {
-            this._slewMountToward(sl, angleRad, dt);
-          } else {
-            const resolvedLocal = HB.Math.angleDelta(this.body.angle, angleRad);
-            const arcCenter = (sl.mount && sl.mount.arcCenter) || 0;
-            const halfArc = ((sl.mount && sl.mount.arcWidth) || Math.PI * 2) * 0.5;
-            const clampedRel = HB.Math.clamp(HB.Math.angleDelta(arcCenter, resolvedLocal), -halfArc, halfArc);
-            sl.localAimAngle = HB.Math.normalizeAngle(arcCenter + clampedRel);
-            sl.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
-          }
+          this._slewMountToward(sl, angleRad, dt);
         };
 
-        // Clamp resolved aim angle inside every active volley turret's legal firing arc
+        // Slew active volley turrets toward resolved aim, and non-volley online turrets toward cursor
         const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
         if (spinOverload > 0 && bankDef.fireMode === 'beam') {
           this._secSpinPhase = (this._secSpinPhase || 0) + dt * 11.5;
@@ -4888,6 +4879,14 @@
               // Slight fuse stagger across turrets creates a wide overlapping flak curtain!
               rSlot._flakAimDist = HB.Math.clamp(sharedFlakDist + (ri - 1) * 55, 95, effBankRange);
             }
+          }
+        }
+        for (let bi = 0; bi < bankSlots.length; bi++) {
+          const sl = bankSlots[bi];
+          if (sl.offline || (sl.ionFriedTimer || 0) > 0) continue;
+          if (volleySlots.indexOf(sl) !== -1) continue;
+          if (sl._secDesiredWorld !== undefined) {
+            this._slewMountToward(sl, sl._secDesiredWorld, dt);
           }
         }
 
@@ -5043,6 +5042,13 @@
           }
         }
       } else {
+        for (let bi = 0; bi < bankSlots.length; bi++) {
+          const sl = bankSlots[bi];
+          if (sl.offline || (sl.ionFriedTimer || 0) > 0) continue;
+          if (sl._secDesiredWorld !== undefined) {
+            this._slewMountToward(sl, sl._secDesiredWorld, dt);
+          }
+        }
         this._secRotarySpool = Math.max(0, (this._secRotarySpool || 0) - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));
         shutDownOtherSlots(null);
       }
@@ -5082,9 +5088,9 @@
     else if (r <= 400) sc = 2.75; // Destroyer (r=320)
     else sc = 2.6; // Cruiser MMB Secondary Bank (r=590)
 
-    // Keep MMB Secondary Bank rapid-fire weapons punchy (~2.0x on Frigate) yet visibly one caliber below LMB/RMB main cannons
+    // Keep MMB Secondary Bank shots crisp secondary/PD caliber (~1.36x on Frigate vs 2.45x main broadside cannons)
     if (weaponDef.isSecondaryBank && sc > 1.0) {
-      return 1.0 + (sc - 1.0) * 0.72;
+      return 1.0 + (sc - 1.0) * 0.25;
     }
     return sc;
   };

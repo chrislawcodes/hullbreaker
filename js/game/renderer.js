@@ -3922,14 +3922,16 @@
                 : 2.65
           : cls === 'Destroyer'
             ? isSecBankMount
-              ? 1.78
+              ? 1.24
               : 2.55
             : cls === 'Frigate'
               ? isSecBankMount
-                ? 1.48
+                ? 0.98
                 : 1.98
               : cls === 'Corvette'
-                ? 1.56
+                ? isSecBankMount
+                  ? 0.92
+                  : 1.56
                 : cls === 'Bomber'
                   ? 1.08
                   : cls === 'Fighter'
