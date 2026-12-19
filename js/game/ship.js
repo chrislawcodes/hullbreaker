@@ -2202,15 +2202,21 @@
       if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
         spread += HB.Math.randRange(-slot.autoAimJitter, slot.autoAimJitter);
       }
+      let launchBaseAngle = baseAngle;
       if (weaponDef.isMacrossSwarm) {
-        // 360° Macross Itano Circus starburst fan erupting alternating port/starboard from dorsal VLS bays!
+        // 360° all-aspect Capital Pincer Cruise: dorsal VLS launches twin layered port/starboard pincer curtains toward target bearing (or cursor if unlocked)
+        if (targetShip && targetShip.alive) {
+          const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+          const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+          launchBaseAngle = Math.atan2(ty - worldPos.y, tx - worldPos.x);
+        }
         const side = idx % 2 === 0 ? -1 : 1;
-        const wave = (Math.floor(idx / 2) % 16) / 15; // 0..1 across 16 pairs
-        spread = side * (0.46 + wave * 2.18) + HB.Math.randRange(-0.14, 0.14);
+        const wave = (Math.floor(idx / 2) % 16) / 15; // 0..1 inner -> outer curtain
+        spread = side * (0.40 + wave * 0.96) + HB.Math.randRange(-0.06, 0.06);
       } else if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if ((weaponDef.category === 'mlrs' || weaponDef.launchFanHalfRad > 0) && (weaponDef.burstCount || 1) > 1) {
-        // Fan MLRS / Rocket Salvo / Flanker Missiles cleanly out of the pod in an alternating outward wave
+        // Fan MLRS / Assault Rockets / Pincer Cruise Missiles cleanly out of the pod in an alternating outward wave
         const count = weaponDef.burstCount || 8;
         const halfIdx = Math.floor(idx / 2);
         const halfSpan = Math.max(1, Math.ceil(count / 2) - 1);
@@ -2221,7 +2227,7 @@
         const sideSign = (idx % 2 === 0 ? -1 : 1) * (sideSignForMount < 0 ? 1 : -1);
         spread += sideSign * weaponDef.launchSpreadBias;
       }
-      const fireAngle = (weaponDef.isMacrossSwarm ? this.body.angle : baseAngle) + spread;
+      const fireAngle = launchBaseAngle + spread;
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
       const rangeMult =
@@ -2250,8 +2256,8 @@
         maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 
-      // Flanker Missiles: crisp symmetric twin-wing pincer alternation (5 left, 5 right)
-      // with layered outward sweep angles, durations & lateral cell spacing so the 10-missile fan looks razor-sharp!
+      // Pincer Cruise Missiles & Capital Missile Storm: crisp symmetric twin-wing pincer alternation (left/right)
+      // with layered outward sweep angles, durations & lateral cell spacing so the pincer curtains read cleanly!
       const doglegSign = idx % 2 === 0 ? -1 : 1;
       let doglegAngleOverride;
       let doglegDurationOverride;
@@ -2263,7 +2269,7 @@
         const baseDur = weaponDef.doglegDuration || 0.44;
         doglegAngleOverride = baseAng * (0.72 + pairFrac * 0.48);
         doglegDurationOverride = baseDur * (0.78 + pairFrac * 0.40);
-        spawnLatOffset = doglegSign * (7 + pairFrac * 11);
+        spawnLatOffset = weaponDef.isMacrossSwarm ? 0 : doglegSign * (7 + pairFrac * 11);
       }
 
       let homingTarget = weaponDef.homingTurnRate > 0 ? targetShip : null;

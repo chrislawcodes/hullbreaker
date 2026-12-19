@@ -107,7 +107,7 @@
           wing_stbd: { x: 4, y: 18 }
         }
       },
-      // Default 2-slot Core loadout (LMB = Anti-Fighter Autocannon · RMB = Salvo Rockets); overridden by Refit
+      // Default 2-slot Core loadout (LMB = Anti-Fighter Autocannon · RMB = Assault Rockets); overridden by Refit
       weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
 
       // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
@@ -615,7 +615,7 @@
 
       // 5 Clean Twin-Prow Hunter-Killer Mounts:
       // - 2x Medium (M) Paired Forward Spinal Batteries (LMB, 78 deg prow cone)
-      // - 1x Medium (M) Dorsal Tactical Bay (RMB: Flanker Missiles / Ion Beam)
+      // - 1x Medium (M) Dorsal Tactical Bay (RMB: Pincer Cruise Missiles / Ion Beam)
       // - 2x Medium (M) Linked Wing Secondary Bank Turrets (MMB / Space — 360° coverage)
       mounts: [
         {

@@ -7208,11 +7208,12 @@
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
           } else if (w.trailStyle === 'macross') {
-            // Class 4 — Missile Storm (32× 360° VLS): massive billowing pale-ivory/lavender smoke clouds + hot crimson-magenta rocket cores!
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 8.8, 'rgba(244, 240, 255, 0.84)', 'rgba(216, 210, 246, 0)', false);
+            // Capital Pincer Cruise (Missile Storm — 32× 360° VLS): oversized billowing ivory-grey cruise smoke + fiery crimson-orange nozzle flare!
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, 'rgba(148, 163, 184, 0.36)', 'rgba(148, 163, 184, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.4, 'rgba(248, 250, 252, 0.88)', 'rgba(226, 232, 240, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-8), p.x, p.y, 4.2, 'rgba(255, 61, 104, 0.96)', 'rgba(244, 63, 94, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, 1.9, 'rgba(255, 240, 246, 0.98)', 'rgba(255, 96, 132, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 4.4, 'rgba(255, 82, 50, 0.95)', 'rgba(239, 68, 68, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(255, 240, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_torpedo') {
             // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
@@ -8133,48 +8134,121 @@
           ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'macross') {
-          // Class 4 — Missile Storm (32× 360° VLS): dark-graphite capital VLS frame with hot crimson-magenta warhead & magenta-rose flare
-          const halfL = (w.projectileLength || 34) * 0.52;
-          const bodyW = 4.6;
+          // Capital Pincer Cruise (Missile Storm — 32× 360° VLS): oversized pearl-white & crimson-orange cruise frame matching Medium Pincer Cruise family!
+          const halfL = (w.projectileLength || 38) * 0.56;
+          const bodyW = 5.2;
           if (p.ignited) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            const mGrad = ctx.createRadialGradient(-halfL - 2, 0, 1, -halfL - 2, 0, bodyW * 3.8);
-            mGrad.addColorStop(0, 'rgba(255, 240, 246, 0.94)');
-            mGrad.addColorStop(0.4, 'rgba(255, 61, 104, 0.62)');
-            mGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+            const mGrad = ctx.createRadialGradient(-halfL - 2.5, 0, 1.2, -halfL - 2.5, 0, bodyW * 4.0);
+            mGrad.addColorStop(0, 'rgba(255, 244, 232, 0.94)');
+            mGrad.addColorStop(0.38, 'rgba(255, 82, 50, 0.62)');
+            mGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
             ctx.fillStyle = mGrad;
             ctx.beginPath();
-            ctx.arc(-halfL - 2, 0, bodyW * 3.8, 0, HB.Math.TWO_PI);
+            ctx.arc(-halfL - 2.5, 0, bodyW * 4.0, 0, HB.Math.TWO_PI);
             ctx.fill();
             ctx.restore();
 
-            this._drawOVAThrusterPlume(ctx, -halfL, 0, 24 + Math.random() * 8, 4.4, '#ff3d68');
+            this._drawOVAThrusterPlume(ctx, -halfL, 0, 27 + Math.random() * 8, 4.9, '#ff5232');
           }
-          // Dark-graphite capital VLS missile hull (distinct from white Pincer Cruise!)
+
+          // Heavy swept dark-slate rear delta stabilizer fins + forward cruise guidance canards
           ctx.fillStyle = '#334155';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.65;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(halfL + 3, 0);
-          ctx.lineTo(halfL * 0.22, bodyW);
-          ctx.lineTo(-halfL, bodyW * 0.88);
-          ctx.lineTo(-halfL, -bodyW * 0.88);
-          ctx.lineTo(halfL * 0.22, -bodyW);
+          ctx.moveTo(-halfL * 0.12, -bodyW * 0.72);
+          ctx.lineTo(-halfL - 2.4, -bodyW * 2.15);
+          ctx.lineTo(-halfL - 4.4, -bodyW * 1.9);
+          ctx.lineTo(-halfL, -bodyW * 0.65);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Glowing hot crimson-magenta warhead nose + bright stripe
-          ctx.fillStyle = '#ff3d68';
           ctx.beginPath();
-          ctx.moveTo(halfL + 3.2, 0);
-          ctx.lineTo(halfL * 0.24, bodyW);
-          ctx.lineTo(halfL * 0.24, -bodyW);
+          ctx.moveTo(-halfL * 0.12, bodyW * 0.72);
+          ctx.lineTo(-halfL - 2.4, bodyW * 2.15);
+          ctx.lineTo(-halfL - 4.4, bodyW * 1.9);
+          ctx.lineTo(-halfL, bodyW * 0.65);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#fda4af';
-          ctx.fillRect(-halfL * 0.35, -bodyW * 0.84, 3.0, bodyW * 1.68);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.36, -bodyW * 0.8);
+          ctx.lineTo(halfL * 0.10, -bodyW * 1.52);
+          ctx.lineTo(halfL * 0.0, -bodyW * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.36, bodyW * 0.8);
+          ctx.lineTo(halfL * 0.10, bodyW * 1.52);
+          ctx.lineTo(halfL * 0.0, bodyW * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Two-tone cel-shaded crisp pearl-white heavy cruise fuselage
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3.4, 0);
+          ctx.lineTo(halfL * 0.42, -bodyW);
+          ctx.lineTo(-halfL, -bodyW * 0.84);
+          ctx.lineTo(-halfL, bodyW * 0.84);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.8, 0);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.84);
+          ctx.lineTo(-halfL, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bold crimson-orange anti-ship warhead cone + sunlit coral facet
+          ctx.fillStyle = '#ff5232';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3.4, 0);
+          ctx.lineTo(halfL * 0.34, -bodyW);
+          ctx.lineTo(halfL * 0.34, bodyW);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffb4a2';
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3.0, 0);
+          ctx.lineTo(halfL * 0.36, -bodyW * 0.92);
+          ctx.lineTo(halfL * 0.36, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Inked outer contour + dark armored collar + dual crimson hull bands
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.65;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 3.4, 0);
+          ctx.lineTo(halfL * 0.42, -bodyW);
+          ctx.lineTo(-halfL, -bodyW * 0.84);
+          ctx.lineTo(-halfL, bodyW * 0.84);
+          ctx.lineTo(halfL * 0.42, bodyW);
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(halfL * 0.20, -bodyW * 0.92, 3.0, bodyW * 1.84);
+          ctx.fillStyle = '#ff5232';
+          ctx.fillRect(-halfL * 0.46, -bodyW * 0.84, 3.0, bodyW * 1.68);
+          ctx.fillRect(-halfL * 0.20, -bodyW * 0.86, 2.2, bodyW * 1.72);
+
+          if (p.ignited) {
+            this._drawOVAOpticalGlint(ctx, -halfL - 1.5, 0, bodyW * 2.4, bodyW * 0.58, '#ff8a65', 0.94);
+          }
         } else if (w.trailStyle === 'plasma_torpedo') {
           // Colossal SFB Decaying Plasma Sun — visibly shrinks as distance bleeds energy or PD damages it!
           const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
