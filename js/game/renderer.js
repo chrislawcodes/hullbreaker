@@ -7077,9 +7077,9 @@
               this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.4, 'rgba(255, 255, 240, 0.96)', 'rgba(250, 204, 21, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_jet') {
-            // Roaring thermal orange-white plasma torch wake
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8, 'rgba(255, 138, 61, 0.68)', 'rgba(255, 90, 30, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9, 'rgba(255, 248, 220, 0.90)', 'rgba(255, 160, 72, 0)', true);
+            // Superheated emerald-teal Plasma Torch wake
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
           } else if (w.trailStyle === 'shield_disruptor') {
             // Electric resonant cyan-white phase pulse wake
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
@@ -7106,31 +7106,31 @@
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 22, 'rgba(255, 76, 98, 0.78)', 'rgba(255, 62, 72, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 9.5, 'rgba(255, 238, 178, 0.96)', 'rgba(255, 148, 72, 0)', true);
           } else if (w.trailStyle === 'rail') {
-            // Blazing hypersonic tungsten-gold Mass Driver / Railgun plasma wake ribbon
+            // Hypervelocity electromagnetic silver-white & pale-blue Railgun / Heavy Railgun ionized wake
             const hw = Math.max(4.8, (w.projectileRadius || 6) * 1.18);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 188, 76, 0.78)', 'rgba(255, 120, 32, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-9), p.x, p.y, hw * 0.45, 'rgba(255, 252, 232, 0.96)', 'rgba(255, 210, 110, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(147, 197, 253, 0.82)', 'rgba(59, 130, 246, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-9), p.x, p.y, hw * 0.46, 'rgba(248, 252, 255, 0.98)', 'rgba(186, 230, 253, 0)', true);
           } else if (w.trailStyle === 'twin_cannon') {
             // Heavy naval artillery golden-amber tracer ribbon
             const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15);
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', 'rgba(251, 191, 36, 0)', true);
           } else if (w.trailStyle === 'plasma_bolt') {
-            // Epic luminous sky-blue Plasma Battery streak ribbon
+            // Luminous emerald-teal Plasma Bolt streak ribbon
             const hw = Math.max(4.2, (w.projectileRadius || 4) * 1.28);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(56, 189, 248, 0.78)', 'rgba(14, 165, 233, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.48, 'rgba(236, 254, 255, 0.95)', 'rgba(56, 189, 248, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.80)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
           } else if (w.trailStyle === 'rotary') {
             // Hot molten-orange Heavy Rotary tracer ribbon
             const hw = Math.max(3.2, (w.projectileRadius || 3.5) * 1.05);
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 130, 42, 0.72)', 'rgba(234, 88, 12, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.45, 'rgba(255, 242, 200, 0.90)', 'rgba(255, 130, 42, 0)', true);
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
-            // Smooth glowing cyan/teal plasma wake ribbon
-            const rgb = w.trailStyle === 'mortar' ? '34, 227, 208' : '43, 228, 255';
+            // Smooth glowing emerald-teal plasma wake ribbon
+            const rgb = '43, 228, 200';
             const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78));
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.64)`, `rgba(${rgb}, 0)`, true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 254, 255, 0.88)', `rgba(${rgb}, 0)`, true);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
           } else {
             ctx.strokeStyle = w.glowColor;
             ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25);
@@ -7152,24 +7152,24 @@
         ctx.rotate(p.angle);
 
         if (w.trailStyle === 'rail') {
-          // Hypervelocity LMB Tungsten-Gold Railgun / Capital Mass Driver Lance + blazing double Mach shock-cones
+          // Hypervelocity Electromagnetic Silver-Blue Railgun / Heavy Railgun Lance + crisp double Mach shock-cones
           const isLargeRail = w.mountSize === 'large' || (w.projectileRadius || 0) >= 12;
           const len = w.projectileLength * (isLargeRail ? 1.32 : 1.22);
           const rad = w.projectileRadius * (isLargeRail ? 1.38 : 1.28);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const rg = ctx.createRadialGradient(len * 0.1, 0, 1, 0, 0, len * 0.82);
-          rg.addColorStop(0, 'rgba(255, 255, 245, 0.98)');
-          rg.addColorStop(0.38, 'rgba(255, 204, 96, 0.72)');
-          rg.addColorStop(0.75, 'rgba(255, 130, 40, 0.28)');
-          rg.addColorStop(1, 'rgba(255, 110, 24, 0)');
+          rg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+          rg.addColorStop(0.38, 'rgba(186, 230, 253, 0.78)');
+          rg.addColorStop(0.75, 'rgba(96, 165, 250, 0.34)');
+          rg.addColorStop(1, 'rgba(59, 130, 246, 0)');
           ctx.fillStyle = rg;
           ctx.beginPath();
           ctx.ellipse(0, 0, len * 0.88, rad * 2.45, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          // Crisp swept hypersonic Mach chevrons (double shock cone for capital Mass Driver!)
-          ctx.strokeStyle = 'rgba(255, 238, 178, 0.92)';
+          // Crisp swept hypersonic Mach chevrons (double shock cone for capital Heavy Railgun!)
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
           ctx.lineWidth = isLargeRail ? 3.2 : 2.0;
           ctx.beginPath();
           ctx.moveTo(len * 0.66, 0);
@@ -7185,7 +7185,7 @@
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = '#ffbe55';
+          ctx.fillStyle = '#bae6fd';
           ctx.strokeStyle = '#090d16';
           ctx.lineWidth = isLargeRail ? 2.0 : 1.2;
           ctx.beginPath();
@@ -7352,18 +7352,18 @@
           const pulse = 1 + 0.06 * Math.sin(p.age * 11);
           const r = w.projectileRadius * pulse;
 
-          // Subtle soft outer halation (toned down — never blinding white-out)
+          // Subtle soft outer halation (emerald-teal Plasma family palette)
           const grad = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.48);
-          grad.addColorStop(0, 'rgba(56, 217, 255, 0.36)');
-          grad.addColorStop(0.55, 'rgba(14, 165, 233, 0.18)');
-          grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          grad.addColorStop(0, 'rgba(43, 228, 200, 0.42)');
+          grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.20)');
+          grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(0, 0, r * 1.48, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          // Dark-inked deep-cyan plasma body
-          ctx.fillStyle = '#0e6d8a';
+          // Dark-inked deep-emerald plasma body
+          ctx.fillStyle = '#0d7a6c';
           ctx.strokeStyle = '#081421';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
@@ -7371,20 +7371,20 @@
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#25b8d9';
+          ctx.fillStyle = '#2be4c8';
           ctx.beginPath();
           ctx.arc(0, 0, r * 0.64, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          // Modest soft pale-cyan inner core
-          ctx.fillStyle = '#d4f7ff';
-          ctx.globalAlpha = 0.86;
+          // Modest soft mint-white inner core
+          ctx.fillStyle = '#ecfffb';
+          ctx.globalAlpha = 0.88;
           ctx.beginPath();
           ctx.arc(-r * 0.12, -r * 0.12, r * 0.32, 0, HB.Math.TWO_PI);
           ctx.fill();
 
           // Two calm slender electric arcs orbiting the shell
-          ctx.strokeStyle = '#9beeff';
+          ctx.strokeStyle = '#99f6e4';
           ctx.lineWidth = 1.25;
           for (let k = 0; k < 2; k++) {
             const baseA = p.age * (k === 0 ? 4.2 : -3.4) + k * Math.PI;
@@ -8044,43 +8044,43 @@
           ctx.arc(0, 0, r * 0.55, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else if (w.trailStyle === 'plasma_jet') {
-          // Roaring superheated plasma torch globule (orange-gold shell, white-hot core)
+          // Roaring superheated emerald-teal Plasma Torch globule (mint-white core, glowing teal corona)
           const halfL = w.projectileLength * 0.58;
           const r = w.projectileRadius * 1.15;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const jg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.25);
           jg.addColorStop(0, '#ffffff');
-          jg.addColorStop(0.35, '#fde047');
-          jg.addColorStop(0.68, 'rgba(255, 138, 61, 0.72)');
-          jg.addColorStop(1, 'rgba(255, 90, 30, 0)');
+          jg.addColorStop(0.35, '#99f6e4');
+          jg.addColorStop(0.68, 'rgba(43, 228, 200, 0.74)');
+          jg.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = jg;
           ctx.beginPath();
           ctx.ellipse(0, 0, halfL * 1.28, r * 1.75, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
 
-          ctx.fillStyle = '#fffbeb';
+          ctx.fillStyle = '#ecfffb';
           ctx.beginPath();
           ctx.ellipse(halfL * 0.15, 0, halfL * 0.62, r * 0.55, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
         } else if (w.trailStyle === 'plasma_bolt') {
-          // Crisp fast-tempo sky-blue M Plasma Bolt
+          // Crisp fast-tempo emerald-teal M Plasma Bolt
           const halfL = w.projectileLength * 0.62;
           const r = w.projectileRadius * 1.15;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const bg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.15);
           bg.addColorStop(0, '#ffffff');
-          bg.addColorStop(0.4, '#38bdf8');
-          bg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          bg.addColorStop(0.4, '#2be4c8');
+          bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
           ctx.ellipse(0, 0, halfL * 1.2, r * 1.7, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
 
-          ctx.fillStyle = '#e0f2fe';
+          ctx.fillStyle = '#ecfffb';
           ctx.beginPath();
           ctx.ellipse(halfL * 0.1, 0, halfL * 0.78, r * 0.56, 0, 0, HB.Math.TWO_PI);
           ctx.fill();

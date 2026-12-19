@@ -2200,11 +2200,11 @@
       summary: 'Steady 3-round plasma burst (1.3× vs shields, 740 u/s). Strips Corvette & Freighter shields and pins Frigate regen; glances off thick armor.'
     },
     energy_orb: {
-      name: 'Light Plasma Orb', shortName: 'ORB',
+      name: 'Plasma Orb', shortName: 'PLASMA ORB',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 1.45, damage: 24, projectileSpeed: 290, splashRadius: 95,
       shieldDamageMult: 1.30, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '95m Shield-Splash Orb', navalRole: 'LIGHT ORB',
+      roleLabel: '95m Shield-Splash Orb', navalRole: 'PLASMA ORB',
       summary: 'PD-proof plasma sphere (1.3× vs shields, 290 u/s, 95m burst). Punishes slow Bombers, Freighters & clustered shields.'
     },
     ion_blaster: {
@@ -2264,7 +2264,13 @@
       cooldown: 3.85, chargeTime: 0.22, damage: 102, projectileSpeed: 1320, range: 1150, pierceShips: true,
       shieldDamageMult: 0.80, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Standoff Sniper · LMB', navalRole: 'RAILGUN',
-      summary: 'Charged 1320 u/s tungsten hyper-slug (high armor pen, 0.8× vs shields). Precision standoff armor-cracker.'
+      summary: 'Charged 1320 u/s electromagnetic hyper-slug (high armor pen, 0.8× vs shields). Precision standoff armor-cracker.'
+    },
+    plasma_jet: {
+      name: 'Plasma Torch', shortName: 'PLASMA TORCH',
+      roleLabel: 'Close Burn Stream · LMB', navalRole: 'PLASMA TORCH',
+      quadBurnColor: '#2be4c8',
+      summary: 'Close-range emerald plasma stream (1.3× vs shields) with 3.2s scorch burn DoT. Melts close shields & delays quadrant recovery.'
     },
     siege_torpedo: {
       name: 'Thermite Torpedo', shortName: 'THERMITE',
@@ -2276,13 +2282,13 @@
       summary: 'Armored homing warhead (62 HP — screen with MLRS!). Breaching blast + 4.5s thermite burn delaying that quadrant\'s shield recovery.'
     },
     particle_lance: {
-      name: 'Burst Laser', shortName: 'BURST LASER',
+      name: 'Pulse Laser', shortName: 'PULSE LASER',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 3.05, chargeTime: 0.22, damage: 24, lanceTicks: 4, lanceBurstInterval: 0.14, range: 860,
       lanceTrailDuration: 0.18, beamWidth: 7.4,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0, shieldBreakExtendSec: 0,
-      roleLabel: 'Instant Hitscan · LMB', navalRole: 'BURST LASER',
-      summary: 'Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; light ticks ablate heavy plate steadily.'
+      roleLabel: 'Instant Hitscan · LMB', navalRole: 'PULSE LASER',
+      summary: 'Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; steady beam precision.'
     },
 
     // --- 7 MEDIUM (M) RMB TACTICAL PLAYMAKERS ---
@@ -2327,7 +2333,7 @@
     },
     heavy_rotary: {
       name: 'Heavy Rotary', shortName: 'ROTARY',
-      weaponSystem: 'Kinetic',
+      weaponSystem: 'Ballistic',
       isSecondaryBank: true,
       pdConeDeg: 34,
       secCapMode: 'continuous',
@@ -2336,32 +2342,32 @@
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13.5, projectileSpeed: 920, range: 560,
       shieldDamageMult: 0.80, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Kinetic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
+      roleLabel: 'Ballistic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
       summary: 'Wide 34° high-velocity gatling hose (920 u/s, ~2.6s burn). Shreds Fighters, Bombers & missile swarms; light slugs glance off heavy armor.'
     },
     channeled_laser: {
-      name: 'Cutting Beam', shortName: 'CUTTER',
-      weaponSystem: 'Thermal Laser',
+      name: 'Cutting Laser', shortName: 'CUT LASER',
+      weaponSystem: 'Laser',
       isSecondaryBank: true,
       pdConeDeg: 10,
       secCapMode: 'continuous',
       secCapIgniteCost: 8,
       secCapDrainPerSec: 32,
       secCapTicks: 0,
-      damageType: 'kinetic',
-      color: '#ff9238', coreColor: '#fff6d6', glowColor: 'rgba(255, 132, 46, 0.62)',
+      damageType: 'energy',
+      color: '#5ce1ff', coreColor: '#ffffff', glowColor: 'rgba(92, 225, 255, 0.72)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 0.25, damagePerSec: 36, range: 700,
       beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 2.6, beamDecaySec: 2.0,
       beamRampMin: 0.70, beamRampMax: 1.70,
       beamArmorDMin: 16, beamArmorDMax: 56,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Laser · 10° Surgical · 32%/s', navalRole: 'CUTTING BEAM',
-      summary: 'Surgical 10° thermal beam (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
+      roleLabel: 'Laser · 10° Surgical · 32%/s', navalRole: 'CUTTING LASER',
+      summary: 'Surgical 10° continuous laser (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
     },
     flak_cannon: {
       name: 'Flak Curtain', shortName: 'FLAK',
-      weaponSystem: 'Explosive',
+      weaponSystem: 'Ordnance',
       isSecondaryBank: true,
       pdConeDeg: 26,
       secCapMode: 'tap',
@@ -2372,7 +2378,7 @@
       magSize: 4, reloadTime: 2.10, cooldown: 0.85, damage: 42, antiOrdnanceDamage: 60, splashRadius: 115, range: 720,
       projectileSpeed: 640, maxProjectileSpeed: 640,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Explosive · 26° Blast · 33% Cap', navalRole: 'FLAK CURTAIN',
+      roleLabel: 'Ordnance · 26° Blast · 33% Cap', navalRole: 'FLAK CURTAIN',
       summary: '26° timed airburst shell (115m blast, 3 bursts/bar). Physically catches dodging Fighters, Bombers & MLRS swarms in shrapnel.'
     },
     interceptor_pods: {
@@ -2395,6 +2401,27 @@
     },
 
     // --- LARGE (L) CAPITAL OVERRIDES (27pt Cruiser Scale) ---
+    mass_driver: {
+      name: 'Heavy Railgun', shortName: 'HVY RAIL',
+      navalRole: 'HEAVY RAILGUN',
+      roleLabel: 'Twin Capital Rail Salvo · LMB',
+      summary: 'Twin-barrel 2450 u/s capital electromagnetic rail salvo (0.8× vs shields, 4 slugs per broadside). Punches straight through capital armor & hulls.'
+    },
+    heavy_lance: {
+      name: 'Heavy Laser', shortName: 'HEAVY LASER',
+      navalRole: 'HEAVY LASER',
+      roleLabel: 'Converging Capital Beam · LMB',
+      summary: '0.58s convergence telegraph → massive capital flash laser (2 converging beams per broadside). Crushes warships; nimble craft can slip the telegraph.'
+    },
+    capital_ion: {
+      name: 'Heavy Ion Array', shortName: 'ION ARRAY',
+      navalRole: 'HEAVY ION',
+      roleLabel: 'Capital System Fry · RMB'
+    },
+    spinal_siege: {
+      name: 'Spinal Siege Beam', shortName: 'SPINAL',
+      navalRole: 'SPINAL SIEGE'
+    },
     plasma_mortar: {
       name: 'Plasma Mortar', shortName: 'MORTAR',
       mountSize: 'large',
@@ -2448,7 +2475,17 @@
     }
   };
 
-  // Unified Weapon-Family Damage Profiles (Plasma = shield pressure; Railgun & Ballistic = armor/craft specialists)
+  // Unified 7-Family Visual & Mechanical Registry (Pick -> HUD -> Projectile -> Impact)
+  const WEAPON_FAMILIES = {
+    plasma: { id: 'plasma', label: 'PLASMA', color: '#2be4c8', trait: '1.3× SHIELDS' },
+    laser: { id: 'laser', label: 'LASER', color: '#5ce1ff', trait: 'INSTANT BEAM' },
+    ion: { id: 'ion', label: 'ION', color: '#a855f7', trait: 'NO-SHD · FRY' },
+    railgun: { id: 'railgun', label: 'RAILGUN', color: '#bae6fd', trait: 'PIERCE · 0.8× SHD' },
+    ballistic: { id: 'ballistic', label: 'BALLISTIC', color: '#ffb84d', trait: 'FAST · 0.75× SHD' },
+    ordnance: { id: 'ordnance', label: 'ORDNANCE', color: '#ff6438', trait: 'PAYLOAD / BLAST' },
+    exotic: { id: 'exotic', label: 'EXOTIC', color: '#ff4d8d', trait: 'SIGNATURE' }
+  };
+
   const PLASMA_FAMILY_IDS = new Set([
     'plasma_cannon',
     'energy_orb',
@@ -2458,6 +2495,8 @@
     'plasma_mortar',
     'plasma_torpedo'
   ]);
+  const LASER_FAMILY_IDS = new Set(['particle_lance', 'channeled_laser', 'heavy_lance']);
+  const ION_FAMILY_IDS = new Set(['ion_blaster', 'siphon_tether', 'capital_ion', 'multi_arc_cannon']);
   const RAIL_FAMILY_IDS = new Set(['railgun', 'mass_driver']);
   const BALLISTIC_FAMILY_IDS = new Set([
     'ballistic_stream',
@@ -2465,6 +2504,18 @@
     'heavy_rotary',
     'flechette_cannon',
     'twin_cannon'
+  ]);
+  const EXOTIC_FAMILY_IDS = new Set([
+    'photon_torpedo',
+    'hellbore',
+    'ppd_pulsar',
+    'shield_disruptor',
+    'spinal_siege',
+    'tractor_beam',
+    'cloak_field',
+    'wild_weasel',
+    'repulsor_cone',
+    'gravity_vortex'
   ]);
 
   Object.keys(WEAPONS).forEach((wId) => {
@@ -2483,24 +2534,60 @@
     if (w.mountSize === 'large' && (w.proximityTriggerRadius || 0) > 0) {
       w.proximityWarshipOnly = true;
     }
-    if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
-      if (PLASMA_FAMILY_IDS.has(wId)) {
+
+    // Assign unified weapon family + consistent palette & damage rules
+    let famId = 'ordnance';
+    if (PLASMA_FAMILY_IDS.has(wId)) famId = 'plasma';
+    else if (LASER_FAMILY_IDS.has(wId)) famId = 'laser';
+    else if (ION_FAMILY_IDS.has(wId) || w.isIon) famId = 'ion';
+    else if (RAIL_FAMILY_IDS.has(wId)) famId = 'railgun';
+    else if (BALLISTIC_FAMILY_IDS.has(wId)) famId = 'ballistic';
+    else if (EXOTIC_FAMILY_IDS.has(wId)) famId = 'exotic';
+
+    const fam = WEAPON_FAMILIES[famId];
+    w.weaponFamily = famId;
+    w.familyLabel = fam.label;
+    w.familyColor = famId === 'exotic' ? w.color || fam.color : fam.color;
+
+    if (famId === 'plasma') {
+      if (wId !== 'plasma_torpedo') {
+        w.color = '#2be4c8';
+        w.coreColor = '#ecfffb';
+        w.glowColor = 'rgba(43, 228, 200, 0.72)';
+      }
+      if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
         w.shieldDamageMult = 1.30;
         w.hullDamageMult = 1.0;
         w.armorDamageMult = 1.0;
-      } else if (RAIL_FAMILY_IDS.has(wId)) {
-        w.shieldDamageMult = 0.80;
-        w.hullDamageMult = 1.0;
-        w.armorDamageMult = 1.0;
-      } else if (BALLISTIC_FAMILY_IDS.has(wId)) {
+      }
+    } else if (famId === 'laser') {
+      w.color = '#5ce1ff';
+      w.coreColor = '#ffffff';
+      w.glowColor = 'rgba(92, 225, 255, 0.78)';
+      w.shieldDamageMult = 1.0;
+      w.hullDamageMult = 1.0;
+      w.armorDamageMult = 1.0;
+    } else if (famId === 'ion') {
+      w.color = '#a855f7';
+      w.coreColor = '#f3e8ff';
+      w.glowColor = 'rgba(168, 85, 247, 0.82)';
+    } else if (famId === 'railgun') {
+      w.color = wId === 'mass_driver' ? '#dbeafe' : '#bae6fd';
+      w.coreColor = '#ffffff';
+      w.glowColor = 'rgba(147, 197, 253, 0.86)';
+      w.shieldDamageMult = 0.80;
+      w.hullDamageMult = 1.0;
+      w.armorDamageMult = 1.0;
+    } else if (famId === 'ballistic') {
+      if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
         w.shieldDamageMult = wId === 'twin_cannon' ? 0.85 : wId === 'ballistic_stream' || wId === 'shrapnel_cone' ? 0.75 : 0.80;
         w.hullDamageMult = 1.0;
         w.armorDamageMult = 1.0;
-      } else {
-        w.shieldDamageMult = 1.0;
-        w.hullDamageMult = 1.0;
-        w.armorDamageMult = 1.0;
       }
+    } else if (!w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
+      w.shieldDamageMult = 1.0;
+      w.hullDamageMult = 1.0;
+      w.armorDamageMult = 1.0;
     }
     // Clear anti-fighter tracking tag: S-class weapons, Secondary Banks, and Flechette Cannon track nimble craft
     w.antiFighter = w.mountSize === 'small' || Boolean(w.isSecondaryBank) || wId === 'flechette_cannon';
@@ -2547,6 +2634,7 @@
   HB.Data = HB.Data || {};
   HB.Data.WEAPONS = WEAPONS;
   HB.Data.WEAPON_ORDER = WEAPON_ORDER;
+  HB.Data.WEAPON_FAMILIES = WEAPON_FAMILIES;
   HB.Data.SECONDARY_BANK_IDS = SECONDARY_BANK_IDS;
   HB.Data.getWeapon = getWeapon;
   HB.Data.getWeaponList = getWeaponList;

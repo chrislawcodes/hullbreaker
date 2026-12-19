@@ -9864,12 +9864,50 @@ body {
   gap: 5px;
 }
 
-/* SFB Role Pills, STEADY Channel & Cleaned Refit Group Headers */
+/* SFB Role Pills, Unified 7-Family Weapon Badges & Cleaned Refit Group Headers */
 .law-chip.law-ion,
-.detail-law-tag.law-ion {
-  color: #67e8f9;
-  border-color: rgba(103, 232, 249, 0.45);
-  background: rgba(8, 51, 68, 0.55);
+.detail-law-tag.law-ion,
+.detail-law-tag.law-fam-ion {
+  color: #d8b4fe;
+  border-color: rgba(168, 85, 247, 0.55);
+  background: rgba(59, 7, 100, 0.52);
+}
+
+.law-chip.law-fam-plasma,
+.detail-law-tag.law-fam-plasma {
+  color: #5eead4;
+  border-color: rgba(43, 228, 200, 0.52);
+  background: rgba(13, 68, 62, 0.52);
+}
+
+.detail-law-tag.law-fam-laser {
+  color: #7dd3fc;
+  border-color: rgba(92, 225, 255, 0.52);
+  background: rgba(8, 51, 68, 0.52);
+}
+
+.detail-law-tag.law-fam-railgun {
+  color: #e0f2fe;
+  border-color: rgba(186, 230, 253, 0.55);
+  background: rgba(30, 58, 95, 0.54);
+}
+
+.detail-law-tag.law-fam-ballistic {
+  color: #fcd34d;
+  border-color: rgba(255, 184, 77, 0.52);
+  background: rgba(92, 48, 12, 0.48);
+}
+
+.detail-law-tag.law-fam-ordnance {
+  color: #fdba74;
+  border-color: rgba(255, 100, 56, 0.54);
+  background: rgba(96, 28, 14, 0.50);
+}
+
+.detail-law-tag.law-fam-exotic {
+  color: #fda4af;
+  border-color: rgba(255, 77, 141, 0.54);
+  background: rgba(88, 16, 46, 0.52);
 }
 
 .detail-law-tag.law-steady {
@@ -9890,10 +9928,62 @@ body {
   background: rgba(6, 78, 59, 0.42);
 }
 
-.dmg-pill.pill-ion {
-  color: #67e8f9;
-  border-color: rgba(103, 232, 249, 0.5);
-  background: rgba(8, 51, 68, 0.48);
+.dmg-pill.pill-ion,
+.dmg-pill.pill-fam-ion {
+  color: #d8b4fe;
+  border-color: rgba(168, 85, 247, 0.55);
+  background: rgba(59, 7, 100, 0.52);
+}
+
+.dmg-pill.pill-fam-plasma {
+  color: #5eead4;
+  border-color: rgba(43, 228, 200, 0.52);
+  background: rgba(13, 68, 62, 0.52);
+}
+
+.dmg-pill.pill-fam-laser {
+  color: #7dd3fc;
+  border-color: rgba(92, 225, 255, 0.52);
+  background: rgba(8, 51, 68, 0.52);
+}
+
+.dmg-pill.pill-fam-railgun {
+  color: #e0f2fe;
+  border-color: rgba(186, 230, 253, 0.55);
+  background: rgba(30, 58, 95, 0.54);
+}
+
+.dmg-pill.pill-fam-ballistic {
+  color: #fcd34d;
+  border-color: rgba(255, 184, 77, 0.52);
+  background: rgba(92, 48, 12, 0.48);
+}
+
+.dmg-pill.pill-fam-ordnance {
+  color: #fdba74;
+  border-color: rgba(255, 100, 56, 0.54);
+  background: rgba(96, 28, 14, 0.50);
+}
+
+.dmg-pill.pill-fam-exotic {
+  color: #fda4af;
+  border-color: rgba(255, 77, 141, 0.54);
+  background: rgba(88, 16, 46, 0.52);
+}
+
+.fam-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  margin-left: 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  vertical-align: middle;
+  text-transform: uppercase;
 }
 
 .dmg-pill.pill-steady {

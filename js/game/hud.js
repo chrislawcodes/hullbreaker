@@ -422,44 +422,56 @@
               : sfbRole === 'pd'
                 ? 'PD · AUTO'
                 : 'STEADY · AUTO';
+    const famId = w.weaponFamily || 'ordnance';
+    const shdMultStr = `${(w.shieldDamageMult !== undefined ? w.shieldDamageMult : 1.0).toFixed(2).replace(/0$/, '')}× SHD`;
     const multBadge =
       sfbRole === 'secbank'
-        ? `${(w.weaponSystem || 'SECONDARY').toUpperCase()} · ${w.pdConeDeg || 24}° PD CONE · ${
+        ? `${(w.familyLabel || w.weaponSystem || 'SECONDARY').toUpperCase()} · ${shdMultStr} · ${w.pdConeDeg || 24}° CONE · ${
             w.secCapMode === 'continuous'
-              ? `${w.secCapDrainPerSec || 32}%/s CAP`
+              ? `${w.secCapDrainPerSec || 32}%/s`
               : `${w.secCapCost || 20}%/TAP`
           }`
         : w.isCloak
-          ? 'STEALTH · +40% AMBUSH VOLLEY'
+          ? 'EXOTIC · STEALTH · +40% AMBUSH VOLLEY'
           : w.isDecoy
-            ? 'DECOY · MISSILE & LOCK BAIT'
+            ? 'EXOTIC · DECOY · MISSILE & LOCK BAIT'
             : w.isTractor
-              ? 'TRACTOR · LOCK & PULL'
+              ? 'EXOTIC · TRACTOR · LOCK & PULL'
               : w.isSpinalSiege
-                ? '1.2s BOW CHARGE · PIERCES 2 · VAPORIZES ROCKS'
+                ? 'EXOTIC · 1.2s BOW CHARGE · PIERCES 2'
                 : w.isPlasmaTorpedo
-                  ? 'DECAYS OVER RANGE & PD · 220 PD HP'
+                  ? 'PLASMA · 1.3× SHD · DECAYS OVER RANGE · 220 PD HP'
                   : w.isHellbore
-                    ? 'ENVELOPING · HITS WEAKEST / DOWN SHIELD'
+                    ? 'EXOTIC · ENVELOPING · HITS WEAKEST / DOWN SHIELD'
                     : w.isPpd
-                      ? '650–2550m BAND · 1.35× SHD · 4 WAVES'
+                      ? 'EXOTIC · 650–3400m · 1.35× SHD · 4 WAVES'
                       : w.isMacrossSwarm
-                        ? '360° VLS · 32× CURLING SWARM · 6 PD HP'
+                        ? 'ORDNANCE · 360° VLS · 32× SWARM · PD-SHOOTABLE'
                         : w.isShieldDisruptor
-                          ? 'SHIELD STRIPPER · 0.1× HULL'
+                          ? 'EXOTIC · SHIELD STRIPPER · 0.1× HULL'
                           : w.isBreacher
-                            ? `${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
-                            : sfbRole === 'ion'
-                              ? 'BLOCKED BY SHIELDS · CRIPPLES HULL'
-                              : w.quadBurnDamage > 0
-                                ? `1.0× SHD · +${w.quadBurnDamage} BURN DoT`
-                                : sfbRole === 'heavy'
-                                  ? '1.0× SHIELDS · PUNCHES ARMOR'
-                                  : sfbRole === 'tactical'
-                                    ? '1.0× SHIELDS · TACTICAL PLAYMAKER'
-                                    : sfbRole === 'pd'
-                                      ? '1.0× SHIELDS · ANTI-FIGHTER / PD'
-                                      : '1.0× SHIELDS · STEADY PRESSURE';
+                            ? `ORDNANCE · ${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
+                            : famId === 'ion'
+                              ? 'ION · 0.12× SHD (BLOCKED) · -35% SLOW & SYSTEM FRY'
+                              : famId === 'plasma'
+                                ? w.quadBurnDamage > 0
+                                  ? `PLASMA · 1.3× SHIELDS · +${w.quadBurnDamage} BURN DoT`
+                                  : w.burnDps > 0
+                                    ? `PLASMA · 1.3× SHIELDS · BURN CLOUD`
+                                    : 'PLASMA · 1.3× SHIELDS · SHIELD BREAKER'
+                                : famId === 'railgun'
+                                  ? 'RAILGUN · 0.8× SHIELDS · PIERCES ARMOR & HULLS'
+                                  : famId === 'laser'
+                                    ? 'LASER · 1.0× SHIELDS · INSTANT BEAM PRECISION'
+                                    : famId === 'ballistic'
+                                      ? w.id === 'twin_cannon'
+                                        ? 'BALLISTIC · 0.85× SHIELDS · NAVAL AP SHELLS'
+                                        : 'BALLISTIC · 0.75× SHIELDS · HIGH-VEL ANTI-CRAFT'
+                                      : w.quadBurnDamage > 0
+                                        ? `ORDNANCE · +${w.quadBurnDamage} BURN DoT · PD-SHOOTABLE`
+                                        : w.interceptable
+                                          ? 'ORDNANCE · 1.0× SHIELDS · PD-SHOOTABLE PAYLOAD'
+                                          : 'ORDNANCE · 1.0× SHIELDS · EXPLOSIVE BLAST';
 
     let dmgText = String(Math.round((w.damage || 0) * dmgMult));
     let dps = 0;
@@ -2760,31 +2772,30 @@
       return 'VANGUARD · CORVETTE';
     }
 
+    _getFamilyBadgeHtml(weaponDef) {
+      if (!weaponDef) return '';
+      const fam = weaponDef.weaponFamily || 'ordnance';
+      const label = weaponDef.familyLabel || fam.toUpperCase();
+      return `<span class="dmg-pill fam-chip pill-fam-${fam}">${label}</span>`;
+    }
+
     _getDamagePillHtml(weaponDef, isFighter) {
-      const role = getWeaponSfbRole(weaponDef);
+      if (!weaponDef) return '';
+      const fam = weaponDef.weaponFamily || 'ordnance';
+      const label = weaponDef.familyLabel || fam.toUpperCase();
       if (isFighter) {
-        if (role === 'ion') return '<span class="dmg-pill pill-ion">ION · NO-SHD</span>';
-        if (role === 'heavy') return '<span class="dmg-pill pill-heavy">HEAVY</span>';
-        if (role === 'tactical') return '<span class="dmg-pill pill-tactical">TACTICAL</span>';
-        if (role === 'pd') return '<span class="dmg-pill pill-pd">ANTI-CRAFT</span>';
-        return '<span class="dmg-pill pill-steady">STEADY</span>';
+        if (fam === 'ion') return '<span class="dmg-pill pill-fam-ion">ION · NO-SHD</span>';
+        if (fam === 'plasma') return '<span class="dmg-pill pill-fam-plasma">PLASMA · 1.3×</span>';
+        if (fam === 'ballistic') return '<span class="dmg-pill pill-fam-ballistic">BALLISTIC</span>';
+        return `<span class="dmg-pill pill-fam-${fam}">${label}</span>`;
       }
-      if (role === 'secbank') {
-        return '<span class="dmg-pill pill-secbank">MMB · SECONDARY BANK</span>';
-      }
-      if (role === 'ion') {
-        return '<span class="dmg-pill pill-ion">ION · NO-SHIELD</span>';
-      }
-      if (role === 'heavy') {
-        return '<span class="dmg-pill pill-heavy">HEAVY · LMB</span>';
-      }
-      if (role === 'tactical') {
-        return '<span class="dmg-pill pill-tactical">TACTICAL · RMB</span>';
-      }
-      if (role === 'pd') {
-        return '<span class="dmg-pill pill-pd">PD · AUTO</span>';
-      }
-      return '<span class="dmg-pill pill-steady">STEADY · AUTO</span>';
+      if (fam === 'ion') return '<span class="dmg-pill pill-fam-ion">ION · NO-SHIELD</span>';
+      if (fam === 'plasma') return '<span class="dmg-pill pill-fam-plasma">PLASMA · 1.3× SHD</span>';
+      if (fam === 'railgun') return '<span class="dmg-pill pill-fam-railgun">RAILGUN · PIERCE</span>';
+      if (fam === 'laser') return '<span class="dmg-pill pill-fam-laser">LASER · BEAM</span>';
+      if (fam === 'ballistic') return '<span class="dmg-pill pill-fam-ballistic">BALLISTIC</span>';
+      if (fam === 'exotic') return '<span class="dmg-pill pill-fam-exotic">EXOTIC</span>';
+      return '<span class="dmg-pill pill-fam-ordnance">ORDNANCE</span>';
     }
 
     _formatPickerStats(w, shipDef) {
@@ -3387,7 +3398,7 @@
               <span class="rl-metric rl-lmb">LMB <strong>${pw ? pw.shortName : 'NONE'}</strong></span>
               <span class="rl-metric rl-rmb">RMB <strong>${sw ? sw.shortName : 'NONE'}</strong></span>
             </div>
-            <span class="rl-status status-ok">1.0× ALL SHIELDS</span>
+            <span class="rl-status status-ok">FAMILY TRAITS ACTIVE</span>
           </div>
         `;
         return;
@@ -3437,16 +3448,7 @@
       const activeShipDef =
         shipDef || (HB.Data.getShipDef ? HB.Data.getShipDef(this._getActivePlayerHullId()) : null);
       const m = computeWeaponMetrics(w, activeShipDef);
-      const lawClass =
-        m.sfbRole === 'secbank'
-          ? 'law-secbank'
-          : m.sfbRole === 'ion'
-            ? 'law-ion'
-            : m.sfbRole === 'heavy'
-              ? 'law-hull'
-              : m.sfbRole === 'steady'
-                ? 'law-steady'
-                : 'law-energy';
+      const lawClass = `law-fam-${w.weaponFamily || 'ordnance'}`;
       const stat1Key = m.isUtility ? 'EFFECT' : 'DMG';
       const stat2Key = m.isUtility ? 'ROLE' : 'DPS';
       const rangeKey = w.isCloak ? 'REVEAL' : 'RANGE';
@@ -5381,6 +5383,7 @@
                 <span class="picker-opt-name">
                   <span class="weapon-swatch" style="background:${w.color}"></span>
                   <span>${displayName}</span>
+                  ${this._getFamilyBadgeHtml(w)}
                 </span>
                 <span class="picker-opt-stats">${statsLabel}</span>
               </div>
@@ -6144,6 +6147,7 @@
                 <span class="picker-opt-name">
                   <span class="weapon-swatch" style="background:${w.color}"></span>
                   <span>${displayName}</span>
+                  ${this._getFamilyBadgeHtml(w)}
                 </span>
                 <span class="picker-opt-right">
                   <span class="trigger-badges"></span>
