@@ -2771,6 +2771,31 @@ body {
   color: var(--accent-energy);
   white-space: nowrap;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.opt-dps {
+  font-weight: 800;
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  padding: 0 5px;
+  border-radius: 3px;
+  line-height: 1.35;
+}
+
+.opt-dps.opt-dps-util {
+  color: #d8b4fe;
+  background: rgba(168, 85, 247, 0.14);
+  border-color: rgba(192, 132, 252, 0.34);
+}
+
+.opt-sub {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.9em;
 }
 
 .picker-opt-meta {
@@ -3471,6 +3496,27 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.battery-dps-tag {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #f8fafc;
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.battery-dps-tag.util {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(167, 139, 250, 0.34);
 }
 
 .sync-battery-btn {

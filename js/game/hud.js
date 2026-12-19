@@ -473,7 +473,9 @@
                                           ? 'ORDNANCE · 1.0× SHIELDS · PD-SHOOTABLE PAYLOAD'
                                           : 'ORDNANCE · 1.0× SHIELDS · EXPLOSIVE BLAST';
 
-    let dmgText = String(Math.round((w.damage || 0) * dmgMult));
+    // For Ion weapons (blocked by shields, reduced hull mult), report honest effective unshielded DPS
+    const effDmgMult = dmgMult * (w.isIon ? (w.hullDamageMult || 0.65) : 1.0);
+    let dmgText = String(Math.round((w.damage || 0) * effDmgMult));
     let dps = 0;
     let dpsText = null;
     let isUtility = false;
@@ -492,26 +494,33 @@
       dpsText = 'PIN + DRAG';
       cycleText = `${((w.cooldown || 8.5) * cdMult).toFixed(1)}s CD`;
     } else if (w.isSpinalSiege) {
-      dmgText = `${Math.round(w.damage || 460)} BEAM`;
-      dps = (w.damage || 460) / Math.max((w.cooldown || 11.5) * cdMult, 0.1);
-      cycleText = `1.2s CHG · ${((w.cooldown || 11.5) * cdMult).toFixed(1)}s`;
+      const chg = w.chargeTime || 1.2;
+      const d = (w.damage || 460) * dmgMult;
+      dmgText = `${Math.round(d)} BEAM`;
+      dps = d / Math.max(chg + (w.cooldown || 11.5) * cdMult, 0.1);
+      cycleText = `${chg.toFixed(1)}s CHG · ${((w.cooldown || 11.5) * cdMult).toFixed(1)}s`;
     } else if (w.isPlasmaTorpedo) {
-      dmgText = `${Math.round(w.damage || 520)} MAX`;
-      dps = (w.damage || 520) / Math.max((w.cooldown || 10.5) * cdMult, 0.1);
+      const d = (w.damage || 520) * dmgMult;
+      const burn = w.quadBurnDamage || 0;
+      dmgText = burn > 0 ? `${Math.round(d)}+${burn}` : `${Math.round(d)} MAX`;
+      dps = (d + burn) / Math.max((w.cooldown || 10.5) * cdMult, 0.1);
       cycleText = `${((w.cooldown || 10.5) * cdMult).toFixed(1)}s CD`;
     } else if (w.isHellbore) {
-      dmgText = `${Math.round(w.damage || 285)} ENV`;
-      dps = (w.damage || 285) / Math.max((w.cooldown || 8.6) * cdMult, 0.1);
+      const d = (w.damage || 285) * dmgMult;
+      dmgText = `${Math.round(d)} ENV`;
+      dps = d / Math.max((w.cooldown || 8.6) * cdMult, 0.1);
       cycleText = `${((w.cooldown || 8.6) * cdMult).toFixed(1)}s CD`;
     } else if (w.isPpd) {
       const cnt = w.ppdPulseCount || 4;
-      dmgText = `${Math.round(w.damage || 90)}×${cnt}`;
-      dps = ((w.damage || 90) * cnt) / Math.max((w.cooldown || 10.2) * cdMult, 0.1);
+      const d = (w.damage || 90) * dmgMult;
+      dmgText = `${Math.round(d)}×${cnt}`;
+      dps = (d * cnt) / Math.max((w.cooldown || 10.2) * cdMult, 0.1);
       cycleText = `${((w.cooldown || 10.2) * cdMult).toFixed(1)}s CD`;
     } else if (w.isMacrossSwarm) {
       const cnt = w.burstCount || 32;
-      dmgText = `${Math.round(w.damage || 12)}×${cnt}`;
-      dps = ((w.damage || 12) * cnt) / Math.max((w.cooldown || 11.2) * cdMult, 0.1);
+      const d = (w.damage || 12) * dmgMult;
+      dmgText = `${Math.round(d)}×${cnt}`;
+      dps = (d * cnt) / Math.max((w.cooldown || 11.2) * cdMult, 0.1);
       cycleText = `${((w.cooldown || 11.2) * cdMult).toFixed(1)}s CD`;
     } else if (w.isCloak) {
       isUtility = true;
@@ -520,27 +529,48 @@
       dpsText = 'STEALTH';
       cycleText = `${((w.cooldown || 14) * cdMult).toFixed(1)}s CD`;
     } else if (w.fireMode === 'beam' || w.fireMode === 'tether') {
-      const d = Math.round((w.damagePerSec || w.damage || 0) * dmgMult);
-      dmgText = `${d}/s`;
-      dps = d;
-      cycleText = w.isSecondaryBank
-        ? `${w.secCapDrainPerSec || 32}%/s CAP`
-        : `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
+      const d = (w.damagePerSec || w.damage || 0) * effDmgMult;
+      dmgText = `${Math.round(d)}/s`;
+      if (w.isSecondaryBank && usesSecCap) {
+        const capCfg = shipDef.secondaryCapacitorConfig || { max: 100, regenPerSec: 18, regenDelay: 0.7 };
+        const capMax = capCfg.max || 100;
+        const drain = Math.max(w.secCapDrainPerSec || 32, 1);
+        const fireSec = capMax / drain;
+        const fullCycle = fireSec + (capCfg.regenDelay || 0.7) + capMax / Math.max(capCfg.regenPerSec || 18, 1);
+        dps = d * (fireSec / fullCycle);
+        cycleText = `${drain}%/s CAP`;
+      } else {
+        dps = d;
+        cycleText = `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
+      }
     } else if (w.isVortexLauncher) {
-      const d = Math.round((w.damagePerSec || w.damage || 0) * dmgMult);
+      const d = (w.damagePerSec || w.damage || 0) * dmgMult;
       const vDur = w.vortexDuration || 2.3;
       const cycle = Math.max((w.cooldown || 1) * cdMult, 0.05);
-      dmgText = `${d}/s`;
+      dmgText = `${Math.round(d)}/s`;
       dps = (d * vDur) / cycle;
       cycleText = `${cycle.toFixed(1)}s CD`;
     } else if (w.fireMode === 'rotary') {
       const minCd = Math.max(w.minCooldown || w.cooldown || 0.1, 0.02);
-      const d = Math.round((w.damage || 0) * dmgMult);
-      dmgText = String(d);
-      dps = d / minCd;
-      cycleText = w.isSecondaryBank
-        ? `${w.secCapDrainPerSec || 38}%/s CAP`
-        : `${minCd.toFixed(2)}s SPOOL`;
+      const rawD = (w.damage || 0) * dmgMult;
+      dmgText = String(Math.round(rawD));
+      if (w.isSecondaryBank && usesSecCap) {
+        const capCfg = shipDef.secondaryCapacitorConfig || { max: 100, regenPerSec: 18, regenDelay: 0.7 };
+        const capMax = capCfg.max || 100;
+        const drain = Math.max(w.secCapDrainPerSec || 38, 1);
+        const fireSec = capMax / drain;
+        const fullCycle = fireSec + (capCfg.regenDelay || 0.7) + capMax / Math.max(capCfg.regenPerSec || 18, 1);
+        dps = (rawD / minCd) * (fireSec / fullCycle);
+        cycleText = `${drain}%/s CAP`;
+      } else if (w.magSize > 0) {
+        const avgCd = ((w.cooldown || minCd) + minCd * 3) * 0.25;
+        const magCycle = Math.max((w.magSize - 1) * avgCd + (w.reloadTime || 2.0) * cdMult, 0.1);
+        dps = (rawD * w.magSize) / magCycle;
+        cycleText = `${w.magSize}rd / ${((w.reloadTime || 2.0) * cdMult).toFixed(1)}s`;
+      } else {
+        dps = rawD / minCd;
+        cycleText = `${minCd.toFixed(2)}s SPOOL`;
+      }
     } else {
       const pellets = w.pelletCount && w.pelletCount > 1 ? w.pelletCount : 1;
       const burst = w.burstCount && w.burstCount > 1 ? w.burstCount : 1;
@@ -551,7 +581,8 @@
             ? w.airburstTicks
             : 1;
       const totalHits = pellets * burst * ticks;
-      const baseDmg = Math.round((w.damage || 0) * dmgMult);
+      const rawDmg = (w.damage || 0) * effDmgMult;
+      const baseDmg = Math.round(rawDmg);
       const burnBonus = w.quadBurnDamage || 0;
       if (pellets > 1) {
         dmgText = `${baseDmg}×${pellets}`;
@@ -572,23 +603,35 @@
           : burst > 1
             ? (burst - 1) * (w.burstInterval || 0)
             : 0;
-      if (w.isSecondaryBank && w.secCapCadence > 0) {
-        const cycle = Math.max(w.secCapCadence, 0.05);
-        dps = (baseDmg * totalHits + burnBonus) / cycle;
-        cycleText = `${cycle.toFixed(2)}s TAP`;
+      if (w.isSecondaryBank && usesSecCap && w.secCapCadence > 0) {
+        const capCfg = shipDef.secondaryCapacitorConfig || { max: 100, regenPerSec: 18, regenDelay: 0.7 };
+        const capMax = capCfg.max || 100;
+        const shotCost = Math.max(w.secCapCost || 20, 1);
+        const cadence = Math.max(w.secCapCadence, 0.05);
+        const tapsPerBar = Math.max(1, Math.floor(capMax / shotCost));
+        const fireSec = tapsPerBar * cadence;
+        const fullCycle = fireSec + (capCfg.regenDelay || 0.7) + (tapsPerBar * shotCost) / Math.max(capCfg.regenPerSec || 18, 1);
+        dps = ((rawDmg * totalHits + burnBonus) * tapsPerBar) / fullCycle;
+        cycleText = `${cadence.toFixed(2)}s TAP`;
+      } else if (w.magSize > 0) {
+        const shotCd = Math.max((w.cooldown || 0.15) * cdMult, 0.04);
+        const relSec = (w.reloadTime || 1.6) * cdMult;
+        const magCycle = Math.max((w.magSize - 1) * shotCd + relSec, 0.1);
+        dps = (rawDmg * totalHits * w.magSize + burnBonus * w.magSize) / magCycle;
+        cycleText = `${w.magSize}rd / ${relSec.toFixed(1)}s`;
       } else {
         const cycle = Math.max(
           charge + (w.cooldown || 0.5) * cdMult + (w.lanceTicks > 1 ? burstSpan : 0),
           burstSpan,
           0.05
         );
-        dps = (baseDmg * totalHits + burnBonus) / cycle;
-        if (w.magSize > 0) {
-          cycleText = `${w.magSize}rd / ${((w.reloadTime || 1.6) * cdMult).toFixed(1)}s`;
-        } else {
-          cycleText = cycle < 0.25 ? `${cycle.toFixed(2)}s` : `${cycle.toFixed(1)}s CD`;
-        }
+        dps = (rawDmg * totalHits + burnBonus) / cycle;
+        cycleText = cycle < 0.25 ? `${cycle.toFixed(2)}s` : `${cycle.toFixed(1)}s CD`;
       }
+    }
+
+    if (w.isShieldDisruptor && !dpsText) {
+      dpsText = `${Math.round(dps)} SHD/s`;
     }
 
     let rangeText;
@@ -2800,25 +2843,30 @@
 
     _formatPickerStats(w, shipDef) {
       const m = computeWeaponMetrics(w, shipDef);
+      const cycStr = m.cycleText.replace(/\s*CD$/, '');
       if (m.isUtility) {
-        return `${m.dmgText} · ${m.cycleText.replace(/\s*CD$/, '')}`;
+        return `<span class="opt-dps opt-dps-util">${m.dpsText}</span><span class="opt-sub">· ${cycStr}</span>`;
+      }
+      const dpsVal = Math.round(m.dps || 0);
+      const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
+      if (w.isSecondaryBank && usesSec) {
+        const capTag =
+          w.secCapMode === 'continuous'
+            ? `${w.secCapDrainPerSec || 32}%/s`
+            : `${w.secCapCost || 20}%/tap`;
+        return `<span class="opt-dps">${dpsVal} DPS</span><span class="opt-sub">· ${capTag}</span>`;
       }
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
-        if (w.isSecondaryBank) return `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 10}° CONE`;
         const dur = (w.beamMaxDuration || 3.0).toFixed(1);
-        return w.isIon ? `NO-SHD · ${dur}s BEAM` : `${dur}s HEAT BEAM`;
+        return `<span class="opt-dps">${dpsVal} DPS</span><span class="opt-sub">· ${dur}s</span>`;
       }
       if (w.magSize > 0) {
-        const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
-        const cdMult = usesSec && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
-        return `${w.magSize}rd / ${((w.reloadTime || 1.6) * cdMult).toFixed(1)}s CLIP`;
+        return `<span class="opt-dps">${dpsVal} DPS</span><span class="opt-sub">· ${w.magSize}rd</span>`;
       }
-      const cycStr = m.cycleText.replace(/\s*CD$/, '');
-      if (String(m.dmgText).endsWith('/s')) {
-        return `${String(m.dmgText).slice(0, -2)} DPS · ${cycStr}`;
+      if (w.isShieldDisruptor) {
+        return `<span class="opt-dps">${dpsVal} SHD/s</span><span class="opt-sub">· ${m.dmgText}/${cycStr}</span>`;
       }
-      const unit = w.isShieldDisruptor ? 'SHD' : 'DMG';
-      return `${m.dmgText} ${unit} · ${cycStr}`;
+      return `<span class="opt-dps">${dpsVal} DPS</span><span class="opt-sub">· ${m.dmgText}/${cycStr}</span>`;
     }
 
     _formatSlotCost(w) {
@@ -2832,11 +2880,16 @@
       if (w.isCloak) return `REVEAL ${w.cloakRevealRadius || w.range || 220}m`;
       if (w.isMine) return `${w.maxActiveMines || 3} MAX · ${w.triggerRadius || 72}m`;
       if (w.range >= 9000) return 'AREA';
+      const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
       const rangeMult =
-        w.isSecondaryBank && shipDef && shipDef.usesSecondaryCapacitor && shipDef.secondaryRangeMult
+        w.isSecondaryBank && usesSec && shipDef.secondaryRangeMult
           ? shipDef.secondaryRangeMult
           : 1.0;
-      return `${Math.round((w.range || 0) * rangeMult)}m`;
+      const rangeStr = `${Math.round((w.range || 0) * rangeMult)}m`;
+      if (w.isSecondaryBank && usesSec && w.pdConeDeg) {
+        return `${w.pdConeDeg}° CONE · ${rangeStr}`;
+      }
+      return rangeStr;
     }
 
     _formatRegenRate(rate) {
@@ -5050,6 +5103,35 @@
         const wepName = isMixed
           ? `MIXED (${uniqueIds.length})`
           : (firstW.shortName || firstW.name).replace(/^MK-I+\s+/i, '');
+        let allUtility = true;
+        let allShieldOnly = true;
+        const mountDpsList = [];
+        for (let ei = 0; ei < bat.mounts.length; ei++) {
+          const ew = HB.Data.getWeapon(equippedIds[ei]);
+          const em = computeWeaponMetrics(ew, shipDef);
+          if (!em.isUtility) allUtility = false;
+          if (!ew || !ew.isShieldDisruptor) allShieldOnly = false;
+          mountDpsList.push({ mount: bat.mounts[ei], dps: em.isUtility ? 0 : (em.dps || 0) });
+        }
+        // Max simultaneous DPS that can bear on any single target direction (avoids double-counting opposite Port/Stbd or Fore/Aft arcs)
+        let bestBearingDps = 0;
+        for (let k = 0; k < 16; k++) {
+          const testAng = (k * HB.Math.TWO_PI) / 16 - Math.PI;
+          let sumAtAng = 0;
+          for (let mi = 0; mi < mountDpsList.length; mi++) {
+            const mt = mountDpsList[mi].mount;
+            const halfArc = ((mt && mt.arcWidth) || Math.PI) * 0.5;
+            const center = (mt && mt.arcCenter) || 0;
+            if (halfArc >= Math.PI - 0.02 || Math.abs(HB.Math.angleDelta(center, testAng)) <= halfArc + 0.02) {
+              sumAtAng += mountDpsList[mi].dps;
+            }
+          }
+          if (sumAtAng > bestBearingDps) bestBearingDps = sumAtAng;
+        }
+        const unitLbl = allShieldOnly ? 'SHD/s' : 'DPS';
+        const batDpsHtml = allUtility
+          ? '<span class="battery-dps-tag util">UTIL</span>'
+          : `<span class="battery-dps-tag">${Math.round(bestBearingDps)} ${unitLbl}</span>`;
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -5071,6 +5153,7 @@
           <div class="battery-weapon-row">
             <span class="weapon-swatch" style="background:${isMixed ? '#94a3b8' : firstW.color}"></span>
             <span class="battery-weapon-name">${wepName}</span>
+            ${batDpsHtml}
           </div>
         `;
         btn.addEventListener('click', () => {
@@ -5371,11 +5454,7 @@
             btn.dataset.weaponId = w.id;
             btn.title = `${w.name} — ${w.summary}`;
             const displayName = w.name.replace(/^MK-I+\s+/i, '');
-            const statsLabel = isLinkedSecBank
-              ? w.secCapMode === 'continuous'
-                ? `${w.secCapDrainPerSec || 32}%/s · ${w.pdConeDeg || 18}° CONE`
-                : `${w.secCapCost || 20}%/TAP · ${w.pdConeDeg || 24}° CONE`
-              : this._formatPickerStats(w, shipDef);
+            const statsLabel = this._formatPickerStats(w, shipDef);
             const roleLabel = w.roleLabel;
 
             btn.innerHTML = `
