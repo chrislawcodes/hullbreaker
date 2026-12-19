@@ -11463,18 +11463,24 @@
       }
 
       if (result.blocked) {
-        const ringR = w.isShieldDisruptor ? 42 : w.splashRadius > 0 ? 32 : w.category === 'ballistic' ? 14 : 20;
+        const isPlasmaHit = Boolean(w && w.weaponFamily === 'plasma');
+        const ringR = w.isShieldDisruptor ? 42 : w.splashRadius > 0 ? 32 : isPlasmaHit ? 26 : w.category === 'ballistic' ? 14 : 20;
         this.effects.spawnShieldDeflect(
           result.x,
           result.y,
           sparkNormal,
           result.resisted,
-          target.colors.shield,
+          isPlasmaHit ? '#2be4c8' : target.colors.shield,
           ringR
         );
         if (w && w.isShieldDisruptor) {
-          this.effects.spawnRing(result.x, result.y, 8, 52, '#38bdf8', 0.28, 3.0);
-          this.effects.spawnCallout(result.x, result.y, 'SHIELD DISRUPTED', '#38bdf8', 0.98);
+          this.effects.spawnRing(result.x, result.y, 8, 52, '#22d3ee', 0.28, 3.0);
+          this.effects.spawnCallout(result.x, result.y, 'SHIELD DISRUPTED', '#22d3ee', 0.98);
+        } else if (isPlasmaHit && !result.resisted) {
+          this.effects.spawnRing(result.x, result.y, 4, ringR + 8, '#2be4c8', 0.22, 2.2);
+          if (!result.hellboreEnveloping) {
+            this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#2be4c8', 0.92);
+          }
         } else if (result.ionBlocked) {
           this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
         } else if (result.resisted) {
@@ -11606,6 +11612,21 @@
           target.glanceCalloutTimer = 0.45;
         }
       } else {
+        if (w && w.isIon && this.effects && typeof this.effects.spawnLightningBolt === 'function') {
+          const arcAng = Math.random() * HB.Math.TWO_PI;
+          const arcSpan = Math.min(target.body.radius * 0.85, 58);
+          this.effects.spawnLightningBolt(
+            result.x,
+            result.y,
+            target.body.x + Math.cos(arcAng) * arcSpan,
+            target.body.y + Math.sin(arcAng) * arcSpan,
+            '#a855f7',
+            '#f3e8ff',
+            0.22,
+            2.2,
+            true
+          );
+        }
         const isArmorCrack = result.armorAbsorbed > 0 && !result.armorStripped && result.hullDamage <= 0.5;
         const isAntiHull = w.damageType !== 'energy';
         const isHeavy =

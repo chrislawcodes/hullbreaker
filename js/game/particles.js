@@ -309,27 +309,27 @@
       const sc = isLarge ? 2.6 : 1.35;
 
       if (id === 'railgun' || id === 'mass_driver') {
-        // Blinding tungsten-gold electromagnetic shock rings + accelerator plasma jet + hypersonic sparks
-        this.spawnLightFlash(x, y, 115 * sc, '#ffd275', 0.16, isLarge ? 0.85 : 0.68);
-        this.spawnRing(x + dx * 6 * sc, y + dy * 6 * sc, 6 * sc, 42 * sc, '#ffe6a8', 0.22, 3.2 * Math.min(2.2, sc));
-        this.spawnRing(x + dx * 14 * sc, y + dy * 14 * sc, 4 * sc, 26 * sc, '#ffffff', 0.15, 2.5 * Math.min(2.2, sc));
+        // Electromagnetic silver-white & ice-blue Railgun shock rings + ionized accelerator sparks
+        this.spawnLightFlash(x, y, 118 * sc, '#93c5fd', 0.16, isLarge ? 0.88 : 0.72);
+        this.spawnRing(x + dx * 6 * sc, y + dy * 6 * sc, 6 * sc, 44 * sc, '#bae6fd', 0.22, 3.2 * Math.min(2.2, sc));
+        this.spawnRing(x + dx * 14 * sc, y + dy * 14 * sc, 4 * sc, 28 * sc, '#ffffff', 0.15, 2.5 * Math.min(2.2, sc));
         const cnt = isLarge ? 16 : 11;
         for (let i = 0; i < cnt; i++) {
-          const forward = i < Math.ceil(cnt * 0.5);
+          const forward = i < Math.ceil(cnt * 0.55);
           const a = forward
-            ? angle + HB.Math.randRange(-0.20, 0.20)
+            ? angle + HB.Math.randRange(-0.18, 0.18)
             : angle + (i % 2 === 0 ? 1 : -1) * HB.Math.randRange(0.7, 1.38);
-          const spd = (forward ? HB.Math.randRange(240, 480) : HB.Math.randRange(110, 260)) * Math.min(2.0, sc);
+          const spd = (forward ? HB.Math.randRange(260, 520) : HB.Math.randRange(110, 260)) * Math.min(2.0, sc);
           this.spawnParticle({
             x: x + dx * (forward ? 8 * sc : 0),
             y: y + dy * (forward ? 8 * sc : 0),
             vx: svx * 0.25 + Math.cos(a) * spd,
             vy: svy * 0.25 + Math.sin(a) * spd,
-            drag: forward ? 4.6 : 3.8,
+            drag: forward ? 4.4 : 3.8,
             size: (forward ? HB.Math.randRange(3.6, 6.2) : HB.Math.randRange(2.4, 4.2)) * Math.min(2.2, sc),
             endSize: 0.6,
-            life: HB.Math.randRange(0.13, 0.28),
-            color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffe08a' : '#ff9838',
+            life: HB.Math.randRange(0.14, 0.30),
+            color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#bae6fd' : '#60a5fa',
             alpha: 0.98,
             shape: 'spark',
             additive: true
@@ -365,9 +365,48 @@
       }
 
       if (id === 'twin_cannon' || id === 'airburst_howitzer') {
-        // Heavy naval artillery muzzle cone + propellant shock ring + blazing golden embers
+        // Heavy 1984 OVA naval artillery muzzle cone + cel smoke puff + ejected brass shell casings
         this.spawnLightFlash(x, y, 108 * sc, '#ffb84d', 0.14, 0.72);
         this.spawnRing(x + dx * 8, y + dy * 8, 5 * sc, 34 * sc, '#ffd480', 0.20, 3.0 * Math.min(2.0, sc));
+        // Brief dark-inked gunsmoke puff at muzzle
+        this.spawnParticle({
+          x: x + dx * 10,
+          y: y + dy * 10,
+          vx: svx * 0.45 + dx * 55,
+          vy: svy * 0.45 + dy * 55,
+          drag: 3.4,
+          size: 4.5 * sc,
+          endSize: 10.5 * sc,
+          life: 0.28,
+          color: '#6b7280',
+          coreColor: '#ffd480',
+          strokeColor: '#090d16',
+          alpha: 0.42,
+          shape: 'cel_puff'
+        });
+        // Tumbling cel-inked brass shell casings kicked out of the turret breech
+        if (id === 'twin_cannon') {
+          for (let c = 0; c < 2; c++) {
+            const side = c === 0 ? 1 : -1;
+            const ejSpd = HB.Math.randRange(68, 125);
+            this.spawnParticle({
+              x: x - dx * 12 + px * side * 6,
+              y: y - dy * 12 + py * side * 6,
+              vx: svx * 0.65 + px * side * ejSpd - dx * HB.Math.randRange(18, 48),
+              vy: svy * 0.65 + py * side * ejSpd - dy * HB.Math.randRange(18, 48),
+              drag: 1.6,
+              size: HB.Math.randRange(2.4, 3.4),
+              endSize: 2.0,
+              life: HB.Math.randRange(0.55, 0.92),
+              color: '#f5b841',
+              strokeColor: '#090d16',
+              alpha: 0.94,
+              shape: 'debris',
+              angle: Math.random() * HB.Math.TWO_PI,
+              spin: side * HB.Math.randRange(9, 18)
+            });
+          }
+        }
         for (let i = 0; i < 12; i++) {
           const a = angle + HB.Math.randRange(-0.48, 0.48);
           const spd = HB.Math.randRange(140, 360) * Math.min(1.8, sc);
@@ -637,20 +676,22 @@
     }
 
     spawnBeamSizzle(x, y, normalAngle, color) {
-      for (let i = 0; i < 3; i++) {
-        const a = normalAngle + HB.Math.randRange(-1.2, 1.2);
-        const spd = HB.Math.randRange(70, 210);
+      for (let i = 0; i < 4; i++) {
+        const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
+        const spd = HB.Math.randRange(85, 250);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 4.5,
-          size: HB.Math.randRange(1.5, 3.2),
-          endSize: 0.3,
-          life: HB.Math.randRange(0.09, 0.2),
-          color: i === 0 ? '#ffffff' : color || '#38c6ff',
-          alpha: 0.95
+          drag: 4.4,
+          size: HB.Math.randRange(1.8, 3.6),
+          endSize: 0.35,
+          life: HB.Math.randRange(0.10, 0.22),
+          color: i === 0 ? '#ffffff' : color || '#5ce1ff',
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -747,6 +788,47 @@
           alpha: 0.96,
           shape: isSpark ? 'spark' : 'circle',
           additive: isSpark
+        });
+      }
+      // 1984 OVA cel-inked structural smoke puff + tumbling hull shard on medium/heavy hull impacts
+      if (count >= 10) {
+        const puffN = count >= 18 ? 2 : 1;
+        for (let k = 0; k < puffN; k++) {
+          const pa = normalAngle + HB.Math.randRange(-0.8, 0.8);
+          const pSpd = HB.Math.randRange(18, 62) * Math.min(1.6, sc);
+          this.spawnParticle({
+            x: x + HB.Math.randRange(-4, 4),
+            y: y + HB.Math.randRange(-4, 4),
+            vx: Math.cos(pa) * pSpd,
+            vy: Math.sin(pa) * pSpd,
+            drag: 2.8,
+            size: HB.Math.randRange(5.0, 8.2) * Math.min(1.8, sc),
+            endSize: HB.Math.randRange(9.0, 14.5) * Math.min(1.8, sc),
+            life: HB.Math.randRange(0.28, 0.48),
+            color: k === 0 ? '#3a3f4b' : '#574a42',
+            coreColor: color || '#ffb84d',
+            strokeColor: '#090d16',
+            alpha: 0.62,
+            shape: 'cel_puff'
+          });
+        }
+        const da = normalAngle + HB.Math.randRange(-1.0, 1.0);
+        const dSpd = HB.Math.randRange(75, 175) * Math.min(1.6, sc);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(da) * dSpd,
+          vy: Math.sin(da) * dSpd,
+          drag: 1.9,
+          size: HB.Math.randRange(2.6, 4.4) * Math.min(1.6, sc),
+          endSize: 1.6,
+          life: HB.Math.randRange(0.45, 0.78),
+          color: '#94a3b8',
+          strokeColor: '#090d16',
+          alpha: 0.92,
+          shape: 'debris',
+          angle: Math.random() * HB.Math.TWO_PI,
+          spin: HB.Math.randRange(-12, 12)
         });
       }
       if (ringRadius > 0) {
@@ -1003,46 +1085,48 @@
 
     spawnFlakAirburst(x, y, splashRadius) {
       const r = splashRadius || 90;
-      // Crisp bright detonation core ring + dark smoky perimeter ring
-      this.spawnRing(x, y, 8, r, 'rgba(255, 168, 72, 0.9)', 0.34, 3.4);
-      this.spawnRing(x, y, 4, r * 0.56, '#fff3d0', 0.18, 2.4);
+      // Crisp 1984 OVA inner shrapnel flash + double detonation rings
+      this.spawnLightFlash(x, y, r * 1.45, '#ffb14a', 0.14, 0.56);
+      this.spawnRing(x, y, 8, r, 'rgba(255, 168, 72, 0.92)', 0.34, 3.4);
+      this.spawnRing(x, y, 4, r * 0.52, '#fff7dc', 0.16, 2.6);
 
-      // Billowing 1984 OVA dark-inked flak cel cloud puffs
-      for (let i = 0; i < 10; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const distOff = HB.Math.randRange(0, r * 0.35);
-        const spd = HB.Math.randRange(22, 95);
+      // Billowing 1984 OVA dark-inked charcoal flak cloud cluster lit from inside
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * HB.Math.TWO_PI + HB.Math.randRange(-0.22, 0.22);
+        const distOff = HB.Math.randRange(0, r * 0.36);
+        const spd = HB.Math.randRange(18, 86);
+        const isHotCore = i < 4;
         this.spawnParticle({
           x: x + Math.cos(a) * distOff,
           y: y + Math.sin(a) * distOff,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 2.6,
-          size: HB.Math.randRange(6.5, 11.5),
-          endSize: HB.Math.randRange(12, 19),
-          life: HB.Math.randRange(0.38, 0.66),
-          color: i % 3 === 0 ? '#5b4c42' : '#3a3c44',
-          coreColor: i % 2 === 0 ? '#ffb14a' : '#736c68',
-          strokeColor: '#0a0d14',
-          alpha: 0.56,
+          drag: 2.8,
+          size: HB.Math.randRange(7.5, 13.0),
+          endSize: HB.Math.randRange(14, 22),
+          life: HB.Math.randRange(0.42, 0.74),
+          color: isHotCore ? '#5c4034' : i % 2 === 0 ? '#2b2e37' : '#3a3e49',
+          coreColor: isHotCore ? '#ffb14a' : '#585c6a',
+          strokeColor: '#090d16',
+          alpha: isHotCore ? 0.76 : 0.68,
           shape: 'cel_puff'
         });
       }
 
       // Radiating hot steel shrapnel streaks
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * HB.Math.TWO_PI + HB.Math.randRange(-0.14, 0.14);
-        const spd = HB.Math.randRange(180, 390);
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * HB.Math.TWO_PI + HB.Math.randRange(-0.12, 0.12);
+        const spd = HB.Math.randRange(195, 420);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 4.2,
-          size: HB.Math.randRange(2.0, 3.8),
+          drag: 4.1,
+          size: HB.Math.randRange(2.1, 3.9),
           endSize: 0.4,
           life: HB.Math.randRange(0.18, 0.36),
-          color: i % 3 === 0 ? '#fff7dc' : i % 2 === 0 ? '#ffb14a' : '#ff7b38',
+          color: i % 3 === 0 ? '#fff7dc' : i % 2 === 0 ? '#ffb14a' : '#ff6438',
           alpha: 0.96,
           shape: 'spark',
           additive: true

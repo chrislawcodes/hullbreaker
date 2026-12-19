@@ -4781,19 +4781,27 @@
           }
         }
 
-        // Live glowing accelerator plasma channel between heavy rails while charging
+        // Live glowing accelerator channel + 1984 OVA optical charge star at barrel tip while charging
         if (chargePct > 0.02 && !isFlashing) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = sl.def.color || '#62e8ff';
+          const cCol = sl.def.color || '#62e8ff';
+          ctx.fillStyle = cCol;
           ctx.globalAlpha = 0.5 + chargePct * 0.5;
           ctx.fillRect(8, -2.5, (bLen + 1) * (0.22 + chargePct * 0.78), 5.0);
           ctx.fillStyle = '#ffffff';
           ctx.globalAlpha = 0.4 + chargePct * 0.6;
           ctx.fillRect(9, -1.1, bLen * chargePct, 2.2);
+          if (chargePct > 0.18) {
+            const tipX = 9 + bLen - bKick;
+            const sLen = (5.5 + chargePct * 14.5);
+            const sW = 1.1 + chargePct * 1.9;
+            ctx.globalAlpha = 0.45 + chargePct * 0.55;
+            this._drawOVAOpticalGlint(ctx, tipX, 0, sLen, sW, cCol, '#ffffff', chargePct * 0.7);
+          }
           ctx.restore();
         } else if (heat > 0.14 && !isFlashing) {
-          ctx.fillStyle = `rgba(255, 152, 54, ${(heat * 0.68).toFixed(3)})`;
+          ctx.fillStyle = `rgba(255, 132, 46, ${(heat * 0.74).toFixed(3)})`;
           ctx.fillRect(10 - bKick, -bY - 0.4, bLen - 3, bY * 2 + 0.8);
         }
 
@@ -7020,6 +7028,30 @@
       ctx.restore();
     }
 
+    /** 1984 OVA crisp 4-point optical lens glint (clean tapered diamond spikes + bright jewel core) */
+    _drawOVAOpticalGlint(ctx, x, y, len, halfW, outerCol, coreCol, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (rot) ctx.rotate(rot);
+      const drawStar = (l, w, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(l, 0);
+        ctx.lineTo(w * 0.46, w * 0.46);
+        ctx.lineTo(0, l * 0.72);
+        ctx.lineTo(-w * 0.46, w * 0.46);
+        ctx.lineTo(-l, 0);
+        ctx.lineTo(-w * 0.46, -w * 0.46);
+        ctx.lineTo(0, -l * 0.72);
+        ctx.lineTo(w * 0.46, -w * 0.46);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawStar(len, halfW, outerCol || '#ffffff');
+      drawStar(len * 0.56, halfW * 0.52, coreCol || '#ffffff');
+      ctx.restore();
+    }
+
     _drawProjectiles(ctx, projectiles) {
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
@@ -7131,6 +7163,11 @@
             const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78));
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
+          } else if (w.trailStyle === 'plasma' && !w.isIon) {
+            // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
+            const hw = w.mountSize === 'small' ? 2.0 : 3.8;
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.45, 'rgba(236, 255, 251, 0.92)', 'rgba(43, 228, 200, 0)', true);
           } else {
             ctx.strokeStyle = w.glowColor;
             ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25);
@@ -7200,6 +7237,21 @@
           ctx.fillStyle = '#ffffff';
           const coreH = Math.max(3.8, rad * 0.44);
           ctx.fillRect(-len * 0.32, -coreH * 0.5, len * 0.92, coreH);
+
+          // Crisp 1984 OVA 4-point electromagnetic nose glint
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          this._drawOVAOpticalGlint(
+            ctx,
+            len * 0.58,
+            0,
+            isLargeRail ? len * 0.62 : len * 0.52,
+            isLargeRail ? rad * 0.46 : rad * 0.40,
+            '#bae6fd',
+            '#ffffff',
+            0
+          );
+          ctx.restore();
         } else if (w.trailStyle === 'swarm') {
           // Compact 1984 OVA Macross micro-missile dart with crisp ink contour & Mach spark
           ctx.save();
@@ -7376,12 +7428,22 @@
           ctx.arc(0, 0, r * 0.64, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          // Modest soft mint-white inner core
+          // Glossy specular jewel highlight + rotating 1984 OVA optical star inside cel-inked emerald orb
           ctx.fillStyle = '#ecfffb';
-          ctx.globalAlpha = 0.88;
+          ctx.globalAlpha = 0.92;
           ctx.beginPath();
-          ctx.arc(-r * 0.12, -r * 0.12, r * 0.32, 0, HB.Math.TWO_PI);
+          ctx.arc(-r * 0.16, -r * 0.16, r * 0.30, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-r * 0.24, -r * 0.24, r * 0.13, 0, HB.Math.TWO_PI);
+          ctx.fill();
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.78;
+          this._drawOVAOpticalGlint(ctx, 0, 0, r * 1.18, r * 0.24, '#5eead4', '#ffffff', p.age * 1.8);
+          ctx.restore();
 
           // Two calm slender electric arcs orbiting the shell
           ctx.strokeStyle = '#99f6e4';
@@ -7798,10 +7860,16 @@
           ctx.fillRect(-3, -bodyW * 0.82, 4.5, bodyW * 1.64);
           ctx.stroke();
 
+          const seekerPulse = 0.5 + 0.5 * Math.sin(p.age * 16);
           ctx.fillStyle = '#fff6cf';
           ctx.beginPath();
-          ctx.arc(halfL * 0.72, 0, 2.2, 0, HB.Math.TWO_PI);
+          ctx.arc(halfL * 0.72, 0, 2.3, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.72 + 0.28 * seekerPulse;
+          this._drawOVAOpticalGlint(ctx, halfL * 0.74, 0, 6.2 + seekerPulse * 2.4, 1.25, '#ff7a45', '#fff8d6', 0);
+          ctx.restore();
 
           // Unrotate for pulsing red hostile warning diamond + mini HP bar if damaged!
           if (p.team !== 'player') {
@@ -7985,118 +8053,168 @@
           ctx.fill();
           ctx.restore();
         } else if (w.trailStyle === 'twin_cannon') {
-          // Heavy Twin Cannon armor-piercing brass/gold naval shell
+          // 1984 OVA 2-tone cel-shaded hand-inked brass naval AP shell + supersonic chevron + molten tracer
           const halfL = w.projectileLength * 0.58;
           const r = w.projectileRadius * 1.18;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.52)';
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.46)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.35, r * 1.85, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * 1.35, r * 1.75, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+          // Subtle supersonic amber bow-shock V-chevron
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(halfL + 2.5, 0);
+          ctx.lineTo(halfL * 0.05, r * 1.85);
+          ctx.moveTo(halfL + 2.5, 0);
+          ctx.lineTo(halfL * 0.05, -r * 1.85);
+          ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = '#f59e0b';
+          // 2-tone cel-shaded brass AP ogive body (upper sunlit brass, lower burnt-umber shadow)
+          ctx.fillStyle = '#fbbf24';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.25;
+          ctx.lineWidth = 1.45;
           ctx.beginPath();
-          ctx.moveTo(halfL + 2, 0);
+          ctx.moveTo(halfL + 2.4, 0);
           ctx.lineTo(halfL * 0.25, r);
           ctx.lineTo(-halfL * 0.9, r * 0.85);
           ctx.lineTo(-halfL * 0.9, -r * 0.85);
           ctx.lineTo(halfL * 0.25, -r);
           ctx.closePath();
           ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(-halfL, 0, halfL * 2.5, r * 1.4);
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(-halfL * 0.2, -r * 0.62, halfL * 0.95, r * 0.32);
+          ctx.restore();
           ctx.stroke();
 
-          ctx.fillStyle = '#fef9c3';
-          ctx.fillRect(-halfL * 0.35, -1.8, halfL * 1.15, 3.6);
+          // Blazing molten-gold tracer tail plug
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(-halfL * 0.92, -1.7, halfL * 0.56, 3.4);
         } else if (w.trailStyle === 'shield_disruptor') {
-          // Resonant electric-cyan phase capacitor ring-orb designed to crack standing shields
+          // Resonant electric-aqua phase capacitor with live counter-rotating rings + 4-point OVA glint
           const r = Math.max(6.5, w.projectileRadius * 1.15);
+          const pulse = 1 + 0.12 * Math.sin(p.age * 32);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.4);
+          const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.35);
           sg.addColorStop(0, '#ffffff');
           sg.addColorStop(0.38, '#22d3ee');
-          sg.addColorStop(0.76, 'rgba(56, 189, 248, 0.42)');
+          sg.addColorStop(0.76, 'rgba(56, 189, 248, 0.38)');
           sg.addColorStop(1, 'rgba(56, 189, 248, 0)');
           ctx.fillStyle = sg;
           ctx.beginPath();
-          ctx.arc(0, 0, r * 2.4, 0, HB.Math.TWO_PI);
+          ctx.arc(0, 0, r * 2.35, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          const pulse = 1 + 0.14 * Math.sin(p.age * 32);
+          // Counter-rotating gyroscopic phase rings
+          ctx.save();
+          ctx.rotate(p.age * 7.5);
           ctx.strokeStyle = '#ecfeff';
           ctx.lineWidth = 2.0;
           ctx.beginPath();
-          ctx.ellipse(0, 0, r * 1.45 * pulse, r * 0.92 * pulse, 0, 0, HB.Math.TWO_PI);
-          ctx.stroke();
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r * 0.92 * pulse, r * 1.45 * pulse, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, r * 1.52 * pulse, r * 0.86 * pulse, 0, 0, HB.Math.TWO_PI);
           ctx.stroke();
           ctx.restore();
 
-          ctx.fillStyle = '#ecfeff';
+          ctx.save();
+          ctx.rotate(-p.age * 5.8);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.7;
           ctx.beginPath();
-          ctx.arc(0, 0, r * 0.55, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, r * 0.86 * pulse, r * 1.52 * pulse, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+
+          this._drawOVAOpticalGlint(ctx, 0, 0, r * 2.2, r * 0.34, '#22d3ee', '#ffffff', p.age * 2.4);
+          ctx.restore();
+
+          // Cel-inked inner capacitor bead for crisp silhouette readability
+          ctx.fillStyle = '#ecfeff';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.54, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.stroke();
         } else if (w.trailStyle === 'plasma_jet') {
-          // Roaring superheated emerald-teal Plasma Torch globule (mint-white core, glowing teal corona)
+          // Roaring superheated emerald-teal Plasma Torch globule (flickering corona + crisp OVA glint)
           const halfL = w.projectileLength * 0.58;
           const r = w.projectileRadius * 1.15;
+          const flick = 0.92 + 0.14 * Math.sin(p.age * 46 + (p.swirlPhase || 0));
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const jg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.25);
+          const jg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.3 * flick);
           jg.addColorStop(0, '#ffffff');
           jg.addColorStop(0.35, '#99f6e4');
           jg.addColorStop(0.68, 'rgba(43, 228, 200, 0.74)');
           jg.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = jg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.28, r * 1.75, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * 1.32 * flick, r * 1.82 * flick, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+
+          this._drawOVAOpticalGlint(ctx, halfL * 0.34, 0, halfL * 0.78 * flick, r * 0.32, '#2be4c8', '#ffffff', 0);
           ctx.restore();
 
+          // Tapered emerald-white plasma core teardrop
           ctx.fillStyle = '#ecfffb';
           ctx.beginPath();
-          ctx.ellipse(halfL * 0.15, 0, halfL * 0.62, r * 0.55, 0, 0, HB.Math.TWO_PI);
+          ctx.moveTo(halfL * 0.72, 0);
+          ctx.quadraticCurveTo(halfL * 0.15, r * 0.72, -halfL * 0.58, 0);
+          ctx.quadraticCurveTo(halfL * 0.15, -r * 0.72, halfL * 0.72, 0);
+          ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'plasma_bolt') {
-          // Crisp fast-tempo emerald-teal M Plasma Bolt
+          // Glossy 1984 OVA emerald-teal Plasma Bolt teardrop + leading 4-point mint glint
           const halfL = w.projectileLength * 0.62;
           const r = w.projectileRadius * 1.15;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const bg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.15);
+          const bg = ctx.createRadialGradient(halfL * 0.15, 0, 1, 0, 0, halfL * 1.2);
           bg.addColorStop(0, '#ffffff');
-          bg.addColorStop(0.4, '#2be4c8');
+          bg.addColorStop(0.42, '#2be4c8');
           bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.2, r * 1.7, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * 1.25, r * 1.72, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+
+          this._drawOVAOpticalGlint(ctx, halfL * 0.44, 0, halfL * 0.72, r * 0.32, '#5eead4', '#ffffff', 0);
           ctx.restore();
 
           ctx.fillStyle = '#ecfffb';
           ctx.beginPath();
-          ctx.ellipse(halfL * 0.1, 0, halfL * 0.78, r * 0.56, 0, 0, HB.Math.TWO_PI);
+          ctx.moveTo(halfL * 0.86, 0);
+          ctx.quadraticCurveTo(halfL * 0.22, r * 0.62, -halfL * 0.76, 0);
+          ctx.quadraticCurveTo(halfL * 0.22, -r * 0.62, halfL * 0.86, 0);
+          ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'rotary') {
-          // Chunky molten-orange armor-shredding Heavy Rotary bolt (clearly thicker & hotter than PD needles)
+          // Cel-inked chunky brass Heavy Rotary slug + every-3rd-round incandescent gold tracer flash
           const halfL = w.projectileLength * 0.68;
           const boltR = w.projectileRadius * 1.28;
+          const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = 'rgba(255, 132, 42, 0.55)';
+          ctx.fillStyle = isHotTracer ? 'rgba(255, 224, 102, 0.72)' : 'rgba(255, 132, 42, 0.52)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.35, boltR * 1.85, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * (isHotTracer ? 1.55 : 1.32), boltR * (isHotTracer ? 2.15 : 1.75), 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+          if (isHotTracer) {
+            this._drawOVAOpticalGlint(ctx, halfL * 0.42, 0, halfL * 0.95, boltR * 0.42, '#fbbf24', '#ffffff', 0);
+          }
           ctx.restore();
 
-          ctx.fillStyle = '#ff7b29';
+          ctx.fillStyle = isHotTracer ? '#fbbf24' : '#ff8c32';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
           ctx.lineTo(-halfL * 0.78, boltR * 0.92);
@@ -8104,8 +8222,9 @@
           ctx.lineTo(-halfL * 0.78, -boltR * 0.92);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
 
-          ctx.fillStyle = '#fff3cf';
+          ctx.fillStyle = isHotTracer ? '#ffffff' : '#fff3cf';
           ctx.fillRect(-halfL * 0.35, -1.7, halfL * 1.28, 3.4);
         } else if (w.trailStyle === 'ballistic') {
           // Crisp slender pale-gold Point-Defense autocannon tracer needle (restrained so heavy weapons pop!)
@@ -8130,7 +8249,7 @@
           ctx.fillStyle = '#fff9e6';
           ctx.fillRect(-halfL * 0.2, -0.75, halfL * 1.08, 1.5);
         } else if (w.isIon) {
-          // Crackling electric-violet Ion Blaster bolt with live zig-zag lightning arcs (distinct from smooth cyan plasma!)
+          // Crackling electric-violet Ion Blaster bolt with live zig-zag lightning arcs (distinct from smooth emerald plasma!)
           const isSmallIon = w.mountSize === 'small';
           const halfL = w.projectileLength * (isSmallIon ? 0.54 : 0.6);
           const r = isSmallIon ? Math.max(2.6, w.projectileRadius * 0.95) : Math.max(3.6, w.projectileRadius * 1.15);
@@ -8165,25 +8284,38 @@
           ctx.fill();
           ctx.restore();
         } else {
-          // 1984 80s OVA Film plasma bolt (soft additive cyan halation + crisp white core filament)
+          // 1984 OVA glossy emerald-teal turbolaser teardrop bolt (Plasma Cannon & Plasma Battery)
           const isSmallPlasma = w.mountSize === 'small';
+          const halfL = w.projectileLength * (isSmallPlasma ? 0.58 : 0.72);
+          const rad = w.projectileRadius * (isSmallPlasma ? 1.05 : 1.32);
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          const gx = w.projectileLength * (isSmallPlasma ? 0.64 : 0.82);
-          const gy = w.projectileRadius * (isSmallPlasma ? 1.15 : 1.45);
-          const pg = ctx.createRadialGradient(0, 0, 1, 0, 0, gx);
+          const pg = ctx.createRadialGradient(halfL * 0.18, 0, 0.8, 0, 0, halfL * 1.28);
           pg.addColorStop(0, '#ffffff');
-          pg.addColorStop(0.38, w.color);
-          pg.addColorStop(1, 'rgba(56, 217, 255, 0)');
+          pg.addColorStop(0.38, w.color || '#2be4c8');
+          pg.addColorStop(1, 'rgba(43, 228, 200, 0)');
           ctx.fillStyle = pg;
           ctx.beginPath();
-          ctx.ellipse(0, 0, gx, gy, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(0, 0, halfL * 1.28, rad * 1.45, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
 
-          ctx.fillStyle = w.coreColor;
+          // Glossy tapered turbolaser teardrop core
+          ctx.fillStyle = w.coreColor || '#ecfffb';
           ctx.beginPath();
-          ctx.ellipse(1.2, 0, w.projectileLength * 0.44, w.projectileRadius * 0.44, 0, 0, HB.Math.TWO_PI);
+          ctx.moveTo(halfL * 0.84, 0);
+          ctx.quadraticCurveTo(halfL * 0.18, rad * 0.60, -halfL * 0.74, 0);
+          ctx.quadraticCurveTo(halfL * 0.18, -rad * 0.60, halfL * 0.84, 0);
+          ctx.closePath();
           ctx.fill();
+
+          // Leading specular jewel + compact 4-point optical glint on Medium/Heavy plasma batteries
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(halfL * 0.44, 0, Math.max(1.2, rad * 0.34), 0, HB.Math.TWO_PI);
+          ctx.fill();
+          if (!isSmallPlasma) {
+            this._drawOVAOpticalGlint(ctx, halfL * 0.46, 0, halfL * 0.78, rad * 0.34, w.color || '#2be4c8', '#ffffff', 0);
+          }
           ctx.restore();
         }
 
@@ -8293,17 +8425,17 @@
           const ramp = HB.Math.clamp(b.ramp !== undefined ? b.ramp : slot.beamRamp || 0, 0, 1);
           const rampScale = 1.0 + ramp * 0.95;
           const baseW = (w.beamWidth || 3.4) * pulse * rampScale;
-          const sheathColor = w.color || '#ffb84d';
+          const sheathColor = w.color || '#5ce1ff';
           const hotGlow =
             ramp > 0.55
-              ? 'rgba(255, 224, 130, 0.72)'
-              : w.glowColor || 'rgba(255, 168, 66, 0.56)';
+              ? 'rgba(165, 243, 252, 0.84)'
+              : w.glowColor || 'rgba(92, 225, 255, 0.58)';
 
           ctx.save();
           ctx.lineCap = 'round';
           ctx.globalCompositeOperation = 'lighter';
 
-          // Soft wide thermal outer glow (swells dramatically as beam ramps toward 1.8x!)
+          // Soft wide optical outer glow (swells dramatically as beam ramps toward 1.8x!)
           ctx.strokeStyle = hotGlow;
           ctx.globalAlpha = 0.28 + ramp * 0.26;
           ctx.lineWidth = baseW * (4.0 + ramp * 1.4);
@@ -8312,7 +8444,7 @@
           ctx.lineTo(b.endX, b.endY);
           ctx.stroke();
 
-          // Saturated thermal sheath
+          // Saturated ice-cyan beam sheath
           ctx.strokeStyle = sheathColor;
           ctx.globalAlpha = 0.82 + ramp * 0.16;
           ctx.lineWidth = baseW * 1.85;
@@ -8321,7 +8453,7 @@
           ctx.lineTo(b.endX, b.endY);
           ctx.stroke();
 
-          // Blinding white-hot coherent thermal core
+          // Blinding white-hot coherent laser core
           ctx.strokeStyle = w.coreColor || '#ffffff';
           ctx.globalAlpha = 0.98;
           ctx.lineWidth = baseW * (0.68 + ramp * 0.34);
@@ -8330,7 +8462,8 @@
           ctx.lineTo(b.endX, b.endY);
           ctx.stroke();
 
-          // Focusing aperture glow
+          // Focusing aperture glow + crisp 1984 OVA 4-point optical lens star
+          const nowSpin = performance.now() * 0.0024;
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = sheathColor;
           ctx.beginPath();
@@ -8340,12 +8473,24 @@
           ctx.beginPath();
           ctx.arc(b.startX, b.startY, (2.8 + ramp * 1.8) * pulse, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.globalAlpha = 0.78 + ramp * 0.20;
+          this._drawOVAOpticalGlint(
+            ctx,
+            b.startX,
+            b.startY,
+            (10.5 + ramp * 8.5) * pulse,
+            (1.9 + ramp * 1.2) * pulse,
+            sheathColor,
+            '#ffffff',
+            nowSpin
+          );
 
-          // Sizzling impact flare at exact beam termination point (scales & heats up with ramp!)
+          // Sizzling impact flare + sharp anime contact star at exact beam termination point
           if (b.hitType === 'shield' || b.hitType === 'ship') {
             const flareR = (b.hitType === 'shield' ? 13 : 11) * (1 + ramp * 0.65) * pulse;
+            const flareCol = b.hitType === 'shield' ? '#7be0ff' : sheathColor;
             ctx.globalAlpha = 0.45 + ramp * 0.25;
-            ctx.fillStyle = b.hitType === 'shield' ? '#7be0ff' : sheathColor;
+            ctx.fillStyle = flareCol;
             ctx.beginPath();
             ctx.arc(b.endX, b.endY, flareR, 0, HB.Math.TWO_PI);
             ctx.fill();
@@ -8355,6 +8500,18 @@
             ctx.beginPath();
             ctx.arc(b.endX, b.endY, flareR * 0.46, 0, HB.Math.TWO_PI);
             ctx.fill();
+
+            ctx.globalAlpha = 0.85 + ramp * 0.15;
+            this._drawOVAOpticalGlint(
+              ctx,
+              b.endX,
+              b.endY,
+              flareR * 2.05,
+              flareR * 0.26,
+              flareCol,
+              '#ffffff',
+              -nowSpin * 1.35
+            );
           } else {
             ctx.globalAlpha = 0.55;
             ctx.fillStyle = sheathColor;
