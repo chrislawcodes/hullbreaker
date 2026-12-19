@@ -1528,7 +1528,7 @@
       id: 'dogfighter',
       label: 'ASSAULT STRIKER',
       role: 'Dual Strike',
-      summary: 'PD Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
+      summary: 'Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
       primary: 'ballistic_stream',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
@@ -1537,7 +1537,7 @@
       id: 'swarm_striker',
       label: 'INTERCEPTOR',
       role: 'Air Superiority',
-      summary: 'PD Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
+      summary: 'Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
       primary: 'ballistic_stream',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
@@ -1546,7 +1546,7 @@
       id: 'close_brawler',
       label: 'SHRAPNEL BRAWLER',
       role: 'Close Assault',
-      summary: 'Shrapnel Cone (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
+      summary: 'Shrapnel Cannon (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
       primary: 'shrapnel_cone',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
@@ -1555,7 +1555,7 @@
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
       role: 'Dogfighter',
-      summary: 'Shrapnel Cone (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
+      summary: 'Shrapnel Cannon (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
       primary: 'shrapnel_cone',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
@@ -1568,7 +1568,7 @@
       id: 'torpedo_striker',
       label: 'PINCER STRIKER',
       role: 'Anti-Ship Cruise',
-      summary: 'PD Autocannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy warship shield-wrap striker',
+      summary: 'Autocannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy warship shield-wrap striker',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
@@ -1579,7 +1579,7 @@
       id: 'shield_breaker',
       label: 'ION DISRUPTOR',
       role: 'System Fry',
-      summary: 'PD Autocannon (LMB) · Ion Beam (RMB) · Cripples exposed warship turrets & engines',
+      summary: 'Autocannon (LMB) · Ion Beam (RMB) · Cripples exposed warship turrets & engines',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
@@ -1590,7 +1590,7 @@
       id: 'salvo_carpet',
       label: 'ASSAULT BOMBER',
       role: 'Close Cruise Strike',
-      summary: 'Shrapnel Cone (LMB) · Pincer Cruise Missiles (RMB) · Close defense & anti-ship cruise bay',
+      summary: 'Shrapnel Cannon (LMB) · Pincer Cruise Missiles (RMB) · Close defense & anti-ship cruise bay',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
         strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
@@ -1601,7 +1601,7 @@
       id: 'rail_breacher',
       label: 'SCORCH DISRUPTOR',
       role: 'Close System Fry',
-      summary: 'Shrapnel Cone (LMB) · Ion Beam (RMB) · Point-blank escort killer & subsystem stunner',
+      summary: 'Shrapnel Cannon (LMB) · Ion Beam (RMB) · Point-blank escort killer & subsystem stunner',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
@@ -1616,7 +1616,7 @@
       id: 'escort_flak',
       label: 'ESCORT PICKET',
       role: 'Anti-Strike',
-      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1642,7 +1642,7 @@
       id: 'lance_rotary',
       label: 'PLASMA PINCER',
       role: 'Shield-Wrap Raider',
-      summary: 'Plasma Bolt (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Plasma Bolt (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1686,7 +1686,7 @@
       id: 'lance_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
-      summary: 'Railguns (LMB) · Ion Beam (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Railguns (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1700,7 +1700,7 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1732,7 +1732,7 @@
       id: 'ghost_sub',
       label: 'PINCER HUNTER',
       role: 'Twin-Prow Raider',
-      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
@@ -1774,7 +1774,7 @@
       id: 'ion_stalker',
       label: 'ION STALKER',
       role: 'System-Fry Hunter',
-      summary: 'Twin Plasma Bolts (LMB) · Ion Beam (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Twin Plasma Bolts (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -1824,7 +1824,7 @@
       id: 'photon_flagship',
       label: 'PHOTON FLAGSHIP',
       role: 'Heavy Torpedo Cruiser',
-      summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Heavy Rotary CIWS (MMB)',
+      summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Heavy Autocannons (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
@@ -1840,7 +1840,7 @@
       id: 'lance_command',
       label: 'SIEGE SOVEREIGN',
       role: 'Rail & VLS Dreadnought',
-      summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Heavy Rotary CIWS (MMB)',
+      summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Heavy Autocannons (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     }

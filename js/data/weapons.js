@@ -210,7 +210,7 @@
 
     ballistic_stream: {
       id: 'ballistic_stream',
-      name: 'MK-I Autocannon',
+      name: 'Autocannon',
       shortName: 'AUTOCANNON',
       roleLabel: 'Rapid Kinetic PD',
       summary: 'High-ROF kinetic tracer stream. Shreds exposed hull and sweeps Interceptor Missiles mid-flight.',
@@ -254,7 +254,7 @@
 
     shrapnel_cone: {
       id: 'shrapnel_cone',
-      name: 'MK-I Shrapnel Cone',
+      name: 'Shrapnel Cannon',
       shortName: 'SHRAPNEL',
       roleLabel: 'Warship PD · Scatter',
       summary: 'Warship close-range 7-pellet scatter gun & point-defense turret (±19°, 340m). Corvette & Frigate PD mounts only.',
@@ -787,8 +787,8 @@
 
     heavy_rotary: {
       id: 'heavy_rotary',
-      name: 'MK-II Heavy Rotary',
-      shortName: 'ROTARY',
+      name: 'Heavy Autocannon',
+      shortName: 'HVY AUTO',
       roleLabel: 'Spool Gatling · Spread',
       summary: 'Spools up over 0.65s into a blistering 9.5 rps shell storm with ±7.7° ballistic spread. Shreds hulls & intercepts missiles.',
       category: 'rotary',
@@ -2225,21 +2225,22 @@
       summary: 'Electric-violet Ion bolt (760m). BLOCKED BY SHIELDS; slows Bombers & unshielded hulls (-35%) and rapidly fries exposed turrets & engines.'
     },
     ballistic_stream: {
-      name: 'PD Autocannon', shortName: 'PD AUTO',
+      name: 'Autocannon', shortName: 'AUTOCANNON',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       burstCount: 3, burstInterval: 0.048, magSize: 8, reloadTime: 0.95, cooldown: 0.36, damage: 6.6,
       projectileSpeed: 1260, maxProjectileSpeed: 1260, range: 760, maxLifetime: 0.74, spreadRad: 0.022,
       shieldDamageMult: 0.75, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '3× Rapid Gunpod · Anti-Craft', navalRole: 'PD AUTOCANNON',
-      summary: 'High-velocity 3-round CIWS gunpod (1260 u/s, 760m). Shreds Fighters, Bombers & missiles at mid-range; light rounds glance off warship plate.'
+      roleLabel: '3× Rapid Gunpod · Anti-Craft', navalRole: 'AUTOCANNON',
+      summary: 'High-velocity 3-round ballistic gunpod (1260 u/s, 760m). Shreds Fighters, Bombers & missiles at mid-range; light rounds glance off warship plate.'
     },
     shrapnel_cone: {
-      name: 'Shrapnel Cone', shortName: 'SHRAPNEL',
+      name: 'Shrapnel Cannon', shortName: 'SHRAPNEL',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 1.90, damage: 8.8, pelletCount: 5, coneSpreadHalfAngle: 13 * HB.Math.DEG_TO_RAD, range: 340,
+      color: '#f97316', coreColor: '#fed7aa', glowColor: 'rgba(249, 115, 22, 0.62)',
       shieldDamageMult: 0.75, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '5-Pellet Close Scatter', navalRole: 'CLOSE PD',
-      summary: 'Tight point-blank 5-pellet canister blast (±13°, 340m). Punishes close-range passes on Fighters & Bombers; requires tight aim.'
+      roleLabel: '5-Shard Close Scatter', navalRole: 'SHRAPNEL CANNON',
+      summary: 'Point-blank 5-shard canister blast (±13°, 340m). Tears up close-range Fighters & Bombers with jagged steel shrapnel; requires tight aim.'
     },
     dumbfire_rocket: {
       name: 'Assault Rockets', shortName: 'ASSAULT RKT',
@@ -2347,7 +2348,7 @@
       summary: 'Long-range twin plasma salvo (840u, 1.4× shields / 0.85× hull, 5 taps/bar). Strips & pins warship shields; moderate turret slew.'
     },
     heavy_rotary: {
-      name: 'Heavy Rotary', shortName: 'ROTARY CIWS',
+      name: 'Heavy Autocannon', shortName: 'HVY AUTO',
       weaponSystem: 'Ballistic',
       isSecondaryBank: true,
       preserveDamageMults: true,
@@ -2359,8 +2360,8 @@
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13, projectileSpeed: 1450, range: 720,
       shieldDamageMult: 0.60, hullDamageMult: 1.50, armorDamageMult: 1.0,
-      roleLabel: 'Anti-Fighter · 1.8× Slew · 1.5× Hull', navalRole: 'HEAVY ROTARY',
-      summary: 'Blistering 1450 u/s CIWS gatling with 1.8× turret slew (1.5× hull / 0.6× shields). Tracks & shreds Fighters, Bombers & missiles; tiny slugs glance off heavy armor.'
+      roleLabel: 'Anti-Fighter CIWS · 1.8× Slew · 1.5× Hull', navalRole: 'HEAVY AUTOCANNON',
+      summary: 'Multi-barrel warship CIWS gatling (1450 u/s, 1.8× turret slew, 1.5× hull / 0.6× shields). Sweeps Fighters, Bombers & missiles; tiny slugs glance off heavy armor.'
     },
     channeled_laser: {
       name: 'Cutting Laser', shortName: 'CUT LASER',
@@ -2401,7 +2402,7 @@
       projectileSpeed: 680, maxProjectileSpeed: 680,
       shieldDamageMult: 0.70, hullDamageMult: 1.35, armorDamageMult: 1.0,
       roleLabel: 'Retired · Legacy Flak', navalRole: 'FLAK CURTAIN',
-      summary: 'Retired legacy airburst cannon (superseded by Heavy Rotary CIWS & Interceptor Pods).'
+      summary: 'Retired legacy airburst cannon (superseded by Heavy Autocannon & Interceptor Pods).'
     },
     interceptor_pods: {
       name: 'Interceptor Pods', shortName: 'INTERCEPT',

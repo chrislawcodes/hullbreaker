@@ -25,7 +25,7 @@ All post-shield directional hull damage routes through a single physics equation
 
 $$\text{LiveAR} = \text{MaxAR} \times \frac{\text{RemainingArmor}}{\text{MaxArmor}}, \qquad \text{Penetration} = \frac{D}{D + \text{LiveAR}}$$
 
-- **Tiny rapid shots** (`D = 6–15`, e.g., Fighter autocannons, Heavy Rotary CIWS, Interceptor Pods) hit unarmored Fighters & Bombers (`AR = 0`) at **100%**, but naturally **glance off fresh capital plate** (`AR = 15–23`).
+- **Tiny rapid shots** (`D = 6–15`, e.g., Fighter Autocannons, Heavy Autocannons, Interceptor Pods) hit unarmored Fighters & Bombers (`AR = 0`) at **100%**, but naturally **glance off fresh capital plate** (`AR = 15–23`).
 - **Heavy single hits** (`D = 75–520`, e.g., Railguns, Mass Drivers, Torpedoes, Hellbores) punch through fresh armor and strip plate down.
 - **Once armor is breached (`LiveAR = 0`), every weapon hits exposed hull at 100%.**
 
@@ -37,26 +37,26 @@ Every active weapon belongs to one consistent family so players know what a gun 
 | **Plasma** | Cyan / Emerald (`#2be4c8`) | Shield-stripping & sustained burn | `1.30×–1.40×` shields · `0.85×–1.0×` hull |
 | **Laser** | Ice-Cyan (`#5ce1ff`) | Instant hitscan / surgical beam | Precision tracking; Cutting Laser ramps `16→56` armor-pen |
 | **Railgun** | Silver-Blue (`#bae6fd`) | High-velocity armor cracker | `0.80×` shields · `1.0×` hull · high single-hit `D` |
-| **Ballistic** | Amber / Gold (`#ffbe55`) | Rapid kinetic / CIWS hose | `0.60×–0.85×` shields · `1.0×–1.50×` hull · small `D` glances off heavy steel |
-| **Ordnance** | Orange / Crimson (`#ff7840`) | Missiles, rockets, torpedoes, mines | Interceptable by PD/MMB; high burst/AoE/homing/flank wrap |
+| **Ballistic** | Amber / Gold / Steel (`#ffbe55`) | Rapid kinetic / CIWS cannons | `0.60×–0.75×` shields · `1.0×–1.50×` hull · small `D` glances off heavy steel |
+| **Ordnance** | Class-coded (Cyan / Gold / Crimson-Orange) | Missiles & rockets | Interceptable by PD/MMB; Interceptor (anti-fighter), Assault Rockets (2-stage HE), Pincer Cruise & Missile Storm (anti-ship shield-wrap) |
 | **Ion** | Electric Violet (`#a855f7`) | Subsystem disabler (**warships only**) | **Blocked by shields (`≤ 0.20×`)**; `2.4×` disable damage to exposed turrets & engines. **Banned on Small Fighter mounts.** |
-| **Exotic** | Weapon-specific | Tactical & capital specials | Shield Disruptor, Cloak, Photon Torpedo, Hellbore, PPD, Spinal Siege, Tractor Beam |
+| **Exotic** | Weapon-specific | Capital broadsides & specials | Photon Torpedo (LMB antimatter salvo), Spinal Siege Beam, plus vaulted SFB specials |
 
 ### Rule 4 — Streamlined 14-Weapon Core Roster (Exact 2 per Mouse Button × Size Class)
 To keep combat readable, crisp, and provably balanced before expanding, the live Refit arsenal is locked to **14 Core weapons** — **exact 2 choices per Mouse Button × Size Class**. All 30 vaulted/legacy weapons remain preserved in code (`hiddenInPicker: true`) and fully documented in [`WEAPON_VAULT.md`](WEAPON_VAULT.md) so they can be promoted back one by one.
 
 | Slot | Weapon A | Weapon B |
 | :--- | :--- | :--- |
-| **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (**PD Autocannon**) | `shrapnel_cone` (**Shrapnel Cone**) |
+| **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (**Autocannon**) | `shrapnel_cone` (**Shrapnel Cannon**) |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (**Assault Rockets**) | `swarm_missile` (**Interceptor Missiles**) |
 | **Medium · LMB** *(Corvette / Frigate / Destroyer)* | `plasma_bolt` (**Plasma Bolt**) | `railgun` (**Railgun**) |
 | **Medium · RMB** *(Bomber Strike & Warship Tactical)* | `flanker_missiles` (**Pincer Cruise Missiles**) | `siphon_tether` (**Ion Beam**) |
-| **Medium · MMB** *(Warship Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Rotary CIWS**) | `plasma_battery` (**Plasma Battery**) |
+| **Medium · MMB** *(Warship Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Autocannon**) | `plasma_battery` (**Plasma Battery**) |
 | **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (**Photon Torpedo**) | `mass_driver` (**Heavy Railgun**) |
 | **Large · RMB** *(Cruiser Capital Special)* | `spinal_siege` (**Spinal Siege Beam**) | `macross_swarm` (**Missile Storm**) |
 
 - **No Plasma on Fighters:** Small LMB is strictly anti-fighter kinetic/ballistic (`ballistic_stream`, `shrapnel_cone`).
-- **2-Button Strike Craft vs. 3-Button Warships:** Fighters and Bombers use 2 weapon buttons (`LMB` + `RMB`) and carry zero shields; Warships (`Corvette`, `Frigate`, `Destroyer`, `Cruiser`) introduce `Q` 4-Quadrant Shields and the shared 100-cap **MMB / Space** Secondary Bank choosing between fast-slew anti-fighter/PD **Heavy Rotary CIWS** (`1.8×` slew · `1.50×` hull / `0.60×` shd) and anti-shield **Plasma Battery** (`0.85×` slew · `1.40×` shd / `0.85×` hull).
+- **2-Button Strike Craft vs. 3-Button Warships:** Fighters and Bombers use 2 weapon buttons (`LMB` + `RMB`) and carry zero shields; Warships (`Corvette`, `Frigate`, `Destroyer`, `Cruiser`) introduce `Q` 4-Quadrant Shields and the shared 100-cap **MMB / Space** Secondary Bank choosing between fast-slew anti-fighter/PD **Heavy Autocannon** (`1.8×` slew · `1.50×` hull / `0.60×` shd) and anti-shield **Plasma Battery** (`0.85×` slew · `1.40×` shd / `0.85×` hull).
 - **Physical multi-turret volleys (`isMultiVolley`):** Every warship fires all MMB turrets whose physical firing arcs cover the target (up to 2 on Corvette/Frigate/Destroyer in overlap arcs, up to 3 on Cruiser).
 - **Real turret slew:** All MMB turrets physically rotate at `mount.turnRate * weapon.traverseMult` (never instant cursor-snap).
 
@@ -81,13 +81,13 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.3-capital-pincer-storm) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.4-ballistic-family) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ballistic_stream` | **PD Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 8rd / 0.95s rel | 1260 | 760u | 1.18× | 46 | 3× Rapid Gunpod · Anti-Craft |
-| `shrapnel_cone` | **Shrapnel Cone** | BALLISTIC | 8.8×5 | 0.75× / 1× | 1.9s CD | 740→800 | 340u | 1.18× | 23 | 5-Pellet Close Scatter |
+| `ballistic_stream` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 8rd / 0.95s rel | 1260 | 760u | 1.18× | 46 | 3× Rapid Gunpod · Anti-Craft |
+| `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 8.8×5 | 0.75× / 1× | 1.9s CD | 740→800 | 340u | 1.18× | 23 | 5-Shard Close Scatter |
 | `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 26×4 | 1× / 1× | 2.95s CD | 240→980 | 1220u | 0.96× | 35 | Dual Strike · 4× 2-Stage HE Pod |
 | `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.35s CD | 260→400 | 1240u | 0.85× | 9 | Anti-Fighter · 4× Agile Homing |
 
@@ -106,7 +106,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.3-capital-
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `heavy_rotary` | **Heavy Rotary** | BALLISTIC | 13 | 0.6× / 1.5× | 38%/s cap | 1450 | 720u | 1.8× | 41 | Anti-Fighter · 1.8× Slew · 1.5× Hull |
+| `heavy_rotary` | **Heavy Autocannon** | BALLISTIC | 13 | 0.6× / 1.5× | 38%/s cap | 1450 | 720u | 1.8× | 41 | Anti-Fighter CIWS · 1.8× Slew · 1.5× Hull |
 | `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 20% cap · 0.55s | 960 | 840u | 0.85× | 24 | Anti-Shield · 1.4× Shd · 20% Cap |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
@@ -139,7 +139,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.3-capital-
 | `channeled_laser` | Cutting Laser | medium | Deliberate surgical beam (0.7× slew, ~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing (16→56) on big hulls. |
 | `energy_orb` | Plasma Orb | small | PD-proof plasma sphere (1.3× vs shields, 290 u/s, 95m burst). Punishes slow Bombers, Freighters & clustered shields. |
 | `drift_mine` | Drift Mines | small | Floating fighter sea-mine (max 3, 52 dmg, 115m blast + knockback). Punishes close pursuers & convoy lanes. |
-| `flak_cannon` | Flak Curtain | medium | Retired legacy airburst cannon (superseded by Heavy Rotary CIWS & Interceptor Pods). |
+| `flak_cannon` | Flak Curtain | medium | Retired legacy airburst cannon (superseded by Heavy Autocannon & Interceptor Pods). |
 | `gravity_vortex` | Gravity Vortex | large | Legacy gravity well launcher. |
 | `particle_lance` | Pulse Laser | medium | Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; steady beam precision. |
 | `multi_arc_cannon` | Chain Arc | medium | Legacy chain Ion emitter. |

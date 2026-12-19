@@ -9,11 +9,11 @@
 ## Active 14-Weapon Core Set (Reference)
 | Size & Slot | Option 1 | Option 2 | Core Tradeoff |
 | :--- | :--- | :--- | :--- |
-| **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (PD Autocannon) | `shrapnel_cone` (Shrapnel Cone) | Mid-range tracking stream vs close knife-fight scatter |
+| **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (Autocannon) | `shrapnel_cone` (Shrapnel Cannon) | Mid-range tracking stream vs close knife-fight scatter |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (Assault Rockets) | `swarm_missile` (Interceptor Missiles) | High-skill 2-stage unguided HE burst vs agile homing seekers |
 | **Medium · LMB** *(Warship Main)* | `plasma_bolt` (Plasma Bolt) | `railgun` (Railgun) | Anti-shield tempo cannon vs heavy armor-cracking sniper |
 | **Medium · RMB** *(Bomber & Warship Tactical)* | `flanker_missiles` (Pincer Cruise Missiles) | `siphon_tether` (Ion Beam) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
-| **Medium · MMB** *(Secondary Cap Bank)* | `heavy_rotary` (Heavy Rotary CIWS) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD hose vs standoff anti-shield salvo |
+| **Medium · MMB** *(Secondary Cap Bank)* | `heavy_rotary` (Heavy Autocannon) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD hose vs standoff anti-shield salvo |
 | **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (Photon Torpedo) | `mass_driver` (Heavy Railgun) | Shiny red twin antimatter salvo vs hyper-velocity armor-cracker |
 | **Large · RMB** *(Cruiser Special)* | `spinal_siege` (Spinal Siege Beam) | `macross_swarm` (Missile Storm) | Telegraphed bow super-beam vs 32× 360° VLS Capital Pincer Cruise |
 
@@ -24,7 +24,7 @@
 ### 1. `plasma_cannon` — Plasma Cannon *(Small · LMB · Plasma)*
 - **Last Stats:** `8.5×3` burst · `1.08s` CD · `740 u/s` · `780u` range · `1.30×` shields / `1.0×` hull · `24` base DPS
 - **Design Intent:** Steady 3-round shield-stripping pulse gun for Fighters assisting against shielded warships (Corvettes/Frigates).
-- **Why Vaulted:** Fighters' primary job is dogfighting other Fighters and hunting Bombers (both shieldless). Starting Fighters with pure kinetic anti-craft guns (`PD Autocannon` + `Shrapnel Cone`) keeps Fighter identity razor-sharp.
+- **Why Vaulted:** Fighters' primary job is dogfighting other Fighters and hunting Bombers (both shieldless). Starting Fighters with pure kinetic anti-craft guns (`Autocannon` + `Shrapnel Cannon`) keeps Fighter identity razor-sharp.
 - **Re-Introduction Notes:** Strong candidate if we later add a dedicated "Shield-Hunter Escort Fighter" role; already has Pass-3 1984 OVA tapered emerald plasma ribbon visuals.
 
 ### 2. `energy_orb` — Plasma Orb *(Small · LMB · Plasma)*
@@ -104,7 +104,7 @@
 - **Last Stats:** `22×3` burst · `5.0s` CD · `820 u/s` · `780u` range · `0.80×` shd / `1.0×` hull · high armor ablation
 - **Design Intent:** Armor-shredding bunker-buster pods that strip directional armor plate so rapid-fire weapons penetrate at 100%.
 - **Why Vaulted:** Niche anti-armor tactical bay; Railgun already covers core armor cracking.
-- **Re-Introduction Notes:** Strong pairing with Heavy Rotary / Twin Cannon builds when restored.
+- **Re-Introduction Notes:** Strong pairing with Heavy Autocannon / Twin Cannon builds when restored.
 
 ### 14. `mine_launcher` — Mine Launcher *(Medium · RMB · Ordnance)*
 - **Last Stats:** `74×2` mines · `5.2s` CD · `325 u/s` · `620u` range · `28` base DPS
@@ -114,7 +114,7 @@
 ### 15. `flechette_cannon` — Flechette Cannon *(Medium · RMB · Ballistic)*
 - **Last Stats:** `24×7` pellets · `3.45s` CD · `940 u/s` · `660u` range · `0.80×` shd / `1.0×` hull · `49` base DPS · `antiFighter: true`
 - **Design Intent:** Close-range anti-fighter/brawler buckshot burst in the RMB slot.
-- **Why Vaulted:** Heavy Rotary CIWS already covers close anti-fighter fire in the core set.
+- **Why Vaulted:** Heavy Autocannon already covers close anti-fighter fire in the core set.
 
 ### 16. `cloak_field` — Cloak Field *(Medium · RMB · Exotic)*
 - **Last Stats:** `6.5s` stealth cloak · `13.0s` CD · breaks on firing (`AMBUSH`)
@@ -133,7 +133,7 @@
 ### 18. `interceptor_pods` — Interceptor Pods *(Medium · MMB · Ordnance)*
 - **Last Stats:** `14×4` homing pods · `25%` cap / `0.65s` cadence · `460→580 u/s` · `700u` range · `1.40×` slew · `46°` lock · `0.65×` shd / `1.35×` hull · `32` anti-ordnance · `25` base DPS
 - **Design Intent:** Point-defense counter-missile launcher (like naval RAM / Iron Dome) that automatically splits 4 homing interceptors across incoming torpedoes, Pincer Cruise Missiles, and Bombers.
-- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Rotary CIWS` vs `Plasma Battery`) first.
+- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Autocannon` vs `Plasma Battery`) first.
 - **Playtest / Audit Notes (from 776-match MMB audit `v0.18.22`):**
   - Crushed Bombers (`96%` vs 3 Bombers, `50%` vs 4 Bombers on Frigate) and #1 vs 3 Fighters (`46%` on Corvette).
   - **Fix before promoting:** Slightly overtuned in Frigate 1v1 warship duels (`54%` vs Plasma Battery because homing pods never miss) — trim `shieldDamageMult: 0.65 → 0.45`, `damage: 14 → 12`, `hullDamageMult: 1.45`. Also lower the AI capacitor hoard reserve in `js/game/ai.js` (`74% → 38%`) which caused it to underperform vs Missile Storm Cruisers (`5%`). Consider renaming to **PD Missiles** or **Counter-Missiles** for instant player clarity.
@@ -141,14 +141,14 @@
 ### 19. `channeled_laser` — Cutting Laser *(Medium · MMB · Laser)*
 - **Last Stats:** `40/s` beam · `32%/s` cap (`8%` ignite) · `700u` range · `0.70×` slew · `14°` cone · ramps `0.70×→1.70×` over `2.6s` & armor-pen `16→56` · `0.90×` shd / `1.15×` hull · `13` sustained DPS
 - **Design Intent:** Surgical continuous anti-armor beam that slices incoming ordnance in its line and melts through capital armor when held smoothly on a big hull.
-- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Rotary` vs `Plasma Battery`) first.
+- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Autocannon` vs `Plasma Battery`) first.
 - **Playtest / Audit Notes (from 776-match MMB audit `v0.18.22`):**
   - Surprisingly **#1 Missile Storm slicer** (`60%` win rate, `85.7` PD kills/match!).
   - **Fix before promoting:** Severely underpowered in warship duels (`4%` vs Plasma on Frigate, `30%` on Cruiser) because its capacitor ran dry in `2.9s` while `beamRampUpSec` was `2.6s` (averaging only `13` sustained DPS vs Plasma's `24`). Raise `damagePerSec: 40 → 64`, cut `beamRampUpSec: 2.6 → 1.4s`, start `beamRampMin: 0.85`, and trim `secCapDrainPerSec: 32 → 26`.
 
 ### 20. `flak_cannon` — Flak Curtain *(Medium · Legacy Retired · Ordnance)*
 - **Last Stats:** `42` dmg · `25%` cap · `0.78s` cadence · `680 u/s` · `118m` blast · `740u` range
-- **Why Retired:** Duplicative of `Heavy Rotary CIWS` + `Interceptor Pods` (and players wanting timed airburst flak shells still have `Airburst Howitzer` in the Vault).
+- **Why Retired:** Duplicative of `Heavy Autocannon` + `Interceptor Pods` (and players wanting timed airburst flak shells still have `Airburst Howitzer` in the Vault).
 
 ---
 

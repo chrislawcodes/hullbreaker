@@ -39,9 +39,9 @@
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Rotary)' },
+    { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Heavy Auto)' },
     { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion + Plasma)' },
-    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Bolt + Pincer Cruise + Rotary)' },
+    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Bolt + Pincer Cruise + Heavy Auto)' },
     { value: 'railgun_sniper', label: 'Rail Disruptor (Railgun + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -49,8 +49,8 @@
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
     { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
-    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Rotary)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Pincer Cruise + Rotary)' },
+    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Heavy Auto)' },
+    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Pincer Cruise + Heavy Auto)' },
     { value: 'beam_guardian', label: 'Ion Guardian (Plasma Bolts + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -58,18 +58,18 @@
   const ENEMY_CRUISER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
-    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Rotary)' },
+    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Heavy Auto)' },
     { value: 'macross_carrier', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
-    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Rotary)' },
+    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Heavy Auto)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Rotary)' },
+    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Heavy Auto)' },
     { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
     { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Bolts + Pincer Cruise + Plasma)' },
-    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Bolts + Ion + Rotary)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Bolts + Ion + Heavy Auto)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -7889,7 +7889,7 @@
           const w2 = HB.Data.getWeapon(p.raw.secondary);
           const parts = String(p.summary || '').split('·').map((s) => s.trim()).filter(Boolean);
           const blurb = parts.length >= 3 ? parts[2] : '';
-          const line1 = `${w1 ? w1.name : 'PD Autocannon'} (LMB) · ${w2 ? w2.name : 'Assault Rockets'} (RMB)`;
+          const line1 = `${w1 ? w1.name : 'Autocannon'} (LMB) · ${w2 ? w2.name : 'Assault Rockets'} (RMB)`;
           return blurb ? `${line1}<br><span class="pc-sub">${blurb}</span>` : line1;
         }
         const parts = String(p.summary || '').split('·').map((s) => s.trim()).filter(Boolean);
@@ -7940,7 +7940,7 @@
       if (hullId === 'fighter_mk1' && HB.Data && HB.Data.getWeapon) {
         const w1 = HB.Data.getWeapon(this.selectedPrimary);
         const w2 = HB.Data.getWeapon(this.selectedSecondary);
-        badgeList = [w1 ? w1.name : 'PD Autocannon', w2 ? w2.name : 'Assault Rockets'];
+        badgeList = [w1 ? w1.name : 'Autocannon', w2 ? w2.name : 'Assault Rockets'];
         if (elSummary) {
           elSummary.textContent = `${w1 ? w1.shortName : 'AUTOCANNON'} · ${w2 ? w2.shortName : 'ROCKETS'}`;
         }

@@ -7246,10 +7246,25 @@
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.84)', 'rgba(16, 185, 129, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
           } else if (w.trailStyle === 'rotary') {
-            // Hot molten-orange Heavy Rotary tracer ribbon
-            const hw = Math.max(3.2, (w.projectileRadius || 3.5) * 1.05) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 130, 42, 0.72)', 'rgba(234, 88, 12, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.45, 'rgba(255, 242, 200, 0.90)', 'rgba(255, 130, 42, 0)', true);
+            // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 tracer cadence!
+            const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
+            const hw = Math.max(2.6, (w.projectileRadius || 3.5) * (isHotTracer ? 1.15 : 0.72)) * vs;
+            if (isHotTracer) {
+              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 124, 36, 0.88)', 'rgba(234, 88, 12, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.46, 'rgba(255, 248, 210, 0.96)', 'rgba(255, 130, 42, 0)', true);
+            } else {
+              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(148, 163, 184, 0.42)', 'rgba(100, 116, 139, 0)', false);
+            }
+          } else if (w.trailStyle === 'ballistic') {
+            // Autocannon (Small LMB): crisp ultra-slender pale-gold gunpod needle streak
+            const hw = 1.35 * vs;
+            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(255, 206, 108, 0.54)', 'rgba(255, 184, 77, 0)', true);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.48, 'rgba(255, 250, 228, 0.88)', 'rgba(255, 214, 128, 0)', true);
+          } else if (w.trailStyle === 'shrapnel') {
+            // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
+            const hw = 2.0 * vs;
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, 'rgba(148, 163, 184, 0.34)', 'rgba(100, 116, 139, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.72, 'rgba(249, 115, 22, 0.82)', 'rgba(234, 88, 12, 0)', true);
           } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
             // Smooth glowing emerald-teal plasma wake ribbon
             const rgb = '43, 228, 200';
@@ -7477,33 +7492,53 @@
           ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
           ctx.stroke();
         } else if (w.trailStyle === 'shrapnel') {
-          // Bright warm steel/amber staggered kinetic shrapnel needle
-          const halfL = w.projectileLength * 0.58;
-          ctx.fillStyle = w.glowColor;
+          // Shrapnel Cannon: chunky jagged dark-steel flechette shard with incandescent red-orange superheated leading edge!
+          const halfL = (w.projectileLength || 13) * 0.62;
+          const r = (w.projectileRadius || 2.6) * 1.12;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.44)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * 1.15, w.projectileRadius * 1.35, 0, 0, HB.Math.TWO_PI);
+          ctx.ellipse(halfL * 0.1, 0, halfL * 1.18, r * 1.45, 0, 0, HB.Math.TWO_PI);
           ctx.fill();
+          ctx.restore();
 
-          ctx.fillStyle = '#dce6f2';
+          // Asymmetric jagged dark-steel canister splinter (inked 1984 OVA silhouette)
+          ctx.fillStyle = '#64748b';
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(halfL, 0);
-          ctx.lineTo(-halfL * 0.65, w.projectileRadius * 0.72);
-          ctx.lineTo(-halfL, 0);
-          ctx.lineTo(-halfL * 0.65, -w.projectileRadius * 0.72);
+          ctx.moveTo(halfL * 1.05, -0.3);
+          ctx.lineTo(halfL * 0.15, r * 1.02);
+          ctx.lineTo(-halfL * 0.72, r * 0.62);
+          ctx.lineTo(-halfL * 0.96, -0.2);
+          ctx.lineTo(-halfL * 0.55, -r * 0.88);
+          ctx.lineTo(halfL * 0.25, -r * 0.78);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Sunlit cool-steel upper bevel + superheated red-orange leading tip
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(halfL * 0.9, -0.3);
+          ctx.lineTo(halfL * 0.2, -r * 0.72);
+          ctx.lineTo(-halfL * 0.52, -r * 0.78);
+          ctx.lineTo(-halfL * 0.65, 0);
           ctx.closePath();
           ctx.fill();
 
-          ctx.fillStyle = w.color;
+          ctx.fillStyle = '#f97316';
           ctx.beginPath();
-          ctx.moveTo(halfL + 1, 0);
-          ctx.lineTo(0, w.projectileRadius * 0.55);
-          ctx.lineTo(-halfL * 0.4, 0);
-          ctx.lineTo(0, -w.projectileRadius * 0.55);
+          ctx.moveTo(halfL * 1.15, -0.2);
+          ctx.lineTo(halfL * 0.25, r * 0.78);
+          ctx.lineTo(halfL * 0.05, 0);
+          ctx.lineTo(halfL * 0.28, -r * 0.72);
           ctx.closePath();
           ctx.fill();
 
-          ctx.fillStyle = w.coreColor;
-          ctx.fillRect(-1, -0.85, halfL * 0.9, 1.7);
+          ctx.fillStyle = '#fff7ed';
+          ctx.fillRect(halfL * 0.28, -0.85, halfL * 0.68, 1.7);
         } else if (w.trailStyle === 'orb') {
           // Restrained 1980s OVA deep-teal Plasma Orb (rich silhouette, toned-down glow, calm orbiting arcs)
           const pulse = 1 + 0.06 * Math.sin(p.age * 11);
@@ -8485,35 +8520,39 @@
           ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'rotary') {
-          // Cel-inked chunky brass Heavy Rotary slug + every-3rd-round incandescent gold tracer flash
+          // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 cadence (2/3 dark steel-brass slugs, every 3rd round blazing molten amber tracer!)
           const halfL = w.projectileLength * 0.68;
-          const boltR = w.projectileRadius * 1.28;
+          const boltR = w.projectileRadius * 1.24;
           const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = isHotTracer ? 'rgba(255, 224, 102, 0.72)' : 'rgba(255, 132, 42, 0.52)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, halfL * (isHotTracer ? 1.55 : 1.32), boltR * (isHotTracer ? 2.15 : 1.75), 0, 0, HB.Math.TWO_PI);
-          ctx.fill();
           if (isHotTracer) {
-            this._drawOVAOpticalGlint(ctx, halfL * 0.42, 0, halfL * 0.95, boltR * 0.42, '#fbbf24', '#ffffff', 0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const tGrad = ctx.createRadialGradient(halfL * 0.1, 0, 0.8, 0, 0, halfL * 1.65);
+            tGrad.addColorStop(0, 'rgba(255, 250, 224, 0.90)');
+            tGrad.addColorStop(0.4, 'rgba(255, 152, 48, 0.52)');
+            tGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+            ctx.fillStyle = tGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, halfL * 1.65, boltR * 2.2, 0, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            this._drawOVAOpticalGlint(ctx, halfL * 0.44, 0, halfL * 0.98, boltR * 0.44, '#fbbf24', '#ffffff', 0);
+            ctx.restore();
           }
-          ctx.restore();
 
-          ctx.fillStyle = isHotTracer ? '#fbbf24' : '#ff8c32';
+          ctx.fillStyle = isHotTracer ? '#fbbf24' : '#94a3b8';
           ctx.strokeStyle = '#090d16';
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
-          ctx.lineTo(-halfL * 0.78, boltR * 0.92);
+          ctx.lineTo(-halfL * 0.76, boltR * 0.88);
           ctx.lineTo(-halfL, 0);
-          ctx.lineTo(-halfL * 0.78, -boltR * 0.92);
+          ctx.lineTo(-halfL * 0.76, -boltR * 0.88);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = isHotTracer ? '#ffffff' : '#fff3cf';
-          ctx.fillRect(-halfL * 0.35, -1.7, halfL * 1.28, 3.4);
+          ctx.fillStyle = isHotTracer ? '#ffffff' : '#e2e8f0';
+          ctx.fillRect(-halfL * 0.35, isHotTracer ? -1.8 : -1.1, halfL * 1.25, isHotTracer ? 3.6 : 2.2);
         } else if (w.trailStyle === 'ballistic') {
           // Crisp slender pale-gold Point-Defense autocannon tracer needle (restrained so heavy weapons pop!)
           const halfL = w.projectileLength * 0.48;
