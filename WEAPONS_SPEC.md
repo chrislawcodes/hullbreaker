@@ -81,15 +81,15 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.0-core-14-weapons) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.1-fighter-weapons-tune) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ballistic_stream` | **PD Autocannon** | BALLISTIC | 6.8 | 0.75× / 1× | 10rd / 1.2s rel | 920 | 720u | 1.18× | 27 | Fast PD · Anti-Craft |
-| `shrapnel_cone` | **Shrapnel Cone** | BALLISTIC | 9.5×7 | 0.75× / 1× | 1.85s CD | 740→800 | 340u | 1.18× | 36 | Close Anti-Fighter PD |
-| `dumbfire_rocket` | **Salvo Rockets** | ORDNANCE | 17×4 | 1× / 1× | 2.85s CD | 500→680 | 1180u | 0.96× | 24 | 4x Light Assault Rockets |
-| `swarm_missile` | **Swarm Missiles** | ORDNANCE | 10.5×4 | 1× / 1× | 3.3s CD | 260→400 | 1240u | 0.85× | 13 | 4x Agile Homing |
+| `ballistic_stream` | **PD Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 8rd / 0.95s rel | 1260 | 760u | 1.18× | 46 | 3× Rapid Gunpod · Anti-Craft |
+| `shrapnel_cone` | **Shrapnel Cone** | BALLISTIC | 8.8×5 | 0.75× / 1× | 1.9s CD | 740→800 | 340u | 1.18× | 23 | 5-Pellet Close Scatter |
+| `dumbfire_rocket` | **Salvo Rockets** | ORDNANCE | 20×4 | 1× / 1× | 2.35s CD | 760→980 | 1180u | 0.96× | 34 | 4× Fast Assault Rockets |
+| `swarm_missile` | **Swarm Missiles** | ORDNANCE | 6.8×4 | 1× / 1× | 3.6s CD | 260→400 | 1240u | 0.85× | 8 | 4× Agile Homing |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |

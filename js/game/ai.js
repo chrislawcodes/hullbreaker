@@ -885,7 +885,7 @@
         else if (id === 'twin_cannon') sum += 420;
         else if (id === 'mine_launcher') sum += 450;
         else if (id === 'drift_mine') sum += 520;
-        else if (id === 'ballistic_stream') sum += 365;
+        else if (id === 'ballistic_stream') sum += 460;
         else if (id === 'dumbfire_rocket') sum += 380;
         else if (id === 'multi_arc_cannon') sum += 410;
         else if (id === 'energy_orb') sum += 430;
@@ -1140,7 +1140,7 @@
         } else if (w.id === 'multi_arc_cannon') {
           score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
         } else if (w.id === 'ballistic_stream') {
-          score = distance <= 640 ? 52 : 16;
+          score = distance <= 700 ? 82 : 18;
         } else if (w.id === 'shrapnel_cone') {
           score = distance <= 325 ? 86 : 8;
         } else if (w.id === 'dumbfire_rocket') {
@@ -2376,7 +2376,6 @@
         (threat.projectile.weapon.id === 'flak_cannon' ||
           threat.projectile.weapon.id === 'heavy_rotary' ||
           threat.projectile.weapon.id === 'plasma_cannon' ||
-          threat.projectile.weapon.id === 'ballistic_stream' ||
           threat.projectile.weapon.id === 'railgun' ||
           threat.projectile.weapon.id === 'plasma_mortar' ||
           threat.projectile.weapon.id === 'dumbfire_rocket' ||
@@ -2655,7 +2654,10 @@
       }
 
       if ((firePrimary || fireSecondary) && this.skill && this.skill.fireCooldownSlack > 0 && !s.isFiringBeam()) {
-        this.fireDelayTimer = this.skill.fireCooldownSlack;
+        const firedSlot = firePrimary ? s.weapons[0] : s.weapons[1];
+        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
+        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
+        this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
       }
 
       const thScale =
@@ -3414,7 +3416,10 @@
       }
 
       if ((firePrimary || fireSecondary) && this.skill && this.skill.fireCooldownSlack > 0 && !s.isFiringBeam()) {
-        this.fireDelayTimer = this.skill.fireCooldownSlack;
+        const firedSlot = firePrimary ? s.weapons[0] : s.weapons[1];
+        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
+        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
+        this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
       }
 
       const thScale =

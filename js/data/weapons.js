@@ -2225,33 +2225,35 @@
     ballistic_stream: {
       name: 'PD Autocannon', shortName: 'PD AUTO',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 10, reloadTime: 1.20, cooldown: 0.145, damage: 6.8, projectileSpeed: 920, range: 720, spreadRad: 0.024,
+      burstCount: 3, burstInterval: 0.048, magSize: 8, reloadTime: 0.95, cooldown: 0.36, damage: 6.6,
+      projectileSpeed: 1260, maxProjectileSpeed: 1260, range: 760, maxLifetime: 0.74, spreadRad: 0.022,
       shieldDamageMult: 0.75, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Fast PD · Anti-Craft', navalRole: 'PD AUTOCANNON',
-      summary: 'High-velocity 10rd CIWS autocannon (920 u/s, 720m). Shreds Fighters, Bombers & missiles; light rounds glance off warship armor & shields.'
+      roleLabel: '3× Rapid Gunpod · Anti-Craft', navalRole: 'PD AUTOCANNON',
+      summary: 'High-velocity 3-round CIWS gunpod (1260 u/s, 760m). Shreds Fighters, Bombers & missiles at mid-range; light rounds glance off warship plate.'
     },
     shrapnel_cone: {
       name: 'Shrapnel Cone', shortName: 'SHRAPNEL',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 1.85, damage: 9.5, pelletCount: 7, range: 340,
+      cooldown: 1.90, damage: 8.8, pelletCount: 5, coneSpreadHalfAngle: 13 * HB.Math.DEG_TO_RAD, range: 340,
       shieldDamageMult: 0.75, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Close Anti-Fighter PD', navalRole: 'CLOSE PD',
-      summary: 'Point-blank 7-pellet canister blast (340m). Shreds diving Fighters & Bombers; light pellets glance off armored warships.'
+      roleLabel: '5-Pellet Close Scatter', navalRole: 'CLOSE PD',
+      summary: 'Tight point-blank 5-pellet canister blast (±13°, 340m). Punishes close-range passes on Fighters & Bombers; requires tight aim.'
     },
     dumbfire_rocket: {
       name: 'Salvo Rockets', shortName: 'ROCKETS',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 4, burstInterval: 0.08, cooldown: 2.85, damage: 17, projectileSpeed: 500, maxProjectileSpeed: 680, splashRadius: 38,
+      burstCount: 4, burstInterval: 0.07, cooldown: 2.35, damage: 20, ignitionDelay: 0.05,
+      projectileSpeed: 760, maxProjectileSpeed: 980, splashRadius: 38,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '4x Light Assault Rockets', navalRole: 'ASSAULT ROCKETS',
-      summary: 'Fast unguided 4-rocket ripple (500→680 u/s). Punches Bombers, Freighters & Corvettes; falls off against heavy Frigate/Cruiser plate.'
+      roleLabel: '4× Fast Assault Rockets', navalRole: 'ASSAULT ROCKETS',
+      summary: 'Fast unguided 4-rocket ripple (760→980 u/s). Punches Bombers, Freighters & straight-line passes; falls off against heavy capital plate.'
     },
     swarm_missile: {
       name: 'Swarm Missiles', shortName: 'SWARM',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 4, burstInterval: 0.065, cooldown: 3.30, damage: 10.5, projectileSpeed: 260, homingTurnRate: 2.45, splashRadius: 22,
+      burstCount: 4, burstInterval: 0.065, cooldown: 3.60, damage: 6.8, projectileSpeed: 260, homingTurnRate: 1.95, splashRadius: 22,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: '4x Agile Homing', navalRole: 'SWARM MISSILES',
+      roleLabel: '4× Agile Homing', navalRole: 'SWARM MISSILES',
       summary: '4 tight-turning homing micro-missiles. Hunts evasive Fighters & Bombers from outside tail-gun arcs; glances off heavy warship armor.'
     },
     drift_mine: {
