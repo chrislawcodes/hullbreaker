@@ -48,16 +48,16 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 | Slot | Weapon A | Weapon B |
 | :--- | :--- | :--- |
 | **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (**PD Autocannon**) | `shrapnel_cone` (**Shrapnel Cone**) |
-| **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (**Salvo Rockets**) | `swarm_missile` (**Swarm Missiles**) |
+| **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (**Assault Rockets**) | `swarm_missile` (**Interceptor Missiles**) |
 | **Medium · LMB** *(Corvette / Frigate / Destroyer)* | `plasma_bolt` (**Plasma Bolt**) | `railgun` (**Railgun**) |
-| **Medium · RMB** *(Bomber Strike & Warship Tactical)* | `flanker_missiles` (**Flanker Missiles 10×**) | `siphon_tether` (**Ion Beam**) |
-| **Medium · MMB** *(Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Rotary CIWS**) | `plasma_battery` (**Plasma Battery**) |
+| **Medium · RMB** *(Bomber Strike & Warship Tactical)* | `flanker_missiles` (**Pincer Cruise Missiles**) | `siphon_tether` (**Ion Beam**) |
+| **Medium · MMB** *(Warship Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Rotary CIWS**) | `plasma_battery` (**Plasma Battery**) |
 | **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (**Photon Torpedo**) | `mass_driver` (**Heavy Railgun**) |
-| **Large · RMB** *(Cruiser Capital Special)* | `spinal_siege` (**Spinal Siege Beam**) | `macross_swarm` (**Macross VLS Swarm**) |
+| **Large · RMB** *(Cruiser Capital Special)* | `spinal_siege` (**Spinal Siege Beam**) | `macross_swarm` (**Missile Storm**) |
 
 - **No Plasma on Fighters:** Small LMB is strictly anti-fighter kinetic/ballistic (`ballistic_stream`, `shrapnel_cone`).
-- **2-Weapon MMB Secondary Capacitor Bank:** Every ship except the Fighter shares a manual 100-cap **MMB / Space** bank choosing between fast-slew anti-fighter/PD **Heavy Rotary CIWS** (`1.8×` slew · `1.50×` hull / `0.60×` shd) and anti-shield **Plasma Battery** (`0.85×` slew · `1.40×` shd / `0.85×` hull).
-- **Physical multi-turret volleys (`isMultiVolley`):** Every ship fires all MMB turrets whose physical firing arcs cover the target (up to 2 on Corvette/Frigate/Destroyer in overlap arcs, up to 3 on Cruiser).
+- **2-Button Strike Craft vs. 3-Button Warships:** Fighters and Bombers use 2 weapon buttons (`LMB` + `RMB`) and carry zero shields; Warships (`Corvette`, `Frigate`, `Destroyer`, `Cruiser`) introduce `Q` 4-Quadrant Shields and the shared 100-cap **MMB / Space** Secondary Bank choosing between fast-slew anti-fighter/PD **Heavy Rotary CIWS** (`1.8×` slew · `1.50×` hull / `0.60×` shd) and anti-shield **Plasma Battery** (`0.85×` slew · `1.40×` shd / `0.85×` hull).
+- **Physical multi-turret volleys (`isMultiVolley`):** Every warship fires all MMB turrets whose physical firing arcs cover the target (up to 2 on Corvette/Frigate/Destroyer in overlap arcs, up to 3 on Cruiser).
 - **Real turret slew:** All MMB turrets physically rotate at `mount.turnRate * weapon.traverseMult` (never instant cursor-snap).
 
 ### Rule 5 — Shields, Impacts, Zero-Energy & Visual Scale
@@ -69,8 +69,8 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 - **1984 OVA scale discipline:** MMB turrets render at ~50% the scale of main LMB turrets (`Corvette 0.92`, `Frigate 0.98`, `Destroyer 1.24`, `Cruiser 1.32`); MMB projectile visual scale stays crisp secondary/PD caliber (`1.0 + (sc - 1.0) * 0.25`) while LMB/RMB Medium shots scale with warship hull size (`getWeaponVisualScale`) without inflating collision hitboxes.
 
 ### Rule 6 — Ship Class Roles & Point Parity Ladder
-- **1pt Fighter (`fighter_mk1`):** Shieldless air-superiority interceptor — shreds Bombers and rival Fighters; struggles against armored anti-strike escorts.
-- **2pt Bomber (`bomber_mk1`):** Shieldless armored strike craft with a Medium RMB ordnance bay + manual aft tail turret — punishes unescorted warships in squadrons (`4–5 Bombers` threaten/sink a Frigate; `3 Bombers` harass but lose to a well-screened 9pt Frigate).
+- **1pt Fighter (`fighter_mk1`):** Shieldless air-superiority interceptor — reliably beats unescorted Bombers 1v1 and duels rival Fighters; struggles against armored anti-strike escorts.
+- **2pt Bomber (`bomber_mk1`):** Heavy, slow, shieldless 2-mount strike craft (Small Nose Gun + Medium Strike Bay, no MMB tail turret) — vulnerable to solo Fighters, deadly against unescorted warships in squadrons.
 - **3pt Corvette (`corvette_mk1`):** Nimble anti-strike escort with 2× 360° MMB wing turrets — hunts Fighters (~65% vs 3 Fighters) and intercepts Bombers.
 - **9pt Frigate (`frigate_mk1`):** Broadside line warship & fleet anti-strike screen — holds off 3-Bomber raids (~56–88% depending on MMB loadout) and matches Destroyers 2v1 (~50/50).
 - **18pt Destroyer (`destroyer_mk1`):** Fast twin-prow stealth hunter-killer (~1v2 vs Frigates).
@@ -81,15 +81,15 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.1-fighter-weapons-tune) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.2-missile-classes-bomber) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ballistic_stream` | **PD Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 8rd / 0.95s rel | 1260 | 760u | 1.18× | 46 | 3× Rapid Gunpod · Anti-Craft |
 | `shrapnel_cone` | **Shrapnel Cone** | BALLISTIC | 8.8×5 | 0.75× / 1× | 1.9s CD | 740→800 | 340u | 1.18× | 23 | 5-Pellet Close Scatter |
-| `dumbfire_rocket` | **Salvo Rockets** | ORDNANCE | 20×4 | 1× / 1× | 2.35s CD | 760→980 | 1180u | 0.96× | 34 | 4× Fast Assault Rockets |
-| `swarm_missile` | **Swarm Missiles** | ORDNANCE | 6.8×4 | 1× / 1× | 3.6s CD | 260→400 | 1240u | 0.85× | 8 | 4× Agile Homing |
+| `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 26×4 | 1× / 1× | 2.95s CD | 240→980 | 1220u | 0.96× | 35 | Dual Strike · 4× 2-Stage HE Pod |
+| `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.35s CD | 260→400 | 1240u | 0.85× | 9 | Anti-Fighter · 4× Agile Homing |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -101,7 +101,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.1-fighter-
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `siphon_tether` | **Ion Beam** | ION | 28/s | 0.12× / 0.55× | 0.35s CD | Instant | 620u | 0.92× | 28 | System Fry · RMB |
-| `flanker_missiles` | **Flanker Missiles** | ORDNANCE | 11×10 | 1× / 1× | 5.4s CD | 360→640 | 1350u | 1.35× | 20 | 10× Twin-Wing Pincer · RMB |
+| `flanker_missiles` | **Pincer Cruise Missiles** | ORDNANCE | 8×10 | 1× / 1× | 6.8s CD | 310→465 | 1350u | 1.35× | 12 | Anti-Ship Cruise · 10× · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -113,19 +113,19 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.1-fighter-
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `mass_driver` | **Heavy Railgun** | RAILGUN | 168×2 | 0.8× / 1× | 0.16s chg + 3.15s CD | 2450 | 3250u | 0.68× | 102 | Twin Capital Rail Salvo · LMB |
-| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 3200u | 0.74× | 51 | Twin Overload Salvo · LMB |
+| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 3200u | 0.74× | 51 | Heavy Torpedo · Twin Salvo · LMB |
 
 ### Large — Cruiser RMB Capital Specials (1× Dorsal Tactical Mount)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `spinal_siege` | **Spinal Siege Beam** | EXOTIC | 460 | 1× / 1× | 1.2s chg + 11.5s CD | Instant | 3400u | 1× | 36 | Telegraphed Bow Beam · RMB |
-| `macross_swarm` | **Macross VLS Swarm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 420→740 | 3200u | 1.4× | 34 | 32× 360° VLS Barrage · RMB |
+| `macross_swarm` | **Missile Storm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 420→740 | 3200u | 1.4× | 34 | Capital Special · 32× 360° VLS · RMB |
 
 ### Ship Class Combat Envelope & Mount Architecture
 | Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor Rating (`MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Fighter** (`fighter_mk1`) | 1pt | 1× / r=22 | 205 | None | 0 | 1 / 1 / 0 | — | 350 / 540 |
-| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 285 | None | 0 | 1 / 1 / 1 | 4.2 rad/s | 285 / 430 |
+| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 285 | None | 0 | 1 / 1 / 0 | — | 225 / 345 |
 | **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 6 | 1 / 1 / 2 | 6 rad/s | 225 / 350 |
 | **Frigate** (`frigate_mk1`) | 9pt | 7.8× / r=212 | 1350 | 165/142/95 | 15 | 2 / 1 / 2 | 4.5 rad/s | 190 / 292 |
 | **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2150 | 230/190/130 | 18 | 2 / 1 / 2 | 3.6 rad/s | 226 / 338 |

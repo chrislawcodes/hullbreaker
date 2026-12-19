@@ -21,36 +21,36 @@
 
   const ENEMY_FIGHTER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Fighter Build' },
-    { value: 'dogfighter', label: 'Interceptor (Autocannon + Rockets)' },
-    { value: 'swarm_striker', label: 'Swarm Pursuer (Autocannon + Swarm)' },
-    { value: 'close_brawler', label: 'Shrapnel Brawler (Shrapnel + Rockets)' },
-    { value: 'shield_hunter', label: 'Escort Hunter (Shrapnel + Swarm)' },
+    { value: 'dogfighter', label: 'Assault Striker (Autocannon + Assault Rockets)' },
+    { value: 'swarm_striker', label: 'Interceptor (Autocannon + Interceptors)' },
+    { value: 'close_brawler', label: 'Shrapnel Brawler (Shrapnel + Assault Rockets)' },
+    { value: 'shield_hunter', label: 'Escort Hunter (Shrapnel + Interceptors)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Flanker Striker (Autocannon + Flankers + Rotary)' },
-    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion + Plasma)' },
-    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Flankers + Plasma)' },
-    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion + Rotary)' },
+    { value: 'torpedo_striker', label: 'Pincer Striker (Autocannon + Pincer Cruise)' },
+    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Beam)' },
+    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Pincer Cruise)' },
+    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Beam)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (Railgun + Flankers + Rotary)' },
+    { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Rotary)' },
     { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion + Plasma)' },
-    { value: 'lance_rotary', label: 'Plasma Flanker (Plasma Bolt + Flankers + Rotary)' },
+    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Bolt + Pincer Cruise + Rotary)' },
     { value: 'railgun_sniper', label: 'Rail Disruptor (Railgun + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
-    { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Flankers + Plasma)' },
+    { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
     { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Rotary)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Flankers + Rotary)' },
+    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Pincer Cruise + Rotary)' },
     { value: 'beam_guardian', label: 'Ion Guardian (Plasma Bolts + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -59,16 +59,16 @@
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
     { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Rotary)' },
-    { value: 'macross_carrier', label: 'Macross Barrage (Photon Torps + 32× VLS + Plasma)' },
-    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + 32× VLS + Rotary)' },
+    { value: 'macross_carrier', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
+    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Rotary)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Flanker Hunter (Twin Railguns + Flankers + Rotary)' },
+    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Rotary)' },
     { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
-    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Bolts + Flankers + Plasma)' },
+    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Bolts + Pincer Cruise + Plasma)' },
     { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Bolts + Ion + Rotary)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -4149,7 +4149,7 @@
                 : activeHull === 'corvette_mk1'
                   ? 'Prow Heavy (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                   : activeHull === 'bomber_mk1'
-                    ? 'Small Nose Gun (LMB) · Medium Strike Bay (RMB) · Manual 165° Aft Tail Turret (MMB/Space)'
+                    ? 'Heavy Strike Craft · Small Nose Gun (LMB) · Medium Strike Bay (RMB) · No Shields'
                     : 'Agile dogfighter · Anti-Fighter Gun (LMB) · Strike Ordnance (RMB) · No Shields';
       }
 
@@ -4943,7 +4943,6 @@
             ? `
               <span class="leg-lmb">LMB · NOSE GUN</span>
               <span class="leg-rmb">RMB · STRIKE BAY</span>
-              <span class="leg-secbank">MMB · AFT TAIL TURRET (165°)</span>
             `
             : `
               <span class="leg-lmb">LMB · PROW</span>
@@ -7890,7 +7889,7 @@
           const w2 = HB.Data.getWeapon(p.raw.secondary);
           const parts = String(p.summary || '').split('·').map((s) => s.trim()).filter(Boolean);
           const blurb = parts.length >= 3 ? parts[2] : '';
-          const line1 = `${w1 ? w1.name : 'Plasma Pulse'} (LMB) · ${w2 ? w2.name : 'Salvo Rockets'} (RMB)`;
+          const line1 = `${w1 ? w1.name : 'PD Autocannon'} (LMB) · ${w2 ? w2.name : 'Assault Rockets'} (RMB)`;
           return blurb ? `${line1}<br><span class="pc-sub">${blurb}</span>` : line1;
         }
         const parts = String(p.summary || '').split('·').map((s) => s.trim()).filter(Boolean);
@@ -7941,7 +7940,7 @@
       if (hullId === 'fighter_mk1' && HB.Data && HB.Data.getWeapon) {
         const w1 = HB.Data.getWeapon(this.selectedPrimary);
         const w2 = HB.Data.getWeapon(this.selectedSecondary);
-        badgeList = [w1 ? w1.name : 'Autocannon', w2 ? w2.name : 'Salvo Rockets'];
+        badgeList = [w1 ? w1.name : 'PD Autocannon', w2 ? w2.name : 'Assault Rockets'];
         if (elSummary) {
           elSummary.textContent = `${w1 ? w1.shortName : 'AUTOCANNON'} · ${w2 ? w2.shortName : 'ROCKETS'}`;
         }
@@ -8080,7 +8079,7 @@
           const droneDone = Boolean(apt.droneKilled);
           elSteps.innerHTML =
             `<div class="apt-step${lmbDone ? ' done' : ''}"><span class="apt-check">${lmbDone ? '✓' : '○'}</span><span><strong>Autocannon</strong> (<kbd>LMB</kbd> / <kbd>Space</kbd>) — rapid steady fire</span></div>` +
-            `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Salvo Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — straight twin burst</span></div>` +
+            `<div class="apt-step${rmbDone ? ' done' : ''}"><span class="apt-check">${rmbDone ? '✓' : '○'}</span><span><strong>Assault Rockets</strong> (<kbd>RMB</kbd> / <kbd>F</kbd>) — 2-stage HE burst</span></div>` +
             `<div class="apt-step${droneDone ? ' done' : ''}"><span class="apt-check">${droneDone ? '✓' : '○'}</span><span>Destroy Target Drone 01</span></div>`;
         } else {
           const curLv = apt.gauntletLevel || 1;

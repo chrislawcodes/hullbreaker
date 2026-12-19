@@ -7155,23 +7155,18 @@
         if (p.trail.length > 1) {
           ctx.save();
           if (w.trailStyle === 'swarm') {
-            // Silky Macross/LoL tapered silver-white contrail ribbon (single smooth polygon fill)
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.55 * vs, 'rgba(232, 244, 255, 0.56)', 'rgba(200, 224, 248, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * vs, 'rgba(255, 224, 152, 0.72)', 'rgba(255, 178, 92, 0)', true);
+            // Class 1 — Interceptor Missiles: razor-thin ice-cyan/silver vapor thread (zero heavy smoke!)
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, 'rgba(125, 211, 252, 0.56)', 'rgba(56, 189, 248, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', 'rgba(56, 189, 248, 0)', true);
           } else if (w.trailStyle === 'rocket') {
-            // Smooth tapered booster ribbon
-            this._drawTaperedRibbon(
-              ctx,
-              p.trail,
-              p.x,
-              p.y,
-              (p.ignited ? 2.2 : 1.2) * vs,
-              p.ignited ? 'rgba(255, 168, 92, 0.54)' : 'rgba(180, 198, 218, 0.24)',
-              p.ignited ? 'rgba(255, 120, 48, 0)' : 'rgba(155, 175, 198, 0)',
-              Boolean(p.ignited)
-            );
+            // Class 2 — Assault Rockets: unmistakable 2-stage contrast (dim wispy cold-drop -> blazing gold-amber straight booster smoke!)
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.1 * vs, 'rgba(255, 242, 200, 0.85)', 'rgba(255, 180, 96, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', 'rgba(251, 191, 36, 0)', false);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, 'rgba(251, 191, 36, 0.86)', 'rgba(245, 158, 11, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
+            } else {
+              // Stage-1 cold drop: faint slate-grey venting wisp so Stage-2 ignition pops dramatically!
+              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.15 * vs, 'rgba(160, 178, 198, 0.24)', 'rgba(140, 160, 182, 0)', false);
             }
           } else if (w.trailStyle === 'torpedo') {
             // Bold tapered amber-white Siege Torpedo booster ribbon
@@ -7196,13 +7191,13 @@
               this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, (w.trailStyle === 'breacher' ? 1.5 : 1.1) * vs, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
             }
           } else if (w.trailStyle === 'flanker') {
-            // Silky 1984 OVA Macross-style curved vapor contrail + incandescent amber-gold nozzle flare streak
+            // Class 3 — Pincer Cruise Missiles: thick billowing ivory-grey curling Macross smoke + fiery crimson-orange nozzle flare!
             const fSc = Math.min(vs, 1.65);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.1 * fSc, 'rgba(148, 163, 184, 0.26)', 'rgba(148, 163, 184, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.45 * fSc, 'rgba(248, 250, 252, 0.78)', 'rgba(226, 232, 240, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, 'rgba(148, 163, 184, 0.34)', 'rgba(148, 163, 184, 0)', false);
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.9 * fSc, 'rgba(248, 250, 252, 0.84)', 'rgba(226, 232, 240, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.1 * fSc, 'rgba(251, 191, 36, 0.92)', 'rgba(245, 158, 11, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.05 * fSc, 'rgba(255, 255, 244, 0.98)', 'rgba(253, 224, 71, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', 'rgba(239, 68, 68, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 238, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_jet') {
             // Superheated emerald-teal Plasma Torch wake
@@ -7213,10 +7208,11 @@
             this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
             this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
           } else if (w.trailStyle === 'macross') {
-            // Classic 1984 Macross Itano Circus curling ivory-white smoke ribbons + incandescent orange core!
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 7.8, 'rgba(246, 248, 255, 0.82)', 'rgba(210, 224, 246, 0)', false);
+            // Class 4 — Missile Storm (32× 360° VLS): massive billowing pale-ivory/lavender smoke clouds + hot crimson-magenta rocket cores!
+            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 8.8, 'rgba(244, 240, 255, 0.84)', 'rgba(216, 210, 246, 0)', false);
             if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 3.8, 'rgba(255, 168, 76, 0.96)', 'rgba(255, 112, 42, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-8), p.x, p.y, 4.2, 'rgba(255, 61, 104, 0.96)', 'rgba(244, 63, 94, 0)', true);
+              this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, 1.9, 'rgba(255, 240, 246, 0.98)', 'rgba(255, 96, 132, 0)', true);
             }
           } else if (w.trailStyle === 'plasma_torpedo') {
             // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
@@ -7353,123 +7349,131 @@
           );
           ctx.restore();
         } else if (w.trailStyle === 'swarm') {
-          // Compact 1984 OVA Macross micro-missile dart with crisp ink contour & Mach spark
+          // Class 1 — Interceptor Missiles: sleek ice-cyan & silver needle dart with cyan seeker & bright tail spark (zero distracting diamond box!)
+          const halfL = (w.projectileLength || 15) * 0.56;
+          const rW = (w.projectileRadius || 3.4) * 0.52;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = w.glowColor;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
           ctx.beginPath();
-          ctx.arc(-2, 0, w.projectileRadius * 1.5, 0, HB.Math.TWO_PI);
+          ctx.arc(-halfL * 0.65, 0, (w.projectileRadius || 3.4) * 1.45, 0, HB.Math.TWO_PI);
           ctx.fill();
           ctx.restore();
 
-          ctx.fillStyle = '#ebf1f8';
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.1;
+          // Razor-sleek silver-white needle body + crisp dark ink outline
+          ctx.fillStyle = '#f0f9ff';
+          ctx.strokeStyle = '#082032';
+          ctx.lineWidth = 1.05;
           ctx.beginPath();
-          ctx.moveTo(w.projectileLength * 0.6, 0);
-          ctx.lineTo(0, w.projectileRadius * 0.52);
-          ctx.lineTo(-w.projectileLength * 0.48, w.projectileRadius * 0.9);
-          ctx.lineTo(-w.projectileLength * 0.32, 0);
-          ctx.lineTo(-w.projectileLength * 0.48, -w.projectileRadius * 0.9);
-          ctx.lineTo(0, -w.projectileRadius * 0.52);
+          ctx.moveTo(halfL * 1.15, 0);
+          ctx.lineTo(0, rW);
+          ctx.lineTo(-halfL * 0.85, rW * 1.85);
+          ctx.lineTo(-halfL * 0.52, 0);
+          ctx.lineTo(-halfL * 0.85, -rW * 1.85);
+          ctx.lineTo(0, -rW);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = w.color;
+          // Luminous ice-cyan warhead tip
+          ctx.fillStyle = '#38bdf8';
           ctx.beginPath();
-          ctx.arc(w.projectileLength * 0.3, 0, 1.5, 0, HB.Math.TWO_PI);
+          ctx.moveTo(halfL * 1.15, 0);
+          ctx.lineTo(halfL * 0.28, rW * 0.85);
+          ctx.lineTo(halfL * 0.28, -rW * 0.85);
+          ctx.closePath();
           ctx.fill();
 
-          ctx.fillStyle = '#ffffff';
+          // Crisp white-cyan ion engine pinpoint
+          ctx.fillStyle = '#e0f7ff';
           ctx.beginPath();
-          ctx.arc(-w.projectileLength * 0.42, 0, 1.6, 0, HB.Math.TWO_PI);
+          ctx.arc(-halfL * 0.68, 0, 1.55, 0, HB.Math.TWO_PI);
           ctx.fill();
-
-          // Crisp shootable target diamond on hostile Swarm Missiles
-          if (p.team !== 'player') {
-            const pulse = 0.5 + 0.5 * Math.sin(p.age * 16 + p.swirlPhase);
-            ctx.strokeStyle = `rgba(255, 118, 76, ${(0.34 + pulse * 0.5).toFixed(3)})`;
-            ctx.lineWidth = 1.15;
-            const d = 7.5 + pulse * 1.8;
-            ctx.beginPath();
-            ctx.moveTo(d, 0);
-            ctx.lineTo(0, d);
-            ctx.lineTo(-d, 0);
-            ctx.lineTo(0, -d);
-            ctx.closePath();
-            ctx.stroke();
-          }
         } else if (w.trailStyle === 'rocket') {
-          // 1984 OVA Hand-Inked Two-Stage Salvo Rocket (scales to mount size: sleek on Fighter, chunky on Warship)
+          // Class 2 — Assault Rockets: chunky gunmetal 2-stage HE pod with bright gold warhead collar (dim cold-drop -> roaring golden booster!)
           const isSmallRocket = w.mountSize === 'small';
-          const halfL = w.projectileLength * 0.52;
-          const bodyW = isSmallRocket ? Math.min(2.6, (w.projectileRadius || 4.2) * 0.62) : 4.4;
+          const halfL = (w.projectileLength || 19) * 0.54;
+          const bodyW = isSmallRocket ? Math.max(3.1, Math.min(3.5, (w.projectileRadius || 4.2) * 0.78)) : 4.5;
 
           if (p.ignited) {
+            // Stage 2 ignited: bright radial gold-amber booster bloom + roaring thruster plume
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const bGrad = ctx.createRadialGradient(-halfL - 1.5, 0, 0.7, -halfL - 1.5, 0, bodyW * 3.2);
+            bGrad.addColorStop(0, 'rgba(255, 252, 224, 0.92)');
+            bGrad.addColorStop(0.4, 'rgba(251, 191, 36, 0.56)');
+            bGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(-halfL - 1.5, 0, bodyW * 3.2, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+
             this._drawOVAThrusterPlume(
               ctx,
               -halfL,
               0,
-              isSmallRocket ? 11 + Math.random() * 4 : 20 + Math.random() * 8,
-              isSmallRocket ? 2.2 : 3.8,
-              '#ff7832'
+              isSmallRocket ? 15 + Math.random() * 5 : 22 + Math.random() * 8,
+              isSmallRocket ? 2.9 : 4.0,
+              '#fbbf24'
             );
           } else {
-            ctx.fillStyle = 'rgba(255, 180, 90, 0.72)';
+            // Stage 1 cold-drop: subtle pilot ember spark before Stage-2 ignition kick
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.58)';
             ctx.beginPath();
-            ctx.arc(-halfL - 1.5, 0, isSmallRocket ? 1.8 : 2.5, 0, HB.Math.TWO_PI);
+            ctx.arc(-halfL - 1.2, 0, isSmallRocket ? 1.4 : 2.1, 0, HB.Math.TWO_PI);
             ctx.fill();
           }
 
-          // Hand-inked swept stabilizer tail fins
-          ctx.fillStyle = '#6d7f96';
+          // Stubby squared rocket pod tail fins (gunmetal)
+          ctx.fillStyle = '#475569';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.25;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(-halfL + 6, bodyW * 0.6);
-          ctx.lineTo(-halfL - 1, bodyW * 1.95);
-          ctx.lineTo(-halfL - 2, bodyW * 0.7);
+          ctx.moveTo(-halfL + 5.5, bodyW * 0.65);
+          ctx.lineTo(-halfL - 0.5, bodyW * 1.75);
+          ctx.lineTo(-halfL - 1.8, bodyW * 0.68);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.moveTo(-halfL + 6, -bodyW * 0.6);
-          ctx.lineTo(-halfL - 1, -bodyW * 1.95);
-          ctx.lineTo(-halfL - 2, -bodyW * 0.7);
+          ctx.moveTo(-halfL + 5.5, -bodyW * 0.65);
+          ctx.lineTo(-halfL - 0.5, -bodyW * 1.75);
+          ctx.lineTo(-halfL - 1.8, -bodyW * 0.68);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // 2-tone cel armored metallic rocket fuselage + ink outline
-          ctx.fillStyle = '#e5edf6';
+          // Chunky dark gunmetal 2-tone armored rocket casing (contrasts clearly against white Pincer Cruise!)
+          ctx.fillStyle = '#94a3b8';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
-          ctx.lineTo(halfL * 0.35, bodyW);
-          ctx.lineTo(-halfL, bodyW * 0.85);
-          ctx.lineTo(-halfL, -bodyW * 0.85);
-          ctx.lineTo(halfL * 0.35, -bodyW);
+          ctx.lineTo(halfL * 0.36, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.90);
+          ctx.lineTo(-halfL, -bodyW * 0.90);
+          ctx.lineTo(halfL * 0.36, -bodyW);
           ctx.closePath();
           ctx.fill();
           ctx.save();
           ctx.clip();
-          ctx.fillStyle = '#9aaec4';
+          ctx.fillStyle = '#475569';
           ctx.fillRect(-halfL - 1, 0, halfL * 2.2, bodyW + 1);
           ctx.restore();
           ctx.stroke();
 
-          // Bold high-visibility vermilion warhead cone & stripe
-          ctx.fillStyle = w.color;
+          // Bold amber-gold HE warhead cone & hazard collar band
+          ctx.fillStyle = '#fbbf24';
           ctx.beginPath();
           ctx.moveTo(halfL + 1, 0);
           ctx.lineTo(halfL * 0.32, bodyW * 0.96);
           ctx.lineTo(halfL * 0.32, -bodyW * 0.96);
           ctx.closePath();
           ctx.fill();
-          ctx.fillRect(-2, -bodyW * 0.82, 3, bodyW * 1.64);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
           ctx.stroke();
         } else if (w.trailStyle === 'shrapnel') {
           // Bright warm steel/amber staggered kinetic shrapnel needle
@@ -7576,20 +7580,6 @@
             ctx.arc(0, 0, trigR, 0, HB.Math.TWO_PI);
             ctx.stroke();
             ctx.setLineDash([]);
-
-            // Subtle hostile shootable target reticle diamond
-            if (isHostile) {
-              const d = 17 + blink * 2.2;
-              ctx.strokeStyle = `rgba(255, 118, 76, ${(0.36 + blink * 0.42).toFixed(3)})`;
-              ctx.lineWidth = 1.25;
-              ctx.beginPath();
-              ctx.moveTo(d, 0);
-              ctx.lineTo(0, d);
-              ctx.lineTo(-d, 0);
-              ctx.lineTo(0, -d);
-              ctx.closePath();
-              ctx.stroke();
-            }
           } else {
             // Soft contracting arming ring during 0.65s arm delay
             const armFrac = HB.Math.clamp(p.age / Math.max(p.armDelay || 0.65, 0.01), 0, 1);
@@ -7872,31 +7862,17 @@
           ctx.fill();
           ctx.restore();
 
-          // Unrotate for pulsing crimson hostile target diamond + intercept HP bar
-          if (p.team !== 'player') {
+          // Unrotate for damaged intercept HP bar only (no distracting strobing target diamond)
+          if (p.team !== 'player' && p.maxInterceptHp > 1 && p.interceptHp < p.maxInterceptHp) {
             ctx.save();
             ctx.rotate(-p.angle);
-            const hPulse = 0.5 + 0.5 * Math.sin(p.age * 15);
-            const d = r * 1.18 + hPulse * 6;
-            ctx.strokeStyle = `rgba(255, 64, 88, ${(0.52 + hPulse * 0.44).toFixed(3)})`;
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.moveTo(d, 0);
-            ctx.lineTo(0, d);
-            ctx.lineTo(-d, 0);
-            ctx.lineTo(0, -d);
-            ctx.closePath();
-            ctx.stroke();
-
-            if (p.maxInterceptHp > 1 && p.interceptHp < p.maxInterceptHp) {
-              const bw = Math.max(36, r * 1.1);
-              const bh = 5.0;
-              const pct = HB.Math.clamp(p.interceptHp / p.maxInterceptHp, 0, 1);
-              ctx.fillStyle = 'rgba(7, 11, 18, 0.85)';
-              ctx.fillRect(-bw * 0.5 - 1.5, -d - 12, bw + 3, bh + 3);
-              ctx.fillStyle = pct > 0.45 ? '#ff6b7a' : '#ff2438';
-              ctx.fillRect(-bw * 0.5, -d - 10.5, bw * pct, bh);
-            }
+            const bw = Math.max(36, r * 1.1);
+            const bh = 5.0;
+            const pct = HB.Math.clamp(p.interceptHp / p.maxInterceptHp, 0, 1);
+            ctx.fillStyle = 'rgba(7, 11, 18, 0.85)';
+            ctx.fillRect(-bw * 0.5 - 1.5, -r * 1.25 - 10, bw + 3, bh + 3);
+            ctx.fillStyle = pct > 0.45 ? '#ff6b7a' : '#ff2438';
+            ctx.fillRect(-bw * 0.5, -r * 1.25 - 8.5, bw * pct, bh);
             ctx.restore();
           }
         } else if (w.trailStyle === 'torpedo') {
@@ -7977,49 +7953,34 @@
           this._drawOVAOpticalGlint(ctx, halfL * 0.74, 0, 6.2 + seekerPulse * 2.4, 1.25, '#ff7a45', '#fff8d6', 0);
           ctx.restore();
 
-          // Unrotate for pulsing red hostile warning diamond + mini HP bar if damaged!
-          if (p.team !== 'player') {
+          // Unrotate for damaged intercept HP bar only (no distracting strobing target diamond)
+          if (p.team !== 'player' && p.maxInterceptHp > 1 && p.interceptHp < p.maxInterceptHp) {
             ctx.save();
             ctx.rotate(-p.angle);
-            const pulse = 0.5 + 0.5 * Math.sin(p.age * 14);
-            const d = 19 + pulse * 3.5;
-            ctx.strokeStyle = `rgba(255, 82, 56, ${(0.45 + pulse * 0.48).toFixed(3)})`;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(d, 0);
-            ctx.lineTo(0, d);
-            ctx.lineTo(-d, 0);
-            ctx.lineTo(0, -d);
-            ctx.closePath();
-            ctx.stroke();
-
-            if (p.maxInterceptHp > 1 && p.interceptHp < p.maxInterceptHp) {
-              const bw = 28;
-              const bh = 3.5;
-              const pct = HB.Math.clamp(p.interceptHp / p.maxInterceptHp, 0, 1);
-              ctx.fillStyle = 'rgba(7, 11, 18, 0.85)';
-              ctx.fillRect(-bw * 0.5 - 1, -26 - 1, bw + 2, bh + 2);
-              ctx.fillStyle = pct > 0.45 ? '#ffb84d' : '#ff5232';
-              ctx.fillRect(-bw * 0.5, -26, bw * pct, bh);
-            }
+            const bw = 28;
+            const bh = 3.5;
+            const pct = HB.Math.clamp(p.interceptHp / p.maxInterceptHp, 0, 1);
+            ctx.fillStyle = 'rgba(7, 11, 18, 0.85)';
+            ctx.fillRect(-bw * 0.5 - 1, -22 - 1, bw + 2, bh + 2);
+            ctx.fillStyle = pct > 0.45 ? '#ffb84d' : '#ff5232';
+            ctx.fillRect(-bw * 0.5, -22, bw * pct, bh);
             ctx.restore();
           }
         } else if (w.trailStyle === 'flanker') {
-          // Dedicated 1984 Japanese OVA Flanker Dart: swept delta fins, cel-shaded metallic fuselage, gleaming gold seeker cone & optical nozzle star
-          const halfL = (w.projectileLength || 24) * 0.56;
-          const bodyW = 3.2;
+          // Class 3 — Pincer Cruise Missiles: chunkier pearl-white anti-ship cruise frame with bold crimson-orange warhead cone & fiery orange nozzle flare
+          const halfL = (w.projectileLength || 27) * 0.56;
+          const bodyW = 3.85;
 
           if (p.ignited) {
-            // Soft radial nozzle bloom (replaces harsh flat circle!)
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            const nGrad = ctx.createRadialGradient(-halfL - 2, 0, 0.8, -halfL - 2, 0, bodyW * 3.8);
-            nGrad.addColorStop(0, 'rgba(255, 252, 224, 0.88)');
-            nGrad.addColorStop(0.35, 'rgba(250, 204, 21, 0.52)');
-            nGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            const nGrad = ctx.createRadialGradient(-halfL - 2, 0, 0.8, -halfL - 2, 0, bodyW * 3.9);
+            nGrad.addColorStop(0, 'rgba(255, 244, 232, 0.92)');
+            nGrad.addColorStop(0.38, 'rgba(255, 82, 50, 0.58)');
+            nGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
             ctx.fillStyle = nGrad;
             ctx.beginPath();
-            ctx.arc(-halfL - 2, 0, bodyW * 3.8, 0, HB.Math.TWO_PI);
+            ctx.arc(-halfL - 2, 0, bodyW * 3.9, 0, HB.Math.TWO_PI);
             ctx.fill();
             ctx.restore();
 
@@ -8027,61 +7988,60 @@
               ctx,
               -halfL,
               0,
-              19 + Math.random() * 6,
-              3.2,
-              '#fbbf24'
+              21 + Math.random() * 6,
+              3.7,
+              '#ff5232'
             );
           }
 
-          // Swept dark-slate rear delta stabilizer fins + tiny forward steering canards
+          // Swept dark-slate rear delta stabilizer fins + forward pincer guidance canards
           ctx.fillStyle = '#334155';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.25;
-          // Rear fins
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.moveTo(-halfL * 0.15, -bodyW * 0.72);
-          ctx.lineTo(-halfL - 1.5, -bodyW * 2.15);
-          ctx.lineTo(-halfL - 3.0, -bodyW * 1.9);
+          ctx.moveTo(-halfL * 0.12, -bodyW * 0.72);
+          ctx.lineTo(-halfL - 1.8, -bodyW * 2.15);
+          ctx.lineTo(-halfL - 3.4, -bodyW * 1.9);
           ctx.lineTo(-halfL, -bodyW * 0.65);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.moveTo(-halfL * 0.15, bodyW * 0.72);
-          ctx.lineTo(-halfL - 1.5, bodyW * 2.15);
-          ctx.lineTo(-halfL - 3.0, bodyW * 1.9);
+          ctx.moveTo(-halfL * 0.12, bodyW * 0.72);
+          ctx.lineTo(-halfL - 1.8, bodyW * 2.15);
+          ctx.lineTo(-halfL - 3.4, bodyW * 1.9);
           ctx.lineTo(-halfL, bodyW * 0.65);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Forward micro-canards (pincer guidance vanes)
+          // Forward cruise guidance canards
           ctx.beginPath();
           ctx.moveTo(halfL * 0.36, -bodyW * 0.8);
-          ctx.lineTo(halfL * 0.12, -bodyW * 1.48);
-          ctx.lineTo(halfL * 0.02, -bodyW * 0.8);
+          ctx.lineTo(halfL * 0.10, -bodyW * 1.52);
+          ctx.lineTo(halfL * 0.0, -bodyW * 0.8);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
           ctx.beginPath();
           ctx.moveTo(halfL * 0.36, bodyW * 0.8);
-          ctx.lineTo(halfL * 0.12, bodyW * 1.48);
-          ctx.lineTo(halfL * 0.02, bodyW * 0.8);
+          ctx.lineTo(halfL * 0.10, bodyW * 1.52);
+          ctx.lineTo(halfL * 0.0, bodyW * 0.8);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
-          // Two-tone cel-shaded metallic pearl fuselage
-          ctx.fillStyle = '#f1f5f9';
+          // Two-tone cel-shaded crisp pearl-white cruise missile fuselage
+          ctx.fillStyle = '#f8fafc';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.35;
+          ctx.lineWidth = 1.45;
           ctx.beginPath();
-          ctx.moveTo(halfL + 2.5, 0);
+          ctx.moveTo(halfL + 2.8, 0);
           ctx.lineTo(halfL * 0.42, -bodyW);
-          ctx.lineTo(-halfL, -bodyW * 0.82);
-          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(-halfL, -bodyW * 0.84);
+          ctx.lineTo(-halfL, bodyW * 0.84);
           ctx.lineTo(halfL * 0.42, bodyW);
           ctx.closePath();
           ctx.fill();
@@ -8089,49 +8049,51 @@
           // Lower cel-shadow half of fuselage
           ctx.fillStyle = '#94a3b8';
           ctx.beginPath();
-          ctx.moveTo(halfL + 2.0, 0);
+          ctx.moveTo(halfL + 2.2, 0);
           ctx.lineTo(halfL * 0.42, bodyW);
-          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(-halfL, bodyW * 0.84);
           ctx.lineTo(-halfL, 0);
           ctx.closePath();
           ctx.fill();
 
-          // Gleaming amber-gold seeker warhead cone + crisp dark collar band
-          ctx.fillStyle = '#f59e0b';
+          // Bold crimson-orange anti-ship warhead cone + crisp dark collar band
+          ctx.fillStyle = '#ff5232';
           ctx.beginPath();
-          ctx.moveTo(halfL + 2.5, 0);
-          ctx.lineTo(halfL * 0.38, -bodyW);
-          ctx.lineTo(halfL * 0.38, bodyW);
+          ctx.moveTo(halfL + 2.8, 0);
+          ctx.lineTo(halfL * 0.36, -bodyW);
+          ctx.lineTo(halfL * 0.36, bodyW);
           ctx.closePath();
           ctx.fill();
 
-          // Sunlit gold-white upper warhead facet
-          ctx.fillStyle = '#fef08a';
+          // Hot coral-white upper warhead facet
+          ctx.fillStyle = '#ffb4a2';
           ctx.beginPath();
-          ctx.moveTo(halfL + 2.2, 0);
-          ctx.lineTo(halfL * 0.40, -bodyW * 0.92);
-          ctx.lineTo(halfL * 0.40, 0);
+          ctx.moveTo(halfL + 2.4, 0);
+          ctx.lineTo(halfL * 0.38, -bodyW * 0.92);
+          ctx.lineTo(halfL * 0.38, 0);
           ctx.closePath();
           ctx.fill();
 
-          // Inked outer silhouette + armored warhead collar stripe
+          // Inked outer silhouette + dark armored collar + rear crimson stripe
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.35;
+          ctx.lineWidth = 1.45;
           ctx.beginPath();
-          ctx.moveTo(halfL + 2.5, 0);
+          ctx.moveTo(halfL + 2.8, 0);
           ctx.lineTo(halfL * 0.42, -bodyW);
-          ctx.lineTo(-halfL, -bodyW * 0.82);
-          ctx.lineTo(-halfL, bodyW * 0.82);
+          ctx.lineTo(-halfL, -bodyW * 0.84);
+          ctx.lineTo(-halfL, bodyW * 0.84);
           ctx.lineTo(halfL * 0.42, bodyW);
           ctx.closePath();
           ctx.stroke();
 
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(halfL * 0.24, -bodyW * 0.92, 2.2, bodyW * 1.84);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(halfL * 0.22, -bodyW * 0.92, 2.4, bodyW * 1.84);
+          ctx.fillStyle = '#ff5232';
+          ctx.fillRect(-halfL * 0.46, -bodyW * 0.84, 2.2, bodyW * 1.68);
 
           // Crisp 4-point anime optical glint at ignited nozzle
           if (p.ignited) {
-            this._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.55, '#fde047', 0.92);
+            this._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.55, '#ff8a65', 0.92);
           }
         } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'breacher') {
           // Hand-inked 1984 OVA MLRS / Heavy Breacher Rocket Pod
@@ -8171,31 +8133,48 @@
           ctx.closePath();
           ctx.fill();
         } else if (w.trailStyle === 'macross') {
-          // 1984 Macross OVA micro-missile silhouette with bright orange rocket flare
-          const halfL = (w.projectileLength || 22) * 0.56;
-          const bodyW = 4.2;
+          // Class 4 — Missile Storm (32× 360° VLS): dark-graphite capital VLS frame with hot crimson-magenta warhead & magenta-rose flare
+          const halfL = (w.projectileLength || 34) * 0.52;
+          const bodyW = 4.6;
           if (p.ignited) {
-            this._drawOVAThrusterPlume(ctx, -halfL, 0, 20 + Math.random() * 8, 3.8, '#ff8c38');
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const mGrad = ctx.createRadialGradient(-halfL - 2, 0, 1, -halfL - 2, 0, bodyW * 3.8);
+            mGrad.addColorStop(0, 'rgba(255, 240, 246, 0.94)');
+            mGrad.addColorStop(0.4, 'rgba(255, 61, 104, 0.62)');
+            mGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+            ctx.fillStyle = mGrad;
+            ctx.beginPath();
+            ctx.arc(-halfL - 2, 0, bodyW * 3.8, 0, HB.Math.TWO_PI);
+            ctx.fill();
+            ctx.restore();
+
+            this._drawOVAThrusterPlume(ctx, -halfL, 0, 24 + Math.random() * 8, 4.4, '#ff3d68');
           }
-          ctx.fillStyle = '#f1f5f9';
+          // Dark-graphite capital VLS missile hull (distinct from white Pincer Cruise!)
+          ctx.fillStyle = '#334155';
           ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.65;
           ctx.beginPath();
           ctx.moveTo(halfL + 3, 0);
-          ctx.lineTo(halfL * 0.2, bodyW);
-          ctx.lineTo(-halfL, bodyW * 0.85);
-          ctx.lineTo(-halfL, -bodyW * 0.85);
-          ctx.lineTo(halfL * 0.2, -bodyW);
+          ctx.lineTo(halfL * 0.22, bodyW);
+          ctx.lineTo(-halfL, bodyW * 0.88);
+          ctx.lineTo(-halfL, -bodyW * 0.88);
+          ctx.lineTo(halfL * 0.22, -bodyW);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#fb923c';
+
+          // Glowing hot crimson-magenta warhead nose + bright stripe
+          ctx.fillStyle = '#ff3d68';
           ctx.beginPath();
-          ctx.moveTo(halfL + 3, 0);
-          ctx.lineTo(halfL * 0.25, bodyW);
-          ctx.lineTo(halfL * 0.25, -bodyW);
+          ctx.moveTo(halfL + 3.2, 0);
+          ctx.lineTo(halfL * 0.24, bodyW);
+          ctx.lineTo(halfL * 0.24, -bodyW);
           ctx.closePath();
           ctx.fill();
+          ctx.fillStyle = '#fda4af';
+          ctx.fillRect(-halfL * 0.35, -bodyW * 0.84, 3.0, bodyW * 1.68);
         } else if (w.trailStyle === 'plasma_torpedo') {
           // Colossal SFB Decaying Plasma Sun — visibly shrinks as distance bleeds energy or PD damages it!
           const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;

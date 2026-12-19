@@ -89,8 +89,7 @@
         fighter_mk1: ['ballistic_stream', 'swarm_missile'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' },
-          tail_gunner: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_bolt', group: 'primary' },
@@ -197,8 +196,7 @@
         fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
         bomber_mk1: {
           nose_gun: { weapon: 'shrapnel_cone', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' },
-          tail_gunner: { weapon: 'plasma_battery', group: 'secondary_bank' }
+          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
@@ -306,8 +304,7 @@
         fighter_mk1: ['shrapnel_cone', 'dumbfire_rocket'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' },
-          tail_gunner: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
@@ -414,8 +411,7 @@
         fighter_mk1: ['shrapnel_cone', 'swarm_missile'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' },
-          tail_gunner: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_bolt', group: 'primary' },

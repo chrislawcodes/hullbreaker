@@ -122,7 +122,7 @@
       // 1.51x Fighter linear scale — heavy shieldless armored strike bomber (2pt fleet class)
       scale: 1.51,
       radius: 35,
-      mass: 210,
+      mass: 280,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
       maxHull: 285,
@@ -131,47 +131,36 @@
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
 
-      // Slashing attack-run thrusters + Deep Newtonian Space Drift
-      thrustForce: 37000, // 176 u/s^2
-      retroForce: 27500, // 131 u/s^2
-      boostForce: 78000, // ~371 u/s^2
+      // Heavy strike-jet propulsion (commits to slashing attack runs; slower & heavier than Fighters)
+      thrustForce: 39200, // 140 u/s^2
+      retroForce: 29000, // 104 u/s^2
+      boostForce: 76000, // ~271 u/s^2
       boostEnergyPerSec: 33,
-      linearDrag: 0.040,
-      maxCruiseSpeed: 285,
-      maxBoostSpeed: 430,
-      overspeedDrag: 0.80,
+      linearDrag: 0.042,
+      maxCruiseSpeed: 225,
+      maxBoostSpeed: 345,
+      overspeedDrag: 0.84,
 
-      // Heavy strike-jet turn feel (commits to attack runs, relies on aft tail turret vs tailers)
-      turnAccel: 10.5,
-      maxTurnRate: 1.65,
-      angularDrag: 5.8,
+      // Deliberate heavy strike-bomber turn rate (~62 deg/s; Fighters turn nearly 3x tighter & win 1v1!)
+      turnAccel: 6.8,
+      maxTurnRate: 1.08,
+      angularDrag: 5.4,
 
-      // Shieldless Heavy Armor — preserves Q-Shields as the Corvette's Act 2 milestone
+      // Shieldless Heavy Armor — Strike Craft use 2 weapon buttons (LMB + RMB); Warships introduce Q-Shields & MMB
       hasShield: false,
+      usesSecondaryCapacitor: false,
       frontArcHalfAngle: 0,
       shieldRadius: 0,
       shieldUpkeepPerSec: 0,
       shieldEnergyPerDamage: 0,
       shieldMinActivateEnergy: 0,
 
-      // Manual Aft Tail Turret Secondary Capacitor (MMB / Space) scaled to 2pt Bomber size
-      usesSecondaryCapacitor: true,
-      secondaryPowerMult: 0.52,
-      secondaryRangeMult: 0.86,
-      antiFighterConeMult: 1.05,
-      secondaryCapacitorConfig: {
-        max: 100,
-        regenPerSec: 20,
-        regenDelay: 0.65,
-        emptyLockThreshold: 25
-      },
-
       hardpoints: [
         { x: 25, y: -14, mountSize: 'small' },
         { x: 36, y: 0, mountSize: 'medium' }
       ],
 
-      // 3 Distinct Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB) + Manual 165° Aft Tail Turret (MMB / Space)
+      // 2 Distinct Strike Craft Hardpoints: Small Nose Gun (LMB) + Medium Strike Bay (RMB)
       mounts: [
         {
           id: 'nose_gun',
@@ -200,24 +189,9 @@
           turnRate: 0,
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
-        },
-        {
-          id: 'tail_gunner',
-          label: 'AFT TAIL TURRET',
-          x: -17,
-          y: 0,
-          kind: 'turret',
-          mountStyle: 'tail_turret',
-          size: 'small',
-          arcCenter: Math.PI,
-          arcWidth: 165 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.2,
-          linkedBank: true,
-          defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'secondary_bank'
         }
       ],
-      weaponLoadout: ['ballistic_stream', 'flanker_missiles', 'heavy_rotary'],
+      weaponLoadout: ['ballistic_stream', 'flanker_missiles'],
       subParts: []
     },
 
@@ -1552,18 +1526,18 @@
   const FIGHTER_PRESETS = {
     dogfighter: {
       id: 'dogfighter',
-      label: 'INTERCEPTOR',
-      role: 'Multi-Role',
-      summary: 'PD Autocannon (LMB) · Salvo Rockets (RMB) · Balanced frontline interceptor',
+      label: 'ASSAULT STRIKER',
+      role: 'Dual Strike',
+      summary: 'PD Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
       primary: 'ballistic_stream',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     swarm_striker: {
       id: 'swarm_striker',
-      label: 'SWARM PURSUER',
-      role: 'Flanker',
-      summary: 'PD Autocannon (LMB) · 4× Swarm Missiles (RMB) · Homing flanker & pursuer',
+      label: 'INTERCEPTOR',
+      role: 'Air Superiority',
+      summary: 'PD Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
       primary: 'ballistic_stream',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
@@ -1572,7 +1546,7 @@
       id: 'close_brawler',
       label: 'SHRAPNEL BRAWLER',
       role: 'Close Assault',
-      summary: 'Shrapnel Cone (LMB) · Salvo Rockets (RMB) · Close-range dogfighter & ambush striker',
+      summary: 'Shrapnel Cone (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
       primary: 'shrapnel_cone',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
@@ -1581,24 +1555,23 @@
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
       role: 'Dogfighter',
-      summary: 'Shrapnel Cone (LMB) · 4× Swarm Missiles (RMB) · High-agility fighter & bomber hunter',
+      summary: 'Shrapnel Cone (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
       primary: 'shrapnel_cone',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Small Nose Gun · RMB = Medium Strike Bay · MMB/Space = Manual Aft Tail Turret) */
+  /** Ready-to-fly Strike Bomber Blueprint Presets (2-Mount Strike Craft: LMB = Small Nose Gun · RMB = Medium Strike Bay) */
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
-      label: 'FLANKER STRIKER',
-      role: 'Shield-Wrap Strike',
-      summary: 'PD Autocannon (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary Tail (MMB)',
+      label: 'PINCER STRIKER',
+      role: 'Anti-Ship Cruise',
+      summary: 'PD Autocannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy warship shield-wrap striker',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
-        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
-        tail_gunner: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
     },
@@ -1606,35 +1579,32 @@
       id: 'shield_breaker',
       label: 'ION DISRUPTOR',
       role: 'System Fry',
-      summary: 'PD Autocannon (LMB) · Ion Beam (RMB) · Plasma Battery Tail (MMB)',
+      summary: 'PD Autocannon (LMB) · Ion Beam (RMB) · Cripples exposed warship turrets & engines',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
-        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' },
-        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
     },
     salvo_carpet: {
       id: 'salvo_carpet',
       label: 'ASSAULT BOMBER',
-      role: 'Close Strike',
-      summary: 'Shrapnel Cone (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Tail (MMB)',
+      role: 'Close Cruise Strike',
+      summary: 'Shrapnel Cone (LMB) · Pincer Cruise Missiles (RMB) · Close defense & anti-ship cruise bay',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
-        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
-        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     rail_breacher: {
       id: 'rail_breacher',
       label: 'SCORCH DISRUPTOR',
-      role: 'Anti-Escort',
-      summary: 'Shrapnel Cone (LMB) · Ion Beam (RMB) · Heavy Rotary Tail (MMB)',
+      role: 'Close System Fry',
+      summary: 'Shrapnel Cone (LMB) · Ion Beam (RMB) · Point-blank escort killer & subsystem stunner',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
-        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' },
-        tail_gunner: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }
@@ -1646,7 +1616,7 @@
       id: 'escort_flak',
       label: 'ESCORT PICKET',
       role: 'Anti-Strike',
-      summary: 'Railgun (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1670,9 +1640,9 @@
     },
     lance_rotary: {
       id: 'lance_rotary',
-      label: 'PLASMA FLANKER',
+      label: 'PLASMA PINCER',
       role: 'Shield-Wrap Raider',
-      summary: 'Plasma Bolt (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Plasma Bolt (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1702,7 +1672,7 @@
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
       role: 'Line Broadside',
-      summary: 'Railguns (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Railguns (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
@@ -1730,7 +1700,7 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Plasma Bolts (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1760,9 +1730,9 @@
   const DESTROYER_PRESETS = {
     ghost_sub: {
       id: 'ghost_sub',
-      label: 'FLANKER HUNTER',
+      label: 'PINCER HUNTER',
       role: 'Twin-Prow Raider',
-      summary: 'Twin Railguns (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
+      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
@@ -1790,7 +1760,7 @@
       id: 'breach_hound',
       label: 'PLASMA HOUND',
       role: 'Shield-Breaker',
-      summary: 'Twin Plasma Bolts (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -1860,9 +1830,9 @@
     },
     macross_carrier: {
       id: 'macross_carrier',
-      label: 'MACROSS BARRAGE',
+      label: 'STORM FLAGSHIP',
       role: '32-VLS Missile Battleship',
-      summary: '4× Photon Torpedoes (LMB) · 32× Macross VLS Swarm (RMB) · 6× Plasma Volley Bank (MMB)',
+      summary: '4× Photon Torpedoes (LMB) · 32× Missile Storm (RMB) · 6× Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'macross_swarm', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
@@ -1870,7 +1840,7 @@
       id: 'lance_command',
       label: 'SIEGE SOVEREIGN',
       role: 'Rail & VLS Dreadnought',
-      summary: '4× Heavy Railguns (LMB) · 32× Macross VLS Swarm (RMB) · 6× Heavy Rotary CIWS (MMB)',
+      summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Heavy Rotary CIWS (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     }
