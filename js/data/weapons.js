@@ -262,7 +262,7 @@
       damageType: 'kinetic',
       fireMode: 'projectile',
       mountSize: 'small',
-      excludeFromFighters: true,
+      excludeFromFighters: false,
       centerlineMount: true,
 
       energyCost: 18, // Raised from 15 so Anti-Hull scatter trades negatively into shields
@@ -2614,24 +2614,92 @@
     w.antiFighter = w.mountSize === 'small' || Boolean(w.isSecondaryBank) || wId === 'flechette_cannon';
   });
 
+  /**
+   * Streamlined 14-Weapon Core Set (2 weapons per Mouse Button × Size Class).
+   * All other weapon definitions remain intact in WEAPONS (see WEAPON_VAULT.md) and are
+   * hidden from pickers until promoted back one by one.
+   */
+  const CORE_ACTIVE_WEAPON_IDS = new Set([
+    // Small (2 LMB Direct Guns + 2 RMB Strike Ordnance)
+    'ballistic_stream',
+    'shrapnel_cone',
+    'dumbfire_rocket',
+    'swarm_missile',
+    // Medium (2 LMB Primary + 2 RMB Tactical/Strike + 2 MMB Secondary Bank)
+    'plasma_bolt',
+    'railgun',
+    'flanker_missiles',
+    'siphon_tether',
+    'heavy_rotary',
+    'plasma_battery',
+    // Large (2 LMB Broadside + 2 RMB Capital Special)
+    'photon_torpedo',
+    'mass_driver',
+    'spinal_siege',
+    'macross_swarm'
+  ]);
+
+  Object.keys(WEAPONS).forEach((wId) => {
+    WEAPONS[wId].hiddenInPicker = !CORE_ACTIVE_WEAPON_IDS.has(wId);
+  });
+
   const SECONDARY_BANK_IDS = [
     'heavy_rotary',
-    'interceptor_pods',
-    'plasma_battery',
-    'channeled_laser'
+    'plasma_battery'
   ];
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Missiles, Torpedoes & Mines
   const PD_WEAPON_IDS = new Set([
     'ballistic_stream',
     'shrapnel_cone',
-    'plasma_cannon',
-    'heavy_rotary',
-    'interceptor_pods'
+    'heavy_rotary'
   ]);
 
   function getWeapon(weaponId) {
-    return WEAPONS[weaponId] || WEAPONS.plasma_cannon;
+    return WEAPONS[weaponId] || WEAPONS.ballistic_stream;
+  }
+
+  /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core-14 weapon for its slot */
+  function sanitizeWeaponForSlot(weaponId, mountSize, group) {
+    const w = WEAPONS[weaponId];
+    if (w && !w.hiddenInPicker && (!mountSize || w.mountSize === mountSize)) {
+      if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
+        // Fall through to MMB mapping below
+      } else {
+        return weaponId;
+      }
+    }
+    if (group === 'secondary_bank') {
+      if (weaponId === 'channeled_laser' || weaponId === 'plasma_battery') return 'plasma_battery';
+      return 'heavy_rotary';
+    }
+    const sz = mountSize || (w && w.mountSize) || 'small';
+    if (sz === 'small') {
+      if (group === 'secondary' || weaponId === 'drift_mine' || weaponId === 'swarm_missile') {
+        return weaponId === 'dumbfire_rocket' ? 'dumbfire_rocket' : 'swarm_missile';
+      }
+      if (weaponId === 'shrapnel_cone') return 'shrapnel_cone';
+      return 'ballistic_stream';
+    }
+    if (sz === 'large') {
+      if (group === 'secondary') {
+        if (weaponId === 'plasma_torpedo' || weaponId === 'macross_swarm') return 'macross_swarm';
+        return 'spinal_siege';
+      }
+      if (weaponId === 'mass_driver' || weaponId === 'heavy_lance') return 'mass_driver';
+      return 'photon_torpedo';
+    }
+    // Medium
+    if (group === 'secondary') {
+      if (weaponId === 'siphon_tether' || weaponId === 'shield_disruptor' || weaponId === 'cloak_field') {
+        return 'siphon_tether';
+      }
+      return 'flanker_missiles';
+    }
+    if (weaponId === 'plasma_bolt' || weaponId === 'plasma_jet' || weaponId === 'particle_lance') {
+      return 'plasma_bolt';
+    }
+    return 'railgun';
   }
 
   function getWeaponList() {
@@ -2644,7 +2712,7 @@
   }
 
   function getSecondaryBankWeapons() {
-    return SECONDARY_BANK_IDS.map((id) => WEAPONS[id]).filter(Boolean);
+    return SECONDARY_BANK_IDS.map((id) => WEAPONS[id]).filter((w) => w && !w.hiddenInPicker);
   }
 
   function isPDWeapon(weaponId) {
@@ -2655,8 +2723,10 @@
   HB.Data.WEAPONS = WEAPONS;
   HB.Data.WEAPON_ORDER = WEAPON_ORDER;
   HB.Data.WEAPON_FAMILIES = WEAPON_FAMILIES;
+  HB.Data.CORE_ACTIVE_WEAPON_IDS = CORE_ACTIVE_WEAPON_IDS;
   HB.Data.SECONDARY_BANK_IDS = SECONDARY_BANK_IDS;
   HB.Data.getWeapon = getWeapon;
+  HB.Data.sanitizeWeaponForSlot = sanitizeWeaponForSlot;
   HB.Data.getWeaponList = getWeaponList;
   HB.Data.getWeaponsForMountSize = getWeaponsForMountSize;
   HB.Data.getSecondaryBankWeapons = getSecondaryBankWeapons;

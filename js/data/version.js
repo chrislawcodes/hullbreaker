@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.18.22',
-    label: 'flanker-ova-polish',
-    date: '2026-12-18',
-    tag: 'v0.18.22-flanker-ova-polish'
+    semver: '0.19.0',
+    label: 'core-14-weapons',
+    date: '2026-12-19',
+    tag: 'v0.19.0-core-14-weapons'
   };
 
   HB.VERSION = VERSION;

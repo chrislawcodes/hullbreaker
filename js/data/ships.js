@@ -69,7 +69,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_stbd',
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
         },
         {
@@ -107,8 +107,8 @@
           wing_stbd: { x: 4, y: 18 }
         }
       },
-      // Default 2-slot loadout (LMB = Shield-Breaker Energy · RMB = Armor/Hull Kinetic); overridden by Refit
-      weaponLoadout: ['plasma_cannon', 'dumbfire_rocket'],
+      // Default 2-slot Core loadout (LMB = Anti-Fighter Autocannon · RMB = Salvo Rockets); overridden by Refit
+      weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
 
       // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []
@@ -184,7 +184,7 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
         },
         {
@@ -198,7 +198,7 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'siege_torpedo',
+          defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
         {
@@ -217,7 +217,7 @@
           defaultGroup: 'secondary_bank'
         }
       ],
-      weaponLoadout: ['plasma_cannon', 'siege_torpedo', 'heavy_rotary'],
+      weaponLoadout: ['ballistic_stream', 'flanker_missiles', 'heavy_rotary'],
       subParts: []
     },
 
@@ -338,7 +338,7 @@
           arcWidth: 140 * HB.Math.DEG_TO_RAD,
           turnRate: 3.0,
           pairId: null,
-          defaultWeapon: 'shield_disruptor',
+          defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
         {
@@ -355,7 +355,7 @@
           turnRate: 6.0,
           pairId: 'wing_stbd',
           linkedBank: true,
-          defaultWeapon: 'plasma_battery',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary_bank'
         },
         {
@@ -372,15 +372,15 @@
           turnRate: 6.0,
           pairId: 'wing_port',
           linkedBank: true,
-          defaultWeapon: 'plasma_battery',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary_bank'
         }
       ],
       weaponLoadout: [
         'railgun',
-        'shield_disruptor',
-        'plasma_battery',
-        'plasma_battery'
+        'flanker_missiles',
+        'heavy_rotary',
+        'heavy_rotary'
       ],
 
       // Reserved for Phase 5 multi-part Dreadnoughts
@@ -511,7 +511,7 @@
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 1.35,
-          defaultWeapon: 'mlrs_barrage',
+          defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
         {
@@ -550,7 +550,7 @@
       weaponLoadout: [
         'plasma_battery',
         'plasma_battery',
-        'mlrs_barrage',
+        'flanker_missiles',
         'railgun',
         'railgun'
       ],
@@ -639,9 +639,9 @@
 
       hardpoints: [],
 
-      // 5 Clean Twin-Prow Stealth Hunter Mounts:
+      // 5 Clean Twin-Prow Hunter-Killer Mounts:
       // - 2x Medium (M) Paired Forward Spinal Batteries (LMB, 78 deg prow cone)
-      // - 1x Medium (M) Dorsal Stealth/Tactical Bay (RMB: Cloak Field / Breacher / Shield Disruptor / Ion / MLRS)
+      // - 1x Medium (M) Dorsal Tactical Bay (RMB: Flanker Missiles / Ion Beam)
       // - 2x Medium (M) Linked Wing Secondary Bank Turrets (MMB / Space — 360° coverage)
       mounts: [
         {
@@ -657,7 +657,7 @@
           arcWidth: 78 * HB.Math.DEG_TO_RAD,
           turnRate: 1.9,
           pairId: 'prow_stbd',
-          defaultWeapon: 'siege_torpedo',
+          defaultWeapon: 'railgun',
           defaultGroup: 'primary'
         },
         {
@@ -673,12 +673,12 @@
           arcWidth: 78 * HB.Math.DEG_TO_RAD,
           turnRate: 1.9,
           pairId: 'prow_port',
-          defaultWeapon: 'siege_torpedo',
+          defaultWeapon: 'railgun',
           defaultGroup: 'primary'
         },
         {
           id: 'dorsal_mid',
-          label: 'STEALTH / TACTICAL BAY',
+          label: 'TACTICAL BAY',
           x: 16,
           y: 0,
           kind: 'turret',
@@ -688,7 +688,7 @@
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
           turnRate: 1.9,
-          defaultWeapon: 'cloak_field',
+          defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
         {
@@ -705,7 +705,7 @@
           turnRate: 3.6,
           pairId: 'steady_stbd',
           linkedBank: true,
-          defaultWeapon: 'plasma_battery',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary_bank'
         },
         {
@@ -722,16 +722,16 @@
           turnRate: 3.6,
           pairId: 'steady_port',
           linkedBank: true,
-          defaultWeapon: 'plasma_battery',
+          defaultWeapon: 'heavy_rotary',
           defaultGroup: 'secondary_bank'
         }
       ],
       weaponLoadout: [
-        'siege_torpedo',
-        'siege_torpedo',
-        'cloak_field',
-        'plasma_battery',
-        'plasma_battery'
+        'railgun',
+        'railgun',
+        'flanker_missiles',
+        'heavy_rotary',
+        'heavy_rotary'
       ],
 
       subParts: []
@@ -1221,11 +1221,11 @@
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
           turnRate: 3.4,
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['plasma_cannon'],
+      weaponLoadout: ['ballistic_stream'],
       subParts: []
     },
 
@@ -1307,11 +1307,11 @@
           arcCenter: Math.PI,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: 4.0,
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['heavy_rotary', 'ballistic_stream', 'plasma_cannon'],
+      weaponLoadout: ['heavy_rotary', 'ballistic_stream', 'shrapnel_cone'],
       subParts: []
     },
 
@@ -1372,7 +1372,7 @@
         },
         {
           id: 'pod_south',
-          label: 'SOUTH REPULSOR',
+          label: 'SOUTH PLASMA',
           size: 'medium',
           kind: 'turret',
           x: 0,
@@ -1380,7 +1380,7 @@
           arcCenter: Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: 2.1,
-          defaultWeapon: 'repulsor_cone',
+          defaultWeapon: 'plasma_battery',
           defaultGroup: 'auto'
         },
         {
@@ -1393,7 +1393,7 @@
           arcCenter: 0,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: 4.2,
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         },
         {
@@ -1410,7 +1410,7 @@
           defaultGroup: 'auto'
         }
       ],
-      weaponLoadout: ['heavy_rotary', 'repulsor_cone', 'plasma_cannon', 'ballistic_stream'],
+      weaponLoadout: ['heavy_rotary', 'plasma_battery', 'shrapnel_cone', 'ballistic_stream'],
       subParts: []
     },
 
@@ -1472,7 +1472,7 @@
         },
         {
           id: 'pod_south',
-          label: 'SOUTH REPULSOR',
+          label: 'SOUTH PLASMA',
           size: 'medium',
           kind: 'turret',
           x: 0,
@@ -1480,12 +1480,12 @@
           arcCenter: Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: 2.4,
-          defaultWeapon: 'repulsor_cone',
+          defaultWeapon: 'plasma_battery',
           defaultGroup: 'auto'
         },
         {
           id: 'pod_ne',
-          label: 'DORSAL LANCE',
+          label: 'DORSAL RAILGUN',
           size: 'medium',
           kind: 'turret',
           x: 254,
@@ -1493,12 +1493,12 @@
           arcCenter: -Math.PI * 0.25,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: 2.2,
-          defaultWeapon: 'particle_lance',
+          defaultWeapon: 'railgun',
           defaultGroup: 'auto'
         },
         {
           id: 'pod_sw',
-          label: 'VENTRAL MORTAR',
+          label: 'VENTRAL PLASMA',
           size: 'medium',
           kind: 'turret',
           x: -254,
@@ -1506,7 +1506,7 @@
           arcCenter: Math.PI * 0.75,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: 2.2,
-          defaultWeapon: 'plasma_mortar',
+          defaultWeapon: 'plasma_bolt',
           defaultGroup: 'auto'
         },
         {
@@ -1519,7 +1519,7 @@
           arcCenter: 0,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: 4.8,
-          defaultWeapon: 'plasma_cannon',
+          defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         },
         {
@@ -1538,170 +1538,144 @@
       ],
       weaponLoadout: [
         'heavy_rotary',
-        'repulsor_cone',
-        'particle_lance',
-        'plasma_mortar',
-        'plasma_cannon',
+        'plasma_battery',
+        'railgun',
+        'plasma_bolt',
+        'shrapnel_cone',
         'ballistic_stream'
       ],
       subParts: []
     }
   };
 
-  /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Primary Gun · RMB = Strike/Tactical) */
+  /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Anti-Fighter Gun · RMB = Strike Ordnance) */
   const FIGHTER_PRESETS = {
     dogfighter: {
       id: 'dogfighter',
       label: 'INTERCEPTOR',
       role: 'Multi-Role',
-      summary: 'Plasma Pulse (LMB) · Salvo Rockets (RMB Heavy) · Balanced frontline interceptor',
-      primary: 'plasma_cannon',
+      summary: 'PD Autocannon (LMB) · Salvo Rockets (RMB) · Balanced frontline interceptor',
+      primary: 'ballistic_stream',
       secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     swarm_striker: {
       id: 'swarm_striker',
-      label: 'SWARM STRIKER',
+      label: 'SWARM PURSUER',
       role: 'Flanker',
-      summary: 'Plasma Pulse (LMB) · 4x Swarm Missiles (RMB Homing) · Homing flanker & pursuer',
-      primary: 'plasma_cannon',
+      summary: 'PD Autocannon (LMB) · 4× Swarm Missiles (RMB) · Homing flanker & pursuer',
+      primary: 'ballistic_stream',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     close_brawler: {
       id: 'close_brawler',
-      label: 'MINE TRAPPER',
-      role: 'Area Denial',
-      summary: 'Energy Orb (LMB Heavy) · Drift Mines (RMB Trap) · Close-range ambush & choke-point trapper',
-      primary: 'energy_orb',
-      secondary: 'drift_mine',
+      label: 'SHRAPNEL BRAWLER',
+      role: 'Close Assault',
+      summary: 'Shrapnel Cone (LMB) · Salvo Rockets (RMB) · Close-range dogfighter & ambush striker',
+      primary: 'shrapnel_cone',
+      secondary: 'dumbfire_rocket',
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },
     shield_hunter: {
       id: 'shield_hunter',
       label: 'ESCORT HUNTER',
-      role: 'Anti-Escort',
-      summary: 'Autocannon (LMB Rapid) · 4x Swarm Missiles (RMB Homing) · Missile-sweeping escort & fighter hunter',
-      primary: 'ballistic_stream',
+      role: 'Dogfighter',
+      summary: 'Shrapnel Cone (LMB) · 4× Swarm Missiles (RMB) · High-agility fighter & bomber hunter',
+      primary: 'shrapnel_cone',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Nose Gun · RMB = Medium Strike Bay · MMB/Space = Manual Aft Tail Turret) */
+  /** Ready-to-fly Strike Bomber Blueprint Presets (LMB = Small Nose Gun · RMB = Medium Strike Bay · MMB/Space = Manual Aft Tail Turret) */
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
-      label: 'THERMITE STRIKER',
-      role: 'Anti-Capital',
-      summary: 'Plasma Cannon (LMB) · Thermite Torpedo (RMB) · Heavy Rotary Tail (MMB)',
+      label: 'FLANKER STRIKER',
+      role: 'Shield-Wrap Strike',
+      summary: 'PD Autocannon (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
-        strike_bay: { weaponId: 'siege_torpedo', group: 'secondary' },
+        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
         tail_gunner: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
     },
     shield_breaker: {
       id: 'shield_breaker',
-      label: 'AIRBURST STRIKER',
-      role: 'Area Siege',
-      summary: 'Plasma Cannon (LMB) · Airburst Howitzer (RMB) · Cutting Laser Tail (MMB)',
+      label: 'ION DISRUPTOR',
+      role: 'System Fry',
+      summary: 'PD Autocannon (LMB) · Ion Beam (RMB) · Plasma Battery Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
-        strike_bay: { weaponId: 'airburst_howitzer', group: 'secondary' },
-        tail_gunner: { weaponId: 'channeled_laser', group: 'secondary_bank' }
+        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
+        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' },
+        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
     },
     salvo_carpet: {
       id: 'salvo_carpet',
-      label: 'MLRS RAIDER',
-      role: 'Convoy Raider',
-      summary: 'Plasma Cannon (LMB) · 8x Tracking MLRS (RMB) · Interceptor Pods Tail (MMB)',
+      label: 'ASSAULT BOMBER',
+      role: 'Close Strike',
+      summary: 'Shrapnel Cone (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
-        strike_bay: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        tail_gunner: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
+        nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
+        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
+        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     rail_breacher: {
       id: 'rail_breacher',
-      label: 'FLANKER STRIKER',
-      role: 'Shield-Wrap Strike',
-      summary: 'Plasma Cannon (LMB) · Curving Flanker Missiles (RMB) · Plasma Battery Tail (MMB)',
+      label: 'SCORCH DISRUPTOR',
+      role: 'Anti-Escort',
+      summary: 'Shrapnel Cone (LMB) · Ion Beam (RMB) · Heavy Rotary Tail (MMB)',
       mounts: {
-        nose_gun: { weaponId: 'plasma_cannon', group: 'primary' },
-        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' },
-        tail_gunner: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
+        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' },
+        tail_gunner: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Corvette Blueprint Presets (LMB = Fore Knockout · RMB = Tactical Bay · MMB/Space = 2x Linked Secondary Bank) */
+  /** Ready-to-fly Corvette Blueprint Presets (LMB = Fore Knockout · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
   const CORVETTE_PRESETS = {
     escort_flak: {
       id: 'escort_flak',
-      label: 'VANGUARD SNIPER',
-      role: 'Stand-Off',
-      summary: 'Railgun (LMB) · Shield Disruptor (RMB) · Plasma Battery Bank (MMB)',
+      label: 'ESCORT PICKET',
+      role: 'Anti-Strike',
+      summary: 'Railgun (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
-        bow_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
-      },
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
-    },
-    gravity_brawler: {
-      id: 'gravity_brawler',
-      label: 'BREACH BRAWLER',
-      role: 'Brawler',
-      summary: 'Twin Cannon (LMB) · Breacher Pod (RMB) · Heavy Rotary CIWS (MMB)',
-      mounts: {
-        bow_port: { weaponId: 'twin_cannon', group: 'primary' },
-        bow_stbd: { weaponId: 'breacher_pod', group: 'secondary' },
+        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    storm_mortar: {
-      id: 'storm_mortar',
-      label: 'AIRBURST PICKET',
-      role: 'Anti-Strike',
-      summary: 'Airburst Howitzer (LMB) · Flechette Cannon (RMB) · Interceptor Pods (MMB)',
+    siphon_duelist: {
+      id: 'siphon_duelist',
+      label: 'ION DUELIST',
+      role: 'Shield & Ion Fry',
+      summary: 'Plasma Bolt (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
-        bow_port: { weaponId: 'airburst_howitzer', group: 'primary' },
-        bow_stbd: { weaponId: 'flechette_cannon', group: 'secondary' },
-        wing_port: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
+        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'standard', armor: 'standard' }
-    },
-    siege_barrage: {
-      id: 'siege_barrage',
-      label: 'THERMITE RAIDER',
-      role: 'Burn Siege',
-      summary: 'Thermite Torpedo (LMB) · 8x MLRS Saturation (RMB) · Interceptor Pods (MMB)',
-      mounts: {
-        bow_port: { weaponId: 'siege_torpedo', group: 'primary' },
-        bow_stbd: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        wing_port: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
     lance_rotary: {
       id: 'lance_rotary',
-      label: 'CORSAIR SALVO',
-      role: 'Mine Trap',
-      summary: 'Rocket Salvo (LMB 6x) · Mine Launcher (RMB) · Heavy Rotary CIWS (MMB)',
+      label: 'PLASMA FLANKER',
+      role: 'Shield-Wrap Raider',
+      summary: 'Plasma Bolt (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
-        bow_port: { weaponId: 'rocket_salvo', group: 'primary' },
-        bow_stbd: { weaponId: 'mine_launcher', group: 'secondary' },
+        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
@@ -1709,56 +1683,30 @@
     },
     railgun_sniper: {
       id: 'railgun_sniper',
-      label: 'BURST FLANKER',
-      role: 'Hitscan',
-      summary: 'Burst Laser (LMB) · Flanker Missiles (RMB) · Cutting Beam Bank (MMB)',
+      label: 'RAIL DISRUPTOR',
+      role: 'Stand-Off Sniper',
+      summary: 'Railgun (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
-        bow_port: { weaponId: 'particle_lance', group: 'primary' },
-        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
-        wing_port: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'channeled_laser', group: 'secondary_bank' }
+        bow_port: { weaponId: 'railgun', group: 'primary' },
+        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
-    },
-    siphon_duelist: {
-      id: 'siphon_duelist',
-      label: 'ION DUELIST',
-      role: 'Ion Fry',
-      summary: 'Plasma Bolt (LMB) · Ion Beam (RMB Fry) · Cutting Beam Bank (MMB)',
-      mounts: {
-        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
-        wing_port: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'channeled_laser', group: 'secondary_bank' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
-    },
-    beam_repulsor: {
-      id: 'beam_repulsor',
-      label: 'CLOAK SKIRMISHER',
-      role: 'Stealth Burn',
-      summary: 'Plasma Jet (LMB Scorch) · Cloak Field (RMB) · Heavy Rotary CIWS (MMB)',
-      mounts: {
-        bow_port: { weaponId: 'plasma_jet', group: 'primary' },
-        bow_stbd: { weaponId: 'cloak_field', group: 'secondary' },
-        wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
-      },
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', shield: 'wide_arc', armor: 'standard' }
     }
   };
 
-  /** Ready-to-fly Frigate Blueprint Presets (LMB = Independent Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2x Linked Secondary Bank) */
+  /** Ready-to-fly Frigate Blueprint Presets (LMB = Independent Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
   const FRIGATE_PRESETS = {
     broadside_brawler: {
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
-      role: 'Stand-Off',
-      summary: 'Railguns (LMB) · Shield Disruptor (RMB) · Plasma Battery Bank (MMB)',
+      role: 'Line Broadside',
+      summary: 'Railguns (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'shield_disruptor', group: 'secondary' },
+        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port: { weaponId: 'railgun', group: 'primary' },
         broad_stbd: { weaponId: 'railgun', group: 'primary' }
       },
@@ -1766,159 +1714,103 @@
     },
     lance_escort: {
       id: 'lance_escort',
-      label: 'BREACH IRONCLAD',
-      role: 'Brawler',
-      summary: 'Twin Cannons (LMB) · Breacher Pod (RMB) · Heavy Rotary CIWS (MMB)',
+      label: 'IRONCLAD ESCORT',
+      role: 'Anti-Strike Screen',
+      summary: 'Railguns (LMB) · Ion Beam (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'breacher_pod', group: 'secondary' },
-        broad_port: { weaponId: 'twin_cannon', group: 'primary' },
-        broad_stbd: { weaponId: 'twin_cannon', group: 'primary' }
+        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        broad_port: { weaponId: 'railgun', group: 'primary' },
+        broad_stbd: { weaponId: 'railgun', group: 'primary' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'heavy' }
     },
-    siphon_fortress: {
-      id: 'siphon_fortress',
-      label: 'AIRBURST FLANKER',
-      role: 'Artillery',
-      summary: 'Airburst Howitzers (LMB) · Flanker Missiles (RMB) · Interceptor Pods (MMB)',
-      mounts: {
-        dorsal_fore: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
-        broad_port: { weaponId: 'airburst_howitzer', group: 'primary' },
-        broad_stbd: { weaponId: 'airburst_howitzer', group: 'primary' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
-    },
-    siege_artillery: {
-      id: 'siege_artillery',
-      label: 'THERMITE SIEGE',
-      role: 'Burn Siege',
-      summary: 'Thermite Torpedoes (LMB) · 8x MLRS Wave (RMB) · Heavy Rotary CIWS (MMB)',
-      mounts: {
-        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'mlrs_barrage', group: 'secondary' },
-        broad_port: { weaponId: 'siege_torpedo', group: 'primary' },
-        broad_stbd: { weaponId: 'siege_torpedo', group: 'primary' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'balanced', shield: 'wide_arc', armor: 'heavy' }
-    },
-    rocket_salvo_line: {
-      id: 'rocket_salvo_line',
-      label: 'SALVO CORSAIR',
-      role: 'Anti-Swarm',
-      summary: 'Rocket Salvos (LMB) · Flechette Cannon (RMB) · Heavy Rotary CIWS (MMB)',
-      mounts: {
-        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'flechette_cannon', group: 'secondary' },
-        broad_port: { weaponId: 'rocket_salvo', group: 'primary' },
-        broad_stbd: { weaponId: 'rocket_salvo', group: 'primary' }
-      },
-      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' }
-    },
-    beam_guardian: {
-      id: 'beam_guardian',
-      label: 'BURST & ION',
-      role: 'Ion Fry',
-      summary: 'Burst Lasers (LMB) · Ion Beam (RMB) · Cutting Beam Bank (MMB)',
-      mounts: {
-        dorsal_fore: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
-        broad_port: { weaponId: 'particle_lance', group: 'primary' },
-        broad_stbd: { weaponId: 'particle_lance', group: 'primary' }
-      },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
-    },
     tempo_cruiser: {
       id: 'tempo_cruiser',
-      label: 'PULSE VANGUARD',
-      role: 'Tempo',
-      summary: 'Plasma Bolts (LMB) · Flanker Missiles (RMB) · Cutting Beam Bank (MMB)',
+      label: 'PLASMA VANGUARD',
+      role: 'Shield-Breaker',
+      summary: 'Plasma Bolts (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
-        dorsal_fore: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
         broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
       },
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
     },
-    plasma_brawler: {
-      id: 'plasma_brawler',
-      label: 'SCORCH & MINES',
-      role: 'Mine Trap',
-      summary: 'Plasma Jets (LMB Burn) · Mine Launcher (RMB) · Interceptor Pods (MMB)',
+    beam_guardian: {
+      id: 'beam_guardian',
+      label: 'ION GUARDIAN',
+      role: 'System Fry',
+      summary: 'Plasma Bolts (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
-        dorsal_fore: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'mine_launcher', group: 'secondary' },
-        broad_port: { weaponId: 'plasma_jet', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_jet', group: 'primary' }
+        dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
       },
-      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'heavy' }
+      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
   };
 
-  /** Ready-to-fly Destroyer Blueprint Presets (LMB = Twin Forward Prow M Batteries · RMB = Cloak / Tactical Bay · MMB/Space = 2x Linked Secondary Bank) */
+  /** Ready-to-fly Destroyer Blueprint Presets (LMB = Twin Forward Prow M Batteries · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
   const DESTROYER_PRESETS = {
     ghost_sub: {
       id: 'ghost_sub',
-      label: 'GHOST SUB',
-      role: 'Stealth Torp',
-      summary: 'Twin Thermite Torpedoes (LMB) · Cloak Field (RMB) · Plasma Battery Bank (MMB)',
+      label: 'FLANKER HUNTER',
+      role: 'Twin-Prow Raider',
+      summary: 'Twin Railguns (LMB) · 10× Flanker Missiles (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
-        prow_port: { weaponId: 'siege_torpedo', group: 'primary' },
-        prow_stbd: { weaponId: 'siege_torpedo', group: 'primary' },
-        dorsal_mid: { weaponId: 'cloak_field', group: 'secondary' },
-        steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        prow_port: { weaponId: 'railgun', group: 'primary' },
+        prow_stbd: { weaponId: 'railgun', group: 'primary' },
+        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
+        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
     rail_lancer: {
       id: 'rail_lancer',
       label: 'RAIL LANCER',
-      role: 'Stealth Sniper',
-      summary: 'Twin Railguns (LMB) · Cloak Field (RMB) · Interceptor Pods (MMB)',
+      role: 'Stand-Off Sniper',
+      summary: 'Twin Railguns (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
-        dorsal_mid: { weaponId: 'cloak_field', group: 'secondary' },
-        steady_port: { weaponId: 'interceptor_pods', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'interceptor_pods', group: 'secondary_bank' }
+        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     },
     breach_hound: {
       id: 'breach_hound',
-      label: 'BREACH HOUND',
-      role: 'Prow Brawler',
-      summary: '2× Twin Cannons (LMB) · Breacher Pod (RMB) · Heavy Rotary Bank (MMB)',
+      label: 'PLASMA HOUND',
+      role: 'Shield-Breaker',
+      summary: 'Twin Plasma Bolts (LMB) · 10× Flanker Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
-        prow_port: { weaponId: 'twin_cannon', group: 'primary' },
-        prow_stbd: { weaponId: 'twin_cannon', group: 'primary' },
-        dorsal_mid: { weaponId: 'breacher_pod', group: 'secondary' },
-        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
+        steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'focused', armor: 'standard' }
     },
     ion_stalker: {
       id: 'ion_stalker',
-      label: 'SHIELD STALKER',
-      role: 'Shield Striker',
-      summary: 'Twin Particle Lances (LMB) · Shield Disruptor (RMB) · Cutting Beam Bank (MMB)',
+      label: 'ION STALKER',
+      role: 'System-Fry Hunter',
+      summary: 'Twin Plasma Bolts (LMB) · Ion Beam (RMB) · Heavy Rotary CIWS (MMB)',
       mounts: {
-        prow_port: { weaponId: 'particle_lance', group: 'primary' },
-        prow_stbd: { weaponId: 'particle_lance', group: 'primary' },
-        dorsal_mid: { weaponId: 'shield_disruptor', group: 'secondary' },
-        steady_port: { weaponId: 'channeled_laser', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'channeled_laser', group: 'secondary_bank' }
+        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
+        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
       subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     }
@@ -1948,63 +1840,39 @@
     return m;
   }
 
-  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 4x Large Broadsides · RMB = Large Tactical Bay · MMB = 6x Multi-Turret Volley Bank) */
+  /** Ready-to-fly Cruiser Blueprint Presets (LMB = 4× Large Broadsides · RMB = Large Capital Special · MMB = 6× Multi-Turret Volley Bank) */
   const CRUISER_PRESETS = {
     line_breaker: {
       id: 'line_breaker',
       label: 'LINE BREAKER',
       role: 'Spinal Dreadnought',
-      summary: '4x Mass Drivers (LMB) · Spinal Siege Cannon (RMB) · 6x Plasma Volley Bank (MMB)',
+      summary: '4× Heavy Railguns (LMB) · Spinal Siege Beam (RMB) · 6× Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'spinal_siege', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
       id: 'photon_flagship',
-      label: 'PLASMA DREADNOUGHT',
-      role: 'Torpedo Brawler',
-      summary: '4x Photon Torpedoes (LMB) · Plasma Torpedo (RMB) · 6x Heavy Rotary Bank (MMB)',
-      mounts: buildCruiserPresetMounts('photon_torpedo', 'plasma_torpedo', 'heavy_rotary'),
+      label: 'PHOTON FLAGSHIP',
+      role: 'Heavy Torpedo Cruiser',
+      summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Heavy Rotary CIWS (MMB)',
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'heavy_rotary'),
       subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
-    },
-    lance_command: {
-      id: 'lance_command',
-      label: 'PULSAR SOVEREIGN',
-      role: 'ISC Standoff Cruiser',
-      summary: '4x Heavy Lances (LMB) · PPD Pulsar (RMB) · 6x Interceptor Pods (MMB)',
-      mounts: buildCruiserPresetMounts('heavy_lance', 'ppd_pulsar', 'interceptor_pods'),
-      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
-    },
-    hellbore_raider: {
-      id: 'hellbore_raider',
-      label: 'HELLBORE RAIDER',
-      role: 'Enveloping Shield-Cracker',
-      summary: '4x Photon Torpedoes (LMB) · Hellbore (RMB) · 6x Plasma Volley Bank (MMB)',
-      mounts: buildCruiserPresetMounts('photon_torpedo', 'hellbore', 'plasma_battery'),
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     macross_carrier: {
       id: 'macross_carrier',
       label: 'MACROSS BARRAGE',
       role: '32-VLS Missile Battleship',
-      summary: '4x Heavy Lances (LMB) · 32x Macross VLS Swarm (RMB) · 6x Interceptor Pods (MMB)',
-      mounts: buildCruiserPresetMounts('heavy_lance', 'macross_swarm', 'interceptor_pods'),
+      summary: '4× Photon Torpedoes (LMB) · 32× Macross VLS Swarm (RMB) · 6× Plasma Volley Bank (MMB)',
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'macross_swarm', 'plasma_battery'),
       subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    siege_mortar: {
-      id: 'siege_mortar',
-      label: 'SIEGE MORTAR',
-      role: 'Tractor Bombard',
-      summary: '4x Plasma Mortars (LMB) · Tractor Beam (RMB) · 6x Heavy Rotary CIWS (MMB)',
-      mounts: buildCruiserPresetMounts('plasma_mortar', 'tractor_beam', 'heavy_rotary'),
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'heavy' }
-    },
-    ion_sovereign: {
-      id: 'ion_sovereign',
-      label: 'ION SOVEREIGN',
-      role: 'System-Fry Flagship',
-      summary: '4x Mass Drivers (LMB) · Capital Ion (RMB) · 6x Cutting Beam Array (MMB)',
-      mounts: buildCruiserPresetMounts('mass_driver', 'capital_ion', 'channeled_laser'),
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    lance_command: {
+      id: 'lance_command',
+      label: 'SIEGE SOVEREIGN',
+      role: 'Rail & VLS Dreadnought',
+      summary: '4× Heavy Railguns (LMB) · 32× Macross VLS Swarm (RMB) · 6× Heavy Rotary CIWS (MMB)',
+      mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
+      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
     }
   };
 

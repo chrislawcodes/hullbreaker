@@ -208,7 +208,7 @@ function generateSpecTables(HB) {
   medRmb.forEach((w) => lines.push(weaponRow(w)));
   lines.push('');
 
-  lines.push('### Medium — MMB / Space Secondary Capacitor Bank (4-Weapon 2×2 Roster)');
+  lines.push('### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)');
   lines.push(hdr);
   medMmb.forEach((w) => lines.push(weaponRow(w)));
   lines.push('');
@@ -253,11 +253,11 @@ function generateSpecTables(HB) {
   }
   lines.push('');
 
-  lines.push('### Retired / Legacy Weapons (`hiddenInPicker: true` — Do Not Re-Expose Without Spec Update)');
-  lines.push('| ID | Name | Size | Reason / Replacement |');
+  lines.push('### Vaulted / Legacy Weapons (`hiddenInPicker: true` — Full Archive in `WEAPON_VAULT.md`)');
+  lines.push('| ID | Name | Size | Reason / Archive Summary |');
   lines.push('| :--- | :--- | :---: | :--- |');
   for (const w of retired) {
-    lines.push(`| \`${w.id}\` | ${w.name} | ${w.mountSize} | ${(w.summary || w.roleLabel || 'Legacy').replace(/\|/g, '/')} |`);
+    lines.push(`| \`${w.id}\` | ${w.name} | ${w.mountSize} | ${(w.summary || w.roleLabel || 'Vaulted').replace(/\|/g, '/')} |`);
   }
 
   return lines.join('\n');
@@ -287,10 +287,13 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 3: No Ion weapons on Fighter Small mounts
+  // Rule 3: No Ion or Plasma weapons on Fighter Small mounts
   for (const [wid, w] of Object.entries(WEAPONS)) {
     if (!w.hiddenInPicker && w.mountSize === 'small' && (w.isIon || w.weaponFamily === 'ion')) {
       errors.push(`[Rule 3] Active Small weapon '${wid}' is Ion (retired from Fighters)`);
+    }
+    if (!w.hiddenInPicker && w.mountSize === 'small' && w.weaponFamily === 'plasma') {
+      errors.push(`[Rule 3] Active Small weapon '${wid}' is Plasma (Fighters use anti-fighter Ballistic/Ordnance)`);
     }
   }
 
@@ -301,17 +304,42 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 5: Exact 4-weapon 2x2 MMB roster & flak_cannon retired
-  const expectedMmb = ['heavy_rotary', 'interceptor_pods', 'plasma_battery', 'channeled_laser'];
+  // Rule 5: Exact 14-Weapon Core Roster (2 per Mouse Button x Size Class) & 2-Weapon MMB Bank
+  const expectedCore = [
+    'ballistic_stream',
+    'shrapnel_cone',
+    'dumbfire_rocket',
+    'swarm_missile',
+    'plasma_bolt',
+    'railgun',
+    'flanker_missiles',
+    'siphon_tether',
+    'heavy_rotary',
+    'plasma_battery',
+    'photon_torpedo',
+    'mass_driver',
+    'spinal_siege',
+    'macross_swarm'
+  ];
+  const actualActive = Object.values(WEAPONS)
+    .filter((w) => !w.hiddenInPicker)
+    .map((w) => w.id)
+    .sort();
+  if (JSON.stringify(actualActive) !== JSON.stringify(expectedCore.slice().sort())) {
+    errors.push(
+      `[Rule 5] Active Core-14 roster mismatch: expected ${JSON.stringify(expectedCore.slice().sort())}, got ${JSON.stringify(actualActive)}`
+    );
+  }
+  const expectedMmb = ['heavy_rotary', 'plasma_battery'];
   const actualMmb = HB.Data.SECONDARY_BANK_IDS || [];
   if (JSON.stringify(actualMmb) !== JSON.stringify(expectedMmb)) {
     errors.push(`[Rule 5] SECONDARY_BANK_IDS mismatch: expected ${JSON.stringify(expectedMmb)}, got ${JSON.stringify(actualMmb)}`);
   }
   if (!WEAPONS.flak_cannon || !WEAPONS.flak_cannon.hiddenInPicker) {
-    errors.push(`[Rule 5] flak_cannon must remain hiddenInPicker: true (retired in favor of Heavy Rotary + Interceptor Pods)`);
+    errors.push(`[Rule 5] flak_cannon must remain hiddenInPicker: true`);
   }
 
-  // Rule 6 & 7: MMB weapons have real traverseMult + distinct Anti-Strike vs Anti-Warship splits
+  // Rule 6 & 7: Active MMB weapons have real traverseMult + distinct Anti-Strike vs Anti-Warship splits
   for (const id of expectedMmb) {
     const w = WEAPONS[id];
     if (!w) {
@@ -325,14 +353,8 @@ function auditInvariants(HB) {
   if (WEAPONS.heavy_rotary && !(WEAPONS.heavy_rotary.traverseMult >= 1.5 && WEAPONS.heavy_rotary.hullDamageMult >= 1.35 && WEAPONS.heavy_rotary.shieldDamageMult <= 0.75)) {
     errors.push(`[Rule 7] heavy_rotary must be fast-slew anti-hull CIWS (traverseMult>=1.5, hull>=1.35, shd<=0.75)`);
   }
-  if (WEAPONS.interceptor_pods && !(WEAPONS.interceptor_pods.traverseMult >= 1.25 && WEAPONS.interceptor_pods.hullDamageMult >= 1.25 && WEAPONS.interceptor_pods.shieldDamageMult <= 0.75)) {
-    errors.push(`[Rule 7] interceptor_pods must be fast-slew anti-strike PD (traverseMult>=1.25, hull>=1.25, shd<=0.75)`);
-  }
   if (WEAPONS.plasma_battery && !(WEAPONS.plasma_battery.traverseMult < 1.0 && WEAPONS.plasma_battery.shieldDamageMult >= 1.30)) {
     errors.push(`[Rule 7] plasma_battery must be moderate-slew anti-shield support (traverseMult<1.0, shd>=1.30)`);
-  }
-  if (WEAPONS.channeled_laser && !(WEAPONS.channeled_laser.traverseMult < 1.0 && WEAPONS.channeled_laser.beamArmorDMax >= 45)) {
-    errors.push(`[Rule 7] channeled_laser must be deliberate-slew ramping armor cutter (traverseMult<1.0, beamArmorDMax>=45)`);
   }
 
   // Rule 8 & 9: Family consistency (Plasma anti-shield, Ion shield-blocked)
@@ -354,7 +376,19 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 10: No retired weapon in active ship presets or faction weapon pools
+  // Rule 10: No vaulted/retired weapon in active ship presets, base ship mounts, or faction weapon pools
+  for (const [sid, s] of Object.entries(SHIPS)) {
+    for (const m of s.mounts || []) {
+      if (m.defaultWeapon && (!WEAPONS[m.defaultWeapon] || WEAPONS[m.defaultWeapon].hiddenInPicker)) {
+        errors.push(`[Rule 10] Ship '${sid}' mount '${m.id}' references vaulted/missing weapon '${m.defaultWeapon}'`);
+      }
+    }
+    for (const wid of s.weaponLoadout || []) {
+      if (!WEAPONS[wid] || WEAPONS[wid].hiddenInPicker) {
+        errors.push(`[Rule 10] Ship '${sid}' weaponLoadout references vaulted/missing weapon '${wid}'`);
+      }
+    }
+  }
   const presetTables = [
     ['FIGHTER_PRESETS', HB.Data.FIGHTER_PRESETS],
     ['BOMBER_PRESETS', HB.Data.BOMBER_PRESETS],
@@ -375,7 +409,7 @@ function auditInvariants(HB) {
       }
       for (const wid of wIds) {
         if (!WEAPONS[wid] || WEAPONS[wid].hiddenInPicker) {
-          errors.push(`[Rule 10] Preset ${tName}.${pid} references retired/missing weapon '${wid}'`);
+          errors.push(`[Rule 10] Preset ${tName}.${pid} references vaulted/missing weapon '${wid}'`);
         }
       }
     }
@@ -384,7 +418,7 @@ function auditInvariants(HB) {
     for (const sz of ['small', 'medium', 'large']) {
       for (const wid of (f.weapons && f.weapons[sz]) || []) {
         if (!WEAPONS[wid] || WEAPONS[wid].hiddenInPicker) {
-          errors.push(`[Rule 10] Faction '${fid}' ${sz} pool references retired/missing weapon '${wid}'`);
+          errors.push(`[Rule 10] Faction '${fid}' ${sz} pool references vaulted/missing weapon '${wid}'`);
         }
       }
     }

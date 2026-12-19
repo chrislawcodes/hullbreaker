@@ -21,64 +21,55 @@
 
   const ENEMY_FIGHTER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Fighter Build' },
-    { value: 'dogfighter', label: 'Interceptor (Plasma + Rockets)' },
-    { value: 'swarm_striker', label: 'Swarm Striker (Plasma + Swarm)' },
-    { value: 'close_brawler', label: 'Mine Trapper (Plasma Orb + Mines)' },
-    { value: 'shield_hunter', label: 'Escort Hunter (Autocannon + Swarm)' },
+    { value: 'dogfighter', label: 'Interceptor (Autocannon + Rockets)' },
+    { value: 'swarm_striker', label: 'Swarm Pursuer (Autocannon + Swarm)' },
+    { value: 'close_brawler', label: 'Shrapnel Brawler (Shrapnel + Rockets)' },
+    { value: 'shield_hunter', label: 'Escort Hunter (Shrapnel + Swarm)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Thermite Striker (Plasma + Torp + Rotary)' },
-    { value: 'shield_breaker', label: 'Airburst Striker (Plasma + Howitzer + Flak)' },
-    { value: 'salvo_carpet', label: 'MLRS Raider (Plasma + MLRS + Interceptor)' },
-    { value: 'rail_breacher', label: 'Flanker Striker (Plasma + Flankers + Plasma)' },
+    { value: 'torpedo_striker', label: 'Flanker Striker (Autocannon + Flankers + Rotary)' },
+    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion + Plasma)' },
+    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Flankers + Plasma)' },
+    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion + Rotary)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Vanguard Sniper (Rail + Disruptor)' },
-    { value: 'gravity_brawler', label: 'Breach Brawler (Twin + Breacher)' },
-    { value: 'storm_mortar', label: 'Airburst Picket (Howitzer + Flechette)' },
-    { value: 'siege_barrage', label: 'Thermite Raider (Torp + MLRS)' },
-    { value: 'lance_rotary', label: 'Corsair Salvo (Rockets + Mines)' },
-    { value: 'railgun_sniper', label: 'Burst Flanker (Laser + Flankers)' },
-    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion)' },
-    { value: 'beam_repulsor', label: 'Cloak Skirmisher (Jet + Cloak)' },
+    { value: 'escort_flak', label: 'Escort Picket (Railgun + Flankers + Rotary)' },
+    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion + Plasma)' },
+    { value: 'lance_rotary', label: 'Plasma Flanker (Plasma Bolt + Flankers + Rotary)' },
+    { value: 'railgun_sniper', label: 'Rail Disruptor (Railgun + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
-    { value: 'broadside_brawler', label: 'Aegis Line (Rail + Disruptor)' },
-    { value: 'lance_escort', label: 'Breach Ironclad (Twin + Breacher)' },
-    { value: 'siphon_fortress', label: 'Airburst Flanker (Howitzer + Flankers)' },
-    { value: 'siege_artillery', label: 'Thermite Siege (Torp + MLRS)' },
-    { value: 'rocket_salvo_line', label: 'Salvo Corsair (Rockets + Flechette + Flak)' },
-    { value: 'beam_guardian', label: 'Burst & Ion (Laser + Ion)' },
-    { value: 'tempo_cruiser', label: 'Pulse Vanguard (Plasma Bolt + Flankers)' },
-    { value: 'plasma_brawler', label: 'Scorch & Mines (Jet + Mines)' },
+    { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Flankers + Plasma)' },
+    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Rotary)' },
+    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Flankers + Rotary)' },
+    { value: 'beam_guardian', label: 'Ion Guardian (Plasma Bolts + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CRUISER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Cruiser Build' },
-    { value: 'line_breaker', label: 'Line Breaker (Mass Driver + Vortex)' },
-    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torp + Wild Weasel)' },
-    { value: 'lance_command', label: 'Lance Command (Heavy Lance + Repulsor)' },
-    { value: 'siege_mortar', label: 'Siege Mortar (Plasma Mortar + Tractor Beam)' },
-    { value: 'ion_sovereign', label: 'Ion Sovereign (Mass Driver + Capital Ion)' },
+    { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
+    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Rotary)' },
+    { value: 'macross_carrier', label: 'Macross Barrage (Photon Torps + 32× VLS + Plasma)' },
+    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + 32× VLS + Rotary)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Ghost Sub (Twin Torps + Cloak Field)' },
-    { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Cloak Field)' },
-    { value: 'breach_hound', label: 'Breach Hound (Twin Cannon + Breacher Pod)' },
-    { value: 'ion_stalker', label: 'Shield Stalker (Twin Plasma Bolt + Shield Disruptor)' },
+    { value: 'ghost_sub', label: 'Flanker Hunter (Twin Railguns + Flankers + Rotary)' },
+    { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
+    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Bolts + Flankers + Plasma)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Bolts + Ion + Rotary)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -1721,8 +1712,8 @@
     if (showMountSockets) {
       const compact = mode === 'mission';
       const fighterWeapons = opts.fighterWeapons || {
-        primary: 'plasma_cannon',
-        secondary: 'ballistic_stream'
+        primary: 'ballistic_stream',
+        secondary: 'dumbfire_rocket'
       };
 
       const activeMountObj = !compact
@@ -2647,11 +2638,11 @@
         cruiser_mk1: 0
       };
       this.matchupMode = 'fighter_1v1';
-      this.selectedPrimary = 'plasma_cannon';
+      this.selectedPrimary = 'ballistic_stream';
       this.selectedSecondary = 'dumbfire_rocket';
       this.selectedFighterMountId = 'wing_port';
       this.hoveredFighterMountId = null;
-      this.inspectedFighterWeaponId = 'plasma_cannon';
+      this.inspectedFighterWeaponId = 'ballistic_stream';
       this.inspectedWarshipWeaponId = null;
 
       this.enemyPreset = 'random';
@@ -4150,16 +4141,16 @@
       if (playstyleEl) {
         playstyleEl.textContent =
           activeHull === 'cruiser_mk1'
-            ? '2× Large Broadsides (LMB) · Capital Tactical (RMB) · 3× Linked Secondary/PD Bank (MMB/Space)'
+            ? '4× Large Broadsides (LMB) · Capital Special (RMB) · 6× Linked Secondary/PD Bank (MMB/Space)'
             : activeHull === 'destroyer_mk1'
-              ? 'Twin Spinal Prow Guns (LMB) · Cloak/Tactical (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
+              ? 'Twin Spinal Prow Guns (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
               : activeHull === 'frigate_mk1'
                 ? 'Port/Stbd Broadsides (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                 : activeHull === 'corvette_mk1'
-                  ? 'Prow Heavy (LMB) · Cloak/Tactical (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
+                  ? 'Prow Heavy (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                   : activeHull === 'bomber_mk1'
-                    ? 'Nose Gun (LMB) · Medium Strike Bay (RMB) · Manual 165° Aft Tail Turret (MMB/Space)'
-                    : 'Agile dogfighter · Nose LMB + RMB · Afterburner (no shields)';
+                    ? 'Small Nose Gun (LMB) · Medium Strike Bay (RMB) · Manual 165° Aft Tail Turret (MMB/Space)'
+                    : 'Agile dogfighter · Anti-Fighter Gun (LMB) · Strike Ordnance (RMB) · No Shields';
       }
 
       const allyTotalExtra = sumFleetMap(this.allyFleet);
@@ -5360,11 +5351,13 @@
       const isLarge = mount.size === 'large';
       const isMedium = mount.size === 'medium';
       const isRoleLockedPrimary = Boolean(
-        (isLarge || isMedium) &&
-          (mount.mountStyle === 'broadside_heavy' || mount.mountStyle === 'prow_heavy')
+        ((isLarge || isMedium) &&
+          (mount.mountStyle === 'broadside_heavy' || mount.mountStyle === 'prow_heavy')) ||
+          mount.mountStyle === 'bomber_nose_gun'
       );
       const isRoleLockedTactical = Boolean(
-        (isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')
+        ((isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')) ||
+          mount.mountStyle === 'bomber_strike_bay'
       );
       const isRoleLockedMount = isRoleLockedPrimary || isRoleLockedTactical;
 
@@ -5392,21 +5385,22 @@
       }
 
       if (this.elInspectorWeapons) {
-        const rawCompat = isLinkedSecBank && typeof HB.Data.getSecondaryBankWeapons === 'function'
+        const rawCompat = (isLinkedSecBank && typeof HB.Data.getSecondaryBankWeapons === 'function'
           ? HB.Data.getSecondaryBankWeapons()
-          : HB.Data.getWeaponsForMountSize(mount.size);
+          : HB.Data.getWeaponsForMountSize(mount.size)
+        ).filter((w) => !w.hiddenInPicker);
         const isProwHunterHull = hullId === 'corvette_mk1' || hullId === 'destroyer_mk1';
         const isTacticalBayMount =
           mount.id === 'dorsal_mid' ||
           mount.mountStyle === 'tactical_bay' ||
+          mount.mountStyle === 'bomber_strike_bay' ||
           mount.defaultGroup === 'secondary';
         const hullCompat = isLinkedSecBank
           ? rawCompat
           : rawCompat.filter(
               (w) =>
-                cfg.weaponId === w.id ||
-                (!(shipDef.usesSecondaryCapacitor && w.isSecondaryBank) &&
-                  (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount)))
+                !(shipDef.usesSecondaryCapacitor && w.isSecondaryBank) &&
+                (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount))
             );
         const fid = this.playerFaction || 'treaty';
         const compat =
@@ -5414,7 +5408,6 @@
             ? hullCompat
             : hullCompat.filter(
                 (w) =>
-                  cfg.weaponId === w.id ||
                   !HB.Factions ||
                   HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
               );
@@ -5511,10 +5504,10 @@
           const groups = isRoleLockedPrimary
             ? [buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList)]
             : isRoleLockedTactical
-              ? [buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)]
+              ? [buildGroup('CAPITAL SPECIAL · RMB', 'group-tactical', capTacList)]
               : [
                   buildGroup('CAPITAL MAIN BATTERY · LMB', 'group-heavy', capMainList),
-                  buildGroup('CAPITAL TACTICAL · RMB', 'group-tactical', capTacList)
+                  buildGroup('CAPITAL SPECIAL · RMB', 'group-tactical', capTacList)
                 ];
           groups.forEach((el) => {
             if (el) this.elInspectorWeapons.appendChild(el);
@@ -5532,12 +5525,12 @@
                 return r === 'steady' || r === 'pd';
               });
           const groups = isRoleLockedPrimary
-            ? [buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList)]
+            ? [buildGroup('MAIN BATTERY · LMB', 'group-heavy', heavyList)]
             : isRoleLockedTactical
-              ? [buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList)]
+              ? [buildGroup('TACTICAL & STRIKE · RMB', 'group-tactical', tacList)]
               : [
-                  buildGroup('HEAVY KNOCKOUT · LMB', 'group-heavy', heavyList),
-                  buildGroup('TACTICAL & ION · RMB', 'group-tactical', tacList),
+                  buildGroup('MAIN BATTERY · LMB', 'group-heavy', heavyList),
+                  buildGroup('TACTICAL & STRIKE · RMB', 'group-tactical', tacList),
                   buildGroup('STEADY & PD · AUTO', 'group-steady', steadyPdList)
                 ];
           groups.forEach((el) => {
@@ -5552,10 +5545,15 @@
             const r = getWeaponSfbRole(w);
             return r === 'heavy' || r === 'tactical';
           });
-          [
-            buildGroup('STEADY, ION & PD', 'group-steady', steadyIonList),
-            buildGroup('STRIKE & TACTICAL', 'group-heavy', strikeTacList)
-          ].forEach((el) => {
+          const groups = isRoleLockedPrimary
+            ? [buildGroup('NOSE GUN · LMB', 'group-steady', steadyIonList)]
+            : isRoleLockedTactical
+              ? [buildGroup('STRIKE ORDNANCE · RMB', 'group-heavy', strikeTacList)]
+              : [
+                  buildGroup('DIRECT GUNS · LMB', 'group-steady', steadyIonList),
+                  buildGroup('STRIKE ORDNANCE · RMB', 'group-heavy', strikeTacList)
+                ];
+          groups.forEach((el) => {
             if (el) this.elInspectorWeapons.appendChild(el);
           });
         }
@@ -5639,8 +5637,8 @@
       } else {
         cfg = {
           matchupMode: 'fighter_1v1',
-          primary: initialConfigOrPrimary || 'plasma_cannon',
-          secondary: secondaryOrCallbacks || 'ballistic_stream',
+          primary: initialConfigOrPrimary || 'ballistic_stream',
+          secondary: secondaryOrCallbacks || 'dumbfire_rocket',
           enemyPreset: enemyPresetLegacy || 'random',
           enemyCorvettePreset: 'random',
           enemyFrigatePreset: 'random',
@@ -5699,9 +5697,31 @@
         this.enemyFleet = normalizeFleetMap(presetFallback.enemyFleet, ENEMY_FLEET_MAX, true, 'fighter_mk1');
       }
 
+      const sanitizeWeapon = HB.Data && typeof HB.Data.sanitizeWeaponForSlot === 'function'
+        ? HB.Data.sanitizeWeaponForSlot
+        : (wId) => wId;
+      const sanitizeMountMap = (hullId, srcMap) => {
+        const def = HB.Data && HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
+        const mountDefs = (def && def.mounts) || [];
+        const out = {};
+        Object.keys(srcMap || {}).forEach((k) => {
+          const entry = Object.assign({}, srcMap[k]);
+          const mDef = mountDefs.find((m) => m.id === k);
+          if (entry.weaponId) {
+            entry.weaponId = sanitizeWeapon(
+              entry.weaponId,
+              mDef ? mDef.size : 'medium',
+              entry.group || (mDef && mDef.defaultGroup) || 'primary'
+            );
+          }
+          out[k] = entry;
+        });
+        return out;
+      };
+
       this.matchupMode = this._resolveMatchingPresetId(false) || 'custom';
-      this.selectedPrimary = cfg.primary || 'plasma_cannon';
-      this.selectedSecondary = cfg.secondary || 'dumbfire_rocket';
+      this.selectedPrimary = sanitizeWeapon(cfg.primary || 'ballistic_stream', 'small', 'primary');
+      this.selectedSecondary = sanitizeWeapon(cfg.secondary || 'dumbfire_rocket', 'small', 'secondary');
       this.inspectedFighterWeaponId = this.selectedPrimary;
 
       this.enemyPreset = cfg.enemyPreset || 'random';
@@ -5714,43 +5734,28 @@
         ? HB.Data.normalizeSubsystems(cfg.subsystems, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
       this.corvettePreset = cfg.corvettePreset || 'escort_flak';
-      this.corvetteMounts = {};
       const srcMounts = cfg.corvetteMounts || HB.Data.cloneCorvettePresetMounts(this.corvettePreset);
-      Object.keys(srcMounts).forEach((k) => {
-        this.corvetteMounts[k] = Object.assign({}, srcMounts[k]);
-      });
+      this.corvetteMounts = sanitizeMountMap('corvette_mk1', srcMounts);
       this.frigatePreset = cfg.frigatePreset || 'broadside_brawler';
-      this.frigateMounts = {};
       const srcFrigMounts =
         cfg.frigateMounts ||
         (HB.Data.cloneFrigatePresetMounts ? HB.Data.cloneFrigatePresetMounts(this.frigatePreset) : {});
-      Object.keys(srcFrigMounts).forEach((k) => {
-        this.frigateMounts[k] = Object.assign({}, srcFrigMounts[k]);
-      });
+      this.frigateMounts = sanitizeMountMap('frigate_mk1', srcFrigMounts);
       this.destroyerPreset = cfg.destroyerPreset || 'ghost_sub';
-      this.destroyerMounts = {};
       const srcDestMounts =
         cfg.destroyerMounts ||
         (HB.Data.cloneDestroyerPresetMounts ? HB.Data.cloneDestroyerPresetMounts(this.destroyerPreset) : {});
-      Object.keys(srcDestMounts).forEach((k) => {
-        this.destroyerMounts[k] = Object.assign({}, srcDestMounts[k]);
-      });
+      this.destroyerMounts = sanitizeMountMap('destroyer_mk1', srcDestMounts);
       this.cruiserPreset = cfg.cruiserPreset || 'line_breaker';
-      this.cruiserMounts = {};
       const srcCruisMounts =
         cfg.cruiserMounts ||
         (HB.Data.cloneCruiserPresetMounts ? HB.Data.cloneCruiserPresetMounts(this.cruiserPreset) : {});
-      Object.keys(srcCruisMounts).forEach((k) => {
-        this.cruiserMounts[k] = Object.assign({}, srcCruisMounts[k]);
-      });
+      this.cruiserMounts = sanitizeMountMap('cruiser_mk1', srcCruisMounts);
       this.bomberPreset = cfg.bomberPreset || 'torpedo_striker';
-      this.bomberMounts = {};
       const srcBomberMounts =
         cfg.bomberMounts ||
         (HB.Data.cloneBomberPresetMounts ? HB.Data.cloneBomberPresetMounts(this.bomberPreset) : {});
-      Object.keys(srcBomberMounts).forEach((k) => {
-        this.bomberMounts[k] = Object.assign({}, srcBomberMounts[k]);
-      });
+      this.bomberMounts = sanitizeMountMap('bomber_mk1', srcBomberMounts);
       this.autoSafetyFloor = cfg.autoSafetyFloor !== undefined ? cfg.autoSafetyFloor : 0.25;
 
       // 0. Command Deck Tab Navigation + ? GUIDE Popover
@@ -6202,7 +6207,7 @@
           this._armoryContextBound = true;
         }
 
-        const buildColumn = (title, headerClass, list) => {
+        const buildColumn = (title, headerClass, list, slotRole) => {
           const subgroup = document.createElement('div');
           subgroup.className = 'picker-subgroup';
           const header = document.createElement('div');
@@ -6248,14 +6253,15 @@
               this.inspectedFighterWeaponId = w.id;
               this._renderWeaponDetailFooter(this.elFighterWeaponDetail, w.id);
             });
-            btn.addEventListener('click', (e) => {
-              if (e.shiftKey) equipSecondary(w.id);
+            btn.addEventListener('click', () => {
+              if (slotRole === 'secondary') equipSecondary(w.id);
               else equipPrimary(w.id);
             });
             btn.addEventListener('contextmenu', (e) => {
               e.preventDefault();
               e.stopPropagation();
-              equipSecondary(w.id);
+              if (slotRole === 'secondary') equipSecondary(w.id);
+              else equipPrimary(w.id);
             });
             listEl.appendChild(btn);
           });
@@ -6265,10 +6271,10 @@
         };
 
         this.elWeaponArmory.appendChild(
-          buildColumn('DIRECT GUNS', 'group-steady', gunWeapons)
+          buildColumn('DIRECT GUNS · LMB', 'group-steady', gunWeapons, 'primary')
         );
         this.elWeaponArmory.appendChild(
-          buildColumn('STRIKE & ORDNANCE', 'group-heavy', strikeWeapons)
+          buildColumn('STRIKE ORDNANCE · RMB', 'group-heavy', strikeWeapons, 'secondary')
         );
         this._syncWeaponSelectionUI();
       }
@@ -7742,8 +7748,8 @@
         if (!p) return;
         const w1 = HB.Data.getWeapon ? HB.Data.getWeapon(p.primary) : null;
         const w2 = HB.Data.getWeapon ? HB.Data.getWeapon(p.secondary) : null;
-        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters ? p.primary : 'plasma_cannon';
-        const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters ? p.secondary : 'dumbfire_rocket';
+        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters && !w1.hiddenInPicker ? p.primary : 'ballistic_stream';
+        const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters && !w2.hiddenInPicker ? p.secondary : 'dumbfire_rocket';
         this.selectedFighterPreset = p.id;
         this.selectedPrimary = safePrimary;
         this.selectedSecondary = safeSecondary;
