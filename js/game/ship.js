@@ -4106,31 +4106,83 @@
         this.overheated = false;
       }
 
-      // Diegetic particles for Core Strain, offline mounts, damaged rear engines, and active [R] Repair
-      if (effects && this.hasDirectionalArmor) {
+      // Diegetic crackling sparks, arcing bolts & smoke wisps for offline / ion-fried mounts, Core Strain & damaged engines
+      if (effects && !this.cloaked) {
         this.sparkParticleTimer = (this.sparkParticleTimer || 0) + dt;
-        if (this.sparkParticleTimer >= 0.11) {
+        if (this.sparkParticleTimer >= 0.12) {
           this.sparkParticleTimer = 0;
+          const fxSc = HB.Math.clamp((this.def && this.def.radius ? this.def.radius : 40) / 135, 1.0, 3.6);
           for (let wi = 0; wi < this.weapons.length; wi++) {
             const sl = this.weapons[wi];
-            if (!sl.offline) continue;
+            const isFried = !sl.offline && (sl.ionFriedTimer || 0) > 0.05;
+            if (!sl.offline && !isFried) continue;
             const mp = this.getMountWorldPos(sl);
-            const ang = Math.random() * HB.Math.TWO_PI;
-            const spd = HB.Math.randRange(35, 95);
-            effects.spawnParticle({
-              x: mp.x,
-              y: mp.y,
-              vx: this.body.vx * 0.5 + Math.cos(ang) * spd,
-              vy: this.body.vy * 0.5 + Math.sin(ang) * spd,
-              drag: 3.4,
-              size: this.repairActiveTimer > 0 ? 2.6 : 2.2,
-              endSize: 0.3,
-              life: 0.22,
-              color: this.repairActiveTimer > 0 ? '#52e5b7' : '#93e5ff',
-              alpha: 0.88
-            });
+            const sparkCol = isFried
+              ? '#c084fc'
+              : this.repairActiveTimer > 0
+                ? '#52e5b7'
+                : Math.random() < 0.45
+                  ? '#fbbf24'
+                  : '#38bdf8';
+            // Spray 2 crisp additive sparks scaled so they read clearly even at Cruiser zoom
+            for (let k = 0; k < 2; k++) {
+              const ang = Math.random() * HB.Math.TWO_PI;
+              const spd = HB.Math.randRange(45, 135) * Math.min(2.6, fxSc);
+              effects.spawnParticle({
+                x: mp.x + HB.Math.randRange(-6, 6) * fxSc,
+                y: mp.y + HB.Math.randRange(-6, 6) * fxSc,
+                vx: this.body.vx * 0.5 + Math.cos(ang) * spd,
+                vy: this.body.vy * 0.5 + Math.sin(ang) * spd,
+                drag: 3.2,
+                size: HB.Math.randRange(2.4, 4.4) * Math.min(3.2, fxSc),
+                endSize: 0.4,
+                life: HB.Math.randRange(0.18, 0.34),
+                color: k === 0 ? '#ffffff' : sparkCol,
+                alpha: 0.96,
+                shape: 'spark',
+                additive: true
+              });
+            }
+            // Periodic short-circuit lightning crackle jumping off the damaged turret housing
+            if (typeof effects.spawnLightningBolt === 'function' && Math.random() < 0.42) {
+              const a1 = Math.random() * HB.Math.TWO_PI;
+              const a2 = a1 + HB.Math.randRange(1.2, 2.6);
+              const r1 = HB.Math.randRange(4, 14) * fxSc;
+              const r2 = HB.Math.randRange(16, 32) * fxSc;
+              effects.spawnLightningBolt(
+                mp.x + Math.cos(a1) * r1,
+                mp.y + Math.sin(a1) * r1,
+                mp.x + Math.cos(a2) * r2,
+                mp.y + Math.sin(a2) * r2,
+                isFried ? '#a855f7' : '#38bdf8',
+                '#ffffff',
+                0.14,
+                Math.min(4.8, 1.9 * fxSc),
+                true
+              );
+            }
+            // Occasional dark cel-inked electrical smoke puff rising off knocked-offline turrets
+            if (sl.offline && Math.random() < 0.35) {
+              const sa = Math.random() * HB.Math.TWO_PI;
+              const sSpd = HB.Math.randRange(12, 34) * Math.min(2.2, fxSc);
+              effects.spawnParticle({
+                x: mp.x,
+                y: mp.y,
+                vx: this.body.vx * 0.4 + Math.cos(sa) * sSpd,
+                vy: this.body.vy * 0.4 + Math.sin(sa) * sSpd,
+                drag: 2.2,
+                size: HB.Math.randRange(4.0, 6.5) * Math.min(2.8, fxSc),
+                endSize: HB.Math.randRange(8.5, 13.5) * Math.min(2.8, fxSc),
+                life: HB.Math.randRange(0.36, 0.58),
+                color: '#2e3440',
+                coreColor: '#ff7b29',
+                strokeColor: '#090d16',
+                alpha: 0.62,
+                shape: 'cel_puff'
+              });
+            }
           }
-          if (this.coreStrain && Math.random() < 0.65) {
+          if (this.hasDirectionalArmor && this.coreStrain && Math.random() < 0.65) {
             const ang = Math.random() * HB.Math.TWO_PI;
             const side = Math.random() < 0.5 ? -1 : 1;
             const cp = HB.Math.localToWorld(

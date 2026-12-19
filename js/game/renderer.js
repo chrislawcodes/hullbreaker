@@ -4909,33 +4909,122 @@
         ctx.fill();
       }
 
-      // Offline mount visual: charred darkening + snapping electric crackle + live reboot arc
-      if (sl.offline) {
-        const offR = m.size === 'medium' ? 14 : 8.5;
-        ctx.fillStyle = 'rgba(7, 11, 18, 0.62)';
+      // Disabled (knocked offline or Ion-fried) mount visual: charred scorch + vivid multi-arc electric crackle + spark glint + recovery ring
+      const isIonFried = !sl.offline && (sl.ionFriedTimer || 0) > 0.05;
+      if (sl.offline || isIonFried) {
+        const offR = m.size === 'large' ? 23.5 : m.size === 'medium' ? 15.5 : 9.5;
+        const isRepairing = (ship.repairActiveTimer || 0) > 0;
+        const nowMs = performance.now();
+        const seedStep = Math.floor(nowMs / 68) + (sl.index || 0) * 17;
+        const hash = (n) => {
+          const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+          return v - Math.floor(v);
+        };
+
+        // Dark charred scorch wash + subtle hot ember flicker on knocked-offline mounts
+        ctx.fillStyle = isIonFried ? 'rgba(34, 14, 62, 0.56)' : 'rgba(7, 10, 16, 0.70)';
         ctx.beginPath();
         ctx.arc(0, 0, offR, 0, HB.Math.TWO_PI);
         ctx.fill();
 
-        const isRepairing = (ship.repairActiveTimer || 0) > 0;
-        const tNow = performance.now() * 0.014 + (sl.index || 0) * 2.1;
-        if (Math.sin(tNow * 3.1) > -0.25) {
-          ctx.strokeStyle = isRepairing ? '#52e5b7' : '#93e5ff';
-          ctx.lineWidth = 1.6;
+        if (sl.offline) {
+          const emberPulse = 0.45 + 0.55 * Math.sin(nowMs * 0.012 + (sl.index || 0) * 1.9);
+          ctx.fillStyle = `rgba(255, 104, 42, ${(0.22 + emberPulse * 0.24).toFixed(3)})`;
           ctx.beginPath();
-          const a0 = (tNow * 1.7) % HB.Math.TWO_PI;
-          ctx.moveTo(Math.cos(a0) * 2, Math.sin(a0) * 2);
-          ctx.lineTo(Math.cos(a0 + 0.45) * (offR * 0.65), Math.sin(a0 + 0.45) * (offR * 0.65));
-          ctx.lineTo(Math.cos(a0 - 0.15) * (offR + 2.5), Math.sin(a0 - 0.15) * (offR + 2.5));
-          ctx.stroke();
+          ctx.arc(0, 0, offR * 0.58, 0, HB.Math.TWO_PI);
+          ctx.fill();
         }
 
-        const prog = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
-        if (prog > 0.01) {
-          ctx.strokeStyle = isRepairing ? '#52e5b7' : '#38bdf8';
-          ctx.lineWidth = 2.0;
+        // Vivid live multi-arc crackling lightning bolts snapping across the disabled turret housing & barrels
+        const arcOuterCol = isIonFried ? '#a855f7' : isRepairing ? '#34d399' : '#38bdf8';
+        const arcAltCol = isIonFried ? '#e879f9' : '#fbbf24';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const arcCount = m.size === 'large' ? 3 : 2;
+        for (let aIdx = 0; aIdx < arcCount; aIdx++) {
+          const sKey = seedStep * 13 + aIdx * 31;
+          if (hash(sKey + 99) < 0.14) continue; // brief organic flicker beat
+          const startA = hash(sKey + 1) * HB.Math.TWO_PI;
+          const endA = startA + (hash(sKey + 2) < 0.5 ? 1 : -1) * (0.9 + hash(sKey + 3) * 1.6);
+          const rStart = offR * (0.12 + hash(sKey + 4) * 0.35);
+          const rEnd = offR * (0.95 + hash(sKey + 5) * 0.48);
+          const x0 = Math.cos(startA) * rStart;
+          const y0 = Math.sin(startA) * rStart;
+          const x3 = Math.cos(endA) * rEnd;
+          const y3 = Math.sin(endA) * rEnd;
+          const perpX = -(y3 - y0);
+          const perpY = x3 - x0;
+          const segL = Math.max(1, Math.hypot(perpX, perpY));
+          const nx = perpX / segL;
+          const ny = perpY / segL;
+          const j1 = (hash(sKey + 6) - 0.5) * offR * 0.95;
+          const j2 = (hash(sKey + 7) - 0.5) * offR * 0.95;
+          const x1 = x0 + (x3 - x0) * 0.34 + nx * j1;
+          const y1 = y0 + (y3 - y0) * 0.34 + ny * j1;
+          const x2 = x0 + (x3 - x0) * 0.68 + nx * j2;
+          const y2 = y0 + (y3 - y0) * 0.68 + ny * j2;
+
+          const boltCol = aIdx === 1 && !isIonFried ? arcAltCol : arcOuterCol;
+          // Outer luminous electric bloom
+          ctx.strokeStyle = boltCol;
+          ctx.globalAlpha = 0.85;
+          ctx.lineWidth = m.size === 'large' ? 4.4 : m.size === 'medium' ? 3.4 : 2.6;
           ctx.beginPath();
-          ctx.arc(0, 0, offR + 2.2, -Math.PI * 0.5, -Math.PI * 0.5 + prog * HB.Math.TWO_PI);
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x3, y3);
+          ctx.stroke();
+
+          // Blinding white-hot inner lightning filament
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = 0.98;
+          ctx.lineWidth = m.size === 'large' ? 1.8 : 1.35;
+          ctx.stroke();
+
+          // Sharp 1984 OVA 4-point short-circuit spark star popping at the arc tip
+          if (aIdx === 0 || hash(sKey + 11) > 0.45) {
+            ctx.globalAlpha = 0.92;
+            this._drawOVAOpticalGlint(
+              ctx,
+              x3,
+              y3,
+              offR * 0.62,
+              offR * 0.14,
+              boltCol,
+              '#ffffff',
+              hash(sKey + 12) * Math.PI
+            );
+          }
+        }
+        ctx.restore();
+
+        // Crisp recovery / countdown progress ring around the disabled mount
+        if (sl.offline) {
+          const prog = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
+          ctx.lineWidth = m.size === 'large' ? 2.4 : 1.8;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.arc(0, 0, offR + 2.4, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (prog > 0.01) {
+            ctx.strokeStyle = isRepairing ? '#52e5b7' : '#38bdf8';
+            ctx.lineWidth = m.size === 'large' ? 3.0 : 2.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, offR + 2.4, -Math.PI * 0.5, -Math.PI * 0.5 + prog * HB.Math.TWO_PI);
+            ctx.stroke();
+          }
+        } else if (isIonFried) {
+          const ionFrac = HB.Math.clamp((sl.ionFriedTimer || 0) / 6.0, 0.06, 1);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = m.size === 'large' ? 3.0 : 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, offR + 2.4, -Math.PI * 0.5, -Math.PI * 0.5 + ionFrac * HB.Math.TWO_PI);
           ctx.stroke();
         }
       }
@@ -6417,7 +6506,7 @@
 
       if (Array.isArray(ship.weapons) && ship.weapons.length > 0) {
         for (let i = 0; i < ship.weapons.length; i++) {
-          this._drawOVATurret(ctx, ship, ship.weapons[i], isFlashing);
+          this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
         }
       }
     }
