@@ -4751,9 +4751,9 @@
       };
 
       if (canFire) {
-        const isCruiserVolley = Boolean(this.def && this.def.shipClass === 'Cruiser' && inArcSlots.length > 1);
-        const volleySlots = isCruiserVolley ? inArcSlots.slice(0, 3) : [activeSlot];
-        const useRippleBank = isCruiserVolley;
+        const isMultiVolley = inArcSlots.length > 1;
+        const volleySlots = isMultiVolley ? inArcSlots.slice(0, 3) : [activeSlot];
+        const useRippleBank = isMultiVolley;
         if (useRippleBank) {
           this._secCapRippleIdx = (this._secCapRippleIdx || 0) % volleySlots.length;
         }
@@ -4871,7 +4871,7 @@
           resolvedAimAngle += Math.sin(this._secSpinPhase) * spinOverload * 0.34;
         }
         alignBankSlot(leadSlot, resolvedAimAngle);
-        if (isCruiserVolley) {
+        if (isMultiVolley) {
           for (let ri = 0; ri < volleySlots.length; ri++) {
             const rSlot = volleySlots[ri];
             if (rSlot === leadSlot) continue;
@@ -4885,7 +4885,7 @@
             );
             if (sharedInterceptorTargets) rSlot._interceptorTargets = sharedInterceptorTargets;
             if (sharedFlakDist !== null) {
-              // Slight fuse stagger across turrets creates a wide overlapping capital flak curtain!
+              // Slight fuse stagger across turrets creates a wide overlapping flak curtain!
               rSlot._flakAimDist = HB.Math.clamp(sharedFlakDist + (ri - 1) * 55, 95, effBankRange);
             }
           }
@@ -4969,13 +4969,13 @@
           this.secCapRegenPause = this.secCapRegenDelay;
           this._secCapRotaryCd = Math.max(0, (this._secCapRotaryCd || 0) - dt);
           if (this._secCapRotaryCd <= 0) {
-            // Cruisers fire all 3 in-arc rotary turrets simultaneously in a blistering wall-of-lead CIWS storm!
-            const rateDiv = isCruiserVolley ? volleySlots.length : 1;
+            // All in-arc rotary turrets ripple together in a physical wall-of-lead CIWS stream!
+            const rateDiv = isMultiVolley ? volleySlots.length : 1;
             this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool) / rateDiv;
-            const fireSlot = isCruiserVolley
+            const fireSlot = isMultiVolley
               ? volleySlots[this._secCapRippleIdx % volleySlots.length]
               : leadSlot;
-            if (isCruiserVolley) {
+            if (isMultiVolley) {
               this._secCapRippleIdx = (this._secCapRippleIdx + 1) % volleySlots.length;
             }
             this._spawnWeaponShot(fireSlot, projectiles, effects, audio, camera, targetShip, 0);
@@ -5001,8 +5001,8 @@
             if (this.cloaked) {
               this.breakCloak('AMBUSH', effects, audio, camera);
             }
-            if (isCruiserVolley) {
-              // True Capital Battleship Volley: ALL in-arc secondary turrets (up to 3) open fire together in a 45ms flank wave!
+            if (isMultiVolley) {
+              // All in-arc secondary turrets open fire together in a 45ms staggered wave!
               const shotsPerTurret = bankDef.id === 'flak_cannon' ? 1 : Math.max(1, Math.min(2, bankDef.burstCount || 1));
               for (let vi = 0; vi < volleySlots.length; vi++) {
                 const vSlot = volleySlots[vi];

@@ -2321,16 +2321,16 @@
       name: 'Plasma Battery', shortName: 'PLASMA BAT',
       weaponSystem: 'Plasma',
       isSecondaryBank: true,
-      pdConeDeg: 18,
+      pdConeDeg: 24,
       secCapMode: 'tap',
       secCapCost: 20,
       secCapCadence: 0.55,
       secCapTicks: 5,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      burstCount: 2, burstInterval: 0.08, cooldown: 0.85, damage: 22, projectileSpeed: 880, range: 840,
+      burstCount: 2, burstInterval: 0.08, cooldown: 0.85, damage: 22, projectileSpeed: 1080, range: 840,
       shieldDamageMult: 1.30, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Plasma · 18° Tight · 20% Cap', navalRole: 'PLASMA BATTERY',
-      summary: 'Tight 18° twin plasma salvo (1.3× vs shields, 5 taps/bar). Longest standoff reach to strip & pin enemy shields and snipe missiles.'
+      roleLabel: 'Plasma · 24° Fast · 20% Cap', navalRole: 'PLASMA BATTERY',
+      summary: 'Fast 24° twin plasma salvo (1080 u/s, 1.3× vs shields, 5 taps/bar). Longest standoff reach to strip shields and snipe bombers & missiles.'
     },
     heavy_rotary: {
       name: 'Heavy Rotary', shortName: 'ROTARY',
@@ -2341,16 +2341,16 @@
       secCapDrainPerSec: 38,
       secCapTicks: 0,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13.5, projectileSpeed: 920, range: 640,
+      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 15.5, projectileSpeed: 1150, range: 700,
       shieldDamageMult: 0.80, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Ballistic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
-      summary: 'Wide 34° high-velocity gatling hose (920 u/s, ~2.6s burn). Shreds Fighters, Bombers & missile swarms; light slugs glance off heavy armor.'
+      summary: 'Wide 34° high-velocity gatling hose (1150 u/s, ~2.6s burn). Shreds Fighters, Bombers & missile swarms; light slugs glance off heavy armor.'
     },
     channeled_laser: {
       name: 'Cutting Laser', shortName: 'CUT LASER',
       weaponSystem: 'Laser',
       isSecondaryBank: true,
-      pdConeDeg: 10,
+      pdConeDeg: 16,
       secCapMode: 'continuous',
       secCapIgniteCost: 8,
       secCapDrainPerSec: 32,
@@ -2358,13 +2358,13 @@
       damageType: 'energy',
       color: '#5ce1ff', coreColor: '#ffffff', glowColor: 'rgba(92, 225, 255, 0.72)',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      cooldown: 0.25, damagePerSec: 36, range: 700,
+      cooldown: 0.25, damagePerSec: 42, range: 700,
       beamMaxDuration: 6.5, beamCoolRate: 1.35, beamRampUpSec: 2.6, beamDecaySec: 2.0,
       beamRampMin: 0.70, beamRampMax: 1.70,
       beamArmorDMin: 16, beamArmorDMax: 56,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Laser · 10° Surgical · 32%/s', navalRole: 'CUTTING LASER',
-      summary: 'Surgical 10° continuous laser (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
+      roleLabel: 'Laser · 16° Surgical · 32%/s', navalRole: 'CUTTING LASER',
+      summary: 'Surgical 16° continuous laser (~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing when held smoothly on a hull.'
     },
     flak_cannon: {
       name: 'Flak Curtain', shortName: 'FLAK',
@@ -2376,7 +2376,7 @@
       secCapCadence: 0.72,
       secCapTicks: 4,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 4, reloadTime: 2.10, cooldown: 0.72, damage: 58, antiOrdnanceDamage: 72, splashRadius: 120, range: 740,
+      magSize: 4, reloadTime: 2.10, cooldown: 0.78, damage: 42, antiOrdnanceDamage: 64, splashRadius: 118, range: 740,
       projectileSpeed: 680, maxProjectileSpeed: 680,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Ordnance · 26° Blast · 25% Cap', navalRole: 'FLAK CURTAIN',

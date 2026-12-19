@@ -8903,10 +8903,6 @@
             slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryPowerMult
               ? ship.def.secondaryPowerMult
               : 1.0;
-          const secAntiStrikeMult =
-            slot.controlGroup === 'secondary_bank' && ship.def && ship.def.antiStrikeDamageMult
-              ? ship.def.antiStrikeDamageMult
-              : 1.0;
 
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
             const missile = projectiles[mIdx];
@@ -8923,7 +8919,7 @@
             if (dSq <= sliceR * sliceR) {
               const sliceDmg =
                 missile.maxInterceptHp > 1
-                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * secBeamMult * secAntiStrikeMult * dt
+                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * secBeamMult * dt
                   : 99;
               this._damageInterceptable(
                 missile,
@@ -8963,14 +8959,7 @@
             const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
             const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
             const rampMult = HB.Math.lerp(rampMin, rampMax, rampFrac);
-            const hitIsStrike =
-              hitTarget.def && (hitTarget.def.shipClass === 'Fighter' || hitTarget.def.shipClass === 'Bomber');
-            const tickDmg =
-              (w.damagePerSec || w.damage || 28) *
-              rampMult *
-              secBeamMult *
-              (hitIsStrike ? secAntiStrikeMult : 1.0) *
-              dt;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * secBeamMult * dt;
             const beamArmorD =
               w.beamArmorDMin !== undefined
                 ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, rampFrac)
@@ -10820,11 +10809,7 @@
         p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryPowerMult
           ? p.owner.def.secondaryPowerMult
           : 1.0;
-      const flakAntiStrikeMult =
-        p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.antiStrikeDamageMult
-          ? p.owner.def.antiStrikeDamageMult
-          : 1.0;
-      const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult * flakAntiStrikeMult;
+      const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
       for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
         const m = projectiles[mIdx];
         if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
@@ -11442,11 +11427,6 @@
       if (attacker && attacker.usesSecondaryCapacitor && w) {
         if (w.isSecondaryBank && attacker.def && attacker.def.secondaryPowerMult) {
           scaledDamage *= attacker.def.secondaryPowerMult;
-          const hitIsStrike =
-            target && target.def && (target.def.shipClass === 'Fighter' || target.def.shipClass === 'Bomber');
-          if (hitIsStrike && attacker.def.antiStrikeDamageMult) {
-            scaledDamage *= attacker.def.antiStrikeDamageMult;
-          }
         } else if (
           typeof attacker.isPrimaryWeaponDef === 'function' &&
           attacker.isPrimaryWeaponDef(w) &&

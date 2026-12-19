@@ -125,7 +125,7 @@
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 345,
+      maxHull: 285,
       weaponCooldownMult: 1.82,
       maxEnergy: 145,
       energyRegenPerSec: 25,
@@ -285,18 +285,17 @@
 
       // Unified Manual Secondary Capacitor Bank (MMB / Space) + nimble anti-strike escort cadence
       usesSecondaryCapacitor: true,
-      weaponCooldownMult: 1.56,
-      primaryDamageMult: 0.88,
+      weaponCooldownMult: 1.50,
+      primaryDamageMult: 0.90,
       secondaryPowerMult: 0.72,
-      antiStrikeDamageMult: 1.45,
-      secondaryRangeMult: 1.22,
-      antiFighterConeMult: 1.65,
+      secondaryRangeMult: 1.15,
+      antiFighterConeMult: 1.55,
       antiFighterAimError: 0.0,
-      antiFighterHitBonus: 10,
+      antiFighterHitBonus: 8,
       secondaryCapacitorConfig: {
         max: 100,
-        regenPerSec: 19,
-        regenDelay: 0.65,
+        regenPerSec: 18,
+        regenDelay: 0.70,
         emptyLockThreshold: 25
       },
 
@@ -398,17 +397,16 @@
       radius: 212,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (9pt Line Frigate: resilient fleet screen vs strike craft while preserving warship parity)
+      // Survival & 4-Quadrant Shields (9pt Line Frigate: resilient fleet screen via dual overlapping MMB turrets)
       maxHull: 1350,
       weaponCooldownMult: 1.48,
       primaryDamageMult: 1.28,
       primaryRangeMult: 1.40,
       secondaryPowerMult: 1.0,
-      antiStrikeDamageMult: 1.75,
-      secondaryRangeMult: 1.58,
-      antiFighterConeMult: 1.38,
-      antiFighterAimError: 0.0,
-      antiFighterHitBonus: 6,
+      secondaryRangeMult: 1.55,
+      antiFighterConeMult: 1.25,
+      antiFighterAimError: 0.01,
+      antiFighterHitBonus: 2,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
