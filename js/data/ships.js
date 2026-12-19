@@ -1585,15 +1585,6 @@
       primary: 'ballistic_stream',
       secondary: 'swarm_missile',
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
-    },
-    ion_disruptor: {
-      id: 'ion_disruptor',
-      label: 'ION RAIDER',
-      role: 'Subsystem Hunter',
-      summary: 'Ion Blaster (LMB No-Shield) · Salvo Rockets (RMB Heavy) · Disables exposed warship mounts & engines',
-      primary: 'ion_blaster',
-      secondary: 'dumbfire_rocket',
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     }
   };
 

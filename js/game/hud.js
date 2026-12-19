@@ -25,7 +25,6 @@
     { value: 'swarm_striker', label: 'Swarm Striker (Plasma + Swarm)' },
     { value: 'close_brawler', label: 'Mine Trapper (Plasma Orb + Mines)' },
     { value: 'shield_hunter', label: 'Escort Hunter (Autocannon + Swarm)' },
-    { value: 'ion_disruptor', label: 'Ion Raider (Ion Blaster + Rockets)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -6266,7 +6265,7 @@
         };
 
         this.elWeaponArmory.appendChild(
-          buildColumn('DIRECT GUNS & ION', 'group-steady', gunWeapons)
+          buildColumn('DIRECT GUNS', 'group-steady', gunWeapons)
         );
         this.elWeaponArmory.appendChild(
           buildColumn('STRIKE & ORDNANCE', 'group-heavy', strikeWeapons)

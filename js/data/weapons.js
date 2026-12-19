@@ -2084,10 +2084,9 @@
   };
 
   const WEAPON_ORDER = [
-    // 8 Small Weapons (Fighters, Bombers, Warship PD & Corvette Wing Steady)
+    // 7 Small Weapons (Fighters, Bombers, Warship PD & Corvette Wing Steady)
     'plasma_cannon',
     'energy_orb',
-    'ion_blaster',
     'ballistic_stream',
     'shrapnel_cone',
     'dumbfire_rocket',
@@ -2130,6 +2129,7 @@
     'capital_ion',
     'tractor_beam',
     // Legacy Compat (hidden)
+    'ion_blaster',
     'gravity_vortex',
     'repulsor_cone',
     'wild_weasel',
@@ -2209,6 +2209,7 @@
     },
     ion_blaster: {
       name: 'Ion Blaster', shortName: 'ION BLAST',
+      hiddenInPicker: true,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 0.96, damage: 21, projectileSpeed: 700, range: 760, splashRadius: 24,
       isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.65, armorDamageMult: 1.0,

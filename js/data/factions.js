@@ -81,7 +81,7 @@
         armor: ['standard', 'light', 'heavy']
       },
       weapons: {
-        small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
+        small: ['plasma_cannon', 'energy_orb', 'ballistic_stream', 'swarm_missile', 'dumbfire_rocket'],
         medium: [
           'railgun',
           'plasma_bolt',
@@ -203,7 +203,7 @@
         armor: ['heavy', 'standard', 'light']
       },
       weapons: {
-        small: ['plasma_cannon', 'energy_orb', 'ion_blaster', 'ballistic_stream', 'dumbfire_rocket', 'drift_mine', 'shrapnel_cone'],
+        small: ['plasma_cannon', 'energy_orb', 'ballistic_stream', 'dumbfire_rocket', 'drift_mine', 'shrapnel_cone'],
         medium: [
           'railgun',
           'siege_torpedo',
@@ -326,7 +326,7 @@
         armor: ['standard', 'heavy', 'light']
       },
       weapons: {
-        small: ['plasma_cannon', 'ion_blaster', 'ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile', 'drift_mine'],
+        small: ['plasma_cannon', 'ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile', 'drift_mine'],
         medium: [
           'twin_cannon',
           'siege_torpedo',
@@ -449,7 +449,7 @@
         armor: ['heavy', 'standard']
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'drift_mine', 'dumbfire_rocket', 'plasma_cannon', 'ion_blaster'],
+        small: ['ballistic_stream', 'shrapnel_cone', 'drift_mine', 'dumbfire_rocket', 'plasma_cannon'],
         medium: [
           'twin_cannon',
           'airburst_howitzer',

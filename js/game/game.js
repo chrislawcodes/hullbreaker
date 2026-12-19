@@ -212,11 +212,11 @@
       weapons: ['ballistic_stream', 'swarm_missile'],
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     },
+    // Back-compat aliases for legacy preset keys
     ion_disruptor: {
-      weapons: ['ion_blaster', 'dumbfire_rocket'],
+      weapons: ['plasma_cannon', 'dumbfire_rocket'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     },
-    // Back-compat aliases for legacy preset keys
     skirmisher: {
       weapons: ['plasma_cannon', 'dumbfire_rocket'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
