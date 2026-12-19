@@ -437,7 +437,7 @@
             : w.isTractor
               ? 'EXOTIC · TRACTOR · LOCK & PULL'
               : w.isSpinalSiege
-                ? 'EXOTIC · 1.2s BOW CHARGE · PIERCES 2'
+                ? 'EXOTIC · 1.2s BOW CHARGE · CAPITAL BEAM'
                 : w.isPlasmaTorpedo
                   ? 'PLASMA · 1.3× SHD · DECAYS OVER RANGE · 220 PD HP'
                   : w.isHellbore
@@ -459,7 +459,7 @@
                                     ? `PLASMA · 1.3× SHIELDS · BURN CLOUD`
                                     : 'PLASMA · 1.3× SHIELDS · SHIELD BREAKER'
                                 : famId === 'railgun'
-                                  ? 'RAILGUN · 0.8× SHIELDS · PIERCES ARMOR & HULLS'
+                                  ? 'RAILGUN · 0.8× SHIELDS · HIGH ARMOR PEN'
                                   : famId === 'laser'
                                     ? 'LASER · 1.0× SHIELDS · INSTANT BEAM PRECISION'
                                     : famId === 'ballistic'

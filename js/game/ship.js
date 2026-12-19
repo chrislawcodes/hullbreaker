@@ -2065,18 +2065,6 @@
       slot.barrelHeat = Math.min(1, (slot.barrelHeat || 0) + heatStep);
       slot.muzzleGlowTimer = Math.max(slot.muzzleGlowTimer || 0, isHeavy ? 0.30 : isRapid ? 0.12 : 0.18);
       slot.muzzleGlowColor = weaponDef.color || '#38bdf8';
-
-      if (this.isPlayer && camera) {
-        if (typeof camera.addImpulse === 'function' && (weaponDef.recoilImpulse || 0) >= 300) {
-          const px = HB.Math.clamp((weaponDef.recoilImpulse || 0) / 340, 2.0, 9.5);
-          camera.addImpulse(-Math.cos(fireAngle), -Math.sin(fireAngle), px);
-        }
-        if (typeof camera.addShake === 'function' && isHeavy && !isRapid) {
-          const fireShake =
-            weaponDef.mountSize === 'large' ? 0.14 : (weaponDef.recoilImpulse || 0) >= 1200 ? 0.10 : 0.06;
-          camera.addShake(fireShake);
-        }
-      }
     }
 
     /** Spawn projectile(s) from the slot's exact barrel muzzle tip & live worldAimAngle */

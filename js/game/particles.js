@@ -640,48 +640,57 @@
      * - resisted = false (Energy 1.5x): bright electric cyan/white crackling plasma flare
      */
     spawnShieldDeflect(x, y, normalAngle, resisted, shieldColor, ringRadius) {
+      const rr = ringRadius || 22;
+      const sc = HB.Math.clamp(rr / 24, 1.0, 3.0);
+      const col = resisted ? '#93c5fd' : shieldColor || '#5ce1ff';
+      this.spawnLightFlash(x, y, Math.max(46, rr * 2.8), col, 0.15, resisted ? 0.38 : 0.72);
       if (resisted) {
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 9; i++) {
           // Glancing tangential bounce off the electromagnetic repulsor arc
           const side = i % 2 === 0 ? 1 : -1;
           const a = normalAngle + side * HB.Math.randRange(0.85, 1.45);
-          const spd = HB.Math.randRange(95, 225);
+          const spd = HB.Math.randRange(95, 225) * Math.min(1.8, sc);
           this.spawnParticle({
             x,
             y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: 3.8,
-            size: HB.Math.randRange(1.6, 3.0),
-            endSize: 0.3,
-            life: HB.Math.randRange(0.14, 0.28),
-            color: i % 3 === 0 ? '#d8c39e' : '#9fb1c6',
-            alpha: 0.85
+            size: HB.Math.randRange(1.8, 3.4) * Math.min(2.0, sc),
+            endSize: 0.35,
+            life: HB.Math.randRange(0.16, 0.30),
+            color: i % 3 === 0 ? '#e0f2fe' : '#93c5fd',
+            alpha: 0.88,
+            shape: 'spark',
+            additive: true
           });
         }
         if (ringRadius > 0) {
-          this.spawnRing(x, y, 3, Math.max(14, ringRadius * 0.75), '#baa684', 0.2, 1.5);
+          this.spawnRing(x, y, 4 * sc, Math.max(18, rr * 0.85), '#93c5fd', 0.22, Math.min(4.8, 2.0 * sc));
         }
       } else {
-        // High-energy resonant shield destabilization flare (1.5x)
-        for (let i = 0; i < 12; i++) {
-          const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
-          const spd = HB.Math.randRange(80, 265);
+        // High-energy resonant shield impact flare right on the shield wall
+        const sparkN = Math.round(12 + (sc - 1) * 6);
+        for (let i = 0; i < sparkN; i++) {
+          const a = normalAngle + HB.Math.randRange(-1.25, 1.25);
+          const spd = HB.Math.randRange(90, 290) * Math.min(2.1, sc);
           this.spawnParticle({
             x,
             y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
-            drag: 2.9,
-            size: HB.Math.randRange(2.0, 4.2),
-            endSize: 0.4,
-            life: HB.Math.randRange(0.18, 0.38),
-            color: i % 3 === 0 ? '#ffffff' : shieldColor || '#5ce1ff',
-            alpha: 0.96
+            drag: 2.8,
+            size: HB.Math.randRange(2.4, 4.8) * Math.min(2.2, sc),
+            endSize: 0.45,
+            life: HB.Math.randRange(0.18, 0.40),
+            color: i % 3 === 0 ? '#ffffff' : col,
+            alpha: 0.98,
+            shape: i % 2 === 0 ? 'spark' : 'circle',
+            additive: true
           });
         }
         if (ringRadius > 0) {
-          this.spawnRing(x, y, 4, ringRadius + 6, '#7be0ff', 0.24, 2.4);
+          this.spawnRing(x, y, 5 * sc, rr + 6, col, 0.28, Math.min(6.4, 2.6 * sc));
         }
       }
     }
@@ -780,70 +789,96 @@
 
     spawnHitBurst(x, y, normalAngle, color, count, ringRadius) {
       const rr = ringRadius || 20;
-      const sc = HB.Math.clamp(rr / 26, 1.0, 2.8);
-      this.spawnLightFlash(x, y, Math.max(48, rr * 2.8), color || '#ffb84d', 0.11 + (sc - 1) * 0.03, Math.min(0.75, 0.40 * sc));
+      const sc = HB.Math.clamp(rr / 26, 1.0, 5.2);
+      const puffSc = Math.min(4.8, sc);
+      const fireCol = color || '#ffb84d';
+      this.spawnLightFlash(x, y, Math.max(58, rr * 2.8), fireCol, 0.16 + Math.min(0.14, (sc - 1) * 0.03), Math.min(0.95, 0.52 + (sc - 1) * 0.12));
       for (let i = 0; i < count; i++) {
-        const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
-        const spd = HB.Math.randRange(95, 290) * Math.min(2.1, sc);
+        const a = normalAngle + HB.Math.randRange(-1.25, 1.25);
+        const spd = HB.Math.randRange(95, 310) * Math.min(3.2, sc);
         const isSpark = i % 2 === 0;
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: isSpark ? 3.4 : 2.8,
-          size: (isSpark ? HB.Math.randRange(2.4, 4.4) : HB.Math.randRange(2.2, 4.4)) * sc,
-          endSize: 0.45 * sc,
-          life: HB.Math.randRange(0.20, 0.46),
-          color: i % 4 === 0 ? '#fff6d6' : color,
-          alpha: 0.96,
+          drag: isSpark ? 3.1 : 2.5,
+          size: (isSpark ? HB.Math.randRange(2.8, 5.2) : HB.Math.randRange(2.6, 5.0)) * Math.min(3.8, sc),
+          endSize: 0.5 * Math.min(3.2, sc),
+          life: HB.Math.randRange(0.24, 0.54),
+          color: i % 4 === 0 ? '#fff6d6' : fireCol,
+          alpha: 0.98,
           shape: isSpark ? 'spark' : 'circle',
           additive: isSpark
         });
       }
-      // 1984 OVA cel-inked structural smoke puff + tumbling hull shard on medium/heavy hull impacts
-      if (count >= 10) {
-        const puffN = count >= 18 ? 2 : 1;
-        for (let k = 0; k < puffN; k++) {
-          const pa = normalAngle + HB.Math.randRange(-0.8, 0.8);
-          const pSpd = HB.Math.randRange(18, 62) * Math.min(1.6, sc);
+      // 1984 OVA fiery hull surface explosion bloom (incandescent fireball + cel-inked structural smoke + hull shards)
+      if (count >= 8) {
+        // Inner fiery orange-white blast core puffs right on the hull
+        const blastPuffs = count >= 18 ? 3 : count >= 12 ? 2 : 1;
+        for (let f = 0; f < blastPuffs; f++) {
+          const fa = normalAngle + HB.Math.randRange(-1.5, 1.5);
+          const fSpd = HB.Math.randRange(16, 62) * Math.min(2.6, sc);
           this.spawnParticle({
-            x: x + HB.Math.randRange(-4, 4),
-            y: y + HB.Math.randRange(-4, 4),
-            vx: Math.cos(pa) * pSpd,
-            vy: Math.sin(pa) * pSpd,
-            drag: 2.8,
-            size: HB.Math.randRange(5.0, 8.2) * Math.min(1.8, sc),
-            endSize: HB.Math.randRange(9.0, 14.5) * Math.min(1.8, sc),
-            life: HB.Math.randRange(0.28, 0.48),
-            color: k === 0 ? '#3a3f4b' : '#574a42',
-            coreColor: color || '#ffb84d',
+            x: x + HB.Math.randRange(-7, 7) * puffSc,
+            y: y + HB.Math.randRange(-7, 7) * puffSc,
+            vx: Math.cos(fa) * fSpd,
+            vy: Math.sin(fa) * fSpd,
+            drag: 3.2,
+            size: HB.Math.randRange(8.0, 14.0) * puffSc,
+            endSize: HB.Math.randRange(14.5, 24.0) * puffSc,
+            life: HB.Math.randRange(0.28, 0.52),
+            color: f === 0 ? '#ff6b22' : '#fbbf24',
+            coreColor: '#fffbeb',
             strokeColor: '#090d16',
-            alpha: 0.62,
+            alpha: 0.95,
             shape: 'cel_puff'
           });
         }
-        const da = normalAngle + HB.Math.randRange(-1.0, 1.0);
-        const dSpd = HB.Math.randRange(75, 175) * Math.min(1.6, sc);
-        this.spawnParticle({
-          x,
-          y,
-          vx: Math.cos(da) * dSpd,
-          vy: Math.sin(da) * dSpd,
-          drag: 1.9,
-          size: HB.Math.randRange(2.6, 4.4) * Math.min(1.6, sc),
-          endSize: 1.6,
-          life: HB.Math.randRange(0.45, 0.78),
-          color: '#94a3b8',
-          strokeColor: '#090d16',
-          alpha: 0.92,
-          shape: 'debris',
-          angle: Math.random() * HB.Math.TWO_PI,
-          spin: HB.Math.randRange(-12, 12)
-        });
+        const puffN = count >= 18 ? 3 : 2;
+        for (let k = 0; k < puffN; k++) {
+          const pa = normalAngle + HB.Math.randRange(-1.0, 1.0);
+          const pSpd = HB.Math.randRange(24, 78) * Math.min(2.6, sc);
+          this.spawnParticle({
+            x: x + HB.Math.randRange(-7, 7) * puffSc,
+            y: y + HB.Math.randRange(-7, 7) * puffSc,
+            vx: Math.cos(pa) * pSpd,
+            vy: Math.sin(pa) * pSpd,
+            drag: 2.5,
+            size: HB.Math.randRange(6.8, 11.2) * puffSc,
+            endSize: HB.Math.randRange(13.0, 21.0) * puffSc,
+            life: HB.Math.randRange(0.36, 0.64),
+            color: k === 0 ? '#3a3f4b' : '#574a42',
+            coreColor: fireCol,
+            strokeColor: '#090d16',
+            alpha: 0.78,
+            shape: 'cel_puff'
+          });
+        }
+        const shardN = count >= 18 ? 3 : 1;
+        for (let s = 0; s < shardN; s++) {
+          const da = normalAngle + HB.Math.randRange(-1.2, 1.2);
+          const dSpd = HB.Math.randRange(80, 210) * Math.min(2.6, sc);
+          this.spawnParticle({
+            x,
+            y,
+            vx: Math.cos(da) * dSpd,
+            vy: Math.sin(da) * dSpd,
+            drag: 1.8,
+            size: HB.Math.randRange(3.2, 5.6) * Math.min(3.2, sc),
+            endSize: 2.0 * Math.min(2.6, sc),
+            life: HB.Math.randRange(0.45, 0.85),
+            color: s === 0 ? '#cbd5e1' : '#94a3b8',
+            strokeColor: '#090d16',
+            alpha: 0.94,
+            shape: 'debris',
+            angle: Math.random() * HB.Math.TWO_PI,
+            spin: HB.Math.randRange(-14, 14)
+          });
+        }
       }
       if (ringRadius > 0) {
-        this.spawnRing(x, y, 4 * sc, ringRadius, color, 0.28, Math.min(6.0, 2.4 * sc));
+        this.spawnRing(x, y, 6 * puffSc, ringRadius, fireCol, 0.34, Math.min(11.0, 3.0 * puffSc));
       }
     }
 

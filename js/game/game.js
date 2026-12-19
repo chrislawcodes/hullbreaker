@@ -8718,7 +8718,7 @@
               this.effects.spawnHitBurst(result.x, result.y, toOriginAngle, '#ef5350', 18, 46);
               this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
               this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
-              this.camera.addShake(0.42);
+              if (target.isPlayer) this.camera.addShake(0.42);
               slot.tetherCalloutDamage = 0;
               slot.tetherCalloutTimer = 0.28;
             } else {
@@ -9014,7 +9014,7 @@
                 );
                 this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
                 this.audio.playShieldBreak(hitTarget.def.scale, result.x, result.y, this.camera);
-                this.camera.addShake(0.42);
+                if (hitTarget.isPlayer) this.camera.addShake(0.42);
                 slot.beamCalloutDamage = 0;
                 slot.beamCalloutTimer = 0.25;
               } else {
@@ -9271,8 +9271,6 @@
           if (typeof this.audio.playParticleLanceFire === 'function') {
             this.audio.playParticleLanceFire(ship.def.scale, origin.x, origin.y, this.camera);
           }
-          const isFollowTick = (req.tickIndex || 0) > 0;
-          this.camera.addShake(ship.isPlayer ? (isFollowTick ? 0.12 : 0.24) : 0.10);
 
           // 5. Resolve impact on clipped Planet, Asteroid or Ship
           if (hitPlanet) {
@@ -9911,7 +9909,7 @@
               if (this.effects) {
                 this.effects.spawnRing(hitX, hitY, 10, 68, '#a855f7', 0.34, 2.8);
               }
-              if (ship.isPlayer || target.isPlayer) {
+              if (target.isPlayer) {
                 this.camera.addShake(0.24);
               }
             } else if (res && res.blocked && this.effects) {
@@ -10229,9 +10227,11 @@
           }
           hits.sort((a, b) => a.t - b.t);
 
-          const maxPierce = w.pierceMaxTargets || 2;
-          const falloff = w.pierceFalloff || 0.65;
+          const maxPierce = w.pierceMaxTargets || 1;
+          const falloff = w.pierceFalloff || 1.0;
           let hitCount = 0;
+          let beamEndX = endX;
+          let beamEndY = endY;
           for (let hIdx = 0; hIdx < hits.length && hitCount < maxPierce; hIdx++) {
             const h = hits[hIdx];
             const hx = origin.x + dx * h.t;
@@ -10241,25 +10241,29 @@
             if (this.effects) {
               this.effects.spawnRing(hx, hy, 22, (h.target.body.radius || 80) + 70, w.color, 0.36, 4.2);
             }
+            beamEndX = hx;
+            beamEndY = hy;
             hitCount++;
           }
 
-          if (hitPlanet) {
-            const outAng = Math.atan2(endY - hitPlanet.y, endX - hitPlanet.x);
-            if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
-              this.effects.spawnPlanetEntryBurn(endX, endY, outAng, w.color);
+          if (hitCount === 0) {
+            if (hitPlanet) {
+              const outAng = Math.atan2(endY - hitPlanet.y, endX - hitPlanet.x);
+              if (typeof this.effects.spawnPlanetEntryBurn === 'function') {
+                this.effects.spawnPlanetEntryBurn(endX, endY, outAng, w.color);
+              }
+            } else if (hitMonolith && hitMonolith.alive) {
+              this._resolveAsteroidHit(hitMonolith, w, endX, endY, dx, dy, w.damage, false);
             }
-          } else if (hitMonolith && hitMonolith.alive) {
-            this._resolveAsteroidHit(hitMonolith, w, endX, endY, dx, dy, w.damage, false);
           }
 
-          // 5. Colossal OVA Spinal Mega-Beam visual + heavy shake + cannon boom
+          // 5. Colossal OVA Spinal Mega-Beam visual (stops cleanly on target ship!) + cannon boom
           if (this.effects && typeof this.effects.spawnFlashLance === 'function') {
             this.effects.spawnFlashLance(
               origin.x,
               origin.y,
-              endX,
-              endY,
+              beamEndX,
+              beamEndY,
               w.color || '#ffd166',
               w.coreColor || '#ffffff',
               w.lanceTrailDuration || 0.58,
@@ -10271,7 +10275,6 @@
           if (this.audio && typeof this.audio.playParticleLanceFire === 'function') {
             this.audio.playParticleLanceFire(Math.max(ship.def.scale || 10, 18), origin.x, origin.y, this.camera);
           }
-          this.camera.addShake(ship.isPlayer ? 0.52 : 0.24);
         }
       }
     }
@@ -10515,7 +10518,6 @@
           if (this.audio && typeof this.audio.playEcmPulse === 'function') {
             this.audio.playEcmPulse(origin.x, origin.y, this.camera);
           }
-          this.camera.addShake(owner.isPlayer || target.isPlayer ? 0.26 : 0.10);
 
           if (v.pulsesRemaining <= 0) {
             volleys.splice(i, 1);
@@ -10770,7 +10772,6 @@
       if (typeof this.audio.playFlakAirburst === 'function') {
         this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
       }
-      this.camera.addShake(0.16);
 
       // 1. Damage hostile ships inside airburst radius (Cruiser heavy flak shells are fused for ships/bombers, tighter vs tiny r=10 Fighters)
       for (let sIdx = 0; sIdx < ships.length; sIdx++) {
@@ -10785,7 +10786,9 @@
           target.def &&
           target.def.shipClass === 'Fighter';
         const effSplash = isCruiserVsFighter ? splashR * 0.48 : splashR;
-        const effR = effSplash + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
+        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+        const effR = effSplash + contactR;
         if (d > effR) continue;
 
         const dx = target.body.x - p.x;
@@ -10795,9 +10798,6 @@
         const dirY = dy / len;
 
         const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const hitArc = target.classifyHitArc(p.x, p.y);
-        const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
-        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
         const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
         const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
 
@@ -10859,7 +10859,6 @@
       if (typeof this.audio.playFlakAirburst === 'function') {
         this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
       }
-      this.camera.addShake(0.22);
 
       // 1. Apply discrete shrapnel ticks to hostile ships inside the 90m airburst ring
       for (let sIdx = 0; sIdx < ships.length; sIdx++) {
@@ -10867,7 +10866,8 @@
         if (!target.alive || target.team === p.team) continue;
 
         const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const effR = splashR + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
+        const effR = splashR + (onShield ? target.def.shieldRadius : target.body.radius);
         if (d > effR) continue;
 
         const dx = target.body.x - p.x;
@@ -10877,8 +10877,6 @@
         const dirY = dy / len;
 
         const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const hitArc = target.classifyHitArc(p.x, p.y);
-        const onShield = hitArc !== 'EXPOSED' && target.shieldActive && target.energy > 0;
         const contactR = onShield ? target.def.shieldRadius : target.body.radius;
 
         for (let t = 0; t < ticks; t++) {
@@ -10927,7 +10925,6 @@
       if (p.isMine) {
         this.effects.spawnMineExplosion(p.x, p.y, splashR);
         this.audio.playMineExplosion(scale, p.x, p.y, this.camera);
-        this.camera.addShake(0.32);
       } else if (w.category === 'mortar') {
         if (typeof this.effects.spawnPlasmaMortarBurst === 'function') {
           this.effects.spawnPlasmaMortarBurst(p.x, p.y, splashR, w.color);
@@ -10938,7 +10935,6 @@
           this.audio.playPlasmaMortarBurst(scale, p.x, p.y, this.camera);
         }
         this._spawnPlasmaCloud(p);
-        this.camera.addShake(0.28);
       } else if (w.category === 'torpedo') {
         if (w.id === 'photon_torpedo' && typeof this.effects.spawnPhotonTorpedoExplosion === 'function') {
           this.effects.spawnPhotonTorpedoExplosion(p.x, p.y, splashR);
@@ -10950,21 +10946,15 @@
         if (typeof this.audio.playSiegeTorpedoExplosion === 'function') {
           this.audio.playSiegeTorpedoExplosion(scale, p.x, p.y, this.camera);
         }
-        const pl = this.world && this.world.player;
-        const distToPl = pl && pl.alive ? HB.Math.dist(p.x, p.y, pl.body.x, pl.body.y) : 9999;
-        const nearMult = distToPl < 950 ? 1.0 : distToPl < 2200 ? 0.65 : 0.35;
-        this.camera.addShake((w.id === 'photon_torpedo' ? 0.62 : 0.52) * nearMult);
       } else if (w.category === 'mlrs') {
         if (typeof this.effects.spawnMlrsExplosion === 'function') {
           this.effects.spawnMlrsExplosion(p.x, p.y, splashR);
         } else {
           this.effects.spawnRing(p.x, p.y, 4, splashR, w.color, 0.28, 2.4);
         }
-        this.camera.addShake(0.12);
       } else if (w.category === 'orb') {
         this.effects.spawnPlasmaOrbBurst(p.x, p.y, splashR, w.color);
         this.audio.playPlasmaOrbBurst(scale, p.x, p.y, this.camera);
-        this.camera.addShake(0.24);
       } else {
         this.effects.spawnRing(p.x, p.y, 4, splashR, w.color, 0.28, 2.4);
       }
@@ -10974,7 +10964,9 @@
         if (!target.alive || target.team === p.team) continue;
 
         const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const effR = splashR + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
+        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
+        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
+        const effR = splashR + contactR;
         if (d > effR) continue;
 
         const dx = target.body.x - p.x;
@@ -10984,9 +10976,6 @@
         const dirY = dy / len;
 
         const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const hitArc = target.classifyHitArc(p.x, p.y);
-        const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
-        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
         const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
         const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
 
@@ -11346,22 +11335,48 @@
       }
     }
 
+    /** Minimum single-hit damage required to shake the player's camera (prevents constant shake on Cruisers!) */
+    _getBigHitShakeThreshold(ship) {
+      const mh = (ship && ship.maxHull) || 400;
+      if (mh > 2400) return 95; // Cruiser: ignores MMB/fighter/small hits, shakes on capital broadsides (Photon/Heavy Rail/Lance/Torp)
+      if (mh > 1600) return 80; // Destroyer
+      if (mh > 700) return 65;  // Frigate
+      if (mh > 450) return 45;  // Corvette
+      return 30;                // Fighter / Bomber
+    }
+
+    /** True if the target has an active shield wall facing world point (x, y) */
+    _isTargetShieldUpAt(target, x, y) {
+      if (!target || !target.def || target.def.hasShield === false || !(target.def.shieldRadius > 0)) return false;
+      if (target.hasQuadShields && target.shields) {
+        if (target.cloaked || (target.cloakShieldLockTimer || 0) > 0) return false;
+        const q = typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(x, y) : 'front';
+        return (target.shields[q] || 0) > 0 && (target.shields.downTimers[q] || 0) <= 0;
+      }
+      return Boolean(target.shieldActive && target.energy > 0 && target.classifyHitArc(x, y) === 'FRONT');
+    }
+
     _resolveProjectileHit(projectile, target) {
       const w = projectile.weapon;
       const spd = Math.max(1, Math.hypot(projectile.vx, projectile.vy));
       const dirX = projectile.vx / spd;
       const dirY = projectile.vy / spd;
 
-      // Compute true ray-segment entry point on target hull so fast Railguns/Autocannons never overshoot center into the wrong arc
+      // Compute true ray-segment entry point on shield wall (if struck shield facing is UP) or hull surface
       let hitX = projectile.x;
       let hitY = projectile.y;
       const segX = projectile.x - projectile.prevX;
       const segY = projectile.y - projectile.prevY;
       const segLenSq = segX * segX + segY * segY;
+      const probeX = segLenSq > 1e-4 ? projectile.prevX : projectile.x;
+      const probeY = segLenSq > 1e-4 ? projectile.prevY : projectile.y;
+      const shieldUp = this._isTargetShieldUpAt(target, probeX, probeY);
+      const surfaceR = shieldUp ? target.def.shieldRadius : target.body.radius;
+
       if (segLenSq > 1e-4) {
         const fx = projectile.prevX - target.body.x;
         const fy = projectile.prevY - target.body.y;
-        const hitR = target.body.radius + (projectile.radius || 0);
+        const hitR = surfaceR + (projectile.radius || 0);
         const b = 2 * (fx * segX + fy * segY);
         const c = fx * fx + fy * fy - hitR * hitR;
         const disc = b * b - 4 * segLenSq * c;
@@ -11377,10 +11392,15 @@
           }
         }
       }
-      // Fallback: if still very close to center, project outward opposite incoming velocity
-      if (HB.Math.distSq(hitX, hitY, target.body.x, target.body.y) < target.body.radius * target.body.radius * 0.25) {
-        hitX = target.body.x - dirX * target.body.radius;
-        hitY = target.body.y - dirY * target.body.radius;
+      // Snap impact cleanly onto outer shield wall or hull perimeter so explosions never hide inside the ship center
+      const curDist = HB.Math.dist(hitX, hitY, target.body.x, target.body.y);
+      if (shieldUp) {
+        const ang = curDist > 1 ? Math.atan2(hitY - target.body.y, hitX - target.body.x) : Math.atan2(-dirY, -dirX);
+        hitX = target.body.x + Math.cos(ang) * target.def.shieldRadius;
+        hitY = target.body.y + Math.sin(ang) * target.def.shieldRadius;
+      } else if (curDist < target.body.radius * 0.55) {
+        hitX = target.body.x - dirX * target.body.radius * 0.88;
+        hitY = target.body.y - dirY * target.body.radius * 0.88;
       }
 
       const plasmaMult =
@@ -11474,7 +11494,10 @@
 
       if (result.blocked) {
         const isPlasmaHit = Boolean(w && w.weaponFamily === 'plasma');
-        const ringR = w.isShieldDisruptor ? 42 : w.splashRadius > 0 ? 32 : isPlasmaHit ? 26 : w.category === 'ballistic' ? 14 : 20;
+        const shdFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 145, 1.0, 2.3);
+        const ringR =
+          (w.isShieldDisruptor ? 44 : w.splashRadius > 0 ? 36 : isPlasmaHit ? 30 : w.category === 'ballistic' ? 18 : 26) *
+          shdFxScale;
         this.effects.spawnShieldDeflect(
           result.x,
           result.y,
@@ -11484,10 +11507,10 @@
           ringR
         );
         if (w && w.isShieldDisruptor) {
-          this.effects.spawnRing(result.x, result.y, 8, 52, '#22d3ee', 0.28, 3.0);
+          this.effects.spawnRing(result.x, result.y, 8 * shdFxScale, 52 * shdFxScale, '#22d3ee', 0.28, 3.4);
           this.effects.spawnCallout(result.x, result.y, 'SHIELD DISRUPTED', '#22d3ee', 0.98);
         } else if (isPlasmaHit && !result.resisted) {
-          this.effects.spawnRing(result.x, result.y, 4, ringR + 8, '#2be4c8', 0.22, 2.2);
+          this.effects.spawnRing(result.x, result.y, 5 * shdFxScale, ringR + 10, '#2be4c8', 0.24, 2.8);
           if (!result.hellboreEnveloping) {
             this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#2be4c8', 0.92);
           }
@@ -11510,57 +11533,22 @@
           result.resisted,
           shieldPct
         );
-        if (target.isPlayer) {
-          const hitDmg = result.shieldDamage || result.effectiveDamage || (w && w.damage) || 16;
-          const quadMax =
-            target.hasQuadShields && target.shields
-              ? Math.max(80, target.shields.maxFront || target.shields.maxLeft || 160)
-              : Math.max(80, target.maxEnergy || 160);
-          const dmgFrac = HB.Math.clamp(hitDmg / quadMax, 0, 1);
-          const isCapHeavy = Boolean(
-            w &&
-              (w.mountSize === 'large' ||
-                w.isHellbore ||
-                w.isPlasmaTorpedo ||
-                w.isSpinalSiege ||
-                w.id === 'photon_torpedo' ||
-                w.id === 'mass_driver' ||
-                w.id === 'heavy_lance' ||
-                w.id === 'siege_torpedo')
-          );
-          const isMedHeavy = Boolean(
-            w &&
-              (w.id === 'railgun' ||
-                w.id === 'twin_cannon' ||
-                w.id === 'particle_lance' ||
-                w.id === 'plasma_mortar' ||
-                w.id === 'shield_disruptor' ||
-                w.category === 'torpedo' ||
-                w.category === 'lance')
-          );
-          const baseSh = result.resisted
-            ? 0.08 + dmgFrac * 0.16
-            : isCapHeavy
-              ? 0.44 + dmgFrac * 0.34
-              : isMedHeavy
-                ? 0.28 + dmgFrac * 0.28
-                : 0.12 + dmgFrac * 0.28;
-          this.camera.addShake(HB.Math.clamp(baseSh, 0.08, 0.78));
-          if (this.camera.addImpulse) {
-            const punch = result.resisted
-              ? 3.0 + dmgFrac * 5
-              : isCapHeavy
-                ? 11 + dmgFrac * 12
-                : isMedHeavy
-                  ? 6.5 + dmgFrac * 8
-                  : 3.5 + dmgFrac * 6;
-            this.camera.addImpulse(dirX, dirY, punch);
+        if (target.isPlayer && !result.resisted) {
+          const hitDmg = result.shieldEnergyDrained || result.damageBlocked || scaledDamage || 0;
+          const bigThresh = this._getBigHitShakeThreshold(target);
+          if (hitDmg >= bigThresh) {
+            const overRatio = HB.Math.clamp((hitDmg - bigThresh) / Math.max(80, bigThresh), 0, 1);
+            this.camera.addShake(HB.Math.clamp(0.20 + overRatio * 0.36, 0.20, 0.56));
+            if (this.camera.addImpulse) {
+              this.camera.addImpulse(dirX, dirY, 6 + overRatio * 10);
+            }
           }
         }
       } else if (result.shieldBreak) {
-        this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 22, 62);
+        const shdFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 145, 1.0, 2.3);
+        this.effects.spawnHitBurst(result.x, result.y, sparkNormal, '#ef5350', 22, 62 * shdFxScale);
         if (w && w.isShieldDisruptor) {
-          this.effects.spawnRing(result.x, result.y, 12, 74, '#38bdf8', 0.34, 3.8);
+          this.effects.spawnRing(result.x, result.y, 12, 74 * shdFxScale, '#38bdf8', 0.34, 3.8);
         }
         if (typeof this.effects.spawnShieldShatter === 'function') {
           const shatterHalfAngle =
@@ -11602,12 +11590,12 @@
             : `${quadLabel}SHIELDS DOWN!`;
         this.effects.spawnCallout(result.x, result.y, breakText, '#ff6b6b', 1.15);
         this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
-        this.camera.addShake(target.isPlayer ? 0.84 : 0.36);
-        if (this.camera.addImpulse) {
-          this.camera.addImpulse(dirX, dirY, target.isPlayer ? 20 : 8.5);
-        }
-        if (target.isPlayer || (attacker && attacker.isPlayer)) {
-          this._triggerHitstop(target.isPlayer ? 0.052 : 0.042);
+        if (target.isPlayer) {
+          this.camera.addShake(0.54);
+          if (this.camera.addImpulse) {
+            this.camera.addImpulse(dirX, dirY, 14);
+          }
+          this._triggerHitstop(0.044);
         }
       } else if (result.glanced) {
         // Tier 1: GLANCE / RICOCHET (pen < 35% against thick intact armor — sideways metallic sparks, no screen punch!)
@@ -11668,31 +11656,57 @@
         const isShieldDownKnockout = Boolean(result.shieldDownHit && (isUltraHeavy || isHeavy));
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
         const hitColor = w.isIon ? '#62e8ff' : w.isBreacher ? '#fb923c' : isAntiHull ? '#ff7b4a' : w.color;
-        const burstCount = isShieldDownKnockout ? 26 : isUltraHeavy ? 20 : isHeavy ? 16 : isRapid ? 6 : 11;
+        const shipFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 150, 1.0, 3.6);
+        const burstCount = Math.round((isShieldDownKnockout ? 24 : isUltraHeavy ? 20 : isHeavy ? 16 : isRapid ? 8 : 12) * Math.min(1.5, shipFxScale));
         const ringR =
-          isShieldDownKnockout
+          (isShieldDownKnockout
             ? 68
             : w.id === 'mass_driver' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
-              ? 60
+              ? 64
               : w.id === 'railgun' || w.id === 'particle_lance'
-                ? 46
+                ? 48
                 : w.splashRadius > 0
                   ? Math.min(w.splashRadius, 64)
                   : isRapid
-                    ? 14
-                    : 26;
+                    ? 18
+                    : 30) * shipFxScale;
+
+        // Place bare-hull explosions directly onto the ship's elongated armor plating (not floating in empty space at the circular bounding rim!)
+        let fxX = result.x;
+        let fxY = result.y;
+        if (target.hasQuadShields && target.body && target.body.radius > 80) {
+          const rdx = result.x - target.body.x;
+          const rdy = result.y - target.body.y;
+          const cosA = Math.cos(-target.body.angle);
+          const sinA = Math.sin(-target.body.angle);
+          let lx = rdx * cosA - rdy * sinA; // forward/aft local axis
+          let ly = rdx * sinA + rdy * cosA; // port/stbd beam axis
+          const maxL = target.body.radius * 0.86;
+          const maxW = target.body.radius * 0.34;
+          const normSq = (lx * lx) / (maxL * maxL) + (ly * ly) / (maxW * maxW);
+          if (normSq > 1.0) {
+            const inv = 1 / Math.sqrt(normSq);
+            lx *= inv;
+            ly *= inv;
+            const cW = Math.cos(target.body.angle);
+            const sW = Math.sin(target.body.angle);
+            fxX = target.body.x + lx * cW - ly * sW;
+            fxY = target.body.y + lx * sW + ly * cW;
+          }
+        }
 
         if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
-          this.effects.spawnArmorCrack(result.x, result.y, sparkNormal, isHeavy || isUltraHeavy);
+          this.effects.spawnArmorCrack(fxX, fxY, sparkNormal, isHeavy || isUltraHeavy);
+          this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, Math.max(10, Math.round(burstCount * 0.72)), ringR * 0.9);
         } else {
-          this.effects.spawnHitBurst(result.x, result.y, sparkNormal, hitColor, burstCount, ringR);
+          this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, burstCount, ringR);
         }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {
-          this.effects.spawnRing(result.x, result.y, 6, 40, '#fb923c', 0.24, 3.2);
+          this.effects.spawnRing(fxX, fxY, 6, 40 * shipFxScale, '#fb923c', 0.24, 3.2);
         }
         if (isShieldDownKnockout) {
           // Bright crisp gold-white knockout impact flash when an LMB hit connects on a SHIELDS DOWN facing!
-          this.effects.spawnRing(result.x, result.y, 10, ringR * 1.25, '#fde68a', 0.26, 4.2);
+          this.effects.spawnRing(fxX, fxY, 10, ringR * 1.25, '#fde68a', 0.28, 4.6);
         }
         this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
 
@@ -11715,56 +11729,18 @@
         const dmgScale = isShieldDownKnockout ? 1.14 : isHeavy ? 1.04 : isAntiHull ? 0.96 : 0.86;
         this.effects.spawnCallout(result.x, result.y, dmgText, dmgColor, dmgScale);
 
-        const hullFrac = HB.Math.clamp(shownDmg / Math.max(120, target.maxHull || 400), 0, 1);
-        const shakeAmt = target.isPlayer
-          ? HB.Math.clamp(
-              (isShieldDownKnockout
-                ? 0.72
-                : isUltraHeavy
-                  ? 0.62
-                  : isHeavy
-                    ? 0.46
-                    : isRapid
-                      ? 0.14
-                      : 0.28) + hullFrac * 0.45,
-              0.12,
-              0.95
-            )
-          : isShieldDownKnockout
-            ? 0.24
-            : isUltraHeavy
-              ? 0.18
-              : isHeavy
-                ? 0.12
-                : isRapid
-                  ? 0.03
-                  : 0.07;
-        this.camera.addShake(shakeAmt);
-        const playerInvolved = Boolean(target.isPlayer || (attacker && attacker.isPlayer));
-        if (playerInvolved && this.camera.addImpulse) {
-          const punchPx = target.isPlayer
-            ? isShieldDownKnockout
-              ? 24
-              : isUltraHeavy
-                ? 19
-                : isHeavy
-                  ? 13
-                  : isRapid
-                    ? 3.2
-                    : 7.5
-            : isShieldDownKnockout
-              ? 10.5
-              : isUltraHeavy
-                ? 8.0
-                : isHeavy
-                  ? 4.5
-                  : 0;
-          if (punchPx > 0) {
-            this.camera.addImpulse(dirX, dirY, punchPx);
+        // Big-hit threshold: only shake camera when the player takes a genuinely heavy hit!
+        const bigThresh = this._getBigHitShakeThreshold(target);
+        if (target.isPlayer && shownDmg >= bigThresh) {
+          const overRatio = HB.Math.clamp((shownDmg - bigThresh) / Math.max(80, bigThresh), 0, 1);
+          const shakeAmt = HB.Math.clamp(0.24 + overRatio * 0.44 + (isShieldDownKnockout ? 0.14 : 0), 0.22, 0.72);
+          this.camera.addShake(shakeAmt);
+          if (this.camera.addImpulse) {
+            this.camera.addImpulse(dirX, dirY, 8 + overRatio * 12);
           }
-        }
-        if (playerInvolved && (isUltraHeavy || isShieldDownKnockout || result.armorStripped)) {
-          this._triggerHitstop(result.armorStripped ? 0.048 : target.isPlayer ? 0.042 : 0.032);
+          if (isUltraHeavy || isShieldDownKnockout || result.armorStripped) {
+            this._triggerHitstop(result.armorStripped ? 0.044 : 0.036);
+          }
         }
       }
 

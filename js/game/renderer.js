@@ -568,8 +568,7 @@
         this._drawAsteroids(ctx, world.asteroids, camera, world.planets);
       }
 
-      // Effects underneath ships (shockwave rings & Fighter/Bomber wingtip contrail ribbons)
-      this._drawRings(ctx, world.effects.rings);
+      // Fighter/Bomber wingtip contrail ribbons underneath ships
       this._drawShipWingTrails(ctx, world.ships);
 
       // Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] or auto-on in Tactical Pause)
@@ -742,7 +741,8 @@
         this._drawTurretAimReticle(ctx, world.player, camera);
       }
 
-      // Particles (sparks, thruster plumes, explosions)
+      // Impact shockwave rings & particles (drawn ABOVE ships so shield hits & hull explosions pop!)
+      this._drawRings(ctx, world.effects.rings);
       this._drawParticles(ctx, world.effects.particles);
 
       // Floating directional combat callouts
@@ -3026,7 +3026,7 @@
           const rip = ship.shieldImpactRipples[i];
           const progress = 1 - rip.life / rip.maxLife;
           const easeOut = 1 - Math.pow(1 - progress, 3);
-          const span = (rip.resisted ? 0.14 : 0.22) + easeOut * (rip.resisted ? 0.24 : 0.38);
+          const span = (rip.resisted ? 0.18 : 0.30) + easeOut * (rip.resisted ? 0.28 : 0.48);
           const fade = 1 - progress;
           const aStart = rip.localAngle - span;
           const aEnd = rip.localAngle + span;
@@ -3034,18 +3034,18 @@
 
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = fade * (rip.resisted ? 0.45 : 0.72);
+          ctx.globalAlpha = fade * (rip.resisted ? 0.55 : 0.88);
           ctx.strokeStyle = rip.resisted ? '#93c5fd' : shieldColor;
-          ctx.lineWidth = Math.max(9, baseWallThick * (rip.resisted ? 0.38 : 0.58)) * (1 - progress * 0.45);
+          ctx.lineWidth = Math.max(12, baseWallThick * (rip.resisted ? 0.50 : 0.82)) * (1 - progress * 0.40);
           ctx.beginPath();
-          ctx.arc(0, 0, ripR + easeOut * Math.max(3.2, baseWallThick * 0.14), aStart, aEnd);
+          ctx.arc(0, 0, ripR + easeOut * Math.max(4.0, baseWallThick * 0.18), aStart, aEnd);
           ctx.stroke();
 
-          ctx.globalAlpha = fade * 0.96;
+          ctx.globalAlpha = fade;
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = Math.max(3.0, baseWallThick * (rip.resisted ? 0.14 : 0.22)) * (1 - progress * 0.55);
+          ctx.lineWidth = Math.max(4.0, baseWallThick * (rip.resisted ? 0.20 : 0.34)) * (1 - progress * 0.48);
           ctx.beginPath();
-          ctx.arc(0, 0, ripR + easeOut * Math.max(3.5, baseWallThick * 0.16), aStart, aEnd);
+          ctx.arc(0, 0, ripR + easeOut * Math.max(4.4, baseWallThick * 0.20), aStart, aEnd);
           ctx.stroke();
           ctx.restore();
         }

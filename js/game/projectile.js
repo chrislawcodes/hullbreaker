@@ -549,15 +549,10 @@
       return dSq <= hitRadius * hitRadius;
     }
 
-    /** Swept segment-vs-circle intersection against a target ship */
+    /** Swept segment-vs-circle intersection against a target ship (intercepting active 4-quadrant shields at shieldRadius!) */
     checkHitShip(ship) {
       if (!this.alive || !ship.alive || ship.team === this.team) return false;
       if (this.isMine && !this.armed) return false;
-      const fighterBonus =
-        ship.def && ship.def.shipClass === 'Fighter' && this.antiFighterHitBonus > 0
-          ? this.antiFighterHitBonus
-          : 0;
-      const hitRadius = ship.body.radius + this.radius + fighterBonus;
       const dSq = HB.Math.pointToSegmentDistSq(
         ship.body.x,
         ship.body.y,
@@ -566,18 +561,59 @@
         this.x,
         this.y
       );
-      if (dSq <= hitRadius * hitRadius) {
-        return true;
-      }
 
-      if (ship.def.hasShield !== false && ship.shieldActive) {
+      // 1. Intercept at the outer shield rim first if the impacted shield facing is UP!
+      if (ship.def.hasShield !== false && ship.def.shieldRadius > 0) {
         const shieldHitRadius = ship.def.shieldRadius + this.radius;
         if (dSq <= shieldHitRadius * shieldHitRadius) {
-          const hitArc = ship.classifyHitArc(this.x, this.y);
-          if (hitArc === 'FRONT') {
-            return true;
+          if (ship.hasQuadShields && ship.shields) {
+            const shieldOnline = !ship.cloaked && (ship.cloakShieldLockTimer || 0) <= 0;
+            if (shieldOnline) {
+              // Use the earliest point along the projectile segment near the shield wall for accurate quadrant lookup
+              let testX = this.x;
+              let testY = this.y;
+              const segX = this.x - this.prevX;
+              const segY = this.y - this.prevY;
+              const segLenSq = segX * segX + segY * segY;
+              if (segLenSq > 1e-4) {
+                const fx = this.prevX - ship.body.x;
+                const fy = this.prevY - ship.body.y;
+                const b = 2 * (fx * segX + fy * segY);
+                const c = fx * fx + fy * fy - shieldHitRadius * shieldHitRadius;
+                const disc = b * b - 4 * segLenSq * c;
+                if (disc >= 0) {
+                  const tEntry = (-b - Math.sqrt(disc)) / (2 * segLenSq);
+                  if (tEntry >= 0 && tEntry <= 1) {
+                    testX = this.prevX + segX * tEntry;
+                    testY = this.prevY + segY * tEntry;
+                  }
+                }
+              }
+              const q =
+                typeof ship.classifyArmorArc === 'function'
+                  ? ship.classifyArmorArc(testX, testY)
+                  : 'front';
+              if ((ship.shields[q] || 0) > 0 && (ship.shields.downTimers[q] || 0) <= 0) {
+                return true;
+              }
+            }
+          } else if (ship.shieldActive) {
+            const hitArc = ship.classifyHitArc(this.x, this.y);
+            if (hitArc === 'FRONT') {
+              return true;
+            }
           }
         }
+      }
+
+      // 2. Otherwise check physical hull intersection
+      const fighterBonus =
+        ship.def && ship.def.shipClass === 'Fighter' && this.antiFighterHitBonus > 0
+          ? this.antiFighterHitBonus
+          : 0;
+      const hitRadius = ship.body.radius + this.radius + fighterBonus;
+      if (dSq <= hitRadius * hitRadius) {
+        return true;
       }
 
       return false;
