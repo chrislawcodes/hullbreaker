@@ -6,6 +6,11 @@
   /**
    * Modular Weapon Registry (Data-Driven).
    *
+   * IMPORTANT — BEFORE EDITING ANY WEAPON OR DAMAGE RULE:
+   *   1. Read WEAPONS_SPEC.md at the repository root (all principles, families, MMB 2x2 rules & live stats).
+   *   2. After editing, run:  node tools/verify_weapons_spec.js --write
+   *      and verify `[WEAPONS SPEC OK]` (11 automated invariants + live spec sync).
+   *
    * Phase 2B — Strict Shield vs. Hull Combat Law:
    * - Energy (Anti-Shield):            shieldDamageMult = 1.5,  hullDamageMult = 0.75 (Cool palette: cyan / blue / violet)
    * - Kinetic & Explosive (Anti-Hull): shieldDamageMult = 0.75, hullDamageMult = 1.5  (Warm palette: amber / orange / white-hot steel)
