@@ -125,7 +125,7 @@
       mass: 210,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 385,
+      maxHull: 345,
       weaponCooldownMult: 1.82,
       maxEnergy: 145,
       energyRegenPerSec: 25,
@@ -232,7 +232,7 @@
       mass: 480,
 
       // Survival & 4-Quadrant Shields (Sized strictly for 3pt escort parity vs Fighters, Bombers & Frigates)
-      maxHull: 340,
+      maxHull: 345,
       directionalArmor: {
         front: 40,
         left: 30,
@@ -251,11 +251,11 @@
       energyRegenDelay: 0.38,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 45,
-        left: 34,
-        right: 34,
-        rear: 23,
-        rechargePoolPerSec: 5.0,
+        front: 48,
+        left: 36,
+        right: 36,
+        rear: 24,
+        rechargePoolPerSec: 5.5,
         downDuration: 5.5,
         highEnginesSpeedMult: 1.30
       },
@@ -283,19 +283,20 @@
       shieldEnergyPerDamage: 0.95,
       shieldMinActivateEnergy: 42,
 
-      // Unified Manual Secondary Capacitor Bank (MMB / Space) + weightier LMB/RMB cadence
+      // Unified Manual Secondary Capacitor Bank (MMB / Space) + nimble anti-strike escort cadence
       usesSecondaryCapacitor: true,
-      weaponCooldownMult: 1.25,
-      primaryDamageMult: 1.15,
+      weaponCooldownMult: 1.56,
+      primaryDamageMult: 0.88,
       secondaryPowerMult: 0.72,
-      secondaryRangeMult: 1.12,
-      antiFighterConeMult: 1.55,
+      antiStrikeDamageMult: 1.45,
+      secondaryRangeMult: 1.22,
+      antiFighterConeMult: 1.65,
       antiFighterAimError: 0.0,
-      antiFighterHitBonus: 8,
+      antiFighterHitBonus: 10,
       secondaryCapacitorConfig: {
         max: 100,
-        regenPerSec: 18,
-        regenDelay: 0.70,
+        regenPerSec: 19,
+        regenDelay: 0.65,
         emptyLockThreshold: 25
       },
 
@@ -397,16 +398,17 @@
       radius: 212,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (9pt Line Frigate: crisp breaches + ~90-115s duels & 1v3 / 1v2 parity)
+      // Survival & 4-Quadrant Shields (9pt Line Frigate: resilient fleet screen vs strike craft while preserving warship parity)
       maxHull: 1350,
       weaponCooldownMult: 1.48,
       primaryDamageMult: 1.28,
       primaryRangeMult: 1.40,
       secondaryPowerMult: 1.0,
-      secondaryRangeMult: 1.55,
-      antiFighterConeMult: 1.25,
-      antiFighterAimError: 0.01,
-      antiFighterHitBonus: 2,
+      antiStrikeDamageMult: 1.75,
+      secondaryRangeMult: 1.58,
+      antiFighterConeMult: 1.38,
+      antiFighterAimError: 0.0,
+      antiFighterHitBonus: 6,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {

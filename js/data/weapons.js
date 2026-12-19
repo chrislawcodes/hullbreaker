@@ -2341,7 +2341,7 @@
       secCapDrainPerSec: 38,
       secCapTicks: 0,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13.5, projectileSpeed: 920, range: 560,
+      magSize: 28, reloadTime: 2.20, cooldown: 0.14, minCooldown: 0.095, damage: 13.5, projectileSpeed: 920, range: 640,
       shieldDamageMult: 0.80, hullDamageMult: 1.0, armorDamageMult: 1.0,
       roleLabel: 'Ballistic · 34° Wide · 38%/s', navalRole: 'HEAVY ROTARY',
       summary: 'Wide 34° high-velocity gatling hose (920 u/s, ~2.6s burn). Shreds Fighters, Bombers & missile swarms; light slugs glance off heavy armor.'
@@ -2372,15 +2372,15 @@
       isSecondaryBank: true,
       pdConeDeg: 26,
       secCapMode: 'tap',
-      secCapCost: 33,
-      secCapCadence: 0.85,
-      secCapTicks: 3,
+      secCapCost: 25,
+      secCapCadence: 0.72,
+      secCapTicks: 4,
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
-      magSize: 4, reloadTime: 2.10, cooldown: 0.85, damage: 42, antiOrdnanceDamage: 60, splashRadius: 115, range: 720,
-      projectileSpeed: 640, maxProjectileSpeed: 640,
+      magSize: 4, reloadTime: 2.10, cooldown: 0.72, damage: 58, antiOrdnanceDamage: 72, splashRadius: 120, range: 740,
+      projectileSpeed: 680, maxProjectileSpeed: 680,
       shieldDamageMult: 1.0, hullDamageMult: 1.0, armorDamageMult: 1.0,
-      roleLabel: 'Ordnance · 26° Blast · 33% Cap', navalRole: 'FLAK CURTAIN',
-      summary: '26° timed airburst shell (115m blast, 3 bursts/bar). Physically catches dodging Fighters, Bombers & MLRS swarms in shrapnel.'
+      roleLabel: 'Ordnance · 26° Blast · 25% Cap', navalRole: 'FLAK CURTAIN',
+      summary: '26° timed airburst shell (120m blast, 4 bursts/bar). Physically catches dodging Fighters, Bombers & MLRS swarms in shrapnel.'
     },
     interceptor_pods: {
       name: 'Interceptor Pods', shortName: 'INTERCEPT',
