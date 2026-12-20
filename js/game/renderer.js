@@ -80,16 +80,435 @@
       this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     }
 
-    /** Capture active ship sprite image + world draw size for capital death cascades & split hulks */
+    /** Bake a clean offscreen snapshot of procedural warships (e.g. Destroyer) for chunky breakup & detached parts */
+    _getProceduralHullSnapshot(ship) {
+      if (!ship || !ship.def || typeof document === 'undefined') return null;
+      const defId = ship.def.id;
+      const fid =
+        ship.factionId ||
+        (ship.def && ship.def.factionId) ||
+        (ship.team === 'player' ? 'treaty' : ship.team === 'union' ? 'union' : 'concord');
+      const cacheKey = `${defId}_${fid}`;
+      if (!this._procHullCache) this._procHullCache = {};
+      const drawSize = typeof ship.getHullDrawSize === 'function' ? ship.getHullDrawSize() : Math.round((ship.body.radius || 120) * 2.3);
+      if (this._procHullCache[cacheKey]) {
+        return { img: this._procHullCache[cacheKey], size: drawSize, key: cacheKey };
+      }
+
+      const px = 384;
+      const c = document.createElement('canvas');
+      c.width = px;
+      c.height = px;
+      const cctx = c.getContext && c.getContext('2d');
+      if (!cctx) return null;
+
+      cctx.save();
+      cctx.translate(px * 0.5, px * 0.5);
+      if (ship.def.shipClass === 'Destroyer') {
+        const halfUnscaled = 138;
+        const s = (px * 0.5) / halfUnscaled;
+        cctx.scale(s, s);
+        const mockShip = {
+          def: Object.assign({}, ship.def, { radius: 120 }),
+          body: { radius: 120, angle: 0 },
+          factionId: fid,
+          team: ship.team,
+          colors: ship.colors,
+          hitFlashTimer: 0,
+          recoilVisual: 0,
+          cloaked: false,
+          hasDetachedParts: false,
+          _skipThrusters: true,
+          _isBlueprint: true,
+          weapons: []
+        };
+        this._drawDestroyerHull(cctx, mockShip);
+      } else {
+        // Generic procedural fallback for orbital bases / satellites without PNG sprite
+        const r = px * 0.36;
+        cctx.fillStyle = '#253244';
+        cctx.strokeStyle = '#090d16';
+        cctx.lineWidth = 4;
+        cctx.beginPath();
+        cctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
+        cctx.fill();
+        cctx.stroke();
+        cctx.strokeStyle = (ship.colors && ship.colors.trim) || '#ff7043';
+        cctx.lineWidth = 3;
+        cctx.beginPath();
+        cctx.arc(0, 0, r * 0.7, 0, HB.Math.TWO_PI);
+        cctx.stroke();
+      }
+      cctx.restore();
+      this._procHullCache[cacheKey] = c;
+      return { img: c, size: drawSize, key: cacheKey };
+    }
+
+    /** Capture active ship sprite (or baked procedural hull) + true world draw size for chunky breakup & detached parts */
     getShipSpriteSnapshot(ship) {
-      if (!ship || !HB.Sprites || typeof HB.Sprites.getShipSprite !== 'function') return null;
-      const isCruiser = ship.def.shipClass === 'Cruiser';
-      const isFrig = isCruiser || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const targetDevPx = Math.max(
-        96,
-        (isCruiser ? 432 : isFrig ? 280 : 148) * (this._currentZoom || 1) * (this.dpr || 1)
-      );
-      return HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+      if (!ship || !ship.def) return null;
+      const drawSize =
+        typeof ship.getHullDrawSize === 'function'
+          ? ship.getHullDrawSize()
+          : (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) ||
+            Math.round(((ship.body && ship.body.radius) || 60) * 2.8);
+      if (HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
+        const targetDevPx = Math.max(96, drawSize * (this._currentZoom || 1) * (this.dpr || 1));
+        const snap = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+        if (snap && snap.img) {
+          return { img: snap.img, size: drawSize, key: snap.key };
+        }
+      }
+      return this._getProceduralHullSnapshot(ship);
+    }
+
+    /** Trace a normalized [-1..+1] polygon scaled by half-size */
+    _traceNormalizedPoly(ctx, poly, half) {
+      if (!poly || poly.length < 3) return;
+      ctx.moveTo(poly[0][0] * half, poly[0][1] * half);
+      for (let i = 1; i < poly.length; i++) {
+        ctx.lineTo(poly[i][0] * half, poly[i][1] * half);
+      }
+      ctx.closePath();
+    }
+
+    /** Apply evenodd clipping to cleanly cut out any detached side sections from a live or dying ship */
+    _applyDetachedPartsClip(ctx, layout, detachedMap, half) {
+      if (!layout || !layout.parts || !detachedMap) return false;
+      const keys = Object.keys(detachedMap);
+      let any = false;
+      for (let i = 0; i < keys.length; i++) {
+        if (detachedMap[keys[i]] && layout.parts[keys[i]]) {
+          any = true;
+          break;
+        }
+      }
+      if (!any) return false;
+
+      const B = (HB.HullParts && HB.HullParts.BOUND) || 1.08;
+      const ext = B * half * 1.15;
+      ctx.beginPath();
+      // Outer cover rect (clockwise)
+      ctx.rect(-ext, -ext, ext * 2, ext * 2);
+      // Cut out each disjoint detached part polygon via evenodd parity!
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (!detachedMap[k]) continue;
+        const pDef = layout.parts[k];
+        if (pDef && pDef.poly) {
+          this._traceNormalizedPoly(ctx, pDef.poly, half);
+        }
+      }
+      ctx.clip('evenodd');
+      return true;
+    }
+
+    /** Ensure reusable 256x256 offscreen scratch canvases exist for silhouette-masked chunks & cutaways */
+    _ensureChunkCanvases() {
+      if (this._chunkCanvas) return true;
+      if (typeof document === 'undefined') return false;
+      this._chunkCanvas = document.createElement('canvas');
+      this._chunkCanvas.width = 256;
+      this._chunkCanvas.height = 256;
+      this._chunkCtx = this._chunkCanvas.getContext('2d');
+      this._chunkSlabCanvas = document.createElement('canvas');
+      this._chunkSlabCanvas.width = 256;
+      this._chunkSlabCanvas.height = 256;
+      this._chunkSlabCtx = this._chunkSlabCanvas.getContext('2d');
+      return Boolean(this._chunkCtx && this._chunkSlabCtx);
+    }
+
+    /** Draw chunky armored cutaway wall, exposed bent girders/ribs & cooling molten fracture rim along a shear seam */
+    _drawChunkyFractureSeam(ctx, partDef, half, heatFrac, isLiveShip, skipRibs) {
+      if (!partDef || !partDef.seam || partDef.seam.length < 2) return;
+      const seam = partDef.seam;
+      const lwBase = HB.Math.clamp(half * 0.024, 1.8, 12.0);
+      const heat = HB.Math.clamp(heatFrac || 0, 0, 1);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 1. Protruding bent steel structural girders / bulkhead ribs poking out of the sheared hull wall
+      if (!skipRibs && partDef.ribs && partDef.ribs.length > 0) {
+        const dirSign = isLiveShip ? -1 : 1;
+        for (let i = 0; i < partDef.ribs.length; i++) {
+          const rb = partDef.ribs[i];
+          const x0 = rb.x * half;
+          const y0 = rb.y * half;
+          const ribLen = rb.len * half * (isLiveShip ? 0.8 : 0.95);
+          const ang = Math.atan2(rb.ny * dirSign, rb.nx * dirSign) + rb.bent;
+          const x1 = x0 + Math.cos(ang) * ribLen;
+          const y1 = y0 + Math.sin(ang) * ribLen;
+          const rw = Math.max(1.4, rb.thick * half);
+
+          ctx.strokeStyle = '#070a10';
+          ctx.lineWidth = rw + Math.max(1.4, lwBase * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+
+          ctx.strokeStyle = i % 2 === 0 ? '#7c8da6' : '#516075';
+          ctx.lineWidth = rw;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+      }
+
+      // 2. Dark recessed armored bulkhead thickness along the jagged shear edge
+      ctx.strokeStyle = '#070a10';
+      ctx.lineWidth = lwBase * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+      for (let i = 1; i < seam.length; i++) {
+        ctx.lineTo(seam[i][0] * half, seam[i][1] * half);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38485e';
+      ctx.lineWidth = lwBase * 1.25;
+      ctx.beginPath();
+      ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+      for (let i = 1; i < seam.length; i++) {
+        ctx.lineTo(seam[i][0] * half, seam[i][1] * half);
+      }
+      ctx.stroke();
+
+      // 3. Incandescent cooling molten orange-gold fracture glow along sheared plate edge
+      if (heat > 0.04) {
+        const flicker = 0.84 + 0.16 * Math.sin(performance.now() * 0.019 + (partDef.cx || 0) * 17);
+        ctx.strokeStyle = `rgba(255, 108, 36, ${(heat * 0.88 * flicker).toFixed(3)})`;
+        ctx.lineWidth = lwBase * (1.5 + heat * 0.75);
+        ctx.beginPath();
+        ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+        for (let i = 1; i < seam.length; i++) {
+          ctx.lineTo(seam[i][0] * half, seam[i][1] * half);
+        }
+        ctx.stroke();
+
+        if (heat > 0.22) {
+          ctx.strokeStyle = `rgba(255, 245, 200, ${((heat - 0.15) * 0.98 * flicker).toFixed(3)})`;
+          ctx.lineWidth = lwBase * 0.58;
+          ctx.beginPath();
+          ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+          for (let i = 1; i < seam.length; i++) {
+            ctx.lineTo(seam[i][0] * half, seam[i][1] * half);
+          }
+          ctx.stroke();
+        }
+
+        // Occasional live blue-white electrical conduit arc glint along open torn hull wall
+        if (isLiveShip && seam.length >= 3) {
+          const arcPulse = Math.sin(performance.now() * 0.023 + (partDef.seamMidX || 0) * 29);
+          if (arcPulse > 0.75) {
+            const idx = Math.floor(seam.length * 0.5);
+            const sx = seam[idx][0] * half;
+            const sy = seam[idx][1] * half;
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.95)';
+            ctx.lineWidth = Math.max(1.2, lwBase * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(sx - lwBase * 1.4, sy - lwBase * 0.9);
+            ctx.lineTo(sx, sy + lwBase * 0.4);
+            ctx.lineTo(sx + lwBase * 1.6, sy - lwBase * 0.6);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    /** Draw exposed chunky jagged cutaways on a living ship, pixel-masked cleanly to the ship's exact silhouette */
+    _drawLiveDetachedCutaways(ctx, ship, half, spriteImg) {
+      if (!ship || !ship.hasDetachedParts || !ship.detachedParts || ship._isBlueprint) return;
+      const layout = typeof ship.getHullPartLayout === 'function' ? ship.getHullPartLayout() : null;
+      if (!layout || !layout.parts) return;
+      const keys = Object.keys(ship.detachedParts);
+
+      let maskImg = spriteImg || null;
+      if (!maskImg && ship.def && ship.def.shipClass === 'Destroyer') {
+        const snap = this._getProceduralHullSnapshot(ship);
+        if (snap && snap.img) maskImg = snap.img;
+      }
+
+      if (maskImg && this._ensureChunkCanvases()) {
+        const px = 256;
+        const cHalf = px * 0.5;
+        const cctx = this._chunkCtx;
+        const sctx = this._chunkSlabCtx;
+
+        // 1. Build exact alpha mask of the living hull (using intact sprite so seam pixels along cut edge are preserved!)
+        cctx.save();
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.clearRect(0, 0, px, px);
+        cctx.drawImage(maskImg, 0, 0, px, px);
+        cctx.restore();
+
+        // 2. Render chunky fracture seams onto _chunkSlabCanvas, then mask strictly to ship silhouette via destination-in!
+        sctx.save();
+        sctx.setTransform(1, 0, 0, 1, 0, 0);
+        sctx.clearRect(0, 0, px, px);
+        sctx.translate(cHalf, cHalf);
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!ship.detachedParts[k]) continue;
+          const pDef = layout.parts[k];
+          if (!pDef) continue;
+          const heat = (ship.detachedPartGlow && ship.detachedPartGlow[k]) || 0.22;
+          // Dark localized scorch halo right next to the tear on the living hull
+          const sx = (pDef.seamMidX || 0) * cHalf;
+          const sy = (pDef.seamMidY || 0) * cHalf;
+          const sg = sctx.createRadialGradient(sx, sy, cHalf * 0.04, sx, sy, cHalf * 0.42);
+          sg.addColorStop(0, 'rgba(8, 10, 16, 0.72)');
+          sg.addColorStop(0.55, 'rgba(14, 16, 24, 0.35)');
+          sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          sctx.fillStyle = sg;
+          sctx.fillRect(-cHalf, -cHalf, px, px);
+          this._drawChunkyFractureSeam(sctx, pDef, cHalf, heat, true, false);
+        }
+        sctx.setTransform(1, 0, 0, 1, 0, 0);
+        sctx.globalCompositeOperation = 'destination-in';
+        sctx.drawImage(this._chunkCanvas, 0, 0, px, px);
+        sctx.restore();
+
+        ctx.drawImage(this._chunkSlabCanvas, 0, 0, px, px, -half, -half, half * 2, half * 2);
+        return;
+      }
+
+      // Fallback when no mask image is available
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (!ship.detachedParts[k]) continue;
+        const pDef = layout.parts[k];
+        if (!pDef) continue;
+        const heat = (ship.detachedPartGlow && ship.detachedPartGlow[k]) || 0.22;
+        this._drawChunkyFractureSeam(ctx, pDef, half, heat, true, true);
+      }
+    }
+
+    /** Draw one tumbling chunky broken hull piece with 3D extruded armored slab, silhouette-masked molten seam & bolted turrets */
+    _drawChunkyHulkPiece(ctx, h) {
+      const frac = HB.Math.clamp(h.life / Math.max(0.1, h.maxLife), 0, 1);
+      const alpha = frac < 0.25 ? frac / 0.25 : 1.0;
+      const half = (h.spriteSize || 120) * 0.5;
+      const heatFrac = h.maxHeatLife > 0 ? HB.Math.clamp((h.heatLife || 0) / h.maxHeatLife, 0, 1) : frac;
+      const partDef = h.partDef || null;
+
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(h.angle);
+      ctx.translate(-(h.pivotLX || 0), -(h.pivotLY || 0));
+      ctx.globalAlpha = alpha * 0.96;
+
+      const slabOff = HB.Math.clamp(half * 0.046, 2.8, 16.0);
+
+      if (h.spriteImg && partDef && partDef.poly && this._ensureChunkCanvases()) {
+        const px = Math.min(256, Math.max(96, Math.ceil(h.spriteSize * (this._currentZoom || 1) * 1.15)));
+        const cctx = this._chunkCtx;
+        const sctx = this._chunkSlabCtx;
+        const cHalf = px * 0.5;
+
+        // 1. Render exact clipped ship-part silhouette onto scratch canvas + edge-focused charring + masked molten seam!
+        cctx.save();
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.clearRect(0, 0, px, px);
+        cctx.translate(cHalf, cHalf);
+        cctx.beginPath();
+        this._traceNormalizedPoly(cctx, partDef.poly, cHalf);
+        cctx.clip();
+        cctx.imageSmoothingEnabled = true;
+        cctx.imageSmoothingQuality = 'high';
+        cctx.drawImage(h.spriteImg, -cHalf, -cHalf, px, px);
+
+        // Directional battle-scorch gradient centered at fracture seam (keeps outer faction paint bright & readable!)
+        cctx.globalCompositeOperation = 'source-atop';
+        const sx = (partDef.seamMidX || 0) * cHalf;
+        const sy = (partDef.seamMidY || 0) * cHalf;
+        const sg = cctx.createRadialGradient(sx, sy, cHalf * 0.05, sx, sy, cHalf * 0.95);
+        sg.addColorStop(0, 'rgba(8, 10, 16, 0.62)');
+        sg.addColorStop(0.45, 'rgba(14, 18, 26, 0.28)');
+        sg.addColorStop(1, 'rgba(10, 14, 22, 0.08)');
+        cctx.fillStyle = sg;
+        cctx.fillRect(-cHalf, -cHalf, px, px);
+
+        // Draw chunky bulkhead bevel + incandescent molten fracture rim strictly masked to the chunk's opaque pixels!
+        this._drawChunkyFractureSeam(cctx, partDef, cHalf, heatFrac, false, true);
+        cctx.restore();
+
+        // 2. Build solid steel-gunmetal extruded 3D under-slab from exact chunk alpha silhouette
+        sctx.save();
+        sctx.setTransform(1, 0, 0, 1, 0, 0);
+        sctx.clearRect(0, 0, px, px);
+        sctx.globalCompositeOperation = 'source-over';
+        sctx.drawImage(this._chunkCanvas, 0, 0, px, px, 0, 0, px, px);
+        sctx.globalCompositeOperation = 'source-atop';
+        sctx.fillStyle = '#33445a';
+        sctx.fillRect(0, 0, px, px);
+        sctx.restore();
+
+        // 3. Draw thick beveled 3D armored steel side-wall offset along structural depth vector
+        const depthX = -(partDef.pushX || 0) * slabOff * 0.45 + slabOff * 0.6;
+        const depthY = -(partDef.pushY || 0) * slabOff * 0.45 + slabOff * 0.78;
+        ctx.drawImage(this._chunkSlabCanvas, 0, 0, px, px, -half + depthX, -half + depthY, h.spriteSize, h.spriteSize);
+        if (half >= 95) {
+          ctx.drawImage(
+            this._chunkSlabCanvas,
+            0,
+            0,
+            px,
+            px,
+            -half + depthX * 0.52,
+            -half + depthY * 0.52,
+            h.spriteSize,
+            h.spriteSize
+          );
+        }
+
+        // 4. Draw crisp painted, edge-scorched, molten-rimmed top hull chunk
+        ctx.drawImage(this._chunkCanvas, 0, 0, px, px, -half, -half, h.spriteSize, h.spriteSize);
+      } else if (partDef && partDef.poly) {
+        ctx.save();
+        ctx.fillStyle = '#2d3b4e';
+        ctx.beginPath();
+        this._traceNormalizedPoly(ctx, partDef.poly, half * 0.74);
+        ctx.fill();
+        ctx.translate(-slabOff * 0.4, -slabOff * 0.4);
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#070a10';
+        ctx.lineWidth = Math.max(2, half * 0.025);
+        ctx.beginPath();
+        this._traceNormalizedPoly(ctx, partDef.poly, half * 0.72);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. Render charred wrecked turrets still bolted onto this tumbling hull chunk!
+      if (h.mounts && h.mounts.length > 0) {
+        ctx.save();
+        for (let mi = 0; mi < h.mounts.length; mi++) {
+          const mt = h.mounts[mi];
+          const sz = mt.mount && mt.mount.size === 'large' ? 17 : mt.mount && mt.mount.size === 'medium' ? 11 : 6.5;
+          ctx.save();
+          ctx.translate(mt.x, mt.y);
+          ctx.rotate(mt.localAimAngle || 0);
+          ctx.fillStyle = '#1b2433';
+          ctx.strokeStyle = '#070a10';
+          ctx.lineWidth = Math.max(1.5, sz * 0.18);
+          ctx.beginPath();
+          ctx.arc(0, 0, sz, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(sz * 0.2, -sz * 0.28, sz * 1.45, sz * 0.56);
+          ctx.strokeRect(sz * 0.2, -sz * 0.28, sz * 1.45, sz * 0.56);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     /** Crisp 2-frame LoL/Hades white-gold exact-alpha silhouette hit-flash (reuses 1 offscreen scratch canvas) */
@@ -203,6 +622,10 @@
             ? 'rgba(255, 148, 110, 0)'
             : 'rgba(120, 210, 255, 0)';
         for (let s = 0; s < 2; s++) {
+          // Suppress contrail ribbon on a Bomber wing that was sheared off!
+          if (ship.detachedParts && ((s === 0 && ship.detachedParts.left) || (s === 1 && ship.detachedParts.right))) {
+            continue;
+          }
           const pts = ship.wingTrails[s];
           if (!pts || pts.length < 2) continue;
           const newest = pts[pts.length - 1];
@@ -214,95 +637,31 @@
       }
     }
 
-    /** Draw multi-stage critical death cascades & spinning split capital hulks */
+    /** Draw multi-stage critical death cascades & spinning chunky broken ship parts */
     _drawDeathCascadesAndHulks(ctx, effects) {
       if (!effects) return;
-      // 1. Drifting split charred hull halves
+      // 1. Drifting chunky broken hull sections (mid-combat detached parts + destroyed ship pieces)
       if (effects.hulks && effects.hulks.length > 0) {
         for (let i = 0; i < effects.hulks.length; i++) {
-          const h = effects.hulks[i];
-          const frac = HB.Math.clamp(h.life / h.maxLife, 0, 1);
-          const alpha = frac < 0.35 ? frac / 0.35 : 1.0;
-          const half = h.spriteSize * 0.5;
-          ctx.save();
-          ctx.translate(h.x, h.y);
-          ctx.rotate(h.angle);
-          ctx.globalAlpha = alpha * 0.88;
-
-          // Clip hull into clean jagged structural split half (fore / aft / port)
-          ctx.beginPath();
-          if (h.half === 'fore') {
-            ctx.moveTo(-4, -half);
-            ctx.lineTo(half, -half);
-            ctx.lineTo(half, half);
-            ctx.lineTo(-10, half);
-            ctx.lineTo(4, half * 0.25);
-            ctx.lineTo(-8, -half * 0.2);
-          } else if (h.half === 'aft') {
-            ctx.moveTo(-half, -half);
-            ctx.lineTo(-4, -half);
-            ctx.lineTo(-8, -half * 0.2);
-            ctx.lineTo(4, half * 0.25);
-            ctx.lineTo(-10, half);
-            ctx.lineTo(-half, half);
-          } else {
-            ctx.moveTo(-half * 0.6, -half);
-            ctx.lineTo(half * 0.5, -half);
-            ctx.lineTo(half * 0.3, -2);
-            ctx.lineTo(-half * 0.45, 4);
-          }
-          ctx.closePath();
-          ctx.clip();
-
-          if (h.spriteImg) {
-            ctx.drawImage(h.spriteImg, -half, -half, h.spriteSize, h.spriteSize);
-            // Charred burnt darkening wash
-            ctx.globalCompositeOperation = 'source-atop';
-            ctx.fillStyle = 'rgba(10, 14, 22, 0.58)';
-            ctx.fillRect(-half, -half, h.spriteSize, h.spriteSize);
-          } else {
-            ctx.fillStyle = '#242c3b';
-            ctx.fillRect(-half * 0.7, -half * 0.35, h.spriteSize * 0.7, h.spriteSize * 0.35);
-          }
-          ctx.restore();
-
-          // Glowing molten orange fracture seam along split edge while still hot
-          if (frac > 0.3) {
-            ctx.save();
-            ctx.translate(h.x, h.y);
-            ctx.rotate(h.angle);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.strokeStyle = `rgba(255, 138, 60, ${((frac - 0.3) * 0.95).toFixed(3)})`;
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            if (h.half === 'port') {
-              ctx.moveTo(-half * 0.45, 4);
-              ctx.lineTo(half * 0.3, -2);
-            } else {
-              ctx.moveTo(-4, -half * 0.52);
-              ctx.lineTo(-8, -half * 0.2);
-              ctx.lineTo(4, half * 0.25);
-              ctx.lineTo(-10, half * 0.52);
-            }
-            ctx.stroke();
-            ctx.restore();
-          }
+          this._drawChunkyHulkPiece(ctx, effects.hulks[i]);
         }
       }
 
-      // 2. Active capital death-throes cascades (listing dark hull with cracking reactor glow & blast flashes)
+      // 2. Active capital death-throes cascades (listing dark hull with already-missing sides clipped out & glowing fracture lines)
       if (effects.deathCascades && effects.deathCascades.length > 0) {
         for (let i = 0; i < effects.deathCascades.length; i++) {
           const c = effects.deathCascades[i];
           const prog = HB.Math.clamp(c.elapsed / c.duration, 0, 1);
           const half = c.spriteSize * 0.5;
-          const jitter = (1 + prog * 2.5) * (c.flashTimer > 0 ? 1.8 : 0.6);
+          const jitter = (1.2 + prog * 3.2) * (c.flashTimer > 0 ? 1.8 : 0.65) * HB.Math.clamp(half / 180, 0.7, 2.2);
           const jx = (Math.random() * 2 - 1) * jitter;
           const jy = (Math.random() * 2 - 1) * jitter;
           ctx.save();
           ctx.translate(c.x + jx, c.y + jy);
           ctx.rotate(c.angle);
 
+          ctx.save();
+          this._applyDetachedPartsClip(ctx, c.layout, c.detachedParts, half);
           if (c.spriteImg) {
             ctx.drawImage(c.spriteImg, -half, -half, c.spriteSize, c.spriteSize);
             if (c.flashTimer > 0) {
@@ -316,10 +675,39 @@
               );
             }
           }
+          ctx.restore();
+
+          // Draw glowing molten cutaway seams along any flanks already sheared off before/during the cascade
+          if (c.layout && c.layout.parts && c.detachedParts) {
+            const dkList = Object.keys(c.detachedParts);
+            for (let di = 0; di < dkList.length; di++) {
+              const dk = dkList[di];
+              if (c.detachedParts[dk] && c.layout.parts[dk]) {
+                this._drawChunkyFractureSeam(ctx, c.layout.parts[dk], half, 0.88, true);
+              }
+            }
+          }
+
+          // Glowing fault-line stress cracks spreading along the impending core split seam as detonation nears!
+          if (prog > 0.35 && c.layout && c.layout.parts && c.layout.parts.core_fore && c.layout.parts.core_fore.seam) {
+            const crackAlpha = HB.Math.clamp((prog - 0.35) / 0.65, 0, 1);
+            const seam = c.layout.parts.core_fore.seam;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = `rgba(255, 180, 72, ${(crackAlpha * 0.92).toFixed(3)})`;
+            ctx.lineWidth = HB.Math.clamp(half * 0.022, 2.2, 11) * (0.6 + crackAlpha * 0.9);
+            ctx.beginPath();
+            ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+            for (let si = 1; si < seam.length; si++) {
+              ctx.lineTo(seam[si][0] * half, seam[si][1] * half);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
 
           // Rising molten reactor breach glow building toward final core detonation
           ctx.globalCompositeOperation = 'lighter';
-          const coreR = c.radius * (0.28 + prog * 0.65);
+          const coreR = c.radius * (0.28 + prog * 0.68);
           const g = ctx.createRadialGradient(0, 0, 2, 0, 0, coreR);
           g.addColorStop(0, `rgba(255, 250, 224, ${(0.35 + prog * 0.62).toFixed(3)})`);
           g.addColorStop(0.45, `rgba(255, 140, 56, ${(0.28 + prog * 0.45).toFixed(3)})`);
@@ -2459,8 +2847,21 @@
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           const half = ovaSpr.size * 0.5;
+          const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+          if (hasCut) {
+            ctx.save();
+            this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+          }
           ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
           this._drawThermalGlow(ctx, ship, 14 * scale, -14 * scale, 6 * scale);
+          if (ship.hitFlashTimer > 0) {
+            const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+            this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.88, '#fffaf0');
+          }
+          if (hasCut) {
+            ctx.restore();
+            this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
+          }
 
           // Live weapon mount overlays on Strike Bombers (nose gun, strike bay, aft tail turret) and Fighters (wing pylons)
           if ((ship.def.shipClass === 'Bomber' || ship.def.shipClass === 'Fighter') && Array.isArray(ship.weapons)) {
@@ -2470,11 +2871,6 @@
                 this._drawOVATurret(ctx, sl, ship, ship.hitFlashTimer > 0, false);
               }
             }
-          }
-
-          if (ship.hitFlashTimer > 0) {
-            const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-            this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, ovaSpr.size, flashAlpha * 0.88, '#fffaf0');
           }
           ctx.restore();
 
@@ -3847,6 +4243,7 @@
 
     /** Draw a faction-matched 1984 OVA hand-inked cel turret or fixed bow hardpoint */
     _drawOVATurret(ctx, sl, ship, isFlashing, isBaseStyle) {
+      if (!sl || sl.sheared) return;
       const m = sl.mount;
       if (!m) return;
       const pal = this._getOVATurretPalette(ship);
@@ -5128,11 +5525,20 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const half = 82;
+        const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        if (hasCut) {
+          ctx.save();
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+        }
         ctx.drawImage(ovaSpr.img, -half, -half, 164, 164);
         this._drawThermalGlow(ctx, ship, 32, -44, 15);
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
           this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 164, flashAlpha * 0.84, '#fffaf0');
+        }
+        if (hasCut) {
+          ctx.restore();
+          this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
         }
         ctx.restore();
       } else {
@@ -5380,11 +5786,20 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const half = 156;
+        const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        if (hasCut) {
+          ctx.save();
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+        }
         ctx.drawImage(ovaSpr.img, -half, -half, 312, 312);
         this._drawThermalGlow(ctx, ship, 56, -88, 30);
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
           this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 312, flashAlpha * 0.80, '#fffaf0');
+        }
+        if (hasCut) {
+          ctx.restore();
+          this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
         }
         ctx.restore();
       } else {
@@ -5625,9 +6040,14 @@
           { x: -116, y: 22 }
         ];
         const flicker = 0.88 + 0.12 * Math.sin(performance.now() * 0.024 + (ship.animPhase || 0));
-        const flameLen = (ship.boosting ? 72 : 34) * HB.Math.clamp(thrustV, 0.25, 1.55) * flicker;
+        const baseFlameLen = (ship.boosting ? 72 : 34) * HB.Math.clamp(thrustV, 0.25, 1.55) * flicker;
         for (let i = 0; i < nozzles.length; i++) {
           const n = nozzles[i];
+          const sideRearKey = i === 0 ? 'rear_port' : 'rear_stbd';
+          const nozzleGone = Boolean(
+            ship.detachedParts && (ship.detachedParts.rear || ship.detachedParts[sideRearKey])
+          );
+          const flameLen = baseFlameLen * (nozzleGone ? 0.24 : 1.0);
           const g = ctx.createLinearGradient(n.x, n.y, n.x - flameLen, n.y);
           g.addColorStop(0, '#ffffff');
           g.addColorStop(0.28, ship.boosting ? '#fde68a' : pal.glow);
@@ -5643,6 +6063,11 @@
       }
 
       // 2. Main Predatory Twin-Prow Hull Silhouette (split bow fangs + swept hunting wings)
+      const ddHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+      if (ddHasCut) {
+        ctx.save();
+        this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, 138);
+      }
       ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
       ctx.strokeStyle = '#090e18';
       ctx.lineWidth = 3.2;
@@ -5782,6 +6207,11 @@
         ctx.fillRect(-16, -6, 10, 12);
       }
 
+      if (ddHasCut) {
+        ctx.restore();
+        this._drawLiveDetachedCutaways(ctx, ship, 138);
+      }
+
       // 4. Live Rotating OVA Turrets (9 mounts)
       for (let i = 0; i < ship.weapons.length; i++) {
         this._drawOVATurret(ctx, ship.weapons[i], ship, isFlashing, false);
@@ -5897,6 +6327,11 @@
           retroLen: 88 * sc
         });
 
+        const crHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        if (crHasCut) {
+          ctx.save();
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, halfDraw);
+        }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(ovaSpr.img, -halfDraw, -halfDraw, baseDrawSize, baseDrawSize);
@@ -6074,6 +6509,10 @@
         if (isFlashing) {
           const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
           this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, halfDraw, baseDrawSize, flashAlpha * 0.80, '#fffaf0');
+        }
+        if (crHasCut) {
+          ctx.restore();
+          this._drawLiveDetachedCutaways(ctx, ship, halfDraw, ovaSpr.img);
         }
       } else {
         // Faction-authentic 1984 OVA cel-shaded steel palettes (procedural fallback)
@@ -6395,6 +6834,11 @@
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const half = 54;
+        const frHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        if (frHasCut) {
+          ctx.save();
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+        }
         ctx.drawImage(ovaSpr.img, -half, -half, 108, 108);
         if (isFlashing) {
           this._drawAnamorphicFlare(ctx, 0, 0, 32, '#fff7ed', Math.min(0.8, ship.hitFlashTimer * 5.5));
@@ -6404,6 +6848,10 @@
           ctx.arc(22, -24, 2.3, 0, HB.Math.TWO_PI);
           ctx.arc(22, 24, 2.3, 0, HB.Math.TWO_PI);
           ctx.fill();
+        }
+        if (frHasCut) {
+          ctx.restore();
+          this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
         }
         ctx.restore();
         for (let i = 0; i < ship.weapons.length; i++) {

@@ -1304,6 +1304,67 @@
       noise.stop(now + 0.92);
     }
 
+    /** Chunky metallic structural shear + pressurized hull blowout when a ship section tears off */
+    playHullShear(scale, worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      const spatial = this._computeSpatial(worldX, worldY, camera);
+      this.notifyMusicCombat(0.32 * (0.4 + 0.6 * spatial.gain), true);
+      const pitch = this._scalePitch(scale);
+      const out = this._createOutNode(spatial.pan, 0.50 * spatial.gain);
+
+      // 1. Heavy structural snap sub-punch
+      const punch = this.ctx.createOscillator();
+      const punchG = this.ctx.createGain();
+      punch.type = 'triangle';
+      punch.frequency.setValueAtTime(145 * pitch, now);
+      punch.frequency.exponentialRampToValueAtTime(34 * pitch, now + 0.34);
+      punchG.gain.setValueAtTime(0.9, now);
+      punchG.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      punch.connect(punchG);
+      punchG.connect(out);
+      punch.start(now);
+      punch.stop(now + 0.4);
+
+      // 2. Metallic steel-girder shear groan (resonant detuned saw pair)
+      const metalFreqs = [340 * pitch, 485 * pitch];
+      for (let i = 0; i < metalFreqs.length; i++) {
+        const osc = this.ctx.createOscillator();
+        const bp = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(metalFreqs[i], now);
+        osc.frequency.exponentialRampToValueAtTime(metalFreqs[i] * 0.42, now + 0.28);
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(920 * pitch, now);
+        bp.Q.setValueAtTime(3.2, now);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(bp);
+        bp.connect(g);
+        g.connect(out);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      }
+
+      // 3. Sharp tearing debris burst
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1650 * pitch, now);
+      filter.frequency.exponentialRampToValueAtTime(340 * pitch, now + 0.42);
+      filter.Q.setValueAtTime(1.1, now);
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.75, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(out);
+      noise.start(now);
+      noise.stop(now + 0.48);
+    }
+
     /** Crisp low-volume relay click on weapon swap */
     playWeaponSwitch() {
       if (!this._canPlay()) return;

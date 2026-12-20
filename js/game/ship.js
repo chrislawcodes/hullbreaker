@@ -113,6 +113,15 @@
       this.engineSmokeTimer = 0;
       this.sparkParticleTimer = 0;
 
+      // Chunky modular hull part tracking (mid-combat side shear on Warships/Freighters/Bombers; Fighters break up directly on death)
+      this.hullBreakSeed = Math.floor(Math.random() * 99991) + 1;
+      this.detachedParts = {};
+      this.detachedPartGlow = {};
+      this.partSideDamage = { front: 0, left: 0, right: 0, rear: 0 };
+      this.hasDetachedParts = false;
+      this._detachedVentTimer = 0;
+      this._hullPartLayout = null;
+
       // Optional "Run Hot" Reactor State (legacy compatibility)
       this.reactorHot = this.def.reactorHot || { enabled: false };
       this.runningHot = false;
@@ -1325,6 +1334,18 @@
           }
           if (effects && hitRes && this.alive) {
             effects.spawnRing(bx, by, 3, 13, b.color || '#ff8c3a', 0.18, 1.4);
+            if (hitRes.partDetached && typeof effects.spawnDetachedHullPart === 'function') {
+              const snap =
+                HB.instance && HB.instance.renderer && typeof HB.instance.renderer.getShipSpriteSnapshot === 'function'
+                  ? HB.instance.renderer.getShipSpriteSnapshot(this)
+                  : null;
+              effects.spawnDetachedHullPart(this, hitRes.partDetached, snap, bx, by);
+              const lbl =
+                HB.HullParts && typeof HB.HullParts.getDetachCallout === 'function'
+                  ? HB.HullParts.getDetachCallout(this.def.id, this.def.shipClass, hitRes.partDetached)
+                  : `${String(hitRes.partDetached).toUpperCase()} SHEARED!`;
+              effects.spawnCallout(bx, by - 22, lbl, '#ffb84d', 1.14);
+            }
           }
           if (!this.alive) return;
         }
@@ -1427,10 +1448,10 @@
       const rebootDur = Math.max(5.0, da.rebootDuration || 22.5);
       const passiveRate = dt / rebootDur;
 
-      // Purely passive reboot for offline mounts (requires breached side out of fire; taking a hit sets back progress by 25%)
+      // Purely passive reboot for offline mounts (requires breached side out of fire; sheared-off parts cannot reboot)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
-        if (!sl.offline) continue;
+        if (!sl.offline || sl.sheared) continue;
         const arcKey = sl.armorArc || 'front';
         if ((a.hitTimers[arcKey] || 0) >= rebootDelay) {
           sl.rebootProgress = Math.min(1, (sl.rebootProgress || 0) + passiveRate);
@@ -1471,6 +1492,114 @@
       } else {
         this.engineRebootProgress = 0;
       }
+    }
+
+    /** Cached normalized disjoint hull-part fracture layout for this ship */
+    getHullPartLayout() {
+      if (this._hullPartLayout) return this._hullPartLayout;
+      if (!HB.HullParts || typeof HB.HullParts.getShipLayout !== 'function') return null;
+      this._hullPartLayout = HB.HullParts.getShipLayout(
+        this.def.id,
+        this.def.shipClass,
+        this.hullBreakSeed || 1
+      );
+      return this._hullPartLayout;
+    }
+
+    /** Exact world-space square draw size matching the renderer's hull sprite/canvas */
+    getHullDrawSize() {
+      if (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[this.def.id]) {
+        return HB.Sprites.HULL_DRAW_SIZE[this.def.id];
+      }
+      if (this.def.shipClass === 'Destroyer') {
+        const r = (this.def && this.def.radius) || (this.body && this.body.radius) || 320;
+        return Math.round(r * 2.3);
+      }
+      return Math.round(((this.body && this.body.radius) || 60) * 2.8);
+    }
+
+    /** Structural exposed-damage threshold before a battered ship side shears off mid-combat */
+    getPartShearThreshold(arcKey) {
+      if (this.isOrbitalBase || this.def.shipClass === 'Fighter') return Infinity;
+      if (this.def.shipClass === 'Bomber') {
+        if (arcKey !== 'left' && arcKey !== 'right') return Infinity;
+        return Math.round(this.maxHull * 0.34);
+      }
+      if (!this.hasDirectionalArmor) return Infinity;
+      const da = this.def.directionalArmor || {};
+      const mThresh = da.mountDisableThreshold || 95;
+      const eThresh = da.engineDisableThreshold || 85;
+      if (arcKey === 'front') {
+        return Math.round(Math.max(55, mThresh * 1.1));
+      }
+      if (arcKey === 'rear') {
+        return Math.round(Math.max(45, eThresh * 1.1));
+      }
+      return Math.round(Math.max(48, mThresh * 1.0));
+    }
+
+    /** True if every weapon mount physically seated inside this hull section is already knocked offline */
+    _areSeatedMountsDisabled(arcKey) {
+      const layout = this.getHullPartLayout();
+      const partDef = layout && layout.parts ? layout.parts[arcKey] : null;
+      if (!partDef || !partDef.poly || !HB.HullParts || !Array.isArray(this.weapons)) return true;
+      const half = this.getHullDrawSize() * 0.5;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (!sl || !sl.mount || sl.offline || sl.sheared) continue;
+        if (HB.HullParts.pointInPoly((sl.mount.x || 0) / half, (sl.mount.y || 0) / half, partDef.poly)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /** True if any hull sub-part belonging to the given cardinal arc has been sheared off */
+    isArcDetached(arcKey) {
+      if (!this.hasDetachedParts || !this.detachedParts) return false;
+      if (this.detachedParts[arcKey]) return true;
+      const layout = this.getHullPartLayout();
+      const list = layout && layout.arcParts && layout.arcParts[arcKey];
+      if (Array.isArray(list)) {
+        for (let i = 0; i < list.length; i++) {
+          if (this.detachedParts[list[i]]) return true;
+        }
+      }
+      return false;
+    }
+
+    /** Physically shear a battered side/sub-section off this ship (updates detachedParts & marks seated offline mounts sheared) */
+    _detachHullPart(partKey) {
+      if (!partKey || !this.detachedParts || this.detachedParts[partKey]) return false;
+      this.detachedParts[partKey] = true;
+      this.detachedPartGlow[partKey] = 1.0;
+      this.hasDetachedParts = true;
+
+      // Mark any weapon mount physically seated inside the detached section as sheared off
+      const layout = this.getHullPartLayout();
+      const partDef = layout && layout.parts ? layout.parts[partKey] : null;
+      const half = this.getHullDrawSize() * 0.5;
+      if (partDef && partDef.poly && HB.HullParts && Array.isArray(this.weapons)) {
+        for (let i = 0; i < this.weapons.length; i++) {
+          const sl = this.weapons[i];
+          if (!sl || !sl.mount || sl.sheared) continue;
+          if (HB.HullParts.pointInPoly((sl.mount.x || 0) / half, (sl.mount.y || 0) / half, partDef.poly)) {
+            sl.sheared = true;
+            sl.offline = true;
+            sl.rebootProgress = 0;
+            sl.arcResetFlash = 1.0;
+            this._clearSlotChannels(sl);
+          }
+        }
+      }
+
+      // Subtle tactile recoil shudder when a wing/sponson rips loose
+      if (this.body && typeof this.body.applyAngularImpulse === 'function') {
+        const partArc = (partDef && partDef.arc) || partKey;
+        const kickSign = partArc === 'left' ? 1 : partArc === 'right' ? -1 : Math.random() < 0.5 ? -1 : 1;
+        this.body.applyAngularImpulse(kickSign * Math.min(0.10, (this.def.maxTurnRate || 0.6) * 0.14));
+      }
+      return true;
     }
 
     /** Helper: get Live Armor Rating (AR) on a given arc (scales linearly down to 0 as armor plate thins) */
@@ -1517,6 +1646,7 @@
       let innerHullDmg = 0;
       let mountDisabled = null;
       let engineDamagedNow = false;
+      let partDetached = null;
       let penRatio = 1.0;
       let glanced = false;
       let liveAR = 0;
@@ -1574,7 +1704,7 @@
         if (!skipRepairReset) {
           for (let i = 0; i < this.weapons.length; i++) {
             const sl = this.weapons[i];
-            if (sl.offline && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
+            if (sl.offline && !sl.sheared && sl.armorArc === arcKey && (sl.rebootProgress || 0) > 0) {
               sl.rebootProgress = Math.max(0, sl.rebootProgress - 0.25);
               sl.arcResetFlash = 0.7;
             }
@@ -1589,7 +1719,7 @@
         const mountThresh = Math.max(35, da.mountDisableThreshold || 95);
         for (let i = 0; i < this.weapons.length; i++) {
           const sl = this.weapons[i];
-          if (sl.offline || sl.armorArc !== arcKey) continue;
+          if (sl.offline || sl.sheared || sl.armorArc !== arcKey) continue;
           sl.mountDamage = (sl.mountDamage || 0) + subsystemHitDmg;
           if (sl.mountDamage >= mountThresh) {
             sl.offline = true;
@@ -1613,6 +1743,67 @@
         }
       }
 
+      // Accumulate exposed structural damage on this side; progressively shear sub-parts once seated mounts are offline!
+      if (innerHullDmg > 0 && this.partSideDamage && this.detachedParts && this.hull > 0) {
+        const layout = this.getHullPartLayout();
+        const arcList =
+          layout && layout.arcParts && Array.isArray(layout.arcParts[arcKey]) && layout.arcParts[arcKey].length > 0
+            ? layout.arcParts[arcKey]
+            : [arcKey];
+        let detachedCount = 0;
+        const remaining = [];
+        for (let ai = 0; ai < arcList.length; ai++) {
+          const pk = arcList[ai];
+          if (this.detachedParts[pk]) {
+            detachedCount++;
+          } else {
+            remaining.push(pk);
+          }
+        }
+        if (remaining.length > 0) {
+          this.partSideDamage[arcKey] = (this.partSideDamage[arcKey] || 0) + innerHullDmg;
+          const baseThresh = this.getPartShearThreshold(arcKey);
+          const stepThresh = Math.round(baseThresh * (1 + detachedCount * 0.85));
+          if (this.partSideDamage[arcKey] >= stepThresh) {
+            // Convert hit position into ship-local normalized coordinates so hits rip off the struck sub-section first
+            let hasHitLoc = false;
+            let locNX = 0;
+            let locNY = 0;
+            if (typeof hitX === 'number' && typeof hitY === 'number' && isFinite(hitX) && isFinite(hitY) && this.body) {
+              const half = Math.max(1, this.getHullDrawSize() * 0.5);
+              const dx = hitX - this.body.x;
+              const dy = hitY - this.body.y;
+              const cosA = Math.cos(-this.body.angle);
+              const sinA = Math.sin(-this.body.angle);
+              locNX = (dx * cosA - dy * sinA) / half;
+              locNY = (dx * sinA + dy * cosA) / half;
+              hasHitLoc = true;
+            }
+            let chosenKey = null;
+            let bestDistSq = Infinity;
+            for (let ri = 0; ri < remaining.length; ri++) {
+              const pk = remaining[ri];
+              if (!this._areSeatedMountsDisabled(pk)) continue;
+              if (!hasHitLoc || !layout || !layout.parts || !layout.parts[pk]) {
+                chosenKey = pk;
+                break;
+              }
+              const pd = layout.parts[pk];
+              const ddx = locNX - (pd.cx || 0);
+              const ddy = locNY - (pd.cy || 0);
+              const d2 = ddx * ddx + ddy * ddy;
+              if (d2 < bestDistSq) {
+                bestDistSq = d2;
+                chosenKey = pk;
+              }
+            }
+            if (chosenKey && this._detachHullPart(chosenKey)) {
+              partDetached = chosenKey;
+            }
+          }
+        }
+      }
+
       return {
         armorArc: arcKey,
         armorAbsorbed,
@@ -1620,6 +1811,7 @@
         innerHullDmg,
         mountDisabled,
         engineDamagedNow,
+        partDetached,
         penRatio,
         glanced,
         liveAR
@@ -1829,6 +2021,7 @@
               armorStripped: dirInfo ? dirInfo.armorStripped : false,
               mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
               engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
+              partDetached: dirInfo ? dirInfo.partDetached : null,
               penRatio: dirInfo ? dirInfo.penRatio : 1,
               glanced: dirInfo ? dirInfo.glanced : false,
               liveAR: dirInfo ? dirInfo.liveAR : 0,
@@ -1963,6 +2156,7 @@
       const shieldDownHit = Boolean(this.hasQuadShields && this.shields);
 
       let dirInfo = null;
+      let bomberPartDetached = null;
       if (this.hasDirectionalArmor && this.armor) {
         dirInfo = this._applyDirectionalHullDamage(
           finalDamage,
@@ -1979,6 +2173,30 @@
             ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - finalDamage);
+
+        // Heavy armored Bombers can lose a battered swept wing mid-flight; Fighters break up directly on death
+        if (
+          this.def.shipClass === 'Bomber' &&
+          this.hull > 0 &&
+          finalDamage > 0 &&
+          this.partSideDamage &&
+          this.detachedParts
+        ) {
+          const hitAng = Math.atan2(effHitY - this.body.y, effHitX - this.body.x);
+          const rel = HB.Math.angleDelta(this.body.angle, hitAng);
+          const flank = rel < 0 ? 'left' : 'right';
+          if (!this.detachedParts[flank]) {
+            this.partSideDamage[flank] = (this.partSideDamage[flank] || 0) + finalDamage;
+            if (
+              this.hull <= this.maxHull * 0.58 &&
+              this.partSideDamage[flank] >= this.getPartShearThreshold(flank)
+            ) {
+              if (this._detachHullPart(flank)) {
+                bomberPartDetached = flank;
+              }
+            }
+          }
+        }
       }
 
       if ((dirInfo ? dirInfo.innerHullDmg : finalDamage) > 0) {
@@ -2020,6 +2238,7 @@
         armorStripped: dirInfo ? dirInfo.armorStripped : false,
         mountDisabled: dirInfo ? dirInfo.mountDisabled : null,
         engineDamaged: dirInfo ? dirInfo.engineDamagedNow : false,
+        partDetached: (dirInfo && dirInfo.partDetached) || bomberPartDetached || null,
         penRatio: dirInfo ? dirInfo.penRatio : 1,
         glanced: dirInfo ? dirInfo.glanced : false,
         liveAR: dirInfo ? dirInfo.liveAR : 0,
@@ -4262,6 +4481,71 @@
               color: this.repairActiveTimer > 0 ? '#38bdf8' : '#334155',
               alpha: 0.62
             });
+          }
+        }
+      }
+
+      // Live exposed jagged hull-tear cooling ember glow + venting smoke & electrical conduit sparks
+      if (this.hasDetachedParts && this.detachedParts) {
+        const dKeys = Object.keys(this.detachedParts);
+        const activeDetached = [];
+        for (let di = 0; di < dKeys.length; di++) {
+          const dk = dKeys[di];
+          if (!this.detachedParts[dk]) continue;
+          activeDetached.push(dk);
+          if (this.detachedPartGlow && this.detachedPartGlow[dk] > 0.22) {
+            this.detachedPartGlow[dk] = Math.max(0.22, this.detachedPartGlow[dk] - dt * 0.24);
+          }
+        }
+        if (activeDetached.length > 0 && effects && !this.cloaked) {
+          this._detachedVentTimer = (this._detachedVentTimer || 0) - dt;
+          if (this._detachedVentTimer <= 0) {
+            this._detachedVentTimer = this.def.shipClass === 'Cruiser' ? 0.14 : 0.20;
+            const pickKey = activeDetached[Math.floor(Math.random() * activeDetached.length)];
+            const layout = this.getHullPartLayout();
+            const partDef = layout && layout.parts ? layout.parts[pickKey] : null;
+            if (partDef) {
+              const half = this.getHullDrawSize() * 0.5;
+              const seam = partDef.seam && partDef.seam.length > 0 ? partDef.seam : [[partDef.seamMidX, partDef.seamMidY]];
+              const pt = seam[Math.floor(Math.random() * seam.length)];
+              const wp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, pt[0] * half, pt[1] * half);
+              const outAng =
+                this.body.angle + Math.atan2(partDef.pushY || 0, partDef.pushX || 1) + HB.Math.randRange(-0.55, 0.55);
+              const szScale = HB.Math.clamp(half / 120, 0.45, 2.6);
+              const hot = this.detachedPartGlow && this.detachedPartGlow[pickKey] > 0.45;
+              effects.spawnParticle({
+                x: wp.x,
+                y: wp.y,
+                vx: this.body.vx * 0.42 + Math.cos(outAng) * HB.Math.randRange(26, 72),
+                vy: this.body.vy * 0.42 + Math.sin(outAng) * HB.Math.randRange(26, 72),
+                drag: 1.8,
+                size: HB.Math.randRange(4.8, 8.8) * Math.min(2.2, szScale),
+                endSize: HB.Math.randRange(11, 17) * Math.min(2.2, szScale),
+                life: HB.Math.randRange(0.45, 0.78),
+                color: hot ? '#3f3e4b' : '#2a2f3a',
+                coreColor: hot ? '#ff8a4c' : '#64748b',
+                strokeColor: '#090d16',
+                alpha: hot ? 0.56 : 0.40,
+                shape: 'cel_puff'
+              });
+              if (Math.random() < (hot ? 0.72 : 0.42)) {
+                const sparkSpd = HB.Math.randRange(65, 165) * Math.min(1.6, szScale);
+                effects.spawnParticle({
+                  x: wp.x,
+                  y: wp.y,
+                  vx: this.body.vx * 0.5 + Math.cos(outAng) * sparkSpd,
+                  vy: this.body.vy * 0.5 + Math.sin(outAng) * sparkSpd,
+                  drag: 3.0,
+                  size: HB.Math.randRange(1.8, 3.4) * Math.min(1.7, szScale),
+                  endSize: 0.35,
+                  life: HB.Math.randRange(0.18, 0.36),
+                  color: Math.random() < 0.45 ? '#7dd3fc' : '#ffd166',
+                  alpha: 0.94,
+                  shape: 'spark',
+                  additive: true
+                });
+              }
+            }
           }
         }
       }

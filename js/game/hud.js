@@ -10207,7 +10207,7 @@
               labelEl.classList.add('is-offline');
               labelEl.classList.remove('is-reloading', 'is-ion-fried');
             }
-            if (statusEl) statusEl.textContent = rb > 0 ? `${rb}%` : 'OFF';
+            if (statusEl) statusEl.textContent = slot.sheared ? 'LOST' : rb > 0 ? `${rb}%` : 'OFF';
             return;
           }
           fillEl.classList.remove('is-offline');

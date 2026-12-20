@@ -1919,27 +1919,70 @@
       }
     }
 
-    /** Multi-stage critical death cascade for Corvettes, Frigates, Destroyers & Cruisers culminating in split drifting hulks */
+    /** Multi-stage critical death cascade for Corvettes, Frigates, Destroyers, Cruisers & Freighters culminating in chunky split hulks */
     spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate) {
       if (!ship) return;
       const isCruiser = ship.def.shipClass === 'Cruiser';
       const isDestroyer = ship.def.shipClass === 'Destroyer';
+      const isFreighter = Boolean(ship.isFreighter || ship.def.shipClass === 'Freighter');
       const isFrigate = isCruiser || isDestroyer || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const duration = isCruiser ? 1.68 : isDestroyer ? 1.38 : isFrigate ? 1.25 : 0.88;
+      const duration = isCruiser ? 1.62 : isDestroyer ? 1.32 : isFrigate ? 1.18 : isFreighter ? 1.05 : 0.82;
+      const drawSize =
+        (spriteSnap && spriteSnap.size) ||
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) ||
+        Math.round((ship.body.radius || 90) * 2.9);
+
+      const detachedMap = {};
+      if (ship.detachedParts) {
+        const ks = Object.keys(ship.detachedParts);
+        for (let i = 0; i < ks.length; i++) {
+          if (ship.detachedParts[ks[i]]) detachedMap[ks[i]] = true;
+        }
+      }
+
+      const mountSnaps = HB.HullParts ? HB.HullParts.snapshotMounts(ship) : [];
+      const layout = HB.HullParts
+        ? HB.HullParts.getShipLayout(ship.def.id, ship.def.shipClass, ship.hullBreakSeed || 1)
+        : null;
+
+      // Pick 1-2 still-attached outer chunks to shear off mid-cascade for dramatic progressive breakup!
+      const midShearQueue = [];
+      if (layout && (isCruiser || isFrigate || isFreighter)) {
+        const detKeys = layout.detachableKeys || ['left', 'right', 'front', 'rear'];
+        const candidates = detKeys.filter((k) => layout.parts[k] && !detachedMap[k]);
+        const wantCount = isCruiser ? 2 : isDestroyer ? 2 : 1;
+        for (let si = 0; si < wantCount && candidates.length > 0; si++) {
+          const pickIdx = Math.floor(Math.random() * candidates.length);
+          const pickKey = candidates.splice(pickIdx, 1)[0];
+          midShearQueue.push({
+            key: pickKey,
+            atFrac: wantCount === 2 ? (si === 0 ? 0.34 : 0.68) : 0.48,
+            done: false
+          });
+        }
+      }
+
       const cascade = {
         x: ship.body.x,
         y: ship.body.y,
-        vx: ship.body.vx * 0.62,
-        vy: ship.body.vy * 0.62,
+        vx: ship.body.vx * 0.68,
+        vy: ship.body.vy * 0.68,
         angle: ship.body.angle,
         spin:
-          (ship.body.angularVelocity || 0) * 0.5 +
-          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.20 : isFrigate ? 0.22 : 0.42),
-        radius: ship.body.radius || (isCruiser ? 154 : isDestroyer ? 120 : isFrigate ? 110 : 54),
-        scale: ship.def.scale || (isCruiser ? 8.8 : isDestroyer ? 7.1 : isFrigate ? 5.2 : 2.8),
+          (ship.body.angularVelocity || 0) * 0.52 +
+          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.22 : isFrigate ? 0.24 : 0.44),
+        radius: ship.body.radius || (isCruiser ? 590 : isDestroyer ? 320 : isFrigate ? 212 : 92),
+        scale: ship.def.scale || (isCruiser ? 22 : isDestroyer ? 11.7 : isFrigate ? 7.8 : 3.4),
+        shipDefId: ship.def.id,
         shipClass: ship.def.shipClass,
+        factionId: ship.factionId || 'treaty',
+        hullBreakSeed: ship.hullBreakSeed || 1,
+        layout,
+        detachedParts: detachedMap,
+        midShearQueue,
+        mounts: mountSnaps,
         spriteImg: spriteSnap && spriteSnap.img ? spriteSnap.img : null,
-        spriteSize: spriteSnap && spriteSnap.size ? spriteSnap.size : isCruiser ? 410 : isDestroyer ? 320 : isFrigate ? 280 : 148,
+        spriteSize: drawSize,
         hullColor: (ship.colors && ship.colors.hull) || '#94a3b8',
         trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
         elapsed: 0,
@@ -1957,58 +2000,330 @@
         Math.random() * HB.Math.TWO_PI,
         '#ffd166',
         isCruiser ? 26 : isDestroyer ? 22 : 18,
-        isCruiser ? 96 : isDestroyer ? 78 : isFrigate ? 68 : 44
+        isCruiser ? 110 : isDestroyer ? 84 : isFrigate ? 72 : 46
       );
+    }
+
+    /** Push a chunky broken hull section into the drifting hulks list with cap enforcement */
+    _pushHullChunk(chunk) {
+      const maxHulks = 84;
+      if (this.hulks.length >= maxHulks) {
+        let oldestIdx = 0;
+        let lowestFrac = 2;
+        for (let i = 0; i < this.hulks.length; i++) {
+          const f = this.hulks[i].life / Math.max(0.1, this.hulks[i].maxLife);
+          if (f < lowestFrac) {
+            lowestFrac = f;
+            oldestIdx = i;
+          }
+        }
+        this.hulks.splice(oldestIdx, 1);
+      }
+      this.hulks.push(chunk);
+    }
+
+    /** Spawn a single chunky sheared-off side part flying off a still-living ship (or mid-cascade) */
+    spawnDetachedHullPart(source, partKey, spriteSnap, impactX, impactY) {
+      if (!source || !partKey || !HB.HullParts) return;
+      const isShip = Boolean(source.body && source.def);
+      const x = isShip ? source.body.x : source.x;
+      const y = isShip ? source.body.y : source.y;
+      const vx = isShip ? source.body.vx : source.vx || 0;
+      const vy = isShip ? source.body.vy : source.vy || 0;
+      const angle = isShip ? source.body.angle : source.angle || 0;
+      const angVel = isShip ? source.body.angularVelocity || 0 : source.spin || 0;
+      const defId = isShip ? source.def.id : source.shipDefId;
+      const shipClass = isShip ? source.def.shipClass : source.shipClass;
+      const radius = isShip ? source.body.radius : source.radius || 90;
+      const trimColor = isShip ? (source.colors && source.colors.trim) || '#ff7043' : source.trimColor || '#ff7043';
+      const hullColor = isShip ? (source.colors && source.colors.hull) || '#94a3b8' : source.hullColor || '#94a3b8';
+      const seed = source.hullBreakSeed || 1;
+      const layout = source.layout || HB.HullParts.getShipLayout(defId, shipClass, seed);
+      const partDef = layout && layout.parts ? layout.parts[partKey] : null;
+      if (!partDef) return;
+
+      const drawSize =
+        (spriteSnap && spriteSnap.size) ||
+        source.spriteSize ||
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[defId]) ||
+        Math.round(radius * 2.8);
+      const half = drawSize * 0.5;
+      const spriteImg = (spriteSnap && spriteSnap.img) || source.spriteImg || null;
+
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      // Part center of mass in local world units (shifted to origin of chunk so it spins around its own center!)
+      const pivotLX = partDef.cx * half;
+      const pivotLY = partDef.cy * half;
+      const worldX = x + cosA * pivotLX - sinA * pivotLY;
+      const worldY = y + sinA * pivotLX + cosA * pivotLY;
+
+      // Outward shear direction in ship-local space
+      const outLen = Math.max(0.01, Math.hypot(partDef.pushX, partDef.pushY));
+      const locPushX = partDef.pushX / outLen;
+      const locPushY = partDef.pushY / outLen;
+      const wPushX = cosA * locPushX - sinA * locPushY;
+      const wPushY = sinA * locPushX + cosA * locPushY;
+
+      const isCruiser = shipClass === 'Cruiser';
+      const isDestroyer = shipClass === 'Destroyer';
+      const isFrigate = shipClass === 'Frigate';
+      const isBomber = shipClass === 'Bomber';
+      // Scale separation speed with actual hull half-size so large warships (Frigate 640px, Cruiser 1800px)
+      // visibly kick detached flanks well clear of their own shield rings instead of hugging the hull!
+      const sizeKick = HB.Math.clamp(half * 0.78, 85, 440);
+      const sepSpeed = sizeKick * HB.Math.randRange(0.86, 1.22);
+      const spinMag = isCruiser
+        ? HB.Math.randRange(0.32, 0.65)
+        : isDestroyer
+          ? HB.Math.randRange(0.48, 0.92)
+          : isFrigate
+            ? HB.Math.randRange(0.58, 1.15)
+            : isBomber
+              ? HB.Math.randRange(1.5, 3.0)
+              : HB.Math.randRange(0.75, 1.45);
+      const partArc = (partDef && partDef.arc) || partKey;
+      const spinSign =
+        partArc === 'left' ? -1 : partArc === 'right' ? 1 : Math.random() < 0.5 ? -1 : 1;
+
+      // Collect any mounts sitting physically on this sheared chunk
+      const allMounts = isShip ? HB.HullParts.snapshotMounts(source) : source.mounts || [];
+      const partMounts = HB.HullParts.filterMountsInPart(allMounts, partDef, half);
+
+      const life = isCruiser ? 14.0 : isDestroyer ? 11.5 : isFrigate ? 11.0 : isBomber ? 5.6 : 7.8;
+      this._pushHullChunk({
+        x: worldX,
+        y: worldY,
+        vx: vx * 0.84 + wPushX * sepSpeed + HB.Math.randRange(-18, 18),
+        vy: vy * 0.84 + wPushY * sepSpeed + HB.Math.randRange(-18, 18),
+        angle,
+        spin: angVel * 0.65 + spinSign * spinMag,
+        drag: isCruiser ? 0.16 : isFrigate || isDestroyer ? 0.20 : 0.30,
+        partKey,
+        partDef,
+        pivotLX,
+        pivotLY,
+        shipClass,
+        spriteImg,
+        spriteSize: drawSize,
+        radius,
+        hullColor,
+        trimColor,
+        mounts: partMounts,
+        smokeTimer: HB.Math.randRange(0.02, 0.08),
+        sparkTimer: HB.Math.randRange(0.08, 0.25),
+        cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.Math.randRange(0.75, 2.2) : -1,
+        cookoffsLeft: isCruiser ? 2 : isFrigate || isDestroyer ? 1 : 0,
+        heatLife: 4.2,
+        maxHeatLife: 4.2,
+        life,
+        maxLife: life
+      });
+
+      // Explosive tear right along the fracture seam!
+      const seamMidLX = partDef.seamMidX * half;
+      const seamMidLY = partDef.seamMidY * half;
+      const seamWX = impactX !== undefined && impactX !== null ? (x + cosA * seamMidLX - sinA * seamMidLY) * 0.65 + impactX * 0.35 : x + cosA * seamMidLX - sinA * seamMidLY;
+      const seamWY = impactY !== undefined && impactY !== null ? (y + sinA * seamMidLX + cosA * seamMidLY) * 0.65 + impactY * 0.35 : y + sinA * seamMidLX + cosA * seamMidLY;
+      const outAng = Math.atan2(wPushY, wPushX);
+      const blastR = HB.Math.clamp(radius * 0.36, 26, 130);
+      this.spawnHitBurst(seamWX, seamWY, outAng, '#ff8b38', isCruiser ? 22 : isFrigate || isDestroyer ? 18 : 14, blastR);
+      this.spawnRing(seamWX, seamWY, blastR * 0.2, blastR * 1.15, '#ffd166', 0.36, isCruiser ? 4.2 : 2.8);
+
+      // Extra chunky metal rivets/plates bursting from the sheared bulkhead seam
+      const shardCount = isCruiser ? 10 : isFrigate || isDestroyer ? 8 : 6;
+      for (let i = 0; i < shardCount; i++) {
+        const a = outAng + HB.Math.randRange(-1.15, 1.15);
+        const spd = HB.Math.randRange(sepSpeed * 0.85, sepSpeed * 2.25);
+        this.spawnParticle({
+          x: seamWX + HB.Math.randRange(-blastR * 0.25, blastR * 0.25),
+          y: seamWY + HB.Math.randRange(-blastR * 0.25, blastR * 0.25),
+          vx: vx * 0.55 + Math.cos(a) * spd,
+          vy: vy * 0.55 + Math.sin(a) * spd,
+          drag: HB.Math.randRange(0.75, 1.35),
+          size: HB.Math.randRange(3.4, 6.8) * HB.Math.clamp(radius / 90, 0.75, 2.4),
+          endSize: 2.0,
+          life: HB.Math.randRange(0.65, 1.45),
+          color: i % 3 === 0 ? trimColor : i % 2 === 0 ? '#cbd5e1' : '#64748b',
+          strokeColor: '#090d16',
+          alpha: 0.96,
+          shape: 'debris',
+          angle: Math.random() * HB.Math.TWO_PI,
+          spin: HB.Math.randRange(-12, 12)
+        });
+      }
+    }
+
+    /** Immediate chunky breakup for Fighters, Bombers, Orbital Satellites & non-cascade ships */
+    spawnDirectShipBreakup(ship, spriteSnap) {
+      if (!ship || !HB.HullParts) return;
+      const defId = ship.def.id;
+      const shipClass = ship.def.shipClass;
+      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1);
+      if (!layout || !layout.parts) return;
+
+      const drawSize =
+        (spriteSnap && spriteSnap.size) ||
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[defId]) ||
+        Math.round((ship.body.radius || 24) * 3.4);
+      const half = drawSize * 0.5;
+      const spriteImg = (spriteSnap && spriteSnap.img) || null;
+      const cosA = Math.cos(ship.body.angle);
+      const sinA = Math.sin(ship.body.angle);
+      const isFighter = shipClass === 'Fighter';
+      const isBomber = shipClass === 'Bomber';
+      const isBase = Boolean(ship.isOrbitalBase);
+      const allMounts = HB.HullParts.snapshotMounts(ship);
+
+      const partKeys = layout.allKeys || Object.keys(layout.parts);
+      for (let i = 0; i < partKeys.length; i++) {
+        const key = partKeys[i];
+        // Skip any wing/part that already flew off earlier in the fight!
+        if (ship.detachedParts && ship.detachedParts[key]) continue;
+        const partDef = layout.parts[key];
+        if (!partDef) continue;
+
+        const pivotLX = partDef.cx * half;
+        const pivotLY = partDef.cy * half;
+        const wx = ship.body.x + cosA * pivotLX - sinA * pivotLY;
+        const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
+
+        const outLen = Math.max(0.01, Math.hypot(partDef.pushX, partDef.pushY));
+        const wPushX = cosA * (partDef.pushX / outLen) - sinA * (partDef.pushY / outLen);
+        const wPushY = sinA * (partDef.pushX / outLen) + cosA * (partDef.pushY / outLen);
+
+        const sepSpeed = isFighter
+          ? HB.Math.randRange(105, 185)
+          : isBomber
+            ? HB.Math.randRange(105, 175)
+            : isBase
+              ? HB.Math.randRange(Math.max(110, half * 0.42), Math.max(190, half * 0.68))
+              : HB.Math.randRange(95, 165);
+        const spinMag = isFighter
+          ? HB.Math.randRange(2.4, 5.6)
+          : isBomber
+            ? HB.Math.randRange(1.5, 3.4)
+            : isBase
+              ? HB.Math.randRange(0.25, 0.62)
+              : HB.Math.randRange(0.9, 2.1);
+        const spinSign = (i % 2 === 0 ? -1 : 1) * (partDef.pushY < 0 ? 1 : -1);
+        const life = isFighter
+          ? HB.Math.randRange(3.4, 4.6)
+          : isBomber
+            ? HB.Math.randRange(4.4, 5.8)
+            : isBase
+              ? HB.Math.randRange(8.5, 11.5)
+              : HB.Math.randRange(5.0, 6.8);
+
+        this._pushHullChunk({
+          x: wx,
+          y: wy,
+          vx: ship.body.vx * 0.78 + wPushX * sepSpeed + HB.Math.randRange(-26, 26),
+          vy: ship.body.vy * 0.78 + wPushY * sepSpeed + HB.Math.randRange(-26, 26),
+          angle: ship.body.angle,
+          spin: (ship.body.angularVelocity || 0) * 0.45 + spinSign * spinMag,
+          drag: isFighter ? 0.50 : isBomber ? 0.40 : 0.22,
+          partKey: key,
+          partDef,
+          pivotLX,
+          pivotLY,
+          shipClass,
+          spriteImg,
+          spriteSize: drawSize,
+          radius: ship.body.radius || 22,
+          hullColor: (ship.colors && ship.colors.hull) || '#cbd5e1',
+          trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
+          mounts: HB.HullParts.filterMountsInPart(allMounts, partDef, half),
+          smokeTimer: HB.Math.randRange(0.02, 0.10),
+          sparkTimer: HB.Math.randRange(0.08, 0.28),
+          cookoffTimer: isBase ? HB.Math.randRange(0.8, 2.4) : -1,
+          cookoffsLeft: isBase ? 2 : 0,
+          heatLife: isFighter ? 2.4 : 3.4,
+          maxHeatLife: isFighter ? 2.4 : 3.4,
+          life,
+          maxLife: life
+        });
+      }
     }
 
     _spawnSplitHulksFromCascade(c) {
       const isCruiser = c.shipClass === 'Cruiser';
+      const isDestroyer = c.shipClass === 'Destroyer';
       const isFrigate =
-        isCruiser || c.shipClass === 'Destroyer' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+        isCruiser || isDestroyer || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+      const isFreighter = c.shipClass === 'Freighter';
+      const layout =
+        c.layout ||
+        (HB.HullParts ? HB.HullParts.getShipLayout(c.shipDefId, c.shipClass, c.hullBreakSeed || 1) : null);
+
       const cosA = Math.cos(c.angle);
       const sinA = Math.sin(c.angle);
-      const sepBase = isCruiser ? 38 : isFrigate ? 44 : 58;
-      // Split cleanly into Fore & Aft (plus flank shards on Frigates, Destroyers & Cruisers)
-      const chunks = isCruiser
-        ? [
-            { half: 'fore', offX: 44, offY: -8, vxPush: 1.0, vyPush: -0.35, spin: -0.32 },
-            { half: 'aft', offX: -46, offY: 8, vxPush: -0.95, vyPush: 0.4, spin: 0.36 },
-            { half: 'port', offX: -4, offY: -36, vxPush: 0.15, vyPush: -1.12, spin: -0.55 },
-            { half: 'stbd', offX: 4, offY: 36, vxPush: -0.12, vyPush: 1.12, spin: 0.58 }
-          ]
-        : isFrigate
-          ? [
-              { half: 'fore', offX: 28, offY: -6, vxPush: 1.0, vyPush: -0.35, spin: -0.45 },
-              { half: 'aft', offX: -30, offY: 6, vxPush: -0.95, vyPush: 0.4, spin: 0.52 },
-              { half: 'port', offX: 0, offY: -22, vxPush: 0.15, vyPush: -1.15, spin: -0.78 }
-            ]
-          : [
-              { half: 'fore', offX: 16, offY: -4, vxPush: 1.0, vyPush: -0.3, spin: -0.68 },
-              { half: 'aft', offX: -16, offY: 4, vxPush: -0.95, vyPush: 0.35, spin: 0.74 }
-            ];
+      const half = (c.spriteSize || 280) * 0.5;
+      // Scale separation impulse with real world half-size so Frigate (640px) & Cruiser (1800px) chunks
+      // visibly blast clear of the detonation fireball instead of overlapping in place!
+      const sepBase = HB.Math.clamp(half * 0.72, 115, 395);
+      const baseLife = isCruiser ? 14.2 : isDestroyer ? 11.5 : isFrigate ? 11.0 : isFreighter ? 9.0 : 7.8;
 
-      for (let i = 0; i < chunks.length; i++) {
-        const ch = chunks[i];
-        const wx = c.x + cosA * ch.offX - sinA * ch.offY;
-        const wy = c.y + sinA * ch.offX + cosA * ch.offY;
-        const pushX = cosA * ch.vxPush - sinA * ch.vyPush;
-        const pushY = sinA * ch.vxPush + cosA * ch.vyPush;
-        this.hulks.push({
-          x: wx,
-          y: wy,
-          vx: c.vx * 0.75 + pushX * sepBase,
-          vy: c.vy * 0.75 + pushY * sepBase,
-          angle: c.angle,
-          spin: c.spin + ch.spin,
-          half: ch.half,
-          spriteImg: c.spriteImg,
-          spriteSize: c.spriteSize,
-          radius: c.radius,
-          trimColor: c.trimColor,
-          smokeTimer: HB.Math.randRange(0, 0.12),
-          life: isCruiser ? 4.2 : isFrigate ? 3.2 : 2.5,
-          maxLife: isCruiser ? 4.2 : isFrigate ? 3.2 : 2.5
-        });
+      if (layout && layout.parts) {
+        const partKeys = layout.allKeys || Object.keys(layout.parts);
+        for (let i = 0; i < partKeys.length; i++) {
+          const key = partKeys[i];
+          // Do NOT respawn parts that already sheared off mid-combat or mid-cascade!
+          if (c.detachedParts && c.detachedParts[key]) continue;
+          const partDef = layout.parts[key];
+          if (!partDef) continue;
+
+          const pivotLX = partDef.cx * half;
+          const pivotLY = partDef.cy * half;
+          const wx = c.x + cosA * pivotLX - sinA * pivotLY;
+          const wy = c.y + sinA * pivotLX + cosA * pivotLY;
+
+          const outLen = Math.max(0.01, Math.hypot(partDef.pushX, partDef.pushY));
+          const wPushX = cosA * (partDef.pushX / outLen) - sinA * (partDef.pushY / outLen);
+          const wPushY = sinA * (partDef.pushX / outLen) + cosA * (partDef.pushY / outLen);
+
+          const isCore = key === 'core_fore' || key === 'core_aft';
+          const spdMult = (isCore ? 0.68 : 1.12) * HB.Math.randRange(0.86, 1.24);
+          const spinBase = isCruiser ? 0.42 : isDestroyer ? 0.62 : isFrigate ? 0.72 : 0.95;
+          const spinSign =
+            key === 'left' || key === 'core_fore'
+              ? -1
+              : key === 'right' || key === 'core_aft'
+                ? 1
+                : i % 2 === 0
+                  ? -1
+                  : 1;
+          const life = baseLife * HB.Math.randRange(0.88, 1.14);
+
+          this._pushHullChunk({
+            x: wx,
+            y: wy,
+            vx: c.vx * 0.76 + wPushX * sepBase * spdMult + HB.Math.randRange(-18, 18),
+            vy: c.vy * 0.76 + wPushY * sepBase * spdMult + HB.Math.randRange(-18, 18),
+            angle: c.angle,
+            spin: c.spin * 0.7 + spinSign * spinBase * HB.Math.randRange(0.68, 1.35) * (isCore ? 0.72 : 1.15),
+            drag: isCruiser ? 0.15 : isFrigate || isDestroyer ? 0.20 : 0.28,
+            partKey: key,
+            partDef,
+            pivotLX,
+            pivotLY,
+            shipClass: c.shipClass,
+            spriteImg: c.spriteImg,
+            spriteSize: c.spriteSize,
+            radius: c.radius,
+            hullColor: c.hullColor,
+            trimColor: c.trimColor,
+            mounts: HB.HullParts.filterMountsInPart(c.mounts || [], partDef, half),
+            smokeTimer: HB.Math.randRange(0, 0.14),
+            sparkTimer: HB.Math.randRange(0.08, 0.35),
+            cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.Math.randRange(0.55, 2.4) : -1,
+            cookoffsLeft: isCruiser ? (isCore ? 3 : 2) : isFrigate || isDestroyer ? 1 : 0,
+            heatLife: isCruiser ? 5.6 : 4.4,
+            maxHeatLife: isCruiser ? 5.6 : 4.4,
+            life,
+            maxLife: life
+          });
+        }
       }
     }
 
@@ -2098,26 +2413,48 @@
         c.angle += c.spin * dt;
         if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt);
 
+        // Mid-cascade progressive chunk shears: blow 1-2 outer sections off before final reactor split!
+        if (Array.isArray(c.midShearQueue)) {
+          for (let mq = 0; mq < c.midShearQueue.length; mq++) {
+            const item = c.midShearQueue[mq];
+            if (item && !item.done && c.elapsed >= c.duration * item.atFrac) {
+              item.done = true;
+              c.detachedParts[item.key] = true;
+              c.flashTimer = 0.11;
+              this.spawnDetachedHullPart(c, item.key, null);
+              if (audio && typeof audio.playHullShear === 'function') {
+                audio.playHullShear(c.scale * 0.55, c.x, c.y, camera);
+              } else if (audio && typeof audio.playExplosion === 'function') {
+                audio.playExplosion(Math.max(0.85, c.scale * 0.4), c.x, c.y, camera);
+              }
+              if (camera && typeof camera.addShake === 'function') {
+                camera.addShake(c.shipClass === 'Cruiser' ? 0.36 : 0.24);
+              }
+            }
+          }
+        }
+
         if (c.elapsed >= c.nextPopAt && c.elapsed < c.duration) {
-          const isFrig = c.shipClass === 'Cruiser' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
+          const isFrig =
+            c.shipClass === 'Cruiser' || c.shipClass === 'Destroyer' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
           c.nextPopAt = c.elapsed + (isFrig ? HB.Math.randRange(0.14, 0.21) : HB.Math.randRange(0.13, 0.19));
           c.popsDone += 1;
           c.flashTimer = 0.085;
-          const lx = HB.Math.randRange(-c.radius * 0.72, c.radius * 0.72);
-          const ly = HB.Math.randRange(-c.radius * 0.34, c.radius * 0.34);
+          const lx = HB.Math.randRange(-c.radius * 0.68, c.radius * 0.68);
+          const ly = HB.Math.randRange(-c.radius * 0.32, c.radius * 0.32);
           const cosA = Math.cos(c.angle);
           const sinA = Math.sin(c.angle);
           const px = c.x + cosA * lx - sinA * ly;
           const py = c.y + sinA * lx + cosA * ly;
-          this.spawnHitBurst(px, py, Math.random() * HB.Math.TWO_PI, '#ff9f43', isFrig ? 16 : 12, isFrig ? 42 : 28);
+          this.spawnHitBurst(px, py, Math.random() * HB.Math.TWO_PI, '#ff9f43', isFrig ? 16 : 12, isFrig ? 52 : 32);
           this.spawnParticle({
             x: px,
             y: py,
             vx: c.vx * 0.4 + HB.Math.randRange(-40, 40),
             vy: c.vy * 0.4 + HB.Math.randRange(-40, 40),
             drag: 2.2,
-            size: isFrig ? HB.Math.randRange(14, 24) : HB.Math.randRange(10, 16),
-            endSize: isFrig ? 32 : 22,
+            size: isFrig ? HB.Math.randRange(16, 28) : HB.Math.randRange(10, 18),
+            endSize: isFrig ? 38 : 24,
             life: HB.Math.randRange(0.42, 0.72),
             color: c.popsDone % 2 === 0 ? '#ff8b38' : '#ef4b3c',
             coreColor: '#fff3c4',
@@ -2135,8 +2472,8 @@
 
         if (c.elapsed >= c.duration) {
           this.deathCascades.splice(i, 1);
-          this.spawnShipExplosion(c.x, c.y, c.trimColor, c.scale * 1.15);
-          this.spawnRing(c.x, c.y, c.radius * 0.4, c.radius * 2.5, '#fffaf0', 0.55, 5.0);
+          this.spawnShipExplosion(c.x, c.y, c.trimColor, Math.min(6.0, c.scale * 0.65 + 1.0));
+          this.spawnRing(c.x, c.y, c.radius * 0.35, c.radius * 1.9, '#fffaf0', 0.55, 5.2);
           this._spawnSplitHulksFromCascade(c);
           if (audio && typeof audio.playExplosion === 'function') {
             audio.playExplosion(c.scale * 1.15, c.x, c.y, camera);
@@ -2154,30 +2491,86 @@
           this.hulks.splice(i, 1);
           continue;
         }
-        const damp = Math.exp(-0.55 * dt);
+        if (h.heatLife > 0) {
+          h.heatLife = Math.max(0, h.heatLife - dt);
+        }
+        const damp = Math.exp(-(h.drag !== undefined ? h.drag : 0.32) * dt);
         h.vx *= damp;
         h.vy *= damp;
         h.x += h.vx * dt;
         h.y += h.vy * dt;
         h.angle += h.spin * dt;
+        h.spin *= Math.exp(-0.08 * dt);
+
+        // Compute world position of the exposed fracture seam for authentic smoke/spark venting
+        const half = (h.spriteSize || 120) * 0.5;
+        const seamOffLX = h.partDef ? h.partDef.seamMidX * half - (h.pivotLX || 0) : 0;
+        const seamOffLY = h.partDef ? h.partDef.seamMidY * half - (h.pivotLY || 0) : 0;
+        const cosA = Math.cos(h.angle);
+        const sinA = Math.sin(h.angle);
+        const seamWX = h.x + cosA * seamOffLX - sinA * seamOffLY;
+        const seamWY = h.y + sinA * seamOffLX + cosA * seamOffLY;
+        const sizeScale = HB.Math.clamp(half / 120, 0.42, 3.2);
+        const lifeFrac = HB.Math.clamp(h.life / Math.max(0.1, h.maxLife), 0, 1);
+
         h.smokeTimer -= dt;
-        if (h.smokeTimer <= 0 && h.life > 0.6) {
-          h.smokeTimer = 0.14;
+        if (h.smokeTimer <= 0 && h.life > 0.7) {
+          h.smokeTimer = h.shipClass === 'Fighter' ? 0.19 : h.shipClass === 'Cruiser' ? 0.13 : 0.16;
+          const jitter = 10 * sizeScale;
+          const isHot = (h.heatLife || 0) > 0.35;
           this.spawnParticle({
-            x: h.x + HB.Math.randRange(-12, 12),
-            y: h.y + HB.Math.randRange(-12, 12),
-            vx: h.vx * 0.25 + HB.Math.randRange(-18, 18),
-            vy: h.vy * 0.25 + HB.Math.randRange(-18, 18),
-            drag: 1.6,
-            size: HB.Math.randRange(6, 11),
-            endSize: 16,
-            life: 0.72,
-            color: '#3a3f4f',
-            coreColor: '#ff8a4c',
-            strokeColor: '#0b0e16',
-            alpha: 0.45 * HB.Math.clamp(h.life / h.maxLife, 0, 1),
+            x: seamWX + HB.Math.randRange(-jitter, jitter),
+            y: seamWY + HB.Math.randRange(-jitter, jitter),
+            vx: h.vx * 0.25 + HB.Math.randRange(-22, 22),
+            vy: h.vy * 0.25 + HB.Math.randRange(-22, 22),
+            drag: 1.5,
+            size: HB.Math.randRange(5.5, 10.5) * Math.min(2.4, sizeScale),
+            endSize: HB.Math.randRange(12, 20) * Math.min(2.4, sizeScale),
+            life: HB.Math.randRange(0.55, 0.92),
+            color: isHot ? '#3c3d49' : '#2a2e38',
+            coreColor: isHot ? '#ff8a4c' : '#586070',
+            strokeColor: '#090d16',
+            alpha: (isHot ? 0.52 : 0.34) * lifeFrac,
             shape: 'cel_puff'
           });
+        }
+
+        if (h.sparkTimer !== undefined) {
+          h.sparkTimer -= dt;
+          if (h.sparkTimer <= 0 && (h.heatLife || 0) > 0.15 && h.life > 0.8) {
+            h.sparkTimer = HB.Math.randRange(0.18, 0.45);
+            const a = Math.random() * HB.Math.TWO_PI;
+            const spd = HB.Math.randRange(35, 115) * Math.min(1.8, sizeScale);
+            this.spawnParticle({
+              x: seamWX,
+              y: seamWY,
+              vx: h.vx * 0.45 + Math.cos(a) * spd,
+              vy: h.vy * 0.45 + Math.sin(a) * spd,
+              drag: 2.6,
+              size: HB.Math.randRange(1.8, 3.6) * Math.min(1.8, sizeScale),
+              endSize: 0.35,
+              life: HB.Math.randRange(0.22, 0.45),
+              color: Math.random() < 0.35 ? '#fff5cc' : '#ff9442',
+              alpha: 0.92 * lifeFrac,
+              shape: 'spark',
+              additive: true
+            });
+          }
+        }
+
+        // Secondary ammunition/conduit cook-off pops on drifting capital slabs
+        if (h.cookoffsLeft > 0 && h.cookoffTimer !== undefined) {
+          h.cookoffTimer -= dt;
+          if (h.cookoffTimer <= 0 && h.life > 1.2) {
+            h.cookoffsLeft -= 1;
+            h.cookoffTimer = HB.Math.randRange(1.1, 2.8);
+            h.heatLife = Math.min(h.maxHeatLife || 4.0, (h.heatLife || 0) + 1.1);
+            const popR = HB.Math.clamp(half * 0.22, 20, 72);
+            this.spawnHitBurst(seamWX, seamWY, Math.random() * HB.Math.TWO_PI, '#ff8b38', 10, popR);
+            if (audio && typeof audio.playExplosion === 'function') {
+              audio.playExplosion(0.65, seamWX, seamWY, camera);
+            }
+          }
         }
       }
       for (let i = this.lightFlashes.length - 1; i >= 0; i--) {
@@ -2189,5 +2582,915 @@
     }
   }
 
+  /**
+   * Deterministic Chunky Hull-Part Partitioning System (HB.HullParts)
+   *
+   * Partitions each ship's normalized [-1.08..+1.08]^2 sprite/hull space into
+   * strictly disjoint, jagged structural polygons (left/right/front/rear/core_fore/core_aft)
+   * so mid-combat directional part detachment and full-ship destruction use the exact
+   * same puzzle-piece seams with zero overlap artifacts under evenodd clipping.
+   */
+  const HullParts = (function () {
+    const B = 1.08;
+
+    function seededRng(seed) {
+      let s = (Math.floor(seed || 1) >>> 0) || 1337;
+      return function () {
+        s = (Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 7), 61 | s) ^ s;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    /** Subdivide segment A->B into chunky jagged armor-plate fracture steps */
+    function makeJaggedEdge(ax, ay, bx, by, steps, amp, rand) {
+      const pts = [[ax, ay]];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-4 || steps <= 1) {
+        pts.push([bx, by]);
+        return pts;
+      }
+      const nx = -dy / len;
+      const ny = dx / len;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const env = Math.sin(t * Math.PI);
+        // Alternating angular steel-plate shear jag
+        const sign = i % 2 === 1 ? 1 : -1;
+        const jitter = (0.45 + rand() * 0.72) * sign * amp * (0.45 + 0.55 * env);
+        const along = (rand() - 0.5) * (0.16 / steps);
+        const tt = Math.max(0.08, Math.min(0.92, t + along));
+        pts.push([ax + dx * tt + nx * jitter, ay + dy * tt + ny * jitter]);
+      }
+      pts.push([bx, by]);
+      return pts;
+    }
+
+    function rev(pts) {
+      const out = new Array(pts.length);
+      for (let i = 0; i < pts.length; i++) {
+        out[i] = pts[pts.length - 1 - i];
+      }
+      return out;
+    }
+
+    function concatChains(chains) {
+      const out = [];
+      for (let c = 0; c < chains.length; c++) {
+        const ch = chains[c];
+        for (let i = 0; i < ch.length; i++) {
+          const p = ch[i];
+          if (out.length > 0) {
+            const prev = out[out.length - 1];
+            if (Math.abs(prev[0] - p[0]) < 1e-5 && Math.abs(prev[1] - p[1]) < 1e-5) continue;
+          }
+          out.push(p);
+        }
+      }
+      if (out.length > 1) {
+        const first = out[0];
+        const last = out[out.length - 1];
+        if (Math.abs(first[0] - last[0]) < 1e-5 && Math.abs(first[1] - last[1]) < 1e-5) {
+          out.pop();
+        }
+      }
+      return out;
+    }
+
+    /** Compute area-weighted centroid of a polygon clamped to ship silhouette bounds */
+    function computeCentroid(poly, fallbackX, fallbackY) {
+      let sx = 0;
+      let sy = 0;
+      let count = 0;
+      for (let i = 0; i < poly.length; i++) {
+        sx += Math.max(-0.85, Math.min(0.85, poly[i][0]));
+        sy += Math.max(-0.85, Math.min(0.85, poly[i][1]));
+        count++;
+      }
+      if (!count) return { x: fallbackX || 0, y: fallbackY || 0 };
+      return { x: sx / count, y: sy / count };
+    }
+
+    /** Build internal girder/rib ticks along a fracture seam for chunky 1980s OVA cutaway detail */
+    function buildRibs(seam, inwardSignX, inwardSignY, ribCount, rand) {
+      const ribs = [];
+      if (!seam || seam.length < 2) return ribs;
+      const total = seam.length - 1;
+      for (let i = 0; i < ribCount; i++) {
+        const idx = Math.min(total - 1, Math.floor(((i + 0.5) / ribCount) * total));
+        const a = seam[idx];
+        const b = seam[idx + 1];
+        const t = 0.25 + rand() * 0.5;
+        const px = a[0] + (b[0] - a[0]) * t;
+        const py = a[1] + (b[1] - a[1]) * t;
+        // Skip extreme outer transparent margins
+        if (Math.abs(px) > 0.86 || Math.abs(py) > 0.72) continue;
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const len = Math.max(1e-4, Math.hypot(dx, dy));
+        let nx = -dy / len;
+        let ny = dx / len;
+        // Orient normal outward from the seam toward the break gap
+        if (nx * inwardSignX + ny * inwardSignY < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        ribs.push({
+          x: px,
+          y: py,
+          nx,
+          ny,
+          len: 0.045 + rand() * 0.055,
+          thick: 0.014 + rand() * 0.012,
+          bent: (rand() - 0.5) * 0.45
+        });
+      }
+      return ribs;
+    }
+
+    function getClassParams(defId, shipClass) {
+      if (defId === 'cruiser_mk1' || shipClass === 'Cruiser') {
+        return {
+          mode: 'warship',
+          sideCols: 3, // 3 port + 3 stbd + 2 front + 2 rear + 2 core = 12 chunky pieces!
+          splitFront: true,
+          splitRear: true,
+          xRear: -0.46,
+          xRearOuter: -0.64,
+          xFront: 0.34,
+          xFrontOuter: 0.44,
+          xMid: -0.02,
+          sideBreaks: [-0.16, 0.10],
+          ySide: 0.125,
+          amp: 0.044,
+          labels: {
+            left: 'PORT BROADSIDE SHEARED!',
+            left_aft: 'PORT AFT SPONSON SHEARED!',
+            left_mid: 'PORT BROADSIDE SHEARED!',
+            left_fore: 'PORT FORE FLANK SHEARED!',
+            right: 'STBD BROADSIDE SHEARED!',
+            right_aft: 'STBD AFT SPONSON SHEARED!',
+            right_mid: 'STBD BROADSIDE SHEARED!',
+            right_fore: 'STBD FORE FLANK SHEARED!',
+            front: 'ARMORED PROW SHEARED!',
+            front_port: 'PORT RAIL-PROW SHEARED!',
+            front_stbd: 'STBD RAIL-PROW SHEARED!',
+            rear: 'STERN NACELLE BLOWN OFF!',
+            rear_port: 'PORT STERN BANK LOST!',
+            rear_stbd: 'STBD STERN BANK LOST!'
+          }
+        };
+      }
+      if (defId === 'destroyer_mk1' || shipClass === 'Destroyer') {
+        return {
+          mode: 'warship',
+          sideCols: 2, // 2 port + 2 stbd + 2 twin-prow + 2 twin-nacelle + 2 core = 10 chunky pieces!
+          splitFront: true,
+          splitRear: true,
+          xRear: -0.45,
+          xRearOuter: -0.72,
+          xFront: 0.28,
+          xFrontOuter: 0.48,
+          xMid: -0.06,
+          sideBreaks: [-0.06],
+          ySide: 0.21,
+          amp: 0.056,
+          labels: {
+            left: 'PORT WING SHEARED!',
+            left_aft: 'PORT AFT WING SHEARED!',
+            left_fore: 'PORT FORE WING SHEARED!',
+            right: 'STBD WING SHEARED!',
+            right_aft: 'STBD AFT WING SHEARED!',
+            right_fore: 'STBD FORE WING SHEARED!',
+            front: 'TWIN PROW SHEARED!',
+            front_port: 'PORT PROW FANG SHEARED!',
+            front_stbd: 'STBD PROW FANG SHEARED!',
+            rear: 'AFT NACELLES BLOWN OFF!',
+            rear_port: 'PORT NACELLE BLOWN OFF!',
+            rear_stbd: 'STBD NACELLE BLOWN OFF!'
+          }
+        };
+      }
+      if (defId === 'frigate_mk1' || shipClass === 'Frigate') {
+        return {
+          mode: 'warship',
+          sideCols: 2, // 2 port + 2 stbd + 1 prow + 1 stern + 2 core = 8 chunky pieces!
+          splitFront: false,
+          splitRear: false,
+          xRear: -0.46,
+          xRearOuter: -0.64,
+          xFront: 0.25,
+          xFrontOuter: 0.38,
+          xMid: -0.06,
+          sideBreaks: [-0.08],
+          ySide: 0.165,
+          amp: 0.052,
+          labels: {
+            left: 'PORT SPONSON SHEARED!',
+            left_aft: 'PORT SPONSON SHEARED!',
+            left_fore: 'PORT BOW FLANK SHEARED!',
+            right: 'STBD SPONSON SHEARED!',
+            right_aft: 'STBD SPONSON SHEARED!',
+            right_fore: 'STBD BOW FLANK SHEARED!',
+            front: 'ARMORED PROW SHEARED!',
+            rear: 'STERN ENGINES BLOWN OFF!'
+          }
+        };
+      }
+      if (defId === 'corvette_mk1' || shipClass === 'Corvette') {
+        return {
+          mode: 'warship',
+          sideCols: 1, // 1 port + 1 stbd + 1 prow + 1 stern + 2 core = 6 chunky pieces!
+          splitFront: false,
+          splitRear: false,
+          xRear: -0.44,
+          xRearOuter: -0.78,
+          xFront: 0.26,
+          xFrontOuter: 0.46,
+          xMid: -0.08,
+          sideBreaks: [],
+          ySide: 0.23,
+          amp: 0.068,
+          labels: {
+            left: 'PORT WING SHEARED!',
+            right: 'STBD WING SHEARED!',
+            front: 'PROW CAP SHEARED!',
+            rear: 'AFT THRUSTERS BLOWN OFF!'
+          }
+        };
+      }
+      if (defId === 'freighter_mk1' || shipClass === 'Freighter') {
+        return {
+          mode: 'warship',
+          sideCols: 1, // 6 chunky pieces
+          splitFront: false,
+          splitRear: false,
+          xRear: -0.46,
+          xRearOuter: -0.64,
+          xFront: 0.36,
+          xFrontOuter: 0.48,
+          xMid: -0.05,
+          sideBreaks: [],
+          ySide: 0.24,
+          amp: 0.058,
+          labels: {
+            left: 'PORT CARGO PODS LOST!',
+            right: 'STBD CARGO PODS LOST!',
+            front: 'FORWARD CAB SHEARED!',
+            rear: 'AFT ENGINES BLOWN OFF!'
+          }
+        };
+      }
+      if (defId === 'bomber_mk1' || shipClass === 'Bomber') {
+        return {
+          mode: 'strike4',
+          xRear: -0.44,
+          xRearOuter: -0.74,
+          xFront: 0.24,
+          xFrontOuter: 0.46,
+          ySide: 0.23,
+          xMid: 0.04,
+          amp: 0.072,
+          labels: {
+            left: 'PORT WING SHEARED!',
+            right: 'STBD WING SHEARED!',
+            front: 'NOSE SHEARED!',
+            rear: 'TAIL SHEARED!'
+          }
+        };
+      }
+      if (defId === 'fighter_mk1' || shipClass === 'Fighter') {
+        return {
+          mode: 'strike4',
+          xRear: -0.28,
+          xRearOuter: -0.74,
+          xFront: 0.16,
+          xFrontOuter: 0.46,
+          ySide: 0.21,
+          xMid: 0.02,
+          amp: 0.075,
+          labels: {
+            left: 'PORT WING SHEARED!',
+            right: 'STBD WING SHEARED!',
+            front: 'NOSE SHEARED!',
+            rear: 'TAIL SHEARED!'
+          }
+        };
+      }
+      // Orbital Base / Bastion / Satellite -> chunky radial 4-quadrant breakup
+      return {
+        mode: 'radial4',
+        amp: 0.075,
+        labels: {}
+      };
+    }
+
+    function buildLayout(defId, shipClass, seed) {
+      const cfg = getClassParams(defId, shipClass);
+      const rand = seededRng((seed || 1) * 997 + (defId ? defId.length * 31 : 7));
+
+      if (cfg.mode === 'radial4') {
+        const cx = (rand() - 0.5) * 0.14;
+        const cy = (rand() - 0.5) * 0.14;
+        const eN = makeJaggedEdge(cx, cy, (rand() - 0.5) * 0.2, -B, 4, cfg.amp, rand);
+        const eS = makeJaggedEdge(cx, cy, (rand() - 0.5) * 0.2, B, 4, cfg.amp, rand);
+        const eW = makeJaggedEdge(cx, cy, -B, (rand() - 0.5) * 0.2, 4, cfg.amp, rand);
+        const eE = makeJaggedEdge(cx, cy, B, (rand() - 0.5) * 0.2, 4, cfg.amp, rand);
+
+        const parts = {
+          nw: {
+            key: 'nw',
+            arc: 'core',
+            poly: concatChains([rev(eN), eW, [[-B, -B]]]),
+            seam: concatChains([rev(eW), eN]),
+            cx: -0.42,
+            cy: -0.42,
+            seamMidX: -0.18,
+            seamMidY: -0.18,
+            pushX: -0.8,
+            pushY: -0.8,
+            ribs: buildRibs(concatChains([rev(eW), eN]), 0.7, 0.7, 5, rand)
+          },
+          ne: {
+            key: 'ne',
+            arc: 'core',
+            poly: concatChains([eN, [[B, -B]], rev(eE)]),
+            seam: concatChains([eN, rev(eE)]),
+            cx: 0.42,
+            cy: -0.42,
+            seamMidX: 0.18,
+            seamMidY: -0.18,
+            pushX: 0.8,
+            pushY: -0.8,
+            ribs: buildRibs(concatChains([rev(eN), eE]), -0.7, 0.7, 5, rand)
+          },
+          se: {
+            key: 'se',
+            arc: 'core',
+            poly: concatChains([eE, [[B, B]], rev(eS)]),
+            seam: concatChains([eE, rev(eS)]),
+            cx: 0.42,
+            cy: 0.42,
+            seamMidX: 0.18,
+            seamMidY: 0.18,
+            pushX: 0.8,
+            pushY: 0.8,
+            ribs: buildRibs(concatChains([rev(eE), eS]), -0.7, -0.7, 5, rand)
+          },
+          sw: {
+            key: 'sw',
+            arc: 'core',
+            poly: concatChains([eS, [[-B, B]], rev(eW)]),
+            seam: concatChains([eS, rev(eW)]),
+            cx: -0.42,
+            cy: 0.42,
+            seamMidX: -0.18,
+            seamMidY: 0.18,
+            pushX: -0.8,
+            pushY: 0.8,
+            ribs: buildRibs(concatChains([rev(eS), eW]), 0.7, -0.7, 5, rand)
+          }
+        };
+        return {
+          mode: 'radial4',
+          parts,
+          allKeys: ['nw', 'ne', 'se', 'sw'],
+          detachableKeys: [],
+          arcParts: { front: [], left: [], right: [], rear: [] },
+          labels: cfg.labels
+        };
+      }
+
+      if (cfg.mode === 'strike4') {
+        // 4 chunky disjoint pieces: Port Wing (left), Starboard Wing (right), Cockpit Nose (front), Engine Tail (rear)
+        const xM = cfg.xMid + (rand() - 0.5) * 0.08;
+        const yS = cfg.ySide;
+        const TM = [xM, -yS];
+        const BM = [xM, yS];
+        const TL_OUT = [cfg.xRearOuter, -B];
+        const TR_OUT = [cfg.xFrontOuter, -B];
+        const BL_OUT = [cfg.xRearOuter, B];
+        const BR_OUT = [cfg.xFrontOuter, B];
+
+        const midSeam = makeJaggedEdge(TM[0], TM[1], BM[0], BM[1], 4, cfg.amp, rand);
+        const portAft = makeJaggedEdge(TL_OUT[0], TL_OUT[1], TM[0], TM[1], 4, cfg.amp * 0.85, rand);
+        const portFore = makeJaggedEdge(TM[0], TM[1], TR_OUT[0], TR_OUT[1], 4, cfg.amp * 0.85, rand);
+        const stbdAft = makeJaggedEdge(BL_OUT[0], BL_OUT[1], BM[0], BM[1], 4, cfg.amp * 0.85, rand);
+        const stbdFore = makeJaggedEdge(BM[0], BM[1], BR_OUT[0], BR_OUT[1], 4, cfg.amp * 0.85, rand);
+
+        const leftPoly = concatChains([portAft, portFore, [[TR_OUT[0], -B], [TL_OUT[0], -B]]]);
+        const leftSeam = concatChains([portAft, portFore]);
+        const rightPoly = concatChains([stbdAft, stbdFore, [[BR_OUT[0], B], [BL_OUT[0], B]]]);
+        const rightSeam = concatChains([stbdAft, stbdFore]);
+        const frontPoly = concatChains([rev(portFore), midSeam, stbdFore, [[B, B], [B, -B]]]);
+        const frontSeam = concatChains([rev(portFore), midSeam, stbdFore]);
+        const rearPoly = concatChains([[[-B, -B]], portAft, midSeam, rev(stbdAft), [[-B, B]]]);
+        const rearSeam = concatChains([portAft, midSeam, rev(stbdAft)]);
+
+        const parts = {
+          left: {
+            key: 'left',
+            arc: 'left',
+            poly: leftPoly,
+            seam: leftSeam,
+            cx: -0.14,
+            cy: -0.54,
+            seamMidX: -0.06,
+            seamMidY: -yS,
+            pushX: -0.15,
+            pushY: -1.0,
+            ribs: buildRibs(leftSeam, 0, 1, 4, rand)
+          },
+          right: {
+            key: 'right',
+            arc: 'right',
+            poly: rightPoly,
+            seam: rightSeam,
+            cx: -0.14,
+            cy: 0.54,
+            seamMidX: -0.06,
+            seamMidY: yS,
+            pushX: -0.15,
+            pushY: 1.0,
+            ribs: buildRibs(rightSeam, 0, -1, 4, rand)
+          },
+          front: {
+            key: 'front',
+            arc: 'front',
+            poly: frontPoly,
+            seam: frontSeam,
+            cx: 0.44,
+            cy: 0,
+            seamMidX: xM,
+            seamMidY: 0,
+            pushX: 1.0,
+            pushY: 0.08,
+            ribs: buildRibs(midSeam, -1, 0, 4, rand)
+          },
+          rear: {
+            key: 'rear',
+            arc: 'rear',
+            poly: rearPoly,
+            seam: rearSeam,
+            cx: -0.48,
+            cy: 0,
+            seamMidX: xM,
+            seamMidY: 0,
+            pushX: -1.0,
+            pushY: -0.08,
+            ribs: buildRibs(midSeam, 1, 0, 4, rand)
+          }
+        };
+        return {
+          mode: 'strike4',
+          parts,
+          allKeys: ['left', 'right', 'front', 'rear'],
+          detachableKeys: ['left', 'right'],
+          arcParts: { front: ['front'], left: ['left'], right: ['right'], rear: ['rear'] },
+          labels: cfg.labels
+        };
+      }
+
+      // Generalized strictly disjoint jagged planar partition for Warships & Freighters:
+      // - Corvette / Freighter (sideCols=1): 6 pieces
+      // - Frigate (sideCols=2):              8 pieces (2 port + 2 stbd + prow + stern + 2 core)
+      // - Destroyer (sideCols=2, split F/R): 10 pieces (2 port + 2 stbd + 2 prow + 2 stern + 2 core)
+      // - Cruiser (sideCols=3, split F/R):   12 pieces (3 port + 3 stbd + 2 prow + 2 stern + 2 core)
+      const sideCols = cfg.sideCols || 1;
+      const splitFront = Boolean(cfg.splitFront);
+      const splitRear = Boolean(cfg.splitRear);
+      const xR = cfg.xRear + (rand() - 0.5) * 0.03;
+      const xF = cfg.xFront + (rand() - 0.5) * 0.03;
+      const yS = cfg.ySide;
+
+      // Build sorted inner X breakpoints along port/stbd core seams: [xR, ...innerBreaks, xF]
+      const xNodes = [xR];
+      const rawBreaks = Array.isArray(cfg.sideBreaks) ? cfg.sideBreaks : [];
+      for (let i = 0; i < sideCols - 1; i++) {
+        const defX =
+          rawBreaks[i] !== undefined
+            ? rawBreaks[i]
+            : xR + ((xF - xR) * (i + 1)) / sideCols;
+        xNodes.push(defX + (rand() - 0.5) * 0.025);
+      }
+      xNodes.push(xF);
+
+      // Determine core split X (xM) cleanly positioned inside one of the sideCols spans
+      let xM;
+      let coreSplitCol = 0;
+      let coreSplitAtNode = false;
+      if (sideCols === 2) {
+        xM = xNodes[1];
+        coreSplitAtNode = true;
+      } else if (sideCols === 3) {
+        xM = (xNodes[1] + xNodes[2]) * 0.5 + (rand() - 0.5) * 0.02;
+        coreSplitCol = 1;
+      } else {
+        xM = (cfg.xMid !== undefined ? cfg.xMid : (xR + xF) * 0.5) + (rand() - 0.5) * 0.04;
+        coreSplitCol = 0;
+      }
+
+      // Outer boundary X positions along y = ±B (matching inner nodes smoothly so corner rays never cross!)
+      const xOuter = new Array(sideCols + 1);
+      xOuter[0] = cfg.xRearOuter;
+      xOuter[sideCols] = cfg.xFrontOuter;
+      for (let j = 1; j < sideCols; j++) {
+        const t = (xNodes[j] - xR) / Math.max(0.05, xF - xR);
+        xOuter[j] = cfg.xRearOuter + (cfg.xFrontOuter - cfg.xRearOuter) * t;
+      }
+
+      // Vertical/angled divider seams from outer edge y = ±B into core boundary y = ±yS
+      const portDivs = new Array(sideCols + 1); // PO[j] -> P[j]
+      const stbdDivs = new Array(sideCols + 1); // S[j] -> SO[j]
+      for (let j = 0; j <= sideCols; j++) {
+        portDivs[j] = makeJaggedEdge(xOuter[j], -B, xNodes[j], -yS, 3, cfg.amp * 0.7, rand);
+        stbdDivs[j] = makeJaggedEdge(xNodes[j], yS, xOuter[j], B, 3, cfg.amp * 0.7, rand);
+      }
+
+      // Horizontal jagged core boundary segments along y = -yS (port) and y = +yS (stbd)
+      const portSegs = new Array(sideCols);
+      const stbdSegs = new Array(sideCols);
+      const corePortAftChains = [];
+      const corePortForeChains = [];
+      const coreStbdAftChains = [];
+      const coreStbdForeChains = [];
+
+      for (let i = 0; i < sideCols; i++) {
+        const ax = xNodes[i];
+        const bx = xNodes[i + 1];
+        if (!coreSplitAtNode && i === coreSplitCol) {
+          const pA = makeJaggedEdge(ax, -yS, xM, -yS, 3, cfg.amp * 0.85, rand);
+          const pB = makeJaggedEdge(xM, -yS, bx, -yS, 3, cfg.amp * 0.85, rand);
+          const sA = makeJaggedEdge(ax, yS, xM, yS, 3, cfg.amp * 0.85, rand);
+          const sB = makeJaggedEdge(xM, yS, bx, yS, 3, cfg.amp * 0.85, rand);
+          portSegs[i] = concatChains([pA, pB]);
+          stbdSegs[i] = concatChains([sA, sB]);
+          corePortAftChains.push(pA);
+          corePortForeChains.push(pB);
+          coreStbdAftChains.push(sA);
+          coreStbdForeChains.push(sB);
+        } else {
+          const pSeg = makeJaggedEdge(ax, -yS, bx, -yS, 3, cfg.amp * 0.88, rand);
+          const sSeg = makeJaggedEdge(ax, yS, bx, yS, 3, cfg.amp * 0.88, rand);
+          portSegs[i] = pSeg;
+          stbdSegs[i] = sSeg;
+          if (coreSplitAtNode ? i < 1 : i < coreSplitCol) {
+            corePortAftChains.push(pSeg);
+            coreStbdAftChains.push(sSeg);
+          } else {
+            corePortForeChains.push(pSeg);
+            coreStbdForeChains.push(sSeg);
+          }
+        }
+      }
+
+      // Midship vertical fracture seam splitting core_aft and core_fore
+      const midSeam = makeJaggedEdge(xM, -yS, xM, yS, 4, cfg.amp * 1.05, rand);
+
+      // Fore & Rear core-wall seams (optionally split at y = 0 for twin-prow / twin-stern hulls!)
+      let foreMid;
+      let foreMidTop;
+      let foreMidBot;
+      let foreCenter;
+      if (splitFront) {
+        const fmY = (rand() - 0.5) * 0.04;
+        foreMidTop = makeJaggedEdge(xF, -yS, xF, fmY, 3, cfg.amp * 0.85, rand);
+        foreMidBot = makeJaggedEdge(xF, fmY, xF, yS, 3, cfg.amp * 0.85, rand);
+        foreMid = concatChains([foreMidTop, foreMidBot]);
+        foreCenter = makeJaggedEdge(xF, fmY, B, (rand() - 0.5) * 0.04, 4, cfg.amp * 0.65, rand);
+      } else {
+        foreMid = makeJaggedEdge(xF, -yS, xF, yS, 4, cfg.amp, rand);
+      }
+
+      let rearMid;
+      let rearMidTop;
+      let rearMidBot;
+      let rearCenter;
+      if (splitRear) {
+        const rmY = (rand() - 0.5) * 0.04;
+        rearMidTop = makeJaggedEdge(xR, -yS, xR, rmY, 3, cfg.amp * 0.85, rand);
+        rearMidBot = makeJaggedEdge(xR, rmY, xR, yS, 3, cfg.amp * 0.85, rand);
+        rearMid = concatChains([rearMidTop, rearMidBot]);
+        rearCenter = makeJaggedEdge(xR, rmY, -B, (rand() - 0.5) * 0.04, 4, cfg.amp * 0.65, rand);
+      } else {
+        rearMid = makeJaggedEdge(xR, -yS, xR, yS, 4, cfg.amp, rand);
+      }
+
+      const parts = {};
+      const allKeys = [];
+      const detachableKeys = [];
+      const arcParts = { front: [], left: [], right: [], rear: [] };
+
+      const sideNames =
+        sideCols === 1 ? [''] : sideCols === 2 ? ['_aft', '_fore'] : ['_aft', '_mid', '_fore'];
+
+      // 1. Port (left) flank chunks
+      for (let i = 0; i < sideCols; i++) {
+        const key = `left${sideNames[i]}`;
+        const poly = concatChains([
+          portDivs[i],
+          portSegs[i],
+          rev(portDivs[i + 1]),
+          [[xOuter[i + 1], -B], [xOuter[i], -B]]
+        ]);
+        const seam =
+          sideCols === 1
+            ? portSegs[i]
+            : i === 0
+              ? concatChains([portSegs[i], rev(portDivs[i + 1])])
+              : i === sideCols - 1
+                ? concatChains([portDivs[i], portSegs[i]])
+                : concatChains([portDivs[i], portSegs[i], rev(portDivs[i + 1])]);
+        const segMidX = (xNodes[i] + xNodes[i + 1]) * 0.5;
+        const c = computeCentroid(poly, segMidX, -0.54);
+        const fanX = sideCols === 1 ? -0.08 : ((i / (sideCols - 1)) - 0.5) * 0.58;
+        parts[key] = {
+          key,
+          arc: 'left',
+          poly,
+          seam,
+          cx: Math.max(-0.62, Math.min(0.48, c.x)),
+          cy: Math.min(-0.36, Math.max(-0.74, c.y)),
+          seamMidX: segMidX,
+          seamMidY: -yS,
+          pushX: fanX,
+          pushY: -1.0,
+          ribs: buildRibs(portSegs[i], 0, 1, sideCols === 1 ? 6 : 4, rand)
+        };
+        allKeys.push(key);
+        detachableKeys.push(key);
+        arcParts.left.push(key);
+      }
+
+      // 2. Starboard (right) flank chunks
+      for (let i = 0; i < sideCols; i++) {
+        const key = `right${sideNames[i]}`;
+        const poly = concatChains([
+          rev(stbdDivs[i]),
+          stbdSegs[i],
+          stbdDivs[i + 1],
+          [[xOuter[i + 1], B], [xOuter[i], B]]
+        ]);
+        const seam =
+          sideCols === 1
+            ? stbdSegs[i]
+            : i === 0
+              ? concatChains([stbdSegs[i], stbdDivs[i + 1]])
+              : i === sideCols - 1
+                ? concatChains([rev(stbdDivs[i]), stbdSegs[i]])
+                : concatChains([rev(stbdDivs[i]), stbdSegs[i], stbdDivs[i + 1]]);
+        const segMidX = (xNodes[i] + xNodes[i + 1]) * 0.5;
+        const c = computeCentroid(poly, segMidX, 0.54);
+        const fanX = sideCols === 1 ? -0.08 : ((i / (sideCols - 1)) - 0.5) * 0.58;
+        parts[key] = {
+          key,
+          arc: 'right',
+          poly,
+          seam,
+          cx: Math.max(-0.62, Math.min(0.48, c.x)),
+          cy: Math.max(0.36, Math.min(0.74, c.y)),
+          seamMidX: segMidX,
+          seamMidY: yS,
+          pushX: fanX,
+          pushY: 1.0,
+          ribs: buildRibs(stbdSegs[i], 0, -1, sideCols === 1 ? 6 : 4, rand)
+        };
+        allKeys.push(key);
+        detachableKeys.push(key);
+        arcParts.right.push(key);
+      }
+
+      // 3. Front (prow) chunk(s)
+      if (splitFront) {
+        const fpPoly = concatChains([portDivs[sideCols], foreMidTop, foreCenter, [[B, -B]]]);
+        const fpSeam = concatChains([foreMidTop, foreCenter]);
+        const fsPoly = concatChains([rev(foreCenter), foreMidBot, stbdDivs[sideCols], [[B, B]]]);
+        const fsSeam = concatChains([rev(foreCenter), foreMidBot]);
+        const cFP = computeCentroid(fpPoly, (xF + 0.92) * 0.5, -0.22);
+        const cFS = computeCentroid(fsPoly, (xF + 0.92) * 0.5, 0.22);
+
+        parts.front_port = {
+          key: 'front_port',
+          arc: 'front',
+          poly: fpPoly,
+          seam: fpSeam,
+          cx: Math.max(0.42, Math.min(0.78, cFP.x)),
+          cy: Math.min(-0.14, Math.max(-0.46, cFP.y)),
+          seamMidX: xF,
+          seamMidY: -yS * 0.45,
+          pushX: 0.95,
+          pushY: -0.45,
+          ribs: buildRibs(foreMidTop, -1, 0, 4, rand)
+        };
+        parts.front_stbd = {
+          key: 'front_stbd',
+          arc: 'front',
+          poly: fsPoly,
+          seam: fsSeam,
+          cx: Math.max(0.42, Math.min(0.78, cFS.x)),
+          cy: Math.max(0.14, Math.min(0.46, cFS.y)),
+          seamMidX: xF,
+          seamMidY: yS * 0.45,
+          pushX: 0.95,
+          pushY: 0.45,
+          ribs: buildRibs(foreMidBot, -1, 0, 4, rand)
+        };
+        allKeys.push('front_port', 'front_stbd');
+        detachableKeys.push('front_port', 'front_stbd');
+        arcParts.front.push('front_port', 'front_stbd');
+      } else {
+        const frontPoly = concatChains([portDivs[sideCols], foreMid, stbdDivs[sideCols], [[B, B], [B, -B]]]);
+        const cFront = computeCentroid(frontPoly, (xF + 0.92) * 0.5, 0);
+        parts.front = {
+          key: 'front',
+          arc: 'front',
+          poly: frontPoly,
+          seam: foreMid,
+          cx: Math.max(0.46, Math.min(0.76, cFront.x)),
+          cy: 0,
+          seamMidX: xF,
+          seamMidY: 0,
+          pushX: 1.0,
+          pushY: (rand() - 0.5) * 0.24,
+          ribs: buildRibs(foreMid, -1, 0, 5, rand)
+        };
+        allKeys.push('front');
+        detachableKeys.push('front');
+        arcParts.front.push('front');
+      }
+
+      // 4. Rear (stern) chunk(s)
+      if (splitRear) {
+        const rpPoly = concatChains([[[-B, -B]], portDivs[0], rearMidTop, rearCenter]);
+        const rpSeam = concatChains([rearMidTop, rearCenter]);
+        const rsPoly = concatChains([rev(rearCenter), rearMidBot, stbdDivs[0], [[-B, B]]]);
+        const rsSeam = concatChains([rev(rearCenter), rearMidBot]);
+        const cRP = computeCentroid(rpPoly, (xR - 0.92) * 0.5, -0.22);
+        const cRS = computeCentroid(rsPoly, (xR - 0.92) * 0.5, 0.22);
+
+        parts.rear_port = {
+          key: 'rear_port',
+          arc: 'rear',
+          poly: rpPoly,
+          seam: rpSeam,
+          cx: Math.min(-0.48, Math.max(-0.80, cRP.x)),
+          cy: Math.min(-0.14, Math.max(-0.46, cRP.y)),
+          seamMidX: xR,
+          seamMidY: -yS * 0.45,
+          pushX: -0.95,
+          pushY: -0.45,
+          ribs: buildRibs(rearMidTop, 1, 0, 4, rand)
+        };
+        parts.rear_stbd = {
+          key: 'rear_stbd',
+          arc: 'rear',
+          poly: rsPoly,
+          seam: rsSeam,
+          cx: Math.min(-0.48, Math.max(-0.80, cRS.x)),
+          cy: Math.max(0.14, Math.min(0.46, cRS.y)),
+          seamMidX: xR,
+          seamMidY: yS * 0.45,
+          pushX: -0.95,
+          pushY: 0.45,
+          ribs: buildRibs(rearMidBot, 1, 0, 4, rand)
+        };
+        allKeys.push('rear_port', 'rear_stbd');
+        detachableKeys.push('rear_port', 'rear_stbd');
+        arcParts.rear.push('rear_port', 'rear_stbd');
+      } else {
+        const rearPoly = concatChains([[[-B, -B]], portDivs[0], rearMid, stbdDivs[0], [[-B, B]]]);
+        const cRear = computeCentroid(rearPoly, (xR - 0.92) * 0.5, 0);
+        parts.rear = {
+          key: 'rear',
+          arc: 'rear',
+          poly: rearPoly,
+          seam: rearMid,
+          cx: Math.min(-0.52, Math.max(-0.78, cRear.x)),
+          cy: 0,
+          seamMidX: xR,
+          seamMidY: 0,
+          pushX: -1.0,
+          pushY: (rand() - 0.5) * 0.24,
+          ribs: buildRibs(rearMid, 1, 0, 5, rand)
+        };
+        allKeys.push('rear');
+        detachableKeys.push('rear');
+        arcParts.rear.push('rear');
+      }
+
+      // 5. Central Core (splits cleanly into core_fore + core_aft on destruction)
+      const coreForeTop = concatChains(corePortForeChains);
+      const coreForeBot = concatChains(coreStbdForeChains);
+      const coreAftTop = concatChains(corePortAftChains);
+      const coreAftBot = concatChains(coreStbdAftChains);
+
+      const coreForePoly = concatChains([coreForeTop, foreMid, rev(coreForeBot), rev(midSeam)]);
+      const coreAftPoly = concatChains([coreAftTop, midSeam, rev(coreAftBot), rev(rearMid)]);
+
+      parts.core_fore = {
+        key: 'core_fore',
+        arc: 'core',
+        poly: coreForePoly,
+        seam: midSeam,
+        cx: (xM + xF) * 0.5,
+        cy: 0,
+        seamMidX: xM,
+        seamMidY: 0,
+        pushX: 0.72,
+        pushY: -0.30,
+        ribs: buildRibs(midSeam, -1, 0, 5, rand)
+      };
+      parts.core_aft = {
+        key: 'core_aft',
+        arc: 'core',
+        poly: coreAftPoly,
+        seam: midSeam,
+        cx: (xR + xM) * 0.5,
+        cy: 0,
+        seamMidX: xM,
+        seamMidY: 0,
+        pushX: -0.72,
+        pushY: 0.32,
+        ribs: buildRibs(midSeam, 1, 0, 5, rand)
+      };
+      allKeys.push('core_fore', 'core_aft');
+
+      return {
+        mode: `warship${allKeys.length}`,
+        parts,
+        allKeys,
+        detachableKeys,
+        arcParts,
+        labels: cfg.labels
+      };
+    }
+
+    function getShipLayout(defId, shipClass, seed) {
+      return buildLayout(defId, shipClass, seed);
+    }
+
+    function pointInPoly(px, py, poly) {
+      if (!poly || poly.length < 3) return false;
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0];
+        const yi = poly[i][1];
+        const xj = poly[j][0];
+        const yj = poly[j][1];
+        const intersect = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function snapshotMounts(ship) {
+      if (!ship || !Array.isArray(ship.weapons)) return [];
+      const out = [];
+      for (let i = 0; i < ship.weapons.length; i++) {
+        const sl = ship.weapons[i];
+        if (!sl || !sl.mount || sl.sheared) continue;
+        out.push({
+          x: sl.mount.x || 0,
+          y: sl.mount.y || 0,
+          localAimAngle: sl.localAimAngle || 0,
+          mount: sl.mount,
+          def: sl.def,
+          armorArc: sl.armorArc || sl.mount.armorArc || null
+        });
+      }
+      return out;
+    }
+
+    function filterMountsInPart(mounts, partDef, half) {
+      if (!mounts || mounts.length === 0 || !partDef || !partDef.poly || !half) return [];
+      const out = [];
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        if (pointInPoly(m.x / half, m.y / half, partDef.poly)) {
+          out.push(m);
+        }
+      }
+      return out;
+    }
+
+    function getDetachCallout(defId, shipClass, partKey) {
+      const cfg = getClassParams(defId, shipClass);
+      if (cfg && cfg.labels && cfg.labels[partKey]) return cfg.labels[partKey];
+      return `${String(partKey || 'HULL').toUpperCase()} SHEARED!`;
+    }
+
+    return {
+      BOUND: B,
+      getShipLayout,
+      pointInPoly,
+      snapshotMounts,
+      filterMountsInPart,
+      getDetachCallout
+    };
+  })();
+
+  HB.HullParts = HullParts;
   HB.EffectsManager = EffectsManager;
 })(window);

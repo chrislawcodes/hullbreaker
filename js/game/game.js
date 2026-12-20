@@ -2122,8 +2122,8 @@
       target._deathHandled = true;
       const isCapital =
         !target.isOrbitalBase &&
-        !target.isFreighter &&
-        (target.def.shipClass === 'Cruiser' ||
+        (target.isFreighter ||
+          target.def.shipClass === 'Cruiser' ||
           target.def.shipClass === 'Destroyer' ||
           target.def.shipClass === 'Corvette' ||
           target.def.shipClass === 'Frigate');
@@ -2171,12 +2171,19 @@
           }
         });
       } else {
+        const spriteSnap =
+          this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
+            ? this.renderer.getShipSpriteSnapshot(target)
+            : null;
         this.effects.spawnShipExplosion(
           target.body.x,
           target.body.y,
           target.colors.trim,
           target.def.scale
         );
+        if (typeof this.effects.spawnDirectShipBreakup === 'function') {
+          this.effects.spawnDirectShipBreakup(target, spriteSnap);
+        }
         this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
         const shakeAmt =
           target.def.shipClass === 'Frigate' || target.isSiegeBastion
@@ -8389,6 +8396,7 @@
               this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.1);
               this.audio.playShieldBreak(target.def.scale, result.x, result.y, this.camera);
             }
+            this._handleDirectionalDamageEvents(target, result);
             if (result.killed) {
               this._onShipDestroyed(target, c.owner);
             }
@@ -8479,6 +8487,7 @@
               }
               v.calloutTimer = 0.38;
             }
+            this._handleDirectionalDamageEvents(target, result);
             if (result.killed) {
               this._onShipDestroyed(target);
             }
@@ -11305,6 +11314,36 @@
           '#ff8a4c',
           1.02
         );
+      }
+      if (result.partDetached) {
+        const spriteSnap =
+          this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
+            ? this.renderer.getShipSpriteSnapshot(target)
+            : null;
+        if (typeof this.effects.spawnDetachedHullPart === 'function') {
+          this.effects.spawnDetachedHullPart(target, result.partDetached, spriteSnap, result.x, result.y);
+        }
+        if (this.audio && typeof this.audio.playHullShear === 'function') {
+          this.audio.playHullShear(target.def.scale * 0.72, result.x, result.y, this.camera);
+        } else if (this.audio && typeof this.audio.playExplosion === 'function') {
+          this.audio.playExplosion(Math.max(0.7, target.def.scale * 0.45), result.x, result.y, this.camera);
+        }
+        const label =
+          HB.HullParts && typeof HB.HullParts.getDetachCallout === 'function'
+            ? HB.HullParts.getDetachCallout(target.def.id, target.def.shipClass, result.partDetached)
+            : `${String(result.partDetached).toUpperCase()} SHEARED!`;
+        this.effects.spawnCallout(result.x, result.y - 22, label, '#ffb84d', 1.16);
+        const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
+        if (this.camera && typeof this.camera.addShake === 'function') {
+          const isBig =
+            target.def.shipClass === 'Cruiser' ||
+            target.def.shipClass === 'Destroyer' ||
+            target.def.shipClass === 'Frigate';
+          this.camera.addShake(isPlayerOrLock ? (isBig ? 0.42 : 0.28) : isBig ? 0.18 : 0.10);
+        }
+        if (isPlayerOrLock) {
+          this._triggerHitstop(0.036);
+        }
       }
       if (result.mountDisabled && result.mountDisabled.mount) {
         const mp = target.getMountWorldPos(result.mountDisabled);
