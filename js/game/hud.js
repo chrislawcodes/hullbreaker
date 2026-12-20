@@ -4951,6 +4951,14 @@
             `;
       }
 
+      const elBlueprintHint = document.getElementById('blueprint-hint');
+      if (elBlueprintHint) {
+        elBlueprintHint.innerHTML =
+          hullId === 'bomber_mk1'
+            ? 'Use <strong>LMB / RMB</strong> tabs to swap Nose Gun or Strike Bay live · Click a hardpoint to inspect'
+            : 'Use <strong>LMB / RMB / MMB</strong> tabs to swap whole batteries live · Click a turret to customize individually';
+      }
+
       this._syncAllSubsystemsUI();
       if (isWarship) {
         const shipDef = HB.Data.getShipDef(hullId);

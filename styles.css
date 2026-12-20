@@ -2566,8 +2566,8 @@ body {
 .equipped-slot {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 11px;
+  gap: 7px;
+  padding: 8px 9px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-hairline);
@@ -2596,9 +2596,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -2606,7 +2606,7 @@ body {
 .equipped-head-left {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -2665,7 +2665,7 @@ body {
   gap: 3px;
   width: 100%;
   text-align: left;
-  padding: 8px 11px;
+  padding: 8px 9px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-hairline);
@@ -2707,17 +2707,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .picker-opt-name {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.2px;
   font-weight: 700;
   color: var(--text-primary);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -2734,7 +2734,7 @@ body {
 .picker-opt-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
