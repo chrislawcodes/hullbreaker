@@ -40,8 +40,8 @@
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
     { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Heavy Auto)' },
-    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Bolt + Ion + Plasma)' },
-    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Bolt + Pincer Cruise + Heavy Auto)' },
+    { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Cannon + Ion + Plasma)' },
+    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Cannon + Pincer Cruise + Heavy Auto)' },
     { value: 'railgun_sniper', label: 'Rail Disruptor (Railgun + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -50,8 +50,8 @@
     { value: 'random', label: 'Random Frigate Build' },
     { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
     { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Heavy Auto)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Bolts + Pincer Cruise + Heavy Auto)' },
-    { value: 'beam_guardian', label: 'Ion Guardian (Plasma Bolts + Ion + Plasma)' },
+    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Heavy Auto)' },
+    { value: 'beam_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -68,8 +68,8 @@
     { value: 'random', label: 'Random Destroyer Fit' },
     { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Heavy Auto)' },
     { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
-    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Bolts + Pincer Cruise + Plasma)' },
-    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Bolts + Ion + Heavy Auto)' },
+    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Cannons + Pincer Cruise + Plasma)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Cannons + Ion + Heavy Auto)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 

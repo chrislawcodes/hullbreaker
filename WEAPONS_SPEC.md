@@ -49,7 +49,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 | :--- | :--- | :--- |
 | **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (**Autocannon**) | `shrapnel_cone` (**Shrapnel Cannon**) |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (**Assault Rockets**) | `swarm_missile` (**Interceptor Missiles**) |
-| **Medium · LMB** *(Corvette / Frigate / Destroyer)* | `plasma_bolt` (**Plasma Bolt**) | `railgun` (**Railgun**) |
+| **Medium · LMB** *(Corvette / Frigate / Destroyer)* | `plasma_bolt` (**Plasma Cannon**) | `railgun` (**Railgun**) |
 | **Medium · RMB** *(Bomber Strike Bay)* | `rocket_salvo` (**Thermite Assault Rockets**) | `siphon_tether` (**Ion Beam**) |
 | **Medium · RMB** *(Warship Tactical Bay)* | `flanker_missiles` (**Pincer Cruise Missiles**) | `siphon_tether` (**Ion Beam**) |
 | **Medium · MMB** *(Warship Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Autocannon**) | `plasma_battery` (**Plasma Battery**) |
@@ -82,7 +82,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.9-global-version-footer) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.10-plasma-cannon-salvo) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -96,7 +96,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.9-global-v
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `railgun` | **Railgun** | RAILGUN | 102 | 0.8× / 1× | 0.22s chg + 3.85s CD | 1320 | 1150u | 0.72× | 25 | Standoff Sniper · LMB |
-| `plasma_bolt` | **Plasma Bolt** | PLASMA | 59 | 1.3× / 1× | 1.85s CD | 940 | 860u | 0.98× | 32 | Fast Tempo Bolt · LMB |
+| `plasma_bolt` | **Plasma Cannon** | PLASMA | 46×2 | 1.3× / 1× | 3.05s CD | 1060 | 980u | 0.98× | 30 | Twin Anti-Shield Salvo · LMB |
 
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -136,7 +136,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.9-global-v
 ### Vaulted / Legacy Weapons (`hiddenInPicker: true` — Full Archive in `WEAPON_VAULT.md`)
 | ID | Name | Size | Reason / Archive Summary |
 | :--- | :--- | :---: | :--- |
-| `plasma_cannon` | Plasma Cannon | small | Steady 3-round plasma burst (1.3× vs shields, 740 u/s). Strips Corvette & Freighter shields and pins Frigate regen; glances off thick armor. |
+| `plasma_cannon` | Light Plasma Cannon | small | Steady 3-round plasma burst (1.3× vs shields, 740 u/s). Strips Corvette & Freighter shields and pins Frigate regen; glances off thick armor. |
 | `repulsor_cone` | Repulsor Wave | large | Legacy shockwave emitter. |
 | `channeled_laser` | Cutting Laser | medium | Deliberate surgical beam (0.7× slew, ~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing (16→56) on big hulls. |
 | `energy_orb` | Plasma Orb | small | PD-proof plasma sphere (1.3× vs shields, 290 u/s, 95m burst). Punishes slow Bombers, Freighters & clustered shields. |

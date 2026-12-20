@@ -908,7 +908,7 @@
         else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 660;
-        else if (id === 'plasma_bolt') sum += 570;
+        else if (id === 'plasma_bolt') sum += 610;
         else if (id === 'shield_disruptor') sum += 580;
         else if (id === 'mlrs_barrage') sum += 580;
         else if (id === 'siege_torpedo') sum += 600;

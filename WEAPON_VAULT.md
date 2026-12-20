@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- |
 | **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (Autocannon) | `shrapnel_cone` (Shrapnel Cannon) | Mid-range tracking stream vs close knife-fight scatter |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (Assault Rockets) | `swarm_missile` (Interceptor Missiles) | High-skill 2-stage unguided HE burst vs agile homing seekers |
-| **Medium · LMB** *(Warship Main)* | `plasma_bolt` (Plasma Bolt) | `railgun` (Railgun) | Anti-shield tempo cannon vs heavy armor-cracking sniper |
+| **Medium · LMB** *(Warship Main)* | `plasma_bolt` (Plasma Cannon) | `railgun` (Railgun) | Heavy twin-bolt anti-shield cannon vs armor-cracking sniper |
 | **Medium · RMB** *(Bomber Strike Bay)* | `rocket_salvo` (Thermite Assault Rockets) | `siphon_tether` (Ion Beam) | 6× 2-stage unguided thermite burn vs shield-chip & subsystem fry |
 | **Medium · RMB** *(Warship Tactical Bay)* | `flanker_missiles` (Pincer Cruise Missiles) | `siphon_tether` (Ion Beam) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
 | **Medium · MMB** *(Secondary Cap Bank)* | `heavy_rotary` (Heavy Autocannon) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD hose vs standoff anti-shield salvo |
@@ -22,7 +22,7 @@
 
 ## Vaulted Small Weapons (Fighter / Bomber Nose)
 
-### 1. `plasma_cannon` — Plasma Cannon *(Small · LMB · Plasma)*
+### 1. `plasma_cannon` — Light Plasma Cannon *(Small · LMB · Plasma)*
 - **Last Stats:** `8.5×3` burst · `1.08s` CD · `740 u/s` · `780u` range · `1.30×` shields / `1.0×` hull · `24` base DPS
 - **Design Intent:** Steady 3-round shield-stripping pulse gun for Fighters assisting against shielded warships (Corvettes/Frigates).
 - **Why Vaulted:** Fighters' primary job is dogfighting other Fighters and hunting Bombers (both shieldless). Starting Fighters with pure kinetic anti-craft guns (`Autocannon` + `Shrapnel Cannon`) keeps Fighter identity razor-sharp.
@@ -52,7 +52,7 @@
 ### 5. `particle_lance` — Pulse Laser *(Medium · LMB · Laser)*
 - **Last Stats:** `24×4` ticks · `0.22s` charge + `3.05s` CD · Instant hitscan · `860u` range · `1.0×` shd / `1.0×` hull · `26` base DPS
 - **Design Intent:** Instant hitscan 4-tick laser burst — zero projectile travel time, punishes agile Corvettes and evasive Frigates that dodge Railgun leads.
-- **Why Vaulted:** `Plasma Bolt` vs `Railgun` covers the core Anti-Shield vs Anti-Armor split first.
+- **Why Vaulted:** `Plasma Cannon` vs `Railgun` covers the core Anti-Shield vs Anti-Armor split first.
 - **Re-Introduction Notes:** Top-tier first candidate to promote into Medium LMB (adds the Laser family as a 3rd choice: Precision Hitscan). Already has OVA optical glint & ice-cyan beam polish.
 
 ### 6. `siege_torpedo` — Thermite Torpedo *(Medium · LMB / Bomber RMB · Ordnance)*
@@ -80,7 +80,7 @@
 ### 10. `plasma_jet` — Plasma Torch *(Medium · LMB · Plasma)*
 - **Last Stats:** `30×4 + 48 burn` · `3.75s` CD · `720 u/s` · `680u` range · `1.30×` shields / `1.0×` hull · `45` base DPS
 - **Design Intent:** Close-range superheated emerald plasma stream that scorches shields and leaves a burning wake.
-- **Why Vaulted:** `Plasma Bolt` already owns the core Medium Plasma slot.
+- **Why Vaulted:** `Plasma Cannon` already owns the core Medium Plasma slot.
 - **Re-Introduction Notes:** Nice close-range brawler Plasma variant once core Plasma vs Railgun balance is proven.
 
 ---

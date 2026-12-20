@@ -1629,7 +1629,7 @@
       id: 'siphon_duelist',
       label: 'ION DUELIST',
       role: 'Shield & Ion Fry',
-      summary: 'Plasma Bolt (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Plasma Cannon (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
@@ -1642,7 +1642,7 @@
       id: 'lance_rotary',
       label: 'PLASMA PINCER',
       role: 'Shield-Wrap Raider',
-      summary: 'Plasma Bolt (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Plasma Cannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1700,7 +1700,7 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1714,7 +1714,7 @@
       id: 'beam_guardian',
       label: 'ION GUARDIAN',
       role: 'System Fry',
-      summary: 'Plasma Bolts (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Plasma Cannons (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
@@ -1760,7 +1760,7 @@
       id: 'breach_hound',
       label: 'PLASMA HOUND',
       role: 'Shield-Breaker',
-      summary: 'Twin Plasma Bolts (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -1774,7 +1774,7 @@
       id: 'ion_stalker',
       label: 'ION STALKER',
       role: 'System-Fry Hunter',
-      summary: 'Twin Plasma Bolts (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Twin Plasma Cannons (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
