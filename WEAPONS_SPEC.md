@@ -82,7 +82,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.8-anti-ship-cruise-homing) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.9-global-version-footer) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |

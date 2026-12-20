@@ -2488,6 +2488,11 @@
         this.elPauseVersionTag.textContent = `BUILD ${HB.VERSION.tag}`;
         this.elPauseVersionTag.title = `Released ${HB.VERSION.date}`;
       }
+      this.elGlobalVersionStamp = document.getElementById('global-version-stamp');
+      if (this.elGlobalVersionStamp && HB.VERSION) {
+        this.elGlobalVersionStamp.textContent = `v${HB.VERSION.semver}`;
+        this.elGlobalVersionStamp.title = `Build ${HB.VERSION.tag} (${HB.VERSION.date})`;
+      }
       this.elTopbarLogsDirDot = document.getElementById('topbar-logs-dir-dot');
       this.elLogsFolderBadge = document.getElementById('logs-folder-badge');
       this.elLogsFolderLabel = document.getElementById('logs-folder-label');

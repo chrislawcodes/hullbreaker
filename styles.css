@@ -10956,9 +10956,22 @@ body {
   }
 }
 
-
-
-
-
-
-
+/* Persistent bottom-left build version watermark visible across all screens */
+.global-version-stamp {
+  position: fixed;
+  left: 12px;
+  bottom: 8px;
+  z-index: 200;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(7, 13, 24, 0.72);
+  border: 1px solid rgba(148, 184, 220, 0.22);
+  color: rgba(176, 204, 232, 0.84);
+  white-space: nowrap;
+}
