@@ -4877,9 +4877,22 @@
             const rSlot = volleySlots[ri];
             if (rSlot === leadSlot) continue;
             const rPos = this.getMountWorldPos(rSlot);
-            const rAng = lockedPt
-              ? Math.atan2(lockedPt.y - rPos.y, lockedPt.x - rPos.x)
-              : Math.atan2(aimY - rPos.y, aimX - rPos.x);
+            let rAng;
+            if (lockedPt) {
+              if (bankDef.fireMode === 'beam') {
+                rAng = Math.atan2(lockedPt.y - rPos.y, lockedPt.x - rPos.x);
+              } else {
+                const rSpd = Math.max(350, bankDef.projectileSpeed || 740);
+                const rDist = Math.hypot(lockedPt.x - rPos.x, lockedPt.y - rPos.y);
+                const rLead = HB.Math.clamp(rDist / rSpd, 0.02, 0.85);
+                rAng = Math.atan2(
+                  lockedPt.y + (lockedPt.vy || 0) * rLead - rPos.y,
+                  lockedPt.x + (lockedPt.vx || 0) * rLead - rPos.x
+                );
+              }
+            } else {
+              rAng = Math.atan2(aimY - rPos.y, aimX - rPos.x);
+            }
             alignBankSlot(
               rSlot,
               rAng + (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance') ? HB.Math.randRange(-afErr, afErr) : 0)

@@ -2178,7 +2178,7 @@
       s.controls.secondaryAimWorldX = null;
       s.controls.secondaryAimWorldY = null;
 
-      if (!s.usesSecondaryCapacitor || s.secCapLocked || (s.secCap || 0) < 6) return;
+      if (!s.usesSecondaryCapacitor) return;
       const bankDef = typeof s.getSecondaryBankWeaponDef === 'function' ? s.getSecondaryBankWeaponDef() : null;
       if (!bankDef) return;
 
@@ -2190,6 +2190,13 @@
         }
       }
       if (bankSlots.length === 0) return;
+
+      const cap = s.secCap || 0;
+      const isContinuous = (bankDef.secCapMode || 'tap') === 'continuous';
+      const minShotCap = isContinuous ? 12 : Math.max(10, bankDef.secCapCost || 20);
+      if (s.secCapLocked || cap < minShotCap) {
+        this._secCapCharging = true;
+      }
 
       const isInSecBankArc = (wx, wy) => {
         for (let i = 0; i < bankSlots.length; i++) {
@@ -2250,10 +2257,17 @@
       }
 
       if (bestThreat) {
-        const projSpd = bankDef.fireMode === 'beam' ? 9999 : Math.max(360, bankDef.projectileSpeed || 720);
-        const leadT = projSpd > 5000 ? 0 : HB.Math.clamp(bestThreat.dist / projSpd, 0.02, 0.75);
-        s.controls.secondaryAimWorldX = bestThreat.x + bestThreat.vx * leadT;
-        s.controls.secondaryAimWorldY = bestThreat.y + bestThreat.vy * leadT;
+        // Keep tracking the threat while recharging so turrets stay pre-slewed and open fire the instant cap is ready
+        s.controls.secondaryAimWorldX = bestThreat.x;
+        s.controls.secondaryAimWorldY = bestThreat.y;
+        const resumeCap = bestThreat.isOrdnance
+          ? Math.max(minShotCap, isContinuous ? 34 : (bankDef.secCapCost || 20))
+          : Math.max(minShotCap, isContinuous ? 56 : Math.min(60, (bankDef.secCapCost || 20) * 2));
+        if (s.secCapLocked) return;
+        if (this._secCapCharging) {
+          if (cap < resumeCap) return;
+          this._secCapCharging = false;
+        }
         s.controls.fireSecondaryBank = true;
         return;
       }
@@ -2269,7 +2283,7 @@
       if (Array.isArray(target.weapons)) {
         for (let i = 0; i < target.weapons.length; i++) {
           const tw = target.weapons[i] && target.weapons[i].def;
-          if (tw && (tw.category === 'torpedo' || tw.category === 'missile' || tw.category === 'mlrs')) {
+          if (tw && (tw.category === 'ordnance' || tw.category === 'torpedo' || tw.category === 'missile' || tw.category === 'mlrs')) {
             targetHasOrdnance = true;
             break;
           }
@@ -2282,9 +2296,17 @@
             ? 74
             : 50
           : targetHasOrdnance
-            ? 28
-            : 12;
-      if ((s.secCap || 0) < reserve) return;
+            ? 34
+            : 18;
+      if (s.secCapLocked || cap < reserve) {
+        this._secCapCharging = true;
+        return;
+      }
+      if (this._secCapCharging) {
+        const resumeOffense = Math.max(reserve + 24, isContinuous ? 62 : Math.min(60, (bankDef.secCapCost || 20) * 2));
+        if (cap < resumeOffense) return;
+        this._secCapCharging = false;
+      }
 
       const projSpd = bankDef.fireMode === 'beam' ? 9999 : Math.max(380, bankDef.projectileSpeed || 740);
       const aimPt =
