@@ -30,9 +30,9 @@
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Pincer Striker (Autocannon + Pincer Cruise)' },
+    { value: 'torpedo_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
     { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Beam)' },
-    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Pincer Cruise)' },
+    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
     { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Beam)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -308,6 +308,7 @@
       w.id === 'cloak_field' ||
       w.id === 'mlrs_barrage' ||
       w.id === 'flanker_missiles' ||
+      w.id === 'rocket_salvo' ||
       w.id === 'shield_disruptor' ||
       w.id === 'breacher_pod' ||
       w.id === 'mine_launcher' ||
@@ -354,7 +355,6 @@
       w.id === 'twin_cannon' ||
       w.id === 'airburst_howitzer' ||
       w.id === 'siege_torpedo' ||
-      w.id === 'rocket_salvo' ||
       w.id === 'particle_lance' ||
       w.id === 'plasma_bolt' ||
       w.id === 'plasma_jet' ||
@@ -391,7 +391,7 @@
 
     const sfbRole = getWeaponSfbRole(w);
     const usesSecCap = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
-    const cdMult = usesSecCap && !w.isSecondaryBank ? (shipDef.weaponCooldownMult || 1.0) : 1.0;
+    const cdMult = !w.isSecondaryBank ? ((shipDef && shipDef.weaponCooldownMult) || 1.0) : 1.0;
     const dmgMult = usesSecCap
       ? w.isSecondaryBank
         ? (shipDef.secondaryPowerMult || 1.0)
@@ -5397,17 +5397,20 @@
           : HB.Data.getWeaponsForMountSize(mount.size)
         ).filter((w) => !w.hiddenInPicker);
         const isProwHunterHull = hullId === 'corvette_mk1' || hullId === 'destroyer_mk1';
+        const isBomberStrikeMount = mount.mountStyle === 'bomber_strike_bay';
         const isTacticalBayMount =
           mount.id === 'dorsal_mid' ||
           mount.mountStyle === 'tactical_bay' ||
-          mount.mountStyle === 'bomber_strike_bay' ||
+          isBomberStrikeMount ||
           mount.defaultGroup === 'secondary';
         const hullCompat = isLinkedSecBank
           ? rawCompat
           : rawCompat.filter(
               (w) =>
                 !(shipDef.usesSecondaryCapacitor && w.isSecondaryBank) &&
-                (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount))
+                (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount)) &&
+                (!w.bomberOnly || isBomberStrikeMount) &&
+                (!w.warshipOnly || !isBomberStrikeMount)
             );
         const fid = this.playerFaction || 'treaty';
         const compat =
@@ -5718,7 +5721,8 @@
             entry.weaponId = sanitizeWeapon(
               entry.weaponId,
               mDef ? mDef.size : 'medium',
-              entry.group || (mDef && mDef.defaultGroup) || 'primary'
+              entry.group || (mDef && mDef.defaultGroup) || 'primary',
+              hullId
             );
           }
           out[k] = entry;

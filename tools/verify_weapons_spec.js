@@ -304,7 +304,7 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 5: Exact 14-Weapon Core Roster (2 per Mouse Button x Size Class) & 2-Weapon MMB Bank
+  // Rule 5: Core Roster (exact 2 choices per Mouse Button x Mount Role: Bomber Strike Bay uses rocket_salvo vs siphon_tether; Warship RMB uses flanker_missiles vs siphon_tether)
   const expectedCore = [
     'ballistic_stream',
     'shrapnel_cone',
@@ -313,6 +313,7 @@ function auditInvariants(HB) {
     'plasma_bolt',
     'railgun',
     'flanker_missiles',
+    'rocket_salvo',
     'siphon_tether',
     'heavy_rotary',
     'plasma_battery',

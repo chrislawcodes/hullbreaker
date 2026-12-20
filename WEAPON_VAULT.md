@@ -1,18 +1,19 @@
 # BITTER ORBIT — Weapon Vault (Design Archive & Re-Introduction Queue)
 
-> **Purpose:** Starting with `v0.19.0-core-14-weapons`, BITTER ORBIT runs a streamlined **14-Weapon Core Set (2 per mouse button × size class)** so every slot is a clean 2-way tactical choice that we can balance and polish to 10/10 before expanding.
+> **Purpose:** Starting with `v0.19.0-core-14-weapons` (expanded to 15 active weapons in `v0.19.6` by promoting `Thermite Assault Rockets` to the Bomber Strike Bay), BITTER ORBIT runs a streamlined **Core Set (exact 2 weapons per mouse button × mount role)** so every slot is a clean 2-way tactical choice that we can balance and polish to 10/10 before expanding.
 >
-> **Nothing has been deleted from the codebase.** Every vaulted weapon below remains intact in `js/data/weapons.js` with `hiddenInPicker: true` (along with its projectile physics, renderer art, audio synth, and AI logic). When the 14-weapon Core Set feels rock-solid, we promote vaulted weapons back **one by one**, checking each against `WEAPONS_SPEC.md`.
+> **Nothing has been deleted from the codebase.** Every vaulted weapon below remains intact in `js/data/weapons.js` with `hiddenInPicker: true` (along with its projectile physics, renderer art, audio synth, and AI logic). When the Core Set feels rock-solid, we promote vaulted weapons back **one by one**, checking each against `WEAPONS_SPEC.md`.
 
 ---
 
-## Active 14-Weapon Core Set (Reference)
+## Active Core Set (Reference — Exact 2 Choices per Mount Role)
 | Size & Slot | Option 1 | Option 2 | Core Tradeoff |
 | :--- | :--- | :--- | :--- |
 | **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (Autocannon) | `shrapnel_cone` (Shrapnel Cannon) | Mid-range tracking stream vs close knife-fight scatter |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (Assault Rockets) | `swarm_missile` (Interceptor Missiles) | High-skill 2-stage unguided HE burst vs agile homing seekers |
 | **Medium · LMB** *(Warship Main)* | `plasma_bolt` (Plasma Bolt) | `railgun` (Railgun) | Anti-shield tempo cannon vs heavy armor-cracking sniper |
-| **Medium · RMB** *(Bomber & Warship Tactical)* | `flanker_missiles` (Pincer Cruise Missiles) | `siphon_tether` (Ion Beam) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
+| **Medium · RMB** *(Bomber Strike Bay)* | `rocket_salvo` (Thermite Assault Rockets) | `siphon_tether` (Ion Beam) | 6× 2-stage unguided thermite burn vs shield-chip & subsystem fry |
+| **Medium · RMB** *(Warship Tactical Bay)* | `flanker_missiles` (Pincer Cruise Missiles) | `siphon_tether` (Ion Beam) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
 | **Medium · MMB** *(Secondary Cap Bank)* | `heavy_rotary` (Heavy Autocannon) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD hose vs standoff anti-shield salvo |
 | **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (Photon Torpedo) | `mass_driver` (Heavy Railgun) | Shiny red twin antimatter salvo vs hyper-velocity armor-cracker |
 | **Large · RMB** *(Cruiser Special)* | `spinal_siege` (Spinal Siege Beam) | `macross_swarm` (Missile Storm) | Telegraphed bow super-beam vs 32× 360° VLS Capital Pincer Cruise |
@@ -72,11 +73,9 @@
 - **Why Vaulted:** Specialized skill weapon; better added after the direct-fire baseline is rock-solid.
 - **Re-Introduction Notes:** Already has OVA cel-shaded airburst clouds; double-check timed-fuse readability when returning.
 
-### 9. `rocket_salvo` — Rocket Salvo *(Medium · LMB · Ordnance)*
-- **Last Stats:** `45×6` unguided wave · `3.3s` CD · `720→920 u/s` · `840u` range · `82` theoretical raw DPS
-- **Design Intent:** High-drama 6-rocket unguided broadside wave — devastating point-blank shotgun against big hulls, misses easily at range.
-- **Why Vaulted:** High variance raw burst (`82` theoretical DPS on paper) needs careful tuning against broadside Frigates & Destroyers.
-- **Re-Introduction Notes:** Re-evaluate per-rocket damage (`45×6 = 270` alpha!) before promoting so it doesn't one-shot Corvettes.
+### 9. `rocket_salvo` — ~~Rocket Salvo~~ → **PROMOTED (`v0.19.6`) to Bomber Strike Bay RMB as `Thermite Assault Rockets`**
+- **Status:** **Active Core Weapon (`bomberOnly: true`)** — see `WEAPONS_SPEC.md` (`Medium — RMB · Bomber Strike Bay`).
+- **Promotion Notes:** Rebuilt as 6× 2-stage unguided Assault Rockets with a non-stacking `+48` thermite quadrant burn (`34×6 + 48 burn` / `5.60s` CD) so Bombers fly dedicated unguided anti-ship slashing runs using the Assault Rocket family silhouette rather than firing homing anti-fighter/pincer cruise missiles.
 
 ### 10. `plasma_jet` — Plasma Torch *(Medium · LMB · Plasma)*
 - **Last Stats:** `30×4 + 48 burn` · `3.75s` CD · `720 u/s` · `680u` range · `1.30×` shields / `1.0×` hull · `45` base DPS

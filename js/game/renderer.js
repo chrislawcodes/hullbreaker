@@ -7480,17 +7480,24 @@
           ctx.restore();
           ctx.stroke();
 
-          // Bold amber-gold HE warhead cone & hazard collar band
-          ctx.fillStyle = '#fbbf24';
+          // Bold amber-gold HE warhead cone & hazard collar band (hotter orange-gold thermite band on Thermite Assault Rockets!)
+          const isThermite = (w.quadBurnDamage || 0) > 0;
+          ctx.fillStyle = isThermite ? '#ff7a2b' : '#fbbf24';
           ctx.beginPath();
           ctx.moveTo(halfL + 1, 0);
           ctx.lineTo(halfL * 0.32, bodyW * 0.96);
           ctx.lineTo(halfL * 0.32, -bodyW * 0.96);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#fef08a';
-          ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
+          ctx.fillStyle = isThermite ? '#fbbf24' : '#fef08a';
+          ctx.fillRect(-1.5, -bodyW * 0.84, isThermite ? 3.4 : 2.8, bodyW * 1.68);
           ctx.stroke();
+          if (isThermite) {
+            ctx.fillStyle = '#fff7ed';
+            ctx.beginPath();
+            ctx.arc(halfL * 0.65, 0, 1.5, 0, HB.Math.TWO_PI);
+            ctx.fill();
+          }
         } else if (w.trailStyle === 'shrapnel') {
           // Shrapnel Cannon: chunky jagged dark-steel flechette shard with incandescent red-orange superheated leading edge!
           const halfL = (w.projectileLength || 13) * 0.62;

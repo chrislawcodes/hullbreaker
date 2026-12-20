@@ -125,26 +125,26 @@
       mass: 280,
 
       // Shieldless heavy armor + high-capacity ordnance reactor
-      maxHull: 285,
-      weaponCooldownMult: 1.82,
+      maxHull: 250,
+      weaponCooldownMult: 1.0,
       maxEnergy: 145,
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
 
       // Heavy strike-jet propulsion (commits to slashing attack runs; slower & heavier than Fighters)
-      thrustForce: 39200, // 140 u/s^2
-      retroForce: 29000, // 104 u/s^2
-      boostForce: 76000, // ~271 u/s^2
+      thrustForce: 38500, // 138 u/s^2
+      retroForce: 28500, // 102 u/s^2
+      boostForce: 74000, // ~264 u/s^2
       boostEnergyPerSec: 33,
       linearDrag: 0.042,
-      maxCruiseSpeed: 225,
-      maxBoostSpeed: 345,
+      maxCruiseSpeed: 220,
+      maxBoostSpeed: 335,
       overspeedDrag: 0.84,
 
-      // Deliberate heavy strike-bomber turn rate (~62 deg/s; Fighters turn nearly 3x tighter & win 1v1!)
-      turnAccel: 6.8,
-      maxTurnRate: 1.08,
-      angularDrag: 5.4,
+      // Deliberate heavy strike-bomber turn rate (~52 deg/s; Fighters turn >3x tighter & own its tail!)
+      turnAccel: 5.4,
+      maxTurnRate: 0.90,
+      angularDrag: 5.2,
 
       // Shieldless Heavy Armor — Strike Craft use 2 weapon buttons (LMB + RMB); Warships introduce Q-Shields & MMB
       hasShield: false,
@@ -187,11 +187,11 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'flanker_missiles',
+          defaultWeapon: 'rocket_salvo',
           defaultGroup: 'secondary'
         }
       ],
-      weaponLoadout: ['ballistic_stream', 'flanker_missiles'],
+      weaponLoadout: ['ballistic_stream', 'rocket_salvo'],
       subParts: []
     },
 
@@ -1566,12 +1566,12 @@
   const BOMBER_PRESETS = {
     torpedo_striker: {
       id: 'torpedo_striker',
-      label: 'PINCER STRIKER',
-      role: 'Anti-Ship Cruise',
-      summary: 'Autocannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy warship shield-wrap striker',
+      label: 'THERMITE STRIKER',
+      role: 'Anti-Ship Slasher',
+      summary: 'Autocannon (LMB) · Thermite Assault Rockets (RMB) · Slashing warship breaker & shield-pinner',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
-        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
+        strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
     },
@@ -1579,7 +1579,7 @@
       id: 'shield_breaker',
       label: 'ION DISRUPTOR',
       role: 'System Fry',
-      summary: 'Autocannon (LMB) · Ion Beam (RMB) · Cripples exposed warship turrets & engines',
+      summary: 'Autocannon (LMB) · Ion Beam (RMB) · Chips shields & cripples exposed warship turrets & engines',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
@@ -1589,11 +1589,11 @@
     salvo_carpet: {
       id: 'salvo_carpet',
       label: 'ASSAULT BOMBER',
-      role: 'Close Cruise Strike',
-      summary: 'Shrapnel Cannon (LMB) · Pincer Cruise Missiles (RMB) · Close defense & anti-ship cruise bay',
+      role: 'Close Thermite Strike',
+      summary: 'Shrapnel Cannon (LMB) · Thermite Assault Rockets (RMB) · Point-blank defense & heavy rocket run',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
-        strike_bay: { weaponId: 'flanker_missiles', group: 'secondary' }
+        strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
       },
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },

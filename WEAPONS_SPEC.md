@@ -42,15 +42,16 @@ Every active weapon belongs to one consistent family so players know what a gun 
 | **Ion** | Electric Violet (`#a855f7`) | Subsystem disabler (**warships only**) | **Blocked by shields (`≤ 0.20×`)**; `2.4×` disable damage to exposed turrets & engines. **Banned on Small Fighter mounts.** |
 | **Exotic** | Weapon-specific | Capital broadsides & specials | Photon Torpedo (LMB antimatter salvo), Spinal Siege Beam, plus vaulted SFB specials |
 
-### Rule 4 — Streamlined 14-Weapon Core Roster (Exact 2 per Mouse Button × Size Class)
-To keep combat readable, crisp, and provably balanced before expanding, the live Refit arsenal is locked to **14 Core weapons** — **exact 2 choices per Mouse Button × Size Class**. All 30 vaulted/legacy weapons remain preserved in code (`hiddenInPicker: true`) and fully documented in [`WEAPON_VAULT.md`](WEAPON_VAULT.md) so they can be promoted back one by one.
+### Rule 4 — Streamlined Core Roster (Exact 2 Choices per Mouse Button × Mount Role)
+To keep combat readable, crisp, and provably balanced before expanding, every mount slot on every ship offers **exact 2 tactical choices** (15 Core weapons total). All 29 vaulted/legacy weapons remain preserved in code (`hiddenInPicker: true`) and fully documented in [`WEAPON_VAULT.md`](WEAPON_VAULT.md) so they can be promoted back one by one.
 
 | Slot | Weapon A | Weapon B |
 | :--- | :--- | :--- |
 | **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (**Autocannon**) | `shrapnel_cone` (**Shrapnel Cannon**) |
 | **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (**Assault Rockets**) | `swarm_missile` (**Interceptor Missiles**) |
 | **Medium · LMB** *(Corvette / Frigate / Destroyer)* | `plasma_bolt` (**Plasma Bolt**) | `railgun` (**Railgun**) |
-| **Medium · RMB** *(Bomber Strike & Warship Tactical)* | `flanker_missiles` (**Pincer Cruise Missiles**) | `siphon_tether` (**Ion Beam**) |
+| **Medium · RMB** *(Bomber Strike Bay)* | `rocket_salvo` (**Thermite Assault Rockets**) | `siphon_tether` (**Ion Beam**) |
+| **Medium · RMB** *(Warship Tactical Bay)* | `flanker_missiles` (**Pincer Cruise Missiles**) | `siphon_tether` (**Ion Beam**) |
 | **Medium · MMB** *(Warship Secondary Capacitor Bank)* | `heavy_rotary` (**Heavy Autocannon**) | `plasma_battery` (**Plasma Battery**) |
 | **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (**Photon Torpedo**) | `mass_driver` (**Heavy Railgun**) |
 | **Large · RMB** *(Cruiser Capital Special)* | `spinal_siege` (**Spinal Siege Beam**) | `macross_swarm` (**Missile Storm**) |
@@ -81,7 +82,7 @@ To keep combat readable, crisp, and provably balanced before expanding, the live
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.5-refit-ui-polish) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.6-bomber-thermite-rockets) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -100,7 +101,8 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.5-refit-ui
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `siphon_tether` | **Ion Beam** | ION | 28/s | 0.12× / 0.55× | 0.35s CD | Instant | 620u | 0.92× | 28 | System Fry · RMB |
+| `siphon_tether` | **Ion Beam** | ION | 28/s | 0.2× / 0.55× | 0.35s CD | Instant | 620u | 0.92× | 28 | System Fry · RMB |
+| `rocket_salvo` | **Thermite Assault Rockets** | ORDNANCE | 34×6+48 burn | 1× / 1× | 5.6s CD | 200→740 | 1080u | 0.88× | 45 | Anti-Ship · 6× 2-Stage Thermite · RMB |
 | `flanker_missiles` | **Pincer Cruise Missiles** | ORDNANCE | 8×10 | 1× / 1× | 6.8s CD | 310→465 | 1350u | 1.35× | 12 | Anti-Ship Cruise · 10× · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
@@ -125,7 +127,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.5-refit-ui
 | Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor Rating (`MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Fighter** (`fighter_mk1`) | 1pt | 1× / r=22 | 205 | None | 0 | 1 / 1 / 0 | — | 350 / 540 |
-| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 285 | None | 0 | 1 / 1 / 0 | — | 225 / 345 |
+| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 250 | None | 0 | 1 / 1 / 0 | — | 220 / 335 |
 | **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 6 | 1 / 1 / 2 | 6 rad/s | 225 / 350 |
 | **Frigate** (`frigate_mk1`) | 9pt | 7.8× / r=212 | 1350 | 165/142/95 | 15 | 2 / 1 / 2 | 4.5 rad/s | 190 / 292 |
 | **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2150 | 230/190/130 | 18 | 2 / 1 / 2 | 3.6 rad/s | 226 / 338 |
@@ -149,7 +151,6 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.5-refit-ui
 | `ion_blaster` | Ion Blaster | small | Electric-violet Ion bolt (760m). BLOCKED BY SHIELDS; slows Bombers & unshielded hulls (-35%) and rapidly fries exposed turrets & engines. |
 | `twin_cannon` | Twin Cannon | medium | Close-range dual naval barrels firing twin heavy brass AP shells. Brutal close armor punch. |
 | `airburst_howitzer` | Airburst Howitzer | medium | Naval timed-fuse shell detonating at cursor distance into a 96m heavy tungsten ring. Catches dodgers & cracks flank plate. |
-| `rocket_salvo` | Rocket Salvo | medium | Fast unguided 6-rocket corridor salvo. Too fast for PD; shreds shields & broadsides when led cleanly. |
 | `plasma_jet` | Plasma Torch | medium | Close-range emerald plasma stream (1.3× vs shields) with 3.2s scorch burn DoT. Melts close shields & delays quadrant recovery. |
 | `shield_disruptor` | Shield Disruptor | medium | Resonant phase pulse tuned to collapse a standing shield quadrant. Minimal effect on bare hull. |
 | `breacher_pod` | Breacher Pod | medium | 3 shaped-charge breaching rounds that peel bare armor plating 2.4× faster, dropping Live AR to 0 for all guns. |

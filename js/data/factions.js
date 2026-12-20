@@ -82,14 +82,14 @@
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
+        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
         large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
       },
       defaultLoadouts: {
         fighter_mk1: ['ballistic_stream', 'swarm_missile'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
+          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_bolt', group: 'primary' },
@@ -189,14 +189,14 @@
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
+        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
         large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
       },
       defaultLoadouts: {
         fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
         bomber_mk1: {
           nose_gun: { weapon: 'shrapnel_cone', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
+          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
@@ -297,14 +297,14 @@
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
+        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
         large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
       },
       defaultLoadouts: {
         fighter_mk1: ['shrapnel_cone', 'dumbfire_rocket'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
+          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'railgun', group: 'primary' },
@@ -404,14 +404,14 @@
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
+        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
         large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
       },
       defaultLoadouts: {
         fighter_mk1: ['shrapnel_cone', 'swarm_missile'],
         bomber_mk1: {
           nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'flanker_missiles', group: 'secondary' }
+          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
           bow_port: { weapon: 'plasma_bolt', group: 'primary' },

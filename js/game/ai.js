@@ -2506,8 +2506,10 @@
             activeWeapon.fireMode === 'tether');
         const leadSpeed =
           activeWeapon && activeWeapon.id === 'dumbfire_rocket'
-            ? 430
-            : (activeWeapon && activeWeapon.projectileSpeed) || 750;
+            ? 520
+            : activeWeapon && activeWeapon.id === 'rocket_salvo'
+              ? 460
+              : (activeWeapon && activeWeapon.projectileSpeed) || 750;
         const aimAngle =
           !activeWeapon || isHitscan || activeWeapon.id === 'swarm_missile' || activeWeapon.isMine
             ? angleToTarget
@@ -2577,7 +2579,11 @@
                   ? angleToTarget
                   : this._computeLeadAngle(
                       target,
-                      other.def.id === 'dumbfire_rocket' ? 430 : other.def.projectileSpeed || 750
+                      other.def.id === 'dumbfire_rocket'
+                        ? 560
+                        : other.def.id === 'rocket_salvo'
+                          ? 460
+                          : other.def.projectileSpeed || 750
                     );
               const otherErr = Math.abs(HB.Math.angleDelta(s.body.angle, otherLead));
               if (otherErr <= 0.28 * tolScale) {
@@ -3155,7 +3161,11 @@
           activeWeapon.fireMode === 'cone' ||
           activeWeapon.fireMode === 'tether';
         const leadSpeed =
-          activeWeapon.id === 'dumbfire_rocket' ? 430 : activeWeapon.projectileSpeed;
+          activeWeapon.id === 'dumbfire_rocket'
+            ? 560
+            : activeWeapon.id === 'rocket_salvo'
+              ? 460
+              : activeWeapon.projectileSpeed;
         const aimAngle =
           isHitscan || activeWeapon.id === 'swarm_missile' || activeWeapon.isMine
             ? angleToTarget

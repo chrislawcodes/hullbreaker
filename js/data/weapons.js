@@ -1116,45 +1116,54 @@
 
     rocket_salvo: {
       id: 'rocket_salvo',
-      name: 'Rocket Salvo',
-      shortName: 'ROCKET SALVO',
-      roleLabel: '6x Unguided Wave · LMB',
-      summary: 'Fast unguided 6-rocket corridor salvo. Too fast for PD; shreds shields & broadsides when led cleanly.',
+      name: 'Thermite Assault Rockets',
+      shortName: 'THERMITE RKT',
+      roleLabel: 'Anti-Ship · 6× 2-Stage Thermite · RMB',
+      navalRole: 'THERMITE ROCKETS',
+      summary: '6 heavy 2-stage unguided thermite rockets (0.28s cold-drop → 740 u/s, 34 dmg × 6 + 48 4.0s quadrant burn pinning enemy shield recovery). Built for slashing runs on warships.',
       category: 'ordnance',
       damageType: 'explosive',
       fireMode: 'projectile',
       mountSize: 'medium',
+      bomberOnly: true,
       centerlineMount: false,
       fixedPodLaunch: true,
+      zeroEnergy: true,
       energyCost: 0,
-      cooldown: 3.30,
+      energyPerSec: 0,
+      cooldown: 5.60,
       chargeTime: 0,
       burstCount: 6,
-      burstInterval: 0.055,
-      projectileSpeed: 720,
-      ignitionDelay: 0.08,
-      projectileAccel: 980,
-      maxProjectileSpeed: 920,
-      inheritVelocityFactor: 0.18,
-      range: 840,
-      maxLifetime: 1.45,
+      burstInterval: 0.105,
+      projectileSpeed: 200,
+      ignitionDelay: 0.28,
+      projectileAccel: 1200,
+      maxProjectileSpeed: 740,
+      inheritVelocityFactor: 0.42,
+      range: 1080,
+      maxLifetime: 2.35,
       spreadRad: 0.012,
-      launchFanHalfRad: 0.038,
-      damage: 45,
+      launchFanHalfRad: 0.022,
+      damage: 34,
+      quadBurnDamage: 48,
+      quadBurnDuration: 4.0,
+      quadBurnColor: '#ff7a2b',
       shieldDamageMult: 1.0,
       hullDamageMult: 1.0,
       armorDamageMult: 1.0,
-      splashRadius: 36,
-      interceptable: false,
+      splashRadius: 32,
+      interceptable: true,
+      interceptHp: 12,
+      interceptRadius: 15,
       recoilImpulse: 620,
-      impactImpulse: 2400,
-      projectileRadius: 4.6,
-      projectileLength: 20,
-      color: '#fb923c',
-      coreColor: '#fff5e0',
-      glowColor: 'rgba(251, 146, 60, 0.65)',
+      impactImpulse: 2600,
+      projectileRadius: 5.0,
+      projectileLength: 23,
+      color: '#fbbf24',
+      coreColor: '#fef9c3',
+      glowColor: 'rgba(251, 146, 60, 0.82)',
       trailStyle: 'rocket',
-      muzzleFlashSize: 16
+      muzzleFlashSize: 18
     },
 
     plasma_bolt: {
@@ -1251,6 +1260,7 @@
       damageType: 'explosive',
       fireMode: 'projectile',
       mountSize: 'medium',
+      warshipOnly: true,
       centerlineMount: false,
       fixedPodLaunch: false,
       isSplashDetonator: true,
@@ -2323,10 +2333,10 @@
       name: 'Ion Beam', shortName: 'ION BEAM',
       zeroEnergy: true, energyCost: 0, energyPerSec: 0,
       cooldown: 0.35, range: 620, damagePerSec: 28, beamMaxDuration: 3.0, beamCoolRate: 1.25,
-      isIon: true, shieldDamageMult: 0.12, hullDamageMult: 0.55, armorDamageMult: 1.0,
+      isIon: true, shieldDamageMult: 0.20, hullDamageMult: 0.55, armorDamageMult: 1.0,
       disruptDuration: 2.0, subsystemDamageMult: 2.4,
       roleLabel: 'System Fry · RMB', navalRole: 'ION BEAM',
-      summary: 'Continuous electric-violet Ion beam. BLOCKED BY SHIELDS (auto-held if shield UP); cripples exposed turrets & engines.'
+      summary: 'Continuous electric-violet Ion beam (0.2× shield chip & pins regen; full turret & engine fry once enemy shield drops).'
     },
 
     // --- 4 UNIFIED SECONDARY CAPACITOR BANKS (2x2 Matrix: Anti-Strike CIWS/PD vs Anti-Warship Support × Tap/Continuous) ---
@@ -2633,10 +2643,11 @@
     'shrapnel_cone',
     'dumbfire_rocket',
     'swarm_missile',
-    // Medium (2 LMB Primary + 2 RMB Tactical/Strike + 2 MMB Secondary Bank)
+    // Medium (2 LMB Primary + 2 Warship RMB + 2 Bomber Strike RMB + 2 MMB Secondary Bank)
     'plasma_bolt',
     'railgun',
     'flanker_missiles',
+    'rocket_salvo',
     'siphon_tether',
     'heavy_rotary',
     'plasma_battery',
@@ -2667,10 +2678,14 @@
     return WEAPONS[weaponId] || WEAPONS.ballistic_stream;
   }
 
-  /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core-14 weapon for its slot */
-  function sanitizeWeaponForSlot(weaponId, mountSize, group) {
+  /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core weapon for its slot */
+  function sanitizeWeaponForSlot(weaponId, mountSize, group, hullId) {
     const w = WEAPONS[weaponId];
-    if (w && !w.hiddenInPicker && (!mountSize || w.mountSize === mountSize)) {
+    const isBomberHull = hullId === 'bomber_mk1';
+    const hullRestrictionOk =
+      !w ||
+      ((!w.bomberOnly || isBomberHull) && (!w.warshipOnly || !isBomberHull));
+    if (w && !w.hiddenInPicker && hullRestrictionOk && (!mountSize || w.mountSize === mountSize)) {
       if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
         // Fall through to MMB mapping below
       } else {
@@ -2702,7 +2717,7 @@
       if (weaponId === 'siphon_tether' || weaponId === 'shield_disruptor' || weaponId === 'cloak_field') {
         return 'siphon_tether';
       }
-      return 'flanker_missiles';
+      return isBomberHull ? 'rocket_salvo' : 'flanker_missiles';
     }
     if (weaponId === 'plasma_bolt' || weaponId === 'plasma_jet' || weaponId === 'particle_lance') {
       return 'plasma_bolt';
