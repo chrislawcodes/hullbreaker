@@ -11740,7 +11740,15 @@
           // Bright crisp gold-white knockout impact flash when an LMB hit connects on a SHIELDS DOWN facing!
           this.effects.spawnRing(fxX, fxY, 10, ringR * 1.25, '#fde68a', 0.28, 4.6);
         }
-        this.audio.playHullHit(result.arc, w, target.def.scale, result.x, result.y, this.camera);
+        this.audio.playHullHit(
+          result.arc,
+          w,
+          target.def.scale,
+          result.x,
+          result.y,
+          this.camera,
+          Boolean(target.isPlayer || (attacker && attacker.isPlayer))
+        );
 
         const shownDmg = Math.max(1, Math.round(result.effectiveDamage || result.hullDamage || result.armorAbsorbed));
         const dmgText =

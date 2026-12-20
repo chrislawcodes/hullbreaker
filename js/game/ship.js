@@ -2385,7 +2385,7 @@
         }
 
         if (audio) {
-          audio.playWeaponFire(weaponDef, this.def.scale, worldPos.x, worldPos.y, camera);
+          audio.playWeaponFire(weaponDef, this.def.scale, worldPos.x, worldPos.y, camera, undefined, Boolean(this.isPlayer));
         }
         return;
       }
@@ -2655,7 +2655,8 @@
           worldPos.x,
           worldPos.y,
           camera,
-          weaponDef.fireMode === 'rotary' ? slot.spoolLevel || 0 : undefined
+          weaponDef.fireMode === 'rotary' ? slot.spoolLevel || 0 : undefined,
+          Boolean(this.isPlayer)
         );
       }
     }
@@ -2747,7 +2748,7 @@
       }
 
       if (audio && lastWorldPos) {
-        audio.playWeaponFire(weaponDef, this.def.scale, lastWorldPos.x, lastWorldPos.y, camera);
+        audio.playWeaponFire(weaponDef, this.def.scale, lastWorldPos.x, lastWorldPos.y, camera, undefined, Boolean(this.isPlayer));
       }
     }
 
