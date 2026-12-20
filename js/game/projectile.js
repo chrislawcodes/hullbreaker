@@ -238,6 +238,7 @@
         this.vy = Math.sin(newAngle) * curSpeed;
       } else if (
         this.weapon.homingTurnRate > 0 &&
+        !this.seekerLost &&
         this.age >= (this.weapon.homingDelay || 0) &&
         this.target &&
         this.target.alive
@@ -250,29 +251,43 @@
         const tvx = this.target.body ? this.target.body.vx : (this.target.vx || 0);
         const tvy = this.target.body ? this.target.body.vy : (this.target.vy || 0);
         const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
-        const leadT = HB.Math.clamp(distToTarget / Math.max(curSpeed, 180), 0, 0.5);
-        const aimX = tx + tvx * leadT * 0.45;
-        const aimY = ty + tvy * leadT * 0.45;
 
-        let desiredAngle = Math.atan2(aimY - this.y, aimX - this.x);
-
-        // Layer sinusoidal Robotech corkscrew weave that tapers gracefully near impact
-        if (this.weapon.swirlAmplitude > 0) {
-          const distTaper = HB.Math.clamp((distToTarget - 65) / 190, 0.14, 1.0);
-          const swirlOffset =
-            Math.sin(this.age * (this.weapon.swirlFrequency || 5.2) + this.swirlPhase) *
-            this.weapon.swirlAmplitude *
-            distTaper *
-            this.swirlSign;
-          desiredAngle = HB.Math.normalizeAngle(desiredAngle + swirlOffset);
+        // Heavy anti-ship cruise missiles lose seeker lock if a nimble Bomber/Fighter slips behind their nose cone after turn-in
+        if (
+          this.weapon.seekerBreakConeRad > 0 &&
+          this.age >= effDoglegDur + (this.weapon.seekerBreakGraceSec || 0.55)
+        ) {
+          const rawBearing = Math.atan2(ty - this.y, tx - this.x);
+          if (Math.abs(HB.Math.angleDelta(curAngle, rawBearing)) > this.weapon.seekerBreakConeRad) {
+            this.seekerLost = true;
+          }
         }
 
-        const delta = HB.Math.angleDelta(curAngle, desiredAngle);
-        const maxTurn = this.weapon.homingTurnRate * dt;
-        const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
+        if (!this.seekerLost) {
+          const leadT = HB.Math.clamp(distToTarget / Math.max(curSpeed, 180), 0, 0.5);
+          const aimX = tx + tvx * leadT * 0.45;
+          const aimY = ty + tvy * leadT * 0.45;
 
-        this.vx = Math.cos(newAngle) * curSpeed;
-        this.vy = Math.sin(newAngle) * curSpeed;
+          let desiredAngle = Math.atan2(aimY - this.y, aimX - this.x);
+
+          // Layer sinusoidal Robotech corkscrew weave that tapers gracefully near impact
+          if (this.weapon.swirlAmplitude > 0) {
+            const distTaper = HB.Math.clamp((distToTarget - 65) / 190, 0.14, 1.0);
+            const swirlOffset =
+              Math.sin(this.age * (this.weapon.swirlFrequency || 5.2) + this.swirlPhase) *
+              this.weapon.swirlAmplitude *
+              distTaper *
+              this.swirlSign;
+            desiredAngle = HB.Math.normalizeAngle(desiredAngle + swirlOffset);
+          }
+
+          const delta = HB.Math.angleDelta(curAngle, desiredAngle);
+          const maxTurn = this.weapon.homingTurnRate * dt;
+          const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
+
+          this.vx = Math.cos(newAngle) * curSpeed;
+          this.vy = Math.sin(newAngle) * curSpeed;
+        }
       }
 
       // 3. Motor Acceleration (only after Stage-2 ignition for Two-Stage Rockets!)
