@@ -32,11 +32,31 @@ function buildBundle() {
   // Inline every ordered <script src="..."></script> as plain uncompressed JS
   let scriptCount = 0;
   let spriteCount = 0;
+  let audioCount = 0;
   out = out.replace(/<script\s+src="([^"]+)"><\/script>/g, (_m, rawPath) => {
     const relPath = rawPath.split('?')[0];
     const absPath = path.join(ROOT, relPath);
     const code = fs.readFileSync(absPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
     scriptCount++;
+    if (relPath === 'js/engine/audio.js') {
+      const audioRoot = path.join(ROOT, 'assets', 'audio');
+      const inlineAudio = {};
+      if (fs.existsSync(audioRoot)) {
+        for (const suite of fs.readdirSync(audioRoot).sort()) {
+          const sDir = path.join(audioRoot, suite);
+          if (!fs.statSync(sDir).isDirectory()) continue;
+          for (const f of fs.readdirSync(sDir).sort()) {
+            if (!f.endsWith('.mp3')) continue;
+            const tier = f.replace(/\.mp3$/i, '');
+            const b64 = fs.readFileSync(path.join(sDir, f)).toString('base64');
+            inlineAudio[`${suite}/${tier}`] = `data:audio/mpeg;base64,${b64}`;
+            audioCount++;
+          }
+        }
+      }
+      const injectAudio = `<script data-module="inline-audio">\n(function(g){var HB=g.Hullbreaker=g.Hullbreaker||{};HB.INLINE_AUDIO_URLS=${JSON.stringify(inlineAudio)};})(window);\n  </script>\n  `;
+      return `${injectAudio}<script data-module="${relPath}">\n${code}\n  </script>`;
+    }
     if (relPath === 'js/data/sprites.js') {
       const spriteDir = path.join(ROOT, 'assets', 'sprites');
       const inlineMap = {};
