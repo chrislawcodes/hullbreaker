@@ -11307,6 +11307,12 @@
           14,
           38
         );
+        if (result.armorBreachPlates && typeof this.effects.spawnArmorBreachPlates === 'function') {
+          this.effects.spawnArmorBreachPlates(target, result.armorBreachPlates, result.x, result.y);
+          if (this.audio && typeof this.audio.playHullShear === 'function') {
+            this.audio.playHullShear(target.def.scale * 0.44, result.x, result.y, this.camera);
+          }
+        }
         this.effects.spawnCallout(
           result.x,
           result.y - 12,
@@ -11343,6 +11349,34 @@
         }
         if (isPlayerOrLock) {
           this._triggerHitstop(0.036);
+        }
+      }
+      if (result.partShattered) {
+        const spriteSnap =
+          this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
+            ? this.renderer.getShipSpriteSnapshot(target)
+            : null;
+        if (typeof this.effects.spawnShatteredProwDebris === 'function') {
+          this.effects.spawnShatteredProwDebris(target, result.partShattered, spriteSnap, result.x, result.y);
+        }
+        if (this.audio && typeof this.audio.playHullShear === 'function') {
+          this.audio.playHullShear(target.def.scale * 0.68, result.x, result.y, this.camera);
+        }
+        const label =
+          HB.HullParts && typeof HB.HullParts.getShatterCallout === 'function'
+            ? HB.HullParts.getShatterCallout(target.def.id, target.def.shipClass, result.partShattered)
+            : 'PROW SHATTERED!';
+        this.effects.spawnCallout(result.x, result.y - 22, label, '#ff8b38', 1.16);
+        const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
+        if (this.camera && typeof this.camera.addShake === 'function') {
+          const isBig =
+            target.def.shipClass === 'Cruiser' ||
+            target.def.shipClass === 'Destroyer' ||
+            target.def.shipClass === 'Frigate';
+          this.camera.addShake(isPlayerOrLock ? (isBig ? 0.38 : 0.24) : isBig ? 0.16 : 0.09);
+        }
+        if (isPlayerOrLock) {
+          this._triggerHitstop(0.032);
         }
       }
       if (result.mountDisabled && result.mountDisabled.mount) {

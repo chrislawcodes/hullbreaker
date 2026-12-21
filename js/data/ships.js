@@ -215,7 +215,7 @@
         armorRating: 6,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 62,
+        mountDisableThreshold: 45,
         engineDisableThreshold: 60,
         rebootDelay: 2.0,
         rebootDuration: 22.5
@@ -391,7 +391,7 @@
         armorRating: 15,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 125,
+        mountDisableThreshold: 174,
         engineDisableThreshold: 125,
         rebootDelay: 2.0,
         rebootDuration: 30.0
@@ -553,7 +553,7 @@
         armorRating: 18,
         frontHalfDeg: 40,
         rearHalfDeg: 35,
-        mountDisableThreshold: 175,
+        mountDisableThreshold: 277,
         engineDisableThreshold: 165,
         rebootDelay: 2.0,
         rebootDuration: 30.0
@@ -740,7 +740,7 @@
         armorRating: 23,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 340,
+        mountDisableThreshold: 432,
         engineDisableThreshold: 300,
         rebootDelay: 2.0,
         rebootDuration: 30.0
@@ -1065,7 +1065,7 @@
         armorRating: 8,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
-        mountDisableThreshold: 55,
+        mountDisableThreshold: 84,
         engineDisableThreshold: 55,
         rebootDelay: 2.5,
         rebootDuration: 26.0

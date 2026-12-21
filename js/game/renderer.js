@@ -320,12 +320,133 @@
       ctx.restore();
     }
 
-    /** Draw exposed chunky jagged cutaways on a living ship, pixel-masked cleanly to the ship's exact silhouette */
+    /** Draw heavy in-place shattered prow battle damage (charred crater, spiderweb molten cracks, exposed girders & blackened dead-turret socket) */
+    _drawShatteredProwOverlay(ctx, ship, pDef, half, heatFrac) {
+      if (!pDef || !pDef.poly) return;
+      const heat = HB.Math.clamp(heatFrac || 0.28, 0, 1);
+      const lw = HB.Math.clamp(half * 0.022, 1.8, 10.5);
+      const cx = (pDef.cx || 0.54) * half;
+      const cy = (pDef.cy || 0) * half;
+
+      ctx.save();
+      this._traceNormalizedPoly(ctx, pDef.poly, half);
+      ctx.clip();
+
+      // 1. Deep charred armor-plate blowout shading across the shattered prow
+      const g = ctx.createRadialGradient(cx, cy, half * 0.04, cx, cy, half * 0.56);
+      g.addColorStop(0, 'rgba(6, 9, 14, 0.86)');
+      g.addColorStop(0.58, 'rgba(12, 16, 24, 0.62)');
+      g.addColorStop(1, 'rgba(18, 24, 34, 0.26)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-half, -half, half * 2, half * 2);
+
+      // 2. Exposed recessed gunmetal structural framing / stripped armor panel cavities
+      const ribOffsets = [-0.14, 0, 0.14];
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = Math.max(1.5, lw * 0.68);
+      for (let i = 0; i < ribOffsets.length; i++) {
+        const ry = cy + ribOffsets[i] * half;
+        ctx.beginPath();
+        ctx.moveTo(cx - half * 0.22, ry - half * 0.03);
+        ctx.lineTo(cx + half * 0.18, ry + half * 0.02);
+        ctx.stroke();
+      }
+
+      // 3. Spiderweb jagged molten fracture fault lines across the bow hull
+      const flicker = 0.84 + 0.16 * Math.sin(performance.now() * 0.017 + (pDef.cx || 0) * 19);
+      const cracks = [
+        [
+          [cx - half * 0.24, cy - half * 0.16],
+          [cx - half * 0.06, cy - half * 0.04],
+          [cx + half * 0.10, cy - half * 0.11],
+          [cx + half * 0.26, cy - half * 0.02]
+        ],
+        [
+          [cx - half * 0.22, cy + half * 0.15],
+          [cx - half * 0.04, cy + half * 0.02],
+          [cx + half * 0.12, cy + half * 0.12],
+          [cx + half * 0.25, cy + half * 0.04]
+        ],
+        [
+          [cx - half * 0.06, cy - half * 0.04],
+          [cx + half * 0.04, cy + half * 0.01],
+          [cx - half * 0.04, cy + half * 0.02]
+        ]
+      ];
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let c = 0; c < cracks.length; c++) {
+        const pts = cracks[c];
+        // Deep dark fault trench
+        ctx.strokeStyle = '#060910';
+        ctx.lineWidth = lw * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+
+        // Glowing molten orange crack interior
+        ctx.strokeStyle = `rgba(255, 112, 38, ${(Math.max(0.32, heat * 0.92) * flicker).toFixed(3)})`;
+        ctx.lineWidth = lw * (1.05 + heat * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+
+        // White-hot hairline core
+        if (heat > 0.25) {
+          ctx.strokeStyle = `rgba(255, 244, 198, ${((heat - 0.12) * 0.95 * flicker).toFixed(3)})`;
+          ctx.lineWidth = lw * 0.42;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.stroke();
+        }
+      }
+
+      // 4. Blackened dead-turret sockets for any sheared mounts seated inside this shattered bow
+      if (ship && Array.isArray(ship.weapons) && HB.HullParts && typeof ship.getHullDrawSize === 'function') {
+        const shipHalf = Math.max(1, ship.getHullDrawSize() * 0.5);
+        for (let i = 0; i < ship.weapons.length; i++) {
+          const sl = ship.weapons[i];
+          if (!sl || !sl.mount || !sl.sheared) continue;
+          const nmx = (sl.mount.x || 0) / shipHalf;
+          const nmy = (sl.mount.y || 0) / shipHalf;
+          if (!HB.HullParts.pointInPoly(nmx, nmy, pDef.poly)) continue;
+          const mx = nmx * half;
+          const my = nmy * half;
+          const sr = Math.max(3.5, lw * 2.1);
+          ctx.fillStyle = '#070a10';
+          ctx.beginPath();
+          ctx.arc(mx, my, sr, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(255, 128, 48, ${(Math.max(0.35, heat * 0.85) * flicker).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1.2, lw * 0.55);
+          ctx.stroke();
+          // Broken jagged turret ring X-cracks
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = Math.max(1.1, lw * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(mx - sr * 0.65, my - sr * 0.55);
+          ctx.lineTo(mx + sr * 0.65, my + sr * 0.55);
+          ctx.moveTo(mx + sr * 0.6, my - sr * 0.6);
+          ctx.lineTo(mx - sr * 0.6, my + sr * 0.6);
+          ctx.stroke();
+        }
+      }
+
+      // 5. Subtle fracture seam edge along the prow-to-core bulkhead so the cracked bow reads clearly
+      this._drawChunkyFractureSeam(ctx, pDef, half, heat * 0.72, true, true);
+      ctx.restore();
+    }
+
+    /** Draw exposed chunky jagged cutaways & shattered prow damage on a living ship, pixel-masked cleanly to the ship's exact silhouette */
     _drawLiveDetachedCutaways(ctx, ship, half, spriteImg) {
-      if (!ship || !ship.hasDetachedParts || !ship.detachedParts || ship._isBlueprint) return;
+      if (!ship || (!ship.hasDetachedParts && !ship.hasShatteredParts) || ship._isBlueprint) return;
       const layout = typeof ship.getHullPartLayout === 'function' ? ship.getHullPartLayout() : null;
       if (!layout || !layout.parts) return;
-      const keys = Object.keys(ship.detachedParts);
+      const dKeys = ship.detachedParts ? Object.keys(ship.detachedParts) : [];
+      const sKeys = ship.shatteredParts ? Object.keys(ship.shatteredParts) : [];
 
       let maskImg = spriteImg || null;
       if (!maskImg && ship.def && ship.def.shipClass === 'Destroyer') {
@@ -346,13 +467,13 @@
         cctx.drawImage(maskImg, 0, 0, px, px);
         cctx.restore();
 
-        // 2. Render chunky fracture seams onto _chunkSlabCanvas, then mask strictly to ship silhouette via destination-in!
+        // 2. Render chunky fracture seams & shattered prows onto _chunkSlabCanvas, then mask strictly to ship silhouette via destination-in!
         sctx.save();
         sctx.setTransform(1, 0, 0, 1, 0, 0);
         sctx.clearRect(0, 0, px, px);
         sctx.translate(cHalf, cHalf);
-        for (let i = 0; i < keys.length; i++) {
-          const k = keys[i];
+        for (let i = 0; i < dKeys.length; i++) {
+          const k = dKeys[i];
           if (!ship.detachedParts[k]) continue;
           const pDef = layout.parts[k];
           if (!pDef) continue;
@@ -368,6 +489,14 @@
           sctx.fillRect(-cHalf, -cHalf, px, px);
           this._drawChunkyFractureSeam(sctx, pDef, cHalf, heat, true, false);
         }
+        for (let i = 0; i < sKeys.length; i++) {
+          const k = sKeys[i];
+          if (!ship.shatteredParts[k]) continue;
+          const pDef = layout.parts[k];
+          if (!pDef) continue;
+          const heat = (ship.shatteredPartGlow && ship.shatteredPartGlow[k]) || 0.28;
+          this._drawShatteredProwOverlay(sctx, ship, pDef, cHalf, heat);
+        }
         sctx.setTransform(1, 0, 0, 1, 0, 0);
         sctx.globalCompositeOperation = 'destination-in';
         sctx.drawImage(this._chunkCanvas, 0, 0, px, px);
@@ -378,13 +507,21 @@
       }
 
       // Fallback when no mask image is available
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
+      for (let i = 0; i < dKeys.length; i++) {
+        const k = dKeys[i];
         if (!ship.detachedParts[k]) continue;
         const pDef = layout.parts[k];
         if (!pDef) continue;
         const heat = (ship.detachedPartGlow && ship.detachedPartGlow[k]) || 0.22;
         this._drawChunkyFractureSeam(ctx, pDef, half, heat, true, true);
+      }
+      for (let i = 0; i < sKeys.length; i++) {
+        const k = sKeys[i];
+        if (!ship.shatteredParts[k]) continue;
+        const pDef = layout.parts[k];
+        if (!pDef) continue;
+        const heat = (ship.shatteredPartGlow && ship.shatteredPartGlow[k]) || 0.28;
+        this._drawShatteredProwOverlay(ctx, ship, pDef, half, heat);
       }
     }
 

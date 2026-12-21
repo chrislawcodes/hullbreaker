@@ -2154,6 +2154,171 @@
       }
     }
 
+    /** Chunky armor-plate shatter burst when outer armor hits 0 on a side whose hull slabs all hold guns */
+    spawnArmorBreachPlates(ship, arcKey, impactX, impactY) {
+      if (!ship || !ship.body) return;
+      const radius = ship.body.radius || 48;
+      const hullColor = (ship.colors && ship.colors.hull) || '#cbd5e1';
+      const trimColor = (ship.colors && ship.colors.trim) || '#38bdf8';
+      const arcAngleOff =
+        arcKey === 'left' ? -Math.PI * 0.5 : arcKey === 'right' ? Math.PI * 0.5 : arcKey === 'rear' ? Math.PI : 0;
+      const outAng = ship.body.angle + arcAngleOff;
+      const ox =
+        impactX !== undefined && impactX !== null
+          ? impactX
+          : ship.body.x + Math.cos(outAng) * radius * 0.72;
+      const oy =
+        impactY !== undefined && impactY !== null
+          ? impactY
+          : ship.body.y + Math.sin(outAng) * radius * 0.72;
+      const szScale = HB.Math.clamp(radius / 95, 0.75, 2.5);
+      const count = ship.def.shipClass === 'Cruiser' ? 10 : ship.def.shipClass === 'Destroyer' || ship.def.shipClass === 'Frigate' ? 8 : 6;
+      this.spawnRing(ox, oy, Math.max(8, radius * 0.12), Math.max(36, radius * 0.62), '#ff9f43', 0.30, 2.6);
+      for (let i = 0; i < count; i++) {
+        const a = outAng + HB.Math.randRange(-0.95, 0.95);
+        const spd = HB.Math.randRange(110, 260) * HB.Math.clamp(radius / 110, 0.75, 2.0);
+        this.spawnParticle({
+          x: ox + HB.Math.randRange(-radius * 0.18, radius * 0.18),
+          y: oy + HB.Math.randRange(-radius * 0.18, radius * 0.18),
+          vx: (ship.body.vx || 0) * 0.6 + Math.cos(a) * spd,
+          vy: (ship.body.vy || 0) * 0.6 + Math.sin(a) * spd,
+          drag: HB.Math.randRange(0.45, 0.95),
+          size: HB.Math.randRange(5.5, 10.5) * szScale,
+          endSize: 3.2 * szScale,
+          life: HB.Math.randRange(1.2, 2.4),
+          color: i % 3 === 0 ? trimColor : i % 2 === 0 ? hullColor : '#64748b',
+          strokeColor: '#090d16',
+          alpha: 0.98,
+          shape: 'debris',
+          angle: Math.random() * HB.Math.TWO_PI,
+          spin: HB.Math.randRange(-10, 10)
+        });
+      }
+    }
+
+    /** Blast chunky sprite-clipped prow armor cowling chunks & charred turret shrapnel off a shattered bow without decapitating the hull */
+    spawnShatteredProwDebris(ship, partKey, spriteSnap, impactX, impactY) {
+      if (!ship || !ship.body || !HB.HullParts) return;
+      const defId = ship.def.id;
+      const shipClass = ship.def.shipClass;
+      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1);
+      const partDef = layout && layout.parts ? layout.parts[partKey] : null;
+      if (!partDef) return;
+
+      const drawSize =
+        (spriteSnap && spriteSnap.size) ||
+        (typeof ship.getHullDrawSize === 'function' ? ship.getHullDrawSize() : Math.round((ship.body.radius || 60) * 2.8));
+      const half = drawSize * 0.5;
+      const spriteImg = (spriteSnap && spriteSnap.img) || null;
+      const radius = ship.body.radius || 60;
+      const hullColor = (ship.colors && ship.colors.hull) || '#cbd5e1';
+      const trimColor = (ship.colors && ship.colors.trim) || '#38bdf8';
+      const cosA = Math.cos(ship.body.angle);
+      const sinA = Math.sin(ship.body.angle);
+      const isCruiser = shipClass === 'Cruiser';
+      const isBig = isCruiser || shipClass === 'Destroyer' || shipClass === 'Frigate';
+
+      // Spawn 3 chunky jagged armor-cowling chunks sliced from the prow edges so real hull plating tumbles away!
+      const baseCX = partDef.cx || 0.56;
+      const baseCY = partDef.cy || 0;
+      const chunkDefs = [
+        { ox: baseCX + 0.08, oy: baseCY - 0.16, r: 0.17, pushX: 0.82, pushY: -0.68 },
+        { ox: baseCX + 0.08, oy: baseCY + 0.16, r: 0.17, pushX: 0.82, pushY: 0.68 },
+        { ox: baseCX - 0.04, oy: baseCY + (Math.random() < 0.5 ? -0.06 : 0.06), r: 0.15, pushX: 0.96, pushY: (Math.random() - 0.5) * 0.5 }
+      ];
+      const sizeKick = HB.Math.clamp(half * 0.72, 90, 380);
+      for (let i = 0; i < chunkDefs.length; i++) {
+        const cd = chunkDefs[i];
+        const poly = [];
+        const sides = 6;
+        for (let s = 0; s < sides; s++) {
+          const ang = (s / sides) * HB.Math.TWO_PI;
+          const rad = cd.r * HB.Math.randRange(0.72, 1.18);
+          poly.push([cd.ox + Math.cos(ang) * rad, cd.oy + Math.sin(ang) * rad]);
+        }
+        const pivotLX = cd.ox * half;
+        const pivotLY = cd.oy * half;
+        const wx = ship.body.x + cosA * pivotLX - sinA * pivotLY;
+        const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
+        const wPushX = cosA * cd.pushX - sinA * cd.pushY;
+        const wPushY = sinA * cd.pushX + cosA * cd.pushY;
+        const sepSpd = sizeKick * HB.Math.randRange(0.82, 1.25);
+        const life = isCruiser ? 11.0 : isBig ? 8.5 : 6.2;
+
+        this._pushHullChunk({
+          x: wx,
+          y: wy,
+          vx: (ship.body.vx || 0) * 0.8 + wPushX * sepSpd + HB.Math.randRange(-24, 24),
+          vy: (ship.body.vy || 0) * 0.8 + wPushY * sepSpd + HB.Math.randRange(-24, 24),
+          angle: ship.body.angle,
+          spin: (ship.body.angVel || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.Math.randRange(1.1, 2.4),
+          drag: 0.24,
+          partKey: `${partKey}_plate_${i}`,
+          partDef: {
+            key: `${partKey}_plate_${i}`,
+            arc: 'front',
+            poly,
+            seam: [poly[0], poly[1], poly[2], poly[3]],
+            cx: cd.ox,
+            cy: cd.oy,
+            seamMidX: cd.ox,
+            seamMidY: cd.oy,
+            pushX: cd.pushX,
+            pushY: cd.pushY,
+            ribs: []
+          },
+          pivotLX,
+          pivotLY,
+          shipClass,
+          spriteImg,
+          spriteSize: drawSize,
+          radius: radius * 0.5,
+          hullColor,
+          trimColor,
+          mounts: [],
+          smokeTimer: HB.Math.randRange(0.04, 0.12),
+          sparkTimer: HB.Math.randRange(0.10, 0.28),
+          cookoffTimer: -1,
+          cookoffsLeft: 0,
+          heatLife: 3.6,
+          maxHeatLife: 3.6,
+          life,
+          maxLife: life
+        });
+      }
+
+      // Explosive fracture burst right across the shattered bow
+      const bowWX = ship.body.x + cosA * (baseCX * half) - sinA * (baseCY * half);
+      const bowWY = ship.body.y + sinA * (baseCX * half) + cosA * (baseCY * half);
+      const fxX = impactX !== undefined && impactX !== null ? bowWX * 0.6 + impactX * 0.4 : bowWX;
+      const fxY = impactY !== undefined && impactY !== null ? bowWY * 0.6 + impactY * 0.4 : bowWY;
+      const blastR = HB.Math.clamp(radius * 0.36, 26, 120);
+      this.spawnHitBurst(fxX, fxY, ship.body.angle, '#ff8b38', isCruiser ? 22 : isBig ? 18 : 14, blastR);
+      this.spawnRing(fxX, fxY, blastR * 0.22, blastR * 1.15, '#ffd166', 0.36, isCruiser ? 4.0 : 2.8);
+
+      const shardCount = isCruiser ? 12 : isBig ? 9 : 7;
+      for (let i = 0; i < shardCount; i++) {
+        const a = ship.body.angle + HB.Math.randRange(-1.25, 1.25);
+        const spd = HB.Math.randRange(sizeKick * 0.8, sizeKick * 2.1);
+        this.spawnParticle({
+          x: fxX + HB.Math.randRange(-blastR * 0.3, blastR * 0.3),
+          y: fxY + HB.Math.randRange(-blastR * 0.3, blastR * 0.3),
+          vx: (ship.body.vx || 0) * 0.55 + Math.cos(a) * spd,
+          vy: (ship.body.vy || 0) * 0.55 + Math.sin(a) * spd,
+          drag: HB.Math.randRange(0.7, 1.3),
+          size: HB.Math.randRange(3.6, 7.2) * HB.Math.clamp(radius / 90, 0.75, 2.3),
+          endSize: 2.0,
+          life: HB.Math.randRange(0.7, 1.5),
+          color: i % 3 === 0 ? trimColor : i % 2 === 0 ? hullColor : '#475569',
+          strokeColor: '#090d16',
+          alpha: 0.96,
+          shape: 'debris',
+          angle: Math.random() * HB.Math.TWO_PI,
+          spin: HB.Math.randRange(-12, 12)
+        });
+      }
+    }
+
     /** Immediate chunky breakup for Fighters, Bombers, Orbital Satellites & non-cascade ships */
     spawnDirectShipBreakup(ship, spriteSnap) {
       if (!ship || !HB.HullParts) return;
@@ -2722,9 +2887,9 @@
           xFront: 0.34,
           xFrontOuter: 0.44,
           xMid: -0.02,
-          sideBreaks: [-0.16, 0.10],
-          ySide: 0.125,
-          amp: 0.044,
+          sideBreaks: [-0.21, 0.06],
+          ySide: 0.082,
+          amp: 0.034,
           labels: {
             left: 'PORT BROADSIDE SHEARED!',
             left_aft: 'PORT AFT SPONSON SHEARED!',
@@ -2754,9 +2919,9 @@
           xFront: 0.28,
           xFrontOuter: 0.48,
           xMid: -0.06,
-          sideBreaks: [-0.06],
+          sideBreaks: [-0.14],
           ySide: 0.21,
-          amp: 0.056,
+          amp: 0.052,
           labels: {
             left: 'PORT WING SHEARED!',
             left_aft: 'PORT AFT WING SHEARED!',
@@ -3481,13 +3646,21 @@
       return `${String(partKey || 'HULL').toUpperCase()} SHEARED!`;
     }
 
+    function getShatterCallout(defId, shipClass, partKey) {
+      if (partKey === 'front_port') return 'PORT PROW SHATTERED!';
+      if (partKey === 'front_stbd') return 'STBD PROW SHATTERED!';
+      if (defId === 'freighter_mk1' || shipClass === 'Freighter') return 'FORWARD CAB CRUSHED!';
+      return 'PROW SHATTERED!';
+    }
+
     return {
       BOUND: B,
       getShipLayout,
       pointInPoly,
       snapshotMounts,
       filterMountsInPart,
-      getDetachCallout
+      getDetachCallout,
+      getShatterCallout
     };
   })();
 
