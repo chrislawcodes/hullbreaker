@@ -82,7 +82,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.10-plasma-cannon-salvo) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.11-plasma-cannon-polish) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -95,8 +95,8 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.10-plasma-
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `railgun` | **Railgun** | RAILGUN | 102 | 0.8× / 1× | 0.22s chg + 3.85s CD | 1320 | 1150u | 0.72× | 25 | Standoff Sniper · LMB |
-| `plasma_bolt` | **Plasma Cannon** | PLASMA | 46×2 | 1.3× / 1× | 3.05s CD | 1060 | 980u | 0.98× | 30 | Twin Anti-Shield Salvo · LMB |
+| `railgun` | **Railgun** | RAILGUN | 102 | 0.8× / 1× | 0.22s chg + 3.68s CD | 1320 | 1150u | 0.72× | 26 | Standoff Sniper · LMB |
+| `plasma_bolt` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1150 | 980u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
 
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |

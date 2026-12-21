@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.10',
-    label: 'plasma-cannon-salvo',
+    semver: '0.19.11',
+    label: 'plasma-cannon-polish',
     date: '2026-12-20',
-    tag: 'v0.19.10-plasma-cannon-salvo'
+    tag: 'v0.19.11-plasma-cannon-polish'
   };
 
   HB.VERSION = VERSION;
