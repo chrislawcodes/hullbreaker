@@ -38,6 +38,7 @@ function loadGameData() {
     'js/data/subsystems.js',
     'js/data/ships.js',
     'js/data/sprites.js',
+    'js/game/hull_parts.js',
     'js/game/particles.js',
     'js/game/ship.js'
   ];
