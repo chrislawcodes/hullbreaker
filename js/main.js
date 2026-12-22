@@ -16,6 +16,27 @@
       game.hud.redrawAllBlueprints();
     }
     game.start();
+
+    if (HB.PlaytestRunner) {
+      game.playtest = new HB.PlaytestRunner(game);
+      const ptBtn = document.getElementById('btn-landing-playtest');
+      if (ptBtn) {
+        ptBtn.addEventListener('click', () => {
+          game.playtest.openLauncherModal();
+        });
+      }
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'F9') {
+          ev.preventDefault();
+          if (game.playtest.active) {
+            game.playtest.openQuestionnaireModal(false);
+          } else {
+            game.playtest.openLauncherModal();
+          }
+        }
+      });
+      game.playtest.checkAutoStartFromUrl();
+    }
   }
 
   if (document.readyState === 'loading') {

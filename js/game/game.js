@@ -6641,6 +6641,10 @@
           this.hud.syncTelemetryUI();
         }
       }
+      if (this.playtest && this.playtest.active) {
+        this.playtest.onMatchFinished(Boolean(won), outcome);
+        return;
+      }
       this.hud.setScreenState(this.state, this.matchStats, outcome);
     }
 
@@ -7660,8 +7664,16 @@
         simDt = dt * timeScale;
       }
 
+      if (this.playtest && this.playtest.active && typeof this.playtest.getSimSpeedMult === 'function') {
+        const ptMult = this.playtest.getSimSpeedMult();
+        if (ptMult > 1) simDt *= ptMult;
+      }
+
       this.accumulator += simDt;
-      while (this.accumulator >= this.fixedDt) {
+      let stepsRun = 0;
+      const maxSteps = this.playtest && this.playtest.autoMode ? 14 : 6;
+      while (this.accumulator >= this.fixedDt && stepsRun < maxSteps) {
+        stepsRun++;
         this._snapshotRenderState();
         this._fixedUpdate(this.fixedDt);
         const camTarget = this.world.player.alive
@@ -7672,6 +7684,7 @@
         });
         this.accumulator -= this.fixedDt;
       }
+      if (stepsRun >= maxSteps) this.accumulator = 0;
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
       this.hud.update(this.world, this.camera);
@@ -7975,7 +7988,10 @@
         if (inLaunchGrace) {
           this.world.launchGraceTimer = Math.max(0, this.world.launchGraceTimer - dt);
         }
-        this._applyPlayerInputs(player);
+        const usePlaytestAuto = Boolean(this.playtest && this.playtest.active && this.playtest.autoPilot);
+        if (!usePlaytestAuto) {
+          this._applyPlayerInputs(player);
+        }
         this._updateSensorDetection(dt);
         this._updateEnemyRadarDetection(dt);
         const fleetCtx = {
@@ -7991,6 +8007,18 @@
               ? this.world.unionPlatform
               : null
         };
+        if (usePlaytestAuto) {
+          this.playtest.applyAutoPilot(
+            dt,
+            player,
+            ships,
+            this.world.projectiles,
+            this.world.asteroids,
+            this.world.convoy,
+            this.world.planets,
+            fleetCtx
+          );
+        }
         if (!inLaunchGrace) {
           this._updateUnionDiplomacy(dt);
         }
@@ -8004,6 +8032,9 @@
             this.world.planets,
             fleetCtx
           );
+        }
+        if (this.playtest && this.playtest.active) {
+          this.playtest.onTick(dt);
         }
         // Launch grace window: AI approaches in formation but holds fire for the first 2.5s so players can orient
         if (inLaunchGrace) {
@@ -11296,7 +11327,11 @@
     }
 
     _handleDirectionalDamageEvents(target, result) {
-      if (!target || !result || result.killed) return;
+      if (!target || !result) return;
+      if (this.playtest && this.playtest.active) {
+        this.playtest.onCombatEvent(target, result);
+      }
+      if (result.killed) return;
       if (result.armorStripped && result.armorArc) {
         const arcLabel = result.armorArc.toUpperCase();
         this.effects.spawnHitBurst(

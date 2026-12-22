@@ -26,13 +26,18 @@ const END_MARKER = '<!-- END GENERATED WEAPONS SPEC -->';
 
 function loadGameData() {
   globalThis.window = globalThis;
+  globalThis.performance = globalThis.performance || { now: () => 0 };
   const files = [
     'js/data/version.js',
     'js/engine/math.js',
+    'js/engine/physics.js',
     'js/data/weapons.js',
     'js/data/factions.js',
     'js/data/subsystems.js',
-    'js/data/ships.js'
+    'js/data/ships.js',
+    'js/data/sprites.js',
+    'js/game/particles.js',
+    'js/game/ship.js'
   ];
   for (const rel of files) {
     vm.runInThisContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), { filename: rel });
@@ -225,33 +230,42 @@ function generateSpecTables(HB) {
 
   // Ship class combat table
   const classOrder = [
-    { id: 'fighter_mk1', pts: 1 },
-    { id: 'bomber_mk1', pts: 2 },
-    { id: 'corvette_mk1', pts: 3 },
-    { id: 'frigate_mk1', pts: 9 },
-    { id: 'destroyer_mk1', pts: 18 },
-    { id: 'cruiser_mk1', pts: 27 }
+    { id: 'fighter_mk1', pts: '1pt' },
+    { id: 'bomber_mk1', pts: '2pt' },
+    { id: 'corvette_mk1', pts: '3pt' },
+    { id: 'freighter_mk1', pts: 'Convoy' },
+    { id: 'frigate_mk1', pts: '9pt' },
+    { id: 'destroyer_mk1', pts: '18pt' },
+    { id: 'cruiser_mk1', pts: '27pt' }
   ];
   lines.push('### Ship Class Combat Envelope & Mount Architecture');
-  lines.push('| Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor Rating (`MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost |');
-  lines.push('| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |');
+  lines.push('| Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor (F/S/R · `MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost | Breakup Pcs |');
+  lines.push('| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |');
   for (const entry of classOrder) {
     const s = HB.Data.SHIPS[entry.id];
     if (!s) continue;
     const shd = s.quadShields
       ? `${s.quadShields.front}/${s.quadShields.left}/${s.quadShields.rear}`
       : 'None';
-    const ar = s.directionalArmor ? `${s.directionalArmor.armorRating}` : '0';
+    const arm = s.directionalArmor
+      ? `${s.directionalArmor.front}/${s.directionalArmor.left}/${s.directionalArmor.rear} · AR ${s.directionalArmor.armorRating}`
+      : 'None · AR 0';
     const mounts = s.mounts || [];
     const lmbN = mounts.filter((m) => m.defaultGroup === 'primary').length;
     const rmbN = mounts.filter((m) => m.defaultGroup === 'secondary').length;
     const mmbMounts = mounts.filter((m) => m.defaultGroup === 'secondary_bank');
     const mmbTurn = mmbMounts.length ? `${mmbMounts[0].turnRate} rad/s` : '—';
+    const layout = HB.HullParts ? HB.HullParts.getShipLayout(s.id, s.shipClass, 42) : null;
+    const pcs = layout && layout.allKeys ? `${layout.allKeys.length}` : '—';
     lines.push(
-      `| **${s.shipClass}** (\`${s.id}\`) | ${entry.pts}pt | ${s.scale}× / r=${s.radius} | ${s.maxHull} | ${shd} | ${ar} | ${lmbN} / ${rmbN} / ${mmbMounts.length} | ${mmbTurn} | ${s.maxCruiseSpeed} / ${s.maxBoostSpeed} |`
+      `| **${s.shipClass}** (\`${s.id}\`) | ${entry.pts} | ${s.scale}× / r=${s.radius} | ${s.maxHull} | ${shd} | ${arm} | ${lmbN} / ${rmbN} / ${mmbMounts.length} | ${mmbTurn} | ${s.maxCruiseSpeed} / ${s.maxBoostSpeed} | ${pcs} |`
     );
   }
   lines.push('');
+
+  // Live all-class weapon-vs-ship combat breakpoint tables (simulated directly through Ship.applyHit)
+  const orderedCoreWeapons = [...small, ...medLmb, ...medRmb, ...medMmb, ...largeLmb, ...largeRmb];
+  lines.push(...generateBreakpointTables(HB, orderedCoreWeapons));
 
   lines.push('### Vaulted / Legacy Weapons (`hiddenInPicker: true` — Full Archive in `WEAPON_VAULT.md`)');
   lines.push('| ID | Name | Size | Reason / Archive Summary |');
@@ -261,6 +275,219 @@ function generateSpecTables(HB) {
   }
 
   return lines.join('\n');
+}
+
+function fmtStep(step, isBeam) {
+  if (step === null || step === undefined) return '—';
+  if (!isBeam) return String(step);
+  const sec = step * 0.25;
+  return `${Number(sec.toFixed(sec % 1 === 0 ? 0 : 1))}s`;
+}
+
+function simulateWeaponVsShip(HB, shipDefId, w) {
+  const ship = new HB.Ship({ shipDefId, factionId: 'neutral', x: 0, y: 0, angle: 0, team: 'enemy' });
+  ship.hullBreakSeed = 42;
+  ship._hullPartLayout = null;
+  const half = ship.getHullDrawSize() * 0.5;
+  const isBeam = Boolean(w.fireMode === 'beam' || w.fireMode === 'tether');
+  const pellets = isBeam
+    ? 1
+    : (w.pelletCount > 1 ? w.pelletCount : 1) *
+      (w.burstCount > 1 ? w.burstCount : 1) *
+      (w.lanceTicks > 1 ? w.lanceTicks : 1) *
+      (w.airburstTicks > 1 ? w.airburstTicks : 1);
+  const perHitDmg = isBeam ? (w.damagePerSec || w.damage || 28) * 0.25 : (w.damage || 10);
+  const burnTotal = !isBeam && w.quadBurnDamage > 0 ? w.quadBurnDamage : 0;
+
+  const isCruiser = ship.def.shipClass === 'Cruiser';
+  const hitPoints = isCruiser
+    ? [
+        [-half * 0.30, -half * 0.35],
+        [-half * 0.15, -half * 0.35],
+        [half * 0.18, -half * 0.35]
+      ]
+    : [[-half * 0.15, -half * 0.42]];
+
+  const maxSteps = isBeam ? 4800 : 1500;
+  let step = 0;
+  let shieldDown = ship.hasQuadShields ? null : undefined;
+  let armorOff = ship.hasDirectionalArmor ? null : undefined;
+  const mountOffSteps = [];
+  const gunShearSteps = [];
+  let wingShear = null;
+  let kill = null;
+
+  const seenOffline = new Set();
+  const seenDetached = new Set();
+  const seenShattered = new Set();
+
+  const recordMilestones = (curStep, res) => {
+    if (shieldDown === null && ship.shields && ship.shields.left <= 0) shieldDown = curStep;
+    if (armorOff === null && ship.armor && ship.armor.left <= 0) armorOff = curStep;
+    for (let i = 0; i < ship.weapons.length; i++) {
+      const sl = ship.weapons[i];
+      if (sl.armorArc === 'left' && sl.offline && !seenOffline.has(sl.mount.id)) {
+        seenOffline.add(sl.mount.id);
+        mountOffSteps.push(curStep);
+      }
+    }
+    if (ship.def.shipClass === 'Bomber' && wingShear === null && ship.detachedParts && ship.detachedParts.left) {
+      wingShear = curStep;
+    }
+    if (ship.detachedParts) {
+      for (const pk of Object.keys(ship.detachedParts)) {
+        if (!ship.detachedParts[pk] || seenDetached.has(pk)) continue;
+        seenDetached.add(pk);
+        if (ship.hasDirectionalArmor && !(res && res.armorStripped)) {
+          gunShearSteps.push(curStep);
+        }
+      }
+    }
+    if (ship.shatteredParts) {
+      for (const pk of Object.keys(ship.shatteredParts)) {
+        if (!ship.shatteredParts[pk] || seenShattered.has(pk)) continue;
+        seenShattered.add(pk);
+        gunShearSteps.push(curStep);
+      }
+    }
+    if (kill === null && (!ship.alive || ship.hull <= 0)) kill = curStep;
+  };
+
+  while (step < maxSteps && ship.alive && ship.hull > 0) {
+    step++;
+    const pt = hitPoints[(step - 1) % hitPoints.length];
+    for (let p = 0; p < pellets; p++) {
+      if (!ship.alive || ship.hull <= 0) break;
+      const res = ship.applyHit({
+        x: pt[0],
+        y: pt[1],
+        damage: perHitDmg,
+        weapon: w,
+        continuous: isBeam,
+        skipRepairReset: true
+      });
+      recordMilestones(step, res);
+    }
+    if (burnTotal > 0 && ship.alive && ship.hull > 0) {
+      const burnWeapon = { id: 'quad_burn', shieldDamageMult: 1.0, hullDamageMult: 1.0 };
+      for (let b = 0; b < 4; b++) {
+        if (!ship.alive || ship.hull <= 0) break;
+        const res = ship.applyHit({
+          x: pt[0],
+          y: pt[1],
+          damage: burnTotal / 4,
+          weapon: burnWeapon,
+          continuous: true,
+          skipRepairReset: true,
+          isBurnTick: true
+        });
+        recordMilestones(step, res);
+      }
+    }
+  }
+
+  return {
+    isBeam,
+    shieldDown,
+    armorOff,
+    mountOffSteps,
+    gunShearSteps,
+    wingShear,
+    kill
+  };
+}
+
+function fmtWeaponLabel(w) {
+  const sz = w.mountSize === 'small' ? 'S' : w.mountSize === 'large' ? 'L' : 'M';
+  const roleUpper = (w.roleLabel || '').toUpperCase();
+  const isSmallRmb = w.mountSize === 'small' && (w.id === 'dumbfire_rocket' || w.id === 'swarm_missile' || w.weaponFamily === 'ordnance');
+  const role = w.isSecondaryBank
+    ? 'MMB'
+    : isSmallRmb || roleUpper.includes('RMB')
+      ? 'RMB'
+      : 'LMB';
+  return `**${w.name}** (${sz}·${role})`;
+}
+
+function generateBreakpointTables(HB, orderedWeapons) {
+  const out = [];
+  out.push('### Live Combat Breakpoints — Hits to Shield Down / Armor Off / Offline / Shear / Kill');
+  out.push(
+    '_Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0.86×`, `Freehold ~1.05×`, `Concord ~1.28×` hull) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots (continuous beams like **Ion Beam** are in seconds)._'
+  );
+  out.push('');
+
+  // 1. Combined Strike Craft table (Fighter + Bomber)
+  const fighterDef = HB.Data.SHIPS.fighter_mk1;
+  const bomberDef = HB.Data.SHIPS.bomber_mk1;
+  out.push(
+    `#### Strike Craft — **Fighter** (\`${fighterDef.maxHull}\` hull · 4 pcs on death) & **Bomber** (\`${bomberDef.maxHull}\` hull · 4 pcs, wings shear at ≤58% hull)`
+  );
+  out.push('| Weapon | Volley | Fighter Kill | Bomber Wing Shear | Bomber Kill |');
+  out.push('| :--- | :---: | :---: | :---: | :---: |');
+  for (const w of orderedWeapons) {
+    const fRes = simulateWeaponVsShip(HB, 'fighter_mk1', w);
+    const bRes = simulateWeaponVsShip(HB, 'bomber_mk1', w);
+    out.push(
+      `| ${fmtWeaponLabel(w)} | ${fmtDamage(w)} | ${fmtStep(fRes.kill, fRes.isBeam)} | ${fmtStep(bRes.wingShear, bRes.isBeam)} | ${fmtStep(bRes.kill, bRes.isBeam)} |`
+    );
+  }
+  out.push('');
+
+  // 2. Armored Warships & Freighter (Port flank, fresh shield -> kill)
+  const armoredClasses = [
+    { id: 'corvette_mk1', note: 'Armor 0 → armor-plate shatter · 1 port wing mount (`wing_port`) · 6 pcs', multiGun: false, hasPortGun: true },
+    { id: 'freighter_mk1', note: 'Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs', multiGun: false, hasPortGun: false },
+    { id: 'frigate_mk1', note: 'Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) · 8 pcs', multiGun: false, hasPortGun: true },
+    { id: 'destroyer_mk1', note: 'Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 10 pcs', multiGun: false, hasPortGun: true },
+    { id: 'cruiser_mk1', note: 'Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85/70/55%` offline → `66/51/36%` shear) · 12 pcs', multiGun: true, hasPortGun: true }
+  ];
+
+  for (const cfg of armoredClasses) {
+    const s = HB.Data.SHIPS[cfg.id];
+    if (!s) continue;
+    const mThresh = Math.max(35, Math.round(s.maxHull * 0.15));
+    const gThresh = Math.max(55, Math.round(s.maxHull * 0.34));
+    out.push(
+      `#### **${s.shipClass}** (\`${s.id}\`) — Port Shield \`${s.quadShields.left}\` · Armor \`${s.directionalArmor.left}\` (AR \`${s.directionalArmor.armorRating}\`) · Hull \`${s.maxHull}\` · Offline \`${mThresh}\` / Shear \`${gThresh}\``
+    );
+    out.push(`_${cfg.note}_`);
+    if (cfg.multiGun) {
+      out.push('| Weapon | Volley | Shield Down | Armor Off | Mounts Offline (85/70/55%) | Gun Slabs Shear (66/51/36%) | Destroyed |');
+      out.push('| :--- | :---: | :---: | :---: | :---: | :---: | :---: |');
+    } else if (cfg.hasPortGun) {
+      out.push('| Weapon | Volley | Shield Down | Armor Off | Mount Offline (~85%) | Gun Shear (~66%) | Destroyed |');
+      out.push('| :--- | :---: | :---: | :---: | :---: | :---: | :---: |');
+    } else {
+      out.push('| Weapon | Volley | Shield Down | Armor Off *(Pods Shear)* | Destroyed |');
+      out.push('| :--- | :---: | :---: | :---: | :---: |');
+    }
+
+    for (const w of orderedWeapons) {
+      const r = simulateWeaponVsShip(HB, cfg.id, w);
+      const sd = fmtStep(r.shieldDown, r.isBeam);
+      const ao = fmtStep(r.armorOff, r.isBeam);
+      const kl = fmtStep(r.kill, r.isBeam);
+      if (cfg.multiGun) {
+        const mo = r.mountOffSteps.length
+          ? r.mountOffSteps.slice(0, 3).map((v) => fmtStep(v, r.isBeam)).join(' / ')
+          : '—';
+        const gs = r.gunShearSteps.length
+          ? r.gunShearSteps.slice(0, 3).map((v) => fmtStep(v, r.isBeam)).join(' / ')
+          : '—';
+        out.push(`| ${fmtWeaponLabel(w)} | ${fmtDamage(w)} | ${sd} | ${ao} | ${mo} | ${gs} | ${kl} |`);
+      } else if (cfg.hasPortGun) {
+        const mo = r.mountOffSteps.length ? fmtStep(r.mountOffSteps[0], r.isBeam) : '—';
+        const gs = r.gunShearSteps.length ? fmtStep(r.gunShearSteps[0], r.isBeam) : '—';
+        out.push(`| ${fmtWeaponLabel(w)} | ${fmtDamage(w)} | ${sd} | ${ao} | ${mo} | ${gs} | ${kl} |`);
+      } else {
+        out.push(`| ${fmtWeaponLabel(w)} | ${fmtDamage(w)} | ${sd} | ${ao} | ${kl} |`);
+      }
+    }
+    out.push('');
+  }
+
+  return out;
 }
 
 function auditInvariants(HB) {
