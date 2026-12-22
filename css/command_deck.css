@@ -749,17 +749,6 @@
   transform: translateY(-1px);
 }
 
-.btn-nav-next {
-  background: rgba(var(--accent-player-rgb), 0.16);
-  border-color: rgba(var(--accent-player-rgb), 0.68);
-  color: #e7f8ff;
-}
-
-.btn-nav-next:hover {
-  background: rgba(var(--accent-player-rgb), 0.26);
-  border-color: var(--accent-player);
-}
-
 .btn-nav-ready {
   background: rgba(var(--accent-secondary-rgb), 0.18);
   border-color: rgba(var(--accent-secondary-rgb), 0.78);
@@ -782,14 +771,6 @@
   align-items: stretch;
 }
 
-.mission-setup-col,
-.mission-readiness-col {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  min-width: 0;
-}
-
 .operation-mode-card {
   padding: 11px 14px;
   gap: 8px;
@@ -803,11 +784,6 @@
 }
 
 /* 2-Card Mode Switcher */
-.mode-switcher-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
 
 .mode-card {
   display: flex;
@@ -863,96 +839,8 @@
 }
 
 /* Row 1: Compact 4-Column Quick Presets Strip */
-.quick-presets-block {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.quick-presets-block .field-label {
-  margin-bottom: 0;
-  font-size: 10.5px;
-}
-
-.quick-presets-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.quick-preset-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 7px 9px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-secondary);
-  cursor: pointer;
-  text-align: left;
-  transition: background-color 0.13s ease, border-color 0.13s ease, box-shadow 0.13s ease, transform 0.1s ease;
-}
-
-.quick-preset-btn strong {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-}
-
-.quick-preset-btn span {
-  font-size: 10px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-}
-
-.quick-preset-btn:hover {
-  background: rgba(255, 255, 255, 0.075);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
-
-.quick-preset-btn.selected {
-  background: rgba(var(--accent-player-rgb), 0.18);
-  border-color: rgba(var(--accent-player-rgb), 0.88);
-  box-shadow: inset 0 -2px 0 var(--accent-player), 0 0 12px rgba(var(--accent-player-rgb), 0.16);
-}
-
-.quick-preset-btn.selected strong {
-  color: #ffffff;
-}
-
-.quick-preset-btn.selected span {
-  color: #bdeaff;
-}
 
 /* Row 2: YOUR SHIP (PILOTED) Clean 3-Card Selector */
-.piloted-ship-block {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.piloted-ship-block .field-label {
-  margin-bottom: 0;
-  font-size: 10.5px;
-}
-
-.piloted-ship-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
 
 .ship-class-card {
   display: flex;
@@ -969,27 +857,12 @@
   transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
 }
 
-.ship-card-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .ship-class-card strong {
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--text-primary);
-}
-
-.ship-card-meta {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
 }
 
 .ship-class-dot,
@@ -1074,10 +947,6 @@
 
 .ship-class-card.selected strong {
   color: #ffffff;
-}
-
-.ship-class-card.selected .ship-card-meta {
-  color: #c7eeff;
 }
 
 /* Row 3: Polished Side-by-Side Mixed-Fleet Stepper Cards */
@@ -1323,40 +1192,8 @@
 }
 
 /* Aligned Card Footers */
-.force-card-foot {
-  margin-top: auto;
-  padding-top: 7px;
-  border-top: 1px solid rgba(var(--border-steel-rgb), 0.14);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.force-card-foot .field-label {
-  margin-bottom: 0;
-  font-size: 10px;
-}
-
-.fleet-summary-line {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #bceeff;
-  padding: 7px 10px;
-  border-radius: 6px;
-  background: rgba(var(--accent-player-rgb), 0.09);
-  border: 1px solid rgba(var(--accent-player-rgb), 0.26);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Row 4: Arena / Environment Selector */
-
-
-.mission-opt-block {
-  min-width: 0;
-}
 
 .segmented-toggle {
   display: flex;
@@ -1401,30 +1238,7 @@
   box-shadow: 0 0 14px rgba(76, 188, 255, 0.22);
 }
 
-.convoy-env-toggle .seg-btn {
-  padding: 7px 10px;
-  font-size: 11.5px;
-}
-
 /* Convoy Setup Stack */
-.convoy-setup-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.convoy-btn-grid {
-  display: grid;
-  gap: 8px;
-}
-
-.convoy-btn-grid.cols-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.convoy-btn-grid.cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 
 .convoy-card {
   display: flex;
@@ -1473,51 +1287,7 @@
   color: #ffe3a0;
 }
 
-.convoy-objective-banner {
-  padding: 10px 13px;
-  border-radius: 6px;
-  background: rgba(var(--accent-energy-rgb), 0.1);
-  border: 1px solid rgba(var(--accent-energy-rgb), 0.35);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: #ffe29e;
-}
-
 /* Right Column: Readiness & Launch Card */
-.readiness-card {
-  flex: 1;
-  justify-content: space-between;
-}
-
-.readiness-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.vitals-badge {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 5px;
-  background: rgba(var(--accent-secondary-rgb), 0.12);
-  border: 1px solid rgba(var(--accent-secondary-rgb), 0.38);
-  color: #a9f9df;
-  white-space: nowrap;
-}
-
-.mission-preview-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  border-radius: 7px;
-  background: radial-gradient(circle at 50% 50%, rgba(22, 38, 60, 0.72), rgba(7, 12, 21, 0.96));
-  border: 1px solid rgba(var(--border-steel-rgb), 0.28);
-}
 
 #mission-ship-canvas {
   display: block;
@@ -1525,128 +1295,6 @@
   max-width: 420px;
   height: auto;
   border-radius: 4px;
-}
-
-.readiness-fit-box {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-hairline);
-}
-
-.readiness-preset-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.readiness-preset-row .field-label {
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.readiness-preset-row .deck-select {
-  max-width: 240px;
-}
-
-.readiness-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.readiness-row .field-label {
-  margin: 0;
-}
-
-.mission-weapons-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.fit-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.fit-chip.chip-lmb {
-  border-color: rgba(var(--accent-player-rgb), 0.52);
-  background: rgba(var(--accent-player-rgb), 0.12);
-}
-
-.fit-chip.chip-lmb strong {
-  color: var(--accent-player);
-}
-
-.fit-chip.chip-rmb {
-  border-color: rgba(var(--accent-secondary-rgb), 0.52);
-  background: rgba(var(--accent-secondary-rgb), 0.12);
-}
-
-.fit-chip.chip-rmb strong {
-  color: var(--accent-secondary);
-}
-
-.fit-chip.chip-auto {
-  border-color: rgba(var(--accent-energy-rgb), 0.52);
-  background: rgba(var(--accent-energy-rgb), 0.12);
-}
-
-.fit-chip.chip-auto strong {
-  color: var(--accent-energy);
-}
-
-.mission-sub-badges {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.sub-badge-pill {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  text-align: center;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sub-badge-pill.is-mod {
-  background: rgba(var(--accent-player-rgb), 0.14);
-  border-color: rgba(var(--accent-player-rgb), 0.5);
-  color: #dcf6ff;
-}
-
-.readiness-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.btn-refit-cta {
-  width: 100%;
-  padding: 10px 16px;
-  font-size: 13px;
 }
 
 .btn-launch-cta {
@@ -1728,11 +1376,6 @@
 
 .blueprint-legend .leg-rmb {
   color: var(--accent-secondary);
-  font-weight: 800;
-}
-
-.blueprint-legend .leg-auto {
-  color: var(--accent-energy);
   font-weight: 800;
 }
 
@@ -1875,18 +1518,6 @@
   letter-spacing: 0.08em;
   padding: 5px 10px;
   border-radius: 5px;
-}
-
-.picker-subgroup-header.group-energy {
-  color: #84ebff;
-  background: rgba(56, 198, 255, 0.13);
-  border: 1px solid rgba(92, 225, 255, 0.34);
-}
-
-.picker-subgroup-header.group-hull {
-  color: #ffc57e;
-  background: rgba(255, 148, 66, 0.13);
-  border: 1px solid rgba(255, 168, 76, 0.34);
 }
 
 .picker-list {
@@ -2096,23 +1727,10 @@
   border-radius: 4px;
 }
 
-.detail-law-tag.law-energy {
-  color: #84ebff;
-  background: rgba(56, 198, 255, 0.16);
-  border: 1px solid rgba(92, 225, 255, 0.45);
-}
-
 .detail-law-tag.law-hull {
   color: #ffc57e;
   background: rgba(255, 148, 66, 0.16);
   border: 1px solid rgba(255, 168, 76, 0.45);
-}
-
-.detail-stats-inline {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--accent-energy);
-  font-weight: 600;
 }
 
 .detail-desc-line {
@@ -2124,13 +1742,6 @@
 /* ===========================
    TAB 3: SUBSYSTEMS (Live Schematic + Animated Stat Bars + Spacious Sidegrades)
    =========================== */
-
-.subsystems-layout {
-  display: grid;
-  grid-template-columns: 416px minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
 
 .subsystems-visual-col,
 .subsystems-controls-col {
@@ -2873,7 +2484,7 @@
   box-shadow: inset 3px 0 0 var(--accent-energy);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 900px) {
   .command-topbar {
     flex-wrap: wrap;
     padding: 9px 14px;
@@ -2916,9 +2527,6 @@
     grid-template-columns: 1fr;
   }
 
-  .quick-presets-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 720px) {
@@ -3153,4 +2761,3 @@
   width: 168px;
   height: 168px;
 }
-

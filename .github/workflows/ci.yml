@@ -21,5 +21,7 @@ jobs:
           python-version: '3.12'
       - name: Run automated test suite
         run: npm test
+      - name: Run ESLint
+        run: npx --yes eslint@10 js/ tools/
       - name: Check Python syntax
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m py_compile tools/*.py tools/pylib/*.py

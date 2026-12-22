@@ -135,12 +135,6 @@
   border-color: var(--border-hairline);
 }
 
-.enemy-lock-hint {
-  font-size: 8.5px;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
-}
-
 /* 3-Key Allied Fleet Commands Strip (Anchored cleanly above Bottom Command Strip) */
 .fleet-orders-bar {
   position: absolute;
@@ -259,43 +253,7 @@
   flex: 1;
 }
 
-.hud-law-micro {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  padding-top: 2px;
-  opacity: 0.9;
-  white-space: nowrap;
-}
-
-.hud-law-micro .micro-energy {
-  color: #78e6ff;
-}
-
-.hud-law-micro .micro-hull {
-  color: #ffc274;
-}
-
-.hud-law-micro .micro-sep {
-  color: var(--text-muted);
-}
-
 /* Keep collapsible Bottom Controls Strip crisp & strictly clear of bottom HUD panels on 1280x720 */
-.hud-controls-bar {
-  bottom: 8px;
-  gap: 9px;
-  font-size: 9.5px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(7, 11, 18, 0.62);
-  border: 1px solid rgba(var(--border-steel-rgb), 0.12);
-}
 
 /* Convoy Telemetry Bar: wider header for Next-Wave Countdown Pill */
 .hud-top-center {
@@ -361,12 +319,6 @@
   white-space: nowrap;
 }
 
-.law-chip.law-energy {
-  color: #88ecff;
-  background: rgba(56, 198, 255, 0.16);
-  border: 1px solid rgba(92, 225, 255, 0.52);
-}
-
 .law-chip.law-hull {
   color: #ffc87e;
   background: rgba(255, 148, 66, 0.16);
@@ -411,10 +363,6 @@
   font-weight: 800;
 }
 
-.rl-metric.rl-regen strong {
-  color: #e7eef7;
-}
-
 .rl-metric.rl-lmb strong {
   color: #66d9ff;
 }
@@ -454,70 +402,6 @@
   border: 1px solid rgba(var(--accent-hostile-rgb), 0.65);
 }
 
-.rl-bar-track {
-  position: relative;
-  height: 7px;
-  width: 100%;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: visible;
-}
-
-.rl-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.15s ease, background-color 0.15s ease;
-}
-
-.rl-bar-fill.status-ok {
-  background: linear-gradient(90deg, rgba(var(--accent-secondary-rgb), 0.55), var(--accent-secondary));
-}
-
-.rl-bar-fill.status-warn {
-  background: linear-gradient(90deg, rgba(var(--accent-energy-rgb), 0.55), var(--accent-energy));
-}
-
-.rl-bar-fill.status-over {
-  background: linear-gradient(90deg, rgba(var(--accent-hostile-rgb), 0.6), #ff6b5e);
-}
-
-.rl-regen-tick {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  transform: translateX(-1px);
-  background: #ffffff;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
-  border-radius: 1px;
-  z-index: 3;
-}
-
-.rl-marker {
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  width: 3px;
-  transform: translateX(-1.5px);
-  border-radius: 1px;
-  z-index: 2;
-}
-
-.rl-marker.marker-lmb {
-  background: var(--accent-player);
-  box-shadow: 0 0 5px rgba(var(--accent-player-rgb), 0.85);
-}
-
-.rl-marker.marker-rmb {
-  background: var(--accent-secondary);
-  box-shadow: 0 0 5px rgba(var(--accent-secondary-rgb), 0.85);
-}
-
-.rl-marker.marker-auto {
-  background: var(--accent-energy);
-  box-shadow: 0 0 5px rgba(var(--accent-energy-rgb), 0.85);
-}
-
 /* Analytical Weapon Stat Pills in Detail Footer */
 .detail-stat-pills {
   display: flex;
@@ -552,15 +436,6 @@
   color: var(--text-primary);
 }
 
-.wstat-pill.wstat-draw {
-  border-color: rgba(var(--accent-energy-rgb), 0.36);
-  background: rgba(var(--accent-energy-rgb), 0.09);
-}
-
-.wstat-pill.wstat-draw strong {
-  color: var(--accent-energy);
-}
-
 /* 6-Stat 3x2 Match Breakdown Card (#overlay-end) */
 .overlay-card.compact-card.end-card {
   width: min(580px, 94vw);
@@ -588,7 +463,7 @@
   color: #a6f2d8;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .end-card .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -722,38 +597,6 @@
   gap: 8px;
 }
 
-.quick-preset-pills {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.preset-pill {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-hairline);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-}
-
-.preset-pill:hover {
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--text-primary);
-}
-
-.preset-pill.selected {
-  background: rgba(var(--accent-player-rgb), 0.2);
-  border-color: rgba(var(--accent-player-rgb), 0.85);
-  color: #e6f9ff;
-}
-
 .piloted-flagship-box {
   padding: 8px;
   margin-bottom: 8px;
@@ -840,13 +683,6 @@
   padding: 3px 7px;
 }
 
-.enemy-skirmish-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-}
-
 .convoy-roster-box {
   display: flex;
   flex-direction: column;
@@ -895,25 +731,12 @@
   padding: 11px 13px;
 }
 
-.sector-ai-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 12px;
-  align-items: end;
-}
-
-.sector-ai-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .sector-ai-card .seg-btn:disabled {
   opacity: 0.34;
   cursor: not-allowed;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
   .mission-type-grid,
   .mission-type-grid.cols-2,
   .mission-type-grid.cols-3,
@@ -1282,13 +1105,17 @@
   white-space: nowrap;
 }
 
-@media (max-width: 860px), (max-height: 640px) {
+@media (max-height: 640px) {
   .mission-layout.mission-layout-single {
     overflow-y: auto;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
+  .mission-layout.mission-layout-single {
+    overflow-y: auto;
+  }
+
   .mission-top-row {
     grid-template-columns: 1fr;
   }
@@ -1298,7 +1125,6 @@
     min-width: 0;
   }
 }
-
 
 /* ============================================================================
  * Phase 1: Aravel System 4-Faction Selectors, Thermal Heat HUD & Union Badges
@@ -1584,4 +1410,3 @@
   border-color: rgba(239, 68, 68, 0.62);
   color: #fecaca;
 }
-

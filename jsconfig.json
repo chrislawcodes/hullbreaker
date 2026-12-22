@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "checkJs": false,
+    "target": "ES2022",
+    "module": "None"
+  },
+  "include": [
+    "js/**/*.js",
+    "tools/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/__pycache__"
+  ]
+}

@@ -1995,9 +1995,49 @@
 
   Object.assign(HB.Ship.prototype, weaponMethods);
 
+  function createController(ship) {
+    return {
+      get weapons() { return ship.weapons; },
+      set weapons(v) { ship.weapons = v; },
+      get activeWeaponIndex() { return ship.activeWeaponIndex; },
+      set activeWeaponIndex(v) { ship.activeWeaponIndex = v; },
+      get pendingDischarges() { return ship.pendingDischarges; },
+      set pendingDischarges(v) { ship.pendingDischarges = v; },
+      get secondaryCap() { return ship.secCap; },
+      set secondaryCap(v) { ship.secCap = v; },
+      get secondaryCapMax() { return ship.secCapMax; },
+      set secondaryCapMax(v) { ship.secCapMax = v; },
+      get secondaryCapOverheated() { return ship.secCapLocked; },
+      set secondaryCapOverheated(v) { ship.secCapLocked = v; },
+      get weaponCharge() { return ship.weaponCharge; },
+      set weaponCharge(v) { ship.weaponCharge = v; },
+      get burstQueue() { return ship.burstQueue; },
+      set burstQueue(v) { ship.burstQueue = v; },
+      get lanceBurstQueue() { return ship.lanceBurstQueue; },
+      set lanceBurstQueue(v) { ship.lanceBurstQueue = v; },
+      queueDischarge(type, payload) { return ship.queueDischarge(type, payload); },
+      drainDischarges(type, handler) { return ship.drainDischarges(type, handler); },
+      tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
+        return ship.tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip);
+      },
+      getSlot(index) { return ship.getWeaponSlot(index); },
+      getActiveSlot() { return ship.getActiveWeaponSlot(); },
+      selectWeapon(index) { return ship.selectWeapon(index); },
+      getSecondaryBankWeaponDef() { return ship.getSecondaryBankWeaponDef(); },
+      hasTurrets() { return ship.hasTurrets(); },
+      hasAutoMounts() { return ship.hasAutoMounts(); },
+      isFiringBeam() { return ship.isFiringBeam(); },
+      isFiringTether() { return ship.isFiringTether(); },
+      isAnyCharging() { return ship.isAnyCharging(); },
+      getMountWorldPos(slot, shotIndex) { return ship.getMountWorldPos(slot, shotIndex); },
+      getMountMuzzleWorldPos(slot, shotIndex) { return ship.getMountMuzzleWorldPos(slot, shotIndex); }
+    };
+  }
+
   HB.WeaponBattery = {
     PRE_CLOAK_QUEUED_MODES,
     POST_CLOAK_QUEUED_MODES,
-    methods: weaponMethods
+    methods: weaponMethods,
+    createController
   };
 })(window);

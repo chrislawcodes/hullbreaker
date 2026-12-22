@@ -1016,6 +1016,7 @@
 
           this._drawReloadArcActiveCone(ctx, {
             sl,
+            w,
             ship,
             mx,
             my,
@@ -1149,6 +1150,7 @@
     _drawReloadArcActiveCone(ctx, arc) {
       const {
         sl,
+        w,
         ship,
         mx,
         my,

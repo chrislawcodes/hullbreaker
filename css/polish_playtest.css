@@ -1,47 +1,6 @@
 /* ============================================================
    4-Arc Directional Armor HUD · [R] Emergency Repair · Target View
    ============================================================ */
-.sys-chip-btn {
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
-}
-
-.sys-chip-btn:hover {
-  border-color: rgba(var(--accent-secondary-rgb), 0.55);
-}
-
-.sys-chip.repair-ready {
-  border-color: rgba(var(--accent-secondary-rgb), 0.85);
-  background: rgba(16, 185, 129, 0.18);
-  box-shadow: 0 0 12px rgba(var(--accent-secondary-rgb), 0.34);
-}
-
-.sys-chip.repair-ready .sys-state {
-  color: var(--accent-secondary);
-}
-
-.sys-chip.repair-active {
-  border-color: var(--accent-secondary);
-  background: rgba(var(--accent-secondary-rgb), 0.28);
-  box-shadow: 0 0 14px rgba(var(--accent-secondary-rgb), 0.52);
-}
-
-.sys-chip.repair-active .sys-state {
-  color: #a7f3d0;
-}
-
-.sys-chip.repair-cd {
-  opacity: 0.7;
-}
-
-.reactor-tag.core-strain {
-  background: rgba(249, 115, 22, 0.22);
-  border-color: rgba(251, 146, 60, 0.65);
-  color: #fdba74;
-}
 
 .weapon-slot.mount-offline {
   border-color: rgba(244, 63, 94, 0.72);
@@ -104,10 +63,6 @@
   line-height: 1.25;
   overflow: visible;
   text-overflow: clip;
-}
-
-.enemy-armor-summary.quad-readout-lines .quad-shd-line {
-  color: var(--accent-sky-light);
 }
 
 .enemy-sys-alerts {
@@ -398,24 +353,6 @@
   background: rgba(88, 16, 46, 0.52);
 }
 
-.detail-law-tag.law-steady {
-  color: #c4b5fd;
-  border-color: rgba(167, 139, 250, 0.48);
-  background: rgba(46, 16, 101, 0.45);
-}
-
-.dmg-pill.pill-heavy {
-  color: #fde047;
-  border-color: rgba(250, 204, 21, 0.45);
-  background: rgba(113, 63, 18, 0.42);
-}
-
-.dmg-pill.pill-tactical {
-  color: var(--accent-secondary);
-  border-color: rgba(var(--accent-secondary-rgb), 0.45);
-  background: rgba(6, 78, 59, 0.42);
-}
-
 .dmg-pill.pill-ion,
 .dmg-pill.pill-fam-ion {
   color: #d8b4fe;
@@ -474,18 +411,6 @@
   text-transform: uppercase;
 }
 
-.dmg-pill.pill-steady {
-  color: #c4b5fd;
-  border-color: rgba(167, 139, 250, 0.48);
-  background: rgba(46, 16, 101, 0.45);
-}
-
-.dmg-pill.pill-pd {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.45);
-  background: rgba(120, 53, 15, 0.4);
-}
-
 .blueprint-legend .leg-steady,
 .rl-metric.rl-steady strong {
   color: #c4b5fd;
@@ -501,12 +426,6 @@
   border-color: #a78bfa;
   color: #f5f3ff;
   box-shadow: 0 0 10px rgba(139, 92, 246, 0.35);
-}
-
-.fit-chip.chip-steady {
-  border-color: rgba(167, 139, 250, 0.42);
-  background: rgba(46, 16, 101, 0.36);
-  color: #ddd6fe;
 }
 
 .picker-option.selected-mount-weapon.grp-steady {
@@ -844,7 +763,7 @@
   color: #a8bfd6;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1160px) {
   .refit-presets-card .preset-cards-grid.cols-3-cruiser,
   .refit-presets-card .preset-cards-grid.cols-4-compact {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -932,7 +851,6 @@
 .mission-layout-single .fleet-stepper-row {
   padding: 1.5px 8px;
 }
-
 
 /* --- v0.16.0 Manual Secondary Capacitor Bank (MMB / Space) & v0.16.2 Cruiser UX Polish --- */
 .hud-bottom-center:has(.slot-sec-cap-hud) {
@@ -1058,23 +976,6 @@
 .blueprint-legend .leg-secbank,
 .rl-metric.rl-secbank strong {
   color: var(--accent-sky-light);
-}
-
-.fit-chip.chip-secbank {
-  border-color: rgba(var(--accent-sky-rgb), 0.45);
-  background: rgba(14, 42, 68, 0.72);
-  color: #bae6fd;
-}
-
-.fit-chip.chip-secbank strong {
-  color: var(--accent-sky-light);
-}
-
-.dmg-pill.pill-secbank,
-.detail-law-tag.law-secbank {
-  color: #bae6fd;
-  background: rgba(var(--accent-sky-rgb), 0.16);
-  border-color: rgba(var(--accent-sky-rgb), 0.48);
 }
 
 .picker-subgroup-header.group-secbank {
@@ -1992,5 +1893,3 @@
 .pt-criteria-redflag {
   color: #fecaca;
 }
-
-

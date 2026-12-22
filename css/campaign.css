@@ -44,22 +44,6 @@
   gap: 8px;
 }
 
-.campaign-map-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.campaign-title-group {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: nowrap;
-  min-width: 0;
-}
-
 .campaign-act-pill {
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -79,11 +63,6 @@
   font-weight: 700;
   color: #9eb4ce;
   white-space: nowrap;
-}
-
-.campaign-map-toggles {
-  display: flex;
-  gap: 5px;
 }
 
 .camp-mini-btn {
@@ -127,36 +106,11 @@
   cursor: pointer;
 }
 
-.campaign-bottom-strips {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.camp-union-box,
-.camp-econ-box {
-  padding: 7px 9px;
-  border-radius: 6px;
-  background: rgba(10, 17, 29, 0.82);
-  border: 1px solid rgba(var(--border-steel-rgb), 0.18);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .camp-strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-}
-
-.camp-strip-sub,
-.camp-strip-sub-right {
-  font-size: 10px;
-  color: #8fa6c2;
-  line-height: 1.25;
 }
 
 .camp-union-stage {
@@ -169,21 +123,6 @@
 .camp-union-stage.stage-1 { color: #6ee7b7; }
 .camp-union-stage.stage-2 { color: #fcd34d; }
 .camp-union-stage.stage-3 { color: #fca5a5; }
-
-.camp-trust-track {
-  width: 100%;
-  height: 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.camp-trust-fill {
-  height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 45%, #34d399 100%);
-  transition: width 0.25s ease;
-}
 
 .camp-supply-pills {
   display: flex;
@@ -212,12 +151,6 @@
 }
 
 /* Right Sector & Mission Briefing Card */
-.camp-brief-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
 
 .camp-zone-tag {
   font-family: var(--font-mono);
@@ -225,13 +158,6 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   color: #8fa6c2;
-}
-
-.camp-sec-title {
-  margin: 1px 0 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: #f0f6ff;
 }
 
 .camp-owner-pill {
@@ -258,71 +184,6 @@
   color: #cbd5e1;
 }
 
-.camp-sec-desc {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: #9eb4ce;
-}
-
-.camp-mission-box {
-  padding: 9px 10px;
-  border-radius: 7px;
-  background: rgba(8, 16, 30, 0.88);
-  border: 1px solid rgba(var(--accent-sky-rgb), 0.34);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.camp-mission-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.camp-op-code {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--accent-sky);
-}
-
-.camp-teach-pill {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(52, 211, 153, 0.15);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.35);
-}
-
-.camp-mission-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 800;
-  color: #f8fafc;
-}
-
-.camp-mission-brief {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.42;
-  color: #cbd5e1;
-}
-
-.camp-comms-quote {
-  font-size: 11px;
-  font-style: italic;
-  color: var(--accent-sky-light);
-  padding-left: 8px;
-  border-left: 2px solid rgba(var(--accent-sky-rgb), 0.55);
-}
-
 .camp-enemy-mods {
   display: flex;
   flex-wrap: wrap;
@@ -340,12 +201,6 @@
   background: rgba(249, 115, 22, 0.18);
   border: 1px solid rgba(249, 115, 22, 0.45);
   color: #fed7aa;
-}
-
-.camp-hull-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
 }
 
 .camp-refit-link {
@@ -390,29 +245,6 @@
 .camp-hull-btn.locked {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-
-.camp-raid-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.camp-raid-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #fcd34d;
-  letter-spacing: 0.06em;
-}
-
-
-.camp-raid-desc {
-  font-size: 10.5px;
-  color: #e2e8f0;
-  line-height: 1.32;
 }
 
 .camp-launch-bar {
@@ -579,46 +411,6 @@
 }
 
 /* Right Column 2-View Drawer Switcher */
-.camp-drawer-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.camp-drawer-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 5px;
-  border: 1px solid rgba(var(--border-steel-rgb), 0.24);
-  background: rgba(12, 20, 34, 0.85);
-  color: #9eb4ce;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.camp-drawer-tab:hover {
-  border-color: rgba(var(--border-steel-rgb), 0.5);
-  color: #e2e8f0;
-}
-
-.camp-drawer-tab.selected {
-  background: rgba(var(--accent-sky-rgb), 0.18);
-  border-color: rgba(var(--accent-sky-rgb), 0.78);
-  color: #f0f9ff;
-}
-
-.camp-drawer-tab.has-alert:not(.selected) {
-  border-color: rgba(245, 158, 11, 0.72);
-  color: #fde68a;
-}
 
 .camp-drawer-badge {
   font-size: 9.5px;
@@ -627,19 +419,6 @@
   background: rgba(245, 158, 11, 0.22);
   border: 1px solid rgba(245, 158, 11, 0.52);
   color: #fde68a;
-}
-
-.camp-drawer-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.camp-drawer-pane.hidden {
-  display: none;
 }
 
 /* Active Field Mods Strip inside Sector Briefing */
@@ -657,12 +436,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-.camp-mod-empty {
-  font-size: 10px;
-  color: #7e96b3;
-  font-style: italic;
 }
 
 .camp-field-mod-chip {
@@ -1145,64 +918,6 @@
 }
 
 /* 3-Faction New Run Picker Strip */
-.camp-faction-picker-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: rgba(11, 20, 36, 0.94);
-  border: 1px solid rgba(var(--accent-sky-rgb), 0.45);
-  flex-shrink: 0;
-}
-
-.cfp-label {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #9eb4ce;
-  white-space: nowrap;
-}
-
-.cfp-btns {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.cfp-btn {
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 800;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.cfp-treaty {
-  background: rgba(var(--accent-sky-rgb), 0.2);
-  border-color: rgba(var(--accent-sky-rgb), 0.65);
-  color: #bae6fd;
-}
-
-.cfp-concord {
-  background: rgba(234, 179, 8, 0.2);
-  border-color: rgba(234, 179, 8, 0.65);
-  color: #fef08a;
-}
-
-.cfp-freehold {
-  background: rgba(249, 115, 22, 0.22);
-  border-color: rgba(249, 115, 22, 0.68);
-  color: #fed7aa;
-}
-
-.cfp-btn:hover {
-  filter: brightness(1.18);
-}
 
 /* Visible Act Story Clock Bar */
 .camp-story-clock-bar {
@@ -1398,12 +1113,6 @@
   color: #6ee7b7;
 }
 
-.camp-status-badges {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-
 .camp-handler-pill {
   font-family: var(--font-mono);
   font-size: 8.8px;
@@ -1429,10 +1138,6 @@
 .drydock-row.is-proto {
   border-color: rgba(250, 204, 21, 0.42);
   background: rgba(28, 22, 8, 0.72);
-}
-
-.drydock-row.is-proto-locked {
-  opacity: 0.62;
 }
 
 /* Non-Blocking Mid-Fight 1984 OVA Radio Toast */
@@ -1600,11 +1305,6 @@
   color: #edf5ff;
 }
 
-.lbtn-sub-sm {
-  font-size: 11px;
-  color: #8fa6c2;
-}
-
 .landing-footer-links {
   display: flex;
   align-items: center;
@@ -1766,7 +1466,6 @@
   gap: 6px;
 }
 
-
 .cfc-name {
   margin: 0;
   font-family: var(--font-mono);
@@ -1783,7 +1482,6 @@
   color: #adc1d8;
   flex: 1;
 }
-
 
 .cfc-cta {
   margin-top: 6px;
@@ -2014,13 +1712,6 @@
   font-size: 12px;
 }
 
-.weapon-slot .weapon-role-badge,
-.weapon-slot .weapon-type-tag {
-  flex-shrink: 0;
-  font-size: 9px;
-  padding: 1px 5px;
-}
-
 /* 5. Clean 2-Step Campaign Shell (1. OPS MAP -> 2. READY ROOM) */
 .campaign-v2-shell {
   display: flex;
@@ -2148,14 +1839,6 @@
   border: 1px solid rgba(var(--border-steel-rgb), 0.16);
 }
 
-.camp-union-inline {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .camp-supply-wrap {
   position: relative;
   flex-shrink: 0;
@@ -2231,12 +1914,6 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 2px;
-}
-
-.camp-ops-sub-hint {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: #7d96b3;
 }
 
 /* Step 1 Bottom Actions: PREPARE SORTIE + Quick LAUNCH */
@@ -2434,44 +2111,6 @@
 }
 
 /* Compact 4-Slot Inline Subsystems Strip in Ready Room */
-.ready-subsys-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 5px;
-}
-
-.ready-subsys-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: 5px;
-  background: rgba(10, 18, 32, 0.85);
-  border: 1px solid rgba(var(--border-steel-rgb), 0.2);
-  cursor: pointer;
-  text-align: left;
-}
-
-.ready-subsys-chip:hover {
-  border-color: rgba(var(--accent-player-rgb), 0.6);
-  background: rgba(18, 32, 52, 0.9);
-}
-
-.rsc-slot {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #7d96b3;
-}
-
-.rsc-val {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  color: #e0f2fe;
-}
 
 .camp-ready-footer {
   flex-shrink: 0;
@@ -2599,9 +2238,6 @@
 .lbtn-title-sm {
   font-size: 14px;
 }
-.lbtn-sub-sm {
-  font-size: 12.5px;
-}
 .landing-text-link {
   font-size: 13px;
 }
@@ -2632,10 +2268,6 @@
 }
 
 /* Command Deck Topbar & Navigation */
-.deck-title,
-.topbar-title {
-  font-size: 18px;
-}
 .btn-back-title {
   font-size: 12px;
   padding: 6px 10px;
@@ -2684,10 +2316,6 @@
 .meter-label,
 .meter-value {
   font-size: 12px;
-}
-.fleet-counter-chip {
-  font-size: 11px;
-  padding: 3px 7px;
 }
 
 .hud-top-stack {
@@ -2776,16 +2404,8 @@
 .weapon-slot .weapon-name {
   font-size: 13.5px;
 }
-.weapon-slot .weapon-role-badge,
-.weapon-slot .weapon-type-tag {
-  font-size: 10px;
-  padding: 2px 6px;
-}
 .weapon-slot .weapon-sub,
 .weapon-slot .weapon-role {
-  font-size: 11.5px;
-}
-.hud-law-micro {
   font-size: 11.5px;
 }
 .hud-controls-bar {
@@ -2919,12 +2539,6 @@
   font-size: 12.5px;
   line-height: 1.38;
 }
-.rsc-slot {
-  font-size: 11px;
-}
-.rsc-val {
-  font-size: 12.5px;
-}
 .camp-ready-ship-card .panel-label,
 .camp-ready-drydock-card .panel-label,
 .camp-ready-ship-card .sub-label {
@@ -2963,19 +2577,6 @@
 .sub-opt-pro,
 .sub-opt-con {
   font-size: 11.5px;
-}
-.weapon-card-name,
-.armory-card-name {
-  font-size: 13.5px;
-}
-.weapon-card-role,
-.weapon-card-stats,
-.armory-card-sub {
-  font-size: 11.5px;
-}
-.overlay-summary {
-  font-size: 14.5px;
-  line-height: 1.5;
 }
 .debrief-line {
   font-size: 13.5px;
@@ -3269,25 +2870,6 @@
 }
 
 /* Ready Room Subsystem Chip Stat Sub-line & Prototype Footer */
-.ready-subsys-chip {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-  padding: 7px 10px;
-}
-.rsc-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.rsc-delta {
-  font-size: 11px;
-  color: #8fa6c2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .drydock-proto-hint {
   padding: 6px 9px;
   border-radius: 5px;
@@ -3305,9 +2887,6 @@
 }
 .mission-layout-single .deck-card {
   padding: 9px 12px !important;
-}
-.mission-layout-single .fleet-builder-card {
-  overflow-y: auto;
 }
 .armory-list,
 .fighter-armory-col .weapon-list {
@@ -3421,11 +3000,6 @@
   color: #06131f;
 }
 
-.camp-miner-status-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
 .camp-miner-sub {
   margin: 2px 0 6px 0;
   font-size: 11.5px;
@@ -3935,4 +3509,3 @@
   font-size: 12.5px;
   line-height: 1.45;
 }
-

@@ -2719,7 +2719,55 @@
 
   Object.assign(HB.Game.prototype, mixinMethods);
 
+  function createController(game) {
+    return {
+      get mode() {
+        return game.gameMode;
+      },
+      get convoy() {
+        return game.world && game.world.convoy;
+      },
+      get siege() {
+        return game.world && game.world.siege;
+      },
+      get survival() {
+        return game.world && game.world.survival;
+      },
+      get missionNavPoint() {
+        return game.world && game.world.missionNavPoint;
+      },
+      initMatch() {
+        return game._initMatchEntities();
+      },
+      updateConvoy(dt) {
+        return game._updateConvoy(dt);
+      },
+      updateSiege(dt) {
+        return game._updateSiege(dt);
+      },
+      updateSurvival(dt) {
+        return game._updateSurvival(dt);
+      },
+      buildConvoyOutcome(won) {
+        return game._buildConvoyOutcome(won);
+      },
+      buildSiegeOutcome(won) {
+        return game._buildSiegeOutcome(won);
+      },
+      buildSurvivalOutcome(won) {
+        return game._buildSurvivalOutcome(won);
+      },
+      spawnConvoyRaiderWave(convoy, enemyColors, isInitial) {
+        return game._spawnConvoyRaiderWave(convoy, enemyColors, isInitial);
+      },
+      spawnSurvivalWave(waveNum, enemyColorsOverride) {
+        return game._spawnSurvivalWave(waveNum, enemyColorsOverride);
+      }
+    };
+  }
+
   HB.GameMissions = {
-    methods: mixinMethods
+    methods: mixinMethods,
+    createController
   };
 })(window);

@@ -127,25 +127,10 @@ body {
   border-bottom: 1px solid var(--border-hairline);
 }
 
-.brand-mark {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--text-primary);
-}
-
 .brand-right {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.brand-phase {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
 }
 
 .btn-hud-audio {
@@ -177,13 +162,6 @@ body {
   display: flex;
   gap: 14px;
   align-items: baseline;
-}
-
-.telemetry-item {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-family: var(--font-mono);
 }
 
 .tele-label {
@@ -294,25 +272,6 @@ body {
   color: var(--text-primary);
 }
 
-.enemy-loadout-line {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  color: var(--text-secondary);
-  margin-bottom: 2px;
-}
-
-.enemy-subsystems-line {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-  margin-bottom: 7px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .aspect-tag {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -339,26 +298,6 @@ body {
   color: var(--accent-crit);
   background: rgba(var(--accent-crit-rgb), 0.16);
   border-color: rgba(var(--accent-crit-rgb), 0.42);
-}
-
-.enemy-meta-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 7px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
-}
-
-.enemy-meta-row strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.enemy-ai-state {
-  color: var(--text-muted);
 }
 
 /* Bottom-Center Command Strip (2-Slot Dual-Trigger) */
@@ -652,18 +591,6 @@ body {
   line-height: 1.35;
 }
 
-.dmg-pill.pill-shield {
-  color: #7ee8ff;
-  background: rgba(56, 198, 255, 0.16);
-  border: 1px solid rgba(92, 225, 255, 0.45);
-}
-
-.dmg-pill.pill-hull {
-  color: #ffc278;
-  background: rgba(255, 148, 66, 0.16);
-  border: 1px solid rgba(255, 168, 76, 0.48);
-}
-
 .weapon-role-row {
   display: flex;
   align-items: center;
@@ -756,4 +683,3 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 3px;
 }
-

@@ -1000,6 +1000,61 @@
         this.state.activeUnionFavor = null;
       }
 
+      const skippedRes = this._resolveSkippedOps(m, cutCollapsed, provokedUnion, notes);
+      trustDelta += skippedRes.trustDelta;
+
+      const lossRes = this._resolveSortieSalvageAndLoss(m, cd, {
+        victory,
+        disengaged,
+        tier,
+        capturedIntact,
+        playerKilled,
+        wreckRecovered,
+        solarFlareActive,
+        combatSalvage,
+        eventResults,
+        notes
+      });
+      prestigeDelta += lossRes.prestigeDelta;
+
+      const evRes = this._applyLivingEventRewards(eventResults, cd, notes);
+      prestigeDelta += evRes.prestigeDelta;
+      trustDelta += evRes.trustDelta;
+
+      const clockRes = this._advanceStoryClockAndSector(m, prof, {
+        victory,
+        disengaged,
+        tier,
+        collateralUnion,
+        capturedIntact,
+        playerKilled,
+        eventResults,
+        notes
+      });
+      prestigeDelta += clockRes.prestigeDelta;
+      trustDelta += clockRes.trustDelta;
+
+      return this._finalizeSortieTurnAndComms(m, cd, {
+        victory,
+        tier,
+        disengaged,
+        capturedIntact,
+        cutCollapsed,
+        wreckRecovered,
+        eventResults,
+        prevPrestige,
+        prestigeDelta,
+        trustDelta,
+        salvageEarned: lossRes.salvageEarned,
+        justDied: lossRes.justDied,
+        signalLag: lossRes.signalLag,
+        skippedEvent: skippedRes.skippedEvent,
+        notes
+      });
+    }
+
+    _resolveSkippedOps(m, cutCollapsed, provokedUnion, notes) {
+      let trustDelta = 0;
       // Resolve the 2 skipped ops silently in the background and feed natural lore snippet to commander comms
       let skippedEvent = null;
       if (m.isProcedural && !m.isPivot) {
@@ -1029,6 +1084,23 @@
           text: 'MINERS PROVOKED (-20 Trust — neutral belt crews were hit in the crossfire).'
         });
       }
+      return { skippedEvent, trustDelta };
+    }
+
+    _resolveSortieSalvageAndLoss(m, cd, ctx) {
+      const {
+        victory,
+        disengaged,
+        tier,
+        capturedIntact,
+        playerKilled,
+        wreckRecovered,
+        solarFlareActive,
+        combatSalvage,
+        eventResults,
+        notes
+      } = ctx;
+      let prestigeDelta = 0;
 
       // Section 11: Salvage — NO free death handout! Keep basic combat salvage on loss; earn full payout on victory.
       let salvageEarned = combatSalvage;
@@ -1105,6 +1177,13 @@
         this.state.droppedWreck = null;
       }
 
+      return { salvageEarned, justDied, signalLag, prestigeDelta };
+    }
+
+    _applyLivingEventRewards(eventResults, cd, notes) {
+      let prestigeDelta = 0;
+      let trustDelta = 0;
+
       // Apply Living Sector Event rewards (can trigger even on safe extract!)
       if (eventResults.heroicRescue) {
         prestigeDelta += 1;
@@ -1141,6 +1220,23 @@
         trustDelta += eventResults.unionTrustBonus;
         notes.push({ type: 'good', text: `UNION DISTRESS SAVED (+${eventResults.unionTrustBonus} Union Trust)` });
       }
+
+      return { prestigeDelta, trustDelta };
+    }
+
+    _advanceStoryClockAndSector(m, prof, ctx) {
+      const {
+        victory,
+        disengaged,
+        tier,
+        collateralUnion,
+        capturedIntact,
+        playerKilled,
+        eventResults,
+        notes
+      } = ctx;
+      let prestigeDelta = 0;
+      let trustDelta = 0;
 
       // Clear previous turn's pendingFollowUp before possibly setting a fresh one
       this.state.pendingFollowUpId = null;
@@ -1274,6 +1370,28 @@
         this.rollPendingFieldMods();
         notes.push({ type: 'unlock', text: 'JETTISONED CORE SCOOPED — Bonus Field Mod unlocked.' });
       }
+
+      return { prestigeDelta, trustDelta };
+    }
+
+    _finalizeSortieTurnAndComms(m, cd, ctx) {
+      const {
+        victory,
+        tier,
+        disengaged,
+        capturedIntact,
+        cutCollapsed,
+        wreckRecovered,
+        eventResults,
+        prevPrestige,
+        prestigeDelta,
+        trustDelta,
+        salvageEarned,
+        justDied,
+        signalLag,
+        skippedEvent,
+        notes
+      } = ctx;
 
       // Clamp Prestige (0..10) & Union Trust (0..100)
       this.state.prestige = Math.max(0, Math.min(10, prevPrestige + prestigeDelta));

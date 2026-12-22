@@ -651,7 +651,61 @@
 
   Object.assign(HB.Game.prototype, mixinMethods);
 
+  function createController(game) {
+    return {
+      get state() {
+        return game.world && game.world.diplomacy;
+      },
+      get lockedTarget() {
+        return game.world && game.world.lockedTarget;
+      },
+      get fleetOrder() {
+        return game.world && game.world.fleetOrder !== undefined
+          ? game.world.fleetOrder
+          : game.fleetOrder;
+      },
+      get unionHostileToPlayer() {
+        return Boolean(
+          game.world && game.world.diplomacy && game.world.diplomacy.unionHostileToPlayer
+        );
+      },
+      isHostile(teamA, teamB) {
+        return HB.Targeting && typeof HB.Targeting.isHostileTeam === 'function'
+          ? HB.Targeting.isHostileTeam(teamA, teamB, game.world && game.world.diplomacy)
+          : Boolean(teamA && teamB && teamA !== teamB);
+      },
+      notifyProvocation(attacker, target) {
+        return game._notifyUnionProvocation(attacker, target);
+      },
+      update(dt) {
+        return game._updateUnionDiplomacy(dt);
+      },
+      spawnUnionDetachment(maxScale) {
+        return game._spawnUnionDetachment(maxScale);
+      },
+      getLivingHostiles() {
+        return game._getLivingHostiles();
+      },
+      setLockedTarget(ship, options) {
+        return game.setLockedTarget(ship, options);
+      },
+      cycleLockedTarget(reverse) {
+        return game.cycleLockedTarget(reverse);
+      },
+      lockHostileNearestPoint(worldX, worldY, maxPickDist) {
+        return game.lockHostileNearestPoint(worldX, worldY, maxPickDist);
+      },
+      lockHostileNearestCursor(maxPickDist) {
+        return game.lockHostileNearestCursor(maxPickDist);
+      },
+      setFleetOrder(order) {
+        return game.setFleetOrder(order);
+      }
+    };
+  }
+
   HB.GameDiplomacyTargeting = {
-    methods: mixinMethods
+    methods: mixinMethods,
+    createController
   };
 })(window);

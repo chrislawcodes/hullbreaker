@@ -856,6 +856,102 @@ function runHeadlessUnitAndRegressionTests() {
     }
   });
 
+  // Note: Workers 2 & 3 add ship.battery, ship.damage, game.missions, and game.diplomacy concurrently.
+  check('Composition controllers (battery, damage, missions, diplomacy)', () => {
+    const ship = new HB.Ship({ shipDefId: 'corvette_mk1', x: 0, y: 0, angle: 0, team: 'player' });
+    const pending = [];
+    if (!ship.battery) pending.push('ship.battery');
+    if (!ship.damage) pending.push('ship.damage');
+    if (!game.missions) pending.push('game.missions');
+    if (!game.diplomacy) pending.push('game.diplomacy');
+
+    if (ship.battery) {
+      assert.strictEqual(ship.battery.weapons, ship.weapons, 'ship.battery.weapons must reference ship.weapons');
+      ship.battery.queueDischarge('lance', { seq: 'a' });
+      ship.battery.queueDischarge('lance', { seq: 'b' });
+      ship.battery.queueDischarge('lance', { seq: 'c' });
+      const fifo = [];
+      ship.battery.drainDischarges('lance', (ev) => fifo.push(ev.seq));
+      deepEq(fifo, ['a', 'b', 'c']);
+      assert.strictEqual(
+        ship.battery.hasTurrets(),
+        ship.hasTurrets(),
+        'ship.battery.hasTurrets() must match ship.hasTurrets()'
+      );
+    }
+
+    if (ship.damage) {
+      assert.strictEqual(ship.damage.armor, ship.armor, 'ship.damage.armor must match ship.armor');
+      assert.strictEqual(ship.damage.hull, ship.hull, 'ship.damage.hull must match ship.hull');
+      const prevHull = ship.hull;
+      try {
+        ship.damage.hull = prevHull - 5;
+        assert.strictEqual(ship.hull, prevHull - 5, 'ship.damage.hull setter must propagate to ship.hull');
+      } finally {
+        ship.hull = prevHull;
+      }
+      for (const arc of ['front', 'right', 'rear', 'left']) {
+        assert.strictEqual(
+          ship.damage.isShieldUpOnArc(arc),
+          ship.isShieldUpOnArc(arc),
+          `ship.damage.isShieldUpOnArc('${arc}') must match ship.isShieldUpOnArc('${arc}')`
+        );
+      }
+    }
+
+    if (game.missions) {
+      assert.strictEqual(game.missions.mode, game.gameMode, 'game.missions.mode must match game.gameMode');
+      assert.strictEqual(game.missions.convoy, game.world.convoy, 'game.missions.convoy must match game.world.convoy');
+    }
+
+    if (game.diplomacy) {
+      const origDip = game.world.diplomacy;
+      const savedHostile = origDip ? origDip.unionHostileToPlayer : false;
+      try {
+        if (!origDip) {
+          game.world.diplomacy = { unionHostileToPlayer: false };
+        }
+        assert.strictEqual(
+          game.diplomacy.state,
+          game.world.diplomacy,
+          'game.diplomacy.state must reference game.world.diplomacy'
+        );
+        game.world.diplomacy.unionHostileToPlayer = false;
+        assert.strictEqual(
+          game.diplomacy.unionHostileToPlayer,
+          false,
+          'game.diplomacy.unionHostileToPlayer getter must track false'
+        );
+        assert.strictEqual(
+          game.diplomacy.isHostile('player', 'union'),
+          false,
+          'game.diplomacy.isHostile(player, union) must be false when neutral'
+        );
+        game.world.diplomacy.unionHostileToPlayer = true;
+        assert.strictEqual(
+          game.diplomacy.unionHostileToPlayer,
+          true,
+          'game.diplomacy.unionHostileToPlayer getter must track true'
+        );
+        assert.strictEqual(
+          game.diplomacy.isHostile('player', 'union'),
+          true,
+          'game.diplomacy.isHostile(player, union) must flip true when provoked'
+        );
+      } finally {
+        if (!origDip) {
+          game.world.diplomacy = origDip;
+        } else {
+          origDip.unionHostileToPlayer = savedHostile;
+        }
+      }
+    }
+
+    if (pending.length > 0) {
+      console.log(`NOTE  Check 5 #13 pending concurrent controllers: ${pending.join(', ')}`);
+    }
+  });
+
   return `${checks.length} sub-checks`;
 }
 

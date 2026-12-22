@@ -428,6 +428,12 @@
         secondaryAimWorldY: null,
         markedTarget: null // [TAB] marked target for STEADY auto-turrets & Ion check
       };
+
+      this.battery =
+        HB.WeaponBattery && typeof HB.WeaponBattery.createController === 'function'
+          ? HB.WeaponBattery.createController(this)
+          : null;
+      this.damage = createDamageController(this);
     }
 
     /** Spend from the Unified Reactor Energy pool */
@@ -1595,107 +1601,161 @@
         this.breakCloak('HIT', null, null, null);
       }
 
-      // --- 4-Quadrant Warship Shield Routing (Corvettes, Frigates, Destroyers & Cruisers) ---
       let effHitX = hitX;
       let effHitY = hitY;
       let hellboreEnveloping = false;
       let hellboreQuad = null;
+
       if (this.hasQuadShields && this.shields) {
-        const s = this.shields;
-        let quadKey = this.classifyArmorArc(hitX, hitY);
-        if (weapon && weapon.isHellbore) {
-          // Classic SFB Hydran Hellbore: wraps all 4 quadrants and dumps payload into the WEAKEST or DOWN facing!
-          const quads = ['front', 'left', 'right', 'rear'];
-          const maxMap = {
-            front: Math.max(1, s.maxFront || 1),
-            left: Math.max(1, s.maxLeft || 1),
-            right: Math.max(1, s.maxRight || 1),
-            rear: Math.max(1, s.maxRear || 1)
-          };
-          let bestQ = quadKey;
-          let bestDown = false;
-          let bestScore = Infinity;
-          for (let qi = 0; qi < quads.length; qi++) {
-            const q = quads[qi];
-            const isDown = (s.downTimers[q] || 0) > 0 || (s[q] || 0) <= 0.01;
-            const ratio = (s[q] || 0) / maxMap[q];
-            if (isDown) {
-              const armRatio = this.armor ? (this.armor[q] || 0) / Math.max(1, this.armor['max' + q[0].toUpperCase() + q.slice(1)] || 1) : 1;
-              if (!bestDown || armRatio < bestScore) {
-                bestDown = true;
-                bestScore = armRatio;
-                bestQ = q;
-              }
-            } else if (!bestDown) {
-              const sc = ratio + (s[q] || 0) * 1e-6;
-              if (sc < bestScore) {
-                bestScore = sc;
-                bestQ = q;
-              }
+        const quadOutcome = this._applyQuadShieldHit(
+          hitInfo,
+          hitX,
+          hitY,
+          weapon,
+          baseDamage,
+          isContinuous,
+          shieldMult,
+          hullMult
+        );
+        if (quadOutcome.result) return quadOutcome.result;
+        effHitX = quadOutcome.effHitX;
+        effHitY = quadOutcome.effHitY;
+        hellboreEnveloping = quadOutcome.hellboreEnveloping;
+        hellboreQuad = quadOutcome.hellboreQuad;
+      } else if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
+        return this._applyLegacyShieldHit(
+          hitInfo,
+          hitX,
+          hitY,
+          weapon,
+          baseDamage,
+          arc,
+          isContinuous,
+          shieldMult,
+          hullMult
+        );
+      }
+
+      return this._applyHullAndArmorHit(
+        hitInfo,
+        effHitX,
+        effHitY,
+        weapon,
+        baseDamage,
+        arc,
+        isContinuous,
+        hullMult,
+        hellboreEnveloping,
+        hellboreQuad
+      );
+    }
+
+    _applyQuadShieldHit(hitInfo, hitX, hitY, weapon, baseDamage, isContinuous, shieldMult, hullMult) {
+      // --- 4-Quadrant Warship Shield Routing (Corvettes, Frigates, Destroyers & Cruisers) ---
+      const s = this.shields;
+      let effHitX = hitX;
+      let effHitY = hitY;
+      let hellboreEnveloping = false;
+      let hellboreQuad = null;
+      let quadKey = this.classifyArmorArc(hitX, hitY);
+      if (weapon && weapon.isHellbore) {
+        // Classic SFB Hydran Hellbore: wraps all 4 quadrants and dumps payload into the WEAKEST or DOWN facing!
+        const quads = ['front', 'left', 'right', 'rear'];
+        const maxMap = {
+          front: Math.max(1, s.maxFront || 1),
+          left: Math.max(1, s.maxLeft || 1),
+          right: Math.max(1, s.maxRight || 1),
+          rear: Math.max(1, s.maxRear || 1)
+        };
+        let bestQ = quadKey;
+        let bestDown = false;
+        let bestScore = Infinity;
+        for (let qi = 0; qi < quads.length; qi++) {
+          const q = quads[qi];
+          const isDown = (s.downTimers[q] || 0) > 0 || (s[q] || 0) <= 0.01;
+          const ratio = (s[q] || 0) / maxMap[q];
+          if (isDown) {
+            const armRatio = this.armor ? (this.armor[q] || 0) / Math.max(1, this.armor['max' + q[0].toUpperCase() + q.slice(1)] || 1) : 1;
+            if (!bestDown || armRatio < bestScore) {
+              bestDown = true;
+              bestScore = armRatio;
+              bestQ = q;
             }
-          }
-          quadKey = bestQ;
-          hellboreEnveloping = true;
-          hellboreQuad = quadKey;
-          this.hellboreCageDuration = 1.35;
-          this.hellboreCageTimer = 1.35;
-          this.hellboreCageQuad = quadKey;
-          this.hellboreImpactLocalAngle = HB.Math.normalizeAngle(
-            Math.atan2(hitY - this.body.y, hitX - this.body.x) - this.body.angle
-          );
-          const qLocalAng =
-            quadKey === 'front' ? 0 : quadKey === 'right' ? Math.PI * 0.5 : quadKey === 'left' ? -Math.PI * 0.5 : Math.PI;
-          const qWorldAng = this.body.angle + qLocalAng;
-          effHitX = this.body.x + Math.cos(qWorldAng) * this.body.radius;
-          effHitY = this.body.y + Math.sin(qWorldAng) * this.body.radius;
-          // Flash enveloping ripples across all 4 quadrants
-          if (!hitInfo.suppressRipple) {
-            const qAngs = [0, -Math.PI * 0.5, Math.PI * 0.5, Math.PI];
-            for (let ri = 0; ri < 4; ri++) {
-              this.shieldImpactRipples.push({
-                localAngle: qAngs[ri],
-                quadKey: quads[ri],
-                life: 0.42,
-                maxLife: 0.42,
-                resisted: false
-              });
+          } else if (!bestDown) {
+            const sc = ratio + (s[q] || 0) * 1e-6;
+            if (sc < bestScore) {
+              bestScore = sc;
+              bestQ = q;
             }
           }
         }
-        const curQuad = s[quadKey] || 0;
-        const isQuadUp =
-          !this.cloaked &&
-          (this.cloakShieldLockTimer || 0) <= 0 &&
-          curQuad > 0 &&
-          (s.downTimers[quadKey] || 0) <= 0;
-
-        if (isQuadUp) {
-          const modeCfg = this.getShieldModeConfig();
-          const ionBlocked = Boolean(weapon && weapon.isIon);
-          const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.40 : 1.0;
-          const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0) * rerouteFragile;
-
-          if (!hitInfo.suppressRipple && !hellboreEnveloping) {
-            const impactAngle = Math.atan2(effHitY - this.body.y, effHitX - this.body.x);
-            const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+        quadKey = bestQ;
+        hellboreEnveloping = true;
+        hellboreQuad = quadKey;
+        this.hellboreCageDuration = 1.35;
+        this.hellboreCageTimer = 1.35;
+        this.hellboreCageQuad = quadKey;
+        this.hellboreImpactLocalAngle = HB.Math.normalizeAngle(
+          Math.atan2(hitY - this.body.y, hitX - this.body.x) - this.body.angle
+        );
+        const qLocalAng =
+          quadKey === 'front' ? 0 : quadKey === 'right' ? Math.PI * 0.5 : quadKey === 'left' ? -Math.PI * 0.5 : Math.PI;
+        const qWorldAng = this.body.angle + qLocalAng;
+        effHitX = this.body.x + Math.cos(qWorldAng) * this.body.radius;
+        effHitY = this.body.y + Math.sin(qWorldAng) * this.body.radius;
+        // Flash enveloping ripples across all 4 quadrants
+        if (!hitInfo.suppressRipple) {
+          const qAngs = [0, -Math.PI * 0.5, Math.PI * 0.5, Math.PI];
+          for (let ri = 0; ri < 4; ri++) {
             this.shieldImpactRipples.push({
-              localAngle: localImpactAngle,
-              quadKey,
-              life: 0.34,
-              maxLife: 0.34,
-              resisted: ionBlocked
+              localAngle: qAngs[ri],
+              quadKey: quads[ri],
+              life: 0.42,
+              maxLife: 0.42,
+              resisted: false
             });
           }
+        }
+      }
+      const curQuad = s[quadKey] || 0;
+      const isQuadUp =
+        !this.cloaked &&
+        (this.cloakShieldLockTimer || 0) <= 0 &&
+        curQuad > 0 &&
+        (s.downTimers[quadKey] || 0) <= 0;
 
-          if (!isContinuous || shieldCost >= 0.4) {
-            const stallSec = weapon && weapon.ppdRegenStallSec > 0 ? weapon.ppdRegenStallSec : 0;
-            s.hitTimers[quadKey] = stallSec > 0 ? -stallSec : 0;
-          }
+      if (isQuadUp) {
+        const modeCfg = this.getShieldModeConfig();
+        const ionBlocked = Boolean(weapon && weapon.isIon);
+        const rerouteFragile = (this.shieldModeReroutePause || 0) > 0 ? 1.40 : 1.0;
+        const shieldCost = baseDamage * shieldMult * (modeCfg.shieldDmgMult || 1.0) * rerouteFragile;
 
-          if (curQuad >= shieldCost) {
-            s[quadKey] = curQuad - shieldCost;
-            this._syncQuadShieldEnergy();
-            return {
+        if (!hitInfo.suppressRipple && !hellboreEnveloping) {
+          const impactAngle = Math.atan2(effHitY - this.body.y, effHitX - this.body.x);
+          const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+          this.shieldImpactRipples.push({
+            localAngle: localImpactAngle,
+            quadKey,
+            life: 0.34,
+            maxLife: 0.34,
+            resisted: ionBlocked
+          });
+        }
+
+        if (!isContinuous || shieldCost >= 0.4) {
+          const stallSec = weapon && weapon.ppdRegenStallSec > 0 ? weapon.ppdRegenStallSec : 0;
+          s.hitTimers[quadKey] = stallSec > 0 ? -stallSec : 0;
+        }
+
+        if (curQuad >= shieldCost) {
+          s[quadKey] = curQuad - shieldCost;
+          this._syncQuadShieldEnergy();
+          return {
+            effHitX,
+            effHitY,
+            hellboreEnveloping,
+            hellboreQuad,
+            result: {
               arc: quadKey.toUpperCase(),
               shieldArc: quadKey,
               hellboreEnveloping,
@@ -1714,45 +1774,51 @@
               killed: false,
               x: effHitX,
               y: effHitY
-            };
+            }
+          };
+        } else {
+          const prevSh = curQuad;
+          const absorbRatio = prevSh / Math.max(shieldCost, 0.001);
+          const damageBlocked = baseDamage * absorbRatio;
+          const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
+          const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+
+          // Quadrant hits 0 -> SHIELDS DOWN for faction-tuned duration (+1.5s if broken by Particle Lance)
+          s[quadKey] = 0;
+          const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
+          s.downTimers[quadKey] = (s.downDuration || 5.0) + extendSec;
+          this._syncQuadShieldEnergy();
+
+          let dirInfo = null;
+          if (this.hasDirectionalArmor && this.armor) {
+            dirInfo = this._applyDirectionalHullDamage(
+              bleedDamage,
+              effHitX,
+              effHitY,
+              isContinuous,
+              weapon,
+              hitInfo.effectiveHitSize,
+              Boolean(hitInfo.skipRepairReset)
+            );
           } else {
-            const prevSh = curQuad;
-            const absorbRatio = prevSh / Math.max(shieldCost, 0.001);
-            const damageBlocked = baseDamage * absorbRatio;
-            const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
-            const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+            this.hull = Math.max(0, this.hull - bleedDamage);
+          }
+          if (bleedDamage > 0) {
+            this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
+          }
+          this.hitFlashTimer = 0.14;
+          const killed = this.hull <= 0;
+          if (killed) {
+            this.alive = false;
+            this._clearActiveChannels();
+          }
 
-            // Quadrant hits 0 -> SHIELDS DOWN for faction-tuned duration (+1.5s if broken by Particle Lance)
-            s[quadKey] = 0;
-            const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
-            s.downTimers[quadKey] = (s.downDuration || 5.0) + extendSec;
-            this._syncQuadShieldEnergy();
-
-            let dirInfo = null;
-            if (this.hasDirectionalArmor && this.armor) {
-              dirInfo = this._applyDirectionalHullDamage(
-                bleedDamage,
-                effHitX,
-                effHitY,
-                isContinuous,
-                weapon,
-                hitInfo.effectiveHitSize,
-                Boolean(hitInfo.skipRepairReset)
-              );
-            } else {
-              this.hull = Math.max(0, this.hull - bleedDamage);
-            }
-            if (bleedDamage > 0) {
-              this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
-            }
-            this.hitFlashTimer = 0.14;
-            const killed = this.hull <= 0;
-            if (killed) {
-              this.alive = false;
-              this._clearActiveChannels();
-            }
-
-            return {
+          return {
+            effHitX,
+            effHitY,
+            hellboreEnveloping,
+            hellboreQuad,
+            result: {
               arc: quadKey.toUpperCase(),
               shieldArc: quadKey,
               shieldBreakArc: quadKey,
@@ -1784,118 +1850,135 @@
               killed,
               x: effHitX,
               y: effHitY
-            };
-          }
-        } else if (baseDamage > 0 && !hitInfo.isBurnTick && (!isContinuous || baseDamage >= 0.35)) {
-          // Option 3: Taking fire on an already SHIELDS DOWN facing resets its reboot timer!
-          // Forces defender to shift to HIGH ENGINES / rotate a fresh shield quadrant instead of camping.
-          s.downTimers[quadKey] = Math.max(s.downTimers[quadKey] || 0, s.downDuration || 5.5);
-          s.hitTimers[quadKey] = 0;
-        }
-      } else if (this.def.hasShield !== false && arc === 'FRONT' && this.shieldActive && this.energy > 0) {
-        // --- Legacy Single/Dual-Arc Shield Routing (Orbital Bases & Freighters) ---
-        const shieldScaledDmg = baseDamage * shieldMult;
-        const modeDrainMult = this.isOrbitalBase ? 1.0 : this.getShieldModeConfig().drainMult;
-        const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage * modeDrainMult;
-        const ionBlocked = Boolean(weapon && weapon.isIon);
-        const resisted = ionBlocked;
-
-        if (!hitInfo.suppressRipple) {
-          const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
-          const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
-          this.shieldImpactRipples.push({
-            localAngle: localImpactAngle,
-            life: 0.34,
-            maxLife: 0.34,
-            resisted
-          });
-        }
-
-        const shieldDelay =
-          this.def.shieldHitRegenDelay !== undefined
-            ? this.def.shieldHitRegenDelay
-            : Math.max(this.def.energyRegenDelay || 0.35, 1.6);
-        this.energyRegenDelayTimer = Math.max(this.energyRegenDelayTimer || 0, shieldDelay);
-
-        if (this.energy >= energyCost) {
-          this.energy -= energyCost;
-          return {
-            arc,
-            blocked: true,
-            ionBlocked,
-            resisted,
-            shieldEffective: false,
-            shieldBreak: false,
-            shieldDownHit: false,
-            damageBlocked: baseDamage,
-            shieldEnergyDrained: energyCost,
-            hullDamage: 0,
-            penRatio: 1,
-            glanced: false,
-            killed: false,
-            x: hitX,
-            y: hitY
-          };
-        } else {
-          const prevEnergy = this.energy;
-          const absorbRatio = prevEnergy / Math.max(energyCost, 0.001);
-          const damageBlocked = baseDamage * absorbRatio;
-          const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
-          const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
-
-          this.energy = 0;
-          this.shieldActive = false;
-          const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
-          this.shieldRebootTimer = 5.0 + extendSec;
-
-          const minHullFloor =
-            this.isCaptureTarget && this.captureState !== 'captured'
-              ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
-              : 0;
-          this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
-          if (bleedDamage > 0) {
-            this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
-          }
-          this.hitFlashTimer = 0.14;
-          if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
-            this.captureState = 'suppressed';
-            this.shieldActive = false;
-            this._clearActiveChannels();
-          }
-          const killed = this.hull <= 0;
-          if (killed) {
-            this.alive = false;
-            this._clearActiveChannels();
-          }
-
-          return {
-            arc,
-            armorArc: null,
-            armorAbsorbed: 0,
-            armorStripped: false,
-            mountDisabled: null,
-            engineDamaged: false,
-            penRatio: 1,
-            glanced: false,
-            liveAR: 0,
-            blocked: false,
-            ionBlocked: false,
-            resisted,
-            shieldEffective: false,
-            shieldBreak: true,
-            shieldDownHit: true,
-            damageBlocked,
-            shieldEnergyDrained: prevEnergy,
-            hullDamage: bleedDamage,
-            effectiveDamage: bleedDamage,
-            hullMultiplier: hullMult,
-            killed,
-            x: hitX,
-            y: hitY
+            }
           };
         }
+      } else if (baseDamage > 0 && !hitInfo.isBurnTick && (!isContinuous || baseDamage >= 0.35)) {
+        // Option 3: Taking fire on an already SHIELDS DOWN facing resets its reboot timer!
+        // Forces defender to shift to HIGH ENGINES / rotate a fresh shield quadrant instead of camping.
+        s.downTimers[quadKey] = Math.max(s.downTimers[quadKey] || 0, s.downDuration || 5.5);
+        s.hitTimers[quadKey] = 0;
       }
 
+      return { result: null, effHitX, effHitY, hellboreEnveloping, hellboreQuad };
+    }
+
+    _applyLegacyShieldHit(hitInfo, hitX, hitY, weapon, baseDamage, arc, isContinuous, shieldMult, hullMult) {
+      // --- Legacy Single/Dual-Arc Shield Routing (Orbital Bases & Freighters) ---
+      const shieldScaledDmg = baseDamage * shieldMult;
+      const modeDrainMult = this.isOrbitalBase ? 1.0 : this.getShieldModeConfig().drainMult;
+      const energyCost = shieldScaledDmg * this.def.shieldEnergyPerDamage * modeDrainMult;
+      const ionBlocked = Boolean(weapon && weapon.isIon);
+      const resisted = ionBlocked;
+
+      if (!hitInfo.suppressRipple) {
+        const impactAngle = Math.atan2(hitY - this.body.y, hitX - this.body.x);
+        const localImpactAngle = HB.Math.angleDelta(this.body.angle, impactAngle);
+        this.shieldImpactRipples.push({
+          localAngle: localImpactAngle,
+          life: 0.34,
+          maxLife: 0.34,
+          resisted
+        });
+      }
+
+      const shieldDelay =
+        this.def.shieldHitRegenDelay !== undefined
+          ? this.def.shieldHitRegenDelay
+          : Math.max(this.def.energyRegenDelay || 0.35, 1.6);
+      this.energyRegenDelayTimer = Math.max(this.energyRegenDelayTimer || 0, shieldDelay);
+
+      if (this.energy >= energyCost) {
+        this.energy -= energyCost;
+        return {
+          arc,
+          blocked: true,
+          ionBlocked,
+          resisted,
+          shieldEffective: false,
+          shieldBreak: false,
+          shieldDownHit: false,
+          damageBlocked: baseDamage,
+          shieldEnergyDrained: energyCost,
+          hullDamage: 0,
+          penRatio: 1,
+          glanced: false,
+          killed: false,
+          x: hitX,
+          y: hitY
+        };
+      } else {
+        const prevEnergy = this.energy;
+        const absorbRatio = prevEnergy / Math.max(energyCost, 0.001);
+        const damageBlocked = baseDamage * absorbRatio;
+        const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
+        const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+
+        this.energy = 0;
+        this.shieldActive = false;
+        const extendSec = weapon && weapon.shieldBreakExtendSec ? weapon.shieldBreakExtendSec : 0;
+        this.shieldRebootTimer = 5.0 + extendSec;
+
+        const minHullFloor =
+          this.isCaptureTarget && this.captureState !== 'captured'
+            ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
+            : 0;
+        this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
+        if (bleedDamage > 0) {
+          this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
+        }
+        this.hitFlashTimer = 0.14;
+        if (this.isCaptureTarget && this.captureState !== 'captured' && this.hull <= minHullFloor) {
+          this.captureState = 'suppressed';
+          this.shieldActive = false;
+          this._clearActiveChannels();
+        }
+        const killed = this.hull <= 0;
+        if (killed) {
+          this.alive = false;
+          this._clearActiveChannels();
+        }
+
+        return {
+          arc,
+          armorArc: null,
+          armorAbsorbed: 0,
+          armorStripped: false,
+          mountDisabled: null,
+          engineDamaged: false,
+          penRatio: 1,
+          glanced: false,
+          liveAR: 0,
+          blocked: false,
+          ionBlocked: false,
+          resisted,
+          shieldEffective: false,
+          shieldBreak: true,
+          shieldDownHit: true,
+          damageBlocked,
+          shieldEnergyDrained: prevEnergy,
+          hullDamage: bleedDamage,
+          effectiveDamage: bleedDamage,
+          hullMultiplier: hullMult,
+          killed,
+          x: hitX,
+          y: hitY
+        };
+      }
+    }
+
+    _applyHullAndArmorHit(
+      hitInfo,
+      effHitX,
+      effHitY,
+      weapon,
+      baseDamage,
+      arc,
+      isContinuous,
+      hullMult,
+      hellboreEnveloping,
+      hellboreQuad
+    ) {
       const rawDamage = baseDamage * hullMult;
       const finalDamage = isContinuous ? rawDamage : Math.max(1, Math.round(rawDamage));
       const shieldDownHit = Boolean(this.hasQuadShields && this.shields);
@@ -3453,5 +3536,61 @@
     return sc;
   };
 
+  function createDamageController(ship) {
+    return {
+      get hull() { return ship.hull; },
+      set hull(v) { ship.hull = v; },
+      get maxHull() { return ship.maxHull; },
+      set maxHull(v) { ship.maxHull = v; },
+      get alive() { return ship.alive; },
+      set alive(v) { ship.alive = v; },
+      get armor() { return ship.armor; },
+      set armor(v) { ship.armor = v; },
+      get shields() { return ship.shields; },
+      set shields(v) { ship.shields = v; },
+      get hasDirectionalArmor() { return ship.hasDirectionalArmor; },
+      set hasDirectionalArmor(v) { ship.hasDirectionalArmor = v; },
+      get hasQuadShields() { return ship.hasQuadShields; },
+      set hasQuadShields(v) { ship.hasQuadShields = v; },
+      get detachedParts() { return ship.detachedParts; },
+      set detachedParts(v) { ship.detachedParts = v; },
+      get detachedPartGlow() { return ship.detachedPartGlow; },
+      set detachedPartGlow(v) { ship.detachedPartGlow = v; },
+      get shatteredParts() { return ship.shatteredParts; },
+      set shatteredParts(v) { ship.shatteredParts = v; },
+      get engineDamage() { return ship.engineDamage; },
+      set engineDamage(v) { ship.engineDamage = v; },
+      get coreStrain() { return ship.coreStrain; },
+      set coreStrain(v) { ship.coreStrain = v; },
+      get repairActiveTimer() { return ship.repairActiveTimer; },
+      set repairActiveTimer(v) { ship.repairActiveTimer = v; },
+      get repairCooldown() { return ship.repairCooldown; },
+      set repairCooldown(v) { ship.repairCooldown = v; },
+      get quadBurns() { return ship.quadBurns; },
+      set quadBurns(v) { ship.quadBurns = v; },
+      applyHit(hitInfo) { return ship.applyHit(hitInfo); },
+      applyQuadBurn(quadKey, totalDamage, durationSec, color, effects) {
+        return ship.applyQuadBurn(quadKey, totalDamage, durationSec, color, effects);
+      },
+      applyDisruption(durationSec, effects) { return ship.applyDisruption(durationSec, effects); },
+      applyCapitalIonMountFry(arcKey, durationSec, effects) {
+        return ship.applyCapitalIonMountFry(arcKey, durationSec, effects);
+      },
+      getLiveArmorRating(arcKey) { return ship.getLiveArmorRating(arcKey); },
+      isArcDetached(arcKey) { return ship.isArcDetached(arcKey); },
+      hasDamagedSystems() { return ship.hasDamagedSystems(); },
+      getOfflineMountCount() { return ship.getOfflineMountCount(); },
+      canTriggerRepair() { return ship.canTriggerRepair(); },
+      triggerRepair() { return ship.triggerRepair(); },
+      classifyHitArc(worldX, worldY) { return ship.classifyHitArc(worldX, worldY); },
+      classifyArmorArc(worldX, worldY) { return ship.classifyArmorArc(worldX, worldY); },
+      isShieldUpOnArc(arcKey) { return ship.isShieldUpOnArc(arcKey); },
+      isShieldUpFacingPoint(worldX, worldY) { return ship.isShieldUpFacingPoint(worldX, worldY); }
+    };
+  }
+
+  HB.ShipDamage = {
+    createController: createDamageController
+  };
   HB.Ship = Ship;
 })(window);

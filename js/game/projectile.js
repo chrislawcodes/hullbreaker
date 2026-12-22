@@ -146,56 +146,45 @@
       return 1.85;
     }
 
-    update(dt, effects, gravitySources, audio, camera) {
-      if (!this.alive) return;
+    _updateDriftMine(dt, gravitySources, effects, audio, camera) {
+      if (gravitySources && gravitySources.length > 0) {
+        const g = HB.Physics.accumulateGravity(
+          this.x,
+          this.y,
+          gravitySources,
+          this._getGravityFactor(),
+          false,
+          _gravScratch
+        );
+        this.vx += g.ax * dt;
+        this.vy += g.ay * dt;
+      }
+      const drag = this.weapon.mineDrag || 2.8;
+      const damp = Math.exp(-drag * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.mineSpin = HB.Math.normalizeAngle(this.mineSpin + this.mineSpinRate * dt);
+      this.angle = this.mineSpin;
 
-      this.prevX = this.x;
-      this.prevY = this.y;
-      this.age += dt;
-      if (this.hitFlashTimer > 0) {
-        this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+      if (!this.armed && this.age >= this.armDelay) {
+        this.armed = true;
+        if (effects) {
+          effects.spawnRing(this.x, this.y, 10, this.weapon.triggerRadius || 56, 'rgba(255, 140, 68, 0.72)', 0.28, 1.6);
+        }
+        if (audio && typeof audio.playMineArm === 'function') {
+          audio.playMineArm(this.x, this.y, camera);
+        }
       }
 
-      // 0. Drift Mine physics (heavy drag settle, slow spin, arming transition + planetary gravity)
-      if (this.isMine) {
-        if (gravitySources && gravitySources.length > 0) {
-          const g = HB.Physics.accumulateGravity(
-            this.x,
-            this.y,
-            gravitySources,
-            this._getGravityFactor(),
-            false,
-            _gravScratch
-          );
-          this.vx += g.ax * dt;
-          this.vy += g.ay * dt;
-        }
-        const drag = this.weapon.mineDrag || 2.8;
-        const damp = Math.exp(-drag * dt);
-        this.vx *= damp;
-        this.vy *= damp;
-        this.x += this.vx * dt;
-        this.y += this.vy * dt;
-        this.mineSpin = HB.Math.normalizeAngle(this.mineSpin + this.mineSpinRate * dt);
-        this.angle = this.mineSpin;
-
-        if (!this.armed && this.age >= this.armDelay) {
-          this.armed = true;
-          if (effects) {
-            effects.spawnRing(this.x, this.y, 10, this.weapon.triggerRadius || 56, 'rgba(255, 140, 68, 0.72)', 0.28, 1.6);
-          }
-          if (audio && typeof audio.playMineArm === 'function') {
-            audio.playMineArm(this.x, this.y, camera);
-          }
-        }
-
-        if (this.age >= this.maxLifetime) {
-          this.alive = false;
-          this.fizzled = true;
-        }
-        return;
+      if (this.age >= this.maxLifetime) {
+        this.alive = false;
+        this.fizzled = true;
       }
+    }
 
+    _updateBoosterAndGuidance(dt, targetShip, effects, audio, camera) {
       // 1. Two-Stage Rocket Booster Ignition (slow cold-launch drop -> explosive acceleration)
       if (!this.ignited && this.age >= (this.weapon.ignitionDelay || 0)) {
         this.ignited = true;
@@ -243,16 +232,16 @@
         this.weapon.homingTurnRate > 0 &&
         !this.seekerLost &&
         this.age >= (this.weapon.homingDelay || 0) &&
-        this.target &&
-        this.target.alive
+        targetShip &&
+        targetShip.alive
       ) {
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
 
-        const tx = this.target.body ? this.target.body.x : this.target.x;
-        const ty = this.target.body ? this.target.body.y : this.target.y;
-        const tvx = this.target.body ? this.target.body.vx : (this.target.vx || 0);
-        const tvy = this.target.body ? this.target.body.vy : (this.target.vy || 0);
+        const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+        const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+        const tvx = targetShip.body ? targetShip.body.vx : (targetShip.vx || 0);
+        const tvy = targetShip.body ? targetShip.body.vy : (targetShip.vy || 0);
         const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
 
         // Heavy anti-ship cruise missiles lose seeker lock if a nimble Bomber/Fighter slips behind their nose cone after turn-in
@@ -292,7 +281,9 @@
           this.vy = Math.sin(newAngle) * curSpeed;
         }
       }
+    }
 
+    _updateMotionAndGravity(dt, gravitySources) {
       // 3. Motor Acceleration (only after Stage-2 ignition for Two-Stage Rockets!)
       if (this.ignited && this.weapon.projectileAccel > 0) {
         const curSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
@@ -334,7 +325,9 @@
         const pMult = this.getPlasmaEnergyMult();
         this.radius = Math.max(15, (this.weapon.projectileRadius || 44) * (0.36 + 0.64 * Math.sqrt(pMult)));
       }
+    }
 
+    _recordTrailAndEmitPlume(dt, effects) {
       // Record trail samples (crisp slender anime contrails for Missiles, Torpedoes, MLRS, Rockets, Plasma & Railgun wakes)
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
@@ -504,6 +497,27 @@
           }
         }
       }
+    }
+
+    update(dt, effects, gravitySources, audio, camera) {
+      if (!this.alive) return;
+
+      this.prevX = this.x;
+      this.prevY = this.y;
+      this.age += dt;
+      if (this.hitFlashTimer > 0) {
+        this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+      }
+
+      // 0. Drift Mine physics (heavy drag settle, slow spin, arming transition + planetary gravity)
+      if (this.isMine) {
+        this._updateDriftMine(dt, gravitySources, effects, audio, camera);
+        return;
+      }
+
+      this._updateBoosterAndGuidance(dt, this.target, effects, audio, camera);
+      this._updateMotionAndGravity(dt, gravitySources);
+      this._recordTrailAndEmitPlume(dt, effects);
 
       if (this.distanceTraveled >= this.maxRange || this.age >= this.maxLifetime) {
         this.alive = false;

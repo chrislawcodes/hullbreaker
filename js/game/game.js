@@ -354,6 +354,15 @@
         gravitySources: []
       };
 
+      this.missions =
+        HB.GameMissions && HB.GameMissions.createController
+          ? HB.GameMissions.createController(this)
+          : null;
+      this.diplomacy =
+        HB.GameDiplomacyTargeting && HB.GameDiplomacyTargeting.createController
+          ? HB.GameDiplomacyTargeting.createController(this)
+          : null;
+
       this.matchStats = this._createEmptyStats();
 
       // Input state (WASD + Q Shield + Shift Boost + T AUTO toggle + LMB/RMB/MMB + Space + Mouse Aim)
