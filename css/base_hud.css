@@ -1,0 +1,759 @@
+:root {
+  --bg-void: #050914;
+  --surface-panel: rgba(9, 15, 29, 0.88);
+  --surface-elevated: rgba(13, 21, 38, 0.96);
+  --surface-subtle: rgba(22, 34, 56, 0.68);
+  --border-hairline: rgba(142, 182, 224, 0.22);
+  --border-strong: rgba(125, 211, 252, 0.42);
+
+  --text-primary: #edf2f9;
+  --text-secondary: #9fb3cc;
+  --text-muted: #697e9b;
+
+  --accent-player: #4cc9f0;
+  --accent-sky: #38bdf8;
+  --accent-sky-light: #7dd3fc;
+  --accent-secondary: #52e5b7;
+  --accent-hull-ok: #5dd39e;
+  --accent-hull-warn: #f0b44c;
+  --accent-energy: #f4b942;
+  --accent-hostile: #ef5350;
+  --accent-crit: #ff7043;
+
+  --accent-player-rgb: 76, 201, 240;
+  --accent-sky-rgb: 56, 189, 248;
+  --accent-sky-light-rgb: 125, 211, 252;
+  --accent-secondary-rgb: 82, 229, 183;
+  --accent-energy-rgb: 244, 185, 66;
+  --accent-hostile-rgb: 239, 83, 80;
+  --accent-crit-rgb: 255, 112, 67;
+  --border-steel-rgb: 148, 175, 206;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-ui: var(--font-sans);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-void);
+}
+
+.game-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 48%, rgba(3, 5, 12, 0.48) 100%);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  outline: none;
+}
+
+/* ===========================
+   HUD Layer (1984 OVA Mecha Bridge Console Chrome)
+   =========================== */
+
+.hud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-panel {
+  position: absolute;
+  background: rgba(8, 14, 27, 0.92);
+  border: 1px solid var(--border-hairline);
+  border-top-color: rgba(164, 212, 250, 0.34);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 10px 28px rgba(2, 5, 14, 0.56),
+    inset 0 1px 0 rgba(226, 240, 255, 0.08),
+    0 0 0 1px rgba(6, 10, 18, 0.85);
+}
+
+/* Top-Left Telemetry */
+.hud-top-left {
+  top: 16px;
+  left: 16px;
+  padding: 10px 14px;
+  min-width: 244px;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.brand-mark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-primary);
+}
+
+.brand-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-phase {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.btn-hud-audio {
+  pointer-events: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: rgba(var(--accent-player-rgb), 0.12);
+  color: var(--accent-player);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-hud-audio:hover {
+  background: rgba(var(--accent-player-rgb), 0.22);
+}
+
+.btn-hud-audio.muted {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-hairline);
+  color: var(--text-muted);
+}
+
+.telemetry-row {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+
+.telemetry-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+}
+
+.tele-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.tele-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tele-unit {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.tele-sep {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin: 0 2px;
+}
+
+.planet-telemetry-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.planet-tele-metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+}
+
+.planet-telemetry-row.in-atmosphere .tele-value {
+  color: #ffb86b;
+}
+
+.atmos-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #ffe2b3;
+  background: rgba(255, 134, 52, 0.24);
+  border: 1px solid rgba(255, 168, 76, 0.72);
+  box-shadow: 0 0 12px rgba(255, 126, 48, 0.28);
+  animation: atmosPulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes atmosPulse {
+  from {
+    background: rgba(255, 126, 46, 0.18);
+    border-color: rgba(255, 168, 76, 0.56);
+  }
+  to {
+    background: rgba(255, 136, 52, 0.34);
+    border-color: rgba(255, 204, 124, 0.92);
+  }
+}
+
+/* Top-Right Enemy Telemetry */
+.hud-top-right {
+  top: 16px;
+  right: 16px;
+  padding: 10px 14px;
+  width: 260px;
+}
+
+.enemy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.enemy-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hostile-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-hostile);
+}
+
+.enemy-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+}
+
+.enemy-loadout-line {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.enemy-subsystems-line {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aspect-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.aspect-front {
+  color: var(--text-secondary);
+  background: rgba(var(--border-steel-rgb), 0.12);
+  border-color: rgba(var(--border-steel-rgb), 0.22);
+}
+
+.aspect-flank {
+  color: var(--accent-energy);
+  background: rgba(var(--accent-energy-rgb), 0.14);
+  border-color: rgba(var(--accent-energy-rgb), 0.35);
+}
+
+.aspect-rear {
+  color: var(--accent-crit);
+  background: rgba(var(--accent-crit-rgb), 0.16);
+  border-color: rgba(var(--accent-crit-rgb), 0.42);
+}
+
+.enemy-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.enemy-meta-row strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.enemy-ai-state {
+  color: var(--text-muted);
+}
+
+/* Bottom-Center Command Strip (2-Slot Dual-Trigger) */
+.hud-bottom-center {
+  bottom: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 16px;
+  width: min(760px, calc(100vw - 28px));
+}
+
+.systems-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 0.82fr 1.35fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.vitals-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+}
+
+.meter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meter-group.compact {
+  margin-bottom: 6px;
+}
+
+.meter-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.meter-value {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reactor-tag {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(var(--border-steel-rgb), 0.14);
+  color: var(--text-secondary);
+}
+
+.reactor-tag.draining {
+  background: rgba(var(--accent-energy-rgb), 0.16);
+  color: var(--accent-energy);
+}
+
+.reactor-tag.overload {
+  background: rgba(var(--accent-hostile-rgb), 0.22);
+  color: var(--accent-hostile);
+}
+
+.meter-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.meter-track.slim {
+  height: 5px;
+}
+
+.meter-track.tall {
+  height: 9px;
+}
+
+.meter-fill-drain {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 1;
+  background: #fff5e0;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.meter-fill {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  width: 100%;
+  border-radius: 3px;
+  transition: width 0.04s linear, background-color 0.2s ease;
+}
+
+.fill-player-hull {
+  background: var(--accent-hull-ok);
+}
+
+.fill-player-hull.warn {
+  background: var(--accent-hull-warn);
+}
+
+.fill-player-hull.critical {
+  background: var(--accent-hostile);
+}
+
+.fill-enemy-hull {
+  background: var(--accent-hostile);
+}
+
+.fill-energy {
+  background: var(--accent-energy);
+}
+
+.fill-energy.overload {
+  background: var(--accent-hostile);
+}
+
+/* Tactical Subsystem Chips */
+.tactical-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  border-left: 1px solid var(--border-hairline);
+  border-right: 1px solid var(--border-hairline);
+  padding: 0 12px;
+}
+
+.sys-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sys-chip.active-boost {
+  background: rgba(var(--accent-energy-rgb), 0.16);
+  border-color: rgba(var(--accent-energy-rgb), 0.55);
+}
+
+.sys-chip.locked {
+  background: rgba(var(--accent-hostile-rgb), 0.16);
+  border-color: rgba(var(--accent-hostile-rgb), 0.5);
+}
+
+.sys-key {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  min-width: 24px;
+  text-align: center;
+}
+
+.sys-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sys-name {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.sys-state {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Dual-Trigger Weapon Slots (LMB + RMB) */
+.weapons-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.weapon-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  transition: border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.weapon-slot.slot-secondary-hud {
+  border-color: rgba(var(--accent-secondary-rgb), 0.34);
+}
+
+.weapon-slot.charging {
+  background: rgba(var(--accent-energy-rgb), 0.16);
+  border-color: rgba(var(--accent-energy-rgb), 0.78);
+}
+
+.weapon-slot.firing-beam {
+  background: rgba(56, 198, 255, 0.18);
+  border-color: rgba(56, 198, 255, 0.85);
+}
+
+.weapon-slot.low-energy {
+  opacity: 0.55;
+}
+
+.weapon-slot-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.weapon-hotkey {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent-player);
+}
+
+.weapon-slot.slot-secondary-hud .weapon-hotkey {
+  color: var(--accent-secondary);
+}
+
+.weapon-cost {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--accent-energy);
+}
+
+.weapon-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+
+.weapon-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Crisp Combat Law Role Pills (Cool Cyan = Anti-Shield, Warm Amber/Orange = Anti-Hull) */
+.dmg-pill {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.35;
+}
+
+.dmg-pill.pill-shield {
+  color: #7ee8ff;
+  background: rgba(56, 198, 255, 0.16);
+  border: 1px solid rgba(92, 225, 255, 0.45);
+}
+
+.dmg-pill.pill-hull {
+  color: #ffc278;
+  background: rgba(255, 148, 66, 0.16);
+  border: 1px solid rgba(255, 168, 76, 0.48);
+}
+
+.weapon-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.weapon-role {
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mine-cap-badge {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #ffc278;
+  background: rgba(255, 148, 66, 0.14);
+  border: 1px solid rgba(255, 168, 76, 0.42);
+}
+
+.mine-cap-badge.at-cap {
+  color: #fff3d6;
+  background: rgba(255, 123, 56, 0.34);
+  border-color: rgba(255, 162, 86, 0.85);
+}
+
+.weapon-cd-track {
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.weapon-cd-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--accent-player);
+  transition: width 0.04s linear;
+}
+
+.weapon-slot.slot-secondary-hud .weapon-cd-fill {
+  background: var(--accent-secondary);
+}
+
+.weapon-slot.charging .weapon-cd-fill {
+  background: var(--accent-energy);
+}
+
+.weapon-slot.firing-beam .weapon-cd-fill {
+  background: #5ce1ff;
+}
+
+/* Bottom Controls Strip */
+.hud-controls-bar {
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.hud-controls-bar kbd,
+.overlay-screen kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 0 1px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+}
+

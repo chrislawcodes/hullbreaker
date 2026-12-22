@@ -22,13 +22,20 @@ const OUT_FILE = process.argv[2] || path.join(ROOT, 'hullbreaker_standalone.html
 
 function buildBundle() {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-
-  // Inline stylesheet (supports optional ?v=... cache-buster query string)
+  // Inline every ordered stylesheet (<link rel="stylesheet" href="...">)
+  let styleCount = 0;
   let out = indexHtml.replace(
-    /<link\s+rel="stylesheet"\s+href="styles\.css(?:\?[^"]*)?"\s*\/?>/i,
-    () => `<style>\n${css}\n  </style>`
+    /<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/gi,
+    (_m, rawHref) => {
+      const relPath = rawHref.split('?')[0];
+      const css = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+      styleCount++;
+      return `<style data-sheet="${relPath}">\n${css}\n  </style>`;
+    }
   );
+  if (styleCount < 1) {
+    throw new Error('Expected >= 1 stylesheet in index.html');
+  }
 
   // Inline every ordered <script src="..."></script> as plain uncompressed JS
   let scriptCount = 0;
