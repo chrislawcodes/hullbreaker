@@ -89,6 +89,38 @@
     if (doSave) ctx.restore();
   }
 
+  /**
+   * Resize a canvas backing store to match CSS dimensions scaled by clamped devicePixelRatio.
+   */
+  function ensureHiDPI(canvas, cssW, cssH, maxDpr) {
+    const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, maxDpr || 2);
+    const width = Math.max(1, Math.round(cssW * dpr));
+    const height = Math.max(1, Math.round(cssH * dpr));
+    const resized = canvas.width !== width || canvas.height !== height;
+    if (resized) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    return { dpr, width, height, cssW, cssH, resized };
+  }
+
+  /**
+   * Return the 4 quadrant arc definitions (front, right, rear, left) using dynamic front/rear half-angles.
+   */
+  function quadArcs(armor, gap, opts) {
+    const g = gap !== undefined ? gap : 0.09;
+    const offset = (opts && opts.offset) || 0;
+    const degToRad = Math.PI / 180;
+    const fh = (armor && armor.frontHalfRad) || (opts && opts.frontHalfRad) || 35 * degToRad;
+    const rh = (armor && armor.rearHalfRad) || (opts && opts.rearHalfRad) || 35 * degToRad;
+    return [
+      { key: 'front', start: -fh + g + offset, end: fh - g + offset, val: armor ? armor.front : undefined, max: armor ? armor.maxFront : undefined },
+      { key: 'right', start: fh + g + offset, end: Math.PI - rh - g + offset, val: armor ? armor.right : undefined, max: armor ? armor.maxRight : undefined },
+      { key: 'rear', start: Math.PI - rh + g + offset, end: Math.PI + rh - g + offset, val: armor ? armor.rear : undefined, max: armor ? armor.maxRear : undefined },
+      { key: 'left', start: Math.PI + rh + g + offset, end: Math.PI * 2 - fh - g + offset, val: armor ? armor.left : undefined, max: armor ? armor.maxLeft : undefined }
+    ];
+  }
+
   HB.Draw = {
     MONO_FONT,
     monoFont,
@@ -97,6 +129,10 @@
     ring,
     line,
     dashed,
-    glow
+    glow,
+    ensureHiDPI
   };
+
+  HB.Geom = HB.Geom || {};
+  HB.Geom.quadArcs = quadArcs;
 })(window);

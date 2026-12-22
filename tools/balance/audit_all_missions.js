@@ -156,7 +156,18 @@ function simulateOp(env, seed, sc, playerLevel) {
   };
 }
 
-function main() {
+function parseArgs(argv) {
+  const positional = [];
+  let actFilter = null;
+  for (const arg of argv) {
+    const m = /^--act=(\d+)$/.exec(arg);
+    if (m) actFilter = parseInt(m[1], 10);
+    else if (!arg.startsWith('--')) positional.push(arg);
+  }
+  return { positional, actFilter };
+}
+
+function main(argv = process.argv.slice(2)) {
   const env = createEnv();
   const { HB, game } = env;
   const cd = HB.CampaignData;
@@ -179,7 +190,7 @@ function main() {
     return op;
   };
 
-  const scenarios = [
+  const allScenarios = [
     // ACT 1 (Fighter · Target L1-L6)
     { act: 1, name: 'A1 T1 Patrol (Normal)', turn: 1, levels: [1, 2, 4, 6], op: buildOp(1, 'denial_skirmish', 1, false, 'open') },
     { act: 1, name: 'A1 T1 Convoy Raid', turn: 1, levels: [1, 2, 4, 6], op: buildOp(1, 'convoy_ambush', 1, false, 'asteroids') },
@@ -202,12 +213,21 @@ function main() {
     { act: 3, name: 'A3 FINALE: Aravel Gate Race', turn: 12, levels: [6, 8, 10], op: cd.buildPivotOp(3, 'treaty', { p1Clean: true }) }
   ];
 
+  const { positional, actFilter } = parseArgs(argv);
+  const scenarios = actFilter !== null ? allScenarios.filter((s) => s.act === actFilter) : allScenarios;
+
   const reps = parseInt(process.env.REPS || '4', 10);
-  const startIdx = parseInt(process.argv[2] || '0', 10);
-  const endIdx = parseInt(process.argv[3] || String(scenarios.length), 10);
+  const startIdx = parseInt(positional[0] || '0', 10);
+  const endIdx = parseInt(positional[1] || String(scenarios.length), 10);
   let seed = 91001 + startIdx * 1000;
 
-  if (startIdx === 0) console.log('=== BITTER ORBIT — FULL 3-ACT MISSION AUDIT ===');
+  if (startIdx === 0) {
+    console.log(
+      actFilter !== null
+        ? `=== BITTER ORBIT — ACT ${actFilter} MISSION AUDIT ===`
+        : '=== BITTER ORBIT — FULL 3-ACT MISSION AUDIT ==='
+    );
+  }
   for (let si = startIdx; si < Math.min(endIdx, scenarios.length); si++) {
     const sc = scenarios[si];
     let sumDist = 0, sumShot = 0, nShot = 0, sumPDmg = 0, nPDmg = 0, sumDur = 0, total = 0;
@@ -240,4 +260,8 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { main, parseArgs, simulateOp };

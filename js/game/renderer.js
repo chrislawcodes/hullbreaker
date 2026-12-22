@@ -220,21 +220,15 @@
       const rect = this.canvas.getBoundingClientRect();
       const rawW = Math.max(1, rect.width || this.width || 1280);
       const rawH = Math.max(1, rect.height || this.height || 720);
-      // True native Retina up to 2x (caps 3x mobile/zoom fill-rate while guaranteeing full Retina crispness)
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.width = rawW;
-      this.height = rawH;
-
-      const targetW = Math.max(1, Math.round(rawW * this.dpr));
-      const targetH = Math.max(1, Math.round(rawH * this.dpr));
-
-      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
-        this.canvas.width = targetW;
-        this.canvas.height = targetH;
+      const hi = HB.Draw.ensureHiDPI(this.canvas, rawW, rawH, 2);
+      this.dpr = hi.dpr;
+      this.width = hi.cssW;
+      this.height = hi.cssH;
+      if (hi.resized) {
         this._bgCache = null;
       }
-      this.scaleX = targetW / rawW;
-      this.scaleY = targetH / rawH;
+      this.scaleX = hi.width / rawW;
+      this.scaleY = hi.height / rawH;
       this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     }
 
@@ -2538,15 +2532,11 @@
         const lwScale = Math.min(invZ, 1.8);
         const dashScale = Math.min(invZ, 1.6);
         const shieldR = (ship.def && ship.def.shieldRadius) || ship.body.radius + 16;
-        const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
-        const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const qGap = 3.5 * HB.Math.DEG_TO_RAD;
-        const quadArcBounds = {
-          front: { a0: -frontHalfRad + qGap, a1: frontHalfRad - qGap },
-          right: { a0: frontHalfRad + qGap, a1: Math.PI - rearHalfRad - qGap },
-          rear: { a0: Math.PI - rearHalfRad + qGap, a1: Math.PI + rearHalfRad - qGap },
-          left: { a0: -(Math.PI - rearHalfRad) + qGap, a1: -frontHalfRad - qGap }
-        };
+        const quadArcBounds = {};
+        for (const qa of HB.Geom.quadArcs(ship.armor, qGap)) {
+          quadArcBounds[qa.key] = { a0: qa.start, a1: qa.end };
+        }
         const shieldThickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.32, 2.25);
         const baseWallT = HB.Math.clamp(shieldR * 0.092, 11.5, 76);
         const shieldSwell = HB.Math.clamp((shieldThickScale - 1.0) * (baseWallT * 0.28), -baseWallT * 0.18, baseWallT * 0.28);
@@ -2942,15 +2932,14 @@
       // 2b. 4-Arc Cardinal Directional Armor: Player inner Q-Shield HUD ring + diegetic stripped-side breach rims
       if (ship.hasDirectionalArmor && ship.armor) {
         const a = ship.armor;
-        const fh = a.frontHalfRad || 35 * HB.Math.DEG_TO_RAD;
-        const rh = a.rearHalfRad || 35 * HB.Math.DEG_TO_RAD;
         const gap = 0.065;
-        const arcSpecs = [
-          { key: 'front', val: a.front, max: a.maxFront, s: -fh + gap, e: fh - gap },
-          { key: 'right', val: a.right, max: a.maxRight, s: fh + gap, e: Math.PI - rh - gap },
-          { key: 'rear', val: a.rear, max: a.maxRear, s: Math.PI - rh + gap, e: Math.PI + rh - gap },
-          { key: 'left', val: a.left, max: a.maxLeft, s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
-        ];
+        const arcSpecs = HB.Geom.quadArcs(a, gap).map((qa) => ({
+          key: qa.key,
+          val: qa.val,
+          max: qa.max,
+          s: qa.start,
+          e: qa.end
+        }));
 
         ctx.save();
         // Player ship: crisp 4-arc segmented armor ring tucked neatly inside Q-Shield radius
@@ -3326,8 +3315,6 @@
         const baseSr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const isLargeHull = HB.Data.isLargeHullClass(ship);
-        const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
-        const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const gap = 3.5 * HB.Math.DEG_TO_RAD;
         const thickScale = HB.Math.clamp(ship.shieldThicknessVisual || 1.0, 0.32, 2.25);
         const isHighShields = thickScale > 1.38 || ship.shieldMode === 'high_shields';
@@ -3356,12 +3343,11 @@
         const modeAlphaScale = isHighEngines ? 0.58 : isHighShields ? 1.15 : 1.0;
         const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
-        const quadDefs = [
-          { key: 'front', a0: -frontHalfRad + gap, a1: frontHalfRad - gap },
-          { key: 'right', a0: frontHalfRad + gap, a1: Math.PI - rearHalfRad - gap },
-          { key: 'rear', a0: Math.PI - rearHalfRad + gap, a1: Math.PI + rearHalfRad - gap },
-          { key: 'left', a0: -(Math.PI - rearHalfRad) + gap, a1: -frontHalfRad - gap }
-        ];
+        const quadDefs = HB.Geom.quadArcs(ship.armor, gap).map((qa) => ({
+          key: qa.key,
+          a0: qa.start,
+          a1: qa.end
+        }));
         const quadOuterR = { front: outerMaxR, right: outerMaxR, rear: outerMaxR, left: outerMaxR };
 
         ctx.save();
@@ -12068,22 +12054,11 @@
       const ctx = radarCanvas.getContext('2d');
       if (!ctx) return;
 
-      const dpr = Math.min(
-        typeof global.devicePixelRatio === 'number' && global.devicePixelRatio > 0
-          ? global.devicePixelRatio
-          : 1,
-        3
-      );
       const baseW = Number(radarCanvas._logicalW || radarCanvas.width) || 168;
       const baseH = Number(radarCanvas._logicalH || radarCanvas.height) || 168;
       radarCanvas._logicalW = baseW;
       radarCanvas._logicalH = baseH;
-      const targetW = Math.round(baseW * dpr);
-      const targetH = Math.round(baseH * dpr);
-      if (radarCanvas.width !== targetW || radarCanvas.height !== targetH) {
-        radarCanvas.width = targetW;
-        radarCanvas.height = targetH;
-      }
+      const { dpr } = HB.Draw.ensureHiDPI(radarCanvas, baseW, baseH, 3);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const w = baseW;

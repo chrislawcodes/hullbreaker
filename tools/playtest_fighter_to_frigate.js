@@ -25,21 +25,9 @@ const os = require('os');
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { createHeadlessGame, loadScriptSources } = require('./lib/headless');
+const { wilsonCI } = require('./lib/stats');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-function wilsonCI(wins, n, z = 1.96) {
-  if (n <= 0) return { pct: 0, lo: 0, hi: 0 };
-  const p = wins / n;
-  const denom = 1 + (z * z) / n;
-  const center = (p + (z * z) / (2 * n)) / denom;
-  const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / denom;
-  return {
-    pct: p * 100,
-    lo: Math.max(0, (center - half) * 100),
-    hi: Math.min(100, (center + half) * 100)
-  };
-}
 
 function createHeadlessEngine(scriptSources, initialSeed) {
   return createHeadlessGame({

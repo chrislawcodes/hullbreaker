@@ -87,6 +87,15 @@
     getPrimaryEnemyClass
   } = HB.Data;
 
+  const FLEET_STEPPER_ROWS = [
+    { hull: 'fighter_mk1', dot: 'fighter', name: 'Fighters', cap: '1pt', singular: 'Fighter', enemyDefault: 1 },
+    { hull: 'bomber_mk1', dot: 'bomber', name: 'Bombers', cap: '2pt', singular: 'Bomber', enemyDefault: 0 },
+    { hull: 'corvette_mk1', dot: 'corvette', name: 'Corvettes', cap: '3pt', singular: 'Corvette', enemyDefault: 0 },
+    { hull: 'frigate_mk1', dot: 'frigate', name: 'Frigates', cap: '9pt', singular: 'Frigate', enemyDefault: 0 },
+    { hull: 'destroyer_mk1', dot: 'destroyer', name: 'Destroyers', cap: '18pt', singular: 'Destroyer', enemyDefault: 0 },
+    { hull: 'cruiser_mk1', dot: 'cruiser', name: 'Cruisers', cap: '27pt', singular: 'Cruiser', enemyDefault: 0 }
+  ];
+
   const FORCE_QUICK_PRESETS = {
     fighter_1v1: {
       playerShipClass: 'fighter_mk1',
@@ -579,22 +588,11 @@
    * exact logical coordinates for drawing & mouse hit-testing.
    */
   function ensureHiDPICanvas(canvas, fallbackW, fallbackH) {
-    const dpr = Math.min(
-      typeof global.devicePixelRatio === 'number' && global.devicePixelRatio > 0
-        ? global.devicePixelRatio
-        : 1,
-      3
-    );
     const w = Number(canvas._logicalW || canvas.width) || fallbackW || 400;
     const h = Number(canvas._logicalH || canvas.height) || fallbackH || 300;
     canvas._logicalW = w;
     canvas._logicalH = h;
-    const targetW = Math.round(w * dpr);
-    const targetH = Math.round(h * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
+    const { dpr } = HB.Draw.ensureHiDPI(canvas, w, h, 3);
     const ctx = canvas.getContext('2d');
     if (ctx && typeof ctx.setTransform === 'function') {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1295,7 +1293,7 @@
     ctx.save();
     if (ovaSpr) {
       const drawPx = ovaSpr.drawSize * xform.scale;
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const dpr = hi.dpr;
       const mipImg =
         (HB.Sprites && HB.Sprites.getMipImage && HB.Sprites.getMipImage(ovaSpr.key, drawPx * dpr)) ||
         ovaSpr.img;
@@ -2461,6 +2459,7 @@
       this.elConvoyEnemyRoster = document.getElementById('convoy-enemy-roster');
       this.elPickerAllyFleet = document.getElementById('picker-ally-fleet');
       this.elPickerEnemyFleet = document.getElementById('picker-enemy-fleet');
+      this._renderFleetStepperRows();
       this.elBtnResetAllies = document.getElementById('btn-reset-allies');
       this.elAllyFleetSummaryLine = document.getElementById('ally-fleet-summary-line');
       this.elYourForceCountBadge = document.getElementById('your-force-count-badge');
@@ -2801,6 +2800,175 @@
       return Number.isInteger(rate) ? String(rate) : rate.toFixed(1);
     }
 
+    _createPopover({ toggleBtn, closeBtn, panel, isOpen, setOpen }) {
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setOpen(!isOpen());
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setOpen(false);
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (
+          isOpen() &&
+          panel &&
+          !panel.contains(e.target) &&
+          (!toggleBtn || !toggleBtn.contains(e.target))
+        ) {
+          setOpen(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (isOpen() && e.code === 'Escape') {
+          setOpen(false);
+        }
+      });
+    }
+
+    _bindSegmented(container, opts) {
+      if (!container) return;
+      const boundKey = opts.boundKey;
+      if (boundKey && this[boundKey]) return;
+      const selector = opts.selector || '.seg-btn';
+      const dataKey = opts.dataKey;
+      const btns = container.querySelectorAll(selector);
+      const curVal = opts.getValue();
+      btns.forEach((btn) => {
+        btn.classList.toggle('selected', btn.dataset[dataKey] === curVal);
+        btn.addEventListener('click', () => {
+          if (opts.skipDisabled && btn.disabled) return;
+          const raw = btn.dataset[dataKey];
+          const next = opts.normalize ? opts.normalize(raw) : raw;
+          if (opts.syncSelectedOnClick) {
+            btns.forEach((b) => b.classList.toggle('selected', b === btn));
+          }
+          opts.onSelect(next, btn, btns);
+        });
+      });
+      if (boundKey) this[boundKey] = true;
+    }
+
+    _weaponOptionHtml(w, opts) {
+      const o = opts || {};
+      const displayName = w.name.replace(/^MK-I+\s+/i, '');
+      const statsLabel = this._formatPickerStats(w, o.shipDef);
+      const rightHtml = o.withTriggerBadges
+        ? `<span class="picker-opt-right">
+                  <span class="trigger-badges"></span>
+                  <span class="picker-opt-stats">${statsLabel}</span>
+                </span>`
+        : `<span class="picker-opt-stats">${statsLabel}</span>`;
+      return `
+              <div class="picker-opt-top">
+                <span class="picker-opt-name">
+                  <span class="weapon-swatch" style="background:${w.color}"></span>
+                  <span>${displayName}</span>
+                  ${this._getFamilyBadgeHtml(w)}
+                </span>
+                ${rightHtml}
+              </div>
+              <div class="picker-opt-meta">
+                <span class="picker-opt-role">${w.roleLabel}</span>
+                <span class="picker-opt-range">${this._formatRangeLabel(w, o.shipDef)}</span>
+              </div>
+            `;
+    }
+
+    _buildPickerGroup(title, headerClass, list, opts) {
+      const o = opts || {};
+      if (o.skipEmpty && (!list || list.length === 0)) return null;
+      const grp = document.createElement('div');
+      grp.className = 'picker-subgroup';
+
+      const header = document.createElement('div');
+      header.className = `picker-subgroup-header ${headerClass}`;
+      header.innerHTML = `<span>${title}</span><span>${list.length}</span>`;
+      grp.appendChild(header);
+
+      const listEl = document.createElement('div');
+      listEl.className = 'picker-list';
+
+      list.forEach((w) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const extraClass = o.getExtraClass ? o.getExtraClass(w) : '';
+        btn.className = extraClass ? `picker-option ${extraClass}` : 'picker-option';
+        btn.dataset.weaponId = w.id;
+        btn.title = `${w.name} — ${w.summary}`;
+        btn.innerHTML = this._weaponOptionHtml(w, {
+          shipDef: o.shipDef,
+          withTriggerBadges: o.withTriggerBadges
+        });
+        if (o.onButton) o.onButton(w, btn);
+
+        if (o.onInspect) {
+          btn.addEventListener('mouseenter', () => o.onInspect(w));
+          btn.addEventListener('focus', () => o.onInspect(w));
+        }
+        if (o.onSelect) {
+          btn.addEventListener('click', () => o.onSelect(w));
+        }
+        if (o.onContextMenu) {
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            o.onContextMenu(w, e);
+          });
+        }
+        listEl.appendChild(btn);
+      });
+
+      grp.appendChild(listEl);
+      return grp;
+    }
+
+    _renderFleetStepperRows() {
+      const specs = [
+        { container: this.elPickerAllyFleet, fleet: 'ally', dotPrefix: 'dot-', ariaAdj: 'allied' },
+        { container: this.elPickerEnemyFleet, fleet: 'enemy', dotPrefix: 'dot-enemy-', ariaAdj: 'enemy' }
+      ];
+      for (let s = 0; s < specs.length; s++) {
+        const { container, fleet, dotPrefix, ariaAdj } = specs[s];
+        if (!container) continue;
+        // Skip if already populated (e.g., static fallback markup still present in index.html)
+        if (typeof container.querySelector === 'function' && container.querySelector('.fleet-stepper-row')) {
+          continue;
+        }
+        if (container.children && container.children.length > 0) {
+          continue;
+        }
+        if (!('innerHTML' in container)) continue;
+        const html = FLEET_STEPPER_ROWS.map((r) => {
+          const cnt = fleet === 'enemy' ? r.enemyDefault : 0;
+          const activeCls = cnt > 0 ? ' is-active' : '';
+          return (
+            `<div class="fleet-stepper-row${activeCls}" data-fleet="${fleet}" data-hull="${r.hull}">` +
+            `<div class="stepper-ship-info">` +
+            `<span class="stepper-dot ${dotPrefix}${r.dot}" aria-hidden="true"></span>` +
+            `<span class="stepper-name">${r.name}</span>` +
+            `<span class="stepper-cap">${r.cap}</span>` +
+            `</div>` +
+            `<div class="stepper-control">` +
+            `<button type="button" class="stepper-btn stepper-dec" data-fleet="${fleet}" data-hull="${r.hull}" data-delta="-1" aria-label="Remove ${ariaAdj} ${r.singular}">−</button>` +
+            `<span class="stepper-val" data-count-for="${fleet}:${r.hull}">${cnt}</span>` +
+            `<button type="button" class="stepper-btn stepper-inc" data-fleet="${fleet}" data-hull="${r.hull}" data-delta="1" aria-label="Add ${ariaAdj} ${r.singular}">+</button>` +
+            `</div>` +
+            `</div>`
+          );
+        }).join('');
+        try {
+          container.innerHTML = html;
+        } catch (_) {
+          // Ignore read-only innerHTML mocks in headless environments
+        }
+      }
+    }
+
     setGuideOpen(open) {
       this.guideOpen = Boolean(open);
       if (this.guideOpen) {
@@ -2885,32 +3053,12 @@
       }
       this._telemetryBound = true;
 
-      if (this.elBtnLogs) {
-        this.elBtnLogs.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.setLogsOpen(!this.logsOpen);
-        });
-      }
-      if (this.elBtnCloseLogs) {
-        this.elBtnCloseLogs.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.setLogsOpen(false);
-        });
-      }
-      document.addEventListener('click', (e) => {
-        if (
-          this.logsOpen &&
-          this.elLogsPopover &&
-          !this.elLogsPopover.contains(e.target) &&
-          (!this.elBtnLogs || !this.elBtnLogs.contains(e.target))
-        ) {
-          this.setLogsOpen(false);
-        }
-      });
-      document.addEventListener('keydown', (e) => {
-        if (this.logsOpen && e.code === 'Escape') {
-          this.setLogsOpen(false);
-        }
+      this._createPopover({
+        toggleBtn: this.elBtnLogs,
+        closeBtn: this.elBtnCloseLogs,
+        panel: this.elLogsPopover,
+        isOpen: () => this.logsOpen,
+        setOpen: (open) => this.setLogsOpen(open)
       });
 
       if (this.elEndTelemetryNote) {
@@ -4467,7 +4615,7 @@
             );
           }
 
-          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          const dpr = hi.dpr;
           const mipImg =
             (HB.Sprites &&
               HB.Sprites.getMipImage &&
@@ -5349,60 +5497,19 @@
           Boolean(!isLinkedSecBank && !isRoleLockedMount && isMedium && shipDef.usesSecondaryCapacitor)
         );
 
-        const buildGroup = (title, headerClass, list) => {
-          if (!list || list.length === 0) return null;
-          const grp = document.createElement('div');
-          grp.className = 'picker-subgroup';
-
-          const header = document.createElement('div');
-          header.className = `picker-subgroup-header ${headerClass}`;
-          header.innerHTML = `<span>${title}</span><span>${list.length}</span>`;
-          grp.appendChild(header);
-
-          const listEl = document.createElement('div');
-          listEl.className = 'picker-list';
-
-          list.forEach((w) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            const isEquipped = cfg.weaponId === w.id;
-            btn.className =
-              'picker-option' +
-              (isEquipped ? ` selected-mount-weapon grp-${cfg.group}` : '');
-            btn.dataset.weaponId = w.id;
-            btn.title = `${w.name} — ${w.summary}`;
-            const displayName = w.name.replace(/^MK-I+\s+/i, '');
-            const statsLabel = this._formatPickerStats(w, shipDef);
-            const roleLabel = w.roleLabel;
-
-            btn.innerHTML = `
-              <div class="picker-opt-top">
-                <span class="picker-opt-name">
-                  <span class="weapon-swatch" style="background:${w.color}"></span>
-                  <span>${displayName}</span>
-                  ${this._getFamilyBadgeHtml(w)}
-                </span>
-                <span class="picker-opt-stats">${statsLabel}</span>
-              </div>
-              <div class="picker-opt-meta">
-                <span class="picker-opt-role">${roleLabel}</span>
-                <span class="picker-opt-range">${this._formatRangeLabel(w, shipDef)}</span>
-              </div>
-            `;
-
-            btn.addEventListener('mouseenter', () => {
+        const buildGroup = (title, headerClass, list) =>
+          this._buildPickerGroup(title, headerClass, list, {
+            skipEmpty: true,
+            shipDef,
+            getExtraClass: (w) =>
+              cfg.weaponId === w.id ? `selected-mount-weapon grp-${cfg.group}` : '',
+            onInspect: (w) => {
               this.inspectedWarshipWeaponId = w.id;
               this.previewWeaponId = w.id;
               this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
               this.redrawWarshipBlueprint();
-            });
-            btn.addEventListener('focus', () => {
-              this.inspectedWarshipWeaponId = w.id;
-              this.previewWeaponId = w.id;
-              this._renderWeaponDetailFooter(this.elWarshipWeaponDetail, w.id, shipDef);
-              this.redrawWarshipBlueprint();
-            });
-            btn.addEventListener('click', () => {
+            },
+            onSelect: (w) => {
               this.inspectedWarshipWeaponId = w.id;
               this.previewWeaponId = null;
               const patch = isLinkedSecBank
@@ -5413,13 +5520,8 @@
                     ? { weaponId: w.id, group: 'secondary' }
                     : { weaponId: w.id };
               this._applyWarshipMountChange(mount.id, patch);
-            });
-            listEl.appendChild(btn);
+            }
           });
-
-          grp.appendChild(listEl);
-          return grp;
-        };
 
         if (isLinkedSecBank) {
           const secGroup = buildGroup('SECONDARY BANK · MMB / SPACE', 'group-secbank', compat);
@@ -5701,32 +5803,12 @@
           });
         });
 
-        if (this.elBtnGuide) {
-          this.elBtnGuide.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.setGuideOpen(!this.guideOpen);
-          });
-        }
-        if (this.elBtnCloseGuide) {
-          this.elBtnCloseGuide.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.setGuideOpen(false);
-          });
-        }
-        document.addEventListener('click', (e) => {
-          if (
-            this.guideOpen &&
-            this.elGuidePopover &&
-            !this.elGuidePopover.contains(e.target) &&
-            (!this.elBtnGuide || !this.elBtnGuide.contains(e.target))
-          ) {
-            this.setGuideOpen(false);
-          }
-        });
-        document.addEventListener('keydown', (e) => {
-          if (this.guideOpen && e.code === 'Escape') {
-            this.setGuideOpen(false);
-          }
+        this._createPopover({
+          toggleBtn: this.elBtnGuide,
+          closeBtn: this.elBtnCloseGuide,
+          panel: this.elGuidePopover,
+          isOpen: () => this.guideOpen,
+          setOpen: (open) => this.setGuideOpen(open)
         });
         this._tabsBound = true;
       }
@@ -5763,70 +5845,66 @@
         this._missionTypeBound = true;
       }
 
-      if (this.elPickerSiegeSide && !this._siegeSideBound) {
-        const btns = this.elPickerSiegeSide.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.siegeSide === this.siegeSide);
-          btn.addEventListener('click', () => {
-            this.siegeSide = btn.dataset.siegeSide === 'offense' ? 'offense' : 'defense';
-            if (cbs.onPickSiegeSide) cbs.onPickSiegeSide(this.siegeSide);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._siegeSideBound = true;
-      }
+      this._bindSegmented(this.elPickerSiegeSide, {
+        boundKey: '_siegeSideBound',
+        dataKey: 'siegeSide',
+        getValue: () => this.siegeSide,
+        normalize: (v) => (v === 'offense' ? 'offense' : 'defense'),
+        onSelect: (v) => {
+          this.siegeSide = v;
+          if (cbs.onPickSiegeSide) cbs.onPickSiegeSide(this.siegeSide);
+          this._syncMatchupModeUI();
+        }
+      });
 
-      if (this.elPickerSiegeDuration && !this._siegeDurationBound) {
-        const btns = this.elPickerSiegeDuration.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.siegeDuration === this.siegeDuration);
-          btn.addEventListener('click', () => {
-            this.siegeDuration = btn.dataset.siegeDuration === '5m' ? '5m' : '3m';
-            if (cbs.onPickSiegeDuration) cbs.onPickSiegeDuration(this.siegeDuration);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._siegeDurationBound = true;
-      }
+      this._bindSegmented(this.elPickerSiegeDuration, {
+        boundKey: '_siegeDurationBound',
+        dataKey: 'siegeDuration',
+        getValue: () => this.siegeDuration,
+        normalize: (v) => (v === '5m' ? '5m' : '3m'),
+        onSelect: (v) => {
+          this.siegeDuration = v;
+          if (cbs.onPickSiegeDuration) cbs.onPickSiegeDuration(this.siegeDuration);
+          this._syncMatchupModeUI();
+        }
+      });
 
-      if (this.elPickerSurvivalMode && !this._survivalModeBound) {
-        const btns = this.elPickerSurvivalMode.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.survivalMode === this.survivalMode);
-          btn.addEventListener('click', () => {
-            this.survivalMode = btn.dataset.survivalMode === 'endless' ? 'endless' : 'gauntlet';
-            if (cbs.onPickSurvivalMode) cbs.onPickSurvivalMode(this.survivalMode);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._survivalModeBound = true;
-      }
+      this._bindSegmented(this.elPickerSurvivalMode, {
+        boundKey: '_survivalModeBound',
+        dataKey: 'survivalMode',
+        getValue: () => this.survivalMode,
+        normalize: (v) => (v === 'endless' ? 'endless' : 'gauntlet'),
+        onSelect: (v) => {
+          this.survivalMode = v;
+          if (cbs.onPickSurvivalMode) cbs.onPickSurvivalMode(this.survivalMode);
+          this._syncMatchupModeUI();
+        }
+      });
 
-      if (this.elPickerSurvivalIntensity && !this._survivalIntensityBound) {
-        const btns = this.elPickerSurvivalIntensity.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.survivalIntensity === this.survivalIntensity);
-          btn.addEventListener('click', () => {
-            this.survivalIntensity = btn.dataset.survivalIntensity === 'brutal' ? 'brutal' : 'standard';
-            if (cbs.onPickSurvivalIntensity) cbs.onPickSurvivalIntensity(this.survivalIntensity);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._survivalIntensityBound = true;
-      }
+      this._bindSegmented(this.elPickerSurvivalIntensity, {
+        boundKey: '_survivalIntensityBound',
+        dataKey: 'survivalIntensity',
+        getValue: () => this.survivalIntensity,
+        normalize: (v) => (v === 'brutal' ? 'brutal' : 'standard'),
+        onSelect: (v) => {
+          this.survivalIntensity = v;
+          if (cbs.onPickSurvivalIntensity) cbs.onPickSurvivalIntensity(this.survivalIntensity);
+          this._syncMatchupModeUI();
+        }
+      });
 
-      if (this.elPickerConvoySide && !this._convoySideBound) {
-        const btns = this.elPickerConvoySide.querySelectorAll('.seg-btn, .convoy-card');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.convoySide === this.convoySide);
-          btn.addEventListener('click', () => {
-            this.convoySide = btn.dataset.convoySide === 'raid' ? 'raid' : 'escort';
-            if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._convoySideBound = true;
-      }
+      this._bindSegmented(this.elPickerConvoySide, {
+        boundKey: '_convoySideBound',
+        selector: '.seg-btn, .convoy-card',
+        dataKey: 'convoySide',
+        getValue: () => this.convoySide,
+        normalize: (v) => (v === 'raid' ? 'raid' : 'escort'),
+        onSelect: (v) => {
+          this.convoySide = v;
+          if (cbs.onPickConvoySide) cbs.onPickConvoySide(this.convoySide);
+          this._syncMatchupModeUI();
+        }
+      });
 
       if (this.elPickerGameMode) {
         const cards = this.elPickerGameMode.querySelectorAll('.mode-card');
@@ -5935,24 +6013,21 @@
       this._forceBuilderBound = true;
 
       // 3. Shared Sector Environment Selector (applies cleanly to both Skirmish & Convoy)
-      if (this.elPickerArena && !this._arenaBound) {
-        const btns = this.elPickerArena.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.arena === this.arenaMode);
-          btn.addEventListener('click', () => {
-            if (btn.disabled) return;
-            const chosen = btn.dataset.arena;
-            this.arenaMode = chosen;
-            if (chosen === 'planet' || chosen === 'asteroids') {
-              this.convoyArena = chosen;
-              if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
-            }
-            if (cbs.onPickArena) cbs.onPickArena(this.arenaMode);
-            this._syncMatchupModeUI();
-          });
-        });
-        this._arenaBound = true;
-      }
+      this._bindSegmented(this.elPickerArena, {
+        boundKey: '_arenaBound',
+        dataKey: 'arena',
+        getValue: () => this.arenaMode,
+        skipDisabled: true,
+        onSelect: (chosen) => {
+          this.arenaMode = chosen;
+          if (chosen === 'planet' || chosen === 'asteroids') {
+            this.convoyArena = chosen;
+            if (cbs.onPickConvoyArena) cbs.onPickConvoyArena(this.convoyArena);
+          }
+          if (cbs.onPickArena) cbs.onPickArena(this.arenaMode);
+          this._syncMatchupModeUI();
+        }
+      });
 
       if (this.elSelectEnemyPreset && !this._enemySelectBound) {
         this.elSelectEnemyPreset.addEventListener('change', () => {
@@ -5994,49 +6069,44 @@
       }
 
       // Convoy Route Duration toggle (3m Quick | 10m Full)
-      if (this.elPickerConvoyDuration && !this._convoyDurBound) {
-        const btns = this.elPickerConvoyDuration.querySelectorAll('.seg-btn, .convoy-card');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.convoyDuration === this.convoyDuration);
-          btn.addEventListener('click', () => {
-            this.convoyDuration = btn.dataset.convoyDuration;
-            btns.forEach((b) => b.classList.toggle('selected', b === btn));
-            this._syncMatchupModeUI();
-            if (cbs.onPickConvoyDuration) cbs.onPickConvoyDuration(this.convoyDuration);
-          });
-        });
-        this._convoyDurBound = true;
-      }
+      this._bindSegmented(this.elPickerConvoyDuration, {
+        boundKey: '_convoyDurBound',
+        selector: '.seg-btn, .convoy-card',
+        dataKey: 'convoyDuration',
+        getValue: () => this.convoyDuration,
+        syncSelectedOnClick: true,
+        onSelect: (val) => {
+          this.convoyDuration = val;
+          this._syncMatchupModeUI();
+          if (cbs.onPickConvoyDuration) cbs.onPickConvoyDuration(this.convoyDuration);
+        }
+      });
 
-      if (this.elPickerAllyAiDifficulty && !this._allyAiDifficultyBound) {
-        const btns = this.elPickerAllyAiDifficulty.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.difficulty === this.allyAiDifficulty);
-          btn.addEventListener('click', () => {
-            const diff = btn.dataset.difficulty || 'veteran';
-            this.allyAiDifficulty = diff;
-            btns.forEach((b) => b.classList.toggle('selected', b === btn));
-            if (cbs.onPickAllyAiDifficulty) cbs.onPickAllyAiDifficulty(diff);
-          });
-        });
-        this._allyAiDifficultyBound = true;
-      }
+      this._bindSegmented(this.elPickerAllyAiDifficulty, {
+        boundKey: '_allyAiDifficultyBound',
+        dataKey: 'difficulty',
+        getValue: () => this.allyAiDifficulty,
+        normalize: (v) => v || 'veteran',
+        syncSelectedOnClick: true,
+        onSelect: (diff) => {
+          this.allyAiDifficulty = diff;
+          if (cbs.onPickAllyAiDifficulty) cbs.onPickAllyAiDifficulty(diff);
+        }
+      });
 
-      if (this.elPickerEnemyAiDifficulty && !this._enemyAiDifficultyBound) {
-        const btns = this.elPickerEnemyAiDifficulty.querySelectorAll('.seg-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.difficulty === this.enemyAiDifficulty);
-          btn.addEventListener('click', () => {
-            const diff = btn.dataset.difficulty || 'veteran';
-            this.enemyAiDifficulty = diff;
-            this.aiDifficulty = diff;
-            btns.forEach((b) => b.classList.toggle('selected', b === btn));
-            if (cbs.onPickEnemyAiDifficulty) cbs.onPickEnemyAiDifficulty(diff);
-            else if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
-          });
-        });
-        this._enemyAiDifficultyBound = true;
-      }
+      this._bindSegmented(this.elPickerEnemyAiDifficulty, {
+        boundKey: '_enemyAiDifficultyBound',
+        dataKey: 'difficulty',
+        getValue: () => this.enemyAiDifficulty,
+        normalize: (v) => v || 'veteran',
+        syncSelectedOnClick: true,
+        onSelect: (diff) => {
+          this.enemyAiDifficulty = diff;
+          this.aiDifficulty = diff;
+          if (cbs.onPickEnemyAiDifficulty) cbs.onPickEnemyAiDifficulty(diff);
+          else if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
+        }
+      });
 
       // 4. Quick Warship Preset <select> bindings (Tab 1 & Tab 2 stay synced)
       if (!this._presetSelectsBound) {
@@ -6127,68 +6197,26 @@
           this._armoryContextBound = true;
         }
 
-        const buildColumn = (title, headerClass, list, slotRole) => {
-          const subgroup = document.createElement('div');
-          subgroup.className = 'picker-subgroup';
-          const header = document.createElement('div');
-          header.className = `picker-subgroup-header ${headerClass}`;
-          header.innerHTML = `<span>${title}</span><span>${list.length}</span>`;
-          subgroup.appendChild(header);
-
-          const listEl = document.createElement('div');
-          listEl.className = 'picker-list';
-
-          list.forEach((w) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'picker-option';
-            btn.dataset.weaponId = w.id;
-            btn.title = `${w.name} — ${w.summary}`;
-            const displayName = w.name.replace(/^MK-I+\s+/i, '');
-            btn.innerHTML = `
-              <div class="picker-opt-top">
-                <span class="picker-opt-name">
-                  <span class="weapon-swatch" style="background:${w.color}"></span>
-                  <span>${displayName}</span>
-                  ${this._getFamilyBadgeHtml(w)}
-                </span>
-                <span class="picker-opt-right">
-                  <span class="trigger-badges"></span>
-                  <span class="picker-opt-stats">${this._formatPickerStats(w)}</span>
-                </span>
-              </div>
-              <div class="picker-opt-meta">
-                <span class="picker-opt-role">${w.roleLabel}</span>
-                <span class="picker-opt-range">${this._formatRangeLabel(w)}</span>
-              </div>
-            `;
-            const badgesEl = btn.querySelector('.trigger-badges');
-            this.weaponCardMap[w.id] = { btn, badgesEl };
-
-            btn.addEventListener('mouseenter', () => {
+        const buildColumn = (title, headerClass, list, slotRole) =>
+          this._buildPickerGroup(title, headerClass, list, {
+            withTriggerBadges: true,
+            onButton: (w, btn) => {
+              const badgesEl = btn.querySelector('.trigger-badges');
+              this.weaponCardMap[w.id] = { btn, badgesEl };
+            },
+            onInspect: (w) => {
               this.inspectedFighterWeaponId = w.id;
               this._renderWeaponDetailFooter(this.elFighterWeaponDetail, w.id);
-            });
-            btn.addEventListener('focus', () => {
-              this.inspectedFighterWeaponId = w.id;
-              this._renderWeaponDetailFooter(this.elFighterWeaponDetail, w.id);
-            });
-            btn.addEventListener('click', () => {
+            },
+            onSelect: (w) => {
               if (slotRole === 'secondary') equipSecondary(w.id);
               else equipPrimary(w.id);
-            });
-            btn.addEventListener('contextmenu', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
+            },
+            onContextMenu: (w) => {
               if (slotRole === 'secondary') equipSecondary(w.id);
               else equipPrimary(w.id);
-            });
-            listEl.appendChild(btn);
+            }
           });
-
-          subgroup.appendChild(listEl);
-          return subgroup;
-        };
 
         this.elWeaponArmory.appendChild(
           buildColumn('DIRECT GUNS · LMB', 'group-steady', gunWeapons, 'primary')
@@ -8997,11 +9025,7 @@
       const rect = canvas.getBoundingClientRect();
       const w = Math.max(360, Math.round(rect.width || canvas.width || 760));
       const h = Math.max(240, Math.round(rect.height || canvas.height || 520));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
+      const { dpr } = HB.Draw.ensureHiDPI(canvas, w, h, 2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const proj = this._getCampaignMapProjector(w, h);
@@ -10830,16 +10854,8 @@
       const cy = 28.08;
       const up = -Math.PI * 0.5;
       const a = target.armor;
-      const fh = (a && a.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
-      const rh = (a && a.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
       const gap = 0.09;
-
-      const arcs = [
-        { key: 'front', s: -fh + gap, e: fh - gap },
-        { key: 'right', s: fh + gap, e: Math.PI - rh - gap },
-        { key: 'rear', s: Math.PI - rh + gap, e: Math.PI + rh - gap },
-        { key: 'left', s: Math.PI + rh + gap, e: HB.Math.TWO_PI - fh - gap }
-      ];
+      const arcs = HB.Geom.quadArcs(a, gap, { offset: up });
 
       // Outer Ring: 4-Quadrant Shields (mirrors [Q] Power Shift, Cloak SHD OFF, and Decloak Warmup!)
       if (target.hasQuadShields && target.shields) {
@@ -10853,8 +10869,9 @@
         const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
         for (let i = 0; i < arcs.length; i++) {
           const sp = arcs[i];
-          const isDown = (s.downTimers[sp.key] || 0) > 0 || (s[sp.key] || 0) <= 0;
-          const pct = target.getQuadShieldRatio(sp.key);
+          const shieldKey = sp.key;
+          const isDown = (s.downTimers[shieldKey] || 0) > 0 || (s[shieldKey] || 0) <= 0;
+          const pct = target.getQuadShieldRatio(shieldKey);
           ctx.save();
           ctx.lineCap = 'round';
           if (isCloakedOff) {
@@ -10862,7 +10879,7 @@
             ctx.lineWidth = 1.5;
             ctx.setLineDash([2.5, 3.0]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
+            ctx.arc(cx, cy, 22, sp.start, sp.end);
             ctx.stroke();
           } else if (isCloakWarmup) {
             const pulseA = 0.45 + 0.35 * Math.sin(nowSec * 14 + i);
@@ -10870,14 +10887,14 @@
             ctx.lineWidth = 2.0;
             ctx.setLineDash([3.0, 2.5]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
+            ctx.arc(cx, cy, 22, sp.start, sp.end);
             ctx.stroke();
           } else if (isDown) {
             ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
             ctx.lineWidth = 1.6;
             ctx.setLineDash([2.5, 2.5]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, up + sp.s, up + sp.e);
+            ctx.arc(cx, cy, 22, sp.start, sp.end);
             ctx.stroke();
           } else {
             const baseCol = pct <= 0.25 ? '#ff6b5a' : pct <= 0.55 ? '#fbbf24' : isHiShd ? '#7dd3fc' : '#38bdf8';
@@ -10888,7 +10905,7 @@
             ctx.strokeStyle = baseCol;
             ctx.lineWidth = lineW;
             ctx.beginPath();
-            ctx.arc(cx, cy, isHiShd ? 22.8 : isHiEng ? 21.2 : 22, up + sp.s, up + sp.e);
+            ctx.arc(cx, cy, isHiShd ? 22.8 : isHiEng ? 21.2 : 22, sp.start, sp.end);
             ctx.stroke();
 
             // Double inner containment arc when in HIGH SHIELDS!
@@ -10897,7 +10914,7 @@
               ctx.globalAlpha = 0.72;
               ctx.lineWidth = 1.25;
               ctx.beginPath();
-              ctx.arc(cx, cy, 19.2, up + sp.s + 0.04, up + sp.e - 0.04);
+              ctx.arc(cx, cy, 19.2, sp.start + 0.04, sp.end - 0.04);
               ctx.stroke();
             }
           }
@@ -10922,10 +10939,10 @@
       // Inner Ring: 4 Cardinal Armor Plates (Mint >60%, Amber thinning, Dashed Red breached)
       if (a) {
         const armorVals = [
-          { val: a.front, max: a.maxFront, s: arcs[0].s, e: arcs[0].e },
-          { val: a.right, max: a.maxRight, s: arcs[1].s, e: arcs[1].e },
-          { val: a.rear, max: a.maxRear, s: arcs[2].s, e: arcs[2].e },
-          { val: a.left, max: a.maxLeft, s: arcs[3].s, e: arcs[3].e }
+          { val: a.front, max: a.maxFront, start: arcs[0].start, end: arcs[0].end },
+          { val: a.right, max: a.maxRight, start: arcs[1].start, end: arcs[1].end },
+          { val: a.rear, max: a.maxRear, start: arcs[2].start, end: arcs[2].end },
+          { val: a.left, max: a.maxLeft, start: arcs[3].start, end: arcs[3].end }
         ];
         for (let i = 0; i < armorVals.length; i++) {
           const sp = armorVals[i];
@@ -10940,7 +10957,7 @@
             ctx.lineWidth = 3.8;
           }
           ctx.beginPath();
-          ctx.arc(cx, cy, 15.5, up + sp.s, up + sp.e);
+          ctx.arc(cx, cy, 15.5, sp.start, sp.end);
           ctx.stroke();
           ctx.restore();
         }

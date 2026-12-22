@@ -15,44 +15,20 @@ Usage:
   python3 tools/playtest_triangle.py path/to/game.html
 """
 
-import math
 import os
-import subprocess
 import sys
-import tempfile
 import time
 from playwright.sync_api import sync_playwright
 
+_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+from pylib.harness import REPO_ROOT, cleanup_bundle, launch_browser, prepare_bundle
+from pylib.stats import wilson_ci
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
-
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def prepare_bundle(bundle_arg):
-    if bundle_arg:
-        path = os.path.abspath(bundle_arg)
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Bundle not found: {path}")
-        return path, False
-    fd, tmp_path = tempfile.mkstemp(prefix="bitter_orbit_triangle_", suffix=".html")
-    os.close(fd)
-    subprocess.run(
-        ["node", os.path.join(REPO_ROOT, "tools", "build_standalone.js"), tmp_path],
-        cwd=REPO_ROOT,
-        check=True,
-    )
-    return tmp_path, True
-
-
-def wilson_ci(wins, n, z=1.96):
-    if n <= 0:
-        return (0.0, 0.0, 0.0)
-    p = wins / n
-    denom = 1 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = (z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n)) / denom
-    return (p * 100, max(0.0, (center - half) * 100), min(100.0, (center + half) * 100))
 
 
 SIM_JS = r"""
@@ -229,10 +205,10 @@ def run_bracket(page, name, matchups):
 
 def main():
     bundle_arg = sys.argv[1] if len(sys.argv) > 1 else None
-    bundle_path, is_temp = prepare_bundle(bundle_arg)
+    bundle_path, is_temp = prepare_bundle(bundle_arg, prefix="bitter_orbit_triangle_")
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = launch_browser(p, headless=True)
             page = browser.new_page(viewport={"width": 1280, "height": 720})
             page.goto(f"file://{bundle_path}", wait_until="load")
             page.wait_for_timeout(400)
@@ -334,8 +310,7 @@ def main():
 
             browser.close()
     finally:
-        if is_temp and os.path.exists(bundle_path):
-            os.remove(bundle_path)
+        cleanup_bundle(bundle_path, is_temp)
 
 
 if __name__ == "__main__":

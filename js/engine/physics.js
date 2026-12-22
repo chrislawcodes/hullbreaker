@@ -100,25 +100,9 @@
 
       // Phase 6 Planetary gravity wells applied cleanly as forces (delegates to Planet.getGravityAccelAt when available)
       if (gravitySources && gravitySources.length > 0) {
-        for (let i = 0; i < gravitySources.length; i++) {
-          const well = gravitySources[i];
-          if (typeof well.getGravityAccelAt === 'function') {
-            const g = well.getGravityAccelAt(this.x, this.y);
-            this.fx += g.ax * this.mass;
-            this.fy += g.ay * this.mass;
-          } else {
-            const dx = well.x - this.x;
-            const dy = well.y - this.y;
-            const rSq = dx * dx + dy * dy;
-            const minR = well.radius * 0.5;
-            if (rSq > minR * minR) {
-              const r = Math.sqrt(rSq);
-              const forceMag = (well.gravityConstant * well.mass * this.mass) / rSq;
-              this.fx += (dx / r) * forceMag;
-              this.fy += (dy / r) * forceMag;
-            }
-          }
-        }
+        const g = accumulateGravity(this.x, this.y, gravitySources, 1, true);
+        this.fx += g.ax * this.mass;
+        this.fy += g.ay * this.mass;
       }
 
       // 1. Low coasting linear drag (preserves ~78% speed after 1s when stepping off throttle)
@@ -238,8 +222,44 @@
     return null;
   }
 
+  /**
+   * Accumulate gravitational acceleration at world point (x, y) from gravitySources.
+   * When allowWellMethod is true (default), delegates to well.getGravityAccelAt(x, y) when present;
+   * otherwise uses the inverse-square formula (well.gravityConstant * well.mass) / rSq outside radius * 0.5.
+   */
+  function accumulateGravity(x, y, gravitySources, factor, allowWellMethod) {
+    let ax = 0;
+    let ay = 0;
+    if (!gravitySources || gravitySources.length === 0) {
+      return { ax, ay };
+    }
+    const f = factor !== undefined ? factor : 1;
+    const useWell = allowWellMethod !== undefined ? Boolean(allowWellMethod) : true;
+    for (let i = 0; i < gravitySources.length; i++) {
+      const well = gravitySources[i];
+      if (useWell && typeof well.getGravityAccelAt === 'function') {
+        const g = well.getGravityAccelAt(x, y);
+        ax += g.ax * f;
+        ay += g.ay * f;
+      } else {
+        const dx = well.x - x;
+        const dy = well.y - y;
+        const rSq = dx * dx + dy * dy;
+        const minR = well.radius * 0.5;
+        if (rSq > minR * minR) {
+          const r = Math.sqrt(rSq);
+          const accel = ((well.gravityConstant * well.mass) / rSq) * f;
+          ax += (dx / r) * accel;
+          ay += (dy / r) * accel;
+        }
+      }
+    }
+    return { ax, ay };
+  }
+
   HB.Physics = {
     PhysicsBody,
-    resolveCircleCollision
+    resolveCircleCollision,
+    accumulateGravity
   };
 })(window);

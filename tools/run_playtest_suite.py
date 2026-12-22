@@ -24,7 +24,12 @@ from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+from pylib.harness import REPO_ROOT, launch_browser
+
 BASELINE_JS_PATH = os.path.join(REPO_ROOT, "js", "data", "playtest_ai_baseline.js")
 
 
@@ -192,8 +197,7 @@ def main():
 
     try:
         with sync_playwright() as p:
-            exe = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
-            browser = p.chromium.launch(headless=True, executable_path=exe)
+            browser = launch_browser(p, headless=True, prefer_system_chrome=True)
             page = browser.new_page(viewport={"width": 1280, "height": 720})
 
             def on_console(msg):

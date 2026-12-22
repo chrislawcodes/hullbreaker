@@ -514,11 +514,6 @@ body {
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.sys-chip.active-shield {
-  background: rgba(var(--accent-player-rgb), 0.16);
-  border-color: rgba(var(--accent-player-rgb), 0.55);
-}
-
 .sys-chip.active-boost {
   background: rgba(var(--accent-energy-rgb), 0.16);
   border-color: rgba(var(--accent-energy-rgb), 0.55);
@@ -3630,11 +3625,6 @@ body {
   padding-right: 2px;
 }
 
-.inspector-weapon-list.medium-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .picker-option.selected-mount-weapon {
   background: rgba(var(--accent-player-rgb), 0.18);
   border-color: rgba(var(--accent-player-rgb), 0.88);
@@ -5166,10 +5156,6 @@ body {
   flex-shrink: 0;
 }
 
-.mission-layout-single #fleet-matchup-canvas {
-  height: 50px;
-}
-
 .mission-layout-single .fleet-power-bar-wrap {
   padding: 2px 10px 3px;
   gap: 2px;
@@ -5179,11 +5165,6 @@ body {
   gap: 9px;
   flex: 1 0 auto;
   min-height: 0;
-}
-
-.mission-layout-single .force-card {
-  padding: 6px 9px;
-  gap: 3px;
 }
 
 .mission-layout-single .fleet-top-slot {
@@ -5199,10 +5180,6 @@ body {
 
 .mission-layout-single .fleet-stepper-list {
   gap: 2px;
-}
-
-.mission-layout-single .fleet-stepper-row {
-  padding: 2px 8px;
 }
 
 .mission-layout-single .stepper-btn {
@@ -6528,10 +6505,6 @@ body {
   padding: 20px 24px;
 }
 
-.end-card.is-campaign .overlay-lead {
-  margin-bottom: 12px;
-}
-
 .end-card.is-campaign .stats-grid {
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
@@ -7449,15 +7422,6 @@ body {
   border: 1px solid rgba(var(--border-steel-rgb), 0.16);
 }
 
-.telemetry-inline .tele-value {
-  font-size: 13px;
-}
-
-.hud-top-right-slim {
-  width: 248px !important;
-  padding: 9px 11px !important;
-}
-
 .slim-lock-row {
   margin-top: 3px;
   margin-bottom: 6px;
@@ -7610,18 +7574,9 @@ body {
 }
 
 /* Fix Truncated Weapon Names in Bottom-Center Combat HUD */
-.hud-bottom-center {
-  min-width: 680px;
-}
-
 .weapons-column {
   display: flex;
   gap: 8px;
-}
-
-.weapon-slot {
-  min-width: 150px !important;
-  flex: 1 1 150px;
 }
 
 .weapon-slot .weapon-name {
@@ -8168,14 +8123,6 @@ body {
   flex: 0 0 auto;
   min-height: 0;
   overflow: visible;
-}
-
-.compact-subsys-col .subsystems-groups-stack {
-  gap: 5px;
-}
-
-.compact-subsys-col .subsystem-group-card {
-  padding: 5px 9px;
 }
 
 .refit-hardpoints-view {
@@ -10507,52 +10454,6 @@ body {
   padding: 3px 6px;
 }
 
-/* Responsive 1024x700 & narrow desktop fixes: zero HUD/Radar overlap, zero button clipping */
-@media (max-width: 1160px) {
-  .hud-bottom-center {
-    left: 12px;
-    transform: none;
-    width: min(566px, calc(100vw - 196px));
-    padding: 6px 9px;
-  }
-
-  .hud-bottom-center .systems-grid {
-    grid-template-columns: minmax(140px, 0.84fr) minmax(104px, 0.6fr) minmax(260px, 1.56fr);
-    gap: 6px;
-  }
-
-  .hud-bottom-center .weapons-column.corvette-weapons-col {
-    grid-template-columns: minmax(104px, 1.15fr) minmax(88px, 0.95fr) 54px;
-    gap: 5px;
-  }
-
-  .hud-sector-radar {
-    right: 12px;
-    bottom: 12px;
-    padding: 6px 7px;
-  }
-
-  .hud-sector-radar .radar-header {
-    font-size: 8.5px;
-    gap: 5px;
-  }
-
-  .hud-sector-radar #sector-radar {
-    width: 138px;
-    height: 138px;
-  }
-
-  .inspector-weapon-list.medium-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mission-top-row .seg-btn {
-    padding: 5px 4px;
-    font-size: 9.5px;
-    letter-spacing: 0.02em;
-  }
-}
-
 /* --- v0.16.0 Manual Secondary Capacitor Bank (MMB / Space) & v0.16.2 Cruiser UX Polish --- */
 .hud-bottom-center:has(.slot-sec-cap-hud) {
   width: min(760px, calc(100vw - 380px));
@@ -10717,9 +10618,60 @@ body {
     grid-template-columns: minmax(110px, 1.05fr) minmax(98px, 0.95fr) minmax(126px, 1.18fr);
     gap: 5px;
   }
+
+  .topbar-hull-tag {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    padding: 3px 7px;
+  }
 }
 
+/* Responsive 1024x700 & narrow desktop fixes: zero HUD/Radar overlap, zero button clipping */
 @media (max-width: 1160px) {
+  .hud-bottom-center {
+    left: 12px;
+    transform: none;
+    width: min(566px, calc(100vw - 196px));
+    padding: 6px 9px;
+  }
+
+  .hud-bottom-center .systems-grid {
+    grid-template-columns: minmax(140px, 0.84fr) minmax(104px, 0.6fr) minmax(260px, 1.56fr);
+    gap: 6px;
+  }
+
+  .hud-bottom-center .weapons-column.corvette-weapons-col {
+    grid-template-columns: minmax(104px, 1.15fr) minmax(88px, 0.95fr) 54px;
+    gap: 5px;
+  }
+
+  .hud-sector-radar {
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 7px;
+  }
+
+  .hud-sector-radar .radar-header {
+    font-size: 8.5px;
+    gap: 5px;
+  }
+
+  .hud-sector-radar #sector-radar {
+    width: 138px;
+    height: 138px;
+  }
+
+  .inspector-weapon-list.medium-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mission-top-row .seg-btn {
+    padding: 5px 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+
   .hud-bottom-center:has(.slot-sec-cap-hud) {
     min-width: 0;
     width: min(620px, calc(100vw - 196px));
@@ -10828,14 +10780,7 @@ body {
 }
 
 /* --- v0.16.4 Corvette UX Polish --- */
-@media (max-width: 1366px) {
-  .topbar-hull-tag {
-    flex-shrink: 0;
-    font-size: 10.5px;
-    letter-spacing: 0.05em;
-    padding: 3px 7px;
-  }
-}
+/* .topbar-hull-tag @media (max-width: 1366px) merged into earlier @media (max-width: 1366px) block */
 
 /* --- v0.16.5 Fleet-Wide UX Polish (Fighter, Frigate, Destroyer, Cruiser) --- */
 #corvette-refit-panel .blueprint-legend .leg-lmb {

@@ -3,6 +3,13 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
+  /** Shared PD steering helper mapping desired heading to clamped turn command [-1, 1]. */
+  function steerTowardBody(body, desiredAngle, gain, damping) {
+    const delta = HB.Math.angleDelta(body.angle, desiredAngle);
+    const desiredTurn = delta * gain - body.angularVelocity * damping;
+    return HB.Math.clamp(desiredTurn, -1, 1);
+  }
+
   const STEERING_TUNING = {
     corvette: {
       avoidMinMag: 0.12, avoidScale: 0.62, avoidMinBlend: 0.22, avoidMaxBlend: 0.88, avoidMinThrust: 0.55,
@@ -1096,11 +1103,8 @@
     }
 
     _steerToward(desiredAngle) {
-      const s = this.ship;
-      const delta = HB.Math.angleDelta(s.body.angle, desiredAngle);
       const gain = this.skill ? this.skill.turnGain : 3.2;
-      const desiredTurn = delta * gain - s.body.angularVelocity * 0.42;
-      return HB.Math.clamp(desiredTurn, -1, 1);
+      return steerTowardBody(this.ship.body, desiredAngle, gain, 0.42);
     }
 
     /** Shared escort geometry and speed-matching context for allied wingmen. */
@@ -3452,10 +3456,7 @@
     }
 
     _steerToward(desiredAngle) {
-      const s = this.ship;
-      const delta = HB.Math.angleDelta(s.body.angle, desiredAngle);
-      const desiredTurn = delta * 2.8 - s.body.angularVelocity * 0.45;
-      return HB.Math.clamp(desiredTurn, -1, 1);
+      return steerTowardBody(this.ship.body, desiredAngle, 2.8, 0.45);
     }
 
     update(dt, allShips, projectiles, asteroids, convoy, planets) {

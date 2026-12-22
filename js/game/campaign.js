@@ -227,21 +227,15 @@
 
     save() {
       this.hasSavedRun = true;
-      try {
-        if (global.localStorage) {
-          global.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-        }
-      } catch (_err) {
-        // Ignore storage errors in strict sandboxed contexts
+      if (HB.Storage) {
+        HB.Storage.setJSON(STORAGE_KEY, this.state);
       }
     }
 
     load() {
+      const parsed = HB.Storage ? HB.Storage.getJSON(STORAGE_KEY, null) : null;
+      if (!parsed) return;
       try {
-        if (!global.localStorage) return;
-        const raw = global.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
         if (parsed && parsed.version >= 1 && parsed.sectorOwners) {
           this.hasSavedRun = true;
           const fresh = this._createFreshState(parsed.playerFaction || 'treaty');

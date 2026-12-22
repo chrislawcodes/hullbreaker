@@ -152,20 +152,15 @@
       // 0. Drift Mine physics (heavy drag settle, slow spin, arming transition + planetary gravity)
       if (this.isMine) {
         if (gravitySources && gravitySources.length > 0) {
-          const gFactor = this._getGravityFactor();
-          for (let i = 0; i < gravitySources.length; i++) {
-            const well = gravitySources[i];
-            const dx = well.x - this.x;
-            const dy = well.y - this.y;
-            const rSq = dx * dx + dy * dy;
-            const minR = well.radius * 0.5;
-            if (rSq > minR * minR) {
-              const r = Math.sqrt(rSq);
-              const accel = ((well.gravityConstant * well.mass) / rSq) * gFactor;
-              this.vx += (dx / r) * accel * dt;
-              this.vy += (dy / r) * accel * dt;
-            }
-          }
+          const g = HB.Physics.accumulateGravity(
+            this.x,
+            this.y,
+            gravitySources,
+            this._getGravityFactor(),
+            false
+          );
+          this.vx += g.ax * dt;
+          this.vy += g.ay * dt;
         }
         const drag = this.weapon.mineDrag || 2.8;
         const damp = Math.exp(-drag * dt);
@@ -307,20 +302,15 @@
 
       // 4. Real Newtonian planetary gravity bends projectile trajectories around the horizon
       if (gravitySources && gravitySources.length > 0) {
-        const gFactor = this._getGravityFactor();
-        for (let i = 0; i < gravitySources.length; i++) {
-          const well = gravitySources[i];
-          const dx = well.x - this.x;
-          const dy = well.y - this.y;
-          const rSq = dx * dx + dy * dy;
-          const minR = well.radius * 0.5;
-          if (rSq > minR * minR) {
-            const r = Math.sqrt(rSq);
-            const accel = ((well.gravityConstant * well.mass) / rSq) * gFactor;
-            this.vx += (dx / r) * accel * dt;
-            this.vy += (dy / r) * accel * dt;
-          }
-        }
+        const g = HB.Physics.accumulateGravity(
+          this.x,
+          this.y,
+          gravitySources,
+          this._getGravityFactor(),
+          false
+        );
+        this.vx += g.ax * dt;
+        this.vy += g.ay * dt;
       }
 
       const stepX = this.vx * dt;
@@ -622,17 +612,21 @@
               const segY = this.y - this.prevY;
               const segLenSq = segX * segX + segY * segY;
               if (segLenSq > 1e-4) {
-                const fx = this.prevX - ship.body.x;
-                const fy = this.prevY - ship.body.y;
-                const b = 2 * (fx * segX + fy * segY);
-                const c = fx * fx + fy * fy - shieldHitRadius * shieldHitRadius;
-                const disc = b * b - 4 * segLenSq * c;
-                if (disc >= 0) {
-                  const tEntry = (-b - Math.sqrt(disc)) / (2 * segLenSq);
-                  if (tEntry >= 0 && tEntry <= 1) {
-                    testX = this.prevX + segX * tEntry;
-                    testY = this.prevY + segY * tEntry;
-                  }
+                const segLen = Math.sqrt(segLenSq);
+                const hitDist = HB.Math.rayCircleIntersect(
+                  this.prevX,
+                  this.prevY,
+                  segX / segLen,
+                  segY / segLen,
+                  segLen,
+                  ship.body.x,
+                  ship.body.y,
+                  shieldHitRadius
+                );
+                if (hitDist !== null && hitDist > 0) {
+                  const tEntry = hitDist / segLen;
+                  testX = this.prevX + segX * tEntry;
+                  testY = this.prevY + segY * tEntry;
                 }
               }
               const q =

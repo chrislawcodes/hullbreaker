@@ -1608,16 +1608,11 @@
     }
 
     _persistReportLocal(report) {
-      try {
-        if (typeof global.localStorage === 'undefined') return;
-        const raw = global.localStorage.getItem(STORAGE_KEY);
-        const list = raw ? JSON.parse(raw) : [];
-        const arr = Array.isArray(list) ? list : [];
-        arr.push(report);
-        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.slice(-30)));
-      } catch (_) {
-        // Ignore storage quota errors
-      }
+      if (!HB.Storage) return;
+      const list = HB.Storage.getJSON(STORAGE_KEY, []);
+      const arr = Array.isArray(list) ? list : [];
+      arr.push(report);
+      HB.Storage.setJSON(STORAGE_KEY, arr.slice(-30));
     }
 
     async saveReportToLinkedFolder(report) {

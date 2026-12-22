@@ -4173,14 +4173,12 @@
     /** One-time just-in-time combat hints for first Warship command and first 4-Quadrant Enemy Warship */
     _showJustInTimeCombatHints() {
       if (!this.hud || typeof this.hud.showCombatRadioToast !== 'function') return;
+      const st = HB.Storage;
+      if (!st) return;
       const pHull = this.world.player && this.world.player.shipDefId;
-      try {
-        if (
-          pHull === 'frigate_mk1' &&
-          typeof localStorage !== 'undefined' &&
-          !localStorage.getItem('bitter_orbit_hint_frigate_v2')
-        ) {
-          localStorage.setItem('bitter_orbit_hint_frigate_v2', '1');
+      if (
+        pHull === 'frigate_mk1' &&
+        st.once('bitter_orbit_hint_frigate_v2', () => {
           this.hud.showCombatRadioToast(
             {
               speaker: 'FRIGATE',
@@ -4190,14 +4188,13 @@
             },
             5.0
           );
-          return;
-        }
-        if (
-          pHull === 'corvette_mk1' &&
-          typeof localStorage !== 'undefined' &&
-          !localStorage.getItem('bitter_orbit_hint_corvette_v2')
-        ) {
-          localStorage.setItem('bitter_orbit_hint_corvette_v2', '1');
+        })
+      ) {
+        return;
+      }
+      if (
+        pHull === 'corvette_mk1' &&
+        st.once('bitter_orbit_hint_corvette_v2', () => {
           this.hud.showCombatRadioToast(
             {
               speaker: 'CORVETTE',
@@ -4207,25 +4204,23 @@
             },
             5.0
           );
-          return;
-        }
-        const ships = (this.world && this.world.ships) || [];
-        const hasShieldedEnemy = ships.some(
-          (s) =>
-            s &&
-            s.alive &&
-            s.team === 'enemy' &&
-            !s.isFreighter &&
-            !s.isOrbitalBase &&
-            s.def &&
-            s.def.hasShield !== false
-        );
-        if (
-          hasShieldedEnemy &&
-          typeof localStorage !== 'undefined' &&
-          !localStorage.getItem('bitter_orbit_hint_enemy_shield_v2')
-        ) {
-          localStorage.setItem('bitter_orbit_hint_enemy_shield_v2', '1');
+        })
+      ) {
+        return;
+      }
+      const ships = (this.world && this.world.ships) || [];
+      const hasShieldedEnemy = ships.some(
+        (s) =>
+          s &&
+          s.alive &&
+          s.team === 'enemy' &&
+          !s.isFreighter &&
+          !s.isOrbitalBase &&
+          s.def &&
+          s.def.hasShield !== false
+      );
+      if (hasShieldedEnemy) {
+        st.once('bitter_orbit_hint_enemy_shield_v2', () => {
           this.hud.showCombatRadioToast(
             {
               speaker: 'TACTICAL',
@@ -4235,9 +4230,7 @@
             },
             5.0
           );
-        }
-      } catch (err) {
-        // Ignore storage restrictions
+        });
       }
     }
 
@@ -4574,11 +4567,9 @@
             apt.certified = true;
             apt.ratedLevel = apt.highestLevelBeaten || 0;
             apt.transitionTimer = 0;
-            try {
-              if (typeof localStorage !== 'undefined') {
-                localStorage.setItem('hb_aptitude_rating', String(apt.ratedLevel));
-              }
-            } catch (_e) {}
+            if (HB.Storage) {
+              HB.Storage.setItem('hb_aptitude_rating', String(apt.ratedLevel));
+            }
             if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
             const ratingLabel =
               apt.ratedLevel >= 8
@@ -4631,11 +4622,9 @@
               apt.certified = true;
               apt.ratedLevel = 10;
               apt.transitionTimer = 0;
-              try {
-                if (typeof localStorage !== 'undefined') {
-                  localStorage.setItem('hb_aptitude_rating', '10');
-                }
-              } catch (_e) {}
+              if (HB.Storage) {
+                HB.Storage.setItem('hb_aptitude_rating', '10');
+              }
               if (this.audio && typeof this.audio.playMatchResult === 'function') this.audio.playMatchResult(true);
               this.hud.showCombatRadioToast(
                 {
@@ -8072,10 +8061,9 @@
           if (!HB.Targeting.isHostileTeam(c.team, target.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(c.x, c.y, target.body.x, target.body.y);
           if (d > c.radius + target.body.radius) continue;
-          const ang = Math.atan2(c.y - target.body.y, c.x - target.body.x);
-          const contactR = target.shieldActive ? target.def.shieldRadius : target.body.radius;
-          const hitX = target.body.x + Math.cos(ang) * contactR;
-          const hitY = target.body.y + Math.sin(ang) * contactR;
+          const contact = this._shipContactPoint(target, c.x, c.y, target.shieldActive);
+          const hitX = contact.x;
+          const hitY = contact.y;
           const suppressRipple = c.rippleTimer > 0;
           this._applyShipHit(
             c.owner,
@@ -8144,12 +8132,10 @@
           }
 
           // Continuous shield-melting Energy damage inside vortex well
-          const toCoreAngle = Math.atan2(v.y - target.body.y, v.x - target.body.x);
           const hitArc = target.classifyHitArc(v.x, v.y);
-          const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
-          const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-          const hitX = target.body.x + Math.cos(toCoreAngle) * contactR;
-          const hitY = target.body.y + Math.sin(toCoreAngle) * contactR;
+          const contact = this._shipContactPoint(target, v.x, v.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          const hitX = contact.x;
+          const hitY = contact.y;
 
           const suppressRipple = v.rippleTimer > 0;
           this._applyShipHit(
@@ -8169,7 +8155,7 @@
                 v.rippleTimer = 0.18;
               }
               if (result.shieldBreak) {
-                this._spawnContinuousShieldBreakFx(target, result, toCoreAngle + Math.PI, {
+                this._spawnContinuousShieldBreakFx(target, result, contact.angle + Math.PI, {
                   shake: true,
                   playerOnlyShake: false
                 });
@@ -8337,12 +8323,11 @@
           }
 
           // Determine contact point on target Front Shield or Hull
-          const toOriginAngle = Math.atan2(origin.y - target.body.y, origin.x - target.body.x);
           const hitArc = target.classifyHitArc(origin.x, origin.y);
-          const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
-          const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-          const endX = target.body.x + Math.cos(toOriginAngle) * contactR;
-          const endY = target.body.y + Math.sin(toOriginAngle) * contactR;
+          const contact = this._shipContactPoint(target, origin.x, origin.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          const toOriginAngle = contact.angle;
+          const endX = contact.x;
+          const endY = contact.y;
 
           slot.tetherSparkTimer = Math.max(0, slot.tetherSparkTimer - dt);
           slot.tetherRippleTimer = Math.max(0, slot.tetherRippleTimer - dt);
@@ -9002,12 +8987,10 @@
         let chainHits = 0;
 
         if (bestTarget) {
-          const toOriginAngle = Math.atan2(origin.y - bestTarget.body.y, origin.x - bestTarget.body.x);
           const hitArc = bestTarget.classifyHitArc(origin.x, origin.y);
-          const onShield = hitArc === 'FRONT' && bestTarget.shieldActive && bestTarget.energy > 0;
-          const contactR = onShield ? bestTarget.def.shieldRadius : bestTarget.body.radius;
-          const hitX = bestTarget.body.x + Math.cos(toOriginAngle) * contactR;
-          const hitY = bestTarget.body.y + Math.sin(toOriginAngle) * contactR;
+          const contact = this._shipContactPoint(bestTarget, origin.x, origin.y, hitArc === 'FRONT' && bestTarget.shieldActive && bestTarget.energy > 0);
+          const hitX = contact.x;
+          const hitY = contact.y;
 
           const dirDist = Math.max(1, HB.Math.dist(origin.x, origin.y, hitX, hitY));
           const dirX = (hitX - origin.x) / dirDist;
@@ -9149,12 +9132,10 @@
             if (nextKind === 'ship') {
               hitShips.add(nextTarget);
               chainHits += 1;
-              const toCurAngle = Math.atan2(curY - nextTarget.body.y, curX - nextTarget.body.x);
               const hitArc = nextTarget.classifyHitArc(curX, curY);
-              const onShield = hitArc === 'FRONT' && nextTarget.shieldActive && nextTarget.energy > 0;
-              const contactR = onShield ? nextTarget.def.shieldRadius : nextTarget.body.radius;
-              const hx = nextTarget.body.x + Math.cos(toCurAngle) * contactR;
-              const hy = nextTarget.body.y + Math.sin(toCurAngle) * contactR;
+              const contact = this._shipContactPoint(nextTarget, curX, curY, hitArc === 'FRONT' && nextTarget.shieldActive && nextTarget.energy > 0);
+              const hx = contact.x;
+              const hy = contact.y;
               const hDist = Math.max(1, HB.Math.dist(curX, curY, hx, hy));
 
               this.effects.spawnLightningBolt(
@@ -9477,14 +9458,13 @@
         }
 
         const applyCapitalIonHit = (srcX, srcY, target, dmgMult, boltW) => {
-          const toSrc = Math.atan2(srcY - target.body.y, srcX - target.body.x);
           const shieldUp =
             typeof target.isShieldUpFacingPoint === 'function'
               ? target.isShieldUpFacingPoint(srcX, srcY)
               : Boolean(target.shieldActive);
-          const contactR = shieldUp ? target.def.shieldRadius : target.body.radius;
-          const hitX = target.body.x + Math.cos(toSrc) * contactR;
-          const hitY = target.body.y + Math.sin(toSrc) * contactR;
+          const contact = this._shipContactPoint(target, srcX, srcY, shieldUp);
+          const hitX = contact.x;
+          const hitY = contact.y;
           const len = Math.max(1, HB.Math.dist(srcX, srcY, hitX, hitY));
           const dirX = (hitX - srcX) / len;
           const dirY = (hitY - srcY) / len;
@@ -10225,12 +10205,10 @@
           const dirX = pushDx / pushDist;
           const dirY = pushDy / pushDist;
 
-          const toOriginAngle = Math.atan2(origin.y - target.body.y, origin.x - target.body.x);
           const hitArc = target.classifyHitArc(origin.x, origin.y);
-          const onShield = hitArc === 'FRONT' && target.shieldActive && target.energy > 0;
-          const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-          const hitX = target.body.x + Math.cos(toOriginAngle) * contactR;
-          const hitY = target.body.y + Math.sin(toOriginAngle) * contactR;
+          const contact = this._shipContactPoint(target, origin.x, origin.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          const hitX = contact.x;
+          const hitY = contact.y;
 
           const spinSign = relAng >= 0 ? 1 : -1;
           const spinKick = spinSign * (w.spinKick || 4.8);
@@ -10290,6 +10268,107 @@
       });
     }
 
+    /** Compute shield/hull surface contact point on `ship` facing world point (px, py). */
+    _shipContactPoint(ship, px, py, onShieldOverride) {
+      const onShield =
+        onShieldOverride === undefined
+          ? this._isTargetShieldUpAt(ship, px, py)
+          : Boolean(onShieldOverride);
+      const contactR = onShield ? ship.def.shieldRadius : ship.body.radius;
+      const angle = Math.atan2(py - ship.body.y, px - ship.body.x);
+      return {
+        x: ship.body.x + Math.cos(angle) * contactR,
+        y: ship.body.y + Math.sin(angle) * contactR,
+        contactR,
+        onShield,
+        angle
+      };
+    }
+
+    /**
+     * Shared radial splash pipeline for flak airbursts, timed-fuse howitzer airbursts,
+     * and splash-detonating ordnance. Preserves exact loop order (ships -> interceptables -> asteroids),
+     * cruiser-vs-fighter radius scaling, jittered multi-tick contacts, and RNG call order.
+     */
+    _applyRadialSplash(p, opts) {
+      const w = p.weapon;
+      const splashR = opts.splashRadius;
+      const ships = this.world.ships;
+      const asteroids = this.world.asteroids;
+      const ticks = opts.ticks || 1;
+      const cruiserVsFighterMult = opts.cruiserVsFighterMult || 1.0;
+      const skipAsteroid = opts.skipAsteroid;
+
+      // 1. Damage hostile ships inside splash radius
+      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+        const target = ships[sIdx];
+        if (!target.alive || target.team === p.team) continue;
+
+        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
+        const isCruiserVsFighter =
+          cruiserVsFighterMult !== 1.0 &&
+          p.owner &&
+          p.owner.def &&
+          p.owner.def.shipClass === 'Cruiser' &&
+          target.def &&
+          target.def.shipClass === 'Fighter';
+        const effSplash = isCruiserVsFighter ? splashR * cruiserVsFighterMult : splashR;
+        const contact = this._shipContactPoint(target, p.x, p.y);
+        const effR = effSplash + contact.contactR;
+        if (d > effR) continue;
+
+        const dx = target.body.x - p.x;
+        const dy = target.body.y - p.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const dirX = dx / len;
+        const dirY = dy / len;
+
+        if (ticks > 1) {
+          for (let t = 0; t < ticks; t++) {
+            if (!target.alive) break;
+            const jitterAng = contact.angle + (t - (ticks - 1) * 0.5) * 0.08;
+            const hitX = target.body.x + Math.cos(jitterAng) * contact.contactR;
+            const hitY = target.body.y + Math.sin(jitterAng) * contact.contactR;
+            this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
+          }
+        } else {
+          this._resolveDirectHit(p.owner, w, target, contact.x, contact.y, dirX, dirY, w.damage, 0);
+        }
+      }
+
+      // 2. Optional anti-ordnance pop inside splash radius
+      if (opts.interceptableDamage > 0) {
+        const projectiles = this.world.projectiles;
+        const interceptColor = opts.interceptColor || '#ffb84d';
+        const interceptLabelFn = opts.interceptLabel;
+        for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+          const m = projectiles[mIdx];
+          if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
+          const d = HB.Math.dist(p.x, p.y, m.x, m.y);
+          if (d <= splashR + (m.weapon.interceptRadius || 15)) {
+            const label = typeof interceptLabelFn === 'function' ? interceptLabelFn(m) : interceptLabelFn;
+            this._damageInterceptable(m, opts.interceptableDamage, p.owner, interceptColor, label, false);
+          }
+        }
+      }
+
+      // 3. Chip nearby destructible asteroids inside blast radius
+      if (asteroids && asteroids.length > 0) {
+        const astDmg = opts.asteroidDamage !== undefined ? opts.asteroidDamage : w.damage;
+        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+          const ast = asteroids[aIdx];
+          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
+          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
+          if (d <= splashR + ast.radius) {
+            const len = Math.max(1, d);
+            const dirX = (ast.body.x - p.x) / len;
+            const dirY = (ast.body.y - p.y) / len;
+            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, astDmg, false);
+          }
+        }
+      }
+    }
+
     /** Detonate a MK-II Flak Cannon proximity airburst: 90m shrapnel damage + bonus anti-ordnance pop (kills Swarm Missiles, Mines & 28-HP Siege Torpedoes!) */
     _detonateFlakAirburst(p, skipAsteroid) {
       const w = p.weapon;
@@ -10298,9 +10377,6 @@
           ? p.owner.def.secondaryRangeMult
           : 1.0;
       const splashR = (w.splashRadius || 90) * flakRangeMult;
-      const ships = this.world.ships;
-      const projectiles = this.world.projectiles;
-      const asteroids = this.world.asteroids;
 
       if (typeof this.effects.spawnFlakAirburst === 'function') {
         this.effects.spawnFlakAirburst(p.x, p.y, splashR);
@@ -10311,73 +10387,22 @@
         this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
       }
 
-      // 1. Damage hostile ships inside airburst radius (Cruiser heavy flak shells are fused for ships/bombers, tighter vs tiny r=10 Fighters)
-      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
-        const target = ships[sIdx];
-        if (!target.alive || target.team === p.team) continue;
-
-        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const isCruiserVsFighter =
-          p.owner &&
-          p.owner.def &&
-          p.owner.def.shipClass === 'Cruiser' &&
-          target.def &&
-          target.def.shipClass === 'Fighter';
-        const effSplash = isCruiserVsFighter ? splashR * 0.48 : splashR;
-        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
-        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-        const effR = effSplash + contactR;
-        if (d > effR) continue;
-
-        const dx = target.body.x - p.x;
-        const dy = target.body.y - p.y;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const dirX = dx / len;
-        const dirY = dy / len;
-
-        const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
-        const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
-
-        this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
-      }
-
-      // 2. Bonus anti-ordnance pop inside airburst radius: wipes light Swarm/MLRS missiles and chips armored Torpedoes
       const flakSecMult =
         p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryPowerMult
           ? p.owner.def.secondaryPowerMult
           : 1.0;
       const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
-      for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
-        const m = projectiles[mIdx];
-        if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
-        const d = HB.Math.dist(p.x, p.y, m.x, m.y);
-        if (d <= splashR + (m.weapon.interceptRadius || 15)) {
-          this._damageInterceptable(
-            m,
-            flakPdDmg,
-            p.owner,
-            '#ffb84d',
-            m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD',
-            false
-          );
-        }
-      }
 
-      // 3. Chip nearby destructible asteroids inside blast radius (1.5x Explosive)
-      if (asteroids && asteroids.length > 0) {
-        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
-          const ast = asteroids[aIdx];
-          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
-          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
-          if (d <= splashR + ast.radius) {
-            const len = Math.max(1, d);
-            const dirX = (ast.body.x - p.x) / len;
-            const dirY = (ast.body.y - p.y) / len;
-            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, w.damage * 0.85, false);
-          }
-        }
-      }
+      // Cruiser heavy flak shells are fused for ships/bombers, tighter vs tiny r=10 Fighters; asteroids take 1.5x Explosive
+      this._applyRadialSplash(p, {
+        splashRadius: splashR,
+        cruiserVsFighterMult: 0.48,
+        interceptableDamage: flakPdDmg,
+        interceptColor: '#ffb84d',
+        interceptLabel: (m) => (m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD'),
+        asteroidDamage: w.damage * 0.85,
+        skipAsteroid
+      });
     }
 
     /** Detonate an Airburst Howitzer timed-fuse shell at cursor distance (or direct hit): 4× discrete shrapnel hits across 90m ring */
@@ -10385,9 +10410,6 @@
       const w = p.weapon;
       const splashR = w.splashRadius || 90;
       const ticks = w.airburstTicks || 4;
-      const ships = this.world.ships;
-      const projectiles = this.world.projectiles;
-      const asteroids = this.world.asteroids;
 
       if (typeof this.effects.spawnFlakAirburst === 'function') {
         this.effects.spawnFlakAirburst(p.x, p.y, splashR);
@@ -10398,65 +10420,20 @@
         this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
       }
 
-      // 1. Apply discrete shrapnel ticks to hostile ships inside the 90m airburst ring
-      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
-        const target = ships[sIdx];
-        if (!target.alive || target.team === p.team) continue;
-
-        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
-        const effR = splashR + (onShield ? target.def.shieldRadius : target.body.radius);
-        if (d > effR) continue;
-
-        const dx = target.body.x - p.x;
-        const dy = target.body.y - p.y;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const dirX = dx / len;
-        const dirY = dy / len;
-
-        const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-
-        for (let t = 0; t < ticks; t++) {
-          if (!target.alive) break;
-          const jitterAng = toBlastAngle + (t - (ticks - 1) * 0.5) * 0.08;
-          const hitX = target.body.x + Math.cos(jitterAng) * contactR;
-          const hitY = target.body.y + Math.sin(jitterAng) * contactR;
-          this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
-        }
-      }
-
-      // 2. Blast nearby interceptable ordnance caught in the 90m tungsten fragmentation ring
-      for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
-        const m = projectiles[mIdx];
-        if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
-        const d = HB.Math.dist(p.x, p.y, m.x, m.y);
-        if (d <= splashR + (m.weapon.interceptRadius || 15)) {
-          this._damageInterceptable(m, w.damage || 24, p.owner, '#fb923c', 'AIRBURST CLEAR', false);
-        }
-      }
-
-      // 3. Chip destructible asteroids in blast radius
-      if (asteroids && asteroids.length > 0) {
-        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
-          const ast = asteroids[aIdx];
-          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
-          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
-          if (d <= splashR + ast.radius) {
-            const len = Math.max(1, d);
-            const dirX = (ast.body.x - p.x) / len;
-            const dirY = (ast.body.y - p.y) / len;
-            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, w.damage * ticks * 0.5, false);
-          }
-        }
-      }
+      this._applyRadialSplash(p, {
+        splashRadius: splashR,
+        ticks,
+        interceptableDamage: w.damage || 24,
+        interceptColor: '#fb923c',
+        interceptLabel: 'AIRBURST CLEAR',
+        asteroidDamage: w.damage * ticks * 0.5,
+        skipAsteroid
+      });
     }
 
     /** Detonate a splash-based projectile (Plasma Mortar, Siege Torpedo, MLRS, Plasma Orb, or armed Drift Mine) */
     _detonateSplashProjectile(p, skipAsteroid) {
       const w = p.weapon;
-      const ships = this.world.ships;
-      const asteroids = this.world.asteroids;
       const splashR = w.splashRadius || 56;
       const scale = p.owner ? p.owner.def.scale : 1;
 
@@ -10497,43 +10474,12 @@
         this.effects.spawnRing(p.x, p.y, 4, splashR, w.color, 0.28, 2.4);
       }
 
-      for (let sIdx = 0; sIdx < ships.length; sIdx++) {
-        const target = ships[sIdx];
-        if (!target.alive || target.team === p.team) continue;
-
-        const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const onShield = this._isTargetShieldUpAt(target, p.x, p.y);
-        const contactR = onShield ? target.def.shieldRadius : target.body.radius;
-        const effR = splashR + contactR;
-        if (d > effR) continue;
-
-        const dx = target.body.x - p.x;
-        const dy = target.body.y - p.y;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const dirX = dx / len;
-        const dirY = dy / len;
-
-        const toBlastAngle = Math.atan2(p.y - target.body.y, p.x - target.body.x);
-        const hitX = target.body.x + Math.cos(toBlastAngle) * contactR;
-        const hitY = target.body.y + Math.sin(toBlastAngle) * contactR;
-
-        this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
-      }
-
-      // Splash damage against nearby destructible asteroids (strict 1.5x Explosive vs 0.75x Energy!)
-      if (asteroids && asteroids.length > 0) {
-        for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
-          const ast = asteroids[aIdx];
-          if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
-          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
-          if (d <= splashR + ast.radius) {
-            const len = Math.max(1, d);
-            const dirX = (ast.body.x - p.x) / len;
-            const dirY = (ast.body.y - p.y) / len;
-            this._resolveAsteroidHit(ast, w, p.x, p.y, dirX, dirY, w.damage, false);
-          }
-        }
-      }
+      // Splash damage against hostile ships and nearby destructible asteroids (strict 1.5x Explosive vs 0.75x Energy!)
+      this._applyRadialSplash(p, {
+        splashRadius: splashR,
+        asteroidDamage: w.damage,
+        skipAsteroid
+      });
     }
 
     _updateProjectiles(dt) {
@@ -10980,21 +10926,34 @@
       const surfaceR = shieldUp ? target.def.shieldRadius : target.body.radius;
 
       if (segLenSq > 1e-4) {
+        const segLen = Math.sqrt(segLenSq);
+        const rayDx = segX / segLen;
+        const rayDy = segY / segLen;
         const fx = projectile.prevX - target.body.x;
         const fy = projectile.prevY - target.body.y;
         const hitR = surfaceR + (projectile.radius || 0);
-        const b = 2 * (fx * segX + fy * segY);
         const c = fx * fx + fy * fy - hitR * hitR;
-        const disc = b * b - 4 * segLenSq * c;
-        if (disc >= 0) {
-          const tEntry = (-b - Math.sqrt(disc)) / (2 * segLenSq);
-          if (tEntry >= 0 && tEntry <= 1) {
-            hitX = projectile.prevX + segX * tEntry;
-            hitY = projectile.prevY + segY * tEntry;
+        if (c > 0 || (c === 0 && fx * segX + fy * segY <= 0)) {
+          const hitDist = HB.Math.rayCircleIntersect(
+            projectile.prevX,
+            projectile.prevY,
+            rayDx,
+            rayDy,
+            segLen,
+            target.body.x,
+            target.body.y,
+            hitR
+          );
+          if (hitDist !== null) {
+            hitX = projectile.prevX + rayDx * hitDist;
+            hitY = projectile.prevY + rayDy * hitDist;
           } else if (c > 0) {
-            const tProj = HB.Math.clamp(-(fx * segX + fy * segY) / segLenSq, 0, 1);
-            hitX = projectile.prevX + segX * tProj;
-            hitY = projectile.prevY + segY * tProj;
+            const b = fx * rayDx + fy * rayDy;
+            if (b * b - c >= 0) {
+              const tProj = HB.Math.clamp(-b / segLen, 0, 1);
+              hitX = projectile.prevX + segX * tProj;
+              hitY = projectile.prevY + segY * tProj;
+            }
           }
         }
       }

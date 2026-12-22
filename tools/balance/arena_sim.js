@@ -16,6 +16,18 @@
 const fs = require('fs');
 const path = require('path');
 const { createHeadlessGame } = require('../lib/headless');
+const {
+  defaultSubsystems,
+  cloneMounts,
+  makeControlCorvetteMounts,
+  makeControlFrigateMounts
+} = require('../lib/loadouts');
+const {
+  makeTracker,
+  recordPair,
+  summarizeTracker,
+  printRankTable
+} = require('../lib/ladder');
 
 const FAST_MODE = process.argv.includes('--fast');
 
@@ -55,10 +67,7 @@ function runHeadlessMatch(env, config) {
   } else if (config.teamA.shipClass === 'frigate_mk1') {
     game.frigateMounts = config.teamA.mountConfigs;
   }
-  game.selectedSubsystems = Object.assign(
-    { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
-    config.teamA.subsystems || {}
-  );
+  game.selectedSubsystems = defaultSubsystems(config.teamA.subsystems);
 
   // Override enemy build resolvers cleanly when explicit Team B loadouts are provided
   const origFighterRes = game._resolveEnemyFighterBuild.bind(game);
@@ -68,28 +77,19 @@ function runHeadlessMatch(env, config) {
   if (config.teamB.fighterBuild) {
     game._resolveEnemyFighterBuild = () => ({
       weapons: config.teamB.fighterBuild.weapons.slice(),
-      subsystems: Object.assign(
-        { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
-        config.teamB.fighterBuild.subsystems || {}
-      )
+      subsystems: defaultSubsystems(config.teamB.fighterBuild.subsystems)
     });
   }
   if (config.teamB.corvetteBuild) {
     game._resolveEnemyCorvetteBuild = () => ({
       mountConfigs: cloneMounts(config.teamB.corvetteBuild.mountConfigs),
-      subsystems: Object.assign(
-        { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
-        config.teamB.corvetteBuild.subsystems || {}
-      )
+      subsystems: defaultSubsystems(config.teamB.corvetteBuild.subsystems)
     });
   }
   if (config.teamB.frigateBuild) {
     game._resolveEnemyFrigateBuild = () => ({
       mountConfigs: cloneMounts(config.teamB.frigateBuild.mountConfigs),
-      subsystems: Object.assign(
-        { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' },
-        config.teamB.frigateBuild.subsystems || {}
-      )
+      subsystems: defaultSubsystems(config.teamB.frigateBuild.subsystems)
     });
   }
 
@@ -155,153 +155,6 @@ function runHeadlessMatch(env, config) {
     aStarvedPct: totalTicks > 0 ? aLowEnergyTicks / totalTicks : 0,
     bStarvedPct: totalTicks > 0 ? bLowEnergyTicks / totalTicks : 0
   };
-}
-
-function cloneMounts(m) {
-  const out = {};
-  for (const k of Object.keys(m)) out[k] = Object.assign({}, m[k]);
-  return out;
-}
-
-function makeControlCorvetteMounts(mediumWeaponId) {
-  return {
-    bow_port: { weaponId: mediumWeaponId, group: 'primary' },
-    bow_stbd: { weaponId: mediumWeaponId, group: 'primary' },
-    wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
-    wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
-    stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-    stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
-  };
-}
-
-function makeControlFrigateMounts(mediumWeaponId) {
-  return {
-    dorsal_fore: { weaponId: mediumWeaponId, group: 'primary' },
-    dorsal_mid: { weaponId: mediumWeaponId, group: 'primary' },
-    broad_port: { weaponId: mediumWeaponId, group: 'secondary' },
-    broad_stbd: { weaponId: mediumWeaponId, group: 'secondary' },
-    pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
-    pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
-    pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-    pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-    pd_stern: { weaponId: 'arc_lightning', group: 'auto' }
-  };
-}
-
-// Compute Bradley-Terry / Elo ratings via iterative Elo updates over match records
-function computeEloRatings(ids, matches) {
-  const elo = {};
-  for (const id of ids) elo[id] = 1500;
-  for (let pass = 0; pass < 12; pass++) {
-    const K = pass < 6 ? 24 : 10;
-    for (const m of matches) {
-      const ra = elo[m.a];
-      const rb = elo[m.b];
-      const ea = 1 / (1 + Math.pow(10, (rb - ra) / 400));
-      const sa = m.winner === 'A' ? 1 : m.winner === 'B' ? 0 : 0.5;
-      elo[m.a] = ra + K * (sa - ea);
-      elo[m.b] = rb + K * ((1 - sa) - (1 - ea));
-    }
-  }
-  return elo;
-}
-
-function makeTracker(ids) {
-  const map = {};
-  for (const id of ids) {
-    map[id] = {
-      id,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      games: 0,
-      totalDur: 0,
-      timeouts: 0,
-      totalStarved: 0,
-      totalHullRem: 0
-    };
-  }
-  return map;
-}
-
-function recordPair(tracker, matches, idA, idB, res) {
-  matches.push({ a: idA, b: idB, winner: res.winner });
-  const a = tracker[idA];
-  const b = tracker[idB];
-  a.games++;
-  b.games++;
-  a.totalDur += res.duration;
-  b.totalDur += res.duration;
-  if (res.timeout) {
-    a.timeouts++;
-    b.timeouts++;
-  }
-  a.totalStarved += res.aStarvedPct;
-  b.totalStarved += res.bStarvedPct;
-  a.totalHullRem += res.aHullPct;
-  b.totalHullRem += res.bHullPct;
-  if (res.winner === 'A') {
-    a.wins++;
-    b.losses++;
-  } else if (res.winner === 'B') {
-    b.wins++;
-    a.losses++;
-  } else {
-    a.draws++;
-    b.draws++;
-  }
-}
-
-function summarizeTracker(tracker, matches) {
-  const ids = Object.keys(tracker);
-  const elo = computeEloRatings(ids, matches);
-  return ids
-    .map((id) => {
-      const s = tracker[id];
-      const winPct = s.games > 0 ? ((s.wins + 0.5 * s.draws) / s.games) * 100 : 0;
-      return {
-        id,
-        elo: Math.round(elo[id]),
-        winPct: Number(winPct.toFixed(1)),
-        record: `${s.wins}-${s.losses}-${s.draws}`,
-        avgTTK: Number((s.totalDur / Math.max(1, s.games)).toFixed(1)),
-        timeoutPct: Number(((s.timeouts / Math.max(1, s.games)) * 100).toFixed(0)),
-        starvedPct: Number(((s.totalStarved / Math.max(1, s.games)) * 100).toFixed(1)),
-        avgHullRem: Number(((s.totalHullRem / Math.max(1, s.games)) * 100).toFixed(1))
-      };
-    })
-    .sort((x, y) => y.elo - x.elo);
-}
-
-function printRankTable(title, rows) {
-  console.log(`\n=== ${title} ===`);
-  console.log(
-    [
-      'ID'.padEnd(20),
-      'ELO'.padStart(5),
-      'WIN%'.padStart(6),
-      'W-L-D'.padStart(9),
-      'TTK(s)'.padStart(7),
-      'TO%'.padStart(5),
-      'STARV%'.padStart(7),
-      'HULL%'.padStart(6)
-    ].join(' ')
-  );
-  console.log('-'.repeat(72));
-  for (const r of rows) {
-    console.log(
-      [
-        r.id.padEnd(20),
-        String(r.elo).padStart(5),
-        (r.winPct.toFixed(1) + '%').padStart(6),
-        r.record.padStart(9),
-        r.avgTTK.toFixed(1).padStart(7),
-        (r.timeoutPct + '%').padStart(5),
-        (r.starvedPct.toFixed(1) + '%').padStart(7),
-        (r.avgHullRem.toFixed(0) + '%').padStart(6)
-      ].join(' ')
-    );
-  }
 }
 
 function main() {
@@ -549,9 +402,9 @@ function main() {
     let totalHull = 0;
     for (const weapons of subLoadouts) {
       for (let side = 0; side < 2; side++) {
-        const subA = { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+        const subA = defaultSubsystems();
         subA[slot] = opt;
-        const subBase = { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+        const subBase = defaultSubsystems();
         const env = createHeadlessEnv(seed++);
         const res = runHeadlessMatch(env, {
           arena: 'open',

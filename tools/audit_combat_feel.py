@@ -19,35 +19,20 @@ Goes beyond symmetric AI-vs-AI win rates to catch real player-facing issues:
        - ShieldEdgeTurner    (skilled tactical human proxy: steady broadside orbit + shield rotation)
 """
 
-import math
 import os
-import subprocess
 import sys
-import tempfile
 import time
 from playwright.sync_api import sync_playwright
 
+_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+from pylib.harness import REPO_ROOT, cleanup_bundle, launch_browser, prepare_bundle
+from pylib.stats import avg
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
-
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def prepare_bundle(bundle_arg):
-    """Return (bundle_path, is_temp). Auto-builds a fresh standalone bundle if no path was passed."""
-    if bundle_arg:
-        path = os.path.abspath(bundle_arg)
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Bundle not found: {path}")
-        return path, False
-    fd, tmp_path = tempfile.mkstemp(prefix="bitter_orbit_audit_", suffix=".html")
-    os.close(fd)
-    subprocess.run(
-        ["node", os.path.join(REPO_ROOT, "tools", "build_standalone.js"), tmp_path],
-        cwd=REPO_ROOT,
-        check=True,
-    )
-    return tmp_path, True
 
 PHYSICS_AUDIT_JS = r"""
 () => {
@@ -603,19 +588,16 @@ DUEL_JS = r"""
 }
 """
 
-def avg(xs):
-    return sum(xs) / len(xs) if xs else 0.0
-
 def main():
     t0 = time.time()
     failures = []
     warnings = []
     bundle_arg = sys.argv[1] if len(sys.argv) > 1 else None
-    bundle_path, is_temp = prepare_bundle(bundle_arg)
+    bundle_path, is_temp = prepare_bundle(bundle_arg, prefix="bitter_orbit_audit_")
 
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = launch_browser(p, headless=True)
             page = browser.new_page()
             page.goto(f"file://{bundle_path}", wait_until="load")
             page.wait_for_timeout(350)
@@ -742,8 +724,7 @@ def main():
 
             browser.close()
     finally:
-        if is_temp and os.path.exists(bundle_path):
-            os.remove(bundle_path)
+        cleanup_bundle(bundle_path, is_temp)
 
     print(f"\n=== AUDIT SUMMARY ({time.time() - t0:.1f}s) ===")
     if warnings:

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1025,83 +1025,7 @@
                   <div id="skirmish-ally-section" class="escorts-sub-block">
                     <span id="ally-ships-sub-label" class="field-label escorts-sub-label">ALLIED ESCORTS</span>
                     <div id="picker-ally-fleet" class="fleet-stepper-list compact-steppers" aria-label="Allied Escort Fleet">
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="fighter_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
-                          <span class="stepper-name">Fighters</span>
-                          <span class="stepper-cap">1pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove allied Fighter">−</button>
-                          <span class="stepper-val" data-count-for="ally:fighter_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="fighter_mk1" data-delta="1" aria-label="Add allied Fighter">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="bomber_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-bomber" aria-hidden="true"></span>
-                          <span class="stepper-name">Bombers</span>
-                          <span class="stepper-cap">2pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="bomber_mk1" data-delta="-1" aria-label="Remove allied Bomber">−</button>
-                          <span class="stepper-val" data-count-for="ally:bomber_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="bomber_mk1" data-delta="1" aria-label="Add allied Bomber">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="corvette_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
-                          <span class="stepper-name">Corvettes</span>
-                          <span class="stepper-cap">3pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove allied Corvette">−</button>
-                          <span class="stepper-val" data-count-for="ally:corvette_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="corvette_mk1" data-delta="1" aria-label="Add allied Corvette">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="frigate_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
-                          <span class="stepper-name">Frigates</span>
-                          <span class="stepper-cap">9pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove allied Frigate">−</button>
-                          <span class="stepper-val" data-count-for="ally:frigate_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="frigate_mk1" data-delta="1" aria-label="Add allied Frigate">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="destroyer_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-destroyer" aria-hidden="true"></span>
-                          <span class="stepper-name">Destroyers</span>
-                          <span class="stepper-cap">18pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="destroyer_mk1" data-delta="-1" aria-label="Remove allied Destroyer">−</button>
-                          <span class="stepper-val" data-count-for="ally:destroyer_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="destroyer_mk1" data-delta="1" aria-label="Add allied Destroyer">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="ally" data-hull="cruiser_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
-                          <span class="stepper-name">Cruisers</span>
-                          <span class="stepper-cap">27pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="ally" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove allied Cruiser">−</button>
-                          <span class="stepper-val" data-count-for="ally:cruiser_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="ally" data-hull="cruiser_mk1" data-delta="1" aria-label="Add allied Cruiser">+</button>
-                        </div>
-                      </div>
+                      <!-- Populated dynamically by HUD._renderFleetStepperRows() -->
                     </div>
                   </div>
 
@@ -1165,83 +1089,7 @@
                   <div id="skirmish-enemy-section" class="escorts-sub-block">
                     <span id="enemy-ships-sub-label" class="field-label escorts-sub-label">HOSTILE SHIPS</span>
                     <div id="picker-enemy-fleet" class="fleet-stepper-list compact-steppers" aria-label="Enemy Fleet Composition">
-                      <div class="fleet-stepper-row is-active" data-fleet="enemy" data-hull="fighter_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-fighter" aria-hidden="true"></span>
-                          <span class="stepper-name">Fighters</span>
-                          <span class="stepper-cap">1pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="fighter_mk1" data-delta="-1" aria-label="Remove enemy Fighter">−</button>
-                          <span class="stepper-val" data-count-for="enemy:fighter_mk1">1</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="fighter_mk1" data-delta="1" aria-label="Add enemy Fighter">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="bomber_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-bomber" aria-hidden="true"></span>
-                          <span class="stepper-name">Bombers</span>
-                          <span class="stepper-cap">2pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="bomber_mk1" data-delta="-1" aria-label="Remove enemy Bomber">−</button>
-                          <span class="stepper-val" data-count-for="enemy:bomber_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="bomber_mk1" data-delta="1" aria-label="Add enemy Bomber">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="corvette_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-corvette" aria-hidden="true"></span>
-                          <span class="stepper-name">Corvettes</span>
-                          <span class="stepper-cap">3pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="corvette_mk1" data-delta="-1" aria-label="Remove enemy Corvette">−</button>
-                          <span class="stepper-val" data-count-for="enemy:corvette_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="corvette_mk1" data-delta="1" aria-label="Add enemy Corvette">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="frigate_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-frigate" aria-hidden="true"></span>
-                          <span class="stepper-name">Frigates</span>
-                          <span class="stepper-cap">9pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="frigate_mk1" data-delta="-1" aria-label="Remove enemy Frigate">−</button>
-                          <span class="stepper-val" data-count-for="enemy:frigate_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="frigate_mk1" data-delta="1" aria-label="Add enemy Frigate">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="destroyer_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-destroyer" aria-hidden="true"></span>
-                          <span class="stepper-name">Destroyers</span>
-                          <span class="stepper-cap">18pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="destroyer_mk1" data-delta="-1" aria-label="Remove enemy Destroyer">−</button>
-                          <span class="stepper-val" data-count-for="enemy:destroyer_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="destroyer_mk1" data-delta="1" aria-label="Add enemy Destroyer">+</button>
-                        </div>
-                      </div>
-
-                      <div class="fleet-stepper-row" data-fleet="enemy" data-hull="cruiser_mk1">
-                        <div class="stepper-ship-info">
-                          <span class="stepper-dot dot-enemy-cruiser" aria-hidden="true"></span>
-                          <span class="stepper-name">Cruisers</span>
-                          <span class="stepper-cap">27pt</span>
-                        </div>
-                        <div class="stepper-control">
-                          <button type="button" class="stepper-btn stepper-dec" data-fleet="enemy" data-hull="cruiser_mk1" data-delta="-1" aria-label="Remove enemy Cruiser">−</button>
-                          <span class="stepper-val" data-count-for="enemy:cruiser_mk1">0</span>
-                          <button type="button" class="stepper-btn stepper-inc" data-fleet="enemy" data-hull="cruiser_mk1" data-delta="1" aria-label="Add enemy Cruiser">+</button>
-                        </div>
-                      </div>
+                      <!-- Populated dynamically by HUD._renderFleetStepperRows() -->
                     </div>
                   </div>
 
@@ -1578,12 +1426,13 @@
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
   <script src="js/data/version.js?v=46"></script>
   <script src="js/engine/math.js?v=5"></script>
+  <script src="js/engine/storage.js?v=1"></script>
   <script src="js/data/palette.js?v=1"></script>
-  <script src="js/engine/draw.js?v=1"></script>
-  <script src="js/engine/physics.js?v=5"></script>
+  <script src="js/engine/draw.js?v=2"></script>
+  <script src="js/engine/physics.js?v=6"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=8"></script>
-  <script src="js/engine/audio.js?v=16"></script>
+  <script src="js/engine/audio.js?v=17"></script>
   <script src="js/data/weapons.js?v=47"></script>
   <script src="js/data/factions.js?v=24"></script>
   <script src="js/data/campaign.js?v=10"></script>
@@ -1593,21 +1442,21 @@
   <script src="js/data/sprites.js?v=15"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/particles.js?v=22"></script>
-  <script src="js/game/projectile.js?v=15"></script>
+  <script src="js/game/projectile.js?v=16"></script>
   <script src="js/game/ship.js?v=60"></script>
   <script src="js/game/asteroid.js?v=9"></script>
   <script src="js/game/planet.js?v=7"></script>
-  <script src="js/game/ai.js?v=34"></script>
+  <script src="js/game/ai.js?v=35"></script>
   <script src="js/game/neural_pilot.js?v=9"></script>
-  <script src="js/game/campaign.js?v=16"></script>
-  <script src="js/game/telemetry.js?v=5"></script>
-  <script src="js/game/renderer.js?v=66"></script>
-  <script src="js/game/hud.js?v=70"></script>
-  <script src="js/game/game.js?v=61"></script>
+  <script src="js/game/campaign.js?v=17"></script>
+  <script src="js/game/telemetry.js?v=6"></script>
+  <script src="js/game/renderer.js?v=67"></script>
+  <script src="js/game/hud.js?v=71"></script>
+  <script src="js/game/game.js?v=62"></script>
   <script src="js/game/sim_harness.js?v=1"></script>
   <script src="js/data/playtest_scenarios.js?v=3"></script>
   <script src="js/data/playtest_ai_baseline.js?v=3"></script>
-  <script src="js/game/playtest.js?v=4"></script>
+  <script src="js/game/playtest.js?v=5"></script>
   <script src="js/main.js?v=8"></script>
 </body>
 </html>

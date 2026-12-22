@@ -3,6 +3,140 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
+  /** Declarative pure-data recipes for one-shot SFX played via AudioEngine._playRecipe. */
+  const SFX_RECIPES = {
+    railgunCharge: {
+      gain: 0.34,
+      defaultDuration: 0.36,
+      steps: [
+        {
+          kind: 'tone',
+          type: 'sawtooth',
+          f0: 90,
+          f1: 340,
+          useDuration: true,
+          gain: 0.58,
+          delay: 0,
+          flt: { type: 'lowpass', f0: 540, f1: 1100, Q: 2.4 },
+          atk: 0.04
+        }
+      ]
+    },
+    missileIntercept: {
+      useScale: false,
+      gain: 0.28,
+      outOpts: { hero: false },
+      steps: [
+        { kind: 'noise', f0: 1100, f1: 340, Q: 1.1, type: 'bandpass', dur: 0.11, gain: 0.72, delay: 0, atk: 0.003, useBrown: true },
+        { kind: 'tone', type: 'triangle', f0: 460, f1: 680, dur: 0.075, gain: 0.32, delay: 0.01, flt: null, atk: 0.004 }
+      ]
+    },
+    repulsorWave: {
+      combat: { amount: 0.14, major: false },
+      pitchJitter: [0.95, 1.05],
+      gain: 0.54,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 160, f1: 24, dur: 0.4, gain: 0.98, delay: 0, flt: null, atk: 0.004 },
+        { kind: 'noise', f0: 880, f1: 180, Q: 0.75, type: 'lowpass', dur: 0.34, gain: 0.8, delay: 0, atk: 0.008, useBrown: true }
+      ]
+    },
+    plasmaOrbBurst: {
+      combat: { amount: 0.13, major: false },
+      gain: 0.42,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 155, f1: 36, dur: 0.32, gain: 0.92, delay: 0, flt: null, atk: 0.004 },
+        { kind: 'noise', f0: 980, f1: 260, Q: 1.1, type: 'lowpass', dur: 0.26, gain: 0.72, delay: 0, atk: 0.004, useBrown: true }
+      ]
+    },
+    mineExplosion: {
+      gain: 0.5,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 130, f1: 26, dur: 0.44, gain: 0.96, delay: 0, flt: null, atk: 0.004 },
+        { kind: 'noise', f0: 960, f1: 160, Q: 0.65, type: 'lowpass', dur: 0.46, gain: 0.88, delay: 0, atk: 0.003, useBrown: true }
+      ]
+    },
+    flakAirburst: {
+      pitchJitter: [0.93, 1.07],
+      gain: 0.44,
+      steps: [
+        { kind: 'tone', type: 'triangle', f0: 125, f1: 42, dur: 0.14, gain: 0.86, delay: 0, flt: null, atk: 0.003 },
+        { kind: 'noise', f0: 1180, f1: 300, Q: 0.7, type: 'bandpass', dur: 0.2, gain: 0.9, delay: 0, atk: 0.003, useBrown: false }
+      ]
+    },
+    vortexBloom: {
+      gain: 0.46,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 145, f1: 34, dur: 0.52, gain: 0.92, delay: 0, flt: null, atk: 0.04 },
+        { kind: 'fm', type: 'triangle', f0: 115, f1: 64, modF: 9, depth: 34, lpF: 440, dur: 0.72, gain: 0.65, delay: 0.04 }
+      ]
+    },
+    tetherSnap: {
+      useScale: false,
+      gain: 0.28,
+      steps: [
+        { kind: 'tone', type: 'triangle', f0: 380, f1: 95, dur: 0.14, gain: 0.75, delay: 0, flt: { type: 'lowpass', f0: 780, Q: 1.4 }, atk: 0.004 }
+      ]
+    },
+    lanceCharge: {
+      gain: 0.36,
+      defaultDuration: 0.38,
+      steps: [
+        {
+          kind: 'tone',
+          type: 'sawtooth',
+          f0: 95,
+          f1: 280,
+          useDuration: true,
+          gain: 0.65,
+          delay: 0,
+          flt: { type: 'lowpass', f0: 420, f1: 1100, Q: 2.2 },
+          atk: 0.04
+        }
+      ]
+    },
+    particleLanceFire: {
+      combat: { amount: 0.14, major: false, kind: 'fire' },
+      gain: 0.54,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 155, f1: 26, dur: 0.36, gain: 0.98, delay: 0, flt: null, atk: 0.003 },
+        { kind: 'noise', f0: 1200, f1: 260, Q: 0.75, type: 'lowpass', dur: 0.3, gain: 0.86, delay: 0, atk: 0.002, useBrown: true }
+      ]
+    },
+    rotarySpinUp: {
+      gain: 0.28,
+      steps: [
+        {
+          kind: 'tone',
+          type: 'sawtooth',
+          f0: 85,
+          f1: 195,
+          dur: 0.38,
+          gain: 0.62,
+          delay: 0,
+          flt: { type: 'lowpass', f0: 460, f1: 780, Q: 2.0 },
+          atk: 0.06
+        }
+      ]
+    },
+    plasmaMortarBurst: {
+      combat: { amount: 0.18, major: false, kind: 'hit' },
+      gain: 0.48,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 140, f1: 30, dur: 0.44, gain: 0.96, delay: 0, flt: null, atk: 0.004 },
+        { kind: 'formant', type: 'triangle', p0: 220, p1: 82, formA: 320, formB: 580, Q: 2.4, dur: 0.34, gain: 0.65, delay: 0 },
+        { kind: 'noise', f0: 920, f1: 240, Q: 0.8, type: 'lowpass', dur: 0.32, gain: 0.68, delay: 0, atk: 0.004, useBrown: true }
+      ]
+    },
+    siegeTorpedoExplosion: {
+      combat: { amount: 0.32, major: true, kind: 'hit' },
+      gain: 0.58,
+      steps: [
+        { kind: 'tone', type: 'sine', f0: 105, f1: 22, dur: 0.68, gain: 1.0, delay: 0, flt: null, atk: 0.004 },
+        { kind: 'noise', f0: 980, f1: 110, Q: 0.6, type: 'lowpass', dur: 0.72, gain: 0.92, delay: 0, atk: 0.004, useBrown: true }
+      ]
+    }
+  };
+
   /**
    * Zero-dependency Procedural Web Audio Engine for Hullbreaker.
    * Synthesizes all weapon, shield, directional impact, thruster, and explosion SFX
@@ -235,13 +369,7 @@
       tetherOsc2.type = 'triangle';
       tetherOsc2.frequency.setValueAtTime(215, now);
 
-      const tetherLfo = this.ctx.createOscillator();
-      tetherLfo.type = 'sine';
-      tetherLfo.frequency.setValueAtTime(5.5, now);
-      const tetherLfoGain = this.ctx.createGain();
-      tetherLfoGain.gain.setValueAtTime(36, now);
-      tetherLfo.connect(tetherLfoGain);
-      tetherLfoGain.connect(tetherOsc2.frequency);
+      const { osc: tetherLfo } = this._voice('sine', 5.5, 36, tetherOsc2.frequency, now);
 
       const tetherFilter = this.ctx.createBiquadFilter();
       tetherFilter.type = 'lowpass';
@@ -416,16 +544,43 @@
       return { root: 293.66, minorThird: 349.23, majorThird: 369.99, fifth: 440.0, oct: 587.33 };
     }
 
-    /** Warm synth primitives shared across all 19 bespoke weapon profiles */
+    /** Create an oscillator + gain voice pair, optionally connecting osc -> gain -> dest. */
+    _voice(type, freq, gainVal, dest, atTime) {
+      const t = atTime !== undefined ? atTime : this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(gainVal, t);
+      if (dest) {
+        osc.connect(gain);
+        gain.connect(dest);
+      }
+      return { osc, gain };
+    }
+
+    /**
+     * Warm synth primitives shared across all 19 bespoke weapon profiles.
+     * Supports both positional args _tone(out, type, f0, f1, dur, gainVal, delay, flt, atk)
+     * and options object _tone({ out, type, f0, f1, dur, gain, delay, flt, atk }).
+     */
     _tone(out, type, f0, f1, dur, gainVal, delay, flt, atk) {
+      if (out && typeof out === 'object' && typeof out.connect !== 'function') {
+        const opts = out;
+        out = opts.out;
+        type = opts.type;
+        f0 = opts.f0;
+        f1 = opts.f1 !== undefined ? opts.f1 : f0;
+        dur = opts.dur;
+        gainVal = opts.gain !== undefined ? opts.gain : opts.gainVal;
+        delay = opts.delay;
+        flt = opts.flt;
+        atk = opts.atk;
+      }
       const t = this.ctx.currentTime + (delay || 0);
-      const o = this.ctx.createOscillator();
-      const g = this.ctx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(Math.max(20, f0), t);
+      const { osc: o, gain: g } = this._voice(type, Math.max(20, f0), 0.001, null, t);
       if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      const a = Math.min(atk !== undefined ? atk : 0.005, dur * 0.35);
-      g.gain.setValueAtTime(0.001, t);
+      const a = Math.min(atk !== undefined ? atk : 0.004, dur * 0.35);
       g.gain.linearRampToValueAtTime(gainVal, t + a);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       if (flt) {
@@ -446,13 +601,8 @@
 
     _formant(out, type, p0, p1, formA, formB, Q, dur, gainVal, delay) {
       const t = this.ctx.currentTime + (delay || 0);
-      const o = this.ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(Math.max(24, p0), t);
+      const { osc: o, gain: g } = this._voice(type, Math.max(24, p0), 0.001, null, t);
       if (p1 !== p0) o.frequency.exponentialRampToValueAtTime(Math.max(24, p1), t + dur);
-
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(gainVal, t + Math.min(0.01, dur * 0.25));
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
 
@@ -473,26 +623,16 @@
 
     _warmFM(out, carType, f0, f1, modF, depth, lpF, dur, gainVal, delay) {
       const t = this.ctx.currentTime + (delay || 0);
-      const car = this.ctx.createOscillator();
-      const mod = this.ctx.createOscillator();
-      const mg = this.ctx.createGain();
+      const { osc: car, gain: g } = this._voice(carType, Math.max(24, f0), 0.001, null, t);
+      const { osc: mod, gain: mg } = this._voice('sine', modF, depth, car.frequency, t);
       const lp = this.ctx.createBiquadFilter();
-      const g = this.ctx.createGain();
-      car.type = carType;
-      mod.type = 'sine';
-      car.frequency.setValueAtTime(Math.max(24, f0), t);
       if (f1 !== f0) car.frequency.exponentialRampToValueAtTime(Math.max(24, f1), t + dur);
-      mod.frequency.setValueAtTime(modF, t);
-      mg.gain.setValueAtTime(depth, t);
       mg.gain.exponentialRampToValueAtTime(1, t + dur);
       lp.type = 'lowpass';
       lp.frequency.setValueAtTime(lpF, t);
       lp.Q.setValueAtTime(1.1, t);
-      g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(gainVal, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      mod.connect(mg);
-      mg.connect(car.frequency);
       car.connect(lp);
       lp.connect(g);
       g.connect(out);
@@ -542,6 +682,91 @@
 
     _canPlay() {
       return this.unlocked && this.ctx && !this.muted && this.ctx.state === 'running';
+    }
+
+    /** Play a declarative SFX entry from SFX_RECIPES with centralized _canPlay() guard. */
+    _playRecipe(name, opts) {
+      if (!this._canPlay()) return;
+      const recipe = SFX_RECIPES[name];
+      if (!recipe) return;
+      const o = opts || {};
+      const spatial = this._computeSpatial(o.worldX, o.worldY, o.camera);
+      if (recipe.combat) {
+        const amt = recipe.combat.amount * (0.35 + 0.65 * spatial.gain);
+        if (recipe.combat.kind !== undefined) {
+          this.notifyMusicCombat(amt, Boolean(recipe.combat.major), recipe.combat.kind);
+        } else {
+          this.notifyMusicCombat(amt, Boolean(recipe.combat.major));
+        }
+      }
+      let pitch = recipe.useScale === false ? 1 : this._scalePitch(o.scale);
+      if (recipe.pitchJitter) {
+        pitch *= HB.Math.randRange(recipe.pitchJitter[0], recipe.pitchJitter[1]);
+      }
+      const durOverride = o.duration || recipe.defaultDuration;
+      const out = this._createOutNode(spatial.pan, recipe.gain * spatial.gain, recipe.outOpts);
+      for (let i = 0; i < recipe.steps.length; i++) {
+        const step = recipe.steps[i];
+        const p = step.unscaled ? 1 : pitch;
+        const d = step.useDuration ? durOverride : step.dur;
+        if (step.kind === 'tone') {
+          let flt = null;
+          if (step.flt) {
+            flt = { type: step.flt.type, f0: step.flt.f0 * p, Q: step.flt.Q };
+            if (step.flt.f1 !== undefined) flt.f1 = step.flt.f1 * p;
+          }
+          this._tone({
+            out,
+            type: step.type,
+            f0: step.f0 * p,
+            f1: step.f1 * p,
+            dur: d,
+            gain: step.gain,
+            delay: step.delay || 0,
+            flt,
+            atk: step.atk
+          });
+        } else if (step.kind === 'noise') {
+          this._noise(
+            out,
+            step.f0 * p,
+            step.f1 * p,
+            step.Q,
+            step.type,
+            d,
+            step.gain,
+            step.delay || 0,
+            step.atk,
+            step.useBrown
+          );
+        } else if (step.kind === 'formant') {
+          this._formant(
+            out,
+            step.type,
+            step.p0 * p,
+            step.p1 * p,
+            step.formA * p,
+            step.formB * p,
+            step.Q,
+            d,
+            step.gain,
+            step.delay || 0
+          );
+        } else if (step.kind === 'fm') {
+          this._warmFM(
+            out,
+            step.type,
+            step.f0 * p,
+            step.f1 * p,
+            step.modF,
+            step.depth,
+            step.lpF,
+            d,
+            step.gain,
+            step.delay || 0
+          );
+        }
+      }
     }
 
     /** Smoothly update continuous player thruster, boost, shield hum, Focus Laser (Thermal Hum) & Siphon Tether (Warm Drain) */
@@ -651,22 +876,7 @@
 
     /** MK-II Railgun (Opt 1 — Mass Driver) low magnetic coil hum charge */
     playRailgunCharge(scale, worldX, worldY, camera, duration) {
-      if (!this._canPlay()) return;
-      const dur = duration || 0.36;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.34 * spatial.gain);
-      this._tone(
-        out,
-        'sawtooth',
-        90 * pitch,
-        340 * pitch,
-        dur,
-        0.58,
-        0,
-        { type: 'lowpass', f0: 540 * pitch, f1: 1100 * pitch, Q: 2.4 },
-        0.04
-      );
+      this._playRecipe('railgunCharge', { scale, worldX, worldY, camera, duration });
     }
 
     /** MK-I Salvo Rockets (Opt 2 — Solid-Fuel Kick) Stage-2 roaring booster exhaust */
@@ -690,11 +900,7 @@
 
     /** Crisp low-fatigue mid-air shootdown crack when a Swarm Missile is intercepted */
     playMissileIntercept(worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const out = this._createOutNode(spatial.pan, 0.28 * spatial.gain, { hero: false });
-      this._noise(out, 1100, 340, 1.1, 'bandpass', 0.11, 0.72, 0, 0.003, true);
-      this._tone(out, 'triangle', 460, 680, 0.075, 0.32, 0.01, null, 0.004);
+      this._playRecipe('missileIntercept', { worldX, worldY, camera });
     }
 
     /** Modular weapon firing audio mapped to all 19 bespoke profiles, carved cleanly against the orchestral score */
@@ -923,24 +1129,12 @@
 
     /** MK-II Repulsor Wave — Opt 1 (Gravity Slam) */
     playRepulsorWave(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      this.notifyMusicCombat(0.14 * (0.35 + 0.65 * spatial.gain), false);
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
-      const out = this._createOutNode(spatial.pan, 0.54 * spatial.gain);
-      this._tone(out, 'sine', 160 * pitch, 24 * pitch, 0.4, 0.98, 0, null, 0.004);
-      this._noise(out, 880 * pitch, 180 * pitch, 0.75, 'lowpass', 0.34, 0.8, 0, 0.008, true);
+      this._playRecipe('repulsorWave', { scale, worldX, worldY, camera });
     }
 
     /** Deep warm plasma splash burst for MK-I Plasma Orb detonation */
     playPlasmaOrbBurst(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      this.notifyMusicCombat(0.13 * (0.35 + 0.65 * spatial.gain), false);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.42 * spatial.gain);
-      this._tone(out, 'sine', 155 * pitch, 36 * pitch, 0.32, 0.92, 0, null, 0.004);
-      this._noise(out, 980 * pitch, 260 * pitch, 1.1, 'lowpass', 0.26, 0.72, 0, 0.004, true);
+      this._playRecipe('plasmaOrbBurst', { scale, worldX, worldY, camera });
     }
 
     /** MK-I Drift Mines (Opt 3 — Hatch Slam) key-matched dual relay arm confirm (zero shrill beep!) */
@@ -955,113 +1149,47 @@
 
     /** Deep warm explosive blast when an armed Drift Mine detonates */
     playMineExplosion(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.5 * spatial.gain);
-      this._tone(out, 'sine', 130 * pitch, 26 * pitch, 0.44, 0.96, 0, null, 0.004);
-      this._noise(out, 960 * pitch, 160 * pitch, 0.65, 'lowpass', 0.46, 0.88, 0, 0.003, true);
+      this._playRecipe('mineExplosion', { scale, worldX, worldY, camera });
     }
 
     /** MK-II Flak Cannon (Opt 1 — POM-POM Burst) timed gravelly airburst POP */
     playFlakAirburst(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.93, 1.07);
-      const out = this._createOutNode(spatial.pan, 0.44 * spatial.gain);
-      this._tone(out, 'triangle', 125 * pitch, 42 * pitch, 0.14, 0.86, 0, null, 0.003);
-      this._noise(out, 1180 * pitch, 300 * pitch, 0.7, 'bandpass', 0.2, 0.9, 0, 0.003, false);
+      this._playRecipe('flakAirburst', { scale, worldX, worldY, camera });
     }
 
     /** MK-II Gravity Vortex (Opt 1 — Vacuum Warp) deep throbbing singularity bloom */
     playVortexBloom(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.46 * spatial.gain);
-      this._tone(out, 'sine', 145 * pitch, 34 * pitch, 0.52, 0.92, 0, null, 0.04);
-      this._warmFM(out, 'triangle', 115 * pitch, 64 * pitch, 9, 34, 440, 0.72, 0.65, 0.04);
+      this._playRecipe('vortexBloom', { scale, worldX, worldY, camera });
     }
 
     /** Low warm magnetic snap when Siphon Tether leash breaks */
     playTetherSnap(worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const out = this._createOutNode(spatial.pan, 0.28 * spatial.gain);
-      this._tone(out, 'triangle', 380, 95, 0.14, 0.75, 0, { type: 'lowpass', f0: 780, Q: 1.4 }, 0.004);
+      this._playRecipe('tetherSnap', { worldX, worldY, camera });
     }
 
     /** MK-II Particle Lance (Opt 1 — Reactor Charge) low rumbling turbine charge */
     playLanceCharge(scale, worldX, worldY, camera, duration) {
-      if (!this._canPlay()) return;
-      const dur = duration || 0.38;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.36 * spatial.gain);
-      this._tone(
-        out,
-        'sawtooth',
-        95 * pitch,
-        280 * pitch,
-        dur,
-        0.65,
-        0,
-        { type: 'lowpass', f0: 420 * pitch, f1: 1100 * pitch, Q: 2.2 },
-        0.04
-      );
+      this._playRecipe('lanceCharge', { scale, worldX, worldY, camera, duration });
     }
 
     /** MK-II Particle Lance (Opt 1 — Reactor Charge) seismic bass tear + warm plasma blast */
     playParticleLanceFire(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      this.notifyMusicCombat(0.14 * (0.35 + 0.65 * spatial.gain), false, 'fire');
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.54 * spatial.gain);
-      this._tone(out, 'sine', 155 * pitch, 26 * pitch, 0.36, 0.98, 0, null, 0.003);
-      this._noise(out, 1200 * pitch, 260 * pitch, 0.75, 'lowpass', 0.3, 0.86, 0, 0.002, true);
+      this._playRecipe('particleLanceFire', { scale, worldX, worldY, camera });
     }
 
     /** MK-II Heavy Rotary (Opt 1 — Low BRRRT) deep mechanical motor spin-up */
     playRotarySpinUp(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.28 * spatial.gain);
-      this._tone(
-        out,
-        'sawtooth',
-        85 * pitch,
-        195 * pitch,
-        0.38,
-        0.62,
-        0,
-        { type: 'lowpass', f0: 460 * pitch, f1: 780 * pitch, Q: 2.0 },
-        0.06
-      );
+      this._playRecipe('rotarySpinUp', { scale, worldX, worldY, camera });
     }
 
     /** MK-II Plasma Mortar (Opt 1 — Hollow THOOMP) wide resonant teal shock detonation */
     playPlasmaMortarBurst(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      this.notifyMusicCombat(0.18 * (0.35 + 0.65 * spatial.gain), false, 'hit');
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.48 * spatial.gain);
-      this._tone(out, 'sine', 140 * pitch, 30 * pitch, 0.44, 0.96, 0, null, 0.004);
-      this._formant(out, 'triangle', 220 * pitch, 82 * pitch, 320 * pitch, 580 * pitch, 2.4, 0.34, 0.65, 0);
-      this._noise(out, 920 * pitch, 240 * pitch, 0.8, 'lowpass', 0.32, 0.68, 0, 0.004, true);
+      this._playRecipe('plasmaMortarBurst', { scale, worldX, worldY, camera });
     }
 
     /** Massive seismic detonation for MK-II Siege Torpedo (112m blast) */
     playSiegeTorpedoExplosion(scale, worldX, worldY, camera) {
-      if (!this._canPlay()) return;
-      const spatial = this._computeSpatial(worldX, worldY, camera);
-      this.notifyMusicCombat(0.32 * (0.35 + 0.65 * spatial.gain), true, 'hit');
-      const pitch = this._scalePitch(scale);
-      const out = this._createOutNode(spatial.pan, 0.58 * spatial.gain);
-      this._tone(out, 'sine', 105 * pitch, 22 * pitch, 0.68, 1.0, 0, null, 0.004);
-      this._noise(out, 980 * pitch, 110 * pitch, 0.6, 'lowpass', 0.72, 0.92, 0, 0.004, true);
+      this._playRecipe('siegeTorpedoExplosion', { scale, worldX, worldY, camera });
     }
 
     /** MK-II Multi-Arc (Opt 1 — Thunderhead Arc) dry bass thunder + cascading warm mid-range chain cracks */
