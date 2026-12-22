@@ -12,9 +12,9 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_12_breakup_and_core15',
-    title: 'Hull Breakup, 85%/66% Shearing & Core-15 Focus',
-    subtitle: '7 quick scenarios testing modular breakup, shattered prows, Core-15 weapons, orbital convoy, and campaign flow.',
+    playlistId: 'focus_v0_19_12_fighter_to_frigate',
+    title: 'Fighter → Frigate Balance & Core-15 Weapon Loadouts',
+    subtitle: '7 targeted skirmishes testing Bomber PD & Pincer evasion, Ion support, Corvette screens, MMB role split (Plasma Battery vs Heavy Autocannon), Plasma Cannon vs Railgun, and 9pt Frigate vs 3× Corvettes.',
     updatedFor: 'v0.19.12',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
@@ -35,240 +35,254 @@
     ],
     scenarios: [
       {
-        id: 'pt_fighter_duel',
-        title: 'Fighter Dogfight & Direct Breakup',
-        tag: 'STRIKE · 1v1',
-        focusNote: 'Test drift weight, Small LMB/RMB weapons, fighter SFX, and 4-piece direct breakup on death.',
+        id: 'pt_bombers_vs_ciws_frigate',
+        title: '3× Bombers (Thermite) vs. CIWS Frigate',
+        tag: '6pt vs 9pt · PD CHECK',
+        focusNote: 'Fly Thermite Striker (Autocannon + Thermite Assault Rockets) with 2 Bomber wingmen against an Ironclad Escort Frigate (Railguns + Ion + Heavy Autocannon CIWS). Watch for visible Frigate CIWS PD swatting rockets.',
         launch: {
           kind: 'skirmish',
-          arena: 'asteroids',
+          arena: 'open',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
-          playerHull: 'fighter_mk1',
-          allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-          enemyFleet: { fighter_mk1: 1, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          playerHull: 'bomber_mk1',
+          playerPreset: 'torpedo_striker',
+          allyFleet: { fighter_mk1: 0, bomber_mk1: 2, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFrigatePreset: 'lance_escort',
           enemySkill: 'veteran'
         },
-        autoTimeoutSec: 32,
+        autoTimeoutSec: 42,
         milestones: [
-          { id: 'fired', label: 'Fire weapons (LMB / RMB)', requiredInAuto: true },
-          { id: 'hit', label: 'Land hull damage on hostile', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy Fighter (4-pc breakup)', requiredInAuto: false }
+          { id: 'fired', label: 'Launch Thermite Assault Rockets (RMB)', requiredInAuto: true },
+          { id: 'hit', label: 'Land Thermite hits through Frigate PD', requiredInAuto: true },
+          { id: 'shield_break', label: 'Collapse a Frigate shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'drift_feel',
-            prompt: 'How did Fighter drift & turning weight feel?',
-            options: ['Snappy & weighty', 'Too floaty', 'Too stiff']
+            id: 'frigate_pd_vis',
+            prompt: 'Could you clearly see & feel the Frigate CIWS PD shooting down your rockets?',
+            options: ['Clear & threatening', 'Too weak / barely noticed', 'Too oppressive']
           },
           {
-            id: 'breakup_sfx',
-            prompt: 'Did Fighter breakup & gun SFX feel punchy?',
-            options: ['Punchy & clear', 'Underwhelming', 'Too noisy / cluttered']
+            id: 'thermite_vs_frigate',
+            prompt: 'How did 3× Thermite Bombers (6pt) vs. 1× CIWS Frigate (9pt) feel?',
+            options: ['Fair uphill fight', 'Bombers still shred too easily', 'Bombers felt too weak']
           }
         ]
       },
       {
-        id: 'pt_bomber_vs_corvette',
-        title: 'Bomber Wing vs. Corvette PD',
-        tag: '2 BOMBERS vs CORVETTE',
-        focusNote: 'Lead a 2-Bomber strike flight using Thermite Assault Rockets & Ion Beam against Corvette MMB PD and watch Bomber wing shear.',
+        id: 'pt_bombers_ion_vs_pincer_frigate',
+        title: '4× Bombers (Ion Lead + Thermite Wing) vs. Pincer Frigate',
+        tag: '8pt vs 9pt · PINCER & ION',
+        focusNote: 'Fly Ion Raider (Autocannon + Ion Beam) leading 3 Thermite wingmen vs. Aegis Line Frigate (Railguns + Pincer Cruise + Plasma Battery). Test dodging Pincer Cruise in a Bomber and whether Ion Beam feels useful on a Bomber.',
         launch: {
           kind: 'skirmish',
           arena: 'asteroids',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
           playerHull: 'bomber_mk1',
-          allyFleet: { fighter_mk1: 0, bomber_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          playerPreset: 'siphon_raider',
+          allyFleet: { fighter_mk1: 0, bomber_mk1: 3, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFrigatePreset: 'broadside_brawler',
           enemySkill: 'veteran'
         },
-        autoTimeoutSec: 36,
+        autoTimeoutSec: 44,
         milestones: [
-          { id: 'fired', label: 'Launch strike ordnance / Ion Beam', requiredInAuto: true },
-          { id: 'shield_break', label: 'Collapse a Corvette shield quadrant', requiredInAuto: true },
-          { id: 'armor_strip', label: 'Strip Corvette armor (plate burst)', requiredInAuto: false }
+          { id: 'fired', label: 'Engage with Ion Beam & Nose Gun', requiredInAuto: true },
+          { id: 'shield_break', label: 'Break a Frigate shield quadrant', requiredInAuto: true },
+          { id: 'kill', label: 'Sink the unescorted Frigate', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'bomber_weapons',
-            prompt: 'How did Thermite Assault Rockets & Ion Beam feel?',
-            options: ['Impactful & fun', 'Too weak', 'Too strong']
+            id: 'pincer_dodge',
+            prompt: 'Could you jink & break lock on enemy Pincer Cruise Missiles in a Bomber?',
+            options: ['Dodgeable with effort', 'Still hits too reliably', 'Too easy to ignore']
           },
           {
-            id: 'corvette_pd',
-            prompt: 'Did Corvette PD tracking feel fair to fly against?',
-            options: ['Fair challenge', 'Too oppressive', 'Too passive']
+            id: 'bomber_ion_feel',
+            prompt: 'Did Ion Beam feel like a worthwhile Bomber choice alongside Thermite wingmen?',
+            options: ['Cool support role', 'Underwhelming vs Thermite', 'Felt awesome']
           }
         ]
       },
       {
-        id: 'pt_frigate_3stage',
-        title: 'Frigate 3-Stage Hull Damage & Shattered Prow',
-        tag: 'WARSHIP · 8 PCS',
-        focusNote: 'Hammer one flank or bow to test Armor-0 outer slab → 85% offline → 66% gun shear / non-headless shattered prow → 8-piece cascade.',
+        id: 'pt_corvette_screen_vs_fighters',
+        title: 'Corvette CIWS Screen vs. 3× Fighters',
+        tag: '3pt vs 3pt · ANTI-CRAFT',
+        focusNote: 'Fly Escort Picket Corvette (Railgun + Pincer Cruise + Heavy Autocannon MMB) against 3 mixed Fighters. Hold MMB/Space to sweep Fighters with Heavy Autocannon and test whether Corvette feels like a true anti-fighter screen.',
+        launch: {
+          kind: 'skirmish',
+          arena: 'asteroids',
+          playerFaction: 'treaty',
+          enemyFaction: 'concord',
+          playerHull: 'corvette_mk1',
+          playerPreset: 'escort_flak',
+          allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFleet: { fighter_mk1: 3, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyPreset: 'random',
+          enemySkill: 'veteran'
+        },
+        autoTimeoutSec: 40,
+        milestones: [
+          { id: 'fired', label: 'Sweep Fighters with MMB Heavy Autocannon', requiredInAuto: true },
+          { id: 'hit', label: 'Score hits on hostile Fighters', requiredInAuto: true },
+          { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
+        ],
+        questions: [
+          {
+            id: 'corvette_screen',
+            prompt: 'Did Corvette + Heavy Autocannon feel like a true anti-fighter screen?',
+            options: ['Strong & satisfying', 'Fighters still punish too hard', 'Too easy / melts Fighters']
+          },
+          {
+            id: 'corvette_mmb_feel',
+            prompt: 'How did Heavy Autocannon tracking & capacitor pacing feel vs. Fighters?',
+            options: ['Crisp & punchy', 'Cap drains too fast', 'Hard to track Fighters']
+          }
+        ]
+      },
+      {
+        id: 'pt_corvette_duel_plasma_vs_rail',
+        title: 'Corvette 1v1: Plasma/Ion/Plasma vs. Rail/Pincer/CIWS',
+        tag: 'CORVETTE · 1v1 LOADOUTS',
+        focusNote: 'Fly Ion Duelist (Plasma Cannon + Ion Beam + Plasma Battery MMB) vs. Escort Picket (Railgun + Pincer Cruise + Heavy Autocannon MMB). Check Plasma Cannon vs Railgun, Ion Beam vs Pincer Cruise, and Plasma Battery vs Heavy Autocannon on Corvettes.',
+        launch: {
+          kind: 'skirmish',
+          arena: 'open',
+          playerFaction: 'treaty',
+          enemyFaction: 'concord',
+          playerHull: 'corvette_mk1',
+          playerPreset: 'siphon_duelist',
+          allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyCorvettePreset: 'escort_flak',
+          enemySkill: 'veteran'
+        },
+        autoTimeoutSec: 38,
+        milestones: [
+          { id: 'fired', label: 'Fire Plasma Cannon, Ion Beam & Plasma Battery', requiredInAuto: true },
+          { id: 'shield_break', label: 'Strip enemy Corvette shields', requiredInAuto: true },
+          { id: 'kill', label: 'Destroy the rival Corvette', requiredInAuto: false }
+        ],
+        questions: [
+          {
+            id: 'corv_lmb_feel',
+            prompt: 'How did Plasma Cannon feel vs. enemy Railgun on nimble Corvettes?',
+            options: ['Competitive & punchy', 'Harder to land than Railgun', 'Too strong']
+          },
+          {
+            id: 'corv_rmb_mmb',
+            prompt: 'Did enemy Pincer Cruise + Heavy Autocannon overpower your Ion + Plasma Battery?',
+            options: ['Felt balanced', 'Enemy Heavy Auto shredded hull', 'Enemy Pincer overwhelmed Ion']
+          }
+        ]
+      },
+      {
+        id: 'pt_frigate_mmb_plasma_vs_ciws',
+        title: 'Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon',
+        tag: 'FRIGATE · MMB DUEL',
+        focusNote: 'Fly Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB) vs. Ironclad Escort (Railguns + Ion Beam + Heavy Autocannon MMB). Test whether Plasma Battery wins warship MMB duels or if Heavy Autocannon shreds exposed Frigate hulls too fast.',
         launch: {
           kind: 'skirmish',
           arena: 'open',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
           playerHull: 'frigate_mk1',
+          playerPreset: 'broadside_brawler',
           allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
           enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFrigatePreset: 'lance_escort',
           enemySkill: 'veteran'
         },
-        autoTimeoutSec: 45,
+        autoTimeoutSec: 46,
         milestones: [
-          { id: 'shield_break', label: 'Drop a Frigate shield quadrant', requiredInAuto: true },
-          { id: 'armor_strip', label: 'Armor 0 → outer flank slab / plate burst', requiredInAuto: true },
-          { id: 'mount_offline', label: 'Knock a turret offline (~85% hull)', requiredInAuto: false },
-          { id: 'part_event', label: 'Shear flank or shatter prow (~66% hull)', requiredInAuto: false }
+          { id: 'shield_break', label: 'Break a Frigate shield quadrant', requiredInAuto: true },
+          { id: 'armor_strip', label: 'Strip enemy Frigate armor plate', requiredInAuto: true },
+          { id: 'mount_offline', label: 'Disable an enemy turret', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'three_stage_pacing',
-            prompt: 'Did Armor-0 slab → 85% offline → 66% shear feel distinct?',
-            options: ['Clear & satisfying', 'Happens too fast', 'Takes too long', 'Hard to tell apart']
+            id: 'mmb_warship_split',
+            prompt: 'How did Plasma Battery (MMB) feel against enemy Heavy Autocannon (MMB)?',
+            options: ['Plasma Battery felt stronger', 'Heavy Auto shredded hull too fast', 'About even']
           },
           {
-            id: 'shattered_prow',
-            prompt: 'Did front damage / shattered prow avoid looking headless?',
-            options: ['Looks great', 'Still looks weird', 'Did not trigger']
-          },
-          {
-            id: 'gun_loss_fairness',
-            prompt: 'Did losing a gun feel fair rather than all-or-nothing?',
-            options: ['Fair & tactical', 'Too punishing', 'Barely noticed']
+            id: 'frigate_rhythm',
+            prompt: 'How did Frigate broadside Railguns + RMB + MMB + [Q] shields feel to juggle?',
+            options: ['Weighty & intuitive', 'A bit busy / clunky', 'Too slow']
           }
         ]
       },
       {
-        id: 'pt_destroyer_hunt',
-        title: 'Destroyer Twin-Prow Hunt (10 Pieces)',
-        tag: 'HUNTER · 10 PCS',
-        focusNote: 'Test twin-prow Plasma Cannon / Railgun brawl, asymmetric 1st-fang shear vs 2nd-fang shatter, and 10-piece breakup.',
-        launch: {
-          kind: 'skirmish',
-          arena: 'asteroids',
-          playerFaction: 'concord',
-          enemyFaction: 'treaty',
-          playerHull: 'destroyer_mk1',
-          allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 2, destroyer_mk1: 0, cruiser_mk1: 0 },
-          enemySkill: 'veteran'
-        },
-        autoTimeoutSec: 45,
-        milestones: [
-          { id: 'shield_break', label: 'Break hostile shields', requiredInAuto: true },
-          { id: 'armor_strip', label: 'Strip armor & peel outer slabs', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy a Frigate', requiredInAuto: false }
-        ],
-        questions: [
-          {
-            id: 'lmb_parity',
-            prompt: 'How did Medium LMB (Plasma Cannon / Railgun) feel on Destroyer?',
-            options: ['Punchy & balanced', 'Plasma feels weak', 'Railgun feels weak', 'Too sluggish']
-          },
-          {
-            id: 'destroyer_visuals',
-            prompt: 'How did Destroyer twin-prow wear & 10-piece breakup look?',
-            options: ['Awesome', 'Okay', 'Needs polish']
-          }
-        ]
-      },
-      {
-        id: 'pt_cruiser_brawl',
-        title: 'Cruiser 12-Piece Capital Brawl',
-        tag: 'CAPITAL · 12 PCS',
-        focusNote: 'Test capital broadside peeling (85/70/55% offline → 66/51/36% shear), Large weapons, performance, and 12-piece cascade.',
+        id: 'pt_frigate_lmb_plasma_vs_rail',
+        title: 'Frigate 1v1 LMB: Twin Plasma Cannons vs. Railguns',
+        tag: 'FRIGATE · LMB PARITY',
+        focusNote: 'Fly Plasma Vanguard (Plasma Cannons + Pincer Cruise + Heavy Autocannon MMB) vs. Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB). Check if the new twin-bolt Plasma Cannon feels chunky & distinct from Plasma Battery, and whether it melts shields too fast.',
         launch: {
           kind: 'skirmish',
           arena: 'open',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
-          playerHull: 'cruiser_mk1',
+          playerHull: 'frigate_mk1',
+          playerPreset: 'tempo_cruiser',
           allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 1 },
+          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFrigatePreset: 'broadside_brawler',
           enemySkill: 'veteran'
         },
-        autoTimeoutSec: 48,
+        autoTimeoutSec: 46,
         milestones: [
-          { id: 'shield_break', label: 'Collapse a Cruiser shield arc', requiredInAuto: true },
-          { id: 'armor_strip', label: 'Breach Cruiser plate (armor shatter)', requiredInAuto: false },
-          { id: 'mount_offline', label: 'Knock a Cruiser broadside offline', requiredInAuto: false }
+          { id: 'shield_break', label: 'Melt a Frigate shield quadrant with Plasma Cannons', requiredInAuto: true },
+          { id: 'armor_strip', label: 'Breach Frigate armor (outer slab)', requiredInAuto: true },
+          { id: 'part_event', label: 'Trigger flank shear or shattered prow', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'cruiser_peel',
-            prompt: 'Did Cruiser broadside attrition feel like a true dreadnought?',
-            options: ['Epic & gradual', 'Too slow', 'Too chaotic']
+            id: 'plasma_cannon_feel',
+            prompt: 'Did twin-bolt Plasma Cannon (44×2) feel punchy & heavier than Plasma Battery?',
+            options: ['Yes — feels great!', 'Still feels soft on armor', 'Melts shields too fast']
           },
           {
-            id: 'cruiser_perf',
-            prompt: 'Did frame rate & screen readability hold up in heavy salvos?',
-            options: ['Smooth & readable', 'A bit cluttered', 'Noticeable lag']
+            id: 'own_heavy_auto',
+            prompt: 'When you fired Heavy Autocannon (MMB) at bare Frigate hull, how did it feel?',
+            options: ['Good finisher', 'Way too strong vs warships', 'Too weak']
           }
         ]
       },
       {
-        id: 'pt_orbital_convoy',
-        title: 'Planetary Orbit Convoy Escort',
-        tag: 'ORBIT · CONVOY',
-        focusNote: 'Escort Freighters around Aurelia-IV; check curved gravity trajectories, Freighter cargo-pod shear, and convoy HUD clarity.',
+        id: 'pt_frigate_vs_corvette_pack',
+        title: 'Frigate Broadside vs. 3× Corvettes (9pt Parity)',
+        tag: '9pt vs 9pt · WOLFPACK',
+        focusNote: 'Fly Ion Guardian Frigate (Plasma Cannons + Ion Beam + Plasma Battery MMB) against 3 mixed Corvettes. Both sides are 9pts — AI Frigates currently lose 0-100%; test if human broadside angling, Ion Beam, and [Q] shields can hold them off.',
         launch: {
-          kind: 'convoy',
-          convoySide: 'escort',
-          convoyArena: 'planet',
-          convoyDuration: '3m',
-          convoyHull: 'frigate_mk1',
+          kind: 'skirmish',
+          arena: 'asteroids',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
+          playerHull: 'frigate_mk1',
+          playerPreset: 'beam_guardian',
+          allyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 3, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          enemyCorvettePreset: 'random',
           enemySkill: 'veteran'
         },
-        autoTimeoutSec: 36,
+        autoTimeoutSec: 44,
         milestones: [
-          { id: 'fired', label: 'Engage raiders in orbital gravity', requiredInAuto: true },
-          { id: 'hit', label: 'Land hits around planetary curve', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy a raider escort', requiredInAuto: false }
+          { id: 'shield_break', label: 'Break a Corvette shield quadrant', requiredInAuto: true },
+          { id: 'kill', label: 'Destroy at least one flanking Corvette', requiredInAuto: false },
+          { id: 'mount_offline', label: 'Fry/disable a Corvette mount with Ion Beam', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'orbit_flow',
-            prompt: 'How did planetary gravity & convoy wave pacing feel?',
-            options: ['Great flow', 'Too hectic', 'Too slow']
+            id: 'frig_vs_3corv',
+            prompt: 'How did 1× Frigate (9pt) vs. 3× Corvettes (9pt) feel in human hands?',
+            options: ['Close & winnable', 'Corvettes melt Frigate way too fast', 'Frigate crushed them']
           },
           {
-            id: 'convoy_hud',
-            prompt: 'Were Freighter health & convoy status easy to read?',
-            options: ['Very clear', 'Somewhat unclear', 'Confusing']
-          }
-        ]
-      },
-      {
-        id: 'pt_campaign_slice',
-        title: 'Campaign Sortie — Storm Skimmer Defense',
-        tag: 'CAMPAIGN · ACT 1',
-        focusNote: 'Run live Campaign mission m1_skimmer_defense to verify briefing/objective flow, stealth/combat feel, and win/loss wrap-up.',
-        launch: {
-          kind: 'campaign',
-          missionId: 'm1_skimmer_defense'
-        },
-        autoTimeoutSec: 38,
-        milestones: [
-          { id: 'fired', label: 'Engage mission hostiles', requiredInAuto: true },
-          { id: 'hit', label: 'Deal combat damage in sortie', requiredInAuto: true },
-          { id: 'kill', label: 'Score a mission kill / progress objective', requiredInAuto: false }
-        ],
-        questions: [
-          {
-            id: 'campaign_pacing',
-            prompt: 'Did this Campaign sortie feel fun & well-paced with current rules?',
-            options: ['Great pacing', 'Too easy', 'Too hard', 'Objective unclear']
-          },
-          {
-            id: 'campaign_polish',
-            prompt: 'Any UI, dialogue, or transition snags during the mission?',
-            options: ['Clean & smooth', 'Minor roughness', 'Bug / blocker']
+            id: 'ion_beam_feel',
+            prompt: 'How did Ion Beam (0.20× shield chip + subsystem fry) feel in this fight?',
+            options: ['Rewarding & clear', 'Hard to keep on target', 'Impact felt too subtle']
           }
         ]
       }

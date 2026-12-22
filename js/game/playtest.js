@@ -221,12 +221,37 @@
     _savePrePlaytestState() {
       if (this._savedPrePlaytestState) return;
       const g = this.game;
+      const cloneMounts = (m) => {
+        const out = {};
+        if (!m || typeof m !== 'object') return out;
+        Object.keys(m).forEach((k) => {
+          out[k] = Object.assign({}, m[k]);
+        });
+        return out;
+      };
       this._savedPrePlaytestState = {
         gameMode: g.gameMode,
         arenaMode: g.arenaMode,
         playerFaction: g.playerFaction,
         enemyFaction: g.enemyFaction,
         playerShipClass: g.playerShipClass,
+        selectedPrimary: g.selectedPrimary,
+        selectedSecondary: g.selectedSecondary,
+        bomberPreset: g.bomberPreset,
+        bomberMounts: cloneMounts(g.bomberMounts),
+        corvettePreset: g.corvettePreset,
+        corvetteMounts: cloneMounts(g.corvetteMounts),
+        frigatePreset: g.frigatePreset,
+        frigateMounts: cloneMounts(g.frigateMounts),
+        destroyerPreset: g.destroyerPreset,
+        destroyerMounts: cloneMounts(g.destroyerMounts),
+        cruiserPreset: g.cruiserPreset,
+        cruiserMounts: cloneMounts(g.cruiserMounts),
+        enemyPreset: g.enemyPreset,
+        enemyCorvettePreset: g.enemyCorvettePreset,
+        enemyFrigatePreset: g.enemyFrigatePreset,
+        enemyDestroyerPreset: g.enemyDestroyerPreset,
+        enemyCruiserPreset: g.enemyCruiserPreset,
         convoySide: g.convoySide,
         convoyArena: g.convoyArena,
         convoyDuration: g.convoyDuration,
@@ -247,6 +272,23 @@
       g.playerFaction = s.playerFaction;
       g.enemyFaction = s.enemyFaction;
       g.playerShipClass = s.playerShipClass;
+      g.selectedPrimary = s.selectedPrimary;
+      g.selectedSecondary = s.selectedSecondary;
+      g.bomberPreset = s.bomberPreset;
+      g.bomberMounts = s.bomberMounts;
+      g.corvettePreset = s.corvettePreset;
+      g.corvetteMounts = s.corvetteMounts;
+      g.frigatePreset = s.frigatePreset;
+      g.frigateMounts = s.frigateMounts;
+      g.destroyerPreset = s.destroyerPreset;
+      g.destroyerMounts = s.destroyerMounts;
+      g.cruiserPreset = s.cruiserPreset;
+      g.cruiserMounts = s.cruiserMounts;
+      g.enemyPreset = s.enemyPreset;
+      g.enemyCorvettePreset = s.enemyCorvettePreset;
+      g.enemyFrigatePreset = s.enemyFrigatePreset;
+      g.enemyDestroyerPreset = s.enemyDestroyerPreset;
+      g.enemyCruiserPreset = s.enemyCruiserPreset;
       g.convoySide = s.convoySide;
       g.convoyArena = s.convoyArena;
       g.convoyDuration = s.convoyDuration;
@@ -348,6 +390,56 @@
         g.playerFaction = cfg.playerFaction || 'treaty';
         g.enemyFaction = cfg.enemyFaction || 'concord';
         g.playerShipClass = cfg.playerHull || 'fighter_mk1';
+        if (cfg.playerPrimary) g.selectedPrimary = cfg.playerPrimary;
+        if (cfg.playerSecondary) g.selectedSecondary = cfg.playerSecondary;
+
+        const applyPlayerPreset = (hullId, presetId, overrides) => {
+          const D = HB.Data || {};
+          let targetKey = null;
+          let presetKey = null;
+          let cloner = null;
+          if (hullId === 'bomber_mk1') {
+            presetKey = 'bomberPreset';
+            targetKey = 'bomberMounts';
+            cloner = D.cloneBomberPresetMounts;
+          } else if (hullId === 'corvette_mk1') {
+            presetKey = 'corvettePreset';
+            targetKey = 'corvetteMounts';
+            cloner = D.cloneCorvettePresetMounts;
+          } else if (hullId === 'frigate_mk1') {
+            presetKey = 'frigatePreset';
+            targetKey = 'frigateMounts';
+            cloner = D.cloneFrigatePresetMounts;
+          } else if (hullId === 'destroyer_mk1') {
+            presetKey = 'destroyerPreset';
+            targetKey = 'destroyerMounts';
+            cloner = D.cloneDestroyerPresetMounts;
+          } else if (hullId === 'cruiser_mk1') {
+            presetKey = 'cruiserPreset';
+            targetKey = 'cruiserMounts';
+            cloner = D.cloneCruiserPresetMounts;
+          }
+          if (!targetKey) return;
+          if (presetId && typeof cloner === 'function') {
+            g[presetKey] = presetId;
+            g[targetKey] = cloner(presetId);
+          }
+          if (overrides && typeof overrides === 'object' && g[targetKey]) {
+            Object.keys(overrides).forEach((mId) => {
+              g[targetKey][mId] = Object.assign({}, g[targetKey][mId], overrides[mId]);
+            });
+          }
+        };
+        if (cfg.playerPreset || cfg.playerMountOverrides) {
+          applyPlayerPreset(g.playerShipClass, cfg.playerPreset, cfg.playerMountOverrides);
+        }
+
+        g.enemyPreset = cfg.enemyPreset || 'random';
+        g.enemyCorvettePreset = cfg.enemyCorvettePreset || 'random';
+        g.enemyFrigatePreset = cfg.enemyFrigatePreset || 'random';
+        g.enemyDestroyerPreset = cfg.enemyDestroyerPreset || 'random';
+        g.enemyCruiserPreset = cfg.enemyCruiserPreset || 'random';
+
         g.allyFleet = Object.assign(
           { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
           cfg.allyFleet || {}
@@ -417,7 +509,12 @@
               run.errors.push(`NaN state detected on ${s.def ? s.def.id : 'ship'} at t=${run.elapsedSec.toFixed(1)}s`);
             }
           }
-          if (s.isPlayer && s.controls && (s.controls.firePrimary || s.controls.fireSecondary)) {
+          if (
+            s.isPlayer &&
+            ((s.controls && (s.controls.firePrimary || s.controls.fireSecondary || s.controls.fireSecondaryBank)) ||
+              (Array.isArray(s.weapons) && s.weapons.some((sl) => sl && (sl.cooldown > 0 || sl.charging || sl.beamActive))) ||
+              (Array.isArray(s.burstQueue) && s.burstQueue.length > 0))
+          ) {
             this._markMilestone('fired');
             run.counts.shotsFired++;
           }

@@ -69,36 +69,47 @@ def predict_human_assessment(r):
 
     # Scenario-specific predicted answers so we can detect exact human-vs-AI perception gaps
     answers = {}
-    if sc_id == "pt_fighter_duel":
-        answers["drift_feel"] = "Snappy & weighty"
-        answers["breakup_sfx"] = "Punchy & clear" if kills > 0 else "Underwhelming"
-    elif sc_id == "pt_bomber_vs_corvette":
-        answers["bomber_weapons"] = "Impactful & fun" if shd > 0 else "Too weak"
-        answers["corvette_pd"] = "Fair challenge" if outcome != "defeat" else "Too oppressive"
-    elif sc_id == "pt_frigate_3stage":
-        t_arm = timings.get("firstArmorStripSec")
-        t_shr = timings.get("firstShearSec")
-        if t_arm is not None and t_shr is not None:
-            gap = t_shr - t_arm
-            answers["three_stage_pacing"] = (
-                "Clear & satisfying" if gap >= 3.0 else "Happens too fast"
-            )
-        else:
-            answers["three_stage_pacing"] = "Takes too long"
-        answers["shattered_prow"] = "Looks great" if counts.get("partsShattered", 0) > 0 else "Did not trigger"
-        answers["gun_loss_fairness"] = "Fair & tactical"
-    elif sc_id == "pt_destroyer_hunt":
-        answers["lmb_parity"] = "Punchy & balanced"
-        answers["destroyer_visuals"] = "Awesome" if shr > 0 or kills > 0 else "Okay"
-    elif sc_id == "pt_cruiser_brawl":
-        answers["cruiser_peel"] = "Epic & gradual" if (arm > 0 and shr > 0) else "Too slow"
-        answers["cruiser_perf"] = "Smooth & readable"
-    elif sc_id == "pt_orbital_convoy":
-        answers["orbit_flow"] = "Great flow" if kills > 0 else "Too slow"
-        answers["convoy_hud"] = "Very clear"
-    elif sc_id == "pt_campaign_slice":
-        answers["campaign_pacing"] = "Great pacing" if outcome != "defeat" else "Too hard"
-        answers["campaign_polish"] = "Clean & smooth" if not errors else "Bug / blocker"
+    if sc_id == "pt_bombers_vs_ciws_frigate":
+        answers["frigate_pd_vis"] = "Clear & threatening" if outcome == "defeat" else "Too weak / barely noticed"
+        answers["thermite_vs_frigate"] = (
+            "Bombers still shred too easily"
+            if outcome == "victory" and elapsed < 25.0
+            else "Fair uphill fight" if shd > 0 else "Bombers felt too weak"
+        )
+    elif sc_id == "pt_bombers_ion_vs_pincer_frigate":
+        answers["pincer_dodge"] = "Dodgeable with effort" if outcome != "defeat" else "Still hits too reliably"
+        answers["bomber_ion_feel"] = "Cool support role" if (shd > 0 or kills > 0) else "Underwhelming vs Thermite"
+    elif sc_id == "pt_corvette_screen_vs_fighters":
+        answers["corvette_screen"] = (
+            "Strong & satisfying" if kills >= 1 and outcome != "defeat" else "Fighters still punish too hard"
+        )
+        answers["corvette_mmb_feel"] = "Crisp & punchy" if counts.get("hitsLanded", 0) >= 8 else "Hard to track Fighters"
+    elif sc_id == "pt_corvette_duel_plasma_vs_rail":
+        answers["corv_lmb_feel"] = "Competitive & punchy" if shd > 0 and outcome != "defeat" else "Harder to land than Railgun"
+        answers["corv_rmb_mmb"] = (
+            "Felt balanced" if outcome == "victory" else "Enemy Heavy Auto shredded hull"
+        )
+    elif sc_id == "pt_frigate_mmb_plasma_vs_ciws":
+        answers["mmb_warship_split"] = (
+            "Plasma Battery felt stronger"
+            if outcome == "victory"
+            else "Heavy Auto shredded hull too fast" if outcome == "defeat" else "About even"
+        )
+        answers["frigate_rhythm"] = "Weighty & intuitive"
+    elif sc_id == "pt_frigate_lmb_plasma_vs_rail":
+        answers["plasma_cannon_feel"] = (
+            "Melts shields too fast"
+            if outcome == "victory" and elapsed < 28.0
+            else "Yes — feels great!" if shd > 0 else "Still feels soft on armor"
+        )
+        answers["own_heavy_auto"] = "Way too strong vs warships" if outcome == "victory" and arm > 0 else "Good finisher"
+    elif sc_id == "pt_frigate_vs_corvette_pack":
+        answers["frig_vs_3corv"] = (
+            "Corvettes melt Frigate way too fast"
+            if outcome == "defeat" and elapsed < 28.0
+            else "Close & winnable" if kills >= 1 else "Corvettes melt Frigate way too fast"
+        )
+        answers["ion_beam_feel"] = "Rewarding & clear" if off > 0 else "Hard to keep on target"
 
     return verdict, answers, reason
 
