@@ -23,21 +23,10 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const vm = require('vm');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const { createHeadlessGame, loadScriptSources } = require('../lib/headless');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function wilsonCI(wins, n, z = 1.96) {
   if (n <= 0) return { pct: 0, lo: 0, hi: 0 };
@@ -52,157 +41,16 @@ function wilsonCI(wins, n, z = 1.96) {
   };
 }
 
-function makeMockCtx() {
-  return new Proxy(
-    {},
-    {
-      get(target, prop) {
-        if (prop === 'measureText') return () => ({ width: 20 });
-        if (prop === 'createRadialGradient' || prop === 'createLinearGradient') {
-          return () => ({ addColorStop() {} });
-        }
-        return () => {};
-      },
-      set() {
-        return true;
-      }
-    }
-  );
-}
-
-function makeMockEl(id) {
-  const classes = new Set();
-  return {
-    id,
-    dataset: {},
-    style: {},
-    textContent: '',
-    innerHTML: '',
-    checked: true,
-    value: '',
-    width: 1280,
-    height: 800,
-    clientWidth: 1280,
-    clientHeight: 800,
-    className: '',
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      toggle: (c, f) => {
-        if (f === undefined) {
-          if (classes.has(c)) classes.delete(c);
-          else classes.add(c);
-        } else if (f) classes.add(c);
-        else classes.delete(c);
-      },
-      contains: (c) => classes.has(c)
-    },
-    appendChild: (c) => c,
-    querySelector: () => makeMockEl('q'),
-    querySelectorAll: () => [],
-    addEventListener: () => {},
-    contains: () => false,
-    getContext: () => makeMockCtx(),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }),
-    focus: () => {},
-    setAttribute: () => {}
-  };
-}
-
-function loadScriptSources() {
-  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const scriptFiles = [...indexHtml.matchAll(/<script[^>]*src="([^"]+)"/g)]
-    .map((m) => m[1].split('?')[0])
-    .filter((f) => f !== 'js/main.js');
-  return scriptFiles.map((rel) => ({
-    rel,
-    code: fs.readFileSync(path.join(ROOT, rel), 'utf8')
-  }));
-}
-
 function createHeadlessEngine(scriptSources, initialSeed) {
-  let rng = mulberry32(initialSeed);
-  Math.random = () => rng();
-
-  const elMap = new Map();
-  globalThis.window = globalThis;
-  globalThis.devicePixelRatio = 1;
-  globalThis.innerWidth = 1280;
-  globalThis.innerHeight = 800;
-  globalThis.Image = function MockImage() {
-    this.onload = null;
-    this.onerror = null;
-    this.complete = false;
-    this.naturalWidth = 0;
-    this.naturalHeight = 0;
-  };
-  globalThis.localStorage = {
-    _d: {},
-    getItem(k) {
-      return this._d[k] !== undefined ? this._d[k] : null;
-    },
-    setItem(k, v) {
-      this._d[k] = String(v);
-    },
-    removeItem(k) {
-      delete this._d[k];
-    }
-  };
-  globalThis.document = {
-    getElementById: (id) => {
-      if (!elMap.has(id)) elMap.set(id, makeMockEl(id));
-      return elMap.get(id);
-    },
-    addEventListener: () => {},
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    createElement: (tag) => makeMockEl(tag),
-    body: makeMockEl('body')
-  };
-  globalThis.addEventListener = () => {};
-  globalThis.requestAnimationFrame = () => {};
-
-  for (const s of scriptSources) {
-    vm.runInThisContext(s.code, { filename: s.rel });
-  }
-  const HB = globalThis.Hullbreaker;
-
-  // Stub purely visual EffectsManager & AudioEngine methods (zero combat physics effect)
-  if (HB.EffectsManager && HB.EffectsManager.prototype) {
-    const noop = () => {};
-    for (const k of Object.getOwnPropertyNames(HB.EffectsManager.prototype)) {
-      if (k !== 'constructor' && typeof HB.EffectsManager.prototype[k] === 'function') {
-        HB.EffectsManager.prototype[k] = noop;
-      }
-    }
-  }
-  if (HB.AudioEngine && HB.AudioEngine.prototype) {
-    const noop = () => {};
-    for (const k of Object.getOwnPropertyNames(HB.AudioEngine.prototype)) {
-      if (k !== 'constructor' && typeof HB.AudioEngine.prototype[k] === 'function') {
-        HB.AudioEngine.prototype[k] = noop;
-      }
-    }
-  }
-
-  const game = new HB.Game(globalThis.document.getElementById('game-canvas'));
-  game.hud.update = () => {};
-  game.hud.setScreenState = () => {};
-  if (game.camera) {
-    game.camera.addShake = () => {};
-    game.camera.update = () => {};
-  }
-  game._applyPlayerInputs = () => {};
-  game._updateCamera = () => {};
-  game._finishMatch = () => {};
-
-  return {
-    HB,
-    game,
-    reseed(seed) {
-      rng = mulberry32(seed);
-    }
-  };
+  return createHeadlessGame({
+    seed: initialSeed,
+    sources: scriptSources,
+    realm: 'global',
+    localStorage: true,
+    mockImage: true,
+    stubVisuals: true,
+    gameStubs: ['_applyPlayerInputs', '_finishMatch']
+  });
 }
 
 function getSepX(sideA, sideB) {

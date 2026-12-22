@@ -15,129 +15,13 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { createHeadlessGame } = require('../lib/headless');
 
-const ROOT = path.resolve(__dirname, '..', '..');
 const FAST_MODE = process.argv.includes('--fast');
 
-// Deterministic Mulberry32 PRNG for reproducible arenas & AI jitter
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function makeMockCtx() {
-  return new Proxy(
-    {},
-    {
-      get(target, prop) {
-        if (prop === 'measureText') return () => ({ width: 20 });
-        if (prop === 'createRadialGradient' || prop === 'createLinearGradient') {
-          return () => ({ addColorStop() {} });
-        }
-        return () => {};
-      },
-      set() {
-        return true;
-      }
-    }
-  );
-}
-
-function makeMockEl(id) {
-  const classes = new Set();
-  return {
-    id,
-    dataset: {},
-    style: {},
-    textContent: '',
-    innerHTML: '',
-    checked: true,
-    value: '',
-    width: 1280,
-    height: 800,
-    clientWidth: 1280,
-    clientHeight: 800,
-    className: '',
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      toggle: (c, f) => {
-        if (f === undefined) {
-          if (classes.has(c)) classes.delete(c);
-          else classes.add(c);
-        } else if (f) classes.add(c);
-        else classes.delete(c);
-      },
-      contains: (c) => classes.has(c)
-    },
-    appendChild: (c) => c,
-    querySelector: () => makeMockEl('q'),
-    querySelectorAll: () => [],
-    addEventListener: () => {},
-    contains: () => false,
-    getContext: () => makeMockCtx(),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }),
-    focus: () => {},
-    setAttribute: () => {}
-  };
-}
-
-// Preload all production source files once from index.html script order
-const INDEX_HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const SCRIPT_FILES = [...INDEX_HTML.matchAll(/<script src="([^"]+)"><\/script>/g)]
-  .map((m) => m[1])
-  .filter((f) => f !== 'js/main.js');
-const SCRIPT_SOURCES = SCRIPT_FILES.map((rel) => ({
-  rel,
-  code: fs.readFileSync(path.join(ROOT, rel), 'utf8')
-}));
-
+// Fresh production engine per match, with Math.random seeded deterministically.
 function createHeadlessEnv(seed) {
-  const rng = mulberry32(seed);
-  const seededMath = Object.create(Math);
-  seededMath.random = rng;
-
-  const elMap = new Map();
-  const ctx = {
-    window: {},
-    devicePixelRatio: 1,
-    innerWidth: 1280,
-    innerHeight: 800,
-    document: {
-      getElementById: (id) => {
-        if (!elMap.has(id)) elMap.set(id, makeMockEl(id));
-        return elMap.get(id);
-      },
-      addEventListener: () => {},
-      querySelectorAll: () => [],
-      createElement: (tag) => makeMockEl(tag)
-    },
-    addEventListener: () => {},
-    console,
-    Math: seededMath,
-    Date,
-    performance: { now: () => 0 },
-    requestAnimationFrame: () => {}
-  };
-  ctx.window = ctx;
-
-  for (const s of SCRIPT_SOURCES) {
-    vm.runInNewContext(s.code, ctx, { filename: s.rel });
-  }
-  const HB = ctx.Hullbreaker;
-  const game = new HB.Game(ctx.document.getElementById('game-canvas'));
-  // Disable HUD/audio DOM churn during headless batch ticks for 5x speed
-  game.hud.update = () => {};
-  game.hud.setScreenState = () => {};
-  game.audio._canPlay = () => false;
-  return { HB, game, ctx };
+  return createHeadlessGame({ seed });
 }
 
 /**

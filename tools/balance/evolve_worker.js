@@ -7,125 +7,12 @@
  * and returns Rookie / Veteran / Ace snapshots + held-out test telemetry.
  */
 
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
 const { parentPort, workerData } = require('worker_threads');
+const { mulberry32, createHeadlessGame } = require('../lib/headless');
 
-const ROOT = path.resolve(__dirname, '..', '..');
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function makeMockCtx() {
-  return new Proxy(
-    {},
-    {
-      get(target, prop) {
-        if (prop === 'measureText') return () => ({ width: 20 });
-        if (prop === 'createRadialGradient' || prop === 'createLinearGradient') {
-          return () => ({ addColorStop() {} });
-        }
-        return () => {};
-      },
-      set() {
-        return true;
-      }
-    }
-  );
-}
-
-function makeMockEl(id) {
-  const classes = new Set();
-  return {
-    id,
-    dataset: {},
-    style: {},
-    textContent: '',
-    innerHTML: '',
-    checked: true,
-    value: '',
-    width: 1280,
-    height: 800,
-    clientWidth: 1280,
-    clientHeight: 800,
-    className: '',
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      toggle: () => {},
-      contains: (c) => classes.has(c)
-    },
-    appendChild: (c) => c,
-    querySelector: () => makeMockEl('q'),
-    querySelectorAll: () => [],
-    addEventListener: () => {},
-    contains: () => false,
-    getContext: () => makeMockCtx(),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }),
-    focus: () => {},
-    setAttribute: () => {}
-  };
-}
-
+// Fast reusable VM engine (compile once, re-seed PRNG per match!)
 function createReusableEngine() {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const scriptFiles = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
-    .map((m) => m[1])
-    .filter((f) => f !== 'js/main.js');
-
-  let activeRng = mulberry32(1);
-  const seededMath = Object.create(Math);
-  seededMath.random = () => activeRng();
-
-  const elMap = new Map();
-  const ctx = {
-    window: {},
-    devicePixelRatio: 1,
-    innerWidth: 1280,
-    innerHeight: 800,
-    document: {
-      getElementById: (id) => {
-        if (!elMap.has(id)) elMap.set(id, makeMockEl(id));
-        return elMap.get(id);
-      },
-      addEventListener: () => {},
-      querySelectorAll: () => [],
-      createElement: (tag) => makeMockEl(tag)
-    },
-    addEventListener: () => {},
-    console,
-    Math: seededMath,
-    Date,
-    performance: { now: () => 0 },
-    requestAnimationFrame: () => {}
-  };
-  ctx.window = ctx;
-
-  for (const rel of scriptFiles) {
-    vm.runInNewContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), ctx, { filename: rel });
-  }
-  const HB = ctx.Hullbreaker;
-  const game = new HB.Game(ctx.document.getElementById('game-canvas'));
-  game.hud.update = () => {};
-  game.hud.setScreenState = () => {};
-  game.audio._canPlay = () => false;
-
-  return {
-    HB,
-    game,
-    reseed(s) {
-      activeRng = mulberry32(s);
-    }
-  };
+  return createHeadlessGame({ seed: 1 });
 }
 
 const N_IN = 18;

@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { makeMockCtx, makeMockEl } = require('./lib/headless');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT_FILE = process.argv[2] || path.join(ROOT, 'hullbreaker_standalone.html');
@@ -91,57 +92,6 @@ function verifyStrictCSP(htmlContent) {
   const scripts = [...htmlContent.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
   if (scripts.length < 18) {
     throw new Error(`CSP Verify failed: expected >= 18 inline <script> blocks, got ${scripts.length}`);
-  }
-
-  function makeMockCtx() {
-    return new Proxy(
-      {},
-      {
-        get(_t, p) {
-          if (p === 'measureText') return () => ({ width: 20 });
-          if (p === 'createRadialGradient' || p === 'createLinearGradient') {
-            return () => ({ addColorStop() {} });
-          }
-          return () => {};
-        },
-        set() {
-          return true;
-        }
-      }
-    );
-  }
-
-  function makeMockEl(id) {
-    const classes = new Set();
-    return {
-      id,
-      dataset: {},
-      style: {},
-      textContent: '',
-      innerHTML: '',
-      checked: true,
-      value: '',
-      width: 1280,
-      height: 800,
-      clientWidth: 1280,
-      clientHeight: 800,
-      className: '',
-      classList: {
-        add: (...c) => c.forEach((x) => classes.add(x)),
-        remove: (...c) => c.forEach((x) => classes.delete(x)),
-        toggle: (c, f) => (f ? classes.add(c) : classes.delete(c)),
-        contains: (c) => classes.has(c)
-      },
-      appendChild: (x) => x,
-      querySelector: () => makeMockEl('q'),
-      querySelectorAll: () => [],
-      addEventListener: () => {},
-      contains: () => false,
-      getContext: () => makeMockCtx(),
-      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }),
-      focus: () => {},
-      setAttribute: () => {}
-    };
   }
 
   const elMap = new Map();
