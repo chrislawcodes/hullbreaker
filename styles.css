@@ -9095,7 +9095,7 @@ body {
 
 .camp-flagship-name {
   margin: 0;
-  font-family: var(--font-display, var(--font-mono));
+  font-family: var(--font-mono);
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 0.04em;

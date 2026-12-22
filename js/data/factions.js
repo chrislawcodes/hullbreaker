@@ -69,13 +69,11 @@
         highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
-        reactor: 'harmonic_grid',
         engine: 'balanced',
         shield: 'phase_aegis',
         armor: 'standard'
       },
       allowedSubsystems: {
-        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'harmonic_grid'],
         engine: ['balanced', 'agile', 'high_speed'],
         shield: ['standard', 'focused', 'wide_arc', 'phase_aegis'],
         armor: ['standard', 'light', 'heavy']
@@ -176,13 +174,11 @@
         highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
-        reactor: 'liturgical_core',
         engine: 'balanced',
         shield: 'bastion_barrier',
         armor: 'heavy'
       },
       allowedSubsystems: {
-        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'liturgical_core'],
         engine: ['balanced', 'agile', 'high_speed'],
         shield: ['standard', 'focused', 'wide_arc', 'bastion_barrier'],
         armor: ['heavy', 'standard', 'light']
@@ -284,13 +280,11 @@
         highEnginesSpeedMult: 1.38
       },
       defaultSubsystems: {
-        reactor: 'surge_capacitor',
         engine: 'high_speed',
         shield: 'scrap_baffle',
         armor: 'standard'
       },
       allowedSubsystems: {
-        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked', 'surge_capacitor'],
         engine: ['high_speed', 'balanced', 'agile'],
         shield: ['standard', 'focused', 'wide_arc', 'scrap_baffle'],
         armor: ['standard', 'heavy', 'light']
@@ -391,13 +385,11 @@
         highEnginesSpeedMult: 1.30
       },
       defaultSubsystems: {
-        reactor: 'balanced',
         engine: 'agile',
         shield: 'standard',
         armor: 'heavy'
       },
       allowedSubsystems: {
-        reactor: ['balanced', 'high_capacity', 'fast_recharge', 'overclocked'],
         engine: ['balanced', 'agile'],
         shield: ['standard', 'focused'],
         armor: ['heavy', 'standard']

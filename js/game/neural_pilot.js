@@ -145,7 +145,7 @@
       const projs = projectiles || [];
       for (let i = 0; i < projs.length; i++) {
         const p = projs[i];
-        if (!p.alive || p.team === s.team) continue;
+        if (!p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
         const pdx = s.body.x - p.x;
         const pdy = s.body.y - p.y;
         const pd = Math.hypot(pdx, pdy);

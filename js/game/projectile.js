@@ -2,6 +2,13 @@
   'use strict';
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
+  const _gravScratch = { ax: 0, ay: 0 };
+
+  function _isHostileTeam(teamA, teamB, diplomacy) {
+    return HB.Targeting && typeof HB.Targeting.isHostileTeam === 'function'
+      ? HB.Targeting.isHostileTeam(teamA, teamB, diplomacy)
+      : teamA !== teamB;
+  }
 
   /**
    * Data-driven Projectile entity.
@@ -157,7 +164,8 @@
             this.y,
             gravitySources,
             this._getGravityFactor(),
-            false
+            false,
+            _gravScratch
           );
           this.vx += g.ax * dt;
           this.vy += g.ay * dt;
@@ -307,7 +315,8 @@
           this.y,
           gravitySources,
           this._getGravityFactor(),
-          false
+          false,
+          _gravScratch
         );
         this.vx += g.ax * dt;
         this.vy += g.ay * dt;
@@ -502,8 +511,8 @@
     }
 
     /** Check if this projectile shoots down an opposing interceptable Swarm Missile, Torpedo, or Drift Mine */
-    checkInterceptMissile(missile) {
-      if (!this.alive || !missile.alive || this.team === missile.team) return false;
+    checkInterceptMissile(missile, diplomacy) {
+      if (!this.alive || !missile.alive || !_isHostileTeam(this.team, missile.team, diplomacy)) return false;
       if (!missile.isInterceptable() || this.isInterceptable()) return false;
 
       const hitR = (missile.weapon.interceptRadius || 14) + this.radius;
@@ -519,8 +528,8 @@
     }
 
     /** Check if a Flak shell comes within its proximity airburst radius of an opposing Swarm Missile, Siege Torpedo, or Drift Mine */
-    checkFlakProximityMissile(missile) {
-      if (!this.alive || !missile.alive || this.team === missile.team) return false;
+    checkFlakProximityMissile(missile, diplomacy) {
+      if (!this.alive || !missile.alive || !_isHostileTeam(this.team, missile.team, diplomacy)) return false;
       if (!this.weapon.airburstFlak || !missile.isInterceptable()) return false;
       const trigR = (this.weapon.proximityTriggerRadius || 56) + (missile.radius || 0);
       const dSq = HB.Math.pointToSegmentDistSq(
@@ -535,8 +544,8 @@
     }
 
     /** Check if an armed Drift Mine, Plasma Orb, Plasma Mortar, Flak shell, or Gravity Vortex proximity-triggers on a hostile ship */
-    checkProximityTrigger(ship) {
-      if (!this.alive || !ship.alive || ship.team === this.team) return false;
+    checkProximityTrigger(ship, diplomacy) {
+      if (!this.alive || !ship.alive || !_isHostileTeam(this.team, ship.team, diplomacy)) return false;
       if (this.isMine) {
         if (!this.armed) return false;
         const trigR = this.weapon.triggerRadius || 56;
@@ -586,8 +595,8 @@
     }
 
     /** Swept segment-vs-circle intersection against a target ship (intercepting active 4-quadrant shields at shieldRadius!) */
-    checkHitShip(ship) {
-      if (!this.alive || !ship.alive || ship.team === this.team) return false;
+    checkHitShip(ship, diplomacy) {
+      if (!this.alive || !ship.alive || !_isHostileTeam(this.team, ship.team, diplomacy)) return false;
       if (this.isMine && !this.armed) return false;
       const dSq = HB.Math.pointToSegmentDistSq(
         ship.body.x,
@@ -602,45 +611,51 @@
       if (ship.def.hasShield !== false && ship.def.shieldRadius > 0) {
         const shieldHitRadius = ship.def.shieldRadius + this.radius;
         if (dSq <= shieldHitRadius * shieldHitRadius) {
-          if (ship.hasQuadShields && ship.shields) {
+          // Use the earliest point along the projectile segment near the shield wall for accurate arc/quadrant lookup
+          let testX = this.x;
+          let testY = this.y;
+          const segX = this.x - this.prevX;
+          const segY = this.y - this.prevY;
+          const segLenSq = segX * segX + segY * segY;
+          if (segLenSq > 1e-4) {
+            const segLen = Math.sqrt(segLenSq);
+            const hitDist = HB.Math.rayCircleIntersect(
+              this.prevX,
+              this.prevY,
+              segX / segLen,
+              segY / segLen,
+              segLen,
+              ship.body.x,
+              ship.body.y,
+              shieldHitRadius
+            );
+            if (hitDist !== null && hitDist > 0) {
+              const tEntry = hitDist / segLen;
+              testX = this.prevX + segX * tEntry;
+              testY = this.prevY + segY * tEntry;
+            }
+          }
+          if (typeof ship.isShieldUpFacingPoint === 'function') {
+            if (ship.isShieldUpFacingPoint(testX, testY)) {
+              return true;
+            }
+          } else {
             const shieldOnline = !ship.cloaked && (ship.cloakShieldLockTimer || 0) <= 0;
             if (shieldOnline) {
-              // Use the earliest point along the projectile segment near the shield wall for accurate quadrant lookup
-              let testX = this.x;
-              let testY = this.y;
-              const segX = this.x - this.prevX;
-              const segY = this.y - this.prevY;
-              const segLenSq = segX * segX + segY * segY;
-              if (segLenSq > 1e-4) {
-                const segLen = Math.sqrt(segLenSq);
-                const hitDist = HB.Math.rayCircleIntersect(
-                  this.prevX,
-                  this.prevY,
-                  segX / segLen,
-                  segY / segLen,
-                  segLen,
-                  ship.body.x,
-                  ship.body.y,
-                  shieldHitRadius
-                );
-                if (hitDist !== null && hitDist > 0) {
-                  const tEntry = hitDist / segLen;
-                  testX = this.prevX + segX * tEntry;
-                  testY = this.prevY + segY * tEntry;
+              if (ship.hasQuadShields && ship.shields) {
+                const q =
+                  typeof ship.classifyArmorArc === 'function'
+                    ? ship.classifyArmorArc(testX, testY)
+                    : 'front';
+                if ((ship.shields[q] || 0) > 0 && (ship.shields.downTimers[q] || 0) <= 0) {
+                  return true;
+                }
+              } else if (ship.shieldActive && ship.energy > 0) {
+                const hitArc = ship.classifyHitArc(testX, testY);
+                if (hitArc === 'FRONT') {
+                  return true;
                 }
               }
-              const q =
-                typeof ship.classifyArmorArc === 'function'
-                  ? ship.classifyArmorArc(testX, testY)
-                  : 'front';
-              if ((ship.shields[q] || 0) > 0 && (ship.shields.downTimers[q] || 0) <= 0) {
-                return true;
-              }
-            }
-          } else if (ship.shieldActive) {
-            const hitArc = ship.classifyHitArc(this.x, this.y);
-            if (hitArc === 'FRONT') {
-              return true;
             }
           }
         }

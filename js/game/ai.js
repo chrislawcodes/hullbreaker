@@ -2,6 +2,7 @@
   'use strict';
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
+  const _gravScratch = { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
 
   /** Shared PD steering helper mapping desired heading to clamped turn command [-1, 1]. */
   function steerTowardBody(body, desiredAngle, gain, damping) {
@@ -368,13 +369,6 @@
       this.passOffset = HB.Math.randRange(-1.15, 1.15);
       this.jinkTimer = 0;
       this.jinkDir = this.orbitDir;
-    }
-
-    _hasWeapon(weaponId) {
-      for (let i = 0; i < this.ship.weapons.length; i++) {
-        if (this.ship.weapons[i].weaponId === weaponId) return true;
-      }
-      return false;
     }
 
     _findSlotByPredicate(predicate) {
@@ -758,7 +752,10 @@
 
         // Inward radial speed (positive when falling toward planet surface)
         const vInward = -(s.body.vx * rx + s.body.vy * ry);
-        const gLocal = (pl.gravityConstant * pl.mass) / Math.max(dist * dist, pl.radius * pl.radius * 0.25);
+        const gLocal =
+          typeof pl.getGravityAccelAt === 'function'
+            ? pl.getGravityAccelAt(s.body.x, s.body.y, _gravScratch).mag
+            : (pl.gravityConstant * pl.mass) / Math.max(dist * dist, pl.radius * pl.radius * 0.25);
 
         // Look-ahead altitude accounting for current inward velocity & gravitational acceleration
         const lookTime =
@@ -972,7 +969,7 @@
 
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
-        if (!p.alive || p.team === s.team || !p.isMine) continue;
+        if (!p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy) || !p.isMine) continue;
         const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
         if (d > 260 + s.body.radius) continue;
 
@@ -1007,7 +1004,7 @@
 
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
-        if (!p.alive || p.team === s.team) continue;
+        if (!p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
         if (p.isMine) continue;
 
         const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
@@ -1858,7 +1855,7 @@
               if (Array.isArray(projectiles)) {
                 for (let pi = 0; pi < projectiles.length; pi++) {
                   const pr = projectiles[pi];
-                  if (!pr || !pr.alive || pr.team === s.team || !pr.weapon) continue;
+                  if (!pr || !pr.alive || !HB.Targeting.isHostileTeam(s.team, pr.team, s._diplomacy) || !pr.weapon) continue;
                   const pdx = s.body.x - pr.x;
                   const pdy = s.body.y - pr.y;
                   const pd = Math.hypot(pdx, pdy);
@@ -2227,7 +2224,7 @@
             if (Array.isArray(projectiles)) {
               for (let pi = 0; pi < projectiles.length; pi++) {
                 const pr = projectiles[pi];
-                if (!pr || !pr.alive || pr.team === s.team || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
+                if (!pr || !pr.alive || !HB.Targeting.isHostileTeam(s.team, pr.team, s._diplomacy) || !pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
                 if (HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y) <= pullR * 0.92) {
                   inboundOrdnance = true;
                   break;
@@ -2421,7 +2418,7 @@
       if (Array.isArray(projectiles)) {
         for (let i = 0; i < projectiles.length; i++) {
           const p = projectiles[i];
-          if (!p || !p.alive || p.team === s.team) continue;
+          if (!p || !p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
           if (d > maxRange * 0.98) continue;
@@ -2441,7 +2438,7 @@
       if (!bestThreat && Array.isArray(allShips)) {
         for (let i = 0; i < allShips.length; i++) {
           const e = allShips[i];
-          if (!e || !e.alive || e.team === s.team || e.cloaked) continue;
+          if (!e || !e.alive || !HB.Targeting.isHostileTeam(s.team, e.team, s._diplomacy) || e.cloaked) continue;
           const cls = e.def && e.def.shipClass;
           if (cls !== 'Fighter' && cls !== 'Bomber') continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);

@@ -16,18 +16,15 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { loadGame } = require('./lib/headless');
 
 const ROOT = path.resolve(__dirname, '..');
 
 function loadAiBaseline() {
   const p = path.join(ROOT, 'js', 'data', 'playtest_ai_baseline.js');
   if (!fs.existsSync(p)) return null;
-  const ctx = { window: {} };
-  ctx.window = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: 'playtest_ai_baseline.js' });
-  return (ctx.Hullbreaker && ctx.Hullbreaker.Data && ctx.Hullbreaker.Data.PLAYTEST_AI_BASELINE) || null;
+  const { HB } = loadGame({ files: ['js/data/playtest_ai_baseline.js'] });
+  return (HB && HB.Data && HB.Data.PLAYTEST_AI_BASELINE) || null;
 }
 
 function collectJsonFiles(targetPath) {

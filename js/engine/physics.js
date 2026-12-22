@@ -100,7 +100,7 @@
 
       // Phase 6 Planetary gravity wells applied cleanly as forces (delegates to Planet.getGravityAccelAt when available)
       if (gravitySources && gravitySources.length > 0) {
-        const g = accumulateGravity(this.x, this.y, gravitySources, 1, true);
+        const g = accumulateGravity(this.x, this.y, gravitySources, 1, true, _bodyGravScratch);
         this.fx += g.ax * this.mass;
         this.fy += g.ay * this.mass;
       }
@@ -222,23 +222,30 @@
     return null;
   }
 
+  const _bodyGravScratch = { ax: 0, ay: 0 };
+  const _wellGravScratch = { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
+
   /**
    * Accumulate gravitational acceleration at world point (x, y) from gravitySources.
-   * When allowWellMethod is true (default), delegates to well.getGravityAccelAt(x, y) when present;
+   * When allowWellMethod is true (default), delegates to well.getGravityAccelAt(x, y, _wellGravScratch) when present;
    * otherwise uses the inverse-square formula (well.gravityConstant * well.mass) / rSq outside radius * 0.5.
+   * Optional `out` object is mutated in place to avoid per-tick allocations.
    */
-  function accumulateGravity(x, y, gravitySources, factor, allowWellMethod) {
+  function accumulateGravity(x, y, gravitySources, factor, allowWellMethod, out) {
     let ax = 0;
     let ay = 0;
+    const target = out || { ax: 0, ay: 0 };
     if (!gravitySources || gravitySources.length === 0) {
-      return { ax, ay };
+      target.ax = 0;
+      target.ay = 0;
+      return target;
     }
     const f = factor !== undefined ? factor : 1;
     const useWell = allowWellMethod !== undefined ? Boolean(allowWellMethod) : true;
     for (let i = 0; i < gravitySources.length; i++) {
       const well = gravitySources[i];
       if (useWell && typeof well.getGravityAccelAt === 'function') {
-        const g = well.getGravityAccelAt(x, y);
+        const g = well.getGravityAccelAt(x, y, _wellGravScratch);
         ax += g.ax * f;
         ay += g.ay * f;
       } else {
@@ -254,7 +261,9 @@
         }
       }
     }
-    return { ax, ay };
+    target.ax = ax;
+    target.ay = ay;
+    return target;
   }
 
   HB.Physics = {

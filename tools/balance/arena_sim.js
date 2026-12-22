@@ -382,8 +382,6 @@ function main() {
   // SUITE 3: LAYER 1 SUBSYSTEM PARITY SWEEP (vs Balanced Baseline Fighter)
   // -------------------------------------------------------------------------
   const subOptions = [
-    ['reactor', 'high_capacity'],
-    ['reactor', 'fast_recharge'],
     ['engine', 'agile'],
     ['engine', 'high_speed'],
     ['shield', 'focused'],
@@ -393,7 +391,7 @@ function main() {
   ];
   const subLoadouts = [
     ['plasma_cannon', 'ballistic_stream'],
-    ['arc_lightning', 'shrapnel_cone']
+    ['shrapnel_cone', 'dumbfire_rocket']
   ];
   const subSummary = [];
   for (const [slot, opt] of subOptions) {

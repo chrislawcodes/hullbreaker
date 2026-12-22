@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { Worker } = require('worker_threads');
+const { computeEloRatings } = require('../lib/ladder');
 
 const CHECKPOINT_DIR = path.join(__dirname, 'overnight_checkpoints');
 const REPORT_MD = path.join(__dirname, 'overnight_report.md');
@@ -264,23 +265,6 @@ function saveCheckpoint(result) {
   fs.writeFileSync(p, JSON.stringify(result, null, 2));
 }
 
-function computeElo(ids, matches) {
-  const elo = {};
-  for (const id of ids) elo[id] = 1500;
-  for (let pass = 0; pass < 14; pass++) {
-    const K = pass < 7 ? 24 : 10;
-    for (const m of matches) {
-      const ra = elo[m.a];
-      const rb = elo[m.b];
-      const ea = 1 / (1 + Math.pow(10, (rb - ra) / 400));
-      const sa = m.winner === 'A' ? 1 : m.winner === 'B' ? 0 : 0.5;
-      elo[m.a] = ra + K * (sa - ea);
-      elo[m.b] = rb + K * (1 - sa - (1 - ea));
-    }
-  }
-  return elo;
-}
-
 function writeLiveMarkdownReport(completedMap, selfPlayResults, statusLine) {
   const lines = [];
   lines.push('# HULLBREAKER — Overnight Zero-Token Neural Pilot Report');
@@ -438,7 +422,7 @@ async function runSelfPlayLeague(completedMap, tier, label, workerCount) {
     }
   });
 
-  const elo = computeElo(ids, matches);
+  const elo = computeEloRatings(ids, matches, { passes: 14, highKPasses: 7 });
   return ids
     .map((id) => {
       const s = tracker[id];

@@ -25,6 +25,7 @@ const os = require('os');
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const { createHeadlessGame, loadScriptSources } = require('./lib/headless');
+const { defaultSubsystems } = require('./lib/loadouts');
 const { wilsonCI } = require('./lib/stats');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -42,10 +43,7 @@ function createHeadlessEngine(scriptSources, initialSeed) {
 }
 
 function buildShipOpts(HB, spec, team, diplomacy, id, name, x, y, angle, colors) {
-  const subsystems = HB.Data.normalizeSubsystems(
-    { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard', targeting: 'standard' },
-    'treaty'
-  );
+  const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
   return HB.Sim.buildShipOpts(spec, {
     team,
     factionId: 'treaty',
@@ -80,10 +78,7 @@ function runMatch(env, job) {
   const leftColors = { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
   const rightColors = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
   const sepX = job.sep || 800;
-  const subsystems = HB.Data.normalizeSubsystems(
-    { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard', targeting: 'standard' },
-    'treaty'
-  );
+  const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
   const aiFactory = (sh) => HB.createShipAI(sh, { difficulty: 'veteran' });
   const leftShips = HB.Sim.spawnFleetSide(game, sideLeft, {
     team: 'player',

@@ -2991,7 +2991,7 @@
           let bestDist = 520;
           for (let sIdx = 0; sIdx < ships.length; sIdx++) {
             const sh = ships[sIdx];
-            if (!sh.alive || sh.team === sb.team) continue;
+            if (!sh.alive || !HB.Targeting.isHostileTeam(sb.team, sh.team, this.world.diplomacy)) continue;
             const d = HB.Math.dist(wx, wy, sh.body.x, sh.body.y);
             if (d < bestDist) {
               bestDist = d;
@@ -8061,7 +8061,7 @@
           if (!HB.Targeting.isHostileTeam(c.team, target.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(c.x, c.y, target.body.x, target.body.y);
           if (d > c.radius + target.body.radius) continue;
-          const contact = this._shipContactPoint(target, c.x, c.y, target.shieldActive);
+          const contact = this._shipContactPoint(target, c.x, c.y);
           const hitX = contact.x;
           const hitY = contact.y;
           const suppressRipple = c.rippleTimer > 0;
@@ -8117,7 +8117,7 @@
         // 1. Pull hostile ships inward via real PhysicsBody.applyForce & burn shields (1.5x Shield / 0.75x Hull)
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const target = ships[sIdx];
-          if (!target.alive || target.team === v.team) continue;
+          if (!target.alive || !HB.Targeting.isHostileTeam(v.team, target.team, this.world.diplomacy)) continue;
 
           const dx = v.x - target.body.x;
           const dy = v.y - target.body.y;
@@ -8132,8 +8132,7 @@
           }
 
           // Continuous shield-melting Energy damage inside vortex well
-          const hitArc = target.classifyHitArc(v.x, v.y);
-          const contact = this._shipContactPoint(target, v.x, v.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          const contact = this._shipContactPoint(target, v.x, v.y);
           const hitX = contact.x;
           const hitY = contact.y;
 
@@ -8189,7 +8188,7 @@
         // 2. Pull hostile Swarm Missiles, Siege Torpedoes & Drift Mines inward and crush them at the singularity core!
         for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
           const m = projectiles[mIdx];
-          if (!m.alive || m.team === v.team || !m.isInterceptable()) continue;
+          if (!m.alive || !HB.Targeting.isHostileTeam(v.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
           const dx = v.x - m.x;
           const dy = v.y - m.y;
           const d = Math.hypot(dx, dy);
@@ -8275,7 +8274,7 @@
             let bestDist = Infinity;
             for (let tIdx = 0; tIdx < ships.length; tIdx++) {
               const cand = ships[tIdx];
-              if (!cand.alive || cand.team === ship.team) continue;
+              if (!cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy)) continue;
               const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
               if (d > maxRange) continue;
               const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
@@ -8322,9 +8321,8 @@
             continue;
           }
 
-          // Determine contact point on target Front Shield or Hull
-          const hitArc = target.classifyHitArc(origin.x, origin.y);
-          const contact = this._shipContactPoint(target, origin.x, origin.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          // Determine contact point on target Shield or Hull
+          const contact = this._shipContactPoint(target, origin.x, origin.y);
           const toOriginAngle = contact.angle;
           const endX = contact.x;
           const endY = contact.y;
@@ -8417,12 +8415,159 @@
       }
     }
 
+    /**
+     * Unified weapon raycast against planets, asteroids, and hostile ships.
+     * Supports single closest-hit mode (beams, lances) and multi-hit pierce mode
+     * with monolith-only asteroid occlusion and beam half-width inflation (spinal beams).
+     */
+    _castWeaponRay(originX, originY, dirX, dirY, range, shooter, opts) {
+      const o = opts || {};
+      const asteroids = this.world.asteroids;
+      const planets = this.world.planets;
+      const ships = this.world.ships;
+      const dip = this.world.diplomacy;
+      const beamHalfW = o.beamHalfW || 0;
+      const shieldPad = o.shieldPad !== undefined ? o.shieldPad : beamHalfW * 0.4;
+      const hullPad = o.hullPad !== undefined ? o.hullPad : beamHalfW;
+
+      let bestDist = range;
+      let hitTarget = null;
+      let hitAsteroid = null;
+      let hitPlanet = null;
+      let hitType = 'none';
+
+      // 0. Planet horizon occlusion first
+      if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
+        const pHit = HB.PlanetUtils.raycastPlanets(originX, originY, dirX, dirY, bestDist, planets);
+        if (pHit) {
+          bestDist = pHit.t;
+          hitPlanet = pHit.planet;
+          hitType = 'planet';
+        }
+      }
+
+      // 1. Asteroid occlusion closer than planet horizon
+      if (asteroids && asteroids.length > 0) {
+        if (o.monolithsOnly) {
+          for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
+            const ast = asteroids[aIdx];
+            if (!ast || !ast.alive || !ast.indestructible) continue;
+            const tAst = HB.Math.rayCircleIntersect(
+              originX,
+              originY,
+              dirX,
+              dirY,
+              bestDist,
+              ast.body.x,
+              ast.body.y,
+              ast.body.radius
+            );
+            if (tAst !== null && tAst < bestDist) {
+              bestDist = tAst;
+              hitAsteroid = ast;
+              hitPlanet = null;
+              hitType = 'asteroid';
+            }
+          }
+        } else if (HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
+          const astHit = HB.AsteroidUtils.raycastAsteroids(
+            originX,
+            originY,
+            dirX,
+            dirY,
+            bestDist,
+            asteroids
+          );
+          if (astHit) {
+            bestDist = astHit.t;
+            hitAsteroid = astHit.asteroid;
+            hitPlanet = null;
+            hitType = 'asteroid';
+          }
+        }
+      }
+
+      // 2. Hostile ships closer than any blocking asteroid/planet
+      const shipHits = o.pierce ? [] : null;
+      if (!o.skipShips) {
+        for (let tIdx = 0; tIdx < ships.length; tIdx++) {
+          const target = ships[tIdx];
+          if (!target || !target.alive || !HB.Targeting.isHostileTeam(shooter.team, target.team, dip)) continue;
+
+          let shipHitT = null;
+          let shipHitType = 'none';
+
+          if (target.def && target.def.hasShield !== false && target.def.shieldRadius > 0) {
+            const tShield = HB.Math.rayCircleIntersect(
+              originX,
+              originY,
+              dirX,
+              dirY,
+              bestDist,
+              target.body.x,
+              target.body.y,
+              target.def.shieldRadius + shieldPad
+            );
+            if (tShield !== null) {
+              const sx = originX + dirX * tShield;
+              const sy = originY + dirY * tShield;
+              if (this._isTargetShieldUpAt(target, sx, sy)) {
+                shipHitT = tShield;
+                shipHitType = 'shield';
+              }
+            }
+          }
+
+          if (shipHitT === null) {
+            const tHull = HB.Math.rayCircleIntersect(
+              originX,
+              originY,
+              dirX,
+              dirY,
+              bestDist,
+              target.body.x,
+              target.body.y,
+              target.body.radius + hullPad
+            );
+            if (tHull !== null) {
+              shipHitT = tHull;
+              shipHitType = 'ship';
+            }
+          }
+
+          if (shipHitT !== null && shipHitT <= bestDist) {
+            if (o.pierce) {
+              shipHits.push({ target, t: shipHitT, hitType: shipHitType });
+            } else {
+              bestDist = shipHitT;
+              hitTarget = target;
+              hitAsteroid = null;
+              hitPlanet = null;
+              hitType = shipHitType;
+            }
+          }
+        }
+        if (shipHits) {
+          shipHits.sort((a, b) => a.t - b.t);
+        }
+      }
+
+      return {
+        dist: bestDist,
+        endX: originX + dirX * bestDist,
+        endY: originY + dirY * bestDist,
+        hitType,
+        hitTarget,
+        hitAsteroid,
+        hitPlanet,
+        shipHits
+      };
+    }
+
     /** Raycast active Channeled Focus Laser beams from each slot's exact barrel tip & worldAimAngle (occluded by Planets & Asteroids!) */
     _updateActiveBeams(dt) {
       const ships = this.world.ships;
       const projectiles = this.world.projectiles;
-      const asteroids = this.world.asteroids;
-      const planets = this.world.planets;
 
       for (let i = 0; i < ships.length; i++) {
         const ship = ships[i];
@@ -8446,110 +8591,36 @@
               : (ship.def && ship.def.primaryRangeMult) || 1.0;
           const maxDist = (w.range || 460) * beamRangeMult;
 
-          let bestDist = maxDist;
-          let hitTarget = null;
-          let hitAsteroid = null;
-          let hitPlanet = null;
-          let hitType = 'none';
+          const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
+          const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
+          const ramp = HB.Math.clamp(slot.beamRamp !== undefined ? slot.beamRamp : slot.beamHeat || 0, 0, 1);
 
-          // 0. Planet horizon occlusion first!
-          if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
-            const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, bestDist, planets);
-            if (pHit) {
-              bestDist = pHit.t;
-              hitPlanet = pHit.planet;
-              hitType = 'planet';
-            }
+          let bd = slot.beamData;
+          if (!bd) {
+            bd = slot.beamData = {
+              startX: origin.x,
+              startY: origin.y,
+              endX,
+              endY,
+              angle: aimAngle,
+              hitType,
+              hitTarget,
+              hitAsteroid,
+              hitPlanet,
+              ramp
+            };
+          } else {
+            bd.startX = origin.x;
+            bd.startY = origin.y;
+            bd.endX = endX;
+            bd.endY = endY;
+            bd.angle = aimAngle;
+            bd.hitType = hitType;
+            bd.hitTarget = hitTarget;
+            bd.hitAsteroid = hitAsteroid;
+            bd.hitPlanet = hitPlanet;
+            bd.ramp = ramp;
           }
-
-          // 1. Check Asteroid occlusion closer than planet horizon
-          if (asteroids && asteroids.length > 0 && HB.AsteroidUtils) {
-            const astHit = HB.AsteroidUtils.raycastAsteroids(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              bestDist,
-              asteroids
-            );
-            if (astHit) {
-              bestDist = astHit.t;
-              hitAsteroid = astHit.asteroid;
-              hitPlanet = null;
-              hitType = 'asteroid';
-            }
-          }
-
-          // 2. Check hostile ships closer than any blocking asteroid/planet
-          for (let tIdx = 0; tIdx < ships.length; tIdx++) {
-            const target = ships[tIdx];
-            if (!target.alive || target.team === ship.team) continue;
-
-            let shipHitT = null;
-            let shipHitType = 'none';
-
-            if (target.shieldActive && target.energy > 0) {
-              const tShield = HB.Math.rayCircleIntersect(
-                origin.x,
-                origin.y,
-                dx,
-                dy,
-                bestDist,
-                target.body.x,
-                target.body.y,
-                target.def.shieldRadius
-              );
-              if (tShield !== null) {
-                const sx = origin.x + dx * tShield;
-                const sy = origin.y + dy * tShield;
-                if (target.classifyHitArc(sx, sy) === 'FRONT') {
-                  shipHitT = tShield;
-                  shipHitType = 'shield';
-                }
-              }
-            }
-
-            if (shipHitT === null) {
-              const tHull = HB.Math.rayCircleIntersect(
-                origin.x,
-                origin.y,
-                dx,
-                dy,
-                bestDist,
-                target.body.x,
-                target.body.y,
-                target.body.radius
-              );
-              if (tHull !== null) {
-                shipHitT = tHull;
-                shipHitType = 'ship';
-              }
-            }
-
-            if (shipHitT !== null && shipHitT <= bestDist) {
-              bestDist = shipHitT;
-              hitTarget = target;
-              hitAsteroid = null;
-              hitPlanet = null;
-              hitType = shipHitType;
-            }
-          }
-
-          const endX = origin.x + dx * bestDist;
-          const endY = origin.y + dy * bestDist;
-
-          slot.beamData = {
-            startX: origin.x,
-            startY: origin.y,
-            endX,
-            endY,
-            angle: aimAngle,
-            hitType,
-            hitTarget,
-            hitAsteroid,
-            hitPlanet,
-            ramp: HB.Math.clamp(slot.beamRamp !== undefined ? slot.beamRamp : slot.beamHeat || 0, 0, 1)
-          };
 
           const secBeamMult =
             slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryPowerMult
@@ -8558,7 +8629,7 @@
 
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
             const missile = projectiles[mIdx];
-            if (!missile.alive || missile.team === ship.team || !missile.isInterceptable()) continue;
+            if (!missile.alive || !HB.Targeting.isHostileTeam(ship.team, missile.team, this.world.diplomacy) || !missile.isInterceptable()) continue;
             const sliceR = (missile.weapon.interceptRadius || 15) + 5;
             const dSq = HB.Math.pointToSegmentDistSq(
               missile.x,
@@ -8773,106 +8844,13 @@
         const lanceRangeMult = (ship.def && ship.def.primaryRangeMult) || 1.0;
         const maxDist = (w.range || 1400) * lanceRangeMult;
 
-        let bestDist = maxDist;
-        let hitTarget = null;
-        let hitAsteroid = null;
-        let hitPlanet = null;
-        let hitType = 'none';
-
-        // 0. Planet horizon occlusion first!
-        if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
-          const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, bestDist, planets);
-          if (pHit) {
-            bestDist = pHit.t;
-            hitPlanet = pHit.planet;
-            hitType = 'planet';
-          }
-        }
-
-        // 1. Asteroid occlusion closer than planet horizon
-        if (asteroids && asteroids.length > 0 && HB.AsteroidUtils && HB.AsteroidUtils.raycastAsteroids) {
-          const astHit = HB.AsteroidUtils.raycastAsteroids(
-            origin.x,
-            origin.y,
-            dx,
-            dy,
-            bestDist,
-            asteroids
-          );
-          if (astHit) {
-            bestDist = astHit.t;
-            hitAsteroid = astHit.asteroid;
-            hitPlanet = null;
-            hitType = 'asteroid';
-          }
-        }
-
-        // 2. Hostile ships closer than any blocking asteroid/planet
-        for (let tIdx = 0; tIdx < ships.length; tIdx++) {
-          const target = ships[tIdx];
-          if (!target.alive || target.team === ship.team) continue;
-
-          let shipHitT = null;
-          let shipHitType = 'none';
-
-          const hasQuadSh = Boolean(target.hasQuadShields);
-          if (hasQuadSh ? target.shieldMode !== 'off' : target.shieldActive && target.energy > 0) {
-            const tShield = HB.Math.rayCircleIntersect(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              bestDist,
-              target.body.x,
-              target.body.y,
-              target.def.shieldRadius
-            );
-            if (tShield !== null) {
-              const sx = origin.x + dx * tShield;
-              const sy = origin.y + dy * tShield;
-              const shieldBlocks = hasQuadSh
-                ? typeof target.isShieldUpFacingPoint === 'function' && target.isShieldUpFacingPoint(sx, sy)
-                : target.classifyHitArc(sx, sy) === 'FRONT';
-              if (shieldBlocks) {
-                shipHitT = tShield;
-                shipHitType = 'shield';
-              }
-            }
-          }
-
-          if (shipHitT === null) {
-            const tHull = HB.Math.rayCircleIntersect(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              bestDist,
-              target.body.x,
-              target.body.y,
-              target.body.radius
-            );
-            if (tHull !== null) {
-              shipHitT = tHull;
-              shipHitType = 'ship';
-            }
-          }
-
-          if (shipHitT !== null && shipHitT <= bestDist) {
-            bestDist = shipHitT;
-            hitTarget = target;
-            hitAsteroid = null;
-            hitPlanet = null;
-            hitType = shipHitType;
-          }
-        }
-
-        const endX = origin.x + dx * bestDist;
-        const endY = origin.y + dy * bestDist;
+        const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
+        const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
 
         // 3. Slice through every hostile Swarm Missile, Drift Mine & Siege Torpedo along the flash ray!
         for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
           const m = projectiles[mIdx];
-          if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+          if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
           const sliceR = (m.weapon.interceptRadius || 15) + 8;
           const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
           if (dSq <= sliceR * sliceR) {
@@ -8970,7 +8948,7 @@
         let bestTargetDist = Infinity;
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const candidate = ships[tIdx];
-          if (!candidate.alive || candidate.team === ship.team) continue;
+          if (!candidate.alive || !HB.Targeting.isHostileTeam(ship.team, candidate.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(origin.x, origin.y, candidate.body.x, candidate.body.y);
           const effRange = range + (candidate.shieldActive ? candidate.def.shieldRadius : candidate.body.radius);
           if (d > effRange) continue;
@@ -8987,8 +8965,7 @@
         let chainHits = 0;
 
         if (bestTarget) {
-          const hitArc = bestTarget.classifyHitArc(origin.x, origin.y);
-          const contact = this._shipContactPoint(bestTarget, origin.x, origin.y, hitArc === 'FRONT' && bestTarget.shieldActive && bestTarget.energy > 0);
+          const contact = this._shipContactPoint(bestTarget, origin.x, origin.y);
           const hitX = contact.x;
           const hitY = contact.y;
 
@@ -9016,7 +8993,7 @@
           let bestMDist = Infinity;
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
             const m = projectiles[mIdx];
-            if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+            if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
             const d = HB.Math.dist(origin.x, origin.y, m.x, m.y);
             if (d > range + 16) continue;
             const angTo = Math.atan2(m.y - origin.y, m.x - origin.x);
@@ -9102,7 +9079,7 @@
             if (chainsToShips) {
               for (let sIdx = 0; sIdx < ships.length; sIdx++) {
                 const cand = ships[sIdx];
-                if (!cand.alive || cand.team === ship.team || hitShips.has(cand)) continue;
+                if (!cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy) || hitShips.has(cand)) continue;
                 const d = HB.Math.dist(curX, curY, cand.body.x, cand.body.y);
                 const effMax = chainRange + (cand.shieldActive ? cand.def.shieldRadius : cand.body.radius);
                 if (d <= effMax && d < nextDist) {
@@ -9117,7 +9094,7 @@
             // Check unhit hostile interceptables (Swarm Missiles, Drift Mines, Siege Torpedoes)
             for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
               const m = projectiles[mIdx];
-              if (!m.alive || m.team === ship.team || !m.isInterceptable() || hitProjs.has(m)) continue;
+              if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable() || hitProjs.has(m)) continue;
               const d = HB.Math.dist(curX, curY, m.x, m.y);
               if (d <= chainRange + (m.weapon.interceptRadius || 15) && d < nextDist) {
                 if (!hasLOS(curX, curY, m.x, m.y)) continue;
@@ -9132,8 +9109,7 @@
             if (nextKind === 'ship') {
               hitShips.add(nextTarget);
               chainHits += 1;
-              const hitArc = nextTarget.classifyHitArc(curX, curY);
-              const contact = this._shipContactPoint(nextTarget, curX, curY, hitArc === 'FRONT' && nextTarget.shieldActive && nextTarget.energy > 0);
+              const contact = this._shipContactPoint(nextTarget, curX, curY);
               const hx = contact.x;
               const hy = contact.y;
               const hDist = Math.max(1, HB.Math.dist(curX, curY, hx, hy));
@@ -9230,7 +9206,7 @@
         let exposedCloaks = 0;
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const target = ships[tIdx];
-          if (!target || !target.alive || target.team === ship.team) continue;
+          if (!target || !target.alive || !HB.Targeting.isHostileTeam(ship.team, target.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(ox, oy, target.body.x, target.body.y);
           if (d > radius + (target.body.radius || 0)) continue;
           target.ecmJammedTimer = Math.max(target.ecmJammedTimer || 0, dur);
@@ -9254,7 +9230,7 @@
         let spoofedOrdnance = 0;
         for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
           const proj = projectiles[pIdx];
-          if (!proj || !proj.alive || proj.team === ship.team) continue;
+          if (!proj || !proj.alive || !HB.Targeting.isHostileTeam(ship.team, proj.team, this.world.diplomacy)) continue;
           if (!proj.weapon || !(proj.weapon.homingTurnRate > 0)) continue;
           const d = HB.Math.dist(ox, oy, proj.x, proj.y);
           if (d > radius) continue;
@@ -9340,7 +9316,7 @@
         let exposed = 0;
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const target = ships[tIdx];
-          if (!target || !target.alive || target.team === ship.team || !target.cloaked) continue;
+          if (!target || !target.alive || !HB.Targeting.isHostileTeam(ship.team, target.team, this.world.diplomacy) || !target.cloaked) continue;
           if (HB.Math.dist(ship.body.x, ship.body.y, target.body.x, target.body.y) <= revealRadius) {
             if (typeof target.breakCloak === 'function') {
               target.breakCloak('ECM', this.effects, this.audio, this.camera);
@@ -9353,7 +9329,7 @@
         let lured = 0;
         for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
           const pr = projectiles[pIdx];
-          if (!pr || !pr.alive || pr.team === ship.team) continue;
+          if (!pr || !pr.alive || !HB.Targeting.isHostileTeam(ship.team, pr.team, this.world.diplomacy)) continue;
           if (!pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
           if (HB.Math.dist(dec.body.x, dec.body.y, pr.x, pr.y) <= pullRadius) {
             pr.target = dec;
@@ -9395,7 +9371,7 @@
         // Continuously lure hostile homing projectiles within pullRadius
         for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
           const pr = projectiles[pIdx];
-          if (!pr || !pr.alive || pr.team === dec.team) continue;
+          if (!pr || !pr.alive || !HB.Targeting.isHostileTeam(dec.team, pr.team, this.world.diplomacy)) continue;
           if (!pr.weapon || !(pr.weapon.homingTurnRate > 0)) continue;
           if (pr.target === dec) continue;
           if (HB.Math.dist(dec.body.x, dec.body.y, pr.x, pr.y) <= dec.pullRadius) {
@@ -9433,7 +9409,7 @@
         let bestScore = Infinity;
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const cand = ships[tIdx];
-          if (!cand || !cand.alive || cand.team === ship.team) continue;
+          if (!cand || !cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
           const effRange = range + (cand.body ? cand.body.radius : 40);
           if (d > effRange) continue;
@@ -9507,7 +9483,7 @@
           let bestChainD = Infinity;
           for (let tIdx = 0; tIdx < ships.length; tIdx++) {
             const cand = ships[tIdx];
-            if (!cand || !cand.alive || cand.team === ship.team || cand === bestTarget) continue;
+            if (!cand || !cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy) || cand === bestTarget) continue;
             const d = HB.Math.dist(primaryRes.hitX, primaryRes.hitY, cand.body.x, cand.body.y);
             if (d <= chainR && d < bestChainD && hasLOS(primaryRes.hitX, primaryRes.hitY, cand.body.x, cand.body.y)) {
               bestChainD = d;
@@ -9544,7 +9520,7 @@
         let bestScore = Infinity;
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const cand = ships[tIdx];
-          if (!cand || !cand.alive || cand.team === ship.team || cand.cloaked) continue;
+          if (!cand || !cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy) || cand.cloaked) continue;
           const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
           if (d > range + (cand.body ? cand.body.radius : 40)) continue;
           const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
@@ -9671,44 +9647,19 @@
         const dy = Math.sin(aimAngle);
         const maxDist = w.range || 3400;
 
-        let endDist = maxDist;
-        let hitPlanet = null;
-        let hitMonolith = null;
-
-        // 0. Planet horizon stops the beam
-        if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
-          const pHit = HB.PlanetUtils.raycastPlanets(origin.x, origin.y, dx, dy, endDist, planets);
-          if (pHit) {
-            endDist = pHit.t;
-            hitPlanet = pHit.planet;
-          }
-        }
-
-        // 1. Indestructible monolith asteroids stop the beam; destructible rocks get vaporized!
-        if (asteroids && asteroids.length > 0) {
-          for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
-            const ast = asteroids[aIdx];
-            if (!ast || !ast.alive || !ast.indestructible) continue;
-            const tAst = HB.Math.rayCircleIntersect(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              endDist,
-              ast.body.x,
-              ast.body.y,
-              ast.body.radius
-            );
-            if (tAst !== null && tAst < endDist) {
-              endDist = tAst;
-              hitMonolith = ast;
-              hitPlanet = null;
-            }
-          }
-        }
-
-        const endX = origin.x + dx * endDist;
-        const endY = origin.y + dy * endDist;
+        const beamHalfW = (w.beamWidth || 68) * 0.35;
+        const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship, {
+          monolithsOnly: true,
+          pierce: true,
+          beamHalfW,
+          shieldPad: beamHalfW * 0.4,
+          hullPad: beamHalfW
+        });
+        const endDist = ray.dist;
+        const hitPlanet = ray.hitPlanet;
+        const hitMonolith = ray.hitAsteroid;
+        const endX = ray.endX;
+        const endY = ray.endY;
 
         // 2. Vaporize every destructible fractured/chunk asteroid in the beam corridor!
         if (asteroids && asteroids.length > 0) {
@@ -9729,7 +9680,7 @@
         // 3. Slice all hostile interceptable ordnance along the corridor
         for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
           const m = projectiles[mIdx];
-          if (!m || !m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+          if (!m || !m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
           const sliceR = (m.weapon.interceptRadius || 16) + 24;
           const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
           if (dSq <= sliceR * sliceR) {
@@ -9738,50 +9689,7 @@
         }
 
         // 4. Collect hostile ships along corridor & pierce up to pierceMaxTargets (2)
-        const hits = [];
-        const beamHalfW = (w.beamWidth || 68) * 0.35;
-        for (let tIdx = 0; tIdx < ships.length; tIdx++) {
-          const target = ships[tIdx];
-          if (!target || !target.alive || target.team === ship.team) continue;
-          const hasQuadSh = Boolean(target.hasQuadShields);
-          let tHit = null;
-          if (hasQuadSh ? target.shieldMode !== 'off' : target.shieldActive && target.energy > 0) {
-            const tSh = HB.Math.rayCircleIntersect(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              endDist,
-              target.body.x,
-              target.body.y,
-              target.def.shieldRadius + beamHalfW * 0.4
-            );
-            if (tSh !== null) {
-              const sx = origin.x + dx * tSh;
-              const sy = origin.y + dy * tSh;
-              const blocks = hasQuadSh
-                ? typeof target.isShieldUpFacingPoint === 'function' && target.isShieldUpFacingPoint(sx, sy)
-                : target.classifyHitArc(sx, sy) === 'FRONT';
-              if (blocks) tHit = tSh;
-            }
-          }
-          if (tHit === null) {
-            tHit = HB.Math.rayCircleIntersect(
-              origin.x,
-              origin.y,
-              dx,
-              dy,
-              endDist,
-              target.body.x,
-              target.body.y,
-              target.body.radius + beamHalfW
-            );
-          }
-          if (tHit !== null && tHit <= endDist) {
-            hits.push({ target, t: tHit });
-          }
-        }
-        hits.sort((a, b) => a.t - b.t);
+        const hits = ray.shipHits;
 
         const maxPierce = w.pierceMaxTargets || 1;
         const falloff = w.pierceFalloff || 1.0;
@@ -9790,6 +9698,7 @@
         let beamEndY = endY;
         for (let hIdx = 0; hIdx < hits.length && hitCount < maxPierce; hIdx++) {
           const h = hits[hIdx];
+          if (!h.target || !h.target.alive) continue;
           const hx = origin.x + dx * h.t;
           const hy = origin.y + dy * h.t;
           const dmg = (w.damage || 460) * Math.pow(falloff, hitCount);
@@ -9882,7 +9791,7 @@
 
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const cand = ships[tIdx];
-          if (!cand || !cand.alive || cand.team === ship.team || cand.cloaked) continue;
+          if (!cand || !cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy) || cand.cloaked) continue;
           const centerD = HB.Math.dist(ship.body.x, ship.body.y, cand.body.x, cand.body.y);
           const edgeD = Math.max(0, centerD - (ship.body.radius || 0) - (cand.body.radius || 0));
           const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
@@ -10127,7 +10036,7 @@
         // 2. Break homing missile & torpedo locks targeting this cloaked ship
         for (let pIdx = 0; pIdx < projectiles.length; pIdx++) {
           const proj = projectiles[pIdx];
-          if (!proj || !proj.alive || proj.team === ship.team) continue;
+          if (!proj || !proj.alive || !HB.Targeting.isHostileTeam(ship.team, proj.team, this.world.diplomacy)) continue;
           if (proj.target === ship) {
             proj.target = null;
           }
@@ -10140,7 +10049,7 @@
         const shipRad = ship.body.radius || 64;
         for (let j = 0; j < ships.length; j++) {
           const other = ships[j];
-          if (!other || !other.alive || other.team === ship.team || other.isFreighter) continue;
+          if (!other || !other.alive || !HB.Targeting.isHostileTeam(ship.team, other.team, this.world.diplomacy) || other.isFreighter) continue;
           const d = HB.Math.dist(ship.body.x, ship.body.y, other.body.x, other.body.y);
           const proxR = Math.max(revealMargin, shipRad + (other.body.radius || 24) + 70);
           if (d <= proxR) {
@@ -10184,7 +10093,7 @@
 
         for (let tIdx = 0; tIdx < ships.length; tIdx++) {
           const target = ships[tIdx];
-          if (!target.alive || target.team === ship.team) continue;
+          if (!target.alive || !HB.Targeting.isHostileTeam(ship.team, target.team, this.world.diplomacy)) continue;
 
           const d = HB.Math.dist(origin.x, origin.y, target.body.x, target.body.y);
           const effRange = range + (target.shieldActive ? target.def.shieldRadius : target.body.radius);
@@ -10205,8 +10114,7 @@
           const dirX = pushDx / pushDist;
           const dirY = pushDy / pushDist;
 
-          const hitArc = target.classifyHitArc(origin.x, origin.y);
-          const contact = this._shipContactPoint(target, origin.x, origin.y, hitArc === 'FRONT' && target.shieldActive && target.energy > 0);
+          const contact = this._shipContactPoint(target, origin.x, origin.y);
           const hitX = contact.x;
           const hitY = contact.y;
 
@@ -10244,7 +10152,7 @@
 
         for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
           const m = projectiles[mIdx];
-          if (!m.alive || m.team === ship.team || !m.isInterceptable()) continue;
+          if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
           const d = HB.Math.dist(origin.x, origin.y, m.x, m.y);
           if (d > range + (m.weapon.interceptRadius || 16)) continue;
           const angTo = Math.atan2(m.y - origin.y, m.x - origin.x);
@@ -10302,7 +10210,7 @@
       // 1. Damage hostile ships inside splash radius
       for (let sIdx = 0; sIdx < ships.length; sIdx++) {
         const target = ships[sIdx];
-        if (!target.alive || target.team === p.team) continue;
+        if (!target.alive || !HB.Targeting.isHostileTeam(p.team, target.team, this.world.diplomacy)) continue;
 
         const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
         const isCruiserVsFighter =
@@ -10343,7 +10251,7 @@
         const interceptLabelFn = opts.interceptLabel;
         for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
           const m = projectiles[mIdx];
-          if (!m.alive || m.team === p.team || !m.isInterceptable()) continue;
+          if (!m.alive || !HB.Targeting.isHostileTeam(p.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
           const d = HB.Math.dist(p.x, p.y, m.x, m.y);
           if (d <= splashR + (m.weapon.interceptRadius || 15)) {
             const label = typeof interceptLabelFn === 'function' ? interceptLabelFn(m) : interceptLabelFn;
@@ -10482,10 +10390,57 @@
       });
     }
 
+    /**
+     * Unified projectile detonation dispatcher for expiry, asteroid, planet, and ship impacts.
+     * Preserves exact expiry vs direct-hit semantics (e.g. mines fizzle on expiry, torpedoes/mlrs/
+     * isSplashDetonator splash on impact only) and fixes the previously omitted isSplashDetonator
+     * check on ship hits.
+     */
+    _detonateProjectile(p, opts) {
+      const w = p.weapon;
+      const o = opts || {};
+      const reason = o.reason || 'impact';
+      const skipAst = o.skipAsteroid;
+
+      if (reason === 'expiry' && p.isMine) {
+        this.effects.spawnMineFizzle(p.x, p.y);
+        return true;
+      }
+      if (w.cursorDetonate) {
+        this._detonateAirburstHowitzer(p, skipAst);
+        return true;
+      }
+      if (w.airburstFlak) {
+        this._detonateFlakAirburst(p, skipAst);
+        return true;
+      }
+      if (w.isVortexLauncher || w.category === 'vortex') {
+        this._spawnGravityVortex(p);
+        return true;
+      }
+      if (p.isMine || w.category === 'orb' || w.category === 'mortar') {
+        this._detonateSplashProjectile(p, skipAst);
+        return true;
+      }
+      if (
+        reason !== 'expiry' &&
+        (w.isSplashDetonator || w.category === 'torpedo' || w.category === 'mlrs')
+      ) {
+        this._detonateSplashProjectile(p, skipAst);
+        return true;
+      }
+      if (reason === 'expiry' && w.splashRadius > 0) {
+        this.effects.spawnRing(p.x, p.y, 3, w.splashRadius * 0.55, w.color, 0.2, 1.4);
+        return true;
+      }
+      return false;
+    }
+
     _updateProjectiles(dt) {
       const projectiles = this.world.projectiles;
       const ships = this.world.ships;
       const asteroids = this.world.asteroids;
+      const dip = this.world.diplomacy;
 
       // 1. Advance all projectiles (and trigger max-range airbursts / mortar waves / vortex blooms)
       for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -10496,19 +10451,7 @@
         }
         p.update(dt, this.effects, this.world.gravitySources, this.audio, this.camera);
         if (!p.alive) {
-          if (p.isMine) {
-            this.effects.spawnMineFizzle(p.x, p.y);
-          } else if (p.weapon.cursorDetonate) {
-            this._detonateAirburstHowitzer(p);
-          } else if (p.weapon.airburstFlak) {
-            this._detonateFlakAirburst(p);
-          } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
-            this._spawnGravityVortex(p);
-          } else if (p.weapon.category === 'orb' || p.weapon.category === 'mortar') {
-            this._detonateSplashProjectile(p);
-          } else if (p.weapon.splashRadius > 0) {
-            this.effects.spawnRing(p.x, p.y, 3, p.weapon.splashRadius * 0.55, p.weapon.color, 0.2, 1.4);
-          }
+          this._detonateProjectile(p, { reason: 'expiry' });
           projectiles.splice(i, 1);
         }
       }
@@ -10523,7 +10466,7 @@
           for (let j = 0; j < projectiles.length; j++) {
             const missile = projectiles[j];
             if (!missile.alive || !missile.isInterceptable()) continue;
-            if (shooterProj.checkFlakProximityMissile(missile)) {
+            if (shooterProj.checkFlakProximityMissile(missile, dip)) {
               triggeredFlak = true;
               break;
             }
@@ -10538,7 +10481,7 @@
         for (let j = 0; j < projectiles.length; j++) {
           const missile = projectiles[j];
           if (!missile.alive || !missile.isInterceptable()) continue;
-          if (shooterProj.checkInterceptMissile(missile)) {
+          if (shooterProj.checkInterceptMissile(missile, dip)) {
             if (!shooterProj.weapon.piercesMissiles) {
               shooterProj.alive = false;
             }
@@ -10575,7 +10518,7 @@
           if (!p || !p.alive) continue;
           for (let dIdx = decoys.length - 1; dIdx >= 0; dIdx--) {
             const dec = decoys[dIdx];
-            if (!dec || !dec.alive || dec.team === p.team) continue;
+            if (!dec || !dec.alive || !HB.Targeting.isHostileTeam(dec.team, p.team, dip)) continue;
             const hitR = (dec.body ? dec.body.radius : 34) + (p.radius || 4);
             const distSq = HB.Math.distSq(p.x, p.y, dec.body.x, dec.body.y);
             if (distSq <= hitR * hitR) {
@@ -10620,28 +10563,13 @@
               const dirY = p.vy / spd;
               p.alive = false;
 
-              if (p.weapon.cursorDetonate) {
-                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage * 2, false);
-                this._detonateAirburstHowitzer(p, ast);
-              } else if (p.weapon.airburstFlak) {
-                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
-                this._detonateFlakAirburst(p, ast);
-              } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
-                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage * 0.5, false);
-                this._spawnGravityVortex(p);
-              } else if (
-                p.isMine ||
-                p.weapon.isSplashDetonator ||
-                p.weapon.category === 'orb' ||
-                p.weapon.category === 'mortar' ||
-                p.weapon.category === 'torpedo' ||
-                p.weapon.category === 'mlrs'
-              ) {
-                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
-                this._detonateSplashProjectile(p, ast);
-              } else {
-                this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, p.weapon.damage, false);
-              }
+              const astDmg = p.weapon.cursorDetonate
+                ? p.weapon.damage * 2
+                : p.weapon.isVortexLauncher || p.weapon.category === 'vortex'
+                  ? p.weapon.damage * 0.5
+                  : p.weapon.damage;
+              this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, astDmg, false);
+              this._detonateProjectile(p, { reason: 'asteroid', skipAsteroid: ast });
 
               projectiles.splice(i, 1);
               break;
@@ -10680,22 +10608,7 @@
                 this.audio.playPlanetBurn(p.x, p.y, this.camera);
               }
 
-              if (p.weapon.cursorDetonate) {
-                this._detonateAirburstHowitzer(p);
-              } else if (p.weapon.airburstFlak) {
-                this._detonateFlakAirburst(p);
-              } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
-                this._spawnGravityVortex(p);
-              } else if (
-                p.isMine ||
-                p.weapon.isSplashDetonator ||
-                p.weapon.category === 'orb' ||
-                p.weapon.category === 'mortar' ||
-                p.weapon.category === 'torpedo' ||
-                p.weapon.category === 'mlrs'
-              ) {
-                this._detonateSplashProjectile(p);
-              }
+              this._detonateProjectile(p, { reason: 'planet' });
 
               projectiles.splice(i, 1);
               break;
@@ -10711,44 +10624,36 @@
           projectiles.splice(i, 1);
           continue;
         }
+        const w = p.weapon;
+        const isDetonator =
+          p.isMine ||
+          w.cursorDetonate ||
+          w.airburstFlak ||
+          w.isVortexLauncher ||
+          w.category === 'vortex' ||
+          w.category === 'orb' ||
+          w.category === 'mortar' ||
+          w.isSplashDetonator ||
+          w.category === 'torpedo' ||
+          w.category === 'mlrs';
+        const allowProximity =
+          !w.cursorDetonate &&
+          (w.airburstFlak ||
+            w.isVortexLauncher ||
+            w.category === 'vortex' ||
+            p.isMine ||
+            w.category === 'orb' ||
+            w.category === 'mortar');
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const target = ships[sIdx];
-          if (p.weapon.cursorDetonate) {
-            if (p.checkHitShip(target)) {
+          if (isDetonator) {
+            if (p.checkHitShip(target, dip) || (allowProximity && p.checkProximityTrigger(target, dip))) {
               p.alive = false;
-              this._detonateAirburstHowitzer(p);
+              this._detonateProjectile(p, { reason: 'ship' });
               projectiles.splice(i, 1);
               break;
             }
-          } else if (p.weapon.airburstFlak) {
-            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
-              p.alive = false;
-              this._detonateFlakAirburst(p);
-              projectiles.splice(i, 1);
-              break;
-            }
-          } else if (p.weapon.isVortexLauncher || p.weapon.category === 'vortex') {
-            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
-              p.alive = false;
-              this._spawnGravityVortex(p);
-              projectiles.splice(i, 1);
-              break;
-            }
-          } else if (p.isMine || p.weapon.category === 'orb' || p.weapon.category === 'mortar') {
-            if (p.checkHitShip(target) || p.checkProximityTrigger(target)) {
-              this._detonateSplashProjectile(p);
-              p.alive = false;
-              projectiles.splice(i, 1);
-              break;
-            }
-          } else if (p.weapon.category === 'torpedo' || p.weapon.category === 'mlrs') {
-            if (p.checkHitShip(target)) {
-              this._detonateSplashProjectile(p);
-              p.alive = false;
-              projectiles.splice(i, 1);
-              break;
-            }
-          } else if (p.checkHitShip(target)) {
+          } else if (p.checkHitShip(target, dip)) {
             if (p.weapon && p.weapon.pierceShips) {
               if (!p.hitShips) p.hitShips = new Set();
               if (p.hitShips.has(target)) continue;

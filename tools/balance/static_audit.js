@@ -9,24 +9,18 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { loadGame } = require('../lib/headless');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
 function loadDataContext() {
-  const ctx = { window: {}, console, Math };
-  ctx.window = ctx;
   const files = [
     'js/engine/math.js',
     'js/data/weapons.js',
     'js/data/subsystems.js',
     'js/data/ships.js'
   ];
-  for (const rel of files) {
-    const code = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    vm.runInNewContext(code, ctx, { filename: rel });
-  }
-  return ctx.Hullbreaker;
+  return loadGame({ files }).HB;
 }
 
 function analyzeWeapon(w, shieldEnergyPerDamage) {

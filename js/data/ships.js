@@ -1531,7 +1531,7 @@
       summary: 'Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
       primary: 'ballistic_stream',
       secondary: 'dumbfire_rocket',
-      subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
+      subsystems: { engine: 'balanced', armor: 'standard' }
     },
     swarm_striker: {
       id: 'swarm_striker',
@@ -1540,7 +1540,7 @@
       summary: 'Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
       primary: 'ballistic_stream',
       secondary: 'swarm_missile',
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
+      subsystems: { engine: 'high_speed', armor: 'standard' }
     },
     close_brawler: {
       id: 'close_brawler',
@@ -1549,7 +1549,7 @@
       summary: 'Shrapnel Cannon (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
       primary: 'shrapnel_cone',
       secondary: 'dumbfire_rocket',
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
+      subsystems: { engine: 'agile', armor: 'heavy' }
     },
     shield_hunter: {
       id: 'shield_hunter',
@@ -1558,7 +1558,7 @@
       summary: 'Shrapnel Cannon (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
       primary: 'shrapnel_cone',
       secondary: 'swarm_missile',
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
+      subsystems: { engine: 'high_speed', armor: 'standard' }
     }
   };
 
@@ -1573,7 +1573,7 @@
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'heavy' }
+      subsystems: { engine: 'high_speed', armor: 'heavy' }
     },
     shield_breaker: {
       id: 'shield_breaker',
@@ -1584,7 +1584,7 @@
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'heavy' }
+      subsystems: { engine: 'balanced', armor: 'heavy' }
     },
     salvo_carpet: {
       id: 'salvo_carpet',
@@ -1595,7 +1595,7 @@
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
         strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
+      subsystems: { engine: 'high_speed', armor: 'standard' }
     },
     rail_breacher: {
       id: 'rail_breacher',
@@ -1606,7 +1606,7 @@
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
+      subsystems: { engine: 'agile', armor: 'standard' }
     }
   };
 
@@ -1623,7 +1623,7 @@
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     siphon_duelist: {
       id: 'siphon_duelist',
@@ -1636,7 +1636,7 @@
         wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'focused', armor: 'heavy' }
+      subsystems: { engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
     lance_rotary: {
       id: 'lance_rotary',
@@ -1649,7 +1649,7 @@
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
     railgun_sniper: {
       id: 'railgun_sniper',
@@ -1662,7 +1662,7 @@
         wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
+      subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     }
   };
 
@@ -1680,7 +1680,7 @@
         broad_port: { weaponId: 'railgun', group: 'primary' },
         broad_stbd: { weaponId: 'railgun', group: 'primary' }
       },
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     lance_escort: {
       id: 'lance_escort',
@@ -1694,7 +1694,7 @@
         broad_port: { weaponId: 'railgun', group: 'primary' },
         broad_stbd: { weaponId: 'railgun', group: 'primary' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'balanced', shield: 'focused', armor: 'heavy' }
+      subsystems: { engine: 'balanced', shield: 'focused', armor: 'heavy' }
     },
     tempo_cruiser: {
       id: 'tempo_cruiser',
@@ -1708,7 +1708,7 @@
         broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
         broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
       },
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', shield: 'focused', armor: 'standard' }
+      subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     },
     beam_guardian: {
       id: 'beam_guardian',
@@ -1722,7 +1722,7 @@
         broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
         broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
       },
-      subsystems: { reactor: 'high_capacity', engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+      subsystems: { engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
   };
 
@@ -1740,7 +1740,7 @@
         steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
     rail_lancer: {
       id: 'rail_lancer',
@@ -1754,7 +1754,7 @@
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     },
     breach_hound: {
       id: 'breach_hound',
@@ -1768,7 +1768,7 @@
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'focused', armor: 'standard' }
+      subsystems: { engine: 'balanced', shield: 'focused', armor: 'standard' }
     },
     ion_stalker: {
       id: 'ion_stalker',
@@ -1782,7 +1782,7 @@
         steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
-      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     }
   };
 
@@ -1818,7 +1818,7 @@
       role: 'Spinal Dreadnought',
       summary: '4× Heavy Railguns (LMB) · Spinal Siege Beam (RMB) · 6× Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'spinal_siege', 'plasma_battery'),
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
       id: 'photon_flagship',
@@ -1826,7 +1826,7 @@
       role: 'Heavy Torpedo Cruiser',
       summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Heavy Autocannons (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'heavy_rotary'),
-      subsystems: { reactor: 'balanced', engine: 'high_speed', shield: 'standard', armor: 'heavy' }
+      subsystems: { engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
     macross_carrier: {
       id: 'macross_carrier',
@@ -1834,7 +1834,7 @@
       role: '32-VLS Missile Battleship',
       summary: '4× Photon Torpedoes (LMB) · 32× Missile Storm (RMB) · 6× Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'macross_swarm', 'plasma_battery'),
-      subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     lance_command: {
       id: 'lance_command',
@@ -1842,7 +1842,7 @@
       role: 'Rail & VLS Dreadnought',
       summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Heavy Autocannons (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
-      subsystems: { reactor: 'balanced', engine: 'agile', shield: 'standard', armor: 'standard' }
+      subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     }
   };
 
@@ -1919,7 +1919,6 @@
     const norm = hasSubsystems
       ? HB.Data.normalizeSubsystems(subsystemSelection, factionId)
       : {
-          reactor: 'balanced',
           engine: 'balanced',
           shield: 'standard',
           armor: 'standard',

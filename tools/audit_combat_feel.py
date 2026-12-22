@@ -42,7 +42,7 @@ PHYSICS_AUDIT_JS = r"""
   const out = [];
 
   for (const cid of classes) {
-    const subs = { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+    const subs = { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
     const mkShip = () => new HB.Ship({
       id: 'phys_' + cid, name: cid, team: 'player', factionId: 'treaty',
       isPlayer: false, shipDefId: cid, subsystems: subs, x: 0, y: 0, angle: 0

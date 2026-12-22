@@ -10,13 +10,14 @@
 
 const fs = require('fs');
 const path = require('path');
+const { GENOME_LEN } = require('../lib/genome');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const CKPT_DIR = path.join(__dirname, 'overnight_checkpoints');
 const OUT_FILE = path.join(ROOT, 'js', 'data', 'neural_weights.js');
 
 function quantize(arr) {
-  if (!Array.isArray(arr) || arr.length !== 423) return null;
+  if (!Array.isArray(arr) || arr.length !== GENOME_LEN) return null;
   return arr.map((v) => Math.round(v * 1000) / 1000);
 }
 

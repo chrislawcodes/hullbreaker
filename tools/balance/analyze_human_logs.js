@@ -24,25 +24,26 @@
 
 const fs = require('fs');
 const path = require('path');
+const { pct: rawPct, avg: rawAvg, fmtNum: rawFmtNum } = require('../lib/stats');
 
 function pct(num, den) {
   if (!den) return '0.0%';
-  return `${((num / den) * 100).toFixed(1)}%`;
+  return `${rawPct(num, den).toFixed(1)}%`;
 }
 
 function pctNum(num, den) {
   if (!den) return 0;
-  return Math.round((num / den) * 1000) / 10;
+  return Math.round(rawPct(num, den) * 10) / 10;
 }
 
 function avg(arr) {
   if (!arr.length) return null;
-  return arr.reduce((a, b) => a + b, 0) / arr.length;
+  return rawAvg(arr);
 }
 
 function fmtNum(v, suffix) {
   if (v === null || v === undefined || !isFinite(v)) return '—';
-  return `${v.toFixed(1)}${suffix || ''}`;
+  return `${rawFmtNum(v, 1)}${suffix || ''}`;
 }
 
 function parseArgs(argv) {

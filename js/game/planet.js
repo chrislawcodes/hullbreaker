@@ -187,7 +187,8 @@
      * - Upper Atmosphere (1.7km alt) grabs noticeably harder (~77 m/s²)
      * - Deep Atmosphere (<0.8km alt) demands thrusters/afterburner (~128-238 m/s²)
      */
-    getGravityAccelAt(x, y) {
+    getGravityAccelAt(x, y, out) {
+      const target = out || { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
       const dx = this.x - x;
       const dy = this.y - y;
       const rSq = dx * dx + dy * dy;
@@ -195,15 +196,14 @@
       const altitude = dist - this.radius;
 
       if (dist < 1e-4) {
-        return {
-          ax: 0,
-          ay: 0,
-          mag: 0,
-          dirX: 0,
-          dirY: 1,
-          dist: 0,
-          altitude: -this.radius
-        };
+        target.ax = 0;
+        target.ay = 0;
+        target.mag = 0;
+        target.dirX = 0;
+        target.dirY = 1;
+        target.dist = 0;
+        target.altitude = -this.radius;
+        return target;
       }
 
       const alt = Math.max(0, altitude);
@@ -215,15 +215,14 @@
       const dirX = dx / dist;
       const dirY = dy / dist;
 
-      return {
-        ax: dirX * mag,
-        ay: dirY * mag,
-        mag,
-        dirX,
-        dirY,
-        dist,
-        altitude
-      };
+      target.ax = dirX * mag;
+      target.ay = dirY * mag;
+      target.mag = mag;
+      target.dirX = dirX;
+      target.dirY = dirY;
+      target.dist = dist;
+      target.altitude = altitude;
+      return target;
     }
 
     /** Circular orbital velocity magnitude at distance r from planet center */

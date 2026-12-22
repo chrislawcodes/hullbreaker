@@ -18,6 +18,7 @@
  */
 
 const { createHeadlessGame } = require('../lib/headless');
+const { defaultSubsystems } = require('../lib/loadouts');
 
 function createFastEnv() {
   return createHeadlessGame({ seed: 42 });
@@ -34,11 +35,11 @@ function runFighterDuel(env, seed, lvlA, lvlB, loadout) {
   game.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
   game.selectedPrimary = loadout[0];
   game.selectedSecondary = loadout[1];
-  game.selectedSubsystems = { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+  game.selectedSubsystems = defaultSubsystems();
   const origRes = game._resolveEnemyFighterBuild;
   game._resolveEnemyFighterBuild = () => ({
     weapons: loadout.slice(),
-    subsystems: { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' }
+    subsystems: defaultSubsystems()
   });
 
   game.startNewMatch();

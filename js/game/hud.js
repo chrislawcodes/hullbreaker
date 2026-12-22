@@ -696,9 +696,7 @@
    */
   function drawShipBlueprintCanvas(canvas, hullId, options) {
     if (!canvas) return;
-    const defW = canvas.id === 'mission-ship-canvas' ? 420 : 400;
-    const defH = canvas.id === 'mission-ship-canvas' ? 236 : 320;
-    const hi = ensureHiDPICanvas(canvas, defW, defH);
+    const hi = ensureHiDPICanvas(canvas, 400, 320);
     const ctx = hi.ctx;
     if (!ctx) return;
 
@@ -2248,9 +2246,6 @@
       this.elPlayerShieldCanvas = document.getElementById('player-shield-canvas');
       this.elPlayerQuadSummary = document.getElementById('player-quad-summary');
       this.elPlayerQuadState = document.getElementById('player-quad-state');
-      this.elPlayerHeatText = document.getElementById('player-heat-text');
-      this.elPlayerHeatFill = document.getElementById('player-heat-fill');
-      this.elHeatTag = document.getElementById('heat-state-tag');
 
       // Subsystem chips
       this.elShieldChip = document.getElementById('status-shield');
@@ -2299,23 +2294,12 @@
       this.elEnemyShieldRow = document.getElementById('enemy-shield-row');
       this.elEnemyEnergyText = document.getElementById('enemy-energy-text');
       this.elEnemyEnergyFill = document.getElementById('enemy-energy-fill');
-      this.elEnemyHeatText = document.getElementById('enemy-heat-text');
-      this.elEnemyHeatFill = document.getElementById('enemy-heat-fill');
       this.elEnemyRange = document.getElementById('enemy-range');
       this.elEnemyState = document.getElementById('enemy-state');
       this.elEnemyArmorRow = document.getElementById('enemy-armor-row');
       this.elEnemyArmorCanvas = document.getElementById('enemy-armor-canvas');
       this.elEnemyArmorSummary = document.getElementById('enemy-armor-summary');
       this.elEnemySysAlerts = document.getElementById('enemy-sys-alerts');
-      this.elRepairChip = document.getElementById('status-repair');
-      this.elRepairState = document.getElementById('status-repair-state');
-      if (this.elRepairChip) {
-        this.elRepairChip.addEventListener('click', () => {
-          if (this.callbacks && this.callbacks.onTriggerRepair) {
-            this.callbacks.onTriggerRepair();
-          }
-        });
-      }
 
       // Aravel 4-Faction Command Deck Controls
       this.elPickerPlayerFaction = document.getElementById('picker-player-faction');
@@ -2437,7 +2421,6 @@
       this.elBtnGithubFeedback = document.getElementById('btn-github-feedback');
 
       // Tab 1: Unified 3-Step Mission Deck & Readiness Card
-      this.elPickerGameMode = document.getElementById('picker-game-mode');
       this.elPickerMissionType = document.getElementById('picker-mission-type');
       this.elConvoyRouteStrip = document.getElementById('convoy-route-strip');
       this.elSiegeOptionsStrip = document.getElementById('siege-options-strip');
@@ -2446,9 +2429,6 @@
       this.elSurvivalOptionsStrip = document.getElementById('survival-options-strip');
       this.elPickerSurvivalMode = document.getElementById('picker-survival-mode');
       this.elPickerSurvivalIntensity = document.getElementById('picker-survival-intensity');
-      this.elSkirmishModeBar = document.getElementById('skirmish-mode-bar');
-      this.elConvoyModeBar = document.getElementById('convoy-mode-bar');
-      this.elPickerQuickPresets = document.getElementById('picker-quick-presets');
       this.elPickerPlayerHull = document.getElementById('picker-player-hull');
       this.elPilotingHullSub = document.getElementById('piloting-hull-sub');
       this.elSkirmishAllySection = document.getElementById('skirmish-ally-section');
@@ -2461,36 +2441,24 @@
       this.elPickerEnemyFleet = document.getElementById('picker-enemy-fleet');
       this._renderFleetStepperRows();
       this.elBtnResetAllies = document.getElementById('btn-reset-allies');
-      this.elAllyFleetSummaryLine = document.getElementById('ally-fleet-summary-line');
       this.elYourForceCountBadge = document.getElementById('your-force-count-badge');
       this.elEnemyForceCountBadge = document.getElementById('enemy-force-count-badge');
       this.elPickerArena = document.getElementById('picker-arena');
       this.elPickerConvoySide = document.getElementById('picker-convoy-side');
-      this.elPickerConvoyHull = document.getElementById('picker-convoy-hull');
       this.elPickerConvoyDuration = document.getElementById('picker-convoy-duration');
-      this.elPickerConvoyArena = document.getElementById('picker-convoy-arena');
       this.elConvoyObjectiveLine = document.getElementById('convoy-objective-line');
       this.elEnemyPresetBar = document.getElementById('enemy-preset-bar');
       this.elEnemyPresetLabel = document.getElementById('enemy-preset-label');
       this.elSelectEnemyPreset = document.getElementById('select-enemy-preset');
 
-      this.elMissionHullTitle = document.getElementById('mission-hull-title');
-      this.elMissionHullVitals = document.getElementById('mission-hull-vitals');
-      this.elMissionShipCanvas = document.getElementById('mission-ship-canvas');
       this.elFleetMatchupCanvas = document.getElementById('fleet-matchup-canvas');
       this.elMatchupBalancePill = document.getElementById('matchup-balance-pill');
       this.elPowerLabelAlly = document.getElementById('power-label-ally');
       this.elPowerLabelRatio = document.getElementById('power-label-ratio');
       this.elPowerLabelEnemy = document.getElementById('power-label-enemy');
       this.elFleetPowerFillAlly = document.getElementById('fleet-power-fill-ally');
-      this.elMissionPresetRow = document.getElementById('mission-preset-row');
-      this.elMissionPresetSelect = document.getElementById('mission-preset-select');
-      this.elMissionWeaponsSummary = document.getElementById('mission-weapons-summary');
-      this.elMissionSubBadges = document.getElementById('mission-subsystems-badges');
       this.elPickerAllyAiDifficulty = document.getElementById('picker-ally-ai-difficulty');
-      this.elPickerEnemyAiDifficulty =
-        document.getElementById('picker-enemy-ai-difficulty') ||
-        document.getElementById('picker-ai-difficulty');
+      this.elPickerEnemyAiDifficulty = document.getElementById('picker-enemy-ai-difficulty');
       this.elEnemySkillBadge = document.getElementById('enemy-skill-badge');
       this.elBtnStartMatch = document.getElementById('btn-start-match');
 
@@ -3655,97 +3623,6 @@
         }
       }
 
-      if (this.elMissionHullTitle) {
-        this.elMissionHullTitle.textContent = `${eff.name.toUpperCase()} · ${clsWord}`;
-      }
-
-      if (this.elMissionHullVitals) {
-        if (eff.quadShields && eff.hasShield !== false) {
-          this.elMissionHullVitals.textContent = `${eff.maxHull} HULL · 4Q SHD ${eff.quadShields.front}/${eff.quadShields.left}/${eff.quadShields.rear}`;
-        } else {
-          this.elMissionHullVitals.textContent = `${eff.maxHull} HULL · AFTERBURNER`;
-        }
-      }
-
-      if (this.elMissionPresetRow) {
-        this.elMissionPresetRow.classList.toggle('hidden', !isWarship);
-      }
-
-      if (this.elMissionWeaponsSummary) {
-        if (!isWarship) {
-          const pw = HB.Data.getWeapon(this.selectedPrimary);
-          const sw = HB.Data.getWeapon(this.selectedSecondary);
-          this.elMissionWeaponsSummary.innerHTML = `
-            <span class="fit-chip chip-lmb"><strong>LMB</strong> ${pw.shortName}</span>
-            <span class="fit-chip chip-rmb"><strong>RMB</strong> ${sw.shortName}</span>
-          `;
-        } else {
-          const shipDef = HB.Data.getShipDef(hullId);
-          const mounts = shipDef.mounts || [];
-          const mountsMap = this._getActiveWarshipMountsMap(hullId);
-          const byGrp = { primary: [], secondary: [], secondary_bank: [], steady: [], auto: [] };
-          for (let i = 0; i < mounts.length; i++) {
-            const m = mounts[i];
-            const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
-            const w = HB.Data.getWeapon(cfg.weaponId);
-            const g = byGrp[cfg.group] ? cfg.group : 'primary';
-            byGrp[g].push(w.shortName);
-          }
-          const fmtGrp = (arr) => {
-            if (!arr.length) return 'NONE';
-            const counts = {};
-            const order = [];
-            arr.forEach((n) => {
-              if (!counts[n]) {
-                counts[n] = 0;
-                order.push(n);
-              }
-              counts[n]++;
-            });
-            return order.map((n) => (counts[n] > 1 ? `${counts[n]}x ${n}` : n)).join(' + ');
-          };
-          if (shipDef && shipDef.usesSecondaryCapacitor) {
-            const secName = byGrp.secondary_bank.length ? byGrp.secondary_bank[0] : 'NONE';
-            this.elMissionWeaponsSummary.innerHTML = `
-              <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
-              <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
-              <span class="fit-chip chip-secbank"><strong>MMB</strong> ${secName}</span>
-            `;
-          } else {
-            const steadyChip = byGrp.steady.length
-              ? `<span class="fit-chip chip-steady"><strong>STEADY</strong> ${fmtGrp(byGrp.steady)}</span>`
-              : '';
-            this.elMissionWeaponsSummary.innerHTML = `
-              <span class="fit-chip chip-lmb"><strong>LMB</strong> ${fmtGrp(byGrp.primary)}</span>
-              <span class="fit-chip chip-rmb"><strong>RMB</strong> ${fmtGrp(byGrp.secondary)}</span>
-              ${steadyChip}
-              <span class="fit-chip chip-auto"><strong>PD</strong> ${fmtGrp(byGrp.auto)}</span>
-            `;
-          }
-        }
-      }
-
-      if (this.elMissionSubBadges && HB.Data.SUBSYSTEM_ORDER && HB.Data.SUBSYSTEMS) {
-        const baseShip = HB.Data.getShipDef(this._getActivePlayerHullId());
-        const isShieldFree = Boolean(baseShip && baseShip.hasShield === false);
-        const hasTurrets =
-          HB.Data.shipHasTurrets && baseShip ? HB.Data.shipHasTurrets(baseShip) : true;
-        const usesSecCap = Boolean(baseShip && baseShip.usesSecondaryCapacitor);
-        this.elMissionSubBadges.innerHTML = HB.Data.SUBSYSTEM_ORDER.filter(
-          (slotId) =>
-            !(isShieldFree && slotId === 'shield') &&
-            !(slotId === 'targeting' && (!hasTurrets || usesSecCap))
-        )
-          .map((slotId) => {
-            const slotDef = HB.Data.SUBSYSTEMS[slotId];
-            const chosenId = this.selectedSubsystems[slotId];
-            const opt = HB.Data.getSubsystemOption(slotId, chosenId);
-            const isMod = chosenId !== slotDef.defaultId;
-            return `<span class="sub-badge-pill ${isMod ? 'is-mod' : ''}" title="${slotDef.label}: ${opt.name}">${opt.shortName}</span>`;
-          })
-          .join('');
-      }
-
       if (this.elConvoyObjectiveLine) {
         const isOrbital = this.convoyArena === 'planet';
         this.elConvoyObjectiveLine.textContent =
@@ -3758,7 +3635,6 @@
               : '3 Freighters · +1 Point per Freighter Destroyed · Escort safely to the Starbase';
       }
 
-      this.redrawMissionPreview();
     }
 
     _ensureStatBarsDom() {
@@ -4081,7 +3957,6 @@
       };
 
       populate(this.elCorvettePresetSelect);
-      populate(this.elMissionPresetSelect);
     }
 
     _applyWarshipPreset(presetId) {
@@ -4164,14 +4039,6 @@
       const activeQuickPreset = this._resolveMatchingPresetId(true);
       const isConvoy = this.gameMode === 'convoy';
       const activeHull = this._getActivePlayerHullId();
-
-      if (this.elPickerQuickPresets) {
-        this.elPickerQuickPresets.classList.toggle('hidden', isConvoy);
-        const btns = this.elPickerQuickPresets.querySelectorAll('.preset-pill, .quick-preset-btn');
-        btns.forEach((btn) => {
-          btn.classList.toggle('selected', btn.dataset.preset === activeQuickPreset);
-        });
-      }
 
       if (this.elPickerPlayerHull) {
         const cards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
@@ -4271,12 +4138,6 @@
               ? `${allyTxt} · BASTION`
               : allyTxt;
         this.elYourForceCountBadge.title = this.elYourForceCountBadge.textContent;
-      }
-
-      if (this.elAllyFleetSummaryLine) {
-        const summaryText = formatYourTotalForceSummary(this.playerShipClass, this.allyFleet);
-        this.elAllyFleetSummaryLine.textContent = summaryText;
-        this.elAllyFleetSummaryLine.title = summaryText;
       }
 
       if (this.elEnemyForceCountBadge) {
@@ -4888,9 +4749,6 @@
           b.classList.toggle('selected', b.dataset.survivalIntensity === this.survivalIntensity)
         );
       }
-      if (this.elSkirmishModeBar) this.elSkirmishModeBar.classList.toggle('hidden', isConvoy);
-      if (this.elConvoyModeBar) this.elConvoyModeBar.classList.toggle('hidden', !isConvoy);
-
       if (this.elSkirmishAllySection) this.elSkirmishAllySection.classList.remove('hidden');
       if (this.elConvoyAllyRoster) this.elConvoyAllyRoster.classList.add('hidden');
       if (this.elSkirmishEnemySection) {
@@ -5041,21 +4899,6 @@
       this._renderWeaponsReactorLoad();
       this._renderMissionReadiness();
       this.redrawAllBlueprints();
-    }
-
-    redrawMissionPreview() {
-      if (!this.elMissionShipCanvas) return;
-      const hullId = this._getActivePlayerHullId();
-      this.drawShipBlueprintCanvas(this.elMissionShipCanvas, hullId, {
-        mode: 'mission',
-        subsystems: this.selectedSubsystems,
-        mountsMap: this._getActiveWarshipMountsMap(hullId),
-        fighterWeapons: { primary: this.selectedPrimary, secondary: this.selectedSecondary },
-        showShieldArc: true,
-        showMountSockets: true,
-        showMountLabels: false,
-        showTitle: false
-      });
     }
 
     redrawFighterBlueprint() {
@@ -5296,7 +5139,6 @@
 
     redrawAllBlueprints() {
       this._renderFleetMatchupVisual();
-      this.redrawMissionPreview();
       this.redrawReadyHangar();
       this.redrawFighterBlueprint();
       this.redrawWarshipBlueprint();
@@ -5906,36 +5748,7 @@
         }
       });
 
-      if (this.elPickerGameMode) {
-        const cards = this.elPickerGameMode.querySelectorAll('.mode-card');
-        cards.forEach((card) => {
-          card.classList.toggle('selected', card.dataset.gameMode === this.gameMode);
-          card.addEventListener('click', () => {
-            this.gameMode = card.dataset.gameMode;
-            cards.forEach((c) => c.classList.toggle('selected', c === card));
-            this._syncMatchupModeUI();
-            if (cbs.onPickGameMode) cbs.onPickGameMode(this.gameMode);
-          });
-        });
-      }
-
-      // 2. Unified Fleet Matchup: Quick Presets + Piloted Flagship + Allied & Enemy Steppers
-      if (this.elPickerQuickPresets && !this._forceBuilderBound) {
-        const presetBtns = this.elPickerQuickPresets.querySelectorAll('.preset-pill, .quick-preset-btn');
-        presetBtns.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const p = FORCE_QUICK_PRESETS[btn.dataset.preset];
-            if (!p) return;
-            this.playerShipClass = p.playerShipClass;
-            this.convoyHull = p.playerShipClass;
-            this.allyFleet = normalizeFleetMap(p.allyFleet, ALLY_FLEET_MAX, false);
-            this.enemyFleet = normalizeFleetMap(p.enemyFleet, ENEMY_FLEET_MAX, true, 'corvette_mk1');
-            if (cbs.onPickConvoyHull) cbs.onPickConvoyHull(this.convoyHull);
-            this._notifyForceChanged();
-          });
-        });
-      }
-
+      // 2. Unified Fleet Matchup: Piloted Flagship + Allied & Enemy Steppers
       if (this.elPickerPlayerHull && !this._forceBuilderBound) {
         const hullCards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
         hullCards.forEach((card) => {
@@ -6117,7 +5930,6 @@
           });
         };
         onPresetChange(this.elCorvettePresetSelect);
-        onPresetChange(this.elMissionPresetSelect);
         this._presetSelectsBound = true;
       }
 
@@ -7808,7 +7620,6 @@
       if (typeof this._renderMissionReadiness === 'function') this._renderMissionReadiness();
       this._renderLoadoutPresetCards('camp-ready-presets-grid');
       this._renderLoadoutPresetCards('refit-presets-grid');
-      this._renderReadySubsystems();
       this._renderWeaponsReactorLoad();
       this.redrawAllBlueprints();
     }
@@ -7914,81 +7725,6 @@
       if (elRoleTag) {
         elRoleTag.textContent = (cur && cur.role ? cur.role : 'CUSTOM FIT').toUpperCase();
       }
-    }
-
-    _renderReadySubsystems() {
-      const box = document.getElementById('camp-ready-subsystems');
-      if (!box || !HB.Data || !HB.Data.SUBSYSTEMS) return;
-      const hullId = this._getActivePlayerHullId();
-      const shipDef = HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
-      const hasTurrets =
-        shipDef && HB.Data.shipHasTurrets ? HB.Data.shipHasTurrets(shipDef) : false;
-      const usesSecCap = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
-      const slots = [];
-      if (hasTurrets && !usesSecCap) slots.push('targeting');
-      box.classList.toggle('hidden', slots.length === 0);
-      if (slots.length === 0) {
-        box.innerHTML = '';
-        return;
-      }
-
-      const fid =
-        (this.campaign && this.campaign.state && this.campaign.state.playerFaction) ||
-        this.playerFaction ||
-        'treaty';
-      const fac = HB.Factions && HB.Factions.getFaction ? HB.Factions.getFaction(fid) : null;
-      const getAllowedOptions = (slotId) => {
-        const group = HB.Data.SUBSYSTEMS[slotId];
-        if (!group || !group.options) return [];
-        const allowed = fac && fac.allowedSubsystems && fac.allowedSubsystems[slotId];
-        if (Array.isArray(allowed) && allowed.length > 0) {
-          const filtered = group.options.filter((o) => allowed.indexOf(o.id) !== -1);
-          if (filtered.length > 0) return filtered;
-        }
-        return group.options;
-      };
-
-      const labels = {
-        shield: 'SHIELD GENERATOR',
-        engine: 'ENGINE',
-        armor: 'ARMOR',
-        targeting: 'FIRE CONTROL'
-      };
-      box.innerHTML = slots
-        .map((slotId) => {
-          const opts = getAllowedOptions(slotId);
-          if (opts.length === 0) return '';
-          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || opts[0].id;
-          const curOpt = opts.find((o) => o.id === curId) || opts[0];
-          const deltaTxt = curOpt.proText || curOpt.summary || 'Balanced baseline';
-          return (
-            `<button type="button" class="ready-subsys-chip" data-cycle-subsys="${slotId}" title="Click to cycle ${labels[slotId]}: ${curOpt.summary || ''}">` +
-            `<div class="rsc-top"><span class="rsc-slot">${labels[slotId]}</span><span class="rsc-val">${curOpt.name} ↻</span></div>` +
-            `<div class="rsc-delta">${deltaTxt}</div>` +
-            `</button>`
-          );
-        })
-        .join('');
-
-      box.querySelectorAll('[data-cycle-subsys]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const slotId = btn.dataset.cycleSubsys;
-          const opts = getAllowedOptions(slotId);
-          if (opts.length === 0) return;
-          const curId = (this.selectedSubsystems && this.selectedSubsystems[slotId]) || opts[0].id;
-          const idx = opts.findIndex((o) => o.id === curId);
-          const nextOpt = opts[(idx + 1) % opts.length];
-          this.selectedSubsystems = Object.assign({}, this.selectedSubsystems, { [slotId]: nextOpt.id });
-          if (this.callbacks && this.callbacks.onPickSubsystem) {
-            this.callbacks.onPickSubsystem(slotId, nextOpt.id, this.selectedSubsystems);
-          }
-          if (typeof this._syncAllSubsystemsUI === 'function') this._syncAllSubsystemsUI();
-          if (typeof this._renderMissionReadiness === 'function') this._renderMissionReadiness();
-          this._renderReadySubsystems();
-          this._renderWeaponsReactorLoad();
-          this.redrawAllBlueprints();
-        });
-      });
     }
 
     updateAptitudeHUD(apt) {
@@ -8532,15 +8268,11 @@
       // Miner Allies (Aravel Union) Status — shown inside Ready Room next to Free Favors
       const uStage = this.campaign.getUnionStage();
       const elUStage = document.getElementById('camp-union-stage-tag');
-      const elUFill = document.getElementById('camp-union-trust-fill');
-      const elUDesc = document.getElementById('camp-union-desc');
       if (elUStage) {
         const minerWord = uStage.stage === 1 ? 'FRIENDLY' : uStage.stage === 2 ? 'WARY' : 'HOSTILE';
         elUStage.textContent = `${minerWord} (${Math.round(st.unionTrust)}%)`;
         elUStage.className = `camp-union-stage stage-${uStage.stage}`;
       }
-      if (elUFill) elUFill.style.width = `${Math.round(st.unionTrust)}%`;
-      if (elUDesc) elUDesc.textContent = uStage.desc;
 
       // Progressive Reveal: Primary Rival Supply (hidden on Turn 1 until Turn 2+ or a line is disrupted)
       const mainRival = (prof && prof.rivals && prof.rivals[0]) || 'concord';
@@ -8940,10 +8672,6 @@
       const elReadyDot = document.getElementById('camp-ready-alert-dot');
       if (elReadyDot) {
         elReadyDot.classList.toggle('hidden', !hasReadyAlert);
-      }
-      const elBtnViewDry = document.getElementById('btn-camp-view-drydock');
-      if (elBtnViewDry) {
-        elBtnViewDry.classList.toggle('has-alert', hasReadyAlert);
       }
 
       const elLoreNote = document.getElementById('camp-clone-lore-note');

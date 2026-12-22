@@ -15,7 +15,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const { loadGame } = require('./lib/headless');
+const { fmtNum: rawFmtNum } = require('./lib/stats');
 
 const ROOT = path.resolve(__dirname, '..');
 const SPEC_PATH = path.join(ROOT, 'WEAPONS_SPEC.md');
@@ -25,8 +26,6 @@ const BEGIN_MARKER = '<!-- BEGIN GENERATED WEAPONS SPEC -->';
 const END_MARKER = '<!-- END GENERATED WEAPONS SPEC -->';
 
 function loadGameData() {
-  globalThis.window = globalThis;
-  globalThis.performance = globalThis.performance || { now: () => 0 };
   const files = [
     'js/data/version.js',
     'js/engine/math.js',
@@ -42,16 +41,12 @@ function loadGameData() {
     'js/game/particles.js',
     'js/game/ship.js'
   ];
-  for (const rel of files) {
-    vm.runInThisContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), { filename: rel });
-  }
-  return globalThis.Hullbreaker;
+  return loadGame({ realm: 'global', files }).HB;
 }
 
 function fmtNum(v, decimals = 0) {
   if (v === undefined || v === null || !isFinite(v)) return '—';
-  const r = decimals > 0 ? Number(v.toFixed(decimals)) : Math.round(v);
-  return String(r);
+  return String(Number(rawFmtNum(v, decimals)));
 }
 
 function computeSustainedDps(w) {

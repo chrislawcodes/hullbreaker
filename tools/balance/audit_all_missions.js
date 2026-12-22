@@ -9,6 +9,7 @@
  */
 
 const { createHeadlessGame } = require('../lib/headless');
+const { defaultSubsystems } = require('../lib/loadouts');
 
 function createEnv() {
   return createHeadlessGame({
@@ -44,10 +45,10 @@ function simulateOp(env, seed, sc, playerLevel) {
     game.corvettePreset = 'escort_flak';
     game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_flak');
   } else {
-    game.frigatePreset = 'aegis_bastion';
-    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('aegis_bastion');
+    game.frigatePreset = 'broadside_brawler';
+    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
   }
-  game.selectedSubsystems = { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+  game.selectedSubsystems = defaultSubsystems();
 
   game.launchCampaignSortie(sc.op, true);
 

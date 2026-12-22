@@ -252,7 +252,7 @@ function main() {
       evoSeed: 1111,
       opponents: [
         { weapons: ['plasma_cannon', 'ballistic_stream'] },
-        { weapons: ['arc_lightning', 'dumbfire_rocket'] }
+        { weapons: ['shrapnel_cone', 'dumbfire_rocket'] }
       ]
     },
     {
@@ -264,7 +264,7 @@ function main() {
       evoSeed: 2222,
       opponents: [
         { weapons: ['plasma_cannon', 'ballistic_stream'] },
-        { weapons: ['arc_lightning', 'ballistic_stream'] }
+        { weapons: ['shrapnel_cone', 'ballistic_stream'] }
       ]
     },
     {

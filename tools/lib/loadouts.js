@@ -35,7 +35,7 @@ function makeControlCorvetteMounts(mediumWeaponId) {
   };
 }
 
-function makeControlFrigateMounts(mediumWeaponId, sternWeaponId = 'arc_lightning') {
+function makeControlFrigateMounts(mediumWeaponId, sternWeaponId = 'shrapnel_cone') {
   return {
     dorsal_fore: { weaponId: mediumWeaponId, group: 'primary' },
     dorsal_mid: { weaponId: mediumWeaponId, group: 'primary' },

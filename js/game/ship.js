@@ -2,6 +2,7 @@
   'use strict';
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
+  const _gravScratch = { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
 
   const PENDING_QUEUE_KEYS = [
     'pendingArcDischarges',
@@ -3847,7 +3848,7 @@
           const targetVx = -Math.sin(rail.angle) * tangSpd;
           const targetVy = Math.cos(rail.angle) * tangSpd;
 
-          const g = pl.getGravityAccelAt(this.body.x, this.body.y);
+          const g = pl.getGravityAccelAt(this.body.x, this.body.y, _gravScratch);
           const kPos = 3.2;
           const kVel = 2.6;
           const ax = -g.ax + (targetX - this.body.x) * kPos + (targetVx - this.body.vx) * kVel;
@@ -4240,7 +4241,7 @@
             let bestD = Infinity;
             for (let si = 0; si < shipsList.length; si++) {
               const cand = shipsList[si];
-              if (!cand || !cand.alive || cand.team === this.team || cand.isCloakedFrom(this.team)) continue;
+              if (!cand || !cand.alive || !HB.Targeting.isHostileTeam(this.team, cand.team, this._diplomacy) || cand.isCloakedFrom(this.team)) continue;
               const d = HB.Math.dist(refX, refY, cand.body.x, cand.body.y);
               if (d < bestD) {
                 bestD = d;
@@ -4552,9 +4553,7 @@
       if ((this.hasDetachedParts && this.detachedParts) || (this.hasShatteredParts && this.shatteredParts)) {
         const activeDamaged = [];
         if (this.detachedParts) {
-          const dKeys = Object.keys(this.detachedParts);
-          for (let di = 0; di < dKeys.length; di++) {
-            const dk = dKeys[di];
+          for (const dk in this.detachedParts) {
             if (!this.detachedParts[dk]) continue;
             activeDamaged.push({ key: dk, shattered: false });
             if (this.detachedPartGlow && this.detachedPartGlow[dk] > 0.22) {
@@ -4563,9 +4562,7 @@
           }
         }
         if (this.shatteredParts) {
-          const sKeys = Object.keys(this.shatteredParts);
-          for (let si = 0; si < sKeys.length; si++) {
-            const sk = sKeys[si];
+          for (const sk in this.shatteredParts) {
             if (!this.shatteredParts[sk]) continue;
             activeDamaged.push({ key: sk, shattered: true });
             if (this.shatteredPartGlow && this.shatteredPartGlow[sk] > 0.26) {
@@ -4834,7 +4831,7 @@
       if (Array.isArray(projectiles)) {
         for (let i = 0; i < projectiles.length; i++) {
           const p = projectiles[i];
-          if (!p || !p.alive || p.team === this.team) continue;
+          if (!p || !p.alive || !HB.Targeting.isHostileTeam(this.team, p.team, this._diplomacy)) continue;
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const dx = p.x - mountPos.x;
           const dy = p.y - mountPos.y;
@@ -4872,7 +4869,7 @@
         const craftHalfCone = halfCone * craftConeMult;
         for (let i = 0; i < shipsList.length; i++) {
           const s = shipsList[i];
-          if (!s || !s.alive || s.team === this.team || s.cloaked) continue;
+          if (!s || !s.alive || !HB.Targeting.isHostileTeam(this.team, s.team, this._diplomacy) || s.cloaked) continue;
           const cls = s.def && s.def.shipClass;
           if (cls !== 'Fighter' && cls !== 'Bomber') continue;
           const dx = s.body.x - mountPos.x;

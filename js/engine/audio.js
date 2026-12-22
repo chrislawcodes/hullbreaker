@@ -1095,7 +1095,7 @@
         );
         // Dry pneumatic muzzle crack
         this._noise(out, 2150 * pitch, 780 * pitch, 1.35, 'bandpass', 0.032, 0.64, 0, 0.0015, false);
-      } else if (weaponDef.id === 'arc_lightning' || weaponDef.id === 'multi_arc_cannon' || weaponDef.category === 'arc') {
+      } else if (weaponDef.id === 'multi_arc_cannon' || weaponDef.category === 'arc') {
         this.playArcDischarge(scale, worldX, worldY, camera, false, weaponDef.id === 'multi_arc_cannon');
       } else if (weaponDef.id === 'railgun' || weaponDef.category === 'kinetic') {
         // MK-II Railgun — Opt 1 (Mass Driver seismic double-punch thunder)
