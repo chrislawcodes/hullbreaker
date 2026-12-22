@@ -113,25 +113,12 @@ function flagOutliers(rows, groupLabel) {
   const energies = rows.filter((r) => r.damageType === 'energy');
   const hulls = rows.filter((r) => r.damageType !== 'energy');
 
-  for (const r of energies) {
-    if (r.reactorTradeRatio < 1.15) {
-      flags.push(`[${groupLabel}] ${r.id}: LOW Reactor Trade Ratio (${r.reactorTradeRatio}x — Anti-Shield should clearly win shield EN trades >= 1.15x)`);
-    }
-    if (r.reactorTradeRatio > 2.6) {
-      flags.push(`[${groupLabel}] ${r.id}: VERY HIGH Reactor Trade Ratio (${r.reactorTradeRatio}x — may melt shields too cheaply)`);
-    }
-  }
-  for (const r of hulls) {
-    if (r.reactorTradeRatio > 1.05) {
-      flags.push(`[${groupLabel}] ${r.id}: Anti-Hull wins shield EN trade (${r.reactorTradeRatio}x — defender blocking with Q should beat Anti-Hull!)`);
-    }
-  }
-
   // Flag DPS outliers (>1.65x or <0.55x median of peer group)
   for (const [subName, grp, metric] of [
     ['Energy Shield DPS', energies, 'effShieldDps'],
     ['Hull Effective DPS', hulls, 'effHullDps']
   ]) {
+    if (grp.length < 2) continue;
     const vals = grp.map((x) => x[metric]).sort((a, b) => a - b);
     const med = vals[Math.floor(vals.length / 2)] || 1;
     for (const r of grp) {
@@ -152,11 +139,9 @@ function printTable(title, rows, targetHull) {
     'ROLE'.padEnd(11),
     'RANGE'.padStart(6),
     'BASE/s'.padStart(7),
-    'EN/s'.padStart(6),
-    'SHD_EN/s'.padStart(9),
-    'TRADE'.padStart(6),
+    'SHD/s'.padStart(7),
     'HULL/s'.padStart(7),
-    'H/EN'.padStart(6),
+    'CYCLE'.padStart(6),
     'TTK(s)'.padStart(7),
     '  NOTES'
   ].join(' ');
@@ -170,11 +155,9 @@ function printTable(title, rows, targetHull) {
         r.role.padEnd(11),
         String(r.range + 'm').padStart(6),
         r.sustainedBaseDps.toFixed(1).padStart(7),
-        r.sustainedEnergyPerSec.toFixed(1).padStart(6),
-        r.enemyShieldEnPerSec.toFixed(1).padStart(9),
-        (r.reactorTradeRatio.toFixed(2) + 'x').padStart(6),
+        r.effShieldDps.toFixed(1).padStart(7),
         r.effHullDps.toFixed(1).padStart(7),
-        r.hullDmgPerEn.toFixed(2).padStart(6),
+        (r.cycleTime.toFixed(2) + 's').padStart(6),
         ttk.padStart(7),
         '  ' + r.notes
       ].join(' ')
@@ -186,16 +169,18 @@ function main() {
   const HB = loadDataContext();
   const fighter = HB.Data.getShipDef('fighter_mk1');
   const corvette = HB.Data.getShipDef('corvette_mk1');
+  const isActive = (w) => w && !w.hiddenInPicker && !w.retired;
 
-  const smalls = Array.from(HB.Data.getWeaponsForMountSize('small')).map((w) =>
-    analyzeWeapon(w, fighter.shieldEnergyPerDamage)
-  );
-  const mediums = Array.from(HB.Data.getWeaponsForMountSize('medium')).map((w) =>
-    analyzeWeapon(w, corvette.shieldEnergyPerDamage)
-  );
+  const smalls = Array.from(HB.Data.getWeaponsForMountSize('small'))
+    .filter(isActive)
+    .map((w) => analyzeWeapon(w, fighter.shieldEnergyPerDamage));
+  const mediums = Array.from(HB.Data.getWeaponsForMountSize('medium'))
+    .filter(isActive)
+    .map((w) => analyzeWeapon(w, corvette.shieldEnergyPerDamage));
 
-  printTable('TIER 1 SMALL WEAPONS (vs Fighter: 160 Hull, 0.78 EN/shd dmg)', smalls, fighter.maxHull);
-  printTable('TIER 2 MEDIUM WEAPONS (vs Corvette: 520 Hull, 0.72 EN/shd dmg)', mediums, corvette.maxHull);
+  const totalCount = smalls.length + mediums.length;
+  printTable(`ACTIVE SMALL WEAPONS (${smalls.length} · vs Fighter: ${fighter.maxHull} Hull)`, smalls, fighter.maxHull);
+  printTable(`ACTIVE MEDIUM WEAPONS (${mediums.length} · vs Corvette: ${corvette.maxHull} Hull)`, mediums, corvette.maxHull);
 
   const flags = [
     ...flagOutliers(smalls, 'SMALL'),
@@ -204,14 +189,16 @@ function main() {
 
   console.log('\n=== AUTOMATED ANALYTICAL OUTLIER FLAGS ===');
   if (flags.length === 0) {
-    console.log('None — all 20 weapons inside baseline math envelopes!');
+    console.log(`None — all ${totalCount} active small+medium weapons inside baseline math envelopes!`);
   } else {
     for (const f of flags) console.log(' - ' + f);
   }
 
-  const outPath = path.join(__dirname, 'static_audit.json');
-  fs.writeFileSync(outPath, JSON.stringify({ smalls, mediums, flags }, null, 2));
-  console.log(`\nSaved JSON audit to ${outPath}`);
+  if (process.argv.includes('--write')) {
+    const outPath = path.join(__dirname, 'static_audit.json');
+    fs.writeFileSync(outPath, JSON.stringify({ smalls, mediums, flags }, null, 2));
+    console.log(`\nSaved JSON audit to ${outPath}`);
+  }
 }
 
 if (require.main === module) {

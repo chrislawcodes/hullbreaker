@@ -8,10 +8,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const aPath = process.argv[2] || path.join(__dirname, 'v0_archive', 'baseline_report_v0.json');
-const bPath = process.argv[3] || path.join(__dirname, 'baseline_report.json');
-const labelA = process.argv[4] || 'v0';
-const labelB = process.argv[5] || 'v1';
+const aPath = process.argv[2];
+const bPath = process.argv[3];
+if (!aPath || !bPath) {
+  console.error('Usage: node tools/balance/compare_patches.js <reportA.json> <reportB.json> [labelA] [labelB]');
+  process.exit(1);
+}
+const labelA = process.argv[4] || 'A';
+const labelB = process.argv[5] || 'B';
 
 const a = JSON.parse(fs.readFileSync(aPath, 'utf8'));
 const b = JSON.parse(fs.readFileSync(bPath, 'utf8'));

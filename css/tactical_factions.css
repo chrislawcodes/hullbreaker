@@ -470,11 +470,11 @@
 }
 
 .rl-bar-fill.status-ok {
-  background: linear-gradient(90deg, rgba(var(--accent-secondary-rgb), 0.55), #52e5b7);
+  background: linear-gradient(90deg, rgba(var(--accent-secondary-rgb), 0.55), var(--accent-secondary));
 }
 
 .rl-bar-fill.status-warn {
-  background: linear-gradient(90deg, rgba(var(--accent-energy-rgb), 0.55), #f4b942);
+  background: linear-gradient(90deg, rgba(var(--accent-energy-rgb), 0.55), var(--accent-energy));
 }
 
 .rl-bar-fill.status-over {
@@ -504,17 +504,17 @@
 }
 
 .rl-marker.marker-lmb {
-  background: #4cc9f0;
+  background: var(--accent-player);
   box-shadow: 0 0 5px rgba(var(--accent-player-rgb), 0.85);
 }
 
 .rl-marker.marker-rmb {
-  background: #52e5b7;
+  background: var(--accent-secondary);
   box-shadow: 0 0 5px rgba(var(--accent-secondary-rgb), 0.85);
 }
 
 .rl-marker.marker-auto {
-  background: #f4b942;
+  background: var(--accent-energy);
   box-shadow: 0 0 5px rgba(var(--accent-energy-rgb), 0.85);
 }
 
@@ -595,10 +595,6 @@
 }
 
 /* AI Pilot Skill Selector (ROOKIE / VETERAN / ACE) & Enemy HUD Skill Badge */
-.ai-skill-row {
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
 
 .skill-toggle {
   display: grid;
@@ -1124,7 +1120,7 @@
 .mode-card[data-mission="survival"].selected {
   background: rgba(var(--accent-crit-rgb), 0.18);
   border-color: rgba(255, 138, 76, 0.9);
-  box-shadow: inset 3px 0 0 #ff7043, 0 0 18px rgba(var(--accent-crit-rgb), 0.18);
+  box-shadow: inset 3px 0 0 var(--accent-crit), 0 0 18px rgba(var(--accent-crit-rgb), 0.18);
 }
 
 .mode-card[data-mission="survival"].selected span {
@@ -1151,11 +1147,11 @@
 
 .convoy-route-fill.siege-fill-ally,
 .convoy-route-fill.survival-fill-resupply {
-  background: linear-gradient(90deg, #32b8e8, #52e5b7);
+  background: linear-gradient(90deg, #32b8e8, var(--accent-secondary));
 }
 
 .convoy-route-fill.siege-fill-enemy {
-  background: linear-gradient(90deg, #ef5350, #ff8a4c);
+  background: linear-gradient(90deg, var(--accent-hostile), #ff8a4c);
 }
 
 .convoy-route-fill.siege-fill-crit {
@@ -1304,11 +1300,6 @@
 }
 
 
-
-
-
-
-
 /* ============================================================================
  * Phase 1: Aravel System 4-Faction Selectors, Thermal Heat HUD & Union Badges
  * ============================================================================ */
@@ -1375,7 +1366,7 @@
   flex-shrink: 0;
 }
 
-.fac-dot-treaty { background: #38bdf8; box-shadow: 0 0 6px rgba(var(--accent-sky-rgb), 0.65); }
+.fac-dot-treaty { background: var(--accent-sky); box-shadow: 0 0 6px rgba(var(--accent-sky-rgb), 0.65); }
 .fac-dot-concord { background: #e11d48; box-shadow: 0 0 6px rgba(225, 29, 72, 0.65); }
 .fac-dot-freehold { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.65); }
 .fac-dot-union { background: #34d399; box-shadow: 0 0 6px rgba(52, 211, 153, 0.65); }
@@ -1446,7 +1437,7 @@
 }
 
 .arsenal-sandbox-toggle input {
-  accent-color: #38bdf8;
+  accent-color: var(--accent-sky);
   cursor: pointer;
 }
 
@@ -1462,7 +1453,7 @@
   vertical-align: middle;
 }
 
-.sub-faction-pill.fac-treaty { background: rgba(var(--accent-sky-rgb), 0.22); color: #7dd3fc; border: 1px solid rgba(var(--accent-sky-rgb), 0.45); }
+.sub-faction-pill.fac-treaty { background: rgba(var(--accent-sky-rgb), 0.22); color: var(--accent-sky-light); border: 1px solid rgba(var(--accent-sky-rgb), 0.45); }
 .sub-faction-pill.fac-concord { background: rgba(225, 29, 72, 0.24); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.45); }
 .sub-faction-pill.fac-freehold { background: rgba(245, 158, 11, 0.24); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.5); }
 
@@ -1528,7 +1519,7 @@
 
 /* Dedicated Star-Trek Shield Integrity & Afterburner Bar States */
 .meter-fill.fill-energy.is-shield {
-  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 65%, #7dd3fc 100%);
+  background: linear-gradient(90deg, #0ea5e9 0%, var(--accent-sky) 65%, var(--accent-sky-light) 100%);
   box-shadow: 0 0 8px rgba(var(--accent-sky-rgb), 0.45);
 }
 
@@ -1559,7 +1550,7 @@
 
 .reactor-tag.is-shield {
   background: rgba(var(--accent-sky-rgb), 0.20);
-  color: #7dd3fc;
+  color: var(--accent-sky-light);
   border: 1px solid rgba(var(--accent-sky-rgb), 0.48);
 }
 

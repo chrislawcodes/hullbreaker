@@ -1305,36 +1305,36 @@
       }
     }
 
+    _setPopoverOpen(stateKey, panel, btn, open) {
+      const isOpen = Boolean(open);
+      this[stateKey] = isOpen;
+      if (panel) {
+        panel.classList.toggle('hidden', !isOpen);
+      }
+      if (btn) {
+        btn.classList.toggle('active', isOpen);
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+      return isOpen;
+    }
+
     setGuideOpen(open) {
-      this.guideOpen = Boolean(open);
-      if (this.guideOpen) {
+      if (open) {
         this.setLogsOpen(false);
       }
-      if (this.elGuidePopover) {
-        this.elGuidePopover.classList.toggle('hidden', !this.guideOpen);
-      }
-      if (this.elBtnGuide) {
-        this.elBtnGuide.classList.toggle('active', this.guideOpen);
-        this.elBtnGuide.setAttribute('aria-expanded', this.guideOpen ? 'true' : 'false');
-      }
+      this._setPopoverOpen('guideOpen', this.elGuidePopover, this.elBtnGuide, open);
     }
 
     setLogsOpen(open) {
-      this.logsOpen = Boolean(open);
-      if (this.logsOpen) {
+      const isOpen = Boolean(open);
+      if (isOpen) {
         if (this.guideOpen) this.setGuideOpen(false);
         this.syncTelemetryUI();
       } else {
         this._logsClearArmed = false;
         if (this.elBtnLogsClear) this.elBtnLogsClear.textContent = 'CLEAR';
       }
-      if (this.elLogsPopover) {
-        this.elLogsPopover.classList.toggle('hidden', !this.logsOpen);
-      }
-      if (this.elBtnLogs) {
-        this.elBtnLogs.classList.toggle('active', this.logsOpen);
-        this.elBtnLogs.setAttribute('aria-expanded', this.logsOpen ? 'true' : 'false');
-      }
+      this._setPopoverOpen('logsOpen', this.elLogsPopover, this.elBtnLogs, isOpen);
     }
 
     /** Summarize a Warship firing group's assigned weapons (e.g. "2x FLAK" or "FLAK + VORTEX") */

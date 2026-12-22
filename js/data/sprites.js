@@ -11,56 +11,26 @@
    */
   const ASSET_VERSION = 'v14';
 
-  const SPRITE_MANIFEST = {
-    fighter_ally_0: 'assets/sprites/fighter_ally_0.png',
-    fighter_ally_l20: 'assets/sprites/fighter_ally_l20.png',
-    fighter_ally_r20: 'assets/sprites/fighter_ally_r20.png',
-    fighter_ally_l30: 'assets/sprites/fighter_ally_l30.png',
-    fighter_ally_r30: 'assets/sprites/fighter_ally_r30.png',
-    fighter_wing_0: 'assets/sprites/fighter_wing_0.png',
-    fighter_wing_l20: 'assets/sprites/fighter_wing_l20.png',
-    fighter_wing_r20: 'assets/sprites/fighter_wing_r20.png',
-    fighter_wing_l30: 'assets/sprites/fighter_wing_l30.png',
-    fighter_wing_r30: 'assets/sprites/fighter_wing_r30.png',
-    fighter_enemy_0: 'assets/sprites/fighter_enemy_0.png',
-    fighter_enemy_l20: 'assets/sprites/fighter_enemy_l20.png',
-    fighter_enemy_r20: 'assets/sprites/fighter_enemy_r20.png',
-    bomber_ally: 'assets/sprites/bomber_ally.png',
-    bomber_wing: 'assets/sprites/bomber_wing.png',
-    bomber_enemy: 'assets/sprites/bomber_enemy.png',
-    bomber_concord: 'assets/sprites/bomber_concord.png',
-    bomber_freehold: 'assets/sprites/bomber_freehold.png',
-    bomber_union: 'assets/sprites/bomber_union.png',
-    corvette_ally: 'assets/sprites/corvette_ally.png',
-    corvette_wing: 'assets/sprites/corvette_wing.png',
-    corvette_enemy: 'assets/sprites/corvette_enemy.png',
-    frigate_ally: 'assets/sprites/frigate_ally.png',
-    frigate_wing: 'assets/sprites/frigate_wing.png',
-    frigate_enemy: 'assets/sprites/frigate_enemy.png',
-    cruiser_ally: 'assets/sprites/cruiser_ally.png',
-    cruiser_wing: 'assets/sprites/cruiser_wing.png',
-    cruiser_enemy: 'assets/sprites/cruiser_enemy.png',
-    fighter_concord_0: 'assets/sprites/fighter_concord_0.png',
-    corvette_concord: 'assets/sprites/corvette_concord.png',
-    frigate_concord: 'assets/sprites/frigate_concord.png',
-    cruiser_concord: 'assets/sprites/cruiser_concord.png',
-    fighter_freehold_0: 'assets/sprites/fighter_freehold_0.png',
-    corvette_freehold: 'assets/sprites/corvette_freehold.png',
-    frigate_freehold: 'assets/sprites/frigate_freehold.png',
-    cruiser_freehold: 'assets/sprites/cruiser_freehold.png',
-    fighter_union_0: 'assets/sprites/fighter_union_0.png',
-    corvette_union: 'assets/sprites/corvette_union.png',
-    frigate_union: 'assets/sprites/frigate_union.png',
-    cruiser_union: 'assets/sprites/cruiser_union.png',
-    platform_union: 'assets/sprites/platform_union.png',
-    freighter: 'assets/sprites/freighter.png',
-    asteroid_monolith_1: 'assets/sprites/asteroid_monolith_1.png',
-    asteroid_monolith_2: 'assets/sprites/asteroid_monolith_2.png',
-    asteroid_fractured_1: 'assets/sprites/asteroid_fractured_1.png',
-    asteroid_fractured_2: 'assets/sprites/asteroid_fractured_2.png',
-    asteroid_chunk_1: 'assets/sprites/asteroid_chunk_1.png',
-    asteroid_chunk_2: 'assets/sprites/asteroid_chunk_2.png'
-  };
+  const SPRITE_KEYS = [
+    'fighter_ally_0', 'fighter_ally_l20', 'fighter_ally_r20', 'fighter_ally_l30',
+    'fighter_ally_r30', 'fighter_wing_0', 'fighter_wing_l20', 'fighter_wing_r20',
+    'fighter_wing_l30', 'fighter_wing_r30', 'fighter_enemy_0', 'fighter_enemy_l20',
+    'fighter_enemy_r20', 'bomber_ally', 'bomber_wing', 'bomber_enemy',
+    'bomber_concord', 'bomber_freehold', 'bomber_union', 'corvette_ally',
+    'corvette_wing', 'corvette_enemy', 'frigate_ally', 'frigate_wing',
+    'frigate_enemy', 'cruiser_ally', 'cruiser_wing', 'cruiser_enemy',
+    'fighter_concord_0', 'corvette_concord', 'frigate_concord', 'cruiser_concord',
+    'fighter_freehold_0', 'corvette_freehold', 'frigate_freehold', 'cruiser_freehold',
+    'fighter_union_0', 'corvette_union', 'frigate_union', 'cruiser_union',
+    'platform_union', 'freighter', 'asteroid_monolith_1', 'asteroid_monolith_2',
+    'asteroid_fractured_1', 'asteroid_fractured_2', 'asteroid_chunk_1', 'asteroid_chunk_2'
+  ];
+
+  const SPRITE_MANIFEST = {};
+  for (let i = 0; i < SPRITE_KEYS.length; i++) {
+    const key = SPRITE_KEYS[i];
+    SPRITE_MANIFEST[key] = `assets/sprites/${key}.png`;
+  }
 
   // World-space draw dimensions aligned tightly to each hull's collision radius & hardpoints
   const HULL_DRAW_SIZE = {

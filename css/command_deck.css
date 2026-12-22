@@ -249,7 +249,7 @@
 
 .btn-logs .logs-icon {
   background: rgba(var(--accent-secondary-rgb), 0.18);
-  color: #52e5b7;
+  color: var(--accent-secondary);
   font-size: 10.5px;
 }
 
@@ -257,7 +257,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #52e5b7;
+  background: var(--accent-secondary);
   box-shadow: 0 0 8px rgba(var(--accent-secondary-rgb), 0.85);
   display: inline-block;
 }
@@ -315,7 +315,7 @@
 
 .logs-folder-badge.on {
   background: rgba(var(--accent-secondary-rgb), 0.22);
-  color: #52e5b7;
+  color: var(--accent-secondary);
 }
 
 .logs-folder-badge.prompt {
@@ -363,7 +363,7 @@
   min-height: 16px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #52e5b7;
+  color: var(--accent-secondary);
   margin-bottom: 6px;
 }
 
@@ -404,7 +404,7 @@
 
 .logs-badge.win {
   background: rgba(var(--accent-secondary-rgb), 0.18);
-  color: #52e5b7;
+  color: var(--accent-secondary);
 }
 
 .logs-badge.loss {
@@ -443,7 +443,7 @@
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.09em;
-  color: #52e5b7;
+  color: var(--accent-secondary);
 }
 
 .end-telemetry-note {
@@ -460,7 +460,7 @@
 
 .end-telemetry-note:focus {
   outline: none;
-  border-color: #52e5b7;
+  border-color: var(--accent-secondary);
 }
 
 .end-telemetry-actions {
@@ -1001,12 +1001,12 @@
 }
 
 .dot-fighter {
-  background: #52e5b7;
+  background: var(--accent-secondary);
   box-shadow: 0 0 6px rgba(var(--accent-secondary-rgb), 0.65);
 }
 
 .dot-corvette {
-  background: #4cc9f0;
+  background: var(--accent-player);
   box-shadow: 0 0 6px rgba(var(--accent-player-rgb), 0.7);
 }
 
@@ -1021,7 +1021,7 @@
 }
 
 .dot-enemy-corvette {
-  background: #ef5350;
+  background: var(--accent-hostile);
   box-shadow: 0 0 6px rgba(var(--accent-hostile-rgb), 0.7);
 }
 
@@ -1352,18 +1352,7 @@
 }
 
 /* Row 4: Arena / Environment Selector */
-.arena-selector-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding-top: 9px;
-  border-top: 1px solid var(--border-hairline);
-}
 
-.arena-selector-row .field-label {
-  margin-bottom: 0;
-  font-size: 10.5px;
-}
 
 .mission-opt-block {
   min-width: 0;
@@ -2366,7 +2355,7 @@
 }
 
 .sub-opt-con.is-tradeoff {
-  color: #f4b942;
+  color: var(--accent-energy);
 }
 
 .stats-grid {
@@ -2717,7 +2706,7 @@
 
 .battery-tab-card.bat-secbank .battery-key-pill {
   background: rgba(var(--accent-sky-rgb), 0.20);
-  color: #7dd3fc;
+  color: var(--accent-sky-light);
 }
 
 .battery-count-tag {
@@ -3041,7 +3030,7 @@
 .convoy-route-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #f4b942, #52e5b7);
+  background: linear-gradient(90deg, var(--accent-energy), var(--accent-secondary));
   border-radius: 3px;
   transition: width 0.12s linear;
 }
@@ -3101,7 +3090,7 @@
 .freighter-pip-fill {
   height: 100%;
   width: 100%;
-  background: #f4b942;
+  background: var(--accent-energy);
 }
 
 .freighter-pip.is-safe {
@@ -3115,7 +3104,7 @@
 }
 
 .freighter-pip.is-safe .freighter-pip-fill {
-  background: #52e5b7;
+  background: var(--accent-secondary);
 }
 
 .freighter-pip.is-lost {

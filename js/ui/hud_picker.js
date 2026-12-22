@@ -28,6 +28,7 @@
     ENEMY_CRUISER_PRESET_OPTIONS,
     ENEMY_DESTROYER_PRESET_OPTIONS,
     LEGACY_MATCHUP_PRESETS,
+    formatShipClassWord,
     formatFleetBadgeText,
     formatSkirmishLaunchLabel,
     getWeaponSfbRole,
@@ -291,18 +292,7 @@
         ? HB.Data.buildEffectiveShipDef(hullId, this.selectedSubsystems, fid)
         : HB.Data.getShipDef(hullId);
 
-      const isBomber = hullId === 'bomber_mk1';
-      const clsWord = isCruiser
-        ? 'CRUISER'
-        : isDestroyer
-          ? 'DESTROYER'
-          : isFrigate
-            ? 'FRIGATE'
-            : isBomber
-              ? 'BOMBER'
-              : isWarship
-                ? 'CORVETTE'
-                : 'FIGHTER';
+      const clsWord = formatShipClassWord(hullId, false, false).toUpperCase();
       if (this.elTopbarHullTag) {
         if (pFac) {
           const hName = (pFac.shipNames && pFac.shipNames[hullId]) || eff.name;

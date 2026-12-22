@@ -644,7 +644,7 @@
           // Subtle tactical GSO callout label on the northern horizon
           const gsoAlt = Math.round(gsoR - r);
           const fontPx = HB.Math.clamp(11 * invZoom, 11, 110);
-          ctx.font = `700 ${fontPx.toFixed(1)}px monospace`;
+          ctx.font = HB.Draw.monoFont(700, fontPx.toFixed(1));
           ctx.fillStyle = 'rgba(255, 206, 118, 0.6)';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';

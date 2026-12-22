@@ -3,7 +3,8 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
   const HullParts = HB.HullParts;
-  const INK = (HB.Palette && HB.Palette.INK) || '#090d16';
+  const INK = HB.Palette.INK;
+  const rgba = HB.Color.rgba;
 
   const TRAIL_PRESETS = {
     rocket: {
@@ -92,7 +93,7 @@
       ]
     },
     mineFizzle: {
-      rings: () => [[4, 20, 'rgba(255, 168, 92, 0.72)', 0.22, 1.5]],
+      rings: () => [[4, 20, rgba(255, 168, 92, 0.72), 0.22, 1.5]],
       bursts: () => [
         {
           count: 7,
@@ -110,7 +111,7 @@
       defaultRadius: 90,
       lightFlash: (r) => [r * 1.45, '#ffb14a', 0.14, 0.56],
       rings: (r) => [
-        [8, r, 'rgba(255, 168, 72, 0.92)', 0.34, 3.4],
+        [8, r, rgba(255, 168, 72, 0.92), 0.34, 3.4],
         [4, r * 0.52, '#fff7dc', 0.16, 2.6]
       ],
       bursts: (r) => [
@@ -1459,7 +1460,7 @@
     spawnVortexBloom(x, y, radius) {
       const r = radius || 145;
       this.spawnRing(x, y, r * 0.95, 16, '#9b7bff', 0.38, 3.2);
-      this.spawnRing(x, y, 8, r * 0.72, 'rgba(176, 138, 255, 0.78)', 0.32, 2.2);
+      this.spawnRing(x, y, 8, r * 0.72, rgba(176, 138, 255, 0.78), 0.32, 2.2);
       for (let i = 0; i < 18; i++) {
         const a = Math.random() * HB.Math.TWO_PI;
         const startR = HB.Math.randRange(r * 0.35, r * 0.9);

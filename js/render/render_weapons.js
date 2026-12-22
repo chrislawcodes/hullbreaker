@@ -16,23 +16,22 @@
   }
 
   function _drawOrbOrMortarTrail(r, ctx, p, w, vs) {
-    const rgb = '43, 228, 200';
     const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78)) * vs;
-    r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
-    r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
+    r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, rgba(RGB.PLASMA, 0.66), rgba(RGB.PLASMA, 0), true);
+    r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', rgba(RGB.PLASMA, 0), true);
   }
 
   const PROJECTILE_TRAIL_DRAWERS = {
     swarm: (r, ctx, p, w, vs) => {
       // Class 1 — Interceptor Missiles: razor-thin ice-cyan/silver vapor thread (zero heavy smoke!)
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, 'rgba(125, 211, 252, 0.56)', 'rgba(56, 189, 248, 0)', false);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', 'rgba(56, 189, 248, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, rgba(RGB.SKY_LIGHT, 0.56), rgba(RGB.SKY, 0), false);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', rgba(RGB.SKY, 0), true);
     },
     rocket: (r, ctx, p, w, vs) => {
       // Class 2 — Assault Rockets: unmistakable 2-stage contrast
       if (p.ignited) {
-        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', 'rgba(251, 191, 36, 0)', false);
-        r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, 'rgba(251, 191, 36, 0.86)', 'rgba(245, 158, 11, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', rgba(RGB.AMBER, 0), false);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, rgba(RGB.AMBER, 0.86), rgba(RGB.WARN, 0), true);
         r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
       } else {
         r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.15 * vs, 'rgba(160, 178, 198, 0.24)', 'rgba(140, 160, 182, 0)', false);
@@ -60,29 +59,29 @@
     flanker: (r, ctx, p, w, vs) => {
       // Class 3 — Pincer Cruise Missiles: thick billowing ivory-grey curling Macross smoke + fiery crimson-orange nozzle flare!
       const fSc = Math.min(vs, 1.65);
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, 'rgba(148, 163, 184, 0.34)', 'rgba(148, 163, 184, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, rgba(RGB.SLATE, 0.34), rgba(RGB.SLATE, 0), false);
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.9 * fSc, 'rgba(248, 250, 252, 0.84)', 'rgba(226, 232, 240, 0)', false);
       if (p.ignited) {
-        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', 'rgba(239, 68, 68, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', rgba(RGB.HOSTILE, 0), true);
         r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 238, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
       }
     },
     plasma_jet: (r, ctx, p, w, vs) => {
       // Superheated emerald-teal Plasma Torch wake
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8 * vs, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8 * vs, rgba(RGB.PLASMA, 0.72), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', rgba(RGB.PLASMA, 0), true);
     },
     shield_disruptor: (r, ctx, p, w, vs) => {
       // Electric resonant cyan-white phase pulse wake
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', rgba(RGB.SKY, 0), true);
     },
     macross: (r, ctx, p) => {
       // Capital Pincer Cruise (Missile Storm — 32× 360° VLS)
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, 'rgba(148, 163, 184, 0.36)', 'rgba(148, 163, 184, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, rgba(RGB.SLATE, 0.36), rgba(RGB.SLATE, 0), false);
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.4, 'rgba(248, 250, 252, 0.88)', 'rgba(226, 232, 240, 0)', false);
       if (p.ignited) {
-        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 4.4, 'rgba(255, 82, 50, 0.95)', 'rgba(239, 68, 68, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 4.4, 'rgba(255, 82, 50, 0.95)', rgba(RGB.HOSTILE, 0), true);
         r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(255, 240, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
       }
     },
@@ -90,7 +89,7 @@
       // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
       const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
       const hw = Math.max(10, (p.radius || 32) * (0.72 + 0.32 * pMult));
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(52, 245, 197, ${(0.42 + 0.34 * pMult).toFixed(3)})`, 'rgba(16, 185, 129, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(52, 245, 197, ${(0.42 + 0.34 * pMult).toFixed(3)})`, rgba(RGB.EMERALD, 0), true);
       r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.45, 'rgba(240, 255, 250, 0.92)', 'rgba(52, 245, 197, 0)', true);
     },
     photon_torpedo: (r, ctx, p, w) => {
@@ -114,13 +113,13 @@
       // Heavy naval artillery golden-amber tracer ribbon
       const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15) * vs;
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', 'rgba(251, 191, 36, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', rgba(RGB.AMBER, 0), true);
     },
     plasma_bolt: (r, ctx, p, w, vs) => {
       // Menacing luminous emerald-teal Plasma Bolt spear ribbon
       const hw = Math.max(5.2, (w.projectileRadius || 5.8) * 1.45) * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.84)', 'rgba(16, 185, 129, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, rgba(RGB.PLASMA, 0.84), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', rgba(RGB.PLASMA, 0), true);
     },
     rotary: (r, ctx, p, w, vs) => {
       // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 tracer cadence!
@@ -130,7 +129,7 @@
         r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 124, 36, 0.88)', 'rgba(234, 88, 12, 0)', true);
         r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.46, 'rgba(255, 248, 210, 0.96)', 'rgba(255, 130, 42, 0)', true);
       } else {
-        r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(148, 163, 184, 0.42)', 'rgba(100, 116, 139, 0)', false);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, rgba(RGB.SLATE, 0.42), 'rgba(100, 116, 139, 0)', false);
       }
     },
     ballistic: (r, ctx, p, w, vs) => {
@@ -142,7 +141,7 @@
     shrapnel: (r, ctx, p, w, vs) => {
       // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
       const hw = 2.0 * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, 'rgba(148, 163, 184, 0.34)', 'rgba(100, 116, 139, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, rgba(RGB.SLATE, 0.34), 'rgba(100, 116, 139, 0)', false);
       r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.72, 'rgba(249, 115, 22, 0.82)', 'rgba(234, 88, 12, 0)', true);
     },
     orb: _drawOrbOrMortarTrail,
@@ -150,8 +149,8 @@
     plasma: (r, ctx, p, w, vs) => {
       // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
       const hw = (w.mountSize === 'small' ? 2.0 : 4.6) * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.78)', 'rgba(16, 185, 129, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, rgba(RGB.PLASMA, 0.78), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', rgba(RGB.PLASMA, 0), true);
     }
   };
 
