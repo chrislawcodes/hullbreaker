@@ -1967,541 +1967,609 @@
         player = this._createPlayerShip(playerClass, -baseX, 0, 0, playerColors);
         this.world.ships.push(player);
 
-        const playerRad = playerDef.radius || 24;
+        // 2. Spawn ALL Allied Escort Ships from this.allyFleet
+        this._spawnSkirmishAllyFleet(player, playerDef, allyFleet, baseX, pFac, allyColors);
 
-        // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Cruisers, Destroyers, Frigates, Corvettes, Bombers, Fighters)
-        const pShipNames = (pFac && pFac.shipNames) || {};
-        const eShipNames = (eFac && eFac.shipNames) || {};
-        const allyCruisName = (pShipNames.cruiser_mk1 || 'SOVEREIGN').toUpperCase();
-        const allyDestName = (pShipNames.destroyer_mk1 || 'VALKYRIE').toUpperCase();
-        const allyFrigName = (pShipNames.frigate_mk1 || 'AEGIS').toUpperCase();
-        const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
-        const allyBombName = (pShipNames.bomber_mk1 || 'HARRIER').toUpperCase();
-        const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
-        const enemyCruisName = (eShipNames.cruiser_mk1 || 'IMPERATOR').toUpperCase();
-        const enemyDestName = (eShipNames.destroyer_mk1 || 'VINDICATOR').toUpperCase();
-        const enemyFrigName = (eShipNames.frigate_mk1 || 'REGENT').toUpperCase();
-        const enemyCorvName = (eShipNames.corvette_mk1 || 'SIGNET').toUpperCase();
-        const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
-        const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
-
-        const playerClear = Math.max(
-          playerRad + 65,
-          ((player.def && player.def.shieldRadius) || playerRad) + 55
-        );
-
-        // 2a0. Allied Cruisers (0..1) heavy capital line anchor
-        const allyCruisPresets = ['line_breaker', 'lance_command'];
-        const allyCruisDef = HB.Data.getShipDef('cruiser_mk1');
-        const allyCruisRad = (allyCruisDef && (allyCruisDef.shieldRadius || allyCruisDef.radius)) || 380;
-        for (let i = 0; i < (allyFleet.cruiser_mk1 || 0); i++) {
-          const build = this._resolveAllyPresetBuild('cruiser_mk1', i, allyCruisPresets, {
-            reactor: 'balanced',
-            engine: 'balanced',
-            shield: 'standard',
-            armor: 'heavy'
-          });
-          this._spawnShip('cruiser_mk1', {
-            id: `ally_cruiser_${i + 1}`,
-            name: `${allyCruisName}-A${i + 1}`,
-            team: 'player',
-            mountConfigs: build.mountConfigs,
-            subsystems: build.subsystems,
-            x: -baseX - (playerClear + allyCruisRad + 120),
-            y: i === 0 ? -(playerClear + allyCruisRad + 40) : (playerClear + allyCruisRad + 40),
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 2a1. Allied Destroyers (0..1) stealth capital hunter wing
-        const allyDestPresets = ['ghost_sub', 'rail_lancer'];
-        const allyDestDef = HB.Data.getShipDef('destroyer_mk1');
-        const allyDestRad = (allyDestDef && (allyDestDef.shieldRadius || allyDestDef.radius)) || 240;
-        for (let i = 0; i < (allyFleet.destroyer_mk1 || 0); i++) {
-          const build = this._resolveAllyPresetBuild('destroyer_mk1', i, allyDestPresets, {
-            reactor: 'balanced',
-            engine: 'high_speed',
-            shield: 'standard',
-            armor: 'standard'
-          });
-          this._spawnShip('destroyer_mk1', {
-            id: `ally_destroyer_${i + 1}`,
-            name: `${allyDestName}-A${i + 1}`,
-            team: 'player',
-            mountConfigs: build.mountConfigs,
-            subsystems: build.subsystems,
-            x: -baseX - (playerClear + allyDestRad + 95),
-            y: i === 0 ? (playerClear + allyDestRad + 35) : -(playerClear + allyDestRad + 35),
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 2a. Allied Frigates (0..1) staggered flank-astern support (off-axis so faster frigates never clip flagship stern)
-        const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
-        const allyFrigDef = HB.Data.getShipDef('frigate_mk1');
-        const allyFrigRad = (allyFrigDef && (allyFrigDef.shieldRadius || allyFrigDef.radius)) || 178;
-        for (let i = 0; i < allyFleet.frigate_mk1; i++) {
-          const build = this._resolveAllyPresetBuild('frigate_mk1', i, allyFrigPresets, {
-            reactor: 'balanced',
-            engine: 'balanced',
-            shield: 'wide_arc',
-            armor: 'heavy'
-          });
-          this._spawnShip('frigate_mk1', {
-            id: `ally_frigate_${i + 1}`,
-            name: `${allyFrigName}-A${i + 1}`,
-            team: 'player',
-            mountConfigs: build.mountConfigs,
-            subsystems: build.subsystems,
-            x: -baseX - (playerClear + allyFrigRad + 85),
-            y: i === 0 ? -(playerClear + allyFrigRad + 35) : (i % 2 === 1 ? (playerClear + allyFrigRad + 35) : -(playerClear + allyFrigRad * 2 + 120)),
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 2b. Allied Corvettes (0..2) flanking upper/lower mid-line
-        const allyCorvPresets = ['escort_flak', 'lance_rotary'];
-        const allyCorvY = Math.max(260, playerClear + 175);
-        const allyCorvX = -baseX - Math.max(145, playerClear * 0.45);
-        for (let i = 0; i < allyFleet.corvette_mk1; i++) {
-          const build = this._resolveAllyPresetBuild('corvette_mk1', i, allyCorvPresets, {
-            reactor: 'balanced',
-            engine: 'balanced',
-            shield: 'standard',
-            armor: 'standard'
-          });
-          const sideSign = i % 2 === 0 ? -1 : 1;
-          this._spawnShip('corvette_mk1', {
-            id: `ally_corvette_${i + 1}`,
-            name: `${allyCorvName}-A${i + 1}`,
-            team: 'player',
-            mountConfigs: build.mountConfigs,
-            subsystems: build.subsystems,
-            x: allyCorvX,
-            y: sideSign * allyCorvY,
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 2b2. Allied Strike Bombers (0..3) in heavy strike echelon behind flanks
-        const allyBomberPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet'];
-        for (let i = 0; i < (allyFleet.bomber_mk1 || 0); i++) {
-          const build = this._resolveAllyPresetBuild('bomber_mk1', i, allyBomberPresets, {
-            reactor: 'high_capacity',
-            engine: 'high_speed',
-            armor: 'heavy'
-          });
-          const sideSign = i % 2 === 0 ? -1 : 1;
-          const tier = Math.floor(i / 2);
-          this._spawnShip('bomber_mk1', {
-            id: `ally_bomber_${i + 1}`,
-            name: `${allyBombName}-B${i + 1}`,
-            team: 'player',
-            mountConfigs: build.mountConfigs,
-            subsystems: build.subsystems,
-            x: -baseX - Math.max(95, playerClear * 0.3) - tier * 110,
-            y: sideSign * (Math.max(195, playerClear + 105) + tier * 130),
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
-        const allyFighterTemplates = [
-          {
-            weapons: ['ballistic_stream', 'swarm_missile'],
-            subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
-          },
-          {
-            weapons: ['ballistic_stream', 'dumbfire_rocket'],
-            subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
-          },
-          {
-            weapons: ['shrapnel_cone', 'dumbfire_rocket'],
-            subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
-          },
-          {
-            weapons: ['shrapnel_cone', 'swarm_missile'],
-            subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
-          }
-        ];
-        const fLatBase = Math.max(150, playerClear + 75);
-        const allyFighterSlots = [
-          { x: -baseX + Math.min(80, playerRad * 0.3), y: -fLatBase },
-          { x: -baseX + Math.min(80, playerRad * 0.3), y: fLatBase },
-          { x: -baseX - Math.max(145, playerClear * 0.5), y: -(fLatBase + 150) },
-          { x: -baseX - Math.max(145, playerClear * 0.5), y: fLatBase + 150 }
-        ];
-        for (let i = 0; i < allyFleet.fighter_mk1; i++) {
-          const tpl = allyFighterTemplates[i % allyFighterTemplates.length];
-          const slot = allyFighterSlots[i] || { x: -baseX - 240, y: (i % 2 === 0 ? -1 : 1) * 380 };
-          this._spawnShip('fighter_mk1', {
-            id: `ally_wing_${i + 1}`,
-            name: `${allyFightName}-A${i + 1}`,
-            team: 'player',
-            weaponLoadout: tpl.weapons.slice(),
-            subsystems: Object.assign({}, tpl.subsystems),
-            x: slot.x,
-            y: slot.y,
-            angle: 0,
-            colors: allyColors
-          });
-        }
-
-        // 3. Spawn ALL Enemy Ships from this.enemyFleet in tiered battle formation facing West (Math.PI)
-        const nEnemyCruis = enemyFleet.cruiser_mk1 || 0;
-        const nEnemyDest = enemyFleet.destroyer_mk1 || 0;
-        const nEnemyFrig = enemyFleet.frigate_mk1;
-        const nEnemyCorv = enemyFleet.corvette_mk1;
-        const nEnemyBomb = enemyFleet.bomber_mk1 || 0;
-        const nEnemyFight = enemyFleet.fighter_mk1;
-        const totalEnemies =
-          nEnemyCruis + nEnemyDest + nEnemyFrig + nEnemyCorv + nEnemyBomb + nEnemyFight;
-        const hasEnemyWarships =
-          nEnemyCruis > 0 || nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0;
-
-        // 3a0. Enemy Cruisers (0..2) — Heavy Capital Line Anchor
-        if (nEnemyCruis > 0) {
-          const cruisX =
-            baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 1150 : 0);
-          const cruisPositions =
-            nEnemyCruis === 1
-              ? [{ x: cruisX, y: 0 }]
-              : [
-                  { x: cruisX, y: -1020 },
-                  { x: cruisX, y: 1020 }
-                ];
-          for (let i = 0; i < cruisPositions.length; i++) {
-            const pos = cruisPositions[i];
-            const eBuild = this._resolveEnemyCruiserBuild(i);
-            this._spawnShip('cruiser_mk1', {
-              id: nEnemyCruis === 1 ? 'enemy_cruiser' : `enemy_cruiser_${i + 1}`,
-              name: nEnemyCruis === 1 ? `${enemyCruisName}-01` : `${enemyCruisName}-0${i + 1}`,
-              team: 'enemy',
-              mountConfigs: eBuild.mountConfigs,
-              subsystems: eBuild.subsystems,
-              x: pos.x,
-              y: pos.y,
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
-
-        // 3a1. Enemy Destroyers (0..2) — Twin-Prow Stealth Hunters
-        if (nEnemyDest > 0) {
-          const destX =
-            baseX + (nEnemyCruis > 0 ? -360 : nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 440 : 0);
-          const destPositions =
-            nEnemyDest === 1
-              ? [{ x: destX, y: 0 }]
-              : [
-                  { x: destX, y: -620 },
-                  { x: destX, y: 620 }
-                ];
-          for (let i = 0; i < destPositions.length; i++) {
-            const pos = destPositions[i];
-            const eBuild = this._resolveEnemyDestroyerBuild(i);
-            this._spawnShip('destroyer_mk1', {
-              id: nEnemyDest === 1 ? 'enemy_destroyer' : `enemy_destroyer_${i + 1}`,
-              name: nEnemyDest === 1 ? `${enemyDestName}-01` : `${enemyDestName}-0${i + 1}`,
-              team: 'enemy',
-              mountConfigs: eBuild.mountConfigs,
-              subsystems: eBuild.subsystems,
-              x: pos.x,
-              y: pos.y,
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
-
-        // 3a. Enemy Frigates (0..3) — Anchor core / battle line
-        if (nEnemyFrig > 0) {
-          const frigX =
-            baseX + (nEnemyCruis > 0 ? -90 : nEnemyDest > 0 ? 90 : nEnemyCorv > 0 || nEnemyFight > 0 ? 230 : 0);
-          let frigPositions;
-          if (nEnemyFrig === 1) {
-            frigPositions = [{ x: frigX, y: 0 }];
-          } else if (nEnemyFrig === 2) {
-            frigPositions = [
-              { x: frigX, y: -215 },
-              { x: frigX, y: 215 }
-            ];
-          } else {
-            frigPositions = [
-              { x: frigX - 85, y: 0 },
-              { x: frigX + 85, y: -295 },
-              { x: frigX + 85, y: 295 }
-            ];
-          }
-          for (let i = 0; i < frigPositions.length; i++) {
-            const pos = frigPositions[i];
-            const eBuild = this._resolveEnemyFrigateBuild(i);
-            this._spawnShip('frigate_mk1', {
-              id: nEnemyFrig === 1 ? 'enemy_frigate' : `enemy_frigate_${i + 1}`,
-              name: nEnemyFrig === 1 ? `${enemyFrigName}-01` : `${enemyFrigName}-0${i + 1}`,
-              team: 'enemy',
-              mountConfigs: eBuild.mountConfigs,
-              subsystems: eBuild.subsystems,
-              x: pos.x,
-              y: pos.y,
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
-
-        // 3b. Enemy Corvettes (0..3) — Mid-line assault / flankers
-        if (nEnemyCorv > 0) {
-          const corvX = baseX + (nEnemyFrig > 0 ? -45 : nEnemyFight > 0 ? 85 : 0);
-          let corvPositions;
-          if (nEnemyCorv === 1) {
-            corvPositions = [{ x: corvX, y: 0 }];
-          } else if (nEnemyCorv === 2) {
-            corvPositions = [
-              { x: corvX, y: -165 },
-              { x: corvX, y: 165 }
-            ];
-          } else {
-            corvPositions = [
-              { x: corvX - 75, y: 0 },
-              { x: corvX + 70, y: -255 },
-              { x: corvX + 70, y: 255 }
-            ];
-          }
-          for (let i = 0; i < corvPositions.length; i++) {
-            const pos = corvPositions[i];
-            const eBuild = this._resolveEnemyCorvetteBuild(i);
-            this._spawnShip('corvette_mk1', {
-              id: nEnemyCorv === 1 ? 'enemy_corvette' : `enemy_corv_${i + 1}`,
-              name: `${enemyCorvName}-0${i + 1}`,
-              team: 'enemy',
-              mountConfigs: eBuild.mountConfigs,
-              subsystems: eBuild.subsystems,
-              x: pos.x,
-              y: pos.y,
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
-
-        // 3b2. Enemy Strike Bombers (0..4) — Heavy strike wave behind vanguard screen
-        if (nEnemyBomb > 0) {
-          const bombPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
-          const bombX = baseX + (nEnemyFight > 0 ? 25 : -40);
-          for (let i = 0; i < nEnemyBomb; i++) {
-            const sideSign = i % 2 === 0 ? -1 : 1;
-            const tier = Math.floor(i / 2);
-            const build = this._resolveAllyPresetBuild('bomber_mk1', i, bombPresets, {
-              reactor: 'high_capacity',
-              engine: 'high_speed',
-              armor: 'heavy'
-            });
-            this._spawnShip('bomber_mk1', {
-              id: `enemy_bomber_${i + 1}`,
-              name: `${enemyBombName}-0${i + 1}`,
-              team: 'enemy',
-              mountConfigs: build.mountConfigs,
-              subsystems: build.subsystems,
-              x: bombX + tier * 105,
-              y: nEnemyBomb === 1 ? 0 : sideSign * (135 + tier * 120),
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
-
-        // 3c. Enemy Fighters (0..6) — Vanguard screen / flanking echelons
-        if (nEnemyFight > 0) {
-          const fightX = baseX - (hasEnemyWarships ? 210 : 0);
-          const fightPositions = [];
-          if (nEnemyFight === 1) {
-            fightPositions.push({ x: fightX, y: 0 });
-          } else if (nEnemyFight === 2) {
-            fightPositions.push({ x: fightX, y: -100 }, { x: fightX, y: 100 });
-          } else if (nEnemyFight === 3) {
-            fightPositions.push(
-              { x: fightX - 55, y: 0 },
-              { x: fightX + 65, y: -150 },
-              { x: fightX + 65, y: 150 }
-            );
-          } else {
-            // 4..6 Fighters: crisp 2-rank staggered vanguard screen
-            const frontCount = Math.ceil(nEnemyFight / 2);
-            const rearCount = nEnemyFight - frontCount;
-            const spacingY = 140;
-            for (let i = 0; i < frontCount; i++) {
-              const offset = (i - (frontCount - 1) * 0.5) * spacingY;
-              fightPositions.push({ x: fightX - 55, y: offset });
-            }
-            for (let i = 0; i < rearCount; i++) {
-              const offset = (i - (rearCount - 1) * 0.5) * spacingY;
-              fightPositions.push({ x: fightX + 80, y: offset + (rearCount === frontCount ? 0 : 0) });
-            }
-          }
-          for (let i = 0; i < fightPositions.length; i++) {
-            const pos = fightPositions[i];
-            const eBuild = this._resolveEnemyFighterBuild(i);
-            this._spawnShip('fighter_mk1', {
-              id: totalEnemies === 1 ? 'enemy_fighter' : `enemy_raider_${i + 1}`,
-              name: `${enemyFightName}-0${i + 1}`,
-              team: 'enemy',
-              weaponLoadout: eBuild.weapons,
-              subsystems: eBuild.subsystems,
-              x: pos.x,
-              y: pos.y,
-              angle: Math.PI,
-              colors: enemyColors
-            });
-          }
-        }
+        // 3. Spawn ALL Enemy Ships from this.enemyFleet
+        this._spawnSkirmishEnemyFleet(enemyFleet, baseX, eFac, enemyColors);
 
         // 3c-2. Aravel Union 3rd-Team Neutral/Territorial or Hostile Detachment (when enabled)
         if (this.unionPresence && this.unionPresence !== 'none') {
           this._spawnUnionDetachment(maxScale);
         }
 
-        // 3d. Guaranteed Ship-vs-Ship Non-Overlap Separation Pass (keep player fixed)
-        const separateOverlappingShips = () => {
-          const ships = this.world.ships;
-          for (let pass = 0; pass < 6; pass++) {
-            for (let i = 0; i < ships.length; i++) {
-              const a = ships[i];
-              const ra = a.radius || a.def.radius || 24;
-              for (let j = i + 1; j < ships.length; j++) {
-                const b = ships[j];
-                const rb = b.radius || b.def.radius || 24;
-                const dx = b.body.x - a.body.x;
-                const dy = b.body.y - a.body.y;
-                const d = Math.hypot(dx, dy);
-                const minD = ra + rb + 78;
-                if (d < minD) {
-                  const nx = d > 1e-4 ? dx / d : b.team === 'enemy' ? 1 : -1;
-                  const ny = d > 1e-4 ? dy / d : (j % 2 === 0 ? -1 : 1);
-                  const push = minD - d;
-                  if (a.isPlayer) {
-                    b.body.x += nx * push;
-                    b.body.y += ny * push;
-                  } else if (b.isPlayer) {
-                    a.body.x -= nx * push;
-                    a.body.y -= ny * push;
-                  } else {
-                    a.body.x -= nx * push * 0.5;
-                    a.body.y -= ny * push * 0.5;
-                    b.body.x += nx * push * 0.5;
-                    b.body.y += ny * push * 0.5;
-                  }
+        // 3d-5. Non-overlap separation, spawn clearance bubbles & planet/asteroid arena setup
+        defaultZoom = this._initArenaEnvironment(playerClass, baseX, maxScale, defaultZoom);
+      }
+
+      this._initCampaignMatchHooks(player);
+
+      // Universal pass: attach diplomacy ref to every spawned ship across all modes
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        if (sh) sh._diplomacy = this.world.diplomacy;
+      }
+
+      this.world.player = player;
+      this._computeInitialIntelBearing();
+      this._updateSensorDetection(0, true);
+      this._syncPrimaryEnemyRef();
+
+      this.camera.defaultZoom = defaultZoom;
+      this.camera.snapTo(player.body.x, player.body.y, defaultZoom);
+      this.hud.bindPlayerWeapons(player);
+      if (typeof this.hud.bindConvoyHud === 'function') {
+        this.hud.bindConvoyHud(this.world.convoy);
+      }
+      if (this.telemetry && !(this.aptitudeTest && this.aptitudeTest.active)) {
+        const sortie = this.activeCampaignSortie;
+        const m = sortie && sortie.mission;
+        const pPreset =
+          this.playerShipClass === 'cruiser_mk1'
+            ? this.selectedCruiserPreset
+            : this.playerShipClass === 'destroyer_mk1'
+              ? this.selectedDestroyerPreset
+              : this.playerShipClass === 'frigate_mk1'
+                ? this.selectedFrigatePreset
+                : this.playerShipClass === 'corvette_mk1'
+                  ? this.selectedCorvettePreset
+                  : this.playerShipClass === 'bomber_mk1'
+                    ? this.selectedBomberPreset
+                    : this.selectedFighterPreset;
+        this.telemetry.startMatch({
+          world: this.world,
+          campaignActive: Boolean(this.campaignActive),
+          gameMode: this.gameMode,
+          matchupId: this.matchupMode || null,
+          missionTitle: m ? `${m.code} ${m.title}` : null,
+          arenaMode: this.arenaMode,
+          aiDifficulty: this.enemyAiDifficulty || this.aiDifficulty || 'veteran',
+          playerPresetId: pPreset || null,
+          enemyPresetId: this.enemyPreset || null
+        });
+      }
+      this.hud.update(this.world, this.camera);
+    },
+
+    _spawnSkirmishAllyFleet(player, playerDef, allyFleet, baseX, pFac, allyColors) {
+      const playerRad = playerDef.radius || 24;
+
+      // 2. Spawn ALL Allied Escort Ships from this.allyFleet (Cruisers, Destroyers, Frigates, Corvettes, Bombers, Fighters)
+      const pShipNames = (pFac && pFac.shipNames) || {};
+      const allyCruisName = (pShipNames.cruiser_mk1 || 'SOVEREIGN').toUpperCase();
+      const allyDestName = (pShipNames.destroyer_mk1 || 'VALKYRIE').toUpperCase();
+      const allyFrigName = (pShipNames.frigate_mk1 || 'AEGIS').toUpperCase();
+      const allyCorvName = (pShipNames.corvette_mk1 || 'VANGUARD').toUpperCase();
+      const allyBombName = (pShipNames.bomber_mk1 || 'HARRIER').toUpperCase();
+      const allyFightName = (pShipNames.fighter_mk1 || 'WINGMAN').toUpperCase();
+
+      const playerClear = Math.max(
+        playerRad + 65,
+        ((player.def && player.def.shieldRadius) || playerRad) + 55
+      );
+
+      // 2a0. Allied Cruisers (0..1) heavy capital line anchor
+      const allyCruisPresets = ['line_breaker', 'lance_command'];
+      const allyCruisDef = HB.Data.getShipDef('cruiser_mk1');
+      const allyCruisRad = (allyCruisDef && (allyCruisDef.shieldRadius || allyCruisDef.radius)) || 380;
+      for (let i = 0; i < (allyFleet.cruiser_mk1 || 0); i++) {
+        const build = this._resolveAllyPresetBuild('cruiser_mk1', i, allyCruisPresets, {
+          reactor: 'balanced',
+          engine: 'balanced',
+          shield: 'standard',
+          armor: 'heavy'
+        });
+        this._spawnShip('cruiser_mk1', {
+          id: `ally_cruiser_${i + 1}`,
+          name: `${allyCruisName}-A${i + 1}`,
+          team: 'player',
+          mountConfigs: build.mountConfigs,
+          subsystems: build.subsystems,
+          x: -baseX - (playerClear + allyCruisRad + 120),
+          y: i === 0 ? -(playerClear + allyCruisRad + 40) : (playerClear + allyCruisRad + 40),
+          angle: 0,
+          colors: allyColors
+        });
+      }
+
+      // 2a1. Allied Destroyers (0..1) stealth capital hunter wing
+      const allyDestPresets = ['ghost_sub', 'rail_lancer'];
+      const allyDestDef = HB.Data.getShipDef('destroyer_mk1');
+      const allyDestRad = (allyDestDef && (allyDestDef.shieldRadius || allyDestDef.radius)) || 240;
+      for (let i = 0; i < (allyFleet.destroyer_mk1 || 0); i++) {
+        const build = this._resolveAllyPresetBuild('destroyer_mk1', i, allyDestPresets, {
+          reactor: 'balanced',
+          engine: 'high_speed',
+          shield: 'standard',
+          armor: 'standard'
+        });
+        this._spawnShip('destroyer_mk1', {
+          id: `ally_destroyer_${i + 1}`,
+          name: `${allyDestName}-A${i + 1}`,
+          team: 'player',
+          mountConfigs: build.mountConfigs,
+          subsystems: build.subsystems,
+          x: -baseX - (playerClear + allyDestRad + 95),
+          y: i === 0 ? (playerClear + allyDestRad + 35) : -(playerClear + allyDestRad + 35),
+          angle: 0,
+          colors: allyColors
+        });
+      }
+
+      // 2a. Allied Frigates (0..1) staggered flank-astern support (off-axis so faster frigates never clip flagship stern)
+      const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
+      const allyFrigDef = HB.Data.getShipDef('frigate_mk1');
+      const allyFrigRad = (allyFrigDef && (allyFrigDef.shieldRadius || allyFrigDef.radius)) || 178;
+      for (let i = 0; i < allyFleet.frigate_mk1; i++) {
+        const build = this._resolveAllyPresetBuild('frigate_mk1', i, allyFrigPresets, {
+          reactor: 'balanced',
+          engine: 'balanced',
+          shield: 'wide_arc',
+          armor: 'heavy'
+        });
+        this._spawnShip('frigate_mk1', {
+          id: `ally_frigate_${i + 1}`,
+          name: `${allyFrigName}-A${i + 1}`,
+          team: 'player',
+          mountConfigs: build.mountConfigs,
+          subsystems: build.subsystems,
+          x: -baseX - (playerClear + allyFrigRad + 85),
+          y: i === 0 ? -(playerClear + allyFrigRad + 35) : (i % 2 === 1 ? (playerClear + allyFrigRad + 35) : -(playerClear + allyFrigRad * 2 + 120)),
+          angle: 0,
+          colors: allyColors
+        });
+      }
+
+      // 2b. Allied Corvettes (0..2) flanking upper/lower mid-line
+      const allyCorvPresets = ['escort_flak', 'lance_rotary'];
+      const allyCorvY = Math.max(260, playerClear + 175);
+      const allyCorvX = -baseX - Math.max(145, playerClear * 0.45);
+      for (let i = 0; i < allyFleet.corvette_mk1; i++) {
+        const build = this._resolveAllyPresetBuild('corvette_mk1', i, allyCorvPresets, {
+          reactor: 'balanced',
+          engine: 'balanced',
+          shield: 'standard',
+          armor: 'standard'
+        });
+        const sideSign = i % 2 === 0 ? -1 : 1;
+        this._spawnShip('corvette_mk1', {
+          id: `ally_corvette_${i + 1}`,
+          name: `${allyCorvName}-A${i + 1}`,
+          team: 'player',
+          mountConfigs: build.mountConfigs,
+          subsystems: build.subsystems,
+          x: allyCorvX,
+          y: sideSign * allyCorvY,
+          angle: 0,
+          colors: allyColors
+        });
+      }
+
+      // 2b2. Allied Strike Bombers (0..3) in heavy strike echelon behind flanks
+      const allyBomberPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet'];
+      for (let i = 0; i < (allyFleet.bomber_mk1 || 0); i++) {
+        const build = this._resolveAllyPresetBuild('bomber_mk1', i, allyBomberPresets, {
+          reactor: 'high_capacity',
+          engine: 'high_speed',
+          armor: 'heavy'
+        });
+        const sideSign = i % 2 === 0 ? -1 : 1;
+        const tier = Math.floor(i / 2);
+        this._spawnShip('bomber_mk1', {
+          id: `ally_bomber_${i + 1}`,
+          name: `${allyBombName}-B${i + 1}`,
+          team: 'player',
+          mountConfigs: build.mountConfigs,
+          subsystems: build.subsystems,
+          x: -baseX - Math.max(95, playerClear * 0.3) - tier * 110,
+          y: sideSign * (Math.max(195, playerClear + 105) + tier * 130),
+          angle: 0,
+          colors: allyColors
+        });
+      }
+
+      // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
+      const allyFighterTemplates = [
+        {
+          weapons: ['ballistic_stream', 'swarm_missile'],
+          subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
+        },
+        {
+          weapons: ['ballistic_stream', 'dumbfire_rocket'],
+          subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
+        },
+        {
+          weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+          subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
+        },
+        {
+          weapons: ['shrapnel_cone', 'swarm_missile'],
+          subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
+        }
+      ];
+      const fLatBase = Math.max(150, playerClear + 75);
+      const allyFighterSlots = [
+        { x: -baseX + Math.min(80, playerRad * 0.3), y: -fLatBase },
+        { x: -baseX + Math.min(80, playerRad * 0.3), y: fLatBase },
+        { x: -baseX - Math.max(145, playerClear * 0.5), y: -(fLatBase + 150) },
+        { x: -baseX - Math.max(145, playerClear * 0.5), y: fLatBase + 150 }
+      ];
+      for (let i = 0; i < allyFleet.fighter_mk1; i++) {
+        const tpl = allyFighterTemplates[i % allyFighterTemplates.length];
+        const slot = allyFighterSlots[i] || { x: -baseX - 240, y: (i % 2 === 0 ? -1 : 1) * 380 };
+        this._spawnShip('fighter_mk1', {
+          id: `ally_wing_${i + 1}`,
+          name: `${allyFightName}-A${i + 1}`,
+          team: 'player',
+          weaponLoadout: tpl.weapons.slice(),
+          subsystems: Object.assign({}, tpl.subsystems),
+          x: slot.x,
+          y: slot.y,
+          angle: 0,
+          colors: allyColors
+        });
+      }
+    },
+
+    _spawnSkirmishEnemyFleet(enemyFleet, baseX, eFac, enemyColors) {
+      const eShipNames = (eFac && eFac.shipNames) || {};
+      const enemyCruisName = (eShipNames.cruiser_mk1 || 'IMPERATOR').toUpperCase();
+      const enemyDestName = (eShipNames.destroyer_mk1 || 'VINDICATOR').toUpperCase();
+      const enemyFrigName = (eShipNames.frigate_mk1 || 'REGENT').toUpperCase();
+      const enemyCorvName = (eShipNames.corvette_mk1 || 'SIGNET').toUpperCase();
+      const enemyBombName = (eShipNames.bomber_mk1 || 'HALBERD').toUpperCase();
+      const enemyFightName = (eShipNames.fighter_mk1 || 'SCEPTRE').toUpperCase();
+
+      // 3. Spawn ALL Enemy Ships from this.enemyFleet in tiered battle formation facing West (Math.PI)
+      const nEnemyCruis = enemyFleet.cruiser_mk1 || 0;
+      const nEnemyDest = enemyFleet.destroyer_mk1 || 0;
+      const nEnemyFrig = enemyFleet.frigate_mk1;
+      const nEnemyCorv = enemyFleet.corvette_mk1;
+      const nEnemyBomb = enemyFleet.bomber_mk1 || 0;
+      const nEnemyFight = enemyFleet.fighter_mk1;
+      const totalEnemies =
+        nEnemyCruis + nEnemyDest + nEnemyFrig + nEnemyCorv + nEnemyBomb + nEnemyFight;
+      const hasEnemyWarships =
+        nEnemyCruis > 0 || nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0;
+
+      // 3a0. Enemy Cruisers (0..2) — Heavy Capital Line Anchor
+      if (nEnemyCruis > 0) {
+        const cruisX =
+          baseX + (nEnemyDest > 0 || nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 1150 : 0);
+        const cruisPositions =
+          nEnemyCruis === 1
+            ? [{ x: cruisX, y: 0 }]
+            : [
+                { x: cruisX, y: -1020 },
+                { x: cruisX, y: 1020 }
+              ];
+        for (let i = 0; i < cruisPositions.length; i++) {
+          const pos = cruisPositions[i];
+          const eBuild = this._resolveEnemyCruiserBuild(i);
+          this._spawnShip('cruiser_mk1', {
+            id: nEnemyCruis === 1 ? 'enemy_cruiser' : `enemy_cruiser_${i + 1}`,
+            name: nEnemyCruis === 1 ? `${enemyCruisName}-01` : `${enemyCruisName}-0${i + 1}`,
+            team: 'enemy',
+            mountConfigs: eBuild.mountConfigs,
+            subsystems: eBuild.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+
+      // 3a1. Enemy Destroyers (0..2) — Twin-Prow Stealth Hunters
+      if (nEnemyDest > 0) {
+        const destX =
+          baseX + (nEnemyCruis > 0 ? -360 : nEnemyFrig > 0 || nEnemyCorv > 0 || nEnemyFight > 0 ? 440 : 0);
+        const destPositions =
+          nEnemyDest === 1
+            ? [{ x: destX, y: 0 }]
+            : [
+                { x: destX, y: -620 },
+                { x: destX, y: 620 }
+              ];
+        for (let i = 0; i < destPositions.length; i++) {
+          const pos = destPositions[i];
+          const eBuild = this._resolveEnemyDestroyerBuild(i);
+          this._spawnShip('destroyer_mk1', {
+            id: nEnemyDest === 1 ? 'enemy_destroyer' : `enemy_destroyer_${i + 1}`,
+            name: nEnemyDest === 1 ? `${enemyDestName}-01` : `${enemyDestName}-0${i + 1}`,
+            team: 'enemy',
+            mountConfigs: eBuild.mountConfigs,
+            subsystems: eBuild.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+
+      // 3a. Enemy Frigates (0..3) — Anchor core / battle line
+      if (nEnemyFrig > 0) {
+        const frigX =
+          baseX + (nEnemyCruis > 0 ? -90 : nEnemyDest > 0 ? 90 : nEnemyCorv > 0 || nEnemyFight > 0 ? 230 : 0);
+        let frigPositions;
+        if (nEnemyFrig === 1) {
+          frigPositions = [{ x: frigX, y: 0 }];
+        } else if (nEnemyFrig === 2) {
+          frigPositions = [
+            { x: frigX, y: -215 },
+            { x: frigX, y: 215 }
+          ];
+        } else {
+          frigPositions = [
+            { x: frigX - 85, y: 0 },
+            { x: frigX + 85, y: -295 },
+            { x: frigX + 85, y: 295 }
+          ];
+        }
+        for (let i = 0; i < frigPositions.length; i++) {
+          const pos = frigPositions[i];
+          const eBuild = this._resolveEnemyFrigateBuild(i);
+          this._spawnShip('frigate_mk1', {
+            id: nEnemyFrig === 1 ? 'enemy_frigate' : `enemy_frigate_${i + 1}`,
+            name: nEnemyFrig === 1 ? `${enemyFrigName}-01` : `${enemyFrigName}-0${i + 1}`,
+            team: 'enemy',
+            mountConfigs: eBuild.mountConfigs,
+            subsystems: eBuild.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+
+      // 3b. Enemy Corvettes (0..3) — Mid-line assault / flankers
+      if (nEnemyCorv > 0) {
+        const corvX = baseX + (nEnemyFrig > 0 ? -45 : nEnemyFight > 0 ? 85 : 0);
+        let corvPositions;
+        if (nEnemyCorv === 1) {
+          corvPositions = [{ x: corvX, y: 0 }];
+        } else if (nEnemyCorv === 2) {
+          corvPositions = [
+            { x: corvX, y: -165 },
+            { x: corvX, y: 165 }
+          ];
+        } else {
+          corvPositions = [
+            { x: corvX - 75, y: 0 },
+            { x: corvX + 70, y: -255 },
+            { x: corvX + 70, y: 255 }
+          ];
+        }
+        for (let i = 0; i < corvPositions.length; i++) {
+          const pos = corvPositions[i];
+          const eBuild = this._resolveEnemyCorvetteBuild(i);
+          this._spawnShip('corvette_mk1', {
+            id: nEnemyCorv === 1 ? 'enemy_corvette' : `enemy_corv_${i + 1}`,
+            name: `${enemyCorvName}-0${i + 1}`,
+            team: 'enemy',
+            mountConfigs: eBuild.mountConfigs,
+            subsystems: eBuild.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+
+      // 3b2. Enemy Strike Bombers (0..4) — Heavy strike wave behind vanguard screen
+      if (nEnemyBomb > 0) {
+        const bombPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
+        const bombX = baseX + (nEnemyFight > 0 ? 25 : -40);
+        for (let i = 0; i < nEnemyBomb; i++) {
+          const sideSign = i % 2 === 0 ? -1 : 1;
+          const tier = Math.floor(i / 2);
+          const build = this._resolveAllyPresetBuild('bomber_mk1', i, bombPresets, {
+            reactor: 'high_capacity',
+            engine: 'high_speed',
+            armor: 'heavy'
+          });
+          this._spawnShip('bomber_mk1', {
+            id: `enemy_bomber_${i + 1}`,
+            name: `${enemyBombName}-0${i + 1}`,
+            team: 'enemy',
+            mountConfigs: build.mountConfigs,
+            subsystems: build.subsystems,
+            x: bombX + tier * 105,
+            y: nEnemyBomb === 1 ? 0 : sideSign * (135 + tier * 120),
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+
+      // 3c. Enemy Fighters (0..6) — Vanguard screen / flanking echelons
+      if (nEnemyFight > 0) {
+        const fightX = baseX - (hasEnemyWarships ? 210 : 0);
+        const fightPositions = [];
+        if (nEnemyFight === 1) {
+          fightPositions.push({ x: fightX, y: 0 });
+        } else if (nEnemyFight === 2) {
+          fightPositions.push({ x: fightX, y: -100 }, { x: fightX, y: 100 });
+        } else if (nEnemyFight === 3) {
+          fightPositions.push(
+            { x: fightX - 55, y: 0 },
+            { x: fightX + 65, y: -150 },
+            { x: fightX + 65, y: 150 }
+          );
+        } else {
+          // 4..6 Fighters: crisp 2-rank staggered vanguard screen
+          const frontCount = Math.ceil(nEnemyFight / 2);
+          const rearCount = nEnemyFight - frontCount;
+          const spacingY = 140;
+          for (let i = 0; i < frontCount; i++) {
+            const offset = (i - (frontCount - 1) * 0.5) * spacingY;
+            fightPositions.push({ x: fightX - 55, y: offset });
+          }
+          for (let i = 0; i < rearCount; i++) {
+            const offset = (i - (rearCount - 1) * 0.5) * spacingY;
+            fightPositions.push({ x: fightX + 80, y: offset + (rearCount === frontCount ? 0 : 0) });
+          }
+        }
+        for (let i = 0; i < fightPositions.length; i++) {
+          const pos = fightPositions[i];
+          const eBuild = this._resolveEnemyFighterBuild(i);
+          this._spawnShip('fighter_mk1', {
+            id: totalEnemies === 1 ? 'enemy_fighter' : `enemy_raider_${i + 1}`,
+            name: `${enemyFightName}-0${i + 1}`,
+            team: 'enemy',
+            weaponLoadout: eBuild.weapons,
+            subsystems: eBuild.subsystems,
+            x: pos.x,
+            y: pos.y,
+            angle: Math.PI,
+            colors: enemyColors
+          });
+        }
+      }
+    },
+
+    _initArenaEnvironment(playerClass, baseX, maxScale, defaultZoom) {
+      // 3d. Guaranteed Ship-vs-Ship Non-Overlap Separation Pass (keep player fixed)
+      const separateOverlappingShips = () => {
+        const ships = this.world.ships;
+        for (let pass = 0; pass < 6; pass++) {
+          for (let i = 0; i < ships.length; i++) {
+            const a = ships[i];
+            const ra = a.radius || a.def.radius || 24;
+            for (let j = i + 1; j < ships.length; j++) {
+              const b = ships[j];
+              const rb = b.radius || b.def.radius || 24;
+              const dx = b.body.x - a.body.x;
+              const dy = b.body.y - a.body.y;
+              const d = Math.hypot(dx, dy);
+              const minD = ra + rb + 78;
+              if (d < minD) {
+                const nx = d > 1e-4 ? dx / d : b.team === 'enemy' ? 1 : -1;
+                const ny = d > 1e-4 ? dy / d : (j % 2 === 0 ? -1 : 1);
+                const push = minD - d;
+                if (a.isPlayer) {
+                  b.body.x += nx * push;
+                  b.body.y += ny * push;
+                } else if (b.isPlayer) {
+                  a.body.x -= nx * push;
+                  a.body.y -= ny * push;
+                } else {
+                  a.body.x -= nx * push * 0.5;
+                  a.body.y -= ny * push * 0.5;
+                  b.body.x += nx * push * 0.5;
+                  b.body.y += ny * push * 0.5;
                 }
               }
             }
           }
-        };
+        }
+      };
+      separateOverlappingShips();
+
+      // 4. Build generous spawn clearance bubbles covering every spawned ship & both team zones
+      const teamBubbleR = maxScale >= 6 ? 480 : 380;
+      const spawnZones = [
+        { x: -baseX, y: 0, clearRadius: teamBubbleR },
+        { x: baseX, y: 0, clearRadius: teamBubbleR }
+      ];
+      for (let i = 0; i < this.world.ships.length; i++) {
+        const sh = this.world.ships[i];
+        spawnZones.push({
+          x: sh.body.x,
+          y: sh.body.y,
+          clearRadius: (sh.radius || sh.def.radius || 30) + 215
+        });
+      }
+
+      // 5. Generate Terrain: Size-Tiered Asteroid Field OR True-to-Scale PLANETARY ORBIT Arena
+      if (this.arenaMode === 'planet' && HB.Planet) {
+        const planet = new HB.Planet({
+          x: 0,
+          sunAngle: -0.68
+        });
+        this.world.planets = [planet];
+        this.world.gravitySources = [planet];
+
+        // Push any large fleet flanker cleanly above planet atmosphere before orbital drift
+        for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
+          const sh = this.world.ships[sIdx];
+          const shRad = sh.radius || sh.def.radius || 24;
+          const dx = sh.body.x - planet.x;
+          const dy = sh.body.y - planet.y;
+          const d = Math.hypot(dx, dy);
+          const minD = (planet.atmosphereRadius || planet.radius + 850) + shRad + 420;
+          if (d < minD) {
+            const ang = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+            sh.body.x = planet.x + Math.cos(ang) * minD;
+            sh.body.y = planet.y + Math.sin(ang) * minD;
+          }
+        }
         separateOverlappingShips();
 
-        // 4. Build generous spawn clearance bubbles covering every spawned ship & both team zones
-        const teamBubbleR = maxScale >= 6 ? 480 : 380;
-        const spawnZones = [
-          { x: -baseX, y: 0, clearRadius: teamBubbleR },
-          { x: baseX, y: 0, clearRadius: teamBubbleR }
-        ];
-        for (let i = 0; i < this.world.ships.length; i++) {
-          const sh = this.world.ships[i];
-          spawnZones.push({
-            x: sh.body.x,
-            y: sh.body.y,
-            clearRadius: (sh.radius || sh.def.radius || 30) + 215
-          });
-        }
+        // Gentle initial tangential orbital drift (~90 u/s) so orbital pull & glide feel immediate
+        this._applyInitialOrbitalDrift(this.world.ships, planet, 90);
 
-        // 5. Generate Terrain: Size-Tiered Asteroid Field OR True-to-Scale PLANETARY ORBIT Arena
-        if (this.arenaMode === 'planet' && HB.Planet) {
-          const planet = new HB.Planet({
-            x: 0,
-            sunAngle: -0.68
-          });
-          this.world.planets = [planet];
-          this.world.gravitySources = [planet];
+        // Spawn neutral multi-altitude orbiting defense bases (Satellites, Outposts, GSO Bastions)
+        this._spawnOrbitalBases(planet, { spawnZones });
 
-          // Push any large fleet flanker cleanly above planet atmosphere before orbital drift
-          for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
-            const sh = this.world.ships[sIdx];
-            const shRad = sh.radius || sh.def.radius || 24;
-            const dx = sh.body.x - planet.x;
-            const dy = sh.body.y - planet.y;
-            const d = Math.hypot(dx, dy);
-            const minD = (planet.atmosphereRadius || planet.radius + 850) + shRad + 420;
-            if (d < minD) {
-              const ang = d > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
-              sh.body.x = planet.x + Math.cos(ang) * minD;
-              sh.body.y = planet.y + Math.sin(ang) * minD;
-            }
-          }
-          separateOverlappingShips();
-
-          // Gentle initial tangential orbital drift (~90 u/s) so orbital pull & glide feel immediate
-          this._applyInitialOrbitalDrift(this.world.ships, planet, 90);
-
-          // Spawn neutral multi-altitude orbiting defense bases (Satellites, Outposts, GSO Bastions)
-          this._spawnOrbitalBases(planet, { spawnZones });
-
-          if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
-            this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, {
-              spawnZones
-            });
-          }
-
-          // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
-          defaultZoom =
-            playerClass === 'cruiser_mk1'
-              ? 0.13
-              : playerClass === 'destroyer_mk1'
-                ? 0.17
-                : playerClass === 'frigate_mk1'
-                  ? 0.23
-                  : playerClass === 'corvette_mk1'
-                    ? 0.43
-                    : playerClass === 'bomber_mk1'
-                      ? 0.78
-                      : 0.95;
-        } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
-          this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
+        if (HB.AsteroidFieldGenerator && HB.AsteroidFieldGenerator.generateOrbitalRing) {
+          this.world.asteroids = HB.AsteroidFieldGenerator.generateOrbitalRing(planet, {
             spawnZones
           });
         }
 
-        // Safety clearance pass: push any ship gently clear if any asteroid sits too close
-        if (this.world.asteroids.length > 0) {
-          for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
-            const sh = this.world.ships[sIdx];
-            if (!sh || sh.isOrbitalBase) continue;
-            const shRad = sh.radius || sh.def.radius || 24;
-            for (let pass = 0; pass < 3; pass++) {
-              for (let aIdx = 0; aIdx < this.world.asteroids.length; aIdx++) {
-                const ast = this.world.asteroids[aIdx];
-                if (!ast || !ast.alive) continue;
-                const dx = sh.body.x - ast.body.x;
-                const dy = sh.body.y - ast.body.y;
-                const d = Math.hypot(dx, dy);
-                const minD = ast.radius + shRad + 70;
-                if (d < minD) {
-                  const pushAng =
-                    d > 1 ? Math.atan2(dy, dx) : sh.team === 'enemy' ? 0 : Math.PI;
-                  sh.body.x = ast.body.x + Math.cos(pushAng) * minD;
-                  sh.body.y = ast.body.y + Math.sin(pushAng) * minD;
-                }
+        // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
+        defaultZoom =
+          playerClass === 'cruiser_mk1'
+            ? 0.13
+            : playerClass === 'destroyer_mk1'
+              ? 0.17
+              : playerClass === 'frigate_mk1'
+                ? 0.23
+                : playerClass === 'corvette_mk1'
+                  ? 0.43
+                  : playerClass === 'bomber_mk1'
+                    ? 0.78
+                    : 0.95;
+      } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
+        this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
+          spawnZones
+        });
+      }
+
+      // Safety clearance pass: push any ship gently clear if any asteroid sits too close
+      if (this.world.asteroids.length > 0) {
+        for (let sIdx = 0; sIdx < this.world.ships.length; sIdx++) {
+          const sh = this.world.ships[sIdx];
+          if (!sh || sh.isOrbitalBase) continue;
+          const shRad = sh.radius || sh.def.radius || 24;
+          for (let pass = 0; pass < 3; pass++) {
+            for (let aIdx = 0; aIdx < this.world.asteroids.length; aIdx++) {
+              const ast = this.world.asteroids[aIdx];
+              if (!ast || !ast.alive) continue;
+              const dx = sh.body.x - ast.body.x;
+              const dy = sh.body.y - ast.body.y;
+              const d = Math.hypot(dx, dy);
+              const minD = ast.radius + shRad + 70;
+              if (d < minD) {
+                const pushAng =
+                  d > 1 ? Math.atan2(dy, dx) : sh.team === 'enemy' ? 0 : Math.PI;
+                sh.body.x = ast.body.x + Math.cos(pushAng) * minD;
+                sh.body.y = ast.body.y + Math.sin(pushAng) * minD;
               }
             }
           }
-          separateOverlappingShips();
         }
+        separateOverlappingShips();
       }
 
+      return defaultZoom;
+    },
+
+    _initCampaignMatchHooks(player) {
       // Phase 2 + Phase 3 + Campaign 2.0 Hooks (Capture, Belt Crossings, Wreck Recovery, Gate Finale, Tiered Escapes & 20-Event Director)
       this.world.capture = null;
       this.world.beltCrossing = null;
@@ -2623,14 +2691,9 @@
         this.world.matchTime = 0;
         this.world.inFlightBeats = null;
       }
+    },
 
-      // Universal pass: attach diplomacy ref to every spawned ship across all modes
-      for (let i = 0; i < this.world.ships.length; i++) {
-        const sh = this.world.ships[i];
-        if (sh) sh._diplomacy = this.world.diplomacy;
-      }
-
-      this.world.player = player;
+    _computeInitialIntelBearing() {
       // Compute approximate Intel Zone bearing so players know where to search while hostiles are cold/hidden
       let navX = 0;
       let navY = 0;
@@ -2650,43 +2713,7 @@
               label: this.world.convoy && this.world.convoy.active ? 'CONVOY INTEL' : 'HOSTILE INTEL'
             }
           : null;
-      this._updateSensorDetection(0, true);
-      this._syncPrimaryEnemyRef();
-
-      this.camera.defaultZoom = defaultZoom;
-      this.camera.snapTo(player.body.x, player.body.y, defaultZoom);
-      this.hud.bindPlayerWeapons(player);
-      if (typeof this.hud.bindConvoyHud === 'function') {
-        this.hud.bindConvoyHud(this.world.convoy);
-      }
-      if (this.telemetry && !(this.aptitudeTest && this.aptitudeTest.active)) {
-        const sortie = this.activeCampaignSortie;
-        const m = sortie && sortie.mission;
-        const pPreset =
-          this.playerShipClass === 'cruiser_mk1'
-            ? this.selectedCruiserPreset
-            : this.playerShipClass === 'destroyer_mk1'
-              ? this.selectedDestroyerPreset
-              : this.playerShipClass === 'frigate_mk1'
-                ? this.selectedFrigatePreset
-                : this.playerShipClass === 'corvette_mk1'
-                  ? this.selectedCorvettePreset
-                  : this.playerShipClass === 'bomber_mk1'
-                    ? this.selectedBomberPreset
-                    : this.selectedFighterPreset;
-        this.telemetry.startMatch({
-          world: this.world,
-          campaignActive: Boolean(this.campaignActive),
-          gameMode: this.gameMode,
-          matchupId: this.matchupMode || null,
-          missionTitle: m ? `${m.code} ${m.title}` : null,
-          arenaMode: this.arenaMode,
-          aiDifficulty: this.enemyAiDifficulty || this.aiDifficulty || 'veteran',
-          playerPresetId: pPreset || null,
-          enemyPresetId: this.enemyPreset || null
-        });
-      }
-      this.hud.update(this.world, this.camera);
+      return this.world.missionNavPoint;
     }
   };
 

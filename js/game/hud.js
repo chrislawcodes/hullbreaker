@@ -1986,6 +1986,14 @@
       const enemy = world.enemy;
       if (!player) return;
 
+      this._updateFlightAndCampaignTelemetry(world, player, camera);
+      this._updateMissionObjectiveBar(world, player);
+      this._updatePlayerVitalsAndShields(world, player);
+      this._updateWeaponSlotsHud(world, player, enemy);
+      this._updateForceStatusAndTargetHud(world, player, enemy);
+    }
+
+    _updateFlightAndCampaignTelemetry(world, player, camera) {
       // Top-left flight telemetry
       this.elSpeed.textContent = String(Math.round(player.body.getSpeed()));
       this.elZoom.textContent =
@@ -2111,7 +2119,10 @@
       if (world.showControlsBar !== undefined && world.showControlsBar !== this.controlsBarVisible) {
         this.setControlsBarVisible(world.showControlsBar);
       }
+    }
 
+    _updateMissionObjectiveBar(world, player) {
+      const hasPlanets = Boolean(world.planets && world.planets.length > 0);
       // Top-Center Mission Objective Telemetry Bar (Convoy Escort OR Orbital Siege OR Last Stand)
       const convoy = world.convoy;
       const hasConvoy = Boolean(convoy && convoy.active);
@@ -2331,7 +2342,9 @@
           }
         }
       }
+    }
 
+    _updatePlayerVitalsAndShields(world, player) {
       // Player Hull (+ LoL-style delayed white damage-chunk drain bar)
       const pHullPct = HB.Math.clamp(player.hull / player.maxHull, 0, 1);
       const pDrainPct = HB.Math.clamp(
@@ -2545,7 +2558,9 @@
       } else {
         this.elBoostState.textContent = 'READY';
       }
+    }
 
+    _updateWeaponSlotsHud(world, player, enemy) {
       // Weapon Slots Update (Compact Warship Cooldown Tiles vs Fighter 2-Slot Strip)
       const cdMult =
         typeof player.getWeaponCooldownMult === 'function' ? player.getWeaponCooldownMult() : 1;
@@ -2560,421 +2575,464 @@
       );
 
       if (this.corvetteHudRefs) {
-        const updateSplitSide = (slot, fillEl, labelEl, statusEl) => {
-          if (!slot || !fillEl) return;
-          const isFried = !slot.offline && (slot.ionFriedTimer || 0) > 0.05;
-          if (labelEl) {
-            labelEl.classList.toggle('side-bearing', Boolean(slot.canBearOnCursor && !slot.offline && !isFried));
-          }
-          if (slot.offline) {
-            const rb = Math.round((slot.rebootProgress || 0) * 100);
-            fillEl.style.width = `${rb}%`;
-            fillEl.classList.add('is-offline');
-            fillEl.classList.remove('is-reloading', 'is-ion-fried');
-            if (labelEl) {
-              labelEl.classList.add('is-offline');
-              labelEl.classList.remove('is-reloading', 'is-ion-fried');
-            }
-            if (statusEl) statusEl.textContent = slot.sheared ? 'LOST' : rb > 0 ? `${rb}%` : 'OFF';
-            return;
-          }
-          fillEl.classList.remove('is-offline');
-          if (labelEl) labelEl.classList.remove('is-offline');
-          if (isFried) {
-            const fp = HB.Math.clamp((slot.ionFriedTimer || 0) / 6.0, 0.06, 1);
-            fillEl.style.width = `${(fp * 100).toFixed(1)}%`;
-            fillEl.classList.add('is-ion-fried');
-            fillEl.classList.remove('is-reloading');
-            if (labelEl) {
-              labelEl.classList.add('is-ion-fried');
-              labelEl.classList.remove('is-reloading');
-            }
-            if (statusEl) statusEl.textContent = `ION ${slot.ionFriedTimer.toFixed(1)}s`;
-            return;
-          }
-          fillEl.classList.remove('is-ion-fried');
-          if (labelEl) labelEl.classList.remove('is-ion-fried');
-          if (slot.charge) {
-            const p = HB.Math.clamp(slot.charge.elapsed / Math.max(slot.charge.duration, 0.001), 0, 1);
-            fillEl.style.width = `${(p * 100).toFixed(1)}%`;
-            fillEl.classList.remove('is-reloading');
-            if (labelEl) labelEl.classList.remove('is-reloading');
-            if (statusEl) statusEl.textContent = 'CHG';
-          } else if ((slot.cooldownTimer || 0) > 0.02) {
-            const effCd = Math.max((slot.def.cooldown || 1) * cdMult, 0.01);
-            const p = HB.Math.clamp(1 - slot.cooldownTimer / effCd, 0, 1);
-            fillEl.style.width = `${(p * 100).toFixed(1)}%`;
-            fillEl.classList.add('is-reloading');
-            if (labelEl) labelEl.classList.add('is-reloading');
-            if (statusEl) statusEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
-          } else {
-            fillEl.style.width = '100%';
-            fillEl.classList.remove('is-reloading');
-            if (labelEl) labelEl.classList.remove('is-reloading');
-            if (statusEl) statusEl.textContent = 'RDY';
-          }
-        };
-
-        const updateGroup = (entry) => {
-          const { ref, slots } = entry;
-          if (!slots || slots.length === 0) {
-            if (ref.cdFill) ref.cdFill.style.width = '0%';
-            return;
-          }
-          if (entry.isMirroredBroadside) {
-            updateSplitSide(entry.portSlot, ref.portFill, ref.portLabel, ref.portStatus);
-            updateSplitSide(entry.stbdSlot, ref.stbdFill, ref.stbdLabel, ref.stbdStatus);
-          }
-
-          let anyCharging = false;
-          let chargePct = 0;
-          let anyBeam = false;
-          let anyTether = false;
-          let maxReady = 0;
-          let minCdSec = Infinity;
-          let offlineCount = 0;
-          let friedCount = 0;
-          let minFriedSec = Infinity;
-          let maxReboot = 0;
-
-          for (let i = 0; i < slots.length; i++) {
-            const sl = slots[i];
-            if (sl.offline) {
-              offlineCount++;
-              if ((sl.rebootProgress || 0) > maxReboot) maxReboot = sl.rebootProgress || 0;
-              continue;
-            }
-            if ((sl.ionFriedTimer || 0) > 0.05) {
-              friedCount++;
-              if (sl.ionFriedTimer < minFriedSec) minFriedSec = sl.ionFriedTimer;
-              continue;
-            }
-            if (sl.charge) {
-              anyCharging = true;
-              chargePct = Math.max(
-                chargePct,
-                HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1)
-              );
-            }
-            if (sl.beamActive) anyBeam = true;
-            if (sl.tetherActive) anyTether = true;
-            const remSec =
-              (sl.reloadTimer || 0) > 0 ? sl.reloadTimer : (sl.cooldownTimer || 0);
-            if (remSec < minCdSec) minCdSec = remSec;
-            const effRel = (sl.def.reloadTime || 0) * cdMult;
-            const effCd = (sl.def.cooldown || 0) * cdMult;
-            const r =
-              (sl.reloadTimer || 0) > 0 && effRel > 0
-                ? HB.Math.clamp(1 - sl.reloadTimer / effRel, 0, 1)
-                : effCd > 0
-                  ? HB.Math.clamp(1 - sl.cooldownTimer / effCd, 0, 1)
-                  : 1;
-            if (r > maxReady) maxReady = r;
-          }
-
-          const hasCloakSlot = slots.some((sl) => sl.def && sl.def.isCloak);
-          const hasTractorSlot = slots.some((sl) => sl.def && sl.def.isTractor);
-          const hasPpdSlot = slots.some((sl) => sl.def && sl.def.isPpd);
-          const hasDecoySlot = slots.some((sl) => sl.def && sl.def.isDecoy);
-          const hasIonSlot = slots.some((sl) => sl.def && sl.def.isIon);
-          const hasShieldDisruptorSlot = slots.some((sl) => sl.def && sl.def.isShieldDisruptor);
-          const mineSlot = slots.find((sl) => sl.def && sl.def.isMine);
-          const cloakActiveNow = Boolean(hasCloakSlot && player.cloaked);
-          const cloakAmbushReady = Boolean(
-            cloakActiveNow &&
-              (player.cloakMaxDuration || 6.5) - (player.cloakTimer || 0) >= 1.0 &&
-              (player.cloakRevealTimer || 0) <= 0
-          );
-          const cloakWarmupNow = Boolean(
-            hasCloakSlot && !player.cloaked && (player.cloakShieldLockTimer || 0) > 0.05
-          );
-          const activeTractor =
-            hasTractorSlot && world.tractorBeams
-              ? world.tractorBeams.find((tb) => tb && tb.owner === player && (tb.life || 0) > 0.02)
-              : null;
-          const activePpd =
-            hasPpdSlot && world.ppdVolleys
-              ? world.ppdVolleys.find((pv) => pv && pv.owner === player && (pv.pulsesRemaining || 0) > 0)
-              : null;
-          const ppdTooClose = Boolean(
-            hasPpdSlot &&
-              !activePpd &&
-              ionTargetShared &&
-              ionTargetShared.alive &&
-              Math.max(
-                0,
-                HB.Math.dist(player.body.x, player.body.y, ionTargetShared.body.x, ionTargetShared.body.y) -
-                  (player.body.radius || 0) -
-                  (ionTargetShared.body.radius || 0)
-              ) < 650
-          );
-          const activeDecoy =
-            hasDecoySlot && world.decoys
-              ? world.decoys.find((dec) => dec && dec.alive && dec.owner === player && (dec.life || 0) > 0.02)
-              : null;
-          const allOffline = offlineCount >= slots.length;
-          const allFried = !allOffline && friedCount > 0 && offlineCount + friedCount >= slots.length;
-          const partialOffline = (offlineCount > 0 || friedCount > 0) && !allOffline && !allFried;
-          const ionShieldBlocked = Boolean(
-            hasIonSlot && !allOffline && !allFried && ionTargetShared && ionTargetShared.alive && targetFacingShieldUpShared
-          );
-          const shdDisruptorNoShield = Boolean(
-            hasShieldDisruptorSlot &&
-              !allOffline &&
-              !allFried &&
-              ionTargetShared &&
-              ionTargetShared.alive &&
-              !targetFacingShieldUpShared
-          );
-          const isRecharging =
-            !allOffline &&
-            !allFried &&
-            !cloakActiveNow &&
-            !activeTractor &&
-            !activePpd &&
-            !activeDecoy &&
-            !anyCharging &&
-            !anyBeam &&
-            !anyTether &&
-            minCdSec > 0.02 &&
-            minCdSec < Infinity;
-
-          if (mineSlot && ref.nameEl) {
-            let activeMines = 0;
-            if (world.projectiles) {
-              for (let mi = 0; mi < world.projectiles.length; mi++) {
-                const p = world.projectiles[mi];
-                if (p.alive && p.isMine && p.owner === player) activeMines++;
-              }
-            }
-            const maxMines = mineSlot.def.maxActiveMines || 4;
-            ref.nameEl.textContent = `MINES ${activeMines}/${maxMines}`;
-          }
-
-          ref.card.classList.toggle('mount-offline', allOffline);
-          ref.card.classList.toggle('is-ion-fried', allFried);
-          ref.card.classList.toggle('mount-partial', partialOffline);
-          ref.card.classList.toggle('charging', !allOffline && !allFried && anyCharging);
-          ref.card.classList.toggle('firing-beam', !allOffline && !allFried && anyBeam);
-          ref.card.classList.toggle('firing-tether', !allOffline && !allFried && (anyTether || cloakActiveNow));
-          ref.card.classList.toggle('cloak-ambush-ready', cloakAmbushReady);
-          ref.card.classList.toggle('active-tractor', Boolean(activeTractor || activePpd));
-          ref.card.classList.toggle('active-decoy', Boolean(activeDecoy));
-          ref.card.classList.toggle('is-reloading', isRecharging);
-          ref.card.classList.toggle(
-            'ion-shield-blocked',
-            (ionShieldBlocked || shdDisruptorNoShield || ppdTooClose) && !isRecharging
-          );
-          ref.card.classList.remove('low-energy');
-
-          if (!entry.isPdPill && ref.costEl) {
-            if (entry.isMirroredBroadside) {
-              ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
-            } else if (entry.silentArcStatus) {
-              ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
-            } else if (allOffline) {
-              ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
-            } else if (allFried) {
-              ref.costEl.textContent = `FRIED ${minFriedSec.toFixed(1)}s`;
-            } else if (cloakActiveNow) {
-              const remStr = Math.max(0, player.cloakTimer || 0).toFixed(1);
-              ref.costEl.textContent = cloakAmbushReady ? `+40% ${remStr}s` : `CLOAK ${remStr}s`;
-            } else if (activeTractor) {
-              ref.costEl.textContent = `LOCK ${activeTractor.life.toFixed(1)}s`;
-            } else if (activePpd) {
-              ref.costEl.textContent = `PPD ${activePpd.pulsesRemaining}×`;
-            } else if (activeDecoy) {
-              ref.costEl.textContent = `DECOY ${activeDecoy.life.toFixed(1)}s`;
-            } else if (cloakWarmupNow) {
-              ref.costEl.textContent = `SHD ${(player.cloakShieldLockTimer || 0).toFixed(1)}s`;
-            } else if (anyCharging) {
-              ref.costEl.textContent = 'CHG';
-            } else if (anyBeam || anyTether) {
-              ref.costEl.textContent = 'FIRE';
-            } else if (ppdTooClose && !isRecharging) {
-              ref.costEl.textContent = '<650m';
-            } else if (minCdSec > 0.05 && minCdSec < Infinity) {
-              ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
-            } else if (ionShieldBlocked) {
-              ref.costEl.textContent = 'SHD BLK';
-            } else if (shdDisruptorNoShield) {
-              ref.costEl.textContent = 'NO SHD';
-            } else {
-              ref.costEl.textContent = 'RDY';
-            }
-          }
-
-          if (ref.cdFill) {
-            ref.cdFill.classList.toggle('is-offline', allOffline);
-            ref.cdFill.classList.toggle('is-ion-fried', allFried);
-            ref.cdFill.classList.toggle('is-reloading', isRecharging);
-            if (allOffline) {
-              ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
-            } else if (allFried) {
-              const friedFrac = HB.Math.clamp(minFriedSec / 6.0, 0.06, 1);
-              ref.cdFill.style.width = `${(friedFrac * 100).toFixed(1)}%`;
-            } else if (cloakActiveNow) {
-              const cloakFrac = HB.Math.clamp(
-                (player.cloakTimer || 0) / Math.max(0.5, player.cloakMaxDuration || 6.5),
-                0,
-                1
-              );
-              ref.cdFill.style.width = `${(cloakFrac * 100).toFixed(1)}%`;
-            } else if (activeTractor) {
-              const tFrac = HB.Math.clamp(
-                activeTractor.life / Math.max(0.5, activeTractor.maxLife || 3.6),
-                0,
-                1
-              );
-              ref.cdFill.style.width = `${(tFrac * 100).toFixed(1)}%`;
-            } else if (activeDecoy) {
-              const dFrac = HB.Math.clamp(
-                activeDecoy.life / Math.max(0.5, activeDecoy.maxLife || 5.5),
-                0,
-                1
-              );
-              ref.cdFill.style.width = `${(dFrac * 100).toFixed(1)}%`;
-            } else if (anyCharging) {
-              ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
-            } else if (anyBeam || anyTether) {
-              let maxRampOrHeat = 0;
-              for (let i = 0; i < slots.length; i++) {
-                const s = slots[i];
-                if (s.beamActive) {
-                  maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(s.beamRamp || 0, 0, 1));
-                } else if (s.tetherActive || (s.beamHeat || 0) > 0) {
-                  maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(1 - (s.beamHeat || 0), 0, 1));
-                }
-              }
-              ref.cdFill.style.width = `${(maxRampOrHeat * 100).toFixed(1)}%`;
-            } else {
-              ref.cdFill.style.width = `${(maxReady * 100).toFixed(1)}%`;
-            }
-          }
-        };
-
-        updateGroup(this.corvetteHudRefs.primary);
-        updateGroup(this.corvetteHudRefs.secondary);
-
-        const autoGroup = this.corvetteHudRefs.auto;
-        const aRef = autoGroup.ref;
-        if (autoGroup.isSecCap && player.usesSecondaryCapacitor) {
-          const capPct = HB.Math.clamp(
-            ((player.secCap || 0) / Math.max(1, player.secCapMax || 100)) * 100,
-            0,
-            100
-          );
-          const locked = Boolean(player.secCapLocked);
-          const firing = Boolean(player.secCapFiring);
-          const allOffline =
-            autoGroup.slots.length > 0 && autoGroup.slots.every((sl) => sl.offline || (sl.ionFriedTimer || 0) > 0);
-          aRef.card.classList.toggle('sec-cap-locked', locked);
-          aRef.card.classList.toggle('sec-cap-firing', firing);
-          aRef.card.classList.toggle('slot-offline', allOffline);
-          if (aRef.cdFill) {
-            aRef.cdFill.style.width = `${capPct.toFixed(1)}%`;
-          }
-          if (aRef.costEl) {
-            aRef.costEl.textContent = allOffline
-              ? 'OFFLINE'
-              : locked
-                ? `LOCK ${Math.round(capPct)}%`
-                : player.secCapOutOfArc
-                  ? 'AFT ARC'
-                  : `${Math.round(capPct)}%`;
-          }
-        } else {
-          updateGroup(autoGroup);
-          aRef.card.classList.toggle('auto-off', !player.autoEnabled);
-          aRef.card.classList.toggle('auto-hold', false);
-          if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
-          if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
-        }
+        this._updateWarshipWeaponTiles(
+          world,
+          player,
+          cdMult,
+          ionTargetShared,
+          targetFacingShieldUpShared
+        );
       } else {
-        let playerActiveMines = 0;
+        this._updateFighterWeaponTiles(
+          world,
+          player,
+          cdMult,
+          ionTargetShared,
+          targetFacingShieldUpShared
+        );
+      }
+    }
+
+    _updateWarshipSplitSide(slot, fillEl, labelEl, statusEl, cdMult) {
+      if (!slot || !fillEl) return;
+      const isFried = !slot.offline && (slot.ionFriedTimer || 0) > 0.05;
+      if (labelEl) {
+        labelEl.classList.toggle('side-bearing', Boolean(slot.canBearOnCursor && !slot.offline && !isFried));
+      }
+      if (slot.offline) {
+        const rb = Math.round((slot.rebootProgress || 0) * 100);
+        fillEl.style.width = `${rb}%`;
+        fillEl.classList.add('is-offline');
+        fillEl.classList.remove('is-reloading', 'is-ion-fried');
+        if (labelEl) {
+          labelEl.classList.add('is-offline');
+          labelEl.classList.remove('is-reloading', 'is-ion-fried');
+        }
+        if (statusEl) statusEl.textContent = slot.sheared ? 'LOST' : rb > 0 ? `${rb}%` : 'OFF';
+        return;
+      }
+      fillEl.classList.remove('is-offline');
+      if (labelEl) labelEl.classList.remove('is-offline');
+      if (isFried) {
+        const fp = HB.Math.clamp((slot.ionFriedTimer || 0) / 6.0, 0.06, 1);
+        fillEl.style.width = `${(fp * 100).toFixed(1)}%`;
+        fillEl.classList.add('is-ion-fried');
+        fillEl.classList.remove('is-reloading');
+        if (labelEl) {
+          labelEl.classList.add('is-ion-fried');
+          labelEl.classList.remove('is-reloading');
+        }
+        if (statusEl) statusEl.textContent = `ION ${slot.ionFriedTimer.toFixed(1)}s`;
+        return;
+      }
+      fillEl.classList.remove('is-ion-fried');
+      if (labelEl) labelEl.classList.remove('is-ion-fried');
+      if (slot.charge) {
+        const p = HB.Math.clamp(slot.charge.elapsed / Math.max(slot.charge.duration, 0.001), 0, 1);
+        fillEl.style.width = `${(p * 100).toFixed(1)}%`;
+        fillEl.classList.remove('is-reloading');
+        if (labelEl) labelEl.classList.remove('is-reloading');
+        if (statusEl) statusEl.textContent = 'CHG';
+      } else if ((slot.cooldownTimer || 0) > 0.02) {
+        const effCd = Math.max((slot.def.cooldown || 1) * cdMult, 0.01);
+        const p = HB.Math.clamp(1 - slot.cooldownTimer / effCd, 0, 1);
+        fillEl.style.width = `${(p * 100).toFixed(1)}%`;
+        fillEl.classList.add('is-reloading');
+        if (labelEl) labelEl.classList.add('is-reloading');
+        if (statusEl) statusEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
+      } else {
+        fillEl.style.width = '100%';
+        fillEl.classList.remove('is-reloading');
+        if (labelEl) labelEl.classList.remove('is-reloading');
+        if (statusEl) statusEl.textContent = 'RDY';
+      }
+    }
+
+    _updateWarshipWeaponGroup(entry, world, player, cdMult, ionTargetShared, targetFacingShieldUpShared) {
+      const { ref, slots } = entry;
+      if (!slots || slots.length === 0) {
+        if (ref.cdFill) ref.cdFill.style.width = '0%';
+        return;
+      }
+      if (entry.isMirroredBroadside) {
+        this._updateWarshipSplitSide(entry.portSlot, ref.portFill, ref.portLabel, ref.portStatus, cdMult);
+        this._updateWarshipSplitSide(entry.stbdSlot, ref.stbdFill, ref.stbdLabel, ref.stbdStatus, cdMult);
+      }
+
+      let anyCharging = false;
+      let chargePct = 0;
+      let anyBeam = false;
+      let anyTether = false;
+      let maxReady = 0;
+      let minCdSec = Infinity;
+      let offlineCount = 0;
+      let friedCount = 0;
+      let minFriedSec = Infinity;
+      let maxReboot = 0;
+
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        if (sl.offline) {
+          offlineCount++;
+          if ((sl.rebootProgress || 0) > maxReboot) maxReboot = sl.rebootProgress || 0;
+          continue;
+        }
+        if ((sl.ionFriedTimer || 0) > 0.05) {
+          friedCount++;
+          if (sl.ionFriedTimer < minFriedSec) minFriedSec = sl.ionFriedTimer;
+          continue;
+        }
+        if (sl.charge) {
+          anyCharging = true;
+          chargePct = Math.max(
+            chargePct,
+            HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1)
+          );
+        }
+        if (sl.beamActive) anyBeam = true;
+        if (sl.tetherActive) anyTether = true;
+        const remSec =
+          (sl.reloadTimer || 0) > 0 ? sl.reloadTimer : (sl.cooldownTimer || 0);
+        if (remSec < minCdSec) minCdSec = remSec;
+        const effRel = (sl.def.reloadTime || 0) * cdMult;
+        const effCd = (sl.def.cooldown || 0) * cdMult;
+        const r =
+          (sl.reloadTimer || 0) > 0 && effRel > 0
+            ? HB.Math.clamp(1 - sl.reloadTimer / effRel, 0, 1)
+            : effCd > 0
+              ? HB.Math.clamp(1 - sl.cooldownTimer / effCd, 0, 1)
+              : 1;
+        if (r > maxReady) maxReady = r;
+      }
+
+      const hasCloakSlot = slots.some((sl) => sl.def && sl.def.isCloak);
+      const hasTractorSlot = slots.some((sl) => sl.def && sl.def.isTractor);
+      const hasPpdSlot = slots.some((sl) => sl.def && sl.def.isPpd);
+      const hasDecoySlot = slots.some((sl) => sl.def && sl.def.isDecoy);
+      const hasIonSlot = slots.some((sl) => sl.def && sl.def.isIon);
+      const hasShieldDisruptorSlot = slots.some((sl) => sl.def && sl.def.isShieldDisruptor);
+      const mineSlot = slots.find((sl) => sl.def && sl.def.isMine);
+      const cloakActiveNow = Boolean(hasCloakSlot && player.cloaked);
+      const cloakAmbushReady = Boolean(
+        cloakActiveNow &&
+          (player.cloakMaxDuration || 6.5) - (player.cloakTimer || 0) >= 1.0 &&
+          (player.cloakRevealTimer || 0) <= 0
+      );
+      const cloakWarmupNow = Boolean(
+        hasCloakSlot && !player.cloaked && (player.cloakShieldLockTimer || 0) > 0.05
+      );
+      const activeTractor =
+        hasTractorSlot && world.tractorBeams
+          ? world.tractorBeams.find((tb) => tb && tb.owner === player && (tb.life || 0) > 0.02)
+          : null;
+      const activePpd =
+        hasPpdSlot && world.ppdVolleys
+          ? world.ppdVolleys.find((pv) => pv && pv.owner === player && (pv.pulsesRemaining || 0) > 0)
+          : null;
+      const ppdTooClose = Boolean(
+        hasPpdSlot &&
+          !activePpd &&
+          ionTargetShared &&
+          ionTargetShared.alive &&
+          Math.max(
+            0,
+            HB.Math.dist(player.body.x, player.body.y, ionTargetShared.body.x, ionTargetShared.body.y) -
+              (player.body.radius || 0) -
+              (ionTargetShared.body.radius || 0)
+          ) < 650
+      );
+      const activeDecoy =
+        hasDecoySlot && world.decoys
+          ? world.decoys.find((dec) => dec && dec.alive && dec.owner === player && (dec.life || 0) > 0.02)
+          : null;
+      const allOffline = offlineCount >= slots.length;
+      const allFried = !allOffline && friedCount > 0 && offlineCount + friedCount >= slots.length;
+      const partialOffline = (offlineCount > 0 || friedCount > 0) && !allOffline && !allFried;
+      const ionShieldBlocked = Boolean(
+        hasIonSlot && !allOffline && !allFried && ionTargetShared && ionTargetShared.alive && targetFacingShieldUpShared
+      );
+      const shdDisruptorNoShield = Boolean(
+        hasShieldDisruptorSlot &&
+          !allOffline &&
+          !allFried &&
+          ionTargetShared &&
+          ionTargetShared.alive &&
+          !targetFacingShieldUpShared
+      );
+      const isRecharging =
+        !allOffline &&
+        !allFried &&
+        !cloakActiveNow &&
+        !activeTractor &&
+        !activePpd &&
+        !activeDecoy &&
+        !anyCharging &&
+        !anyBeam &&
+        !anyTether &&
+        minCdSec > 0.02 &&
+        minCdSec < Infinity;
+
+      if (mineSlot && ref.nameEl) {
+        let activeMines = 0;
         if (world.projectiles) {
-          for (let i = 0; i < world.projectiles.length; i++) {
-            const p = world.projectiles[i];
-            if (p.alive && p.isMine && p.owner === player) playerActiveMines++;
+          for (let mi = 0; mi < world.projectiles.length; mi++) {
+            const p = world.projectiles[mi];
+            if (p.alive && p.isMine && p.owner === player) activeMines++;
           }
         }
+        const maxMines = mineSlot.def.maxActiveMines || 4;
+        ref.nameEl.textContent = `MINES ${activeMines}/${maxMines}`;
+      }
 
-        for (let i = 0; i < player.weapons.length; i++) {
-          const slot = player.weapons[i];
-          const ref = this.weaponSlotRefs[i];
-          if (!ref) continue;
+      ref.card.classList.toggle('mount-offline', allOffline);
+      ref.card.classList.toggle('is-ion-fried', allFried);
+      ref.card.classList.toggle('mount-partial', partialOffline);
+      ref.card.classList.toggle('charging', !allOffline && !allFried && anyCharging);
+      ref.card.classList.toggle('firing-beam', !allOffline && !allFried && anyBeam);
+      ref.card.classList.toggle('firing-tether', !allOffline && !allFried && (anyTether || cloakActiveNow));
+      ref.card.classList.toggle('cloak-ambush-ready', cloakAmbushReady);
+      ref.card.classList.toggle('active-tractor', Boolean(activeTractor || activePpd));
+      ref.card.classList.toggle('active-decoy', Boolean(activeDecoy));
+      ref.card.classList.toggle('is-reloading', isRecharging);
+      ref.card.classList.toggle(
+        'ion-shield-blocked',
+        (ionShieldBlocked || shdDisruptorNoShield || ppdTooClose) && !isRecharging
+      );
+      ref.card.classList.remove('low-energy');
 
-          const isCharging = Boolean(slot.charge);
-          const isBeaming = Boolean(slot.beamActive);
-          const isReloading = (slot.reloadTimer || 0) > 0.02;
-          const isCooldown = !isReloading && (slot.cooldownTimer || 0) > 0.05;
-          const isIonBlocked = Boolean(
-            slot.def &&
-              slot.def.isIon &&
-              !isReloading &&
-              !isCooldown &&
-              ionTargetShared &&
-              ionTargetShared.alive &&
-              targetFacingShieldUpShared
-          );
-          const minEn = slot.def.zeroEnergy
-            ? 0
-            : slot.def.fireMode === 'beam'
-              ? Math.max(slot.def.energyCost || 4, 6)
-              : slot.def.energyCost;
-          const lowEnergy = !isCharging && !isBeaming && minEn > 0 && player.energy < minEn;
-
-          ref.card.classList.toggle('charging', isCharging);
-          ref.card.classList.toggle('firing-beam', isBeaming);
-          ref.card.classList.toggle('low-energy', lowEnergy);
-          ref.card.classList.toggle('is-reloading', isReloading || isCooldown);
-          ref.card.classList.toggle('ion-shield-blocked', isIonBlocked);
-
-          if (ref.costEl) {
-            if (isCharging) {
-              ref.costEl.textContent = 'CHG';
-            } else if (isReloading) {
-              ref.costEl.textContent = `RLD ${slot.reloadTimer.toFixed(1)}s`;
-            } else if (isCooldown) {
-              ref.costEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
-            } else if (isIonBlocked) {
-              ref.costEl.textContent = 'SHD BLK';
-            } else if (slot.def && slot.def.magSize > 0) {
-              const magRem = slot.magAmmo !== undefined ? slot.magAmmo : slot.def.magSize;
-              ref.costEl.textContent = `${magRem}/${slot.def.magSize}`;
-            } else {
-              ref.costEl.textContent = 'RDY';
-            }
-          }
-
-          if (ref.mineBadge) {
-            const maxMines = slot.def.maxActiveMines || 3;
-            ref.mineBadge.textContent = `MINES ${playerActiveMines}/${maxMines}`;
-            ref.mineBadge.classList.toggle('at-cap', playerActiveMines >= maxMines);
-          }
-
-          if (isCharging) {
-            const pct = HB.Math.clamp(
-              slot.charge.elapsed / Math.max(slot.charge.duration, 0.001),
-              0,
-              1
-            );
-            ref.cdFill.style.width = `${(pct * 100).toFixed(1)}%`;
-          } else if (isBeaming) {
-            ref.cdFill.style.width = `${(HB.Math.clamp(1 - (slot.beamHeat || 0), 0, 1) * 100).toFixed(1)}%`;
-          } else if ((slot.reloadTimer || 0) > 0 && slot.def.reloadTime > 0) {
-            const relRatio = HB.Math.clamp(1 - slot.reloadTimer / (slot.def.reloadTime * cdMult), 0, 1);
-            ref.cdFill.style.width = `${(relRatio * 100).toFixed(1)}%`;
-          } else {
-            const readyRatio =
-              slot.def.cooldown > 0
-                ? HB.Math.clamp(1 - slot.cooldownTimer / (slot.def.cooldown * cdMult), 0, 1)
-                : 1;
-            ref.cdFill.style.width = `${(readyRatio * 100).toFixed(1)}%`;
-          }
+      if (!entry.isPdPill && ref.costEl) {
+        if (entry.isMirroredBroadside) {
+          ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
+        } else if (entry.silentArcStatus) {
+          ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
+        } else if (allOffline) {
+          ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
+        } else if (allFried) {
+          ref.costEl.textContent = `FRIED ${minFriedSec.toFixed(1)}s`;
+        } else if (cloakActiveNow) {
+          const remStr = Math.max(0, player.cloakTimer || 0).toFixed(1);
+          ref.costEl.textContent = cloakAmbushReady ? `+40% ${remStr}s` : `CLOAK ${remStr}s`;
+        } else if (activeTractor) {
+          ref.costEl.textContent = `LOCK ${activeTractor.life.toFixed(1)}s`;
+        } else if (activePpd) {
+          ref.costEl.textContent = `PPD ${activePpd.pulsesRemaining}×`;
+        } else if (activeDecoy) {
+          ref.costEl.textContent = `DECOY ${activeDecoy.life.toFixed(1)}s`;
+        } else if (cloakWarmupNow) {
+          ref.costEl.textContent = `SHD ${(player.cloakShieldLockTimer || 0).toFixed(1)}s`;
+        } else if (anyCharging) {
+          ref.costEl.textContent = 'CHG';
+        } else if (anyBeam || anyTether) {
+          ref.costEl.textContent = 'FIRE';
+        } else if (ppdTooClose && !isRecharging) {
+          ref.costEl.textContent = '<650m';
+        } else if (minCdSec > 0.05 && minCdSec < Infinity) {
+          ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
+        } else if (ionShieldBlocked) {
+          ref.costEl.textContent = 'SHD BLK';
+        } else if (shdDisruptorNoShield) {
+          ref.costEl.textContent = 'NO SHD';
+        } else {
+          ref.costEl.textContent = 'RDY';
         }
       }
 
+      if (ref.cdFill) {
+        ref.cdFill.classList.toggle('is-offline', allOffline);
+        ref.cdFill.classList.toggle('is-ion-fried', allFried);
+        ref.cdFill.classList.toggle('is-reloading', isRecharging);
+        if (allOffline) {
+          ref.cdFill.style.width = `${(maxReboot * 100).toFixed(1)}%`;
+        } else if (allFried) {
+          const friedFrac = HB.Math.clamp(minFriedSec / 6.0, 0.06, 1);
+          ref.cdFill.style.width = `${(friedFrac * 100).toFixed(1)}%`;
+        } else if (cloakActiveNow) {
+          const cloakFrac = HB.Math.clamp(
+            (player.cloakTimer || 0) / Math.max(0.5, player.cloakMaxDuration || 6.5),
+            0,
+            1
+          );
+          ref.cdFill.style.width = `${(cloakFrac * 100).toFixed(1)}%`;
+        } else if (activeTractor) {
+          const tFrac = HB.Math.clamp(
+            activeTractor.life / Math.max(0.5, activeTractor.maxLife || 3.6),
+            0,
+            1
+          );
+          ref.cdFill.style.width = `${(tFrac * 100).toFixed(1)}%`;
+        } else if (activeDecoy) {
+          const dFrac = HB.Math.clamp(
+            activeDecoy.life / Math.max(0.5, activeDecoy.maxLife || 5.5),
+            0,
+            1
+          );
+          ref.cdFill.style.width = `${(dFrac * 100).toFixed(1)}%`;
+        } else if (anyCharging) {
+          ref.cdFill.style.width = `${(chargePct * 100).toFixed(1)}%`;
+        } else if (anyBeam || anyTether) {
+          let maxRampOrHeat = 0;
+          for (let i = 0; i < slots.length; i++) {
+            const s = slots[i];
+            if (s.beamActive) {
+              maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(s.beamRamp || 0, 0, 1));
+            } else if (s.tetherActive || (s.beamHeat || 0) > 0) {
+              maxRampOrHeat = Math.max(maxRampOrHeat, HB.Math.clamp(1 - (s.beamHeat || 0), 0, 1));
+            }
+          }
+          ref.cdFill.style.width = `${(maxRampOrHeat * 100).toFixed(1)}%`;
+        } else {
+          ref.cdFill.style.width = `${(maxReady * 100).toFixed(1)}%`;
+        }
+      }
+    }
+
+    _updateWarshipWeaponTiles(world, player, cdMult, ionTargetShared, targetFacingShieldUpShared) {
+      this._updateWarshipWeaponGroup(
+        this.corvetteHudRefs.primary,
+        world,
+        player,
+        cdMult,
+        ionTargetShared,
+        targetFacingShieldUpShared
+      );
+      this._updateWarshipWeaponGroup(
+        this.corvetteHudRefs.secondary,
+        world,
+        player,
+        cdMult,
+        ionTargetShared,
+        targetFacingShieldUpShared
+      );
+
+      const autoGroup = this.corvetteHudRefs.auto;
+      const aRef = autoGroup.ref;
+      if (autoGroup.isSecCap && player.usesSecondaryCapacitor) {
+        const capPct = HB.Math.clamp(
+          ((player.secCap || 0) / Math.max(1, player.secCapMax || 100)) * 100,
+          0,
+          100
+        );
+        const locked = Boolean(player.secCapLocked);
+        const firing = Boolean(player.secCapFiring);
+        const allOffline =
+          autoGroup.slots.length > 0 && autoGroup.slots.every((sl) => sl.offline || (sl.ionFriedTimer || 0) > 0);
+        aRef.card.classList.toggle('sec-cap-locked', locked);
+        aRef.card.classList.toggle('sec-cap-firing', firing);
+        aRef.card.classList.toggle('slot-offline', allOffline);
+        if (aRef.cdFill) {
+          aRef.cdFill.style.width = `${capPct.toFixed(1)}%`;
+        }
+        if (aRef.costEl) {
+          aRef.costEl.textContent = allOffline
+            ? 'OFFLINE'
+            : locked
+              ? `LOCK ${Math.round(capPct)}%`
+              : player.secCapOutOfArc
+                ? 'AFT ARC'
+                : `${Math.round(capPct)}%`;
+        }
+      } else {
+        this._updateWarshipWeaponGroup(
+          autoGroup,
+          world,
+          player,
+          cdMult,
+          ionTargetShared,
+          targetFacingShieldUpShared
+        );
+        aRef.card.classList.toggle('auto-off', !player.autoEnabled);
+        aRef.card.classList.toggle('auto-hold', false);
+        if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
+        if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
+      }
+    }
+
+    _updateFighterWeaponTiles(world, player, cdMult, ionTargetShared, targetFacingShieldUpShared) {
+      let playerActiveMines = 0;
+      if (world.projectiles) {
+        for (let i = 0; i < world.projectiles.length; i++) {
+          const p = world.projectiles[i];
+          if (p.alive && p.isMine && p.owner === player) playerActiveMines++;
+        }
+      }
+
+      for (let i = 0; i < player.weapons.length; i++) {
+        const slot = player.weapons[i];
+        const ref = this.weaponSlotRefs[i];
+        if (!ref) continue;
+
+        const isCharging = Boolean(slot.charge);
+        const isBeaming = Boolean(slot.beamActive);
+        const isReloading = (slot.reloadTimer || 0) > 0.02;
+        const isCooldown = !isReloading && (slot.cooldownTimer || 0) > 0.05;
+        const isIonBlocked = Boolean(
+          slot.def &&
+            slot.def.isIon &&
+            !isReloading &&
+            !isCooldown &&
+            ionTargetShared &&
+            ionTargetShared.alive &&
+            targetFacingShieldUpShared
+        );
+        const minEn = slot.def.zeroEnergy
+          ? 0
+          : slot.def.fireMode === 'beam'
+            ? Math.max(slot.def.energyCost || 4, 6)
+            : slot.def.energyCost;
+        const lowEnergy = !isCharging && !isBeaming && minEn > 0 && player.energy < minEn;
+
+        ref.card.classList.toggle('charging', isCharging);
+        ref.card.classList.toggle('firing-beam', isBeaming);
+        ref.card.classList.toggle('low-energy', lowEnergy);
+        ref.card.classList.toggle('is-reloading', isReloading || isCooldown);
+        ref.card.classList.toggle('ion-shield-blocked', isIonBlocked);
+
+        if (ref.costEl) {
+          if (isCharging) {
+            ref.costEl.textContent = 'CHG';
+          } else if (isReloading) {
+            ref.costEl.textContent = `RLD ${slot.reloadTimer.toFixed(1)}s`;
+          } else if (isCooldown) {
+            ref.costEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
+          } else if (isIonBlocked) {
+            ref.costEl.textContent = 'SHD BLK';
+          } else if (slot.def && slot.def.magSize > 0) {
+            const magRem = slot.magAmmo !== undefined ? slot.magAmmo : slot.def.magSize;
+            ref.costEl.textContent = `${magRem}/${slot.def.magSize}`;
+          } else {
+            ref.costEl.textContent = 'RDY';
+          }
+        }
+
+        if (ref.mineBadge) {
+          const maxMines = slot.def.maxActiveMines || 3;
+          ref.mineBadge.textContent = `MINES ${playerActiveMines}/${maxMines}`;
+          ref.mineBadge.classList.toggle('at-cap', playerActiveMines >= maxMines);
+        }
+
+        if (isCharging) {
+          const pct = HB.Math.clamp(
+            slot.charge.elapsed / Math.max(slot.charge.duration, 0.001),
+            0,
+            1
+          );
+          ref.cdFill.style.width = `${(pct * 100).toFixed(1)}%`;
+        } else if (isBeaming) {
+          ref.cdFill.style.width = `${(HB.Math.clamp(1 - (slot.beamHeat || 0), 0, 1) * 100).toFixed(1)}%`;
+        } else if ((slot.reloadTimer || 0) > 0 && slot.def.reloadTime > 0) {
+          const relRatio = HB.Math.clamp(1 - slot.reloadTimer / (slot.def.reloadTime * cdMult), 0, 1);
+          ref.cdFill.style.width = `${(relRatio * 100).toFixed(1)}%`;
+        } else {
+          const readyRatio =
+            slot.def.cooldown > 0
+              ? HB.Math.clamp(1 - slot.cooldownTimer / (slot.def.cooldown * cdMult), 0, 1)
+              : 1;
+          ref.cdFill.style.width = `${(readyRatio * 100).toFixed(1)}%`;
+        }
+      }
+    }
+
+    _updateForceStatusAndTargetHud(world, player, enemy) {
       // Multi-ship Force Status counter (HOSTILES X/Y · ALLIES X/Y · UNION STANDING) & Allied Fleet Orders bar
       const ships = world.ships || [];
       let totalHostiles = 0;

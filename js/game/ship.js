@@ -2013,6 +2013,49 @@
         return;
       }
 
+      const inputState = this._updateInputBuffersAndTimers(dt, effects, audio, camera);
+
+      if (!this._updateWeaponChargesAndBursts(dt, projectiles, effects, audio, camera, targetShip)) {
+        return;
+      }
+
+      this._updateOrbitalBaseControl(dt);
+
+      const { shieldModeCfg, disruptTurnMult } = this._updateShieldPowerMode(dt, audio, camera);
+
+      const { rudderTurnMult, rerouteActive, postureTurnMult } = this._updateRotationalDynamics(
+        dt,
+        shieldModeCfg,
+        disruptTurnMult
+      );
+
+      const { postureSpeedMult } = this._updateLinearThrustAndBoost(dt, shieldModeCfg, rerouteActive);
+
+      this._updateTurretsAndWeaponFiring(
+        dt,
+        projectiles,
+        effects,
+        gravitySources,
+        audio,
+        camera,
+        targetShip,
+        allShips,
+        inputState
+      );
+
+      this._updateQuadShieldPool(dt, effects, audio, camera, shieldModeCfg);
+
+      this._updateDamageAndThrusterVfx(dt, effects, gravitySources, {
+        postureSpeedMult,
+        postureTurnMult,
+        rudderTurnMult,
+        disruptTurnMult
+      });
+
+      this._updateSensorSignature(dt);
+    }
+
+    _updateInputBuffersAndTimers(dt, effects, audio, camera) {
       if (this.hitFlashTimer > 0) {
         this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
       }
@@ -2245,6 +2288,10 @@
         }
       }
 
+      return { rmbJustPressed, effFirePrimary, effFireSecondary };
+    }
+
+    _updateWeaponChargesAndBursts(dt, projectiles, effects, audio, camera, targetShip) {
       // Advance per-slot active weapon charge telegraphs (Railguns, Particle Lances & Spinal Siege Cannons)
       for (let i = 0; i < this.weapons.length; i++) {
         const sl = this.weapons[i];
@@ -2357,9 +2404,12 @@
       this._updateQuadBurns(dt, effects);
       if (!this.alive) {
         this._clearActiveChannels();
-        return;
+        return false;
       }
+      return true;
+    }
 
+    _updateOrbitalBaseControl(dt) {
       // --- Orbital Base / Siege Bastion Station-Keeping, Spinning Shield Control & Crippled Failure ---
       if (this.isOrbitalBase) {
         const rail = this.orbitalRail;
@@ -2402,7 +2452,9 @@
           this.controls.shield = false;
         }
       }
+    }
 
+    _updateShieldPowerMode(dt, audio, camera) {
       // --- [Q] 3-State Power Shift & Shield Thickness Visual ---
       const shieldModeCfg = this.getShieldModeConfig();
       const disruptTurnMult = (this.disruptedTimer || 0) > 0 ? 0.65 : 1.0;
@@ -2455,6 +2507,10 @@
         this.shieldDeployVisual = Math.max(0, this.shieldDeployVisual - dt * 10.5);
       }
 
+      return { shieldModeCfg, disruptTurnMult };
+    }
+
+    _updateRotationalDynamics(dt, shieldModeCfg, disruptTurnMult) {
       // --- Rotational Force / Angular Acceleration ---
       // Momentum-weighted naval rudder: warships parked dead in space pivot sluggishly (0.35x turn authority),
       // ramping smoothly to 1.0x at >=55% cruise speed so ships must commit forward headway to carve arcs.
@@ -2536,6 +2592,10 @@
         this.bankVisual = 0;
       }
 
+      return { rudderTurnMult, rerouteActive, postureTurnMult };
+    }
+
+    _updateLinearThrustAndBoost(dt, shieldModeCfg, rerouteActive) {
       // --- Force-Based Thrust & Dedicated Afterburner Boost (decoupled from Shields!) ---
       const thrustInput = HB.Math.clamp(this.controls.thrust, -1, 1);
       const wantsBoost = Boolean(this.controls.boost) && thrustInput >= 0;
@@ -2638,6 +2698,21 @@
         this.recoilVisual = Math.max(0, this.recoilVisual - dt * 6.5);
       }
 
+      return { postureSpeedMult };
+    }
+
+    _updateTurretsAndWeaponFiring(
+      dt,
+      projectiles,
+      effects,
+      gravitySources,
+      audio,
+      camera,
+      targetShip,
+      allShips,
+      inputState
+    ) {
+      const { rmbJustPressed, effFirePrimary, effFireSecondary } = inputState;
       // --- Role-Button Turret Slew & Multi-Group Firing (LMB / RMB / STEADY / AUTO) ---
       const hasAimPoint =
         typeof this.controls.aimWorldX === 'number' &&
@@ -2798,7 +2873,9 @@
           targetShip
         );
       }
+    }
 
+    _updateQuadShieldPool(dt, effects, audio, camera, shieldModeCfg) {
       // --- 4-Quadrant Shared Shield Recharge Pool & Per-Quadrant SHIELDS DOWN Recovery ---
       this.coreStrain = Boolean(
         this.hasDirectionalArmor && this.hull > 0 && this.hull < this.maxHull * 0.30
@@ -2927,7 +3004,10 @@
         this.runningHot = false;
         this.overheated = false;
       }
+    }
 
+    _updateDamageAndThrusterVfx(dt, effects, gravitySources, dynamics) {
+      const { postureSpeedMult, postureTurnMult, rudderTurnMult, disruptTurnMult } = dynamics;
       // Diegetic crackling sparks, arcing bolts & smoke wisps for offline / ion-fried mounts, Core Strain & damaged engines
       if (effects && !this.cloaked) {
         this.sparkParticleTimer = (this.sparkParticleTimer || 0) + dt;
@@ -3255,8 +3335,6 @@
           }
         }
       }
-
-      this._updateSensorSignature(dt);
     }
 
     /** Detection range brackets (meters) scaled by hull size: Cold Drift vs Active Thrust vs Afterburner/Weapons Hot */

@@ -1,0 +1,891 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Hullbreaker Fast Automated Test Suite
+ *
+ * Zero external npm dependencies. Runs:
+ *   1. JS Syntax       — individual `node --check` on every game & tool script
+ *   2. CSS Integrity   — balanced braces, no var() in url(), no broken rgba(var()), no undefined custom props
+ *   3. Weapons Spec    — `node tools/verify_weapons_spec.js`
+ *   4. Standalone CSP  — `node tools/build_standalone.js <tmp>` + inline stylesheet check (skipped with --fast)
+ *   5. Headless Tests  — unit & W1/W2/W3 regression tests via `tools/lib/headless.js`
+ *
+ * Usage:
+ *   node tools/run_tests.js
+ *   node tools/run_tests.js --fast
+ */
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const {
+  createHeadlessGame,
+  loadGame,
+  getIndexScripts,
+  makeMockEl,
+  makeMockStorage
+} = require('./lib/headless');
+
+const ROOT = path.resolve(__dirname, '..');
+const FAST = process.argv.includes('--fast');
+const CSS_ALLOW_UNDEF = new Set(['--mod-accent', '--pt-vcol']);
+
+function listJsFiles(dirRel) {
+  const abs = path.join(ROOT, dirRel);
+  if (!fs.existsSync(abs)) return [];
+  return fs
+    .readdirSync(abs)
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => path.posix.join(dirRel, f));
+}
+
+function getIndexStylesheets() {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  return [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/gi)].map(
+    (m) => m[1].split('?')[0]
+  );
+}
+
+function stripCssComments(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function runSuite(name, fn) {
+  const t0 = process.hrtime.bigint();
+  try {
+    const detail = fn();
+    const sec = Number(process.hrtime.bigint() - t0) / 1e9;
+    const suffix = detail ? ` (${detail})` : '';
+    console.log(`PASS  ${name.padEnd(32)} ${sec.toFixed(2)}s${suffix}`);
+    return { name, ok: true, sec };
+  } catch (err) {
+    const sec = Number(process.hrtime.bigint() - t0) / 1e9;
+    console.error(`FAIL  ${name.padEnd(32)} ${sec.toFixed(2)}s`);
+    const msg = err && err.stack ? err.stack : String(err);
+    for (const line of msg.split('\n')) {
+      console.error(`      ${line}`);
+    }
+    return { name, ok: false, sec };
+  }
+}
+
+function checkJsSyntax() {
+  const ordered = [
+    ...getIndexScripts(),
+    'js/main.js',
+    ...listJsFiles('tools/lib'),
+    'tools/build_standalone.js',
+    'tools/verify_weapons_spec.js',
+    'tools/playtest_fighter_to_frigate.js',
+    'tools/analyze_playtest_feedback.js',
+    ...listJsFiles('tools/balance')
+  ];
+  const seen = new Set();
+  const files = [];
+  for (const rel of ordered) {
+    if (seen.has(rel)) continue;
+    seen.add(rel);
+    files.push(rel);
+  }
+
+  const failures = [];
+  for (const rel of files) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) {
+      failures.push(`${rel}: file not found`);
+      continue;
+    }
+    try {
+      execFileSync(process.execPath, ['--check', rel], { cwd: ROOT, stdio: 'pipe' });
+    } catch (err) {
+      const stderr = err.stderr ? String(err.stderr).trim() : err.message;
+      failures.push(`${rel}: ${stderr}`);
+    }
+  }
+  assert.strictEqual(
+    failures.length,
+    0,
+    `Syntax errors in ${failures.length} file(s):\n${failures.join('\n')}`
+  );
+  return `${files.length} files`;
+}
+
+function checkCssIntegrity() {
+  const sheets = getIndexStylesheets();
+  assert.ok(sheets.length > 0, 'Expected at least 1 stylesheet in index.html');
+
+  const combinedParts = [];
+  for (const rel of sheets) {
+    const abs = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(abs), `Missing stylesheet: ${rel}`);
+    const stripped = stripCssComments(fs.readFileSync(abs, 'utf8'));
+
+    // Balanced braces per file
+    let depth = 0;
+    let minDepth = 0;
+    for (let i = 0; i < stripped.length; i++) {
+      const ch = stripped[i];
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth < minDepth) minDepth = depth;
+      }
+    }
+    assert.strictEqual(
+      depth === 0 && minDepth === 0,
+      true,
+      `Unbalanced braces in ${rel}: final depth=${depth}, minDepth=${minDepth}`
+    );
+
+    // Zero var(-- inside url(...)
+    const badUrlMatch = stripped.match(/url\([^)]*var\(--[^)]*\)/i);
+    assert.strictEqual(
+      badUrlMatch,
+      null,
+      `Forbidden var(--...) inside url(...) in ${rel}: ${badUrlMatch && badUrlMatch[0]}`
+    );
+
+    combinedParts.push(stripped);
+  }
+
+  const combined = combinedParts.join('\n');
+
+  // Collect custom property definitions and values
+  const defs = new Map();
+  for (const m of combined.matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);/g)) {
+    defs.set(m[1], m[2].trim());
+  }
+
+  // Zero broken rgba(var(--...)) referencing undefined or non-RGB-triplet vars
+  const brokenRgba = [];
+  for (const m of combined.matchAll(/rgba\(\s*var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,[^)]*)?\)/gi)) {
+    const name = m[1];
+    if (!defs.has(name)) {
+      brokenRgba.push(`${name} (undefined)`);
+    } else if (!/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(defs.get(name))) {
+      brokenRgba.push(`${name} (value="${defs.get(name)}" is not an R,G,B triplet)`);
+    }
+  }
+  assert.strictEqual(
+    brokenRgba.length,
+    0,
+    `Broken rgba(var(...)) references: ${brokenRgba.join(', ')}`
+  );
+
+  // Zero undefined custom properties across combined sheets (allow-list runtime-injected vars)
+  const undefVars = new Set();
+  for (const m of combined.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+    const name = m[1];
+    if (!defs.has(name) && !CSS_ALLOW_UNDEF.has(name)) {
+      undefVars.add(name);
+    }
+  }
+  assert.strictEqual(
+    undefVars.size,
+    0,
+    `Undefined CSS custom properties: ${[...undefVars].sort().join(', ')}`
+  );
+
+  return `${sheets.length} sheets, ${defs.size} vars`;
+}
+
+function checkWeaponsSpec() {
+  try {
+    execFileSync(process.execPath, ['tools/verify_weapons_spec.js'], {
+      cwd: ROOT,
+      stdio: 'pipe'
+    });
+  } catch (err) {
+    const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
+    throw new Error(`verify_weapons_spec.js failed:\n${out}`);
+  }
+  return 'exit 0';
+}
+
+function checkStandaloneBundle() {
+  const sheets = getIndexStylesheets();
+  const tmpPath = path.join(
+    os.tmpdir(),
+    `hullbreaker-standalone-test-${process.pid}-${Date.now()}.html`
+  );
+  try {
+    try {
+      execFileSync(process.execPath, ['tools/build_standalone.js', tmpPath], {
+        cwd: ROOT,
+        stdio: 'pipe'
+      });
+    } catch (err) {
+      const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
+      throw new Error(`build_standalone.js failed:\n${out}`);
+    }
+    assert.ok(fs.existsSync(tmpPath), 'Standalone bundle file was not created');
+    const html = fs.readFileSync(tmpPath, 'utf8');
+    for (const rel of sheets) {
+      const marker = `<style data-sheet="${rel}">`;
+      assert.ok(html.includes(marker), `Missing inlined stylesheet marker: ${marker}`);
+    }
+    return `${sheets.length} sheets inlined, ${(Buffer.byteLength(html, 'utf8') / 1024).toFixed(0)} KB`;
+  } finally {
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch (_) {
+      // Ignore cleanup error if file was not created
+    }
+  }
+}
+
+function makeFakeAudioContext() {
+  const toneRamps = [];
+  const makeParam = (initial = 0) => ({
+    value: initial,
+    setValueAtTime: () => {},
+    linearRampToValueAtTime: (val, t) => {
+      toneRamps.push({ val, t });
+    },
+    exponentialRampToValueAtTime: () => {},
+    setTargetAtTime: () => {},
+    cancelScheduledValues: () => {}
+  });
+  const makeNode = () => ({
+    connect: () => {},
+    disconnect: () => {},
+    start: () => {},
+    stop: () => {},
+    gain: makeParam(1),
+    frequency: makeParam(440),
+    Q: makeParam(1),
+    playbackRate: makeParam(1),
+    pan: makeParam(0),
+    type: 'sine',
+    buffer: null,
+    loop: false
+  });
+  const ctx = {
+    currentTime: 1.0,
+    sampleRate: 44100,
+    destination: makeNode(),
+    createGain: () => makeNode(),
+    createOscillator: () => makeNode(),
+    createBiquadFilter: () => makeNode(),
+    createBufferSource: () => makeNode(),
+    createStereoPanner: () => makeNode(),
+    createBuffer: (_ch, len) => ({
+      getChannelData: () => new Float32Array(len)
+    })
+  };
+  return { ctx, out: makeNode(), toneRamps };
+}
+
+function makeEmptyContainer() {
+  return {
+    innerHTML: '',
+    children: [],
+    querySelector: () => null,
+    querySelectorAll: () => []
+  };
+}
+
+function makeToggleEl() {
+  const classes = new Set(['hidden']);
+  const attrs = new Map();
+  return {
+    classList: {
+      add: (...c) => c.forEach((x) => classes.add(x)),
+      remove: (...c) => c.forEach((x) => classes.delete(x)),
+      toggle: (c, f) => {
+        if (f === undefined) {
+          if (classes.has(c)) classes.delete(c);
+          else classes.add(c);
+        } else if (f) classes.add(c);
+        else classes.delete(c);
+      },
+      contains: (c) => classes.has(c)
+    },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null)
+  };
+}
+
+function runHeadlessUnitAndRegressionTests() {
+  const checks = [];
+  const check = (label, fn) => {
+    fn();
+    checks.push(label);
+  };
+  const deepEq = (actual, expected, msg) => {
+    assert.deepStrictEqual(
+      JSON.parse(JSON.stringify(actual)),
+      JSON.parse(JSON.stringify(expected)),
+      msg
+    );
+  };
+
+  // Shared headless game environment for most tests
+  const env = createHeadlessGame({ seed: 1337, localStorage: true, mockImage: true });
+  const { HB, game } = env;
+
+  check('HB.Math', () => {
+    const M = HB.Math;
+    assert.ok(Math.abs(M.lerpAngle(0, Math.PI * 0.5, 0) - 0) < 1e-9);
+    assert.ok(Math.abs(M.lerpAngle(0, Math.PI * 0.5, 1) - Math.PI * 0.5) < 1e-9);
+    assert.ok(Math.abs(M.lerpAngle(0, Math.PI * 0.5, 0.5) - Math.PI * 0.25) < 1e-9);
+    // Shortest arc across +/-PI seam
+    const wrapped = M.lerpAngle(Math.PI - 0.1, -Math.PI + 0.1, 0.5);
+    assert.ok(Math.abs(Math.abs(wrapped) - Math.PI) < 1e-6, `Expected near +/-PI, got ${wrapped}`);
+
+    assert.strictEqual(M.rayCircleIntersect(0, 0, 1, 0, 100, 50, 0, 10), 40);
+    assert.strictEqual(M.rayCircleIntersect(50, 0, 1, 0, 100, 50, 0, 10), 0);
+    assert.strictEqual(M.rayCircleIntersect(0, 0, 1, 0, 100, 50, 30, 10), null);
+    assert.strictEqual(M.rayCircleIntersect(0, 0, 1, 0, 30, 50, 0, 10), null);
+  });
+
+  check('HB.Storage', () => {
+    const S = HB.Storage;
+    env.global.localStorage.clear();
+    assert.strictEqual(S.setJSON('hb_test_obj', { a: 1, b: [2, 3] }), true);
+    deepEq(S.getJSON('hb_test_obj', null), { a: 1, b: [2, 3] });
+    env.global.localStorage.setItem('hb_bad_json', '{not-json');
+    deepEq(S.getJSON('hb_bad_json', { ok: false }), { ok: false });
+    deepEq(S.getJSON('hb_missing', 'fallback'), 'fallback');
+
+    let calls = 0;
+    assert.strictEqual(S.once('hb_once_key', () => calls++), true);
+    assert.strictEqual(S.once('hb_once_key', () => calls++), false);
+    assert.strictEqual(calls, 1);
+
+    // Safe degradation when localStorage is absent
+    const bare = loadGame({ seed: 2, localStorage: false, files: ['js/engine/storage.js'] });
+    const BS = bare.HB.Storage;
+    assert.strictEqual(BS.getItem('x'), null);
+    assert.strictEqual(BS.setItem('x', '1'), false);
+    assert.strictEqual(BS.removeItem('x'), false);
+    deepEq(BS.getJSON('x', { d: 1 }), { d: 1 });
+    assert.strictEqual(BS.setJSON('x', { d: 2 }), false);
+    let ran = 0;
+    assert.strictEqual(BS.once('x', () => ran++), true);
+    assert.strictEqual(ran, 1);
+  });
+
+  check('HB.Draw.ensureHiDPI & HB.Geom.quadArcs', () => {
+    const prevDpr = env.global.devicePixelRatio;
+    try {
+      env.global.devicePixelRatio = 4;
+      const canvas = makeMockEl('hidpi-test');
+      canvas.width = 100;
+      canvas.height = 50;
+      const r1 = HB.Draw.ensureHiDPI(canvas, 200, 100, 2);
+      assert.strictEqual(r1.dpr, 2, 'DPR should clamp to maxDpr=2');
+      assert.strictEqual(r1.width, 400);
+      assert.strictEqual(r1.height, 200);
+      assert.strictEqual(r1.resized, true);
+      assert.strictEqual(canvas.width, 400);
+      assert.strictEqual(canvas.height, 200);
+
+      const r2 = HB.Draw.ensureHiDPI(canvas, 200, 100, 2);
+      assert.strictEqual(r2.resized, false);
+    } finally {
+      env.global.devicePixelRatio = prevDpr;
+    }
+
+    const armor = {
+      frontHalfRad: 0.7,
+      rearHalfRad: 0.5,
+      front: 80,
+      maxFront: 100,
+      right: 90,
+      maxRight: 100,
+      rear: 60,
+      maxRear: 100,
+      left: 70,
+      maxLeft: 100
+    };
+    const arcs = HB.Geom.quadArcs(armor, 0.1);
+    deepEq(arcs.map((a) => a.key), ['front', 'right', 'rear', 'left']);
+    assert.ok(Math.abs(arcs[0].start - (-0.7 + 0.1)) < 1e-9);
+    assert.ok(Math.abs(arcs[0].end - (0.7 - 0.1)) < 1e-9);
+    assert.ok(Math.abs(arcs[2].start - (Math.PI - 0.5 + 0.1)) < 1e-9);
+    assert.ok(Math.abs(arcs[2].end - (Math.PI + 0.5 - 0.1)) < 1e-9);
+    assert.strictEqual(arcs[0].val, 80);
+    assert.strictEqual(arcs[3].max, 100);
+  });
+
+  check('HB.Physics.accumulateGravity & Planet.getGravityAccelAt', () => {
+    const planet = new HB.Planet({ x: 0, y: 0, radius: 1000, mass: 10000 });
+    const gOut = { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
+    const g1 = planet.getGravityAccelAt(2000, 0, gOut);
+    assert.strictEqual(g1, gOut, 'Planet.getGravityAccelAt should return out when provided');
+    assert.ok(g1.ax < 0 && Math.abs(g1.ay) < 1e-9 && g1.mag > 0);
+    const g2 = planet.getGravityAccelAt(2000, 0);
+    const g3 = planet.getGravityAccelAt(2000, 0);
+    assert.notStrictEqual(g2, g3, 'Planet.getGravityAccelAt should allocate fresh object when omitted');
+    assert.ok(Math.abs(g2.ax - g1.ax) < 1e-9);
+
+    const aOut = { ax: 0, ay: 0 };
+    const a1 = HB.Physics.accumulateGravity(2000, 0, [planet], 1, true, aOut);
+    assert.strictEqual(a1, aOut, 'accumulateGravity should return out when provided');
+    assert.ok(Math.abs(a1.ax - g1.ax) < 1e-9);
+    const a2 = HB.Physics.accumulateGravity(2000, 0, [planet], 1, true);
+    const a3 = HB.Physics.accumulateGravity(2000, 0, [planet], 1, true);
+    assert.notStrictEqual(a2, a3, 'accumulateGravity should allocate fresh object when omitted');
+    assert.ok(Math.abs(a2.ax - a1.ax) < 1e-9);
+  });
+
+  check('HB.WeaponBattery / pendingDischarges / _drainShipQueue', () => {
+    const ship = new HB.Ship({ shipDefId: 'corvette_mk1', x: 0, y: 0, team: 'player' });
+    ship.queueDischarge('lance', { seq: 1 });
+    ship.queueDischarge('lance', { seq: 2 });
+    ship.queueDischarge('lance', { seq: 3 });
+
+    const seen = [];
+    ship.drainDischarges('lance', (ev) => seen.push(ev.seq));
+    deepEq(seen, [1, 2, 3]);
+
+    const seenAgain = [];
+    ship.drainDischarges('lance', (ev) => seenAgain.push(ev.seq));
+    deepEq(seenAgain, []);
+
+    // Verify _drainShipQueue legacy compat shim
+    const prevShips = game.world.ships;
+    try {
+      game.world.ships = [ship];
+      ship.queueDischarge('lance', { seq: 10 });
+      ship.queueDischarge('lance', { seq: 20 });
+      const shimSeen = [];
+      game._drainShipQueue('pendingLanceDischarges', (_s, req) => shimSeen.push(req.seq));
+      deepEq(shimSeen, [10, 20]);
+    } finally {
+      game.world.ships = prevShips;
+    }
+  });
+
+  check('HB.WeaponBehaviors.phases', () => {
+    deepEq(HB.WeaponBehaviors.phases.prePhysics, ['vortex', 'tractor']);
+    deepEq(HB.WeaponBehaviors.phases.postCollision, [
+      'beam',
+      'lance',
+      'spinal',
+      'ppd',
+      'tether',
+      'cone',
+      'ecm',
+      'decoy',
+      'capital_ion',
+      'cloak',
+      'arc'
+    ]);
+  });
+
+  check('W1/W2 regression (beam shields, diplomacy, contact point, checkHitShip)', () => {
+    const shooter = new HB.Ship({ shipDefId: 'corvette_mk1', x: 0, y: 0, angle: 0, team: 'player' });
+    const target = new HB.Ship({ shipDefId: 'corvette_mk1', x: 300, y: 0, angle: 0, team: 'enemy' });
+    assert.ok(target.hasQuadShields && target.shields, 'Target corvette should have quad shields');
+
+    // Target faces right (+X); shooter is at -X (rear arc). Side arc is +/-Y.
+    const rearContactUp = game._shipContactPoint.call(game, target, 0, 0);
+    assert.strictEqual(rearContactUp.onShield, true);
+    assert.strictEqual(rearContactUp.contactR, target.def.shieldRadius);
+
+    const sideContactUp = game._shipContactPoint.call(game, target, 300, 200);
+    assert.strictEqual(sideContactUp.onShield, true);
+    assert.strictEqual(sideContactUp.contactR, target.def.shieldRadius);
+
+    target.shields.rear = 0;
+    target.shields.downTimers.rear = 2.0;
+    const rearContactDown = game._shipContactPoint.call(game, target, 0, 0);
+    assert.strictEqual(rearContactDown.onShield, false);
+    assert.strictEqual(rearContactDown.contactR, target.body.radius);
+
+    // Continuous beam respects 4-quadrant shields (side/rear blocked) and diplomacy
+    const origShips = game.world.ships;
+    const origAst = game.world.asteroids;
+    const origPlanets = game.world.planets;
+    const origProjs = game.world.projectiles;
+    const origDip = game.world.diplomacy;
+    try {
+      game.world.asteroids = [];
+      game.world.planets = [];
+      game.world.projectiles = [];
+
+      const beamTarget = new HB.Ship({
+        shipDefId: 'corvette_mk1',
+        x: 300,
+        y: 0,
+        angle: 0,
+        team: 'enemy'
+      });
+      const beamSlot = shooter.weapons[0];
+      assert.ok(beamSlot, 'Shooter should have at least 1 weapon slot');
+      const ionBeamDef = Object.assign({}, HB.Data.WEAPONS.channeled_laser, {
+        range: 700,
+        damageType: 'ion',
+        isIon: true,
+        damagePerSec: 100,
+        shieldMult: 0
+      });
+      const savedSlot = {
+        def: beamSlot.def,
+        beamActive: beamSlot.beamActive,
+        worldAimAngle: beamSlot.worldAimAngle,
+        beamData: beamSlot.beamData
+      };
+      beamSlot.def = ionBeamDef;
+      beamSlot.beamActive = true;
+      beamSlot.worldAimAngle = 0;
+      beamSlot.beamSparkTimer = 10;
+      beamSlot.beamRippleTimer = 10;
+      beamSlot.beamCalloutTimer = 10;
+
+      // Rear quad shield up -> beam hits shield (rear blocked)
+      game.world.ships = [shooter, beamTarget];
+      game.world.diplomacy = { unionHostileToPlayer: false };
+      const rearHullBefore = beamTarget.hull;
+      game._updateActiveBeams(0.05);
+      assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Rear quad shield should intercept beam');
+      assert.strictEqual(beamTarget.hull, rearHullBefore, 'Ion beam blocked by rear shield must not damage hull');
+
+      // Side quad shield up -> beam from +Y hits side shield
+      beamTarget.body.x = 300;
+      beamTarget.body.y = 0;
+      beamTarget.body.angle = Math.PI * 0.5;
+      const sideHullBefore = beamTarget.hull;
+      game._updateActiveBeams(0.05);
+      assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Side quad shield should intercept beam');
+      assert.strictEqual(beamTarget.hull, sideHullBefore, 'Ion beam blocked by side shield must not damage hull');
+
+      // Union diplomacy: neutral Union ship skipped when unionHostileToPlayer=false, hit when true
+      const unionShip = new HB.Ship({
+        shipDefId: 'corvette_mk1',
+        x: 300,
+        y: 0,
+        angle: 0,
+        team: 'union'
+      });
+      game.world.ships = [shooter, unionShip];
+      game.world.diplomacy = { unionHostileToPlayer: false };
+      game._updateActiveBeams(0.05);
+      assert.strictEqual(beamSlot.beamData.hitTarget, null, 'Beam must skip neutral Union ship');
+
+      game.world.diplomacy = { unionHostileToPlayer: true };
+      game._updateActiveBeams(0.05);
+      assert.strictEqual(beamSlot.beamData.hitTarget, unionShip, 'Beam must hit provoked Union ship');
+
+      // Restore slot
+      Object.assign(beamSlot, savedSlot);
+
+      // Projectile.checkHitShip diplomacy + non-quad depleted/cloaked shield tests
+      const proj = new HB.Projectile({
+        x: 260,
+        y: 0,
+        vx: 500,
+        vy: 0,
+        team: 'player',
+        weapon: HB.Data.WEAPONS.railgun || HB.Data.WEAPONS.ballistic_stream,
+        owner: shooter
+      });
+      proj.prevX = 240;
+      proj.prevY = 0;
+      assert.strictEqual(
+        proj.checkHitShip(unionShip, { unionHostileToPlayer: false }),
+        false,
+        'Projectile must ignore neutral Union ship'
+      );
+      assert.strictEqual(
+        proj.checkHitShip(unionShip, { unionHostileToPlayer: true }),
+        true,
+        'Projectile must hit provoked Union ship'
+      );
+
+      const nonQuad = new HB.Ship({
+        shipDefId: 'corvette_mk1',
+        x: 300,
+        y: 0,
+        angle: Math.PI,
+        team: 'enemy'
+      });
+      nonQuad.hasQuadShields = false;
+      nonQuad.shieldActive = true;
+      nonQuad.energy = 100;
+      nonQuad.cloaked = false;
+      // Put segment strictly between shieldRadius (132) and hull radius (92)
+      const outer = nonQuad.body.x - nonQuad.def.shieldRadius + 8;
+      proj.prevX = outer;
+      proj.x = outer + 6;
+      assert.strictEqual(
+        proj.checkHitShip(nonQuad, { unionHostileToPlayer: false }),
+        true,
+        'Active non-quad front shield should intercept at shieldRadius'
+      );
+      nonQuad.energy = 0;
+      assert.strictEqual(
+        proj.checkHitShip(nonQuad, { unionHostileToPlayer: false }),
+        false,
+        'Depleted non-quad shield must not intercept at shieldRadius'
+      );
+      nonQuad.energy = 100;
+      nonQuad.cloaked = true;
+      assert.strictEqual(
+        proj.checkHitShip(nonQuad, { unionHostileToPlayer: false }),
+        false,
+        'Cloaked non-quad ship must not intercept at shieldRadius'
+      );
+    } finally {
+      game.world.ships = origShips;
+      game.world.asteroids = origAst;
+      game.world.planets = origPlanets;
+      game.world.projectiles = origProjs;
+      game.world.diplomacy = origDip;
+    }
+  });
+
+  check('W3 regression (_computePlanetSafety & _detonateProjectile)', () => {
+    const ship = new HB.Ship({
+      shipDefId: 'fighter_mk1',
+      x: 1200,
+      y: 0,
+      vx: -50,
+      vy: 0,
+      team: 'enemy'
+    });
+    const ai = new HB.FighterAI(ship);
+    const planet = new HB.Planet({ x: 0, y: 0, radius: 1000, mass: 10000 });
+    let calls = 0;
+    const origFn = planet.getGravityAccelAt.bind(planet);
+    planet.getGravityAccelAt = (x, y, out) => {
+      calls++;
+      return origFn(x, y, out);
+    };
+    const res = ai._computePlanetSafety([planet]);
+    assert.ok(calls >= 1, 'FighterAI._computePlanetSafety must call Planet.getGravityAccelAt');
+    assert.strictEqual(res.active, true);
+
+    // _detonateProjectile triggers isSplashDetonator on ship hit, NOT on expiry
+    let splashCalls = 0;
+    const origSplash = game._detonateSplashProjectile;
+    try {
+      game._detonateSplashProjectile = () => {
+        splashCalls++;
+      };
+      const fakeProj = {
+        x: 0,
+        y: 0,
+        isMine: false,
+        weapon: {
+          isSplashDetonator: true,
+          category: 'kinetic',
+          splashRadius: 90,
+          color: '#ffaa00'
+        }
+      };
+      game._detonateProjectile(fakeProj, { reason: 'expiry' });
+      assert.strictEqual(splashCalls, 0, 'isSplashDetonator must NOT splash on expiry');
+      game._detonateProjectile(fakeProj, { reason: 'impact' });
+      assert.strictEqual(splashCalls, 1, 'isSplashDetonator MUST splash on impact/ship hit');
+    } finally {
+      game._detonateSplashProjectile = origSplash;
+    }
+  });
+
+  check('AudioEngine (_tone, _playRecipe, audio_music)', () => {
+    const audio = new HB.AudioEngine();
+    const { ctx, out, toneRamps } = makeFakeAudioContext();
+    audio.ctx = ctx;
+    audio.unlocked = true;
+    audio.muted = false;
+    audio.masterGain = out;
+    audio.sfxHeroBus = out;
+    audio.sfxWorldBus = out;
+    audio.busInput = out;
+    audio.noiseBuffer = ctx.createBuffer(1, 256);
+    audio._canPlay = () => true;
+    audio._createOutNode = () => out;
+
+    // Options object with atk: 0
+    toneRamps.length = 0;
+    audio._tone({ out, type: 'sine', f0: 440, f1: 220, dur: 0.2, gain: 0.5, atk: 0 });
+    assert.ok(toneRamps.length >= 1, '_tone(opts) should schedule linear ramp');
+    assert.strictEqual(toneRamps[0].t, ctx.currentTime, 'atk: 0 must not fall back to default attack');
+
+    // Positional args with atk: 0
+    toneRamps.length = 0;
+    audio._tone(out, 'triangle', 320, 160, 0.25, 0.4, 0, null, 0);
+    assert.ok(toneRamps.length >= 1, '_tone(positional) should schedule linear ramp');
+    assert.strictEqual(toneRamps[0].t, ctx.currentTime, 'positional atk: 0 must be respected');
+
+    // _playRecipe
+    toneRamps.length = 0;
+    audio._playRecipe('railgunCharge', { scale: 1, duration: 0.3 });
+    assert.ok(toneRamps.length >= 1, '_playRecipe("railgunCharge") should emit synth ramps');
+
+    // audio_music.js methods present
+    for (const m of [
+      '_initMusicEngine',
+      'getMusicState',
+      'notifyMusicCombat',
+      '_scheduleMusicStep',
+      'updateMusic'
+    ]) {
+      assert.strictEqual(typeof audio[m], 'function', `Missing AudioEngine music method: ${m}`);
+    }
+  });
+
+  check('HUDController (stepper rows, popover mutex, formatShipClassWord)', () => {
+    const hud = game.hud;
+    const allyBox = makeEmptyContainer();
+    const enemyBox = makeEmptyContainer();
+    const origAlly = hud.elPickerAllyFleet;
+    const origEnemy = hud.elPickerEnemyFleet;
+    try {
+      hud.elPickerAllyFleet = allyBox;
+      hud.elPickerEnemyFleet = enemyBox;
+      hud._renderFleetStepperRows();
+      const allyRows = (allyBox.innerHTML.match(/class="fleet-stepper-row[^"]*"\s+data-fleet="ally"/g) || []).length;
+      const enemyRows = (enemyBox.innerHTML.match(/class="fleet-stepper-row[^"]*"\s+data-fleet="enemy"/g) || []).length;
+      assert.strictEqual(allyRows, 6, `Expected 6 ally stepper rows, got ${allyRows}`);
+      assert.strictEqual(enemyRows, 6, `Expected 6 enemy stepper rows, got ${enemyRows}`);
+    } finally {
+      hud.elPickerAllyFleet = origAlly;
+      hud.elPickerEnemyFleet = origEnemy;
+    }
+
+    // Popover mutual exclusion
+    const savedPop = {
+      guideOpen: hud.guideOpen,
+      logsOpen: hud.logsOpen,
+      elGuidePopover: hud.elGuidePopover,
+      elBtnGuide: hud.elBtnGuide,
+      elLogsPopover: hud.elLogsPopover,
+      elBtnLogs: hud.elBtnLogs
+    };
+    try {
+      hud.elGuidePopover = makeToggleEl();
+      hud.elBtnGuide = makeToggleEl();
+      hud.elLogsPopover = makeToggleEl();
+      hud.elBtnLogs = makeToggleEl();
+      hud.setGuideOpen(true);
+      assert.strictEqual(hud.guideOpen, true);
+      assert.strictEqual(hud.logsOpen, false);
+      assert.strictEqual(hud.elGuidePopover.classList.contains('hidden'), false);
+      assert.strictEqual(hud.elLogsPopover.classList.contains('hidden'), true);
+      assert.strictEqual(hud.elBtnGuide.getAttribute('aria-expanded'), 'true');
+      hud.setLogsOpen(true);
+      assert.strictEqual(hud.logsOpen, true);
+      assert.strictEqual(hud.guideOpen, false);
+      assert.strictEqual(hud.elLogsPopover.classList.contains('hidden'), false);
+      assert.strictEqual(hud.elGuidePopover.classList.contains('hidden'), true);
+      hud.setLogsOpen(false);
+      assert.strictEqual(hud.logsOpen, false);
+    } finally {
+      Object.assign(hud, savedPop);
+    }
+
+    // formatShipClassWord across all 6 hulls
+    const fmt = HB.HudHelpers.formatShipClassWord;
+    const expected = [
+      ['fighter_mk1', 'FIGHTER', 'FIGHTERS', 'Fighter'],
+      ['bomber_mk1', 'BOMBER', 'BOMBERS', 'Bomber'],
+      ['corvette_mk1', 'CORVETTE', 'CORVETTES', 'Corvette'],
+      ['frigate_mk1', 'FRIGATE', 'FRIGATES', 'Frigate'],
+      ['destroyer_mk1', 'DESTROYER', 'DESTROYERS', 'Destroyer'],
+      ['cruiser_mk1', 'CRUISER', 'CRUISERS', 'Cruiser']
+    ];
+    for (const [id, sing, plur, title] of expected) {
+      assert.strictEqual(fmt(id, false, false), sing);
+      assert.strictEqual(fmt(id, true, false), plur);
+      assert.strictEqual(fmt(id, false, true), title);
+    }
+  });
+
+  check('Renderer + EffectsManager + HullParts', () => {
+    game.startNewMatch();
+    game._fixedUpdate(1 / 60);
+    game._renderFrame();
+    game.effects.spawnVortexBloom(100, 100, 60, '#a78bfa');
+    game.effects.spawnFlakAirburst(150, 120, 75, '#ffaa44');
+
+    const layout = HB.HullParts.getShipLayout('corvette_mk1', 42);
+    assert.ok(layout && typeof layout === 'object', 'HullParts.getShipLayout should return layout');
+    assert.strictEqual(typeof HB.HullParts.pointInPoly, 'function');
+    assert.strictEqual(typeof HB.HullParts.snapshotMounts, 'function');
+    assert.strictEqual(typeof HB.HullParts.filterMountsInPart, 'function');
+  });
+
+  check('tools/lib/{stats,loadouts,ladder,genome}', () => {
+    const stats = require('./lib/stats');
+    const loadouts = require('./lib/loadouts');
+    const ladder = require('./lib/ladder');
+    const genome = require('./lib/genome');
+
+    for (const k of ['wilsonCI', 'avg', 'pct', 'fmtNum']) {
+      assert.strictEqual(typeof stats[k], 'function', `stats.${k} missing`);
+    }
+    for (const k of [
+      'DEFAULT_SUBSYSTEMS',
+      'defaultSubsystems',
+      'cloneMounts',
+      'makeControlCorvetteMounts',
+      'makeControlFrigateMounts'
+    ]) {
+      assert.ok(loadouts[k] !== undefined, `loadouts.${k} missing`);
+    }
+    deepEq(loadouts.DEFAULT_SUBSYSTEMS, HB.Data.DEFAULT_SUBSYSTEMS);
+
+    for (const k of [
+      'computeEloRatings',
+      'makeTracker',
+      'recordPair',
+      'summarizeTracker',
+      'printRankTable'
+    ]) {
+      assert.strictEqual(typeof ladder[k], 'function', `ladder.${k} missing`);
+    }
+    for (const k of [
+      'GENOME_LEN',
+      'createRandomGenome',
+      'mutateGenome',
+      'crossoverGenome',
+      'snapshotGenome',
+      'computePilotFitness',
+      'computeAntiPacifismFitness',
+      'NeuralPilotController'
+    ]) {
+      assert.ok(genome[k] !== undefined, `genome.${k} missing`);
+    }
+  });
+
+  return `${checks.length} sub-checks`;
+}
+
+function main() {
+  const suites = [
+    ['Check 1: JS Syntax', checkJsSyntax],
+    ['Check 2: CSS Integrity', checkCssIntegrity],
+    ['Check 3: Weapons Spec', checkWeaponsSpec]
+  ];
+  if (!FAST) {
+    suites.push(['Check 4: Standalone CSP Bundle', checkStandaloneBundle]);
+  }
+  suites.push(['Check 5: Headless Unit & Regress', runHeadlessUnitAndRegressionTests]);
+
+  console.log(`Hullbreaker Test Suite${FAST ? ' (--fast)' : ''}`);
+  console.log('='.repeat(56));
+
+  const tStart = process.hrtime.bigint();
+  const results = suites.map(([name, fn]) => runSuite(name, fn));
+  const totalSec = Number(process.hrtime.bigint() - tStart) / 1e9;
+  const failed = results.filter((r) => !r.ok).length;
+
+  console.log('='.repeat(56));
+  if (FAST) {
+    console.log('SKIP  Check 4: Standalone CSP Bundle (--fast)');
+  }
+  console.log(
+    `${failed === 0 ? 'ALL PASSED' : `${failed} FAILED`}  (${results.length - failed}/${results.length} suites, ${totalSec.toFixed(2)}s)`
+  );
+  process.exit(failed === 0 ? 0 : 1);
+}
+
+main();

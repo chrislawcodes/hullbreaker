@@ -2308,6 +2308,22 @@
       this.bomberMounts = sanitizeMountMap('bomber_mk1', srcBomberMounts);
       this.autoSafetyFloor = cfg.autoSafetyFloor !== undefined ? cfg.autoSafetyFloor : 0.25;
 
+      const ctx = { cbs };
+      this._bindDeckTabsAndGuide(ctx);
+      this._bindMissionModeControls(ctx);
+      this._bindFleetMatchupSteppers(ctx);
+      this._bindSectorAndConvoyControls(ctx);
+      this._bindFighterArmoryControls(ctx);
+      this._bindWarshipRefitControls(ctx);
+      this._bindSubsystemAndBattleControls(ctx);
+      this._bindFactionPickerControls(ctx);
+
+      this._syncMatchupModeUI();
+      this._syncFactionPickersUI();
+      this.setActiveTab('mission');
+    },
+
+    _bindDeckTabsAndGuide(ctx) {
       // 0. Command Deck Tab Navigation + ? GUIDE Popover
       if (this.elCommandTabs && !this._tabsBound) {
         const tabs = this.elCommandTabs.querySelectorAll('.cmd-tab');
@@ -2333,7 +2349,10 @@
         });
         this._tabsBound = true;
       }
+    },
 
+    _bindMissionModeControls(ctx) {
+      const { cbs } = ctx;
       // 1. Unified Mission Picker (Skirmish | Convoy Escort | Orbital Siege | Last Stand)
       if (this.elPickerMissionType && !this._missionTypeBound) {
         const cards = this.elPickerMissionType.querySelectorAll('.mode-card');
@@ -2426,7 +2445,10 @@
           this._syncMatchupModeUI();
         }
       });
+    },
 
+    _bindFleetMatchupSteppers(ctx) {
+      const { cbs } = ctx;
       // 2. Unified Fleet Matchup: Piloted Flagship + Allied & Enemy Steppers
       if (this.elPickerPlayerHull && !this._forceBuilderBound) {
         const hullCards = this.elPickerPlayerHull.querySelectorAll('.flagship-pill, .ship-class-card');
@@ -2503,7 +2525,10 @@
       }
 
       this._forceBuilderBound = true;
+    },
 
+    _bindSectorAndConvoyControls(ctx) {
+      const { cbs } = ctx;
       // 3. Shared Sector Environment Selector (applies cleanly to both Skirmish & Convoy)
       this._bindSegmented(this.elPickerArena, {
         boundKey: '_arenaBound',
@@ -2611,7 +2636,10 @@
         onPresetChange(this.elCorvettePresetSelect);
         this._presetSelectsBound = true;
       }
+    },
 
+    _bindFighterArmoryControls(ctx) {
+      const { cbs } = ctx;
       // 5. Fighter Interactive Blueprint + Fighter-Legal Small Weapon Armory
       const smallWeapons = HB.Data.getWeaponsForMountSize('small').filter((w) => !w.excludeFromFighters);
       const gunWeapons = smallWeapons.filter((w) => {
@@ -2717,7 +2745,10 @@
         );
         this._syncWeaponSelectionUI();
       }
+    },
 
+    _bindWarshipRefitControls(ctx) {
+      const { cbs } = ctx;
       // 6. Warship Blueprint Refit Controls (Mirror Toggle, AUTO Floor, Interactive Canvas, Channel Pills)
       if (this.elChkMirrorPairs) {
         this.elChkMirrorPairs.checked = this.mirrorPairs;
@@ -2825,7 +2856,10 @@
         }
         this._blueprintBound = true;
       }
+    },
 
+    _bindSubsystemAndBattleControls(ctx) {
+      const { cbs } = ctx;
       // 7. Tab 3 Subsystems: 4 Spacious Sidegrade Groups (REACTOR, ENGINE, SHIELD, ARMOR)
       if (this.elPickerSubsystems && HB.Data.SUBSYSTEMS && HB.Data.SUBSYSTEM_ORDER) {
         this.elPickerSubsystems.innerHTML = '';
@@ -2923,7 +2957,9 @@
           });
         }
       }
+    },
 
+    _bindFactionPickerControls(ctx) {
       // 8. Aravel System 4-Faction Pickers, Aravel Union Presence & Faction Arsenal Filter
       if (!this._factionPickersBound) {
         if (this.elPickerPlayerFaction) {
@@ -3069,10 +3105,6 @@
 
         this._factionPickersBound = true;
       }
-
-      this._syncMatchupModeUI();
-      this._syncFactionPickersUI();
-      this.setActiveTab('mission');
     },
 
     /** Synchronize Player/Enemy Faction pills, Aravel Union presence, and Fighter Arsenal filtering */

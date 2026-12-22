@@ -1,0 +1,13 @@
+{
+  "name": "hullbreaker",
+  "private": true,
+  "scripts": {
+    "test": "node tools/run_tests.js",
+    "test:fast": "node tools/run_tests.js --fast",
+    "spec": "node tools/verify_weapons_spec.js",
+    "build": "node tools/build_standalone.js",
+    "audit": "node tools/balance/static_audit.js",
+    "balance": "python3 tools/run_balance_check.py",
+    "balance:quick": "python3 tools/run_balance_check.py --quick"
+  }
+}
