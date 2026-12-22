@@ -115,7 +115,7 @@
       this.sparkParticleTimer = 0;
 
       // Chunky modular hull part tracking (mid-combat side shear on Warships/Freighters/Bombers; Fighters break up directly on death)
-      this.hullBreakSeed = Math.floor(Math.random() * 99991) + 1;
+      this.hullBreakSeed = Math.floor(HB.RNG.vfx() * 99991) + 1;
       this.detachedParts = {};
       this.detachedPartGlow = {};
       this.shatteredParts = {};
@@ -355,7 +355,7 @@
       this.retroVisual = 0;
       this.boostIgniteTimer = 0;
       this.recoilVisual = 0;
-      this.animPhase = Math.random() * HB.Math.TWO_PI;
+      this.animPhase = HB.RNG.vfx() * HB.Math.TWO_PI;
 
       // LoL-style delayed white "damage chunk" drain bar tracker
       this.hullDrainVisual = this.hull;
@@ -938,19 +938,19 @@
           b.emberTimer -= dt;
           if (b.emberTimer <= 0) {
             b.emberTimer = 0.11;
-            const spreadAng = worldAng + HB.Math.randRange(-0.45, 0.45);
+            const spreadAng = worldAng + HB.RNG.vfxRange(-0.45, 0.45);
             const ex = this.body.x + Math.cos(spreadAng) * rimR;
             const ey = this.body.y + Math.sin(spreadAng) * rimR;
             effects.spawnParticle({
               x: ex,
               y: ey,
-              vx: this.body.vx * 0.55 + Math.cos(spreadAng) * HB.Math.randRange(18, 52),
-              vy: this.body.vy * 0.55 + Math.sin(spreadAng) * HB.Math.randRange(18, 52),
+              vx: this.body.vx * 0.55 + Math.cos(spreadAng) * HB.RNG.vfxRange(18, 52),
+              vy: this.body.vy * 0.55 + Math.sin(spreadAng) * HB.RNG.vfxRange(18, 52),
               drag: 2.0,
-              size: HB.Math.randRange(2.4, 4.4),
+              size: HB.RNG.vfxRange(2.4, 4.4),
               endSize: 0.4,
-              life: HB.Math.randRange(0.24, 0.42),
-              color: Math.random() < 0.35 ? '#fff7d6' : b.color || '#ff8c3a',
+              life: HB.RNG.vfxRange(0.24, 0.42),
+              color: HB.RNG.vfx() < 0.35 ? '#fff7d6' : b.color || '#ff8c3a',
               alpha: 0.88
             });
           }
@@ -1288,7 +1288,7 @@
       // Subtle tactile recoil shudder when a wing/sponson rips loose
       if (this.body && typeof this.body.applyAngularImpulse === 'function') {
         const partArc = (partDef && partDef.arc) || partKey;
-        const kickSign = partArc === 'left' ? 1 : partArc === 'right' ? -1 : Math.random() < 0.5 ? -1 : 1;
+        const kickSign = partArc === 'left' ? 1 : partArc === 'right' ? -1 : HB.RNG.sim() < 0.5 ? -1 : 1;
         this.body.applyAngularImpulse(kickSign * Math.min(0.10, (this.def.maxTurnRate || 0.6) * 0.14));
       }
       return true;
@@ -1306,7 +1306,7 @@
       this._shearSeatedMounts(partKey);
 
       if (this.body && typeof this.body.applyAngularImpulse === 'function') {
-        const kickSign = Math.random() < 0.5 ? -1 : 1;
+        const kickSign = HB.RNG.sim() < 0.5 ? -1 : 1;
         this.body.applyAngularImpulse(kickSign * Math.min(0.08, (this.def.maxTurnRate || 0.6) * 0.10));
       }
       return true;
@@ -3060,7 +3060,7 @@
           const ventInt = this.overheated ? 0.055 : 0.14;
           if (this.heatVentParticleTimer >= ventInt) {
             this.heatVentParticleTimer = 0;
-            const side = Math.random() < 0.5 ? -1 : 1;
+            const side = HB.RNG.vfx() < 0.5 ? -1 : 1;
             const ventPos = HB.Math.localToWorld(
               this.body.x,
               this.body.y,
@@ -3068,14 +3068,14 @@
               -10 * this.def.scale,
               side * 10 * this.def.scale
             );
-            const ventAngle = this.body.angle + side * (Math.PI * 0.62) + HB.Math.randRange(-0.22, 0.22);
+            const ventAngle = this.body.angle + side * (Math.PI * 0.62) + HB.RNG.vfxRange(-0.22, 0.22);
             effects.spawnParticle({
               x: ventPos.x,
               y: ventPos.y,
-              vx: this.body.vx * 0.5 + Math.cos(ventAngle) * HB.Math.randRange(45, 95),
-              vy: this.body.vy * 0.5 + Math.sin(ventAngle) * HB.Math.randRange(45, 95),
+              vx: this.body.vx * 0.5 + Math.cos(ventAngle) * HB.RNG.vfxRange(45, 95),
+              vy: this.body.vy * 0.5 + Math.sin(ventAngle) * HB.RNG.vfxRange(45, 95),
               drag: 2.6,
-              size: this.overheated ? HB.Math.randRange(2.4, 4.4) : HB.Math.randRange(1.6, 2.8),
+              size: this.overheated ? HB.RNG.vfxRange(2.4, 4.4) : HB.RNG.vfxRange(1.6, 2.8),
               endSize: 0.4,
               life: this.overheated ? 0.28 : 0.18,
               color: this.overheated ? '#fb923c' : '#fde68a',
@@ -3106,22 +3106,22 @@
               ? '#c084fc'
               : this.repairActiveTimer > 0
                 ? '#52e5b7'
-                : Math.random() < 0.45
+                : HB.RNG.vfx() < 0.45
                   ? '#fbbf24'
                   : '#38bdf8';
             // Spray 2 crisp additive sparks scaled so they read clearly even at Cruiser zoom
             for (let k = 0; k < 2; k++) {
-              const ang = Math.random() * HB.Math.TWO_PI;
-              const spd = HB.Math.randRange(45, 135) * Math.min(2.6, fxSc);
+              const ang = HB.RNG.vfx() * HB.Math.TWO_PI;
+              const spd = HB.RNG.vfxRange(45, 135) * Math.min(2.6, fxSc);
               effects.spawnParticle({
-                x: mp.x + HB.Math.randRange(-6, 6) * fxSc,
-                y: mp.y + HB.Math.randRange(-6, 6) * fxSc,
+                x: mp.x + HB.RNG.vfxRange(-6, 6) * fxSc,
+                y: mp.y + HB.RNG.vfxRange(-6, 6) * fxSc,
                 vx: this.body.vx * 0.5 + Math.cos(ang) * spd,
                 vy: this.body.vy * 0.5 + Math.sin(ang) * spd,
                 drag: 3.2,
-                size: HB.Math.randRange(2.4, 4.4) * Math.min(3.2, fxSc),
+                size: HB.RNG.vfxRange(2.4, 4.4) * Math.min(3.2, fxSc),
                 endSize: 0.4,
-                life: HB.Math.randRange(0.18, 0.34),
+                life: HB.RNG.vfxRange(0.18, 0.34),
                 color: k === 0 ? '#ffffff' : sparkCol,
                 alpha: 0.96,
                 shape: 'spark',
@@ -3129,11 +3129,11 @@
               });
             }
             // Periodic short-circuit lightning crackle jumping off the damaged turret housing
-            if (typeof effects.spawnLightningBolt === 'function' && Math.random() < 0.42) {
-              const a1 = Math.random() * HB.Math.TWO_PI;
-              const a2 = a1 + HB.Math.randRange(1.2, 2.6);
-              const r1 = HB.Math.randRange(4, 14) * fxSc;
-              const r2 = HB.Math.randRange(16, 32) * fxSc;
+            if (typeof effects.spawnLightningBolt === 'function' && HB.RNG.vfx() < 0.42) {
+              const a1 = HB.RNG.vfx() * HB.Math.TWO_PI;
+              const a2 = a1 + HB.RNG.vfxRange(1.2, 2.6);
+              const r1 = HB.RNG.vfxRange(4, 14) * fxSc;
+              const r2 = HB.RNG.vfxRange(16, 32) * fxSc;
               effects.spawnLightningBolt(
                 mp.x + Math.cos(a1) * r1,
                 mp.y + Math.sin(a1) * r1,
@@ -3147,18 +3147,18 @@
               );
             }
             // Occasional dark cel-inked electrical smoke puff rising off knocked-offline turrets
-            if (sl.offline && Math.random() < 0.35) {
-              const sa = Math.random() * HB.Math.TWO_PI;
-              const sSpd = HB.Math.randRange(12, 34) * Math.min(2.2, fxSc);
+            if (sl.offline && HB.RNG.vfx() < 0.35) {
+              const sa = HB.RNG.vfx() * HB.Math.TWO_PI;
+              const sSpd = HB.RNG.vfxRange(12, 34) * Math.min(2.2, fxSc);
               effects.spawnParticle({
                 x: mp.x,
                 y: mp.y,
                 vx: this.body.vx * 0.4 + Math.cos(sa) * sSpd,
                 vy: this.body.vy * 0.4 + Math.sin(sa) * sSpd,
                 drag: 2.2,
-                size: HB.Math.randRange(4.0, 6.5) * Math.min(2.8, fxSc),
-                endSize: HB.Math.randRange(8.5, 13.5) * Math.min(2.8, fxSc),
-                life: HB.Math.randRange(0.36, 0.58),
+                size: HB.RNG.vfxRange(4.0, 6.5) * Math.min(2.8, fxSc),
+                endSize: HB.RNG.vfxRange(8.5, 13.5) * Math.min(2.8, fxSc),
+                life: HB.RNG.vfxRange(0.36, 0.58),
                 color: '#2e3440',
                 coreColor: '#ff7b29',
                 strokeColor: '#090d16',
@@ -3167,14 +3167,14 @@
               });
             }
           }
-          if (this.hasDirectionalArmor && this.coreStrain && Math.random() < 0.65) {
-            const ang = Math.random() * HB.Math.TWO_PI;
-            const side = Math.random() < 0.5 ? -1 : 1;
+          if (this.hasDirectionalArmor && this.coreStrain && HB.RNG.vfx() < 0.65) {
+            const ang = HB.RNG.vfx() * HB.Math.TWO_PI;
+            const side = HB.RNG.vfx() < 0.5 ? -1 : 1;
             const cp = HB.Math.localToWorld(
               this.body.x,
               this.body.y,
               this.body.angle,
-              HB.Math.randRange(-16, 12),
+              HB.RNG.vfxRange(-16, 12),
               side * this.body.radius * 0.32
             );
             effects.spawnParticle({
@@ -3205,26 +3205,26 @@
                   : this.def.shipClass === 'Frigate'
                     ? -98
                     : -54;
-            const aftY = HB.Math.randRange(
+            const aftY = HB.RNG.vfxRange(
               this.def.shipClass === 'Cruiser' ? -30 : this.def.shipClass === 'Destroyer' ? -20 : -18,
               this.def.shipClass === 'Cruiser' ? 30 : this.def.shipClass === 'Destroyer' ? 20 : 18
             );
             const sp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, aftX, aftY);
-            const backAng = this.body.angle + Math.PI + HB.Math.randRange(-0.35, 0.35);
+            const backAng = this.body.angle + Math.PI + HB.RNG.vfxRange(-0.35, 0.35);
             effects.spawnParticle({
               x: sp.x,
               y: sp.y,
-              vx: this.body.vx * 0.35 + Math.cos(backAng) * HB.Math.randRange(40, 100),
-              vy: this.body.vy * 0.35 + Math.sin(backAng) * HB.Math.randRange(40, 100),
+              vx: this.body.vx * 0.35 + Math.cos(backAng) * HB.RNG.vfxRange(40, 100),
+              vy: this.body.vy * 0.35 + Math.sin(backAng) * HB.RNG.vfxRange(40, 100),
               drag: 1.5,
               size:
                 this.def.shipClass === 'Cruiser'
-                  ? HB.Math.randRange(7.5, 12.5)
+                  ? HB.RNG.vfxRange(7.5, 12.5)
                   : this.def.shipClass === 'Destroyer'
-                    ? HB.Math.randRange(6.0, 10.5)
+                    ? HB.RNG.vfxRange(6.0, 10.5)
                     : this.def.shipClass === 'Frigate'
-                      ? HB.Math.randRange(5.5, 9.5)
-                      : HB.Math.randRange(3.8, 6.8),
+                      ? HB.RNG.vfxRange(5.5, 9.5)
+                      : HB.RNG.vfxRange(3.8, 6.8),
               endSize:
                 this.def.shipClass === 'Cruiser'
                   ? 19
@@ -3266,7 +3266,7 @@
           this._detachedVentTimer = (this._detachedVentTimer || 0) - dt;
           if (this._detachedVentTimer <= 0) {
             this._detachedVentTimer = this.def.shipClass === 'Cruiser' ? 0.14 : 0.20;
-            const pick = activeDamaged[Math.floor(Math.random() * activeDamaged.length)];
+            const pick = activeDamaged[Math.floor(HB.RNG.vfx() * activeDamaged.length)];
             const pickKey = pick.key;
             const layout = this.getHullPartLayout();
             const partDef = layout && layout.parts ? layout.parts[pickKey] : null;
@@ -3276,47 +3276,47 @@
               let ptY = partDef.seamMidY || 0;
               if (pick.shattered) {
                 // Vent smoke & electrical arcs from across the shattered prow surface
-                ptX = (partDef.cx || 0.45) + HB.Math.randRange(-0.14, 0.12);
-                ptY = (partDef.cy || 0) + HB.Math.randRange(-0.14, 0.14);
+                ptX = (partDef.cx || 0.45) + HB.RNG.vfxRange(-0.14, 0.12);
+                ptY = (partDef.cy || 0) + HB.RNG.vfxRange(-0.14, 0.14);
               } else {
                 const seam = partDef.seam && partDef.seam.length > 0 ? partDef.seam : [[ptX, ptY]];
-                const pt = seam[Math.floor(Math.random() * seam.length)];
+                const pt = seam[Math.floor(HB.RNG.vfx() * seam.length)];
                 ptX = pt[0];
                 ptY = pt[1];
               }
               const wp = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, ptX * half, ptY * half);
               const outAng =
-                this.body.angle + Math.atan2(partDef.pushY || 0, partDef.pushX || 1) + HB.Math.randRange(-0.65, 0.65);
+                this.body.angle + Math.atan2(partDef.pushY || 0, partDef.pushX || 1) + HB.RNG.vfxRange(-0.65, 0.65);
               const szScale = HB.Math.clamp(half / 120, 0.45, 2.6);
               const glowMap = pick.shattered ? this.shatteredPartGlow : this.detachedPartGlow;
               const hot = glowMap && glowMap[pickKey] > 0.45;
               effects.spawnParticle({
                 x: wp.x,
                 y: wp.y,
-                vx: this.body.vx * 0.42 + Math.cos(outAng) * HB.Math.randRange(26, 72),
-                vy: this.body.vy * 0.42 + Math.sin(outAng) * HB.Math.randRange(26, 72),
+                vx: this.body.vx * 0.42 + Math.cos(outAng) * HB.RNG.vfxRange(26, 72),
+                vy: this.body.vy * 0.42 + Math.sin(outAng) * HB.RNG.vfxRange(26, 72),
                 drag: 1.8,
-                size: HB.Math.randRange(4.8, 8.8) * Math.min(2.2, szScale),
-                endSize: HB.Math.randRange(11, 17) * Math.min(2.2, szScale),
-                life: HB.Math.randRange(0.45, 0.78),
+                size: HB.RNG.vfxRange(4.8, 8.8) * Math.min(2.2, szScale),
+                endSize: HB.RNG.vfxRange(11, 17) * Math.min(2.2, szScale),
+                life: HB.RNG.vfxRange(0.45, 0.78),
                 color: hot ? '#3f3e4b' : '#2a2f3a',
                 coreColor: hot ? '#ff8a4c' : '#64748b',
                 strokeColor: '#090d16',
                 alpha: hot ? 0.56 : 0.40,
                 shape: 'cel_puff'
               });
-              if (Math.random() < (hot ? 0.72 : 0.42)) {
-                const sparkSpd = HB.Math.randRange(65, 165) * Math.min(1.6, szScale);
+              if (HB.RNG.vfx() < (hot ? 0.72 : 0.42)) {
+                const sparkSpd = HB.RNG.vfxRange(65, 165) * Math.min(1.6, szScale);
                 effects.spawnParticle({
                   x: wp.x,
                   y: wp.y,
                   vx: this.body.vx * 0.5 + Math.cos(outAng) * sparkSpd,
                   vy: this.body.vy * 0.5 + Math.sin(outAng) * sparkSpd,
                   drag: 3.0,
-                  size: HB.Math.randRange(1.8, 3.4) * Math.min(1.7, szScale),
+                  size: HB.RNG.vfxRange(1.8, 3.4) * Math.min(1.7, szScale),
                   endSize: 0.35,
-                  life: HB.Math.randRange(0.18, 0.36),
-                  color: Math.random() < 0.45 ? '#7dd3fc' : '#ffd166',
+                  life: HB.RNG.vfxRange(0.18, 0.36),
+                  color: HB.RNG.vfx() < 0.45 ? '#7dd3fc' : '#ffd166',
                   alpha: 0.94,
                   shape: 'spark',
                   additive: true

@@ -204,14 +204,14 @@
         this.effects.spawnHitBurst(
           missile.x,
           missile.y,
-          Math.random() * HB.Math.TWO_PI,
+          HB.RNG.vfx() * HB.Math.TWO_PI,
           '#ffd18a',
           6,
           16
         );
         this.audio.playRockHit(true, missile.x, missile.y, this.camera);
-      } else if (Math.random() < 0.3) {
-        this.effects.spawnBeamSizzle(missile.x, missile.y, Math.random() * HB.Math.TWO_PI, '#ffd18a');
+      } else if (HB.RNG.vfx() < 0.3) {
+        this.effects.spawnBeamSizzle(missile.x, missile.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#ffd18a');
       }
       return res;
     },
@@ -567,7 +567,7 @@
               dec.hitFlash = 0.16;
               p.alive = false;
               if (this.effects) {
-                this.effects.spawnHitBurst(p.x, p.y, Math.random() * HB.Math.TWO_PI, '#38f2d8', 10, 32);
+                this.effects.spawnHitBurst(p.x, p.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#38f2d8', 10, 32);
                 if (p.weapon && (p.weapon.splashRadius || 0) >= 60) {
                   this.effects.spawnRing(p.x, p.y, 8, Math.min(85, p.weapon.splashRadius * 0.7), '#38f2d8', 0.28, 2.4);
                 }
@@ -806,7 +806,7 @@
       }
       if (result.mountDisabled && result.mountDisabled.mount) {
         const mp = target.getMountWorldPos(result.mountDisabled);
-        this.effects.spawnHitBurst(mp.x, mp.y, Math.random() * HB.Math.TWO_PI, '#7dd3fc', 12, 26);
+        this.effects.spawnHitBurst(mp.x, mp.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#7dd3fc', 12, 26);
         this.effects.spawnCallout(
           mp.x,
           mp.y - 16,
@@ -1164,7 +1164,7 @@
         }
       } else {
         if (w && w.isIon && this.effects && typeof this.effects.spawnLightningBolt === 'function') {
-          const arcAng = Math.random() * HB.Math.TWO_PI;
+          const arcAng = HB.RNG.vfx() * HB.Math.TWO_PI;
           const arcSpan = Math.min(target.body.radius * 0.85, 58);
           this.effects.spawnLightningBolt(
             result.x,

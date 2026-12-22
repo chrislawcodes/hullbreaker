@@ -868,8 +868,8 @@
       ];
       const idx =
         variantIndex !== undefined
-          ? (Math.floor(Math.random() * combos.length) + variantIndex * 3) % combos.length
-          : Math.floor(Math.random() * combos.length);
+          ? (Math.floor(HB.RNG.sim() * combos.length) + variantIndex * 3) % combos.length
+          : Math.floor(HB.RNG.sim() * combos.length);
       return {
         weapons: combos[idx].slice(),
         subsystems: HB.Data.getRandomSubsystems
@@ -908,8 +908,8 @@
       const chosenIdx =
         ids.length > 0
           ? variantIndex !== undefined
-            ? (Math.floor(Math.random() * ids.length) + variantIndex * spec.variantStep) % ids.length
-            : Math.floor(Math.random() * ids.length)
+            ? (Math.floor(HB.RNG.sim() * ids.length) + variantIndex * spec.variantStep) % ids.length
+            : Math.floor(HB.RNG.sim() * ids.length)
           : 0;
       const chosenId = ids.length > 0 ? ids[chosenIdx] : spec.fallbackPreset;
       const chosen = presets[chosenId];
@@ -1868,7 +1868,7 @@
               const slamDmg = HB.Math.clamp(Math.round((col.impactSpeed - 150) * 0.045), 4, 18);
               ship.hull = Math.max(0, ship.hull - slamDmg);
               ship.hitFlashTimer = 0.16;
-              this.effects.spawnRockImpact(col.x, col.y, Math.random() * HB.Math.TWO_PI, ast.indestructible);
+              this.effects.spawnRockImpact(col.x, col.y, HB.RNG.vfx() * HB.Math.TWO_PI, ast.indestructible);
               this.effects.spawnCallout(col.x, col.y, `IMPACT -${slamDmg}`, '#ff9f43', 0.94);
               this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
               if (ship.isPlayer) {
@@ -1880,7 +1880,7 @@
                 this._onShipDestroyed(ship);
               }
             } else if (col.impactSpeed > 32) {
-              this.effects.spawnRockImpact(col.x, col.y, Math.random() * HB.Math.TWO_PI, ast.indestructible);
+              this.effects.spawnRockImpact(col.x, col.y, HB.RNG.vfx() * HB.Math.TWO_PI, ast.indestructible);
               if (ship.isPlayer) {
                 this.camera.addShake(HB.Math.clamp(col.impactSpeed / 900, 0.04, 0.14));
               }
@@ -1898,7 +1898,7 @@
           if (!ship.alive || ship.isFreighter) continue;
           const col = HB.Physics.resolveCircleCollision(ship.body, sb.body, 0.4);
           if (col && col.impactSpeed > 40) {
-            this.effects.spawnHitBurst(col.x, col.y, Math.random() * HB.Math.TWO_PI, '#7bf5ce', 8, 22);
+            this.effects.spawnHitBurst(col.x, col.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#7bf5ce', 8, 22);
             this.audio.playShipCollision(col.impactSpeed, col.x, col.y, this.camera);
           }
         }
@@ -2207,7 +2207,7 @@
           if (!b.alive) continue;
           const col = HB.Physics.resolveCircleCollision(a.body, b.body, 0.5);
           if (col && col.impactSpeed > 40) {
-            this.effects.spawnHitBurst(col.x, col.y, Math.random() * HB.Math.TWO_PI, '#dce8f5', 8, 22);
+            this.effects.spawnHitBurst(col.x, col.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#dce8f5', 8, 22);
             if (a.isPlayer || b.isPlayer) {
               this.camera.addShake(HB.Math.clamp(col.impactSpeed / 550, 0.1, 0.35));
             }

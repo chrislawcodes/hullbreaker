@@ -248,7 +248,7 @@
       }
 
       const now = Date.now();
-      const randTag = Math.floor(Math.random() * 0xffff)
+      const randTag = Math.floor(HB.RNG.vfx() * 0xffff)
         .toString(16)
         .padStart(4, '0');
       const host =

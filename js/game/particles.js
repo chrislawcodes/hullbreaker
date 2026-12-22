@@ -282,18 +282,18 @@
     for (let i = 0; i < cnt; i++) {
       const forward = i < Math.ceil(cnt * 0.55);
       const a = forward
-        ? angle + HB.Math.randRange(-0.18, 0.18)
-        : angle + (i % 2 === 0 ? 1 : -1) * HB.Math.randRange(0.7, 1.38);
-      const spd = (forward ? HB.Math.randRange(260, 520) : HB.Math.randRange(110, 260)) * Math.min(2.0, sc);
+        ? angle + HB.RNG.vfxRange(-0.18, 0.18)
+        : angle + (i % 2 === 0 ? 1 : -1) * HB.RNG.vfxRange(0.7, 1.38);
+      const spd = (forward ? HB.RNG.vfxRange(260, 520) : HB.RNG.vfxRange(110, 260)) * Math.min(2.0, sc);
       fx.spawnParticle({
         x: x + dx * (forward ? 8 * sc : 0),
         y: y + dy * (forward ? 8 * sc : 0),
         vx: svx * 0.25 + Math.cos(a) * spd,
         vy: svy * 0.25 + Math.sin(a) * spd,
         drag: forward ? 4.4 : 3.8,
-        size: (forward ? HB.Math.randRange(3.6, 6.2) : HB.Math.randRange(2.4, 4.2)) * Math.min(2.2, sc),
+        size: (forward ? HB.RNG.vfxRange(3.6, 6.2) : HB.RNG.vfxRange(2.4, 4.2)) * Math.min(2.2, sc),
         endSize: 0.6,
-        life: HB.Math.randRange(0.14, 0.30),
+        life: HB.RNG.vfxRange(0.14, 0.30),
         color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#bae6fd' : '#60a5fa',
         alpha: 0.98,
         shape: 'spark',
@@ -309,17 +309,17 @@
     fx.spawnRing(x + dx * 10, y + dy * 10, 10, 96, '#ff2438', 0.26, 6.2);
     fx.spawnRing(x + dx * 14, y + dy * 14, 6, 56, '#fff0f3', 0.16, 4.4);
     for (let i = 0; i < 14; i++) {
-      const a = angle + HB.Math.randRange(-0.65, 0.65);
-      const spd = HB.Math.randRange(160, 460);
+      const a = angle + HB.RNG.vfxRange(-0.65, 0.65);
+      const spd = HB.RNG.vfxRange(160, 460);
       fx.spawnParticle({
         x: x + dx * 8,
         y: y + dy * 8,
         vx: svx * 0.3 + Math.cos(a) * spd,
         vy: svy * 0.3 + Math.sin(a) * spd,
         drag: 4.2,
-        size: HB.Math.randRange(5.5, 11.5),
+        size: HB.RNG.vfxRange(5.5, 11.5),
         endSize: 0.8,
-        life: HB.Math.randRange(0.16, 0.34),
+        life: HB.RNG.vfxRange(0.16, 0.34),
         color: i % 3 === 0 ? '#fff2f5' : i % 2 === 0 ? '#ff2438' : '#ff6b7a',
         alpha: 0.98,
         shape: 'spark',
@@ -351,37 +351,37 @@
     if (id === 'twin_cannon') {
       for (let c = 0; c < 2; c++) {
         const side = c === 0 ? 1 : -1;
-        const ejSpd = HB.Math.randRange(68, 125);
+        const ejSpd = HB.RNG.vfxRange(68, 125);
         fx.spawnParticle({
           x: x - dx * 12 + px * side * 6,
           y: y - dy * 12 + py * side * 6,
-          vx: svx * 0.65 + px * side * ejSpd - dx * HB.Math.randRange(18, 48),
-          vy: svy * 0.65 + py * side * ejSpd - dy * HB.Math.randRange(18, 48),
+          vx: svx * 0.65 + px * side * ejSpd - dx * HB.RNG.vfxRange(18, 48),
+          vy: svy * 0.65 + py * side * ejSpd - dy * HB.RNG.vfxRange(18, 48),
           drag: 1.6,
-          size: HB.Math.randRange(2.4, 3.4),
+          size: HB.RNG.vfxRange(2.4, 3.4),
           endSize: 2.0,
-          life: HB.Math.randRange(0.55, 0.92),
+          life: HB.RNG.vfxRange(0.55, 0.92),
           color: '#f5b841',
           strokeColor: INK,
           alpha: 0.94,
           shape: 'debris',
-          angle: Math.random() * HB.Math.TWO_PI,
-          spin: side * HB.Math.randRange(9, 18)
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: side * HB.RNG.vfxRange(9, 18)
         });
       }
     }
     for (let i = 0; i < 12; i++) {
-      const a = angle + HB.Math.randRange(-0.48, 0.48);
-      const spd = HB.Math.randRange(140, 360) * Math.min(1.8, sc);
+      const a = angle + HB.RNG.vfxRange(-0.48, 0.48);
+      const spd = HB.RNG.vfxRange(140, 360) * Math.min(1.8, sc);
       fx.spawnParticle({
         x: x + dx * 6,
         y: y + dy * 6,
         vx: svx * 0.3 + Math.cos(a) * spd,
         vy: svy * 0.3 + Math.sin(a) * spd,
         drag: 4.5,
-        size: HB.Math.randRange(3.2, 6.4) * Math.min(1.9, sc),
+        size: HB.RNG.vfxRange(3.2, 6.4) * Math.min(1.9, sc),
         endSize: 0.6,
-        life: HB.Math.randRange(0.12, 0.26),
+        life: HB.RNG.vfxRange(0.12, 0.26),
         color: i % 3 === 0 ? '#fffbeb' : i % 2 === 0 ? '#fbbf24' : '#f97316',
         alpha: 0.96,
         shape: i % 2 === 0 ? 'spark' : 'circle',
@@ -402,17 +402,17 @@
     fx.spawnRing(x + dx * 12, y + dy * 12, 3 * pSc, 24 * pSc, pCore, 0.16, 2.6 * Math.min(2.2, pSc));
     const sparkCnt = isLightPlasma ? 8 : 12;
     for (let i = 0; i < sparkCnt; i++) {
-      const a = angle + HB.Math.randRange(-0.68, 0.68);
-      const spd = HB.Math.randRange(140, 360) * Math.min(1.8, pSc);
+      const a = angle + HB.RNG.vfxRange(-0.68, 0.68);
+      const spd = HB.RNG.vfxRange(140, 360) * Math.min(1.8, pSc);
       fx.spawnParticle({
         x,
         y,
         vx: svx * 0.28 + Math.cos(a) * spd,
         vy: svy * 0.28 + Math.sin(a) * spd,
         drag: 4.2,
-        size: HB.Math.randRange(3.6, 7.6) * Math.min(2.0, pSc),
+        size: HB.RNG.vfxRange(3.6, 7.6) * Math.min(2.0, pSc),
         endSize: 0.8,
-        life: HB.Math.randRange(0.14, 0.30),
+        life: HB.RNG.vfxRange(0.14, 0.30),
         color: i % 3 === 0 ? pCore : pCol,
         alpha: 0.96,
         shape: 'spark',
@@ -428,17 +428,17 @@
     fx.spawnRing(x, y, 5 * sc, 30 * sc, '#ffd4a3', 0.22, 2.4 * Math.min(2.0, sc));
     for (let i = 0; i < 8; i++) {
       const side = i % 2 === 0 ? 1 : -1;
-      const ventSpd = HB.Math.randRange(45, 118) * Math.min(1.6, sc);
-      const backSpd = HB.Math.randRange(-25, 45);
+      const ventSpd = HB.RNG.vfxRange(45, 118) * Math.min(1.6, sc);
+      const backSpd = HB.RNG.vfxRange(-25, 45);
       fx.spawnParticle({
-        x: x + px * side * HB.Math.randRange(2, 6),
-        y: y + py * side * HB.Math.randRange(2, 6),
+        x: x + px * side * HB.RNG.vfxRange(2, 6),
+        y: y + py * side * HB.RNG.vfxRange(2, 6),
         vx: svx * 0.5 + px * side * ventSpd - dx * backSpd,
         vy: svy * 0.5 + py * side * ventSpd - dy * backSpd,
         drag: 2.6,
-        size: HB.Math.randRange(3.6, 6.2) * Math.min(1.8, sc),
-        endSize: HB.Math.randRange(9.5, 14.5) * Math.min(1.8, sc),
-        life: HB.Math.randRange(0.32, 0.56),
+        size: HB.RNG.vfxRange(3.6, 6.2) * Math.min(1.8, sc),
+        endSize: HB.RNG.vfxRange(9.5, 14.5) * Math.min(1.8, sc),
+        life: HB.RNG.vfxRange(0.32, 0.56),
         color: i < 2 ? '#ffd29a' : '#cbd5e1',
         alpha: i < 2 ? 0.72 : 0.42
       });
@@ -451,17 +451,17 @@
     fx.spawnLightFlash(x, y, 108 * sc, '#2ee8d4', 0.15, 0.64);
     fx.spawnRing(x + dx * 4, y + dy * 4, 5 * sc, 34 * sc, '#5ff5e6', 0.22, 2.8 * Math.min(1.8, sc));
     for (let i = 0; i < 10; i++) {
-      const a = angle + HB.Math.randRange(-0.55, 0.55);
-      const spd = HB.Math.randRange(95, 265) * Math.min(1.6, sc);
+      const a = angle + HB.RNG.vfxRange(-0.55, 0.55);
+      const spd = HB.RNG.vfxRange(95, 265) * Math.min(1.6, sc);
       fx.spawnParticle({
         x,
         y,
         vx: svx * 0.3 + Math.cos(a) * spd,
         vy: svy * 0.3 + Math.sin(a) * spd,
         drag: 4.5,
-        size: HB.Math.randRange(2.8, 5.4) * Math.min(1.8, sc),
+        size: HB.RNG.vfxRange(2.8, 5.4) * Math.min(1.8, sc),
         endSize: 0.5,
-        life: HB.Math.randRange(0.14, 0.28),
+        life: HB.RNG.vfxRange(0.14, 0.28),
         color: i % 3 === 0 ? '#e6fffc' : '#26e2cf',
         alpha: 0.94,
         additive: true
@@ -477,18 +477,18 @@
     for (let i = 0; i < 5; i++) {
       const isBackSmoke = i >= 3;
       const a = isBackSmoke
-        ? angle + Math.PI + HB.Math.randRange(-0.7, 0.7)
-        : angle + HB.Math.randRange(-0.55, 0.55);
-      const spd = isBackSmoke ? HB.Math.randRange(40, 110) : HB.Math.randRange(110, 270);
+        ? angle + Math.PI + HB.RNG.vfxRange(-0.7, 0.7)
+        : angle + HB.RNG.vfxRange(-0.55, 0.55);
+      const spd = isBackSmoke ? HB.RNG.vfxRange(40, 110) : HB.RNG.vfxRange(110, 270);
       fx.spawnParticle({
         x,
         y,
         vx: svx * 0.4 + Math.cos(a) * spd,
         vy: svy * 0.4 + Math.sin(a) * spd,
         drag: isBackSmoke ? 2.6 : 4.6,
-        size: isBackSmoke ? HB.Math.randRange(4.2, 7.0) : HB.Math.randRange(2.8, 5.2),
+        size: isBackSmoke ? HB.RNG.vfxRange(4.2, 7.0) : HB.RNG.vfxRange(2.8, 5.2),
         endSize: isBackSmoke ? 12.0 : 0.5,
-        life: isBackSmoke ? HB.Math.randRange(0.24, 0.42) : HB.Math.randRange(0.11, 0.22),
+        life: isBackSmoke ? HB.RNG.vfxRange(0.24, 0.42) : HB.RNG.vfxRange(0.11, 0.22),
         color: isBackSmoke ? '#e2e8f0' : i === 0 ? '#fffbeb' : '#facc15',
         alpha: isBackSmoke ? 0.38 : 0.96,
         shape: isBackSmoke ? 'circle' : 'spark',
@@ -502,17 +502,17 @@
     // Crisp compact VLS smoke puff + orange launch glint per missile
     fx.spawnLightFlash(x, y, 42 * sc, '#ff9442', 0.07, 0.30);
     for (let i = 0; i < 3; i++) {
-      const back = angle + Math.PI + HB.Math.randRange(-0.65, 0.65);
-      const spd = HB.Math.randRange(35, 95);
+      const back = angle + Math.PI + HB.RNG.vfxRange(-0.65, 0.65);
+      const spd = HB.RNG.vfxRange(35, 95);
       fx.spawnParticle({
         x,
         y,
         vx: svx * 0.45 + Math.cos(back) * spd,
         vy: svy * 0.45 + Math.sin(back) * spd,
         drag: 3.0,
-        size: i === 0 ? 3.0 : HB.Math.randRange(3.6, 5.8),
+        size: i === 0 ? 3.0 : HB.RNG.vfxRange(3.6, 5.8),
         endSize: i === 0 ? 0.5 : 9.5,
-        life: i === 0 ? 0.12 : HB.Math.randRange(0.24, 0.4),
+        life: i === 0 ? 0.12 : HB.RNG.vfxRange(0.24, 0.4),
         color: i === 0 ? '#ffb35c' : '#cbd5e1',
         alpha: i === 0 ? 0.9 : 0.34
       });
@@ -607,7 +607,7 @@
         strokeColor: opts.strokeColor || null,
         alpha: opts.alpha !== undefined ? opts.alpha : 1,
         shape: opts.shape || 'circle',
-        angle: opts.angle !== undefined ? opts.angle : Math.random() * HB.Math.TWO_PI,
+        angle: opts.angle !== undefined ? opts.angle : HB.RNG.vfx() * HB.Math.TWO_PI,
         spin: opts.spin || 0,
         additive: Boolean(opts.additive)
       });
@@ -642,7 +642,7 @@
         spawnY -= 22;
       }
       this.callouts.push({
-        x: x + HB.Math.randRange(-10, 10),
+        x: x + HB.RNG.vfxRange(-10, 10),
         y: spawnY,
         vy: -38,
         text,
@@ -655,17 +655,17 @@
 
     spawnThrusterPlume(x, y, backAngle, shipVx, shipVy, isBoosting, accentColor) {
       const spread = isBoosting ? 0.24 : 0.16;
-      const angle = backAngle + HB.Math.randRange(-spread, spread);
-      const speed = isBoosting ? HB.Math.randRange(145, 255) : HB.Math.randRange(72, 145);
+      const angle = backAngle + HB.RNG.vfxRange(-spread, spread);
+      const speed = isBoosting ? HB.RNG.vfxRange(145, 255) : HB.RNG.vfxRange(72, 145);
       this.spawnParticle({
         x,
         y,
         vx: shipVx * 0.35 + Math.cos(angle) * speed,
         vy: shipVy * 0.35 + Math.sin(angle) * speed,
         drag: 2.8,
-        size: isBoosting ? HB.Math.randRange(2.3, 4.0) : HB.Math.randRange(1.6, 2.8),
+        size: isBoosting ? HB.RNG.vfxRange(2.3, 4.0) : HB.RNG.vfxRange(1.6, 2.8),
         endSize: 0.4,
-        life: isBoosting ? HB.Math.randRange(0.17, 0.28) : HB.Math.randRange(0.11, 0.19),
+        life: isBoosting ? HB.RNG.vfxRange(0.17, 0.28) : HB.RNG.vfxRange(0.11, 0.19),
         color: isBoosting ? '#ffd166' : accentColor || '#4cc9f0',
         alpha: isBoosting ? 0.60 : 0.40
       });
@@ -674,17 +674,17 @@
     spawnRocketIgnitionFlash(x, y, backAngle) {
       this.spawnRing(x, y, 3, 16, '#ff8a3d', 0.22, 1.8);
       for (let i = 0; i < 12; i++) {
-        const a = backAngle + HB.Math.randRange(-0.55, 0.55);
-        const spd = HB.Math.randRange(90, 240);
+        const a = backAngle + HB.RNG.vfxRange(-0.55, 0.55);
+        const spd = HB.RNG.vfxRange(90, 240);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.4,
-          size: HB.Math.randRange(2.5, 5.2),
+          size: HB.RNG.vfxRange(2.5, 5.2),
           endSize: 0.6,
-          life: HB.Math.randRange(0.18, 0.34),
+          life: HB.RNG.vfxRange(0.18, 0.34),
           color: i % 3 === 0 ? '#fff4c2' : '#ff6b35',
           alpha: 0.95
         });
@@ -692,10 +692,10 @@
     }
 
     _spawnTrail(x, y, backAngle, ignited, preset) {
-      const a = backAngle + HB.Math.randRange(-preset.angleJitter, preset.angleJitter);
+      const a = backAngle + HB.RNG.vfxRange(-preset.angleJitter, preset.angleJitter);
       if (preset.puffAlways) {
         const spdRange = ignited ? preset.hotSpd : preset.coldSpd;
-        const spd = HB.Math.randRange(spdRange[0], spdRange[1]);
+        const spd = HB.RNG.vfxRange(spdRange[0], spdRange[1]);
         if (ignited) {
           const sp = preset.spark;
           this.spawnParticle({
@@ -704,10 +704,10 @@
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: sp.drag,
-            size: HB.Math.randRange(sp.size[0], sp.size[1]),
+            size: HB.RNG.vfxRange(sp.size[0], sp.size[1]),
             endSize: sp.endSize,
-            life: HB.Math.randRange(sp.life[0], sp.life[1]),
-            color: Math.random() < sp.hotChance ? sp.hotColor : sp.baseColor,
+            life: HB.RNG.vfxRange(sp.life[0], sp.life[1]),
+            color: HB.RNG.vfx() < sp.hotChance ? sp.hotColor : sp.baseColor,
             alpha: sp.alpha
           });
         }
@@ -718,9 +718,9 @@
           vx: Math.cos(a) * (spd * pf.spdMult),
           vy: Math.sin(a) * (spd * pf.spdMult),
           drag: pf.drag,
-          size: HB.Math.randRange(pf.size[0], pf.size[1]),
+          size: HB.RNG.vfxRange(pf.size[0], pf.size[1]),
           endSize: pf.endSize,
-          life: HB.Math.randRange(pf.life[0], pf.life[1]),
+          life: HB.RNG.vfxRange(pf.life[0], pf.life[1]),
           color: pf.color,
           alpha: ignited ? pf.alpha : pf.coldAlpha
         });
@@ -729,23 +729,23 @@
 
       if (!ignited) {
         const c = preset.cold;
-        const spd = HB.Math.randRange(c.spd[0], c.spd[1]);
+        const spd = HB.RNG.vfxRange(c.spd[0], c.spd[1]);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * (spd * c.spdMult),
           vy: Math.sin(a) * (spd * c.spdMult),
           drag: c.drag,
-          size: HB.Math.randRange(c.size[0], c.size[1]),
+          size: HB.RNG.vfxRange(c.size[0], c.size[1]),
           endSize: c.endSize,
-          life: HB.Math.randRange(c.life[0], c.life[1]),
+          life: HB.RNG.vfxRange(c.life[0], c.life[1]),
           color: c.color,
           alpha: c.alpha
         });
         return;
       }
 
-      const spd = HB.Math.randRange(preset.hotSpd[0], preset.hotSpd[1]);
+      const spd = HB.RNG.vfxRange(preset.hotSpd[0], preset.hotSpd[1]);
       const sp = preset.spark;
       this.spawnParticle({
         x,
@@ -753,10 +753,10 @@
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
         drag: sp.drag,
-        size: HB.Math.randRange(sp.size[0], sp.size[1]),
+        size: HB.RNG.vfxRange(sp.size[0], sp.size[1]),
         endSize: sp.endSize,
-        life: HB.Math.randRange(sp.life[0], sp.life[1]),
-        color: Math.random() < sp.hotChance ? sp.hotColor : sp.baseColor,
+        life: HB.RNG.vfxRange(sp.life[0], sp.life[1]),
+        color: HB.RNG.vfx() < sp.hotChance ? sp.hotColor : sp.baseColor,
         alpha: sp.alpha
       });
       const pf = preset.puff;
@@ -766,9 +766,9 @@
         vx: Math.cos(a) * (spd * pf.spdMult),
         vy: Math.sin(a) * (spd * pf.spdMult),
         drag: pf.drag,
-        size: HB.Math.randRange(pf.size[0], pf.size[1]),
+        size: HB.RNG.vfxRange(pf.size[0], pf.size[1]),
         endSize: pf.endSize,
-        life: HB.Math.randRange(pf.life[0], pf.life[1]),
+        life: HB.RNG.vfxRange(pf.life[0], pf.life[1]),
         color: pf.color,
         alpha: pf.alpha
       });
@@ -777,26 +777,26 @@
     _burst(x, y, cfg) {
       const resolveVal = (v, i) => {
         const raw = typeof v === 'function' ? v(i) : v;
-        return Array.isArray(raw) ? HB.Math.randRange(raw[0], raw[1]) : raw;
+        return Array.isArray(raw) ? HB.RNG.vfxRange(raw[0], raw[1]) : raw;
       };
       const spdScale = cfg.spdScale || 1;
       const sizeScale = cfg.sizeScale || 1;
       for (let i = 0; i < cfg.count; i++) {
         const a =
           cfg.evenAngleSpread !== undefined
-            ? (i / cfg.count) * HB.Math.TWO_PI + HB.Math.randRange(-cfg.evenAngleSpread, cfg.evenAngleSpread)
-            : Math.random() * HB.Math.TWO_PI;
-        const distOff = cfg.distOff ? HB.Math.randRange(0, cfg.distOff) : 0;
-        const spd = HB.Math.randRange(cfg.spd[0], cfg.spd[1]) * spdScale;
+            ? (i / cfg.count) * HB.Math.TWO_PI + HB.RNG.vfxRange(-cfg.evenAngleSpread, cfg.evenAngleSpread)
+            : HB.RNG.vfx() * HB.Math.TWO_PI;
+        const distOff = cfg.distOff ? HB.RNG.vfxRange(0, cfg.distOff) : 0;
+        const spd = HB.RNG.vfxRange(cfg.spd[0], cfg.spd[1]) * spdScale;
         const px = cfg.distOff
           ? x + Math.cos(a) * distOff
           : cfg.jitter
-            ? x + HB.Math.randRange(-cfg.jitter, cfg.jitter)
+            ? x + HB.RNG.vfxRange(-cfg.jitter, cfg.jitter)
             : x;
         const py = cfg.distOff
           ? y + Math.sin(a) * distOff
           : cfg.jitter
-            ? y + HB.Math.randRange(-cfg.jitter, cfg.jitter)
+            ? y + HB.RNG.vfxRange(-cfg.jitter, cfg.jitter)
             : y;
         const p = {
           x: px,
@@ -859,8 +859,8 @@
     }
 
     spawnSwarmContrail(x, y, backAngle, accentColor) {
-      const a = backAngle + HB.Math.randRange(-0.1, 0.1);
-      const spd = HB.Math.randRange(12, 36);
+      const a = backAngle + HB.RNG.vfxRange(-0.1, 0.1);
+      const spd = HB.RNG.vfxRange(12, 36);
       // Tiny crisp thruster spark
       this.spawnParticle({
         x,
@@ -868,9 +868,9 @@
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
         drag: 2.6,
-        size: HB.Math.randRange(1.2, 1.9),
+        size: HB.RNG.vfxRange(1.2, 1.9),
         endSize: 0.3,
-        life: HB.Math.randRange(0.1, 0.17),
+        life: HB.RNG.vfxRange(0.1, 0.17),
         color: accentColor || '#52e5b7',
         alpha: 0.78
       });
@@ -881,9 +881,9 @@
         vx: Math.cos(a) * (spd * 0.28),
         vy: Math.sin(a) * (spd * 0.28),
         drag: 1.6,
-        size: HB.Math.randRange(1.3, 2.1),
+        size: HB.RNG.vfxRange(1.3, 2.1),
         endSize: 3.2,
-        life: HB.Math.randRange(0.3, 0.48),
+        life: HB.RNG.vfxRange(0.3, 0.48),
         color: '#c4d4e6',
         alpha: 0.15
       });
@@ -893,17 +893,17 @@
       const popColor = accentColor || '#ffd166';
       this.spawnRing(x, y, 4, 26, popColor, 0.22, 2.2);
       for (let i = 0; i < 10; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(50, 175);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(50, 175);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.2,
-          size: HB.Math.randRange(2.0, 3.8),
+          size: HB.RNG.vfxRange(2.0, 3.8),
           endSize: 0.4,
-          life: HB.Math.randRange(0.18, 0.34),
+          life: HB.RNG.vfxRange(0.18, 0.34),
           color: i % 2 === 0 ? '#fff5d6' : popColor,
           alpha: 0.95
         });
@@ -929,17 +929,17 @@
       const count = isPD ? 2 : o.heavy ? 9 : sz >= 16 ? 6 : 4;
       const szScale = isPD ? 0.62 : 1.0;
       for (let i = 0; i < count; i++) {
-        const a = angle + HB.Math.randRange(-0.42, 0.42);
-        const spd = HB.Math.randRange(isPD ? 60 : 95, isPD ? 135 : 240) * Math.min(2.4, sc);
+        const a = angle + HB.RNG.vfxRange(-0.42, 0.42);
+        const spd = HB.RNG.vfxRange(isPD ? 60 : 95, isPD ? 135 : 240) * Math.min(2.4, sc);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 5.4,
-          size: sz * szScale * HB.Math.randRange(0.28, 0.52),
+          size: sz * szScale * HB.RNG.vfxRange(0.28, 0.52),
           endSize: 0.4,
-          life: HB.Math.randRange(isPD ? 0.05 : 0.09, isPD ? 0.09 : 0.19),
+          life: HB.RNG.vfxRange(isPD ? 0.05 : 0.09, isPD ? 0.09 : 0.19),
           color: i === 0 ? '#ffffff' : color,
           alpha: isPD ? 0.72 : 0.94,
           shape: i % 2 === 0 ? 'spark' : 'circle',
@@ -972,17 +972,17 @@
         this.spawnLightFlash(x, y, 72 * sc, '#a78bfa', 0.11, 0.50);
         this.spawnRing(x, y, 3 * sc, 24 * sc, '#c4b5fd', 0.16, 2.2 * Math.min(2.0, sc));
         for (let i = 0; i < 8; i++) {
-          const a = angle + HB.Math.randRange(-0.75, 0.75);
-          const spd = HB.Math.randRange(105, 260) * Math.min(1.8, sc);
+          const a = angle + HB.RNG.vfxRange(-0.75, 0.75);
+          const spd = HB.RNG.vfxRange(105, 260) * Math.min(1.8, sc);
           this.spawnParticle({
             x,
             y,
             vx: svx * 0.25 + Math.cos(a) * spd,
             vy: svy * 0.25 + Math.sin(a) * spd,
             drag: 5.5,
-            size: HB.Math.randRange(2.2, 4.0) * Math.min(2.0, sc),
+            size: HB.RNG.vfxRange(2.2, 4.0) * Math.min(2.0, sc),
             endSize: 0.4,
-            life: HB.Math.randRange(0.09, 0.19),
+            life: HB.RNG.vfxRange(0.09, 0.19),
             color: i % 2 === 0 ? '#ffffff' : '#a78bfa',
             alpha: 0.96,
             shape: 'spark',
@@ -1002,25 +1002,25 @@
       }
       const sparkCount = isPD ? 2 : 3;
       for (let i = 0; i < sparkCount; i++) {
-        const a = angle + HB.Math.randRange(-0.26, 0.26);
-        const spd = HB.Math.randRange(isPD ? 75 : 95, isPD ? 155 : 210);
+        const a = angle + HB.RNG.vfxRange(-0.26, 0.26);
+        const spd = HB.RNG.vfxRange(isPD ? 75 : 95, isPD ? 155 : 210);
         this.spawnParticle({
           x,
           y,
           vx: shipVx * 0.2 + Math.cos(a) * spd,
           vy: shipVy * 0.2 + Math.sin(a) * spd,
           drag: 8.5,
-          size: isPD ? HB.Math.randRange(1.2, 2.1) : HB.Math.randRange(1.8, 3.2),
+          size: isPD ? HB.RNG.vfxRange(1.2, 2.1) : HB.RNG.vfxRange(1.8, 3.2),
           endSize: 0.25,
-          life: HB.Math.randRange(0.04, isPD ? 0.075 : 0.095),
+          life: HB.RNG.vfxRange(0.04, isPD ? 0.075 : 0.095),
           color: i === 0 ? '#fff6d8' : '#ffb84d',
           alpha: isPD ? 0.78 : 0.92
         });
       }
       // Subtle ejected brass casing glint drifting laterally off the mount
-      if (!isPD || Math.random() < 0.45) {
-        const ejectAngle = angle + (sideSign || 1) * HB.Math.randRange(1.45, 2.05);
-        const ejectSpd = HB.Math.randRange(36, 68);
+      if (!isPD || HB.RNG.vfx() < 0.45) {
+        const ejectAngle = angle + (sideSign || 1) * HB.RNG.vfxRange(1.45, 2.05);
+        const ejectSpd = HB.RNG.vfxRange(36, 68);
         this.spawnParticle({
           x,
           y,
@@ -1029,7 +1029,7 @@
           drag: 1.5,
           size: isPD ? 1.3 : 1.65,
           endSize: 0.9,
-          life: HB.Math.randRange(0.2, 0.36),
+          life: HB.RNG.vfxRange(0.2, 0.36),
           color: '#e6c278',
           alpha: isPD ? 0.52 : 0.72
         });
@@ -1050,17 +1050,17 @@
         for (let i = 0; i < 9; i++) {
           // Glancing tangential bounce off the electromagnetic repulsor arc
           const side = i % 2 === 0 ? 1 : -1;
-          const a = normalAngle + side * HB.Math.randRange(0.85, 1.45);
-          const spd = HB.Math.randRange(95, 225) * Math.min(1.8, sc);
+          const a = normalAngle + side * HB.RNG.vfxRange(0.85, 1.45);
+          const spd = HB.RNG.vfxRange(95, 225) * Math.min(1.8, sc);
           this.spawnParticle({
             x,
             y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: 3.8,
-            size: HB.Math.randRange(1.8, 3.4) * Math.min(2.0, sc),
+            size: HB.RNG.vfxRange(1.8, 3.4) * Math.min(2.0, sc),
             endSize: 0.35,
-            life: HB.Math.randRange(0.16, 0.30),
+            life: HB.RNG.vfxRange(0.16, 0.30),
             color: i % 3 === 0 ? '#e0f2fe' : '#93c5fd',
             alpha: 0.88,
             shape: 'spark',
@@ -1074,17 +1074,17 @@
         // High-energy resonant shield impact flare right on the shield wall
         const sparkN = Math.round(12 + (sc - 1) * 6);
         for (let i = 0; i < sparkN; i++) {
-          const a = normalAngle + HB.Math.randRange(-1.25, 1.25);
-          const spd = HB.Math.randRange(90, 290) * Math.min(2.1, sc);
+          const a = normalAngle + HB.RNG.vfxRange(-1.25, 1.25);
+          const spd = HB.RNG.vfxRange(90, 290) * Math.min(2.1, sc);
           this.spawnParticle({
             x,
             y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: 2.8,
-            size: HB.Math.randRange(2.4, 4.8) * Math.min(2.2, sc),
+            size: HB.RNG.vfxRange(2.4, 4.8) * Math.min(2.2, sc),
             endSize: 0.45,
-            life: HB.Math.randRange(0.18, 0.40),
+            life: HB.RNG.vfxRange(0.18, 0.40),
             color: i % 3 === 0 ? '#ffffff' : col,
             alpha: 0.98,
             shape: i % 2 === 0 ? 'spark' : 'circle',
@@ -1099,17 +1099,17 @@
 
     spawnBeamSizzle(x, y, normalAngle, color) {
       for (let i = 0; i < 4; i++) {
-        const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
-        const spd = HB.Math.randRange(85, 250);
+        const a = normalAngle + HB.RNG.vfxRange(-1.15, 1.15);
+        const spd = HB.RNG.vfxRange(85, 250);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 4.4,
-          size: HB.Math.randRange(1.8, 3.6),
+          size: HB.RNG.vfxRange(1.8, 3.6),
           endSize: 0.35,
-          life: HB.Math.randRange(0.10, 0.22),
+          life: HB.RNG.vfxRange(0.10, 0.22),
           color: i === 0 ? '#ffffff' : color || '#5ce1ff',
           alpha: 0.96,
           shape: 'spark',
@@ -1134,7 +1134,7 @@
       for (let i = 1; i < segments; i++) {
         const t = i / segments;
         const envelope = Math.sin(t * Math.PI);
-        const offset = HB.Math.randRange(-jitterMag, jitterMag) * (0.45 + 0.55 * envelope);
+        const offset = HB.RNG.vfxRange(-jitterMag, jitterMag) * (0.45 + 0.55 * envelope);
         points.push({
           x: x1 + dx * t + nx * offset,
           y: y1 + dy * t + ny * offset
@@ -1148,12 +1148,12 @@
       const forkCount = isHeavy ? (isChain ? 2 : 3) : isChain ? 1 : 2;
       for (let f = 0; f < forkCount; f++) {
         if (points.length < 4) break;
-        const startIdx = Math.floor(HB.Math.randRange(1, points.length - 2));
+        const startIdx = Math.floor(HB.RNG.vfxRange(1, points.length - 2));
         const origin = points[startIdx];
-        const baseAngle = Math.atan2(dy, dx) + (f % 2 === 0 ? 1 : -1) * HB.Math.randRange(0.4, 0.98);
-        const forkLen = HB.Math.randRange(isHeavy ? 24 : 18, Math.min(isHeavy ? 64 : 48, dist * 0.32));
-        const midX = origin.x + Math.cos(baseAngle) * forkLen * 0.5 + HB.Math.randRange(-7, 7);
-        const midY = origin.y + Math.sin(baseAngle) * forkLen * 0.5 + HB.Math.randRange(-7, 7);
+        const baseAngle = Math.atan2(dy, dx) + (f % 2 === 0 ? 1 : -1) * HB.RNG.vfxRange(0.4, 0.98);
+        const forkLen = HB.RNG.vfxRange(isHeavy ? 24 : 18, Math.min(isHeavy ? 64 : 48, dist * 0.32));
+        const midX = origin.x + Math.cos(baseAngle) * forkLen * 0.5 + HB.RNG.vfxRange(-7, 7);
+        const midY = origin.y + Math.sin(baseAngle) * forkLen * 0.5 + HB.RNG.vfxRange(-7, 7);
         const endX = origin.x + Math.cos(baseAngle) * forkLen;
         const endY = origin.y + Math.sin(baseAngle) * forkLen;
         forks.push([origin, { x: midX, y: midY }, { x: endX, y: endY }]);
@@ -1161,17 +1161,17 @@
 
       if (isHeavy) {
         for (let sp = 0; sp < 5; sp++) {
-          const a = Math.random() * HB.Math.TWO_PI;
-          const spd = HB.Math.randRange(65, 195);
+          const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+          const spd = HB.RNG.vfxRange(65, 195);
           this.spawnParticle({
             x: x2,
             y: y2,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: 4.2,
-            size: HB.Math.randRange(1.8, 3.6),
+            size: HB.RNG.vfxRange(1.8, 3.6),
             endSize: 0.3,
-            life: HB.Math.randRange(0.14, 0.28),
+            life: HB.RNG.vfxRange(0.14, 0.28),
             color: sp % 2 === 0 ? '#ffffff' : color || '#8f6bff',
             alpha: 0.95
           });
@@ -1196,8 +1196,8 @@
       const fireCol = color || '#ffb84d';
       this.spawnLightFlash(x, y, Math.max(58, rr * 2.8), fireCol, 0.16 + Math.min(0.14, (sc - 1) * 0.03), Math.min(0.95, 0.52 + (sc - 1) * 0.12));
       for (let i = 0; i < count; i++) {
-        const a = normalAngle + HB.Math.randRange(-1.25, 1.25);
-        const spd = HB.Math.randRange(95, 310) * Math.min(3.2, sc);
+        const a = normalAngle + HB.RNG.vfxRange(-1.25, 1.25);
+        const spd = HB.RNG.vfxRange(95, 310) * Math.min(3.2, sc);
         const isSpark = i % 2 === 0;
         this.spawnParticle({
           x,
@@ -1205,9 +1205,9 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: isSpark ? 3.1 : 2.5,
-          size: (isSpark ? HB.Math.randRange(2.8, 5.2) : HB.Math.randRange(2.6, 5.0)) * Math.min(3.8, sc),
+          size: (isSpark ? HB.RNG.vfxRange(2.8, 5.2) : HB.RNG.vfxRange(2.6, 5.0)) * Math.min(3.8, sc),
           endSize: 0.5 * Math.min(3.2, sc),
-          life: HB.Math.randRange(0.24, 0.54),
+          life: HB.RNG.vfxRange(0.24, 0.54),
           color: i % 4 === 0 ? '#fff6d6' : fireCol,
           alpha: 0.98,
           shape: isSpark ? 'spark' : 'circle',
@@ -1219,17 +1219,17 @@
         // Inner fiery orange-white blast core puffs right on the hull
         const blastPuffs = count >= 18 ? 3 : count >= 12 ? 2 : 1;
         for (let f = 0; f < blastPuffs; f++) {
-          const fa = normalAngle + HB.Math.randRange(-1.5, 1.5);
-          const fSpd = HB.Math.randRange(16, 62) * Math.min(2.6, sc);
+          const fa = normalAngle + HB.RNG.vfxRange(-1.5, 1.5);
+          const fSpd = HB.RNG.vfxRange(16, 62) * Math.min(2.6, sc);
           this.spawnParticle({
-            x: x + HB.Math.randRange(-7, 7) * puffSc,
-            y: y + HB.Math.randRange(-7, 7) * puffSc,
+            x: x + HB.RNG.vfxRange(-7, 7) * puffSc,
+            y: y + HB.RNG.vfxRange(-7, 7) * puffSc,
             vx: Math.cos(fa) * fSpd,
             vy: Math.sin(fa) * fSpd,
             drag: 3.2,
-            size: HB.Math.randRange(8.0, 14.0) * puffSc,
-            endSize: HB.Math.randRange(14.5, 24.0) * puffSc,
-            life: HB.Math.randRange(0.28, 0.52),
+            size: HB.RNG.vfxRange(8.0, 14.0) * puffSc,
+            endSize: HB.RNG.vfxRange(14.5, 24.0) * puffSc,
+            life: HB.RNG.vfxRange(0.28, 0.52),
             color: f === 0 ? '#ff6b22' : '#fbbf24',
             coreColor: '#fffbeb',
             strokeColor: INK,
@@ -1239,17 +1239,17 @@
         }
         const puffN = count >= 18 ? 3 : 2;
         for (let k = 0; k < puffN; k++) {
-          const pa = normalAngle + HB.Math.randRange(-1.0, 1.0);
-          const pSpd = HB.Math.randRange(24, 78) * Math.min(2.6, sc);
+          const pa = normalAngle + HB.RNG.vfxRange(-1.0, 1.0);
+          const pSpd = HB.RNG.vfxRange(24, 78) * Math.min(2.6, sc);
           this.spawnParticle({
-            x: x + HB.Math.randRange(-7, 7) * puffSc,
-            y: y + HB.Math.randRange(-7, 7) * puffSc,
+            x: x + HB.RNG.vfxRange(-7, 7) * puffSc,
+            y: y + HB.RNG.vfxRange(-7, 7) * puffSc,
             vx: Math.cos(pa) * pSpd,
             vy: Math.sin(pa) * pSpd,
             drag: 2.5,
-            size: HB.Math.randRange(6.8, 11.2) * puffSc,
-            endSize: HB.Math.randRange(13.0, 21.0) * puffSc,
-            life: HB.Math.randRange(0.36, 0.64),
+            size: HB.RNG.vfxRange(6.8, 11.2) * puffSc,
+            endSize: HB.RNG.vfxRange(13.0, 21.0) * puffSc,
+            life: HB.RNG.vfxRange(0.36, 0.64),
             color: k === 0 ? '#3a3f4b' : '#574a42',
             coreColor: fireCol,
             strokeColor: INK,
@@ -1259,23 +1259,23 @@
         }
         const shardN = count >= 18 ? 3 : 1;
         for (let s = 0; s < shardN; s++) {
-          const da = normalAngle + HB.Math.randRange(-1.2, 1.2);
-          const dSpd = HB.Math.randRange(80, 210) * Math.min(2.6, sc);
+          const da = normalAngle + HB.RNG.vfxRange(-1.2, 1.2);
+          const dSpd = HB.RNG.vfxRange(80, 210) * Math.min(2.6, sc);
           this.spawnParticle({
             x,
             y,
             vx: Math.cos(da) * dSpd,
             vy: Math.sin(da) * dSpd,
             drag: 1.8,
-            size: HB.Math.randRange(3.2, 5.6) * Math.min(3.2, sc),
+            size: HB.RNG.vfxRange(3.2, 5.6) * Math.min(3.2, sc),
             endSize: 2.0 * Math.min(2.6, sc),
-            life: HB.Math.randRange(0.45, 0.85),
+            life: HB.RNG.vfxRange(0.45, 0.85),
             color: s === 0 ? '#cbd5e1' : '#94a3b8',
             strokeColor: INK,
             alpha: 0.94,
             shape: 'debris',
-            angle: Math.random() * HB.Math.TWO_PI,
-            spin: HB.Math.randRange(-14, 14)
+            angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+            spin: HB.RNG.vfxRange(-14, 14)
           });
         }
       }
@@ -1301,18 +1301,18 @@
       // 1. Classic 1984 OVA billowing dark-inked cel-shaded fireball puffs (warm cream -> amber -> vermilion)
       const spread = 9 * radMult;
       for (let i = 0; i < puffCount; i++) {
-        const a = (i / puffCount) * HB.Math.TWO_PI + HB.Math.randRange(-0.28, 0.28);
-        const spd = HB.Math.randRange(22, 128) * (1 + (sc - 1) * 0.18);
+        const a = (i / puffCount) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.28, 0.28);
+        const spd = HB.RNG.vfxRange(22, 128) * (1 + (sc - 1) * 0.18);
         const isHot = i % 3 !== 2;
         this.spawnParticle({
-          x: x + HB.Math.randRange(-spread, spread),
-          y: y + HB.Math.randRange(-spread, spread),
+          x: x + HB.RNG.vfxRange(-spread, spread),
+          y: y + HB.RNG.vfxRange(-spread, spread),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(2.1, 3.2),
-          size: HB.Math.randRange(8.5, 16) * (1 + (sc - 1) * 0.28),
-          endSize: HB.Math.randRange(14, 24) * (1 + (sc - 1) * 0.3),
-          life: HB.Math.randRange(0.46, 0.96) * (1 + (sc - 1) * 0.14),
+          drag: HB.RNG.vfxRange(2.1, 3.2),
+          size: HB.RNG.vfxRange(8.5, 16) * (1 + (sc - 1) * 0.28),
+          endSize: HB.RNG.vfxRange(14, 24) * (1 + (sc - 1) * 0.3),
+          life: HB.RNG.vfxRange(0.46, 0.96) * (1 + (sc - 1) * 0.14),
           color: isHot ? (i % 2 === 0 ? '#ff8b38' : '#ef4b3c') : '#454856',
           coreColor: isHot ? '#fff3c4' : '#9499a8',
           strokeColor: '#0b0e16',
@@ -1324,17 +1324,17 @@
       // 2. Blazing additive 1980s Macross radial velocity sparks
       const sparkColors = ['#fff5cc', '#ffd166', '#ff8c38', primaryColor || '#ff5c4d'];
       for (let i = 0; i < sparkCount; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(95, 390) * (1 + (sc - 1) * 0.16);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(95, 390) * (1 + (sc - 1) * 0.16);
         this.spawnParticle({
-          x: x + HB.Math.randRange(-spread * 0.6, spread * 0.6),
-          y: y + HB.Math.randRange(-spread * 0.6, spread * 0.6),
+          x: x + HB.RNG.vfxRange(-spread * 0.6, spread * 0.6),
+          y: y + HB.RNG.vfxRange(-spread * 0.6, spread * 0.6),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(1.4, 2.6),
-          size: HB.Math.randRange(2.4, 5.2) * (1 + (sc - 1) * 0.14),
+          drag: HB.RNG.vfxRange(1.4, 2.6),
+          size: HB.RNG.vfxRange(2.4, 5.2) * (1 + (sc - 1) * 0.14),
           endSize: 0.4,
-          life: HB.Math.randRange(0.32, 0.84) * (1 + (sc - 1) * 0.12),
+          life: HB.RNG.vfxRange(0.32, 0.84) * (1 + (sc - 1) * 0.12),
           color: sparkColors[i % sparkColors.length],
           alpha: 0.98,
           shape: 'spark',
@@ -1344,22 +1344,22 @@
 
       // 3. Tumbling hand-inked angular hull plating shards
       for (let i = 0; i < debrisCount; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(55, 225) * (1 + (sc - 1) * 0.14);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(55, 225) * (1 + (sc - 1) * 0.14);
         this.spawnParticle({
-          x: x + HB.Math.randRange(-spread * 0.8, spread * 0.8),
-          y: y + HB.Math.randRange(-spread * 0.8, spread * 0.8),
+          x: x + HB.RNG.vfxRange(-spread * 0.8, spread * 0.8),
+          y: y + HB.RNG.vfxRange(-spread * 0.8, spread * 0.8),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(0.85, 1.55),
-          size: HB.Math.randRange(3.2, 6.8) * (1 + (sc - 1) * 0.18),
-          endSize: HB.Math.randRange(1.6, 3.2),
-          life: HB.Math.randRange(0.65, 1.35) * (1 + (sc - 1) * 0.1),
+          drag: HB.RNG.vfxRange(0.85, 1.55),
+          size: HB.RNG.vfxRange(3.2, 6.8) * (1 + (sc - 1) * 0.18),
+          endSize: HB.RNG.vfxRange(1.6, 3.2),
+          life: HB.RNG.vfxRange(0.65, 1.35) * (1 + (sc - 1) * 0.1),
           color: i % 3 === 0 ? (primaryColor || '#b8c4d4') : i % 2 === 0 ? '#cfd9e6' : '#586475',
           strokeColor: INK,
           alpha: 0.94,
           shape: 'debris',
-          spin: HB.Math.randRange(-9, 9)
+          spin: HB.RNG.vfxRange(-9, 9)
         });
       }
     }
@@ -1368,17 +1368,17 @@
       const half = coneHalfAngle || 0.34;
       this.spawnRing(x, y, 4, 24, '#ffd27d', 0.14, 2.2);
       for (let i = 0; i < 14; i++) {
-        const a = angle + HB.Math.randRange(-half * 1.05, half * 1.05);
-        const spd = HB.Math.randRange(140, 350);
+        const a = angle + HB.RNG.vfxRange(-half * 1.05, half * 1.05);
+        const spd = HB.RNG.vfxRange(140, 350);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 7.0,
-          size: HB.Math.randRange(2.0, 4.2),
+          size: HB.RNG.vfxRange(2.0, 4.2),
           endSize: 0.3,
-          life: HB.Math.randRange(0.07, 0.16),
+          life: HB.RNG.vfxRange(0.07, 0.16),
           color: i % 3 === 0 ? '#fff9e0' : i % 2 === 0 ? '#ffaa44' : '#ff7b38',
           alpha: 0.96,
           shape: 'spark',
@@ -1403,17 +1403,17 @@
 
       // Shimmering electromagnetic spark spray along the forward wave cone
       for (let i = 0; i < 14; i++) {
-        const a = angle + HB.Math.randRange(-halfAngle, halfAngle);
-        const spd = HB.Math.randRange(180, 420);
+        const a = angle + HB.RNG.vfxRange(-halfAngle, halfAngle);
+        const spd = HB.RNG.vfxRange(180, 420);
         this.spawnParticle({
           x: x + Math.cos(a) * 14,
           y: y + Math.sin(a) * 14,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.4,
-          size: HB.Math.randRange(1.8, 3.6),
+          size: HB.RNG.vfxRange(1.8, 3.6),
           endSize: 0.3,
-          life: HB.Math.randRange(0.16, 0.32),
+          life: HB.RNG.vfxRange(0.16, 0.32),
           color: i % 3 === 0 ? '#ffffff' : color || '#48d6ff',
           alpha: 0.92,
           shape: 'spark',
@@ -1424,19 +1424,19 @@
 
     spawnOrbWake(x, y, color, radius) {
       const r = radius || 15;
-      const a = Math.random() * HB.Math.TWO_PI;
-      const offsetR = HB.Math.randRange(0, r * 0.6);
-      const spd = HB.Math.randRange(10, 36);
+      const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+      const offsetR = HB.RNG.vfxRange(0, r * 0.6);
+      const spd = HB.RNG.vfxRange(10, 36);
       this.spawnParticle({
         x: x + Math.cos(a) * offsetR,
         y: y + Math.sin(a) * offsetR,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
         drag: 2.3,
-        size: HB.Math.randRange(1.8, 3.4),
+        size: HB.RNG.vfxRange(1.8, 3.4),
         endSize: 0.3,
-        life: HB.Math.randRange(0.2, 0.38),
-        color: Math.random() < 0.25 ? '#b8f3ff' : color || '#25b8d9',
+        life: HB.RNG.vfxRange(0.2, 0.38),
+        color: HB.RNG.vfx() < 0.25 ? '#b8f3ff' : color || '#25b8d9',
         alpha: 0.56
       });
     }
@@ -1462,20 +1462,20 @@
       this.spawnRing(x, y, r * 0.95, 16, '#9b7bff', 0.38, 3.2);
       this.spawnRing(x, y, 8, r * 0.72, rgba(176, 138, 255, 0.78), 0.32, 2.2);
       for (let i = 0; i < 18; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const startR = HB.Math.randRange(r * 0.35, r * 0.9);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const startR = HB.RNG.vfxRange(r * 0.35, r * 0.9);
         const px = x + Math.cos(a) * startR;
         const py = y + Math.sin(a) * startR;
-        const spd = HB.Math.randRange(90, 210);
+        const spd = HB.RNG.vfxRange(90, 210);
         this.spawnParticle({
           x: px,
           y: py,
           vx: -Math.cos(a) * spd + Math.sin(a) * spd * 0.45,
           vy: -Math.sin(a) * spd - Math.cos(a) * spd * 0.45,
           drag: 1.8,
-          size: HB.Math.randRange(2.2, 4.4),
+          size: HB.RNG.vfxRange(2.2, 4.4),
           endSize: 0.4,
-          life: HB.Math.randRange(0.28, 0.56),
+          life: HB.RNG.vfxRange(0.28, 0.56),
           color: i % 3 === 0 ? '#f0e8ff' : i % 2 === 0 ? '#9b7bff' : '#5ce1ff',
           alpha: 0.9,
           shape: 'spark',
@@ -1487,17 +1487,17 @@
     spawnTetherSnap(x, y) {
       this.spawnRing(x, y, 4, 28, '#9b7bff', 0.2, 2.0);
       for (let i = 0; i < 10; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(60, 180);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(60, 180);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.6,
-          size: HB.Math.randRange(1.8, 3.4),
+          size: HB.RNG.vfxRange(1.8, 3.4),
           endSize: 0.3,
-          life: HB.Math.randRange(0.16, 0.3),
+          life: HB.RNG.vfxRange(0.16, 0.3),
           color: i % 2 === 0 ? '#b8f4ff' : '#9b7bff',
           alpha: 0.92,
           shape: 'spark',
@@ -1512,8 +1512,8 @@
         ? ['#a8b6c7', '#6d7b8c', '#dce6f2']
         : ['#b8a58e', '#8e7d69', '#ffd18a'];
       for (let i = 0; i < count; i++) {
-        const a = normalAngle + HB.Math.randRange(-1.15, 1.15);
-        const spd = HB.Math.randRange(55, 195);
+        const a = normalAngle + HB.RNG.vfxRange(-1.15, 1.15);
+        const spd = HB.RNG.vfxRange(55, 195);
         const isChip = i % 2 === 0;
         this.spawnParticle({
           x,
@@ -1521,14 +1521,14 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: isChip ? 2.4 : 3.4,
-          size: isChip ? HB.Math.randRange(2.4, 4.4) : HB.Math.randRange(1.8, 3.4),
+          size: isChip ? HB.RNG.vfxRange(2.4, 4.4) : HB.RNG.vfxRange(1.8, 3.4),
           endSize: 0.6,
-          life: HB.Math.randRange(0.2, 0.46),
+          life: HB.RNG.vfxRange(0.2, 0.46),
           color: colors[i % colors.length],
           strokeColor: isChip ? '#0a0d14' : null,
           alpha: 0.92,
           shape: isChip ? 'debris' : 'spark',
-          spin: isChip ? HB.Math.randRange(-8, 8) : 0,
+          spin: isChip ? HB.RNG.vfxRange(-8, 8) : 0,
           additive: !isChip
         });
       }
@@ -1540,24 +1540,24 @@
       this.spawnRing(x, y, 10, r * 1.45, '#d6bf9e', 0.45, 2.8);
       const colors = ['#c4b197', '#8f7f6b', '#6d6256', '#ffd28a', '#9eaab8'];
       for (let i = 0; i < 28; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(35, 210);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(35, 210);
         const isDust = i % 3 === 0;
         this.spawnParticle({
-          x: x + HB.Math.randRange(-r * 0.35, r * 0.35),
-          y: y + HB.Math.randRange(-r * 0.35, r * 0.35),
+          x: x + HB.RNG.vfxRange(-r * 0.35, r * 0.35),
+          y: y + HB.RNG.vfxRange(-r * 0.35, r * 0.35),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: isDust ? 1.5 : 1.7,
-          size: isDust ? HB.Math.randRange(6, 11) : HB.Math.randRange(3.2, 6.2),
-          endSize: isDust ? HB.Math.randRange(13, 20) : 1.2,
-          life: isDust ? HB.Math.randRange(0.55, 1.0) : HB.Math.randRange(0.45, 0.88),
+          size: isDust ? HB.RNG.vfxRange(6, 11) : HB.RNG.vfxRange(3.2, 6.2),
+          endSize: isDust ? HB.RNG.vfxRange(13, 20) : 1.2,
+          life: isDust ? HB.RNG.vfxRange(0.55, 1.0) : HB.RNG.vfxRange(0.45, 0.88),
           color: colors[i % colors.length],
           coreColor: isDust ? '#d8c5aa' : null,
           strokeColor: '#0a0d14',
           alpha: isDust ? 0.42 : 0.94,
           shape: isDust ? 'cel_puff' : 'debris',
-          spin: isDust ? 0 : HB.Math.randRange(-7, 7)
+          spin: isDust ? 0 : HB.RNG.vfxRange(-7, 7)
         });
       }
     }
@@ -1567,24 +1567,24 @@
       this.spawnRing(x, y, 6, r * 1.7, '#bda88e', 0.38, 2.2);
       const colors = ['#b4a28b', '#7f7160', '#5c544b', '#d9c6ab'];
       for (let i = 0; i < 22; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(30, 185);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(30, 185);
         const isDust = i % 2 === 0;
         this.spawnParticle({
-          x: x + HB.Math.randRange(-r * 0.3, r * 0.3),
-          y: y + HB.Math.randRange(-r * 0.3, r * 0.3),
+          x: x + HB.RNG.vfxRange(-r * 0.3, r * 0.3),
+          y: y + HB.RNG.vfxRange(-r * 0.3, r * 0.3),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: isDust ? 1.6 : 1.9,
-          size: isDust ? HB.Math.randRange(5, 9.5) : HB.Math.randRange(2.6, 5.2),
-          endSize: isDust ? HB.Math.randRange(11, 17) : 1.0,
-          life: isDust ? HB.Math.randRange(0.48, 0.88) : HB.Math.randRange(0.38, 0.72),
+          size: isDust ? HB.RNG.vfxRange(5, 9.5) : HB.RNG.vfxRange(2.6, 5.2),
+          endSize: isDust ? HB.RNG.vfxRange(11, 17) : 1.0,
+          life: isDust ? HB.RNG.vfxRange(0.48, 0.88) : HB.RNG.vfxRange(0.38, 0.72),
           color: colors[i % colors.length],
           coreColor: isDust ? '#d4c0a4' : null,
           strokeColor: '#0a0d14',
           alpha: isDust ? 0.4 : 0.92,
           shape: isDust ? 'cel_puff' : 'debris',
-          spin: isDust ? 0 : HB.Math.randRange(-8, 8)
+          spin: isDust ? 0 : HB.RNG.vfxRange(-8, 8)
         });
       }
     }
@@ -1593,17 +1593,17 @@
       this.spawnRing(x, y, 8, 92, '#52e5b7', 0.55, 3.2);
       this.spawnRing(x, y, 4, 56, '#d9fff3', 0.36, 2.0);
       for (let i = 0; i < 22; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(45, 220);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(45, 220);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.6,
-          size: HB.Math.randRange(2.2, 4.8),
+          size: HB.RNG.vfxRange(2.2, 4.8),
           endSize: 0.4,
-          life: HB.Math.randRange(0.28, 0.62),
+          life: HB.RNG.vfxRange(0.28, 0.62),
           color: i % 3 === 0 ? '#ffffff' : '#52e5b7',
           alpha: 0.94
         });
@@ -1633,17 +1633,17 @@
       this.spawnRing(x1, y1, 3, 24, '#ffffff', 0.14, 2.0);
       const beamAngle = Math.atan2(y2 - y1, x2 - x1);
       for (let i = 0; i < 12; i++) {
-        const a = beamAngle + HB.Math.randRange(-0.85, 0.85);
-        const spd = HB.Math.randRange(80, 260);
+        const a = beamAngle + HB.RNG.vfxRange(-0.85, 0.85);
+        const spd = HB.RNG.vfxRange(80, 260);
         this.spawnParticle({
           x: x1,
           y: y1,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 4.5,
-          size: HB.Math.randRange(2.0, 4.2),
+          size: HB.RNG.vfxRange(2.0, 4.2),
           endSize: 0.3,
-          life: HB.Math.randRange(0.14, 0.3),
+          life: HB.RNG.vfxRange(0.14, 0.3),
           color: i % 2 === 0 ? '#ffffff' : color || '#62e8ff',
           alpha: 0.95
         });
@@ -1654,17 +1654,17 @@
         this.spawnRing(x2, y2, 6, hitType === 'shield' ? 56 : 44, '#7beeff', 0.28, 3.2);
         this.spawnRing(x2, y2, 3, 28, '#ffffff', 0.16, 2.2);
         for (let i = 0; i < 16; i++) {
-          const a = Math.random() * HB.Math.TWO_PI;
-          const spd = HB.Math.randRange(75, 290);
+          const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+          const spd = HB.RNG.vfxRange(75, 290);
           this.spawnParticle({
             x: x2,
             y: y2,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
             drag: 3.4,
-            size: HB.Math.randRange(2.0, 4.6),
+            size: HB.RNG.vfxRange(2.0, 4.6),
             endSize: 0.3,
-            life: HB.Math.randRange(0.18, 0.38),
+            life: HB.RNG.vfxRange(0.18, 0.38),
             color: i % 3 === 0 ? '#ffffff' : '#62e8ff',
             alpha: 0.96
           });
@@ -1674,18 +1674,18 @@
 
     /** Trailing glowing teal-cyan embers behind MK-II Plasma Mortar shell */
     spawnMortarEmber(x, y, backAngle, color) {
-      const a = backAngle + HB.Math.randRange(-0.5, 0.5);
-      const spd = HB.Math.randRange(24, 88);
+      const a = backAngle + HB.RNG.vfxRange(-0.5, 0.5);
+      const spd = HB.RNG.vfxRange(24, 88);
       this.spawnParticle({
-        x: x + HB.Math.randRange(-5, 5),
-        y: y + HB.Math.randRange(-5, 5),
+        x: x + HB.RNG.vfxRange(-5, 5),
+        y: y + HB.RNG.vfxRange(-5, 5),
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
         drag: 2.0,
-        size: HB.Math.randRange(2.2, 4.6),
+        size: HB.RNG.vfxRange(2.2, 4.6),
         endSize: 0.4,
-        life: HB.Math.randRange(0.26, 0.5),
-        color: Math.random() < 0.35 ? '#ebfffe' : color || '#22e3d0',
+        life: HB.RNG.vfxRange(0.26, 0.5),
+        color: HB.RNG.vfx() < 0.35 ? '#ebfffe' : color || '#22e3d0',
         alpha: 0.84
       });
     }
@@ -1699,17 +1699,17 @@
       this.spawnRing(x, y, 6, r * 0.72, '#8ef8ff', 0.32, 2.8);
       this.spawnRing(x, y, 4, r * 0.42, '#ffffff', 0.2, 2.2);
       for (let i = 0; i < 28; i++) {
-        const a = Math.random() * HB.Math.TWO_PI;
-        const spd = HB.Math.randRange(70, 320);
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(70, 320);
         this.spawnParticle({
-          x: x + HB.Math.randRange(-7, 7),
-          y: y + HB.Math.randRange(-7, 7),
+          x: x + HB.RNG.vfxRange(-7, 7),
+          y: y + HB.RNG.vfxRange(-7, 7),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.8,
-          size: HB.Math.randRange(2.4, 5.8),
+          size: HB.RNG.vfxRange(2.4, 5.8),
           endSize: 0.4,
-          life: HB.Math.randRange(0.24, 0.54),
+          life: HB.RNG.vfxRange(0.24, 0.54),
           color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? c : '#5ce1ff',
           alpha: 0.96
         });
@@ -1721,17 +1721,17 @@
       const tangentA = (normalAngle || 0) + Math.PI * 0.5;
       for (let i = 0; i < 7; i++) {
         const side = i % 2 === 0 ? 1 : -1;
-        const a = tangentA + (side > 0 ? 0 : Math.PI) + HB.Math.randRange(-0.28, 0.28);
-        const spd = HB.Math.randRange(115, 250);
+        const a = tangentA + (side > 0 ? 0 : Math.PI) + HB.RNG.vfxRange(-0.28, 0.28);
+        const spd = HB.RNG.vfxRange(115, 250);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.6,
-          size: HB.Math.randRange(1.5, 2.5),
+          size: HB.RNG.vfxRange(1.5, 2.5),
           endSize: 0.3,
-          life: HB.Math.randRange(0.14, 0.28),
+          life: HB.RNG.vfxRange(0.14, 0.28),
           color: i % 3 === 0 ? '#ffffff' : '#cbd5e1',
           alpha: 0.9
         });
@@ -1745,8 +1745,8 @@
       this.spawnLightFlash(x, y, isHeavy ? 72 : 42, '#fbbf24', isHeavy ? 0.14 : 0.09, isHeavy ? 0.46 : 0.30);
       this.spawnRing(x, y, 4, isHeavy ? 42 : 24, '#fbbf24', isHeavy ? 0.28 : 0.20, isHeavy ? 3.2 : 2.2);
       for (let i = 0; i < count; i++) {
-        const a = baseA + HB.Math.randRange(-1.15, 1.15);
-        const spd = HB.Math.randRange(isHeavy ? 75 : 55, isHeavy ? 245 : 165);
+        const a = baseA + HB.RNG.vfxRange(-1.15, 1.15);
+        const spd = HB.RNG.vfxRange(isHeavy ? 75 : 55, isHeavy ? 245 : 165);
         const isChip = i % 3 === 0;
         this.spawnParticle({
           x,
@@ -1754,9 +1754,9 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: isChip ? 2.1 : 3.2,
-          size: isChip ? HB.Math.randRange(3.2, 5.0) : HB.Math.randRange(1.8, 3.4),
+          size: isChip ? HB.RNG.vfxRange(3.2, 5.0) : HB.RNG.vfxRange(1.8, 3.4),
           endSize: isChip ? 2.2 : 0.3,
-          life: HB.Math.randRange(0.24, isChip ? 0.56 : 0.40),
+          life: HB.RNG.vfxRange(0.24, isChip ? 0.56 : 0.40),
           color: isChip ? '#f59e0b' : i % 2 === 0 ? '#fef08a' : '#fb923c',
           alpha: 0.95
         });
@@ -1769,24 +1769,24 @@
       this.spawnLightFlash(x, y, 46 + sp * 22, '#ffae4c', 0.065, 0.28 + sp * 0.14);
       const count = sp > 0.5 ? 5 : 3;
       for (let i = 0; i < count; i++) {
-        const a = angle + HB.Math.randRange(-0.42, 0.42);
-        const spd = HB.Math.randRange(110, 260 + sp * 90);
+        const a = angle + HB.RNG.vfxRange(-0.42, 0.42);
+        const spd = HB.RNG.vfxRange(110, 260 + sp * 90);
         this.spawnParticle({
           x,
           y,
           vx: shipVx * 0.2 + Math.cos(a) * spd,
           vy: shipVy * 0.2 + Math.sin(a) * spd,
           drag: 7.0,
-          size: HB.Math.randRange(2.2, 4.4 + sp * 1.4),
+          size: HB.RNG.vfxRange(2.2, 4.4 + sp * 1.4),
           endSize: 0.3,
-          life: HB.Math.randRange(0.05, 0.11),
+          life: HB.RNG.vfxRange(0.05, 0.11),
           color: i === 0 ? '#fff9e6' : i % 2 === 0 ? '#ff9e3b' : '#ff6b2b',
           alpha: 0.96
         });
       }
       // Heavy ejected brass casing glinting outward
-      const ejectAngle = angle + (sideSign || 1) * HB.Math.randRange(1.4, 2.0);
-      const ejectSpd = HB.Math.randRange(55, 105);
+      const ejectAngle = angle + (sideSign || 1) * HB.RNG.vfxRange(1.4, 2.0);
+      const ejectSpd = HB.RNG.vfxRange(55, 105);
       this.spawnParticle({
         x,
         y,
@@ -1795,7 +1795,7 @@
         drag: 1.3,
         size: 2.2,
         endSize: 1.4,
-        life: HB.Math.randRange(0.26, 0.45),
+        life: HB.RNG.vfxRange(0.26, 0.45),
         color: '#f0cb78',
         alpha: 0.78
       });
@@ -1836,22 +1836,22 @@
       const perpY = fwdX;
       const count = inten > 0.65 ? 3 : 2;
       for (let i = 0; i < count; i++) {
-        const sideOff = HB.Math.randRange(-rad * 0.82, rad * 0.82);
-        const leadOff = rad * (0.45 + Math.random() * 0.45);
+        const sideOff = HB.RNG.vfxRange(-rad * 0.82, rad * 0.82);
+        const leadOff = rad * (0.45 + HB.RNG.vfx() * 0.45);
         const px = x + fwdX * leadOff + perpX * sideOff;
         const py = y + fwdY * leadOff + perpY * sideOff;
-        const backAng = velAngle + Math.PI + HB.Math.randRange(-0.26, 0.26);
-        const spd = HB.Math.randRange(120, 260) * (0.7 + inten * 0.5);
+        const backAng = velAngle + Math.PI + HB.RNG.vfxRange(-0.26, 0.26);
+        const spd = HB.RNG.vfxRange(120, 260) * (0.7 + inten * 0.5);
         this.spawnParticle({
           x: px,
           y: py,
           vx: shipVx * 0.25 + Math.cos(backAng) * spd,
           vy: shipVy * 0.25 + Math.sin(backAng) * spd,
           drag: 2.2,
-          size: HB.Math.randRange(2.2, 4.6) * (0.75 + inten * 0.45),
+          size: HB.RNG.vfxRange(2.2, 4.6) * (0.75 + inten * 0.45),
           endSize: 0.4,
-          life: HB.Math.randRange(0.16, 0.34),
-          color: i === 0 ? '#fff5d6' : Math.random() < 0.5 ? '#ffaa44' : '#ff6b2b',
+          life: HB.RNG.vfxRange(0.16, 0.34),
+          color: i === 0 ? '#fff5d6' : HB.RNG.vfx() < 0.5 ? '#ffaa44' : '#ff6b2b',
           alpha: 0.82 + inten * 0.16,
           shape: 'spark',
           additive: true
@@ -1867,17 +1867,17 @@
       this.spawnRing(x, y, 5 * radMult, 46 * radMult, '#fff2c2', 0.26, 2.2);
       const colors = ['#fff5d6', '#ffb84d', '#ff7b38', '#ff5232', '#64d2ff'];
       for (let i = 0; i < 26; i++) {
-        const a = outNormalAngle + HB.Math.randRange(-1.25, 1.25);
-        const spd = HB.Math.randRange(70, 310) * (1 + (sc - 1) * 0.12);
+        const a = outNormalAngle + HB.RNG.vfxRange(-1.25, 1.25);
+        const spd = HB.RNG.vfxRange(70, 310) * (1 + (sc - 1) * 0.12);
         this.spawnParticle({
-          x: x + HB.Math.randRange(-8, 8),
-          y: y + HB.Math.randRange(-8, 8),
+          x: x + HB.RNG.vfxRange(-8, 8),
+          y: y + HB.RNG.vfxRange(-8, 8),
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: HB.Math.randRange(1.8, 3.2),
-          size: HB.Math.randRange(2.4, 5.8) * (1 + (sc - 1) * 0.1),
+          drag: HB.RNG.vfxRange(1.8, 3.2),
+          size: HB.RNG.vfxRange(2.4, 5.8) * (1 + (sc - 1) * 0.1),
           endSize: 0.5,
-          life: HB.Math.randRange(0.28, 0.72),
+          life: HB.RNG.vfxRange(0.28, 0.72),
           color: colors[i % colors.length],
           alpha: 0.94,
           shape: i % 3 === 0 ? 'cel_puff' : 'spark',
@@ -1892,17 +1892,17 @@
     spawnPlanetEntryBurn(x, y, outNormalAngle, accentColor) {
       this.spawnRing(x, y, 4, 32, '#ff9848', 0.26, 2.2);
       for (let i = 0; i < 10; i++) {
-        const a = outNormalAngle + HB.Math.randRange(-1.1, 1.1);
-        const spd = HB.Math.randRange(55, 195);
+        const a = outNormalAngle + HB.RNG.vfxRange(-1.1, 1.1);
+        const spd = HB.RNG.vfxRange(55, 195);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 3.0,
-          size: HB.Math.randRange(1.8, 3.8),
+          size: HB.RNG.vfxRange(1.8, 3.8),
           endSize: 0.4,
-          life: HB.Math.randRange(0.16, 0.38),
+          life: HB.RNG.vfxRange(0.16, 0.38),
           color: i % 3 === 0 ? '#fff5d6' : i % 2 === 0 ? '#ff8438' : accentColor || '#ffb84d',
           alpha: 0.92,
           shape: 'spark',
@@ -1923,18 +1923,18 @@
         const baseA = shipAngle + arcOffsets[ai];
         for (let i = 0; i < pieces; i++) {
           const midA = baseA - half + (i + 0.5) * pieceSpan;
-          const spd = HB.Math.randRange(95, 225);
+          const spd = HB.RNG.vfxRange(95, 225);
           this.shieldShards.push({
             x: x + Math.cos(midA) * sr,
             y: y + Math.sin(midA) * sr,
-            vx: Math.cos(midA) * spd + HB.Math.randRange(-28, 28),
-            vy: Math.sin(midA) * spd + HB.Math.randRange(-28, 28),
+            vx: Math.cos(midA) * spd + HB.RNG.vfxRange(-28, 28),
+            vy: Math.sin(midA) * spd + HB.RNG.vfxRange(-28, 28),
             angle: midA,
-            spin: HB.Math.randRange(-5.5, 5.5),
+            spin: HB.RNG.vfxRange(-5.5, 5.5),
             radius: sr,
-            arcSpan: pieceSpan * HB.Math.randRange(0.58, 0.86),
+            arcSpan: pieceSpan * HB.RNG.vfxRange(0.58, 0.86),
             color: col,
-            life: HB.Math.randRange(0.36, 0.62),
+            life: HB.RNG.vfxRange(0.36, 0.62),
             maxLife: 0.62
           });
         }
@@ -1949,17 +1949,17 @@
       this.spawnRing(x, y, 28, r * 0.82, '#818cf8', 0.48, 3.5);
       this.spawnRing(x, y, 18, r * 0.56, '#e0f2fe', 0.34, 2.5);
       for (let i = 0; i < 32; i++) {
-        const a = (i / 32) * HB.Math.TWO_PI + HB.Math.randRange(-0.08, 0.08);
-        const spd = HB.Math.randRange(220, 560);
+        const a = (i / 32) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.08, 0.08);
+        const spd = HB.RNG.vfxRange(220, 560);
         this.spawnParticle({
           x: x + Math.cos(a) * 34,
           y: y + Math.sin(a) * 34,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 1.8,
-          size: HB.Math.randRange(3.2, 6.4),
+          size: HB.RNG.vfxRange(3.2, 6.4),
           endSize: 0.6,
-          life: HB.Math.randRange(0.32, 0.64),
+          life: HB.RNG.vfxRange(0.32, 0.64),
           color: i % 2 === 0 ? '#38bdf8' : '#a5b4fc',
           alpha: 0.88
         });
@@ -1974,8 +1974,8 @@
       this.spawnRing(x, y, engaging ? r * 1.15 : 18, engaging ? 16 : r * 1.25, colA, 0.36, 3.2);
       this.spawnRing(x, y, engaging ? r * 0.78 : 28, engaging ? 10 : r * 0.92, colB, 0.28, 2.0);
       for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * HB.Math.TWO_PI + HB.Math.randRange(-0.1, 0.1);
-        const spd = engaging ? HB.Math.randRange(-140, -55) : HB.Math.randRange(95, 220);
+        const a = (i / 18) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.1, 0.1);
+        const spd = engaging ? HB.RNG.vfxRange(-140, -55) : HB.RNG.vfxRange(95, 220);
         const startR = engaging ? r * 0.95 : r * 0.32;
         this.spawnParticle({
           x: x + Math.cos(a) * startR,
@@ -1983,9 +1983,9 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.4,
-          size: HB.Math.randRange(2.4, 4.6),
+          size: HB.RNG.vfxRange(2.4, 4.6),
           endSize: 0.4,
-          life: HB.Math.randRange(0.24, 0.44),
+          life: HB.RNG.vfxRange(0.24, 0.44),
           color: i % 2 === 0 ? colA : colB,
           alpha: 0.78
         });
@@ -2025,7 +2025,7 @@
         const candidates = detKeys.filter((k) => layout.parts[k] && !detachedMap[k]);
         const wantCount = isCruiser ? 2 : isDestroyer ? 2 : 1;
         for (let si = 0; si < wantCount && candidates.length > 0; si++) {
-          const pickIdx = Math.floor(Math.random() * candidates.length);
+          const pickIdx = Math.floor(HB.RNG.vfx() * candidates.length);
           const pickKey = candidates.splice(pickIdx, 1)[0];
           midShearQueue.push({
             key: pickKey,
@@ -2043,7 +2043,7 @@
         angle: ship.body.angle,
         spin:
           (ship.body.angularVelocity || 0) * 0.52 +
-          (Math.random() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.22 : isFrigate ? 0.24 : 0.44),
+          (HB.RNG.vfx() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.22 : isFrigate ? 0.24 : 0.44),
         radius: ship.body.radius || (isCruiser ? 590 : isDestroyer ? 320 : isFrigate ? 212 : 92),
         scale: ship.def.scale || (isCruiser ? 22 : isDestroyer ? 11.7 : isFrigate ? 7.8 : 3.4),
         shipDefId: ship.def.id,
@@ -2070,7 +2070,7 @@
       this.spawnHitBurst(
         ship.body.x,
         ship.body.y,
-        Math.random() * HB.Math.TWO_PI,
+        HB.RNG.vfx() * HB.Math.TWO_PI,
         '#ffd166',
         isCruiser ? 26 : isDestroyer ? 22 : 18,
         isCruiser ? 110 : isDestroyer ? 84 : isFrigate ? 72 : 46
@@ -2145,19 +2145,19 @@
       // Scale separation speed with actual hull half-size so large warships (Frigate 640px, Cruiser 1800px)
       // visibly kick detached flanks well clear of their own shield rings instead of hugging the hull!
       const sizeKick = HB.Math.clamp(half * 0.78, 85, 440);
-      const sepSpeed = sizeKick * HB.Math.randRange(0.86, 1.22);
+      const sepSpeed = sizeKick * HB.RNG.vfxRange(0.86, 1.22);
       const spinMag = isCruiser
-        ? HB.Math.randRange(0.32, 0.65)
+        ? HB.RNG.vfxRange(0.32, 0.65)
         : isDestroyer
-          ? HB.Math.randRange(0.48, 0.92)
+          ? HB.RNG.vfxRange(0.48, 0.92)
           : isFrigate
-            ? HB.Math.randRange(0.58, 1.15)
+            ? HB.RNG.vfxRange(0.58, 1.15)
             : isBomber
-              ? HB.Math.randRange(1.5, 3.0)
-              : HB.Math.randRange(0.75, 1.45);
+              ? HB.RNG.vfxRange(1.5, 3.0)
+              : HB.RNG.vfxRange(0.75, 1.45);
       const partArc = (partDef && partDef.arc) || partKey;
       const spinSign =
-        partArc === 'left' ? -1 : partArc === 'right' ? 1 : Math.random() < 0.5 ? -1 : 1;
+        partArc === 'left' ? -1 : partArc === 'right' ? 1 : HB.RNG.vfx() < 0.5 ? -1 : 1;
 
       // Collect any mounts sitting physically on this sheared chunk
       const allMounts = isShip ? HB.HullParts.snapshotMounts(source) : source.mounts || [];
@@ -2167,8 +2167,8 @@
       this._pushHullChunk({
         x: worldX,
         y: worldY,
-        vx: vx * 0.84 + wPushX * sepSpeed + HB.Math.randRange(-18, 18),
-        vy: vy * 0.84 + wPushY * sepSpeed + HB.Math.randRange(-18, 18),
+        vx: vx * 0.84 + wPushX * sepSpeed + HB.RNG.vfxRange(-18, 18),
+        vy: vy * 0.84 + wPushY * sepSpeed + HB.RNG.vfxRange(-18, 18),
         angle,
         spin: angVel * 0.65 + spinSign * spinMag,
         drag: isCruiser ? 0.16 : isFrigate || isDestroyer ? 0.20 : 0.30,
@@ -2183,9 +2183,9 @@
         hullColor,
         trimColor,
         mounts: partMounts,
-        smokeTimer: HB.Math.randRange(0.02, 0.08),
-        sparkTimer: HB.Math.randRange(0.08, 0.25),
-        cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.Math.randRange(0.75, 2.2) : -1,
+        smokeTimer: HB.RNG.vfxRange(0.02, 0.08),
+        sparkTimer: HB.RNG.vfxRange(0.08, 0.25),
+        cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.RNG.vfxRange(0.75, 2.2) : -1,
         cookoffsLeft: isCruiser ? 2 : isFrigate || isDestroyer ? 1 : 0,
         heatLife: 4.2,
         maxHeatLife: 4.2,
@@ -2206,23 +2206,23 @@
       // Extra chunky metal rivets/plates bursting from the sheared bulkhead seam
       const shardCount = isCruiser ? 10 : isFrigate || isDestroyer ? 8 : 6;
       for (let i = 0; i < shardCount; i++) {
-        const a = outAng + HB.Math.randRange(-1.15, 1.15);
-        const spd = HB.Math.randRange(sepSpeed * 0.85, sepSpeed * 2.25);
+        const a = outAng + HB.RNG.vfxRange(-1.15, 1.15);
+        const spd = HB.RNG.vfxRange(sepSpeed * 0.85, sepSpeed * 2.25);
         this.spawnParticle({
-          x: seamWX + HB.Math.randRange(-blastR * 0.25, blastR * 0.25),
-          y: seamWY + HB.Math.randRange(-blastR * 0.25, blastR * 0.25),
+          x: seamWX + HB.RNG.vfxRange(-blastR * 0.25, blastR * 0.25),
+          y: seamWY + HB.RNG.vfxRange(-blastR * 0.25, blastR * 0.25),
           vx: vx * 0.55 + Math.cos(a) * spd,
           vy: vy * 0.55 + Math.sin(a) * spd,
-          drag: HB.Math.randRange(0.75, 1.35),
-          size: HB.Math.randRange(3.4, 6.8) * HB.Math.clamp(radius / 90, 0.75, 2.4),
+          drag: HB.RNG.vfxRange(0.75, 1.35),
+          size: HB.RNG.vfxRange(3.4, 6.8) * HB.Math.clamp(radius / 90, 0.75, 2.4),
           endSize: 2.0,
-          life: HB.Math.randRange(0.65, 1.45),
+          life: HB.RNG.vfxRange(0.65, 1.45),
           color: i % 3 === 0 ? trimColor : i % 2 === 0 ? '#cbd5e1' : '#64748b',
           strokeColor: INK,
           alpha: 0.96,
           shape: 'debris',
-          angle: Math.random() * HB.Math.TWO_PI,
-          spin: HB.Math.randRange(-12, 12)
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: HB.RNG.vfxRange(-12, 12)
         });
       }
     }
@@ -2248,23 +2248,23 @@
       const count = ship.def.shipClass === 'Cruiser' ? 10 : ship.def.shipClass === 'Destroyer' || ship.def.shipClass === 'Frigate' ? 8 : 6;
       this.spawnRing(ox, oy, Math.max(8, radius * 0.12), Math.max(36, radius * 0.62), '#ff9f43', 0.30, 2.6);
       for (let i = 0; i < count; i++) {
-        const a = outAng + HB.Math.randRange(-0.95, 0.95);
-        const spd = HB.Math.randRange(110, 260) * HB.Math.clamp(radius / 110, 0.75, 2.0);
+        const a = outAng + HB.RNG.vfxRange(-0.95, 0.95);
+        const spd = HB.RNG.vfxRange(110, 260) * HB.Math.clamp(radius / 110, 0.75, 2.0);
         this.spawnParticle({
-          x: ox + HB.Math.randRange(-radius * 0.18, radius * 0.18),
-          y: oy + HB.Math.randRange(-radius * 0.18, radius * 0.18),
+          x: ox + HB.RNG.vfxRange(-radius * 0.18, radius * 0.18),
+          y: oy + HB.RNG.vfxRange(-radius * 0.18, radius * 0.18),
           vx: (ship.body.vx || 0) * 0.6 + Math.cos(a) * spd,
           vy: (ship.body.vy || 0) * 0.6 + Math.sin(a) * spd,
-          drag: HB.Math.randRange(0.45, 0.95),
-          size: HB.Math.randRange(5.5, 10.5) * szScale,
+          drag: HB.RNG.vfxRange(0.45, 0.95),
+          size: HB.RNG.vfxRange(5.5, 10.5) * szScale,
           endSize: 3.2 * szScale,
-          life: HB.Math.randRange(1.2, 2.4),
+          life: HB.RNG.vfxRange(1.2, 2.4),
           color: i % 3 === 0 ? trimColor : i % 2 === 0 ? hullColor : '#64748b',
           strokeColor: INK,
           alpha: 0.98,
           shape: 'debris',
-          angle: Math.random() * HB.Math.TWO_PI,
-          spin: HB.Math.randRange(-10, 10)
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: HB.RNG.vfxRange(-10, 10)
         });
       }
     }
@@ -2297,7 +2297,7 @@
       const chunkDefs = [
         { ox: baseCX + 0.08, oy: baseCY - 0.16, r: 0.17, pushX: 0.82, pushY: -0.68 },
         { ox: baseCX + 0.08, oy: baseCY + 0.16, r: 0.17, pushX: 0.82, pushY: 0.68 },
-        { ox: baseCX - 0.04, oy: baseCY + (Math.random() < 0.5 ? -0.06 : 0.06), r: 0.15, pushX: 0.96, pushY: (Math.random() - 0.5) * 0.5 }
+        { ox: baseCX - 0.04, oy: baseCY + (HB.RNG.vfx() < 0.5 ? -0.06 : 0.06), r: 0.15, pushX: 0.96, pushY: (HB.RNG.vfx() - 0.5) * 0.5 }
       ];
       const sizeKick = HB.Math.clamp(half * 0.72, 90, 380);
       for (let i = 0; i < chunkDefs.length; i++) {
@@ -2306,7 +2306,7 @@
         const sides = 6;
         for (let s = 0; s < sides; s++) {
           const ang = (s / sides) * HB.Math.TWO_PI;
-          const rad = cd.r * HB.Math.randRange(0.72, 1.18);
+          const rad = cd.r * HB.RNG.vfxRange(0.72, 1.18);
           poly.push([cd.ox + Math.cos(ang) * rad, cd.oy + Math.sin(ang) * rad]);
         }
         const pivotLX = cd.ox * half;
@@ -2315,16 +2315,16 @@
         const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
         const wPushX = cosA * cd.pushX - sinA * cd.pushY;
         const wPushY = sinA * cd.pushX + cosA * cd.pushY;
-        const sepSpd = sizeKick * HB.Math.randRange(0.82, 1.25);
+        const sepSpd = sizeKick * HB.RNG.vfxRange(0.82, 1.25);
         const life = isCruiser ? 11.0 : isBig ? 8.5 : 6.2;
 
         this._pushHullChunk({
           x: wx,
           y: wy,
-          vx: (ship.body.vx || 0) * 0.8 + wPushX * sepSpd + HB.Math.randRange(-24, 24),
-          vy: (ship.body.vy || 0) * 0.8 + wPushY * sepSpd + HB.Math.randRange(-24, 24),
+          vx: (ship.body.vx || 0) * 0.8 + wPushX * sepSpd + HB.RNG.vfxRange(-24, 24),
+          vy: (ship.body.vy || 0) * 0.8 + wPushY * sepSpd + HB.RNG.vfxRange(-24, 24),
           angle: ship.body.angle,
-          spin: (ship.body.angVel || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.Math.randRange(1.1, 2.4),
+          spin: (ship.body.angVel || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.RNG.vfxRange(1.1, 2.4),
           drag: 0.24,
           partKey: `${partKey}_plate_${i}`,
           partDef: {
@@ -2349,8 +2349,8 @@
           hullColor,
           trimColor,
           mounts: [],
-          smokeTimer: HB.Math.randRange(0.04, 0.12),
-          sparkTimer: HB.Math.randRange(0.10, 0.28),
+          smokeTimer: HB.RNG.vfxRange(0.04, 0.12),
+          sparkTimer: HB.RNG.vfxRange(0.10, 0.28),
           cookoffTimer: -1,
           cookoffsLeft: 0,
           heatLife: 3.6,
@@ -2371,23 +2371,23 @@
 
       const shardCount = isCruiser ? 12 : isBig ? 9 : 7;
       for (let i = 0; i < shardCount; i++) {
-        const a = ship.body.angle + HB.Math.randRange(-1.25, 1.25);
-        const spd = HB.Math.randRange(sizeKick * 0.8, sizeKick * 2.1);
+        const a = ship.body.angle + HB.RNG.vfxRange(-1.25, 1.25);
+        const spd = HB.RNG.vfxRange(sizeKick * 0.8, sizeKick * 2.1);
         this.spawnParticle({
-          x: fxX + HB.Math.randRange(-blastR * 0.3, blastR * 0.3),
-          y: fxY + HB.Math.randRange(-blastR * 0.3, blastR * 0.3),
+          x: fxX + HB.RNG.vfxRange(-blastR * 0.3, blastR * 0.3),
+          y: fxY + HB.RNG.vfxRange(-blastR * 0.3, blastR * 0.3),
           vx: (ship.body.vx || 0) * 0.55 + Math.cos(a) * spd,
           vy: (ship.body.vy || 0) * 0.55 + Math.sin(a) * spd,
-          drag: HB.Math.randRange(0.7, 1.3),
-          size: HB.Math.randRange(3.6, 7.2) * HB.Math.clamp(radius / 90, 0.75, 2.3),
+          drag: HB.RNG.vfxRange(0.7, 1.3),
+          size: HB.RNG.vfxRange(3.6, 7.2) * HB.Math.clamp(radius / 90, 0.75, 2.3),
           endSize: 2.0,
-          life: HB.Math.randRange(0.7, 1.5),
+          life: HB.RNG.vfxRange(0.7, 1.5),
           color: i % 3 === 0 ? trimColor : i % 2 === 0 ? hullColor : '#475569',
           strokeColor: INK,
           alpha: 0.96,
           shape: 'debris',
-          angle: Math.random() * HB.Math.TWO_PI,
-          spin: HB.Math.randRange(-12, 12)
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: HB.RNG.vfxRange(-12, 12)
         });
       }
     }
@@ -2431,33 +2431,33 @@
         const wPushY = sinA * (partDef.pushX / outLen) + cosA * (partDef.pushY / outLen);
 
         const sepSpeed = isFighter
-          ? HB.Math.randRange(105, 185)
+          ? HB.RNG.vfxRange(105, 185)
           : isBomber
-            ? HB.Math.randRange(105, 175)
+            ? HB.RNG.vfxRange(105, 175)
             : isBase
-              ? HB.Math.randRange(Math.max(110, half * 0.42), Math.max(190, half * 0.68))
-              : HB.Math.randRange(95, 165);
+              ? HB.RNG.vfxRange(Math.max(110, half * 0.42), Math.max(190, half * 0.68))
+              : HB.RNG.vfxRange(95, 165);
         const spinMag = isFighter
-          ? HB.Math.randRange(2.4, 5.6)
+          ? HB.RNG.vfxRange(2.4, 5.6)
           : isBomber
-            ? HB.Math.randRange(1.5, 3.4)
+            ? HB.RNG.vfxRange(1.5, 3.4)
             : isBase
-              ? HB.Math.randRange(0.25, 0.62)
-              : HB.Math.randRange(0.9, 2.1);
+              ? HB.RNG.vfxRange(0.25, 0.62)
+              : HB.RNG.vfxRange(0.9, 2.1);
         const spinSign = (i % 2 === 0 ? -1 : 1) * (partDef.pushY < 0 ? 1 : -1);
         const life = isFighter
-          ? HB.Math.randRange(3.4, 4.6)
+          ? HB.RNG.vfxRange(3.4, 4.6)
           : isBomber
-            ? HB.Math.randRange(4.4, 5.8)
+            ? HB.RNG.vfxRange(4.4, 5.8)
             : isBase
-              ? HB.Math.randRange(8.5, 11.5)
-              : HB.Math.randRange(5.0, 6.8);
+              ? HB.RNG.vfxRange(8.5, 11.5)
+              : HB.RNG.vfxRange(5.0, 6.8);
 
         this._pushHullChunk({
           x: wx,
           y: wy,
-          vx: ship.body.vx * 0.78 + wPushX * sepSpeed + HB.Math.randRange(-26, 26),
-          vy: ship.body.vy * 0.78 + wPushY * sepSpeed + HB.Math.randRange(-26, 26),
+          vx: ship.body.vx * 0.78 + wPushX * sepSpeed + HB.RNG.vfxRange(-26, 26),
+          vy: ship.body.vy * 0.78 + wPushY * sepSpeed + HB.RNG.vfxRange(-26, 26),
           angle: ship.body.angle,
           spin: (ship.body.angularVelocity || 0) * 0.45 + spinSign * spinMag,
           drag: isFighter ? 0.50 : isBomber ? 0.40 : 0.22,
@@ -2472,9 +2472,9 @@
           hullColor: (ship.colors && ship.colors.hull) || '#cbd5e1',
           trimColor: (ship.colors && ship.colors.trim) || '#ff7043',
           mounts: HB.HullParts.filterMountsInPart(allMounts, partDef, half),
-          smokeTimer: HB.Math.randRange(0.02, 0.10),
-          sparkTimer: HB.Math.randRange(0.08, 0.28),
-          cookoffTimer: isBase ? HB.Math.randRange(0.8, 2.4) : -1,
+          smokeTimer: HB.RNG.vfxRange(0.02, 0.10),
+          sparkTimer: HB.RNG.vfxRange(0.08, 0.28),
+          cookoffTimer: isBase ? HB.RNG.vfxRange(0.8, 2.4) : -1,
           cookoffsLeft: isBase ? 2 : 0,
           heatLife: isFighter ? 2.4 : 3.4,
           maxHeatLife: isFighter ? 2.4 : 3.4,
@@ -2521,7 +2521,7 @@
           const wPushY = sinA * (partDef.pushX / outLen) + cosA * (partDef.pushY / outLen);
 
           const isCore = key === 'core_fore' || key === 'core_aft';
-          const spdMult = (isCore ? 0.68 : 1.12) * HB.Math.randRange(0.86, 1.24);
+          const spdMult = (isCore ? 0.68 : 1.12) * HB.RNG.vfxRange(0.86, 1.24);
           const spinBase = isCruiser ? 0.42 : isDestroyer ? 0.62 : isFrigate ? 0.72 : 0.95;
           const spinSign =
             key === 'left' || key === 'core_fore'
@@ -2531,15 +2531,15 @@
                 : i % 2 === 0
                   ? -1
                   : 1;
-          const life = baseLife * HB.Math.randRange(0.88, 1.14);
+          const life = baseLife * HB.RNG.vfxRange(0.88, 1.14);
 
           this._pushHullChunk({
             x: wx,
             y: wy,
-            vx: c.vx * 0.76 + wPushX * sepBase * spdMult + HB.Math.randRange(-18, 18),
-            vy: c.vy * 0.76 + wPushY * sepBase * spdMult + HB.Math.randRange(-18, 18),
+            vx: c.vx * 0.76 + wPushX * sepBase * spdMult + HB.RNG.vfxRange(-18, 18),
+            vy: c.vy * 0.76 + wPushY * sepBase * spdMult + HB.RNG.vfxRange(-18, 18),
             angle: c.angle,
-            spin: c.spin * 0.7 + spinSign * spinBase * HB.Math.randRange(0.68, 1.35) * (isCore ? 0.72 : 1.15),
+            spin: c.spin * 0.7 + spinSign * spinBase * HB.RNG.vfxRange(0.68, 1.35) * (isCore ? 0.72 : 1.15),
             drag: isCruiser ? 0.15 : isFrigate || isDestroyer ? 0.20 : 0.28,
             partKey: key,
             partDef,
@@ -2552,9 +2552,9 @@
             hullColor: c.hullColor,
             trimColor: c.trimColor,
             mounts: HB.HullParts.filterMountsInPart(c.mounts || [], partDef, half),
-            smokeTimer: HB.Math.randRange(0, 0.14),
-            sparkTimer: HB.Math.randRange(0.08, 0.35),
-            cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.Math.randRange(0.55, 2.4) : -1,
+            smokeTimer: HB.RNG.vfxRange(0, 0.14),
+            sparkTimer: HB.RNG.vfxRange(0.08, 0.35),
+            cookoffTimer: isCruiser || isFrigate || isDestroyer ? HB.RNG.vfxRange(0.55, 2.4) : -1,
             cookoffsLeft: isCruiser ? (isCore ? 3 : 2) : isFrigate || isDestroyer ? 1 : 0,
             heatLife: isCruiser ? 5.6 : 4.4,
             maxHeatLife: isCruiser ? 5.6 : 4.4,
@@ -2675,25 +2675,25 @@
         if (c.elapsed >= c.nextPopAt && c.elapsed < c.duration) {
           const isFrig =
             c.shipClass === 'Cruiser' || c.shipClass === 'Destroyer' || c.shipClass === 'Frigate' || c.shipClass === 'Bastion';
-          c.nextPopAt = c.elapsed + (isFrig ? HB.Math.randRange(0.14, 0.21) : HB.Math.randRange(0.13, 0.19));
+          c.nextPopAt = c.elapsed + (isFrig ? HB.RNG.vfxRange(0.14, 0.21) : HB.RNG.vfxRange(0.13, 0.19));
           c.popsDone += 1;
           c.flashTimer = 0.085;
-          const lx = HB.Math.randRange(-c.radius * 0.68, c.radius * 0.68);
-          const ly = HB.Math.randRange(-c.radius * 0.32, c.radius * 0.32);
+          const lx = HB.RNG.vfxRange(-c.radius * 0.68, c.radius * 0.68);
+          const ly = HB.RNG.vfxRange(-c.radius * 0.32, c.radius * 0.32);
           const cosA = Math.cos(c.angle);
           const sinA = Math.sin(c.angle);
           const px = c.x + cosA * lx - sinA * ly;
           const py = c.y + sinA * lx + cosA * ly;
-          this.spawnHitBurst(px, py, Math.random() * HB.Math.TWO_PI, '#ff9f43', isFrig ? 16 : 12, isFrig ? 52 : 32);
+          this.spawnHitBurst(px, py, HB.RNG.vfx() * HB.Math.TWO_PI, '#ff9f43', isFrig ? 16 : 12, isFrig ? 52 : 32);
           this.spawnParticle({
             x: px,
             y: py,
-            vx: c.vx * 0.4 + HB.Math.randRange(-40, 40),
-            vy: c.vy * 0.4 + HB.Math.randRange(-40, 40),
+            vx: c.vx * 0.4 + HB.RNG.vfxRange(-40, 40),
+            vy: c.vy * 0.4 + HB.RNG.vfxRange(-40, 40),
             drag: 2.2,
-            size: isFrig ? HB.Math.randRange(16, 28) : HB.Math.randRange(10, 18),
+            size: isFrig ? HB.RNG.vfxRange(16, 28) : HB.RNG.vfxRange(10, 18),
             endSize: isFrig ? 38 : 24,
-            life: HB.Math.randRange(0.42, 0.72),
+            life: HB.RNG.vfxRange(0.42, 0.72),
             color: c.popsDone % 2 === 0 ? '#ff8b38' : '#ef4b3c',
             coreColor: '#fff3c4',
             strokeColor: '#0b0e16',
@@ -2757,14 +2757,14 @@
           const jitter = 10 * sizeScale;
           const isHot = (h.heatLife || 0) > 0.35;
           this.spawnParticle({
-            x: seamWX + HB.Math.randRange(-jitter, jitter),
-            y: seamWY + HB.Math.randRange(-jitter, jitter),
-            vx: h.vx * 0.25 + HB.Math.randRange(-22, 22),
-            vy: h.vy * 0.25 + HB.Math.randRange(-22, 22),
+            x: seamWX + HB.RNG.vfxRange(-jitter, jitter),
+            y: seamWY + HB.RNG.vfxRange(-jitter, jitter),
+            vx: h.vx * 0.25 + HB.RNG.vfxRange(-22, 22),
+            vy: h.vy * 0.25 + HB.RNG.vfxRange(-22, 22),
             drag: 1.5,
-            size: HB.Math.randRange(5.5, 10.5) * Math.min(2.4, sizeScale),
-            endSize: HB.Math.randRange(12, 20) * Math.min(2.4, sizeScale),
-            life: HB.Math.randRange(0.55, 0.92),
+            size: HB.RNG.vfxRange(5.5, 10.5) * Math.min(2.4, sizeScale),
+            endSize: HB.RNG.vfxRange(12, 20) * Math.min(2.4, sizeScale),
+            life: HB.RNG.vfxRange(0.55, 0.92),
             color: isHot ? '#3c3d49' : '#2a2e38',
             coreColor: isHot ? '#ff8a4c' : '#586070',
             strokeColor: INK,
@@ -2776,19 +2776,19 @@
         if (h.sparkTimer !== undefined) {
           h.sparkTimer -= dt;
           if (h.sparkTimer <= 0 && (h.heatLife || 0) > 0.15 && h.life > 0.8) {
-            h.sparkTimer = HB.Math.randRange(0.18, 0.45);
-            const a = Math.random() * HB.Math.TWO_PI;
-            const spd = HB.Math.randRange(35, 115) * Math.min(1.8, sizeScale);
+            h.sparkTimer = HB.RNG.vfxRange(0.18, 0.45);
+            const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+            const spd = HB.RNG.vfxRange(35, 115) * Math.min(1.8, sizeScale);
             this.spawnParticle({
               x: seamWX,
               y: seamWY,
               vx: h.vx * 0.45 + Math.cos(a) * spd,
               vy: h.vy * 0.45 + Math.sin(a) * spd,
               drag: 2.6,
-              size: HB.Math.randRange(1.8, 3.6) * Math.min(1.8, sizeScale),
+              size: HB.RNG.vfxRange(1.8, 3.6) * Math.min(1.8, sizeScale),
               endSize: 0.35,
-              life: HB.Math.randRange(0.22, 0.45),
-              color: Math.random() < 0.35 ? '#fff5cc' : '#ff9442',
+              life: HB.RNG.vfxRange(0.22, 0.45),
+              color: HB.RNG.vfx() < 0.35 ? '#fff5cc' : '#ff9442',
               alpha: 0.92 * lifeFrac,
               shape: 'spark',
               additive: true
@@ -2801,10 +2801,10 @@
           h.cookoffTimer -= dt;
           if (h.cookoffTimer <= 0 && h.life > 1.2) {
             h.cookoffsLeft -= 1;
-            h.cookoffTimer = HB.Math.randRange(1.1, 2.8);
+            h.cookoffTimer = HB.RNG.vfxRange(1.1, 2.8);
             h.heatLife = Math.min(h.maxHeatLife || 4.0, (h.heatLife || 0) + 1.1);
             const popR = HB.Math.clamp(half * 0.22, 20, 72);
-            this.spawnHitBurst(seamWX, seamWY, Math.random() * HB.Math.TWO_PI, '#ff8b38', 10, popR);
+            this.spawnHitBurst(seamWX, seamWY, HB.RNG.vfx() * HB.Math.TWO_PI, '#ff8b38', 10, popR);
             if (audio && typeof audio.playExplosion === 'function') {
               audio.playExplosion(0.65, seamWX, seamWY, camera);
             }

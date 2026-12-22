@@ -1513,7 +1513,7 @@
           ctx.save();
           for (let i = 0; i < nozzles.length; i++) {
             const n = nozzles[i];
-            const fLen = (ship.boosting ? 42 : 24) * n.lenScale + Math.random() * 9;
+            const fLen = (ship.boosting ? 42 : 24) * n.lenScale + HB.RNG.vfx() * 9;
             const fW = n.w * (ship.boosting ? 1.25 : 0.92);
             ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
             ctx.beginPath();
@@ -1771,7 +1771,7 @@
         ctx.save();
         for (let i = 0; i < nozzles.length; i++) {
           const n = nozzles[i];
-          const fLen = (ship.boosting ? 68 : 38) * n.lenScale + Math.random() * 14;
+          const fLen = (ship.boosting ? 68 : 38) * n.lenScale + HB.RNG.vfx() * 14;
           const fW = n.w * (ship.boosting ? 1.28 : 0.94);
           ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
           ctx.beginPath();
@@ -2795,7 +2795,7 @@
 
       // Twin industrial utility thrusters
       if (ship.thrustingForward) {
-        const fLen = 14 + Math.random() * 5;
+        const fLen = 14 + HB.RNG.vfx() * 5;
         ctx.save();
         const ys = [-11, 11];
         for (let i = 0; i < ys.length; i++) {

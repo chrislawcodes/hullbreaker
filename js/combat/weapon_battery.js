@@ -468,10 +468,10 @@
         for (let pIdx = 0; pIdx < count; pIdx++) {
           const frac = count > 1 ? (pIdx / (count - 1)) * 2 - 1 : 0;
           const pelletSpread =
-            frac * coneHalf + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+            frac * coneHalf + HB.RNG.simRange(-weaponDef.spreadRad, weaponDef.spreadRad);
           const pelletAngle = baseAngle + pelletSpread;
           const speedOverride =
-            weaponDef.projectileSpeed + (jitter > 0 ? HB.Math.randRange(-jitter, jitter) : 0);
+            weaponDef.projectileSpeed + (jitter > 0 ? HB.RNG.simRange(-jitter, jitter) : 0);
 
           const pellet = new HB.Projectile({
             owner: this,
@@ -553,9 +553,9 @@
         }
       }
 
-      let spread = HB.Math.randRange(-effSpread, effSpread);
+      let spread = HB.RNG.simRange(-effSpread, effSpread);
       if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
-        spread += HB.Math.randRange(-slot.autoAimJitter, slot.autoAimJitter);
+        spread += HB.RNG.simRange(-slot.autoAimJitter, slot.autoAimJitter);
       }
       let launchBaseAngle = baseAngle;
       if (weaponDef.isMacrossSwarm) {
@@ -567,7 +567,7 @@
         }
         const side = idx % 2 === 0 ? -1 : 1;
         const wave = (Math.floor(idx / 2) % 16) / 15; // 0..1 inner -> outer curtain
-        spread = side * (0.40 + wave * 0.96) + HB.Math.randRange(-0.06, 0.06);
+        spread = side * (0.40 + wave * 0.96) + HB.RNG.simRange(-0.06, 0.06);
       } else if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if ((weaponDef.category === 'mlrs' || weaponDef.launchFanHalfRad > 0) && (weaponDef.burstCount || 1) > 1) {
@@ -639,7 +639,7 @@
           (targetShip && targetShip.def && targetShip.def.shipClass === 'Fighter'));
       let finalFireAngle = fireAngle;
       if (isCruiserVsFighter && slot.controlGroup !== 'secondary_bank') {
-        finalFireAngle += HB.Math.randRange(-0.16, 0.16);
+        finalFireAngle += HB.RNG.simRange(-0.16, 0.16);
       }
 
       const projWeapon =
@@ -667,7 +667,7 @@
         doglegDurationOverride,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
         inheritVy: this.body.vy * weaponDef.inheritVelocityFactor,
-        swirlPhase: idx * 1.65 + HB.Math.randRange(-0.25, 0.25),
+        swirlPhase: idx * 1.65 + HB.RNG.simRange(-0.25, 0.25),
         swirlSign: idx % 2 === 0 ? 1 : -1
       });
       if (this.def && this.def.antiFighterHitBonus > 0) {
@@ -842,11 +842,11 @@
             Math.PI +
             side * 0.42 +
             fanOffset +
-            HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+            HB.RNG.simRange(-weaponDef.spreadRad, weaponDef.spreadRad);
         } else {
           worldPos = this.getMountMuzzleWorldPos(slot, mIdx);
           deployAngle =
-            slot.worldAimAngle + fanOffset + HB.Math.randRange(-weaponDef.spreadRad, weaponDef.spreadRad);
+            slot.worldAimAngle + fanOffset + HB.RNG.simRange(-weaponDef.spreadRad, weaponDef.spreadRad);
         }
 
         const mine = new HB.Projectile({
@@ -1732,14 +1732,14 @@
             let aimD = Math.hypot(lx - mountPos.x, ly - mountPos.y);
             if (lockedOnFighter && this.def && this.def.shipClass === 'Cruiser') {
               // Heavy capital flak shells struggle to time airburst fuses on tiny agile gnats
-              aimD += HB.Math.randRange(-125, 125);
+              aimD += HB.RNG.simRange(-125, 125);
             }
             sharedFlakDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
             leadSlot._flakAimDist = sharedFlakDist;
           } else {
             let aimD = rawAimDist;
             if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser') {
-              aimD += HB.Math.randRange(-125, 125);
+              aimD += HB.RNG.simRange(-125, 125);
             }
             sharedFlakDist = HB.Math.clamp(aimD, Math.max(90, minFlakDist), effBankRange);
             leadSlot._flakAimDist = sharedFlakDist;
@@ -1758,7 +1758,7 @@
         }
 
         if (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance')) {
-          resolvedAimAngle += HB.Math.randRange(-afErr, afErr);
+          resolvedAimAngle += HB.RNG.simRange(-afErr, afErr);
         }
 
         // Physically slew every MMB turret at mount.turnRate * weapon.traverseMult (fast for CIWS/PD, heavier for Plasma/Beam)
@@ -1796,7 +1796,7 @@
             }
             alignBankSlot(
               rSlot,
-              rAng + (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance') ? HB.Math.randRange(-afErr, afErr) : 0)
+              rAng + (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance') ? HB.RNG.simRange(-afErr, afErr) : 0)
             );
             if (sharedInterceptorTargets) rSlot._interceptorTargets = sharedInterceptorTargets;
             if (sharedFlakDist !== null) {

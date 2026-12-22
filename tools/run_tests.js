@@ -7,6 +7,7 @@
  * Zero external npm dependencies. Runs:
  *   1. JS Syntax       — individual `node --check` on every game & tool script
  *   2. CSS Integrity   — balanced braces, no var() in url(), no broken rgba(var()), no undefined custom props
+ *   2b. DOM-ID Contract — duplicate IDs in index.html + getElementById literals checked against HTML/JS IDs
  *   3. Weapons Spec    — `node tools/verify_weapons_spec.js`
  *   4. Standalone CSP  — `node tools/build_standalone.js <tmp>` + inline stylesheet check (skipped with --fast)
  *   5. Headless Tests  — unit & W1/W2/W3 regression tests via `tools/lib/headless.js`
@@ -88,6 +89,7 @@ function checkJsSyntax() {
     'js/main.js',
     ...listJsFiles('tools/lib'),
     'tools/build_standalone.js',
+    'tools/bump_versions.js',
     'tools/verify_weapons_spec.js',
     'tools/playtest_fighter_to_frigate.js',
     'tools/analyze_playtest_feedback.js',
@@ -200,6 +202,65 @@ function checkCssIntegrity() {
   );
 
   return `${sheets.length} sheets, ${defs.size} vars`;
+}
+
+function checkDomIdContract() {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const htmlIds = new Set();
+  const duplicateIds = [];
+  for (const m of html.matchAll(/\bid="([^"]+)"/g)) {
+    const id = m[1];
+    if (htmlIds.has(id)) {
+      duplicateIds.push(id);
+    } else {
+      htmlIds.add(id);
+    }
+  }
+  assert.strictEqual(
+    duplicateIds.length,
+    0,
+    `Duplicate id attributes in index.html: ${[...new Set(duplicateIds)].join(', ')}`
+  );
+
+  const seen = new Set();
+  const scripts = [];
+  for (const rel of [...getIndexScripts(), 'js/main.js']) {
+    if (seen.has(rel)) continue;
+    seen.add(rel);
+    scripts.push(rel);
+  }
+
+  const dynamicIds = new Set();
+  const refs = [];
+  for (const rel of scripts) {
+    const raw = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    // Blank out block comments while preserving line numbers
+    const noBlock = raw.replace(/\/\*[\s\S]*?\*\//g, (blk) => blk.replace(/[^\n]/g, ' '));
+    const lines = noBlock.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
+
+      for (const dm of line.matchAll(/\bid=["'`]([A-Za-z0-9_-]+)["'`]|\.id\s*=\s*['"]([A-Za-z0-9_-]+)['"]/g)) {
+        dynamicIds.add(dm[1] || dm[2]);
+      }
+      for (const rm of line.matchAll(/document\.getElementById\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+        refs.push({ rel, line: i + 1, id: rm[1] });
+      }
+    }
+  }
+
+  const missing = refs.filter((r) => !htmlIds.has(r.id) && !dynamicIds.has(r.id));
+  assert.strictEqual(
+    missing.length,
+    0,
+    `Missing DOM IDs referenced by getElementById:\n${missing
+      .map((m) => `  ${m.rel}:${m.line} -> #${m.id}`)
+      .join('\n')}`
+  );
+
+  return `${refs.length} refs (${htmlIds.size} HTML + ${dynamicIds.size} dynamic IDs)`;
 }
 
 function checkWeaponsSpec() {
@@ -961,6 +1022,79 @@ function runHeadlessUnitAndRegressionTests() {
     }
   });
 
+  // 14. Sim / VFX RNG Isolation
+  check('HB.RNG sim/vfx isolation & determinism', () => {
+    const { HB } = loadGame({ seed: 42 });
+    assert.ok(HB.RNG, 'HB.RNG must be defined');
+
+    HB.RNG.seedSim(42);
+    const baseline = [];
+    for (let i = 0; i < 8; i++) {
+      baseline.push(HB.RNG.sim(), HB.RNG.simRange(-10, 10), HB.RNG.simInt(1, 6));
+    }
+
+    HB.RNG.seedSim(42);
+    for (let i = 0; i < 500; i++) {
+      HB.RNG.vfx();
+      HB.RNG.vfxRange(0, 100);
+    }
+    const afterVfx = [];
+    for (let i = 0; i < 8; i++) {
+      if (i % 2 === 0) {
+        for (let k = 0; k < 25; k++) HB.RNG.vfx();
+      }
+      afterVfx.push(HB.RNG.sim(), HB.RNG.simRange(-10, 10), HB.RNG.simInt(1, 6));
+    }
+    assert.deepStrictEqual(
+      afterVfx,
+      baseline,
+      'VFX RNG calls must never perturb HB.RNG.sim sequence'
+    );
+
+    const runA = createHeadlessGame({ seed: 12345, stubVisuals: true });
+    const runB = createHeadlessGame({ seed: 12345, stubVisuals: false });
+    runA.game.startNewMatch();
+    runB.game.startNewMatch();
+
+    const dt = 1 / 60;
+    for (let tick = 0; tick < 60; tick++) {
+      if (tick % 15 === 0) {
+        for (let k = 0; k < 100; k++) runB.HB.RNG.vfx();
+        if (runB.game.effects && typeof runB.game.effects.spawnExplosion === 'function') {
+          runB.game.effects.spawnExplosion(0, 0, 1.2);
+        }
+      }
+      runA.game._tick(dt);
+      runB.game._tick(dt);
+    }
+
+    const snap = (env) => {
+      const p = env.game.world.player;
+      const e = env.game.world.enemy;
+      return {
+        px: p.body.x,
+        py: p.body.y,
+        pvx: p.body.vx,
+        pvy: p.body.vy,
+        pAngle: p.body.angle,
+        pHull: p.hull,
+        ex: e.body.x,
+        ey: e.body.y,
+        evx: e.body.vx,
+        evy: e.body.vy,
+        eAngle: e.body.angle,
+        eHull: e.hull,
+        nextSim: env.HB.RNG.sim()
+      };
+    };
+
+    assert.deepStrictEqual(
+      snap(runB),
+      snap(runA),
+      'stubVisuals:true vs stubVisuals:false + extra VFX must produce bit-for-bit identical simulation state'
+    );
+  });
+
   return `${checks.length} sub-checks`;
 }
 
@@ -1004,6 +1138,7 @@ function main() {
   const suites = [
     ['Check 1: JS Syntax', checkJsSyntax],
     ['Check 2: CSS Integrity', checkCssIntegrity],
+    ['Check 2b: DOM-ID Contract', checkDomIdContract],
     ['Check 3: Weapons Spec', checkWeaponsSpec]
   ];
   if (!FAST) {

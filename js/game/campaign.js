@@ -348,7 +348,7 @@
       // On Turn 1, skip heavily fortified armed Station Capture so new players start with approachable missions
       const pool = cd.OP_TEMPLATES.filter((t) => !(turn <= 1 && t.mode === 'station_capture'));
       for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(HB.RNG.sim() * (i + 1));
         const tmp = pool[i];
         pool[i] = pool[j];
         pool[j] = tmp;
@@ -358,7 +358,7 @@
         const tpl = pool[i];
         if (usedModes.has(tpl.mode)) continue;
 
-        let arena = tpl.arenas[Math.floor(Math.random() * tpl.arenas.length)];
+        let arena = tpl.arenas[Math.floor(HB.RNG.sim() * tpl.arenas.length)];
         if (ops.length === 2 && usedArenas.size < 2) {
           const alt = tpl.arenas.find((a) => !usedArenas.has(a));
           if (alt) {
@@ -681,9 +681,9 @@
         // Turn 1: Keep the opening mission clean with zero surprise mid-fight ambushes or flares
         targetCount = 0;
       } else if (curTurn === 2) {
-        targetCount = Math.random() < 0.45 ? 1 : 0;
+        targetCount = HB.RNG.sim() < 0.45 ? 1 : 0;
       } else {
-        const r = Math.random();
+        const r = HB.RNG.sim();
         if (r < 0.15) targetCount = 2;
         else if (r < 0.65) targetCount = 1;
         else targetCount = 0;
@@ -717,7 +717,7 @@
         for (let i = 0; i < pool.length; i++) {
           totalW += pool[i].prestigeBias === prBand ? 2.5 : 1.0;
         }
-        let roll = Math.random() * totalW;
+        let roll = HB.RNG.sim() * totalW;
         let idx = 0;
         for (let i = 0; i < pool.length; i++) {
           roll -= pool[i].prestigeBias === prBand ? 2.5 : 1.0;
@@ -1486,7 +1486,7 @@
       }
       const shuffled = pool.slice();
       for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(HB.RNG.sim() * (i + 1));
         const tmp = shuffled[i];
         shuffled[i] = shuffled[j];
         shuffled[j] = tmp;

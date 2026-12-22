@@ -29,7 +29,7 @@
       const cfg = config || {};
       this.id = cfg.id || `ast_${_nextAsteroidId++}`;
       this.tier = cfg.tier || (cfg.indestructible ? 'monolith' : cfg.canSplit === false ? 'chunk' : 'fractured');
-      this.seed = cfg.seed !== undefined ? cfg.seed : Math.floor(Math.random() * 1e9);
+      this.seed = cfg.seed !== undefined ? cfg.seed : Math.floor(HB.RNG.sim() * 1e9);
 
       const rand = createSeededRand(this.seed);
 
@@ -384,7 +384,7 @@
      */
     generateSkirmishField(options) {
       const opts = options || {};
-      const seed = opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 1e9);
+      const seed = opts.seed !== undefined ? opts.seed : Math.floor(HB.RNG.sim() * 1e9);
       const rand = createSeededRand(seed);
       const asteroids = [];
 
@@ -517,7 +517,7 @@
      */
     generateConvoyField(waypoints, starbase, options) {
       const opts = options || {};
-      const seed = opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 1e9);
+      const seed = opts.seed !== undefined ? opts.seed : Math.floor(HB.RNG.sim() * 1e9);
       const rand = createSeededRand(seed);
       const asteroids = [];
 
@@ -638,7 +638,7 @@
      */
     generateOrbitalRing(planet, options) {
       const opts = options || {};
-      const seed = opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 1e9);
+      const seed = opts.seed !== undefined ? opts.seed : Math.floor(HB.RNG.sim() * 1e9);
       const rand = createSeededRand(seed);
       const asteroids = [];
       if (!planet) return asteroids;

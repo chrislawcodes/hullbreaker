@@ -310,7 +310,7 @@
   function rollFighterPilotLevel(difficulty) {
     const tier = PILOT_TIER_LEVEL_RANGES[difficulty] ? difficulty : 'veteran';
     const range = PILOT_TIER_LEVEL_RANGES[tier];
-    return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+    return range[0] + Math.floor(HB.RNG.sim() * (range[1] - range[0] + 1));
   }
 
   function getFighterPilotProfile(level) {
@@ -343,7 +343,7 @@
         if (!rolledLvl && Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
           const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
           const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
-          rolledLvl = lo + Math.floor(Math.random() * (hi - lo + 1));
+          rolledLvl = lo + Math.floor(HB.RNG.sim() * (hi - lo + 1));
         }
         this.skillLevel = rolledLvl || rollFighterPilotLevel(diffKey);
         this.skill = getFighterPilotProfile(this.skillLevel);
@@ -355,18 +355,18 @@
       this.difficulty = diffKey;
       this.isNeural = false;
       this.state = 'APPROACH';
-      this.orbitDir = Math.random() < 0.5 ? 1 : -1;
-      this.orbitSwapTimer = HB.Math.randRange(3.2, 5.8);
-      this.broadsideSide = Math.random() < 0.5 ? -1 : 1;
-      this.broadsideSwapTimer = HB.Math.randRange(7.0, 12.0);
+      this.orbitDir = HB.RNG.sim() < 0.5 ? 1 : -1;
+      this.orbitSwapTimer = HB.RNG.simRange(3.2, 5.8);
+      this.broadsideSide = HB.RNG.sim() < 0.5 ? -1 : 1;
+      this.broadsideSwapTimer = HB.RNG.simRange(7.0, 12.0);
       this.flipCommitTimer = 0;
       this.shieldHoldTimer = 0;
-      this.aimNoisePhase = Math.random() * Math.PI * 2;
+      this.aimNoisePhase = HB.RNG.sim() * Math.PI * 2;
       this.fireDelayTimer = 0;
       this.currentTarget = null;
       this.passPhase = 'STRIKE';
       this.passTimer = 0;
-      this.passOffset = HB.Math.randRange(-1.15, 1.15);
+      this.passOffset = HB.RNG.simRange(-1.15, 1.15);
       this.jinkTimer = 0;
       this.jinkDir = this.orbitDir;
     }
@@ -1429,7 +1429,7 @@
       const s = this.ship;
       if (!this.patrolAnchor) {
         this.patrolAnchor = { x: s.body.x, y: s.body.y };
-        this.patrolPhase = Math.random() * HB.Math.TWO_PI;
+        this.patrolPhase = HB.RNG.sim() * HB.Math.TWO_PI;
       }
       this.patrolPhase += dt * (s.def.shipClass === 'Fighter' ? 0.42 : 0.24) * this.orbitDir;
       const convoyCenter = this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
@@ -1649,7 +1649,7 @@
       this.orbitSwapTimer -= dt;
       if (this.orbitSwapTimer <= 0) {
         this.orbitDir *= -1;
-        this.orbitSwapTimer = HB.Math.randRange(3.4, 6.2);
+        this.orbitSwapTimer = HB.RNG.simRange(3.4, 6.2);
       }
 
       if (this.shieldHoldTimer > 0) {

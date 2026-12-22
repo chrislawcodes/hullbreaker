@@ -115,7 +115,7 @@
         pullForce: w.vortexPullForce || 54000,
         life: duration,
         maxLife: duration,
-        spin: Math.random() * HB.Math.TWO_PI,
+        spin: HB.RNG.vfx() * HB.Math.TWO_PI,
         calloutTimer: 0,
         rippleTimer: 0
       });
@@ -146,7 +146,7 @@
         dps: w.burnDps || 22,
         life: w.burnDuration || 3.2,
         maxLife: w.burnDuration || 3.2,
-        phase: Math.random() * HB.Math.TWO_PI,
+        phase: HB.RNG.vfx() * HB.Math.TWO_PI,
         rippleTimer: 0
       });
     },
@@ -1137,7 +1137,7 @@
           proj.target = null;
           proj.ecmSpoofed = true;
           const spd = Math.hypot(proj.vx, proj.vy) || 260;
-          const veer = (Math.random() < 0.5 ? -1 : 1) * HB.Math.randRange(0.55, 1.15);
+          const veer = (HB.RNG.sim() < 0.5 ? -1 : 1) * HB.RNG.simRange(0.55, 1.15);
           const curA = Math.atan2(proj.vy, proj.vx);
           const newA = curA + veer;
           proj.vx = Math.cos(newA) * spd;
@@ -1181,7 +1181,7 @@
         const revealRadius = w.decoyRevealRadius || 820;
 
         const dec = {
-          id: `decoy_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+          id: `decoy_${Date.now()}_${Math.floor(HB.RNG.vfx() * 9999)}`,
           alive: true,
           isDecoy: true,
           owner: ship,

@@ -16,6 +16,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 function loadDataContext() {
   const files = [
     'js/engine/math.js',
+    'js/engine/rng.js',
     'js/data/weapons.js',
     'js/data/subsystems.js',
     'js/data/ships.js'

@@ -815,7 +815,7 @@
           const velAngle = Math.atan2(b.vy, b.vx);
           const inten = HB.Math.clamp(ship.atmosphereIntensity * HB.Math.clamp(speed / 140, 0.35, 1.35), 0.08, 1);
           const bowR = (ship.def.shieldRadius || b.radius + 10) * 0.96;
-          const jitter = 0.94 + Math.random() * 0.14;
+          const jitter = 0.94 + HB.RNG.vfx() * 0.14;
           ctx.save();
           ctx.rotate(velAngle);
 
@@ -1638,7 +1638,7 @@
         } else {
           // Fallback procedural Fighter hull if sprite hasn't finished decoding
           if (ship.thrustingForward || ship.boosting) {
-            const flameLen = (ship.boosting ? 26 : 14) * scale + Math.random() * 6;
+            const flameLen = (ship.boosting ? 26 : 14) * scale + HB.RNG.vfx() * 6;
             const flameW = (ship.boosting ? 7.5 : 5) * scale;
             ctx.save();
             ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
@@ -2771,7 +2771,7 @@
     _drawOVAVernierJet(ctx, x, y, angleRad, len, halfW, intensity, isEnemy) {
       const inten = HB.Math.clamp(intensity || 0, 0, 1);
       if (inten <= 0.06 || len <= 1) return;
-      const flick = 0.90 + Math.random() * 0.20;
+      const flick = 0.90 + HB.RNG.vfx() * 0.20;
       const l = len * (0.44 + inten * 0.62) * flick;
       const w = halfW * (0.72 + inten * 0.32);
 
@@ -2865,7 +2865,7 @@
 
       // 2. Sleek wingtip plasma speed streaks while actively boosting
       if (ship.boosting && cfg.wingY) {
-        const sl = cfg.streakLen * (0.86 + Math.random() * 0.24);
+        const sl = cfg.streakLen * (0.86 + HB.RNG.vfx() * 0.24);
         const g = ctx.createLinearGradient(cfg.wingX, 0, cfg.wingX - sl, 0);
         g.addColorStop(0, 'rgba(255, 251, 235, 0.52)');
         g.addColorStop(0.42, cfg.color || '#ffd166');

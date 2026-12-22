@@ -73,8 +73,8 @@
       this.isMine = Boolean(config.weapon.isMine);
       this.armDelay = config.weapon.armDelay || 0;
       this.armed = !this.isMine || this.armDelay <= 0;
-      this.mineSpin = Math.random() * HB.Math.TWO_PI;
-      this.mineSpinRate = (Math.random() < 0.5 ? 1 : -1) * HB.Math.randRange(0.75, 1.35);
+      this.mineSpin = HB.RNG.vfx() * HB.Math.TWO_PI;
+      this.mineSpinRate = (HB.RNG.vfx() < 0.5 ? 1 : -1) * HB.RNG.vfxRange(0.75, 1.35);
       this.fizzled = false;
 
       // Two-stage rocket ignition state (starts false when ignitionDelay > 0)
@@ -82,8 +82,8 @@
 
       // Unique per-missile swirl phase & Flanker dogleg hook direction
       this.swirlPhase =
-        config.swirlPhase !== undefined ? config.swirlPhase : Math.random() * HB.Math.TWO_PI;
-      this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : Math.random() < 0.5 ? 1 : -1;
+        config.swirlPhase !== undefined ? config.swirlPhase : HB.RNG.sim() * HB.Math.TWO_PI;
+      this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : HB.RNG.sim() < 0.5 ? 1 : -1;
       this.doglegSign = config.doglegSign !== undefined ? config.doglegSign : this.swirlSign;
       this.doglegAngleOverride = config.doglegAngleOverride;
       this.doglegDurationOverride = config.doglegDurationOverride;
@@ -200,7 +200,7 @@
           const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.45);
           effects.spawnRocketIgnitionFlash(tailX, tailY, this.angle + Math.PI);
         }
-        if (audio && (!this.weapon.isMacrossSwarm || Math.random() < 0.22)) {
+        if (audio && (!this.weapon.isMacrossSwarm || HB.RNG.vfx() < 0.22)) {
           audio.playRocketIgnition(
             this.owner ? this.owner.def.scale : 1,
             this.x,
@@ -442,12 +442,12 @@
             effects.spawnParticle({
               x: this.x,
               y: this.y,
-              vx: -Math.cos(this.angle) * 28 + HB.Math.randRange(-14, 14),
-              vy: -Math.sin(this.angle) * 28 + HB.Math.randRange(-14, 14),
+              vx: -Math.cos(this.angle) * 28 + HB.RNG.vfxRange(-14, 14),
+              vy: -Math.sin(this.angle) * 28 + HB.RNG.vfxRange(-14, 14),
               drag: 2.2,
-              size: HB.Math.randRange(2.4, 3.8),
+              size: HB.RNG.vfxRange(2.4, 3.8),
               endSize: 6.2,
-              life: HB.Math.randRange(0.22, 0.36),
+              life: HB.RNG.vfxRange(0.22, 0.36),
               color: '#5a5047',
               alpha: 0.38
             });
@@ -458,28 +458,28 @@
               const pSc = typeof HB.getWeaponVisualScale === 'function' ? Math.min(1.6, HB.getWeaponVisualScale(this.owner, this.weapon)) : 1.0;
               // Soft, overlapping wispy smoke (no high-contrast beaded circles) + crisp gold thruster embers
               effects.spawnParticle({
-                x: tailX + HB.Math.randRange(-2.5, 2.5),
-                y: tailY + HB.Math.randRange(-2.5, 2.5),
-                vx: -Math.cos(this.angle) * 20 + HB.Math.randRange(-18, 18),
-                vy: -Math.sin(this.angle) * 20 + HB.Math.randRange(-18, 18),
+                x: tailX + HB.RNG.vfxRange(-2.5, 2.5),
+                y: tailY + HB.RNG.vfxRange(-2.5, 2.5),
+                vx: -Math.cos(this.angle) * 20 + HB.RNG.vfxRange(-18, 18),
+                vy: -Math.sin(this.angle) * 20 + HB.RNG.vfxRange(-18, 18),
                 drag: 2.2,
-                size: HB.Math.randRange(2.2, 3.6) * pSc,
-                endSize: HB.Math.randRange(8.0, 12.5) * pSc,
-                life: HB.Math.randRange(0.24, 0.42),
+                size: HB.RNG.vfxRange(2.2, 3.6) * pSc,
+                endSize: HB.RNG.vfxRange(8.0, 12.5) * pSc,
+                life: HB.RNG.vfxRange(0.24, 0.42),
                 color: '#cbd5e1',
                 alpha: this.ignited ? 0.24 : 0.18
               });
-              if (this.ignited && Math.random() < 0.65) {
+              if (this.ignited && HB.RNG.vfx() < 0.65) {
                 effects.spawnParticle({
                   x: tailX,
                   y: tailY,
-                  vx: -Math.cos(this.angle) * HB.Math.randRange(65, 130) + HB.Math.randRange(-20, 20),
-                  vy: -Math.sin(this.angle) * HB.Math.randRange(65, 130) + HB.Math.randRange(-20, 20),
+                  vx: -Math.cos(this.angle) * HB.RNG.vfxRange(65, 130) + HB.RNG.vfxRange(-20, 20),
+                  vy: -Math.sin(this.angle) * HB.RNG.vfxRange(65, 130) + HB.RNG.vfxRange(-20, 20),
                   drag: 3.6,
-                  size: HB.Math.randRange(1.4, 2.4) * pSc,
+                  size: HB.RNG.vfxRange(1.4, 2.4) * pSc,
                   endSize: 0.25,
-                  life: HB.Math.randRange(0.10, 0.20),
-                  color: Math.random() < 0.45 ? '#fffbeb' : '#fbbf24',
+                  life: HB.RNG.vfxRange(0.10, 0.20),
+                  color: HB.RNG.vfx() < 0.45 ? '#fffbeb' : '#fbbf24',
                   alpha: 0.92,
                   shape: 'spark',
                   additive: true

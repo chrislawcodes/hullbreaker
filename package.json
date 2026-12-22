@@ -10,6 +10,8 @@
     "audit": "node tools/balance/static_audit.js",
     "balance": "python3 tools/run_balance_check.py",
     "balance:quick": "python3 tools/run_balance_check.py --quick",
-    "lint": "eslint js/ tools/"
+    "lint": "eslint js/ tools/",
+    "bump-versions": "node tools/bump_versions.js",
+    "check-versions": "node tools/bump_versions.js --check"
   }
 }

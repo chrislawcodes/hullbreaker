@@ -29,6 +29,7 @@ function loadGameData() {
   const files = [
     'js/data/version.js',
     'js/engine/math.js',
+    'js/engine/rng.js',
     'js/engine/storage.js',
     'js/data/palette.js',
     'js/engine/physics.js',

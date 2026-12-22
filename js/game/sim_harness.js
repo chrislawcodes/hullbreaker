@@ -23,14 +23,25 @@
     };
   }
 
-  /** Execute fn() with Math.random temporarily seeded by Mulberry32, always restoring afterward. */
+  /** Execute fn() with HB.RNG sim stream (and Math.random) temporarily seeded by Mulberry32, always restoring afterward. */
   function withSeededRandom(seed, fn) {
     const origRandom = Math.random;
+    const prevSimSeed = HB.RNG && typeof HB.RNG.getSimSeed === 'function' ? HB.RNG.getSimSeed() : null;
     Math.random = mulberry32(seed);
+    if (HB.RNG && typeof HB.RNG.seedSim === 'function') {
+      HB.RNG.seedSim(seed);
+    }
     try {
       return fn();
     } finally {
       Math.random = origRandom;
+      if (HB.RNG) {
+        if (prevSimSeed !== null && typeof HB.RNG.seedSim === 'function') {
+          HB.RNG.seedSim(prevSimSeed);
+        } else if (typeof HB.RNG.resetSim === 'function') {
+          HB.RNG.resetSim();
+        }
+      }
     }
   }
 
@@ -173,7 +184,7 @@
       const y =
         o.yFixed !== undefined
           ? o.yFixed
-          : (i - (specs.length - 1) * 0.5) * ySpacing + (yJitter ? (Math.random() - 0.5) * yJitter : 0);
+          : (i - (specs.length - 1) * 0.5) * ySpacing + (yJitter ? (HB.RNG.sim() - 0.5) * yJitter : 0);
       const shipOpts = buildShipOpts(specs[i], {
         team: o.team,
         factionId: o.factionId || 'treaty',

@@ -396,7 +396,7 @@
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       const opts = getOptionsForFaction(slotId, factionId);
-      out[slotId] = opts[Math.floor(Math.random() * opts.length)].id;
+      out[slotId] = opts[Math.floor(HB.RNG.sim() * opts.length)].id;
     }
     return out;
   }

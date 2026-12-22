@@ -53,7 +53,9 @@
   }
 
   function randRange(min, max) {
-    return min + Math.random() * (max - min);
+    return HB.RNG && typeof HB.RNG.simRange === 'function'
+      ? HB.RNG.simRange(min, max)
+      : min + Math.random() * (max - min);
   }
 
   /**

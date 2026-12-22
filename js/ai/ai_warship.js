@@ -1138,8 +1138,8 @@
         Boolean(threat.projectile.weapon.aiRaiderThreat);
 
       if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 580)) && this.jinkTimer <= 0) {
-        this.jinkTimer = HB.Math.randRange(0.72, 1.08);
-        if (Math.random() < 0.72) this.jinkDir *= -1;
+        this.jinkTimer = HB.RNG.simRange(0.72, 1.08);
+        if (HB.RNG.sim() < 0.72) this.jinkDir *= -1;
       }
 
       const targetRad = target.body.radius || 64;
@@ -1167,17 +1167,17 @@
         if (distance < breakDist || bomberPayloadFired || energyRatio < 0.27 || runTimedOut || tookCloseHits) {
           this.passPhase = 'EGRESS';
           this.passTimer = 0;
-          this.orbitDir = Math.random() < 0.5 ? 1 : -1;
+          this.orbitDir = HB.RNG.sim() < 0.5 ? 1 : -1;
         }
       } else {
         // EGRESS
         if (distance >= egressDist || this.passTimer >= 3.2) {
           this.passPhase = 'SETUP';
           this.passTimer = 0;
-          let nextOff = this.passOffset + this.orbitDir * HB.Math.randRange(0.85, 1.45);
+          let nextOff = this.passOffset + this.orbitDir * HB.RNG.simRange(0.85, 1.45);
           nextOff = HB.Math.normalizeAngle(nextOff);
           if (Math.abs(nextOff) > 1.45) {
-            nextOff = HB.Math.randRange(-1.25, 1.25);
+            nextOff = HB.RNG.simRange(-1.25, 1.25);
           }
           this.passOffset = nextOff;
         }

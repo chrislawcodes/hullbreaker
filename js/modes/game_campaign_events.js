@@ -1086,7 +1086,7 @@
           ? Math.abs(a.body.x) < 480 && Math.abs(a.body.y) < 250
           : Math.abs(a.body.x) < 620 && Math.abs(a.body.y) < 220;
         if (inCore) {
-          a.body.y = (a.body.y >= 0 ? 1 : -1) * (310 + Math.random() * 240);
+          a.body.y = (a.body.y >= 0 ? 1 : -1) * (310 + HB.RNG.sim() * 240);
         }
       }
       if (isQuiet && HB.Asteroid) {
@@ -1102,8 +1102,8 @@
               x: mc.x,
               y: mc.y,
               radius: mc.r,
-              vx: HB.Math.randRange(-8, 8),
-              vy: HB.Math.randRange(-8, 8)
+              vx: HB.RNG.simRange(-8, 8),
+              vy: HB.RNG.simRange(-8, 8)
             })
           );
         }
@@ -1182,14 +1182,14 @@
           bc.driftSpawnTimer -= dt;
           if (bc.driftSpawnTimer <= 0 && asts.length < 38) {
             bc.driftSpawnTimer = 2.6;
-            const fromTop = Math.random() < 0.5;
+            const fromTop = HB.RNG.sim() < 0.5;
             asts.push(
               new HB.Asteroid({
-                x: HB.Math.randRange(-520, 520),
+                x: HB.RNG.simRange(-520, 520),
                 y: fromTop ? -580 : 580,
-                radius: HB.Math.randRange(26, 44),
-                vx: HB.Math.randRange(-20, 20),
-                vy: fromTop ? HB.Math.randRange(55, 95) : HB.Math.randRange(-95, -55)
+                radius: HB.RNG.simRange(26, 44),
+                vx: HB.RNG.simRange(-20, 20),
+                vy: fromTop ? HB.RNG.simRange(55, 95) : HB.RNG.simRange(-95, -55)
               })
             );
           }
@@ -1666,7 +1666,7 @@
     _initLivingSectorEvents(rolledEvents, mission) {
       const queue = (rolledEvents || []).map((ev, idx) => ({
         def: ev,
-        triggerAt: idx === 0 ? 28 + Math.random() * 10 : 54 + Math.random() * 12,
+        triggerAt: idx === 0 ? 28 + HB.RNG.sim() * 10 : 54 + HB.RNG.sim() * 12,
         triggered: false
       }));
       this.world.sectorEvents = {
@@ -1828,7 +1828,7 @@
         );
       }
 
-      const ang = Math.random() * Math.PI * 2;
+      const ang = HB.RNG.sim() * Math.PI * 2;
       const clampAbovePlanet = (px, py, pad) => {
         const planet = this.world.planets && this.world.planets[0] ? this.world.planets[0] : null;
         if (!planet) return { x: Math.round(px), y: Math.round(py) };
@@ -2139,11 +2139,11 @@
             for (let k = 0; k < 6; k++) {
               this.world.asteroids.push(
                 new HB.Asteroid({
-                  x: player.body.x + HB.Math.randRange(-480, 480),
+                  x: player.body.x + HB.RNG.simRange(-480, 480),
                   y: player.body.y - 520,
-                  radius: HB.Math.randRange(26, 42),
-                  vx: HB.Math.randRange(-25, 25),
-                  vy: HB.Math.randRange(65, 110)
+                  radius: HB.RNG.simRange(26, 42),
+                  vx: HB.RNG.simRange(-25, 25),
+                  vy: HB.RNG.simRange(65, 110)
                 })
               );
             }

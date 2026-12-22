@@ -25,7 +25,7 @@
           const t = i / length;
           const env = Math.pow(1 - t, decay);
           // Warm wooden scoring-stage acoustic decay (grounded, crisp, never cavernous/spacey)
-          const white = Math.random() * 2 - 1;
+          const white = HB.RNG.vfx() * 2 - 1;
           lp = lp * 0.62 + white * 0.38;
           // Distinct studio-stage wooden early reflections in first 38ms
           const early =
@@ -327,15 +327,15 @@
       const m = this.music;
       const list = m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard'];
       if (!prevSuite || list.length < 2) {
-        const picked = list[Math.floor(Math.random() * list.length)];
+        const picked = list[Math.floor(HB.RNG.vfx() * list.length)];
         if (m) m.suiteStreak = 1;
         return picked;
       }
       const others = list.filter((s) => s !== prevSuite);
       // Guarantee switch after 2 matches in a row; otherwise 68% switch / 32% stay for genuine variety
-      const shouldSwitch = (m.suiteStreak || 0) >= 2 || Math.random() < 0.68;
+      const shouldSwitch = (m.suiteStreak || 0) >= 2 || HB.RNG.vfx() < 0.68;
       if (shouldSwitch) {
-        const picked = others[Math.floor(Math.random() * others.length)];
+        const picked = others[Math.floor(HB.RNG.vfx() * others.length)];
         m.suiteStreak = 1;
         return picked;
       }
@@ -888,7 +888,7 @@
         n.connect(bp);
         bp.connect(ng);
         ng.connect(dest);
-        n.start(time, Math.random() * 0.4);
+        n.start(time, HB.RNG.vfx() * 0.4);
         n.stop(time + 0.032);
       }
     },
@@ -966,7 +966,7 @@
         n.connect(bp);
         bp.connect(ng);
         ng.connect(dest);
-        n.start(time, Math.random() * 0.4);
+        n.start(time, HB.RNG.vfx() * 0.4);
         n.stop(time + 0.05);
       }
 
@@ -1194,7 +1194,7 @@
         n.connect(lp);
         lp.connect(ng);
         ng.connect(dest);
-        n.start(time, Math.random() * 0.3);
+        n.start(time, HB.RNG.vfx() * 0.3);
         n.stop(time + 0.08);
       }
     },
@@ -1231,7 +1231,7 @@
         n.connect(f);
         f.connect(ng);
         ng.connect(dest);
-        n.start(time, Math.random() * 0.35);
+        n.start(time, HB.RNG.vfx() * 0.35);
         n.stop(time + 0.3);
       }
     },
@@ -1270,7 +1270,7 @@
         n.connect(bp);
         bp.connect(ng);
         ng.connect(dest);
-        n.start(time, Math.random() * 0.4);
+        n.start(time, HB.RNG.vfx() * 0.4);
         n.stop(time + dur + 0.02);
       }
     },
@@ -1323,7 +1323,7 @@
       hp.connect(lp);
       lp.connect(g);
       g.connect(dest);
-      n.start(time, Math.random() * 0.3);
+      n.start(time, HB.RNG.vfx() * 0.3);
       n.stop(time + safeDur + 0.05);
     },
 

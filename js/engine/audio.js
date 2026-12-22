@@ -268,7 +268,7 @@
       const data = buffer.getChannelData(0);
       let last = 0;
       for (let i = 0; i < length; i++) {
-        const r = Math.random() * 2 - 1;
+        const r = HB.RNG.vfx() * 2 - 1;
         if (isBrown) {
           last = (last + 0.055 * r) / 1.055;
           data[i] = Math.max(-1, Math.min(1, last * 3.4));
@@ -659,7 +659,7 @@
       src.connect(flt);
       flt.connect(g);
       g.connect(out);
-      src.start(t, Math.random() * 0.35);
+      src.start(t, HB.RNG.vfx() * 0.35);
       src.stop(t + dur + 0.03);
     }
 
@@ -701,7 +701,7 @@
       }
       let pitch = recipe.useScale === false ? 1 : this._scalePitch(o.scale);
       if (recipe.pitchJitter) {
-        pitch *= HB.Math.randRange(recipe.pitchJitter[0], recipe.pitchJitter[1]);
+        pitch *= HB.RNG.vfxRange(recipe.pitchJitter[0], recipe.pitchJitter[1]);
       }
       const durOverride = o.duration || recipe.defaultDuration;
       const out = this._createOutNode(spatial.pan, recipe.gain * spatial.gain, recipe.outOpts);
@@ -884,7 +884,7 @@
       if (!this._canPlay()) return;
       const spatial = this._computeSpatial(worldX, worldY, camera);
       this.notifyMusicCombat(0.06 * (0.35 + 0.65 * spatial.gain), false, 'fire');
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
+      const pitch = this._scalePitch(scale) * HB.RNG.vfxRange(0.95, 1.05);
       const isClose = spatial.gain >= 0.75;
       if (isClose) {
         this._duckMusicBand('low', -3.2, 0.20);
@@ -978,7 +978,7 @@
       };
 
       const rrStep = [0.965, 1.0, 1.035][this._shotRoundRobin++ % 3];
-      const pitch = this._scalePitch(scale) * rrStep * HB.Math.randRange(0.97, 1.03);
+      const pitch = this._scalePitch(scale) * rrStep * HB.RNG.vfxRange(0.97, 1.03);
 
       if (weaponDef.id === 'twin_cannon') {
         // Heavy Twin Cannon — punchy naval dual-breech shell thump
@@ -1197,7 +1197,7 @@
       if (!this._canPlay()) return;
       const spatial = this._computeSpatial(worldX, worldY, camera);
       this.notifyMusicCombat((isHeavy ? 0.14 : 0.09) * (0.35 + 0.65 * spatial.gain), false, 'fire');
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.94, 1.06);
+      const pitch = this._scalePitch(scale) * HB.RNG.vfxRange(0.94, 1.06);
       const baseVol = isHeavy ? (hasChain ? 0.48 : 0.44) : hasChain ? 0.38 : 0.34;
       const out = this._createOutNode(spatial.pan, baseVol * spatial.gain);
 
@@ -1248,7 +1248,7 @@
         typeof shieldPct === 'number' && isFinite(shieldPct)
           ? 1 + (1 - HB.Math.clamp(shieldPct, 0, 1)) * 0.22
           : 1;
-      const pitch = this._scalePitch(scale) * strainLift * HB.Math.randRange(0.97, 1.03);
+      const pitch = this._scalePitch(scale) * strainLift * HB.RNG.vfxRange(0.97, 1.03);
 
       if (isResisted) {
         // Dull metallic-thud repulsor deflection (Kinetic/Explosive RESISTED)
@@ -1462,7 +1462,7 @@
 
       const spatial = this._computeSpatial(worldX, worldY, camera);
       this.notifyMusicCombat(0.24 * (0.35 + 0.65 * spatial.gain), false, 'hit');
-      const pitch = this._scalePitch(scale) * HB.Math.randRange(0.95, 1.05);
+      const pitch = this._scalePitch(scale) * HB.RNG.vfxRange(0.95, 1.05);
       const isHeavy =
         weaponDef &&
         (weaponDef.category === 'ordnance' ||
@@ -1734,7 +1734,7 @@
       const g = this.ctx.createGain();
       osc.type = 'triangle';
       const baseHz = isMonolith ? 105 : 135;
-      osc.frequency.setValueAtTime(baseHz * HB.Math.randRange(0.92, 1.08), now);
+      osc.frequency.setValueAtTime(baseHz * HB.RNG.vfxRange(0.92, 1.08), now);
       osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
       g.gain.setValueAtTime(0.75, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);

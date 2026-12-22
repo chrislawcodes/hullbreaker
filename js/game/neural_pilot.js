@@ -340,7 +340,7 @@
         if (Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
           const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
           const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
-          opts.skillLevel = lo + Math.floor(Math.random() * (hi - lo + 1));
+          opts.skillLevel = lo + Math.floor(HB.RNG.sim() * (hi - lo + 1));
         } else {
           opts.skillLevel = HB.rollFighterPilotLevel ? HB.rollFighterPilotLevel(diff) : 5;
         }

@@ -540,8 +540,8 @@
           const prog = HB.Math.clamp(c.elapsed / c.duration, 0, 1);
           const half = c.spriteSize * 0.5;
           const jitter = (1.2 + prog * 3.2) * (c.flashTimer > 0 ? 1.8 : 0.65) * HB.Math.clamp(half / 180, 0.7, 2.2);
-          const jx = (Math.random() * 2 - 1) * jitter;
-          const jy = (Math.random() * 2 - 1) * jitter;
+          const jx = (HB.RNG.vfx() * 2 - 1) * jitter;
+          const jy = (HB.RNG.vfx() * 2 - 1) * jitter;
           ctx.save();
           ctx.translate(c.x + jx, c.y + jy);
           ctx.rotate(c.angle);

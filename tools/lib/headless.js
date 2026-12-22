@@ -227,11 +227,21 @@ function loadGame(opts = {}) {
     throw new Error(`Unknown realm '${realm}' (expected 'sandbox' or 'global')`);
   }
 
+  const HB = global.Hullbreaker;
+  if (HB && HB.RNG) {
+    HB.RNG.seedSim(seed);
+    HB.RNG.seedVfx((seed ^ 0x9e3779b9) >>> 0);
+  }
+
   return {
-    HB: global.Hullbreaker,
+    HB,
     global,
     reseed(nextSeed) {
       rng = mulberry32(nextSeed);
+      if (HB && HB.RNG) {
+        HB.RNG.seedSim(nextSeed);
+        HB.RNG.seedVfx((nextSeed ^ 0x9e3779b9) >>> 0);
+      }
     }
   };
 }

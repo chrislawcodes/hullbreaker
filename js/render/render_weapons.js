@@ -165,7 +165,7 @@
         ctx,
         -halfL,
         0,
-        (isBreach ? 18 : 14) + Math.random() * 5,
+        (isBreach ? 18 : 14) + HB.RNG.vfx() * 5,
         isBreach ? 3.4 : 2.6,
         '#ff7a33'
       );
@@ -398,7 +398,7 @@
           ctx,
           -halfL,
           0,
-          isSmallRocket ? 15 + Math.random() * 5 : 22 + Math.random() * 8,
+          isSmallRocket ? 15 + HB.RNG.vfx() * 5 : 22 + HB.RNG.vfx() * 8,
           isSmallRocket ? 2.9 : 4.0,
           '#fbbf24'
         );
@@ -902,7 +902,7 @@
       const isFlashing = p.hitFlashTimer > 0;
 
       if (p.ignited) {
-        renderer._drawOVAThrusterPlume(ctx, -halfL, 0, 28 + Math.random() * 10, 5.4, '#ff6a2b');
+        renderer._drawOVAThrusterPlume(ctx, -halfL, 0, 28 + HB.RNG.vfx() * 10, 5.4, '#ff6a2b');
       } else {
         ctx.fillStyle = 'rgba(255, 196, 108, 0.8)';
         ctx.beginPath();
@@ -1009,7 +1009,7 @@
           ctx,
           -halfL,
           0,
-          21 + Math.random() * 6,
+          21 + HB.RNG.vfx() * 6,
           3.7,
           '#ff5232'
         );
@@ -1136,7 +1136,7 @@
         ctx.fill();
         ctx.restore();
 
-        renderer._drawOVAThrusterPlume(ctx, -halfL, 0, 27 + Math.random() * 8, 4.9, '#ff5232');
+        renderer._drawOVAThrusterPlume(ctx, -halfL, 0, 27 + HB.RNG.vfx() * 8, 4.9, '#ff5232');
       }
 
       // Heavy swept dark-slate rear delta stabilizer fins + forward cruise guidance canards
@@ -1908,8 +1908,8 @@
           ctx.moveTo(poly[0].x, poly[0].y);
           for (let p = 1; p < poly.length; p++) {
             const isEnd = p === poly.length - 1;
-            const jx = isEnd ? 0 : (Math.random() - 0.5) * jitter;
-            const jy = isEnd ? 0 : (Math.random() - 0.5) * jitter;
+            const jx = isEnd ? 0 : (HB.RNG.vfx() - 0.5) * jitter;
+            const jy = isEnd ? 0 : (HB.RNG.vfx() - 0.5) * jitter;
             ctx.lineTo(poly[p].x + jx, poly[p].y + jy);
           }
           ctx.stroke();

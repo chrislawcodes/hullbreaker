@@ -148,8 +148,8 @@
       if (this.shakeTrauma > 0) {
         this.shakeTrauma = Math.max(0, this.shakeTrauma - stepDt * 1.95);
         const mag = Math.pow(this.shakeTrauma, 1.55) * 28;
-        this.shakeOffsetX = (Math.random() * 2 - 1) * mag;
-        this.shakeOffsetY = (Math.random() * 2 - 1) * mag;
+        this.shakeOffsetX = (HB.RNG.vfx() * 2 - 1) * mag;
+        this.shakeOffsetY = (HB.RNG.vfx() * 2 - 1) * mag;
       } else {
         this.shakeOffsetX = 0;
         this.shakeOffsetY = 0;
