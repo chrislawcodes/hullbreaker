@@ -33,6 +33,11 @@
     return normalizeAngle(to - from);
   }
 
+  /** Shortest-arc angular interpolation from angle a toward angle b by factor t */
+  function lerpAngle(a, b, t) {
+    return normalizeAngle(a + angleDelta(a, b) * t);
+  }
+
   function hypot2(dx, dy) {
     return Math.sqrt(dx * dx + dy * dy);
   }
@@ -119,6 +124,7 @@
     damp,
     normalizeAngle,
     angleDelta,
+    lerpAngle,
     hypot2,
     distSq,
     dist,

@@ -30,7 +30,9 @@ function loadGameData() {
   const files = [
     'js/data/version.js',
     'js/engine/math.js',
+    'js/data/palette.js',
     'js/engine/physics.js',
+    'js/engine/targeting.js',
     'js/data/weapons.js',
     'js/data/factions.js',
     'js/data/subsystems.js',

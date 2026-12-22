@@ -3,6 +3,37 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
+  const STEERING_TUNING = {
+    corvette: {
+      avoidMinMag: 0.12, avoidScale: 0.62, avoidMinBlend: 0.22, avoidMaxBlend: 0.88, avoidMinThrust: 0.55,
+      avoidSuppressFireMag: 0,
+      sepMinMag: 0.15, sepBlend: 0.3, sepSkipWhenFiring: false,
+      planetBaseBlend: 0.45, planetUrgencyScale: 0.55, planetMaxBlend: 0.94, planetMinThrust: 0.85,
+      planetEmergencySuppressFire: false
+    },
+    frigate: {
+      avoidMinMag: 0.1, avoidScale: 0.68, avoidMinBlend: 0.25, avoidMaxBlend: 0.9, avoidMinThrust: 0.62,
+      avoidSuppressFireMag: 0,
+      sepMinMag: 0.15, sepBlend: 0.28, sepSkipWhenFiring: false,
+      planetBaseBlend: 0.48, planetUrgencyScale: 0.52, planetMaxBlend: 0.95, planetMinThrust: 0.88,
+      planetEmergencySuppressFire: false
+    },
+    raider: {
+      avoidMinMag: 0.12, avoidScale: 0.68, avoidMinBlend: 0.28, avoidMaxBlend: 0.92, avoidMinThrust: 0.82,
+      avoidSuppressFireMag: 0.85,
+      sepMinMag: 0.16, sepBlend: 0.44, sepSkipWhenFiring: true,
+      planetBaseBlend: 0.48, planetUrgencyScale: 0.52, planetMaxBlend: 0.94, planetMinThrust: 0.9,
+      planetEmergencySuppressFire: true
+    },
+    fighter: {
+      avoidMinMag: 0.12, avoidScale: 0.68, avoidMinBlend: 0.28, avoidMaxBlend: 0.92, avoidMinThrust: 0.72,
+      avoidSuppressFireMag: 0.85,
+      sepMinMag: 0.18, sepBlend: 0.38, sepSkipWhenFiring: true,
+      planetBaseBlend: 0.48, planetUrgencyScale: 0.52, planetMaxBlend: 0.94, planetMinThrust: 0.88,
+      planetEmergencySuppressFire: true
+    }
+  };
+
   const AI_SKILL_PROFILES = {
     rookie: {
       id: 'rookie',
@@ -379,10 +410,7 @@
         for (let i = 0; i < allShips.length; i++) {
           const sh = allShips[i];
           if (!sh || !sh.alive || sh === s) continue;
-          const hostile =
-            HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
-              ? HB.Factions.areTeamsHostile(s.team, sh.team, s._diplomacy)
-              : sh.team !== s.team;
+          const hostile = HB.Targeting.isHostileTeam(s.team, sh.team, s._diplomacy);
           if (!hostile || sh.isFreighter) continue;
           if (HB.Math.dist(s.body.x, s.body.y, sh.body.x, sh.body.y) <= 780) {
             nearbyHostiles++;
@@ -557,9 +585,7 @@
       const order = rawOrder === 'escort' || rawOrder === 'follow' ? 'escort' : 'attack';
 
       const isHostile = (otherTeam) =>
-        HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
-          ? HB.Factions.areTeamsHostile(s.team, otherTeam, s._diplomacy)
-          : otherTeam !== s.team;
+        HB.Targeting.isHostileTeam(s.team, otherTeam, s._diplomacy);
 
       const convoyCenter = this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       const siegeBastion =
@@ -577,8 +603,8 @@
         if (s.team === 'enemy' && cand.detectedByEnemy === false) continue;
         if (s.team === 'player' && cand.detectedByPlayer === false) continue;
         // Skip neutral non-siege orbital bases (allow hostile Capture Outposts until suppressed so allies help soften them!)
-        const isHostileCaptureStation = Boolean(cand.isCaptureTarget && cand.captureState === 'hostile');
-        if (cand.isOrbitalBase && !cand.isSiegeBastion && !isHostileCaptureStation && cand.team !== 'union') continue;
+        const isHostileCaptureStation = HB.Targeting.isHostileCaptureStation(cand);
+        if (HB.Targeting.isNonCombatOrbitalBase(cand, true)) continue;
         let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
         if (isHostileCaptureStation) {
           score += s.def.shipClass === 'Bomber' ? 450 : 2200; // Bombers gladly run strikes on Capture Outposts!
@@ -1060,12 +1086,284 @@
       return ang;
     }
 
+    _isInstantBeamWeapon(w) {
+      return Boolean(w && (w.fireMode === 'flash_lance' || w.fireMode === 'beam' || w.projectileSpeed >= 5000));
+    }
+
+    _aimAngleForWeapon(weaponDef, target, angleToTarget) {
+      if (!weaponDef || weaponDef.aiNoLead) return angleToTarget;
+      return this._computeLeadAngle(target, weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750);
+    }
+
     _steerToward(desiredAngle) {
       const s = this.ship;
       const delta = HB.Math.angleDelta(s.body.angle, desiredAngle);
       const gain = this.skill ? this.skill.turnGain : 3.2;
       const desiredTurn = delta * gain - s.body.angularVelocity * 0.42;
       return HB.Math.clamp(desiredTurn, -1, 1);
+    }
+
+    /** Shared escort geometry and speed-matching context for allied wingmen. */
+    _computeEscortContext(fp, target, allShips, skipAnchor) {
+      const s = this.ship;
+      const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
+      const distTargetToPlayer = target
+        ? HB.Math.dist(target.body.x, target.body.y, fp.body.x, fp.body.y)
+        : Infinity;
+      const playerSpeed = fp.body.getSpeed();
+      const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
+      const ctx = { fp, distToPlayer, distTargetToPlayer, playerSpeed, matchCruise };
+      if (!skipAnchor) {
+        const anchor = this._computeFollowFormationAnchor(fp, allShips);
+        ctx.anchor = anchor;
+        ctx.distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
+        ctx.angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
+      }
+      return ctx;
+    }
+
+    /** Shared speed-matched formation cruise angle and thrust calculation. */
+    _applyEscortCruise(esc, intent, opts) {
+      const holdDist = opts.holdDist;
+      intent.desiredAngle = esc.distToAnchor > holdDist ? esc.angleToAnchor : esc.fp.body.angle;
+      if (opts.fastDist !== undefined && esc.distToAnchor > opts.fastDist) {
+        intent.thrust = opts.fastThrust;
+      } else if (esc.distToAnchor > holdDist) {
+        intent.thrust = Math.max(opts.midThrust, esc.matchCruise);
+      } else {
+        intent.thrust = esc.matchCruise;
+      }
+    }
+
+    /** Unified allied [1] ESCORT tether across Corvette, Frigate, Capital Raider, and Fighter. */
+    _applyEscortTether(fp, target, allShips, intent, cfg) {
+      const s = this.ship;
+      const esc = this._computeEscortContext(fp, target, allShips);
+      if (cfg.mode === 'corvette') {
+        this.state = 'ESCORT';
+        const playerSpd = Math.hypot(fp.body.vx, fp.body.vy);
+        if (esc.distToPlayer > 380 || esc.distToAnchor > 180) {
+          intent.desiredAngle = esc.angleToAnchor;
+          intent.thrust = esc.distToAnchor > 220 ? 1.0 : 0.6;
+          if (esc.distToPlayer > 520 && s.energy > s.maxEnergy * 0.45) intent.boost = true;
+        } else if (cfg.distance <= 880 || esc.distTargetToPlayer <= 950) {
+          intent.desiredAngle = cfg.bowAimAngle;
+          intent.thrust = esc.distToPlayer < 220 ? -0.25 : 0.28;
+        } else {
+          intent.desiredAngle = fp.body.angle;
+          intent.thrust =
+            playerSpd > 60
+              ? HB.Math.clamp(playerSpd / (s.def.maxCruiseSpeed || 225), 0.35, 1.0)
+              : esc.distToAnchor > 90
+                ? 0.35
+                : 0.1;
+        }
+        if (
+          cfg.threat &&
+          cfg.canShield &&
+          cfg.threat.timeToHit < cfg.shieldWin &&
+          !cfg.threat.projectile.isInterceptable()
+        ) {
+          const threatErr = Math.abs(HB.Math.angleDelta(s.body.angle, cfg.threat.threatAngle));
+          if (threatErr <= s.def.frontArcHalfAngle * 0.92) {
+            intent.shield = true;
+            this.shieldHoldTimer = 0.18;
+          }
+        } else if (this.shieldHoldTimer > 0 && cfg.canShield) {
+          intent.shield = true;
+        }
+        return esc;
+      }
+
+      if (cfg.mode === 'frigate') {
+        this.state = 'ESCORT';
+        const followClear =
+          Math.max(fp.body.radius, (fp.def && fp.def.shieldRadius) || 0) + s.body.radius;
+        if (esc.distToPlayer > followClear + 320 || esc.distToAnchor > 220) {
+          intent.desiredAngle = esc.angleToAnchor;
+          intent.thrust = esc.distToAnchor > 240 ? 0.96 : Math.max(0.48, esc.matchCruise);
+          if (esc.distToPlayer > followClear + 460 && s.boostFuel > 45) intent.boost = true;
+        } else if (esc.distTargetToPlayer <= 950 || cfg.distance <= 880) {
+          this.state = 'DEFEND';
+          intent.desiredAngle = HB.Math.normalizeAngle(
+            cfg.angleToTarget - this.broadsideSide * cfg.broadsideOffset
+          );
+          intent.thrust =
+            esc.distToPlayer < followClear + 115 ? -0.18 : Math.max(0.24, esc.matchCruise * 0.55);
+        } else {
+          this._applyEscortCruise(esc, intent, { holdDist: 105, midThrust: 0.4 });
+        }
+        return esc;
+      }
+
+      if (cfg.mode === 'raider') {
+        if (esc.distTargetToPlayer > 1100) {
+          this.state = 'ESCORT';
+          this._applyEscortCruise(esc, intent, {
+            holdDist: 95,
+            fastDist: 220,
+            fastThrust: 0.98,
+            midThrust: 0.5
+          });
+          intent.boost = esc.distToPlayer > 520 && cfg.energyRatio > 0.48;
+          intent.firePrimary = false;
+          intent.fireSecondary = false;
+        } else if (esc.distToPlayer > 780) {
+          intent.desiredAngle = HB.Math.lerpAngle(intent.desiredAngle, esc.angleToAnchor, 0.45);
+        }
+        return esc;
+      }
+
+      // mode === 'fighter'
+      const playerUnderThreat = esc.distTargetToPlayer <= 950;
+      if (!playerUnderThreat) {
+        this.state = 'ESCORT';
+        this._applyEscortCruise(esc, intent, {
+          holdDist: 95,
+          fastDist: 220,
+          fastThrust: 0.98,
+          midThrust: 0.5
+        });
+        intent.boost = esc.distToPlayer > 500 && s.energy > s.maxEnergy * 0.48;
+        if (cfg.distance > 650 || Math.abs(HB.Math.angleDelta(s.body.angle, cfg.angleToTarget)) > 0.34) {
+          intent.firePrimary = false;
+          intent.fireSecondary = false;
+        }
+      } else if (esc.distToPlayer > 460) {
+        this.state = 'ESCORT';
+        intent.desiredAngle = esc.angleToAnchor;
+        intent.thrust = 0.98;
+        intent.boost = esc.distToPlayer > 560 && s.energy > s.maxEnergy * 0.5;
+        if (cfg.distance > 620 || Math.abs(HB.Math.angleDelta(s.body.angle, cfg.angleToTarget)) > 0.35) {
+          intent.firePrimary = false;
+          intent.fireSecondary = false;
+        }
+      } else {
+        this.state = 'DEFEND';
+        if (esc.distToPlayer > 360) {
+          const pullBlend = HB.Math.clamp((esc.distToPlayer - 360) / 110, 0.22, 0.62);
+          intent.desiredAngle = HB.Math.lerpAngle(intent.desiredAngle, esc.angleToAnchor, pullBlend);
+          intent.thrust = Math.max(intent.thrust, 0.55);
+        }
+      }
+      return esc;
+    }
+
+    /** Shared obstacle avoidance, ally separation, and planetary orbital climb pipeline. */
+    _applySteeringModifiers(intent, ctx, tuning) {
+      const avoid = this._computeObstacleAvoidance(ctx.asteroids, ctx.starbase);
+      const avoidMag = Math.hypot(avoid.x, avoid.y);
+      if (avoidMag > tuning.avoidMinMag) {
+        const avoidAngle = Math.atan2(avoid.y, avoid.x);
+        const blend = HB.Math.clamp(
+          avoidMag * tuning.avoidScale,
+          tuning.avoidMinBlend,
+          tuning.avoidMaxBlend
+        );
+        intent.desiredAngle = HB.Math.lerpAngle(intent.desiredAngle, avoidAngle, blend);
+        intent.thrust = Math.max(intent.thrust, tuning.avoidMinThrust);
+        if (tuning.avoidSuppressFireMag > 0 && avoidMag > tuning.avoidSuppressFireMag) {
+          intent.firePrimary = false;
+          intent.fireSecondary = false;
+        }
+      }
+
+      const sep = this._computeAllySeparation(ctx.allShips);
+      if (
+        Math.hypot(sep.x, sep.y) > tuning.sepMinMag &&
+        (!tuning.sepSkipWhenFiring || (!intent.firePrimary && !intent.fireSecondary))
+      ) {
+        const sepAngle = Math.atan2(sep.y, sep.x);
+        intent.desiredAngle = HB.Math.lerpAngle(intent.desiredAngle, sepAngle, tuning.sepBlend);
+      }
+
+      const planetSafe = ctx.planetSafe;
+      if (planetSafe.active) {
+        const blend = planetSafe.emergency
+          ? 0.96
+          : HB.Math.clamp(
+              tuning.planetBaseBlend + planetSafe.urgency * tuning.planetUrgencyScale,
+              tuning.planetBaseBlend,
+              tuning.planetMaxBlend
+            );
+        intent.desiredAngle = HB.Math.lerpAngle(intent.desiredAngle, planetSafe.climbAngle, blend);
+        intent.thrust = Math.max(intent.thrust, planetSafe.emergency ? 1.0 : tuning.planetMinThrust);
+        if (planetSafe.forceBoost) intent.boost = true;
+        if (planetSafe.emergency) {
+          this.state = 'ORBIT CLIMB';
+          if (tuning.planetEmergencySuppressFire) {
+            intent.firePrimary = false;
+            intent.fireSecondary = false;
+          }
+        }
+      }
+    }
+
+    /** Commit steering intent to ship.controls, with optional fire slack, throttle scaling, and secondary bank AI. */
+    _commitControls(intent, opts) {
+      const s = this.ship;
+      if (
+        opts.applyFireSlack &&
+        (intent.firePrimary || intent.fireSecondary) &&
+        this.skill &&
+        this.skill.fireCooldownSlack > 0 &&
+        !s.isFiringBeam()
+      ) {
+        const firedSlot = intent.firePrimary ? s.weapons[0] : s.weapons[1];
+        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
+        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
+        this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
+      }
+
+      let finalThrust = intent.thrust;
+      if (opts.useThrottleScale) {
+        const thScale =
+          this.skill &&
+          typeof this.skill.throttleScale === 'number' &&
+          this.state !== 'ESCORT' &&
+          this.state !== 'ORBIT CLIMB' &&
+          !opts.planetSafe.active &&
+          intent.thrust > 0
+            ? opts.throttleScaleFloor !== undefined
+              ? Math.max(opts.throttleScaleFloor, this.skill.throttleScale)
+              : this.skill.throttleScale
+            : 1.0;
+        finalThrust = intent.thrust * thScale;
+        if (opts.minFinalThrust !== undefined) {
+          finalThrust = Math.max(opts.minFinalThrust, finalThrust);
+        }
+      }
+
+      if (opts.markedTarget !== undefined) {
+        s.controls.markedTarget = opts.markedTarget;
+      }
+      s.controls.turn = this._steerToward(intent.desiredAngle);
+      s.controls.thrust = finalThrust;
+      s.controls.boost = intent.boost;
+      s.controls.shield = opts.shield;
+      s.controls.firePrimary = intent.firePrimary;
+      s.controls.fireSecondary = intent.fireSecondary;
+
+      if (s.usesSecondaryCapacitor) {
+        if (opts.suppressSecondaryWhenCloaked && s.cloaked) {
+          s.controls.fireSecondaryBank = false;
+          s.controls.secondaryAimWorldX = null;
+          s.controls.secondaryAimWorldY = null;
+        } else {
+          const allShipsList = Array.isArray(opts.allShips)
+            ? opts.allShips
+            : opts.target
+              ? [opts.target]
+              : [];
+          this._updateSecondaryBankAI(
+            opts.target,
+            opts.distance,
+            allShipsList,
+            opts.projectiles,
+            opts.clearLOS
+          );
+        }
+      }
     }
 
     _shouldDropMine(mineSlotIdx, distance, target, projectiles) {
@@ -1233,16 +1531,12 @@
       const avoid = this._computeObstacleAvoidance(asteroids, starbase);
       if (Math.hypot(avoid.x, avoid.y) > 0.12) {
         const avoidAngle = Math.atan2(avoid.y, avoid.x);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * 0.72
-        );
+        desiredAngle = HB.Math.lerpAngle(desiredAngle, avoidAngle, 0.72);
         thrust = 0.65;
       }
       const planetSafe = this._computePlanetSafety(planets);
       if (planetSafe.active) {
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * 0.85
-        );
+        desiredAngle = HB.Math.lerpAngle(desiredAngle, planetSafe.climbAngle, 0.85);
         thrust = 0.88;
       }
 
@@ -1281,7 +1575,7 @@
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
         if (sl.controlGroup !== 'primary') continue;
-        if (sl.def.fireMode === 'flash_lance' || sl.def.fireMode === 'beam' || sl.def.projectileSpeed >= 5000) {
+        if (this._isInstantBeamWeapon(sl.def)) {
           prowHitscan = true;
           break;
         }
@@ -1351,35 +1645,16 @@
       // [1] ESCORT mode: hold protective formation near player (~240-400m), matching cruise speed & defending against nearby threats
       const convoyCenter = !followPlayer && this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       if (followPlayer) {
-        this.state = 'ESCORT';
-        const distToPlayer = HB.Math.dist(s.body.x, s.body.y, followPlayer.body.x, followPlayer.body.y);
-        const targetDistToPlayer = HB.Math.dist(target.body.x, target.body.y, followPlayer.body.x, followPlayer.body.y);
-        const anchor = this._computeFollowFormationAnchor(followPlayer, allShips);
-        const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
-        const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
-        const playerSpd = Math.hypot(followPlayer.body.vx, followPlayer.body.vy);
-
-        if (distToPlayer > 380 || distToAnchor > 180) {
-          desiredAngle = angleToAnchor;
-          thrust = distToAnchor > 220 ? 1.0 : 0.6;
-          if (distToPlayer > 520 && s.energy > s.maxEnergy * 0.45) boost = true;
-        } else if (distance <= 880 || targetDistToPlayer <= 950) {
-          desiredAngle = bowAimAngle;
-          thrust = distToPlayer < 220 ? -0.25 : 0.28;
-        } else {
-          desiredAngle = followPlayer.body.angle;
-          thrust = playerSpd > 60 ? HB.Math.clamp(playerSpd / (s.def.maxCruiseSpeed || 225), 0.35, 1.0) : distToAnchor > 90 ? 0.35 : 0.1;
-        }
-
-        if (threat && canShield && threat.timeToHit < shieldWin && !threat.projectile.isInterceptable()) {
-          const threatErr = Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle));
-          if (threatErr <= s.def.frontArcHalfAngle * 0.92) {
-            shield = true;
-            this.shieldHoldTimer = 0.18;
-          }
-        } else if (this.shieldHoldTimer > 0 && canShield) {
-          shield = true;
-        }
+        const escortIntent = { desiredAngle, thrust, boost, shield, firePrimary, fireSecondary };
+        this._applyEscortTether(followPlayer, target, allShips, escortIntent, {
+          mode: 'corvette',
+          bowAimAngle,
+          distance,
+          threat,
+          canShield,
+          shieldWin
+        });
+        ({ desiredAngle, thrust, boost, shield } = escortIntent);
       } else if (convoyCenter && distance > 1050) {
         this.state = 'ESCORT';
         const distToConvoy = HB.Math.dist(s.body.x, s.body.y, convoyCenter.x, convoyCenter.y);
@@ -1503,39 +1778,13 @@
         }
       }
 
-      // Smooth obstacle avoidance steering around asteroids & Starbase
-      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
-      const avoidMag = Math.hypot(avoid.x, avoid.y);
-      if (avoidMag > 0.12) {
-        const avoidAngle = Math.atan2(avoid.y, avoid.x);
-        const blend = HB.Math.clamp(avoidMag * 0.62, 0.22, 0.88);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * blend
-        );
-        thrust = Math.max(thrust, 0.55);
-      }
-
-      // Blend gentle ally separation if operating in a multi-ship fleet
-      const sep = this._computeAllySeparation(allShips);
-      if (Math.hypot(sep.x, sep.y) > 0.15) {
-        const sepAngle = Math.atan2(sep.y, sep.x);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.3
-        );
-      }
-
-      // Planetary Orbital Flight Safety: smooth orbital climb whenever dipping below safe altitude
-      if (planetSafe.active) {
-        const blend = planetSafe.emergency
-          ? 0.96
-          : HB.Math.clamp(0.45 + planetSafe.urgency * 0.55, 0.45, 0.94);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * blend
-        );
-        thrust = Math.max(thrust, planetSafe.emergency ? 1.0 : 0.85);
-        if (planetSafe.forceBoost) boost = true;
-        if (planetSafe.emergency) this.state = 'ORBIT CLIMB';
-      }
+      const steerIntent = { desiredAngle, thrust, boost, firePrimary, fireSecondary };
+      this._applySteeringModifiers(
+        steerIntent,
+        { asteroids, starbase, allShips, planetSafe },
+        STEERING_TUNING.corvette
+      );
+      ({ desiredAngle, thrust, boost } = steerIntent);
 
       // Submarine Cloak Field steering: orbit cleanly for ~1.25s to break lock, then turn in for a +40% ambush volley!
       const cloakElapsed = (s.cloakMaxDuration || 6.5) - (s.cloakTimer || 0);
@@ -1584,10 +1833,7 @@
                 for (let hi = 0; hi < allShips.length; hi++) {
                   const h = allShips[hi];
                   if (!h || !h.alive || h === s) continue;
-                  const hostile =
-                    HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
-                      ? HB.Factions.areTeamsHostile(s.team, h.team, s._diplomacy)
-                      : h.team !== s.team;
+                  const hostile = HB.Targeting.isHostileTeam(s.team, h.team, s._diplomacy);
                   if (!hostile) continue;
                   const hd = HB.Math.dist(s.body.x, s.body.y, h.body.x, h.body.y);
                   if (hd < nearestHostileDist) nearestHostileDist = hd;
@@ -1712,22 +1958,19 @@
       const corvBroadsideAngle = Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.72;
       this._updateWarshipShieldPosture(dt, target, distance, allShips, false, corvBroadsideAngle);
 
-      s.controls.markedTarget = target;
-      s.controls.turn = this._steerToward(desiredAngle);
-      s.controls.thrust = thrust;
-      s.controls.boost = boost;
-      s.controls.shield = s.shieldMode !== 'off';
-      s.controls.firePrimary = firePrimary;
-      s.controls.fireSecondary = fireSecondary;
-      if (s.usesSecondaryCapacitor) {
-        if (s.cloaked) {
-          s.controls.fireSecondaryBank = false;
-          s.controls.secondaryAimWorldX = null;
-          s.controls.secondaryAimWorldY = null;
-        } else {
-          this._updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS);
+      this._commitControls(
+        { desiredAngle, thrust, boost, firePrimary, fireSecondary },
+        {
+          markedTarget: target,
+          shield: s.shieldMode !== 'off',
+          suppressSecondaryWhenCloaked: true,
+          target,
+          distance,
+          allShips,
+          projectiles,
+          clearLOS
         }
-      }
+      );
     }
 
     /**
@@ -1762,11 +2005,7 @@
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
         if (sl.controlGroup !== 'primary') continue;
-        if (
-          sl.def.fireMode === 'flash_lance' ||
-          sl.def.fireMode === 'beam' ||
-          sl.def.projectileSpeed >= 5000
-        ) {
+        if (this._isInstantBeamWeapon(sl.def)) {
           primaryIsHitscan = true;
           break;
         }
@@ -1853,33 +2092,14 @@
       // [1] ESCORT order holds protective formation near player (~240-400m) while defending against nearby threats
       const convoyCenter = !followPlayer && this.role === 'escort' ? this._getConvoyCentroid(convoy) : null;
       if (followPlayer) {
-        this.state = 'ESCORT';
-        const distToPlayer = HB.Math.dist(s.body.x, s.body.y, followPlayer.body.x, followPlayer.body.y);
-        const distTargetToPlayer = HB.Math.dist(
-          target.body.x,
-          target.body.y,
-          followPlayer.body.x,
-          followPlayer.body.y
-        );
-        const anchor = this._computeFollowFormationAnchor(followPlayer, allShips);
-        const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
-        const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
-        const playerSpeed = followPlayer.body.getSpeed();
-        const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
-
-        const followClear = Math.max(followPlayer.body.radius, (followPlayer.def && followPlayer.def.shieldRadius) || 0) + s.body.radius;
-        if (distToPlayer > followClear + 320 || distToAnchor > 220) {
-          desiredAngle = angleToAnchor;
-          thrust = distToAnchor > 240 ? 0.96 : Math.max(0.48, matchCruise);
-          if (distToPlayer > followClear + 460 && s.boostFuel > 45) boost = true;
-        } else if (distTargetToPlayer <= 950 || distance <= 880) {
-          this.state = 'DEFEND';
-          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
-          thrust = distToPlayer < followClear + 115 ? -0.18 : Math.max(0.24, matchCruise * 0.55);
-        } else {
-          desiredAngle = distToAnchor > 105 ? angleToAnchor : followPlayer.body.angle;
-          thrust = distToAnchor > 105 ? Math.max(0.4, matchCruise) : matchCruise;
-        }
+        const escortIntent = { desiredAngle, thrust, boost, firePrimary, fireSecondary };
+        this._applyEscortTether(followPlayer, target, allShips, escortIntent, {
+          mode: 'frigate',
+          angleToTarget,
+          distance,
+          broadsideOffset
+        });
+        ({ desiredAngle, thrust, boost } = escortIntent);
       } else if (convoyCenter && distance > 1250) {
         this.state = 'ESCORT';
         const distToConvoy = HB.Math.dist(s.body.x, s.body.y, convoyCenter.x, convoyCenter.y);
@@ -1979,39 +2199,13 @@
         }
       }
 
-      // Smooth obstacle avoidance steering around Giant Monolith asteroids & Starbase
-      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
-      const avoidMag = Math.hypot(avoid.x, avoid.y);
-      if (avoidMag > 0.1) {
-        const avoidAngle = Math.atan2(avoid.y, avoid.x);
-        const blend = HB.Math.clamp(avoidMag * 0.68, 0.25, 0.9);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * blend
-        );
-        thrust = Math.max(thrust, 0.62);
-      }
-
-      // Gentle ally separation in multi-ship fleets
-      const sep = this._computeAllySeparation(allShips);
-      if (Math.hypot(sep.x, sep.y) > 0.15) {
-        const sepAngle = Math.atan2(sep.y, sep.x);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.28
-        );
-      }
-
-      // Planetary Orbital Flight Safety: smooth orbital climb whenever dipping below safe altitude
-      if (planetSafe.active) {
-        const blend = planetSafe.emergency
-          ? 0.96
-          : HB.Math.clamp(0.48 + planetSafe.urgency * 0.52, 0.48, 0.95);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * blend
-        );
-        thrust = Math.max(thrust, planetSafe.emergency ? 1.0 : 0.88);
-        if (planetSafe.forceBoost) boost = true;
-        if (planetSafe.emergency) this.state = 'ORBIT CLIMB';
-      }
+      const steerIntent = { desiredAngle, thrust, boost, firePrimary, fireSecondary };
+      this._applySteeringModifiers(
+        steerIntent,
+        { asteroids, starbase, allShips, planetSafe },
+        STEERING_TUNING.frigate
+      );
+      ({ desiredAngle, thrust, boost } = steerIntent);
 
       // Evaluate 'primary' (broadside knockout) and 'secondary' (dorsal tactical) independently
       if (this.state !== 'ESCORT') {
@@ -2155,16 +2349,17 @@
       const frigBroadsidePose = this.state === 'BROADSIDE';
       this._updateWarshipShieldPosture(dt, target, distance, allShips, false, frigBroadsidePose);
 
-      s.controls.turn = this._steerToward(desiredAngle);
-      s.controls.thrust = thrust;
-      s.controls.boost = boost;
-      s.controls.shield = s.shieldMode !== 'off';
-      s.controls.firePrimary = firePrimary;
-      s.controls.fireSecondary = fireSecondary;
-
-      if (s.usesSecondaryCapacitor) {
-        this._updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS);
-      }
+      this._commitControls(
+        { desiredAngle, thrust, boost, firePrimary, fireSecondary },
+        {
+          shield: s.shieldMode !== 'off',
+          target,
+          distance,
+          allShips,
+          projectiles,
+          clearLOS
+        }
+      );
     }
 
     /**
@@ -2395,16 +2590,7 @@
         !threat.projectile.isInterceptable() &&
         threat.timeToHit < 0.58 &&
         threat.distance > 55 &&
-        (threat.projectile.weapon.id === 'flak_cannon' ||
-          threat.projectile.weapon.id === 'heavy_rotary' ||
-          threat.projectile.weapon.id === 'plasma_cannon' ||
-          threat.projectile.weapon.id === 'railgun' ||
-          threat.projectile.weapon.id === 'plasma_mortar' ||
-          threat.projectile.weapon.id === 'dumbfire_rocket' ||
-          threat.projectile.weapon.id === 'siege_torpedo' ||
-          threat.projectile.weapon.id === 'mlrs_barrage' ||
-          threat.projectile.weapon.category === 'orb' ||
-          threat.projectile.weapon.category === 'vortex');
+        Boolean(threat.projectile.weapon.aiRaiderThreat);
 
       if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 580)) && this.jinkTimer <= 0) {
         this.jinkTimer = HB.Math.randRange(0.72, 1.08);
@@ -2520,29 +2706,10 @@
         const chosenSlotIdx = this._pickBestSlot(distance, targetExposedArc, target, projectiles);
         const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
         const activeWeapon = chosenSlot ? chosenSlot.def : null;
-        const isHitscan =
-          activeWeapon &&
-          (activeWeapon.fireMode === 'beam' ||
-            activeWeapon.fireMode === 'arc' ||
-            activeWeapon.fireMode === 'cone' ||
-            activeWeapon.fireMode === 'tether');
-        const leadSpeed =
-          activeWeapon && activeWeapon.id === 'dumbfire_rocket'
-            ? 520
-            : activeWeapon && activeWeapon.id === 'rocket_salvo'
-              ? 460
-              : (activeWeapon && activeWeapon.projectileSpeed) || 750;
-        const aimAngle =
-          !activeWeapon || isHitscan || activeWeapon.id === 'swarm_missile' || activeWeapon.isMine
-            ? angleToTarget
-            : this._computeLeadAngle(target, leadSpeed);
+        const aimAngle = this._aimAngleForWeapon(activeWeapon, target, angleToTarget);
 
         const maxFireDist = activeWeapon
-          ? activeWeapon.id === 'siege_torpedo'
-            ? 740
-            : activeWeapon.id === 'plasma_mortar' || activeWeapon.id === 'mlrs_barrage'
-              ? 680
-              : activeWeapon.range * 0.84
+          ? activeWeapon.aiRaiderMaxRange || activeWeapon.range * 0.84
           : 520;
 
         // Curve in obliquely from far out, then slash straight through the release window at full throttle
@@ -2569,14 +2736,7 @@
         if (activeWeapon && !activeWeapon.isMine && clearLOS && distance <= closeWindow) {
           const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, aimAngle));
           const tolScale = this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0;
-          const baseTol =
-            activeWeapon.id === 'siege_torpedo' || activeWeapon.id === 'mlrs_barrage' || activeWeapon.id === 'swarm_missile'
-              ? 0.30
-              : activeWeapon.id === 'plasma_mortar'
-                ? 0.24
-                : activeWeapon.id === 'shrapnel_cone' || activeWeapon.fireMode === 'cone'
-                  ? 0.36
-                  : 0.22;
+          const baseTol = activeWeapon.aiRaiderAimTolerance || 0.22;
           if (aimErr <= baseTol * tolScale && this._isSlotReady(chosenSlotIdx, 12)) {
             triggerSlot(chosenSlotIdx);
           }
@@ -2586,27 +2746,9 @@
             if (i === chosenSlotIdx) continue;
             const other = s.weapons[i];
             if (!other || other.controlGroup === 'auto' || other.controlGroup === 'secondary_bank' || other.offline || !other.def || other.def.isMine) continue;
-            const otherMax =
-              other.def.id === 'siege_torpedo'
-                ? 740
-                : other.def.id === 'plasma_mortar' || other.def.id === 'mlrs_barrage'
-                  ? 680
-                  : other.def.range * 0.82;
+            const otherMax = other.def.aiRaiderMaxRange || other.def.range * 0.82;
             if (distance <= otherMax + targetRad && this._isSlotReady(i, 14)) {
-              const otherLead =
-                other.def.fireMode === 'beam' ||
-                other.def.fireMode === 'arc' ||
-                other.def.fireMode === 'cone' ||
-                other.def.id === 'swarm_missile'
-                  ? angleToTarget
-                  : this._computeLeadAngle(
-                      target,
-                      other.def.id === 'dumbfire_rocket'
-                        ? 560
-                        : other.def.id === 'rocket_salvo'
-                          ? 460
-                          : other.def.projectileSpeed || 750
-                    );
+              const otherLead = this._aimAngleForWeapon(other.def, target, angleToTarget);
               const otherErr = Math.abs(HB.Math.angleDelta(s.body.angle, otherLead));
               if (otherErr <= 0.28 * tolScale) {
                 triggerSlot(i);
@@ -2616,98 +2758,42 @@
         }
       }
 
+      const steerIntent = {
+        desiredAngle,
+        thrust,
+        boost,
+        shield: false,
+        firePrimary,
+        fireSecondary
+      };
+
       // Preserve Allied [1] ESCORT tether when player is outside danger zone
       if (isAlliedFollow && fleetCtx && fleetCtx.player && this.state !== 'INTERCEPT') {
-        const fp = fleetCtx.player;
-        const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
-        const distTargetToPlayer = HB.Math.dist(target.body.x, target.body.y, fp.body.x, fp.body.y);
-        const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
-        const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
-        const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
-        const matchCruise = HB.Math.clamp(fp.body.getSpeed() / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
-        if (distTargetToPlayer > 1100) {
-          this.state = 'ESCORT';
-          desiredAngle = distToAnchor > 95 ? angleToAnchor : fp.body.angle;
-          thrust = distToAnchor > 220 ? 0.98 : Math.max(0.5, matchCruise);
-          boost = distToPlayer > 520 && energyRatio > 0.48;
-          firePrimary = false;
-          fireSecondary = false;
-        } else if (distToPlayer > 780) {
-          desiredAngle = HB.Math.normalizeAngle(
-            desiredAngle + HB.Math.angleDelta(desiredAngle, angleToAnchor) * 0.45
-          );
-        }
+        this._applyEscortTether(fleetCtx.player, target, shipsOrTarget, steerIntent, {
+          mode: 'raider',
+          energyRatio
+        });
       }
 
-      // Smooth obstacle avoidance around asteroids & Starbase
-      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
-      const avoidMag = Math.hypot(avoid.x, avoid.y);
-      if (avoidMag > 0.12) {
-        const avoidAngle = Math.atan2(avoid.y, avoid.x);
-        const blend = HB.Math.clamp(avoidMag * 0.68, 0.28, 0.92);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * blend
-        );
-        thrust = Math.max(thrust, 0.82);
-        if (avoidMag > 0.85) {
-          firePrimary = false;
-          fireSecondary = false;
-        }
-      }
+      this._applySteeringModifiers(
+        steerIntent,
+        { asteroids, starbase, allShips: shipsOrTarget, planetSafe },
+        STEERING_TUNING.raider
+      );
 
-      // Strong ally separation so raider squads fan out across multiple vectors instead of clumping
-      const sep = this._computeAllySeparation(shipsOrTarget);
-      if (Math.hypot(sep.x, sep.y) > 0.16 && !firePrimary && !fireSecondary) {
-        const sepAngle = Math.atan2(sep.y, sep.x);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.44
-        );
-      }
-
-      // Planetary Orbital Flight Safety
-      if (planetSafe.active) {
-        const blend = planetSafe.emergency
-          ? 0.96
-          : HB.Math.clamp(0.48 + planetSafe.urgency * 0.52, 0.48, 0.94);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * blend
-        );
-        thrust = Math.max(thrust, planetSafe.emergency ? 1.0 : 0.90);
-        if (planetSafe.forceBoost) boost = true;
-        if (planetSafe.emergency) {
-          this.state = 'ORBIT CLIMB';
-          firePrimary = false;
-          fireSecondary = false;
-        }
-      }
-
-      if ((firePrimary || fireSecondary) && this.skill && this.skill.fireCooldownSlack > 0 && !s.isFiringBeam()) {
-        const firedSlot = firePrimary ? s.weapons[0] : s.weapons[1];
-        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
-        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
-        this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
-      }
-
-      const thScale =
-        this.skill &&
-        typeof this.skill.throttleScale === 'number' &&
-        this.state !== 'ESCORT' &&
-        this.state !== 'ORBIT CLIMB' &&
-        !planetSafe.active &&
-        thrust > 0
-          ? Math.max(0.84, this.skill.throttleScale)
-          : 1.0;
-
-      s.controls.turn = this._steerToward(desiredAngle);
-      s.controls.thrust = Math.max(0.72, thrust * thScale);
-      s.controls.boost = boost;
-      s.controls.shield = false;
-      s.controls.firePrimary = firePrimary;
-      s.controls.fireSecondary = fireSecondary;
-      if (s.usesSecondaryCapacitor) {
-        const allShipsList = Array.isArray(shipsOrTarget) ? shipsOrTarget : target ? [target] : [];
-        this._updateSecondaryBankAI(target, distance, allShipsList, projectiles, clearLOS);
-      }
+      this._commitControls(steerIntent, {
+        applyFireSlack: true,
+        useThrottleScale: true,
+        throttleScaleFloor: 0.84,
+        minFinalThrust: 0.72,
+        planetSafe,
+        shield: false,
+        target,
+        distance,
+        allShips: shipsOrTarget,
+        projectiles,
+        clearLOS
+      });
     }
 
     update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx) {
@@ -2739,33 +2825,29 @@
       if (!target || !target.alive) {
         if (isAlliedFollow && fleetCtx.player) {
           this.state = 'ESCORT';
-          const fp = fleetCtx.player;
-          const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
-          const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
-          const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
-          const playerSpeed = fp.body.getSpeed();
-          const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
-          let navAngle =
-            distToAnchor > 90
-              ? Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x)
-              : fp.body.angle;
+          const esc = this._computeEscortContext(fleetCtx.player, null, shipsOrTarget);
+          const followIntent = { desiredAngle: 0, thrust: 0 };
+          this._applyEscortCruise(esc, followIntent, {
+            holdDist: 90,
+            fastDist: 210,
+            fastThrust: 0.96,
+            midThrust: 0.48
+          });
+          let navAngle = followIntent.desiredAngle;
           const avoid = this._computeObstacleAvoidance(asteroids, starbase);
           if (Math.hypot(avoid.x, avoid.y) > 0.12) {
             const avoidAngle = Math.atan2(avoid.y, avoid.x);
-            navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+            navAngle = HB.Math.lerpAngle(navAngle, avoidAngle, 0.72);
           }
-          let followThrust =
-            distToAnchor > 210 ? 0.96 : distToAnchor > 90 ? Math.max(0.48, matchCruise) : matchCruise;
+          let followThrust = followIntent.thrust;
           if (planetSafe.active) {
-            navAngle = HB.Math.normalizeAngle(
-              navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
-            );
+            navAngle = HB.Math.lerpAngle(navAngle, planetSafe.climbAngle, 0.85);
             followThrust = Math.max(followThrust, 0.9);
           }
           s.controls.turn = this._steerToward(navAngle);
           s.controls.thrust = followThrust;
           s.controls.boost = Boolean(
-            planetSafe.forceBoost || (distToPlayer > 520 && s.energy > s.maxEnergy * 0.5)
+            planetSafe.forceBoost || (esc.distToPlayer > 520 && s.energy > s.maxEnergy * 0.5)
           );
           s.controls.shield = false;
           s.controls.firePrimary = false;
@@ -2783,13 +2865,11 @@
           const avoid = this._computeObstacleAvoidance(asteroids, starbase);
           if (Math.hypot(avoid.x, avoid.y) > 0.12) {
             const avoidAngle = Math.atan2(avoid.y, avoid.x);
-            navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+            navAngle = HB.Math.lerpAngle(navAngle, avoidAngle, 0.72);
           }
           let escortThrust = distToConvoy > 260 ? 0.8 : 0.35;
           if (planetSafe.active) {
-            navAngle = HB.Math.normalizeAngle(
-              navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
-            );
+            navAngle = HB.Math.lerpAngle(navAngle, planetSafe.climbAngle, 0.85);
             escortThrust = Math.max(escortThrust, 0.9);
           }
           s.controls.turn = this._steerToward(navAngle);
@@ -2827,12 +2907,10 @@
           const avoid = this._computeObstacleAvoidance(asteroids, starbase);
           if (Math.hypot(avoid.x, avoid.y) > 0.12) {
             const avoidAngle = Math.atan2(avoid.y, avoid.x);
-            navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+            navAngle = HB.Math.lerpAngle(navAngle, avoidAngle, 0.72);
           }
           if (planetSafe.active) {
-            navAngle = HB.Math.normalizeAngle(
-              navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
-            );
+            navAngle = HB.Math.lerpAngle(navAngle, planetSafe.climbAngle, 0.85);
           }
           s.controls.turn = this._steerToward(navAngle);
           s.controls.thrust = dist > orbitR + 220 ? 0.78 : 0.42;
@@ -2865,12 +2943,10 @@
             const avoid = this._computeObstacleAvoidance(asteroids, starbase);
             if (Math.hypot(avoid.x, avoid.y) > 0.12) {
               const avoidAngle = Math.atan2(avoid.y, avoid.x);
-              navAngle = HB.Math.normalizeAngle(navAngle + HB.Math.angleDelta(navAngle, avoidAngle) * 0.72);
+              navAngle = HB.Math.lerpAngle(navAngle, avoidAngle, 0.72);
             }
             if (planetSafe.active) {
-              navAngle = HB.Math.normalizeAngle(
-                navAngle + HB.Math.angleDelta(navAngle, planetSafe.climbAngle) * 0.85
-              );
+              navAngle = HB.Math.lerpAngle(navAngle, planetSafe.climbAngle, 0.85);
             }
             s.controls.turn = this._steerToward(navAngle);
             s.controls.thrust = planetSafe.active ? 1.0 : 0.78;
@@ -3114,11 +3190,7 @@
         this.skill.evadeFireWindow > 0 &&
         threat &&
         !threat.projectile.isInterceptable() &&
-        (threat.projectile.weapon.id === 'dumbfire_rocket' ||
-          threat.projectile.weapon.id === 'railgun' ||
-          threat.projectile.weapon.id === 'siege_torpedo' ||
-          threat.projectile.weapon.id === 'plasma_mortar' ||
-          threat.projectile.weapon.id === 'mlrs_barrage') &&
+        Boolean(threat.projectile.weapon.aiEvadeThreat) &&
         threat.distance > 65 &&
         threat.timeToHit < this.skill.evadeFireWindow &&
         s.energy > s.maxEnergy * 0.28 &&
@@ -3177,21 +3249,7 @@
         const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
         if (!chosenSlot || !chosenSlot.def) return;
         const activeWeapon = chosenSlot.def;
-        const isHitscan =
-          activeWeapon.fireMode === 'beam' ||
-          activeWeapon.fireMode === 'arc' ||
-          activeWeapon.fireMode === 'cone' ||
-          activeWeapon.fireMode === 'tether';
-        const leadSpeed =
-          activeWeapon.id === 'dumbfire_rocket'
-            ? 560
-            : activeWeapon.id === 'rocket_salvo'
-              ? 460
-              : activeWeapon.projectileSpeed;
-        const aimAngle =
-          isHitscan || activeWeapon.id === 'swarm_missile' || activeWeapon.isMine
-            ? angleToTarget
-            : this._computeLeadAngle(target, leadSpeed);
+        const aimAngle = this._aimAngleForWeapon(activeWeapon, target, angleToTarget);
 
         const canFireThroughLOS =
           clearLOS ||
@@ -3212,10 +3270,7 @@
 
           if (
             canFireThroughLOS &&
-            (activeWeapon.id === 'swarm_missile' ||
-              activeWeapon.id === 'plasma_cannon' ||
-              activeWeapon.id === 'energy_orb' ||
-              activeWeapon.id === 'railgun') &&
+            activeWeapon.aiApproachPoke &&
             distance <= activeWeapon.range * 0.84 &&
             this._isSlotReady(chosenSlotIdx, 18)
           ) {
@@ -3292,26 +3347,7 @@
 
           if (!activeWeapon.isMine && canFireThroughLOS) {
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
-            const baseTol =
-              activeWeapon.fireMode === 'beam'
-                ? 0.22
-                : activeWeapon.fireMode === 'cone'
-                  ? 0.62
-                  : activeWeapon.fireMode === 'arc'
-                    ? 0.48
-                    : activeWeapon.id === 'shrapnel_cone'
-                      ? 0.24
-                      : activeWeapon.id === 'railgun'
-                        ? 0.1
-                        : activeWeapon.id === 'dumbfire_rocket'
-                          ? 0.15
-                          : activeWeapon.id === 'swarm_missile'
-                            ? 0.38
-                            : activeWeapon.id === 'energy_orb'
-                              ? 0.2
-                              : activeWeapon.id === 'ballistic_stream'
-                                ? 0.22
-                                : 0.2;
+            const baseTol = activeWeapon.aiAimTolerance || 0.2;
             const aimTolerance = baseTol * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
 
             if (aimErr <= aimTolerance && distance <= maxFireDist + target.body.radius && readyToAttack) {
@@ -3347,95 +3383,31 @@
         }
       }
 
+      const steerIntent = {
+        desiredAngle,
+        thrust,
+        boost,
+        shield: hasShield ? shield : false,
+        firePrimary,
+        fireSecondary
+      };
+
       // [1] ESCORT order tether for Allied Fighters:
       // - During approach (no hostile within 950m of player), hold crisp speed-matched formation around the player.
       // - When a hostile closes within 950m of the player, actively intercept & defend them while staying within 460m!
       if (isAlliedFollow && fleetCtx && fleetCtx.player && this.state !== 'INTERCEPT') {
-        const fp = fleetCtx.player;
-        const distToPlayer = HB.Math.dist(s.body.x, s.body.y, fp.body.x, fp.body.y);
-        const distTargetToPlayer = HB.Math.dist(target.body.x, target.body.y, fp.body.x, fp.body.y);
-        const anchor = this._computeFollowFormationAnchor(fp, shipsOrTarget);
-        const distToAnchor = HB.Math.dist(s.body.x, s.body.y, anchor.x, anchor.y);
-        const angleToAnchor = Math.atan2(anchor.y - s.body.y, anchor.x - s.body.x);
-        const playerSpeed = fp.body.getSpeed();
-        const matchCruise = HB.Math.clamp(playerSpeed / Math.max(1, s.def.maxCruiseSpeed), 0.14, 1.0);
-        const playerUnderThreat = distTargetToPlayer <= 950;
-
-        if (!playerUnderThreat) {
-          // Cruise smoothly in protective escort formation alongside the player
-          this.state = 'ESCORT';
-          desiredAngle = distToAnchor > 95 ? angleToAnchor : fp.body.angle;
-          thrust =
-            distToAnchor > 220 ? 0.98 : distToAnchor > 95 ? Math.max(0.5, matchCruise) : matchCruise;
-          boost = distToPlayer > 500 && s.energy > s.maxEnergy * 0.48;
-          if (distance > 650 || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.34) {
-            firePrimary = false;
-            fireSecondary = false;
-          }
-        } else if (distToPlayer > 460) {
-          // Rejoin player while snapping opportunistic shots if lined up
-          this.state = 'ESCORT';
-          desiredAngle = angleToAnchor;
-          thrust = 0.98;
-          boost = distToPlayer > 560 && s.energy > s.maxEnergy * 0.5;
-          if (distance > 620 || Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) > 0.35) {
-            firePrimary = false;
-            fireSecondary = false;
-          }
-        } else {
-          // Active defense zone: freely peel and engage threats attacking the player!
-          this.state = 'DEFEND';
-          if (distToPlayer > 360) {
-            const pullBlend = HB.Math.clamp((distToPlayer - 360) / 110, 0.22, 0.62);
-            desiredAngle = HB.Math.normalizeAngle(
-              desiredAngle + HB.Math.angleDelta(desiredAngle, angleToAnchor) * pullBlend
-            );
-            thrust = Math.max(thrust, 0.55);
-          }
-        }
+        this._applyEscortTether(fleetCtx.player, target, shipsOrTarget, steerIntent, {
+          mode: 'fighter',
+          angleToTarget,
+          distance
+        });
       }
 
-      // Smooth obstacle avoidance steering around asteroids & Starbase
-      const avoid = this._computeObstacleAvoidance(asteroids, starbase);
-      const avoidMag = Math.hypot(avoid.x, avoid.y);
-      if (avoidMag > 0.12) {
-        const avoidAngle = Math.atan2(avoid.y, avoid.x);
-        const blend = HB.Math.clamp(avoidMag * 0.68, 0.28, 0.92);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * blend
-        );
-        thrust = Math.max(thrust, 0.72);
-        if (avoidMag > 0.85) {
-          firePrimary = false;
-          fireSecondary = false;
-        }
-      }
-
-      // Gentle ally separation so 3-Fighter squadrons & wingmen fan out cleanly
-      const sep = this._computeAllySeparation(shipsOrTarget);
-      if (Math.hypot(sep.x, sep.y) > 0.18 && !firePrimary && !fireSecondary) {
-        const sepAngle = Math.atan2(sep.y, sep.x);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.38
-        );
-      }
-
-      // Planetary Orbital Flight Safety: smooth radial-outward + tangential climb when dipping low
-      if (planetSafe.active) {
-        const blend = planetSafe.emergency
-          ? 0.96
-          : HB.Math.clamp(0.48 + planetSafe.urgency * 0.52, 0.48, 0.94);
-        desiredAngle = HB.Math.normalizeAngle(
-          desiredAngle + HB.Math.angleDelta(desiredAngle, planetSafe.climbAngle) * blend
-        );
-        thrust = Math.max(thrust, planetSafe.emergency ? 1.0 : 0.88);
-        if (planetSafe.forceBoost) boost = true;
-        if (planetSafe.emergency) {
-          this.state = 'ORBIT CLIMB';
-          firePrimary = false;
-          fireSecondary = false;
-        }
-      }
+      this._applySteeringModifiers(
+        steerIntent,
+        { asteroids, starbase, allShips: shipsOrTarget, planetSafe },
+        STEERING_TUNING.fighter
+      );
 
       if (
         mineSlotIdx >= 0 &&
@@ -3447,33 +3419,17 @@
         triggerSlot(mineSlotIdx);
       }
 
-      if ((firePrimary || fireSecondary) && this.skill && this.skill.fireCooldownSlack > 0 && !s.isFiringBeam()) {
-        const firedSlot = firePrimary ? s.weapons[0] : s.weapons[1];
-        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
-        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
-        this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
-      }
-
-      const thScale =
-        this.skill &&
-        typeof this.skill.throttleScale === 'number' &&
-        this.state !== 'ESCORT' &&
-        this.state !== 'ORBIT CLIMB' &&
-        !planetSafe.active &&
-        thrust > 0
-          ? this.skill.throttleScale
-          : 1.0;
-
-      s.controls.turn = this._steerToward(desiredAngle);
-      s.controls.thrust = thrust * thScale;
-      s.controls.boost = boost;
-      s.controls.shield = hasShield ? shield : false;
-      s.controls.firePrimary = firePrimary;
-      s.controls.fireSecondary = fireSecondary;
-      if (s.usesSecondaryCapacitor) {
-        const allShipsList = Array.isArray(shipsOrTarget) ? shipsOrTarget : target ? [target] : [];
-        this._updateSecondaryBankAI(target, distance, allShipsList, projectiles, clearLOS);
-      }
+      this._commitControls(steerIntent, {
+        applyFireSlack: true,
+        useThrottleScale: true,
+        planetSafe,
+        shield: hasShield ? steerIntent.shield : false,
+        target,
+        distance,
+        allShips: shipsOrTarget,
+        projectiles,
+        clearLOS
+      });
     }
   }
 
@@ -3578,9 +3534,7 @@
         const aMag = Math.hypot(ax, ay);
         if (aMag > 0.1) {
           const avoidAngle = Math.atan2(ay, ax);
-          desiredAngle = HB.Math.normalizeAngle(
-            desiredAngle + HB.Math.angleDelta(desiredAngle, avoidAngle) * HB.Math.clamp(aMag * 0.55, 0.25, 0.85)
-          );
+          desiredAngle = HB.Math.lerpAngle(desiredAngle, avoidAngle, HB.Math.clamp(aMag * 0.55, 0.25, 0.85));
         }
       }
 
@@ -3603,9 +3557,7 @@
         }
         if (Math.hypot(sx, sy) > 0.15) {
           const sepAngle = Math.atan2(sy, sx);
-          desiredAngle = HB.Math.normalizeAngle(
-            desiredAngle + HB.Math.angleDelta(desiredAngle, sepAngle) * 0.28
-          );
+          desiredAngle = HB.Math.lerpAngle(desiredAngle, sepAngle, 0.28);
         }
       }
 
@@ -3623,9 +3575,7 @@
           if (grav.altitude < 580) {
             const outAng = Math.atan2(-grav.dirY, -grav.dirX);
             const urg = HB.Math.clamp((580 - grav.altitude) / 260, 0.35, 0.95);
-            desiredAngle = HB.Math.normalizeAngle(
-              desiredAngle + HB.Math.angleDelta(desiredAngle, outAng) * urg
-            );
+            desiredAngle = HB.Math.lerpAngle(desiredAngle, outAng, urg);
             // Extra emergency lift thruster force
             s.body.applyForce(-grav.dirX * s.body.mass * 22 * urg, -grav.dirY * s.body.mass * 22 * urg);
           }

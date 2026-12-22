@@ -62,58 +62,15 @@ SIM_JS = r"""
   const dt = 1 / 30;
   const maxSteps = Math.round((cfg.maxTime || 220) / dt);
 
-  // Seedable PRNG (Mulberry32) for deterministic multi-seed reproducibility
-  let seed = cfg.seed >>> 0;
-  const origRandom = Math.random;
-  Math.random = () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-
-  try {
-    g.arenaMode = 'open';
-    g.gameMode = 'skirmish';
+  return HB.Sim.withSeededRandom(cfg.seed, () => {
     const facA = cfg.facA || 'treaty';
     const facB = cfg.facB || 'treaty';
-    g.playerFaction = facA;
-    g.enemyFaction = facB;
-    g.allyAiDifficulty = 'veteran';
-    g.enemyAiDifficulty = 'veteran';
-    g.aiDifficulty = 'veteran';
-    g.world.allyAiDifficulty = 'veteran';
-    g.world.enemyAiDifficulty = 'veteran';
-    g.world.aiDifficulty = 'veteran';
-    g.applyMatchupPreset('cruiser_1v1', false);
-    g._initMatchEntities();
-    g.state = 'PLAYING';
-    g.world.ships = [];
-    g.world.ais = [];
-    g.world.projectiles = [];
-    g.world.asteroids = [];
-    g.world.beams = [];
-    g.world.tethers = [];
-    g.world.vortices = [];
-    g.world.burnZones = [];
-    g.world.fleetOrder = 'ENGAGE';
-    g.fleetOrder = 'ENGAGE';
-
-    const cloneFor = (shipDefId, presetId) => {
-      if (shipDefId === 'cruiser_mk1') return HB.Data.cloneCruiserPresetMounts(presetId);
-      if (shipDefId === 'destroyer_mk1') return HB.Data.cloneDestroyerPresetMounts(presetId);
-      if (shipDefId === 'frigate_mk1') return HB.Data.cloneFrigatePresetMounts(presetId);
-      return HB.Data.cloneCorvettePresetMounts(presetId);
-    };
-    const subFor = (shipDefId, presetId) => {
-      const map =
-        shipDefId === 'cruiser_mk1' ? HB.Data.CRUISER_PRESETS
-        : shipDefId === 'destroyer_mk1' ? HB.Data.DESTROYER_PRESETS
-        : shipDefId === 'frigate_mk1' ? HB.Data.FRIGATE_PRESETS
-        : HB.Data.CORVETTE_PRESETS;
-      const p = map && map[presetId];
-      return p && p.subsystems ? Object.assign({}, p.subsystems) : HB.Data.normalizeSubsystems();
-    };
+    HB.Sim.resetWorldForDuel(g, {
+      facA,
+      facB,
+      preset: 'cruiser_1v1',
+      fleetOrder: 'ENGAGE'
+    });
 
     const pColors = (HB.Factions.getFaction('treaty') && HB.Factions.getFaction('treaty').colors) || { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
     const eColors = (HB.Factions.getFaction('concord') && HB.Factions.getFaction('concord').colors) || { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
@@ -125,22 +82,17 @@ SIM_JS = r"""
     cfg.sideA.forEach((spec, i) => {
       const n = cfg.sideA.length;
       const yOff = n === 1 ? 0 : (i - (n - 1) * 0.5) * 320;
-      const sh = new HB.Ship({
+      const sh = new HB.Ship(HB.Sim.buildShipOpts(spec, {
         id: `sim_a_${i}`,
         name: `A-${i + 1}`,
         team: 'player',
         factionId: facA,
         diplomacy: g.world.diplomacy,
-        isPlayer: false,
-        shipDefId: spec.hull,
-        mountConfigs: cloneFor(spec.hull, spec.preset),
-        autoSafetyFloor: 0.25,
-        subsystems: subFor(spec.hull, spec.preset),
         x: -sepX,
         y: yOff,
         angle: 0,
         colors: pColors
-      });
+      }));
       g.world.ships.push(sh);
       g.world.ais.push(g._createAI(sh));
       teamA.push(sh);
@@ -150,22 +102,17 @@ SIM_JS = r"""
       const n = cfg.sideB.length;
       const yOff = n === 1 ? 0 : (i - (n - 1) * 0.5) * 320;
       const xStagger = n === 3 && i === 1 ? -110 : 0;
-      const sh = new HB.Ship({
+      const sh = new HB.Ship(HB.Sim.buildShipOpts(spec, {
         id: `sim_b_${i}`,
         name: `B-${i + 1}`,
         team: 'enemy',
         factionId: facB,
         diplomacy: g.world.diplomacy,
-        isPlayer: false,
-        shipDefId: spec.hull,
-        mountConfigs: cloneFor(spec.hull, spec.preset),
-        autoSafetyFloor: 0.25,
-        subsystems: subFor(spec.hull, spec.preset),
         x: sepX + xStagger,
         y: yOff,
         angle: Math.PI,
         colors: eColors
-      });
+      }));
       g.world.ships.push(sh);
       g.world.ais.push(g._createAI(sh));
       teamB.push(sh);
@@ -227,9 +174,7 @@ SIM_JS = r"""
       hpFracB: Number(hpFracB.toFixed(3)),
       cloakActivations
     };
-  } finally {
-    Math.random = origRandom;
-  }
+  });
 }
 """
 

@@ -100,19 +100,8 @@
         return;
       }
       if (isAlliedFollow && fleetCtx && fleetCtx.player) {
-        const distToPlayer = HB.Math.dist(
-          s.body.x,
-          s.body.y,
-          fleetCtx.player.body.x,
-          fleetCtx.player.body.y
-        );
-        const distTargetToPlayer = HB.Math.dist(
-          target.body.x,
-          target.body.y,
-          fleetCtx.player.body.x,
-          fleetCtx.player.body.y
-        );
-        if (distToPlayer > 420 || distTargetToPlayer > 950) {
+        const esc = this.helper._computeEscortContext(fleetCtx.player, target, null, true);
+        if (esc.distToPlayer > 420 || esc.distTargetToPlayer > 950) {
           this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
           this.state = this.helper.state || 'ESCORT';
           return;

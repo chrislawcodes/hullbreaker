@@ -1865,59 +1865,37 @@
     });
   }
 
-  function cloneBomberPresetMounts(presetId) {
-    const preset = BOMBER_PRESETS[presetId] || BOMBER_PRESETS.torpedo_striker;
+  function clonePresetMounts(registry, presetId, fallbackId) {
+    const map = registry || {};
+    const preset = map[presetId] || map[fallbackId];
     const out = {};
+    if (!preset || !preset.mounts) return out;
     const keys = Object.keys(preset.mounts);
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
       out[k] = Object.assign({}, preset.mounts[k]);
     }
     return out;
+  }
+
+  function cloneBomberPresetMounts(presetId) {
+    return clonePresetMounts(BOMBER_PRESETS, presetId, 'torpedo_striker');
   }
 
   function cloneCorvettePresetMounts(presetId) {
-    const preset = CORVETTE_PRESETS[presetId] || CORVETTE_PRESETS.escort_flak;
-    const out = {};
-    const keys = Object.keys(preset.mounts);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      out[k] = Object.assign({}, preset.mounts[k]);
-    }
-    return out;
+    return clonePresetMounts(CORVETTE_PRESETS, presetId, 'escort_flak');
   }
 
   function cloneFrigatePresetMounts(presetId) {
-    const preset = FRIGATE_PRESETS[presetId] || FRIGATE_PRESETS.broadside_brawler;
-    const out = {};
-    const keys = Object.keys(preset.mounts);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      out[k] = Object.assign({}, preset.mounts[k]);
-    }
-    return out;
+    return clonePresetMounts(FRIGATE_PRESETS, presetId, 'broadside_brawler');
   }
 
   function cloneDestroyerPresetMounts(presetId) {
-    const preset = DESTROYER_PRESETS[presetId] || DESTROYER_PRESETS.ghost_sub;
-    const out = {};
-    const keys = Object.keys(preset.mounts);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      out[k] = Object.assign({}, preset.mounts[k]);
-    }
-    return out;
+    return clonePresetMounts(DESTROYER_PRESETS, presetId, 'ghost_sub');
   }
 
   function cloneCruiserPresetMounts(presetId) {
-    const preset = CRUISER_PRESETS[presetId] || CRUISER_PRESETS.line_breaker;
-    const out = {};
-    const keys = Object.keys(preset.mounts);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      out[k] = Object.assign({}, preset.mounts[k]);
-    }
-    return out;
+    return clonePresetMounts(CRUISER_PRESETS, presetId, 'line_breaker');
   }
 
   /**
@@ -2116,8 +2094,278 @@
     return effective;
   }
 
+  const CLASS_VISUALS = {
+    Cruiser: {
+      isCapital: true,
+      isLargeHull: true,
+      bowShockW: 18,
+      bowCoreW: 6.8,
+      barW: 114,
+      barH: 6,
+      barPadY: 18,
+      barNotches: 8,
+      turretScale: { main: 2.65, secBank: 1.32, tacticalBay: 2.25, foreBroadside: 1.95 },
+      nozzleOffsets: [
+        { x: -148, y: -44 },
+        { x: -154, y: -16 },
+        { x: -154, y: 16 },
+        { x: -148, y: 44 }
+      ]
+    },
+    Destroyer: {
+      isCapital: true,
+      isLargeHull: true,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 92,
+      barH: 5,
+      barPadY: 18,
+      barNotches: 0,
+      turretScale: { main: 2.55, secBank: 1.24 },
+      nozzleOffsets: [
+        { x: -116, y: -22 },
+        { x: -116, y: 22 }
+      ]
+    },
+    Frigate: {
+      isCapital: true,
+      isLargeHull: true,
+      bowShockW: 14,
+      bowCoreW: 5.2,
+      barW: 74,
+      barH: 5,
+      barPadY: 18,
+      barNotches: 6,
+      turretScale: { main: 1.98, secBank: 0.98 },
+      nozzleOffsets: [
+        { x: -102, y: -32 },
+        { x: -106, y: -12 },
+        { x: -106, y: 12 },
+        { x: -102, y: 32 }
+      ]
+    },
+    Corvette: {
+      isCapital: true,
+      isLargeHull: false,
+      bowShockW: 10,
+      bowCoreW: 3.8,
+      barW: 48,
+      barH: 4,
+      barPadY: 13,
+      barNotches: 4,
+      turretScale: { main: 1.56, secBank: 0.92 },
+      nozzleOffsets: [
+        { x: -56, y: -16 },
+        { x: -58, y: 0 },
+        { x: -56, y: 16 }
+      ]
+    },
+    Bomber: {
+      isCapital: false,
+      isLargeHull: false,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 28,
+      barH: 3,
+      barPadY: 13,
+      barNotches: 0,
+      turretScale: { main: 1.08 },
+      nozzleOffsets: [
+        { x: -35, y: -11 },
+        { x: -35, y: 11 }
+      ]
+    },
+    Freighter: {
+      isCapital: false,
+      isLargeHull: false,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 46,
+      barH: 4,
+      barPadY: 13,
+      barNotches: 0,
+      turretScale: { main: 1.0 },
+      freighterPlume: true,
+      nozzleOffsets: [
+        { x: -38, y: -11 },
+        { x: -38, y: 11 }
+      ]
+    },
+    Fighter: {
+      isCapital: false,
+      isLargeHull: false,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 20,
+      barH: 3,
+      barPadY: 13,
+      barNotches: 0,
+      turretScale: { main: 0.68 }
+    },
+    Bastion: {
+      isCapital: false,
+      isLargeHull: true,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 74,
+      barH: 5,
+      barPadY: 18,
+      barNotches: 6,
+      turretScale: { main: 2.2 }
+    },
+    SiegeBastion: {
+      isCapital: false,
+      isLargeHull: true,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 124,
+      barH: 6,
+      barPadY: 18,
+      barNotches: 8,
+      turretScale: { main: 2.2 }
+    },
+    Outpost: {
+      isCapital: false,
+      isLargeHull: false,
+      bowShockW: 7,
+      bowCoreW: 2.6,
+      barW: 48,
+      barH: 4,
+      barPadY: 13,
+      barNotches: 4,
+      turretScale: { main: 2.2 }
+    }
+  };
+
+  function resolveClassKey(shipOrClass) {
+    if (!shipOrClass) return 'Fighter';
+    if (typeof shipOrClass === 'string') return shipOrClass;
+    if (shipOrClass.isSiegeBastion) return 'SiegeBastion';
+    if (shipOrClass.isFreighter) return 'Freighter';
+    return (shipOrClass.def && shipOrClass.def.shipClass) || 'Fighter';
+  }
+
+  function getClassVisuals(shipOrClass) {
+    return CLASS_VISUALS[resolveClassKey(shipOrClass)] || CLASS_VISUALS.Fighter;
+  }
+
+  function isCapitalClass(shipOrClass) {
+    return Boolean(getClassVisuals(shipOrClass).isCapital);
+  }
+
+  function isLargeHullClass(shipOrClass) {
+    return Boolean(getClassVisuals(shipOrClass).isLargeHull);
+  }
+
+  const FLEET_CLASS_ORDER = [
+    'cruiser_mk1',
+    'destroyer_mk1',
+    'frigate_mk1',
+    'corvette_mk1',
+    'bomber_mk1',
+    'fighter_mk1'
+  ];
+
+  const ALLY_FLEET_MAX = {
+    fighter_mk1: 4,
+    bomber_mk1: 3,
+    corvette_mk1: 2,
+    frigate_mk1: 1,
+    destroyer_mk1: 1,
+    cruiser_mk1: 1
+  };
+
+  const ENEMY_FLEET_MAX = {
+    fighter_mk1: 6,
+    bomber_mk1: 4,
+    corvette_mk1: 3,
+    frigate_mk1: 3,
+    destroyer_mk1: 2,
+    cruiser_mk1: 2
+  };
+
+  function normalizeShipClassId(shipClass) {
+    return FLEET_CLASS_ORDER.indexOf(shipClass) !== -1 ? shipClass : 'corvette_mk1';
+  }
+
+  function makeFleet(partial) {
+    const out = {
+      fighter_mk1: 0,
+      bomber_mk1: 0,
+      corvette_mk1: 0,
+      frigate_mk1: 0,
+      destroyer_mk1: 0,
+      cruiser_mk1: 0
+    };
+    if (partial && typeof partial === 'object') {
+      for (let i = 0; i < FLEET_CLASS_ORDER.length; i++) {
+        const k = FLEET_CLASS_ORDER[i];
+        if (partial[k] !== undefined) out[k] = partial[k];
+      }
+    }
+    return out;
+  }
+
+  function normalizeFleetMap(fleet, maxMap, ensureAtLeastOne, fallbackClass) {
+    const src = fleet && typeof fleet === 'object' ? fleet : {};
+    const caps = maxMap || {};
+    const out = {};
+    let total = 0;
+    for (let i = 0; i < FLEET_CLASS_ORDER.length; i++) {
+      const k = FLEET_CLASS_ORDER[i];
+      const v = HB.Math.clamp(Math.round(src[k] || 0), 0, caps[k] || 0);
+      out[k] = v;
+      total += v;
+    }
+    if (ensureAtLeastOne && total <= 0) {
+      out[normalizeShipClassId(fallbackClass || 'corvette_mk1')] = 1;
+    }
+    return out;
+  }
+
+  function sumFleetMap(fleet) {
+    if (!fleet) return 0;
+    let total = 0;
+    for (let i = 0; i < FLEET_CLASS_ORDER.length; i++) {
+      total += fleet[FLEET_CLASS_ORDER[i]] || 0;
+    }
+    return total;
+  }
+
+  function fleetsEqual(a, b) {
+    if (!a || !b) return false;
+    for (let i = 0; i < FLEET_CLASS_ORDER.length; i++) {
+      const k = FLEET_CLASS_ORDER[i];
+      if ((a[k] || 0) !== (b[k] || 0)) return false;
+    }
+    return true;
+  }
+
+  function getPrimaryEnemyClass(enemyFleet) {
+    if (enemyFleet) {
+      for (let i = 0; i < FLEET_CLASS_ORDER.length; i++) {
+        const k = FLEET_CLASS_ORDER[i];
+        if ((enemyFleet[k] || 0) > 0) return k;
+      }
+    }
+    return 'fighter_mk1';
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.SHIPS = SHIPS;
+  HB.Data.CLASS_VISUALS = CLASS_VISUALS;
+  HB.Data.getClassVisuals = getClassVisuals;
+  HB.Data.isCapitalClass = isCapitalClass;
+  HB.Data.isLargeHullClass = isLargeHullClass;
+  HB.Data.FLEET_CLASS_ORDER = FLEET_CLASS_ORDER;
+  HB.Data.ALLY_FLEET_MAX = ALLY_FLEET_MAX;
+  HB.Data.ENEMY_FLEET_MAX = ENEMY_FLEET_MAX;
+  HB.Data.normalizeShipClassId = normalizeShipClassId;
+  HB.Data.makeFleet = makeFleet;
+  HB.Data.normalizeFleetMap = normalizeFleetMap;
+  HB.Data.sumFleetMap = sumFleetMap;
+  HB.Data.fleetsEqual = fleetsEqual;
+  HB.Data.getPrimaryEnemyClass = getPrimaryEnemyClass;
   HB.Data.FIGHTER_PRESETS = FIGHTER_PRESETS;
   HB.Data.BOMBER_PRESETS = BOMBER_PRESETS;
   HB.Data.CORVETTE_PRESETS = CORVETTE_PRESETS;
@@ -2126,6 +2374,7 @@
   HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
   HB.Data.getShipDef = getShipDef;
   HB.Data.resolveShipMounts = resolveShipMounts;
+  HB.Data.clonePresetMounts = clonePresetMounts;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;

@@ -2,6 +2,9 @@
   'use strict';
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
+  const INK = HB.Palette.INK;
+  const RGB = HB.Palette.RGB;
+  const rgba = HB.Color.rgba;
 
   const GROUP_COLORS = {
     primary: '#fde047',
@@ -73,152 +76,70 @@
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
-  const ALLY_FLEET_MAX = {
-    fighter_mk1: 4,
-    bomber_mk1: 3,
-    corvette_mk1: 2,
-    frigate_mk1: 1,
-    destroyer_mk1: 1,
-    cruiser_mk1: 1
-  };
-
-  const ENEMY_FLEET_MAX = {
-    fighter_mk1: 6,
-    bomber_mk1: 4,
-    corvette_mk1: 3,
-    frigate_mk1: 3,
-    destroyer_mk1: 2,
-    cruiser_mk1: 2
-  };
-
-  const FLEET_CLASS_ORDER = [
-    'cruiser_mk1',
-    'destroyer_mk1',
-    'frigate_mk1',
-    'corvette_mk1',
-    'bomber_mk1',
-    'fighter_mk1'
-  ];
-
-  function normalizeFleetMap(fleet, maxMap, ensureAtLeastOne, fallbackClass) {
-    const src = fleet && typeof fleet === 'object' ? fleet : {};
-    const out = {
-      fighter_mk1: HB.Math.clamp(Math.round(src.fighter_mk1 || 0), 0, maxMap.fighter_mk1),
-      bomber_mk1: HB.Math.clamp(Math.round(src.bomber_mk1 || 0), 0, maxMap.bomber_mk1 || 0),
-      corvette_mk1: HB.Math.clamp(Math.round(src.corvette_mk1 || 0), 0, maxMap.corvette_mk1),
-      frigate_mk1: HB.Math.clamp(Math.round(src.frigate_mk1 || 0), 0, maxMap.frigate_mk1),
-      destroyer_mk1: HB.Math.clamp(Math.round(src.destroyer_mk1 || 0), 0, maxMap.destroyer_mk1 || 0),
-      cruiser_mk1: HB.Math.clamp(Math.round(src.cruiser_mk1 || 0), 0, maxMap.cruiser_mk1 || 0)
-    };
-    if (
-      ensureAtLeastOne &&
-      out.fighter_mk1 +
-        out.bomber_mk1 +
-        out.corvette_mk1 +
-        out.frigate_mk1 +
-        out.destroyer_mk1 +
-        out.cruiser_mk1 <=
-        0
-    ) {
-      const fb =
-        fallbackClass === 'fighter_mk1' ||
-        fallbackClass === 'frigate_mk1' ||
-        fallbackClass === 'destroyer_mk1' ||
-        fallbackClass === 'cruiser_mk1' ||
-        fallbackClass === 'bomber_mk1'
-          ? fallbackClass
-          : 'corvette_mk1';
-      out[fb] = 1;
-    }
-    return out;
-  }
-
-  function sumFleetMap(fleet) {
-    if (!fleet) return 0;
-    return (
-      (fleet.fighter_mk1 || 0) +
-      (fleet.bomber_mk1 || 0) +
-      (fleet.corvette_mk1 || 0) +
-      (fleet.frigate_mk1 || 0) +
-      (fleet.destroyer_mk1 || 0) +
-      (fleet.cruiser_mk1 || 0)
-    );
-  }
-
-  function fleetsEqual(a, b) {
-    if (!a || !b) return false;
-    return (
-      (a.fighter_mk1 || 0) === (b.fighter_mk1 || 0) &&
-      (a.bomber_mk1 || 0) === (b.bomber_mk1 || 0) &&
-      (a.corvette_mk1 || 0) === (b.corvette_mk1 || 0) &&
-      (a.frigate_mk1 || 0) === (b.frigate_mk1 || 0) &&
-      (a.destroyer_mk1 || 0) === (b.destroyer_mk1 || 0) &&
-      (a.cruiser_mk1 || 0) === (b.cruiser_mk1 || 0)
-    );
-  }
-
-  function getPrimaryEnemyClass(enemyFleet) {
-    if (enemyFleet && enemyFleet.cruiser_mk1 > 0) return 'cruiser_mk1';
-    if (enemyFleet && enemyFleet.destroyer_mk1 > 0) return 'destroyer_mk1';
-    if (enemyFleet && enemyFleet.frigate_mk1 > 0) return 'frigate_mk1';
-    if (enemyFleet && enemyFleet.corvette_mk1 > 0) return 'corvette_mk1';
-    if (enemyFleet && enemyFleet.bomber_mk1 > 0) return 'bomber_mk1';
-    return 'fighter_mk1';
-  }
+  const {
+    ALLY_FLEET_MAX,
+    ENEMY_FLEET_MAX,
+    FLEET_CLASS_ORDER,
+    makeFleet,
+    normalizeFleetMap,
+    sumFleetMap,
+    fleetsEqual,
+    getPrimaryEnemyClass
+  } = HB.Data;
 
   const FORCE_QUICK_PRESETS = {
     fighter_1v1: {
       playerShipClass: 'fighter_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ fighter_mk1: 1 })
     },
     corvette_1v1: {
       playerShipClass: 'corvette_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ corvette_mk1: 1 })
     },
     corvette_1v3: {
       playerShipClass: 'corvette_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 3, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ fighter_mk1: 3 })
     },
     frigate_1v1: {
       playerShipClass: 'frigate_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ frigate_mk1: 1 })
     },
     destroyer_1v1: {
       playerShipClass: 'destroyer_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 1, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ destroyer_mk1: 1 })
     },
     cruiser_1v1: {
       playerShipClass: 'cruiser_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 1 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ cruiser_mk1: 1 })
     }
   };
 
   const LEGACY_MATCHUP_PRESETS = Object.assign({}, FORCE_QUICK_PRESETS, {
     fighters_3v1: {
       playerShipClass: 'fighter_mk1',
-      allyFleet: { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 1, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet({ fighter_mk1: 2 }),
+      enemyFleet: makeFleet({ corvette_mk1: 1 })
     },
     frigate_1v2_corvettes: {
       playerShipClass: 'frigate_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 2, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ corvette_mk1: 2 })
     },
     destroyer_vs_2_frigates: {
       playerShipClass: 'destroyer_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 2, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ frigate_mk1: 2 })
     },
     cruiser_vs_3_frigates: {
       playerShipClass: 'cruiser_mk1',
-      allyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
-      enemyFleet: { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 3, destroyer_mk1: 0, cruiser_mk1: 0 }
+      allyFleet: makeFleet(),
+      enemyFleet: makeFleet({ frigate_mk1: 3 })
     }
   });
 
@@ -946,7 +867,7 @@
           ? HB.Data.getSubsystemOption('shield', subsystems.shield)
           : null;
         const badgeText = `${(shieldOpt ? shieldOpt.name : 'BALANCED GRID').toUpperCase()} · 4-QUAD SHIELDS`;
-        ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(800, 10);
         const bw = ctx.measureText(badgeText).width + 14;
         const by = isCruiser ? 11 : isDestroyer || !isFrigate ? 13 : Math.max(13, xform.cy - sr - 16);
         ctx.fillStyle = 'rgba(7, 16, 28, 0.9)';
@@ -1828,16 +1749,19 @@
             ctx.setLineDash([]);
             ctx.restore();
           } else if (wDef.isPlasmaTorpedo) {
-            ctx.save();
-            const pg = ctx.createRadialGradient(0, -28, 2, 0, -28, 18);
-            pg.addColorStop(0, 'rgba(255, 255, 250, 0.92)');
-            pg.addColorStop(0.5, 'rgba(52, 245, 197, 0.65)');
-            pg.addColorStop(1, 'rgba(16, 185, 129, 0)');
-            ctx.fillStyle = pg;
-            ctx.beginPath();
-            ctx.arc(0, -28, 18, 0, HB.Math.TWO_PI);
-            ctx.fill();
-            ctx.restore();
+            HB.Draw.glow(
+              ctx,
+              0,
+              -28,
+              2,
+              18,
+              [
+                [0, 'rgba(255, 255, 250, 0.92)'],
+                [0.5, 'rgba(52, 245, 197, 0.65)'],
+                [1, 'rgba(16, 185, 129, 0)']
+              ],
+              { additive: false }
+            );
           }
         }
 
@@ -2096,7 +2020,7 @@
                             : 'BANK'
                       : '';
             const txt = locTag ? `${locTag} ${grpLabel} · ${wDef.shortName}` : `${grpLabel} · ${wDef.shortName}`;
-            ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(800, 9.5);
             const tw = ctx.measureText(txt).width + 14;
 
             // Leader stem from socket to pill
@@ -2191,9 +2115,9 @@
             ctx.stroke();
             ctx.globalAlpha = 1;
 
-            ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(800, 9);
             const w1 = ctx.measureText(line1).width;
-            ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(700, 9.5);
             const w2 = ctx.measureText(line2).width;
             const pillW = Math.max(w1, w2) + 12;
             const pillH = 24;
@@ -2209,10 +2133,10 @@
             ctx.textAlign = isPort ? 'right' : 'left';
             ctx.textBaseline = 'middle';
             const tx = isPort ? tagX - 6 : tagX + 6;
-            ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(800, 9);
             ctx.fillStyle = grpCol;
             ctx.fillText(line1, tx, tagY - 5);
-            ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(700, 9.5);
             ctx.fillStyle = isSelected ? '#ffffff' : '#dbeafe';
             ctx.fillText(line2, tx, tagY + 5.5);
           }
@@ -2224,7 +2148,7 @@
     // 8. Subtle Top Blueprint Title Watermark (Weapons mode)
     if (opts.showTitle !== false && mode === 'weapons') {
       ctx.save();
-      ctx.font = '700 10px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(700, 10);
       ctx.fillStyle = 'rgba(148, 175, 206, 0.62)';
       ctx.textAlign = 'center';
       const facObj = HB.Factions && HB.Factions.get ? HB.Factions.get(opts.factionId || 'treaty') : null;
@@ -2266,7 +2190,7 @@
         const cnt = activeMountSet.size || 1;
         const label = `PREVIEWING · ${cnt > 1 ? `${cnt}× ` : ''}${pw.name.toUpperCase()}`;
         ctx.save();
-        ctx.font = '800 10px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(800, 10);
         const tw = ctx.measureText(label).width;
         const bw = tw + 20;
         const bh = 20;
@@ -2626,22 +2550,8 @@
 
       // Mixed-Fleet Skirmish Force Builder State
       this.playerShipClass = 'fighter_mk1';
-      this.allyFleet = {
-        fighter_mk1: 0,
-        bomber_mk1: 0,
-        corvette_mk1: 0,
-        frigate_mk1: 0,
-        destroyer_mk1: 0,
-        cruiser_mk1: 0
-      };
-      this.enemyFleet = {
-        fighter_mk1: 1,
-        bomber_mk1: 0,
-        corvette_mk1: 0,
-        frigate_mk1: 0,
-        destroyer_mk1: 0,
-        cruiser_mk1: 0
-      };
+      this.allyFleet = makeFleet();
+      this.enemyFleet = makeFleet({ fighter_mk1: 1 });
       this.matchupMode = 'fighter_1v1';
       this.selectedPrimary = 'ballistic_stream';
       this.selectedSecondary = 'dumbfire_rocket';
@@ -4072,7 +3982,7 @@
           forceCfg.enemyShipClass || getPrimaryEnemyClass(this.enemyFleet)
         );
         const cnt = forceCfg.enemyCount !== undefined ? forceCfg.enemyCount : sumFleetMap(this.enemyFleet) || 1;
-        const map = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+        const map = makeFleet();
         map[cls] = cnt;
         this.enemyFleet = normalizeFleetMap(map, ENEMY_FLEET_MAX, true, cls);
       }
@@ -4500,7 +4410,7 @@
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.fillStyle = '#e2edf8';
-      ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(800, 9.5);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('VS', w * 0.5, h * 0.5 + 0.5);
@@ -4544,16 +4454,17 @@
 
           // Subtle faction backlight under player flagship
           if (isPlayer) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const pg = ctx.createRadialGradient(0, 0, 2, 0, 0, drawPx * 0.55);
-            pg.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
-            pg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-            ctx.fillStyle = pg;
-            ctx.beginPath();
-            ctx.arc(0, 0, drawPx * 0.55, 0, HB.Math.TWO_PI);
-            ctx.fill();
-            ctx.restore();
+            HB.Draw.glow(
+              ctx,
+              0,
+              0,
+              2,
+              drawPx * 0.55,
+              [
+                [0, 'rgba(56, 189, 248, 0.34)'],
+                [1, 'rgba(56, 189, 248, 0)']
+              ]
+            );
           }
 
           const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -4567,7 +4478,7 @@
           ctx.drawImage(mipImg, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
         } else if (kind === 'siege_bastion_mk1') {
           // 1984 OVA Hand-Inked Cel Octagonal Fortress Bastion with dual opposing shield arcs
-          const ink = '#090d16';
+          const ink = INK;
           const lit = isLeft ? '#e2eaf3' : '#4a505d';
           const shade = isLeft ? '#7b94b2' : '#262b35';
           const trim = isLeft ? '#2563eb' : '#dc2626';
@@ -4702,7 +4613,7 @@
         if (isPlayer) {
           ctx.save();
           ctx.fillStyle = '#7dd3fc';
-          ctx.font = '800 8.5px ui-monospace, Menlo, Consolas, monospace';
+          ctx.font = HB.Draw.monoFont(800, 8.5);
           ctx.textAlign = 'center';
           const yOff =
             kind === 'cruiser_mk1'
@@ -4719,7 +4630,7 @@
         } else if (kind === 'siege_bastion_mk1') {
           ctx.save();
           ctx.fillStyle = isLeft ? '#7dd3fc' : '#fca5a5';
-          ctx.font = '800 8px ui-monospace, Menlo, Consolas, monospace';
+          ctx.font = HB.Draw.monoFont(800, 8);
           ctx.textAlign = 'center';
           ctx.fillText('BASTION', x, Math.min(h - 4, y + 26));
           ctx.restore();
@@ -5705,7 +5616,7 @@
         this.enemyFleet = normalizeFleetMap(cfg.enemyFleet, ENEMY_FLEET_MAX, true, 'fighter_mk1');
       } else if (cfg.enemyShipClass || cfg.enemyCount !== undefined) {
         const cls = this._normalizeShipClass(cfg.enemyShipClass || 'fighter_mk1');
-        const map = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
+        const map = makeFleet();
         map[cls] = cfg.enemyCount !== undefined ? cfg.enemyCount : 1;
         this.enemyFleet = normalizeFleetMap(map, ENEMY_FLEET_MAX, true, cls);
       } else {
@@ -5960,14 +5871,7 @@
               sumFleetMap(this.enemyFleet) === 1 &&
               (this.enemyFleet[prevHull] || 0) === 1
             ) {
-              this.enemyFleet = {
-                fighter_mk1: 0,
-                bomber_mk1: 0,
-                corvette_mk1: 0,
-                frigate_mk1: 0,
-                destroyer_mk1: 0,
-                cruiser_mk1: 0
-              };
+              this.enemyFleet = makeFleet();
               this.enemyFleet[nextHull] = 1;
             }
             this.playerShipClass = nextHull;
@@ -9161,7 +9065,7 @@
         { r: 0.78, label: '' },
         { r: 0.96, label: '9.6 AU · OUTER RIM' }
       ];
-      ctx.font = '700 8.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(700, 8.5);
       ctx.textAlign = 'center';
       for (let ri = 0; ri < polarRings.length; ri++) {
         const ring = polarRings[ri];
@@ -9309,22 +9213,20 @@
       const starPt = project(0, 0);
       const starPulse = 1 + 0.04 * Math.sin(animT * 2.2);
       const starRad = Math.max(14, 17 * Math.min(1.25, Math.sqrt(zoom)));
-      const corona = ctx.createRadialGradient(
+      HB.Draw.glow(
+        ctx,
         starPt.x,
         starPt.y,
         starRad * 0.2,
-        starPt.x,
-        starPt.y,
-        starRad * 3.8 * starPulse
+        starRad * 3.8 * starPulse,
+        [
+          [0, '#ffffff'],
+          [0.22, '#ffd87a'],
+          [0.52, 'rgba(255, 178, 68, 0.22)'],
+          [1, 'rgba(251, 191, 36, 0)']
+        ],
+        { save: false }
       );
-      corona.addColorStop(0, '#ffffff');
-      corona.addColorStop(0.22, '#ffd87a');
-      corona.addColorStop(0.52, 'rgba(255, 178, 68, 0.22)');
-      corona.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = corona;
-      ctx.beginPath();
-      ctx.arc(starPt.x, starPt.y, starRad * 3.8 * starPulse, 0, Math.PI * 2);
-      ctx.fill();
 
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 232, 165, 0.38)';
@@ -9341,7 +9243,7 @@
       ctx.beginPath();
       ctx.arc(starPt.x, starPt.y, starRad * 0.52, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = '800 9px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(800, 9);
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
       ctx.fillText('ARAVEL', starPt.x, starPt.y + starRad * 0.85 + 11);
@@ -9440,7 +9342,7 @@
           nA.y * (homeSec.au || 4.0) - nB.y * (targetSec.au || 4.0)
         );
         const readout = `BURN VECTOR · ${homeSec.name.toUpperCase()} → ${targetSec.name.toUpperCase()} · ${Math.max(0.4, auDist).toFixed(1)} AU`;
-        ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(700, 9.5);
         const tw = ctx.measureText(readout).width;
         ctx.fillStyle = 'rgba(4, 10, 22, 0.72)';
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
@@ -9574,7 +9476,7 @@
         };
         const loff = labelOffsets[s.id] || { dx: 0, dy: 0 };
         ctx.font =
-          (hasMission || isSel ? '800 11px' : '600 9.5px') + ' ui-monospace, Menlo, Consolas, monospace';
+          hasMission || isSel ? HB.Draw.monoFont(800, 11) : HB.Draw.monoFont(600, 9.5);
         ctx.textAlign = 'center';
         ctx.fillStyle = isSelectedOpTarget ? '#ffffff' : hasMission ? '#e2e8f0' : 'rgba(186, 204, 224, 0.78)';
         ctx.fillText(s.name, p.x + loff.dx, p.y + sz + 15 + loff.dy);
@@ -9608,7 +9510,7 @@
           ctx.strokeStyle = item.isSelected ? '#e0f2fe' : '#38bdf8';
           ctx.stroke();
 
-          ctx.font = '800 10.5px ui-monospace, Menlo, Consolas, monospace';
+          ctx.font = HB.Draw.monoFont(800, 10.5);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = item.isSelected || item.op.isPivot ? '#06131f' : '#7dd3fc';
@@ -10964,7 +10866,7 @@
             ctx.stroke();
           } else if (isCloakWarmup) {
             const pulseA = 0.45 + 0.35 * Math.sin(nowSec * 14 + i);
-            ctx.strokeStyle = `rgba(251, 191, 36, ${pulseA.toFixed(3)})`;
+            ctx.strokeStyle = rgba(RGB.AMBER, pulseA);
             ctx.lineWidth = 2.0;
             ctx.setLineDash([3.0, 2.5]);
             ctx.beginPath();

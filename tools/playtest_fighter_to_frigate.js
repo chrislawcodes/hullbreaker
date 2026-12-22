@@ -54,45 +54,22 @@ function createHeadlessEngine(scriptSources, initialSeed) {
 }
 
 function buildShipOpts(HB, spec, team, diplomacy, id, name, x, y, angle, colors) {
-  const hull = spec.hull;
-  let weaponLoadout = null;
-  let mountConfigs = null;
-  if (hull === 'fighter_mk1') {
-    weaponLoadout = [spec.lmb || 'ballistic_stream', spec.rmb || 'dumbfire_rocket'];
-  } else if (hull === 'bomber_mk1') {
-    mountConfigs = HB.Data.cloneBomberPresetMounts(spec.preset || 'torpedo_striker');
-  } else if (hull === 'corvette_mk1') {
-    mountConfigs = HB.Data.cloneCorvettePresetMounts(spec.preset || 'escort_flak');
-  } else if (hull === 'frigate_mk1') {
-    mountConfigs = HB.Data.cloneFrigatePresetMounts(spec.preset || 'broadside_brawler');
-  }
-  if (mountConfigs && spec.overrides) {
-    for (const [mountId, patch] of Object.entries(spec.overrides)) {
-      mountConfigs[mountId] = Object.assign({}, mountConfigs[mountId], patch);
-    }
-  }
   const subsystems = HB.Data.normalizeSubsystems(
     { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard', targeting: 'standard' },
     'treaty'
   );
-  const opts = {
-    id,
-    name,
+  return HB.Sim.buildShipOpts(spec, {
     team,
     factionId: 'treaty',
     diplomacy,
-    isPlayer: false,
-    shipDefId: hull,
-    autoSafetyFloor: 0.25,
-    subsystems,
+    id,
+    name,
     x,
     y,
     angle,
-    colors
-  };
-  if (weaponLoadout) opts.weaponLoadout = weaponLoadout;
-  if (mountConfigs) opts.mountConfigs = mountConfigs;
-  return opts;
+    colors,
+    subsystems
+  });
 }
 
 function runMatch(env, job) {
@@ -104,63 +81,44 @@ function runMatch(env, job) {
   const sideLeft = swapSides ? job.sideB : job.sideA;
   const sideRight = swapSides ? job.sideA : job.sideB;
 
-  game.arenaMode = 'open';
-  game.gameMode = 'skirmish';
-  game.playerFaction = 'treaty';
-  game.enemyFaction = 'treaty';
-  game.allyAiDifficulty = 'veteran';
-  game.enemyAiDifficulty = 'veteran';
-  game.aiDifficulty = 'veteran';
-  game.world.allyAiDifficulty = 'veteran';
-  game.world.enemyAiDifficulty = 'veteran';
-  game.world.aiDifficulty = 'veteran';
-  game.applyMatchupPreset('fighter_1v1', false);
-  game._initMatchEntities();
-  game.state = 'PLAYING';
-  game.world.ships = [];
-  game.world.ais = [];
-  game.world.projectiles = [];
-  game.world.asteroids = [];
-  game.world.beams = [];
-  game.world.tethers = [];
-  game.world.vortices = [];
-  game.world.burnZones = [];
-  game.world.fleetOrder = 'engage';
-  game.fleetOrder = 'engage';
-  game.world.enemyAlerted = true;
-  game.world.launchGraceTimer = 0;
+  HB.Sim.resetWorldForDuel(game, {
+    facA: 'treaty',
+    facB: 'treaty',
+    preset: 'fighter_1v1',
+    fleetOrder: 'engage',
+    setAlerted: true
+  });
 
   const leftColors = { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
   const rightColors = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
-  const leftShips = [];
-  const rightShips = [];
   const sepX = job.sep || 800;
-
-  const spawnSide = (specs, team, baseX, baseAngle, colors, prefix, bucket) => {
-    for (let i = 0; i < specs.length; i++) {
-      const yOff = (i - (specs.length - 1) * 0.5) * 220 + (Math.random() - 0.5) * 70;
-      const sh = new HB.Ship(
-        buildShipOpts(
-          HB,
-          specs[i],
-          team,
-          game.world.diplomacy,
-          `${prefix}_${i}`,
-          `${prefix.toUpperCase()}-${i + 1}`,
-          baseX,
-          yOff,
-          baseAngle,
-          colors
-        )
-      );
-      game.world.ships.push(sh);
-      bucket.push(sh);
-      game.world.ais.push(HB.createShipAI(sh, { difficulty: 'veteran' }));
-    }
-  };
-
-  spawnSide(sideLeft, 'player', -sepX, 0, leftColors, 'l', leftShips);
-  spawnSide(sideRight, 'enemy', sepX, Math.PI, rightColors, 'r', rightShips);
+  const subsystems = HB.Data.normalizeSubsystems(
+    { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard', targeting: 'standard' },
+    'treaty'
+  );
+  const aiFactory = (sh) => HB.createShipAI(sh, { difficulty: 'veteran' });
+  const leftShips = HB.Sim.spawnFleetSide(game, sideLeft, {
+    team: 'player',
+    factionId: 'treaty',
+    baseX: -sepX,
+    angle: 0,
+    colors: leftColors,
+    idPrefix: 'l',
+    namePrefix: 'L',
+    subsystems,
+    aiFactory
+  });
+  const rightShips = HB.Sim.spawnFleetSide(game, sideRight, {
+    team: 'enemy',
+    factionId: 'treaty',
+    baseX: sepX,
+    angle: Math.PI,
+    colors: rightColors,
+    idPrefix: 'r',
+    namePrefix: 'R',
+    subsystems,
+    aiFactory
+  });
   game.world.player = leftShips[0];
   game.world.enemy = rightShips[0];
   game.playerShip = leftShips[0];

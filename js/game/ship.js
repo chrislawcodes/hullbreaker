@@ -3,6 +3,32 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
+  const PENDING_QUEUE_KEYS = [
+    'pendingArcDischarges',
+    'pendingConeDischarges',
+    'pendingLanceDischarges',
+    'pendingEcmDischarges',
+    'pendingDecoyLaunches',
+    'pendingCapitalIonDischarges',
+    'pendingTractorLocks',
+    'pendingPpdLocks',
+    'pendingSpinalDischarges',
+    'pendingCloakEvents'
+  ];
+
+  const PRE_CLOAK_QUEUED_MODES = {
+    arc: { queue: 'pendingArcDischarges', recoil: true },
+    cone: { queue: 'pendingConeDischarges', recoil: true }
+  };
+
+  const POST_CLOAK_QUEUED_MODES = [
+    { mode: 'decoy', flag: 'isDecoy', queue: 'pendingDecoyLaunches', recoil: false },
+    { mode: 'capital_ion', flag: 'isCapitalIon', queue: 'pendingCapitalIonDischarges', recoil: true },
+    { mode: 'tractor', flag: 'isTractor', queue: 'pendingTractorLocks', recoil: false },
+    { mode: 'ppd', flag: 'isPpd', queue: 'pendingPpdLocks', recoil: false },
+    { mode: 'ecm', flag: 'isEcm', queue: 'pendingEcmDischarges', recoil: false, ecmAnim: 0.85 }
+  ];
+
   /**
    * Modular Warship Entity (Phase 3A: Unified Starsector Mounts + Turrets + AUTO Floor).
    * Built strictly on PhysicsBody force accumulation, Unified Reactor Energy,
@@ -328,16 +354,10 @@
       // Active per-quadrant thermal DoT burns (Thermite Torpedo, Plasma Jet)
       this.quadBurns = { front: null, left: null, right: null, rear: null };
 
-      // Pending instant Arc, Cone, Lance, Wild Weasel Decoy, Capital Ion & Tractor discharges resolved by Game
-      this.pendingArcDischarges = [];
-      this.pendingConeDischarges = [];
-      this.pendingLanceDischarges = [];
-      this.pendingEcmDischarges = [];
-      this.pendingDecoyLaunches = [];
-      this.pendingCapitalIonDischarges = [];
-      this.pendingTractorLocks = [];
-      this.pendingPpdLocks = [];
-      this.pendingSpinalDischarges = [];
+      // Pending instant Arc, Cone, Lance, Wild Weasel Decoy, Capital Ion, Tractor, PPD, Spinal & Cloak queues
+      for (let qi = 0; qi < PENDING_QUEUE_KEYS.length; qi++) {
+        this[PENDING_QUEUE_KEYS[qi]] = [];
+      }
       this.tractorLockedTimer = 0;
       this.hellboreCageTimer = 0;
       this.hellboreCageQuad = null;
@@ -350,7 +370,6 @@
       this.cloakRevealTimer = 0;
       this.cloakShieldLockTimer = 0;
       this.cloakSlotIndex = -1;
-      this.pendingCloakEvents = [];
       this.mineDeploySide = 1;
 
       // Active weapon charge reference (synced to first charging slot for HUD/AI compatibility)
@@ -3003,6 +3022,30 @@
     }
 
     /** Fire a specific weapon slot (all weapons cost 0 Reactor EN) */
+    _dispatchQueuedFireMode(cfg, slot, slotIndex, weaponDef, targetShip, cdMult, camera) {
+      slot.cooldownTimer = weaponDef.cooldown * cdMult;
+      if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
+      if (cfg.recoil) {
+        if (weaponDef.recoilImpulse > 0) {
+          this.body.applyImpulse(
+            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
+            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
+          );
+        }
+        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
+      }
+      if (cfg.ecmAnim) {
+        this.ecmPulseAnimTimer = cfg.ecmAnim;
+      }
+      this[cfg.queue].push({
+        slot,
+        slotIndex,
+        weaponDef,
+        targetShip
+      });
+      return true;
+    }
+
     tryFireSlot(slotIndex, projectiles, effects, audio, camera, targetShip) {
       const slot = this.weapons[slotIndex];
       if (!slot || slot.charge || slot.offline || (slot.ionFriedTimer || 0) > 0 || (slot.reloadTimer || 0) > 0) return false;
@@ -3054,42 +3097,9 @@
         return true;
       }
 
-      if (weaponDef.fireMode === 'arc') {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        if (weaponDef.recoilImpulse > 0) {
-          this.body.applyImpulse(
-            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
-            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
-          );
-        }
-        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
-        this.pendingArcDischarges.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
-      }
-
-      if (weaponDef.fireMode === 'cone') {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        if (weaponDef.recoilImpulse > 0) {
-          this.body.applyImpulse(
-            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
-            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
-          );
-        }
-        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
-        this.pendingConeDischarges.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
+      const preCloakCfg = PRE_CLOAK_QUEUED_MODES[weaponDef.fireMode];
+      if (preCloakCfg) {
+        return this._dispatchQueuedFireMode(preCloakCfg, slot, slotIndex, weaponDef, targetShip, cdMult, camera);
       }
 
       if (weaponDef.fireMode === 'cloak' || weaponDef.isCloak) {
@@ -3105,72 +3115,11 @@
         this.breakCloak('AMBUSH', effects, audio, camera);
       }
 
-      if (weaponDef.fireMode === 'decoy' || weaponDef.isDecoy) {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        this.pendingDecoyLaunches.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
-      }
-
-      if (weaponDef.fireMode === 'capital_ion' || weaponDef.isCapitalIon) {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        if (weaponDef.recoilImpulse > 0) {
-          this.body.applyImpulse(
-            -Math.cos(slot.worldAimAngle) * weaponDef.recoilImpulse,
-            -Math.sin(slot.worldAimAngle) * weaponDef.recoilImpulse
-          );
+      for (let qi = 0; qi < POST_CLOAK_QUEUED_MODES.length; qi++) {
+        const cfg = POST_CLOAK_QUEUED_MODES[qi];
+        if (weaponDef.fireMode === cfg.mode || weaponDef[cfg.flag]) {
+          return this._dispatchQueuedFireMode(cfg, slot, slotIndex, weaponDef, targetShip, cdMult, camera);
         }
-        this._kickSlotRecoil(slot, weaponDef, slot.worldAimAngle, camera);
-        this.pendingCapitalIonDischarges.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
-      }
-
-      if (weaponDef.fireMode === 'tractor' || weaponDef.isTractor) {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        this.pendingTractorLocks.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
-      }
-
-      if (weaponDef.fireMode === 'ppd' || weaponDef.isPpd) {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        this.pendingPpdLocks.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
-      }
-
-      if (weaponDef.fireMode === 'ecm' || weaponDef.isEcm) {
-        slot.cooldownTimer = weaponDef.cooldown * cdMult;
-        if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
-        this.ecmPulseAnimTimer = 0.85;
-        this.pendingEcmDischarges.push({
-          slot,
-          slotIndex,
-          weaponDef,
-          targetShip
-        });
-        return true;
       }
 
       if (weaponDef.fireMode === 'mine' || weaponDef.isMine) {
@@ -3306,8 +3255,8 @@
             HB.PlanetUtils.segmentBlockedByPlanet(origin.x, origin.y, tx, ty, gravitySources)
         );
       const isHostileTeam = (otherTeam) =>
-        HB.Factions && typeof HB.Factions.areTeamsHostile === 'function'
-          ? HB.Factions.areTeamsHostile(this.team, otherTeam, this._diplomacy)
+        HB.Targeting
+          ? HB.Targeting.isHostileTeam(this.team, otherTeam, this._diplomacy)
           : otherTeam !== this.team;
 
       const tryMarkedTarget = () => {
@@ -3373,8 +3322,9 @@
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
           if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
-          const isHostileCapture = Boolean(sh.isCaptureTarget && sh.captureState === 'hostile');
-          const isNeutralBase = sh.isOrbitalBase && !sh.isSiegeBastion && !isHostileCapture;
+          const isNeutralBase = HB.Targeting
+            ? HB.Targeting.isNonCombatOrbitalBase(sh, false)
+            : sh.isOrbitalBase && !sh.isSiegeBastion && !(sh.isCaptureTarget && sh.captureState === 'hostile');
           let score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
           if (!isSteady && isSmallCraft) {
             score -= 450;
@@ -4748,165 +4698,33 @@
         const interval = this.boosting ? 0.024 : this.isFreighter ? 0.080 : 0.048;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
-          if (this.def.shipClass === 'Cruiser') {
-            const offsets = [
-              { x: -148, y: -44 },
-              { x: -154, y: -16 },
-              { x: -154, y: 16 },
-              { x: -148, y: 44 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                this.boosting,
-                this.colors.engine
-              );
-            }
-          } else if (this.def.shipClass === 'Destroyer') {
-            const offsets = [
-              { x: -116, y: -22 },
-              { x: -116, y: 22 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                this.boosting,
-                this.colors.engine
-              );
-            }
-          } else if (this.def.shipClass === 'Frigate') {
-            const offsets = [
-              { x: -102, y: -32 },
-              { x: -106, y: -12 },
-              { x: -106, y: 12 },
-              { x: -102, y: 32 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                this.boosting,
-                this.colors.engine
-              );
-            }
-          } else if (this.def.shipClass === 'Corvette') {
-            const offsets = [
-              { x: -56, y: -16 },
-              { x: -58, y: 0 },
-              { x: -56, y: 16 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                this.boosting,
-                this.colors.engine
-              );
-            }
-          } else if (this.def.shipClass === 'Bomber') {
-            const offsets = [
-              { x: -35, y: -11 },
-              { x: -35, y: 11 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                this.boosting,
-                this.colors.engine
-              );
-            }
-          } else if (this.isFreighter) {
-            const offsets = [
-              { x: -38, y: -11 },
-              { x: -38, y: 11 }
-            ];
-            for (let o = 0; o < offsets.length; o++) {
-              const nozzle = HB.Math.localToWorld(
-                this.body.x,
-                this.body.y,
-                this.body.angle,
-                offsets[o].x,
-                offsets[o].y
-              );
-              effects.spawnThrusterPlume(
-                nozzle.x,
-                nozzle.y,
-                this.body.angle + Math.PI,
-                this.body.vx,
-                this.body.vy,
-                false,
-                this.colors.engine || '#f4b942'
-              );
-            }
-          } else {
-            const stern = HB.Math.localToWorld(
+          const vis =
+            HB.Data && typeof HB.Data.getClassVisuals === 'function'
+              ? HB.Data.getClassVisuals(this.isFreighter ? 'Freighter' : this.def.shipClass)
+              : null;
+          const offsets =
+            vis && Array.isArray(vis.nozzleOffsets)
+              ? vis.nozzleOffsets
+              : [{ x: -21 * this.def.scale, y: 0 }];
+          const plumeBoost = vis && vis.freighterPlume ? false : this.boosting;
+          const plumeColor =
+            vis && vis.freighterPlume ? this.colors.engine || '#f4b942' : this.colors.engine;
+          for (let o = 0; o < offsets.length; o++) {
+            const nozzle = HB.Math.localToWorld(
               this.body.x,
               this.body.y,
               this.body.angle,
-              -21 * this.def.scale,
-              0
+              offsets[o].x,
+              offsets[o].y
             );
             effects.spawnThrusterPlume(
-              stern.x,
-              stern.y,
+              nozzle.x,
+              nozzle.y,
               this.body.angle + Math.PI,
               this.body.vx,
               this.body.vy,
-              this.boosting,
-              this.colors.engine
+              plumeBoost,
+              plumeColor
             );
           }
         }

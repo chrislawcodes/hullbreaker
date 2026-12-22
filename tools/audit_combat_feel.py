@@ -162,57 +162,31 @@ DUEL_JS = r"""
   const dt = 1 / 30;
   const maxSteps = Math.round((cfg.maxTime || 210) / dt);
 
-  let seed = cfg.seed >>> 0;
-  const origRandom = Math.random;
-  Math.random = () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-
-  try {
-    g.arenaMode = 'open';
-    g.gameMode = 'skirmish';
+  return HB.Sim.withSeededRandom(cfg.seed, () => {
     const facA = cfg.facA || 'treaty';
     const facB = cfg.facB || 'treaty';
-    g.playerFaction = facA; g.enemyFaction = facB;
-    g.allyAiDifficulty = 'veteran'; g.enemyAiDifficulty = 'veteran'; g.aiDifficulty = 'veteran';
-    g.world.allyAiDifficulty = 'veteran'; g.world.enemyAiDifficulty = 'veteran'; g.world.aiDifficulty = 'veteran';
-    g.applyMatchupPreset('cruiser_1v1', false);
-    g._initMatchEntities();
-    g.state = 'PLAYING';
-    g.world.ships = []; g.world.ais = []; g.world.projectiles = [];
-    g.world.asteroids = []; g.world.beams = []; g.world.tethers = [];
-    g.world.vortices = []; g.world.burnZones = [];
-    g.world.fleetOrder = 'ENGAGE'; g.fleetOrder = 'ENGAGE';
-
-    const cloneFor = (sid, pid) =>
-      sid === 'cruiser_mk1' ? HB.Data.cloneCruiserPresetMounts(pid)
-      : sid === 'destroyer_mk1' ? HB.Data.cloneDestroyerPresetMounts(pid)
-      : sid === 'frigate_mk1' ? HB.Data.cloneFrigatePresetMounts(pid)
-      : HB.Data.cloneCorvettePresetMounts(pid);
-
-    const subFor = (sid, pid) => {
-      const m = sid === 'cruiser_mk1' ? HB.Data.CRUISER_PRESETS
-        : sid === 'destroyer_mk1' ? HB.Data.DESTROYER_PRESETS
-        : sid === 'frigate_mk1' ? HB.Data.FRIGATE_PRESETS
-        : HB.Data.CORVETTE_PRESETS;
-      const p = m && m[pid];
-      return p && p.subsystems ? Object.assign({}, p.subsystems) : HB.Data.normalizeSubsystems();
-    };
+    HB.Sim.resetWorldForDuel(g, {
+      facA,
+      facB,
+      preset: 'cruiser_1v1',
+      fleetOrder: 'ENGAGE'
+    });
 
     const pColors = (HB.Factions.getFaction('treaty') && HB.Factions.getFaction('treaty').colors) || { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
     const eColors = (HB.Factions.getFaction('concord') && HB.Factions.getFaction('concord').colors) || { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
 
     const spawnShip = (spec, idx, team, fac, xPos, ang, colors) => {
-      const sh = new HB.Ship({
-        id: `${team}_${idx}`, name: `${team}-${idx}`, team, factionId: fac,
-        diplomacy: g.world.diplomacy, isPlayer: false,
-        shipDefId: spec.hull, subsystems: subFor(spec.hull, spec.preset),
-        mountConfigs: cloneFor(spec.hull, spec.preset), autoSafetyFloor: 0.25,
-        x: xPos, y: 0, angle: ang, colors
-      });
+      const sh = new HB.Ship(HB.Sim.buildShipOpts(spec, {
+        id: `${team}_${idx}`,
+        name: `${team}-${idx}`,
+        team,
+        factionId: fac,
+        diplomacy: g.world.diplomacy,
+        x: xPos,
+        y: 0,
+        angle: ang,
+        colors
+      }));
       if (sh.hasQuadShields) sh.setShieldMode('balanced');
       g.world.ships.push(sh);
       return sh;
@@ -625,9 +599,7 @@ DUEL_JS = r"""
       hullA: Number(((sA.hull / sA.maxHull) * 100).toFixed(1)),
       hullB: Number(((sB.hull / sB.maxHull) * 100).toFixed(1))
     };
-  } finally {
-    Math.random = origRandom;
-  }
+  });
 }
 """
 

@@ -90,58 +90,17 @@ function getMaxTime(sideA, sideB) {
 }
 
 function buildShipSpecOpts(HB, spec, team, factionId, diplomacy, id, name, x, y, angle, colors) {
-  const hull = spec.hull;
-  const preset = spec.preset;
-  let weaponLoadout = null;
-  let mountConfigs = null;
-  let presetSubsystems = null;
-
-  if (hull === 'fighter_mk1') {
-    const p = HB.Data.FIGHTER_PRESETS[preset] || HB.Data.FIGHTER_PRESETS.dogfighter;
-    weaponLoadout = [p.primary, p.secondary];
-    presetSubsystems = p.subsystems || null;
-  } else if (hull === 'bomber_mk1') {
-    const p = HB.Data.BOMBER_PRESETS[preset] || HB.Data.BOMBER_PRESETS.torpedo_striker;
-    mountConfigs = HB.Data.cloneBomberPresetMounts(p.id);
-    presetSubsystems = p.subsystems || null;
-  } else if (hull === 'corvette_mk1') {
-    const p = HB.Data.CORVETTE_PRESETS[preset] || HB.Data.CORVETTE_PRESETS.escort_flak;
-    mountConfigs = HB.Data.cloneCorvettePresetMounts(p.id);
-    presetSubsystems = p.subsystems || null;
-  } else if (hull === 'frigate_mk1') {
-    const p = HB.Data.FRIGATE_PRESETS[preset] || HB.Data.FRIGATE_PRESETS.broadside_brawler;
-    mountConfigs = HB.Data.cloneFrigatePresetMounts(p.id);
-    presetSubsystems = p.subsystems || null;
-  } else if (hull === 'destroyer_mk1') {
-    const p = HB.Data.DESTROYER_PRESETS[preset] || HB.Data.DESTROYER_PRESETS.ghost_sub;
-    mountConfigs = HB.Data.cloneDestroyerPresetMounts(p.id);
-    presetSubsystems = p.subsystems || null;
-  } else if (hull === 'cruiser_mk1') {
-    const p = HB.Data.CRUISER_PRESETS[preset] || HB.Data.CRUISER_PRESETS.line_breaker;
-    mountConfigs = HB.Data.cloneCruiserPresetMounts(p.id);
-    presetSubsystems = p.subsystems || null;
-  }
-
-  // Note: normalizeSubsystems guarantees locked base-hull shield/engine/armor while preserving targeting
-  const subsystems = HB.Data.normalizeSubsystems(presetSubsystems, factionId);
-  const opts = {
-    id,
-    name,
+  return HB.Sim.buildShipOpts(spec, {
     team,
     factionId,
     diplomacy,
-    isPlayer: false,
-    shipDefId: hull,
-    autoSafetyFloor: 0.25,
-    subsystems,
+    id,
+    name,
     x,
     y,
     angle,
     colors
-  };
-  if (weaponLoadout) opts.weaponLoadout = weaponLoadout;
-  if (mountConfigs) opts.mountConfigs = mountConfigs;
-  return opts;
+  });
 }
 
 function runSingleMatch(env, cfg, seed, swapSides) {
@@ -158,31 +117,13 @@ function runSingleMatch(env, cfg, seed, swapSides) {
   const facLeft = swapSides ? cfg.facB || 'treaty' : cfg.facA || 'treaty';
   const facRight = swapSides ? cfg.facA || 'treaty' : cfg.facB || 'treaty';
 
-  game.arenaMode = 'open';
-  game.gameMode = 'skirmish';
-  game.playerFaction = facLeft;
-  game.enemyFaction = facRight;
-  game.allyAiDifficulty = 'veteran';
-  game.enemyAiDifficulty = 'veteran';
-  game.aiDifficulty = 'veteran';
-  game.world.allyAiDifficulty = 'veteran';
-  game.world.enemyAiDifficulty = 'veteran';
-  game.world.aiDifficulty = 'veteran';
-  game.applyMatchupPreset('cruiser_1v1', false);
-  game._initMatchEntities();
-  game.state = 'PLAYING';
-  game.world.ships = [];
-  game.world.ais = [];
-  game.world.projectiles = [];
-  game.world.asteroids = [];
-  game.world.beams = [];
-  game.world.tethers = [];
-  game.world.vortices = [];
-  game.world.burnZones = [];
-  game.world.fleetOrder = 'engage';
-  game.fleetOrder = 'engage';
-  game.world.enemyAlerted = true;
-  game.world.launchGraceTimer = 0;
+  HB.Sim.resetWorldForDuel(game, {
+    facA: facLeft,
+    facB: facRight,
+    preset: 'cruiser_1v1',
+    fleetOrder: 'engage',
+    setAlerted: true
+  });
 
   const leftColors = (HB.Factions.getFaction(facLeft) && HB.Factions.getFaction(facLeft).colors) || {
     hull: '#58b8ff',

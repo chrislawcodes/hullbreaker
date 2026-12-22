@@ -2,6 +2,164 @@
   'use strict';
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
+  const INK = HB.Palette.INK;
+  const RGB = HB.Palette.RGB;
+  const rgba = HB.Color.rgba;
+
+  const HULL_DRAWERS = {
+    Cruiser: '_drawCruiserHull',
+    Destroyer: '_drawDestroyerHull',
+    Frigate: '_drawFrigateHull',
+    Corvette: '_drawCorvetteHull'
+  };
+
+  function _drawMlrsOrBreacherTrail(r, ctx, p, w, vs) {
+    const isBreacher = w.trailStyle === 'breacher';
+    r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, (isBreacher ? 2.3 : 1.85) * vs, 'rgba(242, 232, 218, 0.50)', 'rgba(220, 210, 198, 0)', false);
+    if (p.ignited) {
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, (isBreacher ? 1.5 : 1.1) * vs, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
+    }
+  }
+
+  function _drawOrbOrMortarTrail(r, ctx, p, w, vs) {
+    const rgb = '43, 228, 200';
+    const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78)) * vs;
+    r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
+    r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
+  }
+
+  const PROJECTILE_TRAIL_DRAWERS = {
+    swarm: (r, ctx, p, w, vs) => {
+      // Class 1 — Interceptor Missiles: razor-thin ice-cyan/silver vapor thread (zero heavy smoke!)
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, 'rgba(125, 211, 252, 0.56)', 'rgba(56, 189, 248, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', 'rgba(56, 189, 248, 0)', true);
+    },
+    rocket: (r, ctx, p, w, vs) => {
+      // Class 2 — Assault Rockets: unmistakable 2-stage contrast
+      if (p.ignited) {
+        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', 'rgba(251, 191, 36, 0)', false);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, 'rgba(251, 191, 36, 0.86)', 'rgba(245, 158, 11, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
+      } else {
+        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.15 * vs, 'rgba(160, 178, 198, 0.24)', 'rgba(140, 160, 182, 0)', false);
+      }
+    },
+    torpedo: (r, ctx, p, w, vs) => {
+      // Bold tapered amber-white Siege Torpedo booster ribbon
+      const tSc = Math.min(vs, 1.85);
+      r._drawTaperedRibbon(
+        ctx,
+        p.trail,
+        p.x,
+        p.y,
+        (p.ignited ? 3.2 : 1.6) * tSc,
+        p.ignited ? 'rgba(255, 148, 76, 0.56)' : 'rgba(190, 206, 222, 0.28)',
+        p.ignited ? 'rgba(255, 100, 44, 0)' : 'rgba(165, 185, 204, 0)',
+        Boolean(p.ignited)
+      );
+      if (p.ignited) {
+        r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5 * tSc, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
+      }
+    },
+    mlrs: _drawMlrsOrBreacherTrail,
+    breacher: _drawMlrsOrBreacherTrail,
+    flanker: (r, ctx, p, w, vs) => {
+      // Class 3 — Pincer Cruise Missiles: thick billowing ivory-grey curling Macross smoke + fiery crimson-orange nozzle flare!
+      const fSc = Math.min(vs, 1.65);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, 'rgba(148, 163, 184, 0.34)', 'rgba(148, 163, 184, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.9 * fSc, 'rgba(248, 250, 252, 0.84)', 'rgba(226, 232, 240, 0)', false);
+      if (p.ignited) {
+        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', 'rgba(239, 68, 68, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 238, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
+      }
+    },
+    plasma_jet: (r, ctx, p, w, vs) => {
+      // Superheated emerald-teal Plasma Torch wake
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8 * vs, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+    },
+    shield_disruptor: (r, ctx, p, w, vs) => {
+      // Electric resonant cyan-white phase pulse wake
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
+    },
+    macross: (r, ctx, p) => {
+      // Capital Pincer Cruise (Missile Storm — 32× 360° VLS)
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, 'rgba(148, 163, 184, 0.36)', 'rgba(148, 163, 184, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.4, 'rgba(248, 250, 252, 0.88)', 'rgba(226, 232, 240, 0)', false);
+      if (p.ignited) {
+        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 4.4, 'rgba(255, 82, 50, 0.95)', 'rgba(239, 68, 68, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(255, 240, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
+      }
+    },
+    plasma_torpedo: (r, ctx, p) => {
+      // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
+      const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
+      const hw = Math.max(10, (p.radius || 32) * (0.72 + 0.32 * pMult));
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(52, 245, 197, ${(0.42 + 0.34 * pMult).toFixed(3)})`, 'rgba(16, 185, 129, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.45, 'rgba(240, 255, 250, 0.92)', 'rgba(52, 245, 197, 0)', true);
+    },
+    photon_torpedo: (r, ctx, p, w) => {
+      // Iconic Star Trek blazing crimson-red photon torpedo wake + molten rose-white core streak
+      const hw = Math.max(18, (w.projectileRadius || 44) * 0.62);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(235, 22, 48, 0.80)', 'rgba(180, 12, 32, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-8), p.x, p.y, hw * 0.44, 'rgba(255, 210, 218, 0.96)', 'rgba(255, 48, 76, 0)', true);
+    },
+    hellbore: (r, ctx, p) => {
+      // Blazing Hydran crimson-gold enveloping fusion comet tail
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 22, 'rgba(255, 76, 98, 0.78)', 'rgba(255, 62, 72, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 9.5, 'rgba(255, 238, 178, 0.96)', 'rgba(255, 148, 72, 0)', true);
+    },
+    rail: (r, ctx, p, w, vs) => {
+      // Hypervelocity electromagnetic silver-white & pale-blue Railgun / Heavy Railgun ionized wake
+      const hw = Math.max(4.8, (w.projectileRadius || 6) * 1.18) * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(147, 197, 253, 0.82)', 'rgba(59, 130, 246, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-9), p.x, p.y, hw * 0.46, 'rgba(248, 252, 255, 0.98)', 'rgba(186, 230, 253, 0)', true);
+    },
+    twin_cannon: (r, ctx, p, w, vs) => {
+      // Heavy naval artillery golden-amber tracer ribbon
+      const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15) * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', 'rgba(251, 191, 36, 0)', true);
+    },
+    plasma_bolt: (r, ctx, p, w, vs) => {
+      // Menacing luminous emerald-teal Plasma Bolt spear ribbon
+      const hw = Math.max(5.2, (w.projectileRadius || 5.8) * 1.45) * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.84)', 'rgba(16, 185, 129, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
+    },
+    rotary: (r, ctx, p, w, vs) => {
+      // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 tracer cadence!
+      const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
+      const hw = Math.max(2.6, (w.projectileRadius || 3.5) * (isHotTracer ? 1.15 : 0.72)) * vs;
+      if (isHotTracer) {
+        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 124, 36, 0.88)', 'rgba(234, 88, 12, 0)', true);
+        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.46, 'rgba(255, 248, 210, 0.96)', 'rgba(255, 130, 42, 0)', true);
+      } else {
+        r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(148, 163, 184, 0.42)', 'rgba(100, 116, 139, 0)', false);
+      }
+    },
+    ballistic: (r, ctx, p, w, vs) => {
+      // Autocannon (Small LMB): crisp ultra-slender pale-gold gunpod needle streak
+      const hw = 1.35 * vs;
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(255, 206, 108, 0.54)', 'rgba(255, 184, 77, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.48, 'rgba(255, 250, 228, 0.88)', 'rgba(255, 214, 128, 0)', true);
+    },
+    shrapnel: (r, ctx, p, w, vs) => {
+      // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
+      const hw = 2.0 * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, 'rgba(148, 163, 184, 0.34)', 'rgba(100, 116, 139, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.72, 'rgba(249, 115, 22, 0.82)', 'rgba(234, 88, 12, 0)', true);
+    },
+    orb: _drawOrbOrMortarTrail,
+    mortar: _drawOrbOrMortarTrail,
+    plasma: (r, ctx, p, w, vs) => {
+      // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
+      const hw = (w.mountSize === 'small' ? 2.0 : 4.6) * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.78)', 'rgba(16, 185, 129, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+    }
+  };
 
   /**
    * 2D Canvas Renderer for Hullbreaker.
@@ -127,7 +285,7 @@
         // Generic procedural fallback for orbital bases / satellites without PNG sprite
         const r = px * 0.36;
         cctx.fillStyle = '#253244';
-        cctx.strokeStyle = '#090d16';
+        cctx.strokeStyle = INK;
         cctx.lineWidth = 4;
         cctx.beginPath();
         cctx.arc(0, 0, r, 0, HB.Math.TWO_PI);
@@ -901,15 +1059,19 @@
         const alpha = lf.intensity * frac * frac;
         if (alpha <= 0.01) continue;
         const r = lf.radius * (0.78 + (1 - frac) * 0.35);
-        const grad = ctx.createRadialGradient(lf.x, lf.y, 1, lf.x, lf.y, r);
-        grad.addColorStop(0, lf.color);
-        grad.addColorStop(0.38, lf.color);
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.globalAlpha = HB.Math.clamp(alpha, 0, 0.72);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(lf.x, lf.y, r, 0, HB.Math.TWO_PI);
-        ctx.fill();
+        HB.Draw.glow(
+          ctx,
+          lf.x,
+          lf.y,
+          1,
+          r,
+          [
+            [0, lf.color],
+            [0.38, lf.color],
+            [1, 'rgba(0, 0, 0, 0)']
+          ],
+          { save: false, alpha: HB.Math.clamp(alpha, 0, 0.72) }
+        );
       }
       ctx.restore();
     }
@@ -939,25 +1101,36 @@
 
       // Subtle always-on running marker dots, flaring crisply on double-blink strobe beats
       const markerAlpha = strobeOn ? 0.95 : 0.28;
+      const strobeR = strobeOn ? haloR : haloR * 0.48;
       // Port (Left, -Y): Aviation Red
-      const pGrad = ctx.createRadialGradient(sx, -sy, 0.4, sx, -sy, strobeOn ? haloR : haloR * 0.48);
-      pGrad.addColorStop(0, `rgba(255, 220, 220, ${markerAlpha.toFixed(3)})`);
-      pGrad.addColorStop(0.32, `rgba(255, 68, 78, ${(markerAlpha * 0.85).toFixed(3)})`);
-      pGrad.addColorStop(1, 'rgba(255, 48, 60, 0)');
-      ctx.fillStyle = pGrad;
-      ctx.beginPath();
-      ctx.arc(sx, -sy, strobeOn ? haloR : haloR * 0.48, 0, HB.Math.TWO_PI);
-      ctx.fill();
+      HB.Draw.glow(
+        ctx,
+        sx,
+        -sy,
+        0.4,
+        strobeR,
+        [
+          [0, `rgba(255, 220, 220, ${markerAlpha.toFixed(3)})`],
+          [0.32, `rgba(255, 68, 78, ${(markerAlpha * 0.85).toFixed(3)})`],
+          [1, 'rgba(255, 48, 60, 0)']
+        ],
+        { save: false }
+      );
 
       // Starboard (Right, +Y): Aviation Emerald Green
-      const sGrad = ctx.createRadialGradient(sx, sy, 0.4, sx, sy, strobeOn ? haloR : haloR * 0.48);
-      sGrad.addColorStop(0, `rgba(220, 255, 236, ${markerAlpha.toFixed(3)})`);
-      sGrad.addColorStop(0.32, `rgba(52, 238, 152, ${(markerAlpha * 0.85).toFixed(3)})`);
-      sGrad.addColorStop(1, 'rgba(34, 211, 130, 0)');
-      ctx.fillStyle = sGrad;
-      ctx.beginPath();
-      ctx.arc(sx, sy, strobeOn ? haloR : haloR * 0.48, 0, HB.Math.TWO_PI);
-      ctx.fill();
+      HB.Draw.glow(
+        ctx,
+        sx,
+        sy,
+        0.4,
+        strobeR,
+        [
+          [0, `rgba(220, 255, 236, ${markerAlpha.toFixed(3)})`],
+          [0.32, `rgba(52, 238, 152, ${(markerAlpha * 0.85).toFixed(3)})`],
+          [1, 'rgba(34, 211, 130, 0)']
+        ],
+        { save: false }
+      );
 
       if (strobeOn) {
         ctx.fillStyle = '#ffffff';
@@ -1149,11 +1322,11 @@
             ctx.save();
             ctx.translate(ship.body.x, ship.body.y);
             ctx.strokeStyle = ambushArmed
-              ? `rgba(125, 211, 252, ${(0.62 + pulse * 0.30).toFixed(3)})`
+              ? rgba(RGB.SKY_LIGHT, 0.62 + pulse * 0.30)
               : isAllyView
                 ? `rgba(167, 139, 250, ${(0.52 + pulse * 0.28).toFixed(3)})`
                 : revealed
-                  ? `rgba(56, 189, 248, ${(0.58 + pulse * 0.32).toFixed(3)})`
+                  ? rgba(RGB.SKY, 0.58 + pulse * 0.32)
                   : `rgba(167, 139, 250, ${(0.14 + pulse * 0.10).toFixed(3)})`;
             ctx.lineWidth = isAllyView || revealed ? 2.4 : 1.4;
             ctx.setLineDash([12, 8]);
@@ -1172,7 +1345,7 @@
             if (ambushArmed) {
               const invZ = 1 / Math.max(camera.zoom || 1, 0.32);
               const labelY = -(rr + 22);
-              ctx.font = `800 ${Math.round(10 * invZ)}px ui-monospace, Menlo, Consolas, monospace`;
+              ctx.font = HB.Draw.monoFont(800, Math.round(10 * invZ));
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               const txt = 'AMBUSH +40% ARMED';
@@ -1200,7 +1373,7 @@
           const rG = Math.max(16, (ship.body.radius || 22) * 0.95);
           ctx.save();
           ctx.translate(gp.x, gp.y);
-          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.55 * fade).toFixed(3)})`;
+          ctx.strokeStyle = rgba(RGB.ORANGE, 0.55 * fade);
           ctx.lineWidth = Math.max(1.4, 1.6 * invZ);
           ctx.setLineDash([6 * invZ, 5 * invZ]);
           ctx.beginPath();
@@ -1212,7 +1385,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
           const fp = HB.Math.clamp(9.5 * invZ, 9.5, 22);
-          ctx.font = `700 ${fp.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.font = HB.Draw.monoFont(700, fp);
           ctx.fillStyle = `rgba(253, 186, 116, ${(0.62 * fade).toFixed(3)})`;
           ctx.textAlign = 'center';
           ctx.fillText('LAST CONTACT', 0, -rG - Math.max(8, 5 * invZ));
@@ -1286,7 +1459,7 @@
           0,
           Math.max(this.width, this.height) * 0.72
         );
-        grad.addColorStop(0, `rgba(251, 191, 36, ${(0.18 + pulse * 0.08).toFixed(3)})`);
+        grad.addColorStop(0, rgba(RGB.AMBER, 0.18 + pulse * 0.08));
         grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, this.width, this.height);
@@ -1337,7 +1510,7 @@
             ctx.stroke();
             ctx.restore();
             ctx.save();
-            ctx.font = '700 10.5px ui-monospace, Menlo, Consolas, monospace';
+            ctx.font = HB.Draw.monoFont(700, 10.5);
             ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
             const intelText = `${np.label} ${(dMeters / 1000).toFixed(1)}km`;
             const halfTextW = ctx.measureText(intelText).width * 0.5 + 8;
@@ -1365,9 +1538,9 @@
       const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) * 0.008);
       ctx.save();
       ctx.strokeStyle = extract
-        ? `rgba(52, 211, 153, ${(warning ? 0.85 : 0.42 + pulse * 0.22).toFixed(3)})`
+        ? rgba(RGB.UNION_OK, warning ? 0.85 : 0.42 + pulse * 0.22)
         : warning
-          ? `rgba(245, 158, 11, ${(0.55 + pulse * 0.35).toFixed(3)})`
+          ? rgba(RGB.WARN, 0.55 + pulse * 0.35)
           : 'rgba(148, 175, 206, 0.16)';
       ctx.lineWidth = Math.max(1.8, (warning || extract ? 3.2 : 1.6) * invZoom);
       ctx.setLineDash([28 * invZoom, 18 * invZoom]);
@@ -1431,8 +1604,8 @@
         if (isActive) {
           // Luminous cyan center aperture glow
           const grad = ctx.createRadialGradient(ring.x, ring.y, rad * 0.25, ring.x, ring.y, rad * 1.15);
-          grad.addColorStop(0, `rgba(56, 189, 248, ${(0.08 + pulse * 0.08).toFixed(3)})`);
-          grad.addColorStop(0.78, `rgba(56, 189, 248, ${(0.22 + pulse * 0.14).toFixed(3)})`);
+          grad.addColorStop(0, rgba(RGB.SKY, 0.08 + pulse * 0.08));
+          grad.addColorStop(0.78, rgba(RGB.SKY, 0.22 + pulse * 0.14));
           grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -1457,7 +1630,7 @@
           }
 
           // Crisp OVA gate callout label
-          ctx.font = `800 ${Math.round(12 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.font = HB.Draw.monoFont(800, Math.round(12 * invZoom));
           ctx.textAlign = 'center';
           ctx.fillStyle = '#7dd3fc';
           ctx.fillText(`FLY THROUGH · ${ring.label || `GATE 0${i + 1}`}`, ring.x, ring.y - rad - 16 * invZoom);
@@ -1471,7 +1644,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.font = `700 ${Math.round(10.5 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.font = HB.Draw.monoFont(700, Math.round(10.5 * invZoom));
           ctx.textAlign = 'center';
           ctx.fillStyle = 'rgba(148, 175, 206, 0.65)';
           ctx.fillText(ring.label || `GATE 0${i + 1}`, ring.x, ring.y - rad - 12 * invZoom);
@@ -1548,7 +1721,7 @@
         ctx.fill();
 
         // Crisp tactical label
-        ctx.font = `700 ${Math.round(11 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(700, Math.round(11 * invZoom));
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f8fafc';
         const pct = progress > 0 && !done ? ` · ${Math.round(progress * 100)}%` : done ? ' · COMPLETE' : '';
@@ -1587,7 +1760,7 @@
         ctx.save();
         // Luminous cyan alien transit aperture glow
         const apertureGrad = ctx.createRadialGradient(g.x, g.y, r * 0.25, g.x, g.y, r * 1.12);
-        apertureGrad.addColorStop(0, `rgba(56, 189, 248, ${(0.16 + pulse * 0.08).toFixed(3)})`);
+        apertureGrad.addColorStop(0, rgba(RGB.SKY, 0.16 + pulse * 0.08));
         apertureGrad.addColorStop(0.75, 'rgba(14, 165, 233, 0.26)');
         apertureGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = apertureGrad;
@@ -1634,7 +1807,7 @@
           ctx.restore();
         }
 
-        ctx.font = `800 ${Math.round(12 * invZoom)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(800, Math.round(12 * invZoom));
         ctx.textAlign = 'center';
         ctx.fillStyle = '#7dd3fc';
         ctx.fillText(`ANCIENT ARAVEL GATE · INTEGRITY ${Math.round(g.integrity)}%`, g.x, g.y - r - 24 * invZoom);
@@ -1656,10 +1829,10 @@
         ctx.strokeStyle = 'rgba(82, 229, 183, 0.55)';
       } else if (cap.state === 'suppressed') {
         ctx.strokeStyle = cap.playerInside
-          ? `rgba(56, 189, 248, ${(0.72 + pulse * 0.24).toFixed(3)})`
-          : `rgba(56, 189, 248, ${(0.38 + pulse * 0.25).toFixed(3)})`;
+          ? rgba(RGB.SKY, 0.72 + pulse * 0.24)
+          : rgba(RGB.SKY, 0.38 + pulse * 0.25);
       } else {
-        ctx.strokeStyle = `rgba(245, 158, 11, ${(0.24 + pulse * 0.14).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.WARN, 0.24 + pulse * 0.14);
       }
       ctx.lineWidth = Math.max(1.8, 2.2 * invZoom);
       ctx.setLineDash([14 * invZoom, 10 * invZoom]);
@@ -1698,7 +1871,7 @@
           : cap.state === 'suppressed'
             ? '#7dd3fc'
             : '#fde68a';
-      ctx.font = `800 ${Math.round(11 * Math.min(invZoom, 1.5))}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.font = HB.Draw.monoFont(800, Math.round(11 * Math.min(invZoom, 1.5)));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillStyle = col;
@@ -1873,7 +2046,7 @@
           ctx.stroke();
 
           ctx.fillStyle = `rgba(128, 154, 186, ${(0.28 * alpha).toFixed(4)})`;
-          ctx.font = `${10 / camera.zoom}px ui-monospace, Menlo, Consolas, monospace`;
+          ctx.font = HB.Draw.monoFont(0, 10 / camera.zoom);
           for (let x = firstX; x <= bounds.right; x += spacing) {
             for (let y = firstY; y <= bounds.bottom; y += spacing) {
               const gx = Math.round(x / 100);
@@ -2231,7 +2404,7 @@
         const atmAltLbl = atmAltM >= 1000 ? `${(atmAltM / 1000).toFixed(1)}km` : `${atmAltM}m`;
         const lowAltKm = ((lowOrbitR - r) / 1000).toFixed(1);
         const fontPx = HB.Math.clamp(10.5 * invZoom, 11, 220);
-        ctx.font = `700 ${fontPx.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(700, fontPx);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
 
@@ -2317,17 +2490,10 @@
           ctx.save();
           ctx.rotate(velAngle);
 
+          const cv = HB.Data.getClassVisuals(ship);
           // Outer warm orange plasma shock wave
           ctx.strokeStyle = `rgba(255, 118, 42, ${(0.42 * inten * jitter).toFixed(3)})`;
-          ctx.lineWidth =
-            (ship.def.shipClass === 'Cruiser'
-              ? 18
-              : ship.def.shipClass === 'Frigate'
-                ? 14
-                : ship.def.shipClass === 'Corvette'
-                  ? 10
-                  : 7) *
-            (0.7 + inten * 0.45);
+          ctx.lineWidth = cv.bowShockW * (0.7 + inten * 0.45);
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.arc(0, 0, bowR + 2, -1.05, 1.05);
@@ -2335,14 +2501,7 @@
 
           // Inner incandescent yellow-white bow compression arc
           ctx.strokeStyle = `rgba(255, 232, 178, ${(0.78 * inten * jitter).toFixed(3)})`;
-          ctx.lineWidth =
-            ship.def.shipClass === 'Cruiser'
-              ? 6.8
-              : ship.def.shipClass === 'Frigate'
-                ? 5.2
-                : ship.def.shipClass === 'Corvette'
-                  ? 3.8
-                  : 2.6;
+          ctx.lineWidth = cv.bowCoreW;
           ctx.beginPath();
           ctx.arc(0, 0, bowR, -0.78, 0.78);
           ctx.stroke();
@@ -2496,7 +2655,7 @@
             ctx.save();
             ctx.translate(mx, my);
             ctx.setLineDash([8 * dashScale, 9 * dashScale]);
-            ctx.strokeStyle = `rgba(248, 113, 113, ${outlineAlpha.toFixed(3)})`;
+            ctx.strokeStyle = rgba(RGB.HOSTILE_SOFT, outlineAlpha);
             ctx.lineWidth = (1.15 + resetFlash * 0.9) * lwScale;
             ctx.beginPath();
             ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
@@ -2510,7 +2669,7 @@
             if (drawTimingOnThisSlot) {
               ctx.save();
               ctx.lineCap = 'round';
-              ctx.strokeStyle = `rgba(248, 113, 113, ${(0.22 + resetFlash * 0.45).toFixed(3)})`;
+              ctx.strokeStyle = rgba(RGB.HOSTILE_SOFT, 0.22 + resetFlash * 0.45);
               ctx.lineWidth = 1.6 * lwScale;
               ctx.beginPath();
               ctx.arc(0, 0, timingRingR, qa0, qa1);
@@ -2539,7 +2698,7 @@
             ctx.save();
             ctx.translate(mx, my);
             ctx.setLineDash([7 * dashScale, 7 * dashScale]);
-            ctx.strokeStyle = `rgba(192, 132, 252, ${outlineAlpha.toFixed(3)})`;
+            ctx.strokeStyle = rgba(RGB.ION, outlineAlpha);
             ctx.lineWidth = 1.45 * lwScale;
             ctx.beginPath();
             ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
@@ -2871,7 +3030,7 @@
             if (pct < 0.65) {
               const wear = 1 - pct;
               const crackR = ship.body.radius * 0.78;
-              ctx.strokeStyle = `rgba(251, 191, 36, ${(0.38 + wear * 0.48).toFixed(3)})`;
+              ctx.strokeStyle = rgba(RGB.AMBER, 0.38 + wear * 0.48);
               ctx.lineWidth = isFrig ? 2.0 : 1.5;
               ctx.beginPath();
               const a1 = midA - halfSpan * 0.55;
@@ -2911,16 +3070,11 @@
       }
 
       // 3 & 4. Hull Geometry + Thrusters (Orbital Bases, Cruiser 9x, Destroyer 7x, Frigate 6x, Corvette 3x, Freighter 2x, Fighter 1x)
+      const hullDrawer = !ship.isOrbitalBase && HULL_DRAWERS[ship.def.shipClass];
       if (ship.isOrbitalBase) {
         this._drawOrbitalBaseHull(ctx, ship);
-      } else if (ship.def.shipClass === 'Cruiser') {
-        this._drawCruiserHull(ctx, ship);
-      } else if (ship.def.shipClass === 'Destroyer') {
-        this._drawDestroyerHull(ctx, ship);
-      } else if (ship.def.shipClass === 'Frigate') {
-        this._drawFrigateHull(ctx, ship);
-      } else if (ship.def.shipClass === 'Corvette') {
-        this._drawCorvetteHull(ctx, ship);
+      } else if (hullDrawer) {
+        this[hullDrawer](ctx, ship);
       } else if (ship.isFreighter) {
         this._drawFreighterHull(ctx, ship);
       } else {
@@ -3171,11 +3325,7 @@
         const s = ship.shields;
         const baseSr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
-        const isLargeHull =
-          ship.def.shipClass === 'Cruiser' ||
-          ship.def.shipClass === 'Destroyer' ||
-          ship.def.shipClass === 'Frigate' ||
-          ship.def.shipClass === 'Bastion';
+        const isLargeHull = HB.Data.isLargeHullClass(ship);
         const frontHalfRad = (ship.armor && ship.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const rearHalfRad = (ship.armor && ship.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
         const gap = 3.5 * HB.Math.DEG_TO_RAD;
@@ -3587,8 +3737,7 @@
         const sr = ship.def.shieldRadius;
         const shieldColor = ship.colors.shield;
         const arcOffsets = ship.dualShieldArcs ? [0, Math.PI] : [0];
-        const isLargeHull =
-          ship.def.shipClass === 'Cruiser' || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
+        const isLargeHull = HB.Data.isLargeHullClass(ship);
         // Smooth cubic-out unzip from bow outward (0 -> 1 over ~0.15s)
         const easeDeploy = 1 - Math.pow(1 - HB.Math.clamp(shieldVis, 0, 1), 3);
         const activeHalf = Math.max(0.05, frontHalf * easeDeploy);
@@ -3946,7 +4095,7 @@
           ctx.setLineDash([]);
 
           // White-hot centerline core lock line
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.32 + pct * 0.68).toFixed(3)})`;
+          ctx.strokeStyle = rgba(RGB.WHITE, 0.32 + pct * 0.68);
           ctx.lineWidth = (1.6 + pct * 3.4) * invZ;
           ctx.beginPath();
           ctx.moveTo(drawMuzzleX, 0);
@@ -3965,7 +4114,7 @@
           ctx.stroke();
 
           if (pct > 0.32) {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${((pct - 0.32) * 1.15).toFixed(3)})`;
+            ctx.strokeStyle = rgba(RGB.WHITE, (pct - 0.32) * 1.15);
             ctx.lineWidth = (1.2 + pct * 2.0) * invZ;
             ctx.beginPath();
             ctx.moveTo(drawMuzzleX, 0);
@@ -3992,7 +4141,7 @@
             ctx.lineTo(drawMuzzleX + beamLen, 0);
             ctx.stroke();
 
-            ctx.strokeStyle = `rgba(255, 255, 255, ${(0.72 + lockFrac * 0.28).toFixed(3)})`;
+            ctx.strokeStyle = rgba(RGB.WHITE, 0.72 + lockFrac * 0.28);
             ctx.lineWidth = (1.3 + lockFrac * 0.9) * invZ;
             ctx.beginPath();
             ctx.moveTo(drawMuzzleX, 0);
@@ -4004,7 +4153,7 @@
         // 2. Additive bloom glow + shrinking convergence ring + 4 inward-pulling anime charge streaks
         const bloomR = (isSpinal ? 46 : 14) + pct * (isSpinal ? 82 : 24);
         const bGrad = ctx.createRadialGradient(drawMuzzleX, 0, 1, drawMuzzleX, 0, bloomR);
-        bGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.55 + pct * 0.45).toFixed(3)})`);
+        bGrad.addColorStop(0, rgba(RGB.WHITE, 0.55 + pct * 0.45));
         bGrad.addColorStop(0.38, `rgba(${rgb}, ${(0.36 + pct * 0.48).toFixed(3)})`);
         bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = bGrad;
@@ -4145,7 +4294,7 @@
       // Pressurized gas cone (ice-cyan for allies, warm amber-white for hostiles)
       const outerCol = isEnemy ? 'rgba(253, 186, 116, ' : 'rgba(125, 211, 252, ';
       const tipGrad = ctx.createLinearGradient(0, 0, l, 0);
-      tipGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.68 * inten).toFixed(3)})`);
+      tipGrad.addColorStop(0, rgba(RGB.WHITE, 0.68 * inten));
       tipGrad.addColorStop(0.43, `${outerCol}${(0.48 * inten).toFixed(3)})`);
       tipGrad.addColorStop(1, `${outerCol}0)`);
       ctx.fillStyle = tipGrad;
@@ -4159,7 +4308,7 @@
       ctx.fill();
 
       // Crisp white core needle right out of the RCS port
-      ctx.fillStyle = `rgba(255, 255, 255, ${(0.72 * inten).toFixed(3)})`;
+      ctx.fillStyle = rgba(RGB.WHITE, 0.72 * inten);
       ctx.beginPath();
       ctx.moveTo(0, -w * 0.28);
       ctx.lineTo(l * 0.50, 0);
@@ -4254,14 +4403,19 @@
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = a;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.32, color);
-      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, HB.Math.TWO_PI);
-      ctx.fill();
+      HB.Draw.glow(
+        ctx,
+        x,
+        y,
+        0,
+        radius,
+        [
+          [0, '#ffffff'],
+          [0.32, color],
+          [1, 'rgba(0, 0, 0, 0)']
+        ],
+        { save: false }
+      );
 
       const span = radius * 2.2;
       const lg = ctx.createLinearGradient(x - span, y, x + span, y);
@@ -4290,14 +4444,19 @@
       const r = radius || 14;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(ox, 0, 1, ox, 0, r * (ship.overheated ? 1.35 : 1.0));
-      g.addColorStop(0, ship.overheated ? `rgba(255, 110, 64, ${intensity.toFixed(3)})` : `rgba(253, 186, 116, ${intensity.toFixed(3)})`);
-      g.addColorStop(0.55, ship.overheated ? `rgba(239, 68, 68, ${(intensity * 0.55).toFixed(3)})` : `rgba(249, 115, 22, ${(intensity * 0.4).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(ox, 0, r * 1.15, Math.max(r * 0.75, sy * 1.6), 0, 0, HB.Math.TWO_PI);
-      ctx.fill();
+      HB.Draw.glow(
+        ctx,
+        ox,
+        0,
+        1,
+        r * (ship.overheated ? 1.35 : 1.0),
+        [
+          [0, ship.overheated ? `rgba(255, 110, 64, ${intensity.toFixed(3)})` : `rgba(253, 186, 116, ${intensity.toFixed(3)})`],
+          [0.55, ship.overheated ? rgba(RGB.HOSTILE, intensity * 0.55) : `rgba(249, 115, 22, ${(intensity * 0.4).toFixed(3)})`],
+          [1, 'rgba(0, 0, 0, 0)']
+        ],
+        { save: false, ellipseRx: r * 1.15, ellipseRy: Math.max(r * 0.75, sy * 1.6) }
+      );
       // Glowing port & starboard radiator slits
       ctx.fillStyle = ship.overheated ? 'rgba(255, 232, 194, 0.85)' : 'rgba(253, 186, 116, 0.62)';
       ctx.fillRect(ox - r * 0.28, -sy - 1.4, r * 0.56, 2.4);
@@ -4378,6 +4537,95 @@
       };
     }
 
+    /** Shared sprite, recoil, thrust, and exhaust context for hull draw routines */
+    _hullDrawCtx(ship, defaultSize, opts) {
+      const o = opts || {};
+      const isFlashing = ship.hitFlashTimer > 0;
+      const baseDrawSize =
+        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || defaultSize;
+      const sprScale = baseDrawSize / defaultSize;
+      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+      const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
+      const turnV = ship.turnVisual || 0;
+      const boostThrust = o.boostThrust !== undefined ? o.boostThrust : 1.5;
+      const idleThrust = o.idleThrust !== undefined ? o.idleThrust : 0.3;
+      const thrustV =
+        ship.thrustVisual !== undefined
+          ? ship.thrustVisual
+          : ship.boosting
+            ? boostThrust
+            : ship.thrustingForward
+              ? 1.0
+              : idleThrust;
+      const recoilX = -(ship.recoilVisual || 0) * (o.recoilMult !== undefined ? o.recoilMult : 3.0);
+      const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
+      const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
+      const exhaustCol =
+        ship.boosting || isHiEng
+          ? (ship.colors && ship.colors.boost) || '#ffd166'
+          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
+      const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
+      const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
+      return {
+        isFlashing,
+        baseDrawSize,
+        sprScale,
+        targetDevPx,
+        ovaSpr,
+        fid,
+        turnV,
+        thrustV,
+        recoilX,
+        isHiEng,
+        isHiShd,
+        exhaustCol,
+        plumeLenScale,
+        plumeWScale
+      };
+    }
+
+    /** Classify a turret weapon definition into visual silhouette flags */
+    _classifyTurretWeapon(def) {
+      return {
+        isChargeGun: Boolean(
+          def &&
+            (def.chargeTime > 0 ||
+              def.fireMode === 'flash_lance' ||
+              def.id === 'railgun' ||
+              def.id === 'mass_driver')
+        ),
+        isMissilePod: Boolean(
+          def &&
+            (def.category === 'ordnance' ||
+              def.category === 'torpedo' ||
+              def.category === 'mlrs' ||
+              def.category === 'missile')
+        ),
+        isIonWep: Boolean(def && def.isIon),
+        isFieldWep: Boolean(
+          def &&
+            (def.fireMode === 'vortex' ||
+              def.fireMode === 'cone' ||
+              def.fireMode === 'cone_wave' ||
+              def.fireMode === 'decoy' ||
+              def.fireMode === 'tractor' ||
+              def.id === 'gravity_vortex' ||
+              def.id === 'repulsor_cone' ||
+              def.id === 'wild_weasel' ||
+              def.id === 'tractor_beam')
+        ),
+        isMineWep: Boolean(def && (def.fireMode === 'mine' || def.id === 'drift_mine')),
+        isLanceWep: Boolean(
+          def && (def.fireMode === 'flash_lance' || def.id === 'particle_lance' || def.id === 'heavy_lance')
+        ),
+        isMortarWep: Boolean(def && def.id === 'plasma_mortar'),
+        isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'heavy_rotary')),
+        isBeamWep: Boolean(def && (def.fireMode === 'beam' || def.id === 'channeled_laser')),
+        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cone' || (def.pelletCount || 0) > 1))
+      };
+    }
+
     /** Draw a faction-matched 1984 OVA hand-inked cel turret or fixed bow hardpoint */
     _drawOVATurret(ctx, sl, ship, isFlashing, isBaseStyle) {
       if (!sl || sl.sheared) return;
@@ -4402,41 +4650,18 @@
       const chargePct = sl.charge
         ? HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.001), 0, 1)
         : 0;
-      const isChargeGun = Boolean(
-        sl.def &&
-          (sl.def.chargeTime > 0 ||
-            sl.def.fireMode === 'flash_lance' ||
-            sl.def.id === 'railgun' ||
-            sl.def.id === 'mass_driver')
-      );
-      const isMissilePod = Boolean(
-        sl.def &&
-          (sl.def.category === 'ordnance' ||
-            sl.def.category === 'torpedo' ||
-            sl.def.category === 'mlrs' ||
-            sl.def.category === 'missile')
-      );
-      const isIonWep = Boolean(sl.def && sl.def.isIon);
-      const isFieldWep = Boolean(
-        sl.def &&
-          (sl.def.fireMode === 'vortex' ||
-            sl.def.fireMode === 'cone' ||
-            sl.def.fireMode === 'cone_wave' ||
-            sl.def.fireMode === 'decoy' ||
-            sl.def.fireMode === 'tractor' ||
-            sl.def.id === 'gravity_vortex' ||
-            sl.def.id === 'repulsor_cone' ||
-            sl.def.id === 'wild_weasel' ||
-            sl.def.id === 'tractor_beam')
-      );
-      const isMineWep = Boolean(sl.def && (sl.def.fireMode === 'mine' || sl.def.id === 'drift_mine'));
-      const isLanceWep = Boolean(
-        sl.def && (sl.def.fireMode === 'flash_lance' || sl.def.id === 'particle_lance' || sl.def.id === 'heavy_lance')
-      );
-      const isMortarWep = Boolean(sl.def && sl.def.id === 'plasma_mortar');
-      const isRotaryWep = Boolean(sl.def && (sl.def.fireMode === 'rotary' || sl.def.id === 'heavy_rotary'));
-      const isBeamWep = Boolean(sl.def && (sl.def.fireMode === 'beam' || sl.def.id === 'channeled_laser'));
-      const isShrapnelWep = Boolean(sl.def && (sl.def.id === 'shrapnel_cone' || (sl.def.pelletCount || 0) > 1));
+      const {
+        isChargeGun,
+        isMissilePod,
+        isIonWep,
+        isFieldWep,
+        isMineWep,
+        isLanceWep,
+        isMortarWep,
+        isRotaryWep,
+        isBeamWep,
+        isShrapnelWep
+      } = this._classifyTurretWeapon(sl.def);
       const isReady = Boolean(ship.isSlotReadyToFire && ship.isSlotReadyToFire(sl));
       const mStyle = m.mountStyle || '';
 
@@ -4444,51 +4669,37 @@
       ctx.translate(m.x, m.y);
       const cls = ship && ship.def && ship.def.shipClass;
       const isSecBankMount = mStyle === 'steady_turret' || sl.controlGroup === 'secondary_bank';
+      const ts = !isBaseStyle && cls && HB.Data.CLASS_VISUALS[cls] && HB.Data.CLASS_VISUALS[cls].turretScale;
       const turretScale = isBaseStyle
         ? 2.2
-        : cls === 'Cruiser'
-          ? isSecBankMount
-            ? 1.32
-            : mStyle === 'tactical_bay'
-              ? 2.25
-              : m.subStyle === 'fore_broadside'
-                ? 1.95
-                : 2.65
-          : cls === 'Destroyer'
-            ? isSecBankMount
-              ? 1.24
-              : 2.55
-            : cls === 'Frigate'
-              ? isSecBankMount
-                ? 0.98
-                : 1.98
-              : cls === 'Corvette'
-                ? isSecBankMount
-                  ? 0.92
-                  : 1.56
-                : cls === 'Bomber'
-                  ? 1.08
-                  : cls === 'Fighter'
-                    ? 0.68
-                    : 1.0;
+        : !ts
+          ? 1.0
+          : isSecBankMount && ts.secBank !== undefined
+            ? ts.secBank
+            : mStyle === 'tactical_bay' && ts.tacticalBay !== undefined
+              ? ts.tacticalBay
+              : m.subStyle === 'fore_broadside' && ts.foreBroadside !== undefined
+                ? ts.foreBroadside
+                : ts.main;
 
       // Deck-reflected muzzle flash light cast onto surrounding capital hull armor when this turret fires
       if ((sl.muzzleGlowTimer || 0) > 0 && !isFlashing && cls && cls !== 'Fighter') {
         const gFrac = HB.Math.clamp((sl.muzzleGlowTimer || 0) / (m.size === 'large' ? 0.24 : 0.14), 0, 1);
         const gR = (m.size === 'large' ? 56 : 24) * turretScale;
         const gCol = sl.muzzleGlowColor || (sl.def && sl.def.color) || '#38bdf8';
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = gFrac * (m.size === 'large' ? 0.42 : 0.30);
-        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, gR);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.28, gCol);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, gR, 0, HB.Math.TWO_PI);
-        ctx.fill();
-        ctx.restore();
+        HB.Draw.glow(
+          ctx,
+          0,
+          0,
+          2,
+          gR,
+          [
+            [0, '#ffffff'],
+            [0.28, gCol],
+            [1, 'rgba(0,0,0,0)']
+          ],
+          { alpha: gFrac * (m.size === 'large' ? 0.42 : 0.30) }
+        );
       }
 
       if (Math.abs(turretScale - 1.0) > 0.02) {
@@ -5569,32 +5780,27 @@
 
     /** Crisp 3x Corvette warship hull (80s OVA HD Sprite + live rotating turrets, with vector fallback) */
     _drawCorvetteHull(ctx, ship) {
-      const isFlashing = ship.hitFlashTimer > 0;
-      const baseDrawSize =
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 164;
-      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
-
-      const turnV = ship.turnVisual || 0;
-      const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.52 : ship.thrustingForward ? 1.0 : 0.3;
-      const recoilX = -(ship.recoilVisual || 0) * 3.0;
+      const {
+        isFlashing,
+        sprScale,
+        ovaSpr,
+        fid,
+        turnV,
+        thrustV,
+        recoilX,
+        isHiEng,
+        isHiShd,
+        exhaustCol,
+        plumeLenScale,
+        plumeWScale
+      } = this._hullDrawCtx(ship, 164, { boostThrust: 1.52, idleThrust: 0.3, recoilMult: 3.0 });
       ctx.save();
       // Rigid armored warship hull: rotates cleanly in-plane via RCS thrusters (no shear or Y-squash warping!)
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
-        const sprScale = baseDrawSize / 164;
         ctx.save();
         ctx.scale(sprScale, sprScale);
-        const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
-        const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
-        const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
-        const exhaustCol =
-          ship.boosting || isHiEng
-            ? (ship.colors && ship.colors.boost) || '#ffd166'
-            : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-        const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
-        const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
         const nozzles =
           fid === 'treaty'
             ? [
@@ -5828,32 +6034,27 @@
 
     /** Epic 6x Frigate capital hull (80s OVA HD Sprite + 9 live rotating turrets, with vector fallback) */
     _drawFrigateHull(ctx, ship) {
-      const isFlashing = ship.hitFlashTimer > 0;
-      const baseDrawSize =
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 312;
-      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
-
-      const turnV = ship.turnVisual || 0;
-      const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.56 : ship.thrustingForward ? 1.0 : 0.34;
-      const recoilX = -(ship.recoilVisual || 0) * 3.6;
+      const {
+        isFlashing,
+        sprScale,
+        ovaSpr,
+        fid,
+        turnV,
+        thrustV,
+        recoilX,
+        isHiEng,
+        isHiShd,
+        exhaustCol,
+        plumeLenScale,
+        plumeWScale
+      } = this._hullDrawCtx(ship, 312, { boostThrust: 1.56, idleThrust: 0.34, recoilMult: 3.6 });
       ctx.save();
       // Rigid capital battleship hull: rotates cleanly in-plane via heavy RCS clusters (no shear or Y-squash warping!)
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
-        const sprScale = baseDrawSize / 312;
         ctx.save();
         ctx.scale(sprScale, sprScale);
-        const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
-        const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
-        const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
-        const exhaustCol =
-          ship.boosting || isHiEng
-            ? (ship.colors && ship.colors.boost) || '#ffd166'
-            : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-        const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
-        const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
         const nozzles =
           fid === 'treaty'
             ? [
@@ -6358,32 +6559,20 @@
 
     /** Monumental 9x Capital Cruiser hull (4 Faction 1984 OVA HD Sprites + 12 Live Turrets, with procedural fallback) */
     _drawCruiserHull(ctx, ship) {
-      const isFlashing = ship.hitFlashTimer > 0;
-      const baseDrawSize =
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 432;
-      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
-
-      const fid = ship.factionId || (ship.team === 'enemy' ? 'concord' : 'treaty');
-      const turnV = ship.turnVisual || 0;
-      const thrustV =
-        ship.thrustVisual !== undefined
-          ? ship.thrustVisual
-          : ship.boosting
-            ? 1.58
-            : ship.thrustingForward
-              ? 1.0
-              : 0.34;
-      const recoilX = -(ship.recoilVisual || 0) * 3.0;
-      const isHiEng = ship.hasQuadShields && ship.shieldMode === 'high_engines';
-      const isHiShd = ship.hasQuadShields && ship.shieldMode === 'high_shields';
-
-      const exhaustCol =
-        ship.boosting || isHiEng
-          ? (ship.colors && ship.colors.boost) || '#ffd166'
-          : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-      const plumeLenScale = isHiEng ? 1.48 : isHiShd ? 0.66 : 1.0;
-      const plumeWScale = isHiEng ? 1.24 : isHiShd ? 0.85 : 1.0;
+      const {
+        isFlashing,
+        baseDrawSize,
+        ovaSpr,
+        fid,
+        turnV,
+        thrustV,
+        recoilX,
+        isHiEng,
+        isHiShd,
+        exhaustCol,
+        plumeLenScale,
+        plumeWScale
+      } = this._hullDrawCtx(ship, 432, { boostThrust: 1.58, idleThrust: 0.34, recoilMult: 3.0 });
 
       ctx.save();
       ctx.translate(recoilX, 0);
@@ -6938,7 +7127,7 @@
       if ((ship.ecmJammedTimer || 0) > 0 && !isFlashing) {
         const t = performance.now() * 0.012;
         ctx.save();
-        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.45 + 0.35 * Math.sin(t)).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.SKY, 0.45 + 0.35 * Math.sin(t));
         ctx.lineWidth = 2.4;
         ctx.setLineDash([12, 8, 4, 8]);
         ctx.beginPath();
@@ -6953,16 +7142,11 @@
 
     /** Compact 2x industrial Convoy Freighter (80s OVA HD Sprite + amber thrusters & nav beacons) */
     _drawFreighterHull(ctx, ship) {
-      const isFlashing = ship.hitFlashTimer > 0;
+      const { isFlashing, baseDrawSize, sprScale, ovaSpr } = this._hullDrawCtx(ship, 108);
       const nowSec = performance.now() * 0.001;
       const blink = Math.sin(nowSec * 5.2 + (ship.body.x * 0.01)) > 0;
-      const baseDrawSize =
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 108;
-      const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
-      const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, 0, targetDevPx);
 
       if (ovaSpr) {
-        const sprScale = baseDrawSize / 108;
         ctx.save();
         ctx.scale(sprScale, sprScale);
         const tScale = ship.thrustingForward ? 0.90 : 0.30;
@@ -7132,8 +7316,8 @@
           // Subtle central docking beacon pulse
           const hostileToPlayer = Boolean(ship._diplomacy && ship._diplomacy.unionHostileToPlayer);
           ctx.fillStyle = hostileToPlayer
-            ? `rgba(239, 68, 68, ${(0.55 + pulse * 0.35).toFixed(3)})`
-            : `rgba(52, 211, 153, ${(0.45 + pulse * 0.35).toFixed(3)})`;
+            ? rgba(RGB.HOSTILE, 0.55 + pulse * 0.35)
+            : rgba(RGB.UNION_OK, 0.45 + pulse * 0.35);
           ctx.beginPath();
           ctx.arc(0, 0, 9, 0, HB.Math.TWO_PI);
           ctx.fill();
@@ -7147,7 +7331,7 @@
       }
 
       // Faction-matched 1984 OVA cel palettes (identical art language to our HD PNG warships!)
-      const ink = '#090d16';
+      const ink = INK;
       const litPlate = isFlashing
         ? '#ffffff'
         : isSiege
@@ -7573,18 +7757,13 @@
         return;
       }
       const invZoom = 1 / Math.max(camera.zoom, 0.24);
-      const isCruiser = ship.def.shipClass === 'Cruiser';
-      const isDestroyer = ship.def.shipClass === 'Destroyer';
-      const isFrigate = ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
-      const isCorvette = ship.def.shipClass === 'Corvette' || ship.def.shipClass === 'Outpost';
-      const isBomber = ship.def.shipClass === 'Bomber';
+      const cv = HB.Data.getClassVisuals(ship);
       const isFreighter = Boolean(ship.isFreighter);
       const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
-      const barW =
-        (isSiege ? 124 : isCruiser ? 114 : isDestroyer ? 92 : isFrigate ? 74 : isCorvette ? 48 : isFreighter ? 46 : isBomber ? 28 : 20) * invZoom;
-      const barH = (isSiege || isCruiser ? 6 : isDestroyer || isFrigate ? 5 : isCorvette || isFreighter ? 4 : 3) * invZoom;
-      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 8) + (isCruiser || isSiege || isDestroyer || isFrigate ? 18 : 13) * invZoom);
+      const barW = cv.barW * invZoom;
+      const barH = cv.barH * invZoom;
+      const yOffset = -((ship.def.shieldRadius || ship.body.radius + 8) + cv.barPadY * invZoom);
       const x = ship.body.x - barW * 0.5;
       const y = ship.body.y + yOffset;
 
@@ -7594,18 +7773,18 @@
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.005);
         const isAllyBastion = ship.team === 'player';
         const ringR = (ship.def.shieldRadius || 146) + 22;
-        ctx.strokeStyle = isAllyBastion
-          ? `rgba(76, 201, 240, ${(0.28 + pulse * 0.25).toFixed(3)})`
-          : `rgba(255, 112, 67, ${(0.34 + pulse * 0.3).toFixed(3)})`;
-        ctx.lineWidth = Math.max(1.8, 2.2 * invZoom);
-        ctx.setLineDash([14 * invZoom, 10 * invZoom]);
-        ctx.beginPath();
-        ctx.arc(ship.body.x, ship.body.y, ringR, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        HB.Draw.ring(
+          ctx,
+          ship.body.x,
+          ship.body.y,
+          ringR,
+          isAllyBastion ? rgba(RGB.PLAYER, 0.28 + pulse * 0.25) : rgba(RGB.CRIT, 0.34 + pulse * 0.3),
+          Math.max(1.8, 2.2 * invZoom),
+          [14 * invZoom, 10 * invZoom]
+        );
 
         const tagText = isAllyBastion ? `DEFEND · ${ship.name}` : `OBJECTIVE · ${ship.name}`;
-        ctx.font = `800 ${Math.round(10.5 * Math.min(invZoom, 1.8))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(800, Math.round(10.5 * Math.min(invZoom, 1.8)));
         ctx.textAlign = 'center';
         ctx.fillStyle = isAllyBastion ? '#8ce8ff' : '#ffab91';
         ctx.fillText(tagText, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
@@ -7619,24 +7798,27 @@
         const hostileToPlayer = Boolean(dip.unionHostileToPlayer);
         const warnToPlayer = Boolean(dip.unionWarnPlayer);
         const perimR = (dip.unionPerimeterRadius || 460);
-        ctx.strokeStyle = hostileToPlayer
-          ? `rgba(239, 68, 68, ${(0.32 + pulse * 0.25).toFixed(3)})`
+        const perimCol = hostileToPlayer
+          ? rgba(RGB.HOSTILE, 0.32 + pulse * 0.25)
           : warnToPlayer
-            ? `rgba(245, 158, 11, ${(0.36 + pulse * 0.30).toFixed(3)})`
-            : `rgba(52, 211, 153, ${(0.22 + pulse * 0.14).toFixed(3)})`;
-        ctx.lineWidth = Math.max(1.6, 2.0 * invZoom);
-        ctx.setLineDash([16 * invZoom, 12 * invZoom]);
-        ctx.beginPath();
-        ctx.arc(ship.body.x, ship.body.y, perimR, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
+            ? rgba(RGB.WARN, 0.36 + pulse * 0.3)
+            : rgba(RGB.UNION_OK, 0.22 + pulse * 0.14);
+        HB.Draw.ring(
+          ctx,
+          ship.body.x,
+          ship.body.y,
+          perimR,
+          perimCol,
+          Math.max(1.6, 2.0 * invZoom),
+          [16 * invZoom, 12 * invZoom]
+        );
 
         const uTag = hostileToPlayer
           ? `ARAVEL UNION · HOSTILE`
           : warnToPlayer
             ? `ARAVEL UNION · LEAVE PERIMETER`
             : `ARAVEL UNION · NEUTRAL TERRITORY`;
-        ctx.font = `800 ${Math.round(10 * Math.min(invZoom, 1.8))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(800, Math.round(10 * Math.min(invZoom, 1.8)));
         ctx.textAlign = 'center';
         ctx.fillStyle = hostileToPlayer ? '#fca5a5' : warnToPlayer ? '#fde68a' : '#6ee7b7';
         ctx.fillText(uTag, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
@@ -7670,8 +7852,8 @@
       ctx.fillRect(x, y, barW * hullPct, barH);
 
       // Crisp LoL-style segmented HP tick notches on Corvettes, Frigates, Cruisers & Siege Bastions
-      if (isCorvette || isFrigate || isCruiser || isSiege) {
-        const notches = isSiege || isCruiser ? 8 : isFrigate ? 6 : 4;
+      if (cv.barNotches > 0) {
+        const notches = cv.barNotches;
         ctx.fillStyle = 'rgba(7, 11, 18, 0.65)';
         const tickW = Math.max(1.0, 1.0 * invZoom);
         for (let ni = 1; ni < notches; ni++) {
@@ -7696,7 +7878,7 @@
       // Crisp OVERHEAT status pill above any ship currently venting thermal overload
       if (ship.overheated && !isBase && !isFreighter) {
         const flash = 0.65 + 0.35 * Math.sin(performance.now() * 0.018);
-        ctx.font = `800 ${Math.round(9 * Math.min(invZoom, 1.6))}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(800, Math.round(9 * Math.min(invZoom, 1.6)));
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(255, 138, 76, ${flash.toFixed(3)})`;
         ctx.fillText('OVERHEAT', ship.body.x, y - 5 * Math.min(invZoom, 1.6));
@@ -7739,128 +7921,10 @@
         // 1. Contrails & tracer ribbons
         if (p.trail.length > 1) {
           ctx.save();
-          if (w.trailStyle === 'swarm') {
-            // Class 1 — Interceptor Missiles: razor-thin ice-cyan/silver vapor thread (zero heavy smoke!)
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, 'rgba(125, 211, 252, 0.56)', 'rgba(56, 189, 248, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', 'rgba(56, 189, 248, 0)', true);
-          } else if (w.trailStyle === 'rocket') {
-            // Class 2 — Assault Rockets: unmistakable 2-stage contrast (dim wispy cold-drop -> blazing gold-amber straight booster smoke!)
-            if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', 'rgba(251, 191, 36, 0)', false);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, 'rgba(251, 191, 36, 0.86)', 'rgba(245, 158, 11, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
-            } else {
-              // Stage-1 cold drop: faint slate-grey venting wisp so Stage-2 ignition pops dramatically!
-              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.15 * vs, 'rgba(160, 178, 198, 0.24)', 'rgba(140, 160, 182, 0)', false);
-            }
-          } else if (w.trailStyle === 'torpedo') {
-            // Bold tapered amber-white Siege Torpedo booster ribbon
-            const tSc = Math.min(vs, 1.85);
-            this._drawTaperedRibbon(
-              ctx,
-              p.trail,
-              p.x,
-              p.y,
-              (p.ignited ? 3.2 : 1.6) * tSc,
-              p.ignited ? 'rgba(255, 148, 76, 0.56)' : 'rgba(190, 206, 222, 0.28)',
-              p.ignited ? 'rgba(255, 100, 44, 0)' : 'rgba(165, 185, 204, 0)',
-              Boolean(p.ignited)
-            );
-            if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.5 * tSc, 'rgba(255, 248, 216, 0.90)', 'rgba(255, 165, 84, 0)', true);
-            }
-          } else if (w.trailStyle === 'mlrs' || w.trailStyle === 'breacher') {
-            // Clean tapered silver-orange MLRS / Breacher barrage ribbon
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, (w.trailStyle === 'breacher' ? 2.3 : 1.85) * vs, 'rgba(242, 232, 218, 0.50)', 'rgba(220, 210, 198, 0)', false);
-            if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, (w.trailStyle === 'breacher' ? 1.5 : 1.1) * vs, 'rgba(255, 168, 86, 0.84)', 'rgba(255, 128, 56, 0)', true);
-            }
-          } else if (w.trailStyle === 'flanker') {
-            // Class 3 — Pincer Cruise Missiles: thick billowing ivory-grey curling Macross smoke + fiery crimson-orange nozzle flare!
-            const fSc = Math.min(vs, 1.65);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, 'rgba(148, 163, 184, 0.34)', 'rgba(148, 163, 184, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.9 * fSc, 'rgba(248, 250, 252, 0.84)', 'rgba(226, 232, 240, 0)', false);
-            if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', 'rgba(239, 68, 68, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 238, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
-            }
-          } else if (w.trailStyle === 'plasma_jet') {
-            // Superheated emerald-teal Plasma Torch wake
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.8 * vs, 'rgba(43, 228, 200, 0.72)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
-          } else if (w.trailStyle === 'shield_disruptor') {
-            // Electric resonant cyan-white phase pulse wake
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', 'rgba(56, 189, 248, 0)', true);
-          } else if (w.trailStyle === 'macross') {
-            // Capital Pincer Cruise (Missile Storm — 32× 360° VLS): oversized billowing ivory-grey cruise smoke + fiery crimson-orange nozzle flare!
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, 'rgba(148, 163, 184, 0.36)', 'rgba(148, 163, 184, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.4, 'rgba(248, 250, 252, 0.88)', 'rgba(226, 232, 240, 0)', false);
-            if (p.ignited) {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 4.4, 'rgba(255, 82, 50, 0.95)', 'rgba(239, 68, 68, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0, 'rgba(255, 240, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
-            }
-          } else if (w.trailStyle === 'plasma_torpedo') {
-            // Colossal SFB emerald-cyan solar plasma sun wake (scales with live warhead energy!)
-            const pMult = typeof p.getPlasmaEnergyMult === 'function' ? p.getPlasmaEnergyMult() : 1.0;
-            const hw = Math.max(10, (p.radius || 32) * (0.72 + 0.32 * pMult));
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(52, 245, 197, ${(0.42 + 0.34 * pMult).toFixed(3)})`, 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.45, 'rgba(240, 255, 250, 0.92)', 'rgba(52, 245, 197, 0)', true);
-          } else if (w.trailStyle === 'photon_torpedo') {
-            // Iconic Star Trek blazing crimson-red photon torpedo wake + molten rose-white core streak
-            const hw = Math.max(18, (w.projectileRadius || 44) * 0.62);
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(235, 22, 48, 0.80)', 'rgba(180, 12, 32, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-8), p.x, p.y, hw * 0.44, 'rgba(255, 210, 218, 0.96)', 'rgba(255, 48, 76, 0)', true);
-          } else if (w.trailStyle === 'hellbore') {
-            // Blazing Hydran crimson-gold enveloping fusion comet tail
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 22, 'rgba(255, 76, 98, 0.78)', 'rgba(255, 62, 72, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, 9.5, 'rgba(255, 238, 178, 0.96)', 'rgba(255, 148, 72, 0)', true);
-          } else if (w.trailStyle === 'rail') {
-            // Hypervelocity electromagnetic silver-white & pale-blue Railgun / Heavy Railgun ionized wake
-            const hw = Math.max(4.8, (w.projectileRadius || 6) * 1.18) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(147, 197, 253, 0.82)', 'rgba(59, 130, 246, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-9), p.x, p.y, hw * 0.46, 'rgba(248, 252, 255, 0.98)', 'rgba(186, 230, 253, 0)', true);
-          } else if (w.trailStyle === 'twin_cannon') {
-            // Heavy naval artillery golden-amber tracer ribbon
-            const hw = Math.max(4.2, (w.projectileRadius || 5) * 1.15) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', 'rgba(251, 191, 36, 0)', true);
-          } else if (w.trailStyle === 'plasma_bolt') {
-            // Menacing luminous emerald-teal Plasma Bolt spear ribbon
-            const hw = Math.max(5.2, (w.projectileRadius || 5.8) * 1.45) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.84)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', 'rgba(43, 228, 200, 0)', true);
-          } else if (w.trailStyle === 'rotary') {
-            // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 tracer cadence!
-            const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
-            const hw = Math.max(2.6, (w.projectileRadius || 3.5) * (isHotTracer ? 1.15 : 0.72)) * vs;
-            if (isHotTracer) {
-              this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(255, 124, 36, 0.88)', 'rgba(234, 88, 12, 0)', true);
-              this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.46, 'rgba(255, 248, 210, 0.96)', 'rgba(255, 130, 42, 0)', true);
-            } else {
-              this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(148, 163, 184, 0.42)', 'rgba(100, 116, 139, 0)', false);
-            }
-          } else if (w.trailStyle === 'ballistic') {
-            // Autocannon (Small LMB): crisp ultra-slender pale-gold gunpod needle streak
-            const hw = 1.35 * vs;
-            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(255, 206, 108, 0.54)', 'rgba(255, 184, 77, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.48, 'rgba(255, 250, 228, 0.88)', 'rgba(255, 214, 128, 0)', true);
-          } else if (w.trailStyle === 'shrapnel') {
-            // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
-            const hw = 2.0 * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, 'rgba(148, 163, 184, 0.34)', 'rgba(100, 116, 139, 0)', false);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.72, 'rgba(249, 115, 22, 0.82)', 'rgba(234, 88, 12, 0)', true);
-          } else if (w.trailStyle === 'orb' || w.trailStyle === 'mortar') {
-            // Smooth glowing emerald-teal plasma wake ribbon
-            const rgb = '43, 228, 200';
-            const hw = Math.max(2.4, (w.projectileRadius || 4) * (w.trailStyle === 'orb' ? 0.55 : 0.78)) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, `rgba(${rgb}, 0.66)`, `rgba(${rgb}, 0)`, true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.90)', `rgba(${rgb}, 0)`, true);
-          } else if (w.trailStyle === 'plasma' && !w.isIon) {
-            // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
-            const hw = (w.mountSize === 'small' ? 2.0 : 4.6) * vs;
-            this._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(43, 228, 200, 0.78)', 'rgba(16, 185, 129, 0)', true);
-            this._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', 'rgba(43, 228, 200, 0)', true);
+          const trailDrawer =
+            w.trailStyle === 'plasma' && w.isIon ? null : PROJECTILE_TRAIL_DRAWERS[w.trailStyle];
+          if (trailDrawer) {
+            trailDrawer(this, ctx, p, w, vs);
           } else {
             ctx.strokeStyle = w.glowColor;
             ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25) * vs;
@@ -7920,7 +7984,7 @@
           ctx.restore();
 
           ctx.fillStyle = '#bae6fd';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = isLargeRail ? 2.0 : 1.2;
           ctx.beginPath();
           ctx.moveTo(len * 0.66, 0);
@@ -8028,7 +8092,7 @@
 
           // Stubby squared rocket pod tail fins (gunmetal)
           ctx.fillStyle = '#475569';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(-halfL + 5.5, bodyW * 0.65);
@@ -8048,7 +8112,7 @@
 
           // Chunky dark gunmetal 2-tone armored rocket casing (contrasts clearly against white Pincer Cruise!)
           ctx.fillStyle = '#94a3b8';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
@@ -8097,7 +8161,7 @@
 
           // Asymmetric jagged dark-steel canister splinter (inked 1984 OVA silhouette)
           ctx.fillStyle = '#64748b';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(halfL * 1.05, -0.3);
@@ -8230,7 +8294,7 @@
 
           // 8 protruding hand-inked proximity spikes
           const rBody = w.projectileRadius || 7.5;
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 2.6;
           ctx.beginPath();
           for (let s = 0; s < 8; s++) {
@@ -8245,7 +8309,7 @@
 
           // Spiked 1984 OVA cel-shaded octagonal armored casing
           ctx.fillStyle = isHostile ? '#3f434e' : '#cfd7e3';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.9;
           ctx.beginPath();
           for (let s = 0; s < 8; s++) {
@@ -8298,7 +8362,7 @@
           ctx.restore();
 
           ctx.fillStyle = '#4c5563';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
@@ -8520,7 +8584,7 @@
 
           // Hand-inked swept stabilizer tail fins
           ctx.fillStyle = isFlashing ? '#ffffff' : '#64748b';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(-halfL + 9, bodyW * 0.65);
@@ -8540,7 +8604,7 @@
 
           // Armored 2-tone cel torpedo fuselage (off-white/slate body + dark ink contour)
           ctx.fillStyle = isFlashing ? '#ffffff' : '#dce4ef';
-          ctx.strokeStyle = isFlashing ? '#ffffff' : '#090d16';
+          ctx.strokeStyle = isFlashing ? '#ffffff' : INK;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(halfL + 2, 0);
@@ -8624,7 +8688,7 @@
 
           // Swept dark-slate rear delta stabilizer fins + forward pincer guidance canards
           ctx.fillStyle = '#334155';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.moveTo(-halfL * 0.12, -bodyW * 0.72);
@@ -8663,7 +8727,7 @@
 
           // Two-tone cel-shaded crisp pearl-white cruise missile fuselage
           ctx.fillStyle = '#f8fafc';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.moveTo(halfL + 2.8, 0);
@@ -8703,7 +8767,7 @@
           ctx.fill();
 
           // Inked outer silhouette + dark armored collar + rear crimson stripe
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.moveTo(halfL + 2.8, 0);
@@ -8741,7 +8805,7 @@
           }
 
           ctx.fillStyle = isBreach ? '#78350f' : '#e2e9f2';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = isBreach ? 1.6 : 1.3;
           ctx.beginPath();
           ctx.moveTo(halfL + (isBreach ? 2 : 0), 0);
@@ -8782,7 +8846,7 @@
 
           // Heavy swept dark-slate rear delta stabilizer fins + forward cruise guidance canards
           ctx.fillStyle = '#334155';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(-halfL * 0.12, -bodyW * 0.72);
@@ -8856,7 +8920,7 @@
           ctx.fill();
 
           // Inked outer contour + dark armored collar + dual crimson hull bands
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.65;
           ctx.beginPath();
           ctx.moveTo(halfL + 3.4, 0);
@@ -8980,7 +9044,7 @@
 
           // 2-tone cel-shaded brass AP ogive body (upper sunlit brass, lower burnt-umber shadow)
           ctx.fillStyle = '#fbbf24';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.45;
           ctx.beginPath();
           ctx.moveTo(halfL + 2.4, 0);
@@ -9042,7 +9106,7 @@
 
           // Cel-inked inner capacitor bead for crisp silhouette readability
           ctx.fillStyle = '#ecfeff';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.arc(0, 0, r * 0.54, 0, HB.Math.TWO_PI);
@@ -9132,7 +9196,7 @@
           }
 
           ctx.fillStyle = isHotTracer ? '#fbbf24' : '#94a3b8';
-          ctx.strokeStyle = '#090d16';
+          ctx.strokeStyle = INK;
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(halfL, 0);
@@ -9589,7 +9653,7 @@
           const puffAlpha = p.alpha * (t < 0.25 ? t / 0.25 : 1);
           ctx.globalAlpha = HB.Math.clamp(puffAlpha, 0, 1);
           ctx.fillStyle = p.color;
-          ctx.strokeStyle = p.strokeColor || '#090d16';
+          ctx.strokeStyle = p.strokeColor || INK;
           ctx.lineWidth = Math.max(1.2, radius * 0.14);
           ctx.beginPath();
           ctx.arc(p.x, p.y, radius, 0, HB.Math.TWO_PI);
@@ -9633,7 +9697,7 @@
           ctx.translate(p.x, p.y);
           ctx.rotate(p.angle || 0);
           ctx.fillStyle = p.color;
-          ctx.strokeStyle = p.strokeColor || '#090d16';
+          ctx.strokeStyle = p.strokeColor || INK;
           ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(radius * 1.15, -radius * 0.25);
@@ -9687,7 +9751,7 @@
         const t = HB.Math.clamp(c.life / c.maxLife, 0, 1);
         const fontSize = Math.round(11 * c.scale * invZoom);
         ctx.globalAlpha = Math.min(1, t * 1.45);
-        ctx.font = `700 ${fontSize}px ui-monospace, Menlo, Consolas, monospace`;
+        ctx.font = HB.Draw.monoFont(700, fontSize);
 
         // Crisp dark outline for legibility against bright impacts
         ctx.lineWidth = 3 * invZoom;
@@ -9807,7 +9871,7 @@
         ctx.arc(0, 0, 22 + Math.sin(spin * 2.5) * 3, -spin * 1.4, -spin * 1.4 + 4.4);
         ctx.stroke();
 
-        ctx.fillStyle = `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`;
+        ctx.fillStyle = rgba(RGB.WHITE, 0.95 * fade);
         ctx.beginPath();
         ctx.arc(0, 0, 8.5 + Math.sin(spin * 4) * 1.4, 0, HB.Math.TWO_PI);
         ctx.fill();
@@ -9835,7 +9899,7 @@
         // Outer pulsing lure beacon ring
         ctx.strokeStyle =
           dec.hitFlash > 0
-            ? `rgba(255, 255, 255, ${(0.9 * fade).toFixed(3)})`
+            ? rgba(RGB.WHITE, 0.9 * fade)
             : `rgba(56, 242, 216, ${(0.34 * pulse * fade).toFixed(3)})`;
         ctx.lineWidth = 1.6;
         ctx.setLineDash([6, 6]);
@@ -9902,7 +9966,7 @@
         const nx = -dy / dist;
         const ny = dx / dist;
         const endHalfW = Math.min(44, (tb.target.body.radius || 32) * 0.55);
-        ctx.fillStyle = `rgba(52, 211, 153, ${(0.14 * fade).toFixed(3)})`;
+        ctx.fillStyle = rgba(RGB.UNION_OK, 0.14 * fade);
         ctx.beginPath();
         ctx.moveTo(sx + nx * 6, sy + ny * 6);
         ctx.lineTo(ex + nx * endHalfW, ey + ny * endHalfW);
@@ -9912,7 +9976,7 @@
         ctx.fill();
 
         // Central glowing tractor beam
-        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.72 * fade).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.UNION_OK, 0.72 * fade);
         ctx.lineWidth = 4.2;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
@@ -9945,7 +10009,7 @@
         }
 
         // Target lock ring
-        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.65 * fade).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.UNION_OK, 0.65 * fade);
         ctx.lineWidth = 2.0;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
@@ -10076,7 +10140,7 @@
         ctx.lineCap = 'round';
 
         // Blazing triple-layered pulsar beam spine across full shot vector
-        ctx.strokeStyle = `rgba(192, 132, 252, ${(0.38 * fade).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.ION, 0.38 * fade);
         ctx.lineWidth = 24 * scale * fade;
         ctx.beginPath();
         ctx.moveTo(wv.x1, wv.y1);
@@ -10090,7 +10154,7 @@
         ctx.lineTo(wv.x2, wv.y2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`;
+        ctx.strokeStyle = rgba(RGB.WHITE, 0.95 * fade);
         ctx.lineWidth = 4.0 * scale * fade;
         ctx.beginPath();
         ctx.moveTo(wv.x1, wv.y1);
@@ -10110,7 +10174,7 @@
 
           // Wide violet plasma wave aura (stays vivid throughout flight!)
           const arcFade = Math.pow(fade, 0.55);
-          ctx.strokeStyle = `rgba(192, 132, 252, ${(0.76 * arcFade).toFixed(3)})`;
+          ctx.strokeStyle = rgba(RGB.ION, 0.76 * arcFade);
           ctx.lineWidth = 14 * scale * (0.60 + 0.40 * arcFade);
           ctx.beginPath();
           ctx.arc(-arcR * 0.44, 0, arcR, -0.82, 0.82);
@@ -10118,7 +10182,7 @@
 
           // Incandescent cyan-white leading shockwave crescent
           ctx.strokeStyle = k === 0
-            ? `rgba(255, 255, 255, ${(0.98 * arcFade).toFixed(3)})`
+            ? rgba(RGB.WHITE, 0.98 * arcFade)
             : `rgba(165, 243, 252, ${(0.94 * arcFade).toFixed(3)})`;
           ctx.lineWidth = (k === 0 ? 6.8 : 4.6) * scale * (0.60 + 0.40 * arcFade);
           ctx.beginPath();
@@ -10130,9 +10194,9 @@
         // Blazing emitter & target sunburst flares
         const drawBurst = (bx, by, br) => {
           const g = ctx.createRadialGradient(bx, by, br * 0.08, bx, by, br);
-          g.addColorStop(0, `rgba(255, 255, 255, ${(0.96 * fade).toFixed(3)})`);
+          g.addColorStop(0, rgba(RGB.WHITE, 0.96 * fade));
           g.addColorStop(0.38, `rgba(165, 243, 252, ${(0.82 * fade).toFixed(3)})`);
-          g.addColorStop(0.75, `rgba(192, 132, 252, ${(0.42 * fade).toFixed(3)})`);
+          g.addColorStop(0.75, rgba(RGB.ION, 0.42 * fade));
           g.addColorStop(1, 'rgba(192, 132, 252, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
@@ -10514,7 +10578,7 @@
       }
 
       const fontPx = HB.Math.clamp(10.5 * invZ, 10, 44);
-      ctx.font = `700 ${fontPx.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.font = HB.Draw.monoFont(700, fontPx);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
 
@@ -11128,7 +11192,7 @@
 
       // Subtle overhead TARGET tag
       const fontSize = HB.Math.clamp(9.5 * Math.min(invZ, 2.1), 9, 18);
-      ctx.font = `800 ${fontSize.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.font = HB.Draw.monoFont(800, fontSize);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillStyle = `rgba(255, 214, 118, ${(0.76 + pulse * 0.2).toFixed(3)})`;
@@ -11219,8 +11283,8 @@
 
         const haloR = 13 + pulse * 3.5;
         ctx.strokeStyle = isAllyB
-          ? `rgba(76, 201, 240, ${(0.35 + pulse * 0.45).toFixed(3)})`
-          : `rgba(255, 112, 67, ${(0.38 + pulse * 0.45).toFixed(3)})`;
+          ? rgba(RGB.PLAYER, 0.35 + pulse * 0.45)
+          : rgba(RGB.CRIT, 0.38 + pulse * 0.45);
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
@@ -11261,12 +11325,12 @@
         ctx.restore();
 
         const labelY = iy > this.height - 76 ? -24 : 21;
-        ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(800, 9.5);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = colLight;
         ctx.fillText(isAllyB ? 'DEFEND · BASTION' : 'TARGET · BASTION', 0, labelY);
-        ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(700, 9.5);
         ctx.fillStyle = '#e7eef7';
         ctx.fillText(`${distance}m`, 0, labelY + (iy > this.height - 76 ? -12 : 12));
         ctx.restore();
@@ -11318,12 +11382,12 @@
 
         // Crisp TARGET · CONVOY + distance readout clamped comfortably inside screen edges
         const labelY = iy > this.height - 76 ? -24 : 21;
-        ctx.font = '800 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(800, 9.5);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffd670';
         ctx.fillText(`TARGET · CONVOY`, 0, labelY);
-        ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+        ctx.font = HB.Draw.monoFont(700, 9.5);
         ctx.fillStyle = '#fff0c2';
         ctx.fillText(`${targetShip.shortTag || 'CVY'} · ${distance}m`, 0, labelY + 11);
         ctx.restore();
@@ -11357,7 +11421,7 @@
       ctx.restore();
 
       // Distance tag
-      ctx.font = '700 10px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(700, 10);
       ctx.textAlign = 'center';
       ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#e7eef7';
       ctx.fillText(isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`, 0, 20);
@@ -11407,7 +11471,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.font = '700 9.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.font = HB.Draw.monoFont(700, 9.5);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#7bf5ce';
       ctx.fillText(`BASE ${(distance / 1000).toFixed(1)}km`, 0, 20);
@@ -11801,7 +11865,7 @@
       const nowSec = (typeof performance !== 'undefined' ? performance.now() : 0) * 0.001;
       const r = starbase.radius || 150;
       const safeR = starbase.safetyRadius || 260;
-      const ink = '#090d16';
+      const ink = INK;
 
       ctx.save();
       ctx.translate(starbase.x, starbase.y);
@@ -11817,7 +11881,7 @@
       ctx.arc(0, 0, safeR, 0, HB.Math.TWO_PI);
       ctx.fill();
 
-      ctx.strokeStyle = `rgba(82, 229, 183, ${(0.45 + pulse * 0.28).toFixed(3)})`;
+      ctx.strokeStyle = rgba(RGB.SECONDARY, 0.45 + pulse * 0.28);
       ctx.lineWidth = 2.6;
       ctx.setLineDash([16, 12]);
       ctx.beginPath();
@@ -11926,7 +11990,7 @@
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(82, 229, 183, ${(0.32 + pulse * 0.24).toFixed(3)})`;
+      ctx.fillStyle = rgba(RGB.SECONDARY, 0.32 + pulse * 0.24);
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.19, 0, HB.Math.TWO_PI);
       ctx.fill();
@@ -11986,7 +12050,7 @@
 
       // Station beacon label
       const invZ = 1 / Math.max(camera.zoom, 0.3);
-      ctx.font = `700 ${Math.round(11 * Math.min(invZ, 1.8))}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.font = HB.Draw.monoFont(700, Math.round(11 * Math.min(invZ, 1.8)));
       ctx.textAlign = 'center';
       ctx.fillStyle = '#7bf5ce';
       ctx.fillText('STARBASE SAFE ZONE', 0, -safeR - 10 * Math.min(invZ, 1.8));
@@ -12243,7 +12307,7 @@
             const gPt = toRadar(sh.lastKnownPlayerPos.x, sh.lastKnownPlayerPos.y);
             if (HB.Math.distSq(gPt.x, gPt.y, cx, cy) <= (rRad - 2) * (rRad - 2)) {
               const fade = HB.Math.clamp(1 - sh.lastKnownPlayerPos.age / 4.0, 0, 1);
-              ctx.strokeStyle = `rgba(251, 146, 60, ${(0.72 * fade).toFixed(3)})`;
+              ctx.strokeStyle = rgba(RGB.ORANGE, 0.72 * fade);
               ctx.lineWidth = 1.1;
               ctx.beginPath();
               ctx.arc(gPt.x, gPt.y, 3.6, 0, HB.Math.TWO_PI);
