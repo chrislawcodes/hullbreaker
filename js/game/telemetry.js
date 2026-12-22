@@ -436,6 +436,10 @@
       const totalDmg = shdDmg + armDmg + hullDmg;
       const isContinuous = Boolean(weapon && (weapon.fireMode === 'beam' || weapon.fireMode === 'tether' || wId === 'quad_burn'));
 
+      if (HB.instance && HB.instance.playtest && HB.instance.playtest.active && typeof HB.instance.playtest.onWeaponHit === 'function') {
+        HB.instance.playtest.onWeaponHit(attacker, target, weapon, result);
+      }
+
       if (totalDmg > 0.2 && a.pacing.firstContactSec === null) {
         a.pacing.firstContactSec = round1(t);
       }

@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.12',
-    label: 'fighter-to-frigate-playtest',
-    date: '2026-12-21',
-    tag: 'v0.19.12-fighter-to-frigate-playtest'
+    semver: '0.19.13',
+    label: 'playtest-criteria-telemetry',
+    date: '2026-12-22',
+    tag: 'v0.19.13-playtest-criteria-telemetry'
   };
 
   HB.VERSION = VERSION;

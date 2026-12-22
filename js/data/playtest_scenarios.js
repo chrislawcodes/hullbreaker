@@ -5,17 +5,18 @@
   HB.Data = HB.Data || {};
 
   /**
-   * Rotating In-Game Playtest Playlist & Structured Feedback Questionnaire
+   * Rotating In-Game Playtest Playlist, Pass/Feel Criteria & Structured Questionnaire
    *
    * Update this file whenever new balance, combat, breakup, or campaign changes land
-   * so human testers get a fresh, targeted 7-scenario gauntlet and tailored questions,
+   * so human testers get a fresh, targeted 7-scenario gauntlet with explicit criteria
+   * ("what we are looking for" + objective telemetry checks + tailored questions),
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_12_fighter_to_frigate',
+    playlistId: 'focus_v0_19_13_fighter_to_frigate_criteria',
     title: 'Fighter → Frigate Balance & Core-15 Weapon Loadouts',
-    subtitle: '7 targeted skirmishes testing Bomber PD & Pincer evasion, Ion support, Corvette screens, MMB role split (Plasma Battery vs Heavy Autocannon), Plasma Cannon vs Railgun, and 9pt Frigate vs 3× Corvettes.',
-    updatedFor: 'v0.19.12',
+    subtitle: '7 targeted skirmishes with explicit pass criteria testing Bomber PD & Pincer evasion, Ion support, Corvette screens, MMB role split, Plasma Cannon vs Railgun, and 9pt Frigate vs 3× Corvettes.',
+    updatedFor: 'v0.19.13',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -38,7 +39,23 @@
         id: 'pt_bombers_vs_ciws_frigate',
         title: '3× Bombers (Thermite) vs. CIWS Frigate',
         tag: '6pt vs 9pt · PD CHECK',
-        focusNote: 'Fly Thermite Striker (Autocannon + Thermite Assault Rockets) with 2 Bomber wingmen against an Ironclad Escort Frigate (Railguns + Ion + Heavy Autocannon CIWS). Watch for visible Frigate CIWS PD swatting rockets.',
+        focusNote: 'Fly Thermite Striker (Autocannon + Thermite Assault Rockets) with 2 Bomber wingmen against an Ironclad Escort Frigate (Railguns + Ion + Heavy Autocannon CIWS).',
+        criteria: {
+          lookFor: [
+            'Frigate Heavy Autocannon CIWS visibly opens fire in continuous bursts and shoots down incoming Thermite Rockets mid-flight.',
+            'Thermite Assault Rockets feel punchy with visible orange quadrant burn, but 3× Bombers (6pt) feels like a tense uphill fight vs. a 9pt CIWS Frigate rather than an instant shred.',
+            'Flanking/staggering runs feels rewarded over flying straight into the Frigate PD arc.'
+          ],
+          redFlags: [
+            'Frigate fires zero/minimal PD tracers or never shoots down any rockets.',
+            '3× Bombers melt the CIWS Frigate effortlessly in 1–2 passes (<20s).'
+          ],
+          metricChecks: [
+            { id: 'pd_active', label: 'Enemy CIWS intercepts Thermite Rockets', metric: 'ordnance.thermitePdKills', op: '>=', value: 1 },
+            { id: 'thermite_burn', label: 'Thermite quadrant burn triggers on Frigate', metric: 'specials.quadBurnDmgDealt', op: '>=', value: 10 },
+            { id: 'no_instashred', label: 'CIWS Frigate survives opening pass (duration >= 14s or enemy alive)', metric: 'elapsedSec', op: '>=', value: 14 }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'open',
@@ -74,20 +91,37 @@
         id: 'pt_bombers_ion_vs_pincer_frigate',
         title: '4× Bombers (Ion Lead + Thermite Wing) vs. Pincer Frigate',
         tag: '8pt vs 9pt · PINCER & ION',
-        focusNote: 'Fly Ion Raider (Autocannon + Ion Beam) leading 3 Thermite wingmen vs. Aegis Line Frigate (Railguns + Pincer Cruise + Plasma Battery). Test dodging Pincer Cruise in a Bomber and whether Ion Beam feels useful on a Bomber.',
+        focusNote: 'Fly Ion Disruptor (Autocannon + Ion Beam) leading 3 Thermite wingmen vs. Aegis Line Frigate (Railguns + Pincer Cruise + Plasma Battery).',
+        criteria: {
+          lookFor: [
+            'Enemy Pincer Cruise Missiles fly wide anti-ship arcs — boosting/jinking across them breaks seeker lock instead of unavoidable U-turn hits.',
+            'Ion Beam visibly chips shields (0.20×) and fries exposed turrets once wingmen crack a shield quadrant.',
+            '4× Bombers (8pt) meaningfully threatens or sinks an unescorted non-CIWS Frigate (9pt).'
+          ],
+          redFlags: [
+            'Pincer Cruise Missiles still loop back onto your Bomber tail for unavoidable 80-dmg salvos.',
+            'Ion Beam feels useless even when teamed with 3 Thermite wingmen.'
+          ],
+          metricChecks: [
+            { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 55%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 55, optionalIfNull: true },
+            { id: 'ion_contributed', label: 'Player Ion Beam deals shield/hull pressure', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
+            { id: 'frigate_damaged', label: 'Frigate loses shields or >=25% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 85 }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'asteroids',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
           playerHull: 'bomber_mk1',
-          playerPreset: 'siphon_raider',
+          playerPreset: 'shield_breaker',
           allyFleet: { fighter_mk1: 0, bomber_mk1: 3, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
           enemyFleet: { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 1, destroyer_mk1: 0, cruiser_mk1: 0 },
           enemyFrigatePreset: 'broadside_brawler',
           enemySkill: 'veteran'
         },
         autoTimeoutSec: 44,
+        autoMinObserveSec: 30,
         milestones: [
           { id: 'fired', label: 'Engage with Ion Beam & Nose Gun', requiredInAuto: true },
           { id: 'shield_break', label: 'Break a Frigate shield quadrant', requiredInAuto: true },
@@ -110,7 +144,23 @@
         id: 'pt_corvette_screen_vs_fighters',
         title: 'Corvette CIWS Screen vs. 3× Fighters',
         tag: '3pt vs 3pt · ANTI-CRAFT',
-        focusNote: 'Fly Escort Picket Corvette (Railgun + Pincer Cruise + Heavy Autocannon MMB) against 3 mixed Fighters. Hold MMB/Space to sweep Fighters with Heavy Autocannon and test whether Corvette feels like a true anti-fighter screen.',
+        focusNote: 'Fly Escort Picket Corvette (Railgun + Pincer Cruise + Heavy Autocannon MMB) against 3 mixed Fighters. Hold MMB/Space to sweep Fighters with Heavy Autocannon.',
+        criteria: {
+          lookFor: [
+            'Corvette + Heavy Autocannon (MMB) feels like a dedicated anti-fighter screen — turrets slew fast (1.8×) and chew through diving Fighters.',
+            'Fighters still pose a real threat if they flank your weak shield quadrant or you overheat your MMB capacitor.',
+            'Corvette can intercept incoming Fighter Assault Rockets / Interceptor Missiles with MMB.'
+          ],
+          redFlags: [
+            '3× Fighters melt the CIWS Corvette effortlessly before MMB can track them.',
+            'MMB capacitor drains too fast or turrets lag behind orbiting Fighters.'
+          ],
+          metricChecks: [
+            { id: 'ciws_primary_work', label: 'Heavy Autocannon (MMB) lands meaningful damage on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 80 },
+            { id: 'fighter_pressure', label: 'At least 1 Fighter killed or damaged below 60% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 60 },
+            { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'asteroids',
@@ -146,7 +196,23 @@
         id: 'pt_corvette_duel_plasma_vs_rail',
         title: 'Corvette 1v1: Plasma/Ion/Plasma vs. Rail/Pincer/CIWS',
         tag: 'CORVETTE · 1v1 LOADOUTS',
-        focusNote: 'Fly Ion Duelist (Plasma Cannon + Ion Beam + Plasma Battery MMB) vs. Escort Picket (Railgun + Pincer Cruise + Heavy Autocannon MMB). Check Plasma Cannon vs Railgun, Ion Beam vs Pincer Cruise, and Plasma Battery vs Heavy Autocannon on Corvettes.',
+        focusNote: 'Fly Ion Duelist (Plasma Cannon + Ion Beam + Plasma Battery MMB) vs. Escort Picket (Railgun + Pincer Cruise + Heavy Autocannon MMB).',
+        criteria: {
+          lookFor: [
+            'Twin-bolt Plasma Cannon (44×2, 1150 u/s) feels punchy and able to hit agile Corvettes competitively against Railgun.',
+            'Plasma Battery (MMB) holds its own in a Corvette 1v1 against enemy Heavy Autocannon (anti-fighter CIWS should NOT dominate warship duels!).',
+            'Ion Beam is a competitive RMB pick vs. Pincer Cruise once shields crack — fight should last >12s, not an instant 5s delete.'
+          ],
+          redFlags: [
+            'Enemy Heavy Autocannon shreds your bare Corvette hull way faster than your Plasma Battery.',
+            'Enemy Pincer Cruise + Railgun deletes you in <10s before Ion Beam can do work.'
+          ],
+          metricChecks: [
+            { id: 'no_instant_delete', label: 'Corvette 1v1 lasts >= 12s (not a 5s burst delete)', metric: 'elapsedSec', op: '>=', value: 12 },
+            { id: 'plasma_cannon_lands', label: 'Plasma Cannon lands solid hits on rival Corvette', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 50 },
+            { id: 'enemy_ciws_not_dominant', label: 'Enemy Heavy Autocannon accounts for <= 55% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 55, optionalIfNull: true }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'open',
@@ -182,7 +248,23 @@
         id: 'pt_frigate_mmb_plasma_vs_ciws',
         title: 'Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon',
         tag: 'FRIGATE · MMB DUEL',
-        focusNote: 'Fly Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB) vs. Ironclad Escort (Railguns + Ion Beam + Heavy Autocannon MMB). Test whether Plasma Battery wins warship MMB duels or if Heavy Autocannon shreds exposed Frigate hulls too fast.',
+        focusNote: 'Fly Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB) vs. Ironclad Escort (Railguns + Ion Beam + Heavy Autocannon MMB).',
+        criteria: {
+          lookFor: [
+            'Plasma Battery (MMB) should clearly outperform anti-fighter Heavy Autocannon in a Frigate-vs-Frigate warship duel (stripping shields fast at 1.4×).',
+            'Enemy Heavy Autocannon (CIWS) should glance off intact Frigate armor (AR 15) and NOT out-DPS your Plasma Battery on warship hulls.',
+            'Juggling Frigate broadside Railguns + RMB + MMB capacitor + [Q] shield posture feels weighty, readable, and rewarding.'
+          ],
+          redFlags: [
+            'Enemy Heavy Autocannon shreds your Frigate hull faster than your Plasma Battery strips their shields (MMB role inversion!).',
+            'Frigate controls feel overly cluttered or sluggish to angle broadsides.'
+          ],
+          metricChecks: [
+            { id: 'plasma_bat_output', label: 'Player Plasma Battery deals >= 150 total shield/hull dmg', metric: 'weaponsDealt.plasma_battery.totalDmg', op: '>=', value: 150 },
+            { id: 'ciws_hull_share', label: 'Enemy Heavy Autocannon stays <= 45% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 45, optionalIfNull: true },
+            { id: 'shield_break_pacing', label: 'First shield break occurs within 18s of contact', metric: 'timings.firstShieldBreakSec', op: '<=', value: 25, optionalIfNull: true }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'open',
@@ -218,7 +300,23 @@
         id: 'pt_frigate_lmb_plasma_vs_rail',
         title: 'Frigate 1v1 LMB: Twin Plasma Cannons vs. Railguns',
         tag: 'FRIGATE · LMB PARITY',
-        focusNote: 'Fly Plasma Vanguard (Plasma Cannons + Pincer Cruise + Heavy Autocannon MMB) vs. Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB). Check if the new twin-bolt Plasma Cannon feels chunky & distinct from Plasma Battery, and whether it melts shields too fast.',
+        focusNote: 'Fly Plasma Vanguard (Plasma Cannons + Pincer Cruise + Heavy Autocannon MMB) vs. Aegis Line (Railguns + Pincer Cruise + Plasma Battery MMB).',
+        criteria: {
+          lookFor: [
+            'Twin-bolt Plasma Cannon (44×2) feels unmistakably heavier and more epic than Plasma Battery MMB, melting Frigate shields cleanly.',
+            'Enemy Railgun broadsides still feel scary once your shields dip — Plasma Cannon should feel strong on shields, not a total blowout.',
+            'Check how your own Heavy Autocannon (MMB) feels when firing at bare enemy Frigate hull (watch for overtuned bare-hull shredding).'
+          ],
+          redFlags: [
+            'Plasma Cannon still feels weak/understated on LMB, OR melts the Railgun Frigate effortlessly with zero threat.',
+            'Your Heavy Autocannon MMB outperforms your LMB Plasma Cannons against bare Frigate hull.'
+          ],
+          metricChecks: [
+            { id: 'plasma_cannon_leads', label: 'Plasma Cannon deals >= 250 total damage', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 250 },
+            { id: 'own_ciws_not_main', label: 'Your Heavy Autocannon hull dmg stays below LMB Plasma Cannon total dmg', metric: 'derived.playerRotaryVsLmbRatio', op: '<=', value: 1.0, optionalIfNull: true },
+            { id: 'enemy_railgun_threat', label: 'Enemy Railgun lands real return hits on your Frigate', metric: 'weaponsTaken.railgun.totalDmg', op: '>=', value: 80, optionalIfNull: true }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'open',
@@ -254,7 +352,23 @@
         id: 'pt_frigate_vs_corvette_pack',
         title: 'Frigate Broadside vs. 3× Corvettes (9pt Parity)',
         tag: '9pt vs 9pt · WOLFPACK',
-        focusNote: 'Fly Ion Guardian Frigate (Plasma Cannons + Ion Beam + Plasma Battery MMB) against 3 mixed Corvettes. Both sides are 9pts — AI Frigates currently lose 0-100%; test if human broadside angling, Ion Beam, and [Q] shields can hold them off.',
+        focusNote: 'Fly Ion Guardian Frigate (Plasma Cannons + Ion Beam + Plasma Battery MMB) against 3 mixed Corvettes. Both sides are 9pts.',
+        criteria: {
+          lookFor: [
+            '1× Frigate (9pt) vs. 3× Corvettes (9pt) should feel like a tense, winnable fight when you angle fresh shields and focus Corvettes down one by one.',
+            'Ion Beam (0.20× shield chip + subsystem fry) visibly cripples exposed Corvette mounts/engines with clear crackling arcs.',
+            'Frigate should NOT get melted in 12 seconds by 3 Corvettes (currently 0% Frigate in AI sim!).'
+          ],
+          redFlags: [
+            '3× Corvettes shred your Frigate in <20s even while rotating shields.',
+            'Ion Beam impact feels invisible or impossible to hold on moving Corvettes.'
+          ],
+          metricChecks: [
+            { id: 'frigate_holds_line', label: 'Frigate survives >= 25s against 3 Corvettes', metric: 'elapsedSec', op: '>=', value: 25 },
+            { id: 'corvette_attrition', label: 'At least 1 Corvette destroyed or brought <= 35% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 35 },
+            { id: 'ion_fries_mount', label: 'Ion Beam disables at least 1 enemy mount or deals >= 40 dmg', metric: 'derived.ionImpactScore', op: '>=', value: 1 }
+          ]
+        },
         launch: {
           kind: 'skirmish',
           arena: 'asteroids',

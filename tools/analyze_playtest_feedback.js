@@ -78,11 +78,29 @@ function main() {
           tags: {},
           notes: [],
           deltas: [],
+          criteriaMisses: {},
+          criteriaPassTotal: 0,
+          criteriaCheckTotal: 0,
+          teleSamples: [],
           runs: 0
         });
       }
       const agg = byScenario.get(r.scenarioId);
       agg.runs++;
+      if (r.criteriaEval && Array.isArray(r.criteriaEval.items)) {
+        agg.criteriaPassTotal += r.criteriaEval.passedCount || 0;
+        agg.criteriaCheckTotal += (r.criteriaEval.totalCount || 0) - (r.criteriaEval.skippedCount || 0);
+        for (const item of r.criteriaEval.items) {
+          if (item.status === 'fail') {
+            const key = `${item.label} (target ${item.op} ${item.target})`;
+            agg.criteriaMisses[key] = agg.criteriaMisses[key] || [];
+            agg.criteriaMisses[key].push(item.actual);
+          }
+        }
+      }
+      if (r.telemetry) {
+        agg.teleSamples.push({ elapsedSec: r.elapsedSec, telemetry: r.telemetry });
+      }
       const fb = r.feedback;
       const cmp = r.aiComparison || null;
       const ai = (aiBaseline && aiBaseline.scenarios && aiBaseline.scenarios[r.scenarioId]) || null;
@@ -136,13 +154,45 @@ function main() {
         .map(([k, n]) => `${k.toUpperCase()}:${n}`)
         .join(', ') || 'unrated';
     const aiTag = ai ? ` | AI Predicted: ${String(ai.aiPredictedVerdict).toUpperCase()}` : '';
-    console.log(`\n• ${agg.title} (${id}) — ${agg.runs} run(s) [Human: ${vStr}${aiTag}]`);
+    const critTag = agg.criteriaCheckTotal > 0 ? ` | Criteria: ${agg.criteriaPassTotal}/${agg.criteriaCheckTotal}` : '';
+    console.log(`\n• ${agg.title} (${id}) — ${agg.runs} run(s) [Human: ${vStr}${aiTag}${critTag}]`);
     for (const [qid, counts] of Object.entries(agg.answers)) {
       const aStr = Object.entries(counts)
         .map(([k, n]) => `${k} (${n})`)
         .join(' · ');
       const aiExp = ai && ai.aiPredictedAnswers && ai.aiPredictedAnswers[qid];
       console.log(`    Q[${qid}]: ${aStr}${aiExp ? `   (AI expected: ${aiExp})` : ''}`);
+    }
+    if (agg.teleSamples.length > 0) {
+      const last = agg.teleSamples[agg.teleSamples.length - 1];
+      const t = last.telemetry;
+      const fe = t.fleetEnd || {};
+      const ord = t.ordnance || {};
+      const sp = t.specials || {};
+      const dealt = Object.entries(t.weaponsDealt || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
+        .slice(0, 2)
+        .map(([w, b]) => `${w}:${b.totalDmg}(${b.hitPct}%)`)
+        .join(', ');
+      const taken = Object.entries(t.weaponsTaken || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
+        .slice(0, 2)
+        .map(([w, b]) => `${w}:${b.totalDmg}(hull:${b.hullDmg})`)
+        .join(', ');
+      const bits = [`${last.elapsedSec}s`, `Player:${fe.playerHullPct ?? '?'}%`, `Foes:${fe.enemyAlive}/${fe.enemyTotal}(min ${fe.enemyMinHullPct}%)`];
+      if (dealt) bits.push(`Dealt[${dealt}]`);
+      if (taken) bits.push(`Taken[${taken}]`);
+      if (ord.thermiteFired > 0) bits.push(`EnemyPD:${ord.thermitePdKills}/${ord.thermiteFired}(${ord.thermitePdInterceptPct ?? 0}%)`);
+      if (ord.enemyPincerFired > 0) bits.push(`PincerHit:${ord.enemyPincerHits}/${ord.enemyPincerFired}(${ord.enemyPincerHitPct ?? 0}%)`);
+      if (sp.quadBurnDmgDealt > 0) bits.push(`Burn:${sp.quadBurnDmgDealt}`);
+      if (sp.ionMountsDisabled > 0) bits.push(`IonOff:${sp.ionMountsDisabled}`);
+      if (t.perf && t.perf.avgFps !== null) bits.push(`FPS:${t.perf.avgFps}(min ${t.perf.minFps})`);
+      console.log(`    Telemetry: ${bits.join(' · ')}`);
+    }
+    for (const [missLabel, vals] of Object.entries(agg.criteriaMisses)) {
+      console.log(`    ✗ Criteria Miss: ${missLabel} — actuals: [${vals.join(', ')}]`);
     }
     const tagList = Object.entries(agg.tags)
       .sort((a, b) => b[1] - a[1])

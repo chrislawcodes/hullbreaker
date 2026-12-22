@@ -128,6 +128,8 @@ def write_ai_baseline_js(report):
             "milestones": r.get("milestones") or {},
             "counts": r.get("counts") or {},
             "timings": r.get("timings") or {},
+            "telemetry": r.get("telemetry") or {},
+            "criteriaEval": r.get("criteriaEval") or {},
             "errors": r.get("errors") or [],
             "aiPredictedVerdict": verdict,
             "aiPredictedAnswers": answers,
@@ -138,7 +140,7 @@ def write_ai_baseline_js(report):
         "schema": "bitter_orbit_ai_baseline_v1",
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "buildTag": report.get("buildTag", "dev"),
-        "version": report.get("version", "0.19.12"),
+        "version": report.get("version", "0.19.13"),
         "playlistId": report.get("playlistId", "default"),
         "playlistTitle": report.get("playlistTitle", ""),
         "scenarios": scenarios_map,
@@ -249,13 +251,32 @@ def main():
         c = r.get("counts") or {}
         ms_ok = sum(1 for v in (r.get("milestones") or {}).values() if v)
         ms_tot = len(r.get("milestones") or {})
+        ce = r.get("criteriaEval") or {}
+        ce_act = int(ce.get("totalCount") or 0) - int(ce.get("skippedCount") or 0)
+        ce_str = f"crit {ce.get('passedCount', 0)}/{ce_act}" if ce_act > 0 else "crit —"
+        tel = r.get("telemetry") or {}
+        ord_d = tel.get("ordnance") or {}
+        sp = tel.get("specials") or {}
+        extra = []
+        if ord_d.get("thermiteFired", 0) > 0:
+            extra.append(f"PD:{ord_d.get('thermitePdKills',0)}/{ord_d.get('thermiteFired',0)}")
+        if ord_d.get("enemyPincerFired", 0) > 0:
+            extra.append(f"Pinc:{ord_d.get('enemyPincerHits',0)}/{ord_d.get('enemyPincerFired',0)}")
+        if sp.get("quadBurnDmgDealt", 0) > 0:
+            extra.append(f"burn:{sp.get('quadBurnDmgDealt',0)}")
+        if sp.get("ionMountsDisabled", 0) > 0:
+            extra.append(f"ionOff:{sp.get('ionMountsDisabled',0)}")
+        extra_str = (" | " + " ".join(extra)) if extra else ""
         badge = "PASS" if ok else "FAIL"
         ai_v, _, _ = predict_human_assessment(r)
         print(
             f"  [{badge}] {idx}. {r['title']:<44} | {r['elapsedSec']:>4.1f}s | {r['outcome']:<13} | "
-            f"AI:{ai_v.upper():<5} | ms {ms_ok}/{ms_tot} | shd:{c.get('shieldBreaks',0)} arm:{c.get('armorStrips',0)} "
-            f"off:{c.get('mountsDisabled',0)} shr:{c.get('partsDetached',0)+c.get('partsShattered',0)} kill:{c.get('enemiesKilled',0)}"
+            f"AI:{ai_v.upper():<5} | ms {ms_ok}/{ms_tot} | {ce_str:<8} | shd:{c.get('shieldBreaks',0)} arm:{c.get('armorStrips',0)} "
+            f"kill:{c.get('enemiesKilled',0)}{extra_str}"
         )
+        for item in (ce.get("items") or []):
+            if item.get("status") == "fail":
+                print(f"        CRIT MISS: {item.get('label')} (actual={item.get('actual')} vs {item.get('op')} {item.get('target')})")
         if r.get("errors"):
             for e in r["errors"]:
                 print(f"        ERROR: {e}")

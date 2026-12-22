@@ -9091,6 +9091,9 @@
     _damageInterceptable(missile, damage, attacker, accentColor, labelOverride, isContinuous) {
       if (!missile || !missile.alive || !missile.isInterceptable()) return { destroyed: false };
       const res = missile.applyInterceptDamage(damage);
+      if (this.playtest && this.playtest.active && typeof this.playtest.onOrdnanceIntercepted === 'function') {
+        this.playtest.onOrdnanceIntercepted(missile, attacker, res);
+      }
       const isTorp = missile.weapon.category === 'torpedo';
 
       if (res.destroyed) {

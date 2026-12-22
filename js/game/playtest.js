@@ -17,6 +17,39 @@
       .replace(/"/g, '&quot;');
   }
 
+  function round1(v) {
+    return Math.round((Number(v) || 0) * 10) / 10;
+  }
+
+  function round2(v) {
+    return Math.round((Number(v) || 0) * 100) / 100;
+  }
+
+  function shortWeaponName(wId) {
+    const W = HB.Data && HB.Data.WEAPONS;
+    if (W && W[wId] && W[wId].name) return W[wId].name;
+    if (wId === 'quad_burn') return 'Thermite Burn';
+    return String(wId || 'unknown');
+  }
+
+  function resolveMetricPath(root, dotPath) {
+    if (!root || !dotPath) return null;
+    const parts = String(dotPath).split('.');
+    let cur = root;
+    for (let i = 0; i < parts.length; i++) {
+      if (cur === null || cur === undefined || typeof cur !== 'object') {
+        if (parts[0] === 'weaponsDealt' || parts[0] === 'weaponsTaken') return 0;
+        return null;
+      }
+      cur = cur[parts[i]];
+    }
+    if (cur === undefined) {
+      if (parts[0] === 'weaponsDealt' || parts[0] === 'weaponsTaken') return 0;
+      return null;
+    }
+    return cur;
+  }
+
   class PlaytestRunner {
     constructor(game) {
       this.game = game;
@@ -128,8 +161,14 @@
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
 
       const rowsHtml = scenarios
-        .map(
-          (sc, idx) => `
+        .map((sc, idx) => {
+          const crit = sc.criteria || {};
+          const lookFirst = Array.isArray(crit.lookFor) && crit.lookFor.length > 0 ? crit.lookFor[0] : '';
+          const checkCount = Array.isArray(crit.metricChecks) ? crit.metricChecks.length : 0;
+          const critLine = lookFirst
+            ? `<div class="pt-launch-crit"><span class="pt-crit-tag">LOOK FOR</span> ${escapeHtml(lookFirst)}${checkCount > 0 ? ` <span class="pt-crit-count">(${checkCount} checks)</span>` : ''}</div>`
+            : '';
+          return `
           <div class="pt-launch-row">
             <div class="pt-launch-num">${idx + 1}</div>
             <div class="pt-launch-info">
@@ -138,10 +177,11 @@
                 <span class="pt-tag-pill">${escapeHtml(sc.tag || '')}</span>
               </div>
               <div class="pt-launch-note">${escapeHtml(sc.focusNote || '')}</div>
+              ${critLine}
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-jump="${idx}">TRY</button>
-          </div>`
-        )
+          </div>`;
+        })
         .join('');
 
       this._modalOpen = true;
@@ -346,7 +386,23 @@
           firstKillSec: null
         },
         errors: [],
-        screenshotReady: false
+        screenshotReady: false,
+        _track: {
+          telemetryMatchId: null,
+          allyOrdnanceFired: Object.create(null),
+          enemyOrdnanceFired: Object.create(null),
+          allyOrdnanceIntercepted: Object.create(null),
+          enemyOrdnanceIntercepted: Object.create(null),
+          enemyOrdnanceHitsOnAllies: Object.create(null),
+          quadBurnDmgDealt: 0,
+          quadBurnDmgTaken: 0,
+          ionMountsDisabled: 0,
+          friedMountActive: new Set(),
+          secCapLockouts: 0,
+          prevSecCapLocked: false,
+          fpsSamples: [],
+          lastPerfMs: null
+        }
       };
 
       const g = this.game;
@@ -452,6 +508,10 @@
         g.startNewMatch();
       }
 
+      if (g.telemetry && g.telemetry.active && g.telemetry.active.id) {
+        this.currentRun._track.telemetryMatchId = g.telemetry.active.id;
+      }
+
       // Skip launch grace slightly faster in headless auto mode so fights engage promptly
       if (this.autoMode && g.world) {
         g.world.launchGraceTimer = 0.25;
@@ -495,11 +555,23 @@
     onTick(dt) {
       if (!this.active || !this.currentRun || this._modalOpen) return;
       const run = this.currentRun;
+      const tr = run._track;
       run.elapsedSec += dt;
+
+      if (!this.autoMode && tr && typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        const nowMs = performance.now();
+        if (tr.lastPerfMs !== null) {
+          const wallDt = (nowMs - tr.lastPerfMs) / 1000;
+          if (run.elapsedSec >= 1.0 && wallDt > 0.002 && wallDt < 0.5 && tr.fpsSamples.length < 600) {
+            tr.fpsSamples.push(Math.min(144, 1 / wallDt));
+          }
+        }
+        tr.lastPerfMs = nowMs;
+      }
 
       const world = this.game.world;
       if (world && Array.isArray(world.ships)) {
-        // Check for NaN physics invariants across all live ships
+        // Check for NaN physics invariants across all live ships + live control/subsystem trackers
         for (let i = 0; i < world.ships.length; i++) {
           const s = world.ships[i];
           if (!s || !s.body) continue;
@@ -509,24 +581,53 @@
               run.errors.push(`NaN state detected on ${s.def ? s.def.id : 'ship'} at t=${run.elapsedSec.toFixed(1)}s`);
             }
           }
-          if (
-            s.isPlayer &&
-            ((s.controls && (s.controls.firePrimary || s.controls.fireSecondary || s.controls.fireSecondaryBank)) ||
+          if (s.isPlayer) {
+            if (tr) {
+              const locked = Boolean(s.secCapLocked);
+              if (locked && !tr.prevSecCapLocked) tr.secCapLockouts++;
+              tr.prevSecCapLocked = locked;
+            }
+            if (
+              (s.controls && (s.controls.firePrimary || s.controls.fireSecondary || s.controls.fireSecondaryBank)) ||
               (Array.isArray(s.weapons) && s.weapons.some((sl) => sl && (sl.cooldown > 0 || sl.charging || sl.beamActive))) ||
-              (Array.isArray(s.burstQueue) && s.burstQueue.length > 0))
-          ) {
-            this._markMilestone('fired');
-            run.counts.shotsFired++;
+              (Array.isArray(s.burstQueue) && s.burstQueue.length > 0)
+            ) {
+              this._markMilestone('fired');
+              run.counts.shotsFired++;
+            }
+          } else if (tr && s.team === 'enemy' && Array.isArray(s.weapons)) {
+            // Track Ion Beam subsystem fries (rising edge per ship/mount)
+            for (let si = 0; si < s.weapons.length; si++) {
+              const sl = s.weapons[si];
+              if (!sl) continue;
+              const key = `${s.id}:${si}`;
+              const fried = !sl.offline && (sl.ionFriedTimer || 0) > 0.05;
+              if (fried && !tr.friedMountActive.has(key)) {
+                tr.friedMountActive.add(key);
+                tr.ionMountsDisabled++;
+              } else if (!fried && tr.friedMountActive.has(key)) {
+                tr.friedMountActive.delete(key);
+              }
+            }
           }
         }
       }
 
-      if (world && Array.isArray(world.projectiles) && world.projectiles.length > 0 && !run.milestones.fired) {
+      if (world && Array.isArray(world.projectiles) && world.projectiles.length > 0) {
         for (let i = 0; i < world.projectiles.length; i++) {
           const pr = world.projectiles[i];
-          if (pr && pr.owner && pr.owner.isPlayer) {
+          if (!pr) continue;
+          if (!run.milestones.fired && pr.owner && pr.owner.isPlayer) {
             this._markMilestone('fired');
-            break;
+          }
+          if (tr && pr.alive && !pr._ptSeen && typeof pr.isInterceptable === 'function' && pr.isInterceptable()) {
+            pr._ptSeen = true;
+            const wId = (pr.weapon && pr.weapon.id) || 'unknown';
+            if (pr.team === 'player') {
+              tr.allyOrdnanceFired[wId] = (tr.allyOrdnanceFired[wId] || 0) + 1;
+            } else if (pr.team === 'enemy') {
+              tr.enemyOrdnanceFired[wId] = (tr.enemyOrdnanceFired[wId] || 0) + 1;
+            }
           }
         }
       }
@@ -549,7 +650,7 @@
       if (this.autoMode && this.currentScenario) {
         const timeout = this.currentScenario.autoTimeoutSec || 35;
         const allReq = this._areRequiredAutoMilestonesMet();
-        const minObserve = 14.0;
+        const minObserve = this._autoMinObserveSec(this.currentScenario, timeout);
         if (run.elapsedSec >= timeout || (allReq && run.elapsedSec >= minObserve && (run.counts.enemiesKilled > 0 || run.counts.partsDetached > 0 || run.counts.partsShattered > 0))) {
           this._completeAutoScenario(allReq ? 'auto_complete' : 'timeout');
           return;
@@ -557,6 +658,66 @@
       }
 
       this._publishStatus();
+    }
+
+    /**
+     * Minimum seconds an automated run must observe before early-exiting on milestones.
+     * Honors explicit `autoMinObserveSec` and any `elapsedSec >=` criteria check so
+     * duration/survival criteria are never failed by the harness cutting the run short.
+     */
+    _autoMinObserveSec(scenario, timeout) {
+      let minSec = 14.0;
+      if (scenario && isFinite(scenario.autoMinObserveSec)) minSec = Math.max(minSec, scenario.autoMinObserveSec);
+      const checks = scenario && scenario.criteria && Array.isArray(scenario.criteria.metricChecks) ? scenario.criteria.metricChecks : [];
+      for (let i = 0; i < checks.length; i++) {
+        const c = checks[i];
+        if (c && c.metric === 'elapsedSec' && (c.op === '>=' || c.op === '>') && isFinite(c.value)) {
+          minSec = Math.max(minSec, c.value + 0.5);
+        }
+      }
+      return Math.min(minSec, timeout);
+    }
+
+    /** Hook called from Game._damageInterceptable whenever PD/flak hits interceptable ordnance */
+    onOrdnanceIntercepted(missile, attacker, res) {
+      if (!this.active || !this.currentRun || !this.currentRun._track || !missile || !res || !res.destroyed) return;
+      const tr = this.currentRun._track;
+      const wId = (missile.weapon && missile.weapon.id) || 'unknown';
+      if (missile.team === 'player') {
+        tr.allyOrdnanceIntercepted[wId] = (tr.allyOrdnanceIntercepted[wId] || 0) + 1;
+      } else if (missile.team === 'enemy') {
+        tr.enemyOrdnanceIntercepted[wId] = (tr.enemyOrdnanceIntercepted[wId] || 0) + 1;
+      }
+    }
+
+    /** Hook called from BattleTelemetry.recordHit for every weapon hit across all ships */
+    onWeaponHit(attacker, target, weapon, result) {
+      if (!this.active || !this.currentRun || !this.currentRun._track || !target || !result) return;
+      const tr = this.currentRun._track;
+      const wId = (weapon && weapon.id) || 'unknown';
+      const totalDmg =
+        Math.max(0, Number(result.shieldEnergyDrained) || 0) +
+        Math.max(0, Number(result.armorAbsorbed) || 0) +
+        Math.max(0, Number(result.hullDamage) || 0);
+
+      if (wId === 'quad_burn') {
+        if (target.team === 'enemy') tr.quadBurnDmgDealt += totalDmg;
+        else if (target.isPlayer) tr.quadBurnDmgTaken += totalDmg;
+      }
+
+      if (
+        target.team === 'player' &&
+        attacker &&
+        attacker.team === 'enemy' &&
+        weapon &&
+        (weapon.interceptable || wId === 'flanker_missiles' || wId === 'rocket_salvo' || wId === 'swarm_missiles' || wId === 'missile_storm')
+      ) {
+        tr.enemyOrdnanceHitsOnAllies[wId] = (tr.enemyOrdnanceHitsOnAllies[wId] || 0) + 1;
+      }
+
+      if (result.mountDisabled && target.team === 'enemy' && weapon && (weapon.isIon || wId === 'siphon_tether')) {
+        tr.ionMountsDisabled += 1;
+      }
     }
 
     /** Hook called from Game._handleDirectionalDamageEvents & combat hits */
@@ -636,6 +797,335 @@
       return Math.round((Math.max(0, p.hull || 0) / Math.max(1, p.maxHull)) * 100);
     }
 
+    /** Snapshot all 5 high-value playtest telemetry groups (works both mid-match and post-match) */
+    _buildTelemetrySnapshot() {
+      const g = this.game || {};
+      const world = g.world || {};
+      const tr = (this.currentRun && this.currentRun._track) || {};
+      const tel = g.telemetry;
+      let src = null;
+      if (tel && tel.active && (!tr.telemetryMatchId || tel.active.id === tr.telemetryMatchId)) {
+        src = tel.active;
+      } else if (tel && tel.lastSavedMatch && (!tr.telemetryMatchId || tel.lastSavedMatch.id === tr.telemetryMatchId)) {
+        src = tel.lastSavedMatch;
+      }
+
+      // 1. Loadouts & surviving fleet hull %
+      const ships = Array.isArray(world.ships) ? world.ships : [];
+      let allyTotal = 0;
+      let allyAlive = 0;
+      let enemyTotal = 0;
+      let enemyAlive = 0;
+      let enemyHullSum = 0;
+      let enemyMinHullPct = null;
+      const summarizeWeapons = (sh) =>
+        Array.isArray(sh && sh.weapons)
+          ? sh.weapons.map((sl) => (sl && (sl.weaponId || (sl.def && sl.def.id))) || 'unknown')
+          : [];
+
+      let playerLoadout = null;
+      const enemyLoadouts = [];
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || sh.isOrbitalBase || (sh.def && sh.def.isFreighter)) continue;
+        const hullPct = sh.alive && sh.maxHull > 0 ? round1((Math.max(0, sh.hull || 0) / sh.maxHull) * 100) : 0;
+        if (sh.team === 'player') {
+          allyTotal++;
+          if (sh.alive) allyAlive++;
+          if (sh.isPlayer) {
+            playerLoadout = {
+              hull: (sh.def && sh.def.id) || 'unknown',
+              preset: sh.presetId || (this.currentScenario && this.currentScenario.launch && this.currentScenario.launch.playerPreset) || null,
+              weapons: summarizeWeapons(sh)
+            };
+          }
+        } else if (sh.team === 'enemy') {
+          enemyTotal++;
+          if (sh.alive) enemyAlive++;
+          enemyHullSum += hullPct;
+          if (enemyMinHullPct === null || hullPct < enemyMinHullPct) enemyMinHullPct = hullPct;
+          enemyLoadouts.push({
+            hull: (sh.def && sh.def.id) || 'unknown',
+            preset: sh.presetId || null,
+            weapons: summarizeWeapons(sh)
+          });
+        }
+      }
+
+      const fleetEnd = {
+        playerHullPct: this._getPlayerHullPct(),
+        allyAlive,
+        allyTotal,
+        enemyAlive,
+        enemyTotal,
+        enemyAvgHullPct: enemyTotal > 0 ? round1(enemyHullSum / enemyTotal) : 0,
+        enemyMinHullPct: enemyMinHullPct !== null ? enemyMinHullPct : 0
+      };
+
+      // 2. Per-weapon damage dealt & taken
+      const weaponsDealt = {};
+      if (src && src.damageDealtByWeapon) {
+        Object.keys(src.damageDealtByWeapon).forEach((wId) => {
+          const b = src.damageDealtByWeapon[wId];
+          if (!b) return;
+          const shots = Math.round(b.shots || 0);
+          const hits = Math.round(b.hits || 0);
+          const shieldDmg = Math.round(b.shieldDmg || 0);
+          const armorDmg = Math.round(b.armorDmg || 0);
+          const hullDmg = Math.round(b.hullDmg || 0);
+          weaponsDealt[wId] = {
+            shots,
+            hits,
+            hitPct: shots > 0 ? round1((Math.min(hits, shots) / shots) * 100) : 0,
+            shieldDmg,
+            armorDmg,
+            hullDmg,
+            totalDmg: shieldDmg + armorDmg + hullDmg,
+            shieldBreaks: Math.round(b.shieldBreaks || 0),
+            kills: Math.round(b.kills || 0)
+          };
+        });
+      }
+
+      const weaponsTaken = {};
+      let totalHullTaken = 0;
+      if (src && src.damageTakenByWeapon) {
+        Object.keys(src.damageTakenByWeapon).forEach((wId) => {
+          const b = src.damageTakenByWeapon[wId];
+          if (!b) return;
+          const shieldDmg = Math.round(b.shieldDmg || 0);
+          const armorDmg = Math.round(b.armorDmg || 0);
+          const hullDmg = Math.round(b.hullDmg || 0);
+          totalHullTaken += hullDmg;
+          weaponsTaken[wId] = {
+            hits: Math.round(b.hits || 0),
+            shieldDmg,
+            armorDmg,
+            hullDmg,
+            totalDmg: shieldDmg + armorDmg + hullDmg,
+            shieldBreaks: Math.round(b.shieldBreaks || 0)
+          };
+        });
+      }
+
+      // 3. Two-way PD & ordnance interception
+      const allyFired = tr.allyOrdnanceFired || {};
+      const allyInt = tr.allyOrdnanceIntercepted || {};
+      const enemyFired = tr.enemyOrdnanceFired || {};
+      const enemyInt = tr.enemyOrdnanceIntercepted || {};
+      const enemyHits = tr.enemyOrdnanceHitsOnAllies || {};
+      const thermiteFired = allyFired.rocket_salvo || 0;
+      const thermitePdKills = allyInt.rocket_salvo || 0;
+      const enemyPincerFired = enemyFired.flanker_missiles || 0;
+      const enemyPincerHits = enemyHits.flanker_missiles || 0;
+      const playerMissilesShotDown =
+        (g.matchStats && g.matchStats.playerMissilesShotDown) ||
+        (src && src.playerControls && src.playerControls.missilesShotDown) ||
+        0;
+
+      const ordnance = {
+        thermiteFired,
+        thermitePdKills,
+        thermitePdInterceptPct: thermiteFired > 0 ? Math.min(100, round1((thermitePdKills / thermiteFired) * 100)) : null,
+        enemyPincerFired,
+        enemyPincerHits,
+        enemyPincerHitPct: enemyPincerFired > 0 ? Math.min(100, round1((enemyPincerHits / enemyPincerFired) * 100)) : null,
+        playerMissilesShotDown,
+        allyFired: Object.assign({}, allyFired),
+        allyIntercepted: Object.assign({}, allyInt),
+        enemyFired: Object.assign({}, enemyFired),
+        enemyIntercepted: Object.assign({}, enemyInt)
+      };
+
+      // 4. Specials: Thermite quadrant burn & Ion disabled mounts
+      const specials = {
+        quadBurnDmgDealt: Math.round(tr.quadBurnDmgDealt || 0),
+        quadBurnDmgTaken: Math.round(tr.quadBurnDmgTaken || 0),
+        ionMountsDisabled: Math.round(tr.ionMountsDisabled || 0)
+      };
+
+      // 5. Pacing, controls & performance
+      let avgCombatDistM = 0;
+      let minCombatDistM = null;
+      let p50DistM = 0;
+      if (src && src._rt && Array.isArray(src._rt.distSamples) && src._rt.distSamples.length > 0) {
+        const ds = src._rt.distSamples;
+        const sorted = ds.slice().sort((x, y) => x - y);
+        const sum = ds.reduce((acc, v) => acc + v, 0);
+        avgCombatDistM = Math.round(sum / ds.length);
+        minCombatDistM = Math.round(sorted[0]);
+        p50DistM = Math.round(sorted[Math.floor(sorted.length * 0.5)]);
+      } else if (src && src.pacing) {
+        avgCombatDistM = Math.round(src.pacing.avgCombatDistM || 0);
+        minCombatDistM = src.pacing.minCombatDistM !== null && src.pacing.minCombatDistM !== undefined ? Math.round(src.pacing.minCombatDistM) : null;
+        p50DistM = Math.round(src.pacing.p50DistM || 0);
+      }
+
+      const pacing = {
+        firstContactSec: src && src.pacing ? src.pacing.firstContactSec : null,
+        avgCombatDistM,
+        minCombatDistM,
+        p50DistM
+      };
+
+      const pc = (src && src.playerControls) || {};
+      const sm = pc.shieldModeSec || {};
+      const controls = {
+        shieldModeSec: {
+          balanced: round1(sm.balanced || 0),
+          high_shields: round1(sm.high_shields || 0),
+          high_engines: round1(sm.high_engines || 0)
+        },
+        qShifts: Math.round(pc.qShifts || 0),
+        boostSec: round1(pc.boostSec || 0),
+        lmbShots: Math.round(pc.lmbShots || 0),
+        rmbShots: Math.round(pc.rmbShots || 0),
+        mmbShots: Math.round(pc.mmbShots || 0),
+        secCapFireSec: round1(pc.secCapFireSec || 0),
+        secCapLockouts: Math.round(tr.secCapLockouts || 0),
+        playerMissilesShotDown
+      };
+
+      let avgFps = null;
+      let minFps = null;
+      if (Array.isArray(tr.fpsSamples) && tr.fpsSamples.length >= 3) {
+        let sum = 0;
+        let lo = Infinity;
+        for (let i = 0; i < tr.fpsSamples.length; i++) {
+          const f = tr.fpsSamples[i];
+          sum += f;
+          if (f < lo) lo = f;
+        }
+        avgFps = Math.round(sum / tr.fpsSamples.length);
+        minFps = Math.round(lo);
+      }
+
+      // Derived balance ratios used by scenario metricChecks
+      const enemyRotaryHullDmg = (weaponsTaken.heavy_rotary && weaponsTaken.heavy_rotary.hullDmg) || 0;
+      const playerRotaryHullDmg = (weaponsDealt.heavy_rotary && weaponsDealt.heavy_rotary.hullDmg) || 0;
+      const playerPlasmaTotalDmg = (weaponsDealt.plasma_bolt && weaponsDealt.plasma_bolt.totalDmg) || 0;
+      const playerSiphonDmg = (weaponsDealt.siphon_tether && weaponsDealt.siphon_tether.totalDmg) || 0;
+
+      const derived = {
+        enemyRotaryHullSharePct: totalHullTaken >= 10 ? round1((enemyRotaryHullDmg / totalHullTaken) * 100) : null,
+        playerRotaryVsLmbRatio: playerPlasmaTotalDmg >= 20 ? round2(playerRotaryHullDmg / playerPlasmaTotalDmg) : null,
+        ionImpactScore: specials.ionMountsDisabled + (playerSiphonDmg >= 40 ? 1 : 0)
+      };
+
+      return {
+        loadouts: { player: playerLoadout, enemies: enemyLoadouts },
+        fleetEnd,
+        weaponsDealt,
+        weaponsTaken,
+        ordnance,
+        specials,
+        pacing,
+        controls,
+        perf: { avgFps, minFps },
+        derived
+      };
+    }
+
+    /** Evaluate scenario criteria.metricChecks against live/final run telemetry */
+    _evaluateCriteria(sc, run, telemetry) {
+      const checks = (sc && sc.criteria && Array.isArray(sc.criteria.metricChecks)) ? sc.criteria.metricChecks : [];
+      const root = Object.assign(
+        {
+          elapsedSec: round1(run ? run.elapsedSec : 0),
+          timings: (run && run.timings) || {},
+          counts: (run && run.counts) || {}
+        },
+        telemetry || {}
+      );
+
+      let passedCount = 0;
+      let failedCount = 0;
+      let skippedCount = 0;
+      const items = checks.map((chk) => {
+        const raw = resolveMetricPath(root, chk.metric);
+        const actual = raw !== null && raw !== undefined && isFinite(Number(raw)) ? round2(Number(raw)) : null;
+        const target = Number(chk.value);
+        let status = 'fail';
+        if (actual === null) {
+          status = chk.optionalIfNull ? 'na' : 'fail';
+        } else if (chk.op === '>=') {
+          status = actual >= target ? 'pass' : 'fail';
+        } else if (chk.op === '<=') {
+          status = actual <= target ? 'pass' : 'fail';
+        } else if (chk.op === '>') {
+          status = actual > target ? 'pass' : 'fail';
+        } else if (chk.op === '<') {
+          status = actual < target ? 'pass' : 'fail';
+        } else if (chk.op === '==') {
+          status = actual === target ? 'pass' : 'fail';
+        }
+        if (status === 'pass') passedCount++;
+        else if (status === 'na') skippedCount++;
+        else failedCount++;
+
+        return {
+          id: chk.id,
+          label: chk.label,
+          metric: chk.metric,
+          op: chk.op,
+          target,
+          actual,
+          status
+        };
+      });
+
+      return {
+        passedCount,
+        failedCount,
+        skippedCount,
+        totalCount: items.length,
+        items
+      };
+    }
+
+    _formatTeleSummaryPills(run, tele) {
+      if (!tele) return '';
+      const pills = [];
+      const fe = tele.fleetEnd || {};
+      pills.push(`<span>TIME <strong>${round1(run.elapsedSec)}s</strong></span>`);
+      if (fe.playerHullPct !== null && fe.playerHullPct !== undefined) {
+        pills.push(`<span>YOU <strong>${fe.playerHullPct}% HP</strong></span>`);
+      }
+      pills.push(`<span>FOES <strong>${fe.enemyAlive}/${fe.enemyTotal}</strong> (min ${fe.enemyMinHullPct}%)</span>`);
+
+      const dealtEntries = Object.entries(tele.weaponsDealt || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg);
+      if (dealtEntries.length > 0) {
+        const [wId, b] = dealtEntries[0];
+        pills.push(`<span>TOP DEALT <strong>${escapeHtml(shortWeaponName(wId))} ${b.totalDmg}</strong></span>`);
+      }
+      const takenEntries = Object.entries(tele.weaponsTaken || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg);
+      if (takenEntries.length > 0) {
+        const [wId, b] = takenEntries[0];
+        pills.push(`<span>TOP TAKEN <strong>${escapeHtml(shortWeaponName(wId))} ${b.totalDmg}</strong></span>`);
+      }
+      const ord = tele.ordnance || {};
+      if (ord.thermiteFired > 0) {
+        pills.push(`<span>ENEMY PD <strong>${ord.thermitePdKills}/${ord.thermiteFired} (${ord.thermitePdInterceptPct ?? 0}%)</strong></span>`);
+      }
+      if (ord.enemyPincerFired > 0) {
+        pills.push(`<span>ENEMY PINCER <strong>${ord.enemyPincerHits}/${ord.enemyPincerFired} (${ord.enemyPincerHitPct ?? 0}%)</strong></span>`);
+      }
+      if (tele.specials && tele.specials.quadBurnDmgDealt > 0) {
+        pills.push(`<span>THERMITE BURN <strong>${tele.specials.quadBurnDmgDealt}</strong></span>`);
+      }
+      if (tele.specials && tele.specials.ionMountsDisabled > 0) {
+        pills.push(`<span>ION FRIES <strong>${tele.specials.ionMountsDisabled}</strong></span>`);
+      }
+      if (tele.perf && tele.perf.avgFps !== null) {
+        pills.push(`<span>FPS <strong>${tele.perf.avgFps}</strong> (min ${tele.perf.minFps})</span>`);
+      }
+      return pills.join('');
+    }
+
     _areRequiredAutoMilestonesMet() {
       if (!this.currentScenario || !this.currentRun) return true;
       const ms = this.currentScenario.milestones || [];
@@ -654,6 +1144,8 @@
         this.currentRun.errors.length === 0 &&
         this.currentRun.counts.nanEvents === 0 &&
         this._areRequiredAutoMilestonesMet();
+      const telemetry = this._buildTelemetrySnapshot();
+      const criteriaEval = this._evaluateCriteria(this.currentScenario, this.currentRun, telemetry);
 
       this.results.push({
         scenarioId: this.currentScenario.id,
@@ -667,6 +1159,8 @@
         milestones: Object.assign({}, this.currentRun.milestones),
         counts: Object.assign({}, this.currentRun.counts),
         timings: Object.assign({}, this.currentRun.timings),
+        telemetry,
+        criteriaEval,
         errors: this.currentRun.errors.slice(),
         feedback: null
       });
@@ -689,6 +1183,10 @@
           return `<div class="pt-ms-row ${done ? 'pt-ms-done' : ''}"><span>${done ? '✓' : '○'}</span><span>${escapeHtml(m.label)}</span></div>`;
         })
         .join('');
+      const lookFor = (sc.criteria && Array.isArray(sc.criteria.lookFor)) ? sc.criteria.lookFor.slice(0, 2) : [];
+      const lookHtml = lookFor.length > 0
+        ? `<div class="pt-hud-criteria"><div class="pt-hud-crit-head">LOOK FOR</div>${lookFor.map((t) => `<div class="pt-hud-crit-item">• ${escapeHtml(t)}</div>`).join('')}</div>`
+        : '';
 
       this._elHud.innerHTML = `
         <div class="pt-hud-head">
@@ -698,6 +1196,7 @@
         <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
         <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
         <div class="pt-hud-ms">${msHtml}</div>
+        ${lookHtml}
         <div class="pt-hud-actions">
           <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
           <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
@@ -744,6 +1243,8 @@
       const pl = this.playlist;
       const total = (pl.scenarios || []).length;
       const isLast = this.currentIndex >= total - 1;
+      const liveTelemetry = this._buildTelemetrySnapshot();
+      const liveCriteria = this._evaluateCriteria(sc, this.currentRun, liveTelemetry);
 
       const state = {
         verdict: null,
@@ -751,6 +1252,34 @@
         tags: new Set(),
         note: ''
       };
+
+      const teleStripHtml = this._formatTeleSummaryPills(this.currentRun, liveTelemetry);
+      const critObj = sc.criteria || {};
+      const checksHtml = (liveCriteria.items || [])
+        .map((c) => {
+          const badge = c.status === 'pass' ? 'PASS' : c.status === 'na' ? 'N/A' : 'MISS';
+          const valStr = c.actual !== null ? `${c.actual} ${c.op} ${c.target}` : `— (target ${c.op} ${c.target})`;
+          return `<div class="pt-crit-row"><span class="pt-crit-pill pt-crit-${c.status}">${badge}</span><span class="pt-crit-label">${escapeHtml(c.label)}</span><span class="pt-crit-val">${escapeHtml(valStr)}</span></div>`;
+        })
+        .join('');
+      const lookForHtml = (critObj.lookFor || []).map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+      const redFlagsHtml = (critObj.redFlags || []).map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+      const criteriaBoxHtml =
+        teleStripHtml || checksHtml || lookForHtml
+          ? `
+          <div class="pt-criteria-box">
+            ${teleStripHtml ? `<div class="pt-tele-strip">${teleStripHtml}</div>` : ''}
+            ${checksHtml ? `<div class="pt-crit-checks"><div class="pt-crit-subhead">OBJECTIVE CHECKS (${liveCriteria.passedCount}/${liveCriteria.totalCount - liveCriteria.skippedCount} MET)</div>${checksHtml}</div>` : ''}
+            ${
+              lookForHtml || redFlagsHtml
+                ? `<details class="pt-criteria-details"><summary>What we're looking for &amp; red flags</summary>
+                    ${lookForHtml ? `<ul class="pt-criteria-list">${lookForHtml}</ul>` : ''}
+                    ${redFlagsHtml ? `<div class="pt-criteria-rf-title">RED FLAGS</div><ul class="pt-criteria-list pt-criteria-redflag">${redFlagsHtml}</ul>` : ''}
+                  </details>`
+                : ''
+            }
+          </div>`
+          : '';
 
       const verdictHtml = (pl.verdicts || [])
         .map(
@@ -788,6 +1317,8 @@
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-qact="resume">${fromMatchEnd ? '↺ REPLAY' : '↩ RESUME'}</button>
           </div>
+
+          ${criteriaBoxHtml}
 
           <div class="pt-q-section">
             <div class="pt-q-label">HOW DID THIS FEEL OVERALL?</div>
@@ -942,6 +1473,8 @@
 
     _recordHumanResult(feedback, skipped) {
       if (!this.currentRun || !this.currentScenario) return;
+      const telemetry = this._buildTelemetrySnapshot();
+      const criteriaEval = this._evaluateCriteria(this.currentScenario, this.currentRun, telemetry);
       const entry = {
         scenarioId: this.currentScenario.id,
         title: this.currentScenario.title,
@@ -954,6 +1487,8 @@
         milestones: Object.assign({}, this.currentRun.milestones),
         counts: Object.assign({}, this.currentRun.counts),
         timings: Object.assign({}, this.currentRun.timings),
+        telemetry,
+        criteriaEval,
         errors: this.currentRun.errors.slice(),
         feedback
       };
@@ -974,7 +1509,7 @@
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
         startedAt: this.startedAt || new Date().toISOString(),
         finishedAt: new Date().toISOString(),
-        version: v.semver || '0.19.12',
+        version: v.semver || '0.19.13',
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         playlistId: this.playlist.playlistId,
         playlistTitle: this.playlist.title,
@@ -1003,24 +1538,56 @@
         : '';
       lines.push(`- **Completed**: ${r.summary.completed}/${r.summary.totalScenarios} · **Runtime Errors**: ${r.summary.runtimeErrorCount}${alignStr}`);
       lines.push('');
-      lines.push('| # | Scenario | Human Verdict | AI Predicted | Align | Answers / Tags | Note | Stats |');
+      lines.push('| # | Scenario | Human Verdict | AI Predicted | Criteria | Answers / Tags | Note | Telemetry |');
       lines.push('|---:|---|---|---|---|---|---|---|');
       r.results.forEach((item, idx) => {
         const fb = item.feedback;
         const verdict = fb ? fb.verdict.toUpperCase() : item.outcome.toUpperCase();
         const cmp = item.aiComparison;
-        const aiVer = cmp ? cmp.aiVerdict.toUpperCase() : '—';
-        const alignCell = cmp ? cmp.alignment : '—';
+        const aiVer = cmp ? `${cmp.aiVerdict.toUpperCase()} (${cmp.alignment})` : '—';
+        const ce = item.criteriaEval;
+        const critCell = ce && ce.totalCount > 0 ? `${ce.passedCount}/${ce.totalCount - ce.skippedCount}` : '—';
         const ans = fb && fb.answers
           ? Object.entries(fb.answers).map(([k, val]) => `${k}: ${val}`).join('; ')
           : '';
         const tags = fb && fb.tags && fb.tags.length ? `[${fb.tags.join(', ')}]` : '';
         const ansCell = [ans, tags].filter(Boolean).join(' ') || '—';
         const noteCell = (fb && fb.note ? fb.note : '—').replace(/\|/g, '/');
-        const c = item.counts || {};
-        const stats = `${item.elapsedSec}s · shd:${c.shieldBreaks || 0} arm:${c.armorStrips || 0} off:${c.mountsDisabled || 0} shr:${(c.partsDetached || 0) + (c.partsShattered || 0)} kill:${c.enemiesKilled || 0}`;
-        lines.push(`| ${idx + 1} | **${item.title}** | **${verdict}** | ${aiVer} | ${alignCell} | ${ansCell.replace(/\|/g, '/')} | ${noteCell} | ${stats} |`);
+        const tel = item.telemetry || {};
+        const fe = tel.fleetEnd || {};
+        const ord = tel.ordnance || {};
+        const sp = tel.specials || {};
+        const parts = [`${item.elapsedSec}s`];
+        if (fe.playerHullPct !== null && fe.playerHullPct !== undefined) parts.push(`P:${fe.playerHullPct}%`);
+        if (fe.enemyTotal) parts.push(`E:${fe.enemyAlive}/${fe.enemyTotal} (min ${fe.enemyMinHullPct}%)`);
+        const topDealt = Object.entries(tel.weaponsDealt || {})
+          .filter(([, b]) => b && b.totalDmg > 0)
+          .sort((a, b) => b[1].totalDmg - a[1].totalDmg)[0];
+        if (topDealt) parts.push(`dealt:${shortWeaponName(topDealt[0])} ${topDealt[1].totalDmg}`);
+        const topTaken = Object.entries(tel.weaponsTaken || {})
+          .filter(([, b]) => b && b.totalDmg > 0)
+          .sort((a, b) => b[1].totalDmg - a[1].totalDmg)[0];
+        if (topTaken) parts.push(`taken:${shortWeaponName(topTaken[0])} ${topTaken[1].totalDmg}`);
+        if (ord.thermiteFired > 0) parts.push(`PD:${ord.thermitePdKills}/${ord.thermiteFired}(${ord.thermitePdInterceptPct ?? 0}%)`);
+        if (ord.enemyPincerFired > 0) parts.push(`Pincer:${ord.enemyPincerHits}/${ord.enemyPincerFired}(${ord.enemyPincerHitPct ?? 0}%)`);
+        if (sp.quadBurnDmgDealt > 0) parts.push(`burn:${sp.quadBurnDmgDealt}`);
+        if (sp.ionMountsDisabled > 0) parts.push(`ionOff:${sp.ionMountsDisabled}`);
+        if (tel.perf && tel.perf.avgFps !== null) parts.push(`${tel.perf.avgFps}fps`);
+        lines.push(`| ${idx + 1} | **${item.title}** | **${verdict}** | ${aiVer} | ${critCell} | ${ansCell.replace(/\|/g, '/')} | ${noteCell} | ${parts.join(' · ').replace(/\|/g, '/')} |`);
       });
+
+      const failedCrit = r.results.filter((it) => it.criteriaEval && it.criteriaEval.failedCount > 0);
+      if (failedCrit.length > 0) {
+        lines.push('');
+        lines.push('### Objective Criteria Misses');
+        failedCrit.forEach((it) => {
+          (it.criteriaEval.items || [])
+            .filter((c) => c.status === 'fail')
+            .forEach((c) => {
+              lines.push(`- **${it.title}** — ${c.label}: actual \`${c.actual ?? 'null'}\` (target \`${c.op} ${c.target}\`)`);
+            });
+        });
+      }
 
       const gapItems = r.results.filter((it) => it.aiComparison && it.aiComparison.deltas && it.aiComparison.deltas.length > 0);
       if (gapItems.length > 0) {
@@ -1142,6 +1709,11 @@
             r.feedback && r.feedback.answers
               ? Object.values(r.feedback.answers).join(' · ')
               : '';
+          const ce = r.criteriaEval;
+          const critBadge =
+            ce && ce.totalCount > 0
+              ? `<span class="pt-crit-pill pt-crit-${ce.failedCount === 0 ? 'pass' : 'fail'}">CHECKS ${ce.passedCount}/${ce.totalCount - ce.skippedCount}</span>`
+              : '';
           const cmp = r.aiComparison;
           const aiBadge = cmp
             ? `<span class="pt-ai-pill pt-al-${escapeHtml((cmp.alignment || '').toLowerCase())}">AI: ${escapeHtml(cmp.aiVerdict.toUpperCase())} · ${escapeHtml(cmp.alignment.replace('_', ' '))}</span>`
@@ -1154,7 +1726,7 @@
             <div class="pt-sum-row">
               <div class="pt-sum-num">${i + 1}</div>
               <div class="pt-sum-main">
-                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${aiBadge}</div>
+                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${critBadge} ${aiBadge}</div>
                 ${ansText ? `<div class="pt-sum-sub">${escapeHtml(ansText)}</div>` : ''}
                 ${note ? `<div class="pt-sum-note">"${escapeHtml(note)}"</div>` : ''}
                 ${deltaLine}
