@@ -693,7 +693,7 @@
       name: "Ion Beam",
       shortName: "ION BEAM",
       roleLabel: "System Fry · RMB",
-      summary: "Continuous electric-violet Ion beam (0.2× shield chip & pins regen; full turret & engine fry once enemy shield drops).",
+      summary: "Continuous electric-violet Ion beam. Through shields: pins that quadrant's regen, jams turrets & turning (0.65×) and charges a 1.6s mount fry every 1.8s. On exposed hull: 2× faster charge, 2.8s fries + subsystem damage.",
       category: "tether",
       damageType: "energy",
       fireMode: "tether",
@@ -721,6 +721,13 @@
       isIon: true,
       disruptDuration: 2,
       subsystemDamageMult: 2.4,
+      // v0.19.14 Ion rework: works against raised shields instead of being auto-held.
+      ionFiresThroughShields: true,
+      ionShieldJamSec: 0.45, // refreshed while beamed: 0.65× enemy turret slew & turning
+      ionShieldFryChargeSec: 1.8, // beam contact on a raised shield needed per mount fry
+      ionShieldFrySec: 1.6,
+      ionExposedFryChargeSec: 0.9, // exposed hull charges 2× faster
+      ionExposedFrySec: 2.8,
       navalRole: "ION BEAM"
     }),
     particle_lance: defineWeapon("particle_lance", "laser", {
@@ -1114,7 +1121,7 @@
       shortName: "THERMITE RKT",
       roleLabel: "Anti-Ship · 6× 2-Stage Thermite · RMB",
       navalRole: "THERMITE ROCKETS",
-      summary: "6 heavy 2-stage unguided thermite rockets (0.28s cold-drop → 740 u/s, 34 dmg × 6 + 48 4.0s quadrant burn pinning enemy shield recovery). Built for slashing runs on warships.",
+      summary: "6 heavy 2-stage unguided thermite rockets (0.28s cold-drop → 740 u/s, 34 dmg × 6 + 34 4.0s quadrant burn pinning enemy shield recovery). Built for slashing runs on warships.",
       category: "ordnance",
       damageType: "explosive",
       mountSize: "medium",
@@ -1135,7 +1142,7 @@
       spreadRad: 0.012,
       launchFanHalfRad: 0.022,
       damage: 34,
-      quadBurnDamage: 48,
+      quadBurnDamage: 34, // v0.19.14: 48 -> 34 (humans: Bombers shred Frigates too easily)
       quadBurnDuration: 4,
       quadBurnColor: "#ff7a2b",
       splashRadius: 32,
@@ -1243,7 +1250,7 @@
       doglegDuration: 0.4,
       doglegAngleRad: 0.72,
       homingDelay: 0.14,
-      homingTurnRate: 1.15,
+      homingTurnRate: 0.95, // v0.19.14: 1.15 -> 0.95 so jinking strike craft can break lock
       seekerBreakConeRad: 1.65,
       seekerBreakGraceSec: 0.55,
       swirlAmplitude: 0.06,

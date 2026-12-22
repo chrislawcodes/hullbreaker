@@ -13,10 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_13_fighter_to_frigate_criteria',
+    playlistId: 'focus_v0_19_14_ion_pd_thermite_pincer_retest',
     title: 'Fighter → Frigate Balance & Core-15 Weapon Loadouts',
     subtitle: '7 targeted skirmishes with explicit pass criteria testing Bomber PD & Pincer evasion, Ion support, Corvette screens, MMB role split, Plasma Cannon vs Railgun, and 9pt Frigate vs 3× Corvettes.',
-    updatedFor: 'v0.19.13',
+    updatedFor: 'v0.19.14',
+    changesSinceLastRun: 'Ion Beam now works through shields (jam + fry charge ring + violet sparks on fried turrets) · Thermite burn 48→34 · Frigate PD leads rockets & shows PD KILL rings · Pincer turn 1.15→0.95 so jinking breaks lock.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -51,9 +52,10 @@
             '3× Bombers melt the CIWS Frigate effortlessly in 1–2 passes (<20s).'
           ],
           metricChecks: [
-            { id: 'pd_active', label: 'Enemy CIWS intercepts Thermite Rockets', metric: 'ordnance.thermitePdKills', op: '>=', value: 1 },
+            { id: 'pd_active', label: 'Enemy CIWS shoots down >= 25% of Thermite Rockets', metric: 'ordnance.thermitePdInterceptPct', op: '>=', value: 25, optionalIfNull: true },
             { id: 'thermite_burn', label: 'Thermite quadrant burn triggers on Frigate', metric: 'specials.quadBurnDmgDealt', op: '>=', value: 10 },
-            { id: 'no_instashred', label: 'CIWS Frigate survives opening pass (duration >= 14s or enemy alive)', metric: 'elapsedSec', op: '>=', value: 14 }
+            { id: 'no_instashred', label: 'CIWS Frigate survives opening pass (duration >= 14s or enemy alive)', metric: 'elapsedSec', op: '>=', value: 14 },
+            { id: 'frigate_not_shredded', label: 'Frigate keeps >= 20% hull (humans: Bombers shred too easily)', metric: 'fleetEnd.enemyMinHullPct', op: '>=', value: 20 }
           ]
         },
         launch: {
@@ -95,16 +97,18 @@
         criteria: {
           lookFor: [
             'Enemy Pincer Cruise Missiles fly wide anti-ship arcs — boosting/jinking across them breaks seeker lock instead of unavoidable U-turn hits.',
-            'Ion Beam visibly chips shields (0.20×) and fries exposed turrets once wingmen crack a shield quadrant.',
+            'Ion Beam stays a live indigo arc on raised shields: jams the Frigate (slower turrets/turning), fills a charge ring and fries a turret about every 1.8s — twice as fast once wingmen crack a quadrant.',
             '4× Bombers (8pt) meaningfully threatens or sinks an unescorted non-CIWS Frigate (9pt).'
           ],
           redFlags: [
             'Pincer Cruise Missiles still loop back onto your Bomber tail for unavoidable 80-dmg salvos.',
-            'Ion Beam feels useless even when teamed with 3 Thermite wingmen.'
+            'Ion Beam feels useless even when teamed with 3 Thermite wingmen.',
+            'Fried turrets are hard to spot (no violet sparks / FRIED callout) or the beam still looks grey and blocked.'
           ],
           metricChecks: [
-            { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 55%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 55, optionalIfNull: true },
+            { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 30%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 30, optionalIfNull: true },
             { id: 'ion_contributed', label: 'Player Ion Beam deals shield/hull pressure', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
+            { id: 'ion_fries', label: 'Ion Beam fries at least 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1 },
             { id: 'frigate_damaged', label: 'Frigate loses shields or >=25% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 85 }
           ]
         },

@@ -2595,7 +2595,10 @@
           const ex = td.endX;
           const ey = td.endY;
           const isDisrupting = Boolean(td.isLeeching);
-          const isBlocked = Boolean(td.isBlocked);
+          const isJamming = Boolean(td.isJamming);
+          // v0.19.14: through-shield Ion "jam" renders as a live indigo arc instead of a dead grey deflection
+          const isBlocked = Boolean(td.isBlocked) && !isJamming;
+          const ionCharge = HB.Math.clamp(td.ionCharge || 0, 0, 1);
           const hasLatch = Boolean(td.hitTarget);
 
           const dx = ex - sx;
@@ -2606,7 +2609,7 @@
 
           // Build jagged forward electric-violet ion lightning path (Ship -> Target)
           const segs = Math.max(5, Math.min(12, Math.round(dist / 36)));
-          const jagAmp = hasLatch ? (isBlocked ? 5.5 : 13.5) : 7.0;
+          const jagAmp = hasLatch ? (isBlocked ? 5.5 : isJamming ? 9.5 + ionCharge * 6 : 13.5) : 7.0;
           const pts = [{ x: sx, y: sy }];
           for (let j = 1; j < segs; j++) {
             const t = j / segs;
@@ -2640,25 +2643,27 @@
             ? 'rgba(148, 163, 184, 0.28)'
             : isDisrupting
               ? 'rgba(167, 139, 250, 0.50)'
-              : 'rgba(139, 92, 246, 0.32)';
-          ctx.lineWidth = hasLatch ? (isDisrupting ? 12 : 7.0) : 5.0;
+              : isJamming
+                ? `rgba(129, 140, 248, ${0.36 + ionCharge * 0.24})`
+                : 'rgba(139, 92, 246, 0.32)';
+          ctx.lineWidth = hasLatch ? (isDisrupting ? 12 : isJamming ? 8.5 + ionCharge * 4 : 7.0) : 5.0;
           strokePts();
 
           // Saturated crackling arc body
-          ctx.strokeStyle = isBlocked ? '#cbd5e1' : isDisrupting ? '#c4b5fd' : '#a78bfa';
-          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.94 : 0.62) : 0.45;
-          ctx.lineWidth = hasLatch ? (isDisrupting ? 4.2 : 2.4) : 1.8;
+          ctx.strokeStyle = isBlocked ? '#cbd5e1' : isDisrupting ? '#c4b5fd' : isJamming ? '#a5b4fc' : '#a78bfa';
+          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.94 : isJamming ? 0.82 : 0.62) : 0.45;
+          ctx.lineWidth = hasLatch ? (isDisrupting ? 4.2 : isJamming ? 3.2 : 2.4) : 1.8;
           strokePts();
 
           // White-hot ionized inner filament
           ctx.strokeStyle = isBlocked ? '#e2e8f0' : '#ffffff';
-          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.98 : 0.58) : 0.38;
-          ctx.lineWidth = isDisrupting ? 1.8 : 1.1;
+          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.98 : isJamming ? 0.86 : 0.58) : 0.38;
+          ctx.lineWidth = isDisrupting ? 1.8 : isJamming ? 1.5 : 1.1;
           strokePts();
 
           // Forward-surging ion charge pulses racing Ship -> Target when frying unshielded hull!
-          if (hasLatch && isDisrupting && !isBlocked) {
-            const pulseCount = 4;
+          if (hasLatch && (isDisrupting || isJamming) && !isBlocked) {
+            const pulseCount = isJamming && !isDisrupting ? 3 : 4;
             for (let k = 0; k < pulseCount; k++) {
               const t = (nowSec * 3.1 + k / pulseCount) % 1;
               const fIdx = t * (pts.length - 1);
@@ -2693,6 +2698,24 @@
             ctx.beginPath();
             ctx.arc(ex, ey, isDisrupting ? 4.6 : 2.6, 0, HB.Math.TWO_PI);
             ctx.fill();
+
+            // Ion fry charge ring: fills clockwise toward the next mount fry, flickers when nearly full
+            if (ionCharge > 0.02) {
+              const ringR = 15 + ionCharge * 9;
+              const flicker = ionCharge > 0.8 ? 0.65 + 0.35 * Math.sin(nowSec * 42) : 1;
+              ctx.globalAlpha = 0.3 * flicker;
+              ctx.strokeStyle = '#818cf8';
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.arc(ex, ey, ringR, 0, HB.Math.TWO_PI);
+              ctx.stroke();
+              ctx.globalAlpha = 0.95 * flicker;
+              ctx.strokeStyle = '#e9d5ff';
+              ctx.lineWidth = 3.2;
+              ctx.beginPath();
+              ctx.arc(ex, ey, ringR, -Math.PI / 2, -Math.PI / 2 + ionCharge * HB.Math.TWO_PI);
+              ctx.stroke();
+            }
           }
 
           ctx.restore();

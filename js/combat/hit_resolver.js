@@ -187,12 +187,20 @@
             missile.y,
             missile.isMine ? '#ff9f43' : accentColor || '#ffd166'
           );
+          // v0.19.14: make warship point-defense kills read clearly (bright flak ring + white core)
+          const pdByWarship = Boolean(
+            attacker && attacker.def && attacker.def.shipClass && attacker.def.shipClass !== 'Fighter' && attacker.def.shipClass !== 'Bomber'
+          );
+          if (pdByWarship && !missile.isMine) {
+            this.effects.spawnRing(missile.x, missile.y, 5, 38, '#ffd166', 0.26, 2.6);
+            this.effects.spawnRing(missile.x, missile.y, 3, 20, '#ffffff', 0.16, 1.8);
+          }
           this.effects.spawnCallout(
             missile.x,
             missile.y,
-            labelOverride || (missile.isMine ? 'MINE CLEAR' : 'INTERCEPT'),
+            labelOverride || (missile.isMine ? 'MINE CLEAR' : pdByWarship ? 'PD KILL' : 'INTERCEPT'),
             missile.isMine ? '#ffb84d' : accentColor || '#ffd166',
-            0.9
+            pdByWarship ? 0.96 : 0.9
           );
         }
         this.audio.playMissileIntercept(missile.x, missile.y, this.camera);

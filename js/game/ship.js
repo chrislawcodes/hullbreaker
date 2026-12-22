@@ -2875,7 +2875,8 @@
               : effFireSecondary);
 
         // RMB Ion Auto-Hold Guardrail: if target's facing shield is UP, hold fire & chirp instead of wasting cooldown
-        if (wantsFire && group === 'secondary' && slot.def && slot.def.isIon) {
+        // (skipped for Ion weapons that work through shields — v0.19.14 Ion rework)
+        if (wantsFire && group === 'secondary' && slot.def && slot.def.isIon && !slot.def.ionFiresThroughShields) {
           const ionTarget = (this.controls && this.controls.markedTarget) || targetShip;
           if (ionTarget && ionTarget.alive && typeof ionTarget.isShieldUpFacingPoint === 'function') {
             const mPos = this.getMountWorldPos(slot);

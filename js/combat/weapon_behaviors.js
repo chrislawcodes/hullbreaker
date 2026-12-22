@@ -346,6 +346,7 @@
           if (!slot.tetherActive) {
             slot.tetherData = null;
             slot.tetherTarget = null;
+            if (slot.ionCharge > 0) slot.ionCharge = Math.max(0, slot.ionCharge - dt * 0.5);
             continue;
           }
 
@@ -487,7 +488,10 @@
               } else {
                 slot.tetherCalloutDamage += res.effectiveDamage || res.hullDamage;
                 if (slot.tetherCalloutTimer <= 0) {
-                  if (res.blocked) {
+                  if (res.blocked && w.ionFiresThroughShields) {
+                    this.effects.spawnCallout(res.x, res.y, 'ION JAM', '#a5b4fc', 0.86);
+                    slot.tetherCalloutDamage = 0;
+                  } else if (res.blocked) {
                     this.effects.spawnCallout(res.x, res.y, 'ION BLOCKED', '#94a3b8', 0.84);
                   } else if (isIonLock) {
                     this.effects.spawnCallout(res.x, res.y, 'ION LOCK', '#c4b5fd', 0.88);
@@ -512,6 +516,11 @@
             slot.tetherTarget = null;
           }
 
+          const ionJamming = Boolean(w.isIon && w.ionFiresThroughShields && isIonBlocked);
+          if (w.isIon && w.ionFiresThroughShields && result && target.alive) {
+            this._tickIonCharge(ship, slot, w, target, origin, endX, endY, isIonBlocked, dt);
+          }
+
           slot.tetherData = {
             startX: origin.x,
             startY: origin.y,
@@ -520,8 +529,106 @@
             hitTarget: target,
             isLeeching: isIonLock,
             isBlocked: isIonBlocked,
+            isJamming: ionJamming,
+            ionCharge: slot.ionCharge || 0,
             leechedAmount: 0
           };
+        }
+      }
+
+      this._updateIonFriedSparks(dt);
+    },
+
+    /**
+     * v0.19.14 Ion rework — Ion works through raised shields instead of being auto-held:
+     * - Shield UP on the struck quadrant: pins that quadrant's regen timer, refreshes a short
+     *   disruption (0.65x turret slew & turning) and charges a mount fry over ionShieldFryChargeSec.
+     * - Shield DOWN / exposed hull: charges 2x faster and fries for longer (plus the existing
+     *   disruption + subsystem damage from the hit itself).
+     * All tuning lives on the weapon def (ionShield... / ionExposed... fields).
+     */
+    _tickIonCharge(ship, slot, w, target, origin, endX, endY, blocked, dt) {
+      const arcKey =
+        typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(origin.x, origin.y) : 'front';
+
+      if (blocked) {
+        const sh = target.shields;
+        if (sh && sh.hitTimers && typeof sh.hitTimers[arcKey] === 'number') {
+          sh.hitTimers[arcKey] = Math.min(sh.hitTimers[arcKey], 0);
+        }
+        if ((w.ionShieldJamSec || 0) > 0 && typeof target.applyDisruption === 'function') {
+          target.applyDisruption(w.ionShieldJamSec, this.effects);
+        }
+      }
+
+      const chargeSec = blocked ? w.ionShieldFryChargeSec || 1.8 : w.ionExposedFryChargeSec || 0.9;
+      slot.ionCharge = Math.min(1, (slot.ionCharge || 0) + dt / Math.max(0.2, chargeSec));
+      if (slot.ionCharge < 1) return;
+
+      const frySec = blocked ? w.ionShieldFrySec || 1.6 : w.ionExposedFrySec || 2.8;
+      const friedId =
+        typeof target.applyCapitalIonMountFry === 'function'
+          ? target.applyCapitalIonMountFry(arcKey, frySec, this.effects)
+          : null;
+      if (!friedId) {
+        // Every eligible mount already fried — hold most of the charge for the next one
+        slot.ionCharge = 0.7;
+        return;
+      }
+      slot.ionCharge = 0;
+
+      if (this.effects) {
+        if (typeof this.effects.spawnLightningBolt === 'function') {
+          this.effects.spawnLightningBolt(origin.x, origin.y, endX, endY, '#a855f7', '#f3e8ff', 0.24, 5.4, false);
+          let friedSlot = null;
+          for (let i = 0; i < target.weapons.length; i++) {
+            const sl = target.weapons[i];
+            if (sl && ((sl.mount && sl.mount.id === friedId) || sl.weaponId === friedId)) {
+              friedSlot = sl;
+              break;
+            }
+          }
+          if (friedSlot && typeof target.getMountWorldPos === 'function') {
+            const mp = target.getMountWorldPos(friedSlot);
+            this.effects.spawnLightningBolt(endX, endY, mp.x, mp.y, '#c084fc', '#ffffff', 0.3, 3.2, true);
+            this.effects.spawnRing(mp.x, mp.y, 4, 34, '#c084fc', 0.3, 2.4);
+          }
+        }
+        this.effects.spawnRing(endX, endY, 8, 62, '#a855f7', 0.32, 2.6);
+      }
+      if (this.audio && typeof this.audio.playArcDischarge === 'function') {
+        this.audio.playArcDischarge((target.def && target.def.scale) || 1, endX, endY, this.camera, false, false);
+      }
+      if (target.isPlayer && this.camera) this.camera.addShake(0.2);
+    },
+
+    /** Crackling violet arcs on every Ion-fried mount so knocked-out turrets read clearly at a glance */
+    _updateIonFriedSparks(dt) {
+      if (!this.effects || typeof this.effects.spawnLightningBolt !== 'function') return;
+      const ships = this.world.ships;
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || !sh.alive || !Array.isArray(sh.weapons)) continue;
+        for (let k = 0; k < sh.weapons.length; k++) {
+          const sl = sh.weapons[k];
+          if (!sl || sl.offline || (sl.ionFriedTimer || 0) <= 0.05) continue;
+          sl._ionSparkT = (sl._ionSparkT || 0) - dt;
+          if (sl._ionSparkT > 0) continue;
+          sl._ionSparkT = 0.14 + HB.RNG.vfx() * 0.1;
+          const mp = sh.getMountWorldPos(sl);
+          const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+          const len = 12 + HB.RNG.vfx() * 16;
+          this.effects.spawnLightningBolt(
+            mp.x,
+            mp.y,
+            mp.x + Math.cos(a) * len,
+            mp.y + Math.sin(a) * len,
+            '#c084fc',
+            '#ffffff',
+            0.12,
+            1.6,
+            true
+          );
         }
       }
     },

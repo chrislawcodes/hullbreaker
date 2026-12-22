@@ -1,0 +1,67 @@
+{
+  "schema": "bitter_orbit_human_playtest_history_v1",
+  "note": "Condensed human playtest verdicts used to calibrate AI blind predictions in tools/run_playtest_suite.py. Append new sessions (newest last). Verdicts: great | tweak | off | broken.",
+  "sessions": [
+    {
+      "id": "gh-issue-1",
+      "build": "v0.19.13-playtest-criteria-telemetry",
+      "source": "https://github.com/chrislawcodes/hullbreaker/issues/1",
+      "scenarios": {
+        "pt_bombers_vs_ciws_frigate": {
+          "verdict": "tweak",
+          "answers": { "frigate_pd_vis": "Too weak / barely noticed", "thermite_vs_frigate": "Bombers still shred too easily" }
+        },
+        "pt_bombers_ion_vs_pincer_frigate": {
+          "verdict": "tweak",
+          "answers": { "pincer_dodge": "Still hits too reliably", "bomber_ion_feel": "Underwhelming vs Thermite" },
+          "note": "Ion cannon needs to do something more visibly; visual is off too."
+        },
+        "pt_corvette_screen_vs_fighters": {
+          "verdict": "great",
+          "answers": { "corvette_screen": "Too easy / melts Fighters", "corvette_mmb_feel": "Crisp & punchy" },
+          "note": "Autocannon MMB feels a little easy to hit fighters with."
+        }
+      }
+    },
+    {
+      "id": "chat-2026-12-22",
+      "build": "v0.19.13-playtest-criteria-telemetry",
+      "source": "pasted report (7/7)",
+      "scenarios": {
+        "pt_bombers_vs_ciws_frigate": {
+          "verdict": "off",
+          "answers": { "frigate_pd_vis": "Too weak / barely noticed", "thermite_vs_frigate": "Bombers still shred too easily" },
+          "note": "OK that they shred the frigate but probably too easily."
+        },
+        "pt_bombers_ion_vs_pincer_frigate": {
+          "verdict": "tweak",
+          "answers": { "pincer_dodge": "Still hits too reliably", "bomber_ion_feel": "Underwhelming vs Thermite" },
+          "note": "Thermite feels so much better than ion."
+        },
+        "pt_corvette_screen_vs_fighters": {
+          "verdict": "tweak",
+          "answers": { "corvette_mmb_feel": "Cap drains too fast" },
+          "note": "Let fighters gang up; might be pilot error."
+        },
+        "pt_corvette_duel_plasma_vs_rail": {
+          "verdict": "off",
+          "answers": { "corv_rmb_mmb": "Enemy Heavy Auto shredded hull", "corv_lmb_feel": "Harder to land than Railgun" },
+          "note": "Railgun blasted me and I couldn't get weapons back online."
+        },
+        "pt_frigate_mmb_plasma_vs_ciws": {
+          "verdict": "tweak",
+          "answers": { "mmb_warship_split": "Heavy Auto shredded hull too fast", "frigate_rhythm": "A bit busy / clunky" }
+        },
+        "pt_frigate_lmb_plasma_vs_rail": {
+          "verdict": "tweak",
+          "answers": { "plasma_cannon_feel": "Yes — feels great!", "own_heavy_auto": "Way too strong vs warships" }
+        },
+        "pt_frigate_vs_corvette_pack": {
+          "verdict": "off",
+          "answers": { "frig_vs_3corv": "Corvettes melt Frigate way too fast", "ion_beam_feel": "Impact felt too subtle" },
+          "note": "Got melted really fast."
+        }
+      }
+    }
+  ]
+}

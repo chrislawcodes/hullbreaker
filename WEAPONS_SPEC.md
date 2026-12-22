@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.13-playtest-criteria-telemetry) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.14-ion-rework-pd-thermite-pincer) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -106,7 +106,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.13-playtes
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `siphon_tether` | **Ion Beam** | ION | 28/s | 0.2× / 0.55× | 0.35s CD | Instant | 620u | 0.92× | 28 | System Fry · RMB |
-| `rocket_salvo` | **Thermite Assault Rockets** | ORDNANCE | 34×6+48 burn | 1× / 1× | 5.6s CD | 200→740 | 1080u | 0.88× | 45 | Anti-Ship · 6× 2-Stage Thermite · RMB |
+| `rocket_salvo` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 1080u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
 | `flanker_missiles` | **Pincer Cruise Missiles** | ORDNANCE | 8×10 | 1× / 1× | 6.8s CD | 290→425 | 1350u | 1.35× | 12 | Anti-Ship Cruise · 10× · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
@@ -151,7 +151,7 @@ _Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0
 | **Railgun** (M·LMB) | 102 | 2 | 1 | 3 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 2 | 2 | 3 |
 | **Ion Beam** (M·RMB) | 28/s | 11.5s | 6s | 14s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 1 | 1 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 3 | 2 | 3 |
 | **Heavy Autocannon** (M·MMB) | 13 | 9 | 5 | 11 |
 | **Plasma Battery** (M·MMB) | 22×2 | 5 | 3 | 6 |
@@ -171,7 +171,7 @@ _Armor 0 → armor-plate shatter · 1 port wing mount (`wing_port`) · 6 pcs_
 | **Railgun** (M·LMB) | 102 | 1 | 1 | 2 | 2 | 4 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 1 | 1 | 2 | 2 | 5 |
 | **Ion Beam** (M·RMB) | 28/s | 6.5s | 8.8s | 8.5s | 15.3s | 28s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 1 | 1 | 1 | 2 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | 1 | 2 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 1 | 1 | 2 | 3 | 5 |
 | **Heavy Autocannon** (M·MMB) | 13 | 5 | 7 | 9 | 12 | 22 |
 | **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | 5 | 10 |
@@ -191,7 +191,7 @@ _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_
 | **Railgun** (M·LMB) | 102 | 2 | 2 | 8 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 1 | 2 | 8 |
 | **Ion Beam** (M·RMB) | 28/s | 15.3s | 20.3s | 56.5s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 1 | 3 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 3 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 2 | 3 | 10 |
 | **Heavy Autocannon** (M·MMB) | 13 | 11 | 15 | 43 |
 | **Plasma Battery** (M·MMB) | 22×2 | 2 | 4 | 18 |
@@ -211,7 +211,7 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | **Railgun** (M·LMB) | 102 | 2 | 3 | 5 | 7 | 15 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 2 | 3 | 5 | 7 | 16 |
 | **Ion Beam** (M·RMB) | 28/s | 24.5s | 35s | 33s | 60.8s | 110.5s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 2 | 2 | 3 | 6 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 2 | 3 | 6 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 2 | 4 | 6 | 9 | 19 |
 | **Heavy Autocannon** (M·MMB) | 13 | 18 | 24 | 33 | 44 | 82 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 6 | 11 | 16 | 37 |
@@ -231,7 +231,7 @@ _Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 
 | **Railgun** (M·LMB) | 102 | 3 | 4 | 7 | 10 | 22 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 2 | 4 | 7 | 11 | 25 |
 | **Ion Beam** (M·RMB) | 28/s | 32.5s | 50s | 46.3s | 90.8s | 170s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 2 | 3 | 4 | 9 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 3 | 5 | 10 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 3 | 6 | 10 | 14 | 29 |
 | **Heavy Autocannon** (M·MMB) | 13 | 24 | 33 | 47 | 65 | 126 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 8 | 16 | 25 | 57 |
@@ -251,7 +251,7 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | **Railgun** (M·LMB) | 102 | 4 | 6 | 10 / 15 / 20 | 15 / 20 / 24 | 34 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 3 | 6 | 10 / 15 / 20 | 17 / 22 / 27 | 38 |
 | **Ion Beam** (M·RMB) | 28/s | 43.8s | 74.8s | 65.3s / 81.3s / 93s | 138.5s / 166.5s / 194.5s | 261.8s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+48 burn | 1 | 3 | 4 / 6 / 8 | 6 / 8 / 10 | 14 |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 3 | 5 / 6 / 8 | 7 / 9 / 10 | 15 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 4 | 10 | 15 / 20 / 26 | 22 / 27 / 33 | 46 |
 | **Heavy Autocannon** (M·MMB) | 13 | 32 | 48 | 69 / 91 / 113 | 97 / 118 / 140 | 192 |
 | **Plasma Battery** (M·MMB) | 22×2 | 4 | 13 | 24 / 36 / 47 | 39 / 50 / 61 | 89 |

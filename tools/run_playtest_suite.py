@@ -38,91 +38,187 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-def predict_human_assessment(r):
-    """Derive AI's blind prediction of how a human will rate this scenario from live timings & metrics."""
+HUMAN_HISTORY_PATH = os.path.join(REPO_ROOT, "tools", "playtest_human_history.json")
+VERDICT_RANK = {"broken": 0, "off": 1, "tweak": 2, "great": 3}
+RANK_VERDICT = {v: k for k, v in VERDICT_RANK.items()}
+
+
+def load_human_history():
+    """Per-scenario list of past human results (oldest first) from tools/playtest_human_history.json."""
+    try:
+        with open(HUMAN_HISTORY_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    hist = {}
+    for sess in data.get("sessions") or []:
+        for sc_id, entry in (sess.get("scenarios") or {}).items():
+            if entry and entry.get("verdict") in VERDICT_RANK:
+                hist.setdefault(sc_id, []).append(entry)
+    return hist
+
+
+def _num(v, default=None):
+    try:
+        return float(v) if v is not None else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _top_taken_share(tele):
+    """(weaponId, share%) of the single enemy weapon dealing the most hull damage to the player."""
+    taken = (tele or {}).get("weaponsTaken") or {}
+    total = sum(_num(w.get("hullDmg"), 0) for w in taken.values())
+    if total < 10:
+        return None, 0.0
+    wid, w = max(taken.items(), key=lambda kv: _num(kv[1].get("hullDmg"), 0))
+    return wid, 100.0 * _num(w.get("hullDmg"), 0) / total
+
+
+def predict_human_assessment(r, human_history=None):
+    """Blind prediction of how a human will rate this scenario.
+
+    v0.19.14 recalibration (humans rated 3 OFF / 4 TWEAK where the old heuristic said GREAT 6/7):
+      1. Hard gates: runtime errors -> broken, missed milestones -> off.
+      2. Objective criteria: each metricCheck miss costs one verdict step.
+      3. Learned feel penalties from human feedback: one enemy weapon dealing >= 70% of hull
+         damage, fast defeats (< 30s) and warships deleted too quickly all read as OFF/TWEAK.
+      4. Human prior: if past humans rated this scenario lower, move one step toward them.
+    """
     sc_id = r.get("scenarioId", "")
     counts = r.get("counts") or {}
-    timings = r.get("timings") or {}
     errors = r.get("errors") or []
     passed = bool(r.get("passed"))
     outcome = r.get("outcome", "")
     elapsed = float(r.get("elapsedSec") or 0)
+    tele = r.get("telemetry") or {}
+    crit = r.get("criteriaEval") or {}
+    fleet = tele.get("fleetEnd") or {}
+    ordn = tele.get("ordnance") or {}
+    specials = tele.get("specials") or {}
+    controls = tele.get("controls") or {}
+    dealt = tele.get("weaponsDealt") or {}
     shd = int(counts.get("shieldBreaks") or 0)
-    arm = int(counts.get("armorStrips") or 0)
-    off = int(counts.get("mountsDisabled") or 0)
-    shr = int(counts.get("partsDetached") or 0) + int(counts.get("partsShattered") or 0)
     kills = int(counts.get("enemiesKilled") or 0)
+    enemy_min = _num(fleet.get("enemyMinHullPct"))
+    top_wid, top_share = _top_taken_share(tele)
+    reasons = []
 
     if errors or counts.get("nanEvents", 0) > 0:
-        verdict = "broken"
-        reason = f"Runtime/physics errors detected ({len(errors)} err)."
+        rank = 0
+        reasons.append(f"Runtime/physics errors detected ({len(errors)} err).")
     elif not passed:
-        verdict = "off"
-        reason = f"Missed required milestones (outcome={outcome}, {elapsed:.1f}s)."
-    elif outcome == "defeat" and elapsed < 15.0:
-        verdict = "off"
-        reason = f"Fast AI defeat in {elapsed:.1f}s — may feel overly punishing."
-    elif outcome == "defeat":
-        verdict = "tweak"
-        reason = f"AI lost after {elapsed:.1f}s ({shd} shd, {arm} arm, {shr} shr) — challenging."
-    elif shd > 0 or arm > 0 or kills > 0 or counts.get("hitsLanded", 0) >= 6:
-        verdict = "great"
-        reason = f"Clean combat engagement ({elapsed:.1f}s: shd:{shd}, arm:{arm}, off:{off}, shr:{shr}, kill:{kills})."
+        rank = 1
+        reasons.append(f"Missed required milestones (outcome={outcome}, {elapsed:.1f}s).")
     else:
-        verdict = "tweak"
-        reason = f"Low combat density in {elapsed:.1f}s — pacing may feel slow."
+        rank = 3
+        misses = int(crit.get("failedCount") or 0)
+        if misses:
+            rank -= misses
+            reasons.append(f"{misses} objective criteria miss(es).")
+        if top_wid and top_share >= 70:
+            rank = min(rank, 2)
+            reasons.append(f"Enemy {top_wid} dealt {top_share:.0f}% of hull damage (humans flag single-weapon shredding).")
+        if outcome == "defeat" and elapsed < 30.0:
+            rank = 1
+            reasons.append(f"Fast defeat in {elapsed:.1f}s.")
+        elif outcome == "defeat":
+            rank = min(rank, 2)
+            reasons.append(f"Lost after {elapsed:.1f}s.")
+        if enemy_min is not None and enemy_min <= 5 and elapsed < 45 and outcome != "defeat":
+            rank = min(rank, 2)
+            reasons.append(f"Enemy deleted in {elapsed:.1f}s (humans call this too easy).")
+        rank = max(1, rank)
+        if not reasons:
+            reasons.append(f"Criteria clean, no dominance flags ({elapsed:.1f}s, shd:{shd}, kill:{kills}).")
 
-    # Scenario-specific predicted answers so we can detect exact human-vs-AI perception gaps
+    prior = (human_history or {}).get(sc_id) or []
+    if prior and rank > 0:
+        weights = [1.0 + i for i in range(len(prior))]  # newer sessions weigh more
+        h = sum(VERDICT_RANK[e["verdict"]] * w for e, w in zip(prior, weights)) / sum(weights)
+        if rank > h + 0.5:
+            rank = max(int(round(h)), rank - 1)
+            reasons.append(f"Calibrated toward {len(prior)} prior human run(s) (avg {h:.1f}).")
+    verdict = RANK_VERDICT[rank]
+
+    def last_human(qid):
+        for e in reversed(prior):
+            ans = (e.get("answers") or {}).get(qid)
+            if ans:
+                return ans
+        return None
+
+    pd_pct = _num(ordn.get("thermitePdInterceptPct"))
+    pincer_pct = _num(ordn.get("enemyPincerHitPct"))
+    ion_fries = int(specials.get("ionMountsDisabled") or 0)
+    ion_dmg = _num((dealt.get("siphon_tether") or {}).get("totalDmg"), 0)
+    thermite_dmg = _num((dealt.get("rocket_salvo") or {}).get("totalDmg"), 0)
+    plasma_dmg = _num((dealt.get("plasma_bolt") or {}).get("totalDmg"), 0)
+    own_rotary_hull = _num((dealt.get("heavy_rotary") or {}).get("hullDmg"), 0)
+    lockouts = int(controls.get("secCapLockouts") or 0)
+    enemy_rotary_share = top_share if top_wid == "heavy_rotary" else 0.0
+
     answers = {}
     if sc_id == "pt_bombers_vs_ciws_frigate":
-        answers["frigate_pd_vis"] = "Clear & threatening" if outcome == "defeat" else "Too weak / barely noticed"
-        answers["thermite_vs_frigate"] = (
-            "Bombers still shred too easily"
-            if outcome == "victory" and elapsed < 25.0
-            else "Fair uphill fight" if shd > 0 else "Bombers felt too weak"
-        )
+        answers["frigate_pd_vis"] = "Clear & threatening" if (pd_pct or 0) >= 35 else "Too weak / barely noticed"
+        if enemy_min is not None and enemy_min <= 35:
+            answers["thermite_vs_frigate"] = "Bombers still shred too easily"
+        elif shd > 0:
+            answers["thermite_vs_frigate"] = "Fair uphill fight"
+        else:
+            answers["thermite_vs_frigate"] = "Bombers felt too weak"
     elif sc_id == "pt_bombers_ion_vs_pincer_frigate":
-        answers["pincer_dodge"] = "Dodgeable with effort" if outcome != "defeat" else "Still hits too reliably"
-        answers["bomber_ion_feel"] = "Cool support role" if (shd > 0 or kills > 0) else "Underwhelming vs Thermite"
+        answers["pincer_dodge"] = (
+            "Still hits too reliably" if (pincer_pct or 0) >= 30
+            else "Dodgeable with effort" if pincer_pct is not None else last_human("pincer_dodge") or "Dodgeable with effort"
+        )
+        answers["bomber_ion_feel"] = (
+            "Cool support role" if ion_fries >= 2 or (ion_dmg > 0 and ion_dmg >= thermite_dmg * 0.5)
+            else "Underwhelming vs Thermite"
+        )
     elif sc_id == "pt_corvette_screen_vs_fighters":
-        answers["corvette_screen"] = (
-            "Strong & satisfying" if kills >= 1 and outcome != "defeat" else "Fighters still punish too hard"
-        )
-        answers["corvette_mmb_feel"] = "Crisp & punchy" if counts.get("hitsLanded", 0) >= 8 else "Hard to track Fighters"
+        if outcome == "defeat":
+            answers["corvette_screen"] = "Fighters still punish too hard"
+        elif kills >= 2 or (enemy_min is not None and enemy_min <= 15):
+            answers["corvette_screen"] = "Too easy / melts Fighters"
+        else:
+            answers["corvette_screen"] = "Strong & satisfying"
+        answers["corvette_mmb_feel"] = "Cap drains too fast" if lockouts >= 2 else "Crisp & punchy"
     elif sc_id == "pt_corvette_duel_plasma_vs_rail":
-        answers["corv_lmb_feel"] = "Competitive & punchy" if shd > 0 and outcome != "defeat" else "Harder to land than Railgun"
-        answers["corv_rmb_mmb"] = (
-            "Felt balanced" if outcome == "victory" else "Enemy Heavy Auto shredded hull"
-        )
+        enemy_rail = _num(((tele.get("weaponsTaken") or {}).get("railgun") or {}).get("totalDmg"), 0)
+        answers["corv_lmb_feel"] = "Competitive & punchy" if plasma_dmg > enemy_rail and outcome != "defeat" else "Harder to land than Railgun"
+        answers["corv_rmb_mmb"] = "Enemy Heavy Auto shredded hull" if enemy_rotary_share >= 55 else "Felt balanced"
     elif sc_id == "pt_frigate_mmb_plasma_vs_ciws":
-        answers["mmb_warship_split"] = (
-            "Plasma Battery felt stronger"
-            if outcome == "victory"
-            else "Heavy Auto shredded hull too fast" if outcome == "defeat" else "About even"
-        )
-        answers["frigate_rhythm"] = "Weighty & intuitive"
+        if enemy_rotary_share >= 50:
+            answers["mmb_warship_split"] = "Heavy Auto shredded hull too fast"
+        elif outcome == "victory":
+            answers["mmb_warship_split"] = "Plasma Battery felt stronger"
+        else:
+            answers["mmb_warship_split"] = "About even"
+        answers["frigate_rhythm"] = last_human("frigate_rhythm") or "Weighty & intuitive"
     elif sc_id == "pt_frigate_lmb_plasma_vs_rail":
-        answers["plasma_cannon_feel"] = (
-            "Melts shields too fast"
-            if outcome == "victory" and elapsed < 28.0
-            else "Yes — feels great!" if shd > 0 else "Still feels soft on armor"
+        answers["plasma_cannon_feel"] = "Yes — feels great!" if plasma_dmg >= 250 else "Still feels soft on armor"
+        answers["own_heavy_auto"] = (
+            "Way too strong vs warships" if plasma_dmg > 0 and own_rotary_hull > plasma_dmg
+            else "Good finisher"
         )
-        answers["own_heavy_auto"] = "Way too strong vs warships" if outcome == "victory" and arm > 0 else "Good finisher"
     elif sc_id == "pt_frigate_vs_corvette_pack":
-        answers["frig_vs_3corv"] = (
-            "Corvettes melt Frigate way too fast"
-            if outcome == "defeat" and elapsed < 28.0
-            else "Close & winnable" if kills >= 1 else "Corvettes melt Frigate way too fast"
-        )
-        answers["ion_beam_feel"] = "Rewarding & clear" if off > 0 else "Hard to keep on target"
+        if outcome == "defeat" and elapsed < 40.0:
+            answers["frig_vs_3corv"] = "Corvettes melt Frigate way too fast"
+        elif kills >= 3:
+            answers["frig_vs_3corv"] = "Frigate crushed them"
+        else:
+            answers["frig_vs_3corv"] = "Close & winnable"
+        answers["ion_beam_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact felt too subtle"
 
-    return verdict, answers, reason
+    return verdict, answers, " ".join(reasons)
 
 
 def write_ai_baseline_js(report):
     scenarios_map = {}
+    human_history = load_human_history()
     for r in report.get("results", []):
-        verdict, answers, reason = predict_human_assessment(r)
+        verdict, answers, reason = predict_human_assessment(r, human_history)
         scenarios_map[r["scenarioId"]] = {
             "scenarioId": r["scenarioId"],
             "title": r["title"],
@@ -145,7 +241,7 @@ def write_ai_baseline_js(report):
         "schema": "bitter_orbit_ai_baseline_v1",
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "buildTag": report.get("buildTag", "dev"),
-        "version": report.get("version", "0.19.13"),
+        "version": report.get("version", "0.19.14"),
         "playlistId": report.get("playlistId", "default"),
         "playlistTitle": report.get("playlistTitle", ""),
         "scenarios": scenarios_map,
@@ -272,7 +368,7 @@ def main():
             extra.append(f"ionOff:{sp.get('ionMountsDisabled',0)}")
         extra_str = (" | " + " ".join(extra)) if extra else ""
         badge = "PASS" if ok else "FAIL"
-        ai_v, _, _ = predict_human_assessment(r)
+        ai_v, _, _ = predict_human_assessment(r, load_human_history())
         print(
             f"  [{badge}] {idx}. {r['title']:<44} | {r['elapsedSec']:>4.1f}s | {r['outcome']:<13} | "
             f"AI:{ai_v.upper():<5} | ms {ms_ok}/{ms_tot} | {ce_str:<8} | shd:{c.get('shieldBreaks',0)} arm:{c.get('armorStrips',0)} "

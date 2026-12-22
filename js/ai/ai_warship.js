@@ -460,8 +460,8 @@
             typeof target.isShieldUpFacingPoint === 'function'
               ? target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
               : Boolean(target.shieldActive);
-          // Hold Ion or Breacher Pod if target's facing shield is UP; hold Shield Disruptor if facing shield is DOWN
-          if ((w.isIon || w.isBreacher) && targetShieldUp) {
+          // Hold Breacher Pod (and legacy shield-blocked Ion) if target's facing shield is UP; hold Shield Disruptor if DOWN
+          if (((w.isIon && !w.ionFiresThroughShields) || w.isBreacher) && targetShieldUp) {
             continue;
           }
           if (w.isShieldDisruptor && !targetShieldUp) {
@@ -846,8 +846,8 @@
             typeof target.isShieldUpFacingPoint === 'function'
               ? target.isShieldUpFacingPoint(mountPos.x, mountPos.y)
               : Boolean(target.shieldActive);
-          // Hold Ion or Breacher Pod if target's facing shield is UP; hold Shield Disruptor if facing shield is DOWN
-          if ((w.isIon || w.isBreacher) && targetShieldUp) {
+          // Hold Breacher Pod (and legacy shield-blocked Ion) if target's facing shield is UP; hold Shield Disruptor if DOWN
+          if (((w.isIon && !w.ionFiresThroughShields) || w.isBreacher) && targetShieldUp) {
             continue;
           }
           if (w.isShieldDisruptor && !targetShieldUp) {
@@ -965,16 +965,24 @@
           if (!p || !p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
-          if (d > maxRange * 0.98) continue;
-          if (!isInSecBankArc(p.x, p.y)) continue;
+          // v0.19.14 PD: engage inbound ordnance where the shells will MEET it, not where it is now.
+          // A closing rocket at 1.3x range is intercepted inside gun range, so track/fire earlier.
+          if (d > maxRange * 1.6) continue;
           const closing =
             (p.vx * (s.body.x - p.x) + p.vy * (s.body.y - p.y)) / Math.max(1, d);
           if (closing < -40) continue; // Ignore ordnance flying away
+          const shellSpd = Math.max(350, bankDef.projectileSpeed || 740);
+          const interceptD = d * shellSpd / (shellSpd + Math.max(0, closing));
+          if (interceptD > maxRange * 0.95) continue;
+          const tLead = HB.Math.clamp(d / (shellSpd + Math.max(0, closing)), 0.02, 0.7);
+          const leadX = p.x + (p.vx || 0) * tLead;
+          const leadY = p.y + (p.vy || 0) * tLead;
+          if (!isInSecBankArc(leadX, leadY)) continue;
           const dmg = (p.weapon && p.weapon.damage) || 24;
-          const score = 150 + dmg * 1.4 + (1 - d / maxRange) * 120 + (closing > 30 ? 80 : 0);
+          const score = 150 + dmg * 1.4 + (1 - Math.min(1, interceptD / maxRange)) * 120 + (closing > 30 ? 80 : 0);
           if (score > bestScore) {
             bestScore = score;
-            bestThreat = { x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, dist: d, isOrdnance: true };
+            bestThreat = { x: leadX, y: leadY, vx: p.vx || 0, vy: p.vy || 0, dist: d, isOrdnance: true };
           }
         }
       }

@@ -1342,7 +1342,7 @@
         } else if (w.id === 'channeled_laser') {
           score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
         } else if (w.id === 'siphon_tether') {
-          score = distance <= 540 ? (hittingFrontShield ? 10 : 86) : 10;
+          score = distance <= 540 ? (hittingFrontShield ? (w.ionFiresThroughShields ? 62 : 10) : 86) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
         } else if (w.id === 'flak_cannon') {
@@ -1397,7 +1397,11 @@
           score = distance <= (w.range || 650) * 0.94 ? 54 : 16;
         }
 
-        if (w.isIon || w.isBreacher) {
+        if (w.isIon && w.ionFiresThroughShields) {
+          // v0.19.14: Ion jams & charges fries through shields, but still prefers exposed hull
+          if (hittingFrontShield) score -= 8 * smartW;
+          else score += 16 * smartW;
+        } else if (w.isIon || w.isBreacher) {
           if (hittingFrontShield) score -= 40 * smartW;
           else score += 16 * smartW;
         } else if (w.isShieldDisruptor) {

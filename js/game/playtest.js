@@ -192,6 +192,7 @@
               <div class="pt-eyebrow">ROTATING PLAYTEST SUITE · ${escapeHtml(versionTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(pl.title)}</h2>
               <p class="pt-modal-sub">${escapeHtml(pl.subtitle)}</p>
+              ${pl.changesSinceLastRun ? `<div class="pt-launch-crit"><span class="pt-crit-tag">CHANGED SINCE LAST RUN</span> ${escapeHtml(pl.changesSinceLastRun)}</div>` : ''}
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher">✕</button>
           </div>
@@ -1509,7 +1510,7 @@
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
         startedAt: this.startedAt || new Date().toISOString(),
         finishedAt: new Date().toISOString(),
-        version: v.semver || '0.19.13',
+        version: v.semver || '0.19.14',
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         playlistId: this.playlist.playlistId,
         playlistTitle: this.playlist.title,

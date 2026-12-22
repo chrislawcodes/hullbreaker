@@ -18,6 +18,7 @@
  *   node tools/playtest_fighter_to_frigate.js --fast          # Quick iteration (~16s)
  *   node tools/playtest_fighter_to_frigate.js --section 3     # Run single section (1..5)
  *   node tools/playtest_fighter_to_frigate.js --json out.json # Export structured JSON report
+ *   node tools/playtest_fighter_to_frigate.js --scale 4       # 4x matches per bracket (tighter confidence intervals)
  */
 
 const fs = require('fs');
@@ -554,6 +555,8 @@ if (!isMainThread) {
   const filterSection = secIdx >= 0 ? Number(args[secIdx + 1]) : null;
   const jsonIdx = args.indexOf('--json');
   const jsonOutPath = jsonIdx >= 0 ? args[jsonIdx + 1] : null;
+  const scaleIdx = args.indexOf('--scale');
+  const sampleScale = scaleIdx >= 0 ? Math.max(0.25, Number(args[scaleIdx + 1]) || 1) : 1;
 
   const activeBrackets = BRACKETS.filter((b) => !filterSection || b.section === filterSection);
   const t0 = Date.now();
@@ -566,7 +569,7 @@ if (!isMainThread) {
 
   const jobs = [];
   activeBrackets.forEach((b, bi) => {
-    const count = fastMode ? Math.max(8, Math.round(b.n * 0.5)) : b.n;
+    const count = fastMode ? Math.max(8, Math.round(b.n * 0.5)) : Math.max(1, Math.round(b.n * sampleScale));
     for (let i = 0; i < count; i++) {
       let sideB = b.sideB;
       let meta = '';
