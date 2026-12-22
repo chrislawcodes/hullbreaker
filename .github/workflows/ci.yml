@@ -19,6 +19,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install Playwright (Python)
+        run: |
+          python3 -m pip install --quiet playwright
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            playwright install chromium
+          fi
       - name: Run automated test suite
         run: npm test
       - name: Run ESLint

@@ -4,6 +4,7 @@
   "scripts": {
     "test": "node tools/run_tests.js",
     "test:fast": "node tools/run_tests.js --fast",
+    "test:browser": "python3 tools/browser_smoke_test.py --strict",
     "spec": "node tools/verify_weapons_spec.js",
     "build": "node tools/build_standalone.js",
     "audit": "node tools/balance/static_audit.js",

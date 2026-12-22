@@ -1,12 +1,24 @@
 """Shared standalone bundle and Playwright browser harness for BITTER ORBIT tools."""
 
 import os
+import shutil
 import subprocess
 import tempfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILD_SCRIPT = os.path.join(REPO_ROOT, "tools", "build_standalone.js")
-CHROME_FALLBACK_PATHS = ("/usr/bin/google-chrome",)
+CHROME_FALLBACK_PATHS = (
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+)
+CHROME_BIN_NAMES = (
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+)
 
 
 def build_standalone_bundle(output_path):
@@ -48,6 +60,10 @@ def find_chrome_executable():
     for candidate in CHROME_FALLBACK_PATHS:
         if os.path.exists(candidate):
             return candidate
+    for name in CHROME_BIN_NAMES:
+        found = shutil.which(name)
+        if found:
+            return found
     return None
 
 

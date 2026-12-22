@@ -10,17 +10,19 @@
  *   3. Weapons Spec    — `node tools/verify_weapons_spec.js`
  *   4. Standalone CSP  — `node tools/build_standalone.js <tmp>` + inline stylesheet check (skipped with --fast)
  *   5. Headless Tests  — unit & W1/W2/W3 regression tests via `tools/lib/headless.js`
+ *   6. Browser Smoke   — real Chromium Canvas/UI smoke via `tools/browser_smoke_test.py` (skipped with --fast)
  *
  * Usage:
  *   node tools/run_tests.js
  *   node tools/run_tests.js --fast
+ *   node tools/run_tests.js --require-browser
  */
 
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const {
   createHeadlessGame,
   loadGame,
@@ -31,6 +33,8 @@ const {
 
 const ROOT = path.resolve(__dirname, '..');
 const FAST = process.argv.includes('--fast');
+const REQUIRE_BROWSER =
+  process.argv.includes('--require-browser') || Boolean(process.env.CI);
 const CSS_ALLOW_UNDEF = new Set(['--mod-accent', '--pt-vcol']);
 
 function listJsFiles(dirRel) {
@@ -59,9 +63,14 @@ function runSuite(name, fn) {
   try {
     const detail = fn();
     const sec = Number(process.hrtime.bigint() - t0) / 1e9;
+    if (detail && typeof detail === 'object' && detail.skipped) {
+      const reason = detail.reason ? ` (${detail.reason})` : '';
+      console.log(`SKIP  ${name.padEnd(32)} ${sec.toFixed(2)}s${reason}`);
+      return { name, ok: true, skipped: true, sec };
+    }
     const suffix = detail ? ` (${detail})` : '';
     console.log(`PASS  ${name.padEnd(32)} ${sec.toFixed(2)}s${suffix}`);
-    return { name, ok: true, sec };
+    return { name, ok: true, skipped: false, sec };
   } catch (err) {
     const sec = Number(process.hrtime.bigint() - t0) / 1e9;
     console.error(`FAIL  ${name.padEnd(32)} ${sec.toFixed(2)}s`);
@@ -69,7 +78,7 @@ function runSuite(name, fn) {
     for (const line of msg.split('\n')) {
       console.error(`      ${line}`);
     }
-    return { name, ok: false, sec };
+    return { name, ok: false, skipped: false, sec };
   }
 }
 
@@ -955,6 +964,42 @@ function runHeadlessUnitAndRegressionTests() {
   return `${checks.length} sub-checks`;
 }
 
+function checkBrowserSmoke() {
+  const args = ['tools/browser_smoke_test.py'];
+  if (REQUIRE_BROWSER) {
+    args.push('--strict');
+  }
+  const res = spawnSync('python3', args, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }
+  });
+  if (res.error) {
+    throw res.error;
+  }
+  if (res.status === 0) {
+    const out = (res.stdout || '').trim();
+    const m = out.match(/BROWSER_SMOKE_OK\s*\(([^)]+)\)/);
+    if (m) {
+      // Strip elapsed time already printed by runSuite, e.g. "5 stages, 4.12s, 0 errors" -> "5 stages, 0 errors"
+      return m[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => !/^\d+(?:\.\d+)?s$/.test(s))
+        .join(', ');
+    }
+    return '0 errors';
+  }
+  if (res.status === 77 && !REQUIRE_BROWSER) {
+    return { skipped: true, reason: 'playwright not installed' };
+  }
+  const combined = [res.stdout, res.stderr]
+    .map((s) => (s || '').trim())
+    .filter(Boolean)
+    .join('\n');
+  throw new Error(combined || `browser_smoke_test.py exited with status ${res.status}`);
+}
+
 function main() {
   const suites = [
     ['Check 1: JS Syntax', checkJsSyntax],
@@ -965,6 +1010,9 @@ function main() {
     suites.push(['Check 4: Standalone CSP Bundle', checkStandaloneBundle]);
   }
   suites.push(['Check 5: Headless Unit & Regress', runHeadlessUnitAndRegressionTests]);
+  if (!FAST) {
+    suites.push(['Check 6: Browser UI & Canvas Smoke', checkBrowserSmoke]);
+  }
 
   console.log(`Hullbreaker Test Suite${FAST ? ' (--fast)' : ''}`);
   console.log('='.repeat(56));
@@ -973,13 +1021,16 @@ function main() {
   const results = suites.map(([name, fn]) => runSuite(name, fn));
   const totalSec = Number(process.hrtime.bigint() - tStart) / 1e9;
   const failed = results.filter((r) => !r.ok).length;
+  const skipped = results.filter((r) => r.skipped).length;
+  const passed = results.length - failed - skipped;
 
   console.log('='.repeat(56));
   if (FAST) {
     console.log('SKIP  Check 4: Standalone CSP Bundle (--fast)');
+    console.log('SKIP  Check 6: Browser UI & Canvas Smoke (--fast)');
   }
   console.log(
-    `${failed === 0 ? 'ALL PASSED' : `${failed} FAILED`}  (${results.length - failed}/${results.length} suites, ${totalSec.toFixed(2)}s)`
+    `${failed === 0 ? 'ALL PASSED' : `${failed} FAILED`}  (${passed}/${results.length - skipped} suites${skipped > 0 ? `, ${skipped} skipped` : ''}, ${totalSec.toFixed(2)}s)`
   );
   process.exit(failed === 0 ? 0 : 1);
 }
