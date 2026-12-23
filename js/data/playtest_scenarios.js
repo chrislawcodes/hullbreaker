@@ -13,9 +13,9 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_18_manual_aim_no_class_rules',
-    title: 'Manual Gunnery, Constant Turret Tracking & Zero Class Rules',
-    subtitle: '7 targeted skirmishes testing 100% manual MMB aim (no auto-aim cone), constant mount-size turret speeds (S 3.5 / M 2.0 / L 0.5 rad/s), Ion Beam through shields, Thermite 34 burn, Heavy Autocannon 1.15× flat nerf, and Cruiser vs. Strike Swarm with zero anti-fighter penalties.',
+    playlistId: 'focus_v0_19_18_fighter_to_frigate_manual_gunnery',
+    title: 'Fighter → Frigate: Manual Gunnery & Zero Ship-Class Rules',
+    subtitle: '7 targeted Fighter → Frigate skirmishes testing 100% manual MMB aim (no auto-aim cone), constant mount-size turret speeds (S 3.5 / M 2.0 rad/s), Ion Beam through shields, Thermite 34 burn, and Heavy Autocannon 1.15× flat nerf.',
     updatedFor: 'v0.19.18',
     changesSinceLastRun: 'Zero auto-turrets & zero MMB auto-aim cones (100% manual cursor aim) · Zero ship-class combat rules · Constant turret speed by mount size (Small 3.5 / Medium 2.0 / Large 0.5 rad/s) · Heavy Autocannon flat nerf (1.5→1.15× hull, tighter 0.08 spread) · Ion Beam works through shields (jam + charge ring + FRIED! sparks) · Thermite burn 48→34 · Pincer turn 1.15→0.95.',
     verdicts: [
@@ -37,24 +37,24 @@
     ],
     scenarios: [
       {
-        id: 'pt_corvette_screen_vs_fighters',
-        title: 'Corvette Manual MMB vs. 3× Fighters',
-        tag: '3pt vs 3pt · MANUAL MMB',
-        focusNote: 'Fly Escort Picket Corvette (Railgun + Pincer + Heavy Autocannon MMB) vs. 3 Fighters. MMB auto-aim cones, hidden +8 Fighter hit bonus, and 6.0 slew are GONE — lead Fighters manually at 3.6 rad/s (2.0 × 1.8) with tighter 0.08 spread.',
+        id: 'pt_fighters_vs_ciws_corvette',
+        title: '3× Fighters vs. 1× CIWS Corvette (Fighter Seat)',
+        tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
+        focusNote: 'Fly Kestrel Fighter (Autocannon + Assault Rockets) with 2 wingmen vs. an Escort Picket Corvette (Railgun + Pincer + Heavy Auto MMB). Enemy Corvette now has zero auto-aim cones, zero +8 Fighter hit bonus, slower 2.0 base turrets — AND its LMB Railgun can now shoot Fighters.',
         criteria: {
           lookFor: [
-            'Pure manual MMB leading (3.6 rad/s slew, 0.08 spread) feels skillful and rewarding against orbiting Fighters without an auto-aim cone.',
-            'Heavy Autocannon at 1.15× hull still chews through unshielded Fighters when you stay on target, while letting them swarm you punishes bad positioning.',
-            'LMB Railgun can now also be aimed at Fighters (no small-craft ban) if you line up a clean shot.'
+            'Diving a CIWS Corvette in a Fighter feels tense and earned — dodging its manual 3.6 rad/s Heavy Autocannon bursts & Pincer missiles rewards hard banking and flanking.',
+            'Corvette LMB Railgun (1.44 rad/s) is now allowed to shoot at Fighters (no small-craft ban) — watch whether slow-flying straight runs get punished naturally.',
+            '3× Fighters (3pt) vs. 1× CIWS Corvette (3pt) feels like a real back-and-forth fight rather than Fighters casually bullying a helpless Corvette (AI sim: Corvette only won 9%).'
           ],
           redFlags: [
-            'Manual MMB feels impossible to lead on orbiting Fighters without cone assist or faster slew.',
-            '3× Fighters melt the Corvette before you can meaningfully trade back (AI sim dropped to 9%).'
+            'Corvette feels completely unable to threaten orbiting Fighters now that auto-aim cones & +8 hit bonuses are gone.',
+            'Corvette Railgun or Pincer Cruise still snaps onto Fighters unfairly.'
           ],
           metricChecks: [
-            { id: 'ciws_primary_work', label: 'Manual Heavy Autocannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
-            { id: 'fighter_pressure', label: 'At least 1 Fighter killed or damaged below 60% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 60 },
-            { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
+            { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
+            { id: 'fighter_survives_open', label: 'Fight lasts >= 16s (not an instant deletion)', metric: 'elapsedSec', op: '>=', value: 16 },
+            { id: 'pincer_dodgeable_f', label: 'Enemy Pincer Cruise hit rate stays <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true }
           ]
         },
         launch: {
@@ -62,81 +62,30 @@
           arena: 'asteroids',
           playerFaction: 'treaty',
           enemyFaction: 'concord',
-          playerHull: 'corvette_mk1',
-          playerPreset: 'escort_flak',
-          allyFleet: HB.Data.makeFleet(),
-          enemyFleet: HB.Data.makeFleet({ fighter_mk1: 3 }),
-          enemyPreset: 'random',
+          playerHull: 'fighter_mk1',
+          playerPrimary: 'ballistic_stream',
+          playerSecondary: 'dumbfire_rocket',
+          allyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
+          enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
+          enemyCorvettePreset: 'escort_flak',
           enemySkill: 'veteran'
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Sweep Fighters manually with MMB Heavy Autocannon', requiredInAuto: true },
-          { id: 'hit', label: 'Score manual hits on hostile Fighters', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
+          { id: 'fired', label: 'Engage the CIWS Corvette with Autocannon & Rockets', requiredInAuto: true },
+          { id: 'hit', label: 'Land hits on the enemy Corvette', requiredInAuto: true },
+          { id: 'shield_break', label: 'Crack a Corvette shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corvette_screen',
-            prompt: 'Without MMB auto-aim or hidden hit bonuses, did Corvette + Heavy Autocannon still feel like a viable anti-fighter screen?',
-            options: ['Strong & fair', 'Too hard to hit Fighters', 'Still melts Fighters']
+            id: 'fighter_vs_corv_threat',
+            prompt: 'Without auto-aim or +8 hit bonuses, did the CIWS Corvette still feel dangerous to dive in a Fighter?',
+            options: ['Tense & fair threat', 'Too easy to bully Corvette', 'Still shredded Fighters too fast']
           },
           {
-            id: 'corvette_mmb_feel',
-            prompt: 'How did manual MMB aiming (3.6 rad/s slew, 0.08 spread) & capacitor pacing feel?',
-            options: ['Crisp & rewarding', 'Turrets too slow / hard to lead', 'Cap drains too fast']
-          }
-        ]
-      },
-      {
-        id: 'pt_frigate_manual_pd_vs_bombers',
-        title: 'CIWS Frigate (Manual PD) vs. 3× Thermite Bombers',
-        tag: '9pt vs 6pt · MANUAL PD',
-        focusNote: 'Flipped seat! Fly Ironclad Escort Frigate (Railguns + Ion Beam + Heavy Autocannon MMB) vs. 3 Thermite Bombers. Manually sweep incoming rocket salvos with MMB (no auto-aim cone) and watch for PD KILL rings.',
-        criteria: {
-          lookFor: [
-            'Manually sweeping MMB across incoming Thermite salvos shoots down rockets with clear bright PD KILL rings and callouts.',
-            'Thermite quadrant burn (reduced 48→34) threatens an exposed shield face without insta-shredding your 9pt Frigate.',
-            'LMB Railguns (1.44 rad/s) can now engage diving Bombers when they commit to a straight attack run.'
-          ],
-          redFlags: [
-            'Shooting down incoming Thermite rockets manually with MMB feels nearly impossible without cone assist.',
-            '3× Thermite Bombers (6pt) still melt a 9pt CIWS Frigate effortlessly, OR feel completely harmless.'
-          ],
-          metricChecks: [
-            { id: 'player_pd_kills', label: 'Player manually intercepts >= 2 incoming Thermite rockets', metric: 'ordnance.playerMissilesShotDown', op: '>=', value: 2, optionalIfNull: true },
-            { id: 'bomber_pressure', label: 'At least 1 Bomber destroyed or brought <= 55% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 55 },
-            { id: 'frigate_survives', label: 'CIWS Frigate holds out >= 25s against 3 Bombers', metric: 'elapsedSec', op: '>=', value: 25 }
-          ]
-        },
-        launch: {
-          kind: 'skirmish',
-          arena: 'open',
-          playerFaction: 'treaty',
-          enemyFaction: 'concord',
-          playerHull: 'frigate_mk1',
-          playerPreset: 'lance_escort',
-          allyFleet: HB.Data.makeFleet(),
-          enemyFleet: HB.Data.makeFleet({ bomber_mk1: 3 }),
-          enemyBomberPreset: 'torpedo_striker',
-          enemySkill: 'veteran'
-        },
-        autoTimeoutSec: 44,
-        milestones: [
-          { id: 'fired', label: 'Engage incoming Bombers & rockets with MMB/LMB', requiredInAuto: true },
-          { id: 'hit', label: 'Land hits on attacking Bombers', requiredInAuto: true },
-          { id: 'kill', label: 'Shoot down a Thermite Bomber', requiredInAuto: false }
-        ],
-        questions: [
-          {
-            id: 'manual_pd_feel',
-            prompt: 'How did manually shooting down incoming Thermite rockets with MMB (no auto-aim) feel?',
-            options: ['Skillful & clear', 'Too hard without cone assist', 'Too easy / PD shreds salvos']
-          },
-          {
-            id: 'thermite_burn_received',
-            prompt: 'How threatening did 3× Thermite Bombers (burn 34) feel against your 9pt CIWS Frigate?',
-            options: ['Tense & fair', 'Still shredded my hull too fast', 'Too weak / barely felt']
+            id: 'fighter_weapon_feel',
+            prompt: 'How did Fighter Autocannon + Assault Rockets feel against the Corvette?',
+            options: ['Crisp & punchy', 'Felt too weak vs Corvette', 'Too easy / melted Corvette']
           }
         ]
       },
@@ -195,6 +144,58 @@
         ]
       },
       {
+        id: 'pt_corvette_screen_vs_fighters',
+        title: 'Corvette Manual MMB vs. 3× Fighters (Corvette Seat)',
+        tag: '3pt vs 3pt · MANUAL MMB',
+        focusNote: 'Flipped seat from #1! Fly Escort Picket Corvette (Railgun + Pincer + Heavy Autocannon MMB) vs. 3 Fighters. MMB auto-aim cones, hidden +8 Fighter hit bonus, and 6.0 slew are GONE — lead Fighters manually at 3.6 rad/s (2.0 × 1.8) with tighter 0.08 spread.',
+        criteria: {
+          lookFor: [
+            'Pure manual MMB leading (3.6 rad/s slew, 0.08 spread) feels skillful and rewarding against orbiting Fighters without an auto-aim cone.',
+            'Heavy Autocannon at 1.15× hull still chews through unshielded Fighters when you stay on target, while letting them swarm you punishes bad positioning.',
+            'LMB Railgun can now also be aimed at Fighters (no small-craft ban) if you line up a clean shot.'
+          ],
+          redFlags: [
+            'Manual MMB feels impossible to lead on orbiting Fighters without cone assist or faster slew.',
+            '3× Fighters melt the Corvette before you can meaningfully trade back (AI sim dropped to 9%).'
+          ],
+          metricChecks: [
+            { id: 'ciws_primary_work', label: 'Manual Heavy Autocannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
+            { id: 'fighter_pressure', label: 'At least 1 Fighter killed or damaged below 60% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 60 },
+            { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
+          ]
+        },
+        launch: {
+          kind: 'skirmish',
+          arena: 'asteroids',
+          playerFaction: 'treaty',
+          enemyFaction: 'concord',
+          playerHull: 'corvette_mk1',
+          playerPreset: 'escort_flak',
+          allyFleet: HB.Data.makeFleet(),
+          enemyFleet: HB.Data.makeFleet({ fighter_mk1: 3 }),
+          enemyPreset: 'random',
+          enemySkill: 'veteran'
+        },
+        autoTimeoutSec: 40,
+        milestones: [
+          { id: 'fired', label: 'Sweep Fighters manually with MMB Heavy Autocannon', requiredInAuto: true },
+          { id: 'hit', label: 'Score manual hits on hostile Fighters', requiredInAuto: true },
+          { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
+        ],
+        questions: [
+          {
+            id: 'corvette_screen',
+            prompt: 'Without MMB auto-aim or hidden hit bonuses, did Corvette + Heavy Autocannon still feel like a viable anti-fighter screen?',
+            options: ['Strong & fair', 'Too hard to hit Fighters', 'Still melts Fighters']
+          },
+          {
+            id: 'corvette_mmb_feel',
+            prompt: 'How did manual MMB aiming (3.6 rad/s slew, 0.08 spread) & capacitor pacing feel?',
+            options: ['Crisp & rewarding', 'Turrets too slow / hard to lead', 'Cap drains too fast']
+          }
+        ]
+      },
+      {
         id: 'pt_corvette_duel_plasma_vs_rail',
         title: 'Corvette 1v1: Plasma/Ion/Plasma vs. Rail/Pincer/Heavy Auto',
         tag: 'CORVETTE · 2.0 SLEW & HVY AUTO',
@@ -243,6 +244,58 @@
             id: 'corv_rmb_mmb',
             prompt: 'After the 1.15× Heavy Auto nerf & Ion rework, how did the Corvette 1v1 matchup feel?',
             options: ['Felt balanced', 'Enemy Heavy Auto still shredded hull', 'Enemy Railgun/Pincer overwhelmed me']
+          }
+        ]
+      },
+      {
+        id: 'pt_frigate_manual_pd_vs_bombers',
+        title: 'CIWS Frigate (Manual PD) vs. 3× Thermite Bombers',
+        tag: '9pt vs 6pt · MANUAL PD',
+        focusNote: 'Flipped seat! Fly Ironclad Escort Frigate (Railguns + Ion Beam + Heavy Autocannon MMB) vs. 3 Thermite Bombers. Manually sweep incoming rocket salvos with MMB (no auto-aim cone) and watch for PD KILL rings.',
+        criteria: {
+          lookFor: [
+            'Manually sweeping MMB across incoming Thermite salvos shoots down rockets with clear bright PD KILL rings and callouts.',
+            'Thermite quadrant burn (reduced 48→34) threatens an exposed shield face without insta-shredding your 9pt Frigate.',
+            'LMB Railguns (1.44 rad/s) can now engage diving Bombers when they commit to a straight attack run.'
+          ],
+          redFlags: [
+            'Shooting down incoming Thermite rockets manually with MMB feels nearly impossible without cone assist.',
+            '3× Thermite Bombers (6pt) still melt a 9pt CIWS Frigate effortlessly, OR feel completely harmless.'
+          ],
+          metricChecks: [
+            { id: 'player_pd_kills', label: 'Player manually intercepts >= 2 incoming Thermite rockets', metric: 'ordnance.playerMissilesShotDown', op: '>=', value: 2, optionalIfNull: true },
+            { id: 'bomber_pressure', label: 'At least 1 Bomber destroyed or brought <= 55% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 55 },
+            { id: 'frigate_survives', label: 'CIWS Frigate holds out >= 25s against 3 Bombers', metric: 'elapsedSec', op: '>=', value: 25 }
+          ]
+        },
+        launch: {
+          kind: 'skirmish',
+          arena: 'open',
+          playerFaction: 'treaty',
+          enemyFaction: 'concord',
+          playerHull: 'frigate_mk1',
+          playerPreset: 'lance_escort',
+          allyFleet: HB.Data.makeFleet(),
+          enemyFleet: HB.Data.makeFleet({ bomber_mk1: 3 }),
+          enemyBomberPreset: 'torpedo_striker',
+          enemySkill: 'veteran'
+        },
+        autoTimeoutSec: 44,
+        milestones: [
+          { id: 'fired', label: 'Engage incoming Bombers & rockets with MMB/LMB', requiredInAuto: true },
+          { id: 'hit', label: 'Land hits on attacking Bombers', requiredInAuto: true },
+          { id: 'kill', label: 'Shoot down a Thermite Bomber', requiredInAuto: false }
+        ],
+        questions: [
+          {
+            id: 'manual_pd_feel',
+            prompt: 'How did manually shooting down incoming Thermite rockets with MMB (no auto-aim) feel?',
+            options: ['Skillful & clear', 'Too hard without cone assist', 'Too easy / PD shreds salvos']
+          },
+          {
+            id: 'thermite_burn_received',
+            prompt: 'How threatening did 3× Thermite Bombers (burn 34) feel against your 9pt CIWS Frigate?',
+            options: ['Tense & fair', 'Still shredded my hull too fast', 'Too weak / barely felt']
           }
         ]
       },
@@ -347,59 +400,6 @@
             id: 'ion_beam_feel',
             prompt: 'How did the reworked through-shield Ion Beam feel against flanking Corvettes?',
             options: ['Rewarding & clear', 'Hard to keep on target', 'Impact still too subtle']
-          }
-        ]
-      },
-      {
-        id: 'pt_cruiser_vs_strike_swarm',
-        title: 'Cruiser (Zero Anti-Fighter Rules) vs. 4× Fighters + 2× Bombers',
-        tag: '27pt vs 8pt · CAPITAL SCALE',
-        focusNote: 'First human test since removing ALL 5 Cruiser-vs-Fighter penalties! Fly Photon Flagship (4× Large Photon Torpedoes at 0.5 rad/s + Spinal Siege + 6× Heavy Autocannon MMB at 3.6 rad/s manual aim) vs. 4 Fighters + 2 Thermite Bombers.',
-        criteria: {
-          lookFor: [
-            'Large turrets (0.5 rad/s) naturally feel massive and slow against agile Fighters — no artificial accuracy nerfs needed.',
-            'Check Large Photon Torpedo proximity fuzes (no longer warship-only): do they feel fair when Fighters fly into a salvo, or do they delete Fighters too easily?',
-            'Sweeping 6× manual Heavy Autocannons (3.6 rad/s, zero auto-aim cone) across diving Bombers & Fighters feels dramatic, tactile, and controllable.'
-          ],
-          redFlags: [
-            'Large Photon Torpedoes proximity-detonating on Fighters effortlessly erase the entire swarm without needing MMB.',
-            'Without Cruiser anti-fighter cones/auto-aim, 6× manual Heavy Autocannons feel awkward or too weak against small craft.'
-          ],
-          metricChecks: [
-            { id: 'cruiser_mmb_work', label: 'Manual Heavy Autocannon MMB deals >= 150 dmg to strike craft', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 150 },
-            { id: 'strike_casualties', label: 'At least 1 small craft destroyed or brought <= 30% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 30 },
-            { id: 'fight_pacing', label: 'Engagement lasts >= 16s (not an instant proximity wipe)', metric: 'elapsedSec', op: '>=', value: 16 }
-          ]
-        },
-        launch: {
-          kind: 'skirmish',
-          arena: 'asteroids',
-          playerFaction: 'treaty',
-          enemyFaction: 'concord',
-          playerHull: 'cruiser_mk1',
-          playerPreset: 'photon_flagship',
-          allyFleet: HB.Data.makeFleet(),
-          enemyFleet: HB.Data.makeFleet({ fighter_mk1: 4, bomber_mk1: 2 }),
-          enemyPreset: 'random',
-          enemyBomberPreset: 'torpedo_striker',
-          enemySkill: 'veteran'
-        },
-        autoTimeoutSec: 44,
-        milestones: [
-          { id: 'fired', label: 'Sweep strike craft with 6× Heavy Autocannon MMB & Photons', requiredInAuto: true },
-          { id: 'hit', label: 'Score hits on enemy Fighters or Bombers', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy at least one hostile small craft', requiredInAuto: false }
-        ],
-        questions: [
-          {
-            id: 'cruiser_large_feel',
-            prompt: 'With zero anti-fighter rules, how did 0.5 rad/s Large turrets & Photon proximity fuzes feel vs. small craft?',
-            options: ['Weighty & fair', 'Photons deleted Fighters too easily', 'Large turrets felt too sluggish']
-          },
-          {
-            id: 'cruiser_manual_mmb',
-            prompt: 'How did sweeping 6× Heavy Autocannons manually (zero auto-aim cone) against the strike swarm feel?',
-            options: ['Awesome & tactile', 'Too hard to hit Fighters', 'Too easy / melted swarm']
           }
         ]
       }

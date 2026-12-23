@@ -213,21 +213,19 @@ def predict_human_assessment(r, human_history=None):
         else:
             answers["frig_vs_3corv"] = "Close & winnable"
         answers["ion_beam_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact still too subtle"
-    elif sc_id == "pt_cruiser_vs_strike_swarm":
-        photon_dmg = _num((dealt.get("photon_torpedo") or {}).get("totalDmg"), 0)
-        rotary_dmg = _num((dealt.get("heavy_rotary") or {}).get("totalDmg"), 0)
-        if photon_dmg > rotary_dmg * 1.5 and elapsed < 22.0:
-            answers["cruiser_large_feel"] = "Photons deleted Fighters too easily"
-        elif photon_dmg < 40:
-            answers["cruiser_large_feel"] = "Large turrets felt too sluggish"
+    elif sc_id == "pt_fighters_vs_ciws_corvette":
+        if outcome == "defeat":
+            answers["fighter_vs_corv_threat"] = "Still shredded Fighters too fast"
+        elif enemy_min is not None and enemy_min <= 20 and (player_end is not None and player_end >= 75):
+            answers["fighter_vs_corv_threat"] = "Too easy to bully Corvette"
         else:
-            answers["cruiser_large_feel"] = "Weighty & fair"
-        if rotary_dmg >= 350 and kills >= 4:
-            answers["cruiser_manual_mmb"] = "Too easy / melted swarm"
-        elif rotary_dmg < 100:
-            answers["cruiser_manual_mmb"] = "Too hard to hit Fighters"
+            answers["fighter_vs_corv_threat"] = "Tense & fair threat"
+        if enemy_min is not None and enemy_min <= 15:
+            answers["fighter_weapon_feel"] = "Too easy / melted Corvette"
+        elif enemy_min is not None and enemy_min >= 85:
+            answers["fighter_weapon_feel"] = "Felt too weak vs Corvette"
         else:
-            answers["cruiser_manual_mmb"] = "Awesome & tactile"
+            answers["fighter_weapon_feel"] = "Crisp & punchy"
 
     return verdict, answers, " ".join(reasons)
 
