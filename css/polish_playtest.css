@@ -1940,18 +1940,5 @@
   color: var(--accent-secondary);
 }
 
-.pt-sum-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.pt-filed-btn {
-  border-color: rgba(var(--accent-secondary-rgb), 0.5) !important;
-  color: var(--accent-secondary) !important;
-  background: rgba(var(--accent-secondary-rgb), 0.14) !important;
-}
 
 

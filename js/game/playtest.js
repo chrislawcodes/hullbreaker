@@ -1846,7 +1846,7 @@
           ? Object.values(fb.answers).join('; ')
           : '';
         const tags = fb && fb.tags && fb.tags.length ? `[${fb.tags.join(',')}]` : '';
-        const note = fb && fb.note ? `"${fb.note.slice(0, 140)}"` : '';
+        const note = fb && fb.note ? `"${fb.note.slice(0, 200)}"` : '';
         const fbCell = [ans, tags, note].filter(Boolean).join(' ') || '-';
 
         const tel = item.telemetry || {};
@@ -1944,114 +1944,8 @@
       return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
     }
 
-    /** Build a rich single-scenario Markdown report (fits easily inside GitHub's issue URL limit with full telemetry) */
-    buildSingleScenarioMarkdown(report, item, scenarioNum, totalScenarios) {
-      const r = report || this.buildReportObject();
-      const fb = item.feedback;
-      const verdict = fb ? fb.verdict.toUpperCase() : (item.outcome || '').toUpperCase();
-      const cmp = item.aiComparison;
-      const tel = item.telemetry || {};
-      const fe = tel.fleetEnd || {};
-      const ord = tel.ordnance || {};
-      const sp = tel.specials || {};
-      const lines = [];
-
-      lines.push(`## Playtest #${scenarioNum}/${totalScenarios} - ${item.title}`);
-      lines.push(`- **Build:** \`${r.buildTag}\` (${r.version}) | **Playlist:** \`${r.playlistId}\` | **Scenario:** \`${item.scenarioId}\``);
-      lines.push(`- **Verdict:** **${verdict}**${cmp ? ` | **AI Predicted:** ${cmp.aiVerdict.toUpperCase()} (${cmp.alignment})` : ''} | **Outcome:** ${item.outcome} (${item.elapsedSec}s${tel.perf && tel.perf.avgFps !== null ? `, ${tel.perf.avgFps}fps` : ''})`);
-
-      if (fb && fb.answers && Object.keys(fb.answers).length > 0) {
-        lines.push('');
-        lines.push('### Feedback');
-        Object.entries(fb.answers).forEach(([k, val]) => {
-          lines.push(`- **${k}:** ${val}`);
-        });
-      }
-      if (fb && fb.tags && fb.tags.length > 0) {
-        lines.push(`- **Tags:** ${fb.tags.join(', ')}`);
-      }
-      if (fb && fb.note) {
-        lines.push(`- **Note:** ${fb.note}`);
-      }
-
-      const ce = item.criteriaEval;
-      if (ce && Array.isArray(ce.items) && ce.items.length > 0) {
-        lines.push('');
-        lines.push(`### Criteria (${ce.passedCount}/${ce.totalCount - ce.skippedCount})`);
-        ce.items.forEach((c) => {
-          const icon = c.status === 'pass' ? 'PASS' : c.status === 'fail' ? 'FAIL' : 'SKIP';
-          lines.push(`- [${icon}] ${c.label}: actual \`${c.actual ?? 'null'}\` (target \`${c.op} ${c.target}\`)`);
-        });
-      }
-
-      lines.push('');
-      lines.push('### Telemetry');
-      const fleetBits = [];
-      if (fe.playerHullPct !== null && fe.playerHullPct !== undefined) fleetBits.push(`Player Hull: ${fe.playerHullPct}%`);
-      if (fe.enemyTotal) fleetBits.push(`Enemies Alive: ${fe.enemyAlive}/${fe.enemyTotal} (min hull ${fe.enemyMinHullPct}%)`);
-      if (fleetBits.length > 0) lines.push(`- **End State:** ${fleetBits.join(' | ')}`);
-
-      const dealtRows = Object.entries(tel.weaponsDealt || {})
-        .filter(([, b]) => b && b.totalDmg > 0)
-        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
-        .map(([wid, b]) => `${shortWeaponName(wid)} ${b.totalDmg} (shd:${b.shieldDmg} arm:${b.armorDmg} hull:${b.hullDmg}${b.kills ? ` kills:${b.kills}` : ''})`);
-      if (dealtRows.length > 0) lines.push(`- **Dealt:** ${dealtRows.join('; ')}`);
-
-      const takenRows = Object.entries(tel.weaponsTaken || {})
-        .filter(([, b]) => b && b.totalDmg > 0)
-        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
-        .map(([wid, b]) => `${shortWeaponName(wid)} ${b.totalDmg} (shd:${b.shieldDmg} arm:${b.armorDmg} hull:${b.hullDmg})`);
-      if (takenRows.length > 0) lines.push(`- **Taken:** ${takenRows.join('; ')}`);
-
-      const extraBits = [];
-      if (ord.playerMissilesShotDown > 0) extraBits.push(`Player PD Kills: ${ord.playerMissilesShotDown}`);
-      if (ord.thermiteFired > 0) extraBits.push(`Enemy PD vs Thermite: ${ord.thermitePdKills}/${ord.thermiteFired} (${ord.thermitePdInterceptPct ?? 0}%)`);
-      if (ord.enemyPincerFired > 0) extraBits.push(`Enemy Pincer Hits: ${ord.enemyPincerHits}/${ord.enemyPincerFired} (${ord.enemyPincerHitPct ?? 0}%)`);
-      if (sp.quadBurnDmgDealt > 0) extraBits.push(`Burn Dealt: ${sp.quadBurnDmgDealt}`);
-      if (sp.quadBurnDmgTaken > 0) extraBits.push(`Burn Taken: ${sp.quadBurnDmgTaken}`);
-      if (sp.ionMountsDisabled > 0) extraBits.push(`Ion Mounts Fried: ${sp.ionMountsDisabled}`);
-      if (extraBits.length > 0) lines.push(`- **Ordnance & Specials:** ${extraBits.join(' | ')}`);
-
-      if (cmp && cmp.deltas && cmp.deltas.length > 0) {
-        lines.push('');
-        lines.push('### AI vs. Human Deltas');
-        cmp.deltas.forEach((d) => lines.push(`- ${d}`));
-      }
-
-      if (item.errors && item.errors.length > 0) {
-        lines.push('');
-        lines.push('### Runtime Errors');
-        item.errors.slice(0, 5).forEach((e) => lines.push(`- ${String(e).slice(0, 140)}`));
-      }
-
-      return lines.join('\n');
-    }
-
-    _buildSingleScenarioGitHubUrl(report, item, scenarioNum, totalScenarios) {
-      const fb = item.feedback;
-      const verdict = fb ? fb.verdict.toUpperCase() : (item.outcome || '').toUpperCase();
-      const cleanTitle = String(item.title || 'Scenario').replace(/×/g, 'x').slice(0, 58);
-      const title = `[Playtest #${scenarioNum}/${totalScenarios}] ${cleanTitle} - ${verdict} (${report.version || report.buildTag})`;
-      const basePrefix = `https://github.com/${GITHUB_REPO}/issues/new?labels=playtest&title=${encodeURIComponent(title)}&body=`;
-      const makeUrl = (body) => basePrefix + encodeURIComponent(body);
-
-      const fullBody = this.buildSingleScenarioMarkdown(report, item, scenarioNum, totalScenarios);
-      const fullUrl = makeUrl(fullBody);
-      if (fullUrl.length <= MAX_GITHUB_URL_LEN) {
-        return { url: fullUrl, mode: 'full', fullBody };
-      }
-      const footer = '\n\n_(Trimmed to fit URL limit - full scenario report copied to clipboard.)_';
-      let body = fullBody;
-      while (body.length > 200 && makeUrl(body + footer).length > MAX_GITHUB_URL_LEN) {
-        body = body.slice(0, Math.floor(body.length * 0.85));
-      }
-      return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
-    }
-
     _openTabSafely(url) {
       if (typeof global.open !== 'function') return false;
-      // Avoid passing 'noopener' in windowFeatures (spec forces return value to null even on success);
-      // clear win.opener immediately instead so we preserve security AND accurately detect popup blocking.
       const win = global.open(url, '_blank');
       if (!win) return false;
       try {
@@ -2060,43 +1954,6 @@
         // Cross-origin opener assignment may throw in strict sandboxes
       }
       return true;
-    }
-
-    /**
-     * Synchronously open one dedicated GitHub issue tab per scenario in a single click.
-     * Must be invoked synchronously inside the click handler (before any await) to keep user-gesture activation.
-     */
-    _openAllScenarioGitHubIssues(report) {
-      const results = (report && report.results) || [];
-      if (results.length === 0) return { attempted: 0, opened: 0, blocked: 0 };
-
-      const unfiledIndices = [];
-      for (let i = 0; i < results.length; i++) {
-        if (results[i] && !results[i].githubFiled) unfiledIndices.push(i);
-      }
-      const targetIndices =
-        unfiledIndices.length > 0 ? unfiledIndices : results.map((_, idx) => idx);
-
-      let opened = 0;
-      let blocked = 0;
-      for (let k = 0; k < targetIndices.length; k++) {
-        const idx = targetIndices[k];
-        const item = results[idx];
-        if (!item) continue;
-        const built = this._buildSingleScenarioGitHubUrl(report, item, idx + 1, results.length);
-        if (this._openTabSafely(built.url)) {
-          opened++;
-          item.githubFiled = true;
-          const liveEntry = this.results.find((r) => r && r.scenarioId === item.scenarioId);
-          if (liveEntry) liveEntry.githubFiled = true;
-        } else {
-          blocked++;
-        }
-      }
-      if (opened > 0) {
-        this._saveProgress();
-      }
-      return { attempted: targetIndices.length, opened, blocked };
     }
 
     async _openGitHubIssue(report) {
@@ -2173,12 +2030,11 @@
             cmp && cmp.deltas && cmp.deltas.length > 0
               ? `<div class="pt-sum-delta">↳ ${escapeHtml(cmp.deltas[0])}</div>`
               : '';
-          const filedBadge = r.githubFiled ? '<span class="pt-done-pill">✓ FILED</span>' : '';
           return `
             <div class="pt-sum-row">
               <div class="pt-sum-num">${i + 1}</div>
               <div class="pt-sum-main">
-                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${critBadge} ${aiBadge} ${filedBadge}</div>
+                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${critBadge} ${aiBadge}</div>
                 ${ansText ? `<div class="pt-sum-sub">${escapeHtml(ansText)}</div>` : ''}
                 ${note ? `<div class="pt-sum-note">"${escapeHtml(note)}"</div>` : ''}
                 ${deltaLine}
@@ -2188,35 +2044,23 @@
         })
         .join('');
 
-      const totalCount = report.results.length;
-      const filedCount = report.results.filter((r) => r && r.githubFiled).length;
-      const remainingCount = totalCount - filedCount;
-      const ghBtnLabel =
-        totalCount === 0
-          ? '🐙 FILE ON GITHUB'
-          : filedCount === 0
-            ? `🐙 FILE ALL ${totalCount} ON GITHUB`
-            : remainingCount > 0
-              ? `🐙 FILE REMAINING (${remainingCount}) ON GITHUB`
-              : `✓ ALL ${totalCount} FILED · REOPEN ALL`;
-
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-summary-card">
           <div class="pt-modal-head">
             <div>
               <div class="pt-eyebrow">PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(report.playlistTitle)}</h2>
-              <p id="pt-save-status" class="pt-modal-sub">Saved locally. One click opens ${totalCount} separate GitHub issues (one per scenario), or copy all for chat:</p>
+              <p id="pt-save-status" class="pt-modal-sub">Saved locally. Send this feedback back via 1 compact GitHub issue or copy for chat:</p>
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-sum="close">✕</button>
           </div>
           ${alignBanner}
           <div class="pt-sum-list">${rowsHtml || '<div class="pt-sum-sub">No scenarios completed.</div>'}</div>
           <div class="pt-export-grid">
-            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY ALL FOR CHAT</button>
+            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY FOR AGENT / CHAT</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="folder">📁 SAVE TO LOG FOLDER</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github-all">${ghBtnLabel}</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
           </div>
           <div class="pt-modal-actions">
             ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
@@ -2250,24 +2094,15 @@
         } else if (act === 'json') {
           this._downloadReportJson(report);
           if (st) st.textContent = 'Downloaded structured playtest .json report.';
-        } else if (act === 'github-all') {
-          // Open all scenario tabs synchronously BEFORE any await so the browser user gesture stays active!
-          const res = this._openAllScenarioGitHubIssues(report);
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(md);
-            }
-          } catch (_) {
-            // Ignore clipboard permission denial
-          }
-          this._showSummaryModal(report);
-          const st2 = document.getElementById('pt-save-status');
-          if (st2) {
-            if (res.blocked === 0) {
-              st2.textContent = `Opened all ${res.opened} GitHub issue tabs (1 per scenario)! Full summary also copied to clipboard.`;
-            } else {
-              st2.textContent = `Opened ${res.opened}/${res.attempted} tabs — your browser blocked ${res.blocked} popup(s). Allow popups for this site in the address bar, then click FILE REMAINING (${res.blocked}) once.`;
-            }
+        } else if (act === 'github') {
+          const info = await this._openGitHubIssue(report);
+          if (st) {
+            st.textContent =
+              info.mode === 'full'
+                ? 'Opened GitHub issue with full report.'
+                : info.copied
+                  ? `Opened compact GitHub issue (${info.urlLen} chars — fits cleanly in 1 issue). Full report also copied to clipboard!`
+                  : `Opened compact GitHub issue (${info.urlLen} chars — fits cleanly in 1 issue).`;
           }
         } else if (act === 'resume-more') {
           const nextIdx = this._findNextUncompletedIndex(-1, report.results);
