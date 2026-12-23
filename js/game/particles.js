@@ -14,6 +14,13 @@
       spark: { drag: 3.0, size: [2.0, 3.2], endSize: 0.5, life: [0.11, 0.18], hotChance: 0.35, hotColor: '#fff1b5', baseColor: '#ff7b3a', alpha: 0.85 },
       puff: { spdMult: 0.36, drag: 1.8, size: [2.2, 3.4], endSize: 5.5, life: [0.26, 0.42], color: '#8fa0b5', alpha: 0.18 }
     },
+    thermite: {
+      angleJitter: 0.24,
+      cold: { spd: [12, 30], spdMult: 1, drag: 2.0, size: [1.6, 2.4], endSize: 3.4, life: [0.16, 0.24], color: '#94a3b8', alpha: 0.18 },
+      hotSpd: [65, 130],
+      spark: { drag: 3.1, size: [2.1, 3.6], endSize: 0.4, life: [0.14, 0.26], hotChance: 0.36, hotColor: '#fff7ed', baseColor: '#ff5c28', alpha: 0.94 },
+      puff: { spdMult: 0.32, drag: 1.9, size: [2.8, 4.2], endSize: 7.4, life: [0.28, 0.46], color: '#64748b', alpha: 0.22 }
+    },
     torpedo: {
       angleJitter: 0.15,
       cold: { spd: [12, 32], spdMult: 1, drag: 1.9, size: [2.0, 3.0], endSize: 4.5, life: [0.18, 0.3], color: '#9aaac0', alpha: 0.18 },
@@ -519,6 +526,35 @@
     }
   }
 
+  function _muzzleRocketSalvo(fx, ctx) {
+    const { x, y, dx, dy, angle, svx, svy, sc } = ctx;
+    // Bomber Thermite Assault Rocket bay launch: pressurized lateral bay vent smoke + sizzling vermilion thermite flash
+    fx.spawnLightFlash(x, y, 56 * sc, '#ff6428', 0.095, 0.42);
+    fx.spawnRing(x + dx * 4, y + dy * 4, 3 * sc, 20 * sc, '#ff7a2b', 0.14, 2.0);
+    for (let i = 0; i < 6; i++) {
+      const isVent = i >= 4;
+      const side = i % 2 === 0 ? 1 : -1;
+      const a = isVent
+        ? angle + Math.PI + side * HB.RNG.vfxRange(0.45, 0.95)
+        : angle + HB.RNG.vfxRange(-0.48, 0.48);
+      const spd = isVent ? HB.RNG.vfxRange(38, 92) : HB.RNG.vfxRange(115, 250);
+      fx.spawnParticle({
+        x,
+        y,
+        vx: svx * 0.4 + Math.cos(a) * spd,
+        vy: svy * 0.4 + Math.sin(a) * spd,
+        drag: isVent ? 2.5 : 4.2,
+        size: isVent ? HB.RNG.vfxRange(4.0, 6.4) : HB.RNG.vfxRange(2.4, 4.4),
+        endSize: isVent ? 11.0 : 0.45,
+        life: isVent ? HB.RNG.vfxRange(0.24, 0.42) : HB.RNG.vfxRange(0.11, 0.22),
+        color: isVent ? '#94a3b8' : i === 0 ? '#fff7ed' : '#ff6428',
+        alpha: isVent ? 0.36 : 0.96,
+        shape: isVent ? 'circle' : 'spark',
+        additive: !isVent
+      });
+    }
+  }
+
   const HEAVY_MUZZLE_HANDLERS = {
     railgun: _muzzleRailgun,
     mass_driver: _muzzleRailgun,
@@ -534,6 +570,7 @@
     siege_torpedo: _muzzleSiegeTorpedo,
     plasma_mortar: _muzzlePlasmaMortar,
     flanker_missiles: _muzzleFlankerMissiles,
+    rocket_salvo: _muzzleRocketSalvo,
     mlrs_barrage: _muzzleMlrsBarrage
   };
 
@@ -854,8 +891,8 @@
       }
     }
 
-    spawnRocketTrail(x, y, backAngle, ignited) {
-      this._spawnTrail(x, y, backAngle, ignited, TRAIL_PRESETS.rocket);
+    spawnRocketTrail(x, y, backAngle, ignited, isThermite) {
+      this._spawnTrail(x, y, backAngle, ignited, isThermite ? TRAIL_PRESETS.thermite : TRAIL_PRESETS.rocket);
     }
 
     spawnSwarmContrail(x, y, backAngle, accentColor) {
@@ -1366,7 +1403,26 @@
 
     spawnShrapnelMuzzle(x, y, angle, coneHalfAngle) {
       const half = coneHalfAngle || 0.34;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      this.spawnLightFlash(x, y, 42, '#ff9838', 0.09, 0.36);
       this.spawnRing(x, y, 4, 24, '#ffd27d', 0.14, 2.2);
+      // Brief 1984 OVA cel-inked canister gunsmoke puff at muzzle
+      this.spawnParticle({
+        x: x + dx * 6,
+        y: y + dy * 6,
+        vx: dx * 48,
+        vy: dy * 48,
+        drag: 3.6,
+        size: 3.4,
+        endSize: 8.2,
+        life: 0.24,
+        color: '#525b68',
+        coreColor: '#ffb84d',
+        strokeColor: INK,
+        alpha: 0.44,
+        shape: 'cel_puff'
+      });
       for (let i = 0; i < 14; i++) {
         const a = angle + HB.RNG.vfxRange(-half * 1.05, half * 1.05);
         const spd = HB.RNG.vfxRange(140, 350);

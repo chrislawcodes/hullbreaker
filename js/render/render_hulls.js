@@ -332,7 +332,7 @@
 
   const TURRET_KIND_DRAWERS = {
     broadside_heavy: (renderer, ctx, t) => {
-      const { pal, heat, recEase, chargePct, isFlashing, flags: { isLanceWep, isMissilePod, isMortarWep }, isReady } = t;
+      const { pal, heat, recEase, chargePct, isFlashing, flags: { isLanceWep, isMissilePod, isMortarWep, isPlasmaBoltWep }, isReady } = t;
       // MASSIVE FRIGATE BROADSIDE KNOCKOUT CASEMATE (unmistakable LMB capital battery!)
       const bKick = recEase * 7.8;
       const barrelCol = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
@@ -407,8 +407,33 @@
           ctx.fillStyle = pal.sleeve;
           ctx.fillRect(10 - bKick * 0.65, -6.4, 3.2, 12.8);
         }
+      } else if (isPlasmaBoltWep) {
+        // Coiled Heavy Broadside Plasma Cannon (chunky containment barrel + glowing emerald accelerator rings)
+        const pLen = 25.5;
+        ctx.fillStyle = barrelCol;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.55;
+        ctx.fillRect(5 - bKick * 0.78, -5.2, pLen, 10.4);
+        ctx.strokeRect(5 - bKick * 0.78, -5.2, pLen, 10.4);
+        if (!isFlashing) {
+          ctx.fillStyle = '#0c1622';
+          ctx.fillRect(8 - bKick * 0.78, -2.5, pLen - 4, 5.0);
+          ctx.fillStyle = isReady ? '#2be4c8' : '#0f766e';
+          ctx.fillRect(9 - bKick * 0.78, -1.6, pLen - 5.5, 3.2);
+          const ringXs = [10, 17, 24];
+          for (let ri = 0; ri < ringXs.length; ri++) {
+            const rx = ringXs[ri] - bKick * 0.78;
+            ctx.fillStyle = pal.sleeve;
+            ctx.fillRect(rx, -6.8, 3.0, 13.6);
+            ctx.strokeRect(rx, -6.8, 3.0, 13.6);
+            ctx.fillStyle = isReady ? '#5eead4' : '#14b8a6';
+            ctx.fillRect(rx + 0.7, -5.8, 1.5, 11.6);
+          }
+          ctx.fillStyle = '#99f6e4';
+          ctx.fillRect(5 + pLen - 2.6 - bKick * 0.78, -3.4, 2.4, 6.8);
+        }
       } else {
-        // Heavy Twin Broadside Railgun Accelerator Rails + Magnetic Ribs + Gold/White Channel
+        // Heavy Twin Broadside Railgun Accelerator Rails + Magnetic Ribs + Silver-Blue Channel
         const railLen = 29.5;
         ctx.fillStyle = barrelCol;
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
@@ -431,13 +456,13 @@
         if (!isFlashing && (chargePct > 0.02 || isReady)) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = chargePct > 0.02 ? '#ffd070' : '#f59e0b';
-          ctx.globalAlpha = chargePct > 0.02 ? 0.58 + chargePct * 0.42 : 0.34;
+          ctx.fillStyle = chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
+          ctx.globalAlpha = chargePct > 0.02 ? 0.62 + chargePct * 0.38 : 0.36;
           const gLen = chargePct > 0.02 ? (railLen + 1) * (0.25 + chargePct * 0.75) : railLen - 2;
           ctx.fillRect(6 - bKick, -2.2, gLen, 4.4);
           if (chargePct > 0.1) {
             ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.5 + chargePct * 0.5;
+            ctx.globalAlpha = 0.55 + chargePct * 0.45;
             ctx.fillRect(7 - bKick, -1.0, railLen * chargePct, 2.0);
           }
           ctx.restore();
@@ -484,7 +509,7 @@
       ctx.stroke();
     },
     prow_heavy: (renderer, ctx, t) => {
-      const { sl, ship, pal, grpColor, heat, recEase, chargePct, isFlashing, flags: { isLanceWep, isMissilePod, isMortarWep }, isReady } = t;
+      const { sl, ship, pal, grpColor, heat, recEase, chargePct, isFlashing, flags: { isLanceWep, isMissilePod, isMortarWep, isPlasmaBoltWep }, isReady } = t;
       // SPINAL PROW HEAVY CANNON / RAILGUN / LANCE / TORPEDO / MORTAR CRADLE
       const bKick = recEase * 6.8;
       const railLen = isMissilePod || isMortarWep ? 18.0 : 28.5;
@@ -550,6 +575,31 @@
             ctx.fillRect(16.5 - bKick * 0.55, -3.0, 4.5, 6.0);
           }
         }
+      } else if (isPlasmaBoltWep) {
+        // Coiled Spinal Prow Plasma Cannon (Containment barrel + emerald magnetic rings)
+        const pLen = 24.5;
+        ctx.fillStyle = barrelCol;
+        ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+        ctx.lineWidth = 1.45;
+        ctx.fillRect(4 - bKick * 0.78, -4.4, pLen, 8.8);
+        ctx.strokeRect(4 - bKick * 0.78, -4.4, pLen, 8.8);
+        if (!isFlashing) {
+          ctx.fillStyle = '#0c1622';
+          ctx.fillRect(7 - bKick * 0.78, -2.0, pLen - 3.5, 4.0);
+          ctx.fillStyle = isReady ? '#2be4c8' : '#0f766e';
+          ctx.fillRect(8 - bKick * 0.78, -1.3, pLen - 5.0, 2.6);
+          const ringXs = [9, 16, 22.5];
+          for (let ri = 0; ri < ringXs.length; ri++) {
+            const rx = ringXs[ri] - bKick * 0.78;
+            ctx.fillStyle = pal.sleeve;
+            ctx.fillRect(rx, -5.8, 2.6, 11.6);
+            ctx.strokeRect(rx, -5.8, 2.6, 11.6);
+            ctx.fillStyle = isReady ? '#5eead4' : '#14b8a6';
+            ctx.fillRect(rx + 0.6, -4.9, 1.3, 9.8);
+          }
+          ctx.fillStyle = '#99f6e4';
+          ctx.fillRect(4 + pLen - 2.4 - bKick * 0.78, -2.9, 2.2, 5.8);
+        }
       } else {
         // Long twin parallel electromagnetic Railgun accelerator rails!
         ctx.fillStyle = barrelCol;
@@ -573,13 +623,13 @@
         if (!isFlashing && (chargePct > 0.02 || isReady)) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = chargePct > 0.02 ? '#ffd070' : '#f59e0b';
-          ctx.globalAlpha = chargePct > 0.02 ? 0.55 + chargePct * 0.45 : 0.34;
+          ctx.fillStyle = chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
+          ctx.globalAlpha = chargePct > 0.02 ? 0.60 + chargePct * 0.40 : 0.36;
           const gLen = chargePct > 0.02 ? (railLen + 2) * (0.25 + chargePct * 0.75) : railLen - 2;
           ctx.fillRect(5 - bKick, -2.0, gLen, 4.0);
           if (chargePct > 0.1) {
             ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.45 + chargePct * 0.55;
+            ctx.globalAlpha = 0.50 + chargePct * 0.50;
             ctx.fillRect(6 - bKick, -0.9, railLen * chargePct, 1.8);
           }
           ctx.restore();
@@ -837,23 +887,91 @@
     pd_turret: _drawPdOrTailTurretBody,
     tail_turret: _drawPdOrTailTurretBody,
     bomber_strike_bay: (renderer, ctx, t) => {
-      const { sl, pal, recEase, isFlashing, flags: { isMissilePod }, isReady } = t;
-      // Harrier Bomber heavy centerline recessed ordnance bay (torpedo / mortar / lance)
+      const {
+        sl,
+        pal,
+        recEase,
+        isFlashing,
+        flags: { isMissilePod, isIonWep },
+        isReady
+      } = t;
+      // Harrier Bomber heavy centerline recessed ordnance bay (Thermite Assault Rockets vs Ion Beam)
       const bKick = recEase * 3.2;
       ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
       ctx.lineWidth = 1.6;
-      ctx.fillRect(-10, -5.8, 17, 11.6);
-      ctx.strokeRect(-10, -5.8, 17, 11.6);
+      ctx.fillRect(-10.5, -6.4, 18.0, 12.8);
+      ctx.strokeRect(-10.5, -6.4, 18.0, 12.8);
       if (!isFlashing) {
-        ctx.fillStyle = '#0c1322';
-        ctx.fillRect(-6, -3.8, 12, 7.6);
-        if (isMissilePod && isReady) {
-          // Visible armored torpedo nose peeking from bay clamshell
-          ctx.fillStyle = '#dce4ef';
-          ctx.fillRect(-3 - bKick * 0.4, -2.5, 11.5, 5.0);
-          ctx.fillStyle = '#ff5733';
-          ctx.fillRect(6 - bKick * 0.4, -2.5, 4.2, 5.0);
+        // Sunlit upper armored clamshell frame & recessed bay well
+        ctx.fillStyle = pal.base;
+        ctx.fillRect(-9.5, -5.6, 16.0, 2.2);
+        ctx.fillStyle = '#0a101d';
+        ctx.fillRect(-7.2, -4.2, 13.6, 8.4);
+
+        if (isIonWep) {
+          // Twin-prong forked Ion / Tesla emitter emerging from the Bomber strike bay
+          ctx.fillStyle = pal.barrel;
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          ctx.moveTo(-2 - bKick * 0.4, -4.6);
+          ctx.lineTo(9.2 - bKick * 0.4, -4.0);
+          ctx.lineTo(11.4 - bKick * 0.4, -1.8);
+          ctx.lineTo(7.4 - bKick * 0.4, -2.0);
+          ctx.lineTo(-2 - bKick * 0.4, -2.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-2 - bKick * 0.4, 4.6);
+          ctx.lineTo(9.2 - bKick * 0.4, 4.0);
+          ctx.lineTo(11.4 - bKick * 0.4, 1.8);
+          ctx.lineTo(7.4 - bKick * 0.4, 2.0);
+          ctx.lineTo(-2 - bKick * 0.4, 2.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Glowing electric-violet Ion capacitor core orb
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.55)';
+          ctx.beginPath();
+          ctx.arc(0.8, 0, 4.6, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath();
+          ctx.arc(0.8, 0, 2.9, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f3e8ff';
+          ctx.beginPath();
+          ctx.arc(1.2, -0.5, 1.15, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (isMissilePod) {
+          // 3-tube recessed Thermite Assault Rocket rack with molten orange warheads peeking when ready
+          const isTherm = Boolean(sl.def && (sl.def.quadBurnDamage || 0) > 0);
+          ctx.fillStyle = '#243044';
+          ctx.strokeStyle = pal.ink;
+          ctx.lineWidth = 0.9;
+          ctx.fillRect(-6.0 - bKick * 0.35, -3.6, 12.2, 7.2);
+          ctx.strokeRect(-6.0 - bKick * 0.35, -3.6, 12.2, 7.2);
+          const tubeYs = [-2.4, 0, 2.4];
+          for (let ti = 0; ti < 3; ti++) {
+            const ty = tubeYs[ti];
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(-4.6 - bKick * 0.35, ty - 0.85, 9.8, 1.7);
+            if (isReady) {
+              ctx.fillStyle = isTherm ? '#ff6428' : '#fbbf24';
+              ctx.fillRect(2.6 - bKick * 0.35, ty - 0.72, 3.6, 1.44);
+              ctx.fillStyle = '#fff3d6';
+              ctx.fillRect(5.2 - bKick * 0.35, ty - 0.45, 1.2, 0.9);
+            }
+          }
         } else {
           ctx.fillStyle = (sl.def && sl.def.color) || '#ff7a33';
           ctx.fillRect(0 - bKick * 0.6, -2.2, 9.5, 4.4);
@@ -861,44 +979,172 @@
       }
     },
     bomber_nose_gun: (renderer, ctx, t) => {
-      const { sl, pal, recEase, isFlashing } = t;
-      // Harrier Bomber asymmetric port-side nose gun blister
+      const {
+        pal,
+        heat,
+        recEase,
+        isFlashing,
+        flags: { isShrapnelWep }
+      } = t;
+      // Harrier Bomber asymmetric port-side nose gun blister (Autocannon twin barrel vs Shrapnel scatter bell)
       const bKick = recEase * 2.6;
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+      const barrelCol = isFlashing ? '#ffffff' : heat > 0.25 ? '#ffc478' : pal.barrel;
+      ctx.fillStyle = barrelCol;
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-      ctx.lineWidth = 1.25;
-      ctx.fillRect(0 - bKick, -1.8, 11.5, 3.6);
-      ctx.strokeRect(0 - bKick, -1.8, 11.5, 3.6);
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
-      ctx.fillRect(-5.5, -3.0, 6.8, 6.0);
-      ctx.strokeRect(-5.5, -3.0, 6.8, 6.0);
-      if (!isFlashing) {
-        ctx.fillStyle = (sl.def && sl.def.color) || '#4cc9f0';
-        ctx.fillRect(8.5 - bKick, -1.1, 2.4, 2.2);
-      }
-    },
-    wing_pylon: (renderer, ctx, t) => {
-      const { sl, pal, recEase, isFlashing, flags: { isMissilePod } } = t;
-      // Kestrel Fighter compact weapon-typed underwing hardpoint pylon (Port = LMB, Stbd = RMB)
-      const bKick = recEase * 1.9;
-      ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
-      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
-      ctx.lineWidth = 0.9;
-      if (isMissilePod) {
-        // Compact rocket / swarm pod box
-        ctx.fillRect(-4.0 - bKick * 0.4, -2.3, 9.2, 4.6);
-        ctx.strokeRect(-4.0 - bKick * 0.4, -2.3, 9.2, 4.6);
+      ctx.lineWidth = 1.2;
+
+      if (isShrapnelWep) {
+        // Flared wide-bore dark-steel Shrapnel canister muzzle bell
+        ctx.beginPath();
+        ctx.moveTo(0 - bKick, -1.7);
+        ctx.lineTo(10.8 - bKick, -3.5);
+        ctx.lineTo(10.8 - bKick, 3.5);
+        ctx.lineTo(0 - bKick, 1.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
         if (!isFlashing) {
-          ctx.fillStyle = (sl.def && sl.def.color) || '#ff8a4c';
-          ctx.fillRect(2.8 - bKick * 0.4, -1.45, 2.0, 2.9);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(7.4 - bKick, -2.6, 2.2, 5.2);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(9.8 - bKick, -2.4, 1.2, 4.8);
         }
       } else {
-        // Compact blaster / autocannon barrel pod
-        ctx.fillRect(-2.6 - bKick, -1.35, 9.6, 2.7);
-        ctx.strokeRect(-2.6 - bKick, -1.35, 9.6, 2.7);
+        // Twin rapid-fire nose autocannon barrels + perforated cooling clamp
+        ctx.fillRect(0 - bKick, -2.15, 11.4, 1.55);
+        ctx.strokeRect(0 - bKick, -2.15, 11.4, 1.55);
+        ctx.fillRect(0 - bKick, 0.6, 11.4, 1.55);
+        ctx.strokeRect(0 - bKick, 0.6, 11.4, 1.55);
         if (!isFlashing) {
-          ctx.fillStyle = (sl.def && sl.def.color) || '#4cc9f0';
-          ctx.fillRect(4.8 - bKick, -0.8, 2.0, 1.6);
+          ctx.fillStyle = pal.sleeve;
+          ctx.fillRect(5.2 - bKick, -2.5, 2.4, 5.0);
+          ctx.strokeRect(5.2 - bKick, -2.5, 2.4, 5.0);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(9.6 - bKick, -1.9, 1.4, 1.0);
+          ctx.fillRect(9.6 - bKick, 0.9, 1.4, 1.0);
+        }
+      }
+
+      // 2-tone cel-shaded armored blister fairing
+      ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
+      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(2.4, -2.8);
+      ctx.lineTo(2.4, 2.8);
+      ctx.lineTo(-4.8, 3.3);
+      ctx.lineTo(-6.2, 1.8);
+      ctx.lineTo(-6.2, -1.8);
+      ctx.lineTo(-4.8, -3.3);
+      ctx.closePath();
+      ctx.fill();
+      if (!isFlashing) {
+        ctx.fillStyle = pal.shade;
+        ctx.beginPath();
+        ctx.moveTo(2.4, 0);
+        ctx.lineTo(2.4, 2.8);
+        ctx.lineTo(-4.8, 3.3);
+        ctx.lineTo(-6.2, 1.8);
+        ctx.lineTo(-6.2, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = pal.trim;
+        ctx.fillRect(-4.6, -2.2, 1.8, 4.4);
+      }
+      ctx.stroke();
+    },
+    wing_pylon: (renderer, ctx, t) => {
+      const {
+        sl,
+        pal,
+        recEase,
+        isFlashing,
+        flags: { isMissilePod, isShrapnelWep }
+      } = t;
+      // Kestrel Fighter weapon-typed underwing hardpoint pylon (Autocannon · Shrapnel · Assault Rockets · Interceptors)
+      const bKick = recEase * 1.9;
+      const wId = (sl.def && sl.def.id) || '';
+      ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
+      ctx.lineWidth = 0.9;
+
+      if (wId === 'swarm_missile' || (isMissilePod && sl.def && sl.def.trailStyle === 'swarm')) {
+        // Sleek twin-rail Interceptor Missile rack with pale ice-cyan seeker dart peeking forward
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
+        ctx.fillRect(-4.2 - bKick * 0.35, -2.0, 7.6, 4.0);
+        ctx.strokeRect(-4.2 - bKick * 0.35, -2.0, 7.6, 4.0);
+        if (!isFlashing) {
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.moveTo(6.2 - bKick * 0.35, 0);
+          ctx.lineTo(1.8 - bKick * 0.35, -1.45);
+          ctx.lineTo(-2.6 - bKick * 0.35, -1.2);
+          ctx.lineTo(-2.6 - bKick * 0.35, 1.2);
+          ctx.lineTo(1.8 - bKick * 0.35, 1.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(6.2 - bKick * 0.35, 0);
+          ctx.lineTo(3.2 - bKick * 0.35, -1.15);
+          ctx.lineTo(3.2 - bKick * 0.35, 1.15);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (isMissilePod) {
+        // Chunky 2-tone gunmetal Assault Rocket HE pod with dual amber-gold warhead ports
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
+        ctx.fillRect(-4.4 - bKick * 0.4, -2.55, 9.6, 5.1);
+        if (!isFlashing) {
+          ctx.fillStyle = pal.shade;
+          ctx.fillRect(-4.4 - bKick * 0.4, 0, 9.6, 2.55);
+        }
+        ctx.strokeRect(-4.4 - bKick * 0.4, -2.55, 9.6, 5.1);
+        if (!isFlashing) {
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(2.2 - bKick * 0.4, -1.85, 2.6, 1.4);
+          ctx.fillRect(2.2 - bKick * 0.4, 0.45, 2.6, 1.4);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(3.4 - bKick * 0.4, -1.6, 1.6, 0.9);
+          ctx.fillRect(3.4 - bKick * 0.4, 0.7, 1.6, 0.9);
+          ctx.fillStyle = pal.trim;
+          ctx.fillRect(-3.4 - bKick * 0.4, -2.1, 1.6, 4.2);
+        }
+      } else if (isShrapnelWep) {
+        // Flared wide-bore Shrapnel Cannon canister scatter bell + amber hazard collar
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+        ctx.beginPath();
+        ctx.moveTo(-2.8 - bKick, -1.4);
+        ctx.lineTo(6.8 - bKick, -2.7);
+        ctx.lineTo(6.8 - bKick, 2.7);
+        ctx.lineTo(-2.8 - bKick, 1.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (!isFlashing) {
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(3.8 - bKick, -2.05, 1.8, 4.1);
+          ctx.fillStyle = pal.base;
+          ctx.fillRect(-3.8, -1.9, 3.6, 3.8);
+          ctx.strokeRect(-3.8, -1.9, 3.6, 3.8);
+        }
+      } else {
+        // Streamlined 2-tone cel Autocannon gunpod with muzzle collar & brass feed accent
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.barrel;
+        ctx.fillRect(0.2 - bKick, -1.15, 7.6, 2.3);
+        ctx.strokeRect(0.2 - bKick, -1.15, 7.6, 2.3);
+        ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
+        ctx.fillRect(-3.8, -1.85, 5.2, 3.7);
+        if (!isFlashing) {
+          ctx.fillStyle = pal.shade;
+          ctx.fillRect(-3.8, 0, 5.2, 1.85);
+        }
+        ctx.strokeRect(-3.8, -1.85, 5.2, 3.7);
+        if (!isFlashing) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(5.8 - bKick, -0.8, 1.6, 1.6);
+          ctx.fillStyle = pal.sleeve;
+          ctx.fillRect(2.6 - bKick, -1.45, 1.4, 2.9);
         }
       }
     }
@@ -1063,7 +1309,10 @@
         isMortarWep: Boolean(def && def.id === 'plasma_mortar'),
         isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'heavy_rotary')),
         isBeamWep: Boolean(def && (def.fireMode === 'beam' || def.id === 'channeled_laser')),
-        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cone' || (def.pelletCount || 0) > 1))
+        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cone' || (def.pelletCount || 0) > 1)),
+        isPlasmaBoltWep: Boolean(
+          def && (def.id === 'plasma_bolt' || def.id === 'plasma_jet' || def.weaponFamily === 'plasma')
+        )
       };
     },
 

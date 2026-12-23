@@ -492,7 +492,13 @@
             } else if ((ts === 'mlrs' || ts === 'breacher') && typeof effects.spawnMlrsTrail === 'function') {
               effects.spawnMlrsTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
             } else {
-              effects.spawnRocketTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
+              effects.spawnRocketTrail(
+                tailX,
+                tailY,
+                this.angle + Math.PI,
+                this.ignited,
+                (this.weapon.quadBurnDamage || 0) > 0
+              );
             }
           }
         }

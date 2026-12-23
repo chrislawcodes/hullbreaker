@@ -1198,7 +1198,7 @@
           w.id === 'plasma_mortar';
         const isShieldDownKnockout = Boolean(result.shieldDownHit && (isUltraHeavy || isHeavy));
         const isRapid = w.category === 'ballistic' || w.category === 'rotary';
-        const hitColor = w.isIon ? '#62e8ff' : w.isBreacher ? '#fb923c' : isAntiHull ? '#ff7b4a' : w.color;
+        const hitColor = w.isIon ? '#a855f7' : w.isBreacher ? '#fb923c' : isAntiHull ? '#ff7b4a' : w.color;
         const shipFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 150, 1.0, 3.6);
         const burstCount = Math.round((isShieldDownKnockout ? 24 : isUltraHeavy ? 20 : isHeavy ? 16 : isRapid ? 8 : 12) * Math.min(1.5, shipFxScale));
         const ringR =
@@ -1269,7 +1269,7 @@
               ? `-${shownDmg} ARMOR`
               : `-${shownDmg}`;
         const dmgColor = w.isIon
-          ? '#62e8ff'
+          ? '#d8b4fe'
           : isShieldDownKnockout
             ? '#fde047'
             : isArmorCrack

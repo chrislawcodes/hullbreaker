@@ -28,13 +28,29 @@
       r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', rgba(RGB.SKY, 0), true);
     },
     rocket: (r, ctx, p, w, vs) => {
-      // Class 2 — Assault Rockets: unmistakable 2-stage contrast
+      // Class 2 — Fighter Assault Rockets vs Bomber Thermite Assault Rockets: unmistakable 2-stage contrast
+      const isThermiteRibbon = (w.quadBurnDamage || 0) > 0;
       if (p.ignited) {
-        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', rgba(RGB.AMBER, 0), false);
-        r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, rgba(RGB.AMBER, 0.86), rgba(RGB.WARN, 0), true);
-        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
+        if (isThermiteRibbon) {
+          r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.1 * vs, 'rgba(100, 116, 139, 0.36)', 'rgba(71, 85, 105, 0)', false);
+          r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.85 * vs, 'rgba(255, 86, 36, 0.90)', 'rgba(234, 88, 12, 0)', true);
+          r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.35 * vs, 'rgba(255, 245, 214, 0.98)', 'rgba(255, 138, 56, 0)', true);
+        } else {
+          r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', rgba(RGB.AMBER, 0), false);
+          r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, rgba(RGB.AMBER, 0.86), rgba(RGB.WARN, 0), true);
+          r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
+        }
       } else {
-        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.15 * vs, 'rgba(160, 178, 198, 0.24)', 'rgba(140, 160, 182, 0)', false);
+        r._drawTaperedRibbon(
+          ctx,
+          p.trail,
+          p.x,
+          p.y,
+          (isThermiteRibbon ? 1.5 : 1.15) * vs,
+          'rgba(160, 178, 198, 0.24)',
+          'rgba(140, 160, 182, 0)',
+          false
+        );
       }
     },
     torpedo: (r, ctx, p, w, vs) => {
@@ -333,64 +349,75 @@
       ctx.restore();
     },
     swarm: (renderer, ctx, p, w) => {
-      // Class 1 — Interceptor Missiles: sleek ice-cyan & silver needle dart with cyan seeker & bright tail spark (zero distracting diamond box!)
+      // Class 1 — Interceptor Missiles: 1984 OVA cel-shaded silver-cyan needle dart + crisp cyan nozzle glint
       const halfL = (w.projectileLength || 15) * 0.56;
       const rW = (w.projectileRadius || 3.4) * 0.52;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+      const nGrad = ctx.createRadialGradient(-halfL * 0.65, 0, 0.5, -halfL * 0.65, 0, (w.projectileRadius || 3.4) * 1.65);
+      nGrad.addColorStop(0, 'rgba(224, 247, 255, 0.88)');
+      nGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.46)');
+      nGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = nGrad;
       ctx.beginPath();
-      ctx.arc(-halfL * 0.65, 0, (w.projectileRadius || 3.4) * 1.45, 0, HB.Math.TWO_PI);
+      ctx.arc(-halfL * 0.65, 0, (w.projectileRadius || 3.4) * 1.65, 0, HB.Math.TWO_PI);
       ctx.fill();
       ctx.restore();
 
-      // Razor-sleek silver-white needle body + crisp dark ink outline
+      // Razor-sleek 2-tone pearl/slate needle body + crisp dark ink outline
       ctx.fillStyle = '#f0f9ff';
       ctx.strokeStyle = '#082032';
-      ctx.lineWidth = 1.05;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(halfL * 1.15, 0);
+      ctx.moveTo(halfL * 1.18, 0);
       ctx.lineTo(0, rW);
-      ctx.lineTo(-halfL * 0.85, rW * 1.85);
+      ctx.lineTo(-halfL * 0.88, rW * 1.9);
       ctx.lineTo(-halfL * 0.52, 0);
-      ctx.lineTo(-halfL * 0.85, -rW * 1.85);
+      ctx.lineTo(-halfL * 0.88, -rW * 1.9);
       ctx.lineTo(0, -rW);
       ctx.closePath();
       ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = '#94b8d8';
+      ctx.fillRect(-halfL, 0, halfL * 2.4, rW * 2.2);
+      ctx.restore();
       ctx.stroke();
 
-      // Luminous ice-cyan warhead tip
+      // Luminous ice-cyan warhead tip + dark seeker collar
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.moveTo(halfL * 1.15, 0);
-      ctx.lineTo(halfL * 0.28, rW * 0.85);
-      ctx.lineTo(halfL * 0.28, -rW * 0.85);
+      ctx.moveTo(halfL * 1.18, 0);
+      ctx.lineTo(halfL * 0.28, rW * 0.86);
+      ctx.lineTo(halfL * 0.28, -rW * 0.86);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(halfL * 0.16, -rW * 0.82, 1.2, rW * 1.64);
 
-      // Crisp white-cyan ion engine pinpoint
-      ctx.fillStyle = '#e0f7ff';
-      ctx.beginPath();
-      ctx.arc(-halfL * 0.68, 0, 1.55, 0, HB.Math.TWO_PI);
-      ctx.fill();
+      // Crisp 4-point cyan-white optical micro-thruster glint
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      renderer._drawOVAOpticalGlint(ctx, -halfL * 0.68, 0, rW * 2.5, rW * 0.62, '#38bdf8', '#ffffff', 0);
+      ctx.restore();
     },
     rocket: (renderer, ctx, p, w) => {
-      // Class 2 — Assault Rockets: chunky gunmetal 2-stage HE pod with bright gold warhead collar (dim cold-drop -> roaring golden booster!)
+      // Class 2 — Fighter Assault Rockets (gold HE) vs Bomber Thermite Assault Rockets (charred graphite + molten vermilion)
       const isSmallRocket = w.mountSize === 'small';
-      const halfL = (w.projectileLength || 19) * 0.54;
-      const bodyW = isSmallRocket ? Math.max(3.1, Math.min(3.5, (w.projectileRadius || 4.2) * 0.78)) : 4.5;
+      const isThermite = (w.quadBurnDamage || 0) > 0;
+      const halfL = (w.projectileLength || 19) * (isThermite ? 0.58 : 0.54);
+      const bodyW = isSmallRocket ? Math.max(3.1, Math.min(3.5, (w.projectileRadius || 4.2) * 0.78)) : 4.7;
 
       if (p.ignited) {
-        // Stage 2 ignited: bright radial gold-amber booster bloom + roaring thruster plume
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const bGrad = ctx.createRadialGradient(-halfL - 1.5, 0, 0.7, -halfL - 1.5, 0, bodyW * 3.2);
-        bGrad.addColorStop(0, 'rgba(255, 252, 224, 0.92)');
-        bGrad.addColorStop(0.4, 'rgba(251, 191, 36, 0.56)');
-        bGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        const bGrad = ctx.createRadialGradient(-halfL - 1.5, 0, 0.7, -halfL - 1.5, 0, bodyW * (isThermite ? 3.8 : 3.2));
+        bGrad.addColorStop(0, 'rgba(255, 252, 224, 0.94)');
+        bGrad.addColorStop(0.38, isThermite ? 'rgba(255, 86, 36, 0.64)' : 'rgba(251, 191, 36, 0.56)');
+        bGrad.addColorStop(1, isThermite ? 'rgba(220, 38, 38, 0)' : 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = bGrad;
         ctx.beginPath();
-        ctx.arc(-halfL - 1.5, 0, bodyW * 3.2, 0, HB.Math.TWO_PI);
+        ctx.arc(-halfL - 1.5, 0, bodyW * (isThermite ? 3.8 : 3.2), 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.restore();
 
@@ -398,44 +425,43 @@
           ctx,
           -halfL,
           0,
-          isSmallRocket ? 15 + HB.RNG.vfx() * 5 : 22 + HB.RNG.vfx() * 8,
-          isSmallRocket ? 2.9 : 4.0,
-          '#fbbf24'
+          isSmallRocket ? 15 + HB.RNG.vfx() * 5 : (isThermite ? 26 : 22) + HB.RNG.vfx() * 8,
+          isSmallRocket ? 2.9 : isThermite ? 4.4 : 4.0,
+          isThermite ? '#ff5c28' : '#fbbf24'
         );
       } else {
-        // Stage 1 cold-drop: subtle pilot ember spark before Stage-2 ignition kick
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.58)';
+        ctx.fillStyle = isThermite ? 'rgba(255, 108, 48, 0.66)' : 'rgba(251, 191, 36, 0.58)';
         ctx.beginPath();
-        ctx.arc(-halfL - 1.2, 0, isSmallRocket ? 1.4 : 2.1, 0, HB.Math.TWO_PI);
+        ctx.arc(-halfL - 1.2, 0, isSmallRocket ? 1.4 : 2.2, 0, HB.Math.TWO_PI);
         ctx.fill();
       }
 
-      // Stubby squared rocket pod tail fins (gunmetal)
-      ctx.fillStyle = '#475569';
+      // Stubby squared rocket pod tail fins
+      ctx.fillStyle = isThermite ? '#334155' : '#475569';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(-halfL + 5.5, bodyW * 0.65);
-      ctx.lineTo(-halfL - 0.5, bodyW * 1.75);
-      ctx.lineTo(-halfL - 1.8, bodyW * 0.68);
+      ctx.lineTo(-halfL - 0.5, bodyW * 1.82);
+      ctx.lineTo(-halfL - 2.0, bodyW * 0.68);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.beginPath();
       ctx.moveTo(-halfL + 5.5, -bodyW * 0.65);
-      ctx.lineTo(-halfL - 0.5, -bodyW * 1.75);
-      ctx.lineTo(-halfL - 1.8, -bodyW * 0.68);
+      ctx.lineTo(-halfL - 0.5, -bodyW * 1.82);
+      ctx.lineTo(-halfL - 2.0, -bodyW * 0.68);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Chunky dark gunmetal 2-tone armored rocket casing (contrasts clearly against white Pincer Cruise!)
-      ctx.fillStyle = '#94a3b8';
+      // 2-tone armored rocket fuselage (gunmetal for Fighter HE; charred dark-graphite for Bomber Thermite)
+      ctx.fillStyle = isThermite ? '#64748b' : '#94a3b8';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.45;
+      ctx.lineWidth = isThermite ? 1.55 : 1.45;
       ctx.beginPath();
-      ctx.moveTo(halfL, 0);
+      ctx.moveTo(halfL + (isThermite ? 1.5 : 0), 0);
       ctx.lineTo(halfL * 0.36, bodyW);
       ctx.lineTo(-halfL, bodyW * 0.90);
       ctx.lineTo(-halfL, -bodyW * 0.90);
@@ -444,28 +470,50 @@
       ctx.fill();
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(-halfL - 1, 0, halfL * 2.2, bodyW + 1);
+      ctx.fillStyle = isThermite ? '#1e293b' : '#475569';
+      ctx.fillRect(-halfL - 1, 0, halfL * 2.4, bodyW + 1);
       ctx.restore();
       ctx.stroke();
 
-      // Bold amber-gold HE warhead cone & hazard collar band (hotter orange-gold thermite band on Thermite Assault Rockets!)
-      const isThermite = (w.quadBurnDamage || 0) > 0;
-      ctx.fillStyle = isThermite ? '#ff7a2b' : '#fbbf24';
+      // Warhead cone & collar (Fighter: amber-gold HE; Bomber Thermite: vermilion incendiary + glowing core vents)
+      ctx.fillStyle = isThermite ? '#ff4d1a' : '#fbbf24';
       ctx.beginPath();
-      ctx.moveTo(halfL + 1, 0);
-      ctx.lineTo(halfL * 0.32, bodyW * 0.96);
-      ctx.lineTo(halfL * 0.32, -bodyW * 0.96);
+      ctx.moveTo(halfL + (isThermite ? 2.2 : 1.0), 0);
+      ctx.lineTo(halfL * 0.30, bodyW * 0.96);
+      ctx.lineTo(halfL * 0.30, -bodyW * 0.96);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = isThermite ? '#fbbf24' : '#fef08a';
-      ctx.fillRect(-1.5, -bodyW * 0.84, isThermite ? 3.4 : 2.8, bodyW * 1.68);
-      ctx.stroke();
+
       if (isThermite) {
-        ctx.fillStyle = '#fff7ed';
+        ctx.fillStyle = '#ff9f43';
         ctx.beginPath();
-        ctx.arc(halfL * 0.65, 0, 1.5, 0, HB.Math.TWO_PI);
+        ctx.moveTo(halfL + 1.8, 0);
+        ctx.lineTo(halfL * 0.32, -bodyW * 0.88);
+        ctx.lineTo(halfL * 0.32, 0);
+        ctx.closePath();
         ctx.fill();
+
+        ctx.fillStyle = INK;
+        ctx.fillRect(halfL * 0.16, -bodyW * 0.92, 2.2, bodyW * 1.84);
+        ctx.fillStyle = '#ff7a2b';
+        ctx.fillRect(-halfL * 0.42, -bodyW * 0.72, 4.4, bodyW * 1.44);
+        ctx.fillStyle = '#fff7ed';
+        ctx.fillRect(-halfL * 0.32, -bodyW * 0.38, 2.8, bodyW * 0.76);
+        ctx.beginPath();
+        ctx.arc(halfL * 0.66, 0, 1.7, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+
+        if (p.ignited) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          renderer._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.50, '#ff6428', '#fff7ed', 0);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
+        ctx.stroke();
       }
     },
     shrapnel: (renderer, ctx, p, w) => {
@@ -516,6 +564,12 @@
 
       ctx.fillStyle = '#fff7ed';
       ctx.fillRect(halfL * 0.28, -0.85, halfL * 0.68, 1.7);
+
+      // Tiny crisp superheated ember glint on leading nose edge
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      renderer._drawOVAOpticalGlint(ctx, halfL * 0.88, -0.2, halfL * 0.55, r * 0.28, '#fb923c', '#fff7ed', 0);
+      ctx.restore();
     },
     orb: (renderer, ctx, p, w) => {
       // Restrained 1980s OVA deep-teal Plasma Orb (rich silhouette, toned-down glow, calm orbiting arcs)
@@ -1114,7 +1168,10 @@
 
       // Crisp 4-point anime optical glint at ignited nozzle
       if (p.ignited) {
-        renderer._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.55, '#ff8a65', 0.92);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        renderer._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.35, bodyW * 0.56, '#ff8a65', '#fff7ed', 0);
+        ctx.restore();
       }
     },
     mlrs: _drawMlrsOrBreacherBody,
@@ -1233,7 +1290,10 @@
       ctx.fillRect(-halfL * 0.20, -bodyW * 0.86, 2.2, bodyW * 1.72);
 
       if (p.ignited) {
-        renderer._drawOVAOpticalGlint(ctx, -halfL - 1.5, 0, bodyW * 2.4, bodyW * 0.58, '#ff8a65', 0.94);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        renderer._drawOVAOpticalGlint(ctx, -halfL - 1.5, 0, bodyW * 2.5, bodyW * 0.60, '#ff8a65', '#fff7ed', 0);
+        ctx.restore();
       }
     },
     plasma_torpedo: (renderer, ctx, p, w) => {
@@ -1478,62 +1538,74 @@
       ctx.fill();
     },
     rotary: (renderer, ctx, p, w) => {
-      // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 cadence (2/3 dark steel-brass slugs, every 3rd round blazing molten amber tracer!)
-      const halfL = w.projectileLength * 0.68;
-      const boltR = w.projectileRadius * 1.24;
+      // Heavy Autocannon: sleek high-velocity naval Phalanx/Expanse CIWS AP-T shells (2/3 2-tone steel slugs, 1/3 molten gold tracers!)
+      const halfL = w.projectileLength * 0.74;
+      const boltR = w.projectileRadius * 0.84;
       const isHotTracer = Math.floor((p.swirlPhase || 0) * 10) % 3 === 0;
       if (isHotTracer) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const tGrad = ctx.createRadialGradient(halfL * 0.1, 0, 0.8, 0, 0, halfL * 1.65);
+        const tGrad = ctx.createRadialGradient(halfL * 0.12, 0, 0.7, 0, 0, halfL * 1.38);
         tGrad.addColorStop(0, 'rgba(255, 250, 224, 0.90)');
-        tGrad.addColorStop(0.4, 'rgba(255, 152, 48, 0.52)');
+        tGrad.addColorStop(0.42, 'rgba(255, 148, 42, 0.48)');
         tGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
         ctx.fillStyle = tGrad;
         ctx.beginPath();
-        ctx.ellipse(0, 0, halfL * 1.65, boltR * 2.2, 0, 0, HB.Math.TWO_PI);
+        ctx.ellipse(0, 0, halfL * 1.38, boltR * 2.15, 0, 0, HB.Math.TWO_PI);
         ctx.fill();
-        renderer._drawOVAOpticalGlint(ctx, halfL * 0.44, 0, halfL * 0.98, boltR * 0.44, '#fbbf24', '#ffffff', 0);
+        renderer._drawOVAOpticalGlint(ctx, halfL * 0.48, 0, halfL * 0.92, boltR * 0.46, '#fbbf24', '#ffffff', 0);
         ctx.restore();
       }
 
-      ctx.fillStyle = isHotTracer ? '#fbbf24' : '#94a3b8';
+      // Sleek 2-tone cel-shaded AP ogive shell with crisp dark ink contour
+      ctx.fillStyle = isHotTracer ? '#fbbf24' : '#cbd5e1';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(halfL, 0);
-      ctx.lineTo(-halfL * 0.76, boltR * 0.88);
+      ctx.moveTo(halfL * 1.08, 0);
+      ctx.lineTo(halfL * 0.24, boltR);
+      ctx.lineTo(-halfL * 0.88, boltR * 0.74);
       ctx.lineTo(-halfL, 0);
-      ctx.lineTo(-halfL * 0.76, -boltR * 0.88);
+      ctx.lineTo(-halfL * 0.88, -boltR * 0.74);
+      ctx.lineTo(halfL * 0.24, -boltR);
       ctx.closePath();
       ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = isHotTracer ? '#c2410c' : '#64748b';
+      ctx.fillRect(-halfL - 1, 0, halfL * 2.4, boltR * 1.4);
+      ctx.restore();
       ctx.stroke();
 
-      ctx.fillStyle = isHotTracer ? '#ffffff' : '#e2e8f0';
-      ctx.fillRect(-halfL * 0.35, isHotTracer ? -1.8 : -1.1, halfL * 1.25, isHotTracer ? 3.6 : 2.2);
+      ctx.fillStyle = isHotTracer ? '#ffffff' : '#f8fafc';
+      ctx.fillRect(-halfL * 0.42, isHotTracer ? -1.35 : -0.85, halfL * 1.22, isHotTracer ? 2.7 : 1.7);
     },
     ballistic: (renderer, ctx, p, w) => {
-      // Crisp slender pale-gold Point-Defense autocannon tracer needle (restrained so heavy weapons pop!)
-      const halfL = w.projectileLength * 0.48;
+      // Autocannon (Small LMB): crisp dark-inked slender pale-gold gunpod needle (restrained so heavy weapons pop!)
+      const halfL = w.projectileLength * 0.52;
+      const rB = Math.max(1.25, w.projectileRadius * 0.56);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(255, 204, 102, 0.28)';
+      ctx.fillStyle = 'rgba(255, 204, 102, 0.30)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, halfL * 1.05, w.projectileRadius * 1.05, 0, 0, HB.Math.TWO_PI);
+      ctx.ellipse(0, 0, halfL * 1.08, rB * 1.9, 0, 0, HB.Math.TWO_PI);
       ctx.fill();
       ctx.restore();
 
       ctx.fillStyle = '#f5c26b';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(halfL, 0);
-      ctx.lineTo(-halfL * 0.85, w.projectileRadius * 0.48);
+      ctx.moveTo(halfL * 1.04, 0);
+      ctx.lineTo(-halfL * 0.82, rB);
       ctx.lineTo(-halfL, 0);
-      ctx.lineTo(-halfL * 0.85, -w.projectileRadius * 0.48);
+      ctx.lineTo(-halfL * 0.82, -rB);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
       ctx.fillStyle = '#fff9e6';
-      ctx.fillRect(-halfL * 0.2, -0.75, halfL * 1.08, 1.5);
+      ctx.fillRect(-halfL * 0.22, -0.75, halfL * 1.12, 1.5);
     }
   };
 
@@ -2577,9 +2649,135 @@
       ctx.restore();
     },
 
-    /** Render curved animated Bézier Siphon Tether ribbons + backward-streaming energy leech orbs */
+    /** Lazily bake tiny 64x64 soft radial glow sprites for fuzzy airbrushed Ion plasma rendering */
+    _getIonGlowSprites() {
+      if (this._ionSprites) return this._ionSprites;
+      if (typeof document === 'undefined') return null;
+      const bake = (stops) => {
+        const s = 64;
+        const off = document.createElement('canvas');
+        off.width = s;
+        off.height = s;
+        const gctx = off.getContext && off.getContext('2d');
+        if (!gctx) return null;
+        const g = gctx.createRadialGradient(s * 0.5, s * 0.5, 0, s * 0.5, s * 0.5, s * 0.5);
+        for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, s, s);
+        return off;
+      };
+      this._ionSprites = {
+        violet: bake([
+          [0.0, 'rgba(192, 132, 252, 0.36)'],
+          [0.32, 'rgba(168, 85, 247, 0.23)'],
+          [0.65, 'rgba(139, 92, 246, 0.08)'],
+          [1.0, 'rgba(139, 92, 246, 0)']
+        ]),
+        magenta: bake([
+          [0.0, 'rgba(245, 224, 255, 0.44)'],
+          [0.28, 'rgba(216, 180, 254, 0.25)'],
+          [0.62, 'rgba(168, 85, 247, 0.08)'],
+          [1.0, 'rgba(168, 85, 247, 0)']
+        ]),
+        indigo: bake([
+          [0.0, 'rgba(199, 210, 254, 0.40)'],
+          [0.30, 'rgba(129, 140, 248, 0.24)'],
+          [0.64, 'rgba(99, 102, 241, 0.08)'],
+          [1.0, 'rgba(99, 102, 241, 0)']
+        ]),
+        whiteCore: bake([
+          [0.0, 'rgba(255, 250, 255, 0.74)'],
+          [0.32, 'rgba(233, 213, 255, 0.30)'],
+          [0.68, 'rgba(192, 132, 252, 0.07)'],
+          [1.0, 'rgba(192, 132, 252, 0)']
+        ]),
+        cyan: bake([
+          [0.0, 'rgba(224, 242, 254, 0.38)'],
+          [0.34, 'rgba(125, 211, 252, 0.19)'],
+          [0.68, 'rgba(148, 163, 184, 0.06)'],
+          [1.0, 'rgba(148, 163, 184, 0)']
+        ])
+      };
+      return this._ionSprites;
+    },
+
+    /** Draw a soft fuzzy electric arc polyline (saturated violet under-glow for bright hull contrast + additive core) */
+    _drawFuzzyElectricArc(ctx, pts, glowW, coreW, alpha, tint) {
+      if (!pts || pts.length < 2 || alpha <= 0.01) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const trace = () => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      };
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle =
+        tint === 'cyan'
+          ? `rgba(56, 189, 248, ${(alpha * 0.34).toFixed(3)})`
+          : `rgba(147, 51, 234, ${(alpha * 0.48).toFixed(3)})`;
+      ctx.lineWidth = glowW * 1.05;
+      trace();
+      ctx.stroke();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle =
+        tint === 'cyan'
+          ? `rgba(125, 211, 252, ${(alpha * 0.28).toFixed(3)})`
+          : `rgba(168, 85, 247, ${(alpha * 0.34).toFixed(3)})`;
+      ctx.lineWidth = glowW * 0.82;
+      trace();
+      ctx.stroke();
+
+      ctx.strokeStyle =
+        tint === 'cyan'
+          ? `rgba(186, 230, 253, ${(alpha * 0.56).toFixed(3)})`
+          : `rgba(216, 180, 254, ${(alpha * 0.66).toFixed(3)})`;
+      ctx.lineWidth = glowW * 0.42;
+      trace();
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(252, 245, 255, ${(alpha * 0.92).toFixed(3)})`;
+      ctx.lineWidth = coreW;
+      trace();
+      ctx.stroke();
+      ctx.restore();
+    },
+
+    /** Render Airbrushed Nebula-Braid Helix Ion Beam + smooth crawling branching hull electricity (with v0.19.14 Ion Jam & fry-charge cues) */
     _drawActiveTethers(ctx, ships) {
       const nowSec = performance.now() * 0.001;
+      const sprites = this._getIonGlowSprites();
+      if (!sprites || !sprites.violet) return;
+
+      const stamp = (sp, x, y, r, alpha) => {
+        if (!sp || alpha <= 0.005 || r <= 0.5) return;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
+      };
+
+      const drawCloudHelix = (sx, sy, dx, dy, nx, ny, waves, thetaOff, amp, count, cfg) => {
+        for (let i = 0; i <= count; i++) {
+          const u = i / count;
+          const env = Math.sin(u * Math.PI);
+          const theta = u * waves * HB.Math.TWO_PI + thetaOff;
+          const z = Math.cos(theta);
+          const off = Math.sin(theta) * amp * (0.26 + 0.74 * Math.pow(env, 0.40));
+          const px = sx + dx * u + nx * off;
+          const py = sy + dy * u + ny * off;
+          const depth = 0.55 + 0.45 * ((z + 1) * 0.5);
+          const swell = cfg.crossSwell ? 1 + cfg.crossSwell * (1 - Math.abs(Math.sin(theta))) : 1;
+
+          stamp(cfg.outerSprite, px, py, cfg.outerR * depth * swell, cfg.outerA * depth);
+          if (cfg.innerSprite) {
+            stamp(cfg.innerSprite, px, py, cfg.innerR * depth * swell, cfg.innerA * depth);
+          }
+        }
+        ctx.globalAlpha = 1;
+      };
 
       for (let i = 0; i < ships.length; i++) {
         const ship = ships[i];
@@ -2596,10 +2794,11 @@
           const ey = td.endY;
           const isDisrupting = Boolean(td.isLeeching);
           const isJamming = Boolean(td.isJamming);
-          // v0.19.14: through-shield Ion "jam" renders as a live indigo arc instead of a dead grey deflection
+          // v0.19.14: through-shield Ion "jam" renders as a live indigo-violet helix instead of a dead grey deflection
           const isBlocked = Boolean(td.isBlocked) && !isJamming;
           const ionCharge = HB.Math.clamp(td.ionCharge || 0, 0, 1);
           const hasLatch = Boolean(td.hitTarget);
+          const target = td.hitTarget || null;
 
           const dx = ex - sx;
           const dy = ey - sy;
@@ -2607,103 +2806,297 @@
           const nx = -dy / dist;
           const ny = dx / dist;
 
-          // Build jagged forward electric-violet ion lightning path (Ship -> Target)
-          const segs = Math.max(5, Math.min(12, Math.round(dist / 36)));
-          const jagAmp = hasLatch ? (isBlocked ? 5.5 : isJamming ? 9.5 + ionCharge * 6 : 13.5) : 7.0;
-          const pts = [{ x: sx, y: sy }];
-          for (let j = 1; j < segs; j++) {
-            const t = j / segs;
-            const env = Math.sin(t * Math.PI);
-            const jitter =
-              Math.sin(nowSec * 36 + j * 2.7 + s * 1.9) * 0.65 +
-              Math.cos(nowSec * 58 - j * 4.1) * 0.35;
-            pts.push({
-              x: sx + dx * t + nx * jitter * jagAmp * env,
-              y: sy + dy * t + ny * jitter * jagAmp * env
-            });
-          }
-          pts.push({ x: ex, y: ey });
+          // Hull-proportional visual scale (Bomber ~0.85, Corvette ~1.05, Frigate ~1.50, Destroyer ~1.64)
+          const rawScale =
+            typeof HB.getWeaponVisualScale === 'function'
+              ? HB.getWeaponVisualScale(ship, slot.weaponDef)
+              : 1.0;
+          const sc = 0.85 + Math.max(0, rawScale - 1.0) * 0.45;
+          const jamBoost = isJamming ? 0.78 + ionCharge * 0.22 : 1.0;
+          const latchBoost = hasLatch ? (isBlocked ? 0.62 : jamBoost) : 0.68;
 
-          const strokePts = () => {
-            ctx.beginPath();
-            ctx.moveTo(pts[0].x, pts[0].y);
-            for (let j = 1; j < pts.length; j++) {
-              ctx.lineTo(pts[j].x, pts[j].y);
-            }
-            ctx.stroke();
-          };
+          // Airbrushed Nebula-Braid Helix at smooth brisk spin speed (8.5 rad/s exposed, 6.8->8.8 jamming, 5.2 blocked)
+          const amp = (isBlocked ? 7.2 : isJamming ? 10.5 + ionCharge * 2.5 : 13.0) * sc * (hasLatch ? 1.0 : 0.72);
+          const waves = Math.max(1.8, dist / (92 * sc));
+          const spinRate = isBlocked ? 5.2 : isJamming ? 6.8 + ionCharge * 2.0 : 8.5;
+          const phase = -nowSec * spinRate + s * 1.17;
+          const count = Math.max(32, Math.min(92, Math.round(dist / (5.8 * sc))));
 
           ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.globalCompositeOperation = 'lighter';
 
-          // Outer electric-violet sheath (muted pale slate when blocked by active shields)
-          ctx.strokeStyle = isBlocked
-            ? 'rgba(148, 163, 184, 0.28)'
-            : isDisrupting
-              ? 'rgba(167, 139, 250, 0.50)'
-              : isJamming
-                ? `rgba(129, 140, 248, ${0.36 + ionCharge * 0.24})`
-                : 'rgba(139, 92, 246, 0.32)';
-          ctx.lineWidth = hasLatch ? (isDisrupting ? 12 : isJamming ? 8.5 + ionCharge * 4 : 7.0) : 5.0;
-          strokePts();
-
-          // Saturated crackling arc body
-          ctx.strokeStyle = isBlocked ? '#cbd5e1' : isDisrupting ? '#c4b5fd' : isJamming ? '#a5b4fc' : '#a78bfa';
-          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.94 : isJamming ? 0.82 : 0.62) : 0.45;
-          ctx.lineWidth = hasLatch ? (isDisrupting ? 4.2 : isJamming ? 3.2 : 2.4) : 1.8;
-          strokePts();
-
-          // White-hot ionized inner filament
-          ctx.strokeStyle = isBlocked ? '#e2e8f0' : '#ffffff';
-          ctx.globalAlpha = hasLatch ? (isDisrupting ? 0.98 : isJamming ? 0.86 : 0.58) : 0.38;
-          ctx.lineWidth = isDisrupting ? 1.8 : isJamming ? 1.5 : 1.1;
-          strokePts();
-
-          // Forward-surging ion charge pulses racing Ship -> Target when frying unshielded hull!
-          if (hasLatch && (isDisrupting || isJamming) && !isBlocked) {
-            const pulseCount = isJamming && !isDisrupting ? 3 : 4;
-            for (let k = 0; k < pulseCount; k++) {
-              const t = (nowSec * 3.1 + k / pulseCount) % 1;
-              const fIdx = t * (pts.length - 1);
-              const i0 = Math.floor(fIdx);
-              const i1 = Math.min(pts.length - 1, i0 + 1);
-              const frac = fIdx - i0;
-              const ox = HB.Math.lerp(pts[i0].x, pts[i1].x, frac);
-              const oy = HB.Math.lerp(pts[i0].y, pts[i1].y, frac);
-
-              ctx.globalAlpha = 0.6;
-              ctx.fillStyle = '#a78bfa';
-              ctx.beginPath();
-              ctx.arc(ox, oy, 6.4, 0, HB.Math.TWO_PI);
-              ctx.fill();
-
-              ctx.globalAlpha = 0.98;
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath();
-              ctx.arc(ox, oy, 2.7, 0, HB.Math.TWO_PI);
-              ctx.fill();
-            }
+          // 1. Lush backlit-cel halation cloud enveloping the beam axis
+          const haloPasses = isBlocked
+            ? [
+                [38 * sc, 'rgba(148, 163, 184, 0.05)'],
+                [22 * sc, 'rgba(125, 211, 252, 0.09)']
+              ]
+            : isJamming
+              ? [
+                  [48 * sc * latchBoost, 'rgba(99, 102, 241, 0.08)'],
+                  [28 * sc * latchBoost, 'rgba(139, 92, 246, 0.13)'],
+                  [15 * sc * latchBoost, 'rgba(199, 210, 254, 0.11)']
+                ]
+              : [
+                  [54 * sc * latchBoost, 'rgba(139, 92, 246, 0.08)'],
+                  [32 * sc * latchBoost, 'rgba(168, 85, 247, 0.13)'],
+                  [17 * sc * latchBoost, 'rgba(216, 180, 254, 0.11)']
+                ];
+          for (let g = 0; g < haloPasses.length; g++) {
+            ctx.strokeStyle = haloPasses[g][1];
+            ctx.lineWidth = haloPasses[g][0];
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
           }
 
-          // Contact flare on target (crackling violet arc burst on exposed hull, muted deflection glint on shield)
-          if (hasLatch) {
-            ctx.globalAlpha = isDisrupting ? 0.92 : 0.55;
-            ctx.fillStyle = isBlocked ? '#94a3b8' : isDisrupting ? '#c4b5fd' : '#a78bfa';
-            ctx.beginPath();
-            ctx.arc(ex, ey, isDisrupting ? 11.0 : 6.5, 0, HB.Math.TWO_PI);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(ex, ey, isDisrupting ? 4.6 : 2.6, 0, HB.Math.TWO_PI);
-            ctx.fill();
+          // 2. Slower, wider 3rd smoky plasma veil helix drifting behind the primary braid
+          if (!isBlocked) {
+            drawCloudHelix(
+              sx,
+              sy,
+              dx,
+              dy,
+              nx,
+              ny,
+              waves * 0.62,
+              phase * 0.58 + 1.1,
+              amp * 1.38,
+              Math.max(24, Math.round(count * 0.72)),
+              {
+                outerSprite: isJamming ? sprites.indigo : sprites.violet,
+                innerSprite: null,
+                outerR: 17.5 * sc * latchBoost,
+                innerR: 0,
+                outerA: 0.28 * latchBoost,
+                innerA: 0
+              }
+            );
+          }
 
-            // Ion fry charge ring: fills clockwise toward the next mount fry, flickers when nearly full
+          // 3. Primary continuous double-helix of overlapping airbrushed plasma puffs (swells at crossings!)
+          const braidCfg = isBlocked
+            ? {
+                outerSprite: sprites.cyan,
+                innerSprite: sprites.cyan,
+                outerR: 11.2 * sc,
+                innerR: 5.0 * sc,
+                outerA: 0.36,
+                innerA: 0.26,
+                crossSwell: 0.25
+              }
+            : {
+                outerSprite: isJamming ? sprites.indigo : sprites.violet,
+                innerSprite: sprites.magenta,
+                outerR: 15.2 * sc * latchBoost,
+                innerR: 7.2 * sc * latchBoost,
+                outerA: 0.44 * latchBoost,
+                innerA: 0.40 * latchBoost,
+                crossSwell: 0.38
+              };
+          drawCloudHelix(sx, sy, dx, dy, nx, ny, waves, phase, amp, count, braidCfg);
+          drawCloudHelix(sx, sy, dx, dy, nx, ny, waves, phase + Math.PI, amp, count, braidCfg);
+
+          // 4. Soft glowing blooms at the natural helix crossing knots
+          if (!isBlocked) {
+            const kMin = Math.floor((phase / HB.Math.TWO_PI) * 2) - 1;
+            const kMax = kMin + Math.ceil(waves * 2) + 3;
+            for (let k = kMin; k <= kMax; k++) {
+              const u = (k * 0.5 - phase / HB.Math.TWO_PI) / waves;
+              if (u > 0.04 && u < 0.96) {
+                const kx = sx + dx * u;
+                const ky = sy + dy * u;
+                stamp(sprites.whiteCore, kx, ky, 9.8 * sc * latchBoost, 0.36 * latchBoost * Math.sin(u * Math.PI));
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // 5. Soft emitter aperture glow right between the Ion prongs
+          const origPulse = 0.86 + 0.14 * Math.sin(nowSec * 11 + s);
+          stamp(isBlocked ? sprites.cyan : sprites.violet, sx, sy, 20 * sc * origPulse, hasLatch ? 0.88 : 0.65);
+          stamp(isBlocked ? sprites.cyan : sprites.magenta, sx, sy, 11 * sc * origPulse, hasLatch ? 0.78 : 0.55);
+          ctx.globalAlpha = 1;
+
+          // 6. Impact response: Shield Blocked / Through-Shield Ion Jam vs. Exposed Hull smooth crawling branching arcs!
+          if (hasLatch && target && target.body) {
+            const tx = target.body.x;
+            const ty = target.body.y;
+            const tAng = target.body.angle || 0;
+            const hullR = Math.max(18, target.body.radius || (target.def && target.def.radius) || 36);
+
+            if (isBlocked || isJamming) {
+              // Shield-rim mist splash + curved rim glow (muted cyan when blocked; live indigo-violet when jamming!)
+              stamp(isJamming ? sprites.indigo : sprites.cyan, ex, ey, (isJamming ? 34 : 30) * sc, 0.88);
+              stamp(sprites.violet, ex, ey, (isJamming ? 24 : 20) * sc, isJamming ? 0.68 : 0.38);
+              if (isJamming) stamp(sprites.whiteCore, ex, ey, 11 * sc, 0.78);
+              ctx.globalAlpha = 1;
+
+              const sr = (target.def && target.def.shieldRadius) || hullR * 1.32;
+              const hitAng = Math.atan2(ey - ty, ex - tx);
+              const arcSpan = Math.min(0.46, (34 * sc) / Math.max(24, sr));
+              ctx.strokeStyle = isJamming ? 'rgba(165, 180, 252, 0.44)' : 'rgba(186, 230, 253, 0.36)';
+              ctx.lineWidth = 9.5 * sc;
+              ctx.beginPath();
+              ctx.arc(tx, ty, sr, hitAng - arcSpan, hitAng + arcSpan);
+              ctx.stroke();
+
+              ctx.strokeStyle = isJamming ? 'rgba(233, 213, 255, 0.72)' : 'rgba(224, 242, 254, 0.62)';
+              ctx.lineWidth = 2.6 * sc;
+              ctx.beginPath();
+              ctx.arc(tx, ty, sr, hitAng - arcSpan * 0.72, hitAng + arcSpan * 0.72);
+              ctx.stroke();
+            }
+
+            // Crawling branching surface electricity on exposed hull hits (and subtle bleed-through arcs on high-charge Ion Jam!)
+            const showHullArcs = !isBlocked && (!isJamming || ionCharge > 0.35);
+            if (showHullArcs) {
+              if (!isJamming) {
+                stamp(sprites.violet, ex, ey, 42 * sc, 0.94);
+                stamp(sprites.magenta, ex, ey, 25 * sc, 0.85);
+                stamp(sprites.whiteCore, ex, ey, 14 * sc, 0.90);
+                ctx.globalAlpha = 1;
+              }
+
+              // Transform impact point into target ship's local hull frame
+              const cosA = Math.cos(-tAng);
+              const sinA = Math.sin(-tAng);
+              // When jamming through shield, anchor leak-through arcs on the nearest hull point along the hit vector
+              const impWorldR = isJamming ? hullR * 0.96 : Math.hypot(ex - tx, ey - ty);
+              const hitAngW = Math.atan2(ey - ty, ex - tx);
+              const rdx = isJamming ? Math.cos(hitAngW) * impWorldR : ex - tx;
+              const rdy = isJamming ? Math.sin(hitAngW) * impWorldR : ey - ty;
+              const impLX = rdx * cosA - rdy * sinA;
+              const impLY = rdx * sinA + rdy * cosA;
+              const impDist = Math.max(1, Math.hypot(impLX, impLY));
+              const inX = -impLX / impDist;
+              const inY = -impLY / impDist;
+              const latX = -inY;
+              const latY = inX;
+
+              const isElongated = hullR >= 80;
+              const clipRx = hullR * 1.02;
+              const clipRy = hullR * (isElongated ? 0.44 : 0.70);
+              const dests = [];
+              if (target.weapons && target.weapons.length > 0) {
+                for (let w = 0; w < target.weapons.length && dests.length < 4; w++) {
+                  const tw = target.weapons[w];
+                  const m = tw && tw.mount;
+                  if (!m) continue;
+                  const mx = typeof m.offsetX === 'number' ? m.offsetX : typeof m.x === 'number' ? m.x : 0;
+                  const my = typeof m.offsetY === 'number' ? m.offsetY : typeof m.y === 'number' ? m.y : 0;
+                  dests.push([
+                    HB.Math.clamp(mx, -clipRx * 0.86, clipRx * 0.86),
+                    HB.Math.clamp(my, -clipRy * 0.88, clipRy * 0.88)
+                  ]);
+                }
+              }
+              const fallbackPts = [
+                [inX * clipRx * 0.25, clipRy * 0.42],
+                [inX * clipRx * 0.25, -clipRy * 0.42],
+                [inX * clipRx * 0.62, clipRy * 0.24],
+                [inX * clipRx * 0.62, -clipRy * 0.24],
+                [inX * clipRx * 0.78, 0],
+                [0, 0]
+              ];
+              for (let f = 0; dests.length < 6 && f < fallbackPts.length; f++) {
+                dests.push(fallbackPts[f]);
+              }
+
+              const arcScale = Math.max(0.75, Math.min(2.2, hullR / 78));
+              const arcCount = isJamming ? 2 : isDisrupting ? 5 : 3;
+              const jamAlphaMult = isJamming ? HB.Math.clamp((ionCharge - 0.35) / 0.65, 0.2, 0.72) : 1.0;
+
+              ctx.save();
+              ctx.translate(tx, ty);
+              ctx.rotate(tAng);
+
+              ctx.beginPath();
+              ctx.ellipse(0, 0, clipRx, clipRy, 0, 0, HB.Math.TWO_PI);
+              ctx.clip();
+
+              for (let k = 0; k < arcCount; k++) {
+                const speed = 1.48 + (k % 3) * 0.34;
+                const rawPhase = nowSec * speed + k * 0.217 + s * 0.37;
+                const cycle = rawPhase - Math.floor(rawPhase);
+                const cycleId = Math.floor(rawPhase);
+                const seed = cycleId * 13.37 + k * 7.91 + (target.id || 1) * 3.13;
+
+                const headU = Math.min(1, cycle / 0.62);
+                const tailU = Math.max(0, (cycle - 0.30) / 0.70);
+                if (headU <= tailU + 0.02) continue;
+
+                const fadeIn = Math.sin(Math.min(1, cycle / 0.14) * Math.PI * 0.5);
+                const alpha = fadeIn * (1 - tailU) * (isDisrupting ? 0.94 : 0.76) * jamAlphaMult;
+                if (alpha <= 0.02) continue;
+
+                const dest = dests[(cycleId + k) % dests.length];
+                const dX = dest[0];
+                const dY = dest[1];
+
+                const sideSign = Math.sin(seed * 4.7) >= 0 ? 1 : -1;
+                const bend = sideSign * clipRy * (0.32 + 0.30 * Math.abs(Math.cos(seed * 2.3)));
+                const midX = HB.Math.clamp((impLX + dX) * 0.5 + latX * bend * 0.5, -clipRx * 0.9, clipRx * 0.9);
+                const midY = HB.Math.clamp((impLY + dY) * 0.5 + latY * bend, -clipRy * 0.85, clipRy * 0.85);
+
+                const segs = 10;
+                const pts = [];
+                const jitterAmp = clipRy * 0.16;
+                for (let j = 0; j <= segs; j++) {
+                  const u = tailU + (headU - tailU) * (j / segs);
+                  const inv = 1 - u;
+                  const bx = inv * inv * impLX + 2 * inv * u * midX + u * u * dX;
+                  const by = inv * inv * impLY + 2 * inv * u * midY + u * u * dY;
+                  const env = Math.sin(u * Math.PI);
+                  const w1 = Math.sin(nowSec * 14.5 + u * 11.0 + seed) * 0.65;
+                  const w2 = Math.cos(nowSec * 21.0 - u * 17.5 + seed * 1.7) * 0.35;
+                  const off = (w1 + w2) * jitterAmp * env;
+                  pts.push([bx + latX * off, by + latY * off]);
+                }
+
+                this._drawFuzzyElectricArc(ctx, pts, 7.6 * arcScale, 1.45 * arcScale, alpha, 'violet');
+
+                const tip = pts[pts.length - 1];
+                if (headU < 0.98 && tip) {
+                  stamp(sprites.magenta, tip[0], tip[1], 11.0 * arcScale, alpha * 0.85);
+                  stamp(sprites.whiteCore, tip[0], tip[1], 5.0 * arcScale, alpha * 0.72);
+                  ctx.globalAlpha = 1;
+                }
+
+                if (headU > 0.44 && tailU < 0.56) {
+                  const bU = 0.46;
+                  const bInv = 1 - bU;
+                  const bsx = bInv * bInv * impLX + 2 * bInv * bU * midX + bU * bU * dX;
+                  const bsy = bInv * bInv * impLY + 2 * bInv * bU * midY + bU * bU * dY;
+                  const branchGrowth = Math.min(1, (headU - 0.44) / 0.36);
+                  const bLen = clipRy * (0.48 + 0.24 * Math.abs(Math.sin(seed * 3.1))) * branchGrowth;
+                  const bAng = Math.atan2(dY - impLY, dX - impLX) + sideSign * (0.65 + 0.25 * Math.sin(seed));
+                  const bex = bsx + Math.cos(bAng) * bLen;
+                  const bey = bsy + Math.sin(bAng) * bLen;
+                  const bNx = -Math.sin(bAng);
+                  const bNy = Math.cos(bAng);
+                  const bPts = [];
+                  for (let bj = 0; bj <= 4; bj++) {
+                    const bu = bj / 4;
+                    const bEnv = Math.sin(bu * Math.PI);
+                    const bOff = Math.sin(nowSec * 16 + bu * 9 + seed * 2.1) * (clipRy * 0.09) * bEnv;
+                    bPts.push([bsx + (bex - bsx) * bu + bNx * bOff, bsy + (bey - bsy) * bu + bNy * bOff]);
+                  }
+                  this._drawFuzzyElectricArc(ctx, bPts, 4.8 * arcScale, 0.95 * arcScale, alpha * 0.76, 'violet');
+                }
+              }
+
+              ctx.restore();
+            }
+
+            // Preserve v0.19.14 Ion fry-charge ring: fills clockwise toward the next mount fry
             if (ionCharge > 0.02) {
-              const ringR = 15 + ionCharge * 9;
+              const ringR = (15 + ionCharge * 9) * Math.max(0.85, sc * 0.85);
               const flicker = ionCharge > 0.8 ? 0.65 + 0.35 * Math.sin(nowSec * 42) : 1;
-              ctx.globalAlpha = 0.3 * flicker;
+              ctx.globalAlpha = 0.32 * flicker;
               ctx.strokeStyle = '#818cf8';
               ctx.lineWidth = 2.0;
               ctx.beginPath();
@@ -2716,6 +3109,11 @@
               ctx.arc(ex, ey, ringR, -Math.PI / 2, -Math.PI / 2 + ionCharge * HB.Math.TWO_PI);
               ctx.stroke();
             }
+          } else if (!hasLatch) {
+            // Soft probing airbrushed tip glow when firing into open space
+            stamp(sprites.violet, ex, ey, 16 * sc, 0.58);
+            stamp(sprites.magenta, ex, ey, 8 * sc, 0.50);
+            ctx.globalAlpha = 1;
           }
 
           ctx.restore();
