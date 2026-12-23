@@ -241,7 +241,7 @@ def write_ai_baseline_js(report):
         "schema": "bitter_orbit_ai_baseline_v1",
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "buildTag": report.get("buildTag", "dev"),
-        "version": report.get("version", "0.19.14"),
+        "version": report.get("version", "0.19.15"),
         "playlistId": report.get("playlistId", "default"),
         "playlistTitle": report.get("playlistTitle", ""),
         "scenarios": scenarios_map,

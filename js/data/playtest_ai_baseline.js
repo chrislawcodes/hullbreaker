@@ -8,42 +8,42 @@
    */
   HB.Data.PLAYTEST_AI_BASELINE = {
   "schema": "bitter_orbit_ai_baseline_v1",
-  "generatedAt": "2026-12-22T19:23:32Z",
-  "buildTag": "v0.19.14-ion-rework-pd-thermite-pincer",
-  "version": "0.19.14",
-  "playlistId": "focus_v0_19_14_ion_pd_thermite_pincer_retest",
+  "generatedAt": "2026-12-23T00:01:15Z",
+  "buildTag": "v0.19.15-heavy-autocannon-flat-nerf",
+  "version": "0.19.15",
+  "playlistId": "focus_v0_19_15_ion_pd_thermite_pincer_hvyauto_retest",
   "playlistTitle": "Fighter \u2192 Frigate Balance & Core-15 Weapon Loadouts",
   "scenarios": {
     "pt_bombers_vs_ciws_frigate": {
       "scenarioId": "pt_bombers_vs_ciws_frigate",
       "title": "3\u00d7 Bombers (Thermite) vs. CIWS Frigate",
-      "passed": true,
-      "outcome": "auto_complete",
-      "elapsedSec": 29.6,
-      "playerHullEndPct": 4,
+      "passed": false,
+      "outcome": "defeat",
+      "elapsedSec": 22.8,
+      "playerHullEndPct": 0,
       "milestones": {
-        "fired": true,
+        "fired": false,
         "hit": true,
         "shield_break": false
       },
       "counts": {
-        "shotsFired": 1,
-        "hitsLanded": 35,
+        "shotsFired": 0,
+        "hitsLanded": 61,
         "shieldBreaks": 0,
         "armorStrips": 0,
         "mountsDisabled": 0,
-        "partsDetached": 3,
+        "partsDetached": 4,
         "partsShattered": 0,
         "enemiesKilled": 0,
         "nanEvents": 0
       },
       "timings": {
-        "firstShotSec": 29.6,
-        "firstHitSec": 13.5,
+        "firstShotSec": null,
+        "firstHitSec": 13.3,
         "firstShieldBreakSec": null,
         "firstArmorStripSec": null,
         "firstMountOfflineSec": null,
-        "firstShearSec": 12.8,
+        "firstShearSec": 13.5,
         "firstKillSec": null
       },
       "telemetry": {
@@ -71,7 +71,7 @@
           ]
         },
         "fleetEnd": {
-          "playerHullPct": 4,
+          "playerHullPct": 0,
           "allyAlive": 1,
           "allyTotal": 3,
           "enemyAlive": 1,
@@ -82,11 +82,11 @@
         "weaponsDealt": {},
         "weaponsTaken": {
           "heavy_rotary": {
-            "hits": 9,
+            "hits": 13,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 180,
-            "totalDmg": 180,
+            "hullDmg": 195,
+            "totalDmg": 195,
             "shieldBreaks": 0
           },
           "siphon_tether": {
@@ -100,8 +100,8 @@
         },
         "ordnance": {
           "thermiteFired": 6,
-          "thermitePdKills": 0,
-          "thermitePdInterceptPct": 0,
+          "thermitePdKills": 2,
+          "thermitePdInterceptPct": 33.3,
           "enemyPincerFired": 0,
           "enemyPincerHits": 0,
           "enemyPincerHitPct": null,
@@ -109,20 +109,22 @@
           "allyFired": {
             "rocket_salvo": 6
           },
-          "allyIntercepted": {},
+          "allyIntercepted": {
+            "rocket_salvo": 2
+          },
           "enemyFired": {},
           "enemyIntercepted": {}
         },
         "specials": {
-          "quadBurnDmgDealt": 69,
+          "quadBurnDmgDealt": 34,
           "quadBurnDmgTaken": 0,
           "ionMountsDisabled": 0
         },
         "pacing": {
           "firstContactSec": 12.2,
-          "avgCombatDistM": 2293,
-          "minCombatDistM": 258,
-          "p50DistM": 1847
+          "avgCombatDistM": 2392,
+          "minCombatDistM": 254,
+          "p50DistM": 1357
         },
         "controls": {
           "shieldModeSec": {
@@ -131,7 +133,7 @@
             "high_engines": 0
           },
           "qShifts": 0,
-          "boostSec": 5,
+          "boostSec": 4.4,
           "lmbShots": 0,
           "rmbShots": 0,
           "mmbShots": 0,
@@ -144,14 +146,14 @@
           "minFps": null
         },
         "derived": {
-          "enemyRotaryHullSharePct": 87.4,
+          "enemyRotaryHullSharePct": 88.2,
           "playerRotaryVsLmbRatio": null,
           "ionImpactScore": 0
         }
       },
       "criteriaEval": {
-        "passedCount": 3,
-        "failedCount": 1,
+        "passedCount": 4,
+        "failedCount": 0,
         "skippedCount": 0,
         "totalCount": 4,
         "items": [
@@ -161,8 +163,8 @@
             "metric": "ordnance.thermitePdInterceptPct",
             "op": ">=",
             "target": 25,
-            "actual": 0,
-            "status": "fail"
+            "actual": 33.3,
+            "status": "pass"
           },
           {
             "id": "thermite_burn",
@@ -170,7 +172,7 @@
             "metric": "specials.quadBurnDmgDealt",
             "op": ">=",
             "target": 10,
-            "actual": 69,
+            "actual": 34,
             "status": "pass"
           },
           {
@@ -179,7 +181,7 @@
             "metric": "elapsedSec",
             "op": ">=",
             "target": 14,
-            "actual": 29.6,
+            "actual": 22.8,
             "status": "pass"
           },
           {
@@ -199,14 +201,14 @@
         "frigate_pd_vis": "Too weak / barely noticed",
         "thermite_vs_frigate": "Bombers felt too weak"
       },
-      "aiReasoning": "1 objective criteria miss(es). Enemy heavy_rotary dealt 87% of hull damage (humans flag single-weapon shredding). Calibrated toward 2 prior human run(s) (avg 1.3)."
+      "aiReasoning": "Missed required milestones (outcome=defeat, 22.8s)."
     },
     "pt_bombers_ion_vs_pincer_frigate": {
       "scenarioId": "pt_bombers_ion_vs_pincer_frigate",
       "title": "4\u00d7 Bombers (Ion Lead + Thermite Wing) vs. Pincer Frigate",
       "passed": true,
       "outcome": "defeat",
-      "elapsedSec": 27.4,
+      "elapsedSec": 15.8,
       "playerHullEndPct": 0,
       "milestones": {
         "fired": true,
@@ -214,23 +216,23 @@
         "kill": false
       },
       "counts": {
-        "shotsFired": 22,
-        "hitsLanded": 122,
+        "shotsFired": 17,
+        "hitsLanded": 75,
         "shieldBreaks": 1,
         "armorStrips": 0,
         "mountsDisabled": 0,
-        "partsDetached": 2,
+        "partsDetached": 1,
         "partsShattered": 0,
         "enemiesKilled": 0,
         "nanEvents": 0
       },
       "timings": {
-        "firstShotSec": 12.6,
-        "firstHitSec": 12.8,
-        "firstShieldBreakSec": 14.3,
+        "firstShotSec": 13.5,
+        "firstHitSec": 13.6,
+        "firstShieldBreakSec": 15.3,
         "firstArmorStripSec": null,
         "firstMountOfflineSec": null,
-        "firstShearSec": 13,
+        "firstShearSec": 14.2,
         "firstKillSec": null
       },
       "telemetry": {
@@ -267,44 +269,44 @@
           "enemyMinHullPct": 100
         },
         "weaponsDealt": {
-          "siphon_tether": {
-            "shots": 0,
-            "hits": 0,
-            "hitPct": 0,
-            "shieldDmg": 3,
-            "armorDmg": 4,
-            "hullDmg": 0,
-            "totalDmg": 7,
-            "shieldBreaks": 0,
-            "kills": 0
-          },
           "ballistic_stream": {
             "shots": 2,
             "hits": 6,
             "hitPct": 100,
-            "shieldDmg": 25,
-            "armorDmg": 3,
+            "shieldDmg": 30,
+            "armorDmg": 0,
             "hullDmg": 0,
-            "totalDmg": 28,
+            "totalDmg": 30,
+            "shieldBreaks": 0,
+            "kills": 0
+          },
+          "siphon_tether": {
+            "shots": 0,
+            "hits": 0,
+            "hitPct": 0,
+            "shieldDmg": 2,
+            "armorDmg": 0,
+            "hullDmg": 0,
+            "totalDmg": 2,
             "shieldBreaks": 0,
             "kills": 0
           }
         },
         "weaponsTaken": {
           "plasma_battery": {
-            "hits": 9,
+            "hits": 7,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 171,
-            "totalDmg": 171,
+            "hullDmg": 133,
+            "totalDmg": 133,
             "shieldBreaks": 0
           },
           "flanker_missiles": {
-            "hits": 3,
+            "hits": 2,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 24,
-            "totalDmg": 24,
+            "hullDmg": 16,
+            "totalDmg": 16,
             "shieldBreaks": 0
           },
           "railgun": {
@@ -317,36 +319,36 @@
           }
         },
         "ordnance": {
-          "thermiteFired": 11,
-          "thermitePdKills": 3,
-          "thermitePdInterceptPct": 27.3,
-          "enemyPincerFired": 20,
-          "enemyPincerHits": 11,
-          "enemyPincerHitPct": 55,
+          "thermiteFired": 10,
+          "thermitePdKills": 2,
+          "thermitePdInterceptPct": 20,
+          "enemyPincerFired": 10,
+          "enemyPincerHits": 3,
+          "enemyPincerHitPct": 30,
           "playerMissilesShotDown": 0,
           "allyFired": {
-            "rocket_salvo": 11
+            "rocket_salvo": 10
           },
           "allyIntercepted": {
-            "rocket_salvo": 3
+            "rocket_salvo": 2
           },
           "enemyFired": {
-            "flanker_missiles": 20
+            "flanker_missiles": 10
           },
           "enemyIntercepted": {
             "flanker_missiles": 1
           }
         },
         "specials": {
-          "quadBurnDmgDealt": 17,
+          "quadBurnDmgDealt": 5,
           "quadBurnDmgTaken": 0,
           "ionMountsDisabled": 0
         },
         "pacing": {
-          "firstContactSec": 12.2,
-          "avgCombatDistM": 2173,
-          "minCombatDistM": 268,
-          "p50DistM": 1460
+          "firstContactSec": 13.1,
+          "avgCombatDistM": 3083,
+          "minCombatDistM": 279,
+          "p50DistM": 3019
         },
         "controls": {
           "shieldModeSec": {
@@ -355,7 +357,7 @@
             "high_engines": 0
           },
           "qShifts": 0,
-          "boostSec": 5.5,
+          "boostSec": 2.2,
           "lmbShots": 2,
           "rmbShots": 0,
           "mmbShots": 0,
@@ -374,8 +376,8 @@
         }
       },
       "criteriaEval": {
-        "passedCount": 0,
-        "failedCount": 4,
+        "passedCount": 1,
+        "failedCount": 3,
         "skippedCount": 0,
         "totalCount": 4,
         "items": [
@@ -385,8 +387,8 @@
             "metric": "ordnance.enemyPincerHitPct",
             "op": "<=",
             "target": 30,
-            "actual": 55,
-            "status": "fail"
+            "actual": 30,
+            "status": "pass"
           },
           {
             "id": "ion_contributed",
@@ -394,7 +396,7 @@
             "metric": "weaponsDealt.siphon_tether.totalDmg",
             "op": ">=",
             "target": 15,
-            "actual": 7,
+            "actual": 2,
             "status": "fail"
           },
           {
@@ -423,39 +425,39 @@
         "pincer_dodge": "Still hits too reliably",
         "bomber_ion_feel": "Cool support role"
       },
-      "aiReasoning": "4 objective criteria miss(es). Fast defeat in 27.4s."
+      "aiReasoning": "3 objective criteria miss(es). Fast defeat in 15.8s."
     },
     "pt_corvette_screen_vs_fighters": {
       "scenarioId": "pt_corvette_screen_vs_fighters",
       "title": "Corvette CIWS Screen vs. 3\u00d7 Fighters",
       "passed": true,
       "outcome": "auto_complete",
-      "elapsedSec": 21.5,
-      "playerHullEndPct": 92,
+      "elapsedSec": 20.5,
+      "playerHullEndPct": 97,
       "milestones": {
         "fired": true,
         "hit": true,
-        "kill": true
+        "kill": false
       },
       "counts": {
-        "shotsFired": 254,
-        "hitsLanded": 18,
-        "shieldBreaks": 2,
+        "shotsFired": 273,
+        "hitsLanded": 13,
+        "shieldBreaks": 1,
         "armorStrips": 1,
         "mountsDisabled": 0,
-        "partsDetached": 0,
+        "partsDetached": 1,
         "partsShattered": 0,
-        "enemiesKilled": 1,
+        "enemiesKilled": 0,
         "nanEvents": 0
       },
       "timings": {
-        "firstShotSec": 9.8,
-        "firstHitSec": 10.7,
-        "firstShieldBreakSec": 16.1,
-        "firstArmorStripSec": 16.7,
+        "firstShotSec": 11.6,
+        "firstHitSec": 13,
+        "firstShieldBreakSec": 18.1,
+        "firstArmorStripSec": 18.3,
         "firstMountOfflineSec": null,
-        "firstShearSec": null,
-        "firstKillSec": 21.4
+        "firstShearSec": 18.3,
+        "firstKillSec": null
       },
       "telemetry": {
         "loadouts": {
@@ -475,7 +477,7 @@
               "preset": null,
               "weapons": [
                 "ballistic_stream",
-                "dumbfire_rocket"
+                "swarm_missile"
               ]
             },
             {
@@ -490,71 +492,87 @@
               "hull": "fighter_mk1",
               "preset": null,
               "weapons": [
-                "shrapnel_cone",
+                "ballistic_stream",
                 "swarm_missile"
               ]
             }
           ]
         },
         "fleetEnd": {
-          "playerHullPct": 92,
+          "playerHullPct": 97,
           "allyAlive": 1,
           "allyTotal": 1,
-          "enemyAlive": 2,
+          "enemyAlive": 3,
           "enemyTotal": 3,
-          "enemyAvgHullPct": 56.6,
-          "enemyMinHullPct": 0
+          "enemyAvgHullPct": 75.8,
+          "enemyMinHullPct": 54.6
         },
         "weaponsDealt": {
           "flanker_missiles": {
             "shots": 1,
-            "hits": 3,
+            "hits": 2,
             "hitPct": 100,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 24,
-            "totalDmg": 24,
+            "hullDmg": 16,
+            "totalDmg": 16,
             "shieldBreaks": 0,
             "kills": 0
           },
           "railgun": {
             "shots": 2,
-            "hits": 2,
-            "hitPct": 100,
+            "hits": 0,
+            "hitPct": 0,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 184,
-            "totalDmg": 184,
+            "hullDmg": 0,
+            "totalDmg": 0,
             "shieldBreaks": 0,
-            "kills": 1
+            "kills": 0
           },
           "heavy_rotary": {
-            "shots": 42,
-            "hits": 13,
-            "hitPct": 31,
+            "shots": 40,
+            "hits": 11,
+            "hitPct": 27.5,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 182,
-            "totalDmg": 182,
+            "hullDmg": 121,
+            "totalDmg": 121,
             "shieldBreaks": 0,
             "kills": 0
           }
         },
         "weaponsTaken": {
-          "dumbfire_rocket": {
-            "hits": 3,
-            "shieldDmg": 53,
-            "armorDmg": 20,
-            "hullDmg": 0,
-            "totalDmg": 73,
-            "shieldBreaks": 1
-          },
           "ballistic_stream": {
-            "hits": 13,
-            "shieldDmg": 28,
-            "armorDmg": 26,
-            "hullDmg": 21,
-            "totalDmg": 75,
+            "hits": 3,
+            "shieldDmg": 15,
+            "armorDmg": 0,
+            "hullDmg": 0,
+            "totalDmg": 15,
+            "shieldBreaks": 0
+          },
+          "swarm_missile": {
+            "hits": 2,
+            "shieldDmg": 15,
+            "armorDmg": 0,
+            "hullDmg": 0,
+            "totalDmg": 15,
+            "shieldBreaks": 0
+          },
+          "shrapnel_cone": {
+            "hits": 3,
+            "shieldDmg": 20,
+            "armorDmg": 0,
+            "hullDmg": 0,
+            "totalDmg": 20,
+            "shieldBreaks": 0
+          },
+          "dumbfire_rocket": {
+            "hits": 2,
+            "shieldDmg": 24,
+            "armorDmg": 18,
+            "hullDmg": 5,
+            "totalDmg": 47,
             "shieldBreaks": 1
           }
         },
@@ -565,18 +583,20 @@
           "enemyPincerFired": 0,
           "enemyPincerHits": 0,
           "enemyPincerHitPct": null,
-          "playerMissilesShotDown": 6,
+          "playerMissilesShotDown": 10,
           "allyFired": {
             "flanker_missiles": 10
           },
-          "allyIntercepted": {},
+          "allyIntercepted": {
+            "flanker_missiles": 4
+          },
           "enemyFired": {
-            "dumbfire_rocket": 16,
-            "swarm_missile": 4
+            "swarm_missile": 16,
+            "dumbfire_rocket": 8
           },
           "enemyIntercepted": {
-            "dumbfire_rocket": 4,
-            "swarm_missile": 2
+            "dumbfire_rocket": 5,
+            "swarm_missile": 5
           }
         },
         "specials": {
@@ -585,32 +605,32 @@
           "ionMountsDisabled": 0
         },
         "pacing": {
-          "firstContactSec": 10.7,
-          "avgCombatDistM": 2557,
-          "minCombatDistM": 139,
-          "p50DistM": 1208
+          "firstContactSec": 12.8,
+          "avgCombatDistM": 2781,
+          "minCombatDistM": 126,
+          "p50DistM": 1753
         },
         "controls": {
           "shieldModeSec": {
-            "balanced": 13.6,
+            "balanced": 12.8,
             "high_shields": 0,
-            "high_engines": 7.8
+            "high_engines": 7.7
           },
-          "qShifts": 4,
-          "boostSec": 4.9,
+          "qShifts": 2,
+          "boostSec": 2.9,
           "lmbShots": 2,
           "rmbShots": 1,
-          "mmbShots": 42,
-          "secCapFireSec": 3.4,
+          "mmbShots": 40,
+          "secCapFireSec": 3.6,
           "secCapLockouts": 0,
-          "playerMissilesShotDown": 6
+          "playerMissilesShotDown": 10
         },
         "perf": {
           "avgFps": null,
           "minFps": null
         },
         "derived": {
-          "enemyRotaryHullSharePct": 0,
+          "enemyRotaryHullSharePct": null,
           "playerRotaryVsLmbRatio": null,
           "ionImpactScore": 0
         }
@@ -627,7 +647,7 @@
             "metric": "weaponsDealt.heavy_rotary.totalDmg",
             "op": ">=",
             "target": 80,
-            "actual": 182,
+            "actual": 121,
             "status": "pass"
           },
           {
@@ -636,7 +656,7 @@
             "metric": "fleetEnd.enemyMinHullPct",
             "op": "<=",
             "target": 60,
-            "actual": 0,
+            "actual": 54.6,
             "status": "pass"
           },
           {
@@ -645,7 +665,7 @@
             "metric": "elapsedSec",
             "op": ">=",
             "target": 20,
-            "actual": 21.5,
+            "actual": 20.5,
             "status": "pass"
           }
         ]
@@ -653,17 +673,17 @@
       "errors": [],
       "aiPredictedVerdict": "tweak",
       "aiPredictedAnswers": {
-        "corvette_screen": "Too easy / melts Fighters",
+        "corvette_screen": "Strong & satisfying",
         "corvette_mmb_feel": "Crisp & punchy"
       },
-      "aiReasoning": "Enemy ballistic_stream dealt 100% of hull damage (humans flag single-weapon shredding). Enemy deleted in 21.5s (humans call this too easy)."
+      "aiReasoning": "Criteria clean, no dominance flags (20.5s, shd:1, kill:0). Calibrated toward 2 prior human run(s) (avg 2.3)."
     },
     "pt_corvette_duel_plasma_vs_rail": {
       "scenarioId": "pt_corvette_duel_plasma_vs_rail",
       "title": "Corvette 1v1: Plasma/Ion/Plasma vs. Rail/Pincer/CIWS",
       "passed": true,
       "outcome": "defeat",
-      "elapsedSec": 11,
+      "elapsedSec": 11.1,
       "playerHullEndPct": 0,
       "milestones": {
         "fired": true,
@@ -672,8 +692,8 @@
       },
       "counts": {
         "shotsFired": 142,
-        "hitsLanded": 44,
-        "shieldBreaks": 4,
+        "hitsLanded": 38,
+        "shieldBreaks": 3,
         "armorStrips": 2,
         "mountsDisabled": 2,
         "partsDetached": 0,
@@ -683,10 +703,10 @@
       },
       "timings": {
         "firstShotSec": 7.8,
-        "firstHitSec": 8.6,
-        "firstShieldBreakSec": 8.6,
+        "firstHitSec": 8.7,
+        "firstShieldBreakSec": 8.7,
         "firstArmorStripSec": 8.8,
-        "firstMountOfflineSec": 9.1,
+        "firstMountOfflineSec": 9,
         "firstShearSec": 9.3,
         "firstKillSec": null
       },
@@ -721,19 +741,19 @@
           "allyTotal": 1,
           "enemyAlive": 1,
           "enemyTotal": 1,
-          "enemyAvgHullPct": 88.9,
-          "enemyMinHullPct": 88.9
+          "enemyAvgHullPct": 89.1,
+          "enemyMinHullPct": 89.1
         },
         "weaponsDealt": {
           "plasma_battery": {
             "shots": 5,
-            "hits": 11,
+            "hits": 8,
             "hitPct": 100,
             "shieldDmg": 89,
-            "armorDmg": 38,
+            "armorDmg": 9,
             "hullDmg": 39,
-            "totalDmg": 166,
-            "shieldBreaks": 1,
+            "totalDmg": 137,
+            "shieldBreaks": 0,
             "kills": 0
           },
           "plasma_bolt": {
@@ -753,8 +773,8 @@
             "hitPct": 0,
             "shieldDmg": 0,
             "armorDmg": 0,
-            "hullDmg": 8,
-            "totalDmg": 8,
+            "hullDmg": 7,
+            "totalDmg": 7,
             "shieldBreaks": 0,
             "kills": 0
           }
@@ -769,11 +789,11 @@
             "shieldBreaks": 1
           },
           "heavy_rotary": {
-            "hits": 32,
-            "shieldDmg": 49,
-            "armorDmg": 16,
-            "hullDmg": 303,
-            "totalDmg": 368,
+            "hits": 33,
+            "shieldDmg": 27,
+            "armorDmg": 13,
+            "hullDmg": 291,
+            "totalDmg": 331,
             "shieldBreaks": 1
           },
           "flanker_missiles": {
@@ -808,14 +828,14 @@
           "ionMountsDisabled": 0
         },
         "pacing": {
-          "firstContactSec": 8.6,
-          "avgCombatDistM": 2991,
-          "minCombatDistM": 197,
-          "p50DistM": 2876
+          "firstContactSec": 8.7,
+          "avgCombatDistM": 2996,
+          "minCombatDistM": 207,
+          "p50DistM": 2881
         },
         "controls": {
           "shieldModeSec": {
-            "balanced": 4.2,
+            "balanced": 4.3,
             "high_shields": 0,
             "high_engines": 6
           },
@@ -833,7 +853,7 @@
           "minFps": null
         },
         "derived": {
-          "enemyRotaryHullSharePct": 97.4,
+          "enemyRotaryHullSharePct": 97.3,
           "playerRotaryVsLmbRatio": 0,
           "ionImpactScore": 0
         }
@@ -850,7 +870,7 @@
             "metric": "elapsedSec",
             "op": ">=",
             "target": 12,
-            "actual": 11,
+            "actual": 11.1,
             "status": "fail"
           },
           {
@@ -868,7 +888,7 @@
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 55,
-            "actual": 97.4,
+            "actual": 97.3,
             "status": "fail"
           }
         ]
@@ -879,27 +899,27 @@
         "corv_lmb_feel": "Harder to land than Railgun",
         "corv_rmb_mmb": "Enemy Heavy Auto shredded hull"
       },
-      "aiReasoning": "2 objective criteria miss(es). Enemy heavy_rotary dealt 97% of hull damage (humans flag single-weapon shredding). Fast defeat in 11.0s."
+      "aiReasoning": "2 objective criteria miss(es). Enemy heavy_rotary dealt 97% of hull damage (humans flag single-weapon shredding). Fast defeat in 11.1s."
     },
     "pt_frigate_mmb_plasma_vs_ciws": {
       "scenarioId": "pt_frigate_mmb_plasma_vs_ciws",
       "title": "Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon",
       "passed": true,
       "outcome": "auto_complete",
-      "elapsedSec": 28.7,
-      "playerHullEndPct": 100,
+      "elapsedSec": 46,
+      "playerHullEndPct": 81,
       "milestones": {
         "shield_break": true,
         "armor_strip": true,
-        "mount_offline": false
+        "mount_offline": true
       },
       "counts": {
-        "shotsFired": 362,
+        "shotsFired": 360,
         "hitsLanded": 43,
         "shieldBreaks": 3,
         "armorStrips": 2,
-        "mountsDisabled": 0,
-        "partsDetached": 1,
+        "mountsDisabled": 1,
+        "partsDetached": 0,
         "partsShattered": 0,
         "enemiesKilled": 0,
         "nanEvents": 0
@@ -908,9 +928,9 @@
         "firstShotSec": 9.8,
         "firstHitSec": 10.7,
         "firstShieldBreakSec": 11.9,
-        "firstArmorStripSec": 22.5,
-        "firstMountOfflineSec": null,
-        "firstShearSec": 28.7,
+        "firstArmorStripSec": 15.6,
+        "firstMountOfflineSec": 43.5,
+        "firstShearSec": null,
         "firstKillSec": null
       },
       "telemetry": {
@@ -941,72 +961,72 @@
           ]
         },
         "fleetEnd": {
-          "playerHullPct": 100,
+          "playerHullPct": 81,
           "allyAlive": 1,
           "allyTotal": 1,
           "enemyAlive": 1,
           "enemyTotal": 1,
-          "enemyAvgHullPct": 85.8,
-          "enemyMinHullPct": 85.8
+          "enemyAvgHullPct": 89.4,
+          "enemyMinHullPct": 89.4
         },
         "weaponsDealt": {
           "flanker_missiles": {
-            "shots": 2,
-            "hits": 10,
+            "shots": 3,
+            "hits": 17,
             "hitPct": 100,
-            "shieldDmg": 48,
-            "armorDmg": 20,
-            "hullDmg": 8,
-            "totalDmg": 76,
-            "shieldBreaks": 0,
+            "shieldDmg": 92,
+            "armorDmg": 12,
+            "hullDmg": 24,
+            "totalDmg": 128,
+            "shieldBreaks": 1,
             "kills": 0
           },
           "plasma_battery": {
             "shots": 13,
-            "hits": 30,
+            "hits": 25,
             "hitPct": 100,
-            "shieldDmg": 383,
-            "armorDmg": 166,
-            "hullDmg": 76,
-            "totalDmg": 625,
-            "shieldBreaks": 2,
+            "shieldDmg": 454,
+            "armorDmg": 30,
+            "hullDmg": 160,
+            "totalDmg": 644,
+            "shieldBreaks": 1,
             "kills": 0
           },
           "railgun": {
-            "shots": 3,
-            "hits": 3,
+            "shots": 1,
+            "hits": 1,
             "hitPct": 100,
-            "shieldDmg": 104,
-            "armorDmg": 93,
-            "hullDmg": 162,
-            "totalDmg": 359,
+            "shieldDmg": 0,
+            "armorDmg": 118,
+            "hullDmg": 0,
+            "totalDmg": 118,
             "shieldBreaks": 0,
             "kills": 0
           }
         },
         "weaponsTaken": {
           "heavy_rotary": {
-            "hits": 21,
-            "shieldDmg": 172,
-            "armorDmg": 0,
-            "hullDmg": 0,
-            "totalDmg": 172,
-            "shieldBreaks": 0
+            "hits": 37,
+            "shieldDmg": 252,
+            "armorDmg": 6,
+            "hullDmg": 60,
+            "totalDmg": 318,
+            "shieldBreaks": 1
           },
           "siphon_tether": {
             "hits": 0,
-            "shieldDmg": 17,
-            "armorDmg": 5,
+            "shieldDmg": 70,
+            "armorDmg": 3,
             "hullDmg": 0,
-            "totalDmg": 22,
-            "shieldBreaks": 1
+            "totalDmg": 73,
+            "shieldBreaks": 0
           },
           "railgun": {
             "hits": 2,
-            "shieldDmg": 209,
-            "armorDmg": 0,
-            "hullDmg": 0,
-            "totalDmg": 209,
+            "shieldDmg": 0,
+            "armorDmg": 94,
+            "hullDmg": 158,
+            "totalDmg": 252,
             "shieldBreaks": 0
           }
         },
@@ -1019,10 +1039,10 @@
           "enemyPincerHitPct": null,
           "playerMissilesShotDown": 0,
           "allyFired": {
-            "flanker_missiles": 20
+            "flanker_missiles": 30
           },
           "allyIntercepted": {
-            "flanker_missiles": 10
+            "flanker_missiles": 8
           },
           "enemyFired": {},
           "enemyIntercepted": {}
@@ -1034,20 +1054,20 @@
         },
         "pacing": {
           "firstContactSec": 10.7,
-          "avgCombatDistM": 1803,
-          "minCombatDistM": 440,
-          "p50DistM": 822
+          "avgCombatDistM": 1303,
+          "minCombatDistM": 424,
+          "p50DistM": 634
         },
         "controls": {
           "shieldModeSec": {
-            "balanced": 16.6,
+            "balanced": 33.7,
             "high_shields": 0,
-            "high_engines": 12.2
+            "high_engines": 12.3
           },
           "qShifts": 4,
           "boostSec": 0.3,
-          "lmbShots": 3,
-          "rmbShots": 2,
+          "lmbShots": 1,
+          "rmbShots": 3,
           "mmbShots": 13,
           "secCapFireSec": 0.2,
           "secCapLockouts": 1,
@@ -1058,15 +1078,15 @@
           "minFps": null
         },
         "derived": {
-          "enemyRotaryHullSharePct": null,
+          "enemyRotaryHullSharePct": 27.5,
           "playerRotaryVsLmbRatio": null,
           "ionImpactScore": 0
         }
       },
       "criteriaEval": {
-        "passedCount": 2,
+        "passedCount": 3,
         "failedCount": 0,
-        "skippedCount": 1,
+        "skippedCount": 0,
         "totalCount": 3,
         "items": [
           {
@@ -1075,7 +1095,7 @@
             "metric": "weaponsDealt.plasma_battery.totalDmg",
             "op": ">=",
             "target": 150,
-            "actual": 625,
+            "actual": 644,
             "status": "pass"
           },
           {
@@ -1084,8 +1104,8 @@
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 45,
-            "actual": null,
-            "status": "na"
+            "actual": 27.5,
+            "status": "pass"
           },
           {
             "id": "shield_break_pacing",
@@ -1104,26 +1124,26 @@
         "mmb_warship_split": "About even",
         "frigate_rhythm": "A bit busy / clunky"
       },
-      "aiReasoning": "Criteria clean, no dominance flags (28.7s, shd:3, kill:0). Calibrated toward 1 prior human run(s) (avg 2.0)."
+      "aiReasoning": "Enemy railgun dealt 72% of hull damage (humans flag single-weapon shredding)."
     },
     "pt_frigate_lmb_plasma_vs_rail": {
       "scenarioId": "pt_frigate_lmb_plasma_vs_rail",
       "title": "Frigate 1v1 LMB: Twin Plasma Cannons vs. Railguns",
       "passed": true,
       "outcome": "auto_complete",
-      "elapsedSec": 40.3,
-      "playerHullEndPct": 81,
+      "elapsedSec": 34.4,
+      "playerHullEndPct": 76,
       "milestones": {
         "shield_break": true,
         "armor_strip": true,
         "part_event": true
       },
       "counts": {
-        "shotsFired": 436,
-        "hitsLanded": 59,
+        "shotsFired": 355,
+        "hitsLanded": 55,
         "shieldBreaks": 5,
-        "armorStrips": 3,
-        "mountsDisabled": 2,
+        "armorStrips": 2,
+        "mountsDisabled": 0,
         "partsDetached": 1,
         "partsShattered": 0,
         "enemiesKilled": 0,
@@ -1132,10 +1152,10 @@
       "timings": {
         "firstShotSec": 9.8,
         "firstHitSec": 10.7,
-        "firstShieldBreakSec": 13.9,
-        "firstArmorStripSec": 16.8,
-        "firstMountOfflineSec": 34.3,
-        "firstShearSec": 40.3,
+        "firstShieldBreakSec": 12.4,
+        "firstArmorStripSec": 21.2,
+        "firstMountOfflineSec": null,
+        "firstShearSec": 34.4,
         "firstKillSec": null
       },
       "telemetry": {
@@ -1166,73 +1186,73 @@
           ]
         },
         "fleetEnd": {
-          "playerHullPct": 81,
+          "playerHullPct": 76,
           "allyAlive": 1,
           "allyTotal": 1,
           "enemyAlive": 1,
           "enemyTotal": 1,
-          "enemyAvgHullPct": 82.9,
-          "enemyMinHullPct": 82.9
+          "enemyAvgHullPct": 100,
+          "enemyMinHullPct": 100
         },
         "weaponsDealt": {
           "flanker_missiles": {
-            "shots": 3,
-            "hits": 18,
+            "shots": 2,
+            "hits": 12,
             "hitPct": 100,
-            "shieldDmg": 112,
-            "armorDmg": 0,
-            "hullDmg": 32,
-            "totalDmg": 144,
+            "shieldDmg": 88,
+            "armorDmg": 8,
+            "hullDmg": 0,
+            "totalDmg": 96,
             "shieldBreaks": 0,
             "kills": 0
           },
           "heavy_rotary": {
-            "shots": 58,
-            "hits": 37,
-            "hitPct": 63.8,
-            "shieldDmg": 173,
-            "armorDmg": 108,
-            "hullDmg": 151,
-            "totalDmg": 432,
-            "shieldBreaks": 1,
+            "shots": 47,
+            "hits": 39,
+            "hitPct": 83,
+            "shieldDmg": 302,
+            "armorDmg": 8,
+            "hullDmg": 0,
+            "totalDmg": 310,
+            "shieldBreaks": 0,
             "kills": 0
           },
           "plasma_bolt": {
             "shots": 2,
             "hits": 4,
             "hitPct": 100,
-            "shieldDmg": 73,
-            "armorDmg": 46,
-            "hullDmg": 112,
-            "totalDmg": 231,
-            "shieldBreaks": 0,
+            "shieldDmg": 200,
+            "armorDmg": 51,
+            "hullDmg": 0,
+            "totalDmg": 251,
+            "shieldBreaks": 2,
             "kills": 0
           }
         },
         "weaponsTaken": {
           "plasma_battery": {
-            "hits": 18,
-            "shieldDmg": 375,
-            "armorDmg": 40,
-            "hullDmg": 66,
-            "totalDmg": 481,
-            "shieldBreaks": 0
+            "hits": 27,
+            "shieldDmg": 269,
+            "armorDmg": 198,
+            "hullDmg": 38,
+            "totalDmg": 505,
+            "shieldBreaks": 3
           },
           "flanker_missiles": {
-            "hits": 11,
-            "shieldDmg": 78,
-            "armorDmg": 3,
-            "hullDmg": 0,
-            "totalDmg": 81,
-            "shieldBreaks": 2
+            "hits": 13,
+            "shieldDmg": 96,
+            "armorDmg": 0,
+            "hullDmg": 8,
+            "totalDmg": 104,
+            "shieldBreaks": 0
           },
           "railgun": {
             "hits": 3,
-            "shieldDmg": 62,
-            "armorDmg": 145,
-            "hullDmg": 153,
-            "totalDmg": 360,
-            "shieldBreaks": 2
+            "shieldDmg": 104,
+            "armorDmg": 27,
+            "hullDmg": 234,
+            "totalDmg": 365,
+            "shieldBreaks": 0
           }
         },
         "ordnance": {
@@ -1240,20 +1260,20 @@
           "thermitePdKills": 0,
           "thermitePdInterceptPct": null,
           "enemyPincerFired": 30,
-          "enemyPincerHits": 11,
-          "enemyPincerHitPct": 36.7,
-          "playerMissilesShotDown": 9,
+          "enemyPincerHits": 13,
+          "enemyPincerHitPct": 43.3,
+          "playerMissilesShotDown": 7,
           "allyFired": {
-            "flanker_missiles": 30
+            "flanker_missiles": 20
           },
           "allyIntercepted": {
-            "flanker_missiles": 3
+            "flanker_missiles": 4
           },
           "enemyFired": {
             "flanker_missiles": 30
           },
           "enemyIntercepted": {
-            "flanker_missiles": 9
+            "flanker_missiles": 7
           }
         },
         "specials": {
@@ -1263,24 +1283,24 @@
         },
         "pacing": {
           "firstContactSec": 10.7,
-          "avgCombatDistM": 1423,
-          "minCombatDistM": 425,
-          "p50DistM": 699
+          "avgCombatDistM": 1492,
+          "minCombatDistM": 424,
+          "p50DistM": 588
         },
         "controls": {
           "shieldModeSec": {
-            "balanced": 26.6,
+            "balanced": 22.1,
             "high_shields": 0,
-            "high_engines": 13.7
+            "high_engines": 12.4
           },
-          "qShifts": 6,
+          "qShifts": 4,
           "boostSec": 0.3,
           "lmbShots": 2,
-          "rmbShots": 3,
-          "mmbShots": 58,
-          "secCapFireSec": 6,
+          "rmbShots": 2,
+          "mmbShots": 47,
+          "secCapFireSec": 5.1,
           "secCapLockouts": 0,
-          "playerMissilesShotDown": 9
+          "playerMissilesShotDown": 7
         },
         "perf": {
           "avgFps": null,
@@ -1288,13 +1308,13 @@
         },
         "derived": {
           "enemyRotaryHullSharePct": 0,
-          "playerRotaryVsLmbRatio": 0.65,
+          "playerRotaryVsLmbRatio": 0,
           "ionImpactScore": 0
         }
       },
       "criteriaEval": {
-        "passedCount": 2,
-        "failedCount": 1,
+        "passedCount": 3,
+        "failedCount": 0,
         "skippedCount": 0,
         "totalCount": 3,
         "items": [
@@ -1304,8 +1324,8 @@
             "metric": "weaponsDealt.plasma_bolt.totalDmg",
             "op": ">=",
             "target": 250,
-            "actual": 231,
-            "status": "fail"
+            "actual": 251,
+            "status": "pass"
           },
           {
             "id": "own_ciws_not_main",
@@ -1313,7 +1333,7 @@
             "metric": "derived.playerRotaryVsLmbRatio",
             "op": "<=",
             "target": 1,
-            "actual": 0.65,
+            "actual": 0,
             "status": "pass"
           },
           {
@@ -1322,7 +1342,7 @@
             "metric": "weaponsTaken.railgun.totalDmg",
             "op": ">=",
             "target": 80,
-            "actual": 360,
+            "actual": 365,
             "status": "pass"
           }
         ]
@@ -1330,17 +1350,17 @@
       "errors": [],
       "aiPredictedVerdict": "tweak",
       "aiPredictedAnswers": {
-        "plasma_cannon_feel": "Still feels soft on armor",
+        "plasma_cannon_feel": "Yes \u2014 feels great!",
         "own_heavy_auto": "Good finisher"
       },
-      "aiReasoning": "1 objective criteria miss(es)."
+      "aiReasoning": "Enemy railgun dealt 84% of hull damage (humans flag single-weapon shredding)."
     },
     "pt_frigate_vs_corvette_pack": {
       "scenarioId": "pt_frigate_vs_corvette_pack",
       "title": "Frigate Broadside vs. 3\u00d7 Corvettes (9pt Parity)",
       "passed": true,
       "outcome": "defeat",
-      "elapsedSec": 18.5,
+      "elapsedSec": 24.9,
       "playerHullEndPct": 0,
       "milestones": {
         "shield_break": true,
@@ -1348,23 +1368,23 @@
         "mount_offline": true
       },
       "counts": {
-        "shotsFired": 153,
-        "hitsLanded": 60,
-        "shieldBreaks": 4,
-        "armorStrips": 2,
-        "mountsDisabled": 3,
-        "partsDetached": 0,
+        "shotsFired": 370,
+        "hitsLanded": 134,
+        "shieldBreaks": 10,
+        "armorStrips": 7,
+        "mountsDisabled": 5,
+        "partsDetached": 2,
         "partsShattered": 1,
         "enemiesKilled": 0,
         "nanEvents": 0
       },
       "timings": {
-        "firstShotSec": 9.1,
-        "firstHitSec": 9.9,
-        "firstShieldBreakSec": 10,
-        "firstArmorStripSec": 10.7,
-        "firstMountOfflineSec": 11.1,
-        "firstShearSec": 11.7,
+        "firstShotSec": 9,
+        "firstHitSec": 9.8,
+        "firstShieldBreakSec": 9.9,
+        "firstArmorStripSec": 10.6,
+        "firstMountOfflineSec": 11.6,
+        "firstShearSec": 13.6,
         "firstKillSec": null
       },
       "telemetry": {
@@ -1385,16 +1405,6 @@
               "hull": "corvette_mk1",
               "preset": null,
               "weapons": [
-                "plasma_bolt",
-                "siphon_tether",
-                "plasma_battery",
-                "plasma_battery"
-              ]
-            },
-            {
-              "hull": "corvette_mk1",
-              "preset": null,
-              "weapons": [
                 "railgun",
                 "siphon_tether",
                 "plasma_battery",
@@ -1406,6 +1416,16 @@
               "preset": null,
               "weapons": [
                 "plasma_bolt",
+                "siphon_tether",
+                "plasma_battery",
+                "plasma_battery"
+              ]
+            },
+            {
+              "hull": "corvette_mk1",
+              "preset": null,
+              "weapons": [
+                "railgun",
                 "flanker_missiles",
                 "heavy_rotary",
                 "heavy_rotary"
@@ -1419,29 +1439,29 @@
           "allyTotal": 1,
           "enemyAlive": 3,
           "enemyTotal": 3,
-          "enemyAvgHullPct": 94.4,
-          "enemyMinHullPct": 85
+          "enemyAvgHullPct": 87.6,
+          "enemyMinHullPct": 78.5
         },
         "weaponsDealt": {
           "plasma_battery": {
-            "shots": 5,
-            "hits": 3,
-            "hitPct": 60,
-            "shieldDmg": 91,
-            "armorDmg": 1,
-            "hullDmg": 0,
-            "totalDmg": 92,
-            "shieldBreaks": 1,
+            "shots": 11,
+            "hits": 20,
+            "hitPct": 100,
+            "shieldDmg": 234,
+            "armorDmg": 97,
+            "hullDmg": 111,
+            "totalDmg": 442,
+            "shieldBreaks": 5,
             "kills": 0
           },
           "siphon_tether": {
             "shots": 0,
             "hits": 0,
             "hitPct": 0,
-            "shieldDmg": 0,
-            "armorDmg": 8,
-            "hullDmg": 0,
-            "totalDmg": 8,
+            "shieldDmg": 1,
+            "armorDmg": 5,
+            "hullDmg": 19,
+            "totalDmg": 25,
             "shieldBreaks": 0,
             "kills": 0
           },
@@ -1449,61 +1469,61 @@
             "shots": 1,
             "hits": 2,
             "hitPct": 100,
-            "shieldDmg": 0,
-            "armorDmg": 42,
-            "hullDmg": 66,
-            "totalDmg": 108,
-            "shieldBreaks": 0,
+            "shieldDmg": 60,
+            "armorDmg": 51,
+            "hullDmg": 7,
+            "totalDmg": 118,
+            "shieldBreaks": 1,
             "kills": 0
           }
         },
         "weaponsTaken": {
-          "plasma_bolt": {
-            "hits": 6,
-            "shieldDmg": 206,
-            "armorDmg": 61,
-            "hullDmg": 6,
-            "totalDmg": 273,
+          "railgun": {
+            "hits": 4,
+            "shieldDmg": 73,
+            "armorDmg": 36,
+            "hullDmg": 238,
+            "totalDmg": 347,
             "shieldBreaks": 0
           },
           "plasma_battery": {
-            "hits": 49,
-            "shieldDmg": 157,
-            "armorDmg": 75,
-            "hullDmg": 403,
-            "totalDmg": 635,
-            "shieldBreaks": 2
+            "hits": 48,
+            "shieldDmg": 209,
+            "armorDmg": 148,
+            "hullDmg": 248,
+            "totalDmg": 605,
+            "shieldBreaks": 3
           },
           "siphon_tether": {
             "hits": 0,
-            "shieldDmg": 10,
-            "armorDmg": 3,
-            "hullDmg": 49,
-            "totalDmg": 62,
+            "shieldDmg": 47,
+            "armorDmg": 35,
+            "hullDmg": 42,
+            "totalDmg": 124,
             "shieldBreaks": 0
           },
-          "heavy_rotary": {
-            "hits": 60,
-            "shieldDmg": 123,
-            "armorDmg": 14,
-            "hullDmg": 504,
-            "totalDmg": 641,
+          "plasma_bolt": {
+            "hits": 4,
+            "shieldDmg": 132,
+            "armorDmg": 67,
+            "hullDmg": 2,
+            "totalDmg": 201,
             "shieldBreaks": 1
           },
-          "flanker_missiles": {
-            "hits": 5,
-            "shieldDmg": 24,
-            "armorDmg": 0,
-            "hullDmg": 16,
-            "totalDmg": 40,
+          "heavy_rotary": {
+            "hits": 77,
+            "shieldDmg": 56,
+            "armorDmg": 43,
+            "hullDmg": 660,
+            "totalDmg": 759,
             "shieldBreaks": 0
           },
-          "railgun": {
-            "hits": 2,
-            "shieldDmg": 0,
+          "flanker_missiles": {
+            "hits": 7,
+            "shieldDmg": 8,
             "armorDmg": 0,
-            "hullDmg": 184,
-            "totalDmg": 184,
+            "hullDmg": 48,
+            "totalDmg": 56,
             "shieldBreaks": 0
           }
         },
@@ -1511,53 +1531,53 @@
           "thermiteFired": 0,
           "thermitePdKills": 0,
           "thermitePdInterceptPct": null,
-          "enemyPincerFired": 10,
-          "enemyPincerHits": 5,
-          "enemyPincerHitPct": 50,
-          "playerMissilesShotDown": 4,
+          "enemyPincerFired": 20,
+          "enemyPincerHits": 7,
+          "enemyPincerHitPct": 35,
+          "playerMissilesShotDown": 1,
           "allyFired": {},
           "allyIntercepted": {},
           "enemyFired": {
-            "flanker_missiles": 10
+            "flanker_missiles": 20
           },
           "enemyIntercepted": {
-            "flanker_missiles": 4
+            "flanker_missiles": 1
           }
         },
         "specials": {
           "quadBurnDmgDealt": 0,
           "quadBurnDmgTaken": 0,
-          "ionMountsDisabled": 1
+          "ionMountsDisabled": 2
         },
         "pacing": {
-          "firstContactSec": 9.9,
-          "avgCombatDistM": 2115,
-          "minCombatDistM": 282,
-          "p50DistM": 1256
+          "firstContactSec": 9.8,
+          "avgCombatDistM": 1666,
+          "minCombatDistM": 258,
+          "p50DistM": 395
         },
         "controls": {
           "shieldModeSec": {
-            "balanced": 7.9,
+            "balanced": 10.4,
             "high_shields": 0,
-            "high_engines": 9.8
+            "high_engines": 13.8
           },
-          "qShifts": 2,
+          "qShifts": 8,
           "boostSec": 0.2,
           "lmbShots": 1,
           "rmbShots": 0,
-          "mmbShots": 5,
-          "secCapFireSec": 0.1,
-          "secCapLockouts": 1,
-          "playerMissilesShotDown": 4
+          "mmbShots": 11,
+          "secCapFireSec": 0.2,
+          "secCapLockouts": 2,
+          "playerMissilesShotDown": 1
         },
         "perf": {
           "avgFps": null,
           "minFps": null
         },
         "derived": {
-          "enemyRotaryHullSharePct": 43.4,
+          "enemyRotaryHullSharePct": 53.3,
           "playerRotaryVsLmbRatio": 0,
-          "ionImpactScore": 1
+          "ionImpactScore": 2
         }
       },
       "criteriaEval": {
@@ -1572,7 +1592,7 @@
             "metric": "elapsedSec",
             "op": ">=",
             "target": 25,
-            "actual": 18.5,
+            "actual": 24.9,
             "status": "fail"
           },
           {
@@ -1581,7 +1601,7 @@
             "metric": "fleetEnd.enemyMinHullPct",
             "op": "<=",
             "target": 35,
-            "actual": 85,
+            "actual": 78.5,
             "status": "fail"
           },
           {
@@ -1590,7 +1610,7 @@
             "metric": "derived.ionImpactScore",
             "op": ">=",
             "target": 1,
-            "actual": 1,
+            "actual": 2,
             "status": "pass"
           }
         ]
@@ -1601,7 +1621,7 @@
         "frig_vs_3corv": "Corvettes melt Frigate way too fast",
         "ion_beam_feel": "Rewarding & clear"
       },
-      "aiReasoning": "2 objective criteria miss(es). Fast defeat in 18.5s."
+      "aiReasoning": "2 objective criteria miss(es). Fast defeat in 24.9s."
     }
   }
 };

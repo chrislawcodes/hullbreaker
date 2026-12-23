@@ -1510,7 +1510,7 @@
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
         startedAt: this.startedAt || new Date().toISOString(),
         finishedAt: new Date().toISOString(),
-        version: v.semver || '0.19.14',
+        version: v.semver || '0.19.15',
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         playlistId: this.playlist.playlistId,
         playlistTitle: this.playlist.title,

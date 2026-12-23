@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.14-ion-rework-pd-thermite-pincer) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.15-heavy-autocannon-flat-nerf) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -112,7 +112,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.14-ion-rew
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `heavy_rotary` | **Heavy Autocannon** | BALLISTIC | 13 | 0.6× / 1.5× | 38%/s cap | 1450 | 720u | 1.8× | 41 | Anti-Fighter CIWS · 1.8× Slew · 1.5× Hull |
+| `heavy_rotary` | **Heavy Autocannon** | BALLISTIC | 13 | 0.6× / 1.15× | 38%/s cap | 1450 | 720u | 1.8× | 41 | Anti-Fighter CIWS · 1.8× Slew · 1.15× Hull |
 | `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 20% cap · 0.55s | 960 | 840u | 0.85× | 24 | Anti-Shield · 1.4× Shd · 20% Cap |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
@@ -153,7 +153,7 @@ _Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0
 | **Ion Beam** (M·RMB) | 28/s | 11.5s | 6s | 14s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 3 | 2 | 3 |
-| **Heavy Autocannon** (M·MMB) | 13 | 9 | 5 | 11 |
+| **Heavy Autocannon** (M·MMB) | 13 | 12 | 7 | 15 |
 | **Plasma Battery** (M·MMB) | 22×2 | 5 | 3 | 6 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 |
@@ -173,7 +173,7 @@ _Armor 0 → armor-plate shatter · 1 port wing mount (`wing_port`) · 6 pcs_
 | **Ion Beam** (M·RMB) | 28/s | 6.5s | 8.8s | 8.5s | 15.3s | 28s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | 1 | 2 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 1 | 1 | 2 | 3 | 5 |
-| **Heavy Autocannon** (M·MMB) | 13 | 5 | 7 | 9 | 12 | 22 |
+| **Heavy Autocannon** (M·MMB) | 13 | 5 | 7 | 10 | 14 | 27 |
 | **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | 5 | 10 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 | 1 | 2 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 | 1 | 2 |
@@ -193,7 +193,7 @@ _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_
 | **Ion Beam** (M·RMB) | 28/s | 15.3s | 20.3s | 56.5s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 3 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 2 | 3 | 10 |
-| **Heavy Autocannon** (M·MMB) | 13 | 11 | 15 | 43 |
+| **Heavy Autocannon** (M·MMB) | 13 | 11 | 16 | 53 |
 | **Plasma Battery** (M·MMB) | 22×2 | 2 | 4 | 18 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 3 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 4 |
@@ -213,7 +213,7 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | **Ion Beam** (M·RMB) | 28/s | 24.5s | 35s | 33s | 60.8s | 110.5s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 2 | 3 | 6 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 2 | 4 | 6 | 9 | 19 |
-| **Heavy Autocannon** (M·MMB) | 13 | 18 | 24 | 33 | 44 | 82 |
+| **Heavy Autocannon** (M·MMB) | 13 | 18 | 27 | 38 | 53 | 104 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 6 | 11 | 16 | 37 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 2 | 2 | 5 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 2 | 2 | 3 | 7 |
@@ -233,7 +233,7 @@ _Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 
 | **Ion Beam** (M·RMB) | 28/s | 32.5s | 50s | 46.3s | 90.8s | 170s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 3 | 5 | 10 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 3 | 6 | 10 | 14 | 29 |
-| **Heavy Autocannon** (M·MMB) | 13 | 24 | 33 | 47 | 65 | 126 |
+| **Heavy Autocannon** (M·MMB) | 13 | 24 | 38 | 56 | 80 | 161 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 8 | 16 | 25 | 57 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 2 | 2 | 3 | 7 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 2 | 3 | 5 | 10 |
@@ -253,7 +253,7 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | **Ion Beam** (M·RMB) | 28/s | 43.8s | 74.8s | 65.3s / 81.3s / 93s | 138.5s / 166.5s / 194.5s | 261.8s |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 3 | 5 / 6 / 8 | 7 / 9 / 10 | 15 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×10 | 4 | 10 | 15 / 20 / 26 | 22 / 27 / 33 | 46 |
-| **Heavy Autocannon** (M·MMB) | 13 | 32 | 48 | 69 / 91 / 113 | 97 / 118 / 140 | 192 |
+| **Heavy Autocannon** (M·MMB) | 13 | 32 | 55 | 84 / 113 / 142 | 121 / 149 / 178 | 247 |
 | **Plasma Battery** (M·MMB) | 22×2 | 4 | 13 | 24 / 36 / 47 | 39 / 50 / 61 | 89 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 2 | 3 / 5 / 6 | 5 / 6 / 8 | 11 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 2 | 3 | 4 / 6 / 8 | 7 / 9 / 11 | 15 |

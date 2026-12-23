@@ -841,8 +841,8 @@
     heavy_rotary: defineWeapon("heavy_rotary", "ballistic", {
       name: "Heavy Autocannon",
       shortName: "HVY AUTO",
-      roleLabel: "Anti-Fighter CIWS · 1.8× Slew · 1.5× Hull",
-      summary: "Multi-barrel warship CIWS gatling (1450 u/s, 1.8× turret slew, 1.5× hull / 0.6× shields). Sweeps Fighters, Bombers & missiles; tiny slugs glance off heavy armor.",
+      roleLabel: "Anti-Fighter CIWS · 1.8× Slew · 1.15× Hull",
+      summary: "Multi-barrel warship CIWS gatling (1450 u/s, 1.8× turret slew, 1.15× hull / 0.6× shields). Sweeps Fighters, Bombers & missiles; tiny slugs glance off heavy armor.",
       category: "rotary",
       damageType: "kinetic",
       fireMode: "rotary",
@@ -859,11 +859,11 @@
       inheritVelocityFactor: 0.28,
       range: 720,
       maxLifetime: 1.15,
-      minSpreadRad: 0.055,
-      spreadRad: 0.135,
+      minSpreadRad: 0.03, // v0.19.15: 0.055 -> 0.03 (tighter stream keeps small-target CIWS bite after the flat hull nerf)
+      spreadRad: 0.08, // v0.19.15: 0.135 -> 0.08
       damage: 13,
       shieldDamageMult: 0.6,
-      hullDamageMult: 1.5,
+      hullDamageMult: 1.15, // v0.19.15: 1.5 -> 1.15 flat (humans: shreds warship hulls); same vs every target, no ship-type rules
       recoilImpulse: 280,
       impactImpulse: 750,
       projectileRadius: 3.4,
