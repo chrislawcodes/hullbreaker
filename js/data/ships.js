@@ -10,6 +10,14 @@
    * and Phase 4 Colossal Dreadnoughts (scale: ~32 linear / ~1,000x mass & area)
    * with destructible subParts.
    */
+  // Constant base turret turn rates (rad/s) determined strictly by mount size across all ships.
+  // Fixed non-turreted forward hardpoints keep turnRate: 0.
+  const MOUNT_TURN_RATES = {
+    small: 3.5,
+    medium: 2.0,
+    large: 0.5
+  };
+
   const SHIPS = {
     fighter_mk1: {
       id: 'fighter_mk1',
@@ -32,6 +40,7 @@
       retroForce: 17500, // 175 u/s^2 retro braking
       boostForce: 50000, // 500 u/s^2 punchy afterburner vector kick
       boostEnergyPerSec: 27,
+      boostBurnPerSec: 32,
       linearDrag: 0.045, // Deep space coasting (~95.6% retained per sec)
       maxCruiseSpeed: 350, // Soft cruise-speed governor onset
       maxBoostSpeed: 540, // Soft boost-speed governor onset
@@ -136,6 +145,8 @@
       retroForce: 28500, // 102 u/s^2
       boostForce: 74000, // ~264 u/s^2
       boostEnergyPerSec: 33,
+      boostBurnPerSec: 32,
+      flankShear: { arcs: ['left', 'right'], hullRatio: 0.58, damageRatio: 0.34 },
       linearDrag: 0.042,
       maxCruiseSpeed: 220,
       maxBoostSpeed: 335,
@@ -183,6 +194,7 @@
           y: 0,
           kind: 'hardpoint',
           mountStyle: 'bomber_strike_bay',
+          mountTag: 'strike_bay',
           size: 'medium',
           arcCenter: 0,
           arcWidth: 0,
@@ -239,6 +251,7 @@
       retroForce: 48000, // 100 u/s^2 retro braking
       boostForce: 132000, // 275 u/s^2
       boostEnergyPerSec: 40,
+      boostBurnPerSec: 28,
       linearDrag: 0.034, // Deep space coasting (~96.7% retained per sec)
       maxCruiseSpeed: 225,
       maxBoostSpeed: 350,
@@ -263,9 +276,6 @@
       primaryDamageMult: 0.90,
       secondaryPowerMult: 0.72,
       secondaryRangeMult: 1.15,
-      antiFighterConeMult: 1.55,
-      antiFighterAimError: 0.0,
-      antiFighterHitBonus: 8,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -294,7 +304,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 68 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.4,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: null,
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
@@ -310,7 +320,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 140 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.0,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: null,
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
@@ -326,7 +336,7 @@
           armorArc: 'left',
           arcCenter: -82 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'wing_stbd',
           linkedBank: true,
           defaultWeapon: 'heavy_rotary',
@@ -343,7 +353,7 @@
           armorArc: 'right',
           arcCenter: 82 * HB.Math.DEG_TO_RAD,
           arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: 6.0,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'wing_port',
           linkedBank: true,
           defaultWeapon: 'heavy_rotary',
@@ -378,9 +388,6 @@
       primaryRangeMult: 1.40,
       secondaryPowerMult: 1.0,
       secondaryRangeMult: 1.55,
-      antiFighterConeMult: 1.25,
-      antiFighterAimError: 0.01,
-      antiFighterHitBonus: 2,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -416,6 +423,7 @@
       boostForce: 408000,
       boostEnergyPerSec: 38,
       linearDrag: 0.026,
+      boostBurnPerSec: 24,
       maxCruiseSpeed: 190,
       maxBoostSpeed: 292,
       overspeedDrag: 0.72,
@@ -452,7 +460,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.5,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
@@ -468,7 +476,7 @@
           armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.5,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
@@ -484,7 +492,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
@@ -499,7 +507,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 80 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'broad_stbd',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
@@ -515,7 +523,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 80 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.35,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'broad_port',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
@@ -578,6 +586,7 @@
       boostForce: 640000,
       boostEnergyPerSec: 38,
       linearDrag: 0.030,
+      boostBurnPerSec: 22,
       maxCruiseSpeed: 226,
       maxBoostSpeed: 338,
       overspeedDrag: 0.75,
@@ -601,9 +610,6 @@
       primaryRangeMult: 1.75,
       secondaryPowerMult: 1.72,
       secondaryRangeMult: 1.80,
-      antiFighterConeMult: 0.95,
-      antiFighterAimError: 0.06,
-      antiFighterHitBonus: 0,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -629,7 +635,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 78 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'prow_stbd',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
@@ -645,7 +651,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 78 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'prow_port',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
@@ -661,7 +667,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 260 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
@@ -676,7 +682,7 @@
           armorArc: 'left',
           arcCenter: -82 * HB.Math.DEG_TO_RAD,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.6,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_stbd',
           linkedBank: true,
           defaultWeapon: 'heavy_rotary',
@@ -693,7 +699,7 @@
           armorArc: 'right',
           arcCenter: 82 * HB.Math.DEG_TO_RAD,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 3.6,
+          turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_port',
           linkedBank: true,
           defaultWeapon: 'heavy_rotary',
@@ -727,9 +733,6 @@
       primaryDamageMult: 0.84, // Calibrated for 4x multi-barrel broadsides (~560+ dmg per full broadside!)
       secondaryPowerMult: 0.65, // 3 simultaneous in-arc MMB turrets = ~1.95x real broadside volley firepower!
       secondaryRangeMult: 2.35,
-      antiFighterConeMult: 0.16,
-      antiFighterAimError: 0.58,
-      antiFighterHitBonus: 0,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -764,6 +767,7 @@
       retroForce: 300000,
       boostForce: 755000,
       boostEnergyPerSec: 46,
+      boostBurnPerSec: 20,
       linearDrag: 0.022,
       maxCruiseSpeed: 162,
       maxBoostSpeed: 246,
@@ -799,7 +803,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.48,
+          turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -815,7 +819,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.48,
+          turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -832,7 +836,7 @@
           armorArc: 'left',
           arcCenter: -Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.52,
+          turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd_fore',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -849,7 +853,7 @@
           armorArc: 'right',
           arcCenter: Math.PI * 0.5,
           arcWidth: 86 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.52,
+          turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port_fore',
           defaultWeapon: 'mass_driver',
           defaultGroup: 'primary'
@@ -865,7 +869,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 280 * HB.Math.DEG_TO_RAD,
-          turnRate: 0.62,
+          turnRate: MOUNT_TURN_RATES.large,
           defaultWeapon: 'spinal_siege',
           defaultGroup: 'secondary'
         },
@@ -880,7 +884,7 @@
           armorArc: 'front',
           arcCenter: -45 * HB.Math.DEG_TO_RAD,
           arcWidth: 215 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'steady_stbd',
           defaultWeapon: 'plasma_battery',
@@ -897,7 +901,7 @@
           armorArc: 'front',
           arcCenter: 45 * HB.Math.DEG_TO_RAD,
           arcWidth: 215 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'steady_port',
           defaultWeapon: 'plasma_battery',
@@ -914,7 +918,7 @@
           armorArc: 'left',
           arcCenter: -90 * HB.Math.DEG_TO_RAD,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_mid_stbd',
           defaultWeapon: 'plasma_battery',
@@ -931,7 +935,7 @@
           armorArc: 'right',
           arcCenter: 90 * HB.Math.DEG_TO_RAD,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_mid_port',
           defaultWeapon: 'plasma_battery',
@@ -948,7 +952,7 @@
           armorArc: 'rear',
           arcCenter: -135 * HB.Math.DEG_TO_RAD,
           arcWidth: 225 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_aft_stbd',
           defaultWeapon: 'plasma_battery',
@@ -965,7 +969,7 @@
           armorArc: 'rear',
           arcCenter: 135 * HB.Math.DEG_TO_RAD,
           arcWidth: 225 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.38,
+          turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_aft_port',
           defaultWeapon: 'plasma_battery',
@@ -1048,6 +1052,9 @@
       name: 'Hauler MK-I',
       shipClass: 'Freighter',
       isFreighter: true,
+      nonCombatant: true,
+      engineDamagePenalty: 0.58,
+      sensorSignature: { cold: 3200, thrust: 5600, hot: 8500 },
 
       // Armored industrial cargo transport (3-ship Convoy Escort / Raid objective)
       // Equipped with 360° 4-quadrant shields, rear-vulnerable engines, and 2 light dorsal PD turrets
@@ -1119,7 +1126,7 @@
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.6,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         },
@@ -1134,7 +1141,7 @@
           armorArc: 'rear',
           arcCenter: Math.PI,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.6,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
@@ -1194,7 +1201,7 @@
           y: 0,
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
-          turnRate: 3.4,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
@@ -1254,7 +1261,7 @@
           y: 0,
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
-          turnRate: 2.3,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
@@ -1267,7 +1274,7 @@
           y: 0,
           arcCenter: 0,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.0,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         },
@@ -1280,7 +1287,7 @@
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.0,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         }
@@ -1340,7 +1347,7 @@
           y: -278,
           arcCenter: -Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 1.9,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
@@ -1353,7 +1360,7 @@
           y: 278,
           arcCenter: Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.1,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'auto'
         },
@@ -1366,7 +1373,7 @@
           y: 0,
           arcCenter: 0,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.2,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         },
@@ -1379,7 +1386,7 @@
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.2,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
@@ -1440,7 +1447,7 @@
           y: -352,
           arcCenter: -Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.3,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
           defaultGroup: 'auto'
         },
@@ -1453,7 +1460,7 @@
           y: 352,
           arcCenter: Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.4,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'auto'
         },
@@ -1466,7 +1473,7 @@
           y: -232,
           arcCenter: -Math.PI * 0.25,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.2,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'railgun',
           defaultGroup: 'auto'
         },
@@ -1479,7 +1486,7 @@
           y: 232,
           arcCenter: Math.PI * 0.75,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
-          turnRate: 2.2,
+          turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_bolt',
           defaultGroup: 'auto'
         },
@@ -1492,7 +1499,7 @@
           y: 0,
           arcCenter: 0,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.8,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
           defaultGroup: 'auto'
         },
@@ -1505,7 +1512,7 @@
           y: 0,
           arcCenter: Math.PI,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
-          turnRate: 4.8,
+          turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'auto'
         }
@@ -2351,6 +2358,7 @@
   }
 
   HB.Data = HB.Data || {};
+  HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
   HB.Data.SHIPS = SHIPS;
   HB.Data.CLASS_VISUALS = CLASS_VISUALS;
   HB.Data.getClassVisuals = getClassVisuals;

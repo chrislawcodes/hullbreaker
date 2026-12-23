@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.15-heavy-autocannon-flat-nerf) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.16-no-ship-class-rules) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -132,11 +132,11 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.15-heavy-a
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Fighter** (`fighter_mk1`) | 1pt | 1× / r=22 | 205 | None | None · AR 0 | 1 / 1 / 0 | — | 350 / 540 | 4 |
 | **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 250 | None | None · AR 0 | 1 / 1 / 0 | — | 220 / 335 | 4 |
-| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 1 / 1 / 2 | 6 rad/s | 225 / 350 | 6 |
+| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 1 / 1 / 2 | 2 rad/s | 225 / 350 | 6 |
 | **Freighter** (`freighter_mk1`) | Convoy | 5.4× / r=146 | 560 | 95/85/70 | 55/50/38 · AR 8 | 0 / 0 / 0 | — | 68 / 68 | 6 |
-| **Frigate** (`frigate_mk1`) | 9pt | 7.8× / r=212 | 1350 | 165/142/95 | 120/98/68 · AR 15 | 2 / 1 / 2 | 4.5 rad/s | 190 / 292 | 8 |
-| **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2150 | 230/190/130 | 180/145/95 · AR 18 | 2 / 1 / 2 | 3.6 rad/s | 226 / 338 | 10 |
-| **Cruiser** (`cruiser_mk1`) | 27pt | 22× / r=590 | 3350 | 300/255/170 | 260/225/145 · AR 23 | 4 / 1 / 6 | 1.38 rad/s | 162 / 246 | 12 |
+| **Frigate** (`frigate_mk1`) | 9pt | 7.8× / r=212 | 1350 | 165/142/95 | 120/98/68 · AR 15 | 2 / 1 / 2 | 2 rad/s | 190 / 292 | 8 |
+| **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2150 | 230/190/130 | 180/145/95 · AR 18 | 2 / 1 / 2 | 2 rad/s | 226 / 338 | 10 |
+| **Cruiser** (`cruiser_mk1`) | 27pt | 22× / r=590 | 3350 | 300/255/170 | 260/225/145 · AR 23 | 4 / 1 / 6 | 2 rad/s | 162 / 246 | 12 |
 
 ### Live Combat Breakpoints — Hits to Shield Down / Armor Off / Offline / Shear / Kill
 _Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0.86×`, `Freehold ~1.05×`, `Concord ~1.28×` hull) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots (continuous beams like **Ion Beam** are in seconds)._

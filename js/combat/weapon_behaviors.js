@@ -2056,7 +2056,7 @@
         const shipRad = ship.body.radius || 64;
         for (let j = 0; j < ships.length; j++) {
           const other = ships[j];
-          if (!other || !other.alive || !HB.Targeting.isHostileTeam(ship.team, other.team, this.world.diplomacy) || other.isFreighter) continue;
+          if (!other || !other.alive || !HB.Targeting.isHostileTeam(ship.team, other.team, this.world.diplomacy)) continue;
           const d = HB.Math.dist(ship.body.x, ship.body.y, other.body.x, other.body.y);
           const proxR = Math.max(revealMargin, shipRad + (other.body.radius || 24) + 70);
           if (d <= proxR) {

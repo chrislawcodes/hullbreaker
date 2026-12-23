@@ -454,8 +454,7 @@
         !this.reactorHot ||
         !this.reactorHot.enabled ||
         this.overheated ||
-        this.isOrbitalBase ||
-        this.isFreighter
+        this.isOrbitalBase
       ) {
         return;
       }
@@ -466,7 +465,6 @@
 
     /** Scale weapon energy cost by reactor specialization (0 EN Kinetics/Ordnance return 0 cleanly) */
     getWeaponEnergyCost(weaponDef, rawCost) {
-      if (this.isFreighter) return 0;
       if (weaponDef && weaponDef.zeroEnergy) return 0;
       const base =
         rawCost !== undefined
@@ -1180,10 +1178,11 @@
 
     /** Universal exposed-damage threshold before a battered ship side's gun-bearing section shears/shatters (34% maxHull = ~66% hull) */
     getPartShearThreshold(arcKey) {
-      if (this.isOrbitalBase || this.def.shipClass === 'Fighter') return Infinity;
-      if (this.def.shipClass === 'Bomber') {
-        if (arcKey !== 'left' && arcKey !== 'right') return Infinity;
-        return Math.round(this.maxHull * 0.34);
+      if (this.isOrbitalBase) return Infinity;
+      const fs = this.def && this.def.flankShear;
+      if (fs) {
+        if (Array.isArray(fs.arcs) && fs.arcs.indexOf(arcKey) === -1) return Infinity;
+        return Math.round(this.maxHull * (fs.damageRatio || 0.34));
       }
       if (!this.hasDirectionalArmor) return Infinity;
       return Math.max(55, Math.round(this.maxHull * 0.34));
@@ -2002,9 +2001,10 @@
             : 0;
         this.hull = Math.max(minHullFloor, this.hull - finalDamage);
 
-        // Heavy armored Bombers can lose a battered swept wing mid-flight; Fighters break up directly on death
+        // Hulls with explicit flankShear data can lose a battered wing/flank section mid-flight
+        const flankShearCfg = this.def && this.def.flankShear;
         if (
-          this.def.shipClass === 'Bomber' &&
+          flankShearCfg &&
           this.hull > 0 &&
           finalDamage > 0 &&
           this.partSideDamage &&
@@ -2016,7 +2016,7 @@
           if (!this.detachedParts[flank]) {
             this.partSideDamage[flank] = (this.partSideDamage[flank] || 0) + finalDamage;
             if (
-              this.hull <= this.maxHull * 0.58 &&
+              this.hull <= this.maxHull * (flankShearCfg.hullRatio || 0.58) &&
               this.partSideDamage[flank] >= this.getPartShearThreshold(flank)
             ) {
               if (this._detachHullPart(flank)) {
@@ -2693,17 +2693,10 @@
 
       const rawPostureSpeed = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
       const postureSpeedMult = rerouteActive ? Math.min(rawPostureSpeed, 0.88) : rawPostureSpeed;
-      const engThrustPenalty = this.isFreighter ? 0.58 : 0.30;
+      const engThrustPenalty = (this.def && this.def.engineDamagePenalty) || 0.30;
       const engineThrustMult = (this.hasDirectionalArmor ? 1 - engThrustPenalty * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
-      const baseBoostBurn =
-        this.def.shipClass === 'Cruiser'
-          ? 20
-          : this.def.shipClass === 'Frigate'
-            ? 24
-            : this.def.shipClass === 'Corvette'
-              ? 28
-              : 32;
+      const baseBoostBurn = (this.def && this.def.boostBurnPerSec) || 32;
       const boostRatioMod =
         this.def.boostEnergyPerSec && this.def.maxEnergy
           ? HB.Math.clamp(this.def.boostEnergyPerSec / Math.max(10, this.def.maxEnergy * 0.25), 0.72, 1.35)
@@ -3045,7 +3038,7 @@
         this.energy = Math.min(this.maxEnergy, this.energy + baseRegen * shieldUpRegenMult * dt);
       }
 
-      if (this.reactorHot && this.reactorHot.enabled && !this.isOrbitalBase && !this.isFreighter) {
+      if (this.reactorHot && this.reactorHot.enabled && !this.isOrbitalBase) {
         const enRatio = this.energy / Math.max(this.maxEnergy, 1);
         if (this.overheated) {
           const resumeRatio = this.reactorHot.overheatResumeRatio || 0.30;
@@ -3329,7 +3322,7 @@
       }
 
       // Update soft cruise/boost speed cap & turn cap (applying Rear engine damage, [Q] Engines Overdrive, & EMP Disruption)
-      const engSpdPenalty = this.isFreighter ? 0.58 : 0.30;
+      const engSpdPenalty = (this.def && this.def.engineDamagePenalty) || 0.30;
       const engineSpdMult = (this.hasDirectionalArmor ? 1 - engSpdPenalty * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
       const postureTurnCapMult = postureTurnMult;
       const engineTurnCapMult =
@@ -3426,25 +3419,22 @@
       if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion) {
         return { cold: 18000, thrust: 18000, hot: 18000 };
       }
-      if (this.isFreighter) {
-        return { cold: 3200, thrust: 5600, hot: 8500 };
+      if (this.def && this.def.sensorSignature) {
+        return this.def.sensorSignature;
       }
       const sc = (this.def && this.def.scale) || 1;
       if (sc > 6) {
-        // Dreadnought-scale signature
         return { cold: 5000, thrust: 9500, hot: 16000 };
       }
-      if (sc >= 4.5 || (this.def && this.def.shipClass === 'Frigate')) {
+      if (sc >= 4.5) {
         return { cold: 3500, thrust: 7200, hot: 13000 };
       }
-      if (sc >= 2.2 || (this.def && this.def.shipClass === 'Corvette')) {
+      if (sc >= 2.2) {
         return { cold: 2500, thrust: 5500, hot: 11000 };
       }
-      if (sc >= 1.35 || (this.def && this.def.shipClass === 'Bomber')) {
-        // Strike Bomber signature (can run Cold & ambush capitals!)
+      if (sc >= 1.35) {
         return { cold: 2250, thrust: 5250, hot: 11200 };
       }
-      // Agile Fighter signature (can truly run cold & ambush!)
       return { cold: 1800, thrust: 4200, hot: 9500 };
     }
 
@@ -3457,7 +3447,11 @@
         return;
       }
 
+      if (this.weaponFiredTimer > 0) {
+        this.weaponFiredTimer = Math.max(0, this.weaponFiredTimer - dt);
+      }
       const firingWeapon =
+        Boolean((this.weaponFiredTimer || 0) > 0) ||
         Boolean(this.recoilVisual > 0.05) ||
         Boolean(this.secCapFiring) ||
         (typeof this.isFiringBeam === 'function' && this.isFiringBeam()) ||

@@ -150,17 +150,11 @@
       const m = slot && slot.mount ? slot.mount : { x: 18, y: 0 };
       const w = slot ? slot.def : null;
 
-      if (this.def.shipClass === 'Fighter') {
+      if (this.def.hardpoints && this.def.hardpoints.length > 0 && m.turnRate === 0) {
         if (w && w.centerlineMount) {
           return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, 25, 0);
         }
-        if (
-          shotIndex !== undefined &&
-          w &&
-          w.launchFanAngles &&
-          this.def.hardpoints &&
-          this.def.hardpoints.length > 0
-        ) {
+        if (shotIndex !== undefined && w && w.launchFanAngles) {
           const hp = this.def.hardpoints[shotIndex % this.def.hardpoints.length];
           return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, hp.x, hp.y);
         }
@@ -381,8 +375,11 @@
           spinSlewMult = HB.Math.lerp(1.0, 0.42, spinLoad);
         }
       }
+      const defaultTurn =
+        (HB.Data && HB.Data.MOUNT_TURN_RATES && HB.Data.MOUNT_TURN_RATES[mount.size]) || 2.0;
+      const baseTurn = mount.turnRate !== undefined ? mount.turnRate : defaultTurn;
       const maxStep =
-        (mount.turnRate || 3.4) * weaponTraverseMult * shipTraverseMult * disruptMult * ecmMult * spinSlewMult * dt;
+        baseTurn * weaponTraverseMult * shipTraverseMult * disruptMult * ecmMult * spinSlewMult * dt;
       const delta = isFull360
         ? HB.Math.angleDelta(curOffset, clampedOffset)
         : clampedOffset - curOffset;
@@ -432,7 +429,8 @@
       slot._barrelToggle = ((slot._barrelToggle || 0) + 1) % 2;
       const worldPos = this.getMountMuzzleWorldPos(slot, idx);
 
-      if (this.def.shipClass === 'Fighter' && this.def.hardpoints && this.def.hardpoints.length > 0) {
+      this.weaponFiredTimer = 0.25;
+      if (this.def.hardpoints && this.def.hardpoints.length > 0) {
         this.hardpointCursor = (this.hardpointCursor + 1) % this.def.hardpoints.length;
       }
 
@@ -493,14 +491,7 @@
             -Math.cos(baseAngle) * weaponDef.recoilImpulse,
             -Math.sin(baseAngle) * weaponDef.recoilImpulse
           );
-          const hullMult =
-            this.def.shipClass === 'Cruiser'
-              ? 0.14
-              : this.def.shipClass === 'Frigate'
-                ? 0.25
-                : this.def.shipClass === 'Corvette'
-                  ? 0.4
-                  : 1.0;
+          const hullMult = HB.Math.clamp(100 / Math.max(100, this.body.mass || 100), 0.14, 1.0);
           this.recoilVisual = Math.min(1, Math.max(this.recoilVisual || 0, 0.72 * hullMult));
         }
         this._kickSlotRecoil(slot, weaponDef, baseAngle, camera);
@@ -632,31 +623,13 @@
         homingTarget = slot._interceptorTargets[idx % slot._interceptorTargets.length];
       }
 
-      const isCruiserVsFighter =
-        this.def &&
-        this.def.shipClass === 'Cruiser' &&
-        ((homingTarget && homingTarget.def && homingTarget.def.shipClass === 'Fighter') ||
-          (targetShip && targetShip.def && targetShip.def.shipClass === 'Fighter'));
-      let finalFireAngle = fireAngle;
-      if (isCruiserVsFighter && slot.controlGroup !== 'secondary_bank') {
-        finalFireAngle += HB.RNG.simRange(-0.16, 0.16);
-      }
-
-      const projWeapon =
-        this.def && this.def.shipClass === 'Cruiser' && slot.controlGroup === 'secondary_bank'
-          ? Object.assign({}, weaponDef, {
-              projectileRadius: (weaponDef.projectileRadius || 6) * 1.85,
-              projectileLength: (weaponDef.projectileLength || 18) * 1.85,
-              splashRadius: weaponDef.splashRadius ? Math.round(weaponDef.splashRadius * 1.45) : 0
-            })
-          : weaponDef;
-
+      const finalFireAngle = fireAngle;
       const latPerpX = -Math.sin(finalFireAngle) * spawnLatOffset;
       const latPerpY = Math.cos(finalFireAngle) * spawnLatOffset;
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
-        weapon: projWeapon,
+        weapon: weaponDef,
         target: homingTarget,
         x: worldPos.x + latPerpX,
         y: worldPos.y + latPerpY,
@@ -670,20 +643,6 @@
         swirlPhase: idx * 1.65 + HB.RNG.simRange(-0.25, 0.25),
         swirlSign: idx % 2 === 0 ? 1 : -1
       });
-      if (this.def && this.def.antiFighterHitBonus > 0) {
-        proj.antiFighterHitBonus = this.def.antiFighterHitBonus;
-      }
-      if (
-        this.def &&
-        this.def.shipClass === 'Cruiser' &&
-        weaponDef.isInterceptor &&
-        homingTarget &&
-        homingTarget.def &&
-        homingTarget.def.shipClass === 'Fighter'
-      ) {
-        // Heavy Cruiser pods track torpedoes/bombers cleanly, but agile gnats often juke their wider turn arc
-        proj.homingTurnRate = (proj.homingTurnRate || weaponDef.homingTurnRate || 4.0) * 0.34;
-      }
       if ((this.cloakAmbushTimer || 0) > 0 && slot.controlGroup === 'primary') {
         proj.damage *= 1.4;
         if (proj.interceptHp > 0) {
@@ -695,14 +654,7 @@
       }
       projectiles.push(proj);
 
-      const hullRecoilMult =
-        this.def.shipClass === 'Cruiser'
-          ? 0.14
-          : this.def.shipClass === 'Frigate'
-            ? 0.22
-            : this.def.shipClass === 'Corvette'
-              ? 0.38
-              : 1.0;
+      const hullRecoilMult = HB.Math.clamp(100 / Math.max(100, this.body.mass || 100), 0.14, 1.0);
       if (weaponDef.recoilImpulse > 0) {
         this.body.applyImpulse(
           -Math.cos(fireAngle) * weaponDef.recoilImpulse,
@@ -827,7 +779,7 @@
         let worldPos;
         let deployAngle;
         const fanOffset = count > 1 ? (mIdx - (count - 1) * 0.5) * 0.28 : 0;
-        if (this.def.shipClass === 'Fighter' && !weaponDef.lobbedMine) {
+        if (slot.mount && slot.mount.turnRate === 0 && !weaponDef.lobbedMine) {
           this.mineDeploySide = -(this.mineDeploySide || 1);
           const side = this.mineDeploySide;
           worldPos = HB.Math.localToWorld(
@@ -1242,9 +1194,6 @@
         ? Math.min(rawMaxRange, this.def.baseEngagementCap || 580)
         : rawMaxRange * rangeMult;
       const isPD = !isSteady && (HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false);
-      const canTrackSmallCraft = Boolean(
-        w.antiFighter !== undefined ? w.antiFighter : mount.size === 'small' || slot.weaponId === 'flak_cannon'
-      );
       const shipOverMissile = isSteady || Boolean(this.def && this.def.autoShipOverMissile);
 
       let bestTarget = null;
@@ -1270,9 +1219,7 @@
         if (!mt || !mt.alive || !isHostileTeam(mt.team)) return;
         if (typeof mt.isCloakedFrom === 'function' && mt.isCloakedFrom(this.team)) return;
         if (mt.isCaptureTarget && mt.captureState !== 'hostile') return;
-        const isSmallCraft =
-          mt.def && (mt.def.shipClass === 'Fighter' || mt.def.shipClass === 'Bomber');
-        if (isSmallCraft && !canTrackSmallCraft) return;
+
         const d = HB.Math.dist(origin.x, origin.y, mt.body.x, mt.body.y);
         if (d > maxRange + mt.body.radius) return;
         const worldAng = Math.atan2(mt.body.y - origin.y, mt.body.x - origin.x);
@@ -1311,18 +1258,10 @@
           const sh = allShips[i];
           if (!sh || !sh.alive || !isHostileTeam(sh.team)) continue;
           if (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(this.team)) continue;
-          if (this.isOrbitalBase && (sh.isOrbitalBase || sh.isFreighter)) continue;
+          if (this.isOrbitalBase && (sh.isOrbitalBase || (sh.def && sh.def.nonCombatant))) continue;
           if (sh.isCaptureTarget && sh.captureState !== 'hostile') continue;
-          // Naval Size Discipline: M-class anti-ship guns do NOT track Fighters or Bombers (only S guns & Flak do!)
-          const isSmallCraft =
-            sh.def && (sh.def.shipClass === 'Fighter' || sh.def.shipClass === 'Bomber');
-          if (isSmallCraft && !canTrackSmallCraft) continue;
-          // Warship AUTO Point Defense prioritizes ordnance -> Fighters/Bombers -> close-in warships (<=460m)
-          const isPdCloseFallback =
-            !isSteady && !this.isOrbitalBase && !this.isFreighter && !shipOverMissile && !isSmallCraft;
-          const effShipRange = isPdCloseFallback ? Math.min(maxRange, 460) : maxRange;
           const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
-          if (d > effShipRange + sh.body.radius) continue;
+          if (d > maxRange + sh.body.radius) continue;
           const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
           const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
           if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
@@ -1330,21 +1269,7 @@
           const isNeutralBase = HB.Targeting
             ? HB.Targeting.isNonCombatOrbitalBase(sh, false)
             : sh.isOrbitalBase && !sh.isSiegeBastion && !(sh.isCaptureTarget && sh.captureState === 'hostile');
-          let score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
-          if (!isSteady && isSmallCraft) {
-            score -= 450;
-          } else if (isPdCloseFallback) {
-            score += 220;
-          }
-          if (
-            shipOverMissile &&
-            (sh.def.shipClass === 'Cruiser' ||
-              sh.def.shipClass === 'Destroyer' ||
-              sh.def.shipClass === 'Frigate' ||
-              sh.def.shipClass === 'Corvette')
-          ) {
-            score -= 120;
-          }
+          const score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
           if (score < bestScore) {
             bestScore = score;
             bestDist = d;
@@ -1529,25 +1454,20 @@
       }
 
       if (Array.isArray(shipsList)) {
-        const craftConeMult = (this.def && this.def.antiFighterConeMult) || 1.0;
-        const craftHalfCone = halfCone * craftConeMult;
         for (let i = 0; i < shipsList.length; i++) {
           const s = shipsList[i];
           if (!s || !s.alive || !HB.Targeting.isHostileTeam(this.team, s.team, this._diplomacy) || s.cloaked) continue;
-          const cls = s.def && s.def.shipClass;
-          if (cls !== 'Fighter' && cls !== 'Bomber') continue;
           const dx = s.body.x - mountPos.x;
           const dy = s.body.y - mountPos.y;
           const dist = Math.hypot(dx, dy);
-          if (dist > maxRange || dist < 24) continue;
+          if (dist > maxRange + (s.body.radius || 0) || dist < 24) continue;
           const bearing = Math.atan2(dy, dx);
           const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
-          if (angDiff > craftHalfCone) continue;
+          if (angDiff > halfCone) continue;
           const score =
-            40 +
-            (cls === 'Bomber' ? 35 : 20) +
-            (1 - dist / maxRange) * 60 +
-            (1 - angDiff / Math.max(0.05, craftHalfCone)) * 45;
+            55 +
+            (1 - Math.min(1, dist / Math.max(1, maxRange))) * 60 +
+            (1 - angDiff / Math.max(0.05, halfCone)) * 45;
           hits.push({
             kind: 'craft',
             ref: s,
@@ -1680,22 +1600,9 @@
           projectiles
         );
 
-        // Apply cone-based PD aim assist / targeting inside bankDef.pdConeDeg
+        // Apply cone-based PD aim assist / targeting inside bankDef.pdConeDeg (uniform across all targets)
         let resolvedAimAngle = rawAimAngle;
         const lockedPt = pdTargets.length > 0 ? pdTargets[0] : null;
-        const lockedOnFighter = Boolean(
-          lockedPt &&
-            lockedPt.kind === 'craft' &&
-            lockedPt.ref &&
-            lockedPt.ref.def &&
-            lockedPt.ref.def.shipClass === 'Fighter'
-        );
-        const aimingAtFighter = Boolean(
-          lockedOnFighter ||
-            (!lockedPt && targetShip && targetShip.alive && targetShip.def && targetShip.def.shipClass === 'Fighter')
-        );
-        const afErr = (this.def && this.def.antiFighterAimError) || 0;
-
         let sharedInterceptorTargets = null;
         let sharedFlakDist = null;
         if (bankDef.id === 'interceptor_pods') {
@@ -1707,11 +1614,7 @@
             const dxT = targetShip.body.x - mountPos.x;
             const dyT = targetShip.body.y - mountPos.y;
             const angT = Math.atan2(dyT, dxT);
-            const fallbackConeMult =
-              targetShip.def && (targetShip.def.shipClass === 'Fighter' || targetShip.def.shipClass === 'Bomber')
-                ? (this.def && this.def.antiFighterConeMult) || 1.0
-                : 1.0;
-            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5 * fallbackConeMult) * HB.Math.DEG_TO_RAD) {
+            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5) * HB.Math.DEG_TO_RAD) {
               lockList.push(targetShip);
             }
           }
@@ -1729,19 +1632,11 @@
             const lx = pt.x + pt.vx * tLead;
             const ly = pt.y + pt.vy * tLead;
             resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
-            let aimD = Math.hypot(lx - mountPos.x, ly - mountPos.y);
-            if (lockedOnFighter && this.def && this.def.shipClass === 'Cruiser') {
-              // Heavy capital flak shells struggle to time airburst fuses on tiny agile gnats
-              aimD += HB.RNG.simRange(-125, 125);
-            }
+            const aimD = Math.hypot(lx - mountPos.x, ly - mountPos.y);
             sharedFlakDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
             leadSlot._flakAimDist = sharedFlakDist;
           } else {
-            let aimD = rawAimDist;
-            if (aimingAtFighter && this.def && this.def.shipClass === 'Cruiser') {
-              aimD += HB.RNG.simRange(-125, 125);
-            }
-            sharedFlakDist = HB.Math.clamp(aimD, Math.max(90, minFlakDist), effBankRange);
+            sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
             leadSlot._flakAimDist = sharedFlakDist;
           }
         } else if (pdTargets.length > 0) {
@@ -1755,10 +1650,6 @@
             const ly = pt.y + pt.vy * tLead;
             resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
           }
-        }
-
-        if (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance')) {
-          resolvedAimAngle += HB.RNG.simRange(-afErr, afErr);
         }
 
         // Physically slew every MMB turret at mount.turnRate * weapon.traverseMult (fast for CIWS/PD, heavier for Plasma/Beam)
@@ -1794,10 +1685,7 @@
             } else {
               rAng = Math.atan2(aimY - rPos.y, aimX - rPos.x);
             }
-            alignBankSlot(
-              rSlot,
-              rAng + (aimingAtFighter && afErr > 0 && !(lockedPt && lockedPt.kind === 'ordnance') ? HB.RNG.simRange(-afErr, afErr) : 0)
-            );
+            alignBankSlot(rSlot, rAng);
             if (sharedInterceptorTargets) rSlot._interceptorTargets = sharedInterceptorTargets;
             if (sharedFlakDist !== null) {
               // Slight fuse stagger across turrets creates a wide overlapping flak curtain!

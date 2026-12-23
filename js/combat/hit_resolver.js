@@ -187,10 +187,8 @@
             missile.y,
             missile.isMine ? '#ff9f43' : accentColor || '#ffd166'
           );
-          // v0.19.14: make warship point-defense kills read clearly (bright flak ring + white core)
-          const pdByWarship = Boolean(
-            attacker && attacker.def && attacker.def.shipClass && attacker.def.shipClass !== 'Fighter' && attacker.def.shipClass !== 'Bomber'
-          );
+          // Point-defense kills from capacitor-bank PD turrets show a crisp flak ring + white core
+          const pdByWarship = Boolean(attacker && attacker.usesSecondaryCapacitor);
           if (pdByWarship && !missile.isMine) {
             this.effects.spawnRing(missile.x, missile.y, 5, 38, '#ffd166', 0.26, 2.6);
             this.effects.spawnRing(missile.x, missile.y, 3, 20, '#ffffff', 0.16, 1.8);
@@ -252,7 +250,6 @@
       const ships = this.world.ships;
       const asteroids = this.world.asteroids;
       const ticks = opts.ticks || 1;
-      const cruiserVsFighterMult = opts.cruiserVsFighterMult || 1.0;
       const skipAsteroid = opts.skipAsteroid;
 
       // 1. Damage hostile ships inside splash radius
@@ -261,16 +258,8 @@
         if (!target.alive || !HB.Targeting.isHostileTeam(p.team, target.team, this.world.diplomacy)) continue;
 
         const d = HB.Math.dist(p.x, p.y, target.body.x, target.body.y);
-        const isCruiserVsFighter =
-          cruiserVsFighterMult !== 1.0 &&
-          p.owner &&
-          p.owner.def &&
-          p.owner.def.shipClass === 'Cruiser' &&
-          target.def &&
-          target.def.shipClass === 'Fighter';
-        const effSplash = isCruiserVsFighter ? splashR * cruiserVsFighterMult : splashR;
         const contact = this._shipContactPoint(target, p.x, p.y);
-        const effR = effSplash + contact.contactR;
+        const effR = splashR + contact.contactR;
         if (d > effR) continue;
 
         const dx = target.body.x - p.x;
@@ -349,10 +338,9 @@
           : 1.0;
       const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
 
-      // Cruiser heavy flak shells are fused for ships/bombers, tighter vs tiny r=10 Fighters; asteroids take 1.5x Explosive
+      // Flak airburst splash applies uniformly across all targets; asteroids take 0.85x base damage
       this._applyRadialSplash(p, {
         splashRadius: splashR,
-        cruiserVsFighterMult: 0.48,
         interceptableDamage: flakPdDmg,
         interceptColor: '#ffb84d',
         interceptLabel: (m) => (m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD'),
@@ -774,10 +762,7 @@
         this.effects.spawnCallout(result.x, result.y - 22, label, '#ffb84d', 1.16);
         const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
         if (this.camera && typeof this.camera.addShake === 'function') {
-          const isBig =
-            target.def.shipClass === 'Cruiser' ||
-            target.def.shipClass === 'Destroyer' ||
-            target.def.shipClass === 'Frigate';
+          const isBig = ((target.def && target.def.scale) || 1) >= 6;
           this.camera.addShake(isPlayerOrLock ? (isBig ? 0.42 : 0.28) : isBig ? 0.18 : 0.10);
         }
         if (isPlayerOrLock) {
@@ -802,10 +787,7 @@
         this.effects.spawnCallout(result.x, result.y - 22, label, '#ff8b38', 1.16);
         const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
         if (this.camera && typeof this.camera.addShake === 'function') {
-          const isBig =
-            target.def.shipClass === 'Cruiser' ||
-            target.def.shipClass === 'Destroyer' ||
-            target.def.shipClass === 'Frigate';
+          const isBig = ((target.def && target.def.scale) || 1) >= 6;
           this.camera.addShake(isPlayerOrLock ? (isBig ? 0.38 : 0.24) : isBig ? 0.16 : 0.09);
         }
         if (isPlayerOrLock) {

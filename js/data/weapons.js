@@ -138,9 +138,6 @@
     w.zeroEnergy = true;
     w.energyCost = 0;
     if (w.energyPerSec !== undefined) w.energyPerSec = 0;
-    if (w.mountSize === 'large' && (w.proximityTriggerRadius || 0) > 0) {
-      w.proximityWarshipOnly = true;
-    }
 
     const fam = WEAPON_FAMILIES[family];
     w.weaponFamily = family;
@@ -191,7 +188,6 @@
       w.hullDamageMult = 1.0;
       w.armorDamageMult = 1.0;
     }
-    w.antiFighter = w.mountSize === 'small' || Boolean(w.isSecondaryBank) || id === 'flechette_cannon';
     w.hiddenInPicker = !CORE_ACTIVE_WEAPON_IDS.has(id);
 
     // Data-driven AI weapon behavior metadata
@@ -1125,7 +1121,7 @@
       category: "ordnance",
       damageType: "explosive",
       mountSize: "medium",
-      bomberOnly: true,
+      requiredMountTag: 'strike_bay',
       centerlineMount: false,
       fixedPodLaunch: true,
       energyPerSec: 0,
@@ -1231,7 +1227,7 @@
       category: "mlrs",
       damageType: "explosive",
       mountSize: "medium",
-      warshipOnly: true,
+      excludedMountTag: 'strike_bay',
       centerlineMount: false,
       fixedPodLaunch: false,
       isSplashDetonator: true,
@@ -1421,7 +1417,7 @@
       damageType: "energy",
       fireMode: "cloak",
       mountSize: "medium",
-      prowHunterOnly: true,
+      requiredMountTag: 'prow_bay',
       isCloak: true,
       cooldown: 13,
       cloakDuration: 6.5,
@@ -1482,7 +1478,6 @@
       mountSize: "large",
       capitalSlot: "primary",
       isSplashDetonator: true,
-      proximityWarshipOnly: true,
       cooldown: 4.45,
       burstCount: 2,
       burstInterval: 0.22,
@@ -1963,13 +1958,19 @@
   }
 
   /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core weapon for its slot */
-  function sanitizeWeaponForSlot(weaponId, mountSize, group, hullId) {
+  function sanitizeWeaponForSlot(weaponId, mountSize, group, mountOrTag) {
     const w = WEAPONS[weaponId];
-    const isBomberHull = hullId === 'bomber_mk1';
-    const hullRestrictionOk =
+    const mountTag =
+      typeof mountOrTag === 'string'
+        ? mountOrTag
+        : mountOrTag && typeof mountOrTag === 'object'
+          ? mountOrTag.mountTag || (mountOrTag.mountStyle === 'bomber_strike_bay' ? 'strike_bay' : '')
+          : '';
+    const mountTagOk =
       !w ||
-      ((!w.bomberOnly || isBomberHull) && (!w.warshipOnly || !isBomberHull));
-    if (w && !w.hiddenInPicker && hullRestrictionOk && (!mountSize || w.mountSize === mountSize)) {
+      ((!w.requiredMountTag || w.requiredMountTag === mountTag) &&
+        (!w.excludedMountTag || w.excludedMountTag !== mountTag));
+    if (w && !w.hiddenInPicker && mountTagOk && (!mountSize || w.mountSize === mountSize)) {
       if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
         // Fall through to MMB mapping below
       } else {
@@ -2001,7 +2002,7 @@
       if (weaponId === 'siphon_tether' || weaponId === 'shield_disruptor' || weaponId === 'cloak_field') {
         return 'siphon_tether';
       }
-      return isBomberHull ? 'rocket_salvo' : 'flanker_missiles';
+      return mountTag === 'strike_bay' ? 'rocket_salvo' : 'flanker_missiles';
     }
     if (weaponId === 'plasma_bolt' || weaponId === 'plasma_jet' || weaponId === 'particle_lance') {
       return 'plasma_bolt';

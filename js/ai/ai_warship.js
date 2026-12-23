@@ -991,12 +991,10 @@
         for (let i = 0; i < allShips.length; i++) {
           const e = allShips[i];
           if (!e || !e.alive || !HB.Targeting.isHostileTeam(s.team, e.team, s._diplomacy) || e.cloaked) continue;
-          const cls = e.def && e.def.shipClass;
-          if (cls !== 'Fighter' && cls !== 'Bomber') continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
           if (d > maxRange * 0.94) continue;
           if (!isInSecBankArc(e.body.x, e.body.y)) continue;
-          const score = (cls === 'Bomber' ? 95 : 70) + (1 - d / maxRange) * 60;
+          const score = 80 + (1 - d / maxRange) * 60;
           if (score > bestScore) {
             bestScore = score;
             bestThreat = { x: e.body.x, y: e.body.y, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };

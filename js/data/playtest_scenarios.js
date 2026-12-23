@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_15_ion_pd_thermite_pincer_hvyauto_retest',
+    playlistId: 'focus_v0_19_16_no_ship_class_rules_retest',
     title: 'Fighter → Frigate Balance & Core-15 Weapon Loadouts',
     subtitle: '7 targeted skirmishes with explicit pass criteria testing Bomber PD & Pincer evasion, Ion support, Corvette screens, MMB role split, Plasma Cannon vs Railgun, and 9pt Frigate vs 3× Corvettes.',
-    updatedFor: 'v0.19.15',
-    changesSinceLastRun: 'Ion Beam now works through shields (jam + fry charge ring + violet sparks on fried turrets) · Thermite burn 48→34 · Frigate PD leads rockets & shows PD KILL rings · Pincer turn 1.15→0.95 so jinking breaks lock · Heavy Autocannon hull mult 1.5→1.15 (flat vs every target — no ship-type rules).',
+    updatedFor: 'v0.19.16',
+    changesSinceLastRun: 'Ion Beam now works through shields (jam + fry charge ring + violet sparks on fried turrets) · Thermite burn 48→34 · Frigate PD leads rockets & shows PD KILL rings · Pincer turn 1.15→0.95 so jinking breaks lock · Heavy Autocannon hull mult 1.5→1.15 (flat vs every target — no ship-type rules) · Removed ALL ship-class combat rules + constant mount-size turret tracking (S 3.5 / M 2.0 / L 0.5 rad/s).',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },

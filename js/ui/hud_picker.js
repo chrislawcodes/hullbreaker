@@ -1981,21 +1981,14 @@
           ? HB.Data.getSecondaryBankWeapons()
           : HB.Data.getWeaponsForMountSize(mount.size)
         ).filter((w) => !w.hiddenInPicker);
-        const isProwHunterHull = hullId === 'corvette_mk1' || hullId === 'destroyer_mk1';
-        const isBomberStrikeMount = mount.mountStyle === 'bomber_strike_bay';
-        const isTacticalBayMount =
-          mount.id === 'dorsal_mid' ||
-          mount.mountStyle === 'tactical_bay' ||
-          isBomberStrikeMount ||
-          mount.defaultGroup === 'secondary';
+        const mountTag = mount.mountTag || (mount.mountStyle === 'bomber_strike_bay' ? 'strike_bay' : '');
         const hullCompat = isLinkedSecBank
           ? rawCompat
           : rawCompat.filter(
               (w) =>
                 !(shipDef.usesSecondaryCapacitor && w.isSecondaryBank) &&
-                (!w.prowHunterOnly || (isProwHunterHull && isTacticalBayMount)) &&
-                (!w.bomberOnly || isBomberStrikeMount) &&
-                (!w.warshipOnly || !isBomberStrikeMount)
+                (!w.requiredMountTag || w.requiredMountTag === mountTag) &&
+                (!w.excludedMountTag || w.excludedMountTag !== mountTag)
             );
         const fid = this.playerFaction || 'treaty';
         const compat =
@@ -2261,7 +2254,7 @@
               entry.weaponId,
               mDef ? mDef.size : 'medium',
               entry.group || (mDef && mDef.defaultGroup) || 'primary',
-              hullId
+              mDef
             );
           }
           out[k] = entry;

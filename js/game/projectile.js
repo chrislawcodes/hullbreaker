@@ -566,10 +566,6 @@
         return HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y) <= trigR * trigR;
       }
       if (this.weapon.proximityTriggerRadius > 0) {
-        if (this.weapon.proximityWarshipOnly || this.weapon.mountSize === 'large') {
-          const cls = ship.def && ship.def.shipClass;
-          if (cls === 'Fighter' || cls === 'Bomber') return false;
-        }
         const trigR =
           this.weapon.proximityTriggerRadius +
           (this.weapon.airburstFlak ? ship.body.radius * 0.55 : ship.body.radius);
@@ -676,11 +672,7 @@
       }
 
       // 2. Otherwise check physical hull intersection
-      const fighterBonus =
-        ship.def && ship.def.shipClass === 'Fighter' && this.antiFighterHitBonus > 0
-          ? this.antiFighterHitBonus
-          : 0;
-      const hitRadius = ship.body.radius + this.radius + fighterBonus;
+      const hitRadius = ship.body.radius + this.radius;
       if (dSq <= hitRadius * hitRadius) {
         return true;
       }
