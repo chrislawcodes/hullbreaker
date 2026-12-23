@@ -1944,6 +1944,131 @@
       return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
     }
 
+    /** Build a rich single-scenario Markdown report (fits easily inside GitHub's issue URL limit with full telemetry) */
+    buildSingleScenarioMarkdown(report, item, scenarioNum, totalScenarios) {
+      const r = report || this.buildReportObject();
+      const fb = item.feedback;
+      const verdict = fb ? fb.verdict.toUpperCase() : (item.outcome || '').toUpperCase();
+      const cmp = item.aiComparison;
+      const tel = item.telemetry || {};
+      const fe = tel.fleetEnd || {};
+      const ord = tel.ordnance || {};
+      const sp = tel.specials || {};
+      const lines = [];
+
+      lines.push(`## Playtest #${scenarioNum}/${totalScenarios} - ${item.title}`);
+      lines.push(`- **Build:** \`${r.buildTag}\` (${r.version}) | **Playlist:** \`${r.playlistId}\` | **Scenario:** \`${item.scenarioId}\``);
+      lines.push(`- **Verdict:** **${verdict}**${cmp ? ` | **AI Predicted:** ${cmp.aiVerdict.toUpperCase()} (${cmp.alignment})` : ''} | **Outcome:** ${item.outcome} (${item.elapsedSec}s${tel.perf && tel.perf.avgFps !== null ? `, ${tel.perf.avgFps}fps` : ''})`);
+
+      if (fb && fb.answers && Object.keys(fb.answers).length > 0) {
+        lines.push('');
+        lines.push('### Feedback');
+        Object.entries(fb.answers).forEach(([k, val]) => {
+          lines.push(`- **${k}:** ${val}`);
+        });
+      }
+      if (fb && fb.tags && fb.tags.length > 0) {
+        lines.push(`- **Tags:** ${fb.tags.join(', ')}`);
+      }
+      if (fb && fb.note) {
+        lines.push(`- **Note:** ${fb.note}`);
+      }
+
+      const ce = item.criteriaEval;
+      if (ce && Array.isArray(ce.items) && ce.items.length > 0) {
+        lines.push('');
+        lines.push(`### Criteria (${ce.passedCount}/${ce.totalCount - ce.skippedCount})`);
+        ce.items.forEach((c) => {
+          const icon = c.status === 'pass' ? 'PASS' : c.status === 'fail' ? 'FAIL' : 'SKIP';
+          lines.push(`- [${icon}] ${c.label}: actual \`${c.actual ?? 'null'}\` (target \`${c.op} ${c.target}\`)`);
+        });
+      }
+
+      lines.push('');
+      lines.push('### Telemetry');
+      const fleetBits = [];
+      if (fe.playerHullPct !== null && fe.playerHullPct !== undefined) fleetBits.push(`Player Hull: ${fe.playerHullPct}%`);
+      if (fe.enemyTotal) fleetBits.push(`Enemies Alive: ${fe.enemyAlive}/${fe.enemyTotal} (min hull ${fe.enemyMinHullPct}%)`);
+      if (fleetBits.length > 0) lines.push(`- **End State:** ${fleetBits.join(' | ')}`);
+
+      const dealtRows = Object.entries(tel.weaponsDealt || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
+        .map(([wid, b]) => `${shortWeaponName(wid)} ${b.totalDmg} (shd:${b.shieldDmg} arm:${b.armorDmg} hull:${b.hullDmg}${b.kills ? ` kills:${b.kills}` : ''})`);
+      if (dealtRows.length > 0) lines.push(`- **Dealt:** ${dealtRows.join('; ')}`);
+
+      const takenRows = Object.entries(tel.weaponsTaken || {})
+        .filter(([, b]) => b && b.totalDmg > 0)
+        .sort((a, b) => b[1].totalDmg - a[1].totalDmg)
+        .map(([wid, b]) => `${shortWeaponName(wid)} ${b.totalDmg} (shd:${b.shieldDmg} arm:${b.armorDmg} hull:${b.hullDmg})`);
+      if (takenRows.length > 0) lines.push(`- **Taken:** ${takenRows.join('; ')}`);
+
+      const extraBits = [];
+      if (ord.playerMissilesShotDown > 0) extraBits.push(`Player PD Kills: ${ord.playerMissilesShotDown}`);
+      if (ord.thermiteFired > 0) extraBits.push(`Enemy PD vs Thermite: ${ord.thermitePdKills}/${ord.thermiteFired} (${ord.thermitePdInterceptPct ?? 0}%)`);
+      if (ord.enemyPincerFired > 0) extraBits.push(`Enemy Pincer Hits: ${ord.enemyPincerHits}/${ord.enemyPincerFired} (${ord.enemyPincerHitPct ?? 0}%)`);
+      if (sp.quadBurnDmgDealt > 0) extraBits.push(`Burn Dealt: ${sp.quadBurnDmgDealt}`);
+      if (sp.quadBurnDmgTaken > 0) extraBits.push(`Burn Taken: ${sp.quadBurnDmgTaken}`);
+      if (sp.ionMountsDisabled > 0) extraBits.push(`Ion Mounts Fried: ${sp.ionMountsDisabled}`);
+      if (extraBits.length > 0) lines.push(`- **Ordnance & Specials:** ${extraBits.join(' | ')}`);
+
+      if (cmp && cmp.deltas && cmp.deltas.length > 0) {
+        lines.push('');
+        lines.push('### AI vs. Human Deltas');
+        cmp.deltas.forEach((d) => lines.push(`- ${d}`));
+      }
+
+      if (item.errors && item.errors.length > 0) {
+        lines.push('');
+        lines.push('### Runtime Errors');
+        item.errors.slice(0, 5).forEach((e) => lines.push(`- ${String(e).slice(0, 140)}`));
+      }
+
+      return lines.join('\n');
+    }
+
+    _buildSingleScenarioGitHubUrl(report, item, scenarioNum, totalScenarios) {
+      const fb = item.feedback;
+      const verdict = fb ? fb.verdict.toUpperCase() : (item.outcome || '').toUpperCase();
+      const cleanTitle = String(item.title || 'Scenario').replace(/×/g, 'x').slice(0, 58);
+      const title = `[Playtest #${scenarioNum}/${totalScenarios}] ${cleanTitle} - ${verdict} (${report.version || report.buildTag})`;
+      const basePrefix = `https://github.com/${GITHUB_REPO}/issues/new?labels=playtest&title=${encodeURIComponent(title)}&body=`;
+      const makeUrl = (body) => basePrefix + encodeURIComponent(body);
+
+      const fullBody = this.buildSingleScenarioMarkdown(report, item, scenarioNum, totalScenarios);
+      const fullUrl = makeUrl(fullBody);
+      if (fullUrl.length <= MAX_GITHUB_URL_LEN) {
+        return { url: fullUrl, mode: 'full', fullBody };
+      }
+      const footer = '\n\n_(Trimmed to fit URL limit - full scenario report copied to clipboard.)_';
+      let body = fullBody;
+      while (body.length > 200 && makeUrl(body + footer).length > MAX_GITHUB_URL_LEN) {
+        body = body.slice(0, Math.floor(body.length * 0.85));
+      }
+      return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
+    }
+
+    async _openSingleScenarioGitHubIssue(report, item, scenarioNum, totalScenarios) {
+      const built = this._buildSingleScenarioGitHubUrl(report, item, scenarioNum, totalScenarios);
+      let copied = false;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(built.fullBody);
+          copied = true;
+        }
+      } catch (_) {
+        copied = false;
+      }
+      if (typeof global.open === 'function') {
+        global.open(built.url, '_blank', 'noopener');
+      }
+      item.githubFiled = true;
+      const liveEntry = this.results.find((r) => r && r.scenarioId === item.scenarioId);
+      if (liveEntry) liveEntry.githubFiled = true;
+      this._saveProgress();
+      return { mode: built.mode, copied, urlLen: built.url.length };
+    }
+
     async _openGitHubIssue(report) {
       const built = this._buildGitHubIssueUrl(report);
       let copied = false;
@@ -2020,6 +2145,7 @@
             cmp && cmp.deltas && cmp.deltas.length > 0
               ? `<div class="pt-sum-delta">↳ ${escapeHtml(cmp.deltas[0])}</div>`
               : '';
+          const filed = Boolean(r.githubFiled);
           return `
             <div class="pt-sum-row">
               <div class="pt-sum-num">${i + 1}</div>
@@ -2029,10 +2155,22 @@
                 ${note ? `<div class="pt-sum-note">"${escapeHtml(note)}"</div>` : ''}
                 ${deltaLine}
               </div>
-              <div class="pt-sum-time">${r.elapsedSec}s</div>
+              <div class="pt-sum-right">
+                <div class="pt-sum-time">${r.elapsedSec}s</div>
+                <button type="button" class="btn-secondary pt-btn-xs ${filed ? 'pt-filed-btn' : ''}" data-pt-file-idx="${i}" title="Open a dedicated GitHub issue for this scenario">${filed ? '✓ FILED' : '🐙 FILE'}</button>
+              </div>
             </div>`;
         })
         .join('');
+
+      const filedCount = report.results.filter((r) => r && r.githubFiled).length;
+      const nextUnfiledIdx = report.results.findIndex((r) => r && !r.githubFiled);
+      const ghBtnLabel =
+        report.results.length === 0
+          ? '🐙 FILE ON GITHUB'
+          : nextUnfiledIdx >= 0
+            ? `🐙 FILE #${nextUnfiledIdx + 1} ON GITHUB (${filedCount}/${report.results.length})`
+            : `✓ ALL ${report.results.length} FILED · SUMMARY`;
 
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-summary-card">
@@ -2040,17 +2178,17 @@
             <div>
               <div class="pt-eyebrow">PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(report.playlistTitle)}</h2>
-              <p id="pt-save-status" class="pt-modal-sub">Saved locally. Send this feedback back into the system via any option below:</p>
+              <p id="pt-save-status" class="pt-modal-sub">Saved locally. File 1 GitHub issue per scenario (click each 🐙 FILE button or step through with the button below), or copy all for chat:</p>
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-sum="close">✕</button>
           </div>
           ${alignBanner}
           <div class="pt-sum-list">${rowsHtml || '<div class="pt-sum-sub">No scenarios completed.</div>'}</div>
           <div class="pt-export-grid">
-            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY FOR AGENT / CHAT</button>
+            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY ALL FOR CHAT</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="folder">📁 SAVE TO LOG FOLDER</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github-next">${ghBtnLabel}</button>
           </div>
           <div class="pt-modal-actions">
             ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
@@ -2084,15 +2222,36 @@
         } else if (act === 'json') {
           this._downloadReportJson(report);
           if (st) st.textContent = 'Downloaded structured playtest .json report.';
-        } else if (act === 'github') {
-          const info = await this._openGitHubIssue(report);
-          if (st) {
-            st.textContent =
-              info.mode === 'full'
-                ? 'Opened GitHub issue with full report.'
-                : info.copied
-                  ? `Opened GitHub issue (${info.mode} format so GitHub accepts the URL). Full report also copied to clipboard!`
-                  : `Opened GitHub issue (${info.mode} format so GitHub accepts the URL).`;
+        } else if (btn.getAttribute('data-pt-file-idx') !== null) {
+          const idx = Number(btn.getAttribute('data-pt-file-idx'));
+          const item = report.results[idx];
+          if (item) {
+            const info = await this._openSingleScenarioGitHubIssue(report, item, idx + 1, report.results.length);
+            this._showSummaryModal(report);
+            const st2 = document.getElementById('pt-save-status');
+            if (st2) {
+              st2.textContent = `Opened GitHub issue for #${idx + 1} (${item.title}) · ${info.urlLen} chars (${info.mode}).`;
+            }
+          }
+        } else if (act === 'github-next') {
+          const nextIdx = report.results.findIndex((r) => r && !r.githubFiled);
+          if (nextIdx >= 0) {
+            const item = report.results[nextIdx];
+            const info = await this._openSingleScenarioGitHubIssue(report, item, nextIdx + 1, report.results.length);
+            this._showSummaryModal(report);
+            const st2 = document.getElementById('pt-save-status');
+            const remaining = report.results.filter((r) => r && !r.githubFiled).length;
+            if (st2) {
+              st2.textContent =
+                remaining > 0
+                  ? `Opened GitHub issue for #${nextIdx + 1} (${info.urlLen} chars). Click again to file the next test (${remaining} left)!`
+                  : `Opened GitHub issue for #${nextIdx + 1} (${info.urlLen} chars). All ${report.results.length} scenarios opened!`;
+            }
+          } else {
+            const info = await this._openGitHubIssue(report);
+            if (st) {
+              st.textContent = `Opened compact all-scenarios summary issue (${info.urlLen} chars). Full report copied to clipboard!`;
+            }
           }
         } else if (act === 'resume-more') {
           const nextIdx = this._findNextUncompletedIndex(-1, report.results);
