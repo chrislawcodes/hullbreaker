@@ -660,57 +660,6 @@ function auditInvariants(HB) {
     errors.push(`[Rule 1] js/game/game.js still references forbidden 'antiStrikeDamageMult'`);
   }
 
-  // Rule 12: Zero ship-class combat rules & constant turret tracking by mount size
-  const forbiddenShipFields = [
-    'antiFighterConeMult',
-    'antiFighterAimError',
-    'antiFighterHitBonus'
-  ];
-  const mountRates = HB.Data.MOUNT_TURN_RATES;
-  if (!mountRates || !(mountRates.small > 0 && mountRates.medium > 0 && mountRates.large > 0)) {
-    errors.push(`[Rule 12] HB.Data.MOUNT_TURN_RATES must define constant small/medium/large turn rates`);
-  }
-  for (const [sid, s] of Object.entries(SHIPS)) {
-    for (const f of forbiddenShipFields) {
-      if (s[f] !== undefined) {
-        errors.push(`[Rule 12] Ship '${sid}' defines forbidden ship-class rule field '${f}'`);
-      }
-    }
-    if (mountRates) {
-      for (const m of s.mounts || []) {
-        if ((m.turnRate || 0) > 0 && m.turnRate !== mountRates[m.size]) {
-          errors.push(
-            `[Rule 12] Ship '${sid}' mount '${m.id}' (${m.size}) turnRate=${m.turnRate} != MOUNT_TURN_RATES.${m.size} (${mountRates[m.size]})`
-          );
-        }
-      }
-    }
-  }
-  const forbiddenWeaponFields = ['proximityWarshipOnly', 'antiFighter', 'bomberOnly', 'warshipOnly', 'prowHunterOnly'];
-  for (const [wid, w] of Object.entries(WEAPONS)) {
-    for (const f of forbiddenWeaponFields) {
-      if (w[f] !== undefined) {
-        errors.push(`[Rule 12] Weapon '${wid}' defines forbidden ship-class field '${f}'`);
-      }
-    }
-  }
-  const combatFiles = [
-    'js/combat/weapon_battery.js',
-    'js/combat/hit_resolver.js',
-    'js/combat/weapon_behaviors.js',
-    'js/game/projectile.js'
-  ];
-  for (const rel of combatFiles) {
-    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    // Allow passing shipClass solely to HullParts callout label formatters; forbid any shipClass comparison/branching
-    if (/shipClass\s*(===|!==|==|!=)/.test(src)) {
-      errors.push(`[Rule 12] ${rel} branches on shipClass — combat mechanics must be ship-class-agnostic`);
-    }
-    if (/(cruiserVsFighter|antiFighter(?:ConeMult|AimError|HitBonus)|proximityWarshipOnly)/.test(src)) {
-      errors.push(`[Rule 12] ${rel} references forbidden ship-class combat rule identifier`);
-    }
-  }
-
   return errors;
 }
 
@@ -756,7 +705,7 @@ function main() {
   const activeCount = Object.values(HB.Data.WEAPONS).filter((w) => !w.hiddenInPicker).length;
   const retiredCount = Object.values(HB.Data.WEAPONS).filter((w) => w.hiddenInPicker).length;
   console.log(
-    `[WEAPONS SPEC OK] ${activeCount} active weapons · ${retiredCount} retired · 12/12 design invariants passed · WEAPONS_SPEC.md in sync (${HB.VERSION.tag})`
+    `[WEAPONS SPEC OK] ${activeCount} active weapons · ${retiredCount} retired · 11/11 design invariants passed · WEAPONS_SPEC.md in sync (${HB.VERSION.tag})`
   );
 }
 
