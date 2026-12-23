@@ -2048,29 +2048,60 @@
       return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
     }
 
-    async _openSingleScenarioGitHubIssue(report, item, scenarioNum, totalScenarios) {
-      const built = this._buildSingleScenarioGitHubUrl(report, item, scenarioNum, totalScenarios);
-      let copied = false;
+    _openTabSafely(url) {
+      if (typeof global.open !== 'function') return false;
+      // Avoid passing 'noopener' in windowFeatures (spec forces return value to null even on success);
+      // clear win.opener immediately instead so we preserve security AND accurately detect popup blocking.
+      const win = global.open(url, '_blank');
+      if (!win) return false;
       try {
-        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(built.fullBody);
-          copied = true;
-        }
+        win.opener = null;
       } catch (_) {
-        copied = false;
+        // Cross-origin opener assignment may throw in strict sandboxes
       }
-      if (typeof global.open === 'function') {
-        global.open(built.url, '_blank', 'noopener');
+      return true;
+    }
+
+    /**
+     * Synchronously open one dedicated GitHub issue tab per scenario in a single click.
+     * Must be invoked synchronously inside the click handler (before any await) to keep user-gesture activation.
+     */
+    _openAllScenarioGitHubIssues(report) {
+      const results = (report && report.results) || [];
+      if (results.length === 0) return { attempted: 0, opened: 0, blocked: 0 };
+
+      const unfiledIndices = [];
+      for (let i = 0; i < results.length; i++) {
+        if (results[i] && !results[i].githubFiled) unfiledIndices.push(i);
       }
-      item.githubFiled = true;
-      const liveEntry = this.results.find((r) => r && r.scenarioId === item.scenarioId);
-      if (liveEntry) liveEntry.githubFiled = true;
-      this._saveProgress();
-      return { mode: built.mode, copied, urlLen: built.url.length };
+      const targetIndices =
+        unfiledIndices.length > 0 ? unfiledIndices : results.map((_, idx) => idx);
+
+      let opened = 0;
+      let blocked = 0;
+      for (let k = 0; k < targetIndices.length; k++) {
+        const idx = targetIndices[k];
+        const item = results[idx];
+        if (!item) continue;
+        const built = this._buildSingleScenarioGitHubUrl(report, item, idx + 1, results.length);
+        if (this._openTabSafely(built.url)) {
+          opened++;
+          item.githubFiled = true;
+          const liveEntry = this.results.find((r) => r && r.scenarioId === item.scenarioId);
+          if (liveEntry) liveEntry.githubFiled = true;
+        } else {
+          blocked++;
+        }
+      }
+      if (opened > 0) {
+        this._saveProgress();
+      }
+      return { attempted: targetIndices.length, opened, blocked };
     }
 
     async _openGitHubIssue(report) {
       const built = this._buildGitHubIssueUrl(report);
+      this._openTabSafely(built.url);
       let copied = false;
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
@@ -2079,9 +2110,6 @@
         }
       } catch (_) {
         copied = false;
-      }
-      if (typeof global.open === 'function') {
-        global.open(built.url, '_blank', 'noopener');
       }
       return { mode: built.mode, copied, urlLen: built.url.length };
     }
@@ -2145,32 +2173,32 @@
             cmp && cmp.deltas && cmp.deltas.length > 0
               ? `<div class="pt-sum-delta">↳ ${escapeHtml(cmp.deltas[0])}</div>`
               : '';
-          const filed = Boolean(r.githubFiled);
+          const filedBadge = r.githubFiled ? '<span class="pt-done-pill">✓ FILED</span>' : '';
           return `
             <div class="pt-sum-row">
               <div class="pt-sum-num">${i + 1}</div>
               <div class="pt-sum-main">
-                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${critBadge} ${aiBadge}</div>
+                <div class="pt-sum-title"><strong>${escapeHtml(r.title)}</strong> <span class="pt-verdict-pill pt-v-${escapeHtml((r.feedback && r.feedback.verdict) || 'skip')}">${escapeHtml(v)}</span> ${critBadge} ${aiBadge} ${filedBadge}</div>
                 ${ansText ? `<div class="pt-sum-sub">${escapeHtml(ansText)}</div>` : ''}
                 ${note ? `<div class="pt-sum-note">"${escapeHtml(note)}"</div>` : ''}
                 ${deltaLine}
               </div>
-              <div class="pt-sum-right">
-                <div class="pt-sum-time">${r.elapsedSec}s</div>
-                <button type="button" class="btn-secondary pt-btn-xs ${filed ? 'pt-filed-btn' : ''}" data-pt-file-idx="${i}" title="Open a dedicated GitHub issue for this scenario">${filed ? '✓ FILED' : '🐙 FILE'}</button>
-              </div>
+              <div class="pt-sum-time">${r.elapsedSec}s</div>
             </div>`;
         })
         .join('');
 
+      const totalCount = report.results.length;
       const filedCount = report.results.filter((r) => r && r.githubFiled).length;
-      const nextUnfiledIdx = report.results.findIndex((r) => r && !r.githubFiled);
+      const remainingCount = totalCount - filedCount;
       const ghBtnLabel =
-        report.results.length === 0
+        totalCount === 0
           ? '🐙 FILE ON GITHUB'
-          : nextUnfiledIdx >= 0
-            ? `🐙 FILE #${nextUnfiledIdx + 1} ON GITHUB (${filedCount}/${report.results.length})`
-            : `✓ ALL ${report.results.length} FILED · SUMMARY`;
+          : filedCount === 0
+            ? `🐙 FILE ALL ${totalCount} ON GITHUB`
+            : remainingCount > 0
+              ? `🐙 FILE REMAINING (${remainingCount}) ON GITHUB`
+              : `✓ ALL ${totalCount} FILED · REOPEN ALL`;
 
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-summary-card">
@@ -2178,7 +2206,7 @@
             <div>
               <div class="pt-eyebrow">PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(report.playlistTitle)}</h2>
-              <p id="pt-save-status" class="pt-modal-sub">Saved locally. File 1 GitHub issue per scenario (click each 🐙 FILE button or step through with the button below), or copy all for chat:</p>
+              <p id="pt-save-status" class="pt-modal-sub">Saved locally. One click opens ${totalCount} separate GitHub issues (one per scenario), or copy all for chat:</p>
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-sum="close">✕</button>
           </div>
@@ -2188,7 +2216,7 @@
             <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY ALL FOR CHAT</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="folder">📁 SAVE TO LOG FOLDER</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github-next">${ghBtnLabel}</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github-all">${ghBtnLabel}</button>
           </div>
           <div class="pt-modal-actions">
             ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
@@ -2222,35 +2250,23 @@
         } else if (act === 'json') {
           this._downloadReportJson(report);
           if (st) st.textContent = 'Downloaded structured playtest .json report.';
-        } else if (btn.getAttribute('data-pt-file-idx') !== null) {
-          const idx = Number(btn.getAttribute('data-pt-file-idx'));
-          const item = report.results[idx];
-          if (item) {
-            const info = await this._openSingleScenarioGitHubIssue(report, item, idx + 1, report.results.length);
-            this._showSummaryModal(report);
-            const st2 = document.getElementById('pt-save-status');
-            if (st2) {
-              st2.textContent = `Opened GitHub issue for #${idx + 1} (${item.title}) · ${info.urlLen} chars (${info.mode}).`;
+        } else if (act === 'github-all') {
+          // Open all scenario tabs synchronously BEFORE any await so the browser user gesture stays active!
+          const res = this._openAllScenarioGitHubIssues(report);
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(md);
             }
+          } catch (_) {
+            // Ignore clipboard permission denial
           }
-        } else if (act === 'github-next') {
-          const nextIdx = report.results.findIndex((r) => r && !r.githubFiled);
-          if (nextIdx >= 0) {
-            const item = report.results[nextIdx];
-            const info = await this._openSingleScenarioGitHubIssue(report, item, nextIdx + 1, report.results.length);
-            this._showSummaryModal(report);
-            const st2 = document.getElementById('pt-save-status');
-            const remaining = report.results.filter((r) => r && !r.githubFiled).length;
-            if (st2) {
-              st2.textContent =
-                remaining > 0
-                  ? `Opened GitHub issue for #${nextIdx + 1} (${info.urlLen} chars). Click again to file the next test (${remaining} left)!`
-                  : `Opened GitHub issue for #${nextIdx + 1} (${info.urlLen} chars). All ${report.results.length} scenarios opened!`;
-            }
-          } else {
-            const info = await this._openGitHubIssue(report);
-            if (st) {
-              st.textContent = `Opened compact all-scenarios summary issue (${info.urlLen} chars). Full report copied to clipboard!`;
+          this._showSummaryModal(report);
+          const st2 = document.getElementById('pt-save-status');
+          if (st2) {
+            if (res.blocked === 0) {
+              st2.textContent = `Opened all ${res.opened} GitHub issue tabs (1 per scenario)! Full summary also copied to clipboard.`;
+            } else {
+              st2.textContent = `Opened ${res.opened}/${res.attempted} tabs — your browser blocked ${res.blocked} popup(s). Allow popups for this site in the address bar, then click FILE REMAINING (${res.blocked}) once.`;
             }
           }
         } else if (act === 'resume-more') {
