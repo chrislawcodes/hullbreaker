@@ -268,50 +268,41 @@
           id: 'standard',
           name: 'Standard',
           shortName: 'STD FC',
-          proText: 'Balanced AUTO tracking & fire discipline',
+          proText: 'Balanced manual turret slew & spread',
           conText: 'Standard baseline',
-          summary: 'Balanced AUTO tracking (0.22s lag), 1.0x turret traverse, holds fire on low-odds long-range dodgers',
+          summary: 'Balanced manual gunnery: 1.0x turret traverse, standard weapon range and spread',
           mods: {
             turretTraverseMult: 1.0,
-            autoRangeMult: 1.0,
-            autoLagSec: 0.22,
-            autoScatterMult: 1.0,
-            autoRangeScatterMult: 1.0,
-            autoShipOverMissile: false,
+            weaponRangeMult: 1.0,
+            weaponSpreadMult: 1.0,
             maxEnergyMult: 1.0
           }
         },
         {
           id: 'point_defense',
-          name: 'Point-Defense Grid',
-          shortName: 'PD GRID',
-          proText: '-50% AUTO Scatter & Lag · +20% Turret Slew',
-          conText: '-20% AUTO Range',
-          summary: 'Close-in anti-fighter & anti-missile fire control: -50% AUTO scatter/lag · +20% turret traverse · -20% AUTO range',
+          name: 'Fast-Slew Drives',
+          shortName: 'FAST SLEW',
+          proText: '+20% Turret Slew',
+          conText: '-12% Weapon Range',
+          summary: 'High-torque manual turret drives: +20% turret traverse speed for tracking fast targets, -12% weapon range',
           mods: {
             turretTraverseMult: 1.20,
-            autoRangeMult: 0.80,
-            autoLagSec: 0.11,
-            autoScatterMult: 0.50,
-            autoRangeScatterMult: 0.70,
-            autoShipOverMissile: false,
+            weaponRangeMult: 0.88,
+            weaponSpreadMult: 1.0,
             maxEnergyMult: 1.0
           }
         },
         {
           id: 'ballistic_director',
-          name: 'Ballistic Director',
-          shortName: 'LONG-RNG FC',
-          proText: '+25% AUTO Range · -60% Range Scatter · Ship Priority',
-          conText: '-20% Turret Slew · +45% Lag vs. Fighters',
-          summary: 'Long-range anti-warship fire control: +25% AUTO range · -60% range scatter · prioritizes warships over missiles · -20% turret slew',
+          name: 'Precision Optics',
+          shortName: 'OPTICS',
+          proText: '+12% Weapon Range · -25% Spread',
+          conText: '-20% Turret Slew',
+          summary: 'Stabilized long-range manual optics: +12% weapon range and -25% shot spread, -20% turret traverse speed',
           mods: {
             turretTraverseMult: 0.80,
-            autoRangeMult: 1.25,
-            autoLagSec: 0.32,
-            autoScatterMult: 1.25,
-            autoRangeScatterMult: 0.40,
-            autoShipOverMissile: true,
+            weaponRangeMult: 1.12,
+            weaponSpreadMult: 0.75,
             maxEnergyMult: 1.0
           }
         }

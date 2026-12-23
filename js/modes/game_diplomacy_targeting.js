@@ -64,6 +64,7 @@
       });
       platform.isOrbitalBase = true;
       this.world.ships.push(platform);
+      if (HB.StationAI) this.world.ais.push(new HB.StationAI(platform));
       this.world.unionPlatform = platform;
 
       const uLoadouts = (uFac && uFac.defaultLoadouts) || {};
@@ -536,15 +537,6 @@
         }
       }
       return false;
-    },
-
-    toggleAutoTurrets() {
-      const p = this.world.player;
-      if (!p || p.usesSecondaryCapacitor) return;
-      p.autoEnabled = !p.autoEnabled;
-      this.audio.unlock();
-      this.audio.playWeaponSwitch();
-      this.hud.update(this.world, this.camera);
     },
 
     toggleTacticalArcs() {

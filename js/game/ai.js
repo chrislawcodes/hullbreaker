@@ -2128,7 +2128,6 @@
 
     update(dt, allShips, projectiles, asteroids, convoy, planets) {
       void dt;
-      void projectiles;
       const s = this.ship;
       if (!s.alive || !convoy || !convoy.waypoints || convoy.waypoints.length < 2) {
         s.controls.thrust = 0;
@@ -2264,8 +2263,112 @@
       s.controls.thrust = throttle;
       s.controls.boost = false;
       s.controls.shield = false;
-      s.controls.firePrimary = false;
       s.controls.fireSecondary = false;
+      aimAndFireDefensiveAI(s, allShips, projectiles, planets);
+    }
+  }
+
+  /**
+   * Shared manual-control AI gunnery helper for NPC Freighters & Orbital Stations.
+   * Aims s.controls.aimWorldX/Y at the closest hostile projectile or ship in weapon range
+   * and pulls s.controls.firePrimary — zero autonomous auto-turret subsystem in Ship.
+   */
+  function aimAndFireDefensiveAI(s, allShips, projectiles, planets) {
+    s.controls.firePrimary = false;
+    if (!s || !s.alive || !Array.isArray(s.weapons) || s.weapons.length === 0) return;
+    if (s.isCaptureTarget && s.captureState !== 'hostile') return;
+
+    let maxRange = 0;
+    let projSpd = 900;
+    for (let i = 0; i < s.weapons.length; i++) {
+      const sl = s.weapons[i];
+      if (!sl || sl.offline || (sl.ionFriedTimer || 0) > 0 || !sl.def) continue;
+      const r = sl.def.range || 600;
+      if (r > maxRange) {
+        maxRange = r;
+        projSpd = Math.max(300, sl.def.projectileSpeed || 900);
+      }
+    }
+    if (maxRange <= 0) return;
+    if (s.isOrbitalBase) {
+      maxRange = Math.min(maxRange, (s.def && s.def.baseEngagementCap) || 580);
+    }
+
+    const isHostile = (otherTeam) =>
+      HB.Targeting
+        ? HB.Targeting.isHostileTeam(s.team, otherTeam, s._diplomacy)
+        : otherTeam !== s.team;
+    const blocked = (tx, ty) =>
+      Boolean(
+        planets &&
+          planets.length > 0 &&
+          HB.PlanetUtils &&
+          HB.PlanetUtils.segmentBlockedByPlanet(s.body.x, s.body.y, tx, ty, planets)
+      );
+
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    if (Array.isArray(projectiles)) {
+      for (let i = 0; i < projectiles.length; i++) {
+        const pr = projectiles[i];
+        if (!pr || !pr.alive || !isHostile(pr.team)) continue;
+        if (typeof pr.isInterceptable !== 'function' || !pr.isInterceptable()) continue;
+        const d = HB.Math.dist(s.body.x, s.body.y, pr.x, pr.y);
+        if (d > maxRange || d >= bestDist) continue;
+        if (blocked(pr.x, pr.y)) continue;
+        bestDist = d;
+        bestTarget = { x: pr.x, y: pr.y, vx: pr.vx || 0, vy: pr.vy || 0 };
+      }
+    }
+
+    if (!bestTarget && Array.isArray(allShips)) {
+      for (let i = 0; i < allShips.length; i++) {
+        const sh = allShips[i];
+        if (!sh || !sh.alive || sh === s || !isHostile(sh.team)) continue;
+        if (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(s.team)) continue;
+        if (s.isOrbitalBase && (sh.isOrbitalBase || (sh.def && sh.def.nonCombatant))) continue;
+        if (sh.isCaptureTarget && sh.captureState !== 'hostile') continue;
+        const d = HB.Math.dist(s.body.x, s.body.y, sh.body.x, sh.body.y);
+        if (d > maxRange + (sh.body.radius || 0) || d >= bestDist) continue;
+        if (blocked(sh.body.x, sh.body.y)) continue;
+        bestDist = d;
+        bestTarget = { x: sh.body.x, y: sh.body.y, vx: sh.body.vx || 0, vy: sh.body.vy || 0 };
+      }
+    }
+
+    if (bestTarget) {
+      const tLead = HB.Math.clamp(bestDist / projSpd, 0, 1.1);
+      s.controls.aimWorldX = bestTarget.x + bestTarget.vx * tLead;
+      s.controls.aimWorldY = bestTarget.y + bestTarget.vy * tLead;
+      s.controls.firePrimary = true;
+    }
+  }
+
+  /** Normal AI controller for stationary / orbital-rail defensive stations & satellites */
+  class StationAI {
+    constructor(ship) {
+      this.ship = ship;
+      this.state = 'DEFEND';
+    }
+
+    update(dt, allShips, projectiles, asteroids, convoy, planets) {
+      void dt;
+      void asteroids;
+      void convoy;
+      const s = this.ship;
+      if (!s || !s.alive) {
+        if (s && s.controls) {
+          s.controls.firePrimary = false;
+          s.controls.fireSecondary = false;
+        }
+        return;
+      }
+      s.controls.thrust = 0;
+      s.controls.turn = 0;
+      s.controls.boost = false;
+      s.controls.fireSecondary = false;
+      aimAndFireDefensiveAI(s, allShips, projectiles, planets);
     }
   }
 
@@ -2278,4 +2381,5 @@
   HB.FighterAI = FighterAI;
   HB.ShipAI = FighterAI;
   HB.FreighterAI = FreighterAI;
+  HB.StationAI = StationAI;
 })(window);

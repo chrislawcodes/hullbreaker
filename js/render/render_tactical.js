@@ -584,13 +584,12 @@
           ctx.stroke();
         }
 
-        // Faint cone-generosity ticks around ship->cursor aim line so 10° vs 46° feels tactile
+        // For restricted-arc secondary banks, show subtle firing-arc guide (no auto-aim cone)
         const bankDef =
           typeof player.getSecondaryBankWeaponDef === 'function'
             ? player.getSecondaryBankWeaponDef()
             : null;
-        if (bankDef && bankDef.pdConeDeg > 0) {
-          const secRangeMult = (player.def && player.def.secondaryRangeMult) || 1.0;
+        if (bankDef) {
           const aimAng = Math.atan2(ay - player.body.y, ax - player.body.x);
           const localAim = HB.Math.angleDelta(player.body.angle, aimAng);
           const bankSlots = (player.weapons || []).filter(
@@ -636,20 +635,7 @@
             ctx.restore();
           }
 
-          if (canBearSec) {
-            const halfCone = (bankDef.pdConeDeg * 0.5) * HB.Math.DEG_TO_RAD;
-            const effRange = (bankDef.range || 680) * secRangeMult;
-            const coneR = Math.min(Math.hypot(ax - player.body.x, ay - player.body.y), effRange);
-            if (coneR > (player.body.radius || 32) + 28) {
-              ctx.strokeStyle = firing
-                ? 'rgba(56, 189, 248, 0.34)'
-                : 'rgba(56, 189, 248, 0.11)';
-              ctx.lineWidth = (firing ? 1.5 : 1.0) * invZ;
-              ctx.beginPath();
-              ctx.arc(player.body.x, player.body.y, coneR, aimAng - halfCone, aimAng + halfCone);
-              ctx.stroke();
-            }
-          }
+
         }
         ctx.restore();
       }

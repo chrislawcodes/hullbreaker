@@ -946,6 +946,7 @@
         Math.round(station.maxHull * (ct.suppressRatio || 0.35))
       );
       this.world.ships.push(station);
+      if (HB.StationAI) this.world.ais.push(new HB.StationAI(station));
       this.world.capture = {
         active: true,
         station,
@@ -1134,6 +1135,7 @@
         sat.beltRole = isQuiet ? 'repulsor' : 'kinetic';
         sat._clearTimer = 0.4 + i * 0.28;
         this.world.ships.push(sat);
+        if (HB.StationAI) this.world.ais.push(new HB.StationAI(sat));
         satellites.push(sat);
       }
 

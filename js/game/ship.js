@@ -258,6 +258,9 @@
           weaponId = loadoutIds[idx];
         }
 
+        if (controlGroup === 'auto' || controlGroup === 'steady') {
+          controlGroup = 'primary';
+        }
         if (this.def && this.def.usesSecondaryCapacitor && (mount.linkedBank || mount.defaultGroup === 'secondary_bank')) {
           controlGroup = 'secondary_bank';
           if (syncedSecBankWeaponId) weaponId = syncedSecBankWeaponId;
@@ -308,7 +311,6 @@
           trackedTargetId: null,
           trackedVx: 0,
           trackedVy: 0,
-          autoAimJitter: 0,
           barrelRecoil: 0,
           barrelHeat: 0,
           magAmmo: HB.Data.getWeapon(weaponId).magSize || 0,
@@ -2810,10 +2812,7 @@
         if (group === 'secondary_bank') {
           continue;
         }
-        if (group === 'auto' || group === 'steady') {
-          this._updateAutoMount(slot, dt, shipsList, projectiles, effects, audio, camera, gravitySources);
-          continue;
-        }
+
 
         // Manual group ('primary' LMB Direct Knockout or 'secondary' RMB Tactical Bay)
         let canFireOnAim = true;

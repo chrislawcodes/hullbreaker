@@ -608,9 +608,6 @@
             this.autoSafetyFloor = floorVal;
             this.audio.playWeaponSwitch();
           },
-          onToggleAutoLive: () => {
-            this.toggleAutoTurrets();
-          },
           onTriggerRepair: () => {
             this.triggerPlayerRepair();
           },
@@ -2589,10 +2586,6 @@
 
         this.keys.add(e.code);
 
-        if (e.code === 'KeyT' && !e.repeat) {
-          this.toggleAutoTurrets();
-          return;
-        }
       });
 
       window.addEventListener('keyup', (e) => {

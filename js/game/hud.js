@@ -338,7 +338,7 @@
     const shdMultStr = `${(w.shieldDamageMult !== undefined ? w.shieldDamageMult : 1.0).toFixed(2).replace(/0$/, '')}× SHD`;
     const multBadge =
       sfbRole === 'secbank'
-        ? `${(w.familyLabel || w.weaponSystem || 'SECONDARY').toUpperCase()} · ${shdMultStr} · ${w.pdConeDeg || 24}° CONE · ${
+        ? `${(w.familyLabel || w.weaponSystem || 'SECONDARY').toUpperCase()} · ${shdMultStr} · ${
             w.secCapMode === 'continuous'
               ? `${w.secCapDrainPerSec || 32}%/s`
               : `${w.secCapCost || 20}%/TAP`
@@ -1126,9 +1126,6 @@
           ? shipDef.secondaryRangeMult
           : 1.0;
       const rangeStr = `${Math.round((w.range || 0) * rangeMult)}m`;
-      if (w.isSecondaryBank && usesSec && w.pdConeDeg) {
-        return `${w.pdConeDeg}° CONE · ${rangeStr}`;
-      }
       return rangeStr;
     }
 
@@ -1526,7 +1523,7 @@
           const card = document.createElement('div');
           card.className = 'weapon-slot slot-compact slot-sec-cap-hud';
           card.id = 'hud-sec-cap-card';
-          card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (${w && w.pdConeDeg ? w.pdConeDeg + '° PD cone' : 'Manual PD & Offense'})`;
+          card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (Manual Aim)`;
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">MMB · SPC</span>
@@ -1590,12 +1587,7 @@
         const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false, null);
         const aRef = usesSecCap ? makeSecondaryCapacitorCard(secBankSlots) : makeCompactPdPill();
 
-        if (!usesSecCap) {
-          aRef.card.title = 'Click or press T to toggle AUTO Point-Defense turrets live';
-          aRef.card.addEventListener('click', () => {
-            if (this.callbacks.onToggleAutoLive) this.callbacks.onToggleAutoLive();
-          });
-        }
+
 
         this.corvetteHudRefs = {
           primary: {

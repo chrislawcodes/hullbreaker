@@ -82,9 +82,6 @@
     },
 
     hasAutoMounts() {
-      for (let i = 0; i < this.weapons.length; i++) {
-        if (this.weapons[i].controlGroup === 'auto') return true;
-      }
       return false;
     },
 
@@ -436,7 +433,7 @@
 
       const baseAngle = slot.worldAimAngle;
       const sideSignForMount = slot.mount && slot.mount.y < 0 ? -1 : 1;
-      const isPD = slot.controlGroup === 'auto';
+      const isPD = false;
       const isHeavyTier =
         weaponDef.mountSize !== 'small' &&
         Boolean(
@@ -533,8 +530,7 @@
         );
         const spinOverload = this.getSpinOverload();
         const isBroad = slot.mount && slot.mount.mountStyle === 'broadside_heavy';
-        const isSecOrSteady =
-          slot.controlGroup === 'steady' || slot.controlGroup === 'secondary_bank';
+        const isSecOrSteady = slot.controlGroup === 'secondary_bank';
         if (yawFrac > 0.55) {
           const turnT = (yawFrac - 0.55) / 0.45;
           effSpread += turnT * (isBroad ? 0.08 : isSecOrSteady ? 0.07 : 0.03);
@@ -544,10 +540,8 @@
         }
       }
 
+      effSpread *= (this.def && this.def.weaponSpreadMult) || 1.0;
       let spread = HB.RNG.simRange(-effSpread, effSpread);
-      if (slot.controlGroup === 'auto' && slot.autoAimJitter > 0 && !(weaponDef.homingTurnRate > 0)) {
-        spread += HB.RNG.simRange(-slot.autoAimJitter, slot.autoAimJitter);
-      }
       let launchBaseAngle = baseAngle;
       if (weaponDef.isMacrossSwarm) {
         // 360° all-aspect Capital Pincer Cruise: dorsal VLS launches twin layered port/starboard pincer curtains toward target bearing (or cursor if unlocked)
@@ -577,9 +571,10 @@
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
       const rangeMult =
-        slot.controlGroup === 'secondary_bank'
+        (slot.controlGroup === 'secondary_bank'
           ? (this.def && this.def.secondaryRangeMult) || 1.0
-          : (this.def && this.def.primaryRangeMult) || 1.0;
+          : (this.def && this.def.primaryRangeMult) || 1.0) *
+        ((this.def && this.def.weaponRangeMult) || 1.0);
       const effMaxRange = Math.round((weaponDef.range || 680) * rangeMult);
       let maxRangeOverride = rangeMult !== 1.0 ? effMaxRange : undefined;
       if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
@@ -731,7 +726,7 @@
             fireAngle,
             weaponDef.color,
             (weaponDef.muzzleFlashSize || 10) * Math.min(visScale, 2.2),
-            { isPD, steady: slot.controlGroup === 'steady', heavy: isHeavyTier && !isPD }
+            { isPD: false, steady: false, heavy: isHeavyTier }
           );
         }
       }
@@ -1171,322 +1166,6 @@
     },
 
     /**
-     * Fire-Control AUTO & STEADY turret controller:
-     * - STEADY mounts: arc-locked steady auto-turrets prioritizing the Marked Target ([TAB] / Middle-Click),
-     *   falling back to nearest in-arc hostile ship. Never distract themselves with missiles.
-     * - AUTO mounts: point-defense & anti-fighter turrets intercepting incoming missiles/torpedoes/mines first.
-     */
-    _updateAutoMount(slot, dt, allShips, projectiles, effects, audio, camera, gravitySources) {
-      if (this.cloaked || (this.isCaptureTarget && this.captureState === 'suppressed')) {
-        slot.beamActive = false;
-        slot.tetherActive = false;
-        slot.trackedTargetId = null;
-        slot.autoAimJitter = 0;
-        return;
-      }
-      const isSteady = slot.controlGroup === 'steady';
-      const mount = slot.mount;
-      const w = slot.def;
-      const origin = this.getMountWorldPos(slot);
-      const rawMaxRange = w.range || 600;
-      const rangeMult = this.def && this.def.autoRangeMult ? this.def.autoRangeMult : 1.0;
-      const maxRange = this.isOrbitalBase
-        ? Math.min(rawMaxRange, this.def.baseEngagementCap || 580)
-        : rawMaxRange * rangeMult;
-      const isPD = !isSteady && (HB.Data.isPDWeapon ? HB.Data.isPDWeapon(slot.weaponId) : false);
-      const shipOverMissile = isSteady || Boolean(this.def && this.def.autoShipOverMissile);
-
-      let bestTarget = null;
-      let targetIsProjectile = false;
-      let bestDist = Infinity;
-      let bestScore = Infinity;
-
-      const blockedByPlanet = (tx, ty) =>
-        Boolean(
-          gravitySources &&
-            gravitySources.length > 0 &&
-            HB.PlanetUtils &&
-            HB.PlanetUtils.segmentBlockedByPlanet(origin.x, origin.y, tx, ty, gravitySources)
-        );
-      const isHostileTeam = (otherTeam) =>
-        HB.Targeting
-          ? HB.Targeting.isHostileTeam(this.team, otherTeam, this._diplomacy)
-          : otherTeam !== this.team;
-
-      const tryMarkedTarget = () => {
-        if (!isSteady) return;
-        const mt = this.controls && this.controls.markedTarget;
-        if (!mt || !mt.alive || !isHostileTeam(mt.team)) return;
-        if (typeof mt.isCloakedFrom === 'function' && mt.isCloakedFrom(this.team)) return;
-        if (mt.isCaptureTarget && mt.captureState !== 'hostile') return;
-
-        const d = HB.Math.dist(origin.x, origin.y, mt.body.x, mt.body.y);
-        if (d > maxRange + mt.body.radius) return;
-        const worldAng = Math.atan2(mt.body.y - origin.y, mt.body.x - origin.x);
-        const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
-        if (!this.isLocalAngleInMountArc(mount, localAng, 0.08)) return;
-        if (blockedByPlanet(mt.body.x, mt.body.y)) return;
-        bestTarget = mt;
-        bestDist = d;
-        bestScore = -99999;
-        targetIsProjectile = false;
-      };
-
-      const scanInterceptables = () => {
-        if (!isPD || !projectiles || projectiles.length === 0) return;
-        for (let i = 0; i < projectiles.length; i++) {
-          const p = projectiles[i];
-          if (!p.alive || !isHostileTeam(p.team) || !p.isInterceptable()) continue;
-          const d = HB.Math.dist(origin.x, origin.y, p.x, p.y);
-          if (d > maxRange) continue;
-          const worldAng = Math.atan2(p.y - origin.y, p.x - origin.x);
-          const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
-          if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
-          if (blockedByPlanet(p.x, p.y)) continue;
-          if (d < bestDist) {
-            bestDist = d;
-            bestScore = d;
-            bestTarget = p;
-            targetIsProjectile = true;
-          }
-        }
-      };
-
-      const scanHostileShips = () => {
-        if (!allShips || allShips.length === 0) return;
-        for (let i = 0; i < allShips.length; i++) {
-          const sh = allShips[i];
-          if (!sh || !sh.alive || !isHostileTeam(sh.team)) continue;
-          if (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(this.team)) continue;
-          if (this.isOrbitalBase && (sh.isOrbitalBase || (sh.def && sh.def.nonCombatant))) continue;
-          if (sh.isCaptureTarget && sh.captureState !== 'hostile') continue;
-          const d = HB.Math.dist(origin.x, origin.y, sh.body.x, sh.body.y);
-          if (d > maxRange + sh.body.radius) continue;
-          const worldAng = Math.atan2(sh.body.y - origin.y, sh.body.x - origin.x);
-          const localAng = HB.Math.angleDelta(this.body.angle, worldAng);
-          if (!this.isLocalAngleInMountArc(mount, localAng, 0.1)) continue;
-          if (blockedByPlanet(sh.body.x, sh.body.y)) continue;
-          const isNeutralBase = HB.Targeting
-            ? HB.Targeting.isNonCombatOrbitalBase(sh, false)
-            : sh.isOrbitalBase && !sh.isSiegeBastion && !(sh.isCaptureTarget && sh.captureState === 'hostile');
-          const score = !this.isOrbitalBase && isNeutralBase ? d + 260 : d;
-          if (score < bestScore) {
-            bestScore = score;
-            bestDist = d;
-            bestTarget = sh;
-            targetIsProjectile = false;
-          }
-        }
-      };
-
-      if (isSteady) {
-        tryMarkedTarget();
-        if (!bestTarget) scanHostileShips();
-      } else if (shipOverMissile) {
-        scanHostileShips();
-        if (!bestTarget) scanInterceptables();
-      } else {
-        scanInterceptables();
-        if (!bestTarget) scanHostileShips();
-      }
-
-      const energyRatio = this.energy / Math.max(this.maxEnergy, 1);
-      const isZeroEnergy = Boolean(w.zeroEnergy);
-      const aboveSafetyFloor = isSteady || (this.autoEnabled && (isZeroEnergy || energyRatio >= this.autoSafetyFloor));
-
-      if (!bestTarget) {
-        slot.trackedTargetId = null;
-        slot.autoAimJitter = 0;
-        this._slewMountToward(slot, null, dt);
-        if (w.fireMode === 'beam') this._updateBeamSlot(slot, false, dt);
-        else if (w.fireMode === 'tether') this._updateTetherSlot(slot, false, dt);
-        else if (w.fireMode === 'rotary') {
-          this._updateRotarySlot(slot, false, dt, projectiles, effects, audio, camera, null);
-        }
-        return;
-      }
-
-      // First-order lead aim using fire-control smoothed velocity
-      const tx = targetIsProjectile ? bestTarget.x : bestTarget.body.x;
-      const ty = targetIsProjectile ? bestTarget.y : bestTarget.body.y;
-      const tvx = targetIsProjectile ? bestTarget.vx : bestTarget.body.vx;
-      const tvy = targetIsProjectile ? bestTarget.vy : bestTarget.body.vy;
-
-      const targetKey = targetIsProjectile ? bestTarget : bestTarget.id || bestTarget;
-      const lagSec = Math.max(
-        0.06,
-        isSteady ? 0.14 : this.def && this.def.autoLagSec !== undefined ? this.def.autoLagSec : 0.22
-      );
-      if (slot.trackedTargetId !== targetKey) {
-        slot.trackedTargetId = targetKey;
-        slot.trackedVx = tvx;
-        slot.trackedVy = tvy;
-      } else {
-        const alpha = Math.min(1, dt / lagSec);
-        slot.trackedVx += (tvx - slot.trackedVx) * alpha;
-        slot.trackedVy += (tvy - slot.trackedVy) * alpha;
-      }
-
-      let aimWorldAngle = Math.atan2(ty - origin.y, tx - origin.x);
-      if (
-        (w.fireMode === 'projectile' || w.fireMode === 'rotary') &&
-        w.projectileSpeed > 0 &&
-        w.projectileSpeed < 5000
-      ) {
-        const effSpd = Math.max(w.projectileSpeed, 220);
-        const leadT = HB.Math.clamp(bestDist / effSpd, 0, 1.3);
-        const leadX = tx + (slot.trackedVx - this.body.vx * (w.inheritVelocityFactor || 0)) * leadT;
-        const leadY = ty + (slot.trackedVy - this.body.vy * (w.inheritVelocityFactor || 0)) * leadT;
-        aimWorldAngle = Math.atan2(leadY - origin.y, leadX - origin.x);
-      }
-
-      // Compute dynamic scatter (Steady guns stay tight on warships so orbiting feels reliable)
-      const rangeFrac = HB.Math.clamp(bestDist / Math.max(1, maxRange), 0, 1.1);
-      const targetRadius = targetIsProjectile ? 14 : bestTarget.body.radius || 24;
-      const accelErr = Math.hypot(tvx - slot.trackedVx, tvy - slot.trackedVy) / 260;
-      const relVx = tvx - this.body.vx;
-      const relVy = tvy - this.body.vy;
-      const transversal =
-        Math.abs((tx - origin.x) * relVy - (ty - origin.y) * relVx) / Math.max(1, bestDist * bestDist);
-      const rangeScatMult =
-        this.def && this.def.autoRangeScatterMult !== undefined ? this.def.autoRangeScatterMult : 1.0;
-      const scatMult =
-        (isSteady ? 0.52 : 1.0) *
-        (this.def && this.def.autoScatterMult !== undefined ? this.def.autoScatterMult : 1.0);
-      const baseErr =
-        (0.015 +
-          rangeFrac * rangeFrac * 0.095 * rangeScatMult +
-          (accelErr * 0.065 + Math.min(transversal, 2.5) * 0.042)) *
-        scatMult;
-      const sizeFactor = HB.Math.clamp(28 / Math.max(18, targetRadius), 0.35, 1.15);
-      slot.autoAimJitter = HB.Math.clamp(baseErr * sizeFactor, 0.004, 0.24);
-
-      this._slewMountToward(slot, aimWorldAngle, dt);
-
-      const aimErr = Math.abs(HB.Math.angleDelta(slot.worldAimAngle, aimWorldAngle));
-      const fireTol =
-        w.fireMode === 'cone'
-          ? 0.50
-          : w.fireMode === 'arc'
-            ? 0.40
-            : w.fireMode === 'tether'
-              ? 0.46
-              : w.fireMode === 'beam' || w.fireMode === 'flash_lance'
-                ? 0.16
-                : w.fireMode === 'rotary'
-                  ? 0.20
-                  : 0.18;
-
-      let poorLongShot = false;
-      if (
-        !isSteady &&
-        !targetIsProjectile &&
-        (w.fireMode === 'projectile' || w.fireMode === 'rotary') &&
-        !(w.homingTurnRate > 0) &&
-        !(w.pelletCount > 1) &&
-        rangeFrac > 0.62
-      ) {
-        const angularTargetHalf = Math.atan2(targetRadius * 1.45, Math.max(60, bestDist));
-        if (slot.autoAimJitter > angularTargetHalf * 2.6) {
-          poorLongShot = true;
-        }
-      }
-
-      const aimReady = w.fixedPodLaunch ? Boolean(slot.canBearOnCursor) : aimErr <= fireTol;
-      const wantsAutoFire = aboveSafetyFloor && aimReady && !poorLongShot;
-      const targetShipForShot = targetIsProjectile ? null : bestTarget;
-
-      if (w.fireMode === 'beam') {
-        this._updateBeamSlot(slot, wantsAutoFire, dt);
-      } else if (w.fireMode === 'tether') {
-        this._updateTetherSlot(slot, wantsAutoFire, dt);
-      } else if (w.fireMode === 'rotary') {
-        this._updateRotarySlot(slot, wantsAutoFire, dt, projectiles, effects, audio, camera, targetShipForShot);
-      } else if (wantsAutoFire) {
-        this.tryFireSlot(slot.index, projectiles, effects, audio, camera, targetShipForShot);
-      }
-    },
-
-    /**
-     * Find hostile interceptable ordnance (torpedoes/missiles) and strike craft (Fighters/Bombers)
-     * inside the Secondary Bank weapon's configured PD aim cone (`pdConeDeg`).
-     */
-    _findSecondaryPdTargets(mountPos, aimAngle, bankDef, shipsList, projectiles) {
-      const halfCone = ((bankDef.pdConeDeg || 24) * 0.5) * HB.Math.DEG_TO_RAD;
-      const secRangeMult = (this.def && this.def.secondaryRangeMult) || 1.0;
-      const maxRange = (bankDef.range || 680) * secRangeMult * 1.04;
-      const hits = [];
-
-      if (Array.isArray(projectiles)) {
-        for (let i = 0; i < projectiles.length; i++) {
-          const p = projectiles[i];
-          if (!p || !p.alive || !HB.Targeting.isHostileTeam(this.team, p.team, this._diplomacy)) continue;
-          if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
-          const dx = p.x - mountPos.x;
-          const dy = p.y - mountPos.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > maxRange || dist < 12) continue;
-          const bearing = Math.atan2(dy, dx);
-          const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
-          if (angDiff > halfCone) continue;
-
-          // Prioritize high-threat torpedoes & missiles closing on our hull
-          const closing =
-            (p.vx * (this.body.x - p.x) + p.vy * (this.body.y - p.y)) / Math.max(1, dist);
-          const dmgWeight = p.weapon && p.weapon.damage ? p.weapon.damage : 25;
-          const score =
-            (closing > 20 ? 120 : 35) +
-            dmgWeight * 1.1 +
-            (1 - dist / maxRange) * 90 +
-            (1 - angDiff / Math.max(0.05, halfCone)) * 55;
-          hits.push({
-            kind: 'ordnance',
-            ref: p,
-            x: p.x,
-            y: p.y,
-            vx: p.vx || 0,
-            vy: p.vy || 0,
-            dist,
-            angDiff,
-            score
-          });
-        }
-      }
-
-      if (Array.isArray(shipsList)) {
-        for (let i = 0; i < shipsList.length; i++) {
-          const s = shipsList[i];
-          if (!s || !s.alive || !HB.Targeting.isHostileTeam(this.team, s.team, this._diplomacy) || s.cloaked) continue;
-          const dx = s.body.x - mountPos.x;
-          const dy = s.body.y - mountPos.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > maxRange + (s.body.radius || 0) || dist < 24) continue;
-          const bearing = Math.atan2(dy, dx);
-          const angDiff = Math.abs(HB.Math.angleDelta(aimAngle, bearing));
-          if (angDiff > halfCone) continue;
-          const score =
-            55 +
-            (1 - Math.min(1, dist / Math.max(1, maxRange))) * 60 +
-            (1 - angDiff / Math.max(0.05, halfCone)) * 45;
-          hits.push({
-            kind: 'craft',
-            ref: s,
-            x: s.body.x,
-            y: s.body.y,
-            vx: s.body.vx || 0,
-            vy: s.body.vy || 0,
-            dist,
-            angDiff,
-            score
-          });
-        }
-      }
-
-      hits.sort((a, b) => b.score - a.score);
-      return hits;
-    },
-
-    /**
      * Manual Secondary Capacitor Bank controller (Frigates & Cruisers — MMB / Space).
      * Zero passive auto-fire: player or AI explicitly fires the ship's unified Secondary Bank
      * from a shared 0-100% capacitor (18%/s regen, 0.70s pause, 0%->25% lockout).
@@ -1590,74 +1269,20 @@
         }
         const leadSlot = activeSlot || volleySlots[0];
         const mountPos = this.getMountWorldPos(leadSlot);
-        const rawAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
+        let resolvedAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
         const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
-        const pdTargets = this._findSecondaryPdTargets(
-          mountPos,
-          rawAimAngle,
-          bankDef,
-          shipsList,
-          projectiles
-        );
-
-        // Apply cone-based PD aim assist / targeting inside bankDef.pdConeDeg (uniform across all targets)
-        let resolvedAimAngle = rawAimAngle;
-        const lockedPt = pdTargets.length > 0 ? pdTargets[0] : null;
-        let sharedInterceptorTargets = null;
         let sharedFlakDist = null;
-        if (bankDef.id === 'interceptor_pods') {
-          const lockList = [];
-          for (let k = 0; k < pdTargets.length && lockList.length < (bankDef.burstCount || 4); k++) {
-            lockList.push(pdTargets[k].ref);
-          }
-          if (lockList.length === 0 && targetShip && targetShip.alive && !targetShip.cloaked) {
-            const dxT = targetShip.body.x - mountPos.x;
-            const dyT = targetShip.body.y - mountPos.y;
-            const angT = Math.atan2(dyT, dxT);
-            if (Math.abs(HB.Math.angleDelta(rawAimAngle, angT)) <= ((bankDef.pdConeDeg || 46) * 0.5) * HB.Math.DEG_TO_RAD) {
-              lockList.push(targetShip);
-            }
-          }
-          sharedInterceptorTargets = lockList;
-          leadSlot._interceptorTargets = lockList;
-          if (pdTargets.length > 0) {
-            resolvedAimAngle = Math.atan2(pdTargets[0].y - mountPos.y, pdTargets[0].x - mountPos.x);
-          }
-        } else if (bankDef.id === 'flak_cannon') {
+        if (bankDef.id === 'flak_cannon') {
           const minFlakDist = Math.round(110 * secRangeMult);
-          if (pdTargets.length > 0) {
-            const pt = pdTargets[0];
-            const spd = Math.max(300, bankDef.projectileSpeed || 720);
-            const tLead = HB.Math.clamp(pt.dist / spd, 0.02, 0.9);
-            const lx = pt.x + pt.vx * tLead;
-            const ly = pt.y + pt.vy * tLead;
-            resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
-            const aimD = Math.hypot(lx - mountPos.x, ly - mountPos.y);
-            sharedFlakDist = HB.Math.clamp(aimD, Math.max(85, minFlakDist), effBankRange);
-            leadSlot._flakAimDist = sharedFlakDist;
-          } else {
-            sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
-            leadSlot._flakAimDist = sharedFlakDist;
-          }
-        } else if (pdTargets.length > 0) {
-          const pt = pdTargets[0];
-          if (bankDef.fireMode === 'beam') {
-            resolvedAimAngle = Math.atan2(pt.y - mountPos.y, pt.x - mountPos.x);
-          } else {
-            const spd = Math.max(350, bankDef.projectileSpeed || 740);
-            const tLead = HB.Math.clamp(pt.dist / spd, 0.02, 0.85);
-            const lx = pt.x + pt.vx * tLead;
-            const ly = pt.y + pt.vy * tLead;
-            resolvedAimAngle = Math.atan2(ly - mountPos.y, lx - mountPos.x);
-          }
+          sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
+          leadSlot._flakAimDist = sharedFlakDist;
         }
 
-        // Physically slew every MMB turret at mount.turnRate * weapon.traverseMult (fast for CIWS/PD, heavier for Plasma/Beam)
+        // Pure manual aim: every MMB turret slews directly toward the aimed cursor/point (zero auto-aim cone)
         const alignBankSlot = (sl, angleRad) => {
           this._slewMountToward(sl, angleRad, dt);
         };
 
-        // Slew active volley turrets toward resolved aim, and non-volley online turrets toward cursor
         const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
         if (spinOverload > 0 && bankDef.fireMode === 'beam') {
           this._secSpinPhase = (this._secSpinPhase || 0) + dt * 11.5;
@@ -1669,26 +1294,9 @@
             const rSlot = volleySlots[ri];
             if (rSlot === leadSlot) continue;
             const rPos = this.getMountWorldPos(rSlot);
-            let rAng;
-            if (lockedPt) {
-              if (bankDef.fireMode === 'beam') {
-                rAng = Math.atan2(lockedPt.y - rPos.y, lockedPt.x - rPos.x);
-              } else {
-                const rSpd = Math.max(350, bankDef.projectileSpeed || 740);
-                const rDist = Math.hypot(lockedPt.x - rPos.x, lockedPt.y - rPos.y);
-                const rLead = HB.Math.clamp(rDist / rSpd, 0.02, 0.85);
-                rAng = Math.atan2(
-                  lockedPt.y + (lockedPt.vy || 0) * rLead - rPos.y,
-                  lockedPt.x + (lockedPt.vx || 0) * rLead - rPos.x
-                );
-              }
-            } else {
-              rAng = Math.atan2(aimY - rPos.y, aimX - rPos.x);
-            }
+            const rAng = Math.atan2(aimY - rPos.y, aimX - rPos.x);
             alignBankSlot(rSlot, rAng);
-            if (sharedInterceptorTargets) rSlot._interceptorTargets = sharedInterceptorTargets;
             if (sharedFlakDist !== null) {
-              // Slight fuse stagger across turrets creates a wide overlapping flak curtain!
               rSlot._flakAimDist = HB.Math.clamp(sharedFlakDist + (ri - 1) * 55, 95, effBankRange);
             }
           }

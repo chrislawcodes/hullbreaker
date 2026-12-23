@@ -1128,7 +1128,7 @@
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'freighter_aft_pd',
@@ -1143,7 +1143,7 @@
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: ['ballistic_stream', 'ballistic_stream'],
@@ -1203,7 +1203,7 @@
           arcWidth: HB.Math.TWO_PI,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: ['ballistic_stream'],
@@ -1263,7 +1263,7 @@
           arcWidth: HB.Math.TWO_PI,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_east',
@@ -1276,7 +1276,7 @@
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_west',
@@ -1289,7 +1289,7 @@
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: ['heavy_rotary', 'ballistic_stream', 'shrapnel_cone'],
@@ -1349,7 +1349,7 @@
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pod_south',
@@ -1362,7 +1362,7 @@
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_battery',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_east',
@@ -1375,7 +1375,7 @@
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_west',
@@ -1388,7 +1388,7 @@
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: ['heavy_rotary', 'plasma_battery', 'shrapnel_cone', 'ballistic_stream'],
@@ -1449,7 +1449,7 @@
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pod_south',
@@ -1462,7 +1462,7 @@
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_battery',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pod_ne',
@@ -1475,7 +1475,7 @@
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'railgun',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pod_sw',
@@ -1488,7 +1488,7 @@
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
           defaultWeapon: 'plasma_bolt',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_east',
@@ -1501,7 +1501,7 @@
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'shrapnel_cone',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         },
         {
           id: 'pd_west',
@@ -1514,7 +1514,7 @@
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
-          defaultGroup: 'auto'
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: [
@@ -2025,16 +2025,11 @@
       kineticWeaponCostMult: 1.0,
       reactorHot: { enabled: false },
 
-      // Fire Control / AUTO Turret Tracking Profile (Bombers, Corvettes, Frigates)
+      // Fire Control / Manual Turret Gunnery Profile
       hasTurrets,
       turretTraverseMult: roundClean(Math.min(1.35, tMods.turretTraverseMult || 1.0)),
-      autoRangeMult: roundClean(tMods.autoRangeMult || 1.0),
-      autoLagSec: roundClean(Math.max(0.07, tMods.autoLagSec !== undefined ? tMods.autoLagSec : 0.22)),
-      autoScatterMult: roundClean(tMods.autoScatterMult !== undefined ? tMods.autoScatterMult : 1.0),
-      autoRangeScatterMult: roundClean(
-        tMods.autoRangeScatterMult !== undefined ? tMods.autoRangeScatterMult : 1.0
-      ),
-      autoShipOverMissile: Boolean(tMods.autoShipOverMissile),
+      weaponRangeMult: roundClean(tMods.weaponRangeMult || 1.0),
+      weaponSpreadMult: roundClean(tMods.weaponSpreadMult || 1.0),
 
       // Engine & Space Glide Momentum
       thrustForce: roundClean(base.thrustForce * (eMods.thrustMult || 1.0)),

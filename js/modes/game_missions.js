@@ -249,6 +249,7 @@
         baseShip.controls.shield = true;
         baseShip.shieldActive = true;
         this.world.ships.push(baseShip);
+        if (HB.StationAI) this.world.ais.push(new HB.StationAI(baseShip));
         spawned.push(baseShip);
 
         // Keep asteroids clear of each station's starting footprint
@@ -1243,6 +1244,7 @@
       bastion.controls.shield = true;
       bastion.shieldActive = true;
       this.world.ships.push(bastion);
+      if (HB.StationAI) this.world.ais.push(new HB.StationAI(bastion));
 
       const playerClass = normalizeShipClassId(this.playerShipClass);
       const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
