@@ -2363,7 +2363,10 @@
 
       // 3b2. Enemy Strike Bombers (0..4) — Heavy strike wave behind vanguard screen
       if (nEnemyBomb > 0) {
-        const bombPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
+        const bombPresets =
+          this.enemyBomberPreset && this.enemyBomberPreset !== 'random'
+            ? [this.enemyBomberPreset]
+            : ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
         const bombX = baseX + (nEnemyFight > 0 ? 25 : -40);
         for (let i = 0; i < nEnemyBomb; i++) {
           const sideSign = i % 2 === 0 ? -1 : 1;

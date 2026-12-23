@@ -159,14 +159,15 @@ def predict_human_assessment(r, human_history=None):
     enemy_rotary_share = top_share if top_wid == "heavy_rotary" else 0.0
 
     answers = {}
-    if sc_id == "pt_bombers_vs_ciws_frigate":
-        answers["frigate_pd_vis"] = "Clear & threatening" if (pd_pct or 0) >= 35 else "Too weak / barely noticed"
-        if enemy_min is not None and enemy_min <= 35:
-            answers["thermite_vs_frigate"] = "Bombers still shred too easily"
-        elif shd > 0:
-            answers["thermite_vs_frigate"] = "Fair uphill fight"
+    if sc_id == "pt_frigate_manual_pd_vs_bombers":
+        pd_kills = int(ordn.get("playerMissilesShotDown") or 0)
+        answers["manual_pd_feel"] = "Skillful & clear" if pd_kills >= 2 else "Too hard without cone assist"
+        if outcome == "defeat":
+            answers["thermite_burn_received"] = "Still shredded my hull too fast"
+        elif kills >= 3 and (player_end is not None and player_end >= 80):
+            answers["thermite_burn_received"] = "Too weak / barely felt"
         else:
-            answers["thermite_vs_frigate"] = "Bombers felt too weak"
+            answers["thermite_burn_received"] = "Tense & fair"
     elif sc_id == "pt_bombers_ion_vs_pincer_frigate":
         answers["pincer_dodge"] = (
             "Still hits too reliably" if (pincer_pct or 0) >= 30
@@ -178,38 +179,55 @@ def predict_human_assessment(r, human_history=None):
         )
     elif sc_id == "pt_corvette_screen_vs_fighters":
         if outcome == "defeat":
-            answers["corvette_screen"] = "Fighters still punish too hard"
+            answers["corvette_screen"] = "Too hard to hit Fighters"
         elif kills >= 2 or (enemy_min is not None and enemy_min <= 15):
-            answers["corvette_screen"] = "Too easy / melts Fighters"
+            answers["corvette_screen"] = "Still melts Fighters"
         else:
-            answers["corvette_screen"] = "Strong & satisfying"
-        answers["corvette_mmb_feel"] = "Cap drains too fast" if lockouts >= 2 else "Crisp & punchy"
+            answers["corvette_screen"] = "Strong & fair"
+        answers["corvette_mmb_feel"] = (
+            "Cap drains too fast" if lockouts >= 2
+            else "Turrets too slow / hard to lead" if outcome == "defeat"
+            else "Crisp & rewarding"
+        )
     elif sc_id == "pt_corvette_duel_plasma_vs_rail":
         enemy_rail = _num(((tele.get("weaponsTaken") or {}).get("railgun") or {}).get("totalDmg"), 0)
         answers["corv_lmb_feel"] = "Competitive & punchy" if plasma_dmg > enemy_rail and outcome != "defeat" else "Harder to land than Railgun"
-        answers["corv_rmb_mmb"] = "Enemy Heavy Auto shredded hull" if enemy_rotary_share >= 55 else "Felt balanced"
+        answers["corv_rmb_mmb"] = (
+            "Enemy Heavy Auto still shredded hull" if enemy_rotary_share >= 55
+            else "Enemy Railgun/Pincer overwhelmed me" if outcome == "defeat"
+            else "Felt balanced"
+        )
     elif sc_id == "pt_frigate_mmb_plasma_vs_ciws":
         if enemy_rotary_share >= 50:
-            answers["mmb_warship_split"] = "Heavy Auto shredded hull too fast"
+            answers["mmb_warship_split"] = "Heavy Auto still shredded hull too fast"
         elif outcome == "victory":
             answers["mmb_warship_split"] = "Plasma Battery felt stronger"
         else:
             answers["mmb_warship_split"] = "About even"
         answers["frigate_rhythm"] = last_human("frigate_rhythm") or "Weighty & intuitive"
-    elif sc_id == "pt_frigate_lmb_plasma_vs_rail":
-        answers["plasma_cannon_feel"] = "Yes — feels great!" if plasma_dmg >= 250 else "Still feels soft on armor"
-        answers["own_heavy_auto"] = (
-            "Way too strong vs warships" if plasma_dmg > 0 and own_rotary_hull > plasma_dmg
-            else "Good finisher"
-        )
     elif sc_id == "pt_frigate_vs_corvette_pack":
         if outcome == "defeat" and elapsed < 40.0:
-            answers["frig_vs_3corv"] = "Corvettes melt Frigate way too fast"
+            answers["frig_vs_3corv"] = "Corvettes still melt Frigate too fast"
         elif kills >= 3:
             answers["frig_vs_3corv"] = "Frigate crushed them"
         else:
             answers["frig_vs_3corv"] = "Close & winnable"
-        answers["ion_beam_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact felt too subtle"
+        answers["ion_beam_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact still too subtle"
+    elif sc_id == "pt_cruiser_vs_strike_swarm":
+        photon_dmg = _num((dealt.get("photon_torpedo") or {}).get("totalDmg"), 0)
+        rotary_dmg = _num((dealt.get("heavy_rotary") or {}).get("totalDmg"), 0)
+        if photon_dmg > rotary_dmg * 1.5 and elapsed < 22.0:
+            answers["cruiser_large_feel"] = "Photons deleted Fighters too easily"
+        elif photon_dmg < 40:
+            answers["cruiser_large_feel"] = "Large turrets felt too sluggish"
+        else:
+            answers["cruiser_large_feel"] = "Weighty & fair"
+        if rotary_dmg >= 350 and kills >= 4:
+            answers["cruiser_manual_mmb"] = "Too easy / melted swarm"
+        elif rotary_dmg < 100:
+            answers["cruiser_manual_mmb"] = "Too hard to hit Fighters"
+        else:
+            answers["cruiser_manual_mmb"] = "Awesome & tactile"
 
     return verdict, answers, " ".join(reasons)
 
@@ -241,7 +259,7 @@ def write_ai_baseline_js(report):
         "schema": "bitter_orbit_ai_baseline_v1",
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "buildTag": report.get("buildTag", "dev"),
-        "version": report.get("version", "0.19.17"),
+        "version": report.get("version", "0.19.18"),
         "playlistId": report.get("playlistId", "default"),
         "playlistTitle": report.get("playlistTitle", ""),
         "scenarios": scenarios_map,

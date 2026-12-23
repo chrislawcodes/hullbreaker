@@ -289,6 +289,7 @@
         cruiserPreset: g.cruiserPreset,
         cruiserMounts: cloneMounts(g.cruiserMounts),
         enemyPreset: g.enemyPreset,
+        enemyBomberPreset: g.enemyBomberPreset,
         enemyCorvettePreset: g.enemyCorvettePreset,
         enemyFrigatePreset: g.enemyFrigatePreset,
         enemyDestroyerPreset: g.enemyDestroyerPreset,
@@ -326,6 +327,7 @@
       g.cruiserPreset = s.cruiserPreset;
       g.cruiserMounts = s.cruiserMounts;
       g.enemyPreset = s.enemyPreset;
+      g.enemyBomberPreset = s.enemyBomberPreset;
       g.enemyCorvettePreset = s.enemyCorvettePreset;
       g.enemyFrigatePreset = s.enemyFrigatePreset;
       g.enemyDestroyerPreset = s.enemyDestroyerPreset;
@@ -492,6 +494,7 @@
         }
 
         g.enemyPreset = cfg.enemyPreset || 'random';
+        g.enemyBomberPreset = cfg.enemyBomberPreset || 'random';
         g.enemyCorvettePreset = cfg.enemyCorvettePreset || 'random';
         g.enemyFrigatePreset = cfg.enemyFrigatePreset || 'random';
         g.enemyDestroyerPreset = cfg.enemyDestroyerPreset || 'random';
@@ -917,6 +920,8 @@
       const enemyHits = tr.enemyOrdnanceHitsOnAllies || {};
       const thermiteFired = allyFired.rocket_salvo || 0;
       const thermitePdKills = allyInt.rocket_salvo || 0;
+      const enemyThermiteFired = enemyFired.rocket_salvo || 0;
+      const enemyThermitePdKills = enemyInt.rocket_salvo || 0;
       const enemyPincerFired = enemyFired.flanker_missiles || 0;
       const enemyPincerHits = enemyHits.flanker_missiles || 0;
       const playerMissilesShotDown =
@@ -928,6 +933,9 @@
         thermiteFired,
         thermitePdKills,
         thermitePdInterceptPct: thermiteFired > 0 ? Math.min(100, round1((thermitePdKills / thermiteFired) * 100)) : null,
+        enemyThermiteFired,
+        enemyThermitePdKills,
+        enemyThermitePdInterceptPct: enemyThermiteFired > 0 ? Math.min(100, round1((enemyThermitePdKills / enemyThermiteFired) * 100)) : null,
         enemyPincerFired,
         enemyPincerHits,
         enemyPincerHitPct: enemyPincerFired > 0 ? Math.min(100, round1((enemyPincerHits / enemyPincerFired) * 100)) : null,
@@ -1510,7 +1518,7 @@
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
         startedAt: this.startedAt || new Date().toISOString(),
         finishedAt: new Date().toISOString(),
-        version: v.semver || '0.19.17',
+        version: v.semver || '0.19.18',
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         playlistId: this.playlist.playlistId,
         playlistTitle: this.playlist.title,
