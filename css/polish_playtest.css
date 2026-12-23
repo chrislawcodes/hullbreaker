@@ -1893,3 +1893,50 @@
 .pt-criteria-redflag {
   color: #fecaca;
 }
+
+.pt-resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: rgba(var(--accent-secondary-rgb), 0.12);
+  border: 1px solid rgba(var(--accent-secondary-rgb), 0.38);
+  color: #d1fae5;
+  font-size: 12px;
+}
+
+.pt-resume-banner strong {
+  color: var(--accent-secondary);
+}
+
+.pt-resume-meta {
+  font-size: 11px;
+  color: #a7f3d0;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.pt-launch-row.pt-done {
+  border-color: rgba(var(--accent-secondary-rgb), 0.32);
+  background: rgba(var(--accent-secondary-rgb), 0.05);
+}
+
+.pt-launch-row.pt-done .pt-launch-num {
+  background: rgba(var(--accent-secondary-rgb), 0.2);
+  color: var(--accent-secondary);
+}
+
+.pt-done-pill {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(var(--accent-secondary-rgb), 0.18);
+  border: 1px solid rgba(var(--accent-secondary-rgb), 0.4);
+  color: var(--accent-secondary);
+}
+

@@ -3,7 +3,9 @@
 
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
   const STORAGE_KEY = 'bitter_orbit_playtest_sessions_v1';
+  const PROGRESS_STORAGE_KEY = 'bitter_orbit_playtest_progress_v1';
   const GITHUB_REPO = 'chrislawcodes/hullbreaker';
+  const MAX_GITHUB_URL_LEN = 6200; // Safe margin below GitHub's ~8192-byte URL limit
 
   function nowIsoStamp() {
     return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -82,6 +84,7 @@
       this._savedPrePlaytestState = null;
 
       this._installErrorListeners();
+      this._updateLandingBadge();
       this._publishStatus();
     }
 
@@ -153,15 +156,120 @@
       return true;
     }
 
+    _loadSavedProgress() {
+      if (!HB.Storage || !this.playlist) return null;
+      const saved = HB.Storage.getJSON(PROGRESS_STORAGE_KEY, null);
+      if (!saved || typeof saved !== 'object') return null;
+      if (saved.playlistId !== this.playlist.playlistId) return null;
+      if (!Array.isArray(saved.results) || saved.results.length === 0) return null;
+      return saved;
+    }
+
+    _saveProgress() {
+      if (this.autoMode || !HB.Storage || !this.playlist) return;
+      if (!Array.isArray(this.results) || this.results.length === 0) return;
+      const v = HB.VERSION || {};
+      const nextIdx = this._findNextUncompletedIndex(this.currentIndex);
+      HB.Storage.setJSON(PROGRESS_STORAGE_KEY, {
+        schema: 'bitter_orbit_playtest_progress_v1',
+        playlistId: this.playlist.playlistId,
+        version: v.semver || this.playlist.updatedFor || 'dev',
+        buildTag: v.tag || this.playlist.updatedFor || 'dev',
+        sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
+        startedAt: this.startedAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        nextIndex: nextIdx,
+        results: this.results,
+        runtimeErrors: this.runtimeErrors || []
+      });
+      this._updateLandingBadge();
+    }
+
+    _clearSavedProgress() {
+      if (HB.Storage) {
+        if (typeof HB.Storage.remove === 'function') {
+          HB.Storage.remove(PROGRESS_STORAGE_KEY);
+        } else {
+          HB.Storage.setJSON(PROGRESS_STORAGE_KEY, null);
+        }
+      }
+      this._updateLandingBadge();
+    }
+
+    _updateLandingBadge() {
+      if (typeof document === 'undefined') return;
+      const btn = document.getElementById('btn-landing-playtest');
+      if (!btn) return;
+      const saved = this._loadSavedProgress();
+      const total = (this.playlist && this.playlist.scenarios ? this.playlist.scenarios.length : 0);
+      if (saved && total > 0) {
+        btn.textContent = `✦ Playtest Suite (${saved.results.length}/${total} saved)`;
+      } else {
+        btn.textContent = '✦ Playtest Suite';
+      }
+    }
+
+    _findNextUncompletedIndex(fromIndex, resultsList) {
+      const scenarios = (this.playlist && this.playlist.scenarios) || [];
+      if (scenarios.length === 0) return -1;
+      const list = Array.isArray(resultsList) ? resultsList : this.results || [];
+      const doneIds = new Set(list.map((r) => r && r.scenarioId).filter(Boolean));
+      const start = Number.isInteger(fromIndex) && fromIndex >= 0 ? fromIndex + 1 : 0;
+      for (let i = start; i < scenarios.length; i++) {
+        if (!doneIds.has(scenarios[i].id)) return i;
+      }
+      for (let i = 0; i < Math.min(start, scenarios.length); i++) {
+        if (!doneIds.has(scenarios[i].id)) return i;
+      }
+      return -1;
+    }
+
+    /** Save current progress and cleanly return to the menu so the user can resume anytime */
+    pauseAndSaveSuite() {
+      if (!this.autoMode && this.results.length > 0) {
+        this._saveProgress();
+      }
+      this.exitSuite();
+    }
+
     /** Open the rotating Playtest Suite launcher overlay */
     openLauncherModal() {
       if (!this._ensureDom()) return;
       const pl = this.playlist;
       const scenarios = pl.scenarios || [];
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
+      const saved = this._loadSavedProgress();
+      const doneById = {};
+      if (saved) {
+        saved.results.forEach((r) => {
+          if (r && r.scenarioId) doneById[r.scenarioId] = r;
+        });
+      }
+      const doneCount = Object.keys(doneById).length;
+      const nextResumeIdx = saved ? this._findNextUncompletedIndex(-1, saved.results) : 0;
+      const allDone = saved && doneCount >= scenarios.length && scenarios.length > 0;
+
+      const resumeBannerHtml = saved
+        ? `<div class="pt-resume-banner">
+            <div>
+              <strong>SAVED RUN: ${doneCount} / ${scenarios.length} SCENARIOS COMPLETED</strong>
+              <div class="pt-resume-meta">
+                ${allDone ? 'All scenarios rated — open your saved report or redo any scenario below.' : `Next up: #${nextResumeIdx + 1} (${escapeHtml((scenarios[nextResumeIdx] && scenarios[nextResumeIdx].title) || '')}). Stop & resume anytime.`}
+                ${saved.buildTag && saved.buildTag !== versionTag ? ` · Started on ${escapeHtml(saved.buildTag)}` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="discard-saved" title="Clear saved progress">DISCARD</button>
+          </div>`
+        : '';
 
       const rowsHtml = scenarios
         .map((sc, idx) => {
+          const prev = doneById[sc.id] || null;
+          const prevVerdict = prev && prev.feedback && prev.feedback.verdict
+            ? prev.feedback.verdict.toUpperCase()
+            : prev
+              ? (prev.outcome || 'DONE').toUpperCase()
+              : null;
           const crit = sc.criteria || {};
           const lookFirst = Array.isArray(crit.lookFor) && crit.lookFor.length > 0 ? crit.lookFor[0] : '';
           const checkCount = Array.isArray(crit.metricChecks) ? crit.metricChecks.length : 0;
@@ -169,20 +277,32 @@
             ? `<div class="pt-launch-crit"><span class="pt-crit-tag">LOOK FOR</span> ${escapeHtml(lookFirst)}${checkCount > 0 ? ` <span class="pt-crit-count">(${checkCount} checks)</span>` : ''}</div>`
             : '';
           return `
-          <div class="pt-launch-row">
-            <div class="pt-launch-num">${idx + 1}</div>
+          <div class="pt-launch-row ${prev ? 'pt-done' : ''}">
+            <div class="pt-launch-num">${prev ? '✓' : idx + 1}</div>
             <div class="pt-launch-info">
               <div class="pt-launch-title-row">
                 <strong>${escapeHtml(sc.title)}</strong>
                 <span class="pt-tag-pill">${escapeHtml(sc.tag || '')}</span>
+                ${prevVerdict ? `<span class="pt-done-pill">DONE · ${escapeHtml(prevVerdict)}</span>` : ''}
               </div>
               <div class="pt-launch-note">${escapeHtml(sc.focusNote || '')}</div>
               ${critLine}
             </div>
-            <button type="button" class="btn-secondary pt-btn-xs" data-pt-jump="${idx}">TRY</button>
+            <button type="button" class="btn-secondary pt-btn-xs" data-pt-jump="${idx}">${prev ? 'REDO' : 'TRY'}</button>
           </div>`;
         })
         .join('');
+
+      const primaryBtnHtml = saved
+        ? allDone
+          ? `<button type="button" class="btn-primary pt-btn-main" data-pt-action="view-saved-report">📋 OPEN SAVED REPORT (${doneCount}/${scenarios.length})</button>`
+          : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="resume-human">▶ RESUME AT #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)</button>`
+        : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="start-human">▶ START ALL ${scenarios.length} SCENARIOS</button>`;
+
+      const extraSavedBtnsHtml = saved
+        ? `${!allDone ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-saved-report">📋 REPORT SO FAR (${doneCount}/${scenarios.length})</button>` : ''}
+           <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-fresh">↺ START FRESH</button>`
+        : '';
 
       this._modalOpen = true;
       this._elModal.innerHTML = `
@@ -196,11 +316,11 @@
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher">✕</button>
           </div>
+          ${resumeBannerHtml}
           <div class="pt-launch-list">${rowsHtml}</div>
           <div class="pt-modal-actions">
-            <button type="button" class="btn-primary pt-btn-main" data-pt-action="start-human">
-              ▶ START ALL ${scenarios.length} SCENARIOS
-            </button>
+            ${primaryBtnHtml}
+            ${extraSavedBtnsHtml}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">
               🤖 WATCH ON AUTO-PILOT
             </button>
@@ -217,14 +337,29 @@
         if (!btn) return;
         const jumpIdx = btn.getAttribute('data-pt-jump');
         if (jumpIdx !== null) {
-          this.startSuite({ autoMode: false, autoPilot: false, startIndex: Number(jumpIdx) });
+          this.startSuite({ autoMode: false, autoPilot: false, startIndex: Number(jumpIdx), resumeSaved: Boolean(saved) });
           return;
         }
         const act = btn.getAttribute('data-pt-action');
-        if (act === 'start-human') {
-          this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0 });
+        if (act === 'resume-human' && saved) {
+          this.startSuite({ autoMode: false, autoPilot: false, startIndex: Math.max(0, nextResumeIdx), resumeSaved: true });
+        } else if (act === 'view-saved-report' && saved) {
+          this.sessionId = saved.sessionId || `pt_${nowIsoStamp()}`;
+          this.startedAt = saved.startedAt || new Date().toISOString();
+          this.results = saved.results.slice();
+          this.runtimeErrors = Array.isArray(saved.runtimeErrors) ? saved.runtimeErrors.slice() : [];
+          this.autoMode = false;
+          this._showSummaryModal(this.buildReportObject());
+        } else if (act === 'start-fresh') {
+          this._clearSavedProgress();
+          this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0, resumeSaved: false });
+        } else if (act === 'discard-saved') {
+          this._clearSavedProgress();
+          this.openLauncherModal();
+        } else if (act === 'start-human') {
+          this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0, resumeSaved: false });
         } else if (act === 'start-watch') {
-          this.startSuite({ autoMode: false, autoPilot: true, startIndex: 0 });
+          this.startSuite({ autoMode: false, autoPilot: true, startIndex: 0, resumeSaved: false });
         } else if (act === 'close-launcher') {
           this._closeModal();
         }
@@ -237,7 +372,8 @@
         autoMode: true,
         autoPilot: true,
         simSpeedMult: options.simSpeedMult || 5,
-        startIndex: options.startIndex || 0
+        startIndex: options.startIndex || 0,
+        resumeSaved: false
       });
     }
 
@@ -251,10 +387,19 @@
       this.autoMode = Boolean(options.autoMode);
       this.autoPilot = Boolean(options.autoPilot || options.autoMode);
       this.simSpeedMult = options.simSpeedMult || (this.autoMode ? 5 : 1);
-      this.sessionId = `pt_${nowIsoStamp()}`;
-      this.startedAt = new Date().toISOString();
-      this.results = [];
-      this.runtimeErrors = [];
+
+      const saved = !this.autoMode && options.resumeSaved ? this._loadSavedProgress() : null;
+      if (saved) {
+        this.sessionId = saved.sessionId || `pt_${nowIsoStamp()}`;
+        this.startedAt = saved.startedAt || new Date().toISOString();
+        this.results = saved.results.slice();
+        this.runtimeErrors = Array.isArray(saved.runtimeErrors) ? saved.runtimeErrors.slice() : [];
+      } else {
+        this.sessionId = `pt_${nowIsoStamp()}`;
+        this.startedAt = new Date().toISOString();
+        this.results = [];
+        this.runtimeErrors = [];
+      }
       this._closeModal();
       this._launchScenarioAt(options.startIndex || 0);
     }
@@ -1210,7 +1355,7 @@
           <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
           <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
           <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
-          <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Exit Playtest">✕</button>
+          <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save progress &amp; exit to menu (resume anytime)">💾 EXIT</button>
         </div>
       `;
       this._elHud.classList.remove('hidden');
@@ -1227,11 +1372,7 @@
         } else if (act === 'restart') {
           this._launchScenarioAt(this.currentIndex);
         } else if (act === 'exit') {
-          if (this.results.length > 0) {
-            this._finishSuite();
-          } else {
-            this.exitSuite();
-          }
+          this.pauseAndSaveSuite();
         }
       };
     }
@@ -1350,6 +1491,7 @@
             <button type="button" class="btn-primary pt-btn-main" data-pt-qact="submit">
               ${isLast ? '✓ FINISH &amp; VIEW REPORT' : 'SUBMIT &amp; NEXT SCENARIO →'}
             </button>
+            ${isLast ? '' : '<button type="button" class="btn-secondary pt-btn-sub" data-pt-qact="submit-pause">💾 SUBMIT &amp; PAUSE</button>'}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-qact="skip">SKIP</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-qact="finish-now">END &amp; REPORT</button>
           </div>
@@ -1401,10 +1543,12 @@
         }
         if (act === 'skip') {
           this._recordHumanResult(null, true);
-          this._launchScenarioAt(this.currentIndex + 1);
+          const nextIdx = this._findNextUncompletedIndex(this.currentIndex);
+          if (nextIdx >= 0) this._launchScenarioAt(nextIdx);
+          else this._finishSuite();
           return;
         }
-        if (act === 'submit' || act === 'finish-now') {
+        if (act === 'submit' || act === 'submit-pause' || act === 'finish-now') {
           const noteEl = document.getElementById('pt-feedback-note');
           state.note = noteEl ? noteEl.value.trim() : '';
           this._recordHumanResult(
@@ -1416,10 +1560,14 @@
             },
             false
           );
-          if (act === 'finish-now' || isLast) {
+          if (act === 'submit-pause') {
+            this.pauseAndSaveSuite();
+          } else if (act === 'finish-now') {
             this._finishSuite();
           } else {
-            this._launchScenarioAt(this.currentIndex + 1);
+            const nextIdx = this._findNextUncompletedIndex(this.currentIndex);
+            if (nextIdx >= 0) this._launchScenarioAt(nextIdx);
+            else this._finishSuite();
           }
         }
       };
@@ -1502,7 +1650,13 @@
         feedback
       };
       entry.aiComparison = this._compareAgainstAiBaseline(entry.scenarioId, entry);
-      this.results.push(entry);
+      const existingIdx = this.results.findIndex((r) => r && r.scenarioId === entry.scenarioId);
+      if (existingIdx >= 0) {
+        this.results[existingIdx] = entry;
+      } else {
+        this.results.push(entry);
+      }
+      this._saveProgress();
     }
 
     buildReportObject() {
@@ -1531,7 +1685,14 @@
           runtimeErrorCount: this.runtimeErrors.length,
           aiAlignment: compared.length > 0 ? { compared: compared.length, matches, close, surpriseGaps: gaps } : null
         },
-        results: this.results,
+        results: (() => {
+          const order = new Map(((this.playlist && this.playlist.scenarios) || []).map((sc, idx) => [sc.id, idx]));
+          return this.results.slice().sort((a, b) => {
+            const ia = order.has(a.scenarioId) ? order.get(a.scenarioId) : 999;
+            const ib = order.has(b.scenarioId) ? order.get(b.scenarioId) : 999;
+            return ia - ib;
+          });
+        })(),
         runtimeErrors: this.runtimeErrors
       };
     }
@@ -1658,13 +1819,146 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    _openGitHubIssue(report) {
-      const title = `[Playtest] ${report.playlistTitle} (${report.buildTag})`;
-      const body = this.buildMarkdownSummary(report);
-      const url = `https://github.com/${GITHUB_REPO}/issues/new?labels=playtest&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-      if (typeof global.open === 'function') {
-        global.open(url, '_blank', 'noopener');
+    /** Build an ASCII-compact Markdown report that fits cleanly inside GitHub's ~8KB issue URL limit even for 7+ scenarios */
+    buildCompactGitHubSummary(report, opts) {
+      const r = report || this.buildReportObject();
+      const o = opts || {};
+      const includeDeltas = o.includeDeltas !== false;
+      const includeCriteria = o.includeCriteria !== false;
+      const lines = [];
+      const align = r.summary && r.summary.aiAlignment;
+      const alignStr = align
+        ? ` | AI: ${align.matches}M/${align.close}C/${align.surpriseGaps}G`
+        : '';
+      lines.push(`**Build:** \`${r.buildTag}\` | **Playlist:** \`${r.playlistId}\` | **Done:** ${r.summary.completed}/${r.summary.totalScenarios} | **Err:** ${r.summary.runtimeErrorCount}${alignStr}`);
+      lines.push('');
+      lines.push('| # | Scenario | Verdict | Crit | Answers & Note | Key Stats |');
+      lines.push('|---:|---|---|---|---|---|');
+      (r.results || []).forEach((item, idx) => {
+        const fb = item.feedback;
+        const verdict = fb ? fb.verdict.toUpperCase() : (item.outcome || '').toUpperCase();
+        const cmp = item.aiComparison;
+        const aiShort = cmp ? ` (AI:${cmp.aiVerdict.toUpperCase()})` : '';
+        const ce = item.criteriaEval;
+        const critCell = ce && ce.totalCount > 0 ? `${ce.passedCount}/${ce.totalCount - ce.skippedCount}` : '-';
+        const shortTitle = String(item.title || '').replace(/×/g, 'x').replace(/—/g, '-').slice(0, 44);
+        const ans = fb && fb.answers
+          ? Object.values(fb.answers).join('; ')
+          : '';
+        const tags = fb && fb.tags && fb.tags.length ? `[${fb.tags.join(',')}]` : '';
+        const note = fb && fb.note ? `"${fb.note.slice(0, 140)}"` : '';
+        const fbCell = [ans, tags, note].filter(Boolean).join(' ') || '-';
+
+        const tel = item.telemetry || {};
+        const fe = tel.fleetEnd || {};
+        const ord = tel.ordnance || {};
+        const sp = tel.specials || {};
+        const parts = [`${item.elapsedSec}s`];
+        if (fe.playerHullPct !== null && fe.playerHullPct !== undefined) parts.push(`P:${fe.playerHullPct}%`);
+        if (fe.enemyTotal) parts.push(`E:${fe.enemyAlive}/${fe.enemyTotal}(${fe.enemyMinHullPct}%)`);
+        const topDealt = Object.entries(tel.weaponsDealt || {})
+          .filter(([, b]) => b && b.totalDmg > 0)
+          .sort((a, b) => b[1].totalDmg - a[1].totalDmg)[0];
+        if (topDealt) parts.push(`+${shortWeaponName(topDealt[0])}:${topDealt[1].totalDmg}`);
+        const topTaken = Object.entries(tel.weaponsTaken || {})
+          .filter(([, b]) => b && b.totalDmg > 0)
+          .sort((a, b) => b[1].totalDmg - a[1].totalDmg)[0];
+        if (topTaken) parts.push(`-${shortWeaponName(topTaken[0])}:${topTaken[1].totalDmg}`);
+        if (ord.playerMissilesShotDown > 0) parts.push(`PD:${ord.playerMissilesShotDown}`);
+        else if (ord.thermiteFired > 0) parts.push(`PD:${ord.thermitePdKills}/${ord.thermiteFired}`);
+        if (ord.enemyPincerFired > 0) parts.push(`Pinc:${ord.enemyPincerHits}/${ord.enemyPincerFired}`);
+        if (sp.quadBurnDmgDealt > 0) parts.push(`burn:${sp.quadBurnDmgDealt}`);
+        if (sp.ionMountsDisabled > 0) parts.push(`ion:${sp.ionMountsDisabled}`);
+
+        const clean = (t) => String(t || '').replace(/\|/g, '/').replace(/\r?\n/g, ' ');
+        lines.push(`| ${idx + 1} | ${clean(shortTitle)} | **${verdict}**${aiShort} | ${critCell} | ${clean(fbCell)} | ${clean(parts.join(' '))} |`);
+      });
+
+      if (includeCriteria) {
+        const misses = [];
+        (r.results || []).forEach((it, idx) => {
+          if (!it.criteriaEval || !it.criteriaEval.failedCount) return;
+          (it.criteriaEval.items || [])
+            .filter((c) => c.status === 'fail')
+            .forEach((c) => {
+              misses.push(`- #${idx + 1} ${c.id}: ${c.actual ?? 'null'} (tgt ${c.op} ${c.target})`);
+            });
+        });
+        if (misses.length > 0) {
+          lines.push('');
+          lines.push('**Criteria Misses:**');
+          lines.push(misses.join('\n'));
+        }
       }
+
+      if (includeDeltas) {
+        const gaps = [];
+        (r.results || []).forEach((it, idx) => {
+          if (it.aiComparison && it.aiComparison.alignment === 'SURPRISE_GAP') {
+            gaps.push(`- #${idx + 1}: AI ${it.aiComparison.aiVerdict.toUpperCase()} vs Human ${(it.aiComparison.humanVerdict || '').toUpperCase()}`);
+          }
+        });
+        if (gaps.length > 0) {
+          lines.push('');
+          lines.push('**Surprise Gaps:**');
+          lines.push(gaps.join('\n'));
+        }
+      }
+
+      if (r.runtimeErrors && r.runtimeErrors.length > 0) {
+        lines.push('');
+        lines.push('**Runtime Errors:**');
+        r.runtimeErrors.slice(0, 5).forEach((e) => lines.push(`- ${e.scenarioId || 'global'} @ ${e.t}s: ${String(e.message || '').slice(0, 100)}`));
+      }
+      return lines.join('\n');
+    }
+
+    _buildGitHubIssueUrl(report) {
+      const title = `[Playtest] ${String(report.playlistTitle || 'Playtest').slice(0, 72)} (${report.buildTag})`;
+      const basePrefix = `https://github.com/${GITHUB_REPO}/issues/new?labels=playtest&title=${encodeURIComponent(title)}&body=`;
+      const makeUrl = (body) => basePrefix + encodeURIComponent(body);
+
+      const fullBody = this.buildMarkdownSummary(report);
+      const fullUrl = makeUrl(fullBody);
+      if (fullUrl.length <= MAX_GITHUB_URL_LEN) {
+        return { url: fullUrl, mode: 'full', fullBody };
+      }
+
+      const compactBody = this.buildCompactGitHubSummary(report, { includeDeltas: true, includeCriteria: true });
+      const compactUrl = makeUrl(compactBody);
+      if (compactUrl.length <= MAX_GITHUB_URL_LEN) {
+        return { url: compactUrl, mode: 'compact', fullBody };
+      }
+
+      const leanBody = this.buildCompactGitHubSummary(report, { includeDeltas: false, includeCriteria: true });
+      const leanUrl = makeUrl(leanBody);
+      if (leanUrl.length <= MAX_GITHUB_URL_LEN) {
+        return { url: leanUrl, mode: 'compact', fullBody };
+      }
+
+      const footer = '\n\n_(Trimmed to fit GitHub URL limit — full report copied to clipboard; paste to replace.)_';
+      let body = this.buildCompactGitHubSummary(report, { includeDeltas: false, includeCriteria: false });
+      while (body.length > 200 && makeUrl(body + footer).length > MAX_GITHUB_URL_LEN) {
+        body = body.slice(0, Math.floor(body.length * 0.85));
+      }
+      return { url: makeUrl(body + footer), mode: 'trimmed', fullBody };
+    }
+
+    async _openGitHubIssue(report) {
+      const built = this._buildGitHubIssueUrl(report);
+      let copied = false;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(built.fullBody);
+          copied = true;
+        }
+      } catch (_) {
+        copied = false;
+      }
+      if (typeof global.open === 'function') {
+        global.open(built.url, '_blank', 'noopener');
+      }
+      return { mode: built.mode, copied, urlLen: built.url.length };
     }
 
     _finishSuite() {
@@ -1759,7 +2053,8 @@
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
           </div>
           <div class="pt-modal-actions">
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">RETURN TO MENU</button>
+            ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">${report.summary.completed >= report.summary.totalScenarios ? 'DONE · CLEAR &amp; RETURN TO MENU' : 'SAVE &amp; RETURN TO MENU'}</button>
           </div>
         </div>
       `;
@@ -1790,8 +2085,24 @@
           this._downloadReportJson(report);
           if (st) st.textContent = 'Downloaded structured playtest .json report.';
         } else if (act === 'github') {
-          this._openGitHubIssue(report);
+          const info = await this._openGitHubIssue(report);
+          if (st) {
+            st.textContent =
+              info.mode === 'full'
+                ? 'Opened GitHub issue with full report.'
+                : info.copied
+                  ? `Opened GitHub issue (${info.mode} format so GitHub accepts the URL). Full report also copied to clipboard!`
+                  : `Opened GitHub issue (${info.mode} format so GitHub accepts the URL).`;
+          }
+        } else if (act === 'resume-more') {
+          const nextIdx = this._findNextUncompletedIndex(-1, report.results);
+          this.startSuite({ autoMode: false, autoPilot: false, startIndex: Math.max(0, nextIdx), resumeSaved: true });
         } else if (act === 'close') {
+          if (report.summary.completed >= report.summary.totalScenarios) {
+            this._clearSavedProgress();
+          } else {
+            this._saveProgress();
+          }
           this.exitSuite();
         }
       };
