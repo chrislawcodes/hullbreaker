@@ -38,11 +38,17 @@
 
       // Subtle dynamic zoom pull-back during afterburner boost (preserves user's targetZoom)
       this.boostZoomMult = 1.0;
+      // Optional viewport-based zoom scale (1.0 on desktop; scaled down on compact mobile viewports)
+      this.viewportZoomScale = 1.0;
     }
 
     setViewport(width, height) {
       this.viewportWidth = Math.max(1, width);
       this.viewportHeight = Math.max(1, height);
+    }
+
+    setViewportZoomScale(scale) {
+      this.viewportZoomScale = HB.Math.clamp(scale || 1.0, 0.45, 1.0);
     }
 
     snapTo(x, y, zoom) {
@@ -92,7 +98,7 @@
     }
 
     getEffectiveZoom() {
-      return this.zoom * (this.boostZoomMult || 1.0);
+      return this.zoom * (this.boostZoomMult || 1.0) * (this.viewportZoomScale || 1.0);
     }
 
     update(dt, targetBody, opts) {

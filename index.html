@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
   <link rel="stylesheet" href="css/base_hud.css?v=2" />
@@ -10,6 +13,7 @@
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=6" />
+  <link rel="stylesheet" href="css/mobile.css?v=2" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1422,6 +1426,115 @@
         <p class="overlay-hint">Press <kbd>Enter</kbd> to continue</p>
       </div>
     </section>
+    <!-- Phase 1 Mobile Adaptation: Fighter Quick Launcher (hidden on desktop) -->
+    <section id="mobile-launcher" class="mobile-launcher mobile-only-ui hidden" role="dialog" aria-label="Mobile Fighter Launcher">
+      <div class="ml-card">
+        <header class="ml-header">
+          <div class="ml-title-wrap">
+            <h1 class="ml-title">BITTER ORBIT</h1>
+            <span class="ml-badge">MOBILE FIGHTER · PHASE 1</span>
+          </div>
+          <button id="btn-mobile-desktop" class="ml-desktop-link" type="button">DESKTOP UI</button>
+        </header>
+
+        <div class="ml-grid-body">
+          <div class="ml-section">
+            <div class="ml-section-label">1. SORTIE MODE</div>
+            <div class="ml-scenario-grid" role="group" aria-label="Mobile sortie mode">
+              <button type="button" class="ml-tile selected" data-mobile-scenario="duel" aria-pressed="true">
+                <span class="ml-tile-name">1v1 DUEL</span>
+                <span class="ml-tile-sub">Fighter vs Fighter · Asteroids</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-scenario="raid" aria-pressed="false">
+                <span class="ml-tile-name">3v1 RAID</span>
+                <span class="ml-tile-sub">Squadron vs Corvette</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-scenario="survival" aria-pressed="false">
+                <span class="ml-tile-name">SURVIVAL</span>
+                <span class="ml-tile-sub">5-Wave Gauntlet</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-scenario="orbit" aria-pressed="false">
+                <span class="ml-tile-name">ORBIT DUEL</span>
+                <span class="ml-tile-sub">Planetary Gravity Well</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ml-section">
+            <div class="ml-section-label">2. KESTREL LOADOUT</div>
+            <div class="ml-loadout-grid" role="group" aria-label="Fighter loadout preset">
+              <button type="button" class="ml-tile selected" data-mobile-loadout="dogfighter" aria-pressed="true">
+                <span class="ml-tile-name">DOGFIGHTER</span>
+                <span class="ml-tile-sub">Autocannon + Rockets</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-loadout="swarm" aria-pressed="false">
+                <span class="ml-tile-name">INTERCEPTOR</span>
+                <span class="ml-tile-sub">Autocannon + Missiles</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-loadout="brawler" aria-pressed="false">
+                <span class="ml-tile-name">BRAWLER</span>
+                <span class="ml-tile-sub">Shrapnel + Rockets</span>
+              </button>
+              <button type="button" class="ml-tile" data-mobile-loadout="hunter" aria-pressed="false">
+                <span class="ml-tile-name">HUNTER</span>
+                <span class="ml-tile-sub">Shrapnel + Missiles</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="ml-footer">
+          <div class="ml-diff-row" role="group" aria-label="AI Difficulty">
+            <button type="button" class="ml-diff-pill" data-mobile-diff="rookie" aria-pressed="false">ROOKIE</button>
+            <button type="button" class="ml-diff-pill selected" data-mobile-diff="veteran" aria-pressed="true">VETERAN</button>
+            <button type="button" class="ml-diff-pill" data-mobile-diff="ace" aria-pressed="false">ACE</button>
+          </div>
+          <button id="btn-mobile-launch" class="btn-primary ml-launch-btn" type="button">LAUNCH FIGHTER</button>
+        </footer>
+
+        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: fire, missiles, boost · TAP ENEMY to lock</div>
+      </div>
+    </section>
+
+    <!-- Phase 1 Mobile Adaptation: Twin-Thumb In-Combat Touch Controls -->
+    <div id="mobile-touch-layer" class="mobile-touch-layer mobile-only-ui hidden" aria-label="Touch flight controls">
+      <div id="mobile-stick-zone" class="mobile-stick-zone" aria-label="Flight stick zone">
+        <div id="mobile-stick-base" class="mobile-stick-base">
+          <div class="mobile-stick-inner-ring" aria-hidden="true"></div>
+          <div id="mobile-stick-puck" class="mobile-stick-puck"></div>
+          <span id="mobile-stick-mode" class="mobile-stick-mode">FLIGHT</span>
+        </div>
+      </div>
+
+      <div class="mobile-action-cluster" aria-label="Weapon and thruster controls">
+        <button id="mobile-btn-brake" class="mobile-act-btn mobile-btn-brake" type="button" aria-label="Retro brake">
+          <span class="mobile-act-name">BRAKE</span>
+        </button>
+        <button id="mobile-btn-secondary" class="mobile-act-btn mobile-btn-secondary" type="button" aria-label="Fire secondary weapon">
+          <span class="mobile-act-tag">SEC</span>
+          <span id="mobile-secondary-name" class="mobile-act-name">ROCKETS</span>
+        </button>
+        <button id="mobile-btn-boost" class="mobile-act-btn mobile-btn-boost" type="button" aria-label="Afterburner boost">
+          <span class="mobile-act-tag">BOOST</span>
+          <span id="mobile-boost-pct" class="mobile-act-name">100%</span>
+        </button>
+        <button id="mobile-btn-primary" class="mobile-act-btn mobile-btn-primary" type="button" aria-label="Fire primary weapon">
+          <span class="mobile-act-tag">PRI</span>
+          <span id="mobile-primary-name" class="mobile-act-name">AUTOCANNON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Phase 1 Mobile Adaptation: Dismissible Portrait Advisory -->
+    <div id="mobile-rotate-prompt" class="mobile-rotate-prompt mobile-only-ui" role="dialog" aria-label="Landscape orientation recommended">
+      <div class="mrp-card">
+        <div class="mrp-icon" aria-hidden="true">⟳</div>
+        <h2 class="mrp-title">ROTATE TO LANDSCAPE</h2>
+        <p class="mrp-text">Bitter Orbit Mobile is tuned for twin-thumb landscape flight so both sightlines and controls stay clear.</p>
+        <button id="btn-mobile-rotate-dismiss" class="mrp-dismiss" type="button">CONTINUE IN PORTRAIT</button>
+      </div>
+    </div>
+
     <div id="global-version-stamp" class="global-version-stamp" aria-label="Game version">v0.19.19</div>
   </main>
 
@@ -1434,7 +1547,8 @@
   <script src="js/engine/draw.js?v=2"></script>
   <script src="js/engine/physics.js?v=7"></script>
   <script src="js/engine/targeting.js?v=1"></script>
-  <script src="js/engine/camera.js?v=9"></script>
+  <script src="js/engine/camera.js?v=10"></script>
+  <script src="js/engine/touch_controls.js?v=2"></script>
   <script src="js/engine/audio.js?v=20"></script>
   <script src="js/engine/audio_music.js?v=2"></script>
   <script src="js/data/weapons.js?v=54"></script>
@@ -1468,7 +1582,7 @@
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=68"></script>
+  <script src="js/game/game.js?v=69"></script>
   <script src="js/modes/game_missions.js?v=5"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>

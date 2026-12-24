@@ -711,11 +711,17 @@
         this.hud.bindTelemetry(this.telemetry);
       }
 
+      this.touchControls = HB.TouchControls ? new HB.TouchControls(this) : null;
+      this.mobileMode = Boolean(this.touchControls && this.touchControls.enabled);
+
       this._bindEvents();
       this._handleResize();
       this._initMatchEntities();
       this.hud.setControlsBarVisible(this.showControlsBar);
       this.hud.setScreenState('LANDING', this.matchStats);
+      if (this.touchControls) {
+        this.touchControls.setScreenState('LANDING');
+      }
       this.hud.redrawAllBlueprints();
     }
 
@@ -1426,6 +1432,9 @@
         return;
       }
       this.hud.setScreenState(this.state, this.matchStats, outcome);
+      if (this.touchControls) {
+        this.touchControls.setScreenState(this.state);
+      }
     }
 
     startNewMatch() {
@@ -1443,9 +1452,16 @@
       this.state = 'PLAYING';
       this.world.tacticalPaused = false;
       this.hud.setScreenState('PLAYING', this.matchStats);
+      if (this.touchControls) {
+        this.touchControls.reset();
+        this.touchControls.setScreenState('PLAYING');
+        this.touchControls.updateVisuals(this.world.player);
+      }
       this.hud.setControlsBarVisible(this.showControlsBar);
       this.canvas.focus();
-      this._showJustInTimeCombatHints();
+      if (!this.mobileMode) {
+        this._showJustInTimeCombatHints();
+      }
     }
 
     restartCurrentMatch() {
@@ -1475,14 +1491,17 @@
       this.mouseLeftDown = false;
       this.mouseRightDown = false;
       this.playerShieldToggled = false;
+      if (this.touchControls) this.touchControls.reset();
       this.audio.updateContinuous(this.world.player, false, this.world);
       if (wasAptitude) {
         this.state = 'LANDING';
         this.hud.setScreenState('LANDING', this.matchStats);
+        if (this.touchControls) this.touchControls.setScreenState('LANDING');
         return;
       }
       this.state = 'TITLE';
       this.hud.setScreenState('TITLE', this.matchStats);
+      if (this.touchControls) this.touchControls.setScreenState('TITLE');
       if (this.campaignActive && this.hud && typeof this.hud.setActiveTab === 'function') {
         this.hud.setActiveTab('campaign');
         if (typeof this.hud.setCampaignStep === 'function') this.hud.setCampaignStep('map');
@@ -1505,11 +1524,13 @@
         this.pendingPrimaryShot = false;
         this.pendingSecondaryShot = false;
         this.pendingSecondaryBankShot = false;
+        if (this.touchControls) this.touchControls.reset();
         this.audio.updateContinuous(this.world.player, false, this.world);
         if (typeof this.audio.playUiBlip === 'function') {
           this.audio.playUiBlip(0.92);
         }
         this.hud.setScreenState('TACTICAL_PAUSE', this.matchStats);
+        if (this.touchControls) this.touchControls.setScreenState('TACTICAL_PAUSE');
         this.hud.update(this.world, this.camera);
       } else if (this.state === 'TACTICAL_PAUSE') {
         this.state = 'PLAYING';
@@ -1518,6 +1539,7 @@
           this.audio.playUiBlip(1.12);
         }
         this.hud.setScreenState('PLAYING', this.matchStats);
+        if (this.touchControls) this.touchControls.setScreenState('PLAYING');
         this.hud.update(this.world, this.camera);
         this.canvas.focus();
       }
@@ -1535,12 +1557,15 @@
         this.pendingPrimaryShot = false;
         this.pendingSecondaryShot = false;
         this.pendingSecondaryBankShot = false;
+        if (this.touchControls) this.touchControls.reset();
         this.audio.updateContinuous(this.world.player, false, this.world);
         this.hud.setScreenState('PAUSED', this.matchStats);
+        if (this.touchControls) this.touchControls.setScreenState('PAUSED');
       } else if (this.state === 'PAUSED') {
         this.state = 'PLAYING';
         this.world.tacticalPaused = false;
         this.hud.setScreenState('PLAYING', this.matchStats);
+        if (this.touchControls) this.touchControls.setScreenState('PLAYING');
         this.canvas.focus();
       }
     }
@@ -1781,6 +1806,9 @@
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
       this.hud.update(this.world, this.camera);
+      if (this.touchControls && this.touchControls.enabled && this.state === 'PLAYING') {
+        this.touchControls.updateVisuals(this.world.player);
+      }
     }
 
     /** Apply weapon damage to an Asteroid; spawns 2 Split Chunks on first split or shatters cleanly */
@@ -2083,6 +2111,9 @@
         }
         const usePlaytestAuto = Boolean(this.playtest && this.playtest.active && this.playtest.autoPilot);
         if (!usePlaytestAuto) {
+          if (this.touchControls && this.touchControls.enabled) {
+            this.touchControls.ensureAutoLock(this.world);
+          }
           this._applyPlayerInputs(player);
         }
         this._updateSensorDetection(dt);
@@ -2409,6 +2440,10 @@
         player.controls.aimWorldY = worldPt.y;
       }
 
+      if (this.touchControls && this.touchControls.enabled) {
+        this.touchControls.applyToPlayer(player);
+      }
+
       this.pendingPrimaryShot = false;
       this.pendingSecondaryShot = false;
       this.pendingSecondaryBankShot = false;
@@ -2423,6 +2458,16 @@
     _handleResize() {
       this.renderer.resize();
       this.camera.setViewport(this.renderer.width, this.renderer.height);
+      if (typeof this.camera.setViewportZoomScale === 'function') {
+        if (this.mobileMode) {
+          const wScale = this.renderer.width / 1180;
+          const hScale = this.renderer.height / 640;
+          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale), 0.56, 1.0);
+          this.camera.setViewportZoomScale(mobileScale);
+        } else {
+          this.camera.setViewportZoomScale(1.0);
+        }
+      }
     }
 
     _watchDprChanges() {
@@ -2597,6 +2642,7 @@
         this.mouseLeftDown = false;
         this.mouseRightDown = false;
         this.mouseMiddleDown = false;
+        if (this.touchControls) this.touchControls.reset();
       });
 
       this.canvas.addEventListener(
@@ -2635,7 +2681,7 @@
           return;
         }
 
-        if (this.state !== 'PLAYING') return;
+        if (this.state !== 'PLAYING' || this.mobileMode) return;
         if (e.button === 0) {
           this.mouseLeftDown = true;
           this.pendingPrimaryShot = true;

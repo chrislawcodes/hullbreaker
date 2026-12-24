@@ -1,0 +1,820 @@
+(function (global) {
+  'use strict';
+
+  const HB = (global.Hullbreaker = global.Hullbreaker || {});
+
+  const MOBILE_SCENARIOS = [
+    {
+      id: 'duel',
+      label: '1v1 DUEL',
+      sub: 'Fighter vs Fighter · Asteroids',
+      apply(game) {
+        game.gameMode = 'skirmish';
+        game.arenaMode = 'asteroids';
+        game.unionPresence = 'none';
+        game.setForceConfig(
+          {
+            playerShipClass: 'fighter_mk1',
+            allyFleet: HB.Data.makeFleet(),
+            enemyFleet: HB.Data.makeFleet({ fighter_mk1: 1 })
+          },
+          true
+        );
+      }
+    },
+    {
+      id: 'raid',
+      label: '3v1 RAID',
+      sub: 'Squadron vs Corvette · Asteroids',
+      apply(game) {
+        game.gameMode = 'skirmish';
+        game.arenaMode = 'asteroids';
+        game.unionPresence = 'none';
+        game.setForceConfig(
+          {
+            playerShipClass: 'fighter_mk1',
+            allyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
+            enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 })
+          },
+          true
+        );
+      }
+    },
+    {
+      id: 'survival',
+      label: 'SURVIVAL',
+      sub: '5-Wave Gauntlet · Asteroids',
+      apply(game) {
+        game.gameMode = 'survival';
+        game.arenaMode = 'asteroids';
+        game.survivalMode = 'gauntlet';
+        game.survivalIntensity = 'standard';
+        game.unionPresence = 'none';
+        game.setForceConfig(
+          {
+            playerShipClass: 'fighter_mk1',
+            allyFleet: HB.Data.makeFleet(),
+            enemyFleet: HB.Data.makeFleet({ fighter_mk1: 2 })
+          },
+          true
+        );
+      }
+    },
+    {
+      id: 'orbit',
+      label: 'ORBIT DUEL',
+      sub: '1v1 Fighter · Planetary Gravity',
+      apply(game) {
+        game.gameMode = 'skirmish';
+        game.arenaMode = 'planet';
+        game.unionPresence = 'none';
+        game.setForceConfig(
+          {
+            playerShipClass: 'fighter_mk1',
+            allyFleet: HB.Data.makeFleet(),
+            enemyFleet: HB.Data.makeFleet({ fighter_mk1: 1 })
+          },
+          true
+        );
+      }
+    }
+  ];
+
+  const MOBILE_LOADOUTS = [
+    {
+      id: 'dogfighter',
+      label: 'DOGFIGHTER',
+      sub: 'Autocannon + Rockets',
+      primary: 'ballistic_stream',
+      secondary: 'dumbfire_rocket'
+    },
+    {
+      id: 'swarm',
+      label: 'INTERCEPTOR',
+      sub: 'Autocannon + Missiles',
+      primary: 'ballistic_stream',
+      secondary: 'swarm_missile'
+    },
+    {
+      id: 'brawler',
+      label: 'BRAWLER',
+      sub: 'Shrapnel + Rockets',
+      primary: 'shrapnel_cone',
+      secondary: 'dumbfire_rocket'
+    },
+    {
+      id: 'hunter',
+      label: 'HUNTER',
+      sub: 'Shrapnel + Missiles',
+      primary: 'shrapnel_cone',
+      secondary: 'swarm_missile'
+    }
+  ];
+
+  const WEAPON_SHORT_NAMES = {
+    ballistic_stream: 'AUTOCANNON',
+    shrapnel_cone: 'SHRAPNEL',
+    dumbfire_rocket: 'ROCKETS',
+    swarm_missile: 'MISSILES',
+    plasma_cannon: 'PLASMA',
+    drift_mine: 'MINES',
+    ion_blaster: 'ION',
+    energy_orb: 'ORB'
+  };
+
+  function detectMobileMode() {
+    if (typeof window === 'undefined') return false;
+    try {
+      if (window.location && typeof window.location.search === 'string') {
+        const params = new URLSearchParams(window.location.search);
+        const m = params.get('mobile');
+        const d = params.get('desktop');
+        if (d === '1' || d === 'true' || m === '0' || m === 'false') return false;
+        if (m === '1' || m === 'true') return true;
+      }
+    } catch (_) {
+      // Ignore invalid URLSearchParams in restricted environments
+    }
+
+    let coarse = false;
+    try {
+      if (typeof window.matchMedia === 'function') {
+        coarse = Boolean(window.matchMedia('(pointer: coarse)').matches);
+      }
+    } catch (_) {
+      coarse = false;
+    }
+    const maxTouch =
+      typeof navigator !== 'undefined' && typeof navigator.maxTouchPoints === 'number'
+        ? navigator.maxTouchPoints
+        : 0;
+    const hasTouch = coarse || maxTouch > 0 || 'ontouchstart' in window;
+    const w = window.innerWidth || 1280;
+    const h = window.innerHeight || 720;
+    const shortSide = Math.min(w, h);
+    const longSide = Math.max(w, h);
+    return Boolean(hasTouch && shortSide <= 620 && longSide <= 1024);
+  }
+
+  function safeReadPref(key, fallback) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const val = localStorage.getItem(key);
+        if (val) return val;
+      }
+    } catch (_) {
+      // Ignore storage access restrictions
+    }
+    return fallback;
+  }
+
+  function safeWritePref(key, value) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, String(value));
+      }
+    } catch (_) {
+      // Ignore storage access restrictions
+    }
+  }
+
+  function pulseHaptic(ms) {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(ms || 8);
+      }
+    } catch (_) {
+      // Haptics unsupported or blocked
+    }
+  }
+
+  /**
+   * Phase 1 Mobile Touch Controller & Fighter Quick Launcher:
+   * - Floating left heading-stick (inner ring = rotate/coast, outer ring = forward thrust)
+   * - Right thumb action cluster (Primary, Secondary, Boost, Retro Brake)
+   * - Direct canvas tap-to-lock + auto-lock fallback
+   * - 100% isolated from desktop unless ?mobile=1 or compact touch phone detected
+   */
+  class TouchControls {
+    constructor(game) {
+      this.game = game;
+      this.enabled = detectMobileMode();
+
+      this.selectedScenarioId = safeReadPref('hb_mobile_scenario', 'duel');
+      this.selectedLoadoutId = safeReadPref('hb_mobile_loadout', 'dogfighter');
+      this.selectedDifficulty = safeReadPref('hb_mobile_diff', 'veteran');
+      if (
+        this.selectedDifficulty !== 'rookie' &&
+        this.selectedDifficulty !== 'veteran' &&
+        this.selectedDifficulty !== 'ace'
+      ) {
+        this.selectedDifficulty = 'veteran';
+      }
+
+      // Live stick & action state
+      this.stickPointerId = null;
+      this.stickOriginX = 0;
+      this.stickOriginY = 0;
+      this.stickMaxRadius = 60;
+      this.stickActive = false;
+      this.stickMode = 'idle'; // 'idle' | 'coast' | 'thrust'
+      this.desiredAngle = 0;
+      this.stickThrust = 0;
+
+      this.primaryPointers = new Set();
+      this.secondaryPointers = new Set();
+      this.boostPointers = new Set();
+      this.brakePointers = new Set();
+
+      this.pendingPrimary = false;
+      this.pendingSecondary = false;
+      this.rotateDismissed = false;
+
+      // DOM refs
+      this.elLauncher = null;
+      this.elTouchLayer = null;
+      this.elStickZone = null;
+      this.elStickBase = null;
+      this.elStickPuck = null;
+      this.elStickMode = null;
+      this.elBtnPrimary = null;
+      this.elBtnSecondary = null;
+      this.elBtnBoost = null;
+      this.elBtnBrake = null;
+      this.elPrimaryName = null;
+      this.elSecondaryName = null;
+      this.elBoostPct = null;
+      this.elRotatePrompt = null;
+
+      this._lastPrimaryLabel = '';
+      this._lastSecondaryLabel = '';
+
+      if (this.enabled) {
+        this._activateDom();
+      }
+    }
+
+    _activateDom() {
+      if (typeof document === 'undefined') return;
+      if (document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.add('hb-mobile-mode');
+      }
+      if (document.body && document.body.classList) {
+        document.body.classList.add('hb-mobile-mode');
+      }
+
+      this.elLauncher = document.getElementById('mobile-launcher');
+      this.elTouchLayer = document.getElementById('mobile-touch-layer');
+      this.elStickZone = document.getElementById('mobile-stick-zone');
+      this.elStickBase = document.getElementById('mobile-stick-base');
+      this.elStickPuck = document.getElementById('mobile-stick-puck');
+      this.elStickMode = document.getElementById('mobile-stick-mode');
+      this.elBtnPrimary = document.getElementById('mobile-btn-primary');
+      this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
+      this.elBtnBoost = document.getElementById('mobile-btn-boost');
+      this.elBtnBrake = document.getElementById('mobile-btn-brake');
+      this.elPrimaryName = document.getElementById('mobile-primary-name');
+      this.elSecondaryName = document.getElementById('mobile-secondary-name');
+      this.elBoostPct = document.getElementById('mobile-boost-pct');
+      this.elRotatePrompt = document.getElementById('mobile-rotate-prompt');
+
+      const btnHudPause = document.getElementById('btn-hud-pause');
+      if (btnHudPause) {
+        btnHudPause.textContent = '❚❚';
+      }
+
+      this._bindLauncherEvents();
+      this._bindCombatTouchEvents();
+      this._syncLauncherSelections();
+      this.applySelectedConfig();
+    }
+
+    _bindLauncherEvents() {
+      if (!this.elLauncher) return;
+
+      const scenBtns = this.elLauncher.querySelectorAll('[data-mobile-scenario]');
+      for (let i = 0; i < scenBtns.length; i++) {
+        const btn = scenBtns[i];
+        btn.addEventListener('click', () => {
+          this.game.audio.unlock();
+          this.selectedScenarioId = btn.getAttribute('data-mobile-scenario') || 'duel';
+          safeWritePref('hb_mobile_scenario', this.selectedScenarioId);
+          this._syncLauncherSelections();
+          this.applySelectedConfig();
+          if (typeof this.game.audio.playWeaponSwitch === 'function') {
+            this.game.audio.playWeaponSwitch();
+          }
+        });
+      }
+
+      const loadBtns = this.elLauncher.querySelectorAll('[data-mobile-loadout]');
+      for (let i = 0; i < loadBtns.length; i++) {
+        const btn = loadBtns[i];
+        btn.addEventListener('click', () => {
+          this.game.audio.unlock();
+          this.selectedLoadoutId = btn.getAttribute('data-mobile-loadout') || 'dogfighter';
+          safeWritePref('hb_mobile_loadout', this.selectedLoadoutId);
+          this._syncLauncherSelections();
+          this.applySelectedConfig();
+          if (typeof this.game.audio.playWeaponSwitch === 'function') {
+            this.game.audio.playWeaponSwitch();
+          }
+        });
+      }
+
+      const diffBtns = this.elLauncher.querySelectorAll('[data-mobile-diff]');
+      for (let i = 0; i < diffBtns.length; i++) {
+        const btn = diffBtns[i];
+        btn.addEventListener('click', () => {
+          this.game.audio.unlock();
+          const d = btn.getAttribute('data-mobile-diff');
+          this.selectedDifficulty = d === 'rookie' || d === 'ace' ? d : 'veteran';
+          safeWritePref('hb_mobile_diff', this.selectedDifficulty);
+          this._syncLauncherSelections();
+          this.applySelectedConfig();
+          if (typeof this.game.audio.playWeaponSwitch === 'function') {
+            this.game.audio.playWeaponSwitch();
+          }
+        });
+      }
+
+      const btnLaunch = document.getElementById('btn-mobile-launch');
+      if (btnLaunch) {
+        btnLaunch.addEventListener('click', () => {
+          this.game.audio.unlock();
+          this.applySelectedConfig();
+          this.game.startNewMatch();
+        });
+      }
+
+      const btnDesktop = document.getElementById('btn-mobile-desktop');
+      if (btnDesktop) {
+        btnDesktop.addEventListener('click', () => {
+          this.disableToDesktop();
+        });
+      }
+
+      const btnDismissRotate = document.getElementById('btn-mobile-rotate-dismiss');
+      if (btnDismissRotate && this.elRotatePrompt) {
+        btnDismissRotate.addEventListener('click', () => {
+          this.rotateDismissed = true;
+          this.elRotatePrompt.classList.add('dismissed');
+        });
+      }
+    }
+
+    disableToDesktop() {
+      this.reset();
+      this.enabled = false;
+      if (this.game) {
+        this.game.mobileMode = false;
+      }
+      if (typeof document !== 'undefined') {
+        if (document.documentElement && document.documentElement.classList) {
+          document.documentElement.classList.remove('hb-mobile-mode');
+        }
+        if (document.body && document.body.classList) {
+          document.body.classList.remove('hb-mobile-mode');
+        }
+      }
+      if (this.elLauncher) this.elLauncher.classList.add('hidden');
+      if (this.elTouchLayer) this.elTouchLayer.classList.add('hidden');
+      const btnHudPause = document.getElementById('btn-hud-pause');
+      if (btnHudPause) {
+        btnHudPause.textContent = '[ESC]';
+      }
+      if (this.game) {
+        this.game._handleResize();
+        this.game.state = 'LANDING';
+        this.game.hud.setScreenState('LANDING', this.game.matchStats);
+      }
+    }
+
+    _syncLauncherSelections() {
+      if (!this.elLauncher) return;
+      const scenBtns = this.elLauncher.querySelectorAll('[data-mobile-scenario]');
+      for (let i = 0; i < scenBtns.length; i++) {
+        const active = scenBtns[i].getAttribute('data-mobile-scenario') === this.selectedScenarioId;
+        scenBtns[i].classList.toggle('selected', active);
+        scenBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+      const loadBtns = this.elLauncher.querySelectorAll('[data-mobile-loadout]');
+      for (let i = 0; i < loadBtns.length; i++) {
+        const active = loadBtns[i].getAttribute('data-mobile-loadout') === this.selectedLoadoutId;
+        loadBtns[i].classList.toggle('selected', active);
+        loadBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+      const diffBtns = this.elLauncher.querySelectorAll('[data-mobile-diff]');
+      for (let i = 0; i < diffBtns.length; i++) {
+        const active = diffBtns[i].getAttribute('data-mobile-diff') === this.selectedDifficulty;
+        diffBtns[i].classList.toggle('selected', active);
+        diffBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+
+    applySelectedConfig() {
+      if (!this.game) return;
+      const scen =
+        MOBILE_SCENARIOS.find((s) => s.id === this.selectedScenarioId) || MOBILE_SCENARIOS[0];
+      const loadout =
+        MOBILE_LOADOUTS.find((l) => l.id === this.selectedLoadoutId) || MOBILE_LOADOUTS[0];
+
+      this.game.campaignActive = false;
+      this.game.selectedPrimary = loadout.primary;
+      this.game.selectedSecondary = loadout.secondary;
+      this.game.selectedSubsystems = HB.Data.normalizeSubsystems
+        ? HB.Data.normalizeSubsystems({ engine: 'balanced', armor: 'standard', targeting: 'standard' }, this.game.playerFaction)
+        : { engine: 'balanced', armor: 'standard', targeting: 'standard' };
+      this.game.enemyAiDifficulty = this.selectedDifficulty;
+      this.game.allyAiDifficulty = this.selectedDifficulty;
+      this.game.world.enemyAiDifficulty = this.selectedDifficulty;
+      this.game.world.allyAiDifficulty = this.selectedDifficulty;
+      this.game.world.aiDifficulty = this.selectedDifficulty;
+      this.game.enemyPreset = 'random';
+
+      scen.apply(this.game);
+    }
+
+    _bindCombatTouchEvents() {
+      if (this.elStickZone) {
+        this.elStickZone.addEventListener('pointerdown', (e) => {
+          if (!this.enabled || this.game.state !== 'PLAYING') return;
+          if (this.stickPointerId !== null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          this.game.audio.unlock();
+
+          const rect = this.elStickZone.getBoundingClientRect();
+          const pad = this.stickMaxRadius + 10;
+          const localX = HB.Math.clamp(e.clientX - rect.left, pad, Math.max(pad, rect.width - pad));
+          const localY = HB.Math.clamp(e.clientY - rect.top, pad, Math.max(pad, rect.height - pad));
+
+          this.stickPointerId = e.pointerId;
+          this.stickOriginX = rect.left + localX;
+          this.stickOriginY = rect.top + localY;
+          this.stickActive = false;
+          this.stickMode = 'idle';
+          this.stickThrust = 0;
+
+          try {
+            this.elStickZone.setPointerCapture(e.pointerId);
+          } catch (_) {
+            // Ignore in browsers/mocks without pointer capture
+          }
+
+          this._positionStickBase(localX, localY, true);
+          this._updateStickFromClient(e.clientX, e.clientY);
+        });
+
+        this.elStickZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== this.stickPointerId) return;
+          e.preventDefault();
+          this._updateStickFromClient(e.clientX, e.clientY);
+        });
+
+        const releaseStick = (e) => {
+          if (e.pointerId !== this.stickPointerId) return;
+          this._releaseStick();
+        };
+        this.elStickZone.addEventListener('pointerup', releaseStick);
+        this.elStickZone.addEventListener('pointercancel', releaseStick);
+      }
+
+      this._bindActionButton(this.elBtnPrimary, this.primaryPointers, () => {
+        this.pendingPrimary = true;
+        pulseHaptic(8);
+      });
+      this._bindActionButton(this.elBtnSecondary, this.secondaryPointers, () => {
+        this.pendingSecondary = true;
+        pulseHaptic(12);
+      });
+      this._bindActionButton(this.elBtnBoost, this.boostPointers, () => {
+        pulseHaptic(10);
+      });
+      this._bindActionButton(this.elBtnBrake, this.brakePointers, () => {
+        pulseHaptic(6);
+      });
+
+      // Global cleanup so fingers lifted off-button never leave controls stuck
+      window.addEventListener('pointerup', (e) => {
+        this._releasePointerId(e.pointerId);
+      });
+      window.addEventListener('pointercancel', (e) => {
+        this._releasePointerId(e.pointerId);
+      });
+
+      // Direct canvas tap-to-lock hostile target
+      if (this.game && this.game.canvas) {
+        this.game.canvas.addEventListener('pointerdown', (e) => {
+          if (!this.enabled || this.game.state !== 'PLAYING') return;
+          this.game.audio.unlock();
+          const rect = this.game.canvas.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const worldPt = this.game.camera.screenToWorld(sx, sy);
+          const effZoom = Math.max(this.game.camera.getEffectiveZoom(), 0.2);
+          const pickRadius = 64 / effZoom;
+          if (typeof this.game.lockHostileNearestPoint === 'function') {
+            this.game.lockHostileNearestPoint(worldPt.x, worldPt.y, pickRadius);
+          }
+        });
+      }
+    }
+
+    _bindActionButton(el, pointerSet, onPress) {
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => {
+        if (!this.enabled || this.game.state !== 'PLAYING') return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.game.audio.unlock();
+        pointerSet.add(e.pointerId);
+        el.classList.add('is-pressed');
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Ignore unsupported pointer capture
+        }
+        if (onPress) onPress();
+      });
+
+      const onRelease = (e) => {
+        if (pointerSet.delete(e.pointerId) && pointerSet.size === 0) {
+          el.classList.remove('is-pressed');
+        }
+      };
+      el.addEventListener('pointerup', onRelease);
+      el.addEventListener('pointercancel', onRelease);
+    }
+
+    _releasePointerId(pointerId) {
+      if (pointerId === this.stickPointerId) {
+        this._releaseStick();
+      }
+      if (this.primaryPointers.delete(pointerId) && this.primaryPointers.size === 0 && this.elBtnPrimary) {
+        this.elBtnPrimary.classList.remove('is-pressed');
+      }
+      if (this.secondaryPointers.delete(pointerId) && this.secondaryPointers.size === 0 && this.elBtnSecondary) {
+        this.elBtnSecondary.classList.remove('is-pressed');
+      }
+      if (this.boostPointers.delete(pointerId) && this.boostPointers.size === 0 && this.elBtnBoost) {
+        this.elBtnBoost.classList.remove('is-pressed');
+      }
+      if (this.brakePointers.delete(pointerId) && this.brakePointers.size === 0 && this.elBtnBrake) {
+        this.elBtnBrake.classList.remove('is-pressed');
+      }
+    }
+
+    _positionStickBase(localX, localY, engaged) {
+      if (!this.elStickBase) return;
+      this.elStickBase.classList.toggle('engaged', Boolean(engaged));
+      if (engaged) {
+        this.elStickBase.style.left = `${Math.round(localX)}px`;
+        this.elStickBase.style.top = `${Math.round(localY)}px`;
+        this.elStickBase.style.bottom = 'auto';
+      } else {
+        this.elStickBase.style.left = '';
+        this.elStickBase.style.top = '';
+        this.elStickBase.style.bottom = '';
+      }
+    }
+
+    _updateStickFromClient(clientX, clientY) {
+      const dx = clientX - this.stickOriginX;
+      const dy = clientY - this.stickOriginY;
+      const dist = Math.hypot(dx, dy);
+      const maxR = this.stickMaxRadius;
+      const clampedDist = Math.min(dist, maxR);
+      const nx = dist > 1e-4 ? dx / dist : 0;
+      const ny = dist > 1e-4 ? dy / dist : 0;
+      const mag = clampedDist / maxR;
+
+      if (this.elStickPuck) {
+        this.elStickPuck.style.transform = `translate(${(nx * clampedDist).toFixed(1)}px, ${(ny * clampedDist).toFixed(1)}px)`;
+      }
+
+      if (mag < 0.12) {
+        this.stickActive = false;
+        this.stickMode = 'idle';
+        this.stickThrust = 0;
+      } else if (mag < 0.38) {
+        this.stickActive = true;
+        this.desiredAngle = Math.atan2(dy, dx);
+        this.stickMode = 'coast';
+        this.stickThrust = 0;
+      } else {
+        this.stickActive = true;
+        this.desiredAngle = Math.atan2(dy, dx);
+        this.stickMode = 'thrust';
+        this.stickThrust = HB.Math.clamp((mag - 0.34) / 0.56, 0.28, 1.0);
+      }
+
+      if (this.elStickBase) {
+        this.elStickBase.classList.toggle('mode-coast', this.stickMode === 'coast');
+        this.elStickBase.classList.toggle('mode-thrust', this.stickMode === 'thrust');
+      }
+      if (this.elStickMode) {
+        this.elStickMode.textContent =
+          this.stickMode === 'thrust' ? 'THRUST' : this.stickMode === 'coast' ? 'AIM · DRIFT' : 'FLIGHT';
+      }
+    }
+
+    _releaseStick() {
+      this.stickPointerId = null;
+      this.stickActive = false;
+      this.stickMode = 'idle';
+      this.stickThrust = 0;
+      if (this.elStickPuck) {
+        this.elStickPuck.style.transform = 'translate(0px, 0px)';
+      }
+      if (this.elStickBase) {
+        this.elStickBase.classList.remove('engaged', 'mode-coast', 'mode-thrust');
+      }
+      this._positionStickBase(0, 0, false);
+      if (this.elStickMode) {
+        this.elStickMode.textContent = 'FLIGHT';
+      }
+    }
+
+    reset() {
+      this._releaseStick();
+      this.primaryPointers.clear();
+      this.secondaryPointers.clear();
+      this.boostPointers.clear();
+      this.brakePointers.clear();
+      this.pendingPrimary = false;
+      this.pendingSecondary = false;
+      if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
+      if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
+      if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
+      if (this.elBtnBrake) this.elBtnBrake.classList.remove('is-pressed');
+    }
+
+    setScreenState(state) {
+      if (!this.enabled) return;
+      const showLauncher = state === 'LANDING' || state === 'TITLE' || state === 'CONTRACT' || state === 'BRIEFING';
+      const showCombat = state === 'PLAYING';
+      if (this.elLauncher) {
+        this.elLauncher.classList.toggle('hidden', !showLauncher);
+      }
+      if (this.elTouchLayer) {
+        this.elTouchLayer.classList.toggle('hidden', !showCombat);
+      }
+      if (!showCombat) {
+        this.reset();
+      }
+      if (state === 'PAUSED') {
+        const btnPauseLoadout = document.getElementById('btn-pause-loadout');
+        if (btnPauseLoadout) btnPauseLoadout.textContent = 'MODES / LOADOUT';
+      } else if (state === 'VICTORY' || state === 'DEFEAT') {
+        const btnChange = document.getElementById('btn-change-loadout');
+        if (btnChange) btnChange.textContent = 'MODES / LOADOUT';
+      }
+    }
+
+    /**
+     * Map virtual heading-stick + action buttons into Ship.controls.
+     * Leaves keyboard/mouse inputs working if both are present.
+     */
+    applyToPlayer(player) {
+      if (!this.enabled || !player || !player.alive) return;
+
+      const brakeDown = this.brakePointers.size > 0;
+      const boostDown = this.boostPointers.size > 0;
+      const primaryDown = this.primaryPointers.size > 0 || this.pendingPrimary;
+      const secondaryDown = this.secondaryPointers.size > 0 || this.pendingSecondary;
+
+      if (this.stickActive) {
+        const err = HB.Math.angleDelta(player.body.angle, this.desiredAngle);
+        const omega = player.body.angularVelocity || 0;
+        let turnCmd = 0;
+        if (Math.abs(err) >= 0.025 || Math.abs(omega) >= 0.14) {
+          turnCmd = HB.Math.clamp(err * 3.4 - omega * 0.22, -1, 1);
+        }
+        player.controls.turn = turnCmd;
+
+        if (!brakeDown && this.stickThrust > 0) {
+          // Ease forward thrust while swinging nose >115 deg around so 180-deg flips feel crisp
+          const absErr = Math.abs(err);
+          const alignMult = absErr <= 1.85 ? 1.0 : HB.Math.clamp(1.0 - (absErr - 1.85) * 0.55, 0.32, 1.0);
+          player.controls.thrust = this.stickThrust * alignMult;
+        }
+      }
+
+      if (brakeDown) {
+        player.controls.thrust = -1;
+      }
+      if (boostDown) {
+        player.controls.boost = true;
+      }
+      if (primaryDown) {
+        player.controls.firePrimary = true;
+      }
+      if (secondaryDown) {
+        player.controls.fireSecondary = true;
+      }
+
+      this.pendingPrimary = false;
+      this.pendingSecondary = false;
+    }
+
+    /** Ensure mobile Fighter always has an active lock on nearest hostile when none manually selected */
+    ensureAutoLock(world) {
+      if (!this.enabled || !world || !world.player || !world.player.alive) return;
+      const cur = world.lockedTarget;
+      if (cur && cur.alive && cur.team === 'enemy') return;
+
+      const p = world.player;
+      const ships = world.ships || [];
+      let best = null;
+      let bestScore = Infinity;
+      const fwdX = Math.cos(p.body.angle);
+      const fwdY = Math.sin(p.body.angle);
+
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (
+          !sh ||
+          !sh.alive ||
+          sh.team !== 'enemy' ||
+          sh.detectedByPlayer === false ||
+          (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(p.team || 'player'))
+        ) {
+          continue;
+        }
+        const dx = sh.body.x - p.body.x;
+        const dy = sh.body.y - p.body.y;
+        const d = Math.hypot(dx, dy);
+        // Slightly prefer targets near forward nose arc
+        const dot = d > 1 ? (dx * fwdX + dy * fwdY) / d : 1;
+        const score = d * (1.18 - 0.28 * dot);
+        if (score < bestScore) {
+          bestScore = score;
+          best = sh;
+        }
+      }
+
+      if (best && this.game) {
+        this.game.lockedTargetId = best.id;
+        world.lockedTarget = best;
+      }
+    }
+
+    /** Refresh live weapon labels, cooldown sweeps, and boost fuel fill on touch pads */
+    updateVisuals(player) {
+      if (!this.enabled || !player) return;
+
+      const slots = player.weapons || [];
+      let priSlot = null;
+      let secSlot = null;
+      for (let i = 0; i < slots.length; i++) {
+        if (!priSlot && slots[i].controlGroup === 'primary') priSlot = slots[i];
+        else if (!secSlot && slots[i].controlGroup === 'secondary') secSlot = slots[i];
+      }
+
+      if (this.elBtnPrimary && priSlot) {
+        const label =
+          WEAPON_SHORT_NAMES[priSlot.weaponId] ||
+          (priSlot.def && priSlot.def.name ? priSlot.def.name.split(' ')[0].toUpperCase() : 'PRIMARY');
+        if (label !== this._lastPrimaryLabel && this.elPrimaryName) {
+          this.elPrimaryName.textContent = label;
+          this._lastPrimaryLabel = label;
+        }
+        const maxCd = Math.max(0.08, (priSlot.def && priSlot.def.cooldown) || 0.25);
+        const cdPct = HB.Math.clamp((priSlot.cooldownTimer || 0) / maxCd, 0, 1);
+        this.elBtnPrimary.style.setProperty('--cd-pct', `${Math.round(cdPct * 100)}%`);
+        this.elBtnPrimary.classList.toggle('is-cooling', cdPct > 0.05);
+      }
+
+      if (this.elBtnSecondary && secSlot) {
+        const label =
+          WEAPON_SHORT_NAMES[secSlot.weaponId] ||
+          (secSlot.def && secSlot.def.name ? secSlot.def.name.split(' ')[0].toUpperCase() : 'SECONDARY');
+        if (label !== this._lastSecondaryLabel && this.elSecondaryName) {
+          this.elSecondaryName.textContent = label;
+          this._lastSecondaryLabel = label;
+        }
+        const maxCd = Math.max(0.15, (secSlot.def && secSlot.def.cooldown) || 1.2);
+        const cdPct = HB.Math.clamp((secSlot.cooldownTimer || 0) / maxCd, 0, 1);
+        this.elBtnSecondary.style.setProperty('--cd-pct', `${Math.round(cdPct * 100)}%`);
+        this.elBtnSecondary.classList.toggle('is-cooling', cdPct > 0.05);
+      }
+
+      if (this.elBtnBoost) {
+        const maxFuel = Math.max(1, player.maxBoostFuel || 100);
+        const pct = HB.Math.clamp((player.boostFuel || 0) / maxFuel, 0, 1);
+        this.elBtnBoost.style.setProperty('--fuel-pct', `${Math.round(pct * 100)}%`);
+        this.elBtnBoost.classList.toggle('is-boosting', Boolean(player.boosting));
+        this.elBtnBoost.classList.toggle('is-empty', pct < 0.12);
+        if (this.elBoostPct) {
+          this.elBoostPct.textContent = `${Math.round(pct * 100)}%`;
+        }
+      }
+    }
+  }
+
+  TouchControls.detectMobileMode = detectMobileMode;
+  TouchControls.MOBILE_SCENARIOS = MOBILE_SCENARIOS;
+  TouchControls.MOBILE_LOADOUTS = MOBILE_LOADOUTS;
+  HB.TouchControls = TouchControls;
+})(window);
