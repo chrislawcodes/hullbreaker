@@ -807,9 +807,16 @@
   padding: 2px 5px;
 }
 
-/* Keep Radar title and sensor readout separated cleanly */
+/* Clean radar-only scope (no header text or rectangular chrome) */
+.hud-sector-radar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
 .hud-sector-radar .radar-header {
-  gap: 6px;
+  display: none !important;
 }
 
 /* Keep ← TITLE button strictly single-line across widths */

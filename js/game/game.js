@@ -1827,6 +1827,9 @@
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
       if (this.mobileMode && this.state === 'PLAYING') {
+        if (this.touchControls && this.touchControls.enabled && typeof this.touchControls.updateAutoZoom === 'function') {
+          this.touchControls.updateAutoZoom(this.world, dt);
+        }
         this._mobileHudTimer = (this._mobileHudTimer || 0) + dt;
         if (this._mobileHudTimer >= 0.055) {
           this._mobileHudTimer = 0;

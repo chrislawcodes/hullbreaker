@@ -224,30 +224,24 @@
       this.primaryPointers = new Set();
       this.secondaryPointers = new Set();
       this.boostPointers = new Set();
-      this.turnLeftPointers = new Set();
-      this.turnRightPointers = new Set();
-      this.thrustPointers = new Set();
 
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this.rotateDismissed = false;
 
-      // Phase 2 persisted mobile control preferences
-      const savedScheme = safeReadPref('hb_mobile_scheme', 'stick');
-      this.controlScheme = savedScheme === 'classic' ? 'classic' : 'stick';
+      // Phase 2 persisted mobile control preferences (Heading Stick only)
       this.aimAssistEnabled = safeReadPref('hb_mobile_aim_assist', 'on') !== 'off';
       const savedHand = safeReadPref('hb_mobile_hand', 'right');
       this.handedness = savedHand === 'left' ? 'left' : 'right';
       const savedSize = safeReadPref('hb_mobile_size', 'm');
       this.controlSize = savedSize === 's' || savedSize === 'l' ? savedSize : 'm';
 
-      // Bounded mobile zoom levels: WIDE default (~22% further out) -> MID -> CLOSE (max zoom = previous fixed zoom)
-      this.zoomPresets = [
-        { id: 'wide', label: 'WIDE', mult: 0.78 },
-        { id: 'mid', label: 'MID', mult: 0.89 },
-        { id: 'close', label: 'CLOSE', mult: 1.0 }
-      ];
-      this.zoomPresetIndex = 0;
+      // Automatic smooth mobile zoom: WIDE (0.78x) at long range -> MID (0.90x) in mid-range combat
+      this.autoZoomWideMult = 0.78;
+      this.autoZoomMidMult = 0.90;
+      this.autoZoomFarDist = 950;
+      this.autoZoomMidDist = 520;
+      this._autoZoomMult = this.autoZoomWideMult;
 
       // DOM refs
       this.elLauncher = null;
@@ -259,10 +253,6 @@
       this.elBtnPrimary = null;
       this.elBtnSecondary = null;
       this.elBtnBoost = null;
-      this.elBtnTurnLeft = null;
-      this.elBtnTurnRight = null;
-      this.elBtnThrust = null;
-      this.elBtnZoom = null;
       this.elPrimaryName = null;
       this.elSecondaryName = null;
       this.elBoostPct = null;
@@ -294,10 +284,6 @@
       this.elBtnPrimary = document.getElementById('mobile-btn-primary');
       this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
-      this.elBtnTurnLeft = document.getElementById('mobile-btn-turn-left');
-      this.elBtnTurnRight = document.getElementById('mobile-btn-turn-right');
-      this.elBtnThrust = document.getElementById('mobile-btn-thrust');
-      this.elBtnZoom = document.getElementById('btn-mobile-zoom');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
       this.elBoostPct = document.getElementById('mobile-boost-pct');
@@ -308,20 +294,12 @@
         btnHudPause.textContent = '❚❚';
       }
 
-      if (this.elBtnZoom) {
-        this.elBtnZoom.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.cycleZoomPreset();
-        });
-      }
-
       this._bindZoomLockEvents();
       this._bindSettingsEvents();
       this._bindLauncherEvents();
       this._bindCombatTouchEvents();
       this._syncLauncherSelections();
       this._applySettingsToDom();
-      this._syncZoomButtonLabel();
       this.applySelectedConfig();
     }
 
@@ -357,11 +335,7 @@
     }
 
     setOption(opt, val) {
-      if (opt === 'scheme') {
-        this.controlScheme = val === 'classic' ? 'classic' : 'stick';
-        safeWritePref('hb_mobile_scheme', this.controlScheme);
-        this.reset();
-      } else if (opt === 'aimAssist') {
+      if (opt === 'aimAssist') {
         this.aimAssistEnabled = val !== 'off';
         safeWritePref('hb_mobile_aim_assist', this.aimAssistEnabled ? 'on' : 'off');
       } else if (opt === 'hand') {
@@ -379,7 +353,6 @@
       if (typeof document === 'undefined') return;
       const root = document.documentElement;
       if (root && root.classList) {
-        root.classList.toggle('hb-mobile-classic', this.controlScheme === 'classic');
         root.classList.toggle('hb-mobile-left-handed', this.handedness === 'left');
       }
       if (root && root.style) {
@@ -392,53 +365,78 @@
         const opt = pill.getAttribute('data-mob-opt');
         const val = pill.getAttribute('data-mob-val');
         const cur =
-          opt === 'scheme'
-            ? this.controlScheme
-            : opt === 'aimAssist'
-              ? this.aimAssistEnabled
-                ? 'on'
-                : 'off'
-              : opt === 'hand'
-                ? this.handedness
-                : opt === 'size'
-                  ? this.controlSize
-                  : '';
+          opt === 'aimAssist'
+            ? this.aimAssistEnabled
+              ? 'on'
+              : 'off'
+            : opt === 'hand'
+              ? this.handedness
+              : opt === 'size'
+                ? this.controlSize
+                : '';
         const active = cur === val;
         pill.classList.toggle('selected', active);
         pill.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     }
 
-    _syncZoomButtonLabel() {
-      if (!this.elBtnZoom) return;
-      const preset = this.zoomPresets[this.zoomPresetIndex] || this.zoomPresets[0];
-      this.elBtnZoom.textContent = preset.label;
-    }
-
-    cycleZoomPreset() {
-      if (!this.enabled) return;
-      this.zoomPresetIndex = (this.zoomPresetIndex + 1) % this.zoomPresets.length;
-      this._syncZoomButtonLabel();
-      this.applyZoomPreset(false);
-      if (this.game && this.game.audio) {
-        this.game.audio.unlock();
-        if (typeof this.game.audio.playUiBlip === 'function') {
-          this.game.audio.playUiBlip(1.0 + this.zoomPresetIndex * 0.08);
-        }
-      }
-    }
-
+    /** Snap camera to default WIDE mobile zoom at match launch */
     applyZoomPreset(snap) {
       if (!this.enabled || !this.game || !this.game.camera) return;
       const cam = this.game.camera;
-      const preset = this.zoomPresets[this.zoomPresetIndex] || this.zoomPresets[0];
       const base = cam.defaultZoom || 1.0;
-      const desired = HB.Math.clamp(base * preset.mult, cam.minZoom, base);
+      this._autoZoomMult = this.autoZoomWideMult;
+      const desired = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, base);
       cam.targetZoom = desired;
       if (snap) {
         cam.zoom = desired;
       }
-      this._syncZoomButtonLabel();
+    }
+
+    /** Smoothly glide between WIDE (0.78x) and MID (0.90x) as the nearest detected enemy enters mid-range */
+    updateAutoZoom(world, dt) {
+      if (!this.enabled || !this.game || !this.game.camera || !world || !world.player || !world.player.alive) {
+        return;
+      }
+      const p = world.player;
+      let nearestDist = Infinity;
+      const ships = world.ships || [];
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (
+          !sh ||
+          !sh.alive ||
+          sh.team !== 'enemy' ||
+          sh.detectedByPlayer === false ||
+          (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(p.team || 'player'))
+        ) {
+          continue;
+        }
+        const d = HB.Math.dist(p.body.x, p.body.y, sh.body.x, sh.body.y);
+        if (d < nearestDist) nearestDist = d;
+      }
+
+      let desiredMult = this.autoZoomWideMult;
+      if (nearestDist < this.autoZoomFarDist) {
+        const tRaw = HB.Math.clamp(
+          (this.autoZoomFarDist - nearestDist) / Math.max(1, this.autoZoomFarDist - this.autoZoomMidDist),
+          0,
+          1
+        );
+        // Smoothstep easing so transitions feel effortless and never twitchy
+        const t = tRaw * tRaw * (3 - 2 * tRaw);
+        desiredMult = HB.Math.lerp(this.autoZoomWideMult, this.autoZoomMidMult, t);
+      }
+
+      this._autoZoomMult = HB.Math.damp(
+        this._autoZoomMult || this.autoZoomWideMult,
+        desiredMult,
+        2.2,
+        Math.min(Math.max(dt || 0.016, 0), 0.05)
+      );
+      const cam = this.game.camera;
+      const base = cam.defaultZoom || 1.0;
+      cam.targetZoom = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, base * this.autoZoomMidMult);
     }
 
     /** Block accidental iOS Safari pinch-zoom and double-tap page zoom while mobile mode is active */
@@ -562,7 +560,7 @@
       }
       if (typeof document !== 'undefined') {
         if (document.documentElement && document.documentElement.classList) {
-          document.documentElement.classList.remove('hb-mobile-mode', 'hb-mobile-classic', 'hb-mobile-left-handed');
+          document.documentElement.classList.remove('hb-mobile-mode', 'hb-mobile-left-handed');
           if (document.documentElement.style) {
             document.documentElement.style.removeProperty('--mob-scale');
           }
@@ -685,9 +683,6 @@
       this._bindActionButton(this.elBtnBoost, this.boostPointers, () => {
         pulseHaptic(10);
       });
-      this._bindActionButton(this.elBtnTurnLeft, this.turnLeftPointers, null);
-      this._bindActionButton(this.elBtnTurnRight, this.turnRightPointers, null);
-      this._bindActionButton(this.elBtnThrust, this.thrustPointers, null);
 
       // Global cleanup so fingers lifted off-button never leave controls stuck
       window.addEventListener('pointerup', (e) => {
@@ -753,15 +748,6 @@
       }
       if (this.boostPointers.delete(pointerId) && this.boostPointers.size === 0 && this.elBtnBoost) {
         this.elBtnBoost.classList.remove('is-pressed');
-      }
-      if (this.turnLeftPointers.delete(pointerId) && this.turnLeftPointers.size === 0 && this.elBtnTurnLeft) {
-        this.elBtnTurnLeft.classList.remove('is-pressed');
-      }
-      if (this.turnRightPointers.delete(pointerId) && this.turnRightPointers.size === 0 && this.elBtnTurnRight) {
-        this.elBtnTurnRight.classList.remove('is-pressed');
-      }
-      if (this.thrustPointers.delete(pointerId) && this.thrustPointers.size === 0 && this.elBtnThrust) {
-        this.elBtnThrust.classList.remove('is-pressed');
       }
     }
 
@@ -844,9 +830,6 @@
       this.primaryPointers.clear();
       this.secondaryPointers.clear();
       this.boostPointers.clear();
-      this.turnLeftPointers.clear();
-      this.turnRightPointers.clear();
-      this.thrustPointers.clear();
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this._lastPrimaryCd = -1;
@@ -855,9 +838,6 @@
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
-      if (this.elBtnTurnLeft) this.elBtnTurnLeft.classList.remove('is-pressed');
-      if (this.elBtnTurnRight) this.elBtnTurnRight.classList.remove('is-pressed');
-      if (this.elBtnThrust) this.elBtnThrust.classList.remove('is-pressed');
     }
 
     setScreenState(state) {
@@ -954,7 +934,7 @@
     }
 
     /**
-     * Map virtual heading-stick OR classic buttons + action cluster into Ship.controls.
+     * Map virtual heading-stick + action cluster into Ship.controls.
      * Leaves keyboard/mouse inputs working if both are present.
      */
     applyToPlayer(player) {
@@ -965,18 +945,7 @@
       const secondaryDown = this.secondaryPointers.size > 0 || this.pendingSecondary;
 
       let manualTurn = player.controls.turn || 0;
-      if (this.controlScheme === 'classic') {
-        let cTurn = 0;
-        if (this.turnLeftPointers.size > 0) cTurn -= 1;
-        if (this.turnRightPointers.size > 0) cTurn += 1;
-        if (cTurn !== 0) {
-          player.controls.turn = cTurn;
-          manualTurn = cTurn;
-        }
-        if (this.thrustPointers.size > 0) {
-          player.controls.thrust = 1;
-        }
-      } else if (this.stickActive) {
+      if (this.stickActive) {
         const err = HB.Math.angleDelta(player.body.angle, this.desiredAngle);
         const omega = player.body.angularVelocity || 0;
         const absErr = Math.abs(err);

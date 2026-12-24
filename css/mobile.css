@@ -420,12 +420,12 @@ html.hb-mobile-mode #global-version-stamp {
   box-shadow: 0 0 22px rgba(255, 184, 77, 0.45);
 }
 
-/* Secondary Fire — upper-left of Primary */
+/* Secondary Fire (Rockets / Missiles) — directly left of Primary for easy thumb slide */
 .mobile-btn-secondary {
-  right: 68px;
-  bottom: 84px;
-  width: 72px;
-  height: 72px;
+  right: 98px;
+  bottom: 10px;
+  width: 74px;
+  height: 74px;
   border-color: rgba(255, 112, 67, 0.78);
   background: radial-gradient(circle at 40% 30%, rgba(255, 104, 62, 0.28), rgba(20, 22, 34, 0.82));
 }
@@ -436,12 +436,12 @@ html.hb-mobile-mode #global-version-stamp {
   box-shadow: 0 0 20px rgba(255, 104, 62, 0.45);
 }
 
-/* Afterburner Boost — left of Primary */
+/* Afterburner Boost — cleanly at the top of the right-thumb cluster */
 .mobile-btn-boost {
-  right: 102px;
-  bottom: 10px;
-  width: 68px;
-  height: 68px;
+  right: 16px;
+  bottom: 100px;
+  width: 66px;
+  height: 66px;
   border-color: rgba(92, 225, 255, 0.72);
   background: rgba(10, 24, 40, 0.8);
 }
@@ -514,24 +514,20 @@ html.hb-mobile-mode .hud-top-right .meter-label-row {
   font-size: 0.6rem;
 }
 
-/* Tuck radar safely near top-left below telemetry, never under thumbs */
+/* Tuck clean circular radar near top-left below telemetry, never under thumbs */
 html.hb-mobile-mode #sector-radar-panel {
   top: max(46px, calc(42px + env(safe-area-inset-top)));
   left: max(8px, env(safe-area-inset-left));
   right: auto;
   bottom: auto;
-  padding: 4px;
-  width: 96px;
-}
-
-html.hb-mobile-mode #sector-radar-panel .radar-header {
-  font-size: 0.54rem;
-  margin-bottom: 2px;
+  padding: 0;
+  width: 88px;
+  height: 88px;
 }
 
 html.hb-mobile-mode #sector-radar {
-  width: 86px !important;
-  height: 86px !important;
+  width: 88px !important;
+  height: 88px !important;
 }
 
 /* Slim bottom-center Hull + Boost strip centered between thumbs */
@@ -710,15 +706,16 @@ html.hb-mobile-mode .overlay-actions button {
     height: 76px;
   }
   html.hb-mobile-mode .mobile-btn-secondary {
-    width: 66px;
-    height: 66px;
-    right: 64px;
-    bottom: 76px;
+    width: 68px;
+    height: 68px;
+    right: 90px;
+    bottom: 8px;
   }
   html.hb-mobile-mode .mobile-btn-boost {
-    width: 62px;
-    height: 62px;
-    right: 92px;
+    width: 60px;
+    height: 60px;
+    right: 12px;
+    bottom: 92px;
   }
 }
 
@@ -727,7 +724,7 @@ html.hb-mobile-mode button {
 }
 
 /* --------------------------------------------------------------------------
-   6. Phase 2: Mobile Settings Drawer, Classic Flight Pad, Handedness & Scale
+   6. Phase 2: Mobile Settings Drawer, Handedness & Scale
    -------------------------------------------------------------------------- */
 html.hb-mobile-mode {
   --mob-scale: 1;
@@ -767,9 +764,11 @@ html.hb-mobile-mode .mobile-stick-base {
 }
 
 .mobile-settings-bar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
   background: rgba(12, 22, 38, 0.88);
   border: 1px solid rgba(92, 225, 255, 0.22);
   border-radius: 8px;
@@ -819,67 +818,7 @@ html.hb-mobile-mode .mobile-stick-base {
   color: #eaf8ff;
 }
 
-/* Classic Turn Left/Right + Thrust Pad (alternative to Heading Stick) */
-html.hb-mobile-classic #mobile-stick-zone {
-  display: none !important;
-}
-
-html:not(.hb-mobile-classic) #mobile-classic-pad {
-  display: none !important;
-}
-
-.mobile-classic-pad {
-  position: absolute;
-  left: max(14px, env(safe-area-inset-left));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  width: 214px;
-  height: 158px;
-  pointer-events: none;
-  touch-action: none;
-  transform: scale(var(--mob-scale));
-  transform-origin: bottom left;
-}
-
-.mobile-btn-turn-left {
-  left: 4px;
-  bottom: 8px;
-  width: 72px;
-  height: 72px;
-  border-color: rgba(124, 210, 245, 0.72);
-  background: rgba(12, 26, 44, 0.78);
-}
-
-.mobile-btn-turn-right {
-  left: 92px;
-  bottom: 8px;
-  width: 72px;
-  height: 72px;
-  border-color: rgba(124, 210, 245, 0.72);
-  background: rgba(12, 26, 44, 0.78);
-}
-
-.mobile-btn-thrust {
-  left: 48px;
-  bottom: 86px;
-  width: 74px;
-  height: 68px;
-  border-radius: 22px;
-  border-color: rgba(255, 184, 77, 0.78);
-  background: radial-gradient(circle at 50% 35%, rgba(255, 184, 77, 0.28), rgba(16, 26, 40, 0.82));
-}
-
-.mobile-btn-turn-left.is-pressed,
-.mobile-btn-turn-right.is-pressed {
-  border-color: #9bf2ff;
-  background: rgba(34, 76, 110, 0.9);
-}
-
-.mobile-btn-thrust.is-pressed {
-  border-color: #ffe099;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 184, 77, 0.56), rgba(45, 32, 16, 0.9));
-}
-
-/* Left-Handed Mirrored Control Layout (Fire Left · Flight Right) */
+/* Left-Handed Mirrored Control Layout (Fire Left · Flight Stick Right) */
 html.hb-mobile-left-handed .mobile-stick-zone {
   left: auto;
   right: 0;
@@ -889,12 +828,6 @@ html.hb-mobile-left-handed .mobile-stick-base:not(.engaged) {
   left: auto;
   right: max(22px, calc(4px + env(safe-area-inset-right)));
   margin-left: 0;
-}
-
-html.hb-mobile-left-handed .mobile-classic-pad {
-  left: auto;
-  right: max(14px, env(safe-area-inset-right));
-  transform-origin: bottom right;
 }
 
 html.hb-mobile-left-handed .mobile-action-cluster {
@@ -910,12 +843,13 @@ html.hb-mobile-left-handed .mobile-btn-primary {
 
 html.hb-mobile-left-handed .mobile-btn-secondary {
   right: auto;
-  left: 68px;
+  left: 98px;
 }
 
 html.hb-mobile-left-handed .mobile-btn-boost {
   right: auto;
-  left: 102px;
+  left: 16px;
 }
+
 
 

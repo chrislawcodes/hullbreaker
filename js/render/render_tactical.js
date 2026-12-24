@@ -1145,122 +1145,50 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Circular 1984 OVA CRT radar scope backdrop + subtle phosphor sweep
+      // Clean circular radar scope backdrop
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, rRad, 0, HB.Math.TWO_PI);
-      ctx.fillStyle = 'rgba(6, 12, 24, 0.90)';
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.88)';
       ctx.fill();
       ctx.clip();
-
-      const sweepAng = ((typeof performance !== 'undefined' ? performance.now() : 0) * 0.0011) % HB.Math.TWO_PI;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, rRad, sweepAng - 0.52, sweepAng);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.075)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.24)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(sweepAng) * rRad, cy + Math.sin(sweepAng) * rRad);
-      ctx.stroke();
-      ctx.restore();
 
       const toRadar = (wx, wy) => ({
         x: cx + (wx - player.body.x) * scale,
         y: cy + (wy - player.body.y) * scale
       });
 
-      // 0. True-to-Scale Planet Disc & Atmosphere Horizon on Radar (underneath grid & contacts!)
+      // Subtle planet horizon disc when in Planetary Orbit
       if (hasPlanets) {
         for (let i = 0; i < world.planets.length; i++) {
           const pl = world.planets[i];
           if (!pl) continue;
           const pt = toRadar(pl.x, pl.y);
           const pr = pl.radius * scale;
-          const atmPr = (pl.atmosphereRadius || pl.radius + 1700) * scale;
-
-          // Subtle midnight-indigo planetary body fill
-          const pGrad = ctx.createRadialGradient(
-            pt.x + (pl.sunDirX || -0.6) * pr * 0.45,
-            pt.y + (pl.sunDirY || -0.78) * pr * 0.45,
-            pr * 0.1,
-            pt.x,
-            pt.y,
-            pr * 1.15
-          );
-          pGrad.addColorStop(0, 'rgba(46, 114, 158, 0.52)');
-          pGrad.addColorStop(0.55, 'rgba(20, 46, 82, 0.62)');
-          pGrad.addColorStop(1, 'rgba(8, 16, 36, 0.78)');
-          ctx.fillStyle = pGrad;
+          ctx.fillStyle = 'rgba(20, 48, 84, 0.55)';
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, pr, 0, HB.Math.TWO_PI);
           ctx.fill();
-
-          // Luminous cyan planetary horizon limb
-          ctx.strokeStyle = 'rgba(92, 214, 255, 0.72)';
-          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = 'rgba(92, 214, 255, 0.65)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, pr, 0, HB.Math.TWO_PI);
           ctx.stroke();
-
-          // Dashed upper-atmosphere re-entry threshold ring
-          ctx.strokeStyle = 'rgba(255, 174, 96, 0.42)';
-          ctx.lineWidth = 1.0;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, atmPr, 0, HB.Math.TWO_PI);
-          ctx.stroke();
-          ctx.setLineDash([]);
         }
       }
 
-      // Concentric range rings & crosshairs
+      // Minimal single mid-range ring & subtle crosshairs
       ctx.strokeStyle = 'rgba(138, 174, 214, 0.14)';
       ctx.lineWidth = 1;
-      for (let ring = 1; ring <= 3; ring++) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, (rRad * ring) / 3, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, rRad * 0.5, 0, HB.Math.TWO_PI);
+      ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(cx - rRad, cy);
       ctx.lineTo(cx + rRad, cy);
       ctx.moveTo(cx, cy - rRad);
       ctx.lineTo(cx, cy + rRad);
       ctx.stroke();
-
-      // 0b. Live Player Emission / Detectability Signature Ring (COLD cyan / THRUST sky / HOT orange-red)
-      if (player.alive && player.sensorDetectRange > 0) {
-        const sigR = Math.min(rRad - 2, Math.max(8, player.sensorDetectRange * scale));
-        const sigState = player.sensorState || 'cold';
-        ctx.save();
-        if (sigState === 'hot') {
-          ctx.fillStyle = 'rgba(251, 146, 60, 0.07)';
-          ctx.beginPath();
-          ctx.arc(cx, cy, sigR, 0, HB.Math.TWO_PI);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-          ctx.lineWidth = 1.45;
-          ctx.setLineDash([6, 3]);
-        } else if (sigState === 'thrust') {
-          ctx.strokeStyle = 'rgba(125, 211, 252, 0.58)';
-          ctx.lineWidth = 1.15;
-          ctx.setLineDash([4, 4]);
-        } else {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
-          ctx.lineWidth = 1.1;
-          ctx.setLineDash([2.5, 3.5]);
-        }
-        ctx.beginPath();
-        ctx.arc(cx, cy, sigR, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
 
       const clampToEdge = (rx, ry, pad) => {
         const dx = rx - cx;
@@ -1271,7 +1199,7 @@
         return { x: cx + (dx / d) * maxR, y: cy + (dy / d) * maxR, clamped: true };
       };
 
-      // 1. Convoy Route dashed line
+      // Convoy Route dashed line (when in Convoy Escort/Raid)
       if (isConvoy && world.convoy.waypoints && world.convoy.waypoints.length >= 2) {
         const wps = world.convoy.waypoints;
         ctx.strokeStyle = 'rgba(244, 185, 66, 0.34)';
@@ -1285,23 +1213,6 @@
         }
         ctx.stroke();
         ctx.setLineDash([]);
-      }
-
-      // 2. Asteroids (muted slate gray circles)
-      if (world.asteroids && world.asteroids.length > 0) {
-        for (let i = 0; i < world.asteroids.length; i++) {
-          const ast = world.asteroids[i];
-          if (!ast || !ast.alive) continue;
-          const pt = toRadar(ast.body.x, ast.body.y);
-          if (HB.Math.distSq(pt.x, pt.y, cx, cy) > (rRad + 12) * (rRad + 12)) continue;
-          const ar = Math.max(1.8, ast.radius * scale);
-          ctx.fillStyle = ast.indestructible
-            ? 'rgba(126, 146, 170, 0.58)'
-            : 'rgba(138, 130, 120, 0.44)';
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, ar, 0, HB.Math.TWO_PI);
-          ctx.fill();
-        }
       }
 
       // 3. Friendly Starbase (emerald octagon — clamped to radar rim if distant!)

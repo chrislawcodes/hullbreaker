@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
-  <link rel="stylesheet" href="css/polish_playtest.css?v=6" />
-  <link rel="stylesheet" href="css/mobile.css?v=5" />
+  <link rel="stylesheet" href="css/polish_playtest.css?v=7" />
+  <link rel="stylesheet" href="css/mobile.css?v=6" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -32,7 +32,6 @@
           </div>
           <div class="brand-right">
             <button id="btn-hud-pause" class="btn-hud-arcs" type="button" title="Pause Menu (Esc)">[ESC]</button>
-            <button id="btn-mobile-zoom" class="btn-hud-arcs mobile-only-ui" type="button" title="Cycle Zoom (Wide / Mid / Max)">WIDE</button>
             <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle Weapon Range &amp; Turret Arcs (V)">ARCS</button>
             <button id="btn-toggle-keys" class="btn-hud-keys" type="button" title="Toggle Tactical Reference &amp; Controls (H)" aria-pressed="false">?</button>
             <button id="btn-toggle-music" class="btn-hud-audio" type="button" title="Toggle Adaptive Music (N)">BGM</button>
@@ -1360,13 +1359,6 @@
         </p>
         <div id="mobile-pause-settings" class="mobile-settings-bar mobile-only-ui" role="group" aria-label="Mobile flight controls settings">
           <div class="ms-row">
-            <span class="ms-label">FLIGHT</span>
-            <div class="ms-pills">
-              <button type="button" class="ms-pill selected" data-mob-opt="scheme" data-mob-val="stick" aria-pressed="true">STICK</button>
-              <button type="button" class="ms-pill" data-mob-opt="scheme" data-mob-val="classic" aria-pressed="false">CLASSIC</button>
-            </div>
-          </div>
-          <div class="ms-row">
             <span class="ms-label">AIM ASSIST</span>
             <div class="ms-pills">
               <button type="button" class="ms-pill selected" data-mob-opt="aimAssist" data-mob-val="on" aria-pressed="true">ON</button>
@@ -1474,13 +1466,6 @@
 
         <div id="mobile-launcher-settings" class="mobile-settings-bar hidden" role="group" aria-label="Mobile flight control settings">
           <div class="ms-row">
-            <span class="ms-label">FLIGHT</span>
-            <div class="ms-pills">
-              <button type="button" class="ms-pill selected" data-mob-opt="scheme" data-mob-val="stick" aria-pressed="true">STICK</button>
-              <button type="button" class="ms-pill" data-mob-opt="scheme" data-mob-val="classic" aria-pressed="false">CLASSIC</button>
-            </div>
-          </div>
-          <div class="ms-row">
             <span class="ms-label">AIM ASSIST</span>
             <div class="ms-pills">
               <button type="button" class="ms-pill selected" data-mob-opt="aimAssist" data-mob-val="on" aria-pressed="true">ON</button>
@@ -1559,7 +1544,7 @@
           <button id="btn-mobile-launch" class="btn-primary ml-launch-btn" type="button">LAUNCH FIGHTER</button>
         </footer>
 
-        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: fire, missiles, boost · TAP ENEMY to lock</div>
+        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: primary, missiles (left), boost (top)</div>
       </div>
     </section>
 
@@ -1571,19 +1556,6 @@
           <div id="mobile-stick-puck" class="mobile-stick-puck"></div>
           <span id="mobile-stick-mode" class="mobile-stick-mode">FLIGHT</span>
         </div>
-      </div>
-
-      <div id="mobile-classic-pad" class="mobile-classic-pad" aria-label="Classic turn and thrust controls">
-        <button id="mobile-btn-thrust" class="mobile-act-btn mobile-btn-thrust" type="button" aria-label="Forward thrust">
-          <span class="mobile-act-tag">▲</span>
-          <span class="mobile-act-name">THRUST</span>
-        </button>
-        <button id="mobile-btn-turn-left" class="mobile-act-btn mobile-btn-turn-left" type="button" aria-label="Turn left">
-          <span class="mobile-act-name">◀</span>
-        </button>
-        <button id="mobile-btn-turn-right" class="mobile-act-btn mobile-btn-turn-right" type="button" aria-label="Turn right">
-          <span class="mobile-act-name">▶</span>
-        </button>
       </div>
 
       <div class="mobile-action-cluster" aria-label="Weapon and thruster controls">
@@ -1625,7 +1597,7 @@
   <script src="js/engine/physics.js?v=7"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=12"></script>
-  <script src="js/engine/touch_controls.js?v=6"></script>
+  <script src="js/engine/touch_controls.js?v=7"></script>
   <script src="js/engine/audio.js?v=21"></script>
   <script src="js/engine/audio_music.js?v=2"></script>
   <script src="js/data/weapons.js?v=54"></script>
@@ -1653,13 +1625,13 @@
   <script src="js/render/render_world.js?v=5"></script>
   <script src="js/render/render_hulls.js?v=4"></script>
   <script src="js/render/render_weapons.js?v=7"></script>
-  <script src="js/render/render_tactical.js?v=4"></script>
+  <script src="js/render/render_tactical.js?v=5"></script>
   <script src="js/game/hud_blueprint.js?v=1"></script>
-  <script src="js/game/hud.js?v=77"></script>
+  <script src="js/game/hud.js?v=78"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=73"></script>
+  <script src="js/game/game.js?v=74"></script>
   <script src="js/modes/game_missions.js?v=5"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>
