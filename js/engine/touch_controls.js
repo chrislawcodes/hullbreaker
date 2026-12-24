@@ -590,32 +590,35 @@
       const mag = clampedDist / maxR;
 
       if (this.elStickPuck) {
-        this.elStickPuck.style.transform = `translate(${(nx * clampedDist).toFixed(1)}px, ${(ny * clampedDist).toFixed(1)}px)`;
+        this.elStickPuck.style.transform = `translate3d(${(nx * clampedDist).toFixed(1)}px, ${(ny * clampedDist).toFixed(1)}px, 0)`;
       }
 
+      let nextMode = 'idle';
       if (mag < 0.12) {
         this.stickActive = false;
-        this.stickMode = 'idle';
         this.stickThrust = 0;
       } else if (mag < 0.38) {
         this.stickActive = true;
         this.desiredAngle = Math.atan2(dy, dx);
-        this.stickMode = 'coast';
+        nextMode = 'coast';
         this.stickThrust = 0;
       } else {
         this.stickActive = true;
         this.desiredAngle = Math.atan2(dy, dx);
-        this.stickMode = 'thrust';
+        nextMode = 'thrust';
         this.stickThrust = HB.Math.clamp((mag - 0.34) / 0.56, 0.28, 1.0);
       }
 
-      if (this.elStickBase) {
-        this.elStickBase.classList.toggle('mode-coast', this.stickMode === 'coast');
-        this.elStickBase.classList.toggle('mode-thrust', this.stickMode === 'thrust');
-      }
-      if (this.elStickMode) {
-        this.elStickMode.textContent =
-          this.stickMode === 'thrust' ? 'THRUST' : this.stickMode === 'coast' ? 'AIM · DRIFT' : 'FLIGHT';
+      if (nextMode !== this.stickMode) {
+        this.stickMode = nextMode;
+        if (this.elStickBase) {
+          this.elStickBase.classList.toggle('mode-coast', nextMode === 'coast');
+          this.elStickBase.classList.toggle('mode-thrust', nextMode === 'thrust');
+        }
+        if (this.elStickMode) {
+          this.elStickMode.textContent =
+            nextMode === 'thrust' ? 'THRUST' : nextMode === 'coast' ? 'AIM · DRIFT' : 'FLIGHT';
+        }
       }
     }
 
@@ -625,7 +628,7 @@
       this.stickMode = 'idle';
       this.stickThrust = 0;
       if (this.elStickPuck) {
-        this.elStickPuck.style.transform = 'translate(0px, 0px)';
+        this.elStickPuck.style.transform = 'translate3d(0px, 0px, 0)';
       }
       if (this.elStickBase) {
         this.elStickBase.classList.remove('engaged', 'mode-coast', 'mode-thrust');
@@ -644,6 +647,9 @@
       this.brakePointers.clear();
       this.pendingPrimary = false;
       this.pendingSecondary = false;
+      this._lastPrimaryCd = -1;
+      this._lastSecondaryCd = -1;
+      this._lastBoostPct = -1;
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
@@ -687,15 +693,15 @@
       if (this.stickActive) {
         const err = HB.Math.angleDelta(player.body.angle, this.desiredAngle);
         const omega = player.body.angularVelocity || 0;
-        let turnCmd = 0;
-        if (Math.abs(err) >= 0.025 || Math.abs(omega) >= 0.14) {
-          turnCmd = HB.Math.clamp(err * 3.4 - omega * 0.22, -1, 1);
-        }
-        player.controls.turn = turnCmd;
+        const absErr = Math.abs(err);
+        // Smooth continuous deadzone + damped PD controller (no discontinuous snap around target heading)
+        const deadband = 0.015;
+        const effErr = absErr <= deadband ? 0 : Math.sign(err) * (absErr - deadband);
+        const turnCmd = HB.Math.clamp(effErr * 2.95 - omega * 0.27, -1, 1);
+        player.controls.turn = Math.abs(turnCmd) < 0.012 ? 0 : turnCmd;
 
         if (!brakeDown && this.stickThrust > 0) {
-          // Ease forward thrust while swinging nose >115 deg around so 180-deg flips feel crisp
-          const absErr = Math.abs(err);
+          // Ease forward thrust while swinging nose >106 deg around so 180-deg flips feel crisp
           const alignMult = absErr <= 1.85 ? 1.0 : HB.Math.clamp(1.0 - (absErr - 1.85) * 0.55, 0.32, 1.0);
           player.controls.thrust = this.stickThrust * alignMult;
         }
@@ -760,7 +766,7 @@
       }
     }
 
-    /** Refresh live weapon labels, cooldown sweeps, and boost fuel fill on touch pads */
+    /** Refresh live weapon labels, cooldown sweeps, and boost fuel fill on touch pads (cached to skip no-op DOM writes) */
     updateVisuals(player) {
       if (!this.enabled || !player) return;
 
@@ -781,9 +787,12 @@
           this._lastPrimaryLabel = label;
         }
         const maxCd = Math.max(0.08, (priSlot.def && priSlot.def.cooldown) || 0.25);
-        const cdPct = HB.Math.clamp((priSlot.cooldownTimer || 0) / maxCd, 0, 1);
-        this.elBtnPrimary.style.setProperty('--cd-pct', `${Math.round(cdPct * 100)}%`);
-        this.elBtnPrimary.classList.toggle('is-cooling', cdPct > 0.05);
+        const cdInt = Math.round(HB.Math.clamp((priSlot.cooldownTimer || 0) / maxCd, 0, 1) * 20) * 5;
+        if (cdInt !== this._lastPrimaryCd) {
+          this._lastPrimaryCd = cdInt;
+          this.elBtnPrimary.style.setProperty('--cd-pct', `${cdInt}%`);
+          this.elBtnPrimary.classList.toggle('is-cooling', cdInt > 5);
+        }
       }
 
       if (this.elBtnSecondary && secSlot) {
@@ -795,20 +804,26 @@
           this._lastSecondaryLabel = label;
         }
         const maxCd = Math.max(0.15, (secSlot.def && secSlot.def.cooldown) || 1.2);
-        const cdPct = HB.Math.clamp((secSlot.cooldownTimer || 0) / maxCd, 0, 1);
-        this.elBtnSecondary.style.setProperty('--cd-pct', `${Math.round(cdPct * 100)}%`);
-        this.elBtnSecondary.classList.toggle('is-cooling', cdPct > 0.05);
+        const cdInt = Math.round(HB.Math.clamp((secSlot.cooldownTimer || 0) / maxCd, 0, 1) * 20) * 5;
+        if (cdInt !== this._lastSecondaryCd) {
+          this._lastSecondaryCd = cdInt;
+          this.elBtnSecondary.style.setProperty('--cd-pct', `${cdInt}%`);
+          this.elBtnSecondary.classList.toggle('is-cooling', cdInt > 5);
+        }
       }
 
       if (this.elBtnBoost) {
         const maxFuel = Math.max(1, player.maxBoostFuel || 100);
-        const pct = HB.Math.clamp((player.boostFuel || 0) / maxFuel, 0, 1);
-        this.elBtnBoost.style.setProperty('--fuel-pct', `${Math.round(pct * 100)}%`);
-        this.elBtnBoost.classList.toggle('is-boosting', Boolean(player.boosting));
-        this.elBtnBoost.classList.toggle('is-empty', pct < 0.12);
-        if (this.elBoostPct) {
-          this.elBoostPct.textContent = `${Math.round(pct * 100)}%`;
+        const pctInt = Math.round(HB.Math.clamp((player.boostFuel || 0) / maxFuel, 0, 1) * 100);
+        if (pctInt !== this._lastBoostPct) {
+          this._lastBoostPct = pctInt;
+          this.elBtnBoost.style.setProperty('--fuel-pct', `${pctInt}%`);
+          this.elBtnBoost.classList.toggle('is-empty', pctInt < 12);
+          if (this.elBoostPct) {
+            this.elBoostPct.textContent = `${pctInt}%`;
+          }
         }
+        this.elBtnBoost.classList.toggle('is-boosting', Boolean(player.boosting));
       }
     }
   }

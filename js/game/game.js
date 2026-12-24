@@ -1591,11 +1591,23 @@
     }
 
     start() {
-      this.lastFrameTime = performance.now();
+      this.lastFrameTime = 0;
+      this._mobileRadarTimer = 0;
+      this._mobileHudTimer = 0;
       const loop = (now) => {
-        const rawDt = (now - this.lastFrameTime) / 1000;
+        if (!this.lastFrameTime) {
+          this.lastFrameTime = now;
+        }
+        let rawDt = (now - this.lastFrameTime) / 1000;
         this.lastFrameTime = now;
-        const clampedDt = Math.min(rawDt, 0.1);
+        if (rawDt < 0) rawDt = 0;
+        // Snap minor 60Hz / 120Hz rAF timestamp jitter to exact fixedDt cadence to avoid 0-step/2-step micro-stutter
+        if (rawDt >= 0.0148 && rawDt <= 0.0185) {
+          rawDt = this.fixedDt;
+        } else if (rawDt >= 0.0073 && rawDt <= 0.0094) {
+          rawDt = this.fixedDt * 0.5;
+        }
+        const clampedDt = Math.min(rawDt, 0.067);
 
         this._tick(clampedDt);
         this._renderFrame();
@@ -1605,7 +1617,15 @@
           this.state === 'TITLE' ||
           this.state === 'BRIEFING';
         if (!isMenu && this.hud && this.hud.elRadarCanvas) {
-          this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
+          if (this.mobileMode) {
+            this._mobileRadarTimer += clampedDt;
+            if (this._mobileRadarTimer >= 0.066) {
+              this._mobileRadarTimer = 0;
+              this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
+            }
+          } else {
+            this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
+          }
         }
         requestAnimationFrame(loop);
       };
@@ -1805,9 +1825,20 @@
       if (stepsRun >= maxSteps) this.accumulator = 0;
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
-      this.hud.update(this.world, this.camera);
-      if (this.touchControls && this.touchControls.enabled && this.state === 'PLAYING') {
-        this.touchControls.updateVisuals(this.world.player);
+      if (this.mobileMode && this.state === 'PLAYING') {
+        this._mobileHudTimer = (this._mobileHudTimer || 0) + dt;
+        if (this._mobileHudTimer >= 0.055) {
+          this._mobileHudTimer = 0;
+          this.hud.update(this.world, this.camera);
+          if (this.touchControls && this.touchControls.enabled) {
+            this.touchControls.updateVisuals(this.world.player);
+          }
+        }
+      } else {
+        this.hud.update(this.world, this.camera);
+        if (this.touchControls && this.touchControls.enabled && this.state === 'PLAYING') {
+          this.touchControls.updateVisuals(this.world.player);
+        }
       }
     }
 
@@ -2456,13 +2487,20 @@
     }
 
     _handleResize() {
-      this.renderer.resize();
+      if (this.renderer) {
+        this.renderer.maxDpr = this.mobileMode ? 1.25 : 2;
+        this.renderer.mobilePerfMode = Boolean(this.mobileMode);
+        this.renderer.resize();
+      }
+      if (this.effects) {
+        this.effects.maxParticles = this.mobileMode ? 260 : 760;
+      }
       this.camera.setViewport(this.renderer.width, this.renderer.height);
       if (typeof this.camera.setViewportZoomScale === 'function') {
         if (this.mobileMode) {
           const wScale = this.renderer.width / 1180;
           const hScale = this.renderer.height / 640;
-          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale), 0.56, 1.0);
+          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale) * 0.9, 0.46, 0.9);
           this.camera.setViewportZoomScale(mobileScale);
         } else {
           this.camera.setViewportZoomScale(1.0);

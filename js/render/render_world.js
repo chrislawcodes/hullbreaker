@@ -439,8 +439,9 @@
 
     _drawStarfield(ctx, camera) {
       const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+      const startLayer = this.mobilePerfMode ? 1 : 0;
 
-      for (let l = 0; l < this.starLayers.length; l++) {
+      for (let l = startLayer; l < this.starLayers.length; l++) {
         const layer = this.starLayers[l];
         const tile = layer.tileSize;
         const p = layer.parallax;
@@ -452,6 +453,7 @@
 
         const startX = ((offsetX % tile) + tile) % tile;
         const startY = ((offsetY % tile) + tile) % tile;
+        ctx.fillStyle = layer.color;
 
         for (let i = 0; i < layer.stars.length; i++) {
           const st = layer.stars[i];
@@ -462,7 +464,7 @@
             if (tx < -6) continue;
             for (let ty = sy - tile; ty < this.height + 6; ty += tile) {
               if (ty < -6) continue;
-              if (st.glint) {
+              if (st.glint && !this.mobilePerfMode) {
                 // Iconic 1984 anime 4-point cross-star diamond glint
                 const tw = 0.65 + 0.35 * Math.sin(nowSec * 2.4 + st.phase);
                 const arm = (st.size * 2.4 + 1.8) * tw;
@@ -481,8 +483,8 @@
                 ctx.arc(tx, ty, Math.max(1.0, st.size * 0.52), 0, HB.Math.TWO_PI);
                 ctx.fill();
                 ctx.restore();
-              } else {
                 ctx.fillStyle = layer.color;
+              } else {
                 ctx.fillRect(tx, ty, st.size, st.size);
               }
             }

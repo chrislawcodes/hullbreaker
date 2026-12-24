@@ -18,6 +18,8 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
       this.dpr = 1;
+      this.maxDpr = 2;
+      this.mobilePerfMode = false;
       this.scaleX = 1;
       this.scaleY = 1;
       this.width = 1280;
@@ -41,7 +43,7 @@
       const rect = this.canvas.getBoundingClientRect();
       const rawW = Math.max(1, rect.width || this.width || 1280);
       const rawH = Math.max(1, rect.height || this.height || 720);
-      const hi = HB.Draw.ensureHiDPI(this.canvas, rawW, rawH, 2);
+      const hi = HB.Draw.ensureHiDPI(this.canvas, rawW, rawH, this.maxDpr || 2);
       this.dpr = hi.dpr;
       this.width = hi.cssW;
       this.height = hi.cssH;
@@ -237,7 +239,9 @@
       if (!lightFlashes || lightFlashes.length === 0) return;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < lightFlashes.length; i++) {
+      const maxFlashes = this.mobilePerfMode ? Math.min(4, lightFlashes.length) : lightFlashes.length;
+      const startIdx = lightFlashes.length - maxFlashes;
+      for (let i = startIdx; i < lightFlashes.length; i++) {
         const lf = lightFlashes[i];
         const frac = HB.Math.clamp(lf.life / Math.max(lf.maxLife, 0.001), 0, 1);
         const alpha = lf.intensity * frac * frac;

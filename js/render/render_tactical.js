@@ -979,7 +979,8 @@
       const baseH = Number(radarCanvas._logicalH || radarCanvas.height) || 168;
       radarCanvas._logicalW = baseW;
       radarCanvas._logicalH = baseH;
-      const { dpr } = HB.Draw.ensureHiDPI(radarCanvas, baseW, baseH, 3);
+      const radarMaxDpr = this.mobilePerfMode ? 1.5 : 3;
+      const { dpr } = HB.Draw.ensureHiDPI(radarCanvas, baseW, baseH, radarMaxDpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const w = baseW;

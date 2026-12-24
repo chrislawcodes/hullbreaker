@@ -490,6 +490,14 @@ html.hb-mobile-mode .hud-top-right .enemy-armor-row {
   display: none !important;
 }
 
+html.hb-mobile-mode .game-shell::after {
+  display: none !important;
+}
+
+html.hb-mobile-mode .hud-panel {
+  box-shadow: none !important;
+}
+
 html.hb-mobile-mode .hud-top-left {
   top: max(6px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
