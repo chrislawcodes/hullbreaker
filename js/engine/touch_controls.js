@@ -577,6 +577,9 @@
       }
       if (this.game) {
         this.game._handleResize();
+        if (this.game.playtest && typeof this.game.playtest.syncPlaylistForMode === 'function') {
+          this.game.playtest.syncPlaylistForMode();
+        }
         this.game.state = 'LANDING';
         this.game.hud.setScreenState('LANDING', this.game.matchStats);
       }

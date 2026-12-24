@@ -851,5 +851,182 @@ html.hb-mobile-left-handed .mobile-btn-boost {
   left: 16px;
 }
 
+/* --------------------------------------------------------------------------
+   7. Mobile Playtest Suite (Launcher Button, Compact Top Pill & Touch Modals)
+   -------------------------------------------------------------------------- */
+.ml-playtest-btn {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(82, 229, 183, 0.56);
+  color: #8af7d2;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ml-playtest-btn:active {
+  transform: scale(0.96);
+  background: rgba(16, 185, 129, 0.34);
+}
+
+/* Compact non-intrusive top-center mobile playtest bar (never covers stick or fire buttons) */
+html.hb-mobile-mode #playtest-hud.pt-hud-mobile {
+  top: max(6px, env(safe-area-inset-top));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: min(390px, 54vw);
+  padding: 4px 7px;
+  border-radius: 9px;
+  backdrop-filter: none;
+  background: rgba(8, 15, 28, 0.92);
+}
+
+html.hb-mobile-mode.hb-playtest-active .hud-top-stack {
+  top: max(42px, calc(38px + env(safe-area-inset-top)));
+}
+
+html.hb-mobile-mode .pt-mob-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+html.hb-mobile-mode .pt-mob-title {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #e6f2ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+html.hb-mobile-mode .pt-hud-mobile .pt-hud-badge {
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+html.hb-mobile-mode .pt-hud-mobile .pt-hud-btn {
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+html.hb-mobile-mode .pt-hud-mobile .pt-hud-btn-primary {
+  flex: 0 0 auto;
+}
+
+html.hb-mobile-mode .pt-mob-drawer {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  max-height: 46vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+/* Touch-scrollable, landscape-compact mobile playtest modals */
+html.hb-mobile-mode .pt-modal-backdrop {
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  touch-action: pan-y;
+  backdrop-filter: none;
+}
+
+html.hb-mobile-mode .pt-modal-card {
+  width: min(720px, 96vw);
+  max-height: 92vh;
+  padding: 12px 14px;
+  border-radius: 12px;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.hb-mobile-mode .pt-modal-head {
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+html.hb-mobile-mode .pt-modal-title {
+  font-size: 1rem;
+}
+
+html.hb-mobile-mode .pt-modal-sub {
+  font-size: 0.72rem;
+}
+
+html.hb-mobile-mode .pt-launch-row,
+html.hb-mobile-mode .pt-sum-row {
+  padding: 7px 9px;
+  gap: 8px;
+}
+
+html.hb-mobile-mode .pt-launch-title-row {
+  font-size: 0.78rem;
+  gap: 5px;
+}
+
+html.hb-mobile-mode .pt-launch-note {
+  font-size: 0.68rem;
+}
+
+html.hb-mobile-mode .pt-verdict-btn {
+  min-width: 96px;
+  min-height: 36px;
+  padding: 7px 8px;
+  font-size: 0.68rem;
+}
+
+html.hb-mobile-mode .pt-opt-btn,
+html.hb-mobile-mode .pt-chip-btn {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+}
+
+html.hb-mobile-mode .pt-btn-xs {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+
+html.hb-mobile-mode .pt-btn-main,
+html.hb-mobile-mode .pt-btn-sub {
+  min-height: 38px;
+  padding: 8px 12px;
+  font-size: 0.72rem;
+}
+
+html.hb-mobile-mode .pt-export-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+html.hb-mobile-mode .pt-note-input {
+  font-size: 16px;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (max-height: 430px) {
+  html.hb-mobile-mode .pt-mob-title {
+    max-width: 96px;
+  }
+  html.hb-mobile-mode .pt-launch-crit {
+    display: none;
+  }
+}
+
+
 
 

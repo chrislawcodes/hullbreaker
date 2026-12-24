@@ -4,6 +4,8 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
   const STORAGE_KEY = 'bitter_orbit_playtest_sessions_v1';
   const PROGRESS_STORAGE_KEY = 'bitter_orbit_playtest_progress_v1';
+  const MOBILE_STORAGE_KEY = 'bitter_orbit_mobile_playtest_sessions_v1';
+  const MOBILE_PROGRESS_STORAGE_KEY = 'bitter_orbit_mobile_playtest_progress_v1';
   const GITHUB_REPO = 'chrislawcodes/hullbreaker';
   const MAX_GITHUB_URL_LEN = 6200; // Safe margin below GitHub's ~8192-byte URL limit
 
@@ -55,14 +57,7 @@
   class PlaytestRunner {
     constructor(game) {
       this.game = game;
-      this.playlist = (HB.Data && HB.Data.PLAYTEST_PLAYLIST) || {
-        playlistId: 'default',
-        title: 'Playtest Suite',
-        subtitle: '',
-        verdicts: [],
-        quickTags: [],
-        scenarios: []
-      };
+      this.playlist = null;
 
       this.active = false;
       this.autoMode = false;
@@ -81,11 +76,60 @@
       this._elHud = null;
       this._elModal = null;
       this._modalOpen = false;
+      this._mobileHudExpanded = false;
       this._savedPrePlaytestState = null;
 
+      this.syncPlaylistForMode();
       this._installErrorListeners();
-      this._updateLandingBadge();
       this._publishStatus();
+    }
+
+    _isMobileMode() {
+      return Boolean(this.game && this.game.mobileMode);
+    }
+
+    _getStorageKey() {
+      return this._isMobileMode() ? MOBILE_STORAGE_KEY : STORAGE_KEY;
+    }
+
+    _getProgressStorageKey() {
+      return this._isMobileMode() ? MOBILE_PROGRESS_STORAGE_KEY : PROGRESS_STORAGE_KEY;
+    }
+
+    /** Select mobile or desktop playtest playlist based on current runtime mode */
+    syncPlaylistForMode() {
+      const fallback = {
+        playlistId: 'default',
+        title: 'Playtest Suite',
+        subtitle: '',
+        verdicts: [],
+        quickTags: [],
+        scenarios: []
+      };
+      if (this._isMobileMode() && HB.Data && HB.Data.MOBILE_PLAYTEST_PLAYLIST) {
+        this.playlist = HB.Data.MOBILE_PLAYTEST_PLAYLIST;
+      } else {
+        this.playlist = (HB.Data && HB.Data.PLAYTEST_PLAYLIST) || fallback;
+      }
+      this._updateLandingBadge();
+    }
+
+    _collectMobileDeviceInfo() {
+      if (!this._isMobileMode()) return null;
+      const tc = this.game && this.game.touchControls;
+      const w = typeof global.innerWidth === 'number' ? global.innerWidth : null;
+      const h = typeof global.innerHeight === 'number' ? global.innerHeight : null;
+      const dpr = typeof global.devicePixelRatio === 'number' ? round2(global.devicePixelRatio) : null;
+      const orientation = w && h ? (w >= h ? 'landscape' : 'portrait') : 'unknown';
+      return {
+        viewport: w && h ? `${w}x${h}` : 'unknown',
+        dpr,
+        orientation,
+        aimAssist: tc ? (tc.aimAssistEnabled ? 'on' : 'off') : 'unknown',
+        handedness: tc ? tc.handedness : 'right',
+        controlSize: tc ? tc.controlSize : 'm',
+        autoZoom: tc ? `${tc.autoZoomWideMult}x-${tc.autoZoomMidMult}x` : '0.78x-0.90x'
+      };
     }
 
     _installErrorListeners() {
@@ -158,7 +202,7 @@
 
     _loadSavedProgress() {
       if (!HB.Storage || !this.playlist) return null;
-      const saved = HB.Storage.getJSON(PROGRESS_STORAGE_KEY, null);
+      const saved = HB.Storage.getJSON(this._getProgressStorageKey(), null);
       if (!saved || typeof saved !== 'object') return null;
       if (saved.playlistId !== this.playlist.playlistId) return null;
       if (!Array.isArray(saved.results) || saved.results.length === 0) return null;
@@ -170,7 +214,7 @@
       if (!Array.isArray(this.results) || this.results.length === 0) return;
       const v = HB.VERSION || {};
       const nextIdx = this._findNextUncompletedIndex(this.currentIndex);
-      HB.Storage.setJSON(PROGRESS_STORAGE_KEY, {
+      HB.Storage.setJSON(this._getProgressStorageKey(), {
         schema: 'bitter_orbit_playtest_progress_v1',
         playlistId: this.playlist.playlistId,
         version: v.semver || this.playlist.updatedFor || 'dev',
@@ -187,10 +231,11 @@
 
     _clearSavedProgress() {
       if (HB.Storage) {
+        const key = this._getProgressStorageKey();
         if (typeof HB.Storage.remove === 'function') {
-          HB.Storage.remove(PROGRESS_STORAGE_KEY);
+          HB.Storage.remove(key);
         } else {
-          HB.Storage.setJSON(PROGRESS_STORAGE_KEY, null);
+          HB.Storage.setJSON(key, null);
         }
       }
       this._updateLandingBadge();
@@ -198,14 +243,26 @@
 
     _updateLandingBadge() {
       if (typeof document === 'undefined') return;
-      const btn = document.getElementById('btn-landing-playtest');
-      if (!btn) return;
       const saved = this._loadSavedProgress();
       const total = (this.playlist && this.playlist.scenarios ? this.playlist.scenarios.length : 0);
-      if (saved && total > 0) {
-        btn.textContent = `✦ Playtest Suite (${saved.results.length}/${total} saved)`;
-      } else {
-        btn.textContent = '✦ Playtest Suite';
+      const isMob = this._isMobileMode();
+
+      const desktopBtn = document.getElementById('btn-landing-playtest');
+      if (desktopBtn && !isMob) {
+        if (saved && total > 0) {
+          desktopBtn.textContent = `✦ Playtest Suite (${saved.results.length}/${total} saved)`;
+        } else {
+          desktopBtn.textContent = '✦ Playtest Suite';
+        }
+      }
+
+      const mobBtn = document.getElementById('btn-mobile-playtest');
+      if (mobBtn && isMob) {
+        if (saved && total > 0) {
+          mobBtn.textContent = `✦ PLAYTEST (${saved.results.length}/${total})`;
+        } else {
+          mobBtn.textContent = '✦ PLAYTEST';
+        }
       }
     }
 
@@ -234,7 +291,15 @@
 
     /** Open the rotating Playtest Suite launcher overlay */
     openLauncherModal() {
+      this.syncPlaylistForMode();
       if (!this._ensureDom()) return;
+      const isMob = this._isMobileMode();
+      if (isMob && this.game && this.game.touchControls) {
+        this.game.touchControls.reset();
+        if (this.game.touchControls.elTouchLayer) {
+          this.game.touchControls.elTouchLayer.classList.add('hidden');
+        }
+      }
       const pl = this.playlist;
       const scenarios = pl.scenarios || [];
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
@@ -304,12 +369,17 @@
            <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-fresh">↺ START FRESH</button>`
         : '';
 
+      const watchBtnHtml = isMob
+        ? ''
+        : `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">🤖 WATCH ON AUTO-PILOT</button>`;
+      const eyebrowLabel = isMob ? 'MOBILE PLAYTEST SUITE' : 'ROTATING PLAYTEST SUITE';
+
       this._modalOpen = true;
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-launch-card">
           <div class="pt-modal-head">
             <div>
-              <div class="pt-eyebrow">ROTATING PLAYTEST SUITE · ${escapeHtml(versionTag)}</div>
+              <div class="pt-eyebrow">${eyebrowLabel} · ${escapeHtml(versionTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(pl.title)}</h2>
               <p class="pt-modal-sub">${escapeHtml(pl.subtitle)}</p>
               ${pl.changesSinceLastRun ? `<div class="pt-launch-crit"><span class="pt-crit-tag">CHANGED SINCE LAST RUN</span> ${escapeHtml(pl.changesSinceLastRun)}</div>` : ''}
@@ -321,9 +391,7 @@
           <div class="pt-modal-actions">
             ${primaryBtnHtml}
             ${extraSavedBtnsHtml}
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">
-              🤖 WATCH ON AUTO-PILOT
-            </button>
+            ${watchBtnHtml}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="close-launcher">
               CANCEL
             </button>
@@ -378,6 +446,7 @@
     }
 
     startSuite(opts) {
+      this.syncPlaylistForMode();
       const options = opts || {};
       const scenarios = (this.playlist && this.playlist.scenarios) || [];
       if (scenarios.length === 0) return;
@@ -443,6 +512,9 @@
         convoyArena: g.convoyArena,
         convoyDuration: g.convoyDuration,
         convoyHull: g.convoyHull,
+        survivalMode: g.survivalMode,
+        survivalIntensity: g.survivalIntensity,
+        unionPresence: g.unionPresence,
         campaignActive: g.campaignActive,
         allyFleet: Object.assign({}, g.allyFleet || {}),
         enemyFleet: Object.assign({}, g.enemyFleet || {}),
@@ -481,6 +553,9 @@
       g.convoyArena = s.convoyArena;
       g.convoyDuration = s.convoyDuration;
       g.convoyHull = s.convoyHull;
+      if (s.survivalMode !== undefined) g.survivalMode = s.survivalMode;
+      if (s.survivalIntensity !== undefined) g.survivalIntensity = s.survivalIntensity;
+      if (s.unionPresence !== undefined) g.unionPresence = s.unionPresence;
       g.campaignActive = false;
       g.allyFleet = Object.assign({}, s.allyFleet);
       g.enemyFleet = Object.assign({}, s.enemyFleet);
@@ -500,6 +575,7 @@
       this.currentScenario = sc;
       this.playerAI = null;
       this._modalOpen = false;
+      this._mobileHudExpanded = false;
       if (this._elModal) this._elModal.classList.add('hidden');
 
       const milestonesHit = {};
@@ -586,11 +662,36 @@
         g.enemyFaction = cfg.enemyFaction || 'concord';
         g.enemyAiDifficulty = cfg.enemySkill || 'veteran';
         g.startNewMatch();
+      } else if (cfg.kind === 'survival') {
+        g.campaignActive = false;
+        g.activeCampaignSortie = null;
+        g.gameMode = 'survival';
+        g.arenaMode = cfg.arena || 'asteroids';
+        g.survivalMode = cfg.survivalMode || 'gauntlet';
+        g.survivalIntensity = cfg.survivalIntensity || 'standard';
+        g.unionPresence = cfg.unionPresence !== undefined ? cfg.unionPresence : 'none';
+        g.playerFaction = cfg.playerFaction || 'treaty';
+        g.enemyFaction = cfg.enemyFaction || 'concord';
+        g.playerShipClass = cfg.playerHull || 'fighter_mk1';
+        if (cfg.playerPrimary) g.selectedPrimary = cfg.playerPrimary;
+        if (cfg.playerSecondary) g.selectedSecondary = cfg.playerSecondary;
+        g.enemyPreset = cfg.enemyPreset || 'random';
+        g.allyFleet = Object.assign(
+          { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          cfg.allyFleet || {}
+        );
+        g.enemyFleet = Object.assign(
+          { fighter_mk1: 0, bomber_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, destroyer_mk1: 0, cruiser_mk1: 0 },
+          cfg.enemyFleet || { fighter_mk1: 2 }
+        );
+        g.enemyAiDifficulty = cfg.enemySkill || 'veteran';
+        g.startNewMatch();
       } else {
         g.campaignActive = false;
         g.activeCampaignSortie = null;
         g.gameMode = 'skirmish';
         g.arenaMode = cfg.arena || 'asteroids';
+        if (cfg.unionPresence !== undefined) g.unionPresence = cfg.unionPresence;
         g.playerFaction = cfg.playerFaction || 'treaty';
         g.enemyFaction = cfg.enemyFaction || 'concord';
         g.playerShipClass = cfg.playerHull || 'fighter_mk1';
@@ -1326,11 +1427,20 @@
       if (this.autoMode || !this._ensureDom()) return;
       if (!this.active || !this.currentScenario || !this.currentRun) {
         this._elHud.classList.add('hidden');
+        if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+          document.documentElement.classList.remove('hb-playtest-active');
+        }
         return;
+      }
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.add('hb-playtest-active');
       }
       const sc = this.currentScenario;
       const run = this.currentRun;
       const total = (this.playlist.scenarios || []).length;
+      const isMob = this._isMobileMode();
+      this._elHud.classList.toggle('pt-hud-mobile', isMob);
+
       const msHtml = (sc.milestones || [])
         .map((m) => {
           const done = Boolean(run.milestones[m.id]);
@@ -1342,22 +1452,44 @@
         ? `<div class="pt-hud-criteria"><div class="pt-hud-crit-head">LOOK FOR</div>${lookFor.map((t) => `<div class="pt-hud-crit-item">• ${escapeHtml(t)}</div>`).join('')}</div>`
         : '';
 
-      this._elHud.innerHTML = `
-        <div class="pt-hud-head">
-          <span class="pt-hud-badge">PLAYTEST ${this.currentIndex + 1} / ${total}</span>
-          <span class="pt-hud-tag">${escapeHtml(sc.tag || '')}</span>
-        </div>
-        <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
-        <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
-        <div class="pt-hud-ms">${msHtml}</div>
-        ${lookHtml}
-        <div class="pt-hud-actions">
-          <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
-          <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
-          <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
-          <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save progress &amp; exit to menu (resume anytime)">💾 EXIT</button>
-        </div>
-      `;
+      if (isMob) {
+        const shortLabel = sc.shortTitle || sc.title;
+        const drawerHtml = this._mobileHudExpanded
+          ? `<div class="pt-mob-drawer">
+               <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
+               <div class="pt-hud-ms">${msHtml}</div>
+               ${lookHtml}
+             </div>`
+          : '';
+        this._elHud.innerHTML = `
+          <div class="pt-mob-bar">
+            <span class="pt-hud-badge">PT ${this.currentIndex + 1}/${total}</span>
+            <span class="pt-mob-title">${escapeHtml(shortLabel)}</span>
+            <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE</button>
+            <button type="button" class="pt-hud-btn ${this._mobileHudExpanded ? 'pt-hud-btn-on' : ''}" data-pt-hud="toggle-info" title="Scenario checklist">ⓘ</button>
+            <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
+            <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save &amp; exit">✕</button>
+          </div>
+          ${drawerHtml}
+        `;
+      } else {
+        this._elHud.innerHTML = `
+          <div class="pt-hud-head">
+            <span class="pt-hud-badge">PLAYTEST ${this.currentIndex + 1} / ${total}</span>
+            <span class="pt-hud-tag">${escapeHtml(sc.tag || '')}</span>
+          </div>
+          <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
+          <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
+          <div class="pt-hud-ms">${msHtml}</div>
+          ${lookHtml}
+          <div class="pt-hud-actions">
+            <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
+            <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
+            <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
+            <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save progress &amp; exit to menu (resume anytime)">💾 EXIT</button>
+          </div>
+        `;
+      }
       this._elHud.classList.remove('hidden');
 
       this._elHud.onclick = (ev) => {
@@ -1366,6 +1498,9 @@
         const act = btn.getAttribute('data-pt-hud');
         if (act === 'rate') {
           this.openQuestionnaireModal(false);
+        } else if (act === 'toggle-info') {
+          this._mobileHudExpanded = !this._mobileHudExpanded;
+          this._renderHud();
         } else if (act === 'autopilot') {
           this.autoPilot = !this.autoPilot;
           this._renderHud();
@@ -1381,11 +1516,16 @@
     openQuestionnaireModal(fromMatchEnd) {
       if (!this._ensureDom() || !this.currentScenario || !this.currentRun) return;
       const g = this.game;
+      const isMob = this._isMobileMode();
       if (!fromMatchEnd && g.state === 'PLAYING') {
         g.state = 'PAUSED';
         g.world.tacticalPaused = false;
         if (g.keys && typeof g.keys.clear === 'function') g.keys.clear();
         if (g.audio) g.audio.updateContinuous(g.world.player, false, g.world);
+      }
+      if (isMob && g.touchControls) {
+        g.touchControls.reset();
+        g.touchControls.setScreenState('PAUSED');
       }
       this._modalOpen = true;
 
@@ -1458,11 +1598,15 @@
         .map((t) => `<button type="button" class="pt-chip-btn" data-pt-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`)
         .join('');
 
+      const notePlaceholder = isMob
+        ? 'e.g., heading stick felt smooth, boost/missiles easy to hit, radar clear...'
+        : 'e.g., shattered prow looked great, plasma felt slightly slow...';
+
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-quiz-card">
           <div class="pt-modal-head">
             <div>
-              <div class="pt-eyebrow">SCENARIO ${this.currentIndex + 1} / ${total} FEEDBACK</div>
+              <div class="pt-eyebrow">${isMob ? 'MOBILE ' : ''}SCENARIO ${this.currentIndex + 1} / ${total} FEEDBACK</div>
               <h2 class="pt-modal-title">${escapeHtml(sc.title)}</h2>
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-qact="resume">${fromMatchEnd ? '↺ REPLAY' : '↩ RESUME'}</button>
@@ -1484,7 +1628,7 @@
 
           <div class="pt-q-section">
             <div class="pt-q-label">NOTE FOR NEXT ITERATION (OPTIONAL)</div>
-            <textarea id="pt-feedback-note" class="pt-note-input" rows="2" placeholder="e.g., shattered prow looked great, plasma felt slightly slow..."></textarea>
+            <textarea id="pt-feedback-note" class="pt-note-input" rows="2" placeholder="${escapeHtml(notePlaceholder)}"></textarea>
           </div>
 
           <div class="pt-modal-actions">
@@ -1537,6 +1681,9 @@
           } else {
             this._closeModal();
             g.state = 'PLAYING';
+            if (isMob && g.touchControls) {
+              g.touchControls.setScreenState('PLAYING');
+            }
             if (g.canvas && typeof g.canvas.focus === 'function') g.canvas.focus();
           }
           return;
@@ -1661,14 +1808,17 @@
 
     buildReportObject() {
       const v = HB.VERSION || {};
+      const isMob = this._isMobileMode() || (this.playlist && this.playlist.platform === 'mobile');
       const passedCount = this.results.filter((r) => r.passed).length;
       const compared = this.results.filter((r) => r.aiComparison && r.aiComparison.alignment !== 'UNRATED');
       const matches = compared.filter((r) => r.aiComparison.alignment === 'MATCH').length;
       const close = compared.filter((r) => r.aiComparison.alignment === 'CLOSE').length;
       const gaps = compared.filter((r) => r.aiComparison.alignment === 'SURPRISE_GAP').length;
-      const base = HB.Data && HB.Data.PLAYTEST_AI_BASELINE;
+      const base = !isMob ? (HB.Data && HB.Data.PLAYTEST_AI_BASELINE) : null;
       return {
         schema: 'bitter_orbit_playtest_report_v1',
+        platform: isMob ? 'mobile' : 'desktop',
+        deviceInfo: isMob ? this._collectMobileDeviceInfo() : null,
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
         startedAt: this.startedAt || new Date().toISOString(),
         finishedAt: new Date().toISOString(),
@@ -1700,8 +1850,13 @@
     buildMarkdownSummary(report) {
       const r = report || this.buildReportObject();
       const lines = [];
-      lines.push(`# BITTER ORBIT Playtest Report — ${r.playlistTitle}`);
+      const isMob = r.platform === 'mobile' || Boolean(r.deviceInfo);
+      lines.push(`# BITTER ORBIT ${isMob ? 'Mobile ' : ''}Playtest Report — ${r.playlistTitle}`);
       lines.push(`- **Build**: \`${r.buildTag}\` (${r.version}) · **Playlist**: \`${r.playlistId}\` · **Mode**: \`${r.mode}\``);
+      if (r.deviceInfo) {
+        const d = r.deviceInfo;
+        lines.push(`- **Device**: \`${d.viewport}\` (${d.orientation}, DPR ${d.dpr ?? '?'}) · **Controls**: aimAssist=\`${d.aimAssist}\`, hand=\`${d.handedness}\`, size=\`${d.controlSize}\`, autoZoom=\`${d.autoZoom}\``);
+      }
       const align = r.summary && r.summary.aiAlignment;
       const alignStr = align
         ? ` · **AI Alignment**: ${align.matches} match / ${align.close} close / ${align.surpriseGaps} surprise gap(s)`
@@ -1779,10 +1934,11 @@
 
     _persistReportLocal(report) {
       if (!HB.Storage) return;
-      const list = HB.Storage.getJSON(STORAGE_KEY, []);
+      const key = this._getStorageKey();
+      const list = HB.Storage.getJSON(key, []);
       const arr = Array.isArray(list) ? list : [];
       arr.push(report);
-      HB.Storage.setJSON(STORAGE_KEY, arr.slice(-30));
+      HB.Storage.setJSON(key, arr.slice(-30));
     }
 
     async saveReportToLinkedFolder(report) {
@@ -1831,6 +1987,10 @@
         ? ` | AI: ${align.matches}M/${align.close}C/${align.surpriseGaps}G`
         : '';
       lines.push(`**Build:** \`${r.buildTag}\` | **Playlist:** \`${r.playlistId}\` | **Done:** ${r.summary.completed}/${r.summary.totalScenarios} | **Err:** ${r.summary.runtimeErrorCount}${alignStr}`);
+      if (r.deviceInfo) {
+        const d = r.deviceInfo;
+        lines.push(`**Mobile:** ${d.viewport} (${d.orientation}, dpr:${d.dpr ?? '?'}) | assist:${d.aimAssist} hand:${d.handedness} size:${d.controlSize} zoom:${d.autoZoom}`);
+      }
       lines.push('');
       lines.push('| # | Scenario | Verdict | Crit | Answers & Note | Key Stats |');
       lines.push('|---:|---|---|---|---|---|');
@@ -1869,6 +2029,7 @@
         if (ord.enemyPincerFired > 0) parts.push(`Pinc:${ord.enemyPincerHits}/${ord.enemyPincerFired}`);
         if (sp.quadBurnDmgDealt > 0) parts.push(`burn:${sp.quadBurnDmgDealt}`);
         if (sp.ionMountsDisabled > 0) parts.push(`ion:${sp.ionMountsDisabled}`);
+        if (tel.perf && tel.perf.avgFps !== null) parts.push(`${tel.perf.avgFps}fps`);
 
         const clean = (t) => String(t || '').replace(/\|/g, '/').replace(/\r?\n/g, ' ');
         lines.push(`| ${idx + 1} | ${clean(shortTitle)} | **${verdict}**${aiShort} | ${critCell} | ${clean(fbCell)} | ${clean(parts.join(' '))} |`);
@@ -1914,8 +2075,11 @@
     }
 
     _buildGitHubIssueUrl(report) {
-      const title = `[Playtest] ${String(report.playlistTitle || 'Playtest').slice(0, 72)} (${report.buildTag})`;
-      const basePrefix = `https://github.com/${GITHUB_REPO}/issues/new?labels=playtest&title=${encodeURIComponent(title)}&body=`;
+      const isMob = report.platform === 'mobile' || Boolean(report.deviceInfo) || String(report.playlistId || '').startsWith('mobile_');
+      const prefixTag = isMob ? '[Mobile Playtest]' : '[Playtest]';
+      const labels = isMob ? 'playtest,mobile' : 'playtest';
+      const title = `${prefixTag} ${String(report.playlistTitle || 'Playtest').slice(0, 68)} (${report.buildTag})`;
+      const basePrefix = `https://github.com/${GITHUB_REPO}/issues/new?labels=${encodeURIComponent(labels)}&title=${encodeURIComponent(title)}&body=`;
       const makeUrl = (body) => basePrefix + encodeURIComponent(body);
 
       const fullBody = this.buildMarkdownSummary(report);
@@ -1978,6 +2142,9 @@
       this.currentScenario = null;
       this.currentRun = null;
       if (this._elHud) this._elHud.classList.add('hidden');
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.remove('hb-playtest-active');
+      }
       this._publishStatus(report);
 
       if (this.autoMode) {
@@ -2001,6 +2168,11 @@
 
     _showSummaryModal(report) {
       if (!this._ensureDom()) return;
+      const isMob = this._isMobileMode();
+      if (isMob && this.game && this.game.touchControls) {
+        this.game.touchControls.reset();
+        this.game.touchControls.setScreenState('PAUSED');
+      }
       this._modalOpen = true;
       const md = this.buildMarkdownSummary(report);
 
@@ -2044,11 +2216,24 @@
         })
         .join('');
 
+      const exportButtonsHtml = isMob
+        ? `
+            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY REPORT</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
+          `
+        : `
+            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY FOR AGENT / CHAT</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="folder">📁 SAVE TO LOG FOLDER</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
+          `;
+
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-summary-card">
           <div class="pt-modal-head">
             <div>
-              <div class="pt-eyebrow">PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
+              <div class="pt-eyebrow">${isMob ? 'MOBILE ' : ''}PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(report.playlistTitle)}</h2>
               <p id="pt-save-status" class="pt-modal-sub">Saved locally. Send this feedback back via 1 compact GitHub issue or copy for chat:</p>
             </div>
@@ -2056,12 +2241,7 @@
           </div>
           ${alignBanner}
           <div class="pt-sum-list">${rowsHtml || '<div class="pt-sum-sub">No scenarios completed.</div>'}</div>
-          <div class="pt-export-grid">
-            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY FOR AGENT / CHAT</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="folder">📁 SAVE TO LOG FOLDER</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
-          </div>
+          <div class="pt-export-grid">${exportButtonsHtml}</div>
           <div class="pt-modal-actions">
             ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">${report.summary.completed >= report.summary.totalScenarios ? 'DONE · CLEAR &amp; RETURN TO MENU' : 'SAVE &amp; RETURN TO MENU'}</button>
@@ -2130,14 +2310,21 @@
       this.simSpeedMult = 1;
       this.currentScenario = null;
       this.currentRun = null;
+      this._mobileHudExpanded = false;
       this._closeModal();
       if (this._elHud) this._elHud.classList.add('hidden');
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.remove('hb-playtest-active');
+      }
       this._restorePrePlaytestState();
       const g = this.game;
       if (g) {
         g.state = 'LANDING';
         if (g.hud && typeof g.hud.setScreenState === 'function') {
           g.hud.setScreenState('LANDING', g.matchStats);
+        }
+        if (g.touchControls && typeof g.touchControls.setScreenState === 'function') {
+          g.touchControls.setScreenState('LANDING');
         }
       }
       this._publishStatus();

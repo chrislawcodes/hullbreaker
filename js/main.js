@@ -25,6 +25,15 @@
           game.playtest.openLauncherModal();
         });
       }
+      const mobPtBtn = document.getElementById('btn-mobile-playtest');
+      if (mobPtBtn) {
+        mobPtBtn.addEventListener('click', () => {
+          if (game.audio && typeof game.audio.unlock === 'function') {
+            game.audio.unlock();
+          }
+          game.playtest.openLauncherModal();
+        });
+      }
       document.addEventListener('keydown', (ev) => {
         if (ev.key === 'F9') {
           ev.preventDefault();
