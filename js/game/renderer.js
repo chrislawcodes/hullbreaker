@@ -1583,7 +1583,7 @@
           });
 
           ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
+          ctx.imageSmoothingQuality = this.mobilePerfMode ? 'medium' : 'high';
           const half = ovaSpr.size * 0.5;
           const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
           if (hasCut) {

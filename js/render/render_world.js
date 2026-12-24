@@ -969,8 +969,13 @@
 
           // 1 & 2. Hand-inked 1984 OVA Asteroid Sprite + exact silhouette-masked world-space NW sun shading
           // Using a reusable scratch canvas with 'source-atop' ensures zero glow/shadow bleeds into empty space!
+          // In mobilePerfMode, draw the hand-inked sprite directly to avoid per-asteroid offscreen canvas resizes & GPU stalls.
           let drawnShaded = false;
-          if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+          if (
+            !this.mobilePerfMode &&
+            typeof document !== 'undefined' &&
+            typeof document.createElement === 'function'
+          ) {
             const bufPx = Math.max(64, Math.min(384, Math.round(approxDevPx)));
             if (!this._astShadeCanvas) {
               this._astShadeCanvas = document.createElement('canvas');
@@ -1024,7 +1029,7 @@
             ctx.rotate(ast.body.angle);
             if (astSpr.flipX < 0) ctx.scale(-1, 1);
             ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
+            ctx.imageSmoothingQuality = this.mobilePerfMode ? 'medium' : 'high';
             ctx.drawImage(astSpr.img, -half, -half, drawSize, drawSize);
             ctx.restore();
           }

@@ -224,7 +224,6 @@
       this.primaryPointers = new Set();
       this.secondaryPointers = new Set();
       this.boostPointers = new Set();
-      this.brakePointers = new Set();
 
       this.pendingPrimary = false;
       this.pendingSecondary = false;
@@ -240,7 +239,6 @@
       this.elBtnPrimary = null;
       this.elBtnSecondary = null;
       this.elBtnBoost = null;
-      this.elBtnBrake = null;
       this.elPrimaryName = null;
       this.elSecondaryName = null;
       this.elBoostPct = null;
@@ -272,7 +270,6 @@
       this.elBtnPrimary = document.getElementById('mobile-btn-primary');
       this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
-      this.elBtnBrake = document.getElementById('mobile-btn-brake');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
       this.elBoostPct = document.getElementById('mobile-boost-pct');
@@ -283,10 +280,50 @@
         btnHudPause.textContent = '❚❚';
       }
 
+      this._bindZoomLockEvents();
       this._bindLauncherEvents();
       this._bindCombatTouchEvents();
       this._syncLauncherSelections();
       this.applySelectedConfig();
+    }
+
+    /** Block accidental iOS Safari pinch-zoom and double-tap page zoom while mobile mode is active */
+    _bindZoomLockEvents() {
+      if (typeof document === 'undefined' || this._zoomLockBound) return;
+      this._zoomLockBound = true;
+
+      const blockGesture = (e) => {
+        if (!this.enabled) return;
+        e.preventDefault();
+      };
+      document.addEventListener('gesturestart', blockGesture, { passive: false });
+      document.addEventListener('gesturechange', blockGesture, { passive: false });
+      document.addEventListener('gestureend', blockGesture, { passive: false });
+
+      // Prevent browser multi-touch pinch-zoom across separate controls (PointerEvents still fire independently)
+      const blockPinchTouch = (e) => {
+        if (!this.enabled) return;
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      };
+      document.addEventListener('touchstart', blockPinchTouch, { passive: false });
+      document.addEventListener('touchmove', blockPinchTouch, { passive: false });
+
+      // Prevent rapid double-tap zoom on iOS Safari during combat or repeated button taps
+      let lastTouchEndAt = 0;
+      document.addEventListener(
+        'touchend',
+        (e) => {
+          if (!this.enabled) return;
+          const now = Date.now();
+          if (now - lastTouchEndAt <= 320 && this.game && this.game.state === 'PLAYING') {
+            e.preventDefault();
+          }
+          lastTouchEndAt = now;
+        },
+        { passive: false }
+      );
     }
 
     _bindLauncherEvents() {
@@ -491,9 +528,6 @@
       this._bindActionButton(this.elBtnBoost, this.boostPointers, () => {
         pulseHaptic(10);
       });
-      this._bindActionButton(this.elBtnBrake, this.brakePointers, () => {
-        pulseHaptic(6);
-      });
 
       // Global cleanup so fingers lifted off-button never leave controls stuck
       window.addEventListener('pointerup', (e) => {
@@ -559,9 +593,6 @@
       }
       if (this.boostPointers.delete(pointerId) && this.boostPointers.size === 0 && this.elBtnBoost) {
         this.elBtnBoost.classList.remove('is-pressed');
-      }
-      if (this.brakePointers.delete(pointerId) && this.brakePointers.size === 0 && this.elBtnBrake) {
-        this.elBtnBrake.classList.remove('is-pressed');
       }
     }
 
@@ -644,7 +675,6 @@
       this.primaryPointers.clear();
       this.secondaryPointers.clear();
       this.boostPointers.clear();
-      this.brakePointers.clear();
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this._lastPrimaryCd = -1;
@@ -653,7 +683,6 @@
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
-      if (this.elBtnBrake) this.elBtnBrake.classList.remove('is-pressed');
     }
 
     setScreenState(state) {
@@ -685,7 +714,6 @@
     applyToPlayer(player) {
       if (!this.enabled || !player || !player.alive) return;
 
-      const brakeDown = this.brakePointers.size > 0;
       const boostDown = this.boostPointers.size > 0;
       const primaryDown = this.primaryPointers.size > 0 || this.pendingPrimary;
       const secondaryDown = this.secondaryPointers.size > 0 || this.pendingSecondary;
@@ -700,16 +728,13 @@
         const turnCmd = HB.Math.clamp(effErr * 2.95 - omega * 0.27, -1, 1);
         player.controls.turn = Math.abs(turnCmd) < 0.012 ? 0 : turnCmd;
 
-        if (!brakeDown && this.stickThrust > 0) {
+        if (this.stickThrust > 0) {
           // Ease forward thrust while swinging nose >106 deg around so 180-deg flips feel crisp
           const alignMult = absErr <= 1.85 ? 1.0 : HB.Math.clamp(1.0 - (absErr - 1.85) * 0.55, 0.32, 1.0);
           player.controls.thrust = this.stickThrust * alignMult;
         }
       }
 
-      if (brakeDown) {
-        player.controls.thrust = -1;
-      }
       if (boostDown) {
         player.controls.boost = true;
       }

@@ -48,7 +48,7 @@
     }
 
     setViewportZoomScale(scale) {
-      this.viewportZoomScale = HB.Math.clamp(scale || 1.0, 0.40, 1.0);
+      this.viewportZoomScale = HB.Math.clamp(scale || 1.0, 0.30, 1.0);
     }
 
     snapTo(x, y, zoom) {

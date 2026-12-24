@@ -2488,19 +2488,19 @@
 
     _handleResize() {
       if (this.renderer) {
-        this.renderer.maxDpr = this.mobileMode ? 1.25 : 2;
+        this.renderer.maxDpr = this.mobileMode ? 1.0 : 2;
         this.renderer.mobilePerfMode = Boolean(this.mobileMode);
         this.renderer.resize();
       }
       if (this.effects) {
-        this.effects.maxParticles = this.mobileMode ? 260 : 760;
+        this.effects.maxParticles = this.mobileMode ? 240 : 760;
       }
       this.camera.setViewport(this.renderer.width, this.renderer.height);
       if (typeof this.camera.setViewportZoomScale === 'function') {
         if (this.mobileMode) {
           const wScale = this.renderer.width / 1180;
           const hScale = this.renderer.height / 640;
-          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale) * 0.9, 0.46, 0.9);
+          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale) * 0.68, 0.34, 0.72);
           this.camera.setViewportZoomScale(mobileScale);
         } else {
           this.camera.setViewportZoomScale(1.0);
@@ -2687,6 +2687,7 @@
         'wheel',
         (e) => {
           e.preventDefault();
+          if (this.mobileMode) return;
           this.camera.adjustZoom(e.deltaY);
         },
         { passive: false }

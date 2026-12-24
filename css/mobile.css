@@ -462,21 +462,6 @@ html.hb-mobile-mode #global-version-stamp {
   opacity: 0.7;
 }
 
-/* Compact Retro Brake pad — upper-right of Primary */
-.mobile-btn-brake {
-  right: 4px;
-  bottom: 106px;
-  width: 50px;
-  height: 50px;
-  border-color: rgba(164, 190, 218, 0.45);
-  background: rgba(12, 20, 32, 0.72);
-}
-
-.mobile-btn-brake.is-pressed {
-  border-color: #d7ecff;
-  background: rgba(45, 68, 96, 0.88);
-}
-
 /* --------------------------------------------------------------------------
    3. Compact Mobile Combat HUD Overrides
    -------------------------------------------------------------------------- */
@@ -735,9 +720,9 @@ html.hb-mobile-mode .overlay-actions button {
     height: 62px;
     right: 92px;
   }
-  html.hb-mobile-mode .mobile-btn-brake {
-    width: 44px;
-    height: 44px;
-    bottom: 94px;
-  }
 }
+
+html.hb-mobile-mode button {
+  touch-action: manipulation;
+}
+
