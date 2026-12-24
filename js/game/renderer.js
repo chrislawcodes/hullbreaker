@@ -607,7 +607,7 @@
       if (world.player && world.player.alive) {
         this._drawPlayerBoreSight(ctx, world.player, camera);
         if (this.mobilePerfMode && typeof this._drawMobileDiegeticArcs === 'function') {
-          this._drawMobileDiegeticArcs(ctx, world.player, camera);
+          this._drawMobileDiegeticArcs(ctx, world.player, camera, world.planets);
         }
       }
 

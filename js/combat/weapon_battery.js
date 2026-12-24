@@ -333,7 +333,14 @@
       }
 
       if (!mount || mount.kind !== 'turret') {
-        slot.localAimAngle = (mount && mount.arcCenter) || 0;
+        const mobileGimbal =
+          this.isPlayer &&
+          this.controls &&
+          isFinite(this.controls.mobileGimbalOffset) &&
+          Math.abs(this.controls.mobileGimbalOffset) > 1e-4
+            ? HB.Math.clamp(this.controls.mobileGimbalOffset, -0.12, 0.12)
+            : 0;
+        slot.localAimAngle = ((mount && mount.arcCenter) || 0) + mobileGimbal;
         slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
         const err =
           desiredWorldAngle === null

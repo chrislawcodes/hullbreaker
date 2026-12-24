@@ -20,7 +20,7 @@
       '5 focused phone sorties testing Kestrel Fighter combat, Heading Stick flight, right-thumb layout (Primary / Missiles left / Boost top), auto WIDE↔MID zoom, clean radar, and mobile menus.',
     updatedFor: 'v0.19.19-mobile',
     changesSinceLastRun:
-      'Clean radar-only circular scope · Heading Stick only · Missiles moved left of Primary & Boost moved to top · Automatic WIDE (0.78×) ↔ MID (0.90×) range zoom · 1.6× crisp DPR without asteroid re-shading stalls.',
+      'Slimmer mobile top bar & single-line Survival wave pill · Playtest bar auto-hides on Pause & compact zero-clip Pause settings · Stronger Touch Aim-Assist (±18° tracking + ±6° nose micro-gimbal) · Diegetic prograde drift tick & planetary gravity-pull arrow.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },

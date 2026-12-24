@@ -1562,11 +1562,17 @@
         this.audio.updateContinuous(this.world.player, false, this.world);
         this.hud.setScreenState('PAUSED', this.matchStats);
         if (this.touchControls) this.touchControls.setScreenState('PAUSED');
+        if (this.playtest && typeof this.playtest.syncHudVisibility === 'function') {
+          this.playtest.syncHudVisibility();
+        }
       } else if (this.state === 'PAUSED') {
         this.state = 'PLAYING';
         this.world.tacticalPaused = false;
         this.hud.setScreenState('PLAYING', this.matchStats);
         if (this.touchControls) this.touchControls.setScreenState('PLAYING');
+        if (this.playtest && typeof this.playtest.syncHudVisibility === 'function') {
+          this.playtest.syncHudVisibility();
+        }
         this.canvas.focus();
       }
     }

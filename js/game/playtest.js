@@ -1423,17 +1423,27 @@
       this._launchScenarioAt(this.currentIndex + 1);
     }
 
+    /** Keep playtest HUD hidden during Pause / Victory / Defeat overlays and visible during active flight */
+    syncHudVisibility() {
+      if (!this._elHud) return;
+      const shouldShow =
+        !this.autoMode &&
+        this.active &&
+        Boolean(this.currentScenario) &&
+        Boolean(this.currentRun) &&
+        !this._modalOpen &&
+        Boolean(this.game && this.game.state === 'PLAYING');
+      this._elHud.classList.toggle('hidden', !shouldShow);
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.toggle('hb-playtest-active', shouldShow);
+      }
+    }
+
     _renderHud() {
       if (this.autoMode || !this._ensureDom()) return;
       if (!this.active || !this.currentScenario || !this.currentRun) {
-        this._elHud.classList.add('hidden');
-        if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
-          document.documentElement.classList.remove('hb-playtest-active');
-        }
+        this.syncHudVisibility();
         return;
-      }
-      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
-        document.documentElement.classList.add('hb-playtest-active');
       }
       const sc = this.currentScenario;
       const run = this.currentRun;
@@ -1453,9 +1463,9 @@
         : '';
 
       if (isMob) {
-        const shortLabel = sc.shortTitle || sc.title;
         const drawerHtml = this._mobileHudExpanded
           ? `<div class="pt-mob-drawer">
+               <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
                <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
                <div class="pt-hud-ms">${msHtml}</div>
                ${lookHtml}
@@ -1464,7 +1474,6 @@
         this._elHud.innerHTML = `
           <div class="pt-mob-bar">
             <span class="pt-hud-badge">PT ${this.currentIndex + 1}/${total}</span>
-            <span class="pt-mob-title">${escapeHtml(shortLabel)}</span>
             <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE</button>
             <button type="button" class="pt-hud-btn ${this._mobileHudExpanded ? 'pt-hud-btn-on' : ''}" data-pt-hud="toggle-info" title="Scenario checklist">ⓘ</button>
             <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
@@ -1490,7 +1499,7 @@
           </div>
         `;
       }
-      this._elHud.classList.remove('hidden');
+      this.syncHudVisibility();
 
       this._elHud.onclick = (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
@@ -1528,6 +1537,7 @@
         g.touchControls.setScreenState('PAUSED');
       }
       this._modalOpen = true;
+      this.syncHudVisibility();
 
       const sc = this.currentScenario;
       const pl = this.playlist;
@@ -1684,6 +1694,7 @@
             if (isMob && g.touchControls) {
               g.touchControls.setScreenState('PLAYING');
             }
+            this.syncHudVisibility();
             if (g.canvas && typeof g.canvas.focus === 'function') g.canvas.focus();
           }
           return;

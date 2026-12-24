@@ -992,8 +992,8 @@
       }
     },
 
-    /** Mobile-only subtle diegetic Hull (left arc) & Boost (right arc) gauges orbiting the player Fighter */
-    _drawMobileDiegeticArcs(ctx, player, camera) {
+    /** Mobile-only diegetic Hull (left arc), Boost (right arc), prograde drift tick & planetary gravity-pull cue */
+    _drawMobileDiegeticArcs(ctx, player, camera, planets) {
       if (!this.mobilePerfMode || !player || !player.alive) return;
       const hullFrac = HB.Math.clamp(player.hull / Math.max(1, player.maxHull || 1), 0, 1);
       const boostFrac = HB.Math.clamp(
@@ -1049,6 +1049,80 @@
         ctx.beginPath();
         ctx.arc(0, 0, arcR, bBottom - span * boostFrac, bBottom);
         ctx.stroke();
+      }
+
+      // Compute strongest active planetary gravity pull (if orbiting a planet)
+      let strongGrav = null;
+      if (Array.isArray(planets) && planets.length > 0) {
+        for (let i = 0; i < planets.length; i++) {
+          const pl = planets[i];
+          if (!pl || typeof pl.getGravityAccelAt !== 'function') continue;
+          const g = pl.getGravityAccelAt(player.body.x, player.body.y);
+          if (g && g.mag >= 14 && (!strongGrav || g.mag > strongGrav.mag)) {
+            strongGrav = {
+              mag: g.mag,
+              dirX: g.dirX,
+              dirY: g.dirY,
+              lowAlt: pl.atmosphereRadius ? g.dist < pl.atmosphereRadius : g.altitude < 360
+            };
+          }
+        }
+      }
+
+      // Prograde drift chevron (brightest in planetary gravity or during off-nose drift slides)
+      const vx = player.body.vx || 0;
+      const vy = player.body.vy || 0;
+      const speed = Math.hypot(vx, vy);
+      if (speed >= 45) {
+        const velAng = Math.atan2(vy, vx);
+        const slipRad = Math.abs(HB.Math.angleDelta(player.body.angle, velAng));
+        if (strongGrav || slipRad > 0.32) {
+          const velAlpha = strongGrav
+            ? HB.Math.clamp(0.42 + (speed / 280) * 0.44, 0.42, 0.86)
+            : HB.Math.clamp(0.24 + (slipRad - 0.32) * 0.55, 0.24, 0.72);
+          const vRad = arcR + 6 / effZoom;
+          const sz = HB.Math.clamp(4.8 / effZoom, 5.5, 16);
+          ctx.save();
+          ctx.rotate(velAng);
+          ctx.globalAlpha = velAlpha;
+          ctx.strokeStyle = '#d6f7ff';
+          ctx.lineWidth = HB.Math.clamp(1.9 / effZoom, 2.2, 6.5);
+          ctx.beginPath();
+          ctx.moveTo(vRad - sz * 0.65, -sz * 0.6);
+          ctx.lineTo(vRad + sz * 0.45, 0);
+          ctx.lineTo(vRad - sz * 0.65, sz * 0.6);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Planetary gravity-pull arrow pointing directly toward planet center, scaling with pull intensity
+      if (strongGrav) {
+        const gravAng = Math.atan2(strongGrav.dirY, strongGrav.dirX);
+        const pullFrac = HB.Math.clamp((strongGrav.mag - 14) / 85, 0.15, 1);
+        const gInner = arcR + 4 / effZoom;
+        const gLen = (7 + pullFrac * 11) / effZoom;
+        const head = (4.2 + pullFrac * 2.2) / effZoom;
+        const gCol = strongGrav.lowAlt || pullFrac > 0.7 ? '#ff6448' : '#ffb84d';
+
+        ctx.save();
+        ctx.rotate(gravAng);
+        ctx.globalAlpha = 0.48 + pullFrac * 0.46;
+        ctx.strokeStyle = gCol;
+        ctx.fillStyle = gCol;
+        ctx.lineWidth = HB.Math.clamp((1.9 + pullFrac * 1.1) / effZoom, 2.2, 7.5);
+        ctx.beginPath();
+        ctx.moveTo(gInner, 0);
+        ctx.lineTo(gInner + gLen, 0);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(gInner + gLen + head * 0.6, 0);
+        ctx.lineTo(gInner + gLen - head * 0.55, -head * 0.62);
+        ctx.lineTo(gInner + gLen - head * 0.55, head * 0.62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
       ctx.restore();

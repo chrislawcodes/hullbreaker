@@ -866,15 +866,17 @@
     }
 
     /**
-     * Gentle touch nose-magnet inside a narrow ±11 deg forward cone while firing.
-     * Computes first-order intercept lead so fixed hardpoints feel crisp on glass without bypassing turn physics.
+     * Touch nose-magnet (±18 deg forward cone) + subtle ±6 deg fixed-hardpoint micro-gimbal while firing.
+     * Computes first-order intercept lead so Autocannon & Shrapnel feel crisp on glass without bypassing turn physics.
      */
-    _computeAimAssistTurn(player) {
-      if (!this.aimAssistEnabled || !this.game || !this.game.world) return 0;
+    _computeAimAssist(player) {
+      if (!this.aimAssistEnabled || !this.game || !this.game.world) {
+        return { turn: 0, gimbalOffset: 0 };
+      }
       const world = this.game.world;
       const ships = world.ships || [];
 
-      let target =
+      const target =
         world.lockedTarget &&
         world.lockedTarget.alive &&
         world.lockedTarget.team === 'enemy' &&
@@ -892,8 +894,10 @@
         }
       }
 
-      const maxRange = 1150;
-      const coneHalfRad = 11 * HB.Math.DEG_TO_RAD;
+      const maxRange = 1250;
+      const coneHalfRad = 18 * HB.Math.DEG_TO_RAD;
+      const gimbalConeRad = 14 * HB.Math.DEG_TO_RAD;
+      const maxGimbalRad = 6 * HB.Math.DEG_TO_RAD;
 
       const evalLeadErr = (sh) => {
         const dx = sh.body.x - player.body.x;
@@ -931,9 +935,14 @@
         }
       }
 
-      if (bestErr === null) return 0;
+      if (bestErr === null) {
+        return { turn: 0, gimbalOffset: 0 };
+      }
       const omega = player.body.angularVelocity || 0;
-      return HB.Math.clamp(bestErr * 2.4 - omega * 0.16, -0.42, 0.42);
+      const turn = HB.Math.clamp(bestErr * 3.15 - omega * 0.22, -0.72, 0.72);
+      const gimbalOffset =
+        Math.abs(bestErr) <= gimbalConeRad ? HB.Math.clamp(bestErr, -maxGimbalRad, maxGimbalRad) : 0;
+      return { turn, gimbalOffset };
     }
 
     /**
@@ -946,6 +955,7 @@
       const boostDown = this.boostPointers.size > 0;
       const primaryDown = this.primaryPointers.size > 0 || this.pendingPrimary;
       const secondaryDown = this.secondaryPointers.size > 0 || this.pendingSecondary;
+      player.controls.mobileGimbalOffset = 0;
 
       let manualTurn = player.controls.turn || 0;
       if (this.stickActive) {
@@ -977,11 +987,14 @@
         player.controls.fireSecondary = true;
       }
 
-      // Apply subtle forward-cone aim assist while firing (unless player is deliberately pulling a hard turn)
-      if ((primaryDown || secondaryDown) && Math.abs(manualTurn) < 0.72) {
-        const assistTurn = this._computeAimAssistTurn(player);
-        if (assistTurn !== 0) {
-          player.controls.turn = HB.Math.clamp((player.controls.turn || 0) * 0.55 + assistTurn, -1, 1);
+      // Apply forward-cone nose tracking & ±6 deg micro-gimbal while firing (unless pulling a full-lock hard turn)
+      if ((primaryDown || secondaryDown) && Math.abs(manualTurn) < 0.88) {
+        const assist = this._computeAimAssist(player);
+        if (assist.turn !== 0) {
+          player.controls.turn = HB.Math.clamp((player.controls.turn || 0) * 0.45 + assist.turn, -1, 1);
+        }
+        if (assist.gimbalOffset !== 0) {
+          player.controls.mobileGimbalOffset = assist.gimbalOffset;
         }
       }
 
