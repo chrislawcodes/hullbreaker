@@ -224,10 +224,23 @@
       this.primaryPointers = new Set();
       this.secondaryPointers = new Set();
       this.boostPointers = new Set();
+      this.turnLeftPointers = new Set();
+      this.turnRightPointers = new Set();
+      this.thrustPointers = new Set();
 
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this.rotateDismissed = false;
+
+      // Phase 2 persisted mobile control preferences
+      const savedScheme = safeReadPref('hb_mobile_scheme', 'stick');
+      this.controlScheme = savedScheme === 'classic' ? 'classic' : 'stick';
+      this.aimAssistEnabled = safeReadPref('hb_mobile_aim_assist', 'on') !== 'off';
+      const savedHand = safeReadPref('hb_mobile_hand', 'right');
+      this.handedness = savedHand === 'left' ? 'left' : 'right';
+      const savedSize = safeReadPref('hb_mobile_size', 'm');
+      this.controlSize = savedSize === 's' || savedSize === 'l' ? savedSize : 'm';
+
       // Bounded mobile zoom levels: WIDE default (~22% further out) -> MID -> CLOSE (max zoom = previous fixed zoom)
       this.zoomPresets = [
         { id: 'wide', label: 'WIDE', mult: 0.78 },
@@ -246,6 +259,9 @@
       this.elBtnPrimary = null;
       this.elBtnSecondary = null;
       this.elBtnBoost = null;
+      this.elBtnTurnLeft = null;
+      this.elBtnTurnRight = null;
+      this.elBtnThrust = null;
       this.elBtnZoom = null;
       this.elPrimaryName = null;
       this.elSecondaryName = null;
@@ -278,6 +294,9 @@
       this.elBtnPrimary = document.getElementById('mobile-btn-primary');
       this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
+      this.elBtnTurnLeft = document.getElementById('mobile-btn-turn-left');
+      this.elBtnTurnRight = document.getElementById('mobile-btn-turn-right');
+      this.elBtnThrust = document.getElementById('mobile-btn-thrust');
       this.elBtnZoom = document.getElementById('btn-mobile-zoom');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
@@ -297,11 +316,97 @@
       }
 
       this._bindZoomLockEvents();
+      this._bindSettingsEvents();
       this._bindLauncherEvents();
       this._bindCombatTouchEvents();
       this._syncLauncherSelections();
+      this._applySettingsToDom();
       this._syncZoomButtonLabel();
       this.applySelectedConfig();
+    }
+
+    _bindSettingsEvents() {
+      if (typeof document === 'undefined' || this._settingsBound) return;
+      this._settingsBound = true;
+
+      const btnToggle = document.getElementById('btn-mobile-settings-toggle');
+      const launcherSettings = document.getElementById('mobile-launcher-settings');
+      if (btnToggle && launcherSettings) {
+        btnToggle.addEventListener('click', () => {
+          const isOpen = launcherSettings.classList.toggle('hidden') === false;
+          btnToggle.classList.toggle('active', isOpen);
+          btnToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      }
+
+      const pills = document.querySelectorAll('[data-mob-opt][data-mob-val]');
+      for (let i = 0; i < pills.length; i++) {
+        const pill = pills[i];
+        pill.addEventListener('click', () => {
+          if (this.game && this.game.audio) {
+            this.game.audio.unlock();
+            if (typeof this.game.audio.playWeaponSwitch === 'function') {
+              this.game.audio.playWeaponSwitch();
+            }
+          }
+          const opt = pill.getAttribute('data-mob-opt');
+          const val = pill.getAttribute('data-mob-val');
+          this.setOption(opt, val);
+        });
+      }
+    }
+
+    setOption(opt, val) {
+      if (opt === 'scheme') {
+        this.controlScheme = val === 'classic' ? 'classic' : 'stick';
+        safeWritePref('hb_mobile_scheme', this.controlScheme);
+        this.reset();
+      } else if (opt === 'aimAssist') {
+        this.aimAssistEnabled = val !== 'off';
+        safeWritePref('hb_mobile_aim_assist', this.aimAssistEnabled ? 'on' : 'off');
+      } else if (opt === 'hand') {
+        this.handedness = val === 'left' ? 'left' : 'right';
+        safeWritePref('hb_mobile_hand', this.handedness);
+        this.reset();
+      } else if (opt === 'size') {
+        this.controlSize = val === 's' || val === 'l' ? val : 'm';
+        safeWritePref('hb_mobile_size', this.controlSize);
+      }
+      this._applySettingsToDom();
+    }
+
+    _applySettingsToDom() {
+      if (typeof document === 'undefined') return;
+      const root = document.documentElement;
+      if (root && root.classList) {
+        root.classList.toggle('hb-mobile-classic', this.controlScheme === 'classic');
+        root.classList.toggle('hb-mobile-left-handed', this.handedness === 'left');
+      }
+      if (root && root.style) {
+        const scale = this.controlSize === 's' ? 0.88 : this.controlSize === 'l' ? 1.14 : 1.0;
+        root.style.setProperty('--mob-scale', String(scale));
+      }
+      const pills = document.querySelectorAll('[data-mob-opt][data-mob-val]');
+      for (let i = 0; i < pills.length; i++) {
+        const pill = pills[i];
+        const opt = pill.getAttribute('data-mob-opt');
+        const val = pill.getAttribute('data-mob-val');
+        const cur =
+          opt === 'scheme'
+            ? this.controlScheme
+            : opt === 'aimAssist'
+              ? this.aimAssistEnabled
+                ? 'on'
+                : 'off'
+              : opt === 'hand'
+                ? this.handedness
+                : opt === 'size'
+                  ? this.controlSize
+                  : '';
+        const active = cur === val;
+        pill.classList.toggle('selected', active);
+        pill.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
     }
 
     _syncZoomButtonLabel() {
@@ -457,7 +562,10 @@
       }
       if (typeof document !== 'undefined') {
         if (document.documentElement && document.documentElement.classList) {
-          document.documentElement.classList.remove('hb-mobile-mode');
+          document.documentElement.classList.remove('hb-mobile-mode', 'hb-mobile-classic', 'hb-mobile-left-handed');
+          if (document.documentElement.style) {
+            document.documentElement.style.removeProperty('--mob-scale');
+          }
         }
         if (document.body && document.body.classList) {
           document.body.classList.remove('hb-mobile-mode');
@@ -577,6 +685,9 @@
       this._bindActionButton(this.elBtnBoost, this.boostPointers, () => {
         pulseHaptic(10);
       });
+      this._bindActionButton(this.elBtnTurnLeft, this.turnLeftPointers, null);
+      this._bindActionButton(this.elBtnTurnRight, this.turnRightPointers, null);
+      this._bindActionButton(this.elBtnThrust, this.thrustPointers, null);
 
       // Global cleanup so fingers lifted off-button never leave controls stuck
       window.addEventListener('pointerup', (e) => {
@@ -642,6 +753,15 @@
       }
       if (this.boostPointers.delete(pointerId) && this.boostPointers.size === 0 && this.elBtnBoost) {
         this.elBtnBoost.classList.remove('is-pressed');
+      }
+      if (this.turnLeftPointers.delete(pointerId) && this.turnLeftPointers.size === 0 && this.elBtnTurnLeft) {
+        this.elBtnTurnLeft.classList.remove('is-pressed');
+      }
+      if (this.turnRightPointers.delete(pointerId) && this.turnRightPointers.size === 0 && this.elBtnTurnRight) {
+        this.elBtnTurnRight.classList.remove('is-pressed');
+      }
+      if (this.thrustPointers.delete(pointerId) && this.thrustPointers.size === 0 && this.elBtnThrust) {
+        this.elBtnThrust.classList.remove('is-pressed');
       }
     }
 
@@ -724,6 +844,9 @@
       this.primaryPointers.clear();
       this.secondaryPointers.clear();
       this.boostPointers.clear();
+      this.turnLeftPointers.clear();
+      this.turnRightPointers.clear();
+      this.thrustPointers.clear();
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this._lastPrimaryCd = -1;
@@ -732,6 +855,9 @@
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
+      if (this.elBtnTurnLeft) this.elBtnTurnLeft.classList.remove('is-pressed');
+      if (this.elBtnTurnRight) this.elBtnTurnRight.classList.remove('is-pressed');
+      if (this.elBtnThrust) this.elBtnThrust.classList.remove('is-pressed');
     }
 
     setScreenState(state) {
@@ -757,7 +883,78 @@
     }
 
     /**
-     * Map virtual heading-stick + action buttons into Ship.controls.
+     * Gentle touch nose-magnet inside a narrow ±11 deg forward cone while firing.
+     * Computes first-order intercept lead so fixed hardpoints feel crisp on glass without bypassing turn physics.
+     */
+    _computeAimAssistTurn(player) {
+      if (!this.aimAssistEnabled || !this.game || !this.game.world) return 0;
+      const world = this.game.world;
+      const ships = world.ships || [];
+
+      let target =
+        world.lockedTarget &&
+        world.lockedTarget.alive &&
+        world.lockedTarget.team === 'enemy' &&
+        world.lockedTarget.detectedByPlayer !== false
+          ? world.lockedTarget
+          : null;
+
+      // Determine primary projectile speed for first-order intercept lead
+      let projSpeed = 860;
+      const slots = player.weapons || [];
+      for (let i = 0; i < slots.length; i++) {
+        if (slots[i] && slots[i].controlGroup === 'primary' && slots[i].def && slots[i].def.projectileSpeed) {
+          projSpeed = slots[i].def.projectileSpeed;
+          break;
+        }
+      }
+
+      const maxRange = 1150;
+      const coneHalfRad = 11 * HB.Math.DEG_TO_RAD;
+
+      const evalLeadErr = (sh) => {
+        const dx = sh.body.x - player.body.x;
+        const dy = sh.body.y - player.body.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 16 || dist > maxRange) return null;
+        const rvx = (sh.body.vx || 0) - (player.body.vx || 0);
+        const rvy = (sh.body.vy || 0) - (player.body.vy || 0);
+        const tLead = HB.Math.clamp(dist / Math.max(projSpeed, 300), 0, 1.15);
+        const leadAngle = Math.atan2(dy + rvy * tLead, dx + rvx * tLead);
+        const err = HB.Math.angleDelta(player.body.angle, leadAngle);
+        if (Math.abs(err) > coneHalfRad) return null;
+        return err;
+      };
+
+      let bestErr = target ? evalLeadErr(target) : null;
+      if (bestErr === null) {
+        let bestAbs = Infinity;
+        for (let i = 0; i < ships.length; i++) {
+          const sh = ships[i];
+          if (
+            !sh ||
+            !sh.alive ||
+            sh.team !== 'enemy' ||
+            sh.detectedByPlayer === false ||
+            (typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(player.team || 'player'))
+          ) {
+            continue;
+          }
+          const err = evalLeadErr(sh);
+          if (err !== null && Math.abs(err) < bestAbs) {
+            bestAbs = Math.abs(err);
+            bestErr = err;
+          }
+        }
+      }
+
+      if (bestErr === null) return 0;
+      const omega = player.body.angularVelocity || 0;
+      return HB.Math.clamp(bestErr * 2.4 - omega * 0.16, -0.42, 0.42);
+    }
+
+    /**
+     * Map virtual heading-stick OR classic buttons + action cluster into Ship.controls.
      * Leaves keyboard/mouse inputs working if both are present.
      */
     applyToPlayer(player) {
@@ -767,7 +964,19 @@
       const primaryDown = this.primaryPointers.size > 0 || this.pendingPrimary;
       const secondaryDown = this.secondaryPointers.size > 0 || this.pendingSecondary;
 
-      if (this.stickActive) {
+      let manualTurn = player.controls.turn || 0;
+      if (this.controlScheme === 'classic') {
+        let cTurn = 0;
+        if (this.turnLeftPointers.size > 0) cTurn -= 1;
+        if (this.turnRightPointers.size > 0) cTurn += 1;
+        if (cTurn !== 0) {
+          player.controls.turn = cTurn;
+          manualTurn = cTurn;
+        }
+        if (this.thrustPointers.size > 0) {
+          player.controls.thrust = 1;
+        }
+      } else if (this.stickActive) {
         const err = HB.Math.angleDelta(player.body.angle, this.desiredAngle);
         const omega = player.body.angularVelocity || 0;
         const absErr = Math.abs(err);
@@ -775,7 +984,9 @@
         const deadband = 0.015;
         const effErr = absErr <= deadband ? 0 : Math.sign(err) * (absErr - deadband);
         const turnCmd = HB.Math.clamp(effErr * 2.95 - omega * 0.27, -1, 1);
-        player.controls.turn = Math.abs(turnCmd) < 0.012 ? 0 : turnCmd;
+        const finalTurn = Math.abs(turnCmd) < 0.012 ? 0 : turnCmd;
+        player.controls.turn = finalTurn;
+        manualTurn = finalTurn;
 
         if (this.stickThrust > 0) {
           // Ease forward thrust while swinging nose >106 deg around so 180-deg flips feel crisp
@@ -792,6 +1003,14 @@
       }
       if (secondaryDown) {
         player.controls.fireSecondary = true;
+      }
+
+      // Apply subtle forward-cone aim assist while firing (unless player is deliberately pulling a hard turn)
+      if ((primaryDown || secondaryDown) && Math.abs(manualTurn) < 0.72) {
+        const assistTurn = this._computeAimAssistTurn(player);
+        if (assistTurn !== 0) {
+          player.controls.turn = HB.Math.clamp((player.controls.turn || 0) * 0.55 + assistTurn, -1, 1);
+        }
       }
 
       this.pendingPrimary = false;

@@ -46,27 +46,27 @@ Play 5–10 matches on an actual phone across **1v1 DUEL**, **3v1 RAID**, and **
 
 ---
 
-## Phase 2 — Control & Readability Tuning *(Next)*
+## Phase 2 — Control & Readability Tuning *(Complete)*
 **Goal:** Refine thumb feel, aiming ergonomics, readability, and mobile performance based on Phase 1 real-phone feedback before building full menus.
 
 ### Checklist
-- [ ] **Flight Stick & Aiming Calibration:**
-  - [ ] Tune stick radius, inner coast ring threshold (`0.38`), PD turn gain (`3.4` / damping `0.22`), and flip-thrust taper based on playtest notes.
-  - [ ] Evaluate and optionally add a **Mobile Settings** drawer inside Pause/Launcher:
-    - [ ] Control scheme option: **Heading Stick** (default) vs. **Classic Turn Left/Right + Thrust** buttons.
-    - [ ] Optional subtle **Touch Aim-Assist** (gentle nose lead/magnet within a narrow forward cone while firing).
-    - [ ] Left-handed / mirrored control layout toggle & button scale slider (`S / M / L`).
-- [ ] **Combat Readability on 6" Screens:**
-  - [ ] Slightly bolder off-screen hostile/missile edge chevrons in mobile mode.
-  - [ ] Evaluate diegetic Hull/Boost arc gauges near the player Fighter vs. bottom-center HUD bar.
-  - [ ] Pinch-to-zoom (optional 2-finger gesture on open canvas) or quick zoom-toggle pill (`CLOSE / WIDE`) for Planetary Orbit.
-- [ ] **Mobile Performance & Audio Polish:**
-  - [ ] Profile FPS and thermals on mid-range iOS/Android hardware; cap DPR (e.g., `1.5`) or trim excess particle counts if frames drop during explosions/asteroids.
-  - [ ] Verify iOS Safari Web Audio unlock, background/tab-switch resume, and mute persistence.
+- [x] **Flight Stick & Aiming Calibration:**
+  - [x] Tuned smooth continuous PD heading-stick (`2.95` gain / `0.27` damping, `translate3d` GPU puck), removed Brake button, and locked out accidental iOS/Android pinch & double-tap zoom.
+  - [x] Added synced **Mobile Settings** drawer inside both Launcher (`⚙ CONTROLS`) and Pause modal (persisted in `localStorage`):
+    - [x] Control scheme option: **Heading Stick** (default) vs. **Classic Turn Left/Right + Thrust** buttons.
+    - [x] Optional subtle **Touch Aim-Assist** (first-order intercept lead nudge inside a narrow ±11° forward cone while firing).
+    - [x] **Left-Handed** mirrored control layout toggle & **Control Size** (`S / M / L` via `--mob-scale`).
+- [x] **Combat Readability on 6" Screens:**
+  - [x] Bolder outlined off-screen hostile chevrons with high-contrast distance badges + pulsing off-screen incoming missile edge alerts.
+  - [x] Subtle diegetic Hull (left) & Boost (right) arc gauges orbiting the player Fighter (fading cleanly when full).
+  - [x] Bounded top-left HUD zoom toggle (**`WIDE`** default → **`MID`** → **`CLOSE`** max zoom, keeping browser zoom locked).
+- [x] **Mobile Performance & Audio Polish:**
+  - [x] Eliminated per-asteroid offscreen `_astShadeCanvas` GPU texture reallocations in mobile mode, capped DPR at `1.6×` with high sprite smoothing, capped mobile particles (`240`) & dynamic light flashes (`4`), throttled mobile radar (`15 Hz`) & HUD (`18 Hz`), and added `rAF` 60/120 Hz cadence snapping.
+  - [x] Added `localStorage` persistence for `SFX` / `BGM` mute state, iOS Safari `'interrupted'` / `'suspended'` AudioContext resume on `visibilitychange`, and automatic mobile pause when backgrounded mid-combat.
 
 ---
 
-## Phase 3 — Complete Strike-Craft Mobile Edition *(Menus, Refit & PWA)*
+## Phase 3 — Complete Strike-Craft Mobile Edition *(Next — Menus, Refit & PWA)*
 **Goal:** Turn the validated mobile combat prototype into a polished, installable Strike-Craft game.
 
 ### Checklist

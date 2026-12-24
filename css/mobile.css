@@ -726,3 +726,196 @@ html.hb-mobile-mode button {
   touch-action: manipulation;
 }
 
+/* --------------------------------------------------------------------------
+   6. Phase 2: Mobile Settings Drawer, Classic Flight Pad, Handedness & Scale
+   -------------------------------------------------------------------------- */
+html.hb-mobile-mode {
+  --mob-scale: 1;
+}
+
+html.hb-mobile-mode .mobile-action-cluster {
+  transform: scale(var(--mob-scale));
+  transform-origin: bottom right;
+}
+
+html.hb-mobile-mode .mobile-stick-base {
+  transform: scale(var(--mob-scale));
+}
+
+.ml-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ml-settings-btn {
+  background: rgba(18, 34, 54, 0.9);
+  border: 1px solid rgba(92, 225, 255, 0.34);
+  color: #9be8ff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ml-settings-btn.active {
+  background: rgba(34, 72, 104, 0.95);
+  border-color: #5ce1ff;
+  color: #eefaff;
+}
+
+.mobile-settings-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  background: rgba(12, 22, 38, 0.88);
+  border: 1px solid rgba(92, 225, 255, 0.22);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 4px 0 8px;
+}
+
+.mobile-settings-bar.hidden {
+  display: none !important;
+}
+
+.ms-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ms-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #88accf;
+  white-space: nowrap;
+}
+
+.ms-pills {
+  display: flex;
+  gap: 4px;
+}
+
+.ms-pill {
+  background: rgba(16, 28, 46, 0.9);
+  border: 1px solid rgba(130, 165, 200, 0.28);
+  color: #9eb9d4;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.ms-pill.selected {
+  background: rgba(92, 225, 255, 0.2);
+  border-color: #5ce1ff;
+  color: #eaf8ff;
+}
+
+/* Classic Turn Left/Right + Thrust Pad (alternative to Heading Stick) */
+html.hb-mobile-classic #mobile-stick-zone {
+  display: none !important;
+}
+
+html:not(.hb-mobile-classic) #mobile-classic-pad {
+  display: none !important;
+}
+
+.mobile-classic-pad {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: 214px;
+  height: 158px;
+  pointer-events: none;
+  touch-action: none;
+  transform: scale(var(--mob-scale));
+  transform-origin: bottom left;
+}
+
+.mobile-btn-turn-left {
+  left: 4px;
+  bottom: 8px;
+  width: 72px;
+  height: 72px;
+  border-color: rgba(124, 210, 245, 0.72);
+  background: rgba(12, 26, 44, 0.78);
+}
+
+.mobile-btn-turn-right {
+  left: 92px;
+  bottom: 8px;
+  width: 72px;
+  height: 72px;
+  border-color: rgba(124, 210, 245, 0.72);
+  background: rgba(12, 26, 44, 0.78);
+}
+
+.mobile-btn-thrust {
+  left: 48px;
+  bottom: 86px;
+  width: 74px;
+  height: 68px;
+  border-radius: 22px;
+  border-color: rgba(255, 184, 77, 0.78);
+  background: radial-gradient(circle at 50% 35%, rgba(255, 184, 77, 0.28), rgba(16, 26, 40, 0.82));
+}
+
+.mobile-btn-turn-left.is-pressed,
+.mobile-btn-turn-right.is-pressed {
+  border-color: #9bf2ff;
+  background: rgba(34, 76, 110, 0.9);
+}
+
+.mobile-btn-thrust.is-pressed {
+  border-color: #ffe099;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 184, 77, 0.56), rgba(45, 32, 16, 0.9));
+}
+
+/* Left-Handed Mirrored Control Layout (Fire Left · Flight Right) */
+html.hb-mobile-left-handed .mobile-stick-zone {
+  left: auto;
+  right: 0;
+}
+
+html.hb-mobile-left-handed .mobile-stick-base:not(.engaged) {
+  left: auto;
+  right: max(22px, calc(4px + env(safe-area-inset-right)));
+  margin-left: 0;
+}
+
+html.hb-mobile-left-handed .mobile-classic-pad {
+  left: auto;
+  right: max(14px, env(safe-area-inset-right));
+  transform-origin: bottom right;
+}
+
+html.hb-mobile-left-handed .mobile-action-cluster {
+  right: auto;
+  left: max(14px, env(safe-area-inset-left));
+  transform-origin: bottom left;
+}
+
+html.hb-mobile-left-handed .mobile-btn-primary {
+  right: auto;
+  left: 4px;
+}
+
+html.hb-mobile-left-handed .mobile-btn-secondary {
+  right: auto;
+  left: 68px;
+}
+
+html.hb-mobile-left-handed .mobile-btn-boost {
+  right: auto;
+  left: 102px;
+}
+
+

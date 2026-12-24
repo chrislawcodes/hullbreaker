@@ -885,7 +885,10 @@
       const isCruiser = targetShip.def && targetShip.def.shipClass === 'Cruiser';
       const isFrigate = targetShip.def && targetShip.def.shipClass === 'Frigate';
       const isCorvette = targetShip.def && targetShip.def.shipClass === 'Corvette';
-      const chevScale = isCruiser ? 1.82 : isFrigate ? 1.54 : isCorvette ? 1.28 : isFreighter ? 1.1 : isAlly ? 0.88 : 1.0;
+      const mobBoost = this.mobilePerfMode && !isAlly ? 1.32 : this.mobilePerfMode ? 1.15 : 1.0;
+      const chevScale =
+        (isCruiser ? 1.82 : isFrigate ? 1.54 : isCorvette ? 1.28 : isFreighter ? 1.1 : isAlly ? 0.88 : 1.0) *
+        mobBoost;
 
       ctx.save();
       ctx.translate(ix, iy);
@@ -896,8 +899,8 @@
       ctx.fillStyle = isFreighter
         ? '#f4b942'
         : isAlly
-          ? 'rgba(82, 229, 183, 0.82)'
-          : '#ef5350';
+          ? 'rgba(82, 229, 183, 0.86)'
+          : '#ff5252';
       ctx.beginPath();
       ctx.moveTo(12 * chevScale, 0);
       ctx.lineTo(-7 * chevScale, 7 * chevScale);
@@ -905,13 +908,149 @@
       ctx.lineTo(-7 * chevScale, -7 * chevScale);
       ctx.closePath();
       ctx.fill();
+      if (this.mobilePerfMode) {
+        ctx.strokeStyle = 'rgba(5, 10, 18, 0.92)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
       ctx.restore();
 
-      // Distance tag
-      ctx.font = HB.Draw.monoFont(700, 10);
+      // Distance tag (crisp high-contrast badge on mobile 6" screens)
+      const labelText = isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`;
+      const labelY = iy > this.height - 56 ? -18 : 20;
+      ctx.font = HB.Draw.monoFont(this.mobilePerfMode ? 800 : 700, this.mobilePerfMode ? 11 : 10);
       ctx.textAlign = 'center';
-      ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#e7eef7';
-      ctx.fillText(isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`, 0, 20);
+      ctx.textBaseline = 'middle';
+      if (this.mobilePerfMode) {
+        const tw = ctx.measureText(labelText).width + 8;
+        ctx.fillStyle = 'rgba(6, 12, 22, 0.78)';
+        ctx.fillRect(-tw * 0.5, labelY - 7, tw, 14);
+      }
+      ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#f4f8ff';
+      ctx.fillText(labelText, 0, labelY);
+      ctx.restore();
+    },
+
+    /** Mobile-only compact screen-edge threat pips for off-screen incoming hostile missiles/torpedoes */
+    _drawMobileMissileEdgeAlerts(ctx, player, projectiles, camera) {
+      if (!this.mobilePerfMode || !player || !player.alive || !projectiles || projectiles.length === 0) {
+        return;
+      }
+      const threats = [];
+      for (let i = 0; i < projectiles.length; i++) {
+        const pr = projectiles[i];
+        if (!pr || !pr.alive || pr.team === player.team) continue;
+        const w = pr.weaponDef;
+        if (!w || (!w.homing && !w.interceptable && !w.isPlasmaTorpedo)) continue;
+        const d = HB.Math.dist(player.body.x, player.body.y, pr.x, pr.y);
+        if (d > 1600) continue;
+        const sp = camera.worldToScreen(pr.x, pr.y);
+        const margin = 26;
+        if (sp.x >= margin && sp.x <= this.width - margin && sp.y >= margin && sp.y <= this.height - margin) {
+          continue;
+        }
+        threats.push({ pr, sp, d });
+      }
+      if (threats.length === 0) return;
+      threats.sort((a, b) => a.d - b.d);
+
+      const maxShown = Math.min(3, threats.length);
+      const cx = this.width * 0.5;
+      const cy = this.height * 0.5;
+      const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.018);
+
+      for (let i = 0; i < maxShown; i++) {
+        const { sp } = threats[i];
+        const dx = sp.x - cx;
+        const dy = sp.y - cy;
+        const ang = Math.atan2(dy, dx);
+        const margin = 26;
+        const maxX = cx - margin;
+        const maxY = cy - margin;
+        const t = Math.min(
+          Math.abs(dx) > 0.001 ? maxX / Math.abs(dx) : Infinity,
+          Math.abs(dy) > 0.001 ? maxY / Math.abs(dy) : Infinity
+        );
+        const ex = cx + dx * t;
+        const ey = cy + dy * t;
+
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(255, 138, 61, ${(0.62 + pulse * 0.36).toFixed(3)})`;
+        ctx.strokeStyle = 'rgba(10, 14, 22, 0.9)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(9, 0);
+        ctx.lineTo(-5, 5.5);
+        ctx.lineTo(-2.5, 0);
+        ctx.lineTo(-5, -5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    /** Mobile-only subtle diegetic Hull (left arc) & Boost (right arc) gauges orbiting the player Fighter */
+    _drawMobileDiegeticArcs(ctx, player, camera) {
+      if (!this.mobilePerfMode || !player || !player.alive) return;
+      const hullFrac = HB.Math.clamp(player.hull / Math.max(1, player.maxHull || 1), 0, 1);
+      const boostFrac = HB.Math.clamp(
+        (player.boostFuel || 0) / Math.max(1, player.maxBoostFuel || 100),
+        0,
+        1
+      );
+      const effZoom = Math.max(camera && camera.getEffectiveZoom ? camera.getEffectiveZoom() : 0.4, 0.25);
+      // Keep arc visually consistent (~26px screen radius) even in WIDE zoom
+      const arcR = Math.max((player.body.radius || 22) * 1.45, 27 / effZoom);
+      const lw = HB.Math.clamp(2.8 / effZoom, 3.0, 9.5);
+      const span = 1.12; // ~64 deg sweep per side
+
+      const hullAlpha = hullFrac < 0.99 ? 0.86 : 0.22;
+      const boostAlpha = player.boosting || boostFrac < 0.98 ? 0.84 : 0.20;
+      const hullColor =
+        hullFrac <= 0.30 ? '#ff5252' : hullFrac <= 0.60 ? '#ffb84d' : '#3ee6a8';
+      const boostColor = boostFrac < 0.14 ? '#ff7043' : '#5ce1ff';
+
+      ctx.save();
+      ctx.translate(player.body.x, player.body.y);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = lw;
+
+      // Left arc: Hull (centered at PI, filling bottom-to-top)
+      const hStart = Math.PI - span * 0.5;
+      const hEnd = Math.PI + span * 0.5;
+      ctx.strokeStyle = `rgba(10, 18, 30, ${(hullAlpha * 0.55).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, hStart, hEnd);
+      ctx.stroke();
+
+      if (hullFrac > 0.01) {
+        ctx.strokeStyle = hullColor;
+        ctx.globalAlpha = hullAlpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, hStart, hStart + span * hullFrac);
+        ctx.stroke();
+      }
+
+      // Right arc: Boost fuel (centered at 0, filling bottom-to-top)
+      ctx.globalAlpha = 1;
+      const bBottom = span * 0.5;
+      const bTop = -span * 0.5;
+      ctx.strokeStyle = `rgba(10, 18, 30, ${(boostAlpha * 0.55).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, arcR, bTop, bBottom);
+      ctx.stroke();
+
+      if (boostFrac > 0.01) {
+        ctx.strokeStyle = boostColor;
+        ctx.globalAlpha = boostAlpha;
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, bBottom - span * boostFrac, bBottom);
+        ctx.stroke();
+      }
+
       ctx.restore();
     },
 

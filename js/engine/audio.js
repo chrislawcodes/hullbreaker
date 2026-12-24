@@ -152,8 +152,18 @@
       this.noiseBuffer = null;
       this.brownBuffer = null;
 
-      this.muted = false;
-      this.musicMuted = false;
+      let savedMuted = false;
+      let savedMusicMuted = false;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          savedMuted = localStorage.getItem('hb_audio_muted') === '1';
+          savedMusicMuted = localStorage.getItem('hb_music_muted') === '1';
+        }
+      } catch (_) {
+        // Ignore storage restrictions
+      }
+      this.muted = savedMuted;
+      this.musicMuted = savedMusicMuted;
       this.masterVolume = 0.62;
       this.musicVolume = 0.64;
       this.unlocked = false;
@@ -182,10 +192,26 @@
       return curve;
     }
 
+    /** Suspend or resume AudioContext cleanly when mobile Safari / browser backgrounds or returns */
+    handleVisibilityChange(hidden) {
+      if (!this.ctx) return;
+      try {
+        if (hidden) {
+          if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+            this.ctx.suspend().catch(() => {});
+          }
+        } else if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch (_) {
+        // Ignore browser AudioContext state errors
+      }
+    }
+
     /** Lazily initialize & unlock AudioContext on first user gesture */
     unlock() {
       if (this.unlocked && this.ctx) {
-        if (this.ctx.state === 'suspended') {
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
           this.ctx.resume().catch(() => {});
         }
         return true;
@@ -251,7 +277,7 @@
         this._initContinuousBeds();
         this._initMusicEngine();
 
-        if (this.ctx.state === 'suspended') {
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
           this.ctx.resume().catch(() => {});
         }
         this.unlocked = true;
@@ -425,6 +451,13 @@
 
     setMuted(muted) {
       this.muted = Boolean(muted);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('hb_audio_muted', this.muted ? '1' : '0');
+        }
+      } catch (_) {
+        // Ignore storage restrictions
+      }
       if (this.ctx && this.masterGain) {
         const now = this.ctx.currentTime;
         this.masterGain.gain.cancelScheduledValues(now);
@@ -443,6 +476,13 @@
 
     setMusicMuted(muted) {
       this.musicMuted = Boolean(muted);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('hb_music_muted', this.musicMuted ? '1' : '0');
+        }
+      } catch (_) {
+        // Ignore storage restrictions
+      }
       if (this.ctx && this.music && this.music.masterGain) {
         const now = this.ctx.currentTime;
         this.music.masterGain.gain.cancelScheduledValues(now);

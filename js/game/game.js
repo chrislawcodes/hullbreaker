@@ -2684,6 +2684,36 @@
         if (this.touchControls) this.touchControls.reset();
       });
 
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          const isHidden = Boolean(document.hidden);
+          if (this.audio && typeof this.audio.handleVisibilityChange === 'function') {
+            this.audio.handleVisibilityChange(isHidden);
+          }
+          if (isHidden) {
+            this.keys.clear();
+            this.mouseLeftDown = false;
+            this.mouseRightDown = false;
+            this.mouseMiddleDown = false;
+            if (this.touchControls) this.touchControls.reset();
+            if (this.mobileMode && this.state === 'PLAYING') {
+              this.togglePause();
+            }
+          }
+        });
+      }
+
+      if (this.btnToggleAudio && this.audio) {
+        const m = Boolean(this.audio.muted);
+        this.btnToggleAudio.textContent = m ? 'SFX OFF' : 'SFX';
+        this.btnToggleAudio.classList.toggle('muted', m);
+      }
+      if (this.btnToggleMusic && this.audio) {
+        const mm = Boolean(this.audio.musicMuted);
+        this.btnToggleMusic.textContent = mm ? 'BGM OFF' : 'BGM';
+        this.btnToggleMusic.classList.toggle('muted', mm);
+      }
+
       this.canvas.addEventListener(
         'wheel',
         (e) => {

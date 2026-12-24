@@ -606,6 +606,9 @@
       // Fixed-Hardpoint Nose Bore-Sight Guide (Fighters & Corvettes with fixed forward guns)
       if (world.player && world.player.alive) {
         this._drawPlayerBoreSight(ctx, world.player, camera);
+        if (this.mobilePerfMode && typeof this._drawMobileDiegeticArcs === 'function') {
+          this._drawMobileDiegeticArcs(ctx, world.player, camera);
+        }
       }
 
       // Manual Target Lock Bracket & First-Order Intercept Lead Diamond Pip
@@ -660,6 +663,9 @@
           if (!sh || !sh.alive || sh.isPlayer || sh.detectedByPlayer === false) continue;
           if (sh.team === 'enemy' && !sh.isOrbitalBase) detectedEnemies++;
           this._drawOffscreenTargetIndicator(ctx, world.player, sh, camera, world, placedIndicators);
+        }
+        if (this.mobilePerfMode && typeof this._drawMobileMissileEdgeAlerts === 'function') {
+          this._drawMobileMissileEdgeAlerts(ctx, world.player, world.projectiles, camera);
         }
         // When all hostiles are hidden in sensor fog, show subtle LAST INTEL bearing so player knows where to search
         if (detectedEnemies === 0 && world.missionNavPoint) {

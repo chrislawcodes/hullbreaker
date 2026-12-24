@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=6" />
-  <link rel="stylesheet" href="css/mobile.css?v=4" />
+  <link rel="stylesheet" href="css/mobile.css?v=5" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1358,6 +1358,37 @@
         <p class="pause-tactical-tip">
           <strong>[Q]</strong> HI SHIELDS (brace, slow turn) · BALANCED (+20% regen) · HI ENGINES (fast flank). Firing arcs shift <strong>amber → emerald</strong> when ready. Knocked-out mounts repair passively (45s/60s) only while kept out of fire.
         </p>
+        <div id="mobile-pause-settings" class="mobile-settings-bar mobile-only-ui" role="group" aria-label="Mobile flight controls settings">
+          <div class="ms-row">
+            <span class="ms-label">FLIGHT</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="scheme" data-mob-val="stick" aria-pressed="true">STICK</button>
+              <button type="button" class="ms-pill" data-mob-opt="scheme" data-mob-val="classic" aria-pressed="false">CLASSIC</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">AIM ASSIST</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="aimAssist" data-mob-val="on" aria-pressed="true">ON</button>
+              <button type="button" class="ms-pill" data-mob-opt="aimAssist" data-mob-val="off" aria-pressed="false">OFF</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">HAND</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="hand" data-mob-val="right" aria-pressed="true">RIGHT</button>
+              <button type="button" class="ms-pill" data-mob-opt="hand" data-mob-val="left" aria-pressed="false">LEFT</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">SIZE</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill" data-mob-opt="size" data-mob-val="s" aria-pressed="false">S</button>
+              <button type="button" class="ms-pill selected" data-mob-opt="size" data-mob-val="m" aria-pressed="true">M</button>
+              <button type="button" class="ms-pill" data-mob-opt="size" data-mob-val="l" aria-pressed="false">L</button>
+            </div>
+          </div>
+        </div>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
@@ -1427,16 +1458,51 @@
         <p class="overlay-hint">Press <kbd>Enter</kbd> to continue</p>
       </div>
     </section>
-    <!-- Phase 1 Mobile Adaptation: Fighter Quick Launcher (hidden on desktop) -->
+    <!-- Phase 2 Mobile Adaptation: Fighter Quick Launcher (hidden on desktop) -->
     <section id="mobile-launcher" class="mobile-launcher mobile-only-ui hidden" role="dialog" aria-label="Mobile Fighter Launcher">
       <div class="ml-card">
         <header class="ml-header">
           <div class="ml-title-wrap">
             <h1 class="ml-title">BITTER ORBIT</h1>
-            <span class="ml-badge">MOBILE FIGHTER · PHASE 1</span>
+            <span class="ml-badge">MOBILE FIGHTER · PHASE 2</span>
           </div>
-          <button id="btn-mobile-desktop" class="ml-desktop-link" type="button">DESKTOP UI</button>
+          <div class="ml-header-actions">
+            <button id="btn-mobile-settings-toggle" class="ml-settings-btn" type="button" aria-expanded="false">⚙ CONTROLS</button>
+            <button id="btn-mobile-desktop" class="ml-desktop-link" type="button">DESKTOP UI</button>
+          </div>
         </header>
+
+        <div id="mobile-launcher-settings" class="mobile-settings-bar hidden" role="group" aria-label="Mobile flight control settings">
+          <div class="ms-row">
+            <span class="ms-label">FLIGHT</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="scheme" data-mob-val="stick" aria-pressed="true">STICK</button>
+              <button type="button" class="ms-pill" data-mob-opt="scheme" data-mob-val="classic" aria-pressed="false">CLASSIC</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">AIM ASSIST</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="aimAssist" data-mob-val="on" aria-pressed="true">ON</button>
+              <button type="button" class="ms-pill" data-mob-opt="aimAssist" data-mob-val="off" aria-pressed="false">OFF</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">HAND</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-opt="hand" data-mob-val="right" aria-pressed="true">RIGHT</button>
+              <button type="button" class="ms-pill" data-mob-opt="hand" data-mob-val="left" aria-pressed="false">LEFT</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">SIZE</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill" data-mob-opt="size" data-mob-val="s" aria-pressed="false">S</button>
+              <button type="button" class="ms-pill selected" data-mob-opt="size" data-mob-val="m" aria-pressed="true">M</button>
+              <button type="button" class="ms-pill" data-mob-opt="size" data-mob-val="l" aria-pressed="false">L</button>
+            </div>
+          </div>
+        </div>
 
         <div class="ml-grid-body">
           <div class="ml-section">
@@ -1497,7 +1563,7 @@
       </div>
     </section>
 
-    <!-- Phase 1 Mobile Adaptation: Twin-Thumb In-Combat Touch Controls -->
+    <!-- Phase 2 Mobile Adaptation: Twin-Thumb In-Combat Touch Controls -->
     <div id="mobile-touch-layer" class="mobile-touch-layer mobile-only-ui hidden" aria-label="Touch flight controls">
       <div id="mobile-stick-zone" class="mobile-stick-zone" aria-label="Flight stick zone">
         <div id="mobile-stick-base" class="mobile-stick-base">
@@ -1505,6 +1571,19 @@
           <div id="mobile-stick-puck" class="mobile-stick-puck"></div>
           <span id="mobile-stick-mode" class="mobile-stick-mode">FLIGHT</span>
         </div>
+      </div>
+
+      <div id="mobile-classic-pad" class="mobile-classic-pad" aria-label="Classic turn and thrust controls">
+        <button id="mobile-btn-thrust" class="mobile-act-btn mobile-btn-thrust" type="button" aria-label="Forward thrust">
+          <span class="mobile-act-tag">▲</span>
+          <span class="mobile-act-name">THRUST</span>
+        </button>
+        <button id="mobile-btn-turn-left" class="mobile-act-btn mobile-btn-turn-left" type="button" aria-label="Turn left">
+          <span class="mobile-act-name">◀</span>
+        </button>
+        <button id="mobile-btn-turn-right" class="mobile-act-btn mobile-btn-turn-right" type="button" aria-label="Turn right">
+          <span class="mobile-act-name">▶</span>
+        </button>
       </div>
 
       <div class="mobile-action-cluster" aria-label="Weapon and thruster controls">
@@ -1546,8 +1625,8 @@
   <script src="js/engine/physics.js?v=7"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=12"></script>
-  <script src="js/engine/touch_controls.js?v=5"></script>
-  <script src="js/engine/audio.js?v=20"></script>
+  <script src="js/engine/touch_controls.js?v=6"></script>
+  <script src="js/engine/audio.js?v=21"></script>
   <script src="js/engine/audio_music.js?v=2"></script>
   <script src="js/data/weapons.js?v=54"></script>
   <script src="js/data/factions.js?v=25"></script>
@@ -1569,18 +1648,18 @@
   <script src="js/game/neural_pilot.js?v=11"></script>
   <script src="js/game/campaign.js?v=19"></script>
   <script src="js/game/telemetry.js?v=7"></script>
-  <script src="js/game/renderer.js?v=74"></script>
+  <script src="js/game/renderer.js?v=75"></script>
   <script src="js/render/render_damage.js?v=2"></script>
   <script src="js/render/render_world.js?v=5"></script>
   <script src="js/render/render_hulls.js?v=4"></script>
   <script src="js/render/render_weapons.js?v=7"></script>
-  <script src="js/render/render_tactical.js?v=3"></script>
+  <script src="js/render/render_tactical.js?v=4"></script>
   <script src="js/game/hud_blueprint.js?v=1"></script>
   <script src="js/game/hud.js?v=77"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=72"></script>
+  <script src="js/game/game.js?v=73"></script>
   <script src="js/modes/game_missions.js?v=5"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>
