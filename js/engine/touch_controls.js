@@ -228,6 +228,13 @@
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this.rotateDismissed = false;
+      // Bounded mobile zoom levels: WIDE default (~22% further out) -> MID -> CLOSE (max zoom = previous fixed zoom)
+      this.zoomPresets = [
+        { id: 'wide', label: 'WIDE', mult: 0.78 },
+        { id: 'mid', label: 'MID', mult: 0.89 },
+        { id: 'close', label: 'CLOSE', mult: 1.0 }
+      ];
+      this.zoomPresetIndex = 0;
 
       // DOM refs
       this.elLauncher = null;
@@ -239,6 +246,7 @@
       this.elBtnPrimary = null;
       this.elBtnSecondary = null;
       this.elBtnBoost = null;
+      this.elBtnZoom = null;
       this.elPrimaryName = null;
       this.elSecondaryName = null;
       this.elBoostPct = null;
@@ -270,6 +278,7 @@
       this.elBtnPrimary = document.getElementById('mobile-btn-primary');
       this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
+      this.elBtnZoom = document.getElementById('btn-mobile-zoom');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
       this.elBoostPct = document.getElementById('mobile-boost-pct');
@@ -280,11 +289,51 @@
         btnHudPause.textContent = '❚❚';
       }
 
+      if (this.elBtnZoom) {
+        this.elBtnZoom.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.cycleZoomPreset();
+        });
+      }
+
       this._bindZoomLockEvents();
       this._bindLauncherEvents();
       this._bindCombatTouchEvents();
       this._syncLauncherSelections();
+      this._syncZoomButtonLabel();
       this.applySelectedConfig();
+    }
+
+    _syncZoomButtonLabel() {
+      if (!this.elBtnZoom) return;
+      const preset = this.zoomPresets[this.zoomPresetIndex] || this.zoomPresets[0];
+      this.elBtnZoom.textContent = preset.label;
+    }
+
+    cycleZoomPreset() {
+      if (!this.enabled) return;
+      this.zoomPresetIndex = (this.zoomPresetIndex + 1) % this.zoomPresets.length;
+      this._syncZoomButtonLabel();
+      this.applyZoomPreset(false);
+      if (this.game && this.game.audio) {
+        this.game.audio.unlock();
+        if (typeof this.game.audio.playUiBlip === 'function') {
+          this.game.audio.playUiBlip(1.0 + this.zoomPresetIndex * 0.08);
+        }
+      }
+    }
+
+    applyZoomPreset(snap) {
+      if (!this.enabled || !this.game || !this.game.camera) return;
+      const cam = this.game.camera;
+      const preset = this.zoomPresets[this.zoomPresetIndex] || this.zoomPresets[0];
+      const base = cam.defaultZoom || 1.0;
+      const desired = HB.Math.clamp(base * preset.mult, cam.minZoom, base);
+      cam.targetZoom = desired;
+      if (snap) {
+        cam.zoom = desired;
+      }
+      this._syncZoomButtonLabel();
     }
 
     /** Block accidental iOS Safari pinch-zoom and double-tap page zoom while mobile mode is active */

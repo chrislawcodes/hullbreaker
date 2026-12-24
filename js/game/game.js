@@ -1455,6 +1455,7 @@
       if (this.touchControls) {
         this.touchControls.reset();
         this.touchControls.setScreenState('PLAYING');
+        this.touchControls.applyZoomPreset(true);
         this.touchControls.updateVisuals(this.world.player);
       }
       this.hud.setControlsBarVisible(this.showControlsBar);
@@ -2488,7 +2489,7 @@
 
     _handleResize() {
       if (this.renderer) {
-        this.renderer.maxDpr = this.mobileMode ? 1.0 : 2;
+        this.renderer.maxDpr = this.mobileMode ? 1.6 : 2;
         this.renderer.mobilePerfMode = Boolean(this.mobileMode);
         this.renderer.resize();
       }

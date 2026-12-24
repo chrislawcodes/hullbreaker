@@ -1029,7 +1029,7 @@
             ctx.rotate(ast.body.angle);
             if (astSpr.flipX < 0) ctx.scale(-1, 1);
             ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = this.mobilePerfMode ? 'medium' : 'high';
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(astSpr.img, -half, -half, drawSize, drawSize);
             ctx.restore();
           }
