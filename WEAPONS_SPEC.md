@@ -38,7 +38,7 @@ Every active weapon belongs to one consistent family so players know what a gun 
 
 | Family | Palette | Combat Role | Damage Profile |
 | :--- | :--- | :--- | :--- |
-| **Plasma** | Cyan / Emerald (`#2be4c8`) | Shield-stripping & sustained burn | `1.30×–1.40×` shields · `0.85×–1.0×` hull |
+| **Plasma** | Reactor Viridian Emerald (`#4ade80`) | Volatile shield-stripping & splatter | `1.30×–1.40×` shields · `0.85×–1.0×` hull |
 | **Laser** | Ice-Cyan (`#5ce1ff`) | Instant hitscan / surgical beam | Precision tracking; Cutting Laser ramps `16→56` armor-pen |
 | **Railgun** | Silver-Blue (`#bae6fd`) | High-velocity armor cracker | `0.80×` shields · `1.0×` hull · high single-hit `D` |
 | **Ballistic** | Amber / Gold / Steel (`#ffbe55`) | Rapid kinetic / CIWS cannons | `0.60×–0.75×` shields · `1.0×–1.50×` hull · small `D` glances off heavy steel |
@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.20-rockets-peel-thermite-funnel) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.21-plasma-viridian-globules) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |

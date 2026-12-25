@@ -402,8 +402,8 @@
     // High-impact emerald-teal / aqua plasma muzzle bloom + expanding energy launch rings
     const isLightPlasma = id === 'plasma_battery' || id === 'plasma_jet';
     const pSc = isLightPlasma ? sc * 0.72 : sc;
-    const pCol = (weaponDef && weaponDef.color) || '#2be4c8';
-    const pCore = id === 'hellbore' ? '#fff7d6' : id === 'shield_disruptor' ? '#ecfeff' : '#ecfffb';
+    const pCol = (weaponDef && weaponDef.color) || '#4ade80';
+    const pCore = id === 'hellbore' ? '#fff7d6' : id === 'shield_disruptor' ? '#ecfeff' : '#f0fdf4';
     fx.spawnLightFlash(x, y, 128 * pSc, pCol, isLightPlasma ? 0.14 : 0.20, isLightPlasma ? 0.68 : 0.84);
     fx.spawnRing(x + dx * 8, y + dy * 8, 6 * pSc, 42 * pSc, pCol, isLightPlasma ? 0.18 : 0.25, 3.6 * Math.min(2.2, pSc));
     fx.spawnRing(x + dx * 12, y + dy * 12, 3 * pSc, 24 * pSc, pCore, 0.16, 2.6 * Math.min(2.2, pSc));
@@ -1048,6 +1048,106 @@
           color: s % 3 === 0 ? '#fb923c' : '#ef4444',
           alpha: 0.96,
           shape: 'spark',
+          additive: true
+        });
+      }
+    }
+
+    spawnPlasmaGlobuleSparks(x, y, backAngle, isHeavy) {
+      // Sideways spitting crackling Viridian sparks & tiny viscous plasma droplets mid-flight!
+      const side = HB.RNG.vfx() < 0.5 ? -1 : 1;
+      const m = isHeavy ? 1.0 : 0.62;
+      const perpX = -Math.sin(backAngle);
+      const perpY = Math.cos(backAngle);
+      const backSpd = HB.RNG.vfxRange(24, 92);
+      const sideSpd = side * HB.RNG.vfxRange(30, 96) * m;
+      const isStreak = HB.RNG.vfx() < 0.56;
+      this.spawnParticle({
+        x: x + HB.RNG.vfxRange(-3, 3) * m,
+        y: y + side * HB.RNG.vfxRange(1, 5) * m,
+        vx: Math.cos(backAngle) * backSpd + perpX * sideSpd,
+        vy: Math.sin(backAngle) * backSpd + perpY * sideSpd,
+        drag: 2.8,
+        size: HB.RNG.vfxRange(1.7, 3.1) * m,
+        endSize: 0.4,
+        life: HB.RNG.vfxRange(0.16, 0.34),
+        color: HB.RNG.vfx() < 0.42 ? '#ecfccb' : '#4ade80',
+        alpha: 0.94,
+        shape: isStreak ? 'spark' : 'circle',
+        additive: true
+      });
+    }
+
+    spawnPlasmaSplatter(x, y, normalAngle, isHeavy, onShield, svx, svy) {
+      // Volatile Reactor Viridian Emerald corrosive splatter on Shield OR Steel Hull!
+      const m = isHeavy ? 1.0 : 0.64;
+      const bvx = (svx || 0) * 0.78;
+      const bvy = (svy || 0) * 0.78;
+      this.spawnLightFlash(x, y, (isHeavy ? 62 : 38), '#4ade80', 0.18, isHeavy ? 0.84 : 0.68);
+      this.spawnLightFlash(x, y, (isHeavy ? 28 : 18), '#f0fdf4', 0.13, 0.90);
+
+      // Clinging sizzling Viridian plasma globs lingering along the hit surface (saturated under-glow + bright core!)
+      const globCount = isHeavy ? 5 : 3;
+      const tangAng = (normalAngle || 0) + Math.PI * 0.5;
+      for (let g = 0; g < globCount; g++) {
+        const tangOff = HB.RNG.vfxRange(-16, 16) * m;
+        const gx = x + Math.cos(tangAng) * tangOff + HB.RNG.vfxRange(-3, 3);
+        const gy = y + Math.sin(tangAng) * tangOff + HB.RNG.vfxRange(-3, 3);
+        const driftSpd = HB.RNG.vfxRange(-26, 26) * m;
+        const vx = bvx + Math.cos(tangAng) * driftSpd;
+        const vy = bvy + Math.sin(tangAng) * driftSpd;
+        const life = HB.RNG.vfxRange(0.46, 0.84);
+        const sz = HB.RNG.vfxRange(4.2, 7.2) * m;
+        // Saturated soft radial Viridian under-glow (stays vivid over bright cyan shields AND gray steel armor)
+        this.spawnParticle({
+          x: gx,
+          y: gy,
+          vx,
+          vy,
+          drag: 3.4,
+          size: sz * 1.15,
+          endSize: sz * 0.55,
+          life,
+          color: '#16a34a',
+          coreColor: '#22c55e',
+          alpha: 0.68,
+          shape: 'plasma_glow'
+        });
+        // Incandescent additive sizzling glob core
+        this.spawnParticle({
+          x: gx,
+          y: gy,
+          vx,
+          vy,
+          drag: 3.4,
+          size: sz * 1.08,
+          endSize: 0.8,
+          life,
+          color: '#4ade80',
+          coreColor: g % 2 === 0 ? '#ffffff' : '#f0fdf4',
+          alpha: 0.96,
+          shape: 'plasma_glow',
+          additive: true
+        });
+      }
+
+      // Violent outward corrosive splash sparks & droplets
+      const sparkCount = isHeavy ? 14 : 8;
+      for (let s = 0; s < sparkCount; s++) {
+        const a = (normalAngle || 0) + HB.RNG.vfxRange(-1.45, 1.45);
+        const spd = HB.RNG.vfxRange(52, onShield ? 195 : 165) * m;
+        this.spawnParticle({
+          x,
+          y,
+          vx: bvx * 0.4 + Math.cos(a) * spd,
+          vy: bvy * 0.4 + Math.sin(a) * spd,
+          drag: 2.7,
+          size: HB.RNG.vfxRange(1.8, 3.4) * m,
+          endSize: 0.5,
+          life: HB.RNG.vfxRange(0.20, 0.44),
+          color: s % 3 === 0 ? '#ecfccb' : s % 3 === 1 ? '#4ade80' : '#16a34a',
+          alpha: 0.96,
+          shape: s % 2 === 1 ? 'spark' : 'circle',
           additive: true
         });
       }

@@ -500,11 +500,14 @@
         }
       }
 
-      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes & plasma wake particles
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes & volatile plasma sparks
       const ts = this.weapon.trailStyle;
+      const isVolatilePlasma =
+        ts === 'plasma_bolt' || (ts === 'plasma' && !this.weapon.isIon);
       if (
         effects &&
-        (ts === 'rocket' ||
+        (isVolatilePlasma ||
+          ts === 'rocket' ||
           ts === 'torpedo' ||
           ts === 'photon_torpedo' ||
           ts === 'plasma_torpedo' ||
@@ -523,10 +526,14 @@
       ) {
         this.smokeTimer += dt;
         const interval =
-          ts === 'macross'
-            ? this.ignited
-              ? 0.085
-              : 0.16
+          ts === 'plasma_bolt'
+            ? 0.022
+            : isVolatilePlasma
+              ? 0.040
+            : ts === 'macross'
+              ? this.ignited
+                ? 0.085
+                : 0.16
             : ts === 'rocket' && isThermiteRocket
               ? this.ignited
                 ? 0.022
@@ -552,7 +559,18 @@
                           : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          if (
+          if (isVolatilePlasma) {
+            if (typeof effects.spawnPlasmaGlobuleSparks === 'function') {
+              const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.28);
+              const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.28);
+              effects.spawnPlasmaGlobuleSparks(
+                tailX,
+                tailY,
+                this.angle + Math.PI,
+                ts === 'plasma_bolt'
+              );
+            }
+          } else if (
             ts === 'orb' ||
             ts === 'vortex' ||
             ts === 'shield_disruptor' ||

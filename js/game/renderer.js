@@ -3171,6 +3171,18 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+        } else if (p.shape === 'plasma_glow') {
+          // Soft backlit radial airbrush plasma globule (zero hard disc border!)
+          const gr = radius * 1.95;
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * Math.pow(t, 0.72), 0, 1);
+          const g = ctx.createRadialGradient(p.x, p.y, Math.max(0.4, radius * 0.14), p.x, p.y, gr);
+          g.addColorStop(0, p.coreColor || '#f0fdf4');
+          g.addColorStop(0.42, p.color || '#4ade80');
+          g.addColorStop(1, 'rgba(21, 128, 61, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, gr, 0, HB.Math.TWO_PI);
+          ctx.fill();
         } else {
           ctx.globalAlpha = p.alpha * t;
           ctx.fillStyle = p.color;

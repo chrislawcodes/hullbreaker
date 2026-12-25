@@ -158,10 +158,10 @@
       r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', rgba(RGB.AMBER, 0), true);
     },
     plasma_bolt: (r, ctx, p, w, vs) => {
-      // Menacing luminous emerald-teal Plasma Bolt spear ribbon
-      const hw = Math.max(5.2, (w.projectileRadius || 5.8) * 1.45) * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, rgba(RGB.PLASMA, 0.84), rgba(RGB.EMERALD, 0), true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw * 0.48, 'rgba(236, 255, 251, 0.96)', rgba(RGB.PLASMA, 0), true);
+      // Short luminous Reactor Viridian vapor wake behind volatile LMB plasma globule (no rigid laser stick!)
+      const hw = Math.max(4.4, (w.projectileRadius || 6.4) * 1.15) * vs;
+      r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw, rgba(RGB.PLASMA, 0.52), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.42, 'rgba(240, 253, 244, 0.78)', rgba(RGB.PLASMA, 0), true);
     },
     rotary: (r, ctx, p, w, vs) => {
       // Heavy Autocannon: naval Phalanx / Expanse PDC 1-in-3 tracer cadence!
@@ -189,10 +189,10 @@
     orb: _drawOrbOrMortarTrail,
     mortar: _drawOrbOrMortarTrail,
     plasma: (r, ctx, p, w, vs) => {
-      // Sleek tapered emerald-teal turbolaser ribbon (Plasma Cannon & Plasma Battery)
-      const hw = (w.mountSize === 'small' ? 2.0 : 4.6) * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, rgba(RGB.PLASMA, 0.78), rgba(RGB.EMERALD, 0), true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(236, 255, 251, 0.94)', rgba(RGB.PLASMA, 0), true);
+      // Compact luminous Viridian vapor wake behind rapid MMB Plasma Battery globlets
+      const hw = (w.mountSize === 'small' ? 1.8 : 3.2) * vs;
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw, rgba(RGB.PLASMA, 0.48), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-3), p.x, p.y, hw * 0.44, 'rgba(240, 253, 244, 0.74)', rgba(RGB.PLASMA, 0), true);
     }
   };
 
@@ -272,40 +272,65 @@
     ctx.restore();
   }
 
-  function _drawPlasmaBoltDefaultBody(renderer, ctx, p, w) {
-    // 1984 OVA glossy emerald-teal turbolaser teardrop bolt (Plasma Cannon & Plasma Battery)
+  function _drawVolatilePlasmaGlobule(ctx, p, w, isHeavy) {
+    // Unified Reactor Viridian Emerald Volatile Spitting Plasma Globule (zero hard ink outline, soft backlit halation)
     const isSmallPlasma = w.mountSize === 'small';
-    const halfL = w.projectileLength * (isSmallPlasma ? 0.58 : 0.72);
-    const rad = w.projectileRadius * (isSmallPlasma ? 1.05 : 1.32);
+    const len = isHeavy
+      ? Math.max(18, (w.projectileLength || 34) * 0.56)
+      : Math.max(10, (w.projectileLength || 24) * (isSmallPlasma ? 0.44 : 0.48));
+    const rad = isHeavy
+      ? Math.max(7.6, (w.projectileRadius || 6.4) * 1.24)
+      : Math.max(4.4, (w.projectileRadius || 5.0) * (isSmallPlasma ? 0.82 : 0.96));
+    const seed = p.swirlPhase || 0;
+    const t = p.age || 0;
+    const m = isHeavy ? 1.0 : 0.60;
+    const wob1 = Math.sin(t * 34 + seed) * 2.3 * m;
+    const wob2 = Math.cos(t * 28 + seed * 1.7) * 2.0 * m;
+
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const pg = ctx.createRadialGradient(halfL * 0.18, 0, 0.8, 0, 0, halfL * 1.28);
-    pg.addColorStop(0, '#ffffff');
-    pg.addColorStop(0.38, w.color || '#2be4c8');
-    pg.addColorStop(1, 'rgba(43, 228, 200, 0)');
-    ctx.fillStyle = pg;
+
+    // Soft backlit Viridian Emerald outer halation
+    const bg = ctx.createRadialGradient(len * 0.08, 0, 1.0, -len * 0.18, 0, len * 1.42);
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    bg.addColorStop(0.35, 'rgba(74, 222, 128, 0.84)');
+    bg.addColorStop(0.70, 'rgba(22, 163, 74, 0.38)');
+    bg.addColorStop(1, 'rgba(21, 128, 61, 0)');
+    ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.ellipse(0, 0, halfL * 1.28, rad * 1.45, 0, 0, HB.Math.TWO_PI);
+    ctx.ellipse(-len * 0.16, 0, len * 1.42, rad * 2.05, 0, 0, HB.Math.TWO_PI);
     ctx.fill();
 
-    // Glossy tapered turbolaser teardrop core
-    ctx.fillStyle = w.coreColor || '#ecfffb';
+    // Irregular wobbling viscous plasma globule body
+    ctx.fillStyle = 'rgba(74, 222, 128, 0.92)';
     ctx.beginPath();
-    ctx.moveTo(halfL * 0.84, 0);
-    ctx.quadraticCurveTo(halfL * 0.18, rad * 0.60, -halfL * 0.74, 0);
-    ctx.quadraticCurveTo(halfL * 0.18, -rad * 0.60, halfL * 0.84, 0);
+    ctx.moveTo(len * 0.56, 0);
+    ctx.bezierCurveTo(len * 0.24, -rad + wob1, -len * 0.35, -rad * 0.76 - wob2, -len * 1.14, wob2 * 0.6);
+    ctx.bezierCurveTo(-len * 0.35, rad * 0.76 + wob1, len * 0.24, rad - wob2, len * 0.56, 0);
     ctx.closePath();
     ctx.fill();
 
-    // Leading specular jewel + compact 4-point optical glint on Medium/Heavy plasma batteries
-    ctx.fillStyle = '#ffffff';
+    // Incandescent churning white-viridian molten core
+    ctx.fillStyle = w.coreColor || '#f0fdf4';
     ctx.beginPath();
-    ctx.arc(halfL * 0.44, 0, Math.max(1.2, rad * 0.34), 0, HB.Math.TWO_PI);
+    ctx.ellipse(len * 0.08, wob1 * 0.24, len * 0.38, rad * 0.52, 0, 0, HB.Math.TWO_PI);
     ctx.fill();
-    if (!isSmallPlasma) {
-      renderer._drawOVAOpticalGlint(ctx, halfL * 0.46, 0, halfL * 0.78, rad * 0.34, w.color || '#2be4c8', '#ffffff', 0);
+
+    // Snapping crackling edge filament along heavy LMB Plasma Cannon globules
+    if (isHeavy) {
+      ctx.strokeStyle = '#f0fdf4';
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.40, -rad * 0.30);
+      ctx.lineTo(-len * 0.10, -rad * 1.12 + wob1);
+      ctx.lineTo(-len * 0.74, wob2);
+      ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function _drawPlasmaBoltDefaultBody(renderer, ctx, p, w) {
+    _drawVolatilePlasmaGlobule(ctx, p, w, false);
   }
 
   const PROJECTILE_BODY_DRAWERS = {
@@ -657,53 +682,36 @@
       ctx.restore();
     },
     orb: (renderer, ctx, p, w) => {
-      // Restrained 1980s OVA deep-teal Plasma Orb (rich silhouette, toned-down glow, calm orbiting arcs)
-      const pulse = 1 + 0.06 * Math.sin(p.age * 11);
+      // Reactor Viridian Emerald Volatile Plasma Orb (soft backlit halation, zero hard black ink outline)
+      const pulse = 1 + 0.07 * Math.sin(p.age * 11);
       const r = w.projectileRadius * pulse;
-
-      // Subtle soft outer halation (emerald-teal Plasma family palette)
-      const grad = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.48);
-      grad.addColorStop(0, 'rgba(43, 228, 200, 0.42)');
-      grad.addColorStop(0.55, 'rgba(16, 185, 129, 0.20)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 1.48, 0, HB.Math.TWO_PI);
-      ctx.fill();
-
-      // Dark-inked deep-emerald plasma body
-      ctx.fillStyle = '#0d7a6c';
-      ctx.strokeStyle = '#081421';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.84, 0, HB.Math.TWO_PI);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#2be4c8';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.64, 0, HB.Math.TWO_PI);
-      ctx.fill();
-
-      // Glossy specular jewel highlight + rotating 1984 OVA optical star inside cel-inked emerald orb
-      ctx.fillStyle = '#ecfffb';
-      ctx.globalAlpha = 0.92;
-      ctx.beginPath();
-      ctx.arc(-r * 0.16, -r * 0.16, r * 0.30, 0, HB.Math.TWO_PI);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-r * 0.24, -r * 0.24, r * 0.13, 0, HB.Math.TWO_PI);
-      ctx.fill();
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.78;
-      renderer._drawOVAOpticalGlint(ctx, 0, 0, r * 1.18, r * 0.24, '#5eead4', '#ffffff', p.age * 1.8);
-      ctx.restore();
+      const grad = ctx.createRadialGradient(0, 0, r * 0.20, 0, 0, r * 1.62);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      grad.addColorStop(0.35, 'rgba(74, 222, 128, 0.78)');
+      grad.addColorStop(0.68, 'rgba(22, 163, 74, 0.34)');
+      grad.addColorStop(1, 'rgba(21, 128, 61, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.62, 0, HB.Math.TWO_PI);
+      ctx.fill();
 
-      // Two calm slender electric arcs orbiting the shell
-      ctx.strokeStyle = '#99f6e4';
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.90)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.74, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      ctx.fillStyle = '#f0fdf4';
+      ctx.beginPath();
+      ctx.arc(-r * 0.12, -r * 0.12, r * 0.42, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      renderer._drawOVAOpticalGlint(ctx, 0, 0, r * 1.18, r * 0.24, '#86efac', '#ffffff', p.age * 1.8);
+
+      // Two calm volatile Viridian arcs orbiting the shell
+      ctx.strokeStyle = '#bbf7d0';
       ctx.lineWidth = 1.25;
       for (let k = 0; k < 2; k++) {
         const baseA = p.age * (k === 0 ? 4.2 : -3.4) + k * Math.PI;
@@ -713,7 +721,7 @@
         ctx.arc(0, 0, arcR, baseA, baseA + 1.25);
         ctx.stroke();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     },
     mine: (renderer, ctx, p, w, vs) => {
       // Floating spiked octagonal Drift Mine with subtle proximity ring & pulsing arming LED
@@ -1558,69 +1566,12 @@
       ctx.stroke();
     },
     plasma_jet: (renderer, ctx, p, w) => {
-      // Roaring superheated emerald-teal Plasma Torch globule (flickering corona + crisp OVA glint)
-      const halfL = w.projectileLength * 0.58;
-      const r = w.projectileRadius * 1.15;
-      const flick = 0.92 + 0.14 * Math.sin(p.age * 46 + (p.swirlPhase || 0));
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const jg = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * 1.3 * flick);
-      jg.addColorStop(0, '#ffffff');
-      jg.addColorStop(0.35, '#99f6e4');
-      jg.addColorStop(0.68, 'rgba(43, 228, 200, 0.74)');
-      jg.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = jg;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, halfL * 1.32 * flick, r * 1.82 * flick, 0, 0, HB.Math.TWO_PI);
-      ctx.fill();
-
-      renderer._drawOVAOpticalGlint(ctx, halfL * 0.34, 0, halfL * 0.78 * flick, r * 0.32, '#2be4c8', '#ffffff', 0);
-      ctx.restore();
-
-      // Tapered emerald-white plasma core teardrop
-      ctx.fillStyle = '#ecfffb';
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.72, 0);
-      ctx.quadraticCurveTo(halfL * 0.15, r * 0.72, -halfL * 0.58, 0);
-      ctx.quadraticCurveTo(halfL * 0.15, -r * 0.72, halfL * 0.72, 0);
-      ctx.closePath();
-      ctx.fill();
+      // Roaring superheated Reactor Viridian Plasma Torch globule
+      _drawVolatilePlasmaGlobule(ctx, p, w, false);
     },
     plasma_bolt: (renderer, ctx, p, w) => {
-      // Menacing 1984 OVA superheated emerald-teal Plasma Bolt spear + crisp 4-point mint glint
-      const halfL = w.projectileLength * 0.72;
-      const r = w.projectileRadius * 1.32;
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const bg = ctx.createRadialGradient(halfL * 0.20, 0, 1, 0, 0, halfL * 1.32);
-      bg.addColorStop(0, '#ffffff');
-      bg.addColorStop(0.36, '#5eead4');
-      bg.addColorStop(0.68, 'rgba(43, 228, 200, 0.72)');
-      bg.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, halfL * 1.35, r * 1.88, 0, 0, HB.Math.TWO_PI);
-      ctx.fill();
-
-      renderer._drawOVAOpticalGlint(ctx, halfL * 0.48, 0, halfL * 0.92, r * 0.38, '#5eead4', '#ffffff', 0);
-      ctx.restore();
-
-      // Emerald containment sheath + blazing white-mint plasma teardrop core
-      ctx.fillStyle = '#2be4c8';
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.94, 0);
-      ctx.quadraticCurveTo(halfL * 0.24, r * 0.84, -halfL * 0.84, 0);
-      ctx.quadraticCurveTo(halfL * 0.24, -r * 0.84, halfL * 0.94, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#ecfffb';
-      ctx.beginPath();
-      ctx.moveTo(halfL * 0.82, 0);
-      ctx.quadraticCurveTo(halfL * 0.20, r * 0.52, -halfL * 0.66, 0);
-      ctx.quadraticCurveTo(halfL * 0.20, -r * 0.52, halfL * 0.82, 0);
-      ctx.closePath();
-      ctx.fill();
+      // Heavy LMB Plasma Cannon: menacing Reactor Viridian Volatile Spitting Globule with crackling flank filament
+      _drawVolatilePlasmaGlobule(ctx, p, w, true);
     },
     rotary: (renderer, ctx, p, w) => {
       // Heavy Autocannon: sleek high-velocity naval Phalanx/Expanse CIWS AP-T shells (2/3 2-tone steel slugs, 1/3 molten gold tracers!)

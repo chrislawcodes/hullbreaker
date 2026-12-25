@@ -1039,6 +1039,7 @@
 
       if (result.blocked) {
         const isPlasmaHit = Boolean(w && w.weaponFamily === 'plasma');
+        const isHeavyPlasma = Boolean(isPlasmaHit && (w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35));
         const shdFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 145, 1.0, 2.3);
         const ringR =
           (w.isShieldDisruptor ? 44 : w.splashRadius > 0 ? 36 : isPlasmaHit ? 30 : w.category === 'ballistic' ? 18 : 26) *
@@ -1048,16 +1049,27 @@
           result.y,
           sparkNormal,
           result.resisted,
-          isPlasmaHit ? '#2be4c8' : target.colors.shield,
+          isPlasmaHit ? '#4ade80' : target.colors.shield,
           ringR
         );
         if (w && w.isShieldDisruptor) {
           this.effects.spawnRing(result.x, result.y, 8 * shdFxScale, 52 * shdFxScale, '#22d3ee', 0.28, 3.4);
           this.effects.spawnCallout(result.x, result.y, 'SHIELD DISRUPTED', '#22d3ee', 0.98);
         } else if (isPlasmaHit && !result.resisted) {
-          this.effects.spawnRing(result.x, result.y, 5 * shdFxScale, ringR + 10, '#2be4c8', 0.24, 2.8);
+          this.effects.spawnRing(result.x, result.y, 5 * shdFxScale, ringR + 10, '#4ade80', 0.24, 2.8);
+          if (typeof this.effects.spawnPlasmaSplatter === 'function') {
+            this.effects.spawnPlasmaSplatter(
+              result.x,
+              result.y,
+              sparkNormal,
+              isHeavyPlasma,
+              true,
+              target.body ? target.body.vx : 0,
+              target.body ? target.body.vy : 0
+            );
+          }
           if (!result.hellboreEnveloping) {
-            this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#2be4c8', 0.92);
+            this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#4ade80', 0.92);
           }
         } else if (result.ionBlocked) {
           this.effects.spawnCallout(result.x, result.y, 'ION BLOCKED', '#94a3b8', 0.84);
@@ -1245,6 +1257,18 @@
           this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, Math.max(10, Math.round(burstCount * 0.72)), ringR * 0.9);
         } else {
           this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, burstCount, ringR);
+        }
+        if (w && w.weaponFamily === 'plasma' && typeof this.effects.spawnPlasmaSplatter === 'function') {
+          const isHeavyPlasmaHull = Boolean(w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35);
+          this.effects.spawnPlasmaSplatter(
+            fxX,
+            fxY,
+            sparkNormal,
+            isHeavyPlasmaHull,
+            false,
+            target.body ? target.body.vx : 0,
+            target.body ? target.body.vy : 0
+          );
         }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {
           this.effects.spawnRing(fxX, fxY, 6, 40 * shipFxScale, '#fb923c', 0.24, 3.2);

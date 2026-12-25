@@ -30,7 +30,7 @@
 
   // Universal 7-Family Visual & Mechanical Registry (Pick -> HUD -> Projectile -> Impact)
   const WEAPON_FAMILIES = {
-    plasma: { id: "plasma", label: "PLASMA", color: "#2be4c8", trait: "1.3× SHIELDS" },
+    plasma: { id: "plasma", label: "PLASMA", color: "#4ade80", trait: "1.3× SHIELDS" },
     laser: { id: "laser", label: "LASER", color: "#5ce1ff", trait: "INSTANT BEAM" },
     ion: { id: "ion", label: "ION", color: "#a855f7", trait: "NO-SHD · FRY" },
     railgun: { id: "railgun", label: "RAILGUN", color: "#bae6fd", trait: "PIERCE · 0.8× SHD" },
@@ -146,9 +146,9 @@
 
     if (family === 'plasma') {
       if (id !== 'plasma_torpedo') {
-        w.color = '#2be4c8';
-        w.coreColor = '#ecfffb';
-        w.glowColor = 'rgba(43, 228, 200, 0.72)';
+        w.color = '#4ade80';
+        w.coreColor = '#f0fdf4';
+        w.glowColor = 'rgba(74, 222, 128, 0.78)';
       }
       if (!w.preserveDamageMults && !w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
         w.shieldDamageMult = 1.30;

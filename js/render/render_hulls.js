@@ -418,7 +418,7 @@
         if (!isFlashing) {
           ctx.fillStyle = '#0c1622';
           ctx.fillRect(8 - bKick * 0.78, -2.5, pLen - 4, 5.0);
-          ctx.fillStyle = isReady ? '#2be4c8' : '#0f766e';
+          ctx.fillStyle = isReady ? '#4ade80' : '#15803d';
           ctx.fillRect(9 - bKick * 0.78, -1.6, pLen - 5.5, 3.2);
           const ringXs = [10, 17, 24];
           for (let ri = 0; ri < ringXs.length; ri++) {
@@ -426,10 +426,10 @@
             ctx.fillStyle = pal.sleeve;
             ctx.fillRect(rx, -6.8, 3.0, 13.6);
             ctx.strokeRect(rx, -6.8, 3.0, 13.6);
-            ctx.fillStyle = isReady ? '#5eead4' : '#14b8a6';
+            ctx.fillStyle = isReady ? '#86efac' : '#22c55e';
             ctx.fillRect(rx + 0.7, -5.8, 1.5, 11.6);
           }
-          ctx.fillStyle = '#99f6e4';
+          ctx.fillStyle = '#dcfce7';
           ctx.fillRect(5 + pLen - 2.6 - bKick * 0.78, -3.4, 2.4, 6.8);
         }
       } else {
@@ -586,7 +586,7 @@
         if (!isFlashing) {
           ctx.fillStyle = '#0c1622';
           ctx.fillRect(7 - bKick * 0.78, -2.0, pLen - 3.5, 4.0);
-          ctx.fillStyle = isReady ? '#2be4c8' : '#0f766e';
+          ctx.fillStyle = isReady ? '#4ade80' : '#15803d';
           ctx.fillRect(8 - bKick * 0.78, -1.3, pLen - 5.0, 2.6);
           const ringXs = [9, 16, 22.5];
           for (let ri = 0; ri < ringXs.length; ri++) {
@@ -594,10 +594,10 @@
             ctx.fillStyle = pal.sleeve;
             ctx.fillRect(rx, -5.8, 2.6, 11.6);
             ctx.strokeRect(rx, -5.8, 2.6, 11.6);
-            ctx.fillStyle = isReady ? '#5eead4' : '#14b8a6';
+            ctx.fillStyle = isReady ? '#86efac' : '#22c55e';
             ctx.fillRect(rx + 0.6, -4.9, 1.3, 9.8);
           }
-          ctx.fillStyle = '#99f6e4';
+          ctx.fillStyle = '#dcfce7';
           ctx.fillRect(4 + pLen - 2.4 - bKick * 0.78, -2.9, 2.2, 5.8);
         }
       } else {
@@ -834,7 +834,10 @@
           ctx.strokeRect(4.5, -by - 0.4, 5.6 * medScale, bh + 0.8);
           ctx.fillRect(4.5, by - bh - 0.4, 5.6 * medScale, bh + 0.8);
           ctx.strokeRect(4.5, by - bh - 0.4, 5.6 * medScale, bh + 0.8);
-          ctx.fillStyle = (sl.def && sl.def.color) || '#38bdf8';
+          const coilCol = (sl.def && sl.def.color) || '#4ade80';
+          ctx.fillStyle = coilCol;
+          ctx.fillRect(4 + bLen * 0.56 - bKick, -by + 0.4, 2.0, bh - 0.8);
+          ctx.fillRect(4 + bLen * 0.56 - bKick, by - bh + 0.4, 2.0, bh - 0.8);
           ctx.fillRect(4 + bLen - 2.6 - bKick, -by + 0.5, 2.2, bh - 1.0);
           ctx.fillRect(4 + bLen - 2.6 - bKick, by - bh + 0.5, 2.2, bh - 1.0);
         }
