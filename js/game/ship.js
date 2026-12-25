@@ -937,21 +937,40 @@
         if (effects) {
           b.emberTimer -= dt;
           if (b.emberTimer <= 0) {
-            b.emberTimer = 0.11;
+            b.emberTimer = 0.095;
             const spreadAng = worldAng + HB.RNG.vfxRange(-0.45, 0.45);
             const ex = this.body.x + Math.cos(spreadAng) * rimR;
             const ey = this.body.y + Math.sin(spreadAng) * rimR;
+            // Billowing dark charcoal cel-inked burn plume lit crimson from inside
             effects.spawnParticle({
               x: ex,
               y: ey,
-              vx: this.body.vx * 0.55 + Math.cos(spreadAng) * HB.RNG.vfxRange(18, 52),
-              vy: this.body.vy * 0.55 + Math.sin(spreadAng) * HB.RNG.vfxRange(18, 52),
-              drag: 2.0,
-              size: HB.RNG.vfxRange(2.4, 4.4),
-              endSize: 0.4,
-              life: HB.RNG.vfxRange(0.24, 0.42),
-              color: HB.RNG.vfx() < 0.35 ? '#fff7d6' : b.color || '#ff8c3a',
-              alpha: 0.88
+              vx: this.body.vx * 0.52 + Math.cos(spreadAng) * HB.RNG.vfxRange(14, 34),
+              vy: this.body.vy * 0.52 + Math.sin(spreadAng) * HB.RNG.vfxRange(14, 34),
+              drag: 1.8,
+              size: HB.RNG.vfxRange(3.4, 5.2),
+              endSize: HB.RNG.vfxRange(10.5, 14.5),
+              life: HB.RNG.vfxRange(0.46, 0.72),
+              color: HB.RNG.vfx() < 0.55 ? '#111827' : '#1f2937',
+              coreColor: 'rgba(239, 68, 68, 0.42)',
+              strokeColor: HB.Palette.INK,
+              alpha: 0.86,
+              shape: 'cel_puff'
+            });
+            // Dripping/flickering molten slag spark
+            effects.spawnParticle({
+              x: ex,
+              y: ey,
+              vx: this.body.vx * 0.55 + Math.cos(spreadAng) * HB.RNG.vfxRange(26, 68),
+              vy: this.body.vy * 0.55 + Math.sin(spreadAng) * HB.RNG.vfxRange(26, 68),
+              drag: 1.9,
+              size: HB.RNG.vfxRange(2.2, 3.8),
+              endSize: 0.5,
+              life: HB.RNG.vfxRange(0.28, 0.48),
+              color: HB.RNG.vfx() < 0.35 ? '#fb923c' : b.color || '#ef4444',
+              alpha: 0.94,
+              shape: 'spark',
+              additive: true
             });
           }
         }

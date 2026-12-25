@@ -628,18 +628,62 @@
       const finalFireAngle = fireAngle;
       const latPerpX = -Math.sin(finalFireAngle) * spawnLatOffset;
       const latPerpY = Math.cos(finalFireAngle) * spawnLatOffset;
+
+      let spawnX = worldPos.x + latPerpX;
+      let spawnY = worldPos.y + latPerpY;
+      let coldDropSide = 0;
+      let coldDropTier = 0;
+      const isThermiteDrop = (weaponDef.quadBurnDamage || 0) > 0;
+      if (weaponDef.coldDropSideSpeed > 0) {
+        // Alternate Port (-1) -> Starboard (+1); paired Bomber bays drop in synchronized tiers (0,0 -> 1,1 -> 2,2)
+        coldDropSide = idx % 2 === 0 ? -1 : 1;
+        coldDropTier = Math.floor(idx / 2);
+        const m = slot.mount || {};
+        const localDropX = isThermiteDrop
+          ? (typeof m.x === 'number' ? m.x : 0) - 4 + coldDropTier * 2.5
+          : (typeof m.x === 'number' ? m.x : 6) - coldDropTier * 3.5;
+        const baseWingY = isThermiteDrop
+          ? Math.max(13, Math.abs(typeof m.y === 'number' ? m.y : 13))
+          : Math.max(11, Math.abs(typeof m.y === 'number' ? m.y : 11));
+        const localDropY = coldDropSide * (baseWingY + coldDropTier * (isThermiteDrop ? 2.5 : 3.0));
+        const wingPos = HB.Math.localToWorld(
+          this.body.x,
+          this.body.y,
+          this.body.angle,
+          localDropX,
+          localDropY
+        );
+        spawnX = wingPos.x;
+        spawnY = wingPos.y;
+        if (effects && typeof effects.spawnRocketColdDropPuff === 'function') {
+          effects.spawnRocketColdDropPuff(
+            spawnX,
+            spawnY,
+            finalFireAngle,
+            coldDropSide,
+            this.body.vx,
+            this.body.vy,
+            isThermiteDrop
+          );
+        }
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
         weapon: weaponDef,
         target: homingTarget,
-        x: worldPos.x + latPerpX,
-        y: worldPos.y + latPerpY,
+        x: spawnX,
+        y: spawnY,
         angle: finalFireAngle,
         maxRangeOverride,
         doglegSign,
         doglegAngleOverride,
         doglegDurationOverride,
+        coldDropSide,
+        coldDropTier,
+        coldDropAxisX: this.body.x,
+        coldDropAxisY: this.body.y,
         inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
         inheritVy: this.body.vy * weaponDef.inheritVelocityFactor,
         swirlPhase: idx * 1.65 + HB.RNG.simRange(-0.25, 0.25),
@@ -1128,15 +1172,31 @@
       this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 0);
       this._consumeSlotAmmo(slot);
 
-      const extraShots = (weaponDef.burstCount || 1) - 1;
-      for (let i = 1; i <= extraShots; i++) {
-        this.burstQueue.push({
-          slot,
-          weaponDef,
-          targetShip,
-          shotIndex: i,
-          timer: i * (weaponDef.burstInterval || 0.12)
-        });
+      const totalShots = weaponDef.burstCount || 1;
+      if (weaponDef.pairedBurstDrop && totalShots >= 2) {
+        // Release Starboard partner of Pair 0 simultaneously, then queue remaining Port+Starboard pairs
+        this._spawnWeaponShot(slot, projectiles, effects, audio, camera, targetShip, 1);
+        for (let i = 2; i < totalShots; i++) {
+          const pairIdx = Math.floor(i / 2);
+          this.burstQueue.push({
+            slot,
+            weaponDef,
+            targetShip,
+            shotIndex: i,
+            timer: pairIdx * (weaponDef.burstInterval || 0.17)
+          });
+        }
+      } else {
+        const extraShots = totalShots - 1;
+        for (let i = 1; i <= extraShots; i++) {
+          this.burstQueue.push({
+            slot,
+            weaponDef,
+            targetShip,
+            shotIndex: i,
+            timer: i * (weaponDef.burstInterval || 0.12)
+          });
+        }
       }
 
       return true;

@@ -708,22 +708,99 @@
       });
     }
 
-    spawnRocketIgnitionFlash(x, y, backAngle) {
-      this.spawnRing(x, y, 3, 16, '#ff8a3d', 0.22, 1.8);
-      for (let i = 0; i < 12; i++) {
-        const a = backAngle + HB.RNG.vfxRange(-0.55, 0.55);
-        const spd = HB.RNG.vfxRange(90, 240);
+    spawnRocketColdDropPuff(x, y, fireAngle, side, svx, svy, isThermite) {
+      const sideAng = fireAngle + (side || 1) * (Math.PI * 0.5) + HB.RNG.vfxRange(-0.25, 0.25);
+      const backAng = fireAngle + Math.PI;
+      const bvx = (svx || 0) * 0.72;
+      const bvy = (svy || 0) * 0.72;
+      if (isThermite) {
+        // Heavy Bomber bay vent: chunky dark charcoal cel smoke lit crimson from inside
+        this.spawnParticle({
+          x,
+          y,
+          vx: bvx + Math.cos(backAng) * 34 + Math.cos(sideAng) * 22,
+          vy: bvy + Math.sin(backAng) * 34 + Math.sin(sideAng) * 22,
+          drag: 2.2,
+          size: HB.RNG.vfxRange(3.8, 5.2),
+          endSize: HB.RNG.vfxRange(10.5, 13.8),
+          life: HB.RNG.vfxRange(0.42, 0.58),
+          color: '#1e293b',
+          coreColor: 'rgba(220, 38, 38, 0.32)',
+          strokeColor: INK,
+          alpha: 0.88,
+          shape: 'cel_puff'
+        });
+        return;
+      }
+      this.spawnParticle({
+        x,
+        y,
+        vx: bvx + Math.cos(backAng) * 32 + Math.cos(sideAng) * 18,
+        vy: bvy + Math.sin(backAng) * 32 + Math.sin(sideAng) * 18,
+        drag: 2.6,
+        size: HB.RNG.vfxRange(2.4, 3.4),
+        endSize: HB.RNG.vfxRange(5.8, 7.6),
+        life: HB.RNG.vfxRange(0.24, 0.34),
+        color: '#94a3b8',
+        strokeColor: INK,
+        alpha: 0.44,
+        shape: 'cel_puff'
+      });
+    }
+
+    spawnRocketIgnitionFlash(x, y, backAngle, isThermite) {
+      const flashCol = isThermite ? '#dc2626' : '#fbbf24';
+      const coreCol = isThermite ? 'rgba(239, 68, 68, 0.48)' : '#ffb84d';
+      // Backlit optical ignition flash bloom
+      this.spawnLightFlash(x, y, isThermite ? 62 : 48, flashCol, 0.20, 0.76);
+      this.spawnLightFlash(x, y, isThermite ? 30 : 24, isThermite ? '#fef2f2' : '#fffbeb', 0.14, 0.88);
+
+      // Chunky 1984 OVA cel-inked billowing ignition smoke puffs kicked backward at the ignition point!
+      const puffCount = isThermite ? 4 : 3;
+      for (let p = 0; p < puffCount; p++) {
+        const pa = backAngle + HB.RNG.vfxRange(-0.52, 0.52);
+        const pspd = HB.RNG.vfxRange(26, 78);
+        this.spawnParticle({
+          x: x + HB.RNG.vfxRange(-2.5, 2.5),
+          y: y + HB.RNG.vfxRange(-2.5, 2.5),
+          vx: Math.cos(pa) * pspd,
+          vy: Math.sin(pa) * pspd,
+          drag: 2.0,
+          size: isThermite ? HB.RNG.vfxRange(4.8, 6.8) : HB.RNG.vfxRange(3.4, 5.4),
+          endSize: isThermite ? HB.RNG.vfxRange(13.0, 18.5) : HB.RNG.vfxRange(8.8, 13.0),
+          life: isThermite ? HB.RNG.vfxRange(0.55, 0.86) : HB.RNG.vfxRange(0.38, 0.62),
+          color: isThermite ? (p % 2 === 0 ? '#111827' : '#1f2937') : p === 0 ? '#94a3b8' : '#64748b',
+          coreColor: coreCol,
+          strokeColor: INK,
+          alpha: isThermite ? 0.92 : 0.82,
+          shape: 'cel_puff'
+        });
+      }
+
+      // Hot backlit ignition sparks ripping backward from the booster nozzle
+      const sparkCount = isThermite ? 10 : 8;
+      for (let i = 0; i < sparkCount; i++) {
+        const a = backAngle + HB.RNG.vfxRange(-0.65, 0.65);
+        const spd = HB.RNG.vfxRange(90, 230);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 3.4,
-          size: HB.RNG.vfxRange(2.5, 5.2),
-          endSize: 0.6,
-          life: HB.RNG.vfxRange(0.18, 0.34),
-          color: i % 3 === 0 ? '#fff4c2' : '#ff6b35',
-          alpha: 0.95
+          drag: isThermite ? 2.4 : 3.6,
+          size: HB.RNG.vfxRange(2.2, 4.0),
+          endSize: 0.5,
+          life: isThermite ? HB.RNG.vfxRange(0.22, 0.42) : HB.RNG.vfxRange(0.14, 0.28),
+          color: isThermite
+            ? i % 3 === 0
+              ? '#fb923c'
+              : '#ef4444'
+            : i % 3 === 0
+              ? '#fffbeb'
+              : '#fbbf24',
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
         });
       }
     }
@@ -891,8 +968,89 @@
       }
     }
 
-    spawnRocketTrail(x, y, backAngle, ignited, isThermite) {
+    spawnRocketTrail(x, y, backAngle, ignited, isThermite, latVx, latVy) {
+      if (isThermite && ignited) {
+        // Chunky overlapping cel-inked charcoal smoke coils lit crimson from inside!
+        const backSpd = HB.RNG.vfxRange(22, 52);
+        this.spawnParticle({
+          x: x + HB.RNG.vfxRange(-1.8, 1.8),
+          y: y + HB.RNG.vfxRange(-1.8, 1.8),
+          vx: Math.cos(backAngle) * backSpd + HB.RNG.vfxRange(-10, 10),
+          vy: Math.sin(backAngle) * backSpd + HB.RNG.vfxRange(-10, 10),
+          drag: 2.0,
+          size: HB.RNG.vfxRange(4.0, 5.6),
+          endSize: HB.RNG.vfxRange(10.5, 14.8),
+          life: HB.RNG.vfxRange(0.42, 0.68),
+          color: HB.RNG.vfx() < 0.56 ? '#111827' : '#1f2937',
+          coreColor: HB.RNG.vfx() < 0.68 ? 'rgba(239, 68, 68, 0.38)' : 'rgba(251, 146, 60, 0.32)',
+          strokeColor: INK,
+          alpha: 0.90,
+          shape: 'cel_puff'
+        });
+
+        // Centrifugal hot crimson/orange slag droplet flung off corkscrew bends
+        if (HB.RNG.vfx() < 0.72) {
+          const sAng = backAngle + HB.RNG.vfxRange(-0.55, 0.55);
+          const sSpd = HB.RNG.vfxRange(30, 75);
+          this.spawnParticle({
+            x,
+            y,
+            vx: Math.cos(sAng) * sSpd + (latVx || 0) * 0.42 + HB.RNG.vfxRange(-18, 18),
+            vy: Math.sin(sAng) * sSpd + (latVy || 0) * 0.42 + HB.RNG.vfxRange(-18, 18),
+            drag: 1.75,
+            size: HB.RNG.vfxRange(2.2, 3.4),
+            endSize: 0.6,
+            life: HB.RNG.vfxRange(0.26, 0.48),
+            color: HB.RNG.vfx() < 0.36 ? '#fb923c' : '#ef4444',
+            alpha: 0.95,
+            shape: 'spark',
+            additive: true
+          });
+        }
+        return;
+      }
       this._spawnTrail(x, y, backAngle, ignited, isThermite ? TRAIL_PRESETS.thermite : TRAIL_PRESETS.rocket);
+    }
+
+    spawnThermiteSlagBurst(x, y, normalAngle) {
+      this.spawnLightFlash(x, y, 54, '#dc2626', 0.18, 0.78);
+      for (let k = 0; k < 4; k++) {
+        const a = (normalAngle || 0) + HB.RNG.vfxRange(-1.3, 1.3);
+        const spd = HB.RNG.vfxRange(16, 48);
+        this.spawnParticle({
+          x: x + HB.RNG.vfxRange(-3.5, 3.5),
+          y: y + HB.RNG.vfxRange(-3.5, 3.5),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 1.9,
+          size: HB.RNG.vfxRange(5.0, 7.6),
+          endSize: HB.RNG.vfxRange(14.5, 21.0),
+          life: HB.RNG.vfxRange(0.62, 1.02),
+          color: k % 2 === 0 ? '#111827' : '#1f2937',
+          coreColor: 'rgba(239, 68, 68, 0.46)',
+          strokeColor: INK,
+          alpha: 0.92,
+          shape: 'cel_puff'
+        });
+      }
+      for (let s = 0; s < 10; s++) {
+        const a = (normalAngle || 0) + HB.RNG.vfxRange(-1.4, 1.4);
+        const spd = HB.RNG.vfxRange(42, 140);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 1.5,
+          size: HB.RNG.vfxRange(2.4, 3.8),
+          endSize: 0.6,
+          life: HB.RNG.vfxRange(0.36, 0.72),
+          color: s % 3 === 0 ? '#fb923c' : '#ef4444',
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
+        });
+      }
     }
 
     spawnSwarmContrail(x, y, backAngle, accentColor) {

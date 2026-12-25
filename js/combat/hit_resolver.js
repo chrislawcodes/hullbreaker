@@ -1017,7 +1017,8 @@
           1.18
         );
       }
-      // Thermal Quadrant Burn DoT (Thermite Torpedo & Plasma Jet)
+      const sparkNormal = Math.atan2(-dirY, -dirX);
+      // Thermal Quadrant Burn DoT (Thermite Furnace Barrels & Thermite Torpedoes)
       if (w && w.quadBurnDamage > 0 && w.quadBurnDuration > 0 && target.alive && typeof target.applyQuadBurn === 'function') {
         const burnQuad =
           result.shieldArc ||
@@ -1030,9 +1031,10 @@
           w.quadBurnColor || w.color,
           this.effects
         );
+        if (this.effects && typeof this.effects.spawnThermiteSlagBurst === 'function') {
+          this.effects.spawnThermiteSlagBurst(result.x, result.y, sparkNormal);
+        }
       }
-
-      const sparkNormal = Math.atan2(-dirY, -dirX);
 
 
       if (result.blocked) {

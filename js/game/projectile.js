@@ -79,6 +79,46 @@
 
       // Two-stage rocket ignition state (starts false when ignitionDelay > 0)
       this.ignited = !(config.weapon.ignitionDelay > 0);
+      this.coldDropSide = config.coldDropSide || 0;
+      this.coldDropTier = config.coldDropTier || 0;
+      this.coldDropAxisX = typeof config.coldDropAxisX === 'number' ? config.coldDropAxisX : this.x;
+      this.coldDropAxisY = typeof config.coldDropAxisY === 'number' ? config.coldDropAxisY : this.y;
+      this.corkscrewAmp = config.weapon.corkscrewAmp || 0;
+      this.corkscrewFreq = config.weapon.corkscrewFreq || 0;
+      this.corkscrewFunnelDist = config.weapon.corkscrewFunnelDist || 780;
+      this.corkscrewPhase =
+        (this.coldDropSide < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + this.coldDropTier * 0.85;
+      this.corkIgnAge = 0;
+      this.corkFwdDist = 0;
+      this.corkFwdSpeed = 0;
+      this.corkDropLat = 0;
+      this.corkCurLat = 0;
+      this.corkLatVel = 0;
+      this.corkGravVx = 0;
+      this.corkGravVy = 0;
+      this.isColdDropping = Boolean(
+        !this.ignited && config.weapon.coldDropSideSpeed > 0 && this.coldDropSide !== 0
+      );
+      if (this.isColdDropping) {
+        const fwdSpd =
+          typeof config.weapon.coldDropForwardSpeed === 'number'
+            ? config.weapon.coldDropForwardSpeed
+            : 56;
+        const tierMult = 1.0 + this.coldDropTier * 0.24;
+        const latSpd = this.coldDropSide * config.weapon.coldDropSideSpeed * tierMult;
+        this.coldDropBaseVx = config.inheritVx || 0;
+        this.coldDropBaseVy = config.inheritVy || 0;
+        this.coldDropRelFwd = fwdSpd;
+        this.coldDropRelLat = latSpd;
+        const cosL = Math.cos(this.launchAngle);
+        const sinL = Math.sin(this.launchAngle);
+        this.vx = this.coldDropBaseVx + cosL * fwdSpd - sinL * latSpd;
+        this.vy = this.coldDropBaseVy + sinL * fwdSpd + cosL * latSpd;
+        this.coldDropYaw = this.coldDropSide * (config.weapon.coldDropYawRad || 0.15);
+        this.angle = HB.Math.normalizeAngle(this.launchAngle + this.coldDropYaw);
+      } else {
+        this.coldDropYaw = 0;
+      }
 
       // Unique per-missile swirl phase & Flanker dogleg hook direction
       this.swirlPhase =
@@ -88,7 +128,7 @@
       this.doglegAngleOverride = config.doglegAngleOverride;
       this.doglegDurationOverride = config.doglegDurationOverride;
 
-      this.trail = this.isMine ? [] : [{ x: this.x, y: this.y }];
+      this.trail = this.isMine ? [] : [{ x: this.x, y: this.y, ignited: this.ignited }];
       this.trailSampleTimer = 0;
       this.smokeTimer = 0;
     }
@@ -185,20 +225,60 @@
     }
 
     _updateBoosterAndGuidance(dt, targetShip, effects, audio, camera) {
-      // 1. Two-Stage Rocket Booster Ignition (slow cold-launch drop -> explosive acceleration)
+      // 1a. Stage-1 Lateral Cold-Drop Glide & Yaw Settle (Fighter Wing-Peel / Bomber Heavy Bay Sag)
+      if (!this.ignited && this.isColdDropping) {
+        const latDrag = this.weapon.coldDropLatDrag || 2.4;
+        this.coldDropRelLat *= Math.exp(-latDrag * dt);
+        this.coldDropRelFwd *= Math.exp(-0.65 * dt);
+        this.coldDropAxisX += this.coldDropBaseVx * dt;
+        this.coldDropAxisY += this.coldDropBaseVy * dt;
+        const cosL = Math.cos(this.launchAngle);
+        const sinL = Math.sin(this.launchAngle);
+        this.vx = this.coldDropBaseVx + cosL * this.coldDropRelFwd - sinL * this.coldDropRelLat;
+        this.vy = this.coldDropBaseVy + sinL * this.coldDropRelFwd + cosL * this.coldDropRelLat;
+        // Smoothly straighten drop yaw back to 0 right before booster kick
+        this.coldDropYaw += (0 - this.coldDropYaw) * Math.min(1, dt * 6.5);
+        this.angle = HB.Math.normalizeAngle(this.launchAngle + this.coldDropYaw);
+      }
+
+      // 1b. Two-Stage Rocket Booster Ignition (slow cold-launch drop -> explosive acceleration)
       if (!this.ignited && this.age >= (this.weapon.ignitionDelay || 0)) {
+        const wasColdDrop = this.isColdDropping;
         this.ignited = true;
+        this.isColdDropping = false;
+        this.coldDropYaw = 0;
+
         // Align booster burn cleanly along launch heading with a crisp speed kick
-        const curSpd = Math.hypot(this.vx, this.vy);
-        const kickSpd = Math.max(curSpd, this.weapon.projectileSpeed * 1.45);
-        this.vx = Math.cos(this.launchAngle) * kickSpd;
-        this.vy = Math.sin(this.launchAngle) * kickSpd;
+        const cosL = Math.cos(this.launchAngle);
+        const sinL = Math.sin(this.launchAngle);
+        const fwdProj = this.vx * cosL + this.vy * sinL;
+        const kickSpd = wasColdDrop
+          ? Math.max(fwdProj + 165, this.weapon.projectileSpeed * 1.45)
+          : Math.max(Math.hypot(this.vx, this.vy), this.weapon.projectileSpeed * 1.45);
+        this.vx = cosL * kickSpd;
+        this.vy = sinL * kickSpd;
         this.angle = this.launchAngle;
+        if (this.corkscrewAmp > 0) {
+          const perpX = -sinL;
+          const perpY = cosL;
+          const relX = this.x - this.coldDropAxisX;
+          const relY = this.y - this.coldDropAxisY;
+          this.corkDropLat = relX * perpX + relY * perpY;
+          this.corkCurLat = this.corkDropLat;
+          this.corkFwdSpeed = kickSpd;
+          this.corkIgnAge = 0;
+          this.corkFwdDist = 0;
+        }
 
         if (effects) {
-          const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.45);
-          const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.45);
-          effects.spawnRocketIgnitionFlash(tailX, tailY, this.angle + Math.PI);
+          const tailX = this.x - cosL * (this.weapon.projectileLength * 0.48);
+          const tailY = this.y - sinL * (this.weapon.projectileLength * 0.48);
+          effects.spawnRocketIgnitionFlash(
+            tailX,
+            tailY,
+            this.angle + Math.PI,
+            (this.weapon.quadBurnDamage || 0) > 0
+          );
         }
         if (audio && (!this.weapon.isMacrossSwarm || HB.RNG.vfx() < 0.22)) {
           audio.playRocketIgnition(
@@ -285,7 +365,18 @@
 
     _updateMotionAndGravity(dt, gravitySources) {
       // 3. Motor Acceleration (only after Stage-2 ignition for Two-Stage Rockets!)
-      if (this.ignited && this.weapon.projectileAccel > 0) {
+      // 3b. Wide-to-Tight Funnel Corkscrew kinematics (Bomber Thermite Furnace Barrels)
+      const hasCorkscrew = this.ignited && this.corkscrewAmp > 0;
+      if (hasCorkscrew) {
+        if (this.weapon.projectileAccel > 0) {
+          this.corkFwdSpeed = Math.min(
+            this.weapon.maxProjectileSpeed,
+            this.corkFwdSpeed + this.weapon.projectileAccel * dt
+          );
+        }
+        this.corkIgnAge += dt;
+        this.corkFwdDist += this.corkFwdSpeed * dt;
+      } else if (this.ignited && this.weapon.projectileAccel > 0) {
         const curSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
         if (curSpeed < this.weapon.maxProjectileSpeed) {
           const dirX = curSpeed > 0.001 ? this.vx / curSpeed : Math.cos(this.angle);
@@ -309,18 +400,49 @@
           false,
           _gravScratch
         );
-        this.vx += g.ax * dt;
-        this.vy += g.ay * dt;
+        if (hasCorkscrew) {
+          this.corkGravVx += g.ax * dt;
+          this.corkGravVy += g.ay * dt;
+        } else {
+          this.vx += g.ax * dt;
+          this.vy += g.ay * dt;
+        }
+      }
+
+      if (hasCorkscrew) {
+        const cosL = Math.cos(this.launchAngle);
+        const sinL = Math.sin(this.launchAngle);
+        const perpX = -sinL;
+        const perpY = cosL;
+        const blendIn = Math.min(1, this.corkIgnAge * 5.2);
+        const prog = HB.Math.clamp(this.corkFwdDist / this.corkscrewFunnelDist, 0, 1);
+        const funnel = Math.pow(Math.max(0.14, 1 - prog * 0.86), 1.15);
+        const spiralLat =
+          Math.sin(this.corkscrewPhase + this.corkIgnAge * this.corkscrewFreq) *
+          this.corkscrewAmp *
+          funnel;
+        const nextLat = this.corkDropLat * (1 - blendIn) + spiralLat * blendIn;
+        const latVel = (nextLat - this.corkCurLat) / Math.max(0.004, dt);
+        this.corkCurLat = nextLat;
+        this.corkLatVel = latVel;
+        this.vx = cosL * this.corkFwdSpeed + perpX * latVel + this.corkGravVx;
+        this.vy = sinL * this.corkFwdSpeed + perpY * latVel + this.corkGravVy;
       }
 
       const stepX = this.vx * dt;
       const stepY = this.vy * dt;
       this.x += stepX;
       this.y += stepY;
-      if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
+      if (this.isColdDropping) {
+        this.angle = HB.Math.normalizeAngle(this.launchAngle + (this.coldDropYaw || 0));
+      } else if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
         this.angle = Math.atan2(this.vy, this.vx);
       }
-      this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
+      if (!this.isColdDropping) {
+        this.distanceTraveled += hasCorkscrew
+          ? this.corkFwdSpeed * dt
+          : Math.sqrt(stepX * stepX + stepY * stepY);
+      }
       if (this.weapon && this.weapon.isPlasmaTorpedo) {
         const pMult = this.getPlasmaEnergyMult();
         this.radius = Math.max(15, (this.weapon.projectileRadius || 44) * (0.36 + 0.64 * Math.sqrt(pMult)));
@@ -329,10 +451,11 @@
 
     _recordTrailAndEmitPlume(dt, effects) {
       // Record trail samples (crisp slender anime contrails for Missiles, Torpedoes, MLRS, Rockets, Plasma & Railgun wakes)
+      const isThermiteRocket = (this.weapon.quadBurnDamage || 0) > 0;
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
         this.trailSampleTimer = 0;
-        this.trail.push({ x: this.x, y: this.y });
+        this.trail.push({ x: this.x, y: this.y, ignited: this.ignited });
         const ts = this.weapon.trailStyle;
         const maxPoints =
           ts === 'flanker'
@@ -351,8 +474,12 @@
                       ? 15
                       : ts === 'hellbore'
                         ? 16
-                        : ts === 'rocket' || ts === 'breacher'
-                          ? 13
+                        : ts === 'rocket'
+                          ? isThermiteRocket
+                            ? 26
+                            : 22
+                          : ts === 'breacher'
+                            ? 13
                           : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
                             ? 14
                             : ts === 'twin_cannon' || ts === 'plasma_bolt'
@@ -400,6 +527,10 @@
             ? this.ignited
               ? 0.085
               : 0.16
+            : ts === 'rocket' && isThermiteRocket
+              ? this.ignited
+                ? 0.022
+                : 0.095
             : ts === 'rocket' || ts === 'mlrs' || ts === 'flanker' || ts === 'breacher'
               ? this.ignited
                 ? 0.048
@@ -492,12 +623,16 @@
             } else if ((ts === 'mlrs' || ts === 'breacher') && typeof effects.spawnMlrsTrail === 'function') {
               effects.spawnMlrsTrail(tailX, tailY, this.angle + Math.PI, this.ignited);
             } else {
+              const latVx = -Math.sin(this.launchAngle) * (this.corkLatVel || 0);
+              const latVy = Math.cos(this.launchAngle) * (this.corkLatVel || 0);
               effects.spawnRocketTrail(
                 tailX,
                 tailY,
                 this.angle + Math.PI,
                 this.ignited,
-                (this.weapon.quadBurnDamage || 0) > 0
+                isThermiteRocket,
+                latVx,
+                latVy
               );
             }
           }

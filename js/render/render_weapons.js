@@ -30,27 +30,53 @@
     rocket: (r, ctx, p, w, vs) => {
       // Class 2 — Fighter Assault Rockets vs Bomber Thermite Assault Rockets: unmistakable 2-stage contrast
       const isThermiteRibbon = (w.quadBurnDamage || 0) > 0;
-      if (p.ignited) {
-        if (isThermiteRibbon) {
-          r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.1 * vs, 'rgba(100, 116, 139, 0.36)', 'rgba(71, 85, 105, 0)', false);
-          r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.85 * vs, 'rgba(255, 86, 36, 0.90)', 'rgba(234, 88, 12, 0)', true);
-          r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, 1.35 * vs, 'rgba(255, 245, 214, 0.98)', 'rgba(255, 138, 56, 0)', true);
-        } else {
-          r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 3.0 * vs, 'rgba(253, 230, 138, 0.44)', rgba(RGB.AMBER, 0), false);
-          r._drawTaperedRibbon(ctx, p.trail.slice(-10), p.x, p.y, 2.35 * vs, rgba(RGB.AMBER, 0.86), rgba(RGB.WARN, 0), true);
-          r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.2 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
-        }
-      } else {
+      const tr = p.trail;
+      if (!p.ignited) {
         r._drawTaperedRibbon(
           ctx,
-          p.trail,
+          tr,
           p.x,
           p.y,
-          (isThermiteRibbon ? 1.5 : 1.15) * vs,
-          'rgba(160, 178, 198, 0.24)',
+          (isThermiteRibbon ? 1.5 : 1.25) * vs,
+          'rgba(148, 163, 184, 0.30)',
           'rgba(140, 160, 182, 0)',
           false
         );
+        return;
+      }
+
+      // Separate pre-ignition cold-drop curve from post-ignition booster burn so ignition pops cleanly!
+      let firstHot = -1;
+      for (let i = 0; i < tr.length; i++) {
+        if (tr[i].ignited !== false) {
+          firstHot = i;
+          break;
+        }
+      }
+      if (firstHot > 0) {
+        const coldSlice = tr.slice(0, firstHot);
+        const pivot = tr[firstHot];
+        r._drawTaperedRibbon(
+          ctx,
+          coldSlice,
+          pivot.x,
+          pivot.y,
+          (isThermiteRibbon ? 1.4 : 1.15) * vs,
+          'rgba(148, 163, 184, 0.24)',
+          'rgba(140, 160, 182, 0)',
+          false
+        );
+      }
+      const hotTrail = firstHot > 0 ? tr.slice(firstHot) : tr;
+      if (isThermiteRibbon) {
+        // Glowing crimson furnace core winding INSIDE the cel-inked black charcoal smoke coils!
+        r._drawTaperedRibbon(ctx, hotTrail.slice(-18), p.x, p.y, 3.9 * vs, 'rgba(220, 38, 38, 0.76)', 'rgba(127, 29, 29, 0)', true);
+        r._drawTaperedRibbon(ctx, hotTrail.slice(-10), p.x, p.y, 2.3 * vs, 'rgba(255, 115, 56, 0.90)', 'rgba(220, 38, 38, 0)', true);
+        r._drawTaperedRibbon(ctx, hotTrail.slice(-6), p.x, p.y, 1.3 * vs, 'rgba(254, 226, 200, 0.96)', 'rgba(255, 115, 56, 0)', true);
+      } else {
+        r._drawTaperedRibbon(ctx, hotTrail, p.x, p.y, 3.8 * vs, 'rgba(251, 191, 36, 0.44)', rgba(RGB.AMBER, 0), true);
+        r._drawTaperedRibbon(ctx, hotTrail.slice(-12), p.x, p.y, 2.5 * vs, rgba(RGB.AMBER, 0.88), rgba(RGB.WARN, 0), true);
+        r._drawTaperedRibbon(ctx, hotTrail.slice(-7), p.x, p.y, 1.3 * vs, 'rgba(255, 251, 224, 0.96)', 'rgba(253, 224, 71, 0)', true);
       }
     },
     torpedo: (r, ctx, p, w, vs) => {
@@ -402,22 +428,97 @@
       ctx.restore();
     },
     rocket: (renderer, ctx, p, w) => {
-      // Class 2 — Fighter Assault Rockets (gold HE) vs Bomber Thermite Assault Rockets (charred graphite + molten vermilion)
+      // Class 2 — Fighter Assault Rockets (sleek gold HE dart) vs Bomber Thermite Rockets (iron-caged crimson furnace barrel)
       const isSmallRocket = w.mountSize === 'small';
       const isThermite = (w.quadBurnDamage || 0) > 0;
-      const halfL = (w.projectileLength || 19) * (isThermite ? 0.58 : 0.54);
+
+      if (isThermite) {
+        const hl = (w.projectileLength || 23) * 0.44;
+        const bw = 5.2;
+
+        if (p.ignited) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const bGrad = ctx.createRadialGradient(-hl - 2, 0, 1.0, -hl - 2, 0, bw * 3.1);
+          bGrad.addColorStop(0, 'rgba(254, 240, 215, 0.96)');
+          bGrad.addColorStop(0.42, 'rgba(220, 38, 38, 0.76)');
+          bGrad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(-hl - 2, 0, bw * 3.1, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          renderer._drawOVAThrusterPlume(
+            ctx,
+            -hl,
+            0,
+            18 + HB.RNG.vfx() * 7,
+            4.2,
+            '#dc2626'
+          );
+        } else {
+          const delay = Math.max(0.15, w.ignitionDelay || 0.42);
+          const urgency = HB.Math.clamp((p.age || 0) / delay, 0, 1);
+          const blink = Math.sin((p.age || 0) * (15 + urgency * 28)) > -0.2 ? 1.0 : 0.38;
+          const glowR = (4.8 + urgency * 4.8) * blink;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const pGrad = ctx.createRadialGradient(-hl - 1.5, 0, 0.4, -hl - 1.5, 0, glowR + 1.0);
+          pGrad.addColorStop(0, `rgba(255, 238, 210, ${(0.90 * blink).toFixed(3)})`);
+          pGrad.addColorStop(0.48, `rgba(220, 38, 38, ${(0.70 * blink).toFixed(3)})`);
+          pGrad.addColorStop(1, 'rgba(127, 29, 29, 0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(-hl - 1.5, 0, glowR + 1.0, 0, HB.Math.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Stubby iron-caged furnace drum body (2-tone dark cel iron + crisp ink outline)
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(-hl, -bw, hl * 2, bw * 2, 2.5);
+        } else {
+          ctx.rect(-hl, -bw, hl * 2, bw * 2);
+        }
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-hl - 1, 0, hl * 2 + 2, bw + 2);
+        ctx.restore();
+        ctx.stroke();
+
+        // Glowing crimson furnace core visible behind iron cage ribs
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-hl + 3.0, -bw + 1.9, hl * 1.18, bw * 2 - 3.8);
+        ctx.fillStyle = '#fecaca';
+        ctx.fillRect(-hl + 4.4, -bw + 3.2, hl * 0.92, bw * 2 - 6.4);
+
+        // Heavy dark iron cage ribs across glowing drum
+        ctx.fillStyle = INK;
+        ctx.fillRect(-3.6, -bw, 2.0, bw * 2);
+        ctx.fillRect(2.0, -bw, 2.0, bw * 2);
+        return;
+      }
+
+      const halfL = (w.projectileLength || 19) * 0.54;
       const bodyW = isSmallRocket ? Math.max(3.1, Math.min(3.5, (w.projectileRadius || 4.2) * 0.78)) : 4.7;
 
       if (p.ignited) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const bGrad = ctx.createRadialGradient(-halfL - 1.5, 0, 0.7, -halfL - 1.5, 0, bodyW * (isThermite ? 3.8 : 3.2));
+        const bGrad = ctx.createRadialGradient(-halfL - 1.5, 0, 0.7, -halfL - 1.5, 0, bodyW * 3.2);
         bGrad.addColorStop(0, 'rgba(255, 252, 224, 0.94)');
-        bGrad.addColorStop(0.38, isThermite ? 'rgba(255, 86, 36, 0.64)' : 'rgba(251, 191, 36, 0.56)');
-        bGrad.addColorStop(1, isThermite ? 'rgba(220, 38, 38, 0)' : 'rgba(245, 158, 11, 0)');
+        bGrad.addColorStop(0.38, 'rgba(251, 191, 36, 0.56)');
+        bGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = bGrad;
         ctx.beginPath();
-        ctx.arc(-halfL - 1.5, 0, bodyW * (isThermite ? 3.8 : 3.2), 0, HB.Math.TWO_PI);
+        ctx.arc(-halfL - 1.5, 0, bodyW * 3.2, 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.restore();
 
@@ -425,19 +526,31 @@
           ctx,
           -halfL,
           0,
-          isSmallRocket ? 15 + HB.RNG.vfx() * 5 : (isThermite ? 26 : 22) + HB.RNG.vfx() * 8,
-          isSmallRocket ? 2.9 : isThermite ? 4.4 : 4.0,
-          isThermite ? '#ff5c28' : '#fbbf24'
+          isSmallRocket ? 15 + HB.RNG.vfx() * 5 : 22 + HB.RNG.vfx() * 8,
+          isSmallRocket ? 2.9 : 4.0,
+          '#fbbf24'
         );
       } else {
-        ctx.fillStyle = isThermite ? 'rgba(255, 108, 48, 0.66)' : 'rgba(251, 191, 36, 0.58)';
+        // Stage 1 cold-drop: pulsing amber pilot-igniter spark building urgency right before Stage-2 kick!
+        const delay = Math.max(0.15, w.ignitionDelay || 0.25);
+        const urgency = HB.Math.clamp((p.age || 0) / delay, 0, 1);
+        const blink = Math.sin((p.age || 0) * (14 + urgency * 28)) > -0.25 ? 1.0 : 0.35;
+        const glowR = (isSmallRocket ? 3.8 : 5.2) + urgency * 4.2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const pGrad = ctx.createRadialGradient(-halfL - 1.4, 0, 0.3, -halfL - 1.4, 0, glowR * blink + 0.8);
+        pGrad.addColorStop(0, `rgba(255, 250, 224, ${(0.88 * blink).toFixed(3)})`);
+        pGrad.addColorStop(0.45, `rgba(251, 191, 36, ${(0.58 * blink).toFixed(3)})`);
+        pGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = pGrad;
         ctx.beginPath();
-        ctx.arc(-halfL - 1.2, 0, isSmallRocket ? 1.4 : 2.2, 0, HB.Math.TWO_PI);
+        ctx.arc(-halfL - 1.4, 0, glowR * blink + 0.8, 0, HB.Math.TWO_PI);
         ctx.fill();
+        ctx.restore();
       }
 
       // Stubby squared rocket pod tail fins
-      ctx.fillStyle = isThermite ? '#334155' : '#475569';
+      ctx.fillStyle = '#475569';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
@@ -456,12 +569,12 @@
       ctx.fill();
       ctx.stroke();
 
-      // 2-tone armored rocket fuselage (gunmetal for Fighter HE; charred dark-graphite for Bomber Thermite)
-      ctx.fillStyle = isThermite ? '#64748b' : '#94a3b8';
+      // 2-tone armored aerospace rocket fuselage
+      ctx.fillStyle = '#94a3b8';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = isThermite ? 1.55 : 1.45;
+      ctx.lineWidth = 1.45;
       ctx.beginPath();
-      ctx.moveTo(halfL + (isThermite ? 1.5 : 0), 0);
+      ctx.moveTo(halfL, 0);
       ctx.lineTo(halfL * 0.36, bodyW);
       ctx.lineTo(-halfL, bodyW * 0.90);
       ctx.lineTo(-halfL, -bodyW * 0.90);
@@ -470,51 +583,23 @@
       ctx.fill();
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = isThermite ? '#1e293b' : '#475569';
+      ctx.fillStyle = '#475569';
       ctx.fillRect(-halfL - 1, 0, halfL * 2.4, bodyW + 1);
       ctx.restore();
       ctx.stroke();
 
-      // Warhead cone & collar (Fighter: amber-gold HE; Bomber Thermite: vermilion incendiary + glowing core vents)
-      ctx.fillStyle = isThermite ? '#ff4d1a' : '#fbbf24';
+      // Sun-gold HE warhead cone & collar
+      ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.moveTo(halfL + (isThermite ? 2.2 : 1.0), 0);
+      ctx.moveTo(halfL + 1.0, 0);
       ctx.lineTo(halfL * 0.30, bodyW * 0.96);
       ctx.lineTo(halfL * 0.30, -bodyW * 0.96);
       ctx.closePath();
       ctx.fill();
 
-      if (isThermite) {
-        ctx.fillStyle = '#ff9f43';
-        ctx.beginPath();
-        ctx.moveTo(halfL + 1.8, 0);
-        ctx.lineTo(halfL * 0.32, -bodyW * 0.88);
-        ctx.lineTo(halfL * 0.32, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = INK;
-        ctx.fillRect(halfL * 0.16, -bodyW * 0.92, 2.2, bodyW * 1.84);
-        ctx.fillStyle = '#ff7a2b';
-        ctx.fillRect(-halfL * 0.42, -bodyW * 0.72, 4.4, bodyW * 1.44);
-        ctx.fillStyle = '#fff7ed';
-        ctx.fillRect(-halfL * 0.32, -bodyW * 0.38, 2.8, bodyW * 0.76);
-        ctx.beginPath();
-        ctx.arc(halfL * 0.66, 0, 1.7, 0, HB.Math.TWO_PI);
-        ctx.fill();
-        ctx.stroke();
-
-        if (p.ignited) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          renderer._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.2, bodyW * 0.50, '#ff6428', '#fff7ed', 0);
-          ctx.restore();
-        }
-      } else {
-        ctx.fillStyle = '#fef08a';
-        ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
-        ctx.stroke();
-      }
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-1.5, -bodyW * 0.84, 2.8, bodyW * 1.68);
+      ctx.stroke();
     },
     shrapnel: (renderer, ctx, p, w) => {
       // Shrapnel Cannon: chunky jagged dark-steel flechette shard with incandescent red-orange superheated leading edge!
