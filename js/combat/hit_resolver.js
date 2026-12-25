@@ -1078,6 +1078,16 @@
         } else if (!result.hellboreEnveloping) {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
+        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+          this.effects.spawnRailgunSpallBurst(
+            result.x,
+            result.y,
+            Math.atan2(dirY, dirX),
+            true,
+            target.body ? target.body.vx : 0,
+            target.body ? target.body.vy : 0
+          );
+        }
         const shieldPct =
           target.hasQuadShields && result.shieldArc
             ? target.getQuadShieldRatio(result.shieldArc)
@@ -1265,6 +1275,16 @@
             fxY,
             sparkNormal,
             isHeavyPlasmaHull,
+            false,
+            target.body ? target.body.vx : 0,
+            target.body ? target.body.vy : 0
+          );
+        }
+        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+          this.effects.spawnRailgunSpallBurst(
+            fxX,
+            fxY,
+            Math.atan2(dirY, dirX),
             false,
             target.body ? target.body.vx : 0,
             target.body ? target.body.vy : 0

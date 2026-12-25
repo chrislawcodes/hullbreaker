@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.21',
-    label: 'plasma-viridian-globules',
+    semver: '0.19.22',
+    label: 'railgun-sabot-peel',
     date: '2026-12-25',
-    tag: 'v0.19.21-plasma-viridian-globules'
+    tag: 'v0.19.22-railgun-sabot-peel'
   };
 
   HB.VERSION = VERSION;

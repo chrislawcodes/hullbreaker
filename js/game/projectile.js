@@ -500,13 +500,14 @@
         }
       }
 
-      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes & volatile plasma sparks
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes, plasma sparks & rail Mach rings
       const ts = this.weapon.trailStyle;
       const isVolatilePlasma =
         ts === 'plasma_bolt' || (ts === 'plasma' && !this.weapon.isIon);
       if (
         effects &&
         (isVolatilePlasma ||
+          ts === 'rail' ||
           ts === 'rocket' ||
           ts === 'torpedo' ||
           ts === 'photon_torpedo' ||
@@ -526,8 +527,10 @@
       ) {
         this.smokeTimer += dt;
         const interval =
-          ts === 'plasma_bolt'
-            ? 0.022
+          ts === 'rail'
+            ? 0.044
+            : ts === 'plasma_bolt'
+              ? 0.022
             : isVolatilePlasma
               ? 0.040
             : ts === 'macross'
@@ -559,7 +562,13 @@
                           : 0.058;
         if (this.smokeTimer >= interval) {
           this.smokeTimer = 0;
-          if (isVolatilePlasma) {
+          if (ts === 'rail') {
+            if (typeof effects.spawnRailgunMachRing === 'function') {
+              const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.32);
+              const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.32);
+              effects.spawnRailgunMachRing(tailX, tailY, this.angle, this.weapon.mountSize === 'large');
+            }
+          } else if (isVolatilePlasma) {
             if (typeof effects.spawnPlasmaGlobuleSparks === 'function') {
               const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.28);
               const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.28);

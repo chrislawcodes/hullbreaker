@@ -280,11 +280,51 @@
   };
 
   function _muzzleRailgun(fx, ctx) {
-    const { x, y, angle, svx, svy, dx, dy, isLarge, sc } = ctx;
-    // Electromagnetic silver-white & ice-blue Railgun shock rings + ionized accelerator sparks
-    fx.spawnLightFlash(x, y, 118 * sc, '#93c5fd', 0.16, isLarge ? 0.88 : 0.72);
-    fx.spawnRing(x + dx * 6 * sc, y + dy * 6 * sc, 6 * sc, 44 * sc, '#bae6fd', 0.22, 3.2 * Math.min(2.2, sc));
-    fx.spawnRing(x + dx * 14 * sc, y + dy * 14 * sc, 4 * sc, 28 * sc, '#ffffff', 0.15, 2.5 * Math.min(2.2, sc));
+    const { x, y, angle, svx, svy, dx, dy, px, py, isLarge, sc } = ctx;
+    // Sabot-Peel Kinetic Flechette discharge: electromagnetic flash, elliptical Mach ring & 2 tumbling cel-inked sabot petals!
+    fx.spawnLightFlash(x, y, 126 * sc, '#93c5fd', 0.16, isLarge ? 0.90 : 0.76);
+    fx.spawnParticle({
+      x: x + dx * 8 * sc,
+      y: y + dy * 8 * sc,
+      vx: svx * 0.18,
+      vy: svy * 0.18,
+      drag: 1.4,
+      size: 7 * sc,
+      endSize: (isLarge ? 32 : 22) * sc,
+      life: 0.28,
+      angle,
+      color: '#e0f2fe',
+      alpha: 0.92,
+      shape: 'mach_ring',
+      additive: true
+    });
+
+    // Two physical cel-inked tungsten sabot petals peeling symmetrically off the muzzle!
+    const perpX = px !== undefined ? px : -dy;
+    const perpY = py !== undefined ? py : dx;
+    for (let sIdx = 0; sIdx < 2; sIdx++) {
+      const side = sIdx === 0 ? -1 : 1;
+      const fwdSpd = HB.RNG.vfxRange(155, 230) * Math.min(1.6, sc);
+      const latSpd = side * HB.RNG.vfxRange(78, 124) * Math.min(1.6, sc);
+      fx.spawnParticle({
+        x: x + dx * 5 * sc + perpX * side * 3.5 * sc,
+        y: y + dy * 5 * sc + perpY * side * 3.5 * sc,
+        vx: svx * 0.55 + dx * fwdSpd + perpX * latSpd,
+        vy: svy * 0.55 + dy * fwdSpd + perpY * latSpd,
+        drag: 1.45,
+        size: (isLarge ? 6.2 : 4.6) * Math.min(1.4, sc),
+        endSize: (isLarge ? 5.6 : 4.2) * Math.min(1.4, sc),
+        life: HB.RNG.vfxRange(0.56, 0.78),
+        angle: angle + side * 0.24,
+        spin: side * HB.RNG.vfxRange(9.5, 15.5),
+        color: '#94a3b8',
+        coreColor: '#fb923c',
+        strokeColor: INK,
+        alpha: 0.96,
+        shape: 'sabot'
+      });
+    }
+
     const cnt = isLarge ? 16 : 11;
     for (let i = 0; i < cnt; i++) {
       const forward = i < Math.ceil(cnt * 0.55);
@@ -1148,6 +1188,98 @@
           color: s % 3 === 0 ? '#ecfccb' : s % 3 === 1 ? '#4ade80' : '#16a34a',
           alpha: 0.96,
           shape: s % 2 === 1 ? 'spark' : 'circle',
+          additive: true
+        });
+      }
+    }
+
+    spawnRailgunMachRing(x, y, angle, isLarge) {
+      // Spaced elliptical hypersonic Mach shock disc torn open behind the Sabot-Peel Flechette
+      this.spawnParticle({
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        drag: 1.0,
+        size: isLarge ? 7.5 : 4.8,
+        endSize: isLarge ? 26.0 : 16.5,
+        life: 0.28,
+        angle,
+        color: '#bae6fd',
+        alpha: 0.84,
+        shape: 'mach_ring',
+        additive: true
+      });
+    }
+
+    spawnRailgunSpallBurst(x, y, travelAngle, onShield, svx, svy) {
+      // Hypervelocity tungsten armor-crack spall cone (molten orange-gold spall shards on hull; crisp shockwave on shield!)
+      const bvx = (svx || 0) * 0.65;
+      const bvy = (svy || 0) * 0.65;
+      const flashCol = onShield ? '#7dd3fc' : '#fb923c';
+      this.spawnLightFlash(x, y, onShield ? 54 : 68, flashCol, 0.20, 0.86);
+      this.spawnLightFlash(x, y, 30, '#ffffff', 0.14, 0.94);
+
+      this.spawnParticle({
+        x,
+        y,
+        vx: bvx * 0.4,
+        vy: bvy * 0.4,
+        drag: 1.4,
+        size: 8.5,
+        endSize: 38.0,
+        life: 0.28,
+        angle: travelAngle,
+        color: onShield ? '#bae6fd' : '#fed7aa',
+        alpha: 0.92,
+        shape: 'mach_ring',
+        additive: true
+      });
+
+      const spallCount = onShield ? 14 : 20;
+      for (let s = 0; s < spallCount; s++) {
+        const isBackSpray = onShield || s < 15;
+        const a = travelAngle + (isBackSpray ? Math.PI + HB.RNG.vfxRange(-1.05, 1.05) : HB.RNG.vfxRange(-0.42, 0.42));
+        const spd = HB.RNG.vfxRange(95, isBackSpray ? 285 : 155);
+        this.spawnParticle({
+          x: x + (isBackSpray ? 0 : Math.cos(travelAngle) * 10),
+          y: y + (isBackSpray ? 0 : Math.sin(travelAngle) * 10),
+          vx: bvx * 0.35 + Math.cos(a) * spd,
+          vy: bvy * 0.35 + Math.sin(a) * spd,
+          drag: 2.2,
+          size: HB.RNG.vfxRange(2.0, 3.6),
+          endSize: 0.5,
+          life: HB.RNG.vfxRange(0.24, 0.54),
+          color: onShield
+            ? s % 2 === 0
+              ? '#ffffff'
+              : '#7dd3fc'
+            : s % 3 === 0
+              ? '#ffffff'
+              : s % 3 === 1
+                ? '#fde047'
+                : '#f97316',
+          alpha: 0.98,
+          shape: 'spark',
+          additive: true
+        });
+      }
+
+      // Lingering molten crater glow on bare armor punch
+      if (!onShield) {
+        this.spawnParticle({
+          x: x + Math.cos(travelAngle) * 4,
+          y: y + Math.sin(travelAngle) * 4,
+          vx: bvx,
+          vy: bvy,
+          drag: 2.5,
+          size: 8.5,
+          endSize: 3.5,
+          life: 0.92,
+          color: '#f97316',
+          coreColor: '#ffffff',
+          alpha: 0.88,
+          shape: 'plasma_glow',
           additive: true
         });
       }

@@ -2405,14 +2405,30 @@
         }
         if (!sl.charge) continue;
         sl.charge.elapsed += dt;
+        const lockFrac = sl.def && sl.def.chargeLockFrac > 0 ? sl.def.chargeLockFrac : 0;
+        if (
+          lockFrac > 0 &&
+          typeof sl.charge.lockedWorldAngle !== 'number' &&
+          sl.charge.elapsed >= sl.charge.duration * lockFrac
+        ) {
+          sl.charge.lockedWorldAngle = sl.def.fixedForwardBow
+            ? this.body.angle
+            : HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
+          sl.worldAimAngle = sl.charge.lockedWorldAngle;
+        }
         if (sl.charge.elapsed >= sl.charge.duration) {
           const chTarget = sl.charge.targetShip || targetShip;
+          const lockedAng =
+            typeof sl.charge.lockedWorldAngle === 'number' ? sl.charge.lockedWorldAngle : null;
           sl.charge = null;
           sl.cooldownTimer = sl.def.cooldown * this.getWeaponCooldownMult();
           this._applyBroadsideStagger(sl);
-          sl.worldAimAngle = sl.def.fixedForwardBow
-            ? this.body.angle
-            : HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
+          sl.worldAimAngle =
+            lockedAng !== null
+              ? lockedAng
+              : sl.def.fixedForwardBow
+                ? this.body.angle
+                : HB.Math.normalizeAngle(this.body.angle + sl.localAimAngle);
           if (sl.def.fireMode === 'spinal_siege') {
             if (sl.def.recoilImpulse > 0) {
               this.body.applyImpulse(

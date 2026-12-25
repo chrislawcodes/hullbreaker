@@ -294,6 +294,16 @@
     /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
     _slewMountToward(slot, desiredWorldAngle, dt) {
       const mount = slot.mount;
+      if (slot.charge && typeof slot.charge.lockedWorldAngle === 'number') {
+        slot.worldAimAngle = slot.charge.lockedWorldAngle;
+        slot.localAimAngle = HB.Math.angleDelta(this.body.angle, slot.charge.lockedWorldAngle);
+        slot.aimErrorRad =
+          desiredWorldAngle === null
+            ? 0
+            : Math.abs(HB.Math.angleDelta(slot.worldAimAngle, desiredWorldAngle));
+        slot.canBearOnCursor = true;
+        return;
+      }
       if (slot.def && slot.def.fixedForwardBow) {
         slot.localAimAngle = 0;
         slot.worldAimAngle = this.body.angle;

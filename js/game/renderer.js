@@ -2508,7 +2508,8 @@
         const easeOut = 1 - Math.pow(1 - pct, 2.2);
         const isSpinal = sl.def.fireMode === 'spinal_siege';
         const isLance = sl.def.fireMode === 'flash_lance';
-        const isLockedFinal = pct >= 0.72;
+        const lockThresh = sl.def && sl.def.chargeLockFrac > 0 ? sl.def.chargeLockFrac : 0.72;
+        const isLockedFinal = pct >= lockThresh;
         const drawMx = isSpinal ? (b.radius || 120) * 0.88 : mx;
         const drawMy = isSpinal ? 0 : my;
         const drawAng = isSpinal ? 0 : ang;
@@ -2517,7 +2518,7 @@
           ? sl.def.range || 3400
           : isLance
             ? sl.def.range || 1400
-            : (sl.def.range || 1400) * 0.78;
+            : sl.def.range || 1150;
         if (
           (asteroids && asteroids.length > 0) ||
           (planets && planets.length > 0)
@@ -2570,15 +2571,21 @@
         ctx.save();
         ctx.translate(drawMx, drawMy);
         ctx.rotate(drawAng);
-        const invZ = 1 / Math.max(camera.getEffectiveZoom ? camera.getEffectiveZoom() : camera.zoom, 0.42);
-        // Spinal = blazing gold-amber hazard corridor; Particle Lance = electric cyan; Railgun = tungsten-gold
+        const rawZoom =
+          camera && typeof camera === 'object'
+            ? (typeof camera.getEffectiveZoom === 'function' ? camera.getEffectiveZoom() : camera.zoom) || 1
+            : 1;
+        const invZ = 1 / Math.max(rawZoom, 0.42);
+        // Spinal = blazing gold-amber hazard corridor; Particle Lance = electric cyan; Railgun = ice-blue -> white-gold lock
         const rgb = isSpinal
           ? ship.team === 'player' ? '255, 209, 102' : '255, 96, 82'
           : isLance
             ? ship.team === 'player' ? '92, 234, 255' : '150, 224, 255'
-            : ship.team === 'player' ? '255, 206, 110' : '255, 114, 86';
+            : isLockedFinal
+              ? ship.team === 'player' ? '253, 224, 71' : '255, 132, 92'
+              : ship.team === 'player' ? '186, 230, 253' : '255, 168, 128';
 
-        // 1. Forward targeting laser sightline (Spinal = full 68px tightening hazard lane; Lance = converging prism; Rail = sightline)
+        // 1. Forward targeting telegraph (Spinal = hazard lane; Lance = prism; Rail = Option 3 Narrowing Danger Corridor!)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         if (isSpinal) {
@@ -2628,27 +2635,32 @@
             ctx.stroke();
           }
         } else {
-          if (!isLockedFinal) {
-            ctx.strokeStyle = `rgba(${rgb}, ${(0.22 + pct * 0.48).toFixed(3)})`;
-            ctx.lineWidth = (2.4 - pct * 0.8) * invZ;
-            ctx.setLineDash([12 * invZ, 7 * invZ]);
-            ctx.beginPath();
-            ctx.moveTo(drawMuzzleX, 0);
-            ctx.lineTo(drawMuzzleX + beamLen, 0);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          } else {
-            // Final lock-on beat: solid outer beam + white-hot core sightline
-            const lockFrac = (pct - 0.72) / 0.28;
-            ctx.strokeStyle = `rgba(${rgb}, ${(0.62 + lockFrac * 0.36).toFixed(3)})`;
-            ctx.lineWidth = (3.4 + lockFrac * 1.6) * invZ;
-            ctx.beginPath();
-            ctx.moveTo(drawMuzzleX, 0);
-            ctx.lineTo(drawMuzzleX + beamLen, 0);
-            ctx.stroke();
+          // Option 3: Soft translucent narrowing danger corridor -> locked white-gold commit lane!
+          const trackFrac = HB.Math.clamp(pct / Math.max(0.05, lockThresh), 0, 1);
+          const lockFrac = isLockedFinal ? HB.Math.clamp((pct - lockThresh) / Math.max(0.05, 1 - lockThresh), 0, 1) : 0;
+          const pulse = 0.74 + 0.26 * Math.sin(pct * Math.PI * (isLockedFinal ? 22 : 10));
+          const halfW = (isLockedFinal ? 2.4 + (1 - lockFrac) * 3.2 : 18 - trackFrac * 12.5) * invZ;
+          const cGrad = ctx.createLinearGradient(drawMuzzleX, 0, drawMuzzleX + beamLen, 0);
+          cGrad.addColorStop(
+            0,
+            isLockedFinal
+              ? `rgba(${rgb}, ${(0.38 + lockFrac * 0.32).toFixed(3)})`
+              : `rgba(${rgb}, ${(0.14 + trackFrac * 0.22).toFixed(3)})`
+          );
+          cGrad.addColorStop(0.76, `rgba(${rgb}, ${(isLockedFinal ? 0.22 : 0.08).toFixed(3)})`);
+          cGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.moveTo(drawMuzzleX, -halfW * 0.38);
+          ctx.lineTo(drawMuzzleX + beamLen, -halfW);
+          ctx.lineTo(drawMuzzleX + beamLen, halfW);
+          ctx.lineTo(drawMuzzleX, halfW * 0.38);
+          ctx.closePath();
+          ctx.fill();
 
-            ctx.strokeStyle = rgba(RGB.WHITE, 0.72 + lockFrac * 0.28);
-            ctx.lineWidth = (1.3 + lockFrac * 0.9) * invZ;
+          if (isLockedFinal) {
+            ctx.strokeStyle = rgba(RGB.WHITE, (0.78 + lockFrac * 0.22) * pulse);
+            ctx.lineWidth = (1.4 + lockFrac * 0.8) * invZ;
             ctx.beginPath();
             ctx.moveTo(drawMuzzleX, 0);
             ctx.lineTo(drawMuzzleX + beamLen, 0);
@@ -2656,37 +2668,60 @@
           }
         }
 
-        // 2. Additive bloom glow + shrinking convergence ring + 4 inward-pulling anime charge streaks
-        const bloomR = (isSpinal ? 46 : 14) + pct * (isSpinal ? 82 : 24);
-        const bGrad = ctx.createRadialGradient(drawMuzzleX, 0, 1, drawMuzzleX, 0, bloomR);
-        bGrad.addColorStop(0, rgba(RGB.WHITE, 0.55 + pct * 0.45));
-        bGrad.addColorStop(0.38, `rgba(${rgb}, ${(0.36 + pct * 0.48).toFixed(3)})`);
-        bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = bGrad;
-        ctx.beginPath();
-        ctx.arc(drawMuzzleX, 0, bloomR, 0, HB.Math.TWO_PI);
-        ctx.fill();
+        // 2. Iconic 1984 OVA 4-point optical muzzle star-glint (Railgun) OR convergence ring (Spinal/Lance)
+        if (!isSpinal && !isLance) {
+          const lockPulse = isLockedFinal ? 0.94 + 0.24 * Math.sin(pct * Math.PI * 24) : 1.0;
+          const glintR = (12 + pct * 30) * invZ * lockPulse;
+          const bGrad = ctx.createRadialGradient(drawMuzzleX, 0, 1, drawMuzzleX, 0, glintR * 0.78);
+          bGrad.addColorStop(0, rgba(RGB.WHITE, 0.72 + pct * 0.28));
+          bGrad.addColorStop(0.42, `rgba(${rgb}, ${(0.45 + pct * 0.45).toFixed(3)})`);
+          bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(drawMuzzleX, 0, glintR * 0.78, 0, HB.Math.TWO_PI);
+          ctx.fill();
 
-        const outerR = Math.max(isSpinal ? 16 : 5.5, (isSpinal ? 115 : 34) - easeOut * (isSpinal ? 86 : 27));
-        ctx.strokeStyle = `rgba(${rgb}, ${(0.38 + pct * 0.62).toFixed(3)})`;
-        ctx.lineWidth = isSpinal ? 4.2 : isLockedFinal ? 2.4 : 1.8;
-        ctx.beginPath();
-        ctx.arc(drawMuzzleX, 0, outerR, 0, HB.Math.TWO_PI);
-        ctx.stroke();
+          // Sharp 4-point anime star-glint (readable even zoomed way out!)
+          ctx.strokeStyle = isLockedFinal ? (ship.team === 'player' ? '#fef08a' : '#fed7aa') : '#e0f2fe';
+          ctx.lineWidth = (1.5 + pct * 1.4) * invZ;
+          ctx.beginPath();
+          ctx.moveTo(drawMuzzleX - glintR * 1.18, 0);
+          ctx.lineTo(drawMuzzleX + glintR * 1.18, 0);
+          ctx.moveTo(drawMuzzleX, -glintR * 0.90);
+          ctx.lineTo(drawMuzzleX, glintR * 0.90);
+          ctx.stroke();
+        } else {
+          const bloomR = (isSpinal ? 46 : 14) + pct * (isSpinal ? 82 : 24);
+          const bGrad = ctx.createRadialGradient(drawMuzzleX, 0, 1, drawMuzzleX, 0, bloomR);
+          bGrad.addColorStop(0, rgba(RGB.WHITE, 0.55 + pct * 0.45));
+          bGrad.addColorStop(0.38, `rgba(${rgb}, ${(0.36 + pct * 0.48).toFixed(3)})`);
+          bGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(drawMuzzleX, 0, bloomR, 0, HB.Math.TWO_PI);
+          ctx.fill();
 
-        // 4 inward-rushing energy streaks pulling into the muzzle core
-        const streakInner = Math.max(3, outerR * 0.36);
-        const streakOuter = outerR + (isSpinal ? 28 : 7) * (1 - pct * 0.5);
-        ctx.strokeStyle = `rgba(255, 252, 240, ${(0.45 + pct * 0.55).toFixed(3)})`;
-        ctx.lineWidth = isSpinal ? 3.2 : 1.6;
-        const rotBase = pct * Math.PI * 1.4;
-        ctx.beginPath();
-        for (let k = 0; k < 4; k++) {
-          const sa = rotBase + k * (Math.PI * 0.5);
-          ctx.moveTo(drawMuzzleX + Math.cos(sa) * streakOuter, Math.sin(sa) * streakOuter);
-          ctx.lineTo(drawMuzzleX + Math.cos(sa) * streakInner, Math.sin(sa) * streakInner);
+          const outerR = Math.max(isSpinal ? 16 : 5.5, (isSpinal ? 115 : 34) - easeOut * (isSpinal ? 86 : 27));
+          ctx.strokeStyle = `rgba(${rgb}, ${(0.38 + pct * 0.62).toFixed(3)})`;
+          ctx.lineWidth = isSpinal ? 4.2 : isLockedFinal ? 2.4 : 1.8;
+          ctx.beginPath();
+          ctx.arc(drawMuzzleX, 0, outerR, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+
+          // 4 inward-rushing energy streaks pulling into the muzzle core
+          const streakInner = Math.max(3, outerR * 0.36);
+          const streakOuter = outerR + (isSpinal ? 28 : 7) * (1 - pct * 0.5);
+          ctx.strokeStyle = `rgba(255, 252, 240, ${(0.45 + pct * 0.55).toFixed(3)})`;
+          ctx.lineWidth = isSpinal ? 3.2 : 1.6;
+          const rotBase = pct * Math.PI * 1.4;
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const sa = rotBase + k * (Math.PI * 0.5);
+            ctx.moveTo(drawMuzzleX + Math.cos(sa) * streakOuter, Math.sin(sa) * streakOuter);
+            ctx.lineTo(drawMuzzleX + Math.cos(sa) * streakInner, Math.sin(sa) * streakInner);
+          }
+          ctx.stroke();
         }
-        ctx.stroke();
 
         // 3. Incandescent focal muzzle orb + crisp cross-glint on final lock beat
         const orbR = 3.2 + pct * 6.2;
@@ -3183,6 +3218,34 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, gr, 0, HB.Math.TWO_PI);
           ctx.fill();
+        } else if (p.shape === 'sabot') {
+          // Tumbling cel-inked metallic Railgun sabot petal with superheated orange inner rail-scorch strip
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * Math.min(1, t * 1.8), 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle || 0);
+          ctx.fillStyle = p.color || '#94a3b8';
+          ctx.strokeStyle = p.strokeColor || INK;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(radius * 1.25, -radius * 0.36);
+          ctx.lineTo(-radius * 1.25, -radius * 0.54);
+          ctx.lineTo(-radius * 0.90, radius * 0.48);
+          ctx.lineTo(radius * 0.96, radius * 0.34);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = p.coreColor || '#fb923c';
+          ctx.fillRect(-radius * 0.78, radius * 0.08, radius * 1.56, radius * 0.28);
+        } else if (p.shape === 'mach_ring') {
+          // Perpendicular elliptical hypersonic Mach shock disc left behind Railgun flechettes
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * t, 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle || 0);
+          ctx.strokeStyle = p.color || '#bae6fd';
+          ctx.lineWidth = Math.max(0.85, (1.4 + t * 1.2));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, radius * 0.32, radius, 0, 0, HB.Math.TWO_PI);
+          ctx.stroke();
         } else {
           ctx.globalAlpha = p.alpha * t;
           ctx.fillStyle = p.color;

@@ -335,64 +335,57 @@
 
   const PROJECTILE_BODY_DRAWERS = {
     rail: (renderer, ctx, p, w) => {
-      // Hypervelocity Electromagnetic Silver-Blue Railgun / Heavy Railgun Lance + crisp double Mach shock-cones
+      // Sabot-Peel Kinetic Flechette: cel-inked finned APFSDS tungsten needle dart + soft ice-blue slipstream glow
       const isLargeRail = w.mountSize === 'large' || (w.projectileRadius || 0) >= 12;
-      const len = w.projectileLength * (isLargeRail ? 1.32 : 1.22);
-      const rad = w.projectileRadius * (isLargeRail ? 1.38 : 1.28);
+      const hl = (w.projectileLength || 42) * (isLargeRail ? 0.52 : 0.42);
+      const bw = isLargeRail ? 4.6 : 2.6;
+
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const rg = ctx.createRadialGradient(len * 0.1, 0, 1, 0, 0, len * 0.82);
-      rg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-      rg.addColorStop(0.38, 'rgba(186, 230, 253, 0.78)');
-      rg.addColorStop(0.75, 'rgba(96, 165, 250, 0.34)');
-      rg.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      const rg = ctx.createRadialGradient(hl * 0.18, 0, 1.0, -hl * 0.14, 0, hl * 1.45);
+      rg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      rg.addColorStop(0.38, 'rgba(186, 230, 253, 0.76)');
+      rg.addColorStop(0.74, 'rgba(56, 189, 248, 0.30)');
+      rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.ellipse(0, 0, len * 0.88, rad * 2.45, 0, 0, HB.Math.TWO_PI);
+      ctx.ellipse(-hl * 0.14, 0, hl * 1.55, bw * 3.8, 0, 0, HB.Math.TWO_PI);
       ctx.fill();
-
-      // Crisp swept hypersonic Mach chevrons (double shock cone for capital Heavy Railgun!)
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
-      ctx.lineWidth = isLargeRail ? 3.2 : 2.0;
-      ctx.beginPath();
-      ctx.moveTo(len * 0.66, 0);
-      ctx.lineTo(-len * 0.22, rad * 2.15);
-      ctx.moveTo(len * 0.66, 0);
-      ctx.lineTo(-len * 0.22, -rad * 2.15);
-      if (isLargeRail) {
-        ctx.moveTo(len * 0.28, 0);
-        ctx.lineTo(-len * 0.56, rad * 2.5);
-        ctx.moveTo(len * 0.28, 0);
-        ctx.lineTo(-len * 0.56, -rad * 2.5);
-      }
-      ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = '#bae6fd';
+      // Physical cel-inked finned tungsten APFSDS needle flechette
+      ctx.fillStyle = '#e2e8f0';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = isLargeRail ? 2.0 : 1.2;
+      ctx.lineWidth = isLargeRail ? 1.8 : 1.35;
       ctx.beginPath();
-      ctx.moveTo(len * 0.66, 0);
-      ctx.lineTo(-len * 0.50, rad * 0.96);
-      ctx.lineTo(-len * 0.34, 0);
-      ctx.lineTo(-len * 0.50, -rad * 0.96);
+      ctx.moveTo(hl * 1.02, 0);
+      ctx.lineTo(hl * 0.25, bw);
+      ctx.lineTo(-hl * 0.85, bw * 0.82);
+      ctx.lineTo(-hl * 1.04, bw * 2.05);
+      ctx.lineTo(-hl * 1.18, bw * 2.05);
+      ctx.lineTo(-hl * 0.98, 0);
+      ctx.lineTo(-hl * 1.18, -bw * 2.05);
+      ctx.lineTo(-hl * 1.04, -bw * 2.05);
+      ctx.lineTo(-hl * 0.85, -bw * 0.82);
+      ctx.lineTo(hl * 0.25, -bw);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
+      // Blinding white-hot superheated tungsten core rod
       ctx.fillStyle = '#ffffff';
-      const coreH = Math.max(3.8, rad * 0.44);
-      ctx.fillRect(-len * 0.32, -coreH * 0.5, len * 0.92, coreH);
+      const coreH = Math.max(2.2, bw * 0.88);
+      ctx.fillRect(-hl * 0.32, -coreH * 0.5, hl * 1.24, coreH);
 
       // Crisp 1984 OVA 4-point electromagnetic nose glint
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       renderer._drawOVAOpticalGlint(
         ctx,
-        len * 0.58,
+        hl * 0.86,
         0,
-        isLargeRail ? len * 0.62 : len * 0.52,
-        isLargeRail ? rad * 0.46 : rad * 0.40,
+        isLargeRail ? hl * 0.82 : hl * 0.68,
+        isLargeRail ? bw * 0.72 : bw * 0.62,
         '#bae6fd',
         '#ffffff',
         0

@@ -444,10 +444,12 @@
         ctx.strokeRect(5 - bKick, 3.1, railLen, 3.5);
 
         if (!isFlashing) {
-          ctx.fillStyle = pal.sleeve;
           const ribXs = [10, 18.5, 26.5];
+          const isLockCommit = chargePct >= 0.62;
           for (let ri = 0; ri < ribXs.length; ri++) {
             const rx = ribXs[ri] - bKick;
+            const coilLit = chargePct > 0.02 && chargePct >= (ri + 0.15) / 3.4;
+            ctx.fillStyle = isLockCommit ? '#fef08a' : coilLit ? '#bae6fd' : pal.sleeve;
             ctx.fillRect(rx, -7.2, 2.9, 14.4);
             ctx.strokeRect(rx, -7.2, 2.9, 14.4);
           }
@@ -456,7 +458,7 @@
         if (!isFlashing && (chargePct > 0.02 || isReady)) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
+          ctx.fillStyle = chargePct >= 0.62 ? '#fef08a' : chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
           ctx.globalAlpha = chargePct > 0.02 ? 0.62 + chargePct * 0.38 : 0.36;
           const gLen = chargePct > 0.02 ? (railLen + 1) * (0.25 + chargePct * 0.75) : railLen - 2;
           ctx.fillRect(6 - bKick, -2.2, gLen, 4.4);
@@ -611,10 +613,12 @@
         ctx.strokeRect(4 - bKick, 2.6, railLen, 3.0);
 
         if (!isFlashing) {
-          ctx.fillStyle = pal.sleeve;
           const ribXs = [9, 17, 24.5];
+          const isLockCommit = chargePct >= 0.62;
           for (let ri = 0; ri < ribXs.length; ri++) {
             const rx = ribXs[ri] - bKick;
+            const coilLit = chargePct > 0.02 && chargePct >= (ri + 0.15) / 3.4;
+            ctx.fillStyle = isLockCommit ? '#fef08a' : coilLit ? '#bae6fd' : pal.sleeve;
             ctx.fillRect(rx, -6.1, 2.6, 12.2);
             ctx.strokeRect(rx, -6.1, 2.6, 12.2);
           }
@@ -623,7 +627,7 @@
         if (!isFlashing && (chargePct > 0.02 || isReady)) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
+          ctx.fillStyle = chargePct >= 0.62 ? '#fef08a' : chargePct > 0.02 ? '#bae6fd' : '#60a5fa';
           ctx.globalAlpha = chargePct > 0.02 ? 0.60 + chargePct * 0.40 : 0.36;
           const gLen = chargePct > 0.02 ? (railLen + 2) * (0.25 + chargePct * 0.75) : railLen - 2;
           ctx.fillRect(5 - bKick, -2.0, gLen, 4.0);
