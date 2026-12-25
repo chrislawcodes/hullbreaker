@@ -518,27 +518,29 @@
 
   function _muzzleFlankerMissiles(fx, ctx) {
     const { x, y, angle, svx, svy, dx, dy, sc } = ctx;
-    // Punchy golden VLS twin-wing ripple flash + launch sparks + lateral exhaust puff
-    fx.spawnLightFlash(x, y, 68 * sc, '#facc15', 0.10, 0.48);
-    fx.spawnRing(x + dx * 4, y + dy * 4, 4 * sc, 24 * sc, '#fde047', 0.14, 2.2);
-    for (let i = 0; i < 5; i++) {
+    // Two-stage Pincer Cruise Stage-1 golden solid-booster VLS flash + cel-inked Macross launch smoke puffs
+    fx.spawnLightFlash(x, y, 66 * sc, '#fbbf24', 0.10, 0.46);
+    fx.spawnRing(x + dx * 4, y + dy * 4, 4 * sc, 24 * sc, '#fbbf24', 0.15, 2.2);
+    for (let i = 0; i < 6; i++) {
       const isBackSmoke = i >= 3;
       const a = isBackSmoke
-        ? angle + Math.PI + HB.RNG.vfxRange(-0.7, 0.7)
+        ? angle + Math.PI + HB.RNG.vfxRange(-0.8, 0.8)
         : angle + HB.RNG.vfxRange(-0.55, 0.55);
-      const spd = isBackSmoke ? HB.RNG.vfxRange(40, 110) : HB.RNG.vfxRange(110, 270);
+      const spd = isBackSmoke ? HB.RNG.vfxRange(30, 88) : HB.RNG.vfxRange(110, 260);
       fx.spawnParticle({
         x,
         y,
-        vx: svx * 0.4 + Math.cos(a) * spd,
-        vy: svy * 0.4 + Math.sin(a) * spd,
-        drag: isBackSmoke ? 2.6 : 4.6,
-        size: isBackSmoke ? HB.RNG.vfxRange(4.2, 7.0) : HB.RNG.vfxRange(2.8, 5.2),
-        endSize: isBackSmoke ? 12.0 : 0.5,
-        life: isBackSmoke ? HB.RNG.vfxRange(0.24, 0.42) : HB.RNG.vfxRange(0.11, 0.22),
-        color: isBackSmoke ? '#e2e8f0' : i === 0 ? '#fffbeb' : '#facc15',
-        alpha: isBackSmoke ? 0.38 : 0.96,
-        shape: isBackSmoke ? 'circle' : 'spark',
+        vx: svx * 0.38 + Math.cos(a) * spd,
+        vy: svy * 0.38 + Math.sin(a) * spd,
+        drag: isBackSmoke ? 2.4 : 4.4,
+        size: isBackSmoke ? HB.RNG.vfxRange(4.0, 6.2) * sc : HB.RNG.vfxRange(2.6, 4.8),
+        endSize: isBackSmoke ? HB.RNG.vfxRange(11.5, 16.0) * sc : 0.45,
+        life: isBackSmoke ? HB.RNG.vfxRange(0.42, 0.68) : HB.RNG.vfxRange(0.11, 0.22),
+        color: isBackSmoke ? '#94a3b8' : i === 0 ? '#fffbeb' : '#fbbf24',
+        coreColor: isBackSmoke ? '#f8fafc' : null,
+        strokeColor: isBackSmoke ? '#090d16' : null,
+        alpha: isBackSmoke ? 0.84 : 0.96,
+        shape: isBackSmoke ? 'cel_puff' : 'spark',
         additive: !isBackSmoke
       });
     }
@@ -1281,6 +1283,77 @@
           alpha: 0.88,
           shape: 'plasma_glow',
           additive: true
+        });
+      }
+    }
+
+    spawnCruiseMacrossPuff(x, y, angle, pSc) {
+      // Iconic 1984 Macross 2-tone cel-shaded ivory/slate smoke knuckle along Stage-1 pincer climb-out
+      const sc = pSc || 1.0;
+      const backX = -Math.cos(angle);
+      const backY = -Math.sin(angle);
+      this.spawnParticle({
+        x: x + HB.RNG.vfxRange(-2.4, 2.4),
+        y: y + HB.RNG.vfxRange(-2.4, 2.4),
+        vx: backX * HB.RNG.vfxRange(12, 26) + HB.RNG.vfxRange(-14, 14),
+        vy: backY * HB.RNG.vfxRange(12, 26) + HB.RNG.vfxRange(-14, 14),
+        drag: 2.1,
+        size: HB.RNG.vfxRange(3.2, 4.6) * sc,
+        endSize: HB.RNG.vfxRange(9.8, 13.8) * sc,
+        life: HB.RNG.vfxRange(0.58, 0.88),
+        color: '#94a3b8',
+        coreColor: '#f8fafc',
+        strokeColor: '#090d16',
+        alpha: 0.78,
+        shape: 'cel_puff'
+      });
+    }
+
+    spawnCruiseBoosterDrop(x, y, angle, mvx, mvy, sideSign) {
+      // Mid-flight stage separation at the pincer elbow:
+      // 1) Tumbling cel-inked spent solid booster canister spinning outward on inertia
+      const side = sideSign || (HB.RNG.vfx() < 0.5 ? -1 : 1);
+      const perpX = -Math.sin(angle) * side;
+      const perpY = Math.cos(angle) * side;
+      this.spawnParticle({
+        x,
+        y,
+        vx: (mvx || 0) * 0.44 + perpX * HB.RNG.vfxRange(28, 52) + HB.RNG.vfxRange(-14, 14),
+        vy: (mvy || 0) * 0.44 + perpY * HB.RNG.vfxRange(28, 52) + HB.RNG.vfxRange(-14, 14),
+        drag: 0.55,
+        size: 8.6,
+        endSize: 8.2,
+        life: HB.RNG.vfxRange(1.55, 2.05),
+        angle,
+        spin: side * HB.RNG.vfxRange(5.8, 9.6),
+        color: '#94a3b8',
+        coreColor: '#f59e0b',
+        strokeColor: '#090d16',
+        alpha: 0.96,
+        shape: 'booster_canister'
+      });
+
+      // 2) Crimson-rose ramjet ignition shock ring + backlit flash
+      this.spawnRing(x, y, 3.0, 24.0, '#fb7185', 0.24, 2.2);
+      this.spawnLightFlash(x, y, 42, '#f43f5e', 0.14, 0.74);
+
+      // 3) Cel-inked staging separation smoke + dark charcoal soot burst
+      for (let i = 0; i < 4; i++) {
+        const isSoot = i >= 2;
+        this.spawnParticle({
+          x: x + HB.RNG.vfxRange(-4, 4),
+          y: y + HB.RNG.vfxRange(-4, 4),
+          vx: (mvx || 0) * 0.22 + HB.RNG.vfxRange(-34, 34),
+          vy: (mvy || 0) * 0.22 + HB.RNG.vfxRange(-34, 34),
+          drag: 2.3,
+          size: HB.RNG.vfxRange(3.6, 5.4),
+          endSize: HB.RNG.vfxRange(11.0, 15.5),
+          life: HB.RNG.vfxRange(0.48, 0.74),
+          color: isSoot ? '#334155' : '#94a3b8',
+          coreColor: isSoot ? '#475569' : '#f8fafc',
+          strokeColor: '#090d16',
+          alpha: 0.84,
+          shape: 'cel_puff'
         });
       }
     }

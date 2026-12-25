@@ -99,13 +99,66 @@
     mlrs: _drawMlrsOrBreacherTrail,
     breacher: _drawMlrsOrBreacherTrail,
     flanker: (r, ctx, p, w, vs) => {
-      // Class 3 — Pincer Cruise Missiles: thick billowing ivory-grey curling Macross smoke + fiery crimson-orange nozzle flare!
+      // Class 3 — Two-Stage Pincer Cruise Missiles:
+      // Stage 1: 1984 Macross sculpted 2-tone cel-shaded smoke ribbon (dark ink edge + slate shadow + ivory sunlit rim + golden solid-booster tail)
+      // Stage 2: Razor backlit crimson-rose ramjet spear + fading hairline snap-lock sightline!
       const fSc = Math.min(vs, 1.65);
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.0 * fSc, rgba(RGB.SLATE, 0.34), rgba(RGB.SLATE, 0), false);
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 2.9 * fSc, 'rgba(248, 250, 252, 0.84)', 'rgba(226, 232, 240, 0)', false);
-      if (p.ignited) {
-        r._drawTaperedRibbon(ctx, p.trail.slice(-11), p.x, p.y, 2.4 * fSc, 'rgba(255, 82, 50, 0.94)', rgba(RGB.HOSTILE, 0), true);
-        r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 238, 224, 0.98)', 'rgba(255, 122, 68, 0)', true);
+      const tr = p.trail;
+      let firstStaged = -1;
+      for (let i = 0; i < tr.length; i++) {
+        if (tr[i].staged) {
+          firstStaged = i;
+          break;
+        }
+      }
+      const s1Pts = firstStaged >= 0 ? tr.slice(0, firstStaged + 1) : tr;
+      const s1HeadX = firstStaged >= 0 ? tr[firstStaged].x : p.x;
+      const s1HeadY = firstStaged >= 0 ? tr[firstStaged].y : p.y;
+
+      if (s1Pts.length >= 2) {
+        // Dark cel ink silhouette rim -> cool slate shadow underside -> bright ivory sunlit upper ribbon
+        r._drawTaperedRibbon(ctx, s1Pts, s1HeadX, s1HeadY, 5.6 * fSc, 'rgba(9, 13, 22, 0.62)', 'rgba(9, 13, 22, 0)', false);
+        r._drawTaperedRibbon(ctx, s1Pts, s1HeadX, s1HeadY, 4.3 * fSc, 'rgba(148, 163, 184, 0.84)', 'rgba(100, 116, 139, 0)', false);
+        r._drawTaperedRibbon(ctx, s1Pts, s1HeadX, s1HeadY, 2.5 * fSc, 'rgba(248, 250, 252, 0.94)', 'rgba(226, 232, 240, 0)', false);
+        if (!p.boosterStaged) {
+          r._drawTaperedRibbon(ctx, s1Pts.slice(-9), p.x, p.y, 2.3 * fSc, 'rgba(251, 191, 36, 0.92)', 'rgba(245, 158, 11, 0)', true);
+          r._drawTaperedRibbon(ctx, s1Pts.slice(-5), p.x, p.y, 1.15 * fSc, 'rgba(255, 251, 235, 0.96)', 'rgba(251, 191, 36, 0)', true);
+        }
+      }
+
+      if (p.boosterStaged) {
+        const s2Pts = firstStaged >= 0 ? tr.slice(firstStaged) : tr.slice(-6);
+        if (s2Pts.length >= 1) {
+          r._drawTaperedRibbon(ctx, s2Pts, p.x, p.y, 3.6 * fSc, 'rgba(244, 63, 94, 0.90)', 'rgba(225, 29, 72, 0)', true);
+          r._drawTaperedRibbon(ctx, s2Pts.slice(-10), p.x, p.y, 1.45 * fSc, 'rgba(255, 228, 230, 0.98)', 'rgba(251, 113, 133, 0)', true);
+        }
+
+        // Brief hairline crimson snap-lock sightline + intercept diamond flashed on booster separation
+        if (p.seekerPaintTimer > 0 && isFinite(p.lockTargetX) && isFinite(p.lockTargetY)) {
+          const paintDur = (w && w.seekerPaintDuration) || 0.34;
+          const a = HB.Math.clamp(p.seekerPaintTimer / Math.max(0.05, paintDur), 0, 1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = `rgba(251, 113, 133, ${(a * 0.68).toFixed(2)})`;
+          ctx.lineWidth = 1.25 * fSc;
+          ctx.setLineDash([7 * fSc, 5 * fSc]);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.lockTargetX, p.lockTargetY);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          const dr = 5.5 * fSc;
+          ctx.strokeStyle = `rgba(255, 228, 230, ${(a * 0.85).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.moveTo(p.lockTargetX, p.lockTargetY - dr);
+          ctx.lineTo(p.lockTargetX + dr, p.lockTargetY);
+          ctx.lineTo(p.lockTargetX, p.lockTargetY + dr);
+          ctx.lineTo(p.lockTargetX - dr, p.lockTargetY);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     },
     plasma_jet: (r, ctx, p, w, vs) => {
@@ -1128,20 +1181,23 @@
       }
     },
     flanker: (renderer, ctx, p, w) => {
-      // Class 3 — Pincer Cruise Missiles: chunkier pearl-white anti-ship cruise frame with bold crimson-orange warhead cone & fiery orange nozzle flare
-      const halfL = (w.projectileLength || 27) * 0.56;
-      const bodyW = 3.85;
+      // Class 3 — Two-Stage Pincer Cruise Missiles:
+      // Stage 1 (!boosterStaged): Longer cruise airframe with attached slate/amber solid booster + golden plume
+      // Stage 2 (boosterStaged): Sleek shortened pearl-white & crimson-rose ramjet dart + blazing crimson plume & separation lock-glint!
+      const isRamjet = Boolean(p.boosterStaged);
+      const halfL = (w.projectileLength || 27) * (isRamjet ? 0.50 : 0.64);
+      const bodyW = isRamjet ? 3.45 : 4.05;
 
       if (p.ignited) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const nGrad = ctx.createRadialGradient(-halfL - 2, 0, 0.8, -halfL - 2, 0, bodyW * 3.9);
-        nGrad.addColorStop(0, 'rgba(255, 244, 232, 0.92)');
-        nGrad.addColorStop(0.38, 'rgba(255, 82, 50, 0.58)');
-        nGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        const nGrad = ctx.createRadialGradient(-halfL - 2, 0, 0.8, -halfL - 2, 0, bodyW * (isRamjet ? 4.4 : 3.7));
+        nGrad.addColorStop(0, isRamjet ? 'rgba(255, 228, 230, 0.96)' : 'rgba(255, 251, 235, 0.94)');
+        nGrad.addColorStop(0.38, isRamjet ? 'rgba(244, 63, 94, 0.68)' : 'rgba(245, 158, 11, 0.60)');
+        nGrad.addColorStop(1, isRamjet ? 'rgba(225, 29, 72, 0)' : 'rgba(217, 119, 6, 0)');
         ctx.fillStyle = nGrad;
         ctx.beginPath();
-        ctx.arc(-halfL - 2, 0, bodyW * 3.9, 0, HB.Math.TWO_PI);
+        ctx.arc(-halfL - 2, 0, bodyW * (isRamjet ? 4.4 : 3.7), 0, HB.Math.TWO_PI);
         ctx.fill();
         ctx.restore();
 
@@ -1149,9 +1205,9 @@
           ctx,
           -halfL,
           0,
-          21 + HB.RNG.vfx() * 6,
-          3.7,
-          '#ff5232'
+          (isRamjet ? 26 : 19) + HB.RNG.vfx() * 6,
+          isRamjet ? 3.5 : 3.9,
+          isRamjet ? '#f43f5e' : '#f59e0b'
         );
       }
 
@@ -1159,19 +1215,20 @@
       ctx.fillStyle = '#334155';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.3;
+      const finSpan = isRamjet ? 1.95 : 2.2;
       ctx.beginPath();
-      ctx.moveTo(-halfL * 0.12, -bodyW * 0.72);
-      ctx.lineTo(-halfL - 1.8, -bodyW * 2.15);
-      ctx.lineTo(-halfL - 3.4, -bodyW * 1.9);
+      ctx.moveTo(-halfL * 0.14, -bodyW * 0.72);
+      ctx.lineTo(-halfL - 1.6, -bodyW * finSpan);
+      ctx.lineTo(-halfL - 3.0, -bodyW * (finSpan - 0.25));
       ctx.lineTo(-halfL, -bodyW * 0.65);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(-halfL * 0.12, bodyW * 0.72);
-      ctx.lineTo(-halfL - 1.8, bodyW * 2.15);
-      ctx.lineTo(-halfL - 3.4, bodyW * 1.9);
+      ctx.moveTo(-halfL * 0.14, bodyW * 0.72);
+      ctx.lineTo(-halfL - 1.6, bodyW * finSpan);
+      ctx.lineTo(-halfL - 3.0, bodyW * (finSpan - 0.25));
       ctx.lineTo(-halfL, bodyW * 0.65);
       ctx.closePath();
       ctx.fill();
@@ -1180,7 +1237,7 @@
       // Forward cruise guidance canards
       ctx.beginPath();
       ctx.moveTo(halfL * 0.36, -bodyW * 0.8);
-      ctx.lineTo(halfL * 0.10, -bodyW * 1.52);
+      ctx.lineTo(halfL * 0.10, -bodyW * 1.48);
       ctx.lineTo(halfL * 0.0, -bodyW * 0.8);
       ctx.closePath();
       ctx.fill();
@@ -1188,7 +1245,7 @@
 
       ctx.beginPath();
       ctx.moveTo(halfL * 0.36, bodyW * 0.8);
-      ctx.lineTo(halfL * 0.10, bodyW * 1.52);
+      ctx.lineTo(halfL * 0.10, bodyW * 1.48);
       ctx.lineTo(halfL * 0.0, bodyW * 0.8);
       ctx.closePath();
       ctx.fill();
@@ -1199,7 +1256,7 @@
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.45;
       ctx.beginPath();
-      ctx.moveTo(halfL + 2.8, 0);
+      ctx.moveTo(halfL + 3.0, 0);
       ctx.lineTo(halfL * 0.42, -bodyW);
       ctx.lineTo(-halfL, -bodyW * 0.84);
       ctx.lineTo(-halfL, bodyW * 0.84);
@@ -1210,26 +1267,37 @@
       // Lower cel-shadow half of fuselage
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath();
-      ctx.moveTo(halfL + 2.2, 0);
+      ctx.moveTo(halfL + 2.4, 0);
       ctx.lineTo(halfL * 0.42, bodyW);
       ctx.lineTo(-halfL, bodyW * 0.84);
       ctx.lineTo(-halfL, 0);
       ctx.closePath();
       ctx.fill();
 
-      // Bold crimson-orange anti-ship warhead cone + crisp dark collar band
-      ctx.fillStyle = '#ff5232';
+      // Stage-1 attached slate-and-amber solid rocket booster canister (physically dropped on separation!)
+      if (!isRamjet) {
+        const bLen = halfL * 0.82;
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-halfL, -bodyW * 0.88, bLen, bodyW * 1.76);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-halfL, 0, bLen, bodyW * 0.88);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-halfL * 0.62, -bodyW * 0.88, 3.0, bodyW * 1.76);
+      }
+
+      // Bold crimson-rose anti-ship warhead cone
+      ctx.fillStyle = '#f43f5e';
       ctx.beginPath();
-      ctx.moveTo(halfL + 2.8, 0);
+      ctx.moveTo(halfL + 3.0, 0);
       ctx.lineTo(halfL * 0.36, -bodyW);
       ctx.lineTo(halfL * 0.36, bodyW);
       ctx.closePath();
       ctx.fill();
 
-      // Hot coral-white upper warhead facet
-      ctx.fillStyle = '#ffb4a2';
+      // Hot rose-white upper warhead facet
+      ctx.fillStyle = '#fda4af';
       ctx.beginPath();
-      ctx.moveTo(halfL + 2.4, 0);
+      ctx.moveTo(halfL + 2.5, 0);
       ctx.lineTo(halfL * 0.38, -bodyW * 0.92);
       ctx.lineTo(halfL * 0.38, 0);
       ctx.closePath();
@@ -1239,7 +1307,7 @@
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.45;
       ctx.beginPath();
-      ctx.moveTo(halfL + 2.8, 0);
+      ctx.moveTo(halfL + 3.0, 0);
       ctx.lineTo(halfL * 0.42, -bodyW);
       ctx.lineTo(-halfL, -bodyW * 0.84);
       ctx.lineTo(-halfL, bodyW * 0.84);
@@ -1249,14 +1317,44 @@
 
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(halfL * 0.22, -bodyW * 0.92, 2.4, bodyW * 1.84);
-      ctx.fillStyle = '#ff5232';
-      ctx.fillRect(-halfL * 0.46, -bodyW * 0.84, 2.2, bodyW * 1.68);
+      if (isRamjet) {
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-halfL * 0.48, -bodyW * 0.84, 2.4, bodyW * 1.68);
+      }
 
       // Crisp 4-point anime optical glint at ignited nozzle
       if (p.ignited) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        renderer._drawOVAOpticalGlint(ctx, -halfL - 1.2, 0, bodyW * 2.35, bodyW * 0.56, '#ff8a65', '#fff7ed', 0);
+        renderer._drawOVAOpticalGlint(
+          ctx,
+          -halfL - 1.2,
+          0,
+          bodyW * (isRamjet ? 2.6 : 2.15),
+          bodyW * 0.56,
+          isRamjet ? '#fb7185' : '#fbbf24',
+          isRamjet ? '#ffe4e6' : '#fffbeb',
+          0
+        );
+        ctx.restore();
+      }
+
+      // Bright 4-point backlit optical lock-glint on warhead right at booster separation!
+      if (isRamjet && p.stageGlintTimer > 0) {
+        const gFrac = HB.Math.clamp(p.stageGlintTimer / 0.28, 0, 1);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = gFrac;
+        renderer._drawOVAOpticalGlint(
+          ctx,
+          halfL * 0.72,
+          0,
+          bodyW * (3.8 * gFrac + 1.2),
+          bodyW * (0.75 * gFrac + 0.25),
+          '#fb7185',
+          '#ffffff',
+          0
+        );
         ctx.restore();
       }
     },

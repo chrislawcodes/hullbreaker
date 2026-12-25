@@ -3246,6 +3246,30 @@
           ctx.beginPath();
           ctx.ellipse(0, 0, radius * 0.32, radius, 0, 0, HB.Math.TWO_PI);
           ctx.stroke();
+        } else if (p.shape === 'booster_canister') {
+          // Tumbling cel-inked spent Pincer Cruise solid booster canister with amber band & dying aft ember
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * Math.min(1, t * 1.55), 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle || 0);
+          const bl = radius * 2.15;
+          const bw = radius * 0.72;
+          ctx.fillStyle = p.color || '#94a3b8';
+          ctx.fillRect(-bl * 0.5, -bw * 0.5, bl, bw);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(-bl * 0.5, 0, bl, bw * 0.5);
+          ctx.fillStyle = p.coreColor || '#f59e0b';
+          ctx.fillRect(-bl * 0.16, -bw * 0.5, bl * 0.34, bw);
+          ctx.strokeStyle = p.strokeColor || INK;
+          ctx.lineWidth = 1.25;
+          ctx.strokeRect(-bl * 0.5, -bw * 0.5, bl, bw);
+          if (t > 0.48) {
+            const emberA = (t - 0.48) / 0.52;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgba(251, 146, 60, ${(emberA * 0.92).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(-bl * 0.56, 0, radius * 0.48, 0, HB.Math.TWO_PI);
+            ctx.fill();
+          }
         } else {
           ctx.globalAlpha = p.alpha * t;
           ctx.fillStyle = p.color;

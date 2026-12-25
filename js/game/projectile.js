@@ -128,7 +128,16 @@
       this.doglegAngleOverride = config.doglegAngleOverride;
       this.doglegDurationOverride = config.doglegDurationOverride;
 
-      this.trail = this.isMine ? [] : [{ x: this.x, y: this.y, ignited: this.ignited }];
+      // Two-stage Pincer Cruise booster-drop & 1-time snap-lock state
+      this.boosterStaged = false;
+      this.snapTurnTimer = 0;
+      this.lockedBearing = this.angle;
+      this.lockTargetX = this.x;
+      this.lockTargetY = this.y;
+      this.seekerPaintTimer = 0;
+      this.stageGlintTimer = 0;
+
+      this.trail = this.isMine ? [] : [{ x: this.x, y: this.y, ignited: this.ignited, staged: false }];
       this.trailSampleTimer = 0;
       this.smokeTimer = 0;
     }
@@ -290,12 +299,119 @@
         }
       }
 
-      // 2. Curved Dogleg Outward Hook (Flanker Missiles) & Homing Guidance
+      // 2. Curved Dogleg Outward Hook (Flanker Missiles), Two-Stage Booster-Drop Snap-Lock, & Homing Guidance
       const effDoglegDur =
         typeof this.doglegDurationOverride === 'number'
           ? this.doglegDurationOverride
           : this.weapon.doglegDuration || 0;
-      if (effDoglegDur > 0 && this.age < effDoglegDur) {
+      if (this.weapon.boosterDropStage && effDoglegDur > 0) {
+        if (!this.boosterStaged && this.age < effDoglegDur) {
+          // Stage 1: Wide sweeping Macross outward climb-out on heavy solid rocket booster
+          const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+          const curAngle = Math.atan2(this.vy, this.vx);
+          const effDoglegAng =
+            typeof this.doglegAngleOverride === 'number'
+              ? this.doglegAngleOverride
+              : this.weapon.doglegAngleRad || 0.92;
+          const weave = Math.sin(this.age * (this.weapon.swirlFrequency || 5.2) + this.swirlPhase) * (this.weapon.swirlAmplitude || 0.08);
+          const hookAngle = HB.Math.normalizeAngle(this.launchAngle + this.doglegSign * effDoglegAng + weave);
+          const delta = HB.Math.angleDelta(curAngle, hookAngle);
+          const maxTurn = 3.2 * dt;
+          const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
+          this.vx = Math.cos(newAngle) * curSpeed;
+          this.vy = Math.sin(newAngle) * curSpeed;
+        } else {
+          const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+          let curAngle = Math.atan2(this.vy, this.vx);
+          const stage2Spd = this.weapon.stage2Speed || 540;
+
+          // Stage Separation Trigger at the Pincer Elbow!
+          if (!this.boosterStaged) {
+            this.boosterStaged = true;
+            this.snapTurnTimer = this.weapon.stage2SnapDuration || 0.14;
+            this.seekerPaintTimer = this.weapon.seekerPaintDuration || 0.34;
+            this.stageGlintTimer = 0.28;
+
+            // Compute 1-time predictive lead intercept vector at booster drop
+            if (targetShip && targetShip.alive) {
+              const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+              const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+              const tvx = targetShip.body ? targetShip.body.vx : targetShip.vx || 0;
+              const tvy = targetShip.body ? targetShip.body.vy : targetShip.vy || 0;
+              const estSpd = Math.max(200, stage2Spd * 0.90);
+              let leadT = HB.Math.clamp(HB.Math.dist(this.x, this.y, tx, ty) / estSpd, 0.05, 1.35);
+              for (let it = 0; it < 3; it++) {
+                const px = tx + tvx * leadT;
+                const py = ty + tvy * leadT;
+                leadT = HB.Math.clamp(HB.Math.dist(this.x, this.y, px, py) / estSpd, 0.05, 1.35);
+              }
+              this.lockTargetX = tx + tvx * leadT;
+              this.lockTargetY = ty + tvy * leadT;
+              this.lockedBearing = Math.atan2(this.lockTargetY - this.y, this.lockTargetX - this.x);
+            } else {
+              // Dumbfire convergence: angle gently inward across launch axis
+              this.lockedBearing = HB.Math.normalizeAngle(this.launchAngle - this.doglegSign * 0.24);
+              this.lockTargetX = this.x + Math.cos(this.lockedBearing) * 320;
+              this.lockTargetY = this.y + Math.sin(this.lockedBearing) * 320;
+            }
+
+            // Physically jettison spent cel-inked solid booster canister + crimson ramjet flash!
+            if (effects && typeof effects.spawnCruiseBoosterDrop === 'function') {
+              const tailX = this.x - Math.cos(curAngle) * ((this.weapon.projectileLength || 27) * 0.44);
+              const tailY = this.y - Math.sin(curAngle) * ((this.weapon.projectileLength || 27) * 0.44);
+              effects.spawnCruiseBoosterDrop(tailX, tailY, curAngle, this.vx, this.vy, this.doglegSign);
+            }
+            if (audio && HB.RNG.vfx() < 0.36) {
+              audio.playRocketIgnition(
+                this.owner ? this.owner.def.scale : 1,
+                this.x,
+                this.y,
+                camera
+              );
+            }
+
+            // Crisp Stage-2 ramjet ignition kick
+            const kickSpd = Math.max(curSpeed, stage2Spd * 0.78);
+            this.vx = Math.cos(curAngle) * kickSpd;
+            this.vy = Math.sin(curAngle) * kickSpd;
+          }
+
+          if (this.seekerPaintTimer > 0) this.seekerPaintTimer = Math.max(0, this.seekerPaintTimer - dt);
+          if (this.stageGlintTimer > 0) this.stageGlintTimer = Math.max(0, this.stageGlintTimer - dt);
+
+          const postKickSpd = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+          if (this.snapTurnTimer > 0) {
+            // Fast initial attitude snap onto 1-time locked intercept bearing
+            this.snapTurnTimer = Math.max(0, this.snapTurnTimer - dt);
+            const delta = HB.Math.angleDelta(curAngle, this.lockedBearing);
+            const maxSnap = 16.0 * dt;
+            curAngle = curAngle + HB.Math.clamp(delta, -maxSnap, maxSnap);
+            this.vx = Math.cos(curAngle) * postKickSpd;
+            this.vy = Math.sin(curAngle) * postKickSpd;
+          } else if (
+            this.weapon.homingTurnRate > 0 &&
+            targetShip &&
+            targetShip.alive
+          ) {
+            // Option 2: Light Terminal Trim (0.45 rad/s) only within forward cone so boost-dodges & jinking Fighters slip past!
+            const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+            const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+            const tvx = targetShip.body ? targetShip.body.vx : targetShip.vx || 0;
+            const tvy = targetShip.body ? targetShip.body.vy : targetShip.vy || 0;
+            const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
+            const leadT = HB.Math.clamp(distToTarget / Math.max(postKickSpd, 220), 0, 0.55);
+            const desiredAngle = Math.atan2(ty + tvy * leadT - this.y, tx + tvx * leadT - this.x);
+            const delta = HB.Math.angleDelta(curAngle, desiredAngle);
+            const trimCone = this.weapon.stage2TrimConeRad || 0.78;
+            if (Math.abs(delta) <= trimCone) {
+              const maxTrim = this.weapon.homingTurnRate * dt;
+              curAngle = curAngle + HB.Math.clamp(delta, -maxTrim, maxTrim);
+              this.vx = Math.cos(curAngle) * postKickSpd;
+              this.vy = Math.sin(curAngle) * postKickSpd;
+            }
+          }
+        }
+      } else if (effDoglegDur > 0 && this.age < effDoglegDur) {
         const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
         const curAngle = Math.atan2(this.vy, this.vx);
         const effDoglegAng =
@@ -376,6 +492,18 @@
         }
         this.corkIgnAge += dt;
         this.corkFwdDist += this.corkFwdSpeed * dt;
+      } else if (this.boosterStaged && this.weapon.stage2Speed > 0) {
+        const curSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        if (curSpeed < this.weapon.stage2Speed) {
+          const dirX = curSpeed > 0.001 ? this.vx / curSpeed : Math.cos(this.angle);
+          const dirY = curSpeed > 0.001 ? this.vy / curSpeed : Math.sin(this.angle);
+          const nextSpeed = Math.min(
+            this.weapon.stage2Speed,
+            curSpeed + (this.weapon.stage2Accel || 420) * dt
+          );
+          this.vx = dirX * nextSpeed;
+          this.vy = dirY * nextSpeed;
+        }
       } else if (this.ignited && this.weapon.projectileAccel > 0) {
         const curSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
         if (curSpeed < this.weapon.maxProjectileSpeed) {
@@ -455,11 +583,11 @@
       this.trailSampleTimer += dt;
       if (this.trailSampleTimer >= 0.014) {
         this.trailSampleTimer = 0;
-        this.trail.push({ x: this.x, y: this.y, ignited: this.ignited });
+        this.trail.push({ x: this.x, y: this.y, ignited: this.ignited, staged: this.boosterStaged });
         const ts = this.weapon.trailStyle;
         const maxPoints =
           ts === 'flanker'
-            ? 38
+            ? 54
             : ts === 'swarm'
               ? 22
             : ts === 'rail'
@@ -541,7 +669,11 @@
               ? this.ignited
                 ? 0.022
                 : 0.095
-            : ts === 'rocket' || ts === 'mlrs' || ts === 'flanker' || ts === 'breacher'
+            : ts === 'flanker'
+              ? this.boosterStaged
+                ? 0.036
+                : 0.040
+            : ts === 'rocket' || ts === 'mlrs' || ts === 'breacher'
               ? this.ignited
                 ? 0.048
                 : 0.11
@@ -614,31 +746,40 @@
             const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.52);
             if (ts === 'flanker') {
               const pSc = typeof HB.getWeaponVisualScale === 'function' ? Math.min(1.6, HB.getWeaponVisualScale(this.owner, this.weapon)) : 1.0;
-              // Soft, overlapping wispy smoke (no high-contrast beaded circles) + crisp gold thruster embers
-              effects.spawnParticle({
-                x: tailX + HB.RNG.vfxRange(-2.5, 2.5),
-                y: tailY + HB.RNG.vfxRange(-2.5, 2.5),
-                vx: -Math.cos(this.angle) * 20 + HB.RNG.vfxRange(-18, 18),
-                vy: -Math.sin(this.angle) * 20 + HB.RNG.vfxRange(-18, 18),
-                drag: 2.2,
-                size: HB.RNG.vfxRange(2.2, 3.6) * pSc,
-                endSize: HB.RNG.vfxRange(8.0, 12.5) * pSc,
-                life: HB.RNG.vfxRange(0.24, 0.42),
-                color: '#cbd5e1',
-                alpha: this.ignited ? 0.24 : 0.18
-              });
-              if (this.ignited && HB.RNG.vfx() < 0.65) {
+              if (!this.boosterStaged) {
+                // Stage 1: Iconic 1984 Macross cel-inked ivory/slate smoke knuckles + warm solid-booster sparks
+                if (typeof effects.spawnCruiseMacrossPuff === 'function') {
+                  effects.spawnCruiseMacrossPuff(tailX, tailY, this.angle, pSc);
+                }
+                if (HB.RNG.vfx() < 0.55) {
+                  effects.spawnParticle({
+                    x: tailX,
+                    y: tailY,
+                    vx: -Math.cos(this.angle) * HB.RNG.vfxRange(55, 115) + HB.RNG.vfxRange(-18, 18),
+                    vy: -Math.sin(this.angle) * HB.RNG.vfxRange(55, 115) + HB.RNG.vfxRange(-18, 18),
+                    drag: 3.6,
+                    size: HB.RNG.vfxRange(1.4, 2.3) * pSc,
+                    endSize: 0.25,
+                    life: HB.RNG.vfxRange(0.10, 0.18),
+                    color: HB.RNG.vfx() < 0.45 ? '#fffbeb' : '#fbbf24',
+                    alpha: 0.92,
+                    shape: 'spark',
+                    additive: true
+                  });
+                }
+              } else if (HB.RNG.vfx() < 0.72) {
+                // Stage 2: Clean crimson-rose ramjet embers (zero heavy smoke so the terminal spear reads razor-sharp)
                 effects.spawnParticle({
                   x: tailX,
                   y: tailY,
-                  vx: -Math.cos(this.angle) * HB.RNG.vfxRange(65, 130) + HB.RNG.vfxRange(-20, 20),
-                  vy: -Math.sin(this.angle) * HB.RNG.vfxRange(65, 130) + HB.RNG.vfxRange(-20, 20),
-                  drag: 3.6,
-                  size: HB.RNG.vfxRange(1.4, 2.4) * pSc,
+                  vx: -Math.cos(this.angle) * HB.RNG.vfxRange(85, 155) + HB.RNG.vfxRange(-14, 14),
+                  vy: -Math.sin(this.angle) * HB.RNG.vfxRange(85, 155) + HB.RNG.vfxRange(-14, 14),
+                  drag: 3.4,
+                  size: HB.RNG.vfxRange(1.5, 2.5) * pSc,
                   endSize: 0.25,
-                  life: HB.RNG.vfxRange(0.10, 0.20),
-                  color: HB.RNG.vfx() < 0.45 ? '#fffbeb' : '#fbbf24',
-                  alpha: 0.92,
+                  life: HB.RNG.vfxRange(0.09, 0.17),
+                  color: HB.RNG.vfx() < 0.42 ? '#ffe4e6' : '#fb7185',
+                  alpha: 0.95,
                   shape: 'spark',
                   additive: true
                 });
