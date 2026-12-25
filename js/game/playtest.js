@@ -266,6 +266,14 @@
       }
     }
 
+    _loadLastReport() {
+      if (!HB.Storage) return null;
+      const list = HB.Storage.getJSON(this._getStorageKey(), []);
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const last = list[list.length - 1];
+      return last && typeof last === 'object' && Array.isArray(last.results) ? last : null;
+    }
+
     _findNextUncompletedIndex(fromIndex, resultsList) {
       const scenarios = (this.playlist && this.playlist.scenarios) || [];
       if (scenarios.length === 0) return -1;
@@ -304,6 +312,7 @@
       const scenarios = pl.scenarios || [];
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
       const saved = this._loadSavedProgress();
+      const lastReport = !saved ? this._loadLastReport() : null;
       const doneById = {};
       if (saved) {
         saved.results.forEach((r) => {
@@ -319,7 +328,7 @@
             <div>
               <strong>SAVED RUN: ${doneCount} / ${scenarios.length} SCENARIOS COMPLETED</strong>
               <div class="pt-resume-meta">
-                ${allDone ? 'All scenarios rated — open your saved report or redo any scenario below.' : `Next up: #${nextResumeIdx + 1} (${escapeHtml((scenarios[nextResumeIdx] && scenarios[nextResumeIdx].title) || '')}). Stop & resume anytime.`}
+                ${allDone ? 'All scenarios rated — open your report to submit, or redo any scenario below.' : `Next up: #${nextResumeIdx + 1} (${escapeHtml((scenarios[nextResumeIdx] && scenarios[nextResumeIdx].title) || '')}). Stop & resume anytime.`}
                 ${saved.buildTag && saved.buildTag !== versionTag ? ` · Started on ${escapeHtml(saved.buildTag)}` : ''}
               </div>
             </div>
@@ -367,7 +376,9 @@
       const extraSavedBtnsHtml = saved
         ? `${!allDone ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-saved-report">📋 REPORT SO FAR (${doneCount}/${scenarios.length})</button>` : ''}
            <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-fresh">↺ START FRESH</button>`
-        : '';
+        : lastReport
+          ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-last-report">📋 LAST REPORT</button>`
+          : '';
 
       const watchBtnHtml = isMob
         ? ''
@@ -418,6 +429,8 @@
           this.runtimeErrors = Array.isArray(saved.runtimeErrors) ? saved.runtimeErrors.slice() : [];
           this.autoMode = false;
           this._showSummaryModal(this.buildReportObject());
+        } else if (act === 'view-last-report' && lastReport) {
+          this._showSummaryModal(lastReport, { readOnly: true });
         } else if (act === 'start-fresh') {
           this._clearSavedProgress();
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0, resumeSaved: false });
@@ -1944,11 +1957,18 @@
     }
 
     _persistReportLocal(report) {
-      if (!HB.Storage) return;
+      if (!HB.Storage || !report) return;
       const key = this._getStorageKey();
       const list = HB.Storage.getJSON(key, []);
       const arr = Array.isArray(list) ? list : [];
-      arr.push(report);
+      const existingIdx = report.sessionId
+        ? arr.findIndex((item) => item && item.sessionId === report.sessionId)
+        : -1;
+      if (existingIdx >= 0) {
+        arr[existingIdx] = report;
+      } else {
+        arr.push(report);
+      }
       HB.Storage.setJSON(key, arr.slice(-30));
     }
 
@@ -2177,15 +2197,29 @@
       this._showSummaryModal(report);
     }
 
-    _showSummaryModal(report) {
+    _showSummaryModal(report, opts) {
       if (!this._ensureDom()) return;
+      const options = opts || {};
+      const readOnly = Boolean(options.readOnly);
       const isMob = this._isMobileMode();
       if (isMob && this.game && this.game.touchControls) {
         this.game.touchControls.reset();
         this.game.touchControls.setScreenState('PAUSED');
       }
       this._modalOpen = true;
+      let submitted = readOnly;
       const md = this.buildMarkdownSummary(report);
+
+      const markSubmitted = () => {
+        if (submitted) return;
+        submitted = true;
+        this._persistReportLocal(report);
+        this._clearSavedProgress();
+        const resumeBtn = this._elModal && this._elModal.querySelector('[data-pt-sum="resume-more"]');
+        if (resumeBtn) resumeBtn.classList.add('hidden');
+        const closeBtn = this._elModal && this._elModal.querySelector('.pt-modal-actions [data-pt-sum="close"]');
+        if (closeBtn) closeBtn.textContent = 'DONE · RETURN TO MENU';
+      };
 
       const align = report.summary && report.summary.aiAlignment;
       const alignBanner = align
@@ -2229,8 +2263,8 @@
 
       const exportButtonsHtml = isMob
         ? `
-            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="copy">📋 COPY REPORT</button>
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
+            <button type="button" class="btn-primary pt-btn-main" data-pt-sum="github">🐙 FILE ON GITHUB</button>
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="copy">📋 COPY REPORT</button>
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="json">⬇ DOWNLOAD .JSON</button>
           `
         : `
@@ -2240,13 +2274,26 @@
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="github">🐙 FILE ON GITHUB</button>
           `;
 
+      const eyebrowText = readOnly
+        ? `LAST SUBMITTED REPORT · ${escapeHtml(report.buildTag)}`
+        : `${isMob ? 'MOBILE ' : ''}PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}`;
+      const subText = readOnly
+        ? 'Previous submitted report — re-copy or file again anytime, or start a fresh run from the menu:'
+        : 'Submitting via GitHub, Copy, or Download automatically resets the suite for your next run:';
+      const showResumeMore = !readOnly && report.summary.completed < report.summary.totalScenarios;
+      const closeLabel = readOnly
+        ? 'BACK TO MENU'
+        : report.summary.completed >= report.summary.totalScenarios
+          ? 'DONE · RETURN TO MENU'
+          : 'SAVE & RETURN TO MENU';
+
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-summary-card">
           <div class="pt-modal-head">
             <div>
-              <div class="pt-eyebrow">${isMob ? 'MOBILE ' : ''}PLAYTEST COMPLETE · ${escapeHtml(report.buildTag)}</div>
+              <div class="pt-eyebrow">${eyebrowText}</div>
               <h2 class="pt-modal-title">${escapeHtml(report.playlistTitle)}</h2>
-              <p id="pt-save-status" class="pt-modal-sub">Saved locally. Send this feedback back via 1 compact GitHub issue or copy for chat:</p>
+              <p id="pt-save-status" class="pt-modal-sub">${subText}</p>
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-sum="close">✕</button>
           </div>
@@ -2254,8 +2301,8 @@
           <div class="pt-sum-list">${rowsHtml || '<div class="pt-sum-sub">No scenarios completed.</div>'}</div>
           <div class="pt-export-grid">${exportButtonsHtml}</div>
           <div class="pt-modal-actions">
-            ${report.summary.completed < report.summary.totalScenarios ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
-            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">${report.summary.completed >= report.summary.totalScenarios ? 'DONE · CLEAR &amp; RETURN TO MENU' : 'SAVE &amp; RETURN TO MENU'}</button>
+            ${showResumeMore ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
+            <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">${closeLabel}</button>
           </div>
         </div>
       `;
@@ -2270,36 +2317,44 @@
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               await navigator.clipboard.writeText(md);
-              if (st) st.textContent = 'Copied Markdown playtest report to clipboard — paste straight into chat!';
+              markSubmitted();
+              if (st) st.textContent = '✓ Copied report & reset playtest for next run (still viewable under Last Report).';
             }
           } catch (_) {
-            if (st) st.textContent = 'Clipboard blocked — use Download .JSON instead.';
+            if (st) st.textContent = 'Clipboard blocked — use File on GitHub or Download .JSON instead.';
           }
         } else if (act === 'folder') {
           const res = await this.saveReportToLinkedFolder(report);
+          if (res && res.ok) markSubmitted();
           if (st) {
             st.textContent = res && res.ok
-              ? `Saved ${res.filename} to ${res.dirName}/`
+              ? `✓ Saved ${res.filename} to ${res.dirName}/ & reset playtest for next run.`
               : `Folder save skipped (${(res && res.reason) || 'not supported'}) — use Download .JSON.`;
           }
         } else if (act === 'json') {
           this._downloadReportJson(report);
-          if (st) st.textContent = 'Downloaded structured playtest .json report.';
+          markSubmitted();
+          if (st) st.textContent = '✓ Downloaded .json report & reset playtest for next run (still viewable under Last Report).';
         } else if (act === 'github') {
           const info = await this._openGitHubIssue(report);
+          markSubmitted();
           if (st) {
             st.textContent =
               info.mode === 'full'
-                ? 'Opened GitHub issue with full report.'
+                ? '✓ Opened GitHub issue & reset playtest for next run (still viewable under Last Report).'
                 : info.copied
-                  ? `Opened compact GitHub issue (${info.urlLen} chars — fits cleanly in 1 issue). Full report also copied to clipboard!`
-                  : `Opened compact GitHub issue (${info.urlLen} chars — fits cleanly in 1 issue).`;
+                  ? `✓ Opened compact GitHub issue (${info.urlLen} chars) & reset playtest. Full report also copied!`
+                  : `✓ Opened compact GitHub issue (${info.urlLen} chars) & reset playtest for next run.`;
           }
         } else if (act === 'resume-more') {
           const nextIdx = this._findNextUncompletedIndex(-1, report.results);
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: Math.max(0, nextIdx), resumeSaved: true });
         } else if (act === 'close') {
-          if (report.summary.completed >= report.summary.totalScenarios) {
+          if (readOnly) {
+            this._closeModal();
+            return;
+          }
+          if (submitted || report.summary.completed >= report.summary.totalScenarios) {
             this._clearSavedProgress();
           } else {
             this._saveProgress();

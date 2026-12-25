@@ -13,12 +13,12 @@
    * minimal circular radar, Touch Aim-Assist, framerate smoothness, and mobile menus.
    */
   HB.Data.MOBILE_PLAYTEST_PLAYLIST = {
-    playlistId: 'mobile_v1_fighter_touch_ui',
+    playlistId: 'mobile_v2_hud_aim_orbit',
     platform: 'mobile',
-    title: 'Mobile Fighter & Touch UI Playtest',
+    title: 'Mobile Fighter & Touch UI Playtest (Round 2)',
     subtitle:
-      '5 focused phone sorties testing Kestrel Fighter combat, Heading Stick flight, right-thumb layout (Primary / Missiles left / Boost top), auto WIDE↔MID zoom, clean radar, and mobile menus.',
-    updatedFor: 'v0.19.19-mobile',
+      '5 focused phone sorties verifying slimmer top/Survival bars, clean Pause settings, stronger Aim-Assist (+6° micro-gimbal), and Orbit drift/gravity cues.',
+    updatedFor: 'v0.19.19-mobile-r2',
     changesSinceLastRun:
       'Slimmer mobile top bar & single-line Survival wave pill · Playtest bar auto-hides on Pause & compact zero-clip Pause settings · Stronger Touch Aim-Assist (±18° tracking + ±6° nose micro-gimbal) · Diegetic prograde drift tick & planetary gravity-pull arrow.',
     verdicts: [
