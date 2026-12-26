@@ -23,9 +23,9 @@
 
   const PROJECTILE_TRAIL_DRAWERS = {
     swarm: (r, ctx, p, w, vs) => {
-      // Class 1 — Interceptor Missiles: razor-thin ice-cyan/silver vapor thread (zero heavy smoke!)
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.05 * vs, rgba(RGB.SKY_LIGHT, 0.56), rgba(RGB.SKY, 0), false);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 0.85 * vs, 'rgba(224, 247, 255, 0.90)', rgba(RGB.SKY, 0), true);
+      // Class 1 — Interceptor Missiles: razor-clean Butterfly-Bloom ice-cyan & backlit white vapor contrail (zero heavy smoke!)
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 1.55 * vs, rgba(RGB.SKY_LIGHT, 0.64), rgba(RGB.SKY, 0), false);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-14), p.x, p.y, 1.25 * vs, 'rgba(224, 247, 255, 0.96)', rgba(RGB.SKY, 0), true);
     },
     rocket: (r, ctx, p, w, vs) => {
       // Class 2 — Fighter Assault Rockets vs Bomber Thermite Assault Rockets: unmistakable 2-stage contrast

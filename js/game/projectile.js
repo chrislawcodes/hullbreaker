@@ -127,6 +127,7 @@
       this.doglegSign = config.doglegSign !== undefined ? config.doglegSign : this.swirlSign;
       this.doglegAngleOverride = config.doglegAngleOverride;
       this.doglegDurationOverride = config.doglegDurationOverride;
+      this.bloomHoldOverride = config.bloomHoldOverride;
 
       // Two-stage Pincer Cruise booster-drop & 1-time snap-lock state
       this.boosterStaged = false;
@@ -427,52 +428,75 @@
       } else if (
         this.weapon.homingTurnRate > 0 &&
         !this.seekerLost &&
-        this.age >= (this.weapon.homingDelay || 0) &&
-        targetShip &&
-        targetShip.alive
+        this.age >=
+          (typeof this.bloomHoldOverride === 'number'
+            ? this.bloomHoldOverride
+            : this.weapon.homingDelay || 0)
       ) {
-        const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
-        const curAngle = Math.atan2(this.vy, this.vx);
+        const effHomingDelay =
+          typeof this.bloomHoldOverride === 'number'
+            ? this.bloomHoldOverride
+            : this.weapon.homingDelay || 0;
+        const isWhipWindow =
+          this.weapon.butterflyWhipTurnMult > 1 && this.age < effHomingDelay + 0.44;
+        const turnRate =
+          this.weapon.homingTurnRate * (isWhipWindow ? this.weapon.butterflyWhipTurnMult : 1.0);
 
-        const tx = targetShip.body ? targetShip.body.x : targetShip.x;
-        const ty = targetShip.body ? targetShip.body.y : targetShip.y;
-        const tvx = targetShip.body ? targetShip.body.vx : (targetShip.vx || 0);
-        const tvy = targetShip.body ? targetShip.body.vy : (targetShip.vy || 0);
-        const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
+        if (targetShip && targetShip.alive) {
+          const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+          const curAngle = Math.atan2(this.vy, this.vx);
 
-        // Heavy anti-ship cruise missiles lose seeker lock if a nimble Bomber/Fighter slips behind their nose cone after turn-in
-        if (
-          this.weapon.seekerBreakConeRad > 0 &&
-          this.age >= effDoglegDur + (this.weapon.seekerBreakGraceSec || 0.55)
-        ) {
-          const rawBearing = Math.atan2(ty - this.y, tx - this.x);
-          if (Math.abs(HB.Math.angleDelta(curAngle, rawBearing)) > this.weapon.seekerBreakConeRad) {
-            this.seekerLost = true;
-          }
-        }
+          const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+          const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+          const tvx = targetShip.body ? targetShip.body.vx : targetShip.vx || 0;
+          const tvy = targetShip.body ? targetShip.body.vy : targetShip.vy || 0;
+          const distToTarget = HB.Math.dist(this.x, this.y, tx, ty);
 
-        if (!this.seekerLost) {
-          const leadT = HB.Math.clamp(distToTarget / Math.max(curSpeed, 180), 0, 0.5);
-          const aimX = tx + tvx * leadT * 0.45;
-          const aimY = ty + tvy * leadT * 0.45;
-
-          let desiredAngle = Math.atan2(aimY - this.y, aimX - this.x);
-
-          // Layer sinusoidal Robotech corkscrew weave that tapers gracefully near impact
-          if (this.weapon.swirlAmplitude > 0) {
-            const distTaper = HB.Math.clamp((distToTarget - 65) / 190, 0.14, 1.0);
-            const swirlOffset =
-              Math.sin(this.age * (this.weapon.swirlFrequency || 5.2) + this.swirlPhase) *
-              this.weapon.swirlAmplitude *
-              distTaper *
-              this.swirlSign;
-            desiredAngle = HB.Math.normalizeAngle(desiredAngle + swirlOffset);
+          // Heavy anti-ship cruise missiles lose seeker lock if a nimble Bomber/Fighter slips behind their nose cone after turn-in
+          if (
+            this.weapon.seekerBreakConeRad > 0 &&
+            this.age >= effDoglegDur + (this.weapon.seekerBreakGraceSec || 0.55)
+          ) {
+            const rawBearing = Math.atan2(ty - this.y, tx - this.x);
+            if (Math.abs(HB.Math.angleDelta(curAngle, rawBearing)) > this.weapon.seekerBreakConeRad) {
+              this.seekerLost = true;
+            }
           }
 
-          const delta = HB.Math.angleDelta(curAngle, desiredAngle);
-          const maxTurn = this.weapon.homingTurnRate * dt;
+          if (!this.seekerLost) {
+            const leadT = HB.Math.clamp(distToTarget / Math.max(curSpeed, 180), 0, 0.52);
+            const leadFactor = this.weapon.butterflyWhipTurnMult > 1 ? 0.68 : 0.45;
+            const aimX = tx + tvx * leadT * leadFactor;
+            const aimY = ty + tvy * leadT * leadFactor;
+
+            let desiredAngle = Math.atan2(aimY - this.y, aimX - this.x);
+
+            // Layer sinusoidal Robotech corkscrew weave that tapers gracefully near impact
+            if (this.weapon.swirlAmplitude > 0) {
+              const distTaper = HB.Math.clamp((distToTarget - 65) / 190, 0.14, 1.0);
+              const swirlOffset =
+                Math.sin(this.age * (this.weapon.swirlFrequency || 5.2) + this.swirlPhase) *
+                this.weapon.swirlAmplitude *
+                distTaper *
+                this.swirlSign;
+              desiredAngle = HB.Math.normalizeAngle(desiredAngle + swirlOffset);
+            }
+
+            const delta = HB.Math.angleDelta(curAngle, desiredAngle);
+            const maxTurn = turnRate * dt;
+            const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
+
+            this.vx = Math.cos(newAngle) * curSpeed;
+            this.vy = Math.sin(newAngle) * curSpeed;
+          }
+        } else if (isWhipWindow && this.owner && this.owner.body) {
+          // Unlocked Butterfly-Bloom still whips cleanly forward along fighter heading
+          const curSpeed = Math.max(1, Math.sqrt(this.vx * this.vx + this.vy * this.vy));
+          const curAngle = Math.atan2(this.vy, this.vx);
+          const fwdAngle = this.owner.body.angle;
+          const delta = HB.Math.angleDelta(curAngle, fwdAngle);
+          const maxTurn = turnRate * dt;
           const newAngle = curAngle + HB.Math.clamp(delta, -maxTurn, maxTurn);
-
           this.vx = Math.cos(newAngle) * curSpeed;
           this.vy = Math.sin(newAngle) * curSpeed;
         }
@@ -589,7 +613,7 @@
           ts === 'flanker'
             ? 54
             : ts === 'swarm'
-              ? 22
+              ? 42
             : ts === 'rail'
               ? 24
               : ts === 'photon_torpedo'

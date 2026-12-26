@@ -1359,34 +1359,71 @@
     }
 
     spawnSwarmContrail(x, y, backAngle, accentColor) {
-      const a = backAngle + HB.RNG.vfxRange(-0.1, 0.1);
-      const spd = HB.RNG.vfxRange(12, 36);
-      // Tiny crisp thruster spark
+      // Clean Butterfly-Bloom contrail: crisp additive directional motor spark needle (zero blurry smoke!)
+      const a = backAngle + HB.RNG.vfxRange(-0.28, 0.28);
+      const spd = HB.RNG.vfxRange(48, 105);
       this.spawnParticle({
         x,
         y,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        drag: 2.6,
-        size: HB.RNG.vfxRange(1.2, 1.9),
-        endSize: 0.3,
-        life: HB.RNG.vfxRange(0.1, 0.17),
-        color: accentColor || '#52e5b7',
-        alpha: 0.78
+        drag: 3.4,
+        size: HB.RNG.vfxRange(1.2, 1.8),
+        endSize: 0.2,
+        life: HB.RNG.vfxRange(0.11, 0.18),
+        color: HB.RNG.vfx() < 0.45 ? '#ffffff' : accentColor || '#7dd3fc',
+        alpha: 0.92,
+        shape: 'spark',
+        additive: true
       });
-      // Slender pale-silver anime contrail wisp
-      this.spawnParticle({
-        x,
-        y,
-        vx: Math.cos(a) * (spd * 0.28),
-        vy: Math.sin(a) * (spd * 0.28),
-        drag: 1.6,
-        size: HB.RNG.vfxRange(1.3, 2.1),
-        endSize: 3.2,
-        life: HB.RNG.vfxRange(0.3, 0.48),
-        color: '#c4d4e6',
-        alpha: 0.15
-      });
+    }
+
+    spawnInterceptorLaunch(x, y, angle) {
+      // Crisp electric-cyan wingtip Butterfly-Bloom launch pop & micro shock ring
+      this.spawnRing(x, y, 2.0, 14.0, '#7dd3fc', 0.15, 1.6);
+      this.spawnLightFlash(x, y, 24, '#38bdf8', 0.10, 0.72);
+      for (let i = 0; i < 3; i++) {
+        const a = angle + Math.PI + HB.RNG.vfxRange(-0.55, 0.55);
+        const spd = HB.RNG.vfxRange(45, 95);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.6,
+          size: HB.RNG.vfxRange(1.3, 2.0),
+          endSize: 0.2,
+          life: HB.RNG.vfxRange(0.10, 0.17),
+          color: i === 0 ? '#ffffff' : '#7dd3fc',
+          alpha: 0.92,
+          shape: 'spark',
+          additive: true
+        });
+      }
+    }
+
+    spawnInterceptorStarburst(x, y) {
+      // Sharp anti-fighter proximity-fuse starburst ring + radial ice-cyan/white/gold needles
+      this.spawnRing(x, y, 3.0, 26.0, '#7dd3fc', 0.22, 2.0);
+      this.spawnLightFlash(x, y, 36, '#38bdf8', 0.14, 0.85);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.22, 0.22);
+        const spd = HB.RNG.vfxRange(75, 175);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.0,
+          size: HB.RNG.vfxRange(1.5, 2.5),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.16, 0.28),
+          color: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#7dd3fc' : '#fde047',
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
+        });
+      }
     }
 
     spawnInterceptPop(x, y, accentColor) {

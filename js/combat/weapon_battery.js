@@ -678,6 +678,25 @@
         }
       }
 
+      let bloomHoldOverride;
+      if (weaponDef.butterflyBloomHolds && weaponDef.butterflyBloomHolds.length > 0) {
+        bloomHoldOverride = weaponDef.butterflyBloomHolds[idx % weaponDef.butterflyBloomHolds.length];
+        const wingSide = idx % 2 === 0 ? -1 : 1;
+        const isOuterPetal = idx < 2;
+        const wingPos = HB.Math.localToWorld(
+          this.body.x,
+          this.body.y,
+          this.body.angle,
+          isOuterPetal ? -3 : 3,
+          wingSide * (isOuterPetal ? 13 : 8.5)
+        );
+        spawnX = wingPos.x;
+        spawnY = wingPos.y;
+        if (effects && typeof effects.spawnInterceptorLaunch === 'function') {
+          effects.spawnInterceptorLaunch(spawnX, spawnY, finalFireAngle);
+        }
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
@@ -690,6 +709,7 @@
         doglegSign,
         doglegAngleOverride,
         doglegDurationOverride,
+        bloomHoldOverride,
         coldDropSide,
         coldDropTier,
         coldDropAxisX: this.body.x,
