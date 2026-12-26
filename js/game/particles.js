@@ -1927,41 +1927,116 @@
       }
     }
 
-    spawnShrapnelMuzzle(x, y, angle, coneHalfAngle) {
-      const half = coneHalfAngle || 0.34;
-      const dx = Math.cos(angle);
-      const dy = Math.sin(angle);
-      this.spawnLightFlash(x, y, 42, '#ff9838', 0.09, 0.36);
-      this.spawnRing(x, y, 4, 24, '#ffd27d', 0.14, 2.2);
-      // Brief 1984 OVA cel-inked canister gunsmoke puff at muzzle
-      this.spawnParticle({
-        x: x + dx * 6,
-        y: y + dy * 6,
-        vx: dx * 48,
-        vy: dy * 48,
-        drag: 3.6,
-        size: 3.4,
-        endSize: 8.2,
-        life: 0.24,
-        color: '#525b68',
-        coreColor: '#ffb84d',
-        strokeColor: INK,
-        alpha: 0.44,
-        shape: 'cel_puff'
-      });
-      for (let i = 0; i < 14; i++) {
-        const a = angle + HB.RNG.vfxRange(-half * 1.05, half * 1.05);
-        const spd = HB.RNG.vfxRange(140, 350);
+    spawnShrapnelMuzzle(x, y, angle) {
+      // Compact heavy cannon thump at barrel mouth (main airburst crack pops ~35px ahead!)
+      this.spawnLightFlash(x, y, 28, '#fbbf24', 0.08, 0.55);
+      for (let i = 0; i < 6; i++) {
+        const a = angle + HB.RNG.vfxRange(-0.34, 0.34);
+        const spd = HB.RNG.vfxRange(120, 260);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 7.0,
-          size: HB.RNG.vfxRange(2.0, 4.2),
-          endSize: 0.3,
-          life: HB.RNG.vfxRange(0.07, 0.16),
-          color: i % 3 === 0 ? '#fff9e0' : i % 2 === 0 ? '#ffaa44' : '#ff7b38',
+          drag: 7.5,
+          size: HB.RNG.vfxRange(1.5, 2.8),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.06, 0.12),
+          color: i < 2 ? '#fffbeb' : '#fbbf24',
+          alpha: 0.94,
+          shape: 'spark',
+          additive: true
+        });
+      }
+    }
+
+    spawnCanisterCrack(x, y, angle, mvx, mvy, coneHalfAngle) {
+      // Iconic "Canister Crack" airburst ~35px off the nose: crisp ring, orange-gold flash, 2 split cel shell halves & 12 sparks!
+      const half = coneHalfAngle || 0.24;
+      this.spawnRing(x, y, 3.5, 28.0, '#fde68a', 0.18, 2.3);
+      this.spawnLightFlash(x, y, 48, '#f97316', 0.12, 0.86);
+
+      // Two cel-inked tumbling split canister shell halves peeling off port & starboard
+      for (let side = -1; side <= 1; side += 2) {
+        const sa = angle + side * HB.RNG.vfxRange(0.88, 1.18);
+        const spd = HB.RNG.vfxRange(125, 185);
+        this.spawnParticle({
+          x,
+          y,
+          vx: (mvx || 0) * 0.28 + Math.cos(sa) * spd,
+          vy: (mvy || 0) * 0.28 + Math.sin(sa) * spd,
+          drag: 1.6,
+          size: 3.8,
+          endSize: 3.4,
+          life: HB.RNG.vfxRange(0.50, 0.72),
+          angle,
+          spin: side * HB.RNG.vfxRange(12.0, 18.5),
+          color: '#94a3b8',
+          coreColor: '#f97316',
+          strokeColor: INK,
+          alpha: 0.96,
+          shape: 'canister_half'
+        });
+      }
+
+      // Cone-spanning hot canister ignition sparks
+      for (let i = 0; i < 12; i++) {
+        const a = angle + HB.RNG.vfxRange(-half * 1.25, half * 1.25);
+        const spd = HB.RNG.vfxRange(140, 310);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 5.4,
+          size: HB.RNG.vfxRange(1.8, 3.2),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.09, 0.18),
+          color: i < 3 ? '#ffffff' : i % 2 === 0 ? '#fbbf24' : '#f97316',
+          alpha: 0.96,
+          shape: 'spark',
+          additive: true
+        });
+      }
+    }
+
+    spawnShrapnelCoolSlag(x, y, vx, vy, angle, spin) {
+      // Brief harmless dark tumbling steel shard at max 340m range so misses visually cool out cleanly
+      this.spawnParticle({
+        x,
+        y,
+        vx: (vx || 0) * 0.34,
+        vy: (vy || 0) * 0.34,
+        drag: 2.2,
+        size: 3.6,
+        endSize: 2.2,
+        life: 0.26,
+        angle: angle || 0,
+        spin: (spin || 10) * 0.8,
+        color: '#475569',
+        strokeColor: INK,
+        alpha: 0.82,
+        shape: 'debris'
+      });
+    }
+
+    spawnShrapnelImpact(x, y, normalAngle) {
+      // Punchy close-quarters buckshot crunch: tight gold ring + directional white-amber spark spray
+      this.spawnRing(x, y, 2.5, 18.0, '#fbbf24', 0.15, 2.0);
+      this.spawnLightFlash(x, y, 28, '#fb923c', 0.10, 0.78);
+      for (let i = 0; i < 6; i++) {
+        const a = normalAngle + HB.RNG.vfxRange(-1.35, 1.35);
+        const spd = HB.RNG.vfxRange(90, 210);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.6,
+          size: HB.RNG.vfxRange(1.5, 2.5),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.12, 0.22),
+          color: i === 0 ? '#ffffff' : i < 4 ? '#fbbf24' : '#f97316',
           alpha: 0.96,
           shape: 'spark',
           additive: true

@@ -1296,6 +1296,9 @@
         if (w && w.id === 'ballistic_stream' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
           this.effects.spawnNeedleStitchImpact(fxX, fxY, sparkNormal, result.armorAbsorbed > 0);
         }
+        if (w && w.id === 'shrapnel_cone' && typeof this.effects.spawnShrapnelImpact === 'function') {
+          this.effects.spawnShrapnelImpact(fxX, fxY, sparkNormal);
+        }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {
           this.effects.spawnRing(fxX, fxY, 6, 40 * shipFxScale, '#fb923c', 0.24, 3.2);
         }

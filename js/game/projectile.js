@@ -138,6 +138,23 @@
       this.seekerPaintTimer = 0;
       this.stageGlintTimer = 0;
 
+      // Shrapnel Canister Crack state (slug cracks open off the nose into 5 tumbling shards)
+      this.canisterCrackTime = config.canisterCrackTime || 0;
+      this.canisterCracked = !(this.canisterCrackTime > 0);
+      this.canisterSplitAngle =
+        typeof config.canisterSplitAngle === 'number' ? config.canisterSplitAngle : this.angle;
+      this.canisterSplitSpeed =
+        typeof config.canisterSplitSpeed === 'number' ? config.canisterSplitSpeed : this.speed;
+      this.canisterConeHalf = config.canisterConeHalf || 0.23;
+      this.isCanisterCore = Boolean(config.isCanisterCore);
+      this.canisterBaseVx = config.inheritVx || 0;
+      this.canisterBaseVy = config.inheritVy || 0;
+      this.shardSpinAngle = this.angle;
+      this.shardSpinRate =
+        config.weapon.trailStyle === 'shrapnel'
+          ? (HB.RNG.vfx() < 0.5 ? 1 : -1) * HB.RNG.vfxRange(12, 21)
+          : 0;
+
       this.trail = this.isMine ? [] : [{ x: this.x, y: this.y, ignited: this.ignited, staged: false }];
       this.trailSampleTimer = 0;
       this.smokeTimer = 0;
@@ -235,6 +252,21 @@
     }
 
     _updateBoosterAndGuidance(dt, targetShip, effects, audio, camera) {
+      // 0b. Shrapnel Canister Crack (slug splits ~35px off the nose into 5 tumbling steel shards)
+      if (!this.canisterCracked && this.age >= this.canisterCrackTime) {
+        this.canisterCracked = true;
+        const preVx = this.vx;
+        const preVy = this.vy;
+        this.vx = this.canisterBaseVx + Math.cos(this.canisterSplitAngle) * this.canisterSplitSpeed;
+        this.vy = this.canisterBaseVy + Math.sin(this.canisterSplitAngle) * this.canisterSplitSpeed;
+        this.angle = Math.atan2(this.vy, this.vx);
+        this.shardSpinAngle = this.angle;
+        this.trail = [{ x: this.x, y: this.y, ignited: true, staged: false }];
+        if (this.isCanisterCore && effects && typeof effects.spawnCanisterCrack === 'function') {
+          effects.spawnCanisterCrack(this.x, this.y, this.launchAngle, preVx, preVy, this.canisterConeHalf);
+        }
+      }
+
       // 1a. Stage-1 Lateral Cold-Drop Glide & Yaw Settle (Fighter Wing-Peel / Bomber Heavy Bay Sag)
       if (!this.ignited && this.isColdDropping) {
         const latDrag = this.weapon.coldDropLatDrag || 2.4;
@@ -850,9 +882,20 @@
 
       this._updateBoosterAndGuidance(dt, this.target, effects, audio, camera);
       this._updateMotionAndGravity(dt, gravitySources);
+      if (this.canisterCracked && this.shardSpinRate) {
+        this.shardSpinAngle = HB.Math.normalizeAngle(this.shardSpinAngle + this.shardSpinRate * dt);
+      }
       this._recordTrailAndEmitPlume(dt, effects);
 
       if (this.distanceTraveled >= this.maxRange || this.age >= this.maxLifetime) {
+        if (
+          this.weapon.trailStyle === 'shrapnel' &&
+          this.canisterCracked &&
+          effects &&
+          typeof effects.spawnShrapnelCoolSlag === 'function'
+        ) {
+          effects.spawnShrapnelCoolSlag(this.x, this.y, this.vx, this.vy, this.shardSpinAngle, this.shardSpinRate);
+        }
         this.alive = false;
       }
     }

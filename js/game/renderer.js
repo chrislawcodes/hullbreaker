@@ -3270,6 +3270,20 @@
             ctx.arc(-bl * 0.56, 0, radius * 0.48, 0, HB.Math.TWO_PI);
             ctx.fill();
           }
+        } else if (p.shape === 'canister_half') {
+          // Tumbling cel-inked split Shrapnel canister shell half with ordnance orange stripe
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * Math.min(1, t * 1.45), 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle || 0);
+          const cw = radius * 2.05;
+          const ch = radius * 0.78;
+          ctx.fillStyle = p.color || '#94a3b8';
+          ctx.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
+          ctx.fillStyle = p.coreColor || '#f97316';
+          ctx.fillRect(-cw * 0.24, -ch * 0.5, cw * 0.36, ch);
+          ctx.strokeStyle = p.strokeColor || INK;
+          ctx.lineWidth = 1.15;
+          ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
         } else {
           ctx.globalAlpha = p.alpha * t;
           ctx.fillStyle = p.color;

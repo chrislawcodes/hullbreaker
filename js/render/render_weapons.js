@@ -234,10 +234,25 @@
       r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.48, 'rgba(255, 251, 235, 0.98)', 'rgba(251, 191, 36, 0)', true);
     },
     shrapnel: (r, ctx, p, w, vs) => {
-      // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
+      // Shrapnel Cannon ("Canister Crack"): pre-crack glowing slug tail -> 5 cooling orange-amber tumbling shard streaks
+      if (p.canisterCracked === false && !p.isCanisterCore) return;
       const hw = 2.0 * vs;
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, rgba(RGB.SLATE, 0.34), 'rgba(100, 116, 139, 0)', false);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.72, 'rgba(249, 115, 22, 0.82)', 'rgba(234, 88, 12, 0)', true);
+      if (p.canisterCracked === false) {
+        r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 1.15, 'rgba(251, 191, 36, 0.90)', 'rgba(249, 115, 22, 0)', true);
+        return;
+      }
+      const heat = HB.Math.clamp(1 - (p.distanceTraveled || 0) / Math.max(1, p.maxRange || 340), 0, 1);
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw * 0.95, rgba(RGB.SLATE, 0.28), rgba(RGB.SLATE, 0), false);
+      r._drawTaperedRibbon(
+        ctx,
+        p.trail.slice(-5),
+        p.x,
+        p.y,
+        hw * (0.55 + 0.35 * heat),
+        `rgba(251, 146, 60, ${(0.35 + 0.55 * heat).toFixed(2)})`,
+        'rgba(234, 88, 12, 0)',
+        true
+      );
     },
     orb: _drawOrbOrMortarTrail,
     mortar: _drawOrbOrMortarTrail,
@@ -673,16 +688,47 @@
       ctx.stroke();
     },
     shrapnel: (renderer, ctx, p, w) => {
-      // Shrapnel Cannon: chunky jagged dark-steel flechette shard with incandescent red-orange superheated leading edge!
+      // Shrapnel Cannon ("Canister Crack"):
+      // Pre-crack (~35px off nose): single cel-inked glowing brass/amber canister slug
+      // Post-crack: 5 jagged tumbling steel shards with cooling incandescent orange edge!
+      if (p.canisterCracked === false) {
+        if (!p.isCanisterCore) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 5.5, 0, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.3;
+        ctx.fillRect(-6.0, -3.0, 12.0, 6.0);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(-1.5, -3.0, 4.2, 6.0);
+        ctx.strokeRect(-6.0, -3.0, 12.0, 6.0);
+        return;
+      }
+
       const halfL = (w.projectileLength || 13) * 0.62;
       const r = (w.projectileRadius || 2.6) * 1.12;
+      const heat = HB.Math.clamp(1 - (p.distanceTraveled || 0) / Math.max(1, p.maxRange || 340), 0, 1);
+
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.44)';
-      ctx.beginPath();
-      ctx.ellipse(halfL * 0.1, 0, halfL * 1.18, r * 1.45, 0, 0, HB.Math.TWO_PI);
-      ctx.fill();
-      ctx.restore();
+      if (typeof p.shardSpinAngle === 'number') {
+        ctx.rotate(p.shardSpinAngle - (p.angle || 0));
+      }
+
+      if (heat > 0.22) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(249, 115, 22, ${(heat * 0.48).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(halfL * 0.1, 0, halfL * 1.15, r * 1.4, 0, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Asymmetric jagged dark-steel canister splinter (inked 1984 OVA silhouette)
       ctx.fillStyle = '#64748b';
@@ -699,7 +745,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Sunlit cool-steel upper bevel + superheated red-orange leading tip
+      // Sunlit cool-steel upper bevel + cooling superheated red-orange leading tip
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
       ctx.moveTo(halfL * 0.9, -0.3);
@@ -709,7 +755,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#f97316';
+      ctx.fillStyle = heat > 0.35 ? '#f97316' : heat > 0.15 ? '#c2410c' : '#94a3b8';
       ctx.beginPath();
       ctx.moveTo(halfL * 1.15, -0.2);
       ctx.lineTo(halfL * 0.25, r * 0.78);
@@ -718,13 +764,19 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#fff7ed';
-      ctx.fillRect(halfL * 0.28, -0.85, halfL * 0.68, 1.7);
+      if (heat > 0.30) {
+        ctx.fillStyle = '#fff7ed';
+        ctx.fillRect(halfL * 0.28, -0.85, halfL * 0.68, 1.7);
+      }
 
-      // Tiny crisp superheated ember glint on leading nose edge
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      renderer._drawOVAOpticalGlint(ctx, halfL * 0.88, -0.2, halfL * 0.55, r * 0.28, '#fb923c', '#fff7ed', 0);
+      // Tiny crisp superheated ember glint on leading nose edge while hot
+      if (heat > 0.35) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = heat;
+        renderer._drawOVAOpticalGlint(ctx, halfL * 0.88, -0.2, halfL * 0.55, r * 0.28, '#fb923c', '#fff7ed', 0);
+        ctx.restore();
+      }
       ctx.restore();
     },
     orb: (renderer, ctx, p, w) => {

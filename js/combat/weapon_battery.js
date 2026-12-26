@@ -477,6 +477,10 @@
         const coneHalf = weaponDef.coneSpreadHalfAngle || 19 * HB.Math.DEG_TO_RAD;
         const jitter = weaponDef.pelletSpeedJitter || 0;
 
+        const crackTime = weaponDef.canisterCrackTime || 0;
+        const inheritVx = this.body.vx * weaponDef.inheritVelocityFactor;
+        const inheritVy = this.body.vy * weaponDef.inheritVelocityFactor;
+
         for (let pIdx = 0; pIdx < count; pIdx++) {
           const frac = count > 1 ? (pIdx / (count - 1)) * 2 - 1 : 0;
           const pelletSpread =
@@ -492,10 +496,15 @@
             target: null,
             x: worldPos.x,
             y: worldPos.y,
-            angle: pelletAngle,
-            speedOverride,
-            inheritVx: this.body.vx * weaponDef.inheritVelocityFactor,
-            inheritVy: this.body.vy * weaponDef.inheritVelocityFactor
+            angle: crackTime > 0 ? baseAngle : pelletAngle,
+            speedOverride: crackTime > 0 ? weaponDef.projectileSpeed : speedOverride,
+            canisterCrackTime: crackTime,
+            canisterSplitAngle: pelletAngle,
+            canisterSplitSpeed: speedOverride,
+            canisterConeHalf: coneHalf,
+            isCanisterCore: pIdx === 0,
+            inheritVx,
+            inheritVy
           });
           projectiles.push(pellet);
         }
