@@ -643,7 +643,7 @@
                                   : ts === 'rotary'
                                     ? 8
                                     : ts === 'ballistic'
-                                      ? 5
+                                      ? 9
                                       : ts === 'shrapnel'
                                         ? 4
                                         : 9;

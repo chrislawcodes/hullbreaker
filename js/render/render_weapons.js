@@ -228,10 +228,10 @@
       }
     },
     ballistic: (r, ctx, p, w, vs) => {
-      // Autocannon (Small LMB): crisp ultra-slender pale-gold gunpod needle streak
-      const hw = 1.35 * vs;
-      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(255, 206, 108, 0.54)', 'rgba(255, 184, 77, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.48, 'rgba(255, 250, 228, 0.88)', 'rgba(255, 214, 128, 0)', true);
+      // Autocannon (Small LMB): Hard-Sci-Fi Needle Stitch — razor-long tungsten-orange & incandescent white optical motion-blur streak
+      const hw = 2.0 * vs;
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(249, 115, 22, 0.76)', 'rgba(234, 88, 12, 0)', true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.48, 'rgba(255, 251, 235, 0.98)', 'rgba(251, 191, 36, 0)', true);
     },
     shrapnel: (r, ctx, p, w, vs) => {
       // Shrapnel Cannon (Small LMB): short smoky gunsmoke wisp + hot ember-orange spark tail
@@ -1708,31 +1708,25 @@
       ctx.fillRect(-halfL * 0.42, isHotTracer ? -1.35 : -0.85, halfL * 1.22, isHotTracer ? 2.7 : 1.7);
     },
     ballistic: (renderer, ctx, p, w) => {
-      // Autocannon (Small LMB): crisp dark-inked slender pale-gold gunpod needle (restrained so heavy weapons pop!)
-      const halfL = w.projectileLength * 0.52;
-      const rB = Math.max(1.25, w.projectileRadius * 0.56);
+      // Autocannon (Small LMB): Hard-Sci-Fi Needle Stitch — pinpoint incandescent white nose + soft tungsten-orange optical halation
+      const halfL = (w.projectileLength || 12) * 0.62;
+      const rB = Math.max(1.15, (w.projectileRadius || 2.2) * 0.56);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = 'rgba(255, 204, 102, 0.30)';
+      const nGrad = ctx.createRadialGradient(halfL * 0.15, 0, 0.4, 0, 0, halfL * 1.45);
+      nGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      nGrad.addColorStop(0.38, 'rgba(251, 146, 60, 0.62)');
+      nGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = nGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 0, halfL * 1.08, rB * 1.9, 0, 0, HB.Math.TWO_PI);
+      ctx.ellipse(0, 0, halfL * 1.45, rB * 2.4, 0, 0, HB.Math.TWO_PI);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(halfL * 0.12, 0, halfL * 0.96, rB * 0.92, 0, 0, HB.Math.TWO_PI);
       ctx.fill();
       ctx.restore();
-
-      ctx.fillStyle = '#f5c26b';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 0.85;
-      ctx.beginPath();
-      ctx.moveTo(halfL * 1.04, 0);
-      ctx.lineTo(-halfL * 0.82, rB);
-      ctx.lineTo(-halfL, 0);
-      ctx.lineTo(-halfL * 0.82, -rB);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fff9e6';
-      ctx.fillRect(-halfL * 0.22, -0.75, halfL * 1.12, 1.5);
     }
   };
 

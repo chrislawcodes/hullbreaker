@@ -697,6 +697,13 @@
         }
       }
 
+      if (weaponDef.id === 'ballistic_stream') {
+        slot._barrelToggle = slot._barrelToggle === 1 ? -1 : 1;
+        const bLat = slot._barrelToggle * 4.2;
+        spawnX += -Math.sin(finalFireAngle) * bLat;
+        spawnY += Math.cos(finalFireAngle) * bLat;
+      }
+
       const proj = new HB.Projectile({
         owner: this,
         team: this.team,
@@ -792,12 +799,12 @@
           typeof effects.spawnBallisticMuzzle === 'function'
         ) {
           effects.spawnBallisticMuzzle(
-            worldPos.x,
-            worldPos.y,
+            weaponDef.id === 'ballistic_stream' ? spawnX : worldPos.x,
+            weaponDef.id === 'ballistic_stream' ? spawnY : worldPos.y,
             fireAngle,
             this.body.vx,
             this.body.vy,
-            sideSignForMount,
+            weaponDef.id === 'ballistic_stream' ? slot._barrelToggle : sideSignForMount,
             isPD
           );
         } else {

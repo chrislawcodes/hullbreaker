@@ -1533,42 +1533,68 @@
     }
 
     spawnBallisticMuzzle(x, y, angle, shipVx, shipVy, sideSign, isPD) {
-      // Strictly restrain PD turrets so rapid point-defense never saturates lightFlashes or drowns out Heavy LMB
+      // Hard-Sci-Fi Needle Stitch muzzle: surgical forward lance spark + fast directional tungsten-orange spray (zero clunky bloom)
       if (!isPD) {
-        this.spawnLightFlash(x, y, 26, '#ffbe66', 0.05, 0.16);
+        this.spawnLightFlash(x, y, 22, '#fb923c', 0.045, 0.24);
       }
-      const sparkCount = isPD ? 2 : 3;
+      // Crisp forward muzzle-lance core streak
+      const lanceSpd = isPD ? 180 : 280;
+      this.spawnParticle({
+        x: x + Math.cos(angle) * 2,
+        y: y + Math.sin(angle) * 2,
+        vx: shipVx * 0.25 + Math.cos(angle) * lanceSpd,
+        vy: shipVy * 0.25 + Math.sin(angle) * lanceSpd,
+        drag: 11.0,
+        size: isPD ? 1.5 : 2.1,
+        endSize: 0.25,
+        life: isPD ? 0.04 : 0.052,
+        color: '#fffbeb',
+        alpha: isPD ? 0.84 : 0.96,
+        shape: 'spark',
+        additive: true
+      });
+      const sparkCount = isPD ? 2 : 4;
       for (let i = 0; i < sparkCount; i++) {
-        const a = angle + HB.RNG.vfxRange(-0.26, 0.26);
-        const spd = HB.RNG.vfxRange(isPD ? 75 : 95, isPD ? 155 : 210);
+        const a = angle + HB.RNG.vfxRange(-0.24, 0.24);
+        const spd = HB.RNG.vfxRange(isPD ? 95 : 145, isPD ? 195 : 295);
         this.spawnParticle({
           x,
           y,
           vx: shipVx * 0.2 + Math.cos(a) * spd,
           vy: shipVy * 0.2 + Math.sin(a) * spd,
-          drag: 8.5,
-          size: isPD ? HB.RNG.vfxRange(1.2, 2.1) : HB.RNG.vfxRange(1.8, 3.2),
-          endSize: 0.25,
-          life: HB.RNG.vfxRange(0.04, isPD ? 0.075 : 0.095),
-          color: i === 0 ? '#fff6d8' : '#ffb84d',
-          alpha: isPD ? 0.78 : 0.92
+          drag: 7.5,
+          size: isPD ? HB.RNG.vfxRange(1.0, 1.5) : HB.RNG.vfxRange(1.2, 1.9),
+          endSize: 0.2,
+          life: HB.RNG.vfxRange(0.055, isPD ? 0.085 : 0.105),
+          color: i === 0 ? '#ffffff' : i === 1 ? '#fde047' : '#fb923c',
+          alpha: isPD ? 0.80 : 0.94,
+          shape: 'spark',
+          additive: true
         });
       }
-      // Subtle ejected brass casing glint drifting laterally off the mount
-      if (!isPD || HB.RNG.vfx() < 0.45) {
-        const ejectAngle = angle + (sideSign || 1) * HB.RNG.vfxRange(1.45, 2.05);
-        const ejectSpd = HB.RNG.vfxRange(36, 68);
+    }
+
+    spawnNeedleStitchImpact(x, y, normalAngle, isArmorGlance) {
+      // Intense welding-arc orange-white spark shower (wider grazing hot-slag ricochets on armored warship plate!)
+      this.spawnLightFlash(x, y, isArmorGlance ? 22 : 28, '#fb923c', 0.09, 0.72);
+      const count = isArmorGlance ? 7 : 8;
+      const cone = isArmorGlance ? 1.65 : 1.15;
+      for (let i = 0; i < count; i++) {
+        const a = normalAngle + HB.RNG.vfxRange(-cone, cone);
+        const spd = HB.RNG.vfxRange(105, isArmorGlance ? 285 : 235);
         this.spawnParticle({
           x,
           y,
-          vx: shipVx * 0.55 + Math.cos(ejectAngle) * ejectSpd,
-          vy: shipVy * 0.55 + Math.sin(ejectAngle) * ejectSpd,
-          drag: 1.5,
-          size: isPD ? 1.3 : 1.65,
-          endSize: 0.9,
-          life: HB.RNG.vfxRange(0.2, 0.36),
-          color: '#e6c278',
-          alpha: isPD ? 0.52 : 0.72
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 3.4,
+          size: HB.RNG.vfxRange(1.2, 2.1),
+          endSize: 0.2,
+          life: HB.RNG.vfxRange(0.14, 0.28),
+          color: i < 2 ? '#ffffff' : i < 5 ? '#fde047' : '#f97316',
+          alpha: 0.98,
+          shape: 'spark',
+          additive: true
         });
       }
     }

@@ -1293,6 +1293,9 @@
         if (w && w.id === 'swarm_missile' && typeof this.effects.spawnInterceptorStarburst === 'function') {
           this.effects.spawnInterceptorStarburst(fxX, fxY);
         }
+        if (w && w.id === 'ballistic_stream' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
+          this.effects.spawnNeedleStitchImpact(fxX, fxY, sparkNormal, result.armorAbsorbed > 0);
+        }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {
           this.effects.spawnRing(fxX, fxY, 6, 40 * shipFxScale, '#fb923c', 0.24, 3.2);
         }
