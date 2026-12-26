@@ -1584,6 +1584,9 @@
         this.btnToggleAudio.textContent = muted ? 'SFX OFF' : 'SFX';
         this.btnToggleAudio.classList.toggle('muted', muted);
       }
+      if (this.touchControls && typeof this.touchControls.syncAudioPills === 'function') {
+        this.touchControls.syncAudioPills();
+      }
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
     }
 
@@ -1593,6 +1596,9 @@
       if (this.btnToggleMusic) {
         this.btnToggleMusic.textContent = muted ? 'BGM OFF' : 'BGM';
         this.btnToggleMusic.classList.toggle('muted', muted);
+      }
+      if (this.touchControls && typeof this.touchControls.syncAudioPills === 'function') {
+        this.touchControls.syncAudioPills();
       }
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
     }

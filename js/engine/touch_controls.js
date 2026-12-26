@@ -260,6 +260,8 @@
 
       this._lastPrimaryLabel = '';
       this._lastSecondaryLabel = '';
+      this._lastPrimarySub = '';
+      this._lastSecondarySub = '';
 
       if (this.enabled) {
         this._activateDom();
@@ -286,6 +288,8 @@
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
+      this.elPrimarySub = document.getElementById('mobile-primary-sub');
+      this.elSecondarySub = document.getElementById('mobile-secondary-sub');
       this.elBoostPct = document.getElementById('mobile-boost-pct');
       this.elRotatePrompt = document.getElementById('mobile-rotate-prompt');
 
@@ -331,6 +335,47 @@
           const val = pill.getAttribute('data-mob-val');
           this.setOption(opt, val);
         });
+      }
+
+      const audioPills = document.querySelectorAll('[data-mob-audio][data-mob-val]');
+      for (let i = 0; i < audioPills.length; i++) {
+        const pill = audioPills[i];
+        pill.addEventListener('click', () => {
+          if (!this.game || !this.game.audio) return;
+          this.game.audio.unlock();
+          const kind = pill.getAttribute('data-mob-audio');
+          const wantOn = pill.getAttribute('data-mob-val') === 'on';
+          if (kind === 'music') {
+            const isMuted = Boolean(this.game.audio.musicMuted);
+            if ((wantOn && isMuted) || (!wantOn && !isMuted)) {
+              this.game.toggleMusicMute();
+            } else {
+              this.syncAudioPills();
+            }
+          } else if (kind === 'sfx') {
+            const isMuted = Boolean(this.game.audio.muted);
+            if ((wantOn && isMuted) || (!wantOn && !isMuted)) {
+              this.game.toggleAudioMute();
+            } else {
+              this.syncAudioPills();
+            }
+          }
+        });
+      }
+    }
+
+    syncAudioPills() {
+      if (typeof document === 'undefined' || !this.game || !this.game.audio) return;
+      const musicOn = !this.game.audio.musicMuted;
+      const sfxOn = !this.game.audio.muted;
+      const audioPills = document.querySelectorAll('[data-mob-audio][data-mob-val]');
+      for (let i = 0; i < audioPills.length; i++) {
+        const pill = audioPills[i];
+        const kind = pill.getAttribute('data-mob-audio');
+        const val = pill.getAttribute('data-mob-val');
+        const active = kind === 'music' ? (musicOn ? val === 'on' : val === 'off') : sfxOn ? val === 'on' : val === 'off';
+        pill.classList.toggle('selected', active);
+        pill.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     }
 
@@ -378,6 +423,7 @@
         pill.classList.toggle('selected', active);
         pill.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
+      this.syncAudioPills();
     }
 
     /** Snap camera to default WIDE mobile zoom at match launch */
@@ -1064,12 +1110,29 @@
           this.elPrimaryName.textContent = label;
           this._lastPrimaryLabel = label;
         }
-        const maxCd = Math.max(0.08, (priSlot.def && priSlot.def.cooldown) || 0.25);
-        const cdInt = Math.round(HB.Math.clamp((priSlot.cooldownTimer || 0) / maxCd, 0, 1) * 20) * 5;
+        const isRel = (priSlot.reloadTimer || 0) > 0.04;
+        const maxCd = isRel
+          ? Math.max(0.15, (priSlot.def && priSlot.def.reloadTime) || 1.2)
+          : Math.max(0.08, (priSlot.def && priSlot.def.cooldown) || 0.25);
+        const remT = isRel ? priSlot.reloadTimer || 0 : priSlot.cooldownTimer || 0;
+        const cdInt = Math.round(HB.Math.clamp(remT / maxCd, 0, 1) * 20) * 5;
         if (cdInt !== this._lastPrimaryCd) {
           this._lastPrimaryCd = cdInt;
           this.elBtnPrimary.style.setProperty('--cd-pct', `${cdInt}%`);
           this.elBtnPrimary.classList.toggle('is-cooling', cdInt > 5);
+        }
+        if (this.elPrimarySub) {
+          const priSub = isRel
+            ? `${remT.toFixed(1)}s`
+            : priSlot.def && priSlot.def.magSize > 0
+              ? `${priSlot.magAmmo !== undefined ? priSlot.magAmmo : priSlot.def.magSize}/${priSlot.def.magSize}`
+              : (priSlot.cooldownTimer || 0) > 0.12
+                ? `${(priSlot.cooldownTimer || 0).toFixed(1)}s`
+                : 'RDY';
+          if (priSub !== this._lastPrimarySub) {
+            this._lastPrimarySub = priSub;
+            this.elPrimarySub.textContent = priSub;
+          }
         }
       }
 
@@ -1081,12 +1144,23 @@
           this.elSecondaryName.textContent = label;
           this._lastSecondaryLabel = label;
         }
-        const maxCd = Math.max(0.15, (secSlot.def && secSlot.def.cooldown) || 1.2);
-        const cdInt = Math.round(HB.Math.clamp((secSlot.cooldownTimer || 0) / maxCd, 0, 1) * 20) * 5;
+        const secRem = (secSlot.reloadTimer || 0) > 0.04 ? secSlot.reloadTimer : secSlot.cooldownTimer || 0;
+        const maxCd =
+          (secSlot.reloadTimer || 0) > 0.04
+            ? Math.max(0.15, (secSlot.def && secSlot.def.reloadTime) || 1.5)
+            : Math.max(0.15, (secSlot.def && secSlot.def.cooldown) || 1.2);
+        const cdInt = Math.round(HB.Math.clamp(secRem / maxCd, 0, 1) * 20) * 5;
         if (cdInt !== this._lastSecondaryCd) {
           this._lastSecondaryCd = cdInt;
           this.elBtnSecondary.style.setProperty('--cd-pct', `${cdInt}%`);
           this.elBtnSecondary.classList.toggle('is-cooling', cdInt > 5);
+        }
+        if (this.elSecondarySub) {
+          const secSub = secRem > 0.08 ? `${secRem.toFixed(1)}s` : 'RDY';
+          if (secSub !== this._lastSecondarySub) {
+            this._lastSecondarySub = secSub;
+            this.elSecondarySub.textContent = secSub;
+          }
         }
       }
 

@@ -915,19 +915,16 @@
       }
       ctx.restore();
 
-      // Distance tag (crisp high-contrast badge on mobile 6" screens)
-      const labelText = isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`;
-      const labelY = iy > this.height - 56 ? -18 : 20;
-      ctx.font = HB.Draw.monoFont(this.mobilePerfMode ? 800 : 700, this.mobilePerfMode ? 11 : 10);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      if (this.mobilePerfMode) {
-        const tw = ctx.measureText(labelText).width + 8;
-        ctx.fillStyle = 'rgba(6, 12, 22, 0.78)';
-        ctx.fillRect(-tw * 0.5, labelY - 7, tw, 14);
+      // Distance tag (desktop only; mobile uses clean directional chevrons without range clutter)
+      if (!this.mobilePerfMode) {
+        const labelText = isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`;
+        const labelY = iy > this.height - 56 ? -18 : 20;
+        ctx.font = HB.Draw.monoFont(700, 10);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#f4f8ff';
+        ctx.fillText(labelText, 0, labelY);
       }
-      ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#f4f8ff';
-      ctx.fillText(labelText, 0, labelY);
       ctx.restore();
     },
 

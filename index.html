@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=7" />
-  <link rel="stylesheet" href="css/mobile.css?v=8" />
+  <link rel="stylesheet" href="css/mobile.css?v=9" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1359,6 +1359,20 @@
         </p>
         <div id="mobile-pause-settings" class="mobile-settings-bar mobile-only-ui" role="group" aria-label="Mobile flight controls settings">
           <div class="ms-row">
+            <span class="ms-label">MUSIC</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-audio="music" data-mob-val="on" aria-pressed="true">ON</button>
+              <button type="button" class="ms-pill" data-mob-audio="music" data-mob-val="off" aria-pressed="false">OFF</button>
+            </div>
+          </div>
+          <div class="ms-row">
+            <span class="ms-label">SFX</span>
+            <div class="ms-pills">
+              <button type="button" class="ms-pill selected" data-mob-audio="sfx" data-mob-val="on" aria-pressed="true">ON</button>
+              <button type="button" class="ms-pill" data-mob-audio="sfx" data-mob-val="off" aria-pressed="false">OFF</button>
+            </div>
+          </div>
+          <div class="ms-row">
             <span class="ms-label">AIM ASSIST</span>
             <div class="ms-pills">
               <button type="button" class="ms-pill selected" data-mob-opt="aimAssist" data-mob-val="on" aria-pressed="true">ON</button>
@@ -1563,6 +1577,7 @@
         <button id="mobile-btn-secondary" class="mobile-act-btn mobile-btn-secondary" type="button" aria-label="Fire secondary weapon">
           <span class="mobile-act-tag">SEC</span>
           <span id="mobile-secondary-name" class="mobile-act-name">ROCKETS</span>
+          <span id="mobile-secondary-sub" class="mobile-act-sub">RDY</span>
         </button>
         <button id="mobile-btn-boost" class="mobile-act-btn mobile-btn-boost" type="button" aria-label="Afterburner boost">
           <span class="mobile-act-tag">BOOST</span>
@@ -1571,6 +1586,7 @@
         <button id="mobile-btn-primary" class="mobile-act-btn mobile-btn-primary" type="button" aria-label="Fire primary weapon">
           <span class="mobile-act-tag">PRI</span>
           <span id="mobile-primary-name" class="mobile-act-name">AUTOCANNON</span>
+          <span id="mobile-primary-sub" class="mobile-act-sub">8/8</span>
         </button>
       </div>
     </div>
@@ -1598,7 +1614,7 @@
   <script src="js/engine/physics.js?v=7"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=12"></script>
-  <script src="js/engine/touch_controls.js?v=9"></script>
+  <script src="js/engine/touch_controls.js?v=10"></script>
   <script src="js/engine/audio.js?v=23"></script>
   <script src="js/engine/audio_music.js?v=2"></script>
   <script src="js/data/weapons.js?v=64"></script>
@@ -1621,18 +1637,18 @@
   <script src="js/game/neural_pilot.js?v=11"></script>
   <script src="js/game/campaign.js?v=19"></script>
   <script src="js/game/telemetry.js?v=7"></script>
-  <script src="js/game/renderer.js?v=82"></script>
+  <script src="js/game/renderer.js?v=83"></script>
   <script src="js/render/render_damage.js?v=2"></script>
   <script src="js/render/render_world.js?v=5"></script>
   <script src="js/render/render_hulls.js?v=7"></script>
   <script src="js/render/render_weapons.js?v=17"></script>
-  <script src="js/render/render_tactical.js?v=6"></script>
+  <script src="js/render/render_tactical.js?v=7"></script>
   <script src="js/game/hud_blueprint.js?v=1"></script>
   <script src="js/game/hud.js?v=80"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=75"></script>
+  <script src="js/game/game.js?v=76"></script>
   <script src="js/modes/game_missions.js?v=5"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>
