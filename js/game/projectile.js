@@ -945,7 +945,17 @@
         const trigR =
           this.weapon.proximityTriggerRadius +
           (this.weapon.airburstFlak ? ship.body.radius * 0.55 : ship.body.radius);
-        return HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y) <= trigR * trigR;
+        const dSq = this.weapon.airburstFlak
+          ? HB.Math.pointToSegmentDistSq(
+              ship.body.x,
+              ship.body.y,
+              this.prevX,
+              this.prevY,
+              this.x,
+              this.y
+            )
+          : HB.Math.distSq(this.x, this.y, ship.body.x, ship.body.y);
+        return dSq <= trigR * trigR;
       }
       return false;
     }

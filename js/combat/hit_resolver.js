@@ -262,6 +262,13 @@
         const effR = splashR + contact.contactR;
         if (d > effR) continue;
 
+        const surfaceDist = Math.max(0, d - contact.contactR);
+        const minFalloff = typeof opts.minFalloff === 'number' ? opts.minFalloff : 0.5;
+        const falloff = opts.radialFalloff
+          ? HB.Math.clamp(1 - (surfaceDist / Math.max(1, splashR)) * (1 - minFalloff), minFalloff, 1)
+          : 1;
+        const hitDmg = w.damage * falloff;
+
         const dx = target.body.x - p.x;
         const dy = target.body.y - p.y;
         const len = Math.max(1, Math.hypot(dx, dy));
@@ -274,10 +281,10 @@
             const jitterAng = contact.angle + (t - (ticks - 1) * 0.5) * 0.08;
             const hitX = target.body.x + Math.cos(jitterAng) * contact.contactR;
             const hitY = target.body.y + Math.sin(jitterAng) * contact.contactR;
-            this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, w.damage, 0);
+            this._resolveDirectHit(p.owner, w, target, hitX, hitY, dirX, dirY, hitDmg, 0);
           }
         } else {
-          this._resolveDirectHit(p.owner, w, target, contact.x, contact.y, dirX, dirY, w.damage, 0);
+          this._resolveDirectHit(p.owner, w, target, contact.x, contact.y, dirX, dirY, hitDmg, 0);
         }
       }
 
@@ -314,7 +321,7 @@
       }
     },
 
-    /** Detonate a MK-II Flak Cannon proximity airburst: 90m shrapnel damage + bonus anti-ordnance pop (kills Swarm Missiles, Mines & 28-HP Siege Torpedoes!) */
+    /** Detonate a MK-II Flak Cannon proximity airburst: shrapnel damage with radial falloff + bonus anti-ordnance pop */
     _detonateFlakAirburst(p, skipAsteroid) {
       const w = p.weapon;
       const flakRangeMult =
@@ -322,14 +329,17 @@
           ? p.owner.def.secondaryRangeMult
           : 1.0;
       const splashR = (w.splashRadius || 90) * flakRangeMult;
+      const isMatteSlate = Boolean(w && w.matteSlateFlak);
 
-      if (typeof this.effects.spawnFlakAirburst === 'function') {
+      if (isMatteSlate && typeof this.effects.spawnMatteSlateFlak === 'function') {
+        this.effects.spawnMatteSlateFlak(p.x, p.y, splashR);
+      } else if (typeof this.effects.spawnFlakAirburst === 'function') {
         this.effects.spawnFlakAirburst(p.x, p.y, splashR);
       } else {
         this.effects.spawnRing(p.x, p.y, 6, splashR, w.color, 0.3, 3.0);
       }
       if (typeof this.audio.playFlakAirburst === 'function') {
-        this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera);
+        this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera, isMatteSlate);
       }
 
       const flakSecMult =
@@ -337,14 +347,18 @@
           ? p.owner.def.secondaryPowerMult
           : 1.0;
       const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
+      const flakTicks = (w && w.airburstTicks) || 1;
 
-      // Flak airburst splash applies uniformly across all targets; asteroids take 0.85x base damage
+      // Flak airburst splash applies uniformly across all targets (with radial falloff on ships when enabled)
       this._applyRadialSplash(p, {
         splashRadius: splashR,
+        ticks: flakTicks,
+        radialFalloff: Boolean(w && w.flakRadialFalloff),
+        minFalloff: w && typeof w.flakMinFalloff === 'number' ? w.flakMinFalloff : 0.5,
         interceptableDamage: flakPdDmg,
-        interceptColor: '#ffb84d',
+        interceptColor: isMatteSlate ? '#fdba74' : '#ffb84d',
         interceptLabel: (m) => (m.isMine ? 'FLAK CLEAR' : m.weapon.category === 'torpedo' ? 'FLAK TORP KILL' : 'FLAK PD'),
-        asteroidDamage: w.damage * 0.85,
+        asteroidDamage: w.damage * flakTicks * 0.85,
         skipAsteroid
       });
     },
@@ -1262,7 +1276,9 @@
           }
         }
 
-        if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
+        if (w && w.matteSlateFlak && typeof this.effects.spawnMatteSlateImpact === 'function') {
+          this.effects.spawnMatteSlateImpact(fxX, fxY, sparkNormal);
+        } else if (isArmorCrack && typeof this.effects.spawnArmorCrack === 'function') {
           this.effects.spawnArmorCrack(fxX, fxY, sparkNormal, isHeavy || isUltraHeavy);
           this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, Math.max(10, Math.round(burstCount * 0.72)), ringR * 0.9);
         } else {

@@ -620,7 +620,8 @@
           }
         }
         const minDet = Math.round((weaponDef.minDetonateRange || 160) * rangeMult);
-        maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
+        const fuseJitter = weaponDef.matteSlateFlak ? HB.RNG.simRange(-16, 16) : 0;
+        maxRangeOverride = HB.Math.clamp(aimDist + fuseJitter, Math.max(85, minDet), effMaxRange);
       }
 
       // Pincer Cruise Missiles & Capital Missile Storm: crisp symmetric twin-wing pincer alternation (left/right)
@@ -1385,9 +1386,9 @@
         let resolvedAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
         const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
         let sharedFlakDist = null;
-        if (bankDef.id === 'flak_cannon') {
-          const minFlakDist = Math.round(110 * secRangeMult);
-          sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(90, minFlakDist), effBankRange);
+        if (bankDef.airburstFlak) {
+          const minFlakDist = Math.round((bankDef.minDetonateRange || 110) * secRangeMult);
+          sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(85, minFlakDist), effBankRange);
           leadSlot._flakAimDist = sharedFlakDist;
         }
 

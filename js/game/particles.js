@@ -2114,6 +2114,113 @@
       this._spawnExplosionPreset(x, y, splashRadius, null, EXPLOSION_PRESETS.flakAirburst);
     }
 
+    /** Matte Slate AA Flak detonation: moody low-glare naval shrapnel wall (non-additive so 6 Cruiser turrets never white out) */
+    spawnMatteSlateFlak(x, y, splashRadius) {
+      const r = splashRadius || 62;
+      // Hairline muted slate-silver shockwave contour
+      this.spawnRing(x, y, 5, r * 0.84, 'rgba(148, 163, 184, 0.34)', 0.22, 1.35);
+
+      // 5 subtle dark slate-charcoal vacuum dust wisps (soft low-alpha, zero cartoon borders!)
+      for (let i = 0; i < 5; i++) {
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const dist = HB.RNG.vfxRange(0, r * 0.24);
+        const spd = HB.RNG.vfxRange(14, 30);
+        this.spawnParticle({
+          x: x + Math.cos(a) * dist,
+          y: y + Math.sin(a) * dist,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 2.1,
+          size: HB.RNG.vfxRange(11.0, 17.5),
+          endSize: HB.RNG.vfxRange(24.0, 36.0),
+          life: HB.RNG.vfxRange(0.65, 1.02),
+          color: '#334155',
+          alpha: 0.44,
+          shape: 'flak_wisp'
+        });
+      }
+
+      // Compact restrained burnt-amber core crack (non-additive so overlapping bursts stay moody & crisp!)
+      this.spawnParticle({
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        drag: 1.0,
+        size: r * 0.42,
+        endSize: r * 0.58,
+        life: 0.11,
+        color: '#c25e1a',
+        coreColor: '#fed7aa',
+        alpha: 0.62,
+        shape: 'flak_core'
+      });
+
+      // 10 tumbling angular matte iron/charcoal shrapnel chips cooling from burnt copper -> dark steel
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.34, 0.34);
+        const spd = HB.RNG.vfxRange(62, 148);
+        this.spawnParticle({
+          x: x + Math.cos(a) * 4,
+          y: y + Math.sin(a) * 4,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 2.5,
+          size: HB.RNG.vfxRange(2.8, 4.8),
+          endSize: HB.RNG.vfxRange(1.8, 3.0),
+          life: HB.RNG.vfxRange(0.54, 0.90),
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: HB.RNG.vfxRange(-13, 13),
+          color: i % 2 === 0 ? '#475569' : '#64748b',
+          coreColor: '#c2601e',
+          alpha: 0.92,
+          shape: 'flak_chip'
+        });
+      }
+
+      // 7 short restrained burnt-orange/amber spark flicks (strictly non-additive!)
+      for (let i = 0; i < 7; i++) {
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(120, 200);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 4.8,
+          size: HB.RNG.vfxRange(1.5, 2.4),
+          endSize: 0.3,
+          life: HB.RNG.vfxRange(0.15, 0.28),
+          color: i < 2 ? '#fdba74' : '#c25e1a',
+          alpha: 0.78,
+          shape: 'spark',
+          additive: false
+        });
+      }
+    }
+
+    /** Compact metallic shrapnel hit sparks for Matte Slate Flak ticks (replaces giant orange cel_puff fireballs) */
+    spawnMatteSlateImpact(x, y, normalAngle) {
+      for (let i = 0; i < 4; i++) {
+        const a = normalAngle + HB.RNG.vfxRange(-1.25, 1.25);
+        const spd = HB.RNG.vfxRange(75, 165);
+        this.spawnParticle({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          drag: 4.2,
+          size: HB.RNG.vfxRange(1.3, 2.2),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.11, 0.20),
+          color: i === 0 ? '#fed7aa' : i < 3 ? '#d97706' : '#94a3b8',
+          alpha: 0.80,
+          shape: 'spark',
+          additive: false
+        });
+      }
+    }
+
     spawnVortexBloom(x, y, radius) {
       const r = radius || 145;
       this.spawnRing(x, y, r * 0.95, 16, '#9b7bff', 0.38, 3.2);
@@ -2420,28 +2527,29 @@
       }
     }
 
-    /** Hot amber-white spinning-barrel muzzle flash + heavy brass sparks for MK-II Heavy Rotary */
+    /** Restrained low-glare naval flak muzzle pop + ejected brass casing for Flak Cannon */
     spawnRotaryMuzzle(x, y, angle, shipVx, shipVy, sideSign, spoolLevel) {
       const sp = HB.Math.clamp(spoolLevel || 0, 0, 1);
-      this.spawnLightFlash(x, y, 46 + sp * 22, '#ffae4c', 0.065, 0.28 + sp * 0.14);
-      const count = sp > 0.5 ? 5 : 3;
+      this.spawnLightFlash(x, y, 22 + sp * 10, '#c25e1a', 0.055, 0.18 + sp * 0.08);
+      const count = sp > 0.5 ? 4 : 3;
       for (let i = 0; i < count; i++) {
-        const a = angle + HB.RNG.vfxRange(-0.42, 0.42);
-        const spd = HB.RNG.vfxRange(110, 260 + sp * 90);
+        const a = angle + HB.RNG.vfxRange(-0.38, 0.38);
+        const spd = HB.RNG.vfxRange(95, 210 + sp * 60);
         this.spawnParticle({
           x,
           y,
           vx: shipVx * 0.2 + Math.cos(a) * spd,
           vy: shipVy * 0.2 + Math.sin(a) * spd,
-          drag: 7.0,
-          size: HB.RNG.vfxRange(2.2, 4.4 + sp * 1.4),
-          endSize: 0.3,
-          life: HB.RNG.vfxRange(0.05, 0.11),
-          color: i === 0 ? '#fff9e6' : i % 2 === 0 ? '#ff9e3b' : '#ff6b2b',
-          alpha: 0.96
+          drag: 7.5,
+          size: HB.RNG.vfxRange(1.5, 2.8 + sp * 0.8),
+          endSize: 0.25,
+          life: HB.RNG.vfxRange(0.045, 0.09),
+          color: i === 0 ? '#fed7aa' : i % 2 === 0 ? '#d97706' : '#9a5425',
+          alpha: 0.80,
+          additive: false
         });
       }
-      // Heavy ejected brass casing glinting outward
+      // Ejected matte brass shell casing glinting outward
       const ejectAngle = angle + (sideSign || 1) * HB.RNG.vfxRange(1.4, 2.0);
       const ejectSpd = HB.RNG.vfxRange(55, 105);
       this.spawnParticle({
@@ -2449,12 +2557,12 @@
         y,
         vx: shipVx * 0.5 + Math.cos(ejectAngle) * ejectSpd,
         vy: shipVy * 0.5 + Math.sin(ejectAngle) * ejectSpd,
-        drag: 1.3,
-        size: 2.2,
+        drag: 1.4,
+        size: 2.1,
         endSize: 1.4,
-        life: HB.RNG.vfxRange(0.26, 0.45),
-        color: '#f0cb78',
-        alpha: 0.78
+        life: HB.RNG.vfxRange(0.28, 0.46),
+        color: '#ca8a42',
+        alpha: 0.72
       });
     }
 

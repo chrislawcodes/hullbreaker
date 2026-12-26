@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_18_fighter_to_frigate_manual_gunnery',
-    title: 'Fighter → Frigate: Manual Gunnery & Zero Ship-Class Rules',
-    subtitle: '7 targeted Fighter → Frigate skirmishes testing 100% manual MMB aim (no auto-aim cone), constant mount-size turret speeds (S 3.5 / M 2.0 rad/s), Ion Beam through shields, Thermite 34 burn, and Heavy Autocannon 1.15× flat nerf.',
-    updatedFor: 'v0.19.18',
-    changesSinceLastRun: 'Zero auto-turrets & zero MMB auto-aim cones (100% manual cursor aim) · Zero ship-class combat rules · Constant turret speed by mount size (Small 3.5 / Medium 2.0 / Large 0.5 rad/s) · Heavy Autocannon flat nerf (1.5→1.15× hull, tighter 0.08 spread) · Ion Beam works through shields (jam + charge ring + FRIED! sparks) · Thermite burn 48→34 · Pincer turn 1.15→0.95.',
+    playlistId: 'focus_v0_19_27_weapons_polish_and_flak_aa',
+    title: 'Fighter → Frigate: Flak Cannon AA & Weapon Mechanics Pass',
+    subtitle: '7 targeted skirmishes testing the new Matte Slate Flak Cannon (62m proximity AOE + radial falloff + capital armor glance), dodgeable 0.68s Railgun windup, Pincer 1-time snap-lock booster-drop, Canister-Crack Shrapnel, and Butterfly Interceptors.',
+    updatedFor: 'v0.19.27',
+    changesSinceLastRun: 'Flak Cannon AA overhaul (62m proximity/cursor airburst, 100→52% radial ship falloff, 2×5.6 micro-shrapnel glances off capital AR 15–23, 0.45× shields, 26 anti-ordnance, low-glare Matte Slate VFX) · Railgun 0.68s dodgeable windup (0.42s track → 0.26s locked barrel + sabot peel) · Pincer Cruise 2-stage booster-drop & 1-time predictive snap-lock · Shrapnel Canister Crack airburst · Interceptor 4-petal Butterfly Bloom · Autocannon Needle Stitch · Assault Wing-Peel & Thermite Corkscrew · Viridian Plasma & Ion Nebula-Braid Helix.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -37,19 +37,71 @@
     ],
     scenarios: [
       {
-        id: 'pt_fighters_vs_ciws_corvette',
-        title: '3× Fighters vs. 1× CIWS Corvette (Fighter Seat)',
-        tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
-        focusNote: 'Fly Kestrel Fighter (Autocannon + Assault Rockets) with 2 wingmen vs. an Escort Picket Corvette (Railgun + Pincer + Heavy Auto MMB). Enemy Corvette now has zero auto-aim cones, zero +8 Fighter hit bonus, slower 2.0 base turrets — AND its LMB Railgun can now shoot Fighters.',
+        id: 'pt_fighter_shrapnel_butterfly_dogfight',
+        title: 'Fighter Dogfight: Canister Shrapnel + Butterfly Interceptors',
+        tag: '2pt vs 2pt · FIGHTER MECHANICS',
+        focusNote: 'Fly Kestrel Fighter (Shrapnel Cannon "Canister Crack" + Interceptor Missiles 4-petal Butterfly Bloom) with 1 wingman vs. 2 enemy Fighters (Needle Stitch Autocannon + Wing-Peel Assault Rockets). Tests the new close-range canister airburst & butterfly seeker arcs.',
         criteria: {
           lookFor: [
-            'Diving a CIWS Corvette in a Fighter feels tense and earned — dodging its manual 3.6 rad/s Heavy Autocannon bursts & Pincer missiles rewards hard banking and flanking.',
-            'Corvette LMB Railgun (1.44 rad/s) is now allowed to shoot at Fighters (no small-craft ban) — watch whether slow-flying straight runs get punished naturally.',
-            '3× Fighters (3pt) vs. 1× CIWS Corvette (3pt) feels like a real back-and-forth fight rather than Fighters casually bullying a helpless Corvette (AI sim: Corvette only won 9%).'
+            'Shrapnel Cannon fires a single canister that cracks open ~35px off the nose (2 tumbling shell halves + 5 spinning cooling steel shards across ±13°, cooling to dark slag at 340m).',
+            'Interceptor Missiles burst outward in a crisp 4-petal Valkyrie butterfly bloom with clean contrails (zero heavy smoke) before whipping onto weaving Fighters.',
+            'Enemy Needle Stitch Autocannon and Wing-Peel Assault Rockets read clearly in motion without visual clutter.'
           ],
           redFlags: [
-            'Corvette feels completely unable to threaten orbiting Fighters now that auto-aim cones & +8 hit bonuses are gone.',
-            'Corvette Railgun or Pincer Cruise still snaps onto Fighters unfairly.'
+            'Shrapnel Canister Crack feels awkward to judge at 340m max range, or misses point-blank targets before cracking.',
+            'Butterfly Interceptors either feel unavoidable (too oppressive) or overshoot agile targets.'
+          ],
+          metricChecks: [
+            { id: 'shrapnel_lands', label: 'Player Shrapnel Cannon lands >= 40 dmg', metric: 'weaponsDealt.shrapnel_cone.totalDmg', op: '>=', value: 40, optionalIfNull: true },
+            { id: 'interceptors_land', label: 'Player Butterfly Interceptors land >= 30 dmg', metric: 'weaponsDealt.swarm_missile.totalDmg', op: '>=', value: 30, optionalIfNull: true },
+            { id: 'dogfight_pacing', label: 'Dogfight lasts >= 12s (clean back-and-forth)', metric: 'elapsedSec', op: '>=', value: 12 }
+          ]
+        },
+        launch: {
+          kind: 'skirmish',
+          arena: 'asteroids',
+          playerFaction: 'treaty',
+          enemyFaction: 'concord',
+          playerHull: 'fighter_mk1',
+          playerPrimary: 'shrapnel_cone',
+          playerSecondary: 'swarm_missile',
+          allyFleet: HB.Data.makeFleet({ fighter_mk1: 1 }),
+          enemyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
+          enemySkill: 'veteran'
+        },
+        autoTimeoutSec: 38,
+        milestones: [
+          { id: 'fired', label: 'Fire Canister Shrapnel & Butterfly Interceptors', requiredInAuto: true },
+          { id: 'hit', label: 'Land hits on enemy Fighters', requiredInAuto: true },
+          { id: 'kill', label: 'Score a dogfight kill', requiredInAuto: false }
+        ],
+        questions: [
+          {
+            id: 'shrapnel_crack_feel',
+            prompt: 'How did the Shrapnel Cannon "Canister Crack" midair split & 340m range feel in a dogfight?',
+            options: ['Punchy & clear', 'Hard to judge range/spread', 'Felt too weak / too strong']
+          },
+          {
+            id: 'butterfly_feel',
+            prompt: 'How did the 4-petal Butterfly Interceptor launch & contrails look and perform?',
+            options: ['Crisp & awesome', 'Too oppressive / auto-win', 'Missiles missed too often']
+          }
+        ]
+      },
+      {
+        id: 'pt_fighters_vs_ciws_corvette',
+        title: '3× Fighters vs. Flak Corvette (Dodge Flak, Rail & Pincer)',
+        tag: '3pt vs 3pt · FIGHTER vs FLAK',
+        focusNote: 'Fly Kestrel Fighter (Needle Stitch Autocannon + Wing-Peel Assault Rockets) with 2 wingmen vs. Escort Picket Corvette (0.68s Railgun + Pincer Booster-Drop + Matte Slate Flak Cannon). Tests dodging the new Railgun lock telegraph, Pincer 1-time snap-lock, and 62m Flak AOE.',
+        criteria: {
+          lookFor: [
+            'Enemy Corvette Flak Cannon pops moody, low-glare Matte Slate airbursts around diving Fighters (62m AOE with radial falloff) — dangerous when you fly straight, survivable when banking out of burst centers.',
+            'Corvette LMB Railgun shows a clear 0.68s windup (0.42s track → 0.26s locked barrel + muzzle star-glint) so you can bank out of its firing lane before discharge.',
+            'Enemy Pincer Cruise Missiles drop boosters mid-flight and take a 1-time predictive snap-lock — jinking perpendicular breaks their terminal dash cleanly.'
+          ],
+          redFlags: [
+            'Flak Cannon 62m AOE insta-deletes Fighters with zero counterplay, OR feels too dim/hard to notice.',
+            'Railgun windup or Pincer snap-lock still hits banking Fighters unfairly.'
           ],
           metricChecks: [
             { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
@@ -72,43 +124,43 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Engage the CIWS Corvette with Autocannon & Rockets', requiredInAuto: true },
+          { id: 'fired', label: 'Engage the Flak Corvette with Autocannon & Wing-Peel Rockets', requiredInAuto: true },
           { id: 'hit', label: 'Land hits on the enemy Corvette', requiredInAuto: true },
           { id: 'shield_break', label: 'Crack a Corvette shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'fighter_vs_corv_threat',
-            prompt: 'Without auto-aim or +8 hit bonuses, did the CIWS Corvette still feel dangerous to dive in a Fighter?',
-            options: ['Tense & fair threat', 'Too easy to bully Corvette', 'Still shredded Fighters too fast']
+            id: 'fighter_vs_flak_threat',
+            prompt: 'How did flying into the Corvette’s new Matte Slate Flak Cannon (62m AOE + radial falloff) feel?',
+            options: ['Tense & fair AA threat', 'Too weak / barely felt', 'AOE shredded Fighters too fast']
           },
           {
-            id: 'fighter_weapon_feel',
-            prompt: 'How did Fighter Autocannon + Assault Rockets feel against the Corvette?',
-            options: ['Crisp & punchy', 'Felt too weak vs Corvette', 'Too easy / melted Corvette']
+            id: 'rail_pincer_dodge',
+            prompt: 'Could you read & dodge the Corvette’s 0.68s Railgun lock and Pincer Booster-Drop snap-lock?',
+            options: ['Clear & dodgeable', 'Telegraphs hard to read', 'Still hit too reliably']
           }
         ]
       },
       {
         id: 'pt_bombers_ion_vs_pincer_frigate',
-        title: '4× Bombers (Ion Lead + Thermite Wing) vs. Pincer Frigate',
-        tag: '8pt vs 9pt · ION & PINCER',
-        focusNote: 'Fly Ion Disruptor (Autocannon + Ion Beam) leading 3 Thermite wingmen vs. Aegis Line Frigate (Railguns + Pincer Cruise + Plasma Battery). Tests reworked Ion Beam through shields, Pincer 0.95 turn rate, and Thermite 34 burn.',
+        title: '4× Bombers (Ion Helix + Thermite Corkscrew) vs. Pincer Frigate',
+        tag: '8pt vs 9pt · ION, THERMITE & PINCER',
+        focusNote: 'Fly Ion Disruptor Bomber (Nebula-Braid Ion Helix) leading 3 Thermite Corkscrew wingmen vs. Aegis Line Frigate (0.68s Railguns + Pincer Booster-Drop + Viridian Plasma Battery). Tests Ion hull electricity, Thermite corkscrew arcs, and breaking Pincer Stage-2 snap-lock.',
         criteria: {
           lookFor: [
-            'Ion Beam stays a live indigo arc even on raised shields: pins shield regen, slows Frigate turrets, fills a charge ring, and fires a lightning strike that fries a mount (~1.8s shielded / ~0.9s exposed) with FRIED! callout & violet sparks.',
-            'Enemy Pincer Cruise Missiles (turn 1.15→0.95) fly wide arcs — boosting/jinking across them breaks seeker lock instead of unavoidable U-turns.',
-            'Frigate LMB Railguns can now shoot back at Bombers (no small-craft ban) — flanking outside its broadside arc matters.'
+            'Ion Beam renders as a fuzzy electric-violet nebula-braid helix with smooth crawling hull arcs on exposed hull, frying Frigate mounts through shields with clear FRIED! callouts.',
+            'Wingmen Thermite Assault Rockets peel out in wide-to-tight corkscrew funnels through dark charcoal soot coils.',
+            'Enemy Pincer Cruise Missiles drop tumbling canisters at wide pincer elbows and dash on a 1-time predictive lock — jinking perpendicular dodges the ramjet spear cleanly.'
           ],
           redFlags: [
-            'Ion Beam still feels underwhelming vs. Thermite, or fried turrets / charge rings are hard to read.',
-            'Pincer Cruise Missiles still loop back onto your Bomber tail for unavoidable hits.'
+            'Pincer Cruise Booster-Drop still U-turns onto your Bomber tail after jinking.',
+            'Ion Helix or Thermite Corkscrew trails obscure the Frigate’s shield/hull readability.'
           ],
           metricChecks: [
             { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 30%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 30, optionalIfNull: true },
             { id: 'ion_contributed', label: 'Player Ion Beam deals shield/hull pressure', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
             { id: 'ion_fries', label: 'Ion Beam fries at least 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1 },
-            { id: 'frigate_damaged', label: 'Frigate loses shields or >=25% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 85 }
+            { id: 'frigate_damaged', label: 'Frigate loses shields or >=15% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 85 }
           ]
         },
         launch: {
@@ -126,40 +178,40 @@
         autoTimeoutSec: 44,
         autoMinObserveSec: 30,
         milestones: [
-          { id: 'fired', label: 'Engage with Ion Beam & Nose Gun', requiredInAuto: true },
-          { id: 'hit', label: 'Pressure the Frigate with Ion & wingmen', requiredInAuto: true },
+          { id: 'fired', label: 'Engage with Ion Helix & Nose Gun', requiredInAuto: true },
+          { id: 'hit', label: 'Pressure the Frigate with Ion & Thermite wingmen', requiredInAuto: true },
           { id: 'shield_break', label: 'Break a Frigate shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'pincer_dodge',
-            prompt: 'Could you jink & break lock on enemy Pincer Cruise Missiles (0.95 turn rate) in a Bomber?',
-            options: ['Dodgeable with effort', 'Still hits too reliably', 'Too easy to ignore']
+            id: 'pincer_snap_dodge',
+            prompt: 'How did dodging the new 2-stage Booster-Drop Pincer Missiles (1-time snap-lock) feel?',
+            options: ['Awesome & dodgeable', 'Still hits too reliably', 'Too easy to ignore']
           },
           {
-            id: 'bomber_ion_feel',
-            prompt: 'Did the reworked through-shield Ion Beam feel worthwhile alongside Thermite wingmen?',
-            options: ['Cool support role', 'Underwhelming vs Thermite', 'Felt awesome']
+            id: 'ion_thermite_visuals',
+            prompt: 'How did the Ion Nebula-Braid Helix + crawling hull arcs and Thermite Corkscrews look & feel?',
+            options: ['Look & feel great', 'Ion impact felt subtle', 'A bit busy visually']
           }
         ]
       },
       {
         id: 'pt_corvette_screen_vs_fighters',
-        title: 'Corvette Manual MMB vs. 3× Fighters (Corvette Seat)',
-        tag: '3pt vs 3pt · MANUAL MMB',
-        focusNote: 'Flipped seat from #1! Fly Escort Picket Corvette (Railgun + Pincer + Heavy Autocannon MMB) vs. 3 Fighters. MMB auto-aim cones, hidden +8 Fighter hit bonus, and 6.0 slew are GONE — lead Fighters manually at 3.6 rad/s (2.0 × 1.8) with tighter 0.08 spread.',
+        title: 'Corvette Flak Cannon AA Screen vs. 3× Fighters (Corvette Seat)',
+        tag: '3pt vs 3pt · FLAK AA SCREEN',
+        focusNote: 'Flipped seat from #2! Fly Escort Picket Corvette (0.68s Railgun + Pincer Booster-Drop + Matte Slate Flak Cannon MMB) vs. 3 Fighters. Lead Fighters manually with MMB and test how the new 62m proximity/cursor airburst + radial falloff feels against fast, weaving craft.',
         criteria: {
           lookFor: [
-            'Pure manual MMB leading (3.6 rad/s slew, 0.08 spread) feels skillful and rewarding against orbiting Fighters without an auto-aim cone.',
-            'Heavy Autocannon at 1.15× hull still chews through unshielded Fighters when you stay on target, while letting them swarm you punishes bad positioning.',
-            'LMB Railgun can now also be aimed at Fighters (no small-craft ban) if you line up a clean shot.'
+            'Placing your cursor near weaving Fighters pops Matte Slate Flak bursts (62m AOE with 100→52% radial falloff) — forgiving enough to catch dodging craft while rewarding centered leads.',
+            'Matte Slate flak puffs stay moody, low-glare, and non-additive so you never lose sight of Fighters or incoming rockets.',
+            'Proximity flak also swats incoming Fighter Assault Rockets & Butterfly Interceptors out of the air with FLAK PD rings.'
           ],
           redFlags: [
-            'Manual MMB feels impossible to lead on orbiting Fighters without cone assist or faster slew.',
-            '3× Fighters melt the Corvette before you can meaningfully trade back (AI sim dropped to 9%).'
+            'Flak Cannon proximity AOE feels too small/weak to stop 3 Fighters, OR feels way too easy/instant.',
+            'Matte Slate flak bursts are too dark to read against space, OR too bright under sustained fire.'
           ],
           metricChecks: [
-            { id: 'ciws_primary_work', label: 'Manual Heavy Autocannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
+            { id: 'ciws_primary_work', label: 'Manual Flak Cannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
             { id: 'fighter_pressure', label: 'At least 1 Fighter killed or damaged below 60% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 60 },
             { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
           ]
@@ -178,42 +230,42 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Sweep Fighters manually with MMB Heavy Autocannon', requiredInAuto: true },
-          { id: 'hit', label: 'Score manual hits on hostile Fighters', requiredInAuto: true },
+          { id: 'fired', label: 'Sweep Fighters manually with MMB Flak Cannon', requiredInAuto: true },
+          { id: 'hit', label: 'Catch hostile Fighters in Flak airbursts', requiredInAuto: true },
           { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corvette_screen',
-            prompt: 'Without MMB auto-aim or hidden hit bonuses, did Corvette + Heavy Autocannon still feel like a viable anti-fighter screen?',
-            options: ['Strong & fair', 'Too hard to hit Fighters', 'Still melts Fighters']
+            id: 'flak_vs_fighters_feel',
+            prompt: 'How did the new 62m proximity AOE + radial falloff Flak Cannon feel against weaving Fighters?',
+            options: ['Crisp & rewarding AA', 'Still too hard to hit / too weak', 'Too strong / melted Fighters']
           },
           {
-            id: 'corvette_mmb_feel',
-            prompt: 'How did manual MMB aiming (3.6 rad/s slew, 0.08 spread) & capacitor pacing feel?',
-            options: ['Crisp & rewarding', 'Turrets too slow / hard to lead', 'Cap drains too fast']
+            id: 'matte_slate_readability',
+            prompt: 'How did the Matte Slate Flak visuals & brightness read in live combat?',
+            options: ['Grounded & just right', 'Still a bit too bright', 'Too dark / subtle']
           }
         ]
       },
       {
         id: 'pt_corvette_duel_plasma_vs_rail',
-        title: 'Corvette 1v1: Plasma/Ion/Plasma vs. Rail/Pincer/Heavy Auto',
-        tag: 'CORVETTE · 2.0 SLEW & HVY AUTO',
-        focusNote: 'Fly Ion Duelist (Plasma Cannon + Ion Beam + Plasma Battery MMB) vs. Escort Picket (Railgun + Pincer + Heavy Auto MMB). Retests the v0.19.13 OFF verdict after Heavy Auto 1.15× nerf, equalized 2.0 rad/s Medium turrets, and Ion rework.',
+        title: 'Corvette 1v1: Viridian Plasma vs. Railgun Windup + Flak Cannon',
+        tag: 'CORVETTE · RAIL WINDUP & FLAK',
+        focusNote: 'Fly Ion Duelist (Viridian Plasma Cannon + Ion Helix + Plasma Battery MMB) vs. Escort Picket (0.68s Railgun + Pincer Booster-Drop + Flak Cannon MMB). Tests dodging enemy Railgun lock corridors and verifies Flak Cannon stays weak against warship shields/armor.',
         criteria: {
           lookFor: [
-            'Enemy Heavy Autocannon (now 1.15× hull, zero auto-aim cone) no longer insta-shreds bare Corvette hull compared to your Plasma Battery.',
-            'Constant Medium turret speed (2.0 rad/s base: Plasma Cannon 1.96, Plasma Battery 1.70, Railgun 1.44 rad/s) feels crisp and fair in close-range Corvette circling.',
-            'Reworked Ion Beam visibly jams & fries enemy Corvette mounts even while shields are up.'
+            'Enemy Corvette’s 0.68s Railgun telegraph (narrowing danger corridor + star-glint + 0.26s locked barrel) lets you juke shots if you read the windup.',
+            'Enemy Flak Cannon (0.45× shields, 2×5.6 micro-shrapnel) no longer out-trades your Viridian Plasma Battery in a Corvette duel.',
+            'Viridian Emerald volatile plasma globules & soft backlit splatters read cleanly on both shields and hull.'
           ],
           redFlags: [
-            'Enemy Heavy Autocannon still dominates bare Corvette hull damage (>55% share).',
-            '2.0 rad/s Medium turret tracking feels sluggish when knife-fighting another Corvette.'
+            'Enemy Flak Cannon still dominates bare Corvette hull damage (>55% share) despite the DPS cut & radial falloff.',
+            'Railgun 0.68s windup feels too easy to dodge (never threatens you) or unreadable.'
           ],
           metricChecks: [
             { id: 'no_instant_delete', label: 'Corvette 1v1 lasts >= 12s (not a 5s burst delete)', metric: 'elapsedSec', op: '>=', value: 12 },
             { id: 'plasma_cannon_lands', label: 'Plasma Cannon lands solid hits on rival Corvette', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 50 },
-            { id: 'enemy_ciws_not_dominant', label: 'Enemy Heavy Autocannon accounts for <= 55% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 55, optionalIfNull: true }
+            { id: 'enemy_ciws_not_dominant', label: 'Enemy Flak Cannon accounts for <= 55% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 55, optionalIfNull: true }
           ]
         },
         launch: {
@@ -230,42 +282,42 @@
         },
         autoTimeoutSec: 38,
         milestones: [
-          { id: 'fired', label: 'Fire Plasma Cannon, Ion Beam & Plasma Battery', requiredInAuto: true },
+          { id: 'fired', label: 'Fire Viridian Plasma Cannon, Ion Helix & Plasma Battery', requiredInAuto: true },
           { id: 'shield_break', label: 'Strip enemy Corvette shields', requiredInAuto: true },
           { id: 'kill', label: 'Destroy the rival Corvette', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_lmb_feel',
-            prompt: 'How did Plasma Cannon & 2.0 rad/s Medium turret tracking feel in a Corvette 1v1?',
-            options: ['Competitive & punchy', 'Harder to land than Railgun', 'Turrets felt too slow']
+            id: 'rail_windup_vs_corv',
+            prompt: 'How did fighting against the 0.68s dodgeable Railgun windup & Pincer snap-lock feel?',
+            options: ['Tense & readable', 'Too easy to dodge / weak', 'Hard to read in close fight']
           },
           {
-            id: 'corv_rmb_mmb',
-            prompt: 'After the 1.15× Heavy Auto nerf & Ion rework, how did the Corvette 1v1 matchup feel?',
-            options: ['Felt balanced', 'Enemy Heavy Auto still shredded hull', 'Enemy Railgun/Pincer overwhelmed me']
+            id: 'corv_flak_vs_plasma',
+            prompt: 'How did Plasma Battery vs. the new Flak Cannon feel in a Corvette 1v1?',
+            options: ['Plasma clearly better vs warships', 'Flak still shredded my hull too fast', 'About even']
           }
         ]
       },
       {
         id: 'pt_frigate_manual_pd_vs_bombers',
-        title: 'CIWS Frigate (Manual PD) vs. 3× Thermite Bombers',
-        tag: '9pt vs 6pt · MANUAL PD',
-        focusNote: 'Flipped seat! Fly Ironclad Escort Frigate (Railguns + Ion Beam + Heavy Autocannon MMB) vs. 3 Thermite Bombers. Manually sweep incoming rocket salvos with MMB (no auto-aim cone) and watch for PD KILL rings.',
+        title: 'Flak Frigate (AA Curtain) vs. 3× Thermite Corkscrew Bombers',
+        tag: '9pt vs 6pt · FLAK PD CURTAIN',
+        focusNote: 'Fly Ironclad Escort Frigate (0.68s Railguns + Ion Helix + Matte Slate Flak Cannon MMB) vs. 3 Thermite Corkscrew Bombers. Paint a Matte Slate flak curtain across incoming corkscrew rocket salvos and watch 62m full-radius anti-ordnance bursts clear entire packs.',
         criteria: {
           lookFor: [
-            'Manually sweeping MMB across incoming Thermite salvos shoots down rockets with clear bright PD KILL rings and callouts.',
-            'Thermite quadrant burn (reduced 48→34) threatens an exposed shield face without insta-shredding your 9pt Frigate.',
-            'LMB Railguns (1.44 rad/s) can now engage diving Bombers when they commit to a straight attack run.'
+            'Sweeping MMB Flak Cannon across incoming Thermite corkscrew salvos detonates clustered rockets with crisp FLAK PD pops (26 full-radius anti-ordnance damage).',
+            'Sustained dual-turret Matte Slate flak stays moody, low-glare, and readable — zero whiteout over the battlefield.',
+            'LMB 0.68s Sabot-Peel Railguns feel weighty and rewarding when catching committing Bombers.'
           ],
           redFlags: [
-            'Shooting down incoming Thermite rockets manually with MMB feels nearly impossible without cone assist.',
-            '3× Thermite Bombers (6pt) still melt a 9pt CIWS Frigate effortlessly, OR feel completely harmless.'
+            'Flak Cannon 62m AOE either misses fast corkscrew rockets or completely trivializes 3 Bombers with zero effort.',
+            'Rapid dual-turret Flak audio or VFX feels repetitive, muddy, or overly bright.'
           ],
           metricChecks: [
-            { id: 'player_pd_kills', label: 'Player manually intercepts >= 2 incoming Thermite rockets', metric: 'ordnance.playerMissilesShotDown', op: '>=', value: 2, optionalIfNull: true },
+            { id: 'player_pd_kills', label: 'Player Flak intercepts >= 3 incoming Thermite rockets', metric: 'ordnance.playerMissilesShotDown', op: '>=', value: 3, optionalIfNull: true },
             { id: 'bomber_pressure', label: 'At least 1 Bomber destroyed or brought <= 55% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 55 },
-            { id: 'frigate_survives', label: 'CIWS Frigate holds out >= 25s against 3 Bombers', metric: 'elapsedSec', op: '>=', value: 25 }
+            { id: 'frigate_survives', label: 'Flak Frigate holds out >= 25s against 3 Bombers', metric: 'elapsedSec', op: '>=', value: 25 }
           ]
         },
         launch: {
@@ -282,41 +334,41 @@
         },
         autoTimeoutSec: 44,
         milestones: [
-          { id: 'fired', label: 'Engage incoming Bombers & rockets with MMB/LMB', requiredInAuto: true },
-          { id: 'hit', label: 'Land hits on attacking Bombers', requiredInAuto: true },
+          { id: 'fired', label: 'Lay down an MMB Flak curtain against incoming Thermite salvos', requiredInAuto: true },
+          { id: 'hit', label: 'Catch attacking Bombers in Flak bursts or Railgun fire', requiredInAuto: true },
           { id: 'kill', label: 'Shoot down a Thermite Bomber', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'manual_pd_feel',
-            prompt: 'How did manually shooting down incoming Thermite rockets with MMB (no auto-aim) feel?',
-            options: ['Skillful & clear', 'Too hard without cone assist', 'Too easy / PD shreds salvos']
+            id: 'flak_pd_salvo_feel',
+            prompt: 'How did sweeping incoming Thermite corkscrew salvos with the new 62m Flak Cannon feel?',
+            options: ['Super satisfying PD!', 'Still too hard to intercept', 'Too easy / trivialized Bombers']
           },
           {
-            id: 'thermite_burn_received',
-            prompt: 'How threatening did 3× Thermite Bombers (burn 34) feel against your 9pt CIWS Frigate?',
-            options: ['Tense & fair', 'Still shredded my hull too fast', 'Too weak / barely felt']
+            id: 'flak_audio_visual_sustain',
+            prompt: 'How did sustained dual-turret Matte Slate Flak look & sound over a full capacitor bar?',
+            options: ['Gritty & balanced', 'Audio/visuals felt too busy', 'Too subtle / quiet']
           }
         ]
       },
       {
         id: 'pt_frigate_mmb_plasma_vs_ciws',
-        title: 'Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon',
-        tag: 'FRIGATE · MMB ROLE SPLIT',
-        focusNote: 'Fly Aegis Line (Railguns + Pincer + Plasma Battery MMB) vs. Ironclad Escort (Railguns + Ion + Heavy Auto MMB). Both Frigates use constant 2.0 rad/s Medium turrets and manual MMB aim.',
+        title: 'Frigate 1v1: Capital Armor Glance (Plasma MMB vs. Flak MMB)',
+        tag: 'FRIGATE · CAPITAL FLAK GLANCE',
+        focusNote: 'Fly Aegis Line (0.68s Sabot Railguns + Pincer Booster-Drop + Viridian Plasma Battery MMB) vs. Ironclad Escort (Railguns + Ion Helix + Flak Cannon MMB). Verifies Flak Cannon glances off Frigate armor (AR 15) and barely chips exposed hull, while you test firing the new Railgun & Pincer Cruise.',
         criteria: {
           lookFor: [
-            'Plasma Battery (MMB, 1.4× shields) clearly beats nerfed Heavy Autocannon (1.15× hull, no auto-aim) in a Frigate-vs-Frigate warship duel.',
-            'Constant 2.0 rad/s Medium tracking makes broadside Railguns (1.44 rad/s) and Plasma Battery (1.70 rad/s) feel weighty and deliberate without lagging unfairly.',
-            'Notice enemy Ion Beam jamming/frying your mounts through shields and whether the visual/audio read is clear on the receiving end.'
+            'Enemy Flak Cannon barely scratches your shields (0.45×) and visibly GLANCES off intact Frigate armor (AR 15) with sideways sparks — strictly a PD weapon, never out-dueling Plasma Battery.',
+            'Even on exposed bare Frigate hull, enemy Flak Cannon (cut DPS + radial falloff) stays well under 35–45% of hull damage taken.',
+            'Firing your own 0.68s Sabot-Peel Railguns (tumble petals + Mach rings + molten spall) and Pincer Booster-Drop salvos feels punchy and cinematic.'
           ],
           redFlags: [
-            'Enemy Heavy Autocannon STILL shreds your Frigate hull faster than your Plasma Battery strips shields.',
-            'Plasma Battery MMB feels sluggish or hard to aim manually at 1.70 rad/s.'
+            'Enemy Flak Cannon still shreds bare Frigate hull fast enough to rival main guns or Plasma Battery.',
+            'Your own 0.68s Railgun windup feels sluggish or frustrating to land on a moving Frigate.'
           ],
           metricChecks: [
             { id: 'plasma_bat_output', label: 'Player Plasma Battery deals >= 150 total shield/hull dmg', metric: 'weaponsDealt.plasma_battery.totalDmg', op: '>=', value: 150 },
-            { id: 'ciws_hull_share', label: 'Enemy Heavy Autocannon stays <= 45% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 45, optionalIfNull: true },
+            { id: 'ciws_hull_share', label: 'Enemy Flak Cannon stays <= 45% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 45, optionalIfNull: true },
             { id: 'shield_break_pacing', label: 'First shield break occurs within 25s of contact', metric: 'timings.firstShieldBreakSec', op: '<=', value: 25, optionalIfNull: true }
           ]
         },
@@ -334,72 +386,20 @@
         },
         autoTimeoutSec: 46,
         milestones: [
-          { id: 'shield_break', label: 'Break a Frigate shield quadrant', requiredInAuto: true },
-          { id: 'armor_strip', label: 'Strip enemy Frigate armor plate', requiredInAuto: true },
+          { id: 'shield_break', label: 'Break a Frigate shield quadrant with Viridian Plasma & Pincer', requiredInAuto: true },
+          { id: 'armor_strip', label: 'Crack enemy Frigate armor with Sabot-Peel Railguns', requiredInAuto: true },
           { id: 'mount_offline', label: 'Disable an enemy turret', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'mmb_warship_split',
-            prompt: 'After the 1.15× Heavy Auto nerf, how did Plasma Battery (MMB) perform vs. Heavy Autocannon?',
-            options: ['Plasma Battery felt stronger', 'Heavy Auto still shredded hull too fast', 'About even']
+            id: 'flak_vs_capital_feel',
+            prompt: 'Did enemy Flak Cannon feel properly weak against your Frigate shields, intact armor (GLANCE), and bare hull?',
+            options: ['Yes — clearly a PD weapon', 'Still dealt too much bare-hull dmg', 'Felt completely unnoticeable']
           },
           {
-            id: 'frigate_rhythm',
-            prompt: 'How did 2.0 rad/s Medium turret tracking & manual MMB feel to juggle on a Frigate?',
-            options: ['Weighty & intuitive', 'A bit busy / clunky', 'Turrets felt too slow']
-          }
-        ]
-      },
-      {
-        id: 'pt_frigate_vs_corvette_pack',
-        title: 'Frigate Broadside vs. 3× Corvettes (9pt Parity)',
-        tag: '9pt vs 9pt · WOLFPACK',
-        focusNote: 'Fly Ion Guardian Frigate (Plasma Cannons + reworked Ion Beam + Plasma Battery MMB) vs. 3 mixed Corvettes. Retests the v0.19.13 OFF wolfpack now that Corvettes have 1.15× Heavy Auto, slower 2.0 turrets, and zero auto-aim.',
-        criteria: {
-          lookFor: [
-            '1× Frigate (9pt) vs. 3× Corvettes (9pt) feels tense and winnable when you rotate fresh shield faces and focus Corvettes down one by one.',
-            'Reworked Ion Beam visibly jams & fries flanking Corvette turrets even through shields, buying real breathing room.',
-            'Frigate survives well past 25s instead of getting melted in 15–25s by 3 Corvettes.'
-          ],
-          redFlags: [
-            '3× Corvettes still melt your Frigate in <25s even after the Heavy Autocannon nerf.',
-            'Ion Beam is still hard to hold on circling Corvettes or its impact feels too subtle.'
-          ],
-          metricChecks: [
-            { id: 'frigate_holds_line', label: 'Frigate survives >= 25s against 3 Corvettes', metric: 'elapsedSec', op: '>=', value: 25 },
-            { id: 'corvette_attrition', label: 'At least 1 Corvette destroyed or brought <= 35% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 35 },
-            { id: 'ion_fries_mount', label: 'Ion Beam disables at least 1 enemy mount or deals >= 40 dmg', metric: 'derived.ionImpactScore', op: '>=', value: 1 }
-          ]
-        },
-        launch: {
-          kind: 'skirmish',
-          arena: 'asteroids',
-          playerFaction: 'treaty',
-          enemyFaction: 'concord',
-          playerHull: 'frigate_mk1',
-          playerPreset: 'beam_guardian',
-          allyFleet: HB.Data.makeFleet(),
-          enemyFleet: HB.Data.makeFleet({ corvette_mk1: 3 }),
-          enemyCorvettePreset: 'random',
-          enemySkill: 'veteran'
-        },
-        autoTimeoutSec: 44,
-        milestones: [
-          { id: 'shield_break', label: 'Break a Corvette shield quadrant', requiredInAuto: true },
-          { id: 'kill', label: 'Destroy at least one flanking Corvette', requiredInAuto: false },
-          { id: 'mount_offline', label: 'Fry/disable a Corvette mount with Ion Beam', requiredInAuto: false }
-        ],
-        questions: [
-          {
-            id: 'frig_vs_3corv',
-            prompt: 'How did 1× Frigate (9pt) vs. 3× Corvettes (9pt) feel after the Heavy Auto & turret changes?',
-            options: ['Close & winnable', 'Corvettes still melt Frigate too fast', 'Frigate crushed them']
-          },
-          {
-            id: 'ion_beam_feel',
-            prompt: 'How did the reworked through-shield Ion Beam feel against flanking Corvettes?',
-            options: ['Rewarding & clear', 'Hard to keep on target', 'Impact still too subtle']
+            id: 'rail_pincer_fire_feel',
+            prompt: 'How did firing the 0.68s Sabot-Peel Railguns and 2-stage Booster-Drop Pincer Missiles feel?',
+            options: ['Punchy & cinematic!', 'Railgun 0.68s windup felt slow', 'Pincer snap-lock missed too much']
           }
         ]
       }

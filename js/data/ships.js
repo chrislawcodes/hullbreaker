@@ -1623,7 +1623,7 @@
       id: 'escort_flak',
       label: 'ESCORT PICKET',
       role: 'Anti-Strike',
-      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         bow_port: { weaponId: 'railgun', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1649,7 +1649,7 @@
       id: 'lance_rotary',
       label: 'PLASMA PINCER',
       role: 'Shield-Wrap Raider',
-      summary: 'Plasma Cannon (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Plasma Cannon (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
@@ -1693,7 +1693,7 @@
       id: 'lance_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
-      summary: 'Railguns (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Railguns (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1707,7 +1707,7 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1739,7 +1739,7 @@
       id: 'ghost_sub',
       label: 'PINCER HUNTER',
       role: 'Twin-Prow Raider',
-      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
@@ -1781,7 +1781,7 @@
       id: 'ion_stalker',
       label: 'ION STALKER',
       role: 'System-Fry Hunter',
-      summary: 'Twin Plasma Cannons (LMB) · Ion Beam (RMB) · Heavy Autocannon (MMB)',
+      summary: 'Twin Plasma Cannons (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -1831,7 +1831,7 @@
       id: 'photon_flagship',
       label: 'PHOTON FLAGSHIP',
       role: 'Heavy Torpedo Cruiser',
-      summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Heavy Autocannons (MMB)',
+      summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Flak Cannons (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'heavy_rotary'),
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
@@ -1847,7 +1847,7 @@
       id: 'lance_command',
       label: 'SIEGE SOVEREIGN',
       role: 'Rail & VLS Dreadnought',
-      summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Heavy Autocannons (MMB)',
+      summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Flak Cannons (MMB)',
       mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
       subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     }

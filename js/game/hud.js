@@ -34,9 +34,9 @@
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Heavy Auto)' },
+    { value: 'escort_flak', label: 'Escort Picket (Railgun + Pincer Cruise + Flak Cannon)' },
     { value: 'siphon_duelist', label: 'Ion Duelist (Plasma Cannon + Ion + Plasma)' },
-    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Cannon + Pincer Cruise + Heavy Auto)' },
+    { value: 'lance_rotary', label: 'Plasma Pincer (Plasma Cannon + Pincer Cruise + Flak Cannon)' },
     { value: 'railgun_sniper', label: 'Rail Disruptor (Railgun + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -44,8 +44,8 @@
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
     { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
-    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Heavy Auto)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Heavy Auto)' },
+    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Flak Cannon)' },
+    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Flak Cannon)' },
     { value: 'beam_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -53,18 +53,18 @@
   const ENEMY_CRUISER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
-    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Heavy Auto)' },
+    { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Flak Cannon)' },
     { value: 'macross_carrier', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
-    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Heavy Auto)' },
+    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Heavy Auto)' },
+    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Flak Cannon)' },
     { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
     { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Cannons + Pincer Cruise + Plasma)' },
-    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Cannons + Ion + Heavy Auto)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Cannons + Ion + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 

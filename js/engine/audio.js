@@ -1193,8 +1193,19 @@
     }
 
     /** MK-II Flak Cannon (Opt 1 — POM-POM Burst) timed gravelly airburst POP */
-    playFlakAirburst(scale, worldX, worldY, camera) {
-      this._playRecipe('flakAirburst', { scale, worldX, worldY, camera });
+    playFlakAirburst(scale, worldX, worldY, camera, isRapidFlak) {
+      if (isRapidFlak && this.ctx) {
+        const now = this.ctx.currentTime || 0;
+        const lastT = (this._rapidVoiceTimes && this._rapidVoiceTimes.flakAirburst) || -99;
+        if (now - lastT < 0.055) return;
+        if (this._rapidVoiceTimes) this._rapidVoiceTimes.flakAirburst = now;
+      }
+      this._playRecipe('flakAirburst', {
+        scale: isRapidFlak ? Math.min(1.0, (scale || 1) * 0.65) : scale,
+        worldX,
+        worldY,
+        camera
+      });
     }
 
     /** MK-II Gravity Vortex (Opt 1 — Vacuum Warp) deep throbbing singularity bloom */

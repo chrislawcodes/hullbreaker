@@ -3284,6 +3284,43 @@
           ctx.strokeStyle = p.strokeColor || INK;
           ctx.lineWidth = 1.15;
           ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
+        } else if (p.shape === 'flak_wisp') {
+          // Subtle non-additive dark slate-charcoal vacuum dust puff (zero cartoon ink rim)
+          const fade = Math.min(1, t * 1.45);
+          const gr = radius;
+          const wg = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, gr);
+          wg.addColorStop(0, `rgba(42, 50, 64, ${(p.alpha * fade).toFixed(3)})`);
+          wg.addColorStop(0.6, `rgba(22, 28, 38, ${(p.alpha * 0.65 * fade).toFixed(3)})`);
+          wg.addColorStop(1, 'rgba(10, 14, 22, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, gr, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (p.shape === 'flak_core') {
+          // Compact non-additive burnt-amber core crack inside Matte Slate flak burst
+          const fade = Math.pow(t, 0.9);
+          const gr = radius;
+          const fg = ctx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, gr);
+          fg.addColorStop(0, `rgba(254, 215, 170, ${(p.alpha * 1.15 * fade).toFixed(3)})`);
+          fg.addColorStop(0.42, `rgba(194, 95, 28, ${(p.alpha * 0.58 * fade).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(124, 45, 18, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, gr, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        } else if (p.shape === 'flak_chip') {
+          // Angular matte iron/charcoal shrapnel chip cooling from burnt copper to slate steel
+          ctx.globalAlpha = HB.Math.clamp(p.alpha * Math.min(1, t * 1.45), 0, 1);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle || 0);
+          const hot = Math.pow(t, 2.2);
+          ctx.fillStyle = hot > 0.62 ? p.coreColor || '#c2601e' : p.color || '#334155';
+          ctx.beginPath();
+          ctx.moveTo(radius, 0);
+          ctx.lineTo(-radius * 0.42, -radius * 0.72);
+          ctx.lineTo(-radius * 0.92, radius * 0.42);
+          ctx.closePath();
+          ctx.fill();
         } else {
           ctx.globalAlpha = p.alpha * t;
           ctx.fillStyle = p.color;
