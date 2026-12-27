@@ -1453,9 +1453,28 @@
           return sn.length > 7 ? sn.split(/\s+/)[0].slice(0, 7) : sn;
         };
 
-        const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored, silentArcStatus, splitLabels) => {
+        const buildPipStripHtml = (count, extraCls) => {
+          let html = `<div class="weapon-pip-strip${extraCls ? ` ${extraCls}` : ''}">`;
+          for (let pi = 0; pi < count; pi++) {
+            html += '<span class="weapon-pip"><span class="weapon-pip-fill" style="width:100%"></span></span>';
+          }
+          html += '</div>';
+          return html;
+        };
+
+        const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored, silentArcStatus, splitLabels, groupSlots) => {
           const card = document.createElement('div');
-          card.className = `weapon-slot slot-compact ${extraClass}${silentArcStatus ? ' slot-arc-silent' : ''}`;
+          const leadDef = groupSlots && groupSlots[0] && groupSlots[0].def;
+          const mineDef = groupSlots ? (groupSlots.find((sl) => sl && sl.def && sl.def.isMine) || {}).def : null;
+          const pipCount = !mirrored
+            ? mineDef && (mineDef.maxActiveMines || 0) >= 2
+              ? mineDef.maxActiveMines
+              : leadDef && leadDef.magSize >= 2 && leadDef.magSize <= 12
+                ? leadDef.magSize
+                : 0
+            : 0;
+          const hasPips = pipCount > 1;
+          card.className = `weapon-slot slot-compact ${extraClass}${silentArcStatus ? ' slot-arc-silent' : ''}${hasPips ? ' has-pips' : ''}`;
           const pLbl = splitLabels ? splitLabels.port : 'P';
           const sLbl = splitLabels ? splitLabels.stbd : 'S';
           const asymCls = splitLabels ? ' is-asymmetric' : '';
@@ -1471,7 +1490,15 @@
                 <div class="weapon-split-track"><div class="weapon-split-fill" data-side="stbd"></div></div>
               </div>
             </div>`
-            : `
+            : hasPips
+              ? `
+            ${buildPipStripHtml(pipCount, mineDef ? 'is-mine-pips' : '')}
+            <div class="weapon-single-bar-wrap">
+              <div class="weapon-cd-track compact-track">
+                <div class="weapon-cd-fill"></div>
+              </div>
+            </div>`
+              : `
             <div class="weapon-single-bar-wrap">
               <div class="weapon-cd-track compact-track">
                 <div class="weapon-cd-fill"></div>
@@ -1500,6 +1527,8 @@
             roleEl: null,
             baseRole: '',
             cdFill: card.querySelector('.weapon-cd-fill'),
+            pipFills: hasPips ? Array.from(card.querySelectorAll('.weapon-pip-fill')) : null,
+            pipCount,
             portFill: card.querySelector('.weapon-split-fill[data-side="port"]'),
             stbdFill: card.querySelector('.weapon-split-fill[data-side="stbd"]'),
             portLabel: card.querySelector('.weapon-split-label[data-side="port"]'),
@@ -1513,6 +1542,7 @@
           const w = bankSlots && bankSlots[0] && bankSlots[0].def;
           const displayName = w ? w.name.replace(/^MK-I+\s+/i, '') : 'Secondary Bank';
           const ticks = w && w.secCapTicks > 1 ? w.secCapTicks : 0;
+          const hasPips = ticks > 1;
           let tickMarksHtml = '';
           if (ticks > 1) {
             for (let t = 1; t < ticks; t++) {
@@ -1521,17 +1551,18 @@
             }
           }
           const card = document.createElement('div');
-          card.className = 'weapon-slot slot-compact slot-sec-cap-hud';
+          card.className = `weapon-slot slot-compact slot-sec-cap-hud${hasPips ? ' has-pips' : ''}`;
           card.id = 'hud-sec-cap-card';
           card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (Manual Aim)`;
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">MMB · SPC</span>
-              <span class="weapon-cost sec-cap-pct">100%</span>
+              <span class="weapon-cost sec-cap-pct">${hasPips ? 'RDY' : '100%'}</span>
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${displayName}</span>
             </div>
+            ${hasPips ? buildPipStripHtml(ticks, 'is-cap-pips') : ''}
             <div class="weapon-single-bar-wrap">
               <div class="weapon-cd-track compact-track sec-cap-track">
                 <div class="weapon-cd-fill sec-cap-fill" style="width:100%"></div>
@@ -1546,7 +1577,9 @@
             costEl: card.querySelector('.sec-cap-pct'),
             roleEl: null,
             baseRole: '',
-            cdFill: card.querySelector('.sec-cap-fill')
+            cdFill: card.querySelector('.sec-cap-fill'),
+            pipFills: hasPips ? Array.from(card.querySelectorAll('.weapon-pip-fill')) : null,
+            pipCount: ticks
           };
         };
 
@@ -1583,8 +1616,8 @@
         }
         const sSummary = this._summarizeGroup(secondarySlots);
         const silentArcPrimary = isQuadPlayer;
-        const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary, pSplitLabels);
-        const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false, null);
+        const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary, pSplitLabels, primarySlots);
+        const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false, null, secondarySlots);
         const aRef = usesSecCap ? makeSecondaryCapacitorCard(secBankSlots) : makeCompactPdPill();
 
 
@@ -1612,16 +1645,30 @@
         const w = slot.def;
         const card = document.createElement('div');
         const isHullWpn = w && w.damageType !== 'energy';
-        card.className = `weapon-slot ${idx === 1 ? 'slot-secondary-hud' : ''} ${isHullWpn ? 'role-hull' : 'role-shield'}`;
+        const pipCount =
+          w && w.isMine && (w.maxActiveMines || 3) >= 2
+            ? w.maxActiveMines || 3
+            : w && w.magSize >= 2 && w.magSize <= 12
+              ? w.magSize
+              : 0;
+        const hasPips = pipCount > 1;
+        card.className = `weapon-slot ${idx === 1 ? 'slot-secondary-hud' : ''} ${isHullWpn ? 'role-hull' : 'role-shield'}${hasPips ? ' has-pips' : ''}`;
         card.id = `weapon-slot-${idx + 1}`;
         const mineBadgeHtml = w.isMine
           ? `<span class="mine-cap-badge">MINES 0/${w.maxActiveMines || 3}</span>`
           : '';
-        const initStatus = w.magSize > 0 ? `${w.magSize}/${w.magSize}` : 'RDY';
+        let pipHtml = '';
+        if (hasPips) {
+          pipHtml = `<div class="weapon-pip-strip${w.isMine ? ' is-mine-pips' : ''}">`;
+          for (let pi = 0; pi < pipCount; pi++) {
+            pipHtml += '<span class="weapon-pip"><span class="weapon-pip-fill" style="width:100%"></span></span>';
+          }
+          pipHtml += '</div>';
+        }
         card.innerHTML = `
           <div class="weapon-slot-top">
             <span class="weapon-hotkey">${triggerLabels[idx] || `SLOT ${idx + 1}`}</span>
-            <span class="weapon-cost">${initStatus}</span>
+            <span class="weapon-cost">RDY</span>
           </div>
           <div class="weapon-name-row">
             <span class="weapon-name">${w.shortName}</span>
@@ -1631,6 +1678,7 @@
             <span class="weapon-role">${w.roleLabel}</span>
             ${mineBadgeHtml}
           </div>
+          ${pipHtml}
           <div class="weapon-cd-track">
             <div class="weapon-cd-fill"></div>
           </div>
@@ -1640,7 +1688,9 @@
           card,
           costEl: card.querySelector('.weapon-cost'),
           cdFill: card.querySelector('.weapon-cd-fill'),
-          mineBadge: card.querySelector('.mine-cap-badge')
+          mineBadge: card.querySelector('.mine-cap-badge'),
+          pipFills: hasPips ? Array.from(card.querySelectorAll('.weapon-pip-fill')) : null,
+          pipCount
         });
       });
     }
@@ -2759,8 +2809,8 @@
         minCdSec > 0.02 &&
         minCdSec < Infinity;
 
-      if (mineSlot && ref.nameEl) {
-        let activeMines = 0;
+      let activeMines = 0;
+      if (mineSlot) {
         if (world.projectiles) {
           for (let mi = 0; mi < world.projectiles.length; mi++) {
             const p = world.projectiles[mi];
@@ -2768,7 +2818,22 @@
           }
         }
         const maxMines = mineSlot.def.maxActiveMines || 4;
-        ref.nameEl.textContent = `MINES ${activeMines}/${maxMines}`;
+        if (ref.nameEl) {
+          ref.nameEl.textContent = ref.pipFills ? 'MINES' : `MINES ${activeMines}/${maxMines}`;
+        }
+        if (ref.pipFills) {
+          this._updatePipStrip(ref.pipFills, Math.max(0, maxMines - activeMines));
+        }
+      } else if (ref.pipFills && slots[0] && slots[0].def && slots[0].def.magSize > 0) {
+        const s0 = slots[0];
+        const mSize = s0.def.magSize;
+        if ((s0.reloadTimer || 0) > 0.02 && s0.def.reloadTime > 0) {
+          const relRatio = HB.Math.clamp(1 - s0.reloadTimer / (s0.def.reloadTime * cdMult), 0, 1);
+          this._updatePipStrip(ref.pipFills, relRatio * mSize);
+        } else {
+          const mRem = s0.magAmmo !== undefined ? s0.magAmmo : mSize;
+          this._updatePipStrip(ref.pipFills, mRem);
+        }
       }
 
       ref.card.classList.toggle('mount-offline', allOffline);
@@ -2788,6 +2853,7 @@
       ref.card.classList.remove('low-energy');
 
       if (!entry.isPdPill && ref.costEl) {
+        const mineAtCap = Boolean(mineSlot && activeMines >= (mineSlot.def.maxActiveMines || 4));
         if (entry.isMirroredBroadside) {
           ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
         } else if (entry.silentArcStatus) {
@@ -2813,6 +2879,8 @@
           ref.costEl.textContent = 'FIRE';
         } else if (ppdTooClose && !isRecharging) {
           ref.costEl.textContent = '<650m';
+        } else if (mineAtCap) {
+          ref.costEl.textContent = 'CAP';
         } else if (minCdSec > 0.05 && minCdSec < Infinity) {
           ref.costEl.textContent = `${minCdSec.toFixed(1)}s`;
         } else if (ionShieldBlocked) {
@@ -2873,6 +2941,23 @@
       }
     }
 
+    _updatePipStrip(pipFills, filledValue) {
+      if (!pipFills || pipFills.length === 0) return;
+      for (let k = 0; k < pipFills.length; k++) {
+        const fillEl = pipFills[k];
+        const frac = HB.Math.clamp(filledValue - k, 0, 1);
+        const pctStr = `${(frac * 100).toFixed(1)}%`;
+        if (fillEl.style.width !== pctStr) {
+          fillEl.style.width = pctStr;
+        }
+        const pip = fillEl.parentElement;
+        if (pip) {
+          pip.classList.toggle('is-full', frac >= 0.999);
+          pip.classList.toggle('is-charging', frac > 0.01 && frac < 0.999);
+        }
+      }
+    }
+
     _updateWarshipWeaponTiles(world, player, cdMult, ionTargetShared, targetFacingShieldUpShared) {
       this._updateWarshipWeaponGroup(
         this.corvetteHudRefs.primary,
@@ -2909,7 +2994,22 @@
         if (aRef.cdFill) {
           aRef.cdFill.style.width = `${capPct.toFixed(1)}%`;
         }
-        if (aRef.costEl) {
+        if (aRef.pipFills && aRef.pipCount > 1) {
+          const exactCharges = (capPct / 100) * aRef.pipCount;
+          this._updatePipStrip(aRef.pipFills, exactCharges);
+          if (aRef.costEl) {
+            const readyCount = Math.floor(exactCharges + 1e-6);
+            aRef.costEl.textContent = allOffline
+              ? 'OFFLINE'
+              : locked
+                ? 'LOCK'
+                : player.secCapOutOfArc
+                  ? 'AFT ARC'
+                  : readyCount >= 1
+                    ? 'RDY'
+                    : 'CHG';
+          }
+        } else if (aRef.costEl) {
           aRef.costEl.textContent = allOffline
             ? 'OFFLINE'
             : locked
@@ -2967,11 +3067,15 @@
             ? Math.max(slot.def.energyCost || 4, 6)
             : slot.def.energyCost;
         const lowEnergy = !isCharging && !isBeaming && minEn > 0 && player.energy < minEn;
+        const hasMagPips = Boolean(ref.pipFills && slot.def && !slot.def.isMine && slot.def.magSize >= 2 && slot.def.magSize <= 12);
+        const hasMinePips = Boolean(ref.pipFills && slot.def && slot.def.isMine);
+        const maxMines = (slot.def && slot.def.maxActiveMines) || 3;
+        const mineAtCap = Boolean(hasMinePips && playerActiveMines >= maxMines);
 
         ref.card.classList.toggle('charging', isCharging);
         ref.card.classList.toggle('firing-beam', isBeaming);
         ref.card.classList.toggle('low-energy', lowEnergy);
-        ref.card.classList.toggle('is-reloading', isReloading || isCooldown);
+        ref.card.classList.toggle('is-reloading', isReloading || (!hasMagPips && isCooldown));
         ref.card.classList.toggle('ion-shield-blocked', isIonBlocked);
 
         if (ref.costEl) {
@@ -2979,10 +3083,14 @@
             ref.costEl.textContent = 'CHG';
           } else if (isReloading) {
             ref.costEl.textContent = `RLD ${slot.reloadTimer.toFixed(1)}s`;
-          } else if (isCooldown) {
+          } else if (mineAtCap) {
+            ref.costEl.textContent = 'CAP';
+          } else if (isCooldown && !hasMagPips) {
             ref.costEl.textContent = `${slot.cooldownTimer.toFixed(1)}s`;
           } else if (isIonBlocked) {
             ref.costEl.textContent = 'SHD BLK';
+          } else if (hasMagPips) {
+            ref.costEl.textContent = 'RDY';
           } else if (slot.def && slot.def.magSize > 0) {
             const magRem = slot.magAmmo !== undefined ? slot.magAmmo : slot.def.magSize;
             ref.costEl.textContent = `${magRem}/${slot.def.magSize}`;
@@ -2992,9 +3100,21 @@
         }
 
         if (ref.mineBadge) {
-          const maxMines = slot.def.maxActiveMines || 3;
           ref.mineBadge.textContent = `MINES ${playerActiveMines}/${maxMines}`;
           ref.mineBadge.classList.toggle('at-cap', playerActiveMines >= maxMines);
+        }
+
+        if (hasMagPips) {
+          const mSize = slot.def.magSize;
+          if (isReloading && slot.def.reloadTime > 0) {
+            const relRatio = HB.Math.clamp(1 - slot.reloadTimer / (slot.def.reloadTime * cdMult), 0, 1);
+            this._updatePipStrip(ref.pipFills, relRatio * mSize);
+          } else {
+            const magRem = slot.magAmmo !== undefined ? slot.magAmmo : mSize;
+            this._updatePipStrip(ref.pipFills, magRem);
+          }
+        } else if (hasMinePips) {
+          this._updatePipStrip(ref.pipFills, Math.max(0, maxMines - playerActiveMines));
         }
 
         if (isCharging) {

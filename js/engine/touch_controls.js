@@ -1149,13 +1149,18 @@
           this.elBtnPrimary.classList.toggle('is-cooling', cdInt > 5);
         }
         if (this.elPrimarySub) {
-          const priSub = isRel
-            ? `${remT.toFixed(1)}s`
-            : priSlot.def && priSlot.def.magSize > 0
-              ? `${priSlot.magAmmo !== undefined ? priSlot.magAmmo : priSlot.def.magSize}/${priSlot.def.magSize}`
-              : (priSlot.cooldownTimer || 0) > 0.12
-                ? `${(priSlot.cooldownTimer || 0).toFixed(1)}s`
-                : 'RDY';
+          let priSub = 'RDY';
+          if (isRel) {
+            priSub = `${remT.toFixed(1)}s`;
+          } else if (priSlot.def && priSlot.def.magSize >= 2 && priSlot.def.magSize <= 12) {
+            const total = priSlot.def.magSize;
+            const rem = HB.Math.clamp(priSlot.magAmmo !== undefined ? priSlot.magAmmo : total, 0, total);
+            priSub = '●'.repeat(rem) + '○'.repeat(total - rem);
+          } else if (priSlot.def && priSlot.def.magSize > 12) {
+            priSub = `${priSlot.magAmmo !== undefined ? priSlot.magAmmo : priSlot.def.magSize}/${priSlot.def.magSize}`;
+          } else if ((priSlot.cooldownTimer || 0) > 0.12) {
+            priSub = `${(priSlot.cooldownTimer || 0).toFixed(1)}s`;
+          }
           if (priSub !== this._lastPrimarySub) {
             this._lastPrimarySub = priSub;
             this.elPrimarySub.textContent = priSub;

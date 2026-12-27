@@ -2559,6 +2559,81 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-split-label {
   font-size: 9px;
 }
 
+/* Segmented Pip Strips (Autocannon magazine, tap-fired Secondary Capacitor, Mine slots) */
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips {
+  grid-template-rows: auto auto;
+  row-gap: 4px;
+  min-height: 34px;
+  padding: 4px 8px 6px !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips > .weapon-cd-track,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips > .weapon-single-bar-wrap {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-strip {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  height: 5px;
+  width: 100%;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip {
+  position: relative;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-fill {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #f59e0b, #fcd34d);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+  transition: width 0.05s linear;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip.is-charging .weapon-pip-fill {
+  opacity: 0.72;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-secondary-hud .weapon-pip-fill,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-strip.is-mine-pips .weapon-pip-fill {
+  background: linear-gradient(90deg, #ea580c, #fb923c);
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.45);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-strip.is-cap-pips .weapon-pip-fill {
+  background: linear-gradient(90deg, #0284c7, #7dd3fc);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.is-reloading .weapon-pip-fill {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.55), rgba(125, 211, 252, 0.85));
+  box-shadow: 0 0 5px rgba(125, 211, 252, 0.45);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.sec-cap-locked .weapon-pip-fill,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.mount-offline .weapon-pip-fill {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+  box-shadow: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.is-ion-fried .weapon-pip-fill {
+  background: linear-gradient(90deg, #7c3aed, #c4b5fd);
+  box-shadow: none;
+}
+
 /* 5. Bottom-Right Circular Radar & Docked Fleet Orders (1 ESCORT / 2 ATTACK) */
 html:not(.hb-mobile-mode) #sector-radar-panel {
   right: 16px !important;
