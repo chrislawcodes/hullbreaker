@@ -86,14 +86,14 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.31-shrapnel-crossover-tune) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.32-assault-rockets-range-trim) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ballistic_stream` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 8rd / 0.95s rel | 1260 | 760u | 1.18× | 46 | 3× Rapid Gunpod · Anti-Craft |
 | `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 8.5×7 | 0.75× / 1× | 1.45s CD | 1020→1080 | 450u | 1.18× | 41 | 7-Shard Close Scatter |
-| `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 26×4 | 1× / 1× | 2.95s CD | 240→980 | 1220u | 0.96× | 35 | Dual Strike · 4× 2-Stage HE Pod |
+| `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 26×4 | 1× / 1× | 2.95s CD | 240→980 | 1000u | 0.96× | 35 | Dual Strike · 4× 2-Stage HE Pod |
 | `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.35s CD | 260→400 | 1240u | 0.85× | 9 | Anti-Fighter · 4× Agile Homing |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
