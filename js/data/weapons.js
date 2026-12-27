@@ -382,7 +382,7 @@
       category: "ballistic",
       damageType: "kinetic",
       mountSize: "small",
-      cooldown: 0.36,
+      cooldown: 0.42,
       burstCount: 3,
       burstInterval: 0.048,
       projectileSpeed: 1260,
@@ -405,8 +405,6 @@
       muzzleFlashSize: 5.5,
       traverseMult: 1.18,
       energyPerSec: 0,
-      magSize: 8,
-      reloadTime: 0.95,
       navalRole: "AUTOCANNON"
     }),
     shrapnel_cone: defineWeapon("shrapnel_cone", "ballistic", {
@@ -895,8 +893,6 @@
       secCapCostPerShot: 7.0,
       secCapTicks: 0,
       energyPerSec: 0,
-      magSize: 28,
-      reloadTime: 2.2,
       navalRole: "FLAK CANNON"
     }),
     siege_torpedo: defineWeapon("siege_torpedo", "ordnance", {

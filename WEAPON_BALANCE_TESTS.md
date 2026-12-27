@@ -109,7 +109,7 @@ Track our systematic walk through all 15 active core weapons:
 
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
-| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Audited (Baseline)** | Snapped to **T2 `750m`** (`v0.19.33`, matches Flak / Plasma Battery / Ion); `1.07s` head-on, `0.60s` flight, `45.6` raw DPS (`~20–27` real). |
+| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.34`): removed 8-pip magazine (`0.42s` continuous 3-round burst, `47.1` raw DPS, `~21–28` real), `1.07s` head-on, `0.60s` flight. |
 | **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1020 u/s` | **Playtest Pending** | **T1 `450m`** (`v0.19.31`): `7 × 8.5` (`59.5` burst), `±10°`, `1.45s` CD (`41.0` max DPS), `1020 u/s`, `450m` (`0.64s` pass / `0.44s` flight) → wins `120–220m`, hands off to Autocannon at `300m+`; verify in Gate 8 playtest. |
 | **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Playtest Pending** | **T3 `1000m`** (`v0.19.32`): `1000m` / `3.2s` lifetime (`250m` standoff outside T2 `750m` Flak, cleanly below T4 `1200m` Thermite); verify in Gate 8 playtest. |
 | **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Playtest Pending** | **T4 `1200m`** (`v0.19.33`): snapped `1240→1200m`, trimmed lifetime `3.3→2.9s`, added `seekerBreakConeRad: 1.55` (~89° break-turn counterplay); verify Playtest #1 damage share & dodge feel. |
