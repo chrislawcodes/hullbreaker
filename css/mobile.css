@@ -462,6 +462,44 @@ html.hb-mobile-mode #global-version-stamp {
   opacity: 0.7;
 }
 
+/* Target Cycle (TGT) — tucked cleanly above Secondary and left of Boost */
+.mobile-btn-target {
+  right: 104px;
+  bottom: 96px;
+  width: 56px;
+  height: 56px;
+  gap: 1px;
+  border-color: rgba(248, 113, 113, 0.78);
+  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.26), rgba(14, 18, 30, 0.84));
+  color: #fff1f2;
+}
+
+.mobile-btn-target::before {
+  display: none;
+}
+
+.mobile-btn-target .mobile-tgt-icon {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  color: #fecaca;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.mobile-btn-target .mobile-act-name {
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  color: #ffe4e6;
+}
+
+.mobile-btn-target.is-pressed {
+  border-color: #fecaca;
+  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.58), rgba(46, 16, 22, 0.92));
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.52);
+}
+
 /* --------------------------------------------------------------------------
    3. Compact Mobile Combat HUD Overrides (Option 2: Pure Radar Top-Left +
       Right-Side Stacked Inline Fill-Bars & Standalone Top-Right Pause)
@@ -858,8 +896,9 @@ html.hb-mobile-mode .hud-top-stack {
 html.hb-mobile-mode #convoy-hud {
   min-width: 0 !important;
   width: auto !important;
-  max-width: min(240px, 46vw);
+  max-width: min(320px, 48vw);
   padding: 3px 8px;
+  overflow: hidden;
 }
 
 html.hb-mobile-mode #convoy-hud .convoy-hud-head {
@@ -867,6 +906,7 @@ html.hb-mobile-mode #convoy-hud .convoy-hud-head {
   gap: 6px;
   font-size: 9px;
   white-space: nowrap;
+  overflow: hidden;
 }
 
 html.hb-mobile-mode #convoy-hud .convoy-side-badge {
@@ -874,6 +914,7 @@ html.hb-mobile-mode #convoy-hud .convoy-side-badge {
   font-size: 8.5px;
 }
 
+html.hb-mobile-mode #convoy-hud .convoy-eta-wrap,
 html.hb-mobile-mode #convoy-hud .convoy-route-row,
 html.hb-mobile-mode #convoy-hud .convoy-freighter-pips {
   display: none !important;
@@ -1074,6 +1115,16 @@ html.hb-mobile-mode .overlay-actions button {
     right: 12px;
     bottom: 92px;
   }
+  html.hb-mobile-mode .mobile-btn-target {
+    width: 52px;
+    height: 52px;
+    right: 96px;
+    bottom: 88px;
+  }
+  html.hb-mobile-mode .mobile-btn-target .mobile-tgt-icon {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 html.hb-mobile-mode button {
@@ -1206,6 +1257,23 @@ html.hb-mobile-left-handed .mobile-btn-secondary {
 html.hb-mobile-left-handed .mobile-btn-boost {
   right: auto;
   left: 16px;
+}
+
+html.hb-mobile-left-handed .mobile-btn-target {
+  right: auto;
+  left: 104px;
+}
+
+@media (max-height: 430px) {
+  html.hb-mobile-left-handed .mobile-btn-secondary {
+    left: 90px;
+  }
+  html.hb-mobile-left-handed .mobile-btn-boost {
+    left: 12px;
+  }
+  html.hb-mobile-left-handed .mobile-btn-target {
+    left: 96px;
+  }
 }
 
 /* --------------------------------------------------------------------------

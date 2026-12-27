@@ -224,6 +224,7 @@
       this.primaryPointers = new Set();
       this.secondaryPointers = new Set();
       this.boostPointers = new Set();
+      this.targetPointers = new Set();
 
       this.pendingPrimary = false;
       this.pendingSecondary = false;
@@ -253,6 +254,7 @@
       this.elBtnPrimary = null;
       this.elBtnSecondary = null;
       this.elBtnBoost = null;
+      this.elBtnTarget = null;
       this.elPrimaryName = null;
       this.elSecondaryName = null;
       this.elBoostPct = null;
@@ -286,6 +288,7 @@
       this.elBtnPrimary = document.getElementById('mobile-btn-primary');
       this.elBtnSecondary = document.getElementById('mobile-btn-secondary');
       this.elBtnBoost = document.getElementById('mobile-btn-boost');
+      this.elBtnTarget = document.getElementById('mobile-btn-target');
       this.elPrimaryName = document.getElementById('mobile-primary-name');
       this.elSecondaryName = document.getElementById('mobile-secondary-name');
       this.elPrimarySub = document.getElementById('mobile-primary-sub');
@@ -515,7 +518,11 @@
         (e) => {
           if (!this.enabled) return;
           const now = Date.now();
-          if (now - lastTouchEndAt <= 320 && this.game && this.game.state === 'PLAYING') {
+          const isHudButton =
+            e.target &&
+            typeof e.target.closest === 'function' &&
+            Boolean(e.target.closest('button:not(.mobile-act-btn)'));
+          if (!isHudButton && now - lastTouchEndAt <= 320 && this.game && this.game.state === 'PLAYING') {
             e.preventDefault();
           }
           lastTouchEndAt = now;
@@ -732,6 +739,12 @@
       this._bindActionButton(this.elBtnBoost, this.boostPointers, () => {
         pulseHaptic(10);
       });
+      this._bindActionButton(this.elBtnTarget, this.targetPointers, () => {
+        if (this.game && typeof this.game.cycleLockedTarget === 'function') {
+          this.game.cycleLockedTarget(false);
+        }
+        pulseHaptic(10);
+      });
 
       // Global cleanup so fingers lifted off-button never leave controls stuck
       window.addEventListener('pointerup', (e) => {
@@ -797,6 +810,9 @@
       }
       if (this.boostPointers.delete(pointerId) && this.boostPointers.size === 0 && this.elBtnBoost) {
         this.elBtnBoost.classList.remove('is-pressed');
+      }
+      if (this.targetPointers.delete(pointerId) && this.targetPointers.size === 0 && this.elBtnTarget) {
+        this.elBtnTarget.classList.remove('is-pressed');
       }
     }
 
@@ -879,6 +895,7 @@
       this.primaryPointers.clear();
       this.secondaryPointers.clear();
       this.boostPointers.clear();
+      this.targetPointers.clear();
       this.pendingPrimary = false;
       this.pendingSecondary = false;
       this._lastPrimaryCd = -1;
@@ -887,6 +904,7 @@
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
+      if (this.elBtnTarget) this.elBtnTarget.classList.remove('is-pressed');
     }
 
     setScreenState(state) {

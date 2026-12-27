@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=7" />
-  <link rel="stylesheet" href="css/mobile.css?v=9" />
+  <link rel="stylesheet" href="css/mobile.css?v=10" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1559,7 +1559,7 @@
           <button id="btn-mobile-launch" class="btn-primary ml-launch-btn" type="button">LAUNCH FIGHTER</button>
         </footer>
 
-        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: primary, missiles (left), boost (top)</div>
+        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: primary, missiles, boost &amp; target cycle</div>
       </div>
     </section>
 
@@ -1574,6 +1574,17 @@
       </div>
 
       <div class="mobile-action-cluster" aria-label="Weapon and thruster controls">
+        <button id="mobile-btn-target" class="mobile-act-btn mobile-btn-target" type="button" aria-label="Cycle locked target">
+          <svg class="mobile-tgt-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.9"></circle>
+            <line x1="12" y1="2.2" x2="12" y2="6.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></line>
+            <line x1="12" y1="17.8" x2="12" y2="21.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></line>
+            <line x1="2.2" y1="12" x2="6.2" y2="12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></line>
+            <line x1="17.8" y1="12" x2="21.8" y2="12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></line>
+            <circle cx="12" cy="12" r="1.7" fill="currentColor"></circle>
+          </svg>
+          <span class="mobile-act-name">TGT</span>
+        </button>
         <button id="mobile-btn-secondary" class="mobile-act-btn mobile-btn-secondary" type="button" aria-label="Fire secondary weapon">
           <span class="mobile-act-tag">SEC</span>
           <span id="mobile-secondary-name" class="mobile-act-name">ROCKETS</span>
@@ -1614,7 +1625,7 @@
   <script src="js/engine/physics.js?v=7"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=12"></script>
-  <script src="js/engine/touch_controls.js?v=10"></script>
+  <script src="js/engine/touch_controls.js?v=11"></script>
   <script src="js/engine/audio.js?v=23"></script>
   <script src="js/engine/audio_music.js?v=2"></script>
   <script src="js/data/weapons.js?v=64"></script>
