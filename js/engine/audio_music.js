@@ -293,9 +293,20 @@
         lastEngageStingTime: -99,
         lastStingerPlayTime: -99,
         wasInCombat: false,
-        // Dual-Suite 7-Movement Real Orchestral Stem State + Beat-Quantized Transition Stingers
-        suites: ['sovereign_fleet', 'starlight_vanguard'],
-        suiteBpm: { sovereign_fleet: 104, starlight_vanguard: 112 },
+        // Tri-Suite 7-Movement Real Orchestral & Choral Stem State + Beat-Quantized Transition Stingers
+        suites: ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir'],
+        suiteBpm: { sovereign_fleet: 104, starlight_vanguard: 112, aegis_choir: 108 },
+        suiteTierBpm: {
+          aegis_choir: {
+            approach: 92,
+            duel: 104,
+            duel_climax: 112,
+            skirmish: 110,
+            skirmish_climax: 118,
+            capital: 112,
+            capital_climax: 120
+          }
+        },
         tiers: ['approach', 'duel', 'duel_climax', 'skirmish', 'skirmish_climax', 'capital', 'capital_climax'],
         stingers: ['ignite', 'climax_hit'],
         suiteCache: {},
@@ -322,10 +333,10 @@
       this._activateMusicSuite(initialSuite);
     },
 
-    /** Pick randomly between both orchestral suites while preventing repetitive streaks */
+    /** Pick randomly among all orchestral & choral suites while preventing repetitive streaks */
     _pickRandomSuite(prevSuite) {
       const m = this.music;
-      const list = m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard'];
+      const list = m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir'];
       if (!prevSuite || list.length < 2) {
         const picked = list[Math.floor(HB.RNG.vfx() * list.length)];
         if (m) m.suiteStreak = 1;
@@ -437,7 +448,7 @@
       }
     },
 
-    /** Start all 7 decoded movements of suiteId sample-locked on the same AudioContext clock */
+    /** Start decoded movements of suiteId (sample-locked for fixed-tempo suites; phase-locked fractional-bar for multi-tempo suites) */
     _startMusicSuiteStems(suiteId, decoded) {
       const m = this.music;
       if (!m || !this.ctx || !decoded) return;
@@ -447,31 +458,65 @@
       const sources = {};
       const gains = {};
       const activeMv = m.activeMovement || 'approach';
+      const isMultiTempo = Boolean(m.suiteTierBpm && m.suiteTierBpm[suiteId]);
 
-      for (let i = 0; i < m.tiers.length; i++) {
-        const t = m.tiers[i];
-        const buf = decoded[t];
-        if (!buf) continue;
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        src.loopStart = 0;
-        src.loopEnd = buf.duration;
+      if (isMultiTempo) {
+        const buf = decoded[activeMv] || decoded.approach;
+        if (buf) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.loopStart = 0;
+          src.loopEnd = buf.duration;
 
-        const g = this.ctx.createGain();
-        const target = t === activeMv ? 1.0 : 0.0001;
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.setTargetAtTime(target, now, 0.28);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.setTargetAtTime(1.0, now, 0.28);
 
-        src.connect(g);
-        g.connect(m.stemBus);
-        src.start(now);
+          src.connect(g);
+          g.connect(m.stemBus);
+          src.start(now, 0);
 
-        sources[t] = src;
-        gains[t] = g;
+          sources[activeMv] = src;
+          gains[activeMv] = g;
+          m.stemNodes = {
+            suiteId,
+            multiTempo: true,
+            decoded,
+            activeTier: activeMv,
+            activeStartCtx: now,
+            activeStartOffset: 0,
+            activeDuration: buf.duration,
+            sources,
+            gains
+          };
+        }
+      } else {
+        for (let i = 0; i < m.tiers.length; i++) {
+          const t = m.tiers[i];
+          const buf = decoded[t];
+          if (!buf) continue;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.loopStart = 0;
+          src.loopEnd = buf.duration;
+
+          const g = this.ctx.createGain();
+          const target = t === activeMv ? 1.0 : 0.0001;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.setTargetAtTime(target, now, 0.28);
+
+          src.connect(g);
+          g.connect(m.stemBus);
+          src.start(now);
+
+          sources[t] = src;
+          gains[t] = g;
+        }
+        m.stemNodes = { suiteId, multiTempo: false, sources, gains };
       }
 
-      m.stemNodes = { suiteId, sources, gains };
       m.activeSuiteId = suiteId;
       m.stemStartTime = now;
       m.stemsActive = true;
@@ -497,11 +542,12 @@
         .then((decoded) => {
           if (!this.music || this.music.suiteLoadToken !== token) return;
           this._startMusicSuiteStems(suiteId, decoded);
-          // Politely warm-cache the alternate suite in the background so future match switches are 0ms instant
+          // Politely warm-cache one alternate suite in the background so future match switches are 0ms instant
           if (!this.music.warmedAlternate && typeof global.setTimeout === 'function') {
             this.music.warmedAlternate = true;
-            const alt = this.music.suites.find((s) => s !== suiteId);
-            if (alt && !this.music.suiteCache[alt]) {
+            const alts = this.music.suites.filter((s) => s !== suiteId && !this.music.suiteCache[s]);
+            const alt = alts.length > 0 ? alts[Math.floor(HB.RNG.vfx() * alts.length)] : null;
+            if (alt) {
               global.setTimeout(() => {
                 if (this.music && !this.music.suiteCache[alt]) {
                   this._loadMusicSuite(alt).catch(() => {});
@@ -515,11 +561,15 @@
         });
     },
 
-    /** Compute the next beat timestamp aligned to the active orchestral suite's clock */
+    /** Compute the next beat timestamp aligned to the active orchestral/choral suite's clock */
     _nextBeatTime(now) {
       const m = this.music;
       if (!m || !m.stemsActive) return now;
-      const bpm = (m.suiteBpm && m.suiteBpm[m.activeSuiteId]) || 104;
+      const tierMap = m.suiteTierBpm && m.suiteTierBpm[m.activeSuiteId];
+      const bpm =
+        (tierMap && tierMap[m.activeMovement]) ||
+        (m.suiteBpm && m.suiteBpm[m.activeSuiteId]) ||
+        104;
       const beatSec = 60 / bpm;
       const elapsed = Math.max(0, now - (m.stemStartTime || now));
       const nextBeatIdx = Math.ceil((elapsed + 0.025) / beatSec);
@@ -556,6 +606,52 @@
       if (!m || !m.stemNodes) return;
       const tConst = tau || 0.55;
       const tStart = Math.max(this.ctx.currentTime, atTime || this.ctx.currentTime);
+
+      // Multi-tempo suite (e.g. Aegis Choir): spawn incoming tempo stem at the exact same
+      // fractional bar position in the 16-bar progression so chords align with zero harmonic clash!
+      if (m.stemNodes.multiTempo) {
+        const sn = m.stemNodes;
+        if (sn.activeTier === targetMovement) return;
+        const nextBuf = sn.decoded && sn.decoded[targetMovement];
+        if (!nextBuf) return;
+
+        const dur = Math.max(0.1, sn.activeDuration || 36);
+        const pos = (((tStart - sn.activeStartCtx + (sn.activeStartOffset || 0)) % dur) + dur) % dur;
+        const frac = pos / dur;
+        const nextOffset = frac * nextBuf.duration;
+
+        const oldTier = sn.activeTier;
+        const oldSrc = sn.sources[oldTier];
+        const oldGain = sn.gains[oldTier];
+        if (oldGain) oldGain.gain.setTargetAtTime(0.0001, tStart, tConst);
+        if (oldSrc) {
+          try { oldSrc.stop(tStart + tConst * 4.5); } catch (_) {}
+        }
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = nextBuf;
+        src.loop = true;
+        src.loopStart = 0;
+        src.loopEnd = nextBuf.duration;
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, tStart);
+        g.gain.setTargetAtTime(1.0, tStart, tConst);
+
+        src.connect(g);
+        g.connect(m.stemBus);
+        src.start(tStart, nextOffset);
+
+        sn.sources[targetMovement] = src;
+        sn.gains[targetMovement] = g;
+        sn.activeTier = targetMovement;
+        sn.activeStartCtx = tStart;
+        sn.activeStartOffset = nextOffset;
+        sn.activeDuration = nextBuf.duration;
+        m.stemStartTime = tStart - nextOffset;
+        return;
+      }
+
       for (let i = 0; i < m.tiers.length; i++) {
         const tier = m.tiers[i];
         const gNode = m.stemNodes.gains[tier];

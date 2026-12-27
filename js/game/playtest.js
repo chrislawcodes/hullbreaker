@@ -1436,20 +1436,64 @@
       this._launchScenarioAt(this.currentIndex + 1);
     }
 
-    /** Keep playtest HUD hidden during Pause / Victory / Defeat overlays and visible during active flight */
+    /** Keep playtest HUD hidden during Pause / Victory / Defeat overlays and completely off during mobile combat */
     syncHudVisibility() {
-      if (!this._elHud) return;
-      const shouldShow =
+      const isMob = this._isMobileMode();
+      const hasLiveRun =
         !this.autoMode &&
         this.active &&
         Boolean(this.currentScenario) &&
         Boolean(this.currentRun) &&
-        !this._modalOpen &&
+        !this._modalOpen;
+      const shouldShowDesktopHud =
+        !isMob &&
+        hasLiveRun &&
         Boolean(this.game && this.game.state === 'PLAYING');
-      this._elHud.classList.toggle('hidden', !shouldShow);
-      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
-        document.documentElement.classList.toggle('hb-playtest-active', shouldShow);
+      if (this._elHud) {
+        this._elHud.classList.toggle('hidden', !shouldShowDesktopHud);
       }
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.toggle('hb-playtest-active', shouldShowDesktopHud);
+      }
+      this._syncMobilePauseBar();
+    }
+
+    /** Mobile playtest controls live inside the Pause menu instead of a persistent top combat strip */
+    _syncMobilePauseBar() {
+      if (typeof document === 'undefined') return;
+      const bar = document.getElementById('mobile-pause-playtest');
+      if (!bar) return;
+      const isMob = this._isMobileMode();
+      const shouldShow =
+        isMob &&
+        !this.autoMode &&
+        this.active &&
+        Boolean(this.currentScenario) &&
+        Boolean(this.currentRun) &&
+        !this._modalOpen;
+      bar.classList.toggle('hidden', !shouldShow);
+      if (!shouldShow) return;
+
+      const total = (this.playlist && this.playlist.scenarios ? this.playlist.scenarios.length : 0);
+      const shortTitle =
+        (this.currentScenario && (this.currentScenario.shortTitle || this.currentScenario.title)) || '';
+      bar.innerHTML = `
+        <span class="mpp-label">PLAYTEST ${this.currentIndex + 1}/${total}${shortTitle ? ` · ${escapeHtml(shortTitle)}` : ''}</span>
+        <div class="mpp-actions">
+          <button type="button" class="mpp-btn mpp-btn-primary" data-pt-pause="rate">RATE NOW</button>
+          <button type="button" class="mpp-btn" data-pt-pause="exit">SAVE &amp; EXIT</button>
+        </div>
+      `;
+      bar.onclick = (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+        if (!btn) return;
+        const act = btn.getAttribute('data-pt-pause');
+        if (act === 'rate') {
+          this.openQuestionnaireModal(false);
+        } else if (act === 'exit') {
+          this.pauseAndSaveSuite();
+        }
+      };
     }
 
     _renderHud() {
@@ -1464,6 +1508,14 @@
       const isMob = this._isMobileMode();
       this._elHud.classList.toggle('pt-hud-mobile', isMob);
 
+      if (isMob) {
+        // Mobile omits the top combat playtest strip for full-screen real estate;
+        // RATE NOW and SAVE & EXIT live inside the Pause overlay (#mobile-pause-playtest).
+        this._elHud.innerHTML = '';
+        this.syncHudVisibility();
+        return;
+      }
+
       const msHtml = (sc.milestones || [])
         .map((m) => {
           const done = Boolean(run.milestones[m.id]);
@@ -1475,43 +1527,22 @@
         ? `<div class="pt-hud-criteria"><div class="pt-hud-crit-head">LOOK FOR</div>${lookFor.map((t) => `<div class="pt-hud-crit-item">• ${escapeHtml(t)}</div>`).join('')}</div>`
         : '';
 
-      if (isMob) {
-        const drawerHtml = this._mobileHudExpanded
-          ? `<div class="pt-mob-drawer">
-               <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
-               <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
-               <div class="pt-hud-ms">${msHtml}</div>
-               ${lookHtml}
-             </div>`
-          : '';
-        this._elHud.innerHTML = `
-          <div class="pt-mob-bar">
-            <span class="pt-hud-badge">PT ${this.currentIndex + 1}/${total}</span>
-            <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE</button>
-            <button type="button" class="pt-hud-btn ${this._mobileHudExpanded ? 'pt-hud-btn-on' : ''}" data-pt-hud="toggle-info" title="Scenario checklist">ⓘ</button>
-            <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
-            <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save &amp; exit">✕</button>
-          </div>
-          ${drawerHtml}
-        `;
-      } else {
-        this._elHud.innerHTML = `
-          <div class="pt-hud-head">
-            <span class="pt-hud-badge">PLAYTEST ${this.currentIndex + 1} / ${total}</span>
-            <span class="pt-hud-tag">${escapeHtml(sc.tag || '')}</span>
-          </div>
-          <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
-          <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
-          <div class="pt-hud-ms">${msHtml}</div>
-          ${lookHtml}
-          <div class="pt-hud-actions">
-            <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
-            <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
-            <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
-            <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save progress &amp; exit to menu (resume anytime)">💾 EXIT</button>
-          </div>
-        `;
-      }
+      this._elHud.innerHTML = `
+        <div class="pt-hud-head">
+          <span class="pt-hud-badge">PLAYTEST ${this.currentIndex + 1} / ${total}</span>
+          <span class="pt-hud-tag">${escapeHtml(sc.tag || '')}</span>
+        </div>
+        <div class="pt-hud-title">${escapeHtml(sc.title)}</div>
+        <div class="pt-hud-note">${escapeHtml(sc.focusNote || '')}</div>
+        <div class="pt-hud-ms">${msHtml}</div>
+        ${lookHtml}
+        <div class="pt-hud-actions">
+          <button type="button" class="pt-hud-btn pt-hud-btn-primary" data-pt-hud="rate">RATE &amp; NEXT →</button>
+          <button type="button" class="pt-hud-btn ${this.autoPilot ? 'pt-hud-btn-on' : ''}" data-pt-hud="autopilot">${this.autoPilot ? 'AUTO: ON' : 'AUTO: OFF'}</button>
+          <button type="button" class="pt-hud-btn" data-pt-hud="restart" title="Restart Scenario">↺</button>
+          <button type="button" class="pt-hud-btn" data-pt-hud="exit" title="Save progress &amp; exit to menu (resume anytime)">💾 EXIT</button>
+        </div>
+      `;
       this.syncHudVisibility();
 
       this._elHud.onclick = (ev) => {
@@ -1544,6 +1575,9 @@
         g.world.tacticalPaused = false;
         if (g.keys && typeof g.keys.clear === 'function') g.keys.clear();
         if (g.audio) g.audio.updateContinuous(g.world.player, false, g.world);
+      }
+      if (g && g.hud && g.hud.overlayPause) {
+        g.hud.overlayPause.classList.add('hidden');
       }
       if (isMob && g.touchControls) {
         g.touchControls.reset();
@@ -1704,6 +1738,9 @@
           } else {
             this._closeModal();
             g.state = 'PLAYING';
+            if (g.hud && typeof g.hud.setScreenState === 'function') {
+              g.hud.setScreenState('PLAYING', g.matchStats);
+            }
             if (isMob && g.touchControls) {
               g.touchControls.setScreenState('PLAYING');
             }
@@ -2382,6 +2419,7 @@
       if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
         document.documentElement.classList.remove('hb-playtest-active');
       }
+      this._syncMobilePauseBar();
       this._restorePrePlaytestState();
       const g = this.game;
       if (g) {

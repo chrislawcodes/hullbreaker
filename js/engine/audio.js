@@ -575,11 +575,14 @@
       node.gain.setTargetAtTime(0, now + hold, releaseTau);
     }
 
-    /** Return tonal frequencies matching the currently active orchestral suite (E Minor vs D Minor) */
+    /** Return tonal frequencies matching the currently active orchestral suite (E Minor, C Minor, or D Minor) */
     _getSuiteKey() {
-      const isEm = this.music && this.music.activeSuiteId === 'sovereign_fleet';
-      if (isEm) {
+      const suiteId = this.music && this.music.activeSuiteId;
+      if (suiteId === 'sovereign_fleet') {
         return { root: 329.63, minorThird: 392.0, majorThird: 415.3, fifth: 493.88, oct: 659.25 };
+      }
+      if (suiteId === 'aegis_choir') {
+        return { root: 261.63, minorThird: 311.13, majorThird: 329.63, fifth: 392.0, oct: 523.25 };
       }
       return { root: 293.66, minorThird: 349.23, majorThird: 369.99, fifth: 440.0, oct: 587.33 };
     }

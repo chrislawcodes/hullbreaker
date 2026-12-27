@@ -258,12 +258,15 @@
       this.elPrimaryName = null;
       this.elSecondaryName = null;
       this.elBoostPct = null;
+      this.elTargetSub = null;
       this.elRotatePrompt = null;
 
       this._lastPrimaryLabel = '';
       this._lastSecondaryLabel = '';
       this._lastPrimarySub = '';
       this._lastSecondarySub = '';
+      this._lastTargetSub = '';
+      this._lastTargetVisible = null;
 
       if (this.enabled) {
         this._activateDom();
@@ -294,6 +297,7 @@
       this.elPrimarySub = document.getElementById('mobile-primary-sub');
       this.elSecondarySub = document.getElementById('mobile-secondary-sub');
       this.elBoostPct = document.getElementById('mobile-boost-pct');
+      this.elTargetSub = document.getElementById('mobile-target-sub');
       this.elRotatePrompt = document.getElementById('mobile-rotate-prompt');
 
       const btnHudPause = document.getElementById('btn-hud-pause');
@@ -744,6 +748,9 @@
           this.game.cycleLockedTarget(false);
         }
         pulseHaptic(10);
+        if (this.game && this.game.world && this.game.world.player) {
+          this.updateVisuals(this.game.world.player);
+        }
       });
 
       // Global cleanup so fingers lifted off-button never leave controls stuck
@@ -901,6 +908,8 @@
       this._lastPrimaryCd = -1;
       this._lastSecondaryCd = -1;
       this._lastBoostPct = -1;
+      this._lastTargetSub = '';
+      this._lastTargetVisible = null;
       if (this.elBtnPrimary) this.elBtnPrimary.classList.remove('is-pressed');
       if (this.elBtnSecondary) this.elBtnSecondary.classList.remove('is-pressed');
       if (this.elBtnBoost) this.elBtnBoost.classList.remove('is-pressed');
@@ -1194,6 +1203,50 @@
           }
         }
         this.elBtnBoost.classList.toggle('is-boosting', Boolean(player.boosting));
+      }
+
+      if (this.elBtnTarget) {
+        let hostiles = [];
+        if (this.game && typeof this.game._getLivingHostiles === 'function') {
+          hostiles = this.game._getLivingHostiles();
+        } else if (this.game && this.game.world && Array.isArray(this.game.world.ships)) {
+          const ships = this.game.world.ships;
+          for (let i = 0; i < ships.length; i++) {
+            const sh = ships[i];
+            if (
+              sh &&
+              sh.alive &&
+              sh.team === 'enemy' &&
+              sh.detectedByPlayer !== false &&
+              !(typeof sh.isCloakedFrom === 'function' && sh.isCloakedFrom(player.team || 'player'))
+            ) {
+              hostiles.push(sh);
+            }
+          }
+        }
+        const showTgt = hostiles.length >= 2;
+        if (showTgt !== this._lastTargetVisible) {
+          this._lastTargetVisible = showTgt;
+          this.elBtnTarget.classList.toggle('hidden', !showTgt);
+        }
+        if (showTgt && this.elTargetSub) {
+          const lockedId =
+            (this.game && this.game.world && this.game.world.lockedTarget && this.game.world.lockedTarget.id) ||
+            (this.game && this.game.lockedTargetId) ||
+            null;
+          let idx = -1;
+          for (let i = 0; i < hostiles.length; i++) {
+            if (hostiles[i].id === lockedId) {
+              idx = i;
+              break;
+            }
+          }
+          const sub = idx >= 0 ? `${idx + 1}/${hostiles.length}` : 'TGT';
+          if (sub !== this._lastTargetSub) {
+            this._lastTargetSub = sub;
+            this.elTargetSub.textContent = sub;
+          }
+        }
       }
     }
   }

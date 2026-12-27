@@ -17,10 +17,10 @@
     platform: 'mobile',
     title: 'Mobile Fighter & Touch UI Playtest (Round 2)',
     subtitle:
-      '5 focused phone sorties verifying slimmer top/Survival bars, clean Pause settings, stronger Aim-Assist (+6° micro-gimbal), and Orbit drift/gravity cues.',
-    updatedFor: 'v0.19.19-mobile-r2',
+      '5 focused phone sorties verifying full-screen HUD (no top playtest strip), the new TGT target-switch button beside Boost, clean Pause controls, and Orbit gravity cues.',
+    updatedFor: 'v0.19.22-mobile-r3',
     changesSinceLastRun:
-      'Slimmer mobile top bar & single-line Survival wave pill · Playtest bar auto-hides on Pause & compact zero-clip Pause settings · Stronger Touch Aim-Assist (±18° tracking + ±6° nose micro-gimbal) · Diegetic prograde drift tick & planetary gravity-pull arrow.',
+      'Added dedicated Target Switch (TGT) button beside Boost in multi-target fights · Removed top mobile playtest strip for full-screen combat (RATE NOW & SAVE & EXIT live inside ❚❚ Pause) · Touch Aim-Assist & Heading Stick tuned.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -34,11 +34,11 @@
       'Stick Awkward',
       'Buttons Easy',
       'Buttons Hard to Hit',
+      'TGT Switch Great',
       'Zoom Right',
       'Too Zoomed In',
       'Radar Clean',
       'HUD Cluttered',
-      'Aim Assist Good',
       'Hard to Read'
     ],
     scenarios: [
@@ -83,7 +83,7 @@
         milestones: [
           { id: 'fired', label: 'Fire Autocannon & Rockets with right thumb', requiredInAuto: true },
           { id: 'hit', label: 'Land hits while maneuvering with Heading Stick', requiredInAuto: true },
-          { id: 'kill', label: 'Finish the 1v1 duel (or tap RATE anytime)', requiredInAuto: false }
+          { id: 'kill', label: 'Finish the 1v1 duel (or open ❚❚ Pause → RATE NOW)', requiredInAuto: false }
         ],
         questions: [
           {
@@ -105,20 +105,20 @@
       },
       {
         id: 'mob_brawler_buttons_assist',
-        title: '1v2 Close-Range Brawler · Buttons & Aim-Assist',
-        shortTitle: '1v2 Buttons & Assist',
-        tag: 'UI · THUMB LAYOUT',
+        title: '1v2 Close-Range Brawler · Buttons & Target Switch',
+        shortTitle: '1v2 Buttons & TGT',
+        tag: 'UI · THUMB LAYOUT & TGT',
         focusNote:
-          'Fly Kestrel Hunter (Shrapnel + Interceptor Missiles) vs. 2 Rookie Fighters. Test right-thumb ergonomics (Primary bottom-right, Missiles left, Boost top), tapping an enemy on screen to switch lock, and Touch Aim-Assist.',
+          'Fly Kestrel Hunter (Shrapnel + Interceptor Missiles) vs. 2 Rookie Fighters. Test right-thumb ergonomics (Primary bottom-right, Missiles left, Boost top) and the new TGT target-switch button beside Boost to cycle Missile locks mid-fight.',
         criteria: {
           lookFor: [
-            'Sliding thumb between Primary (bottom-right), Missiles (left), and Boost (top) feels effortless without looking.',
-            'Tapping directly on either enemy Fighter switches target lock cleanly, and Missiles track reliably.',
-            'Touch Aim-Assist helps land close-range Shrapnel blasts without fighting your stick input.'
+            'Sliding thumb between Primary (bottom-right), Missiles (left), Boost (top), and TGT (beside Boost) feels natural without looking.',
+            'Tapping TGT cycles locked target (1/2 ↔ 2/2) cleanly mid-dogfight so Missiles track whichever Fighter you choose.',
+            'Right-thumb cluster stays comfortable without accidental mis-taps between TGT, Boost, and Missiles.'
           ],
           redFlags: [
-            'Missiles or Boost still feel hard to reach, cramped, or trigger accidental mis-taps.',
-            'Aim-Assist pulls your nose noticeably away from where you want to fly.'
+            'TGT button feels awkward to reach, too small, or causes accidental Boost/Missile taps.',
+            'Switching targets mid-fight feels unclear (hard to tell which Fighter is locked).'
           ],
           metricChecks: [
             { id: 'mob_brawl_hits', label: 'Land close-range hits on enemy Fighters', metric: 'counts.hitsLanded', op: '>=', value: 5 },
@@ -141,20 +141,20 @@
         },
         autoTimeoutSec: 32,
         milestones: [
-          { id: 'fired', label: 'Fire Shrapnel, Missiles (left), and Boost (top)', requiredInAuto: true },
+          { id: 'fired', label: 'Fire Shrapnel, Missiles, Boost, and tap TGT beside Boost', requiredInAuto: true },
           { id: 'hit', label: 'Land hits across 2 targets', requiredInAuto: true },
           { id: 'kill', label: 'Down an enemy Fighter', requiredInAuto: false }
         ],
         questions: [
           {
             id: 'button_layout',
-            prompt: 'How did the new right-thumb layout (Missiles left, Boost top) feel?',
-            options: ['Comfortable & easy to hit', 'Missiles or Boost still awkward', 'Too cramped / mis-tapped']
+            prompt: 'How did the right-thumb layout (Primary, Missiles, Boost, and TGT beside Boost) feel?',
+            options: ['Comfortable & easy to hit', 'One button still awkward', 'Too cramped / mis-tapped']
           },
           {
-            id: 'aim_assist',
-            prompt: 'How did Touch Aim-Assist & target locking feel?',
-            options: ['Crisp & helpful', 'Too weak / still missing shots', 'Too sticky / fought my stick']
+            id: 'target_switch',
+            prompt: 'How did the TGT button beside Boost feel for switching targets mid-fight?',
+            options: ['Fast & reliable', 'Usable but needs better placement/size', 'Hard to tell who is locked or hard to hit']
           }
         ]
       },
@@ -220,12 +220,12 @@
         shortTitle: 'Orbit Gravity & HUD',
         tag: 'FIGHTER · ORBIT & HUD',
         focusNote:
-          '1v1 Fighter duel in Planetary Orbit (Autocannon + Missiles). Check curving through gravity with the Heading Stick + Boost, top-left ALT / LOW ALTITUDE alert readability, and whether any HUD overlaps your view.',
+          '1v1 Fighter duel in Planetary Orbit (Autocannon + Missiles). Check curving through gravity with the Heading Stick + Boost, top-left ALT / LOW ALTITUDE alert readability, and the cleaner full-screen framing with no top playtest strip.',
         criteria: {
           lookFor: [
             'Curving around the planet with Heading Stick + top Boost button feels intuitive and fun.',
             'Top-left altitude / atmosphere warnings stay legible without colliding with the radar.',
-            'Auto-zoom gives enough room to see both the planetary horizon and your opponent.'
+            'Full-screen framing (no top playtest strip) gives room to see both the planetary horizon and your opponent.'
           ],
           redFlags: [
             'Top-left telemetry + altitude row overlaps the circular radar on landscape screens.',
@@ -254,7 +254,7 @@
         milestones: [
           { id: 'fired', label: 'Engage while maneuvering in planetary gravity', requiredInAuto: true },
           { id: 'hit', label: 'Land hits in orbit', requiredInAuto: true },
-          { id: 'kill', label: 'Win the orbit duel (or tap RATE anytime)', requiredInAuto: false }
+          { id: 'kill', label: 'Win the orbit duel (or open ❚❚ Pause → RATE NOW)', requiredInAuto: false }
         ],
         questions: [
           {
@@ -264,7 +264,7 @@
           },
           {
             id: 'hud_overlap',
-            prompt: 'Did any HUD elements (radar, altitude, enemy card, playtest bar) overlap or block sightlines?',
+            prompt: 'Did any HUD elements (radar, altitude, enemy card) overlap or block sightlines?',
             options: ['Clean & well spaced', 'Slightly tight in corners', 'Overlapped or blocked view/thumbs']
           }
         ]
@@ -275,11 +275,11 @@
         shortTitle: 'Survival & Pause UI',
         tag: 'UI · WAVES & SETTINGS',
         focusNote:
-          'Play Wave 1–2 of Fighter Survival, tap ❚❚ Pause mid-fight to test AIM ASSIST / HAND / SIZE settings and BGM/SFX toggles, then resume. Checks sustained mobile flow, menu touch targets, and end/restart feel.',
+          'Play Wave 1–2 of Fighter Survival, tap ❚❚ Pause mid-fight to test AIM ASSIST / HAND / SIZE settings, BGM/SFX toggles, and the Pause playtest bar (RATE NOW / SAVE & EXIT), then resume.',
         criteria: {
           lookFor: [
             'Top-left ❚❚ Pause, BGM, and SFX buttons are easy to tap without triggering the left stick.',
-            'Pause modal fits cleanly in phone landscape and AIM ASSIST / HAND / SIZE pills update controls immediately.',
+            'Pause modal fits cleanly in phone landscape with AIM ASSIST / HAND / SIZE pills and Playtest RATE NOW / SAVE & EXIT.',
             'Wave transitions, radio toasts, and sustained FPS feel crisp across multiple spawns.'
           ],
           redFlags: [
@@ -312,12 +312,12 @@
         milestones: [
           { id: 'fired', label: 'Fight Wave 1 & test ❚❚ Pause / Settings mid-fight', requiredInAuto: true },
           { id: 'hit', label: 'Land hits on Survival hostiles', requiredInAuto: true },
-          { id: 'kill', label: 'Clear a wave enemy (tap RATE when ready)', requiredInAuto: false }
+          { id: 'kill', label: 'Clear a wave enemy (use ❚❚ Pause → RATE NOW when ready)', requiredInAuto: false }
         ],
         questions: [
           {
             id: 'pause_settings_ui',
-            prompt: 'How did Pause (❚❚), AIM ASSIST / HAND / SIZE settings, and Resume feel?',
+            prompt: 'How did Pause (❚❚), AIM ASSIST / HAND / SIZE settings, and RATE NOW in Pause feel?',
             options: ['Smooth & easy to tap', 'Usable but slightly cramped', 'Awkward, clipped, or buggy']
           },
           {
