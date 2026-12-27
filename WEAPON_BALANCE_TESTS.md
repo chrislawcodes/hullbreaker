@@ -95,7 +95,7 @@ Track our systematic walk through all 15 active core weapons:
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
 | **Small** | LMB | **Autocannon** (`ballistic_stream`) | `760m` · `1260 u/s` | **Audited (Baseline)** | `1.09s` head-on, `0.60s` flight, `45.6` raw DPS (`~20–27` real). Check `760m` vs Flak (`720m`) when we audit Flak. |
-| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `340m` · `740 u/s` | **Audit Complete — Ready to Tune** | Currently loses to Autocannon even at `120m` (`13.9` vs `20–27` DPS). Proposed: `7 × 8.5` (`59.5` burst), `±10°`, `1.45s` CD, `1020 u/s`, `450m` (`0.64s` pass / `0.44s` flight) → wins `120–220m`, hands off to Autocannon at `300m+`. |
+| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1020 u/s` | **Playtest Pending** | Tuned in `v0.19.31`: `7 × 8.5` (`59.5` burst), `±10°`, `1.45s` CD (`41.0` max DPS), `1020 u/s`, `450m` (`0.64s` pass / `0.44s` flight) → wins `120–220m`, hands off to Autocannon at `300m+`; verify in Gate 8 playtest. |
 | **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1220m` · `240→980 u/s` | **Needs Full Walkthrough** | Feels good; note `1220m` currently outranges Medium Thermite (`1080m`). |
 | **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1240m` · `260→400 u/s` | **Needs Full Walkthrough** | Low DPS (`9 DPS`), outrunnable with Boost; check Playtest #1 damage share (`144` dmg) & whether `3.3s` lifetime / missing seeker-break cone feels too fire-and-forget. |
 | **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `980m` · `1150 u/s` | **Needs Full Walkthrough** | `~2/3` Corvette screen; re-check TTK now that `weaponCooldownMult` is gone (`3.0s` true CD). |

@@ -784,7 +784,7 @@
     _findBestInterceptSlot(threatDist) {
       const priority = [
         { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
-        { id: 'shrapnel_cone', maxRange: 315, buffer: 10 },
+        { id: 'shrapnel_cone', maxRange: 425, buffer: 10 },
         { id: 'multi_arc_cannon', maxRange: 430, buffer: 12 },
         { id: 'flak_cannon', maxRange: 700, buffer: 12 },
         { id: 'ballistic_stream', maxRange: 440, buffer: 8 },
@@ -820,7 +820,7 @@
         if (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
-        if (id === 'shrapnel_cone') sum += 235;
+        if (id === 'shrapnel_cone') sum += 270;
         else if (id === 'siphon_tether') sum += 640;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
@@ -1355,7 +1355,7 @@
         } else if (w.id === 'ballistic_stream') {
           score = distance <= 700 ? 82 : 18;
         } else if (w.id === 'shrapnel_cone') {
-          score = distance <= 325 ? 86 : 8;
+          score = distance <= 430 ? 86 : 8;
         } else if (w.id === 'dumbfire_rocket') {
           score = distance > 150 && distance < 700 ? 64 : 16;
           if (bypassingShieldArc) score += 10 * smartW;
