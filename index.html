@@ -182,7 +182,7 @@
           <button type="button" id="btn-close-combat-guide" class="hcg-close" aria-label="Close reference">×</button>
         </div>
         <div id="hcg-body-warship" class="hcg-body">
-          <div><strong>[Q] POWER SHIFT:</strong> <em>HI SHIELDS</em> (+22% regen, -52% spd, -84% turn) · <em>BALANCED</em> (100% turn &amp; regen) · <em>HI ENGINES</em> (+30%/38% spd, +28% turn, -55% regen).</div>
+          <div><strong>[Q] POWER SHIFT:</strong> <em>HI SHIELDS</em> (+22% regen, -76% turn, -45% boost, full cruise) · <em>BALANCED</em> (100% turn &amp; regen) · <em>HI ENGINES</em> (+30%/38% spd, +28% turn, -55% regen).</div>
           <div><strong>FIRING ARCS:</strong> Static <em>amber</em> = recharging (outer &amp; hull rim sweep) · <em>emerald</em> = ready · <em>dashed red</em> = offline (45s/60s passive repair, resets if hit) · <em>dashed violet</em> = Ion-fried.</div>
           <div><strong>DAMAGE LAWS:</strong> All non-Ion guns hit shields at <strong>1.0×</strong>. Heavy <strong>LMB</strong> hits punch thick bare armor; <strong>Ion</strong> is blocked by shields and cripples open hull/mounts.</div>
           <div class="hcg-keys">
@@ -543,7 +543,7 @@
             <div class="guide-pop-section">
               <div class="guide-sec-label">4-QUADRANT SHIELDS, ARCS &amp; PASSIVE REPAIR</div>
               <p class="guide-text">
-                Warships field independent <strong>FORE / PORT / STBD / AFT</strong> shields over 4 armor plates — taking fire on a <strong>SHIELDS DOWN</strong> facing resets its reboot timer, so rotate a fresh shield in! Press <kbd>Q</kbd> to shift power: <strong>HI SHIELDS</strong> (+22% regen, -52% spd, -84% turn) ↔ <strong>BALANCED</strong> (100% turn &amp; regen) ↔ <strong>HI ENGINES</strong> (+30%/38% spd, +28% turn, -55% regen). Firing arcs shift <strong>amber → emerald</strong> when ready; knocked-offline mounts/engines repair passively (<strong>45s / 60s</strong>) only while kept out of fire (hits reset progress to 0).
+                Warships field independent <strong>FORE / PORT / STBD / AFT</strong> shields over 4 armor plates — taking fire on a <strong>SHIELDS DOWN</strong> facing resets its reboot timer, so rotate a fresh shield in! Press <kbd>Q</kbd> to shift power: <strong>HI SHIELDS</strong> (+22% regen, -76% turn, -45% boost, full cruise) ↔ <strong>BALANCED</strong> (100% turn &amp; regen) ↔ <strong>HI ENGINES</strong> (+30%/38% spd, +28% turn, -55% regen). Firing arcs shift <strong>amber → emerald</strong> when ready; knocked-offline mounts/engines repair passively (<strong>45s / 60s</strong>) only while kept out of fire (hits reset progress to 0).
               </p>
             </div>
             <div class="guide-pop-section">
@@ -1623,7 +1623,7 @@
   <script src="js/engine/storage.js?v=1"></script>
   <script src="js/data/palette.js?v=3"></script>
   <script src="js/engine/draw.js?v=2"></script>
-  <script src="js/engine/physics.js?v=7"></script>
+  <script src="js/engine/physics.js?v=9"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=12"></script>
   <script src="js/engine/touch_controls.js?v=12"></script>
@@ -1634,13 +1634,13 @@
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
   <script src="js/data/subsystems.js?v=15"></script>
-  <script src="js/data/ships.js?v=59"></script>
+  <script src="js/data/ships.js?v=60"></script>
   <script src="js/data/sprites.js?v=16"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/hull_parts.js?v=1"></script>
   <script src="js/game/particles.js?v=36"></script>
   <script src="js/game/projectile.js?v=31"></script>
-  <script src="js/game/ship.js?v=71"></script>
+  <script src="js/game/ship.js?v=72"></script>
   <script src="js/combat/weapon_battery.js?v=13"></script>
   <script src="js/game/asteroid.js?v=10"></script>
   <script src="js/game/planet.js?v=8"></script>
@@ -1656,7 +1656,7 @@
   <script src="js/render/render_weapons.js?v=17"></script>
   <script src="js/render/render_tactical.js?v=7"></script>
   <script src="js/game/hud_blueprint.js?v=1"></script>
-  <script src="js/game/hud.js?v=80"></script>
+  <script src="js/game/hud.js?v=81"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>

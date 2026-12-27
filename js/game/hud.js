@@ -2489,12 +2489,15 @@
           const sCfg = player.getShieldModeConfig();
           if (sCfg.id === 'high_shields') {
             const regGain = Math.round(((sCfg.regenMult || 1.22) - 1) * 100);
-            const spdLoss = Math.round((1 - (sCfg.speedMult || 0.48)) * 100);
-            const trnLoss = Math.round((1 - (sCfg.turnMult || 0.16)) * 100);
+            const trnLoss = Math.round((1 - (sCfg.turnMult || 0.24)) * 100);
+            const boostLoss = Math.round((1 - (sCfg.boostMult !== undefined ? sCfg.boostMult : 1.0)) * 100);
             this.elShieldChip.classList.add('active-shield');
             this.elShieldState.textContent = 'HI SHIELDS';
             if (this.elShieldName) this.elShieldName.textContent = `-${trnLoss}% TURN`;
-            this.elShieldChip.title = `HI SHIELDS [Q]: +${regGain}% shield regen, but -${spdLoss}% speed & -${trnLoss}% turn rate`;
+            this.elShieldChip.title =
+              boostLoss > 0
+                ? `HI SHIELDS [Q]: +${regGain}% shield regen & full cruise speed, but -${trnLoss}% turn rate & -${boostLoss}% boost`
+                : `HI SHIELDS [Q]: +${regGain}% shield regen & full cruise speed, but -${trnLoss}% turn rate`;
           } else if (sCfg.id === 'high_engines') {
             const spdGain = Math.round(((sCfg.speedMult || 1.30) - 1) * 100);
             const trnGain = Math.round(((sCfg.turnMult || 1.28) - 1) * 100);

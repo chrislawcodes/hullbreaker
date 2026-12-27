@@ -669,15 +669,16 @@
         if (mode === 'high_shields' || mode === 'focused' || mode === 'wide') {
           return {
             id: 'high_shields',
-            label: 'HIGH SHIELDS (+22% REGEN · -52% SPD)',
+            label: 'HIGH SHIELDS (+22% REGEN · -76% TURN · -45% BOOST)',
             short: 'HI SHIELDS',
             deg: 360,
             halfRad: Math.PI,
             drainMult: 1.0,
             shieldDmgMult: 1.0,
             upkeepMult: 0,
-            speedMult: 0.48,
+            speedMult: 1.0,
             turnMult: 0.24,
+            boostMult: 0.55,
             regenMult: 1.22,
             hitDelay: 5.2,
             visualThickness: 2.15
@@ -2133,7 +2134,7 @@
         disruptTurnMult
       );
 
-      const { postureSpeedMult } = this._updateLinearThrustAndBoost(dt, shieldModeCfg, rerouteActive);
+      const { postureSpeedMult, boostModeMult } = this._updateLinearThrustAndBoost(dt, shieldModeCfg, rerouteActive);
 
       this._updateTurretsAndWeaponFiring(
         dt,
@@ -2151,6 +2152,7 @@
 
       this._updateDamageAndThrusterVfx(dt, effects, gravitySources, {
         postureSpeedMult,
+        boostModeMult,
         postureTurnMult,
         rudderTurnMult,
         disruptTurnMult
@@ -2729,7 +2731,14 @@
       const sin = Math.sin(this.body.angle);
 
       const rawPostureSpeed = this.isOrbitalBase || this.def.hasShield === false ? 1.0 : shieldModeCfg.speedMult;
-      const postureSpeedMult = rerouteActive ? Math.min(rawPostureSpeed, 0.88) : rawPostureSpeed;
+      // Rapid Q-switching suppresses HI ENGINES bonus without braking below 100% cruise speed
+      const postureSpeedMult = rerouteActive ? Math.min(rawPostureSpeed, 1.0) : rawPostureSpeed;
+      const boostModeMult =
+        this.isOrbitalBase || this.def.hasShield === false
+          ? 1.0
+          : shieldModeCfg && shieldModeCfg.boostMult !== undefined
+            ? shieldModeCfg.boostMult
+            : 1.0;
       const engThrustPenalty = (this.def && this.def.engineDamagePenalty) || 0.30;
       const engineThrustMult = (this.hasDirectionalArmor ? 1 - engThrustPenalty * (this.engineDamage || 0) : 1.0) * postureSpeedMult;
 
@@ -2752,8 +2761,8 @@
           this.boosting = true;
           this.thrustingForward = true;
           this.body.applyForce(
-            cos * this.def.boostForce * engineThrustMult,
-            sin * this.def.boostForce * engineThrustMult
+            cos * this.def.boostForce * engineThrustMult * boostModeMult,
+            sin * this.def.boostForce * engineThrustMult * boostModeMult
           );
         }
       } else if (this.boostRegenDelayTimer <= 0 && this.boostFuel < this.maxBoostFuel) {
@@ -2811,7 +2820,7 @@
         this.recoilVisual = Math.max(0, this.recoilVisual - dt * 6.5);
       }
 
-      return { postureSpeedMult };
+      return { postureSpeedMult, boostModeMult };
     }
 
     _updateTurretsAndWeaponFiring(
@@ -3118,7 +3127,7 @@
     }
 
     _updateDamageAndThrusterVfx(dt, effects, gravitySources, dynamics) {
-      const { postureSpeedMult, postureTurnMult, rudderTurnMult, disruptTurnMult } = dynamics;
+      const { postureSpeedMult, boostModeMult, postureTurnMult, rudderTurnMult, disruptTurnMult } = dynamics;
       // Diegetic crackling sparks, arcing bolts & smoke wisps for offline / ion-fried mounts, Core Strain & damaged engines
       if (effects && !this.cloaked) {
         this.sparkParticleTimer = (this.sparkParticleTimer || 0) + dt;
@@ -3365,7 +3374,11 @@
         rudderTurnMult *
         disruptTurnMult;
       this.body.maxTurnRate = this.def.maxTurnRate * engineTurnCapMult;
-      this.body.activeSpeedCap = (this.boosting ? this.def.maxBoostSpeed : this.def.maxCruiseSpeed) * engineSpdMult;
+      const effBoostMult = boostModeMult !== undefined ? boostModeMult : 1.0;
+      const modeSpeedCap = this.boosting
+        ? this.def.maxCruiseSpeed + Math.max(0, this.def.maxBoostSpeed - this.def.maxCruiseSpeed) * effBoostMult
+        : this.def.maxCruiseSpeed;
+      this.body.activeSpeedCap = modeSpeedCap * engineSpdMult;
       this.body.integrate(dt, gravitySources);
 
       // Smooth Fighter / Bomber wingtip contrail ribbons during hard banking turns or afterburner boost

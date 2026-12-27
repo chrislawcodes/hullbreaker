@@ -1095,6 +1095,120 @@ function runHeadlessUnitAndRegressionTests() {
     );
   });
 
+  // 15. Near-vacuum coasting drift & HI SHIELDS momentum decoupling
+  check('Near-vacuum drift & HI SHIELDS cruise preservation', () => {
+    const { HB } = loadGame({ seed: 99 });
+    const dt = 1 / 60;
+    const allClasses = [
+      'fighter_mk1',
+      'bomber_mk1',
+      'corvette_mk1',
+      'destroyer_mk1',
+      'frigate_mk1',
+      'cruiser_mk1'
+    ];
+    for (const cid of allClasses) {
+      const sh = new HB.Ship({
+        id: 'coast_' + cid,
+        team: 'player',
+        factionId: 'treaty',
+        shipDefId: cid,
+        x: 0,
+        y: 0,
+        angle: 0
+      });
+      const c0 = sh.def.maxCruiseSpeed;
+      sh.body.vx = c0;
+      for (let f = 0; f < 60 * 5; f++) {
+        sh.controls.thrust = 0;
+        sh.controls.boost = false;
+        sh.controls.turn = 0;
+        sh.update(dt, [], null, null, null, null, null, [sh]);
+      }
+      const retain5s = sh.body.getSpeed() / c0;
+      assert.ok(
+        retain5s >= 0.99,
+        `${cid} 5s engines-off coast retention too low: ${(retain5s * 100).toFixed(1)}% < 99%`
+      );
+
+      // Post-boost coasting excess retention over 1.5s
+      const shB = new HB.Ship({
+        id: 'bcoast_' + cid,
+        team: 'player',
+        factionId: 'treaty',
+        shipDefId: cid,
+        x: 0,
+        y: 0,
+        angle: 0
+      });
+      const b0 = shB.def.maxBoostSpeed;
+      shB.body.vx = b0;
+      for (let f = 0; f < 90; f++) {
+        shB.controls.thrust = 0;
+        shB.controls.boost = false;
+        shB.controls.turn = 0;
+        shB.update(dt, [], null, null, null, null, null, [shB]);
+      }
+      const excessRetain = (shB.body.getSpeed() - c0) / Math.max(1, b0 - c0);
+      assert.ok(
+        excessRetain >= 0.55,
+        `${cid} 1.5s post-boost glide excess retention too low: ${(excessRetain * 100).toFixed(1)}% < 55%`
+      );
+    }
+
+    // HI SHIELDS must never brake drifting momentum or cap cruise speed below 100%
+    const quadClasses = ['corvette_mk1', 'destroyer_mk1', 'frigate_mk1', 'cruiser_mk1'];
+    for (const cid of quadClasses) {
+      const mk = () =>
+        new HB.Ship({
+          id: 'hshd_' + cid,
+          team: 'player',
+          factionId: 'treaty',
+          shipDefId: cid,
+          x: 0,
+          y: 0,
+          angle: 0
+        });
+
+      const shBal = mk();
+      const shHi = mk();
+      const c0 = shBal.def.maxCruiseSpeed;
+      shBal.body.vx = c0;
+      shHi.body.vx = c0;
+      shHi.setShieldMode('high_shields', null, null, null, true);
+
+      for (let f = 0; f < 60 * 2; f++) {
+        shBal.controls.thrust = 0;
+        shHi.controls.thrust = 0;
+        shBal.update(dt, [], null, null, null, null, null, [shBal]);
+        shHi.update(dt, [], null, null, null, null, null, [shHi]);
+      }
+      const speedDiff = Math.abs(shHi.body.getSpeed() - shBal.body.getSpeed());
+      assert.ok(
+        speedDiff < 0.5,
+        `${cid} switching to high_shields braked coasting ship (bal=${shBal.body.getSpeed().toFixed(1)}, hi=${shHi.body.getSpeed().toFixed(1)})`
+      );
+
+      // Turning in HI SHIELDS remains reduced while cruise thrust still reaches full cruise speed
+      const shDrive = mk();
+      shDrive.setShieldMode('high_shields', null, null, null, true);
+      for (let f = 0; f < 60 * 6; f++) {
+        shDrive.controls.thrust = 1.0;
+        shDrive.controls.boost = false;
+        shDrive.controls.turn = 0;
+        shDrive.update(dt, [], null, null, null, null, null, [shDrive]);
+      }
+      assert.ok(
+        shDrive.body.getSpeed() >= c0 * 0.96,
+        `${cid} in high_shields should reach full cruise speed (${shDrive.body.getSpeed().toFixed(1)} < ${(c0 * 0.96).toFixed(1)})`
+      );
+      assert.ok(
+        shDrive.getShieldModeConfig('high_shields').turnMult < 0.4,
+        `${cid} high_shields should retain turn-rate trade-off`
+      );
+    }
+  });
+
   return `${checks.length} sub-checks`;
 }
 

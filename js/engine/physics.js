@@ -105,7 +105,7 @@
         this.fy += g.ay * this.mass;
       }
 
-      // 1. Low coasting linear drag (preserves ~78% speed after 1s when stepping off throttle)
+      // 1. Near-vacuum coasting linear drag (preserves ~95%+ speed over 5s when cutting engines)
       if (this.linearDrag > 0) {
         this.fx += -this.vx * this.linearDrag * this.mass;
         this.fy += -this.vy * this.linearDrag * this.mass;

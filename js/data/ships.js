@@ -41,10 +41,10 @@
       boostForce: 50000, // 500 u/s^2 punchy afterburner vector kick
       boostEnergyPerSec: 27,
       boostBurnPerSec: 32,
-      linearDrag: 0.045, // Deep space coasting (~95.6% retained per sec)
+      linearDrag: 0.001, // Uniform near-vacuum space coasting (~99.9% retained/sec, ~99.5% after 5s)
       maxCruiseSpeed: 350, // Soft cruise-speed governor onset
       maxBoostSpeed: 540, // Soft boost-speed governor onset
-      overspeedDrag: 0.85, // Long smooth boost-release glide back to cruise
+      overspeedDrag: 0.34, // Smooth post-boost slingshot glide back to cruise
 
       // Rotational weight & turn cap
       turnAccel: 17.5, // rad/s^2
@@ -147,10 +147,10 @@
       boostEnergyPerSec: 33,
       boostBurnPerSec: 32,
       flankShear: { arcs: ['left', 'right'], hullRatio: 0.58, damageRatio: 0.34 },
-      linearDrag: 0.042,
+      linearDrag: 0.001,
       maxCruiseSpeed: 220,
       maxBoostSpeed: 335,
-      overspeedDrag: 0.84,
+      overspeedDrag: 0.33,
 
       // Deliberate heavy strike-bomber turn rate (~52 deg/s; Fighters turn >3x tighter & own its tail!)
       turnAccel: 5.4,
@@ -252,10 +252,10 @@
       boostForce: 132000, // 275 u/s^2
       boostEnergyPerSec: 40,
       boostBurnPerSec: 28,
-      linearDrag: 0.034, // Deep space coasting (~96.7% retained per sec)
+      linearDrag: 0.001, // Uniform near-vacuum space coasting (~99.9% retained/sec, ~99.5% after 5s)
       maxCruiseSpeed: 225,
       maxBoostSpeed: 350,
-      overspeedDrag: 0.78,
+      overspeedDrag: 0.31,
 
       // Rotational weight & turn cap
       turnAccel: 4.5,
@@ -422,11 +422,11 @@
       retroForce: 174000,
       boostForce: 408000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.026,
+      linearDrag: 0.001,
       boostBurnPerSec: 24,
       maxCruiseSpeed: 190,
       maxBoostSpeed: 292,
-      overspeedDrag: 0.72,
+      overspeedDrag: 0.28,
 
       // Deliberate naval warship turning weight (wider, heavier broadside sweep)
       turnAccel: 1.40,
@@ -585,11 +585,11 @@
       retroForce: 248000,
       boostForce: 640000,
       boostEnergyPerSec: 38,
-      linearDrag: 0.030,
+      linearDrag: 0.001,
       boostBurnPerSec: 22,
       maxCruiseSpeed: 226,
       maxBoostSpeed: 338,
-      overspeedDrag: 0.75,
+      overspeedDrag: 0.30,
 
       // Agile hunter-killer prow tracking (wider naval arc, still clearly nimbler than Frigates & Cruisers)
       turnAccel: 1.85,
@@ -768,10 +768,10 @@
       boostForce: 755000,
       boostEnergyPerSec: 46,
       boostBurnPerSec: 20,
-      linearDrag: 0.022,
+      linearDrag: 0.001,
       maxCruiseSpeed: 162,
       maxBoostSpeed: 246,
-      overspeedDrag: 0.68,
+      overspeedDrag: 0.26,
 
       // Heavy deliberate capital battleship turn authority (wide majestic broadside arcs)
       turnAccel: 0.82,
