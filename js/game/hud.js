@@ -3272,7 +3272,21 @@
           const a = enemy.armor;
           this._drawQuadShipSchematic(this.elEnemyArmorCanvas, enemy);
           if (this.elEnemyArmorSummary) {
-            this.elEnemyArmorSummary.classList.add('hidden');
+            if (enemy.hasQuadShields && enemy.shields) {
+              const fPct = Math.round((enemy.getQuadShieldRatio ? enemy.getQuadShieldRatio('front') : 0) * 100);
+              const pPct = Math.round((enemy.getQuadShieldRatio ? enemy.getQuadShieldRatio('left') : 0) * 100);
+              const sPct = Math.round((enemy.getQuadShieldRatio ? enemy.getQuadShieldRatio('right') : 0) * 100);
+              const aPct = Math.round((enemy.getQuadShieldRatio ? enemy.getQuadShieldRatio('rear') : 0) * 100);
+              this.elEnemyArmorSummary.textContent = `SHD F${fPct} · P${pPct} · S${sPct} · A${aPct}`;
+            } else {
+              const am = enemy.maxArmor || { front: 1, left: 1, right: 1, rear: 1 };
+              const fPct = Math.round(HB.Math.clamp((a.front || 0) / Math.max(1, am.front || 1), 0, 1) * 100);
+              const pPct = Math.round(HB.Math.clamp((a.left || 0) / Math.max(1, am.left || 1), 0, 1) * 100);
+              const sPct = Math.round(HB.Math.clamp((a.right || 0) / Math.max(1, am.right || 1), 0, 1) * 100);
+              const aPct = Math.round(HB.Math.clamp((a.rear || 0) / Math.max(1, am.rear || 1), 0, 1) * 100);
+              this.elEnemyArmorSummary.textContent = `ARM F${fPct} · P${pPct} · S${sPct} · A${aPct}`;
+            }
+            this.elEnemyArmorSummary.classList.remove('hidden');
           }
           if (this.elEnemySysAlerts) {
             const alerts = [];

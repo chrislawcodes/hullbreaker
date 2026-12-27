@@ -220,6 +220,8 @@
       this.audio = new HB.AudioEngine();
       this.btnToggleAudio = document.getElementById('btn-toggle-audio');
       this.btnToggleMusic = document.getElementById('btn-toggle-music');
+      this.btnPauseAudio = document.getElementById('btn-pause-sfx');
+      this.btnPauseMusic = document.getElementById('btn-pause-music');
 
       this.state = 'LANDING'; // 'LANDING' | 'CONTRACT' | 'TITLE' | 'BRIEFING' | 'PLAYING' | 'TACTICAL_PAUSE' | 'PAUSED' | 'VICTORY' | 'DEFEAT'
       this.fixedDt = 1 / 60;
@@ -1584,6 +1586,10 @@
         this.btnToggleAudio.textContent = muted ? 'SFX OFF' : 'SFX';
         this.btnToggleAudio.classList.toggle('muted', muted);
       }
+      if (this.btnPauseAudio) {
+        this.btnPauseAudio.textContent = muted ? 'SFX: OFF [M]' : 'SFX: ON [M]';
+        this.btnPauseAudio.classList.toggle('muted', muted);
+      }
       if (this.touchControls && typeof this.touchControls.syncAudioPills === 'function') {
         this.touchControls.syncAudioPills();
       }
@@ -1596,6 +1602,10 @@
       if (this.btnToggleMusic) {
         this.btnToggleMusic.textContent = muted ? 'BGM OFF' : 'BGM';
         this.btnToggleMusic.classList.toggle('muted', muted);
+      }
+      if (this.btnPauseMusic) {
+        this.btnPauseMusic.textContent = muted ? 'BGM: OFF [N]' : 'BGM: ON [N]';
+        this.btnPauseMusic.classList.toggle('muted', muted);
       }
       if (this.touchControls && typeof this.touchControls.syncAudioPills === 'function') {
         this.touchControls.syncAudioPills();
@@ -2723,10 +2733,20 @@
         this.btnToggleAudio.textContent = m ? 'SFX OFF' : 'SFX';
         this.btnToggleAudio.classList.toggle('muted', m);
       }
+      if (this.btnPauseAudio && this.audio) {
+        const m = Boolean(this.audio.muted);
+        this.btnPauseAudio.textContent = m ? 'SFX: OFF [M]' : 'SFX: ON [M]';
+        this.btnPauseAudio.classList.toggle('muted', m);
+      }
       if (this.btnToggleMusic && this.audio) {
         const mm = Boolean(this.audio.musicMuted);
         this.btnToggleMusic.textContent = mm ? 'BGM OFF' : 'BGM';
         this.btnToggleMusic.classList.toggle('muted', mm);
+      }
+      if (this.btnPauseMusic && this.audio) {
+        const mm = Boolean(this.audio.musicMuted);
+        this.btnPauseMusic.textContent = mm ? 'BGM: OFF [N]' : 'BGM: ON [N]';
+        this.btnPauseMusic.classList.toggle('muted', mm);
       }
 
       this.canvas.addEventListener(
@@ -2829,6 +2849,18 @@
       }
       if (this.btnToggleMusic) {
         this.btnToggleMusic.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleMusicMute();
+        });
+      }
+      if (this.btnPauseAudio) {
+        this.btnPauseAudio.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.toggleAudioMute();
+        });
+      }
+      if (this.btnPauseMusic) {
+        this.btnPauseMusic.addEventListener('click', (e) => {
           e.stopPropagation();
           this.toggleMusicMute();
         });

@@ -521,7 +521,9 @@ html.hb-mobile-mode .hud-bottom-center #player-energy-group,
 html.hb-mobile-mode .hud-bottom-center #player-quad-row,
 html.hb-mobile-mode .hud-top-right .enemy-lock-row,
 html.hb-mobile-mode .hud-top-right #enemy-aspect,
+html.hb-mobile-mode .hud-top-right #enemy-loadout-text,
 html.hb-mobile-mode .hud-top-right .enemy-armor-row,
+html.hb-mobile-mode #desktop-pause-audio,
 html.hb-mobile-mode #sector-radar-panel .radar-header {
   display: none !important;
 }
@@ -918,6 +920,7 @@ html.hb-mobile-mode #convoy-hud .convoy-side-badge {
   font-size: 8.5px;
 }
 
+html.hb-mobile-mode #convoy-hud .convoy-wave-badge,
 html.hb-mobile-mode #convoy-hud .convoy-eta-wrap,
 html.hb-mobile-mode #convoy-hud .convoy-route-row,
 html.hb-mobile-mode #convoy-hud .convoy-freighter-pips {

@@ -1947,5 +1947,694 @@
   color: var(--accent-secondary);
 }
 
+/* ==========================================================================
+   Desktop Translucent Right-Edge Tactical Rail HUD (Zero Bottom-Center Obstruction)
+   Strictly scoped to desktop via html:not(.hb-mobile-mode)
+   ========================================================================== */
+
+/* Desktop Pause Menu Audio Row (BGM / SFX moved off live combat HUD) */
+.desktop-pause-audio {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.desktop-pause-audio .btn-hud-audio {
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+
+/* Hide corner version stamp during active combat on desktop */
+html:not(.hb-mobile-mode) #hud-layer:not(.hidden) ~ #global-version-stamp {
+  display: none !important;
+}
+
+/* 1. Top-Left: Whisper-quiet translucent corner pills (no box, no speed, no BGM/SFX) */
+html:not(.hb-mobile-mode) .hud-top-left,
+html:not(.hb-mobile-mode) .hud-top-left.hud-top-left-slim {
+  top: 14px;
+  left: 14px;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-top-left .hud-brand {
+  margin: 0;
+  padding: 0;
+  border: none;
+  gap: 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-left .telemetry-inline,
+html:not(.hb-mobile-mode) #btn-toggle-music,
+html:not(.hb-mobile-mode) #btn-toggle-audio {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-left .brand-right {
+  gap: 5px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-left .btn-hud-arcs,
+html:not(.hb-mobile-mode) .hud-top-left .btn-hud-keys {
+  pointer-events: auto;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  background: rgba(6, 12, 24, 0.42);
+  border: 1px solid rgba(142, 182, 224, 0.28);
+  color: rgba(214, 232, 250, 0.9);
+}
+
+html:not(.hb-mobile-mode) .hud-top-left .btn-hud-arcs:hover,
+html:not(.hb-mobile-mode) .hud-top-left .btn-hud-keys:hover {
+  background: rgba(16, 30, 52, 0.68);
+  border-color: rgba(142, 198, 245, 0.55);
+}
+
+html:not(.hb-mobile-mode) #hud-planet-row {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(6, 12, 24, 0.42);
+  border: 1px solid rgba(142, 182, 224, 0.24);
+  pointer-events: none;
+}
+
+/* 2. Top-Center Stack: Translucent & Shoot-Through */
+html:not(.hb-mobile-mode) .hud-top-stack {
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-top-stack .hud-panel,
+html:not(.hb-mobile-mode) .campaign-objective-banner,
+html:not(.hb-mobile-mode) .combat-radio-toast,
+html:not(.hb-mobile-mode) .tactical-pause-banner {
+  background: rgba(6, 12, 24, 0.42) !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) #btn-apt-skip {
+  pointer-events: auto;
+}
+
+/* 3. Upper-Right Targeted Ship Intel: Rich, See-Through & Shoot-Through */
+html:not(.hb-mobile-mode) .hud-top-right,
+html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
+  top: 14px;
+  right: 14px;
+  width: 274px !important;
+  padding: 8px 11px !important;
+  background: rgba(6, 12, 24, 0.36) !important;
+  border: 1px solid rgba(248, 113, 113, 0.32) !important;
+  border-top-color: rgba(254, 202, 202, 0.38) !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .force-status-row {
+  margin-bottom: 5px;
+  gap: 5px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .force-badge {
+  background: rgba(6, 12, 24, 0.48);
+  font-size: 9.5px;
+  padding: 1px 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-header {
+  margin-bottom: 3px;
+  gap: 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-name {
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .aspect-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-lock-tag {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-lock-row {
+  margin-bottom: 4px;
+  gap: 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-skill-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  background: rgba(6, 12, 24, 0.45);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-range-pill {
+  font-size: 10.5px;
+  color: #dbeafe;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-loadout-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-loadout-text:empty {
+  display: none;
+}
+
+/* Inline Enemy Hull Fill-Bar (keeps rich panel compact & crisp over space) */
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 22px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-track {
+  grid-area: 1 / 1;
+  z-index: 1;
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(6, 12, 24, 0.56);
+  border: 1px solid rgba(248, 113, 113, 0.44);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-fill-drain {
+  background: rgba(255, 245, 224, 0.34);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .fill-enemy-hull {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.68), rgba(220, 38, 38, 0.76));
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-label-row {
+  grid-area: 1 / 1;
+  z-index: 3;
+  padding: 0 8px;
+  font-size: 10.5px;
+  color: #ffffff;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-label,
+html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-value {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right #enemy-shield-row {
+  margin-bottom: 4px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right #enemy-shield-row .meter-label-row {
+  font-size: 10px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(148, 184, 218, 0.16);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-summary {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fca5a5;
+  line-height: 1.25;
+}
+
+/* 4. Right-Edge Tactical Rail (Relocated Player Command Strip — 0px Bottom-Center!) */
+html:not(.hb-mobile-mode) .hud-bottom-center,
+html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  right: 14px !important;
+  bottom: 182px !important;
+  width: 244px !important;
+  min-width: 0 !important;
+  max-width: 244px !important;
+  padding: 8px !important;
+  border-radius: 10px;
+  background: rgba(6, 12, 24, 0.36) !important;
+  border: 1px solid rgba(142, 182, 224, 0.24) !important;
+  border-top-color: rgba(186, 224, 255, 0.34) !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .systems-grid,
+html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) .systems-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Player Vitals inside Right Rail */
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) {
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+  gap: 7px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) > #player-quad-row {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) > .meter-group:first-child {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
+  width: 38px;
+  height: 38px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .player-quad-info {
+  display: none !important;
+}
+
+/* Inline Player Hull Fill-Bar */
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 24px;
+  align-items: center;
+  gap: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-track.tall {
+  grid-area: 1 / 1;
+  z-index: 1;
+  height: 24px;
+  border-radius: 5px;
+  background: rgba(6, 12, 24, 0.56);
+  border: 1px solid rgba(52, 211, 153, 0.46);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-fill-drain {
+  background: rgba(255, 245, 224, 0.32);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull {
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.76), rgba(16, 185, 129, 0.78));
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull.warn {
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.78), rgba(234, 179, 8, 0.8));
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull.critical {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.8), rgba(220, 38, 38, 0.84));
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-label-row {
+  grid-area: 1 / 1;
+  z-index: 3;
+  padding: 0 8px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-label,
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-value {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* Inline Player Energy / Afterburner Fill-Bar (Fighters & Single-Shield Ships) */
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 22px;
+  align-items: center;
+  gap: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-track.tall {
+  grid-area: 1 / 1;
+  z-index: 1;
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(6, 12, 24, 0.56);
+  border: 1px solid rgba(92, 225, 255, 0.36);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-label-row {
+  grid-area: 1 / 1;
+  z-index: 3;
+  padding: 0 8px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-label,
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-value {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .reactor-tag {
+  font-size: 8.5px;
+  padding: 0 4px;
+  margin-left: 4px;
+  background: rgba(6, 12, 24, 0.52);
+  color: #e2f1ff;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-fill.is-boost {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.72), rgba(245, 158, 11, 0.74));
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-fill.is-shield {
+  background: linear-gradient(90deg, rgba(3, 105, 161, 0.74), rgba(56, 189, 248, 0.74));
+}
+
+/* Remove duplicate Fighter Boost chip when #player-energy-group already displays Afterburner bar */
+html:not(.hb-mobile-mode) .hud-bottom-center:has(#status-shield.hidden) .tactical-column {
+  display: none !important;
+}
+
+/* Warship Compact Tactical Chips ([Q] Power + [SHIFT] Boost) */
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  border: none;
+  padding: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .sys-chip {
+  padding: 3px 6px;
+  gap: 5px;
+  min-height: 24px;
+  background: rgba(6, 12, 24, 0.48);
+  border: 1px solid rgba(142, 182, 224, 0.26);
+  justify-content: flex-start;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .sys-key {
+  font-size: 9px;
+  padding: 1px 4px;
+  min-width: 18px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .sys-name {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .sys-state {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Stacked Translucent Fill-Bar Weapon Pills */
+html:not(.hb-mobile-mode) .hud-bottom-center .weapons-column,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapons-column.corvette-weapons-col,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapons-column.corvette-weapons-col:has(.slot-sec-cap-hud) {
+  display: flex !important;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot {
+  position: relative;
+  min-width: 0 !important;
+  flex: none !important;
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 8px !important;
+  border-radius: 5px;
+  background: rgba(6, 12, 24, 0.52);
+  border: 1px solid rgba(148, 197, 255, 0.34);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-secondary-hud {
+  border-color: rgba(251, 146, 60, 0.44);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-sec-cap-hud {
+  border-color: rgba(56, 189, 248, 0.44);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-auto-hud {
+  pointer-events: auto;
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+/* Strip verbose multi-line flavor labels inside combat weapon pills */
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .dmg-pill,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-role-row {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-slot-top,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name-row {
+  display: contents;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-hotkey {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: rgba(226, 240, 255, 0.82);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-cost,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .pd-pill-state {
+  grid-column: 3;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #fde68a;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-auto-hud .pd-pill-state {
+  color: #bae6fd;
+}
+
+/* Full-height translucent fill bar behind single-bar weapon text */
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot > .weapon-cd-track,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot > .weapon-single-bar-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot > .weapon-single-bar-wrap .weapon-cd-track {
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot > .weapon-cd-track {
+  border-radius: 0;
+  background: transparent;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-cd-fill {
+  opacity: 0.34;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-sec-cap-hud .sec-cap-tick {
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  background: rgba(6, 12, 24, 0.55);
+}
+
+/* Mirrored Broadside P / S split-bar slot stays readable on 2 compact rows */
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot:has(.weapon-split-bars) {
+  grid-template-rows: auto auto;
+  row-gap: 3px;
+  padding: 4px 8px 5px !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-split-bars {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: relative;
+  z-index: 2;
+  gap: 5px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-split-label {
+  font-size: 9px;
+}
+
+/* 5. Bottom-Right Circular Radar & Docked Fleet Orders (1 ESCORT / 2 ATTACK) */
+html:not(.hb-mobile-mode) #sector-radar-panel {
+  right: 16px !important;
+  bottom: 16px !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
+  width: 152px;
+  height: 152px;
+  opacity: 0.88;
+}
+
+html:not(.hb-mobile-mode) .fleet-orders-bar {
+  position: fixed;
+  top: auto;
+  left: auto;
+  right: 178px;
+  bottom: 22px;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.42);
+  border: 1px solid rgba(142, 182, 224, 0.24);
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+html:not(.hb-mobile-mode) .fleet-orders-bar.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .fleet-order-btn {
+  justify-content: flex-start;
+  padding: 4px 9px;
+  font-size: 10.5px;
+  border-radius: 5px;
+}
+
+/* Compact Desktop Viewports (e.g. 1024x700 & 1280x720 laptops): zero vertical overlap */
+@media (max-width: 1160px), (max-height: 760px) {
+  html:not(.hb-mobile-mode) .hud-top-right,
+  html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
+    width: 262px !important;
+    padding: 7px 9px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-summary {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+
+  html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
+    width: 132px;
+    height: 132px;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center,
+  html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
+    bottom: 158px !important;
+    width: 224px !important;
+    max-width: 224px !important;
+    padding: 6px !important;
+  }
+
+  html:not(.hb-mobile-mode) .fleet-orders-bar {
+    right: 158px;
+    bottom: 18px;
+  }
+}
+
+
 
 

@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
   <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
-  <link rel="stylesheet" href="css/polish_playtest.css?v=7" />
-  <link rel="stylesheet" href="css/mobile.css?v=11" />
+  <link rel="stylesheet" href="css/polish_playtest.css?v=9" />
+  <link rel="stylesheet" href="css/mobile.css?v=12" />
   <link rel="stylesheet" href="css/range_finder.css?v=2" />
 </head>
 <body>
@@ -136,7 +136,7 @@
           <span id="enemy-skill-badge" class="enemy-skill-badge skill-veteran">VETERAN</span>
           <span class="enemy-range-pill"><strong id="enemy-range">0m</strong></span>
         </div>
-        <div id="enemy-loadout-text" class="hidden"></div>
+        <div id="enemy-loadout-text" class="enemy-loadout-text"></div>
         <div id="enemy-subsystems-text" class="hidden"></div>
         <span id="enemy-state" class="hidden">ENGAGING</span>
         <div class="meter-group compact">
@@ -1402,6 +1402,10 @@
           </div>
         </div>
         <div id="mobile-pause-playtest" class="mobile-pause-playtest mobile-only-ui hidden" role="group" aria-label="Playtest controls"></div>
+        <div id="desktop-pause-audio" class="desktop-pause-audio" role="group" aria-label="Audio settings">
+          <button id="btn-pause-music" class="btn-hud-audio" type="button" title="Toggle Adaptive Music (N)">BGM: ON [N]</button>
+          <button id="btn-pause-sfx" class="btn-hud-audio" type="button" title="Toggle Sound Effects (M)">SFX: ON [M]</button>
+        </div>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
           <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART</button>
@@ -1773,11 +1777,11 @@
   <script src="js/render/render_weapons.js?v=17"></script>
   <script src="js/render/render_tactical.js?v=7"></script>
   <script src="js/game/hud_blueprint.js?v=1"></script>
-  <script src="js/game/hud.js?v=81"></script>
+  <script src="js/game/hud.js?v=82"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=4"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=76"></script>
+  <script src="js/game/game.js?v=78"></script>
   <script src="js/modes/game_missions.js?v=6"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>
