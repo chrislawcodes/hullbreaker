@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_35_tiers_gun_parity_and_shrapnel',
-    title: 'Fighter → Frigate: 5-Tier Ranges, Gun-Is-a-Gun & Shrapnel/MMB Pass',
-    subtitle: '7 targeted skirmishes testing standardized T1–T5 ranges (450 / 750 / 1000 / 1200 / 1400m), zero ship weapon multipliers, Twin Frigate Broadsides + 0.34× zoom, 7-shard 450m Shrapnel, no-mag Autocannon, per-shell/per-turret MMB capacitor, 750m edge-based Ion + MOUNT FRIED VFX, and slower 1400m Railgun + windup laser.',
-    updatedFor: 'v0.19.35',
-    changesSinceLastRun: 'All ship/hull weapon multipliers deleted (zero hidden range/damage/power/cooldown scaling) · Standardized 5-tier range ladder (T1 450m Shrapnel · T2 750m Autocannon/Flak/Ion/PlasmaBat · T3 1000m PlasmaCannon/AssaultRockets · T4 1200m Thermite/Interceptors · T5 1400m Railgun/Pincer) · Shrapnel buffed (7×8.5, ±10°, 1.45s CD, 1020 u/s, 450m) · Autocannon magazine removed (0.42s clean burst) · Interceptors break-turn seeker cone (1.55 rad, 2.9s burn) · Flak 7%/shell cap, 1350 u/s, 48m proximity fuse, 0.85× hull, brighter FX/audio & AI velocity lead · Plasma Battery 16%/turret cap & fixed 960 u/s · Ion edge-based + MOUNT FRIED shockwave · Railgun 1400m @ 1050 u/s + world-space laser windup · Frigate twin LMB broadsides & 0.34× zoom.',
+    playlistId: 'focus_v0_19_36_ion_ai_flak_bomber_pincer',
+    title: 'Fighter → Frigate: 1000m Ion, AI Flak Gunnery, Afterburner Bombers & Pincer Dash',
+    subtitle: '7 targeted skirmishes verifying v0.19.36 fixes: T3 1000m edge-based Ion Beam (1.1s/4.0s fries, 0.5× slew jam), AI Flak pre-tracking + alignment gate, afterburner-slashing Bomber AI, and dodgeable Pincer Cruise ramjet dash (465 u/s, 0.18 turn), alongside the 5-tier range ladder and zero ship weapon multipliers.',
+    updatedFor: 'v0.19.36',
+    changesSinceLastRun: 'AI Corvette Flak gunnery fix (pre-tracks Fighters out to 1.45× range & holds fire until turret is aligned <=0.28 rad instead of dumping cap mid-slew) · Ion Beam upgraded to T3 1000m edge-to-edge (outside 750m Flak), faster/longer mount fries (1.1s/4.0s through shields, 0.6s/5.5s exposed), 0.50× turret slew jam · Bomber AI fixed to read real boostFuel (0..100), stage outside 750m Flak, slash in & egress on afterburners with lateral weave, and break-boost wider against Railgun windups · Pincer Cruise committed ramjet dash (stage2Speed 540→465 u/s, homingTurnRate 0.45→0.18) · Plus v0.19.33–35 5-tier range ladder, no-mag Autocannon, and Twin Frigate Broadsides.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -90,18 +90,18 @@
       },
       {
         id: 'pt_fighters_vs_ciws_corvette',
-        title: '3× Fighters vs. Flak Corvette (No-Mag Auto, 1000m Rockets, AI Flak & Rail Laser)',
+        title: '3× Fighters vs. Flak Corvette (AI Flak Pre-Track & Alignment Gate)',
         tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
-        focusNote: 'Fly Kestrel Fighter (no-mag 0.42s Autocannon @ 750m + trimmed 1000m Assault Rockets) with 2 wingmen vs. Flak Corvette (1400m @ 1050 u/s Railgun with world-space laser windup + 1400m Pincer + 750m Flak with AI velocity lead & brighter bursts). Tests Fighter clean gun feel and Corvette AA counter-triangle threat.',
+        focusNote: 'Fly Kestrel Fighter (no-mag 0.42s Autocannon @ 750m + 1000m Assault Rockets) with 2 wingmen vs. Flak Corvette (AI Flak now pre-tracks Fighters out to 1.45× range & holds fire until aligned <=0.28 rad so it stops wasting cap mid-slew, plus 1400m Railgun laser & 465 u/s committed-dash Pincers). Tests whether enemy Corvette AA now genuinely punishes straight-in dives.',
         criteria: {
           lookFor: [
-            'No-mag Autocannon (0.42s continuous 3-round burst, zero 8-pip clutter) feels smooth & responsive; 1000m Assault Rockets give a clean strike window outside 750m Flak.',
-            'Enemy Corvette actively leads diving Fighters with brighter, louder 750m Flak bursts (1350 u/s, 48m proximity fuse) — genuinely dangerous if you fly straight inside 750m.',
-            'Corvette Railgun projects a clear world-space laser sightline (dashed cyan → bright golden commit line) so you can bank out of its firing lane before the 1050 u/s slug fires.'
+            'Enemy Corvette actively pre-tracks approaching Fighters and fires disciplined, aimed 750m Flak bursts once turrets align (no more cap-dumping into empty space mid-slew).',
+            'Flying straight inside 750m feels genuinely hazardous; weaving, flanking, and firing 1000m Assault Rockets from standoff pays off.',
+            'Corvette Railgun laser windup and slower committed-dash Pincers (465 u/s, 0.18 turn) are clearly readable and dodgeable.'
           ],
           redFlags: [
-            'Enemy Corvette still barely fires AA Flak, or bursts remain too dim/quiet.',
-            'Railgun laser telegraph is hard to spot, or 1000m Assault Rockets feel too short.'
+            'Enemy Corvette Flak still feels weak or barely noticed when diving inside 750m.',
+            'Railgun laser telegraph is hard to spot, or Pincers still track too hard after booster drop.'
           ],
           metricChecks: [
             { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
@@ -130,31 +130,31 @@
         ],
         questions: [
           {
-            id: 'fighter_no_mag_and_rockets',
-            prompt: 'How did the no-mag Autocannon (0.42s burst, 750m) and trimmed 1000m Assault Rockets feel?',
-            options: ['Clean & spot-on!', 'Autocannon cadence felt off', '1000m Rockets felt too short']
+            id: 'ai_flak_gunnery_threat',
+            prompt: 'With AI Flak pre-tracking and holding fire until aligned, did the enemy Corvette feel like a real anti-Fighter threat?',
+            options: ['Yes — punchy, dangerous & fair!', 'Still too weak / barely felt', 'Too oppressive / undodgeable']
           },
           {
-            id: 'ai_flak_and_rail_laser',
-            prompt: 'Could you clearly see/hear the Corvette’s AI Flak bursts and read its new Railgun windup laser?',
-            options: ['Both super clear & fair!', 'AI Flak still too quiet / rare', 'Railgun laser still hard to read']
+            id: 'fighter_no_mag_and_rail_laser',
+            prompt: 'How did the no-mag Autocannon, 1000m Rockets, and reading the Railgun windup laser feel?',
+            options: ['Clean & spot-on!', 'Railgun laser still hard to read', 'Autocannon / Rockets felt off']
           }
         ]
       },
       {
         id: 'pt_bombers_ion_vs_pincer_frigate',
-        title: '4× Bombers (750m Edge Ion + 1200m Thermite) vs. Twin-Broadside Frigate',
-        tag: '8pt vs 9pt · ION FRY & THERMITE',
-        focusNote: 'Fly Ion Disruptor Bomber (750m edge-to-edge Ion Beam + bold MOUNT FRIED shockwave) leading 3 Thermite wingmen (1200m standoff rockets) vs. Aegis Line Frigate (Twin Railgun Broadsides + 1400m Pincer + 750m Plasma Battery). Tests Ion reach against capital hulls and unmistakable mount-fry VFX.',
+        title: '4× Bombers (1000m Edge Ion + Afterburner Wing) vs. Pincer Frigate',
+        tag: '8pt vs 9pt · 1000m ION & PINCER DASH',
+        focusNote: 'Fly Ion Disruptor Bomber (upgraded T3 1000m edge-to-edge Ion Beam, 1.1s shield fry → 4.0s mount offline, 0.6s exposed → 5.5s offline, 0.50× turret slew jam) leading 3 afterburner-slashing Thermite wingmen vs. Aegis Line Frigate (Twin Railgun Broadsides + committed-dash 465 u/s, 0.18-turn Pincers). Tests Ion usefulness and Pincer dodgeability.',
         criteria: {
           lookFor: [
-            'Ion Beam (750m edge-based: adds target hull radius!) latches comfortably without face-planting into the Frigate’s shield.',
-            'Crawling hull arcs appear immediately on Ion Jam contact, and frying a mount erupts with dual violet-white shockwaves, flash, and a clear MOUNT FRIED callout.',
-            'Wingmen launch 1200m Thermite Corkscrews cleanly from standoff; enemy 1400m Pincer Booster-Drops remain dodgeable.'
+            'Ion Beam (1000m edge-to-edge, outside 750m Flak!) latches comfortably from standoff, visibly halves Frigate turret slew (0.50×), and pops a MOUNT FRIED burst after 1.1s (offline 4.0s).',
+            'Enemy Pincer Cruise missiles (465 u/s, 0.18 homingTurnRate) snap once at booster drop and then commit straight — banking laterally cleanly dodges the volley.',
+            'Allied Thermite Bombers slash in on afterburners from standoff, launch 1200m corkscrew salvos, and bank out cleanly.'
           ],
           redFlags: [
-            'Ion Beam still feels too short against a Frigate, or MOUNT FRIED shockwaves/callouts are hard to spot.',
-            'Frigate Twin Broadsides or Pincer Cruise delete Bombers too fast.'
+            'Ion Beam still feels too short or not worth bringing next to Thermite.',
+            'Pincer Cruise still hits >35% of missiles after the 465 u/s & 0.18 turn-rate tune.'
           ],
           metricChecks: [
             { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true },
@@ -178,20 +178,20 @@
         autoTimeoutSec: 44,
         autoMinObserveSec: 30,
         milestones: [
-          { id: 'fired', label: 'Latch onto the Frigate with 750m edge-based Ion Beam', requiredInAuto: true },
-          { id: 'hit', label: 'Trigger a MOUNT FRIED burst on the Frigate', requiredInAuto: false },
+          { id: 'fired', label: 'Latch onto the Frigate with T3 1000m edge-based Ion Beam', requiredInAuto: true },
+          { id: 'hit', label: 'Trigger a 4.0s MOUNT FRIED burst on the Frigate', requiredInAuto: false },
           { id: 'shield_break', label: 'Break a Frigate shield quadrant with Thermite wingmen', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'ion_750m_edge_and_fry',
-            prompt: 'How did the 750m edge-based Ion Beam range and new MOUNT FRIED shockwave VFX feel?',
-            options: ['Reach & fry VFX both awesome!', 'Range still felt a bit short', 'Fry hit still too subtle']
+            id: 'ion_1000m_and_4s_fry',
+            prompt: 'With 1000m edge reach, 1.1s/4.0s mount fries & 0.5× slew jam, did Ion Beam feel genuinely worth using?',
+            options: ['Yes — super impactful & fun!', 'Range good, fry still felt subtle', 'Still underwhelming vs. Thermite']
           },
           {
-            id: 'thermite_1200m_standoff',
-            prompt: 'How did the 1200m Thermite wingmen and dodging Frigate Pincers/Railguns feel?',
-            options: ['Great capital-strike rhythm', 'Pincer / Railguns hit too reliably', 'Bombers felt too weak']
+            id: 'pincer_465_dodge_feel',
+            prompt: 'Were the slower committed-dash Pincer Cruise missiles (465 u/s, 0.18 turn) cleanly dodgeable in a Bomber?',
+            options: ['Awesome & cleanly dodgeable!', 'Still hits too reliably', 'Too easy / barely a threat']
           }
         ]
       },
@@ -249,18 +249,18 @@
       },
       {
         id: 'pt_corvette_duel_plasma_vs_rail',
-        title: 'Corvette 1v1: Plasma (1000m) + Ion (750m) vs. Railgun Laser (1400m) + Flak (0.85×)',
-        tag: 'CORVETTE 1v1 · TRUE COOLDOWNS',
-        focusNote: 'Fly Ion Duelist (1000m Plasma Cannon @ true 3.0s CD + 750m edge Ion + 750m Plasma Battery @ 16%/turret & fixed 960 u/s) vs. Escort Picket (1400m @ 1050 u/s Railgun with laser windup + 1400m Pincer + 0.85× hull Flak). Tests true cooldown TTK (zero weaponCooldownMult), close-range Railgun laser readability, Ion reach, and Flak restraint.',
+        title: 'Corvette 1v1: Plasma (1000m) + Ion (1000m) vs. Railgun Laser (1400m) + Flak',
+        tag: 'CORVETTE 1v1 · 1000m ION & PINCER',
+        focusNote: 'Fly Ion Duelist (1000m Plasma Cannon + upgraded T3 1000m edge Ion w/ 1.1s/4.0s fries & 0.5× jam + 750m Plasma Battery) vs. Escort Picket (1400m @ 1050 u/s Railgun laser + committed-dash 465 u/s, 0.18-turn Pincer + 0.85× hull Flak). Tests comfortable 1000m Ion engagement reach in Corvette duels and Pincer dodgeability.',
         criteria: {
           lookFor: [
-            'True 1.0× cooldowns (3.0s Plasma Cannon, 3.22s+0.68s Railgun) feel snappy without turning Corvette 1v1 into an instant 5-second deletion.',
-            'Enemy Railgun’s world-space laser windup + slower 1050 u/s slug is clearly readable and dodgeable even in close Corvette fights.',
-            'Your 750m edge Ion Beam and fixed 960 u/s Plasma Battery (6 volleys/bar) clearly out-duel enemy 0.85× hull Flak in a warship fight.'
+            'Ion Beam (now T3 1000m edge-to-edge, matching your Plasma Cannon!) latches comfortably from brawl range without having to sit on top of the enemy Corvette.',
+            'Holding Ion for 1.1s visibly halts enemy turret slew (0.5×) and knocks enemy mounts offline for 4.0s (5.5s on bare hull).',
+            'Enemy Pincer Cruise missiles (465 u/s, 0.18 turn) and Railgun windup laser are clearly readable & dodgeable, while enemy Flak stays weak vs. warship hull.'
           ],
           redFlags: [
-            'Removing weaponCooldownMult made Corvette 1v1 TTK way too fast.',
-            'Enemy Flak still shreds your bare Corvette hull (>45% hull dmg share), or Railgun laser is still hard to read.'
+            'Ion Beam still feels short or weak compared to Plasma Cannon / Pincer.',
+            'Enemy Pincer Cruise still lands >50% hit rate on a maneuvering Corvette, or Flak shreds hull (>45%).'
           ],
           metricChecks: [
             { id: 'no_instant_delete', label: 'Corvette 1v1 lasts >= 12s (not a burst delete)', metric: 'elapsedSec', op: '>=', value: 12 },
@@ -282,36 +282,36 @@
         },
         autoTimeoutSec: 38,
         milestones: [
-          { id: 'fired', label: 'Fire 1000m Plasma Cannon, 750m Edge Ion & 960 u/s Plasma Battery', requiredInAuto: true },
+          { id: 'fired', label: 'Fire 1000m Plasma Cannon, 1000m Edge Ion & 960 u/s Plasma Battery', requiredInAuto: true },
           { id: 'shield_break', label: 'Strip enemy Corvette shields', requiredInAuto: true },
           { id: 'kill', label: 'Destroy the rival Corvette', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_1v1_rail_laser_and_ttk',
-            prompt: 'Could you read the new Railgun laser windup up close, and how did Corvette 1v1 pacing feel with true cooldowns?',
-            options: ['Readable & great pacing', 'TTK felt too fast', 'Railgun laser still hard to read']
+            id: 'corv_1000m_ion_feel',
+            prompt: 'How did the new 1000m edge-based Ion Beam (matching Plasma Cannon range, 1.1s/4.0s fries) feel in a Corvette duel?',
+            options: ['Spot-on reach & awesome impact!', 'Range good, fry still felt subtle', 'Still felt too short / weak']
           },
           {
-            id: 'corv_ion_and_plasma_bat',
-            prompt: 'Did 750m edge Ion + 960 u/s Plasma Battery clearly beat enemy Flak (0.85× hull) in this duel?',
-            options: ['Yes — Plasma/Ion clearly won', 'Ion still felt short / subtle', 'Flak still shredded hull too fast']
+            id: 'corv_pincer_and_rail_dodge',
+            prompt: 'How did dodging the enemy’s slower Pincer dash (465 u/s, 0.18 turn) and Railgun laser feel?',
+            options: ['Readable & fair!', 'Pincer still hit too reliably', 'Railgun laser still hard to read']
           }
         ]
       },
       {
         id: 'pt_frigate_manual_pd_vs_bombers',
-        title: 'Flak Frigate (750m Per-Shell Cap, 0.34× Zoom) vs. 3× Thermite Bombers (1200m)',
-        tag: '9pt vs 6pt · BOMBERS vs FRIGATE',
-        focusNote: 'Fly Ironclad Escort Frigate (Twin 1400m Railgun Broadsides + 750m Edge Ion + true 750m Flak @ 7%/shell cap — NO hidden 1.55× range or free double cap!) at the closer 0.34× zoom vs. 3 Thermite Bombers (1200m standoff rockets). Bombers should now be a genuinely dangerous fight, not trivialized!',
+        title: 'Flak Frigate (0.34× Zoom) vs. 3× Afterburner-Slashing Thermite Bombers',
+        tag: '9pt vs 6pt · BOMBER AI & RAILGUNS',
+        focusNote: 'Fly Ironclad Escort Frigate (Twin 1400m Railgun Broadsides + 1000m Edge Ion + 750m per-shell Flak) vs. 3 Thermite Bombers whose AI now uses real boostFuel to stage outside 750m Flak, slash in & egress on afterburners with lateral weave, and break-boost wider against Railgun windups. Tests whether Bombers are now properly evasive against Frigate Railguns!',
         criteria: {
           lookFor: [
-            'With Frigate Flak at true 750m (62m AOE) and per-shell 7% cap, 3× Thermite Bombers (1200m) launch from outside Flak and force real PD timing + shield rotation.',
-            'Closer 0.34× Frigate camera zoom makes the battlefield and 750–1400m weapons fill the screen cleanly.',
-            'Sweeping Flak across incoming corkscrew rockets pops clusters with crisp FLAK PD bursts without granting unlimited free shots.'
+            'Enemy Thermite Bombers visibly ignite afterburners on approach & egress, weave laterally, and break-boost when your Railgun laser paints them — no more slow straight-line clay pigeons!',
+            '3× Bombers launch 1200m corkscrew salvos from standoff outside 750m Flak, forcing real PD timing + shield rotation.',
+            'Hitting fast-slashing Bombers with Twin Railguns requires real lead & timing, while Flak PD rewards manual sweep-intercepts.'
           ],
           redFlags: [
-            'Frigate Flak still trivializes 3× Thermite Bombers with >80% hull left.',
+            'Bombers still cruise lazily in straight lines and get effortlessly picked off by Frigate Railguns.',
             'OR 3× Thermite Bombers insta-delete the Frigate in <15s with zero PD counterplay.'
           ],
           metricChecks: [
@@ -335,35 +335,35 @@
         autoTimeoutSec: 44,
         milestones: [
           { id: 'fired', label: 'Time your per-shell Flak curtain against 1200m Thermite salvos', requiredInAuto: true },
-          { id: 'hit', label: 'Catch committing Bombers in Flak or Twin Broadside Railguns', requiredInAuto: true },
+          { id: 'hit', label: 'Catch afterburner-slashing Bombers with Flak or Twin Railguns', requiredInAuto: true },
           { id: 'kill', label: 'Shoot down a Thermite Bomber', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'bombers_threat_vs_frigate',
-            prompt: 'With Frigate Flak at true 750m & per-shell cap vs. 1200m Thermite, did 3× Bombers feel like a real, fair threat?',
-            options: ['Tense & fair — Bombers threatened me!', 'Still too easy for Frigate', 'Bombers melted Frigate too fast']
+            id: 'bomber_afterburner_evasion',
+            prompt: 'With Bombers now using real boostFuel to slash in, weave & break-boost Railguns, did they feel much harder to snipe?',
+            options: ['Yes — awesome slashing attack runs!', 'Still a bit too easy to Railgun', 'Too squirrelly / impossible to hit']
           },
           {
-            id: 'frigate_zoom_034',
-            prompt: 'How did the closer 0.34× Frigate camera zoom feel in combat?',
-            options: ['Much better — fills screen nicely!', 'A bit too zoomed in', 'Still too zoomed out']
+            id: 'bombers_threat_vs_frigate',
+            prompt: 'Did 3× Thermite Bombers feel like a real, tense threat against your Flak Frigate?',
+            options: ['Tense & fair — great matchup!', 'Still too easy for Frigate', 'Bombers melted Frigate too fast']
           }
         ]
       },
       {
         id: 'pt_frigate_mmb_plasma_vs_ciws',
-        title: 'Frigate 1v1: Twin Broadsides (1400m @ 1050 Rail) & Per-Turret MMB (16% vs 7%)',
+        title: 'Frigate 1v1: Twin Broadsides (1400m Rail), 1000m Ion & Per-Turret MMB',
         tag: 'FRIGATE 1v1 · TWIN BROADSIDES',
-        focusNote: 'Fly Aegis Line Frigate (Twin 1400m @ 1050 u/s Railgun Broadsides + 1400m Pincer + per-turret 16% Plasma Battery MMB) vs. Ironclad Escort (Twin Railguns + 750m Ion + 0.85× hull Flak MMB) at 0.34× zoom with zero ship multipliers. Tests Twin Broadside capital feel, true cooldown TTK, slower Railguns, and per-turret MMB cap.',
+        focusNote: 'Fly Aegis Line Frigate (Twin 1400m @ 1050 u/s Railgun Broadsides + 465 u/s committed-dash Pincer + per-turret 16% Plasma Battery MMB) vs. Ironclad Escort (Twin Railguns + 1000m Edge Ion + 0.85× hull Flak MMB) at 0.34× zoom with zero ship multipliers. Tests Twin Broadside capital feel, 1000m enemy Ion disruption, and per-turret MMB cap.',
         criteria: {
           lookFor: [
             'Twin Medium Broadsides (2 LMB turrets per flank) feel weighty and capital-ship-like without hidden damage/range multipliers.',
-            'Slower 1050 u/s, longer 1400m Railguns + world-space windup lasers create a readable standoff sniper rhythm at 0.34× zoom.',
+            'Enemy 1000m Edge Ion now noticeably slows your turret slew (0.5×) and temporarily fries a mount (4.0s) if you let the Escort sit inside 1000m.',
             'Per-turret 16% Plasma Battery (3 twin-volleys = 12 bolts/bar) strips shields cleanly while enemy 0.85× hull Flak stays weak against your Frigate.'
           ],
           redFlags: [
-            'Twin Broadsides + true cooldowns (zero weaponCooldownMult) kill a Frigate way too fast (<15s).',
+            'Twin Broadsides + true cooldowns kill a Frigate way too fast (<15s).',
             'Enemy Flak Cannon still deals >40% of bare hull damage taken.'
           ],
           metricChecks: [
@@ -393,12 +393,12 @@
         questions: [
           {
             id: 'frigate_twin_broadside_feel',
-            prompt: 'How did the new Twin Medium Broadsides + 0.34× zoom + true cooldown pacing feel in a Frigate 1v1?',
-            options: ['Weighty & awesome capital duel!', 'TTK felt too fast with Twin Broadsides', 'Felt too slow / tanky']
+            prompt: 'How did the Twin Medium Broadsides + 0.34× zoom + enemy 1000m Ion pressure feel in a Frigate 1v1?',
+            options: ['Weighty & awesome capital duel!', 'Enemy Ion fries felt too punishing', 'Felt too slow / tanky']
           },
           {
             id: 'railgun_1400_1050_feel',
-            prompt: 'How did firing the slower 1050 u/s, 1400m Railguns and per-turret Plasma Battery feel?',
+            prompt: 'How did firing the 1050 u/s, 1400m Railguns and per-turret Plasma Battery feel?',
             options: ['Crisp, readable & satisfying!', 'Railgun felt too slow to lead', 'Plasma Battery cap drained too fast']
           }
         ]

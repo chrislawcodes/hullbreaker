@@ -986,6 +986,9 @@
         }
       }
 
+      let preTrackThreat = null;
+      let preTrackDist = Infinity;
+
       if (!bestThreat && Array.isArray(allShips)) {
         const shellSpd = Math.max(420, bankDef.projectileSpeed || 960);
         const selfR = (s.body && s.body.radius) || 0;
@@ -996,33 +999,57 @@
           if (!e || !e.alive || !HB.Targeting.isHostileTeam(s.team, e.team, s._diplomacy) || e.cloaked) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
           const effMaxD = maxRange * 0.96 + selfR + ((e.body && e.body.radius) || 0);
-          if (d > effMaxD) continue;
           const tLead = HB.Math.clamp(Math.max(0, d - selfR) / shellSpd, 0.02, 0.65);
           const leadX = e.body.x + ((e.body.vx || 0) - selfVx) * tLead;
           const leadY = e.body.y + ((e.body.vy || 0) - selfVy) * tLead;
           if (!isInSecBankArc(leadX, leadY)) continue;
-          const score = 80 + (1 - Math.min(1, d / Math.max(1, effMaxD))) * 60;
-          if (score > bestScore) {
-            bestScore = score;
-            bestThreat = { x: leadX, y: leadY, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
+          if (d <= effMaxD) {
+            const score = 80 + (1 - Math.min(1, d / Math.max(1, effMaxD))) * 60;
+            if (score > bestScore) {
+              bestScore = score;
+              bestThreat = { x: leadX, y: leadY, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
+            }
+          } else if (d <= effMaxD * 1.45 && d < preTrackDist) {
+            preTrackDist = d;
+            preTrackThreat = { x: leadX, y: leadY };
           }
         }
       }
 
       if (bestThreat) {
-        // Keep tracking the threat while recharging so turrets stay pre-slewed and open fire the instant cap is ready
+        // Always track the threat so turrets pre-slew onto the lead point
         s.controls.secondaryAimWorldX = bestThreat.x;
         s.controls.secondaryAimWorldY = bestThreat.y;
         const resumeCap = bestThreat.isOrdnance
-          ? Math.max(minShotCap, isContinuous ? 30 : (bankDef.secCapCost || 20))
-          : Math.max(minShotCap, isContinuous ? 36 : Math.min(52, (bankDef.secCapCost || 20) * 2));
+          ? Math.max(minShotCap, isContinuous ? 28 : (bankDef.secCapCost || 16))
+          : Math.max(minShotCap, isContinuous ? 34 : Math.min(48, (bankDef.secCapCost || 16) * 2));
         if (s.secCapLocked) return;
         if (this._secCapCharging) {
           if (cap < resumeCap) return;
           this._secCapCharging = false;
         }
-        s.controls.fireSecondaryBank = true;
+        // Hold fire until at least one in-arc secondary turret is aligned within ~16 deg so AI Flak never wastes cap mid-slew
+        const alignTol = bestThreat.isOrdnance ? 0.34 : 0.28;
+        let turretAligned = false;
+        for (let i = 0; i < bankSlots.length; i++) {
+          const sl = bankSlots[i];
+          const mPos = s.getMountWorldPos(sl);
+          const wantAng = Math.atan2(bestThreat.y - mPos.y, bestThreat.x - mPos.x);
+          if (Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantAng)) <= alignTol) {
+            turretAligned = true;
+            break;
+          }
+        }
+        if (turretAligned) {
+          s.controls.fireSecondaryBank = true;
+        }
         return;
+      }
+
+      if (preTrackThreat) {
+        // Pre-slew Flak turrets toward approaching strike craft before they cross maxRange
+        s.controls.secondaryAimWorldX = preTrackThreat.x;
+        s.controls.secondaryAimWorldY = preTrackThreat.y;
       }
 
       // Priority 2: Offensive shield-pin / sustained pressure on primary warship target (when inside bank arc)
@@ -1135,7 +1162,7 @@
           const tw = target.weapons[i];
           if (!tw || tw.offline) continue;
           const aimDiff = Math.abs(HB.Math.angleDelta(tw.worldAimAngle, angleFromTargetToUs));
-          if (tw.charge && aimDiff < 0.36) targetChargingAtUs = true;
+          if (tw.charge && aimDiff < 0.48) targetChargingAtUs = true;
           if (tw.beamActive && distance < (tw.def.range || 520) + 50 && aimDiff < 0.34) {
             targetBeamingUs = true;
           }
@@ -1150,24 +1177,28 @@
         threat.distance > 55 &&
         Boolean(threat.projectile.weapon.aiRaiderThreat);
 
-      if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 580)) && this.jinkTimer <= 0) {
+      if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 680)) && this.jinkTimer <= 0) {
         this.jinkTimer = HB.RNG.simRange(0.72, 1.08);
         if (HB.RNG.sim() < 0.72) this.jinkDir *= -1;
       }
 
       const targetRad = target.body.radius || 64;
-      const setupDist = targetRad + (isBomber ? 710 : 610);
-      const egressDist = targetRad + (isBomber ? 680 : 570);
-      const breakDist = targetRad + (isBomber ? 225 : 185);
+      const setupDist = targetRad + (isBomber ? 920 : 610);
+      const egressDist = targetRad + (isBomber ? 860 : 570);
+      const breakDist = targetRad + (isBomber ? 260 : 185);
       const energyRatio = s.energy / Math.max(1, s.maxEnergy);
+      const boostRatio =
+        typeof s.boostFuel === 'number' && s.maxBoostFuel > 0
+          ? s.boostFuel / s.maxBoostFuel
+          : energyRatio;
 
       // State transitions: SETUP -> STRIKE -> EGRESS -> SETUP
       if (this.passPhase === 'SETUP') {
         const strikeReady = !strikeSlot || strikeSlot.cooldownTimer <= 0.65;
-        const charged = energyRatio >= (isBomber ? 0.54 : 0.50);
+        const charged = boostRatio >= (isBomber ? 0.45 : 0.40);
         if (
-          (charged && strikeReady && distance >= breakDist + 180 && distance <= setupDist + 320 && this.passTimer >= 0.95) ||
-          this.passTimer >= 4.2
+          (charged && strikeReady && distance >= breakDist + 180 && distance <= setupDist + 360 && this.passTimer >= 0.85) ||
+          this.passTimer >= 3.8
         ) {
           this.passPhase = 'STRIKE';
           this.passTimer = 0;
@@ -1175,9 +1206,9 @@
       } else if (this.passPhase === 'STRIKE') {
         const bomberPayloadFired = Boolean(isBomber && strikeSlot && strikeSlot.cooldownTimer > 1.2);
         const tookCloseHits =
-          s.hitFlashTimer > 0.08 && distance < targetRad + 370 && this.passTimer > 0.65;
+          s.hitFlashTimer > 0.08 && distance < targetRad + 420 && this.passTimer > 0.65;
         const runTimedOut = this.passTimer >= (isBomber ? 3.5 : 2.65);
-        if (distance < breakDist || bomberPayloadFired || energyRatio < 0.27 || runTimedOut || tookCloseHits) {
+        if (distance < breakDist || bomberPayloadFired || boostRatio < 0.16 || runTimedOut || tookCloseHits) {
           this.passPhase = 'EGRESS';
           this.passTimer = 0;
           this.orbitDir = HB.RNG.sim() < 0.5 ? 1 : -1;
@@ -1218,12 +1249,12 @@
         this.state = 'EVADE MINE';
         desiredAngle = HB.Math.normalizeAngle(mineHazard.threatAngle + Math.PI);
         thrust = 1.0;
-        if (energyRatio > 0.42) boost = true;
+        if (boostRatio > 0.25) boost = true;
       } else if (targetChargingAtUs || targetBeamingUs) {
         this.state = 'EVADE';
         desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.jinkDir * (Math.PI * 0.55));
         thrust = 1.0;
-        if (energyRatio > 0.38) boost = true;
+        if (boostRatio > 0.18) boost = true;
       } else if (threat && threat.projectile.isInterceptable() && threat.distance < 210 && interceptSlotIdx >= 0) {
         this.state = 'INTERCEPT';
         desiredAngle = threat.threatAngle;
@@ -1240,26 +1271,26 @@
         if (this.jinkTimer > 0) {
           desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.32);
         }
-        thrust = 0.90;
-        if (distance > setupDist + 340 && energyRatio > Math.max(0.72, boostThresh)) {
+        thrust = 0.92;
+        if (distance > setupDist + 280 && boostRatio > Math.max(0.55, boostThresh * 0.85)) {
           boost = true;
         }
       } else if (this.passPhase === 'EGRESS') {
         this.state = 'EGRESS';
-        // Hard-bank away at 125-155 deg to open transversal velocity and break turret locks
-        desiredAngle = HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.48);
+        // Hard-bank away at 125-155 deg on afterburners to open transversal velocity and break Railgun locks
+        desiredAngle = HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.52);
         if (this.jinkTimer > 0) {
           desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.34);
         }
         thrust = 1.0;
-        if (energyRatio > 0.44 && distance < targetRad + 480) {
+        if (boostRatio > 0.20 && distance < targetRad + 760) {
           boost = true;
         }
         if (mineSlotIdx >= 0 && energyRatio > 0.30 && this._shouldDropMine(mineSlotIdx, distance, target, projectiles)) {
           triggerSlot(mineSlotIdx);
         }
       } else {
-        // STRIKE: High-speed slashing attack run (NEVER brakes or reverse-hovers!)
+        // STRIKE: High-speed afterburner slashing attack run (never cruises dead-straight into Railguns!)
         this.state = 'ATTACK RUN';
         const chosenSlotIdx = this._pickBestSlot(distance, targetExposedArc, target, projectiles);
         const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
@@ -1267,26 +1298,32 @@
         const aimAngle = this._aimAngleForWeapon(activeWeapon, target, angleToTarget);
 
         const maxFireDist = activeWeapon
-          ? activeWeapon.aiRaiderMaxRange || activeWeapon.range * 0.84
+          ? activeWeapon.aiRaiderMaxRange || activeWeapon.range * 0.86
           : 520;
 
-        // Curve in obliquely from far out, then slash straight through the release window at full throttle
+        // Slash in obliquely on afterburners, weave laterally to throw off Railguns, and fire across the pass
         const closeWindow = maxFireDist + targetRad;
         if (distance > closeWindow) {
-          desiredAngle = HB.Math.normalizeAngle(aimAngle + this.orbitDir * 0.24);
+          desiredAngle = HB.Math.normalizeAngle(aimAngle + this.orbitDir * (isBomber ? 0.30 : 0.24));
           if (this.jinkTimer > 0) {
             desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.36);
           }
           thrust = 1.0;
-          if (energyRatio > Math.max(0.60, boostThresh) && Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.55) {
+          if (boostRatio > (isBomber ? 0.26 : Math.max(0.50, boostThresh * 0.85)) && Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.65) {
             boost = true;
           }
         } else {
-          // Inside strike window: keep moving fast while lining up the slashing pass
-          const jinkBias = this.jinkTimer > 0 && distance > targetRad + 290 ? this.jinkDir * 0.26 : this.orbitDir * 0.07;
+          // Inside strike window: keep boosting & slashing laterally so Railguns can't pick off slow straight-line approaches
+          const readyToSnap = Boolean(activeWeapon && this._isSlotReady(chosenSlotIdx, 12));
+          const jinkBias =
+            this.jinkTimer > 0 && distance > targetRad + 290
+              ? this.jinkDir * 0.28
+              : readyToSnap
+                ? this.orbitDir * 0.08
+                : this.orbitDir * (isBomber ? 0.24 : 0.14);
           desiredAngle = HB.Math.normalizeAngle(aimAngle + jinkBias);
           thrust = 1.0;
-          if (hotThreat && energyRatio > 0.52) {
+          if ((isBomber && boostRatio > 0.24) || (hotThreat && boostRatio > 0.25)) {
             boost = true;
           }
         }

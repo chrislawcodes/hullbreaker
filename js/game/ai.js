@@ -821,7 +821,7 @@
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 270;
-        else if (id === 'siphon_tether') sum += 600;
+        else if (id === 'siphon_tether') sum += 820;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;

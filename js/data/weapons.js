@@ -694,7 +694,7 @@
       name: "Ion Beam",
       shortName: "ION BEAM",
       roleLabel: "System Fry · RMB",
-      summary: "Continuous electric-violet Ion beam (750m edge-to-edge). Through shields: pins quadrant regen, jams turrets & turning (0.65×) and fries a mount every 1.8s. On exposed hull: 2× faster charge, 2.8s fries + subsystem damage.",
+      summary: "Continuous electric-violet Ion beam (1000m edge-to-edge). Through shields: pins quadrant regen, halves turret slew (0.5×) and fries a mount for 4.0s every 1.1s. On exposed hull: fries for 5.5s every 0.6s + subsystem damage.",
       category: "tether",
       damageType: "energy",
       fireMode: "tether",
@@ -703,7 +703,7 @@
       cooldown: 0.35,
       burstInterval: 0,
       projectileSpeed: 9999,
-      range: 750,
+      range: 1000,
       tetherEdgeBased: true,
       tetherConeHalfAngle: 0.6108652381980153,
       tetherHoldHalfAngle: 0.7330382858376184,
@@ -723,13 +723,13 @@
       isIon: true,
       disruptDuration: 2,
       subsystemDamageMult: 2.4,
-      // v0.19.14 Ion rework: works against raised shields instead of being auto-held.
+      // v0.19.36 Ion upgrade: 1000m T3 edge-based reach, 0.5x turret slew jam, crisp 1.1s/4.0s mount fries
       ionFiresThroughShields: true,
-      ionShieldJamSec: 0.45, // refreshed while beamed: 0.65× enemy turret slew & turning
-      ionShieldFryChargeSec: 1.8, // beam contact on a raised shield needed per mount fry
-      ionShieldFrySec: 1.6,
-      ionExposedFryChargeSec: 0.9, // exposed hull charges 2× faster
-      ionExposedFrySec: 2.8,
+      ionShieldJamSec: 0.65, // refreshed while beamed: 0.50x enemy turret slew & turning
+      ionShieldFryChargeSec: 1.1, // beam contact on a raised shield needed per mount fry
+      ionShieldFrySec: 4.0,
+      ionExposedFryChargeSec: 0.6, // exposed hull charges ~2x faster
+      ionExposedFrySec: 5.5,
       navalRole: "ION BEAM"
     }),
     particle_lance: defineWeapon("particle_lance", "laser", {
@@ -1266,13 +1266,13 @@
       doglegDuration: 0.78,
       doglegAngleRad: 1.06,
       boosterDropStage: true,
-      stage2Speed: 540,
+      stage2Speed: 465,
       stage2Accel: 420,
       stage2SnapDuration: 0.14,
       stage2TrimConeRad: 0.78,
       seekerPaintDuration: 0.34,
       homingDelay: 0.14,
-      homingTurnRate: 0.45, // v0.19.23: Light terminal trim after 1-time booster-drop snap-lock
+      homingTurnRate: 0.18, // v0.19.36: True committed ramjet dash after 1-time booster-drop snap-lock
       seekerBreakConeRad: 1.65,
       seekerBreakGraceSec: 0.55,
       swirlAmplitude: 0.08,

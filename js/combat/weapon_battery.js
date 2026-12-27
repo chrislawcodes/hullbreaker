@@ -374,7 +374,7 @@
       const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
       const weaponTraverseMult = slot.def && slot.def.traverseMult ? slot.def.traverseMult : 1.0;
       const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
-      const disruptMult = (this.disruptedTimer || 0) > 0 ? 0.65 : 1.0;
+      const disruptMult = (this.disruptedTimer || 0) > 0 ? 0.50 : 1.0;
       const ecmMult = (this.ecmJammedTimer || 0) > 0 ? 0.58 : 1.0;
       let spinSlewMult = 1.0;
       if (this.hasQuadShields && !this.isOrbitalBase) {
