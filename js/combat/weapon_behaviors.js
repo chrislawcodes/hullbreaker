@@ -357,14 +357,15 @@
           const acquireCone = w.tetherConeHalfAngle || 35 * HB.Math.DEG_TO_RAD;
           const holdCone = w.tetherHoldHalfAngle || 42 * HB.Math.DEG_TO_RAD;
 
-          // Validate existing latch against Guardrail 3 (breakable 440m leash, hold arc & Asteroid/Planet occlusion!)
+          // Validate existing latch against breakable leash, hold arc & Asteroid/Planet occlusion
           if (slot.tetherTarget) {
             const t = slot.tetherTarget;
             const d = t.alive ? HB.Math.dist(origin.x, origin.y, t.body.x, t.body.y) : Infinity;
+            const effMaxRange = maxRange + (w.tetherEdgeBased && t.alive ? (t.body.radius || 0) : 0);
             const angTo = t.alive ? Math.atan2(t.body.y - origin.y, t.body.x - origin.x) : 0;
             const relAng = Math.abs(HB.Math.angleDelta(aimAngle, angTo));
             const occluded = t.alive && isOccluded(origin.x, origin.y, t.body.x, t.body.y);
-            if (!t.alive || d > maxRange || relAng > holdCone || occluded) {
+            if (!t.alive || d > effMaxRange || relAng > holdCone || occluded) {
               // Snap tether cleanly!
               if (typeof this.effects.spawnTetherSnap === 'function') {
                 this.effects.spawnTetherSnap(origin.x, origin.y);
@@ -388,7 +389,8 @@
               const cand = ships[tIdx];
               if (!cand.alive || !HB.Targeting.isHostileTeam(ship.team, cand.team, this.world.diplomacy)) continue;
               const d = HB.Math.dist(origin.x, origin.y, cand.body.x, cand.body.y);
-              if (d > maxRange) continue;
+              const effMaxRange = maxRange + (w.tetherEdgeBased ? (cand.body.radius || 0) : 0);
+              if (d > effMaxRange) continue;
               const angTo = Math.atan2(cand.body.y - origin.y, cand.body.x - origin.x);
               if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) <= acquireCone && d < bestDist) {
                 if (isOccluded(origin.x, origin.y, cand.body.x, cand.body.y)) continue;
@@ -578,8 +580,10 @@
       slot.ionCharge = 0;
 
       if (this.effects) {
+        let fxX = endX;
+        let fxY = endY;
         if (typeof this.effects.spawnLightningBolt === 'function') {
-          this.effects.spawnLightningBolt(origin.x, origin.y, endX, endY, '#a855f7', '#f3e8ff', 0.24, 5.4, false);
+          this.effects.spawnLightningBolt(origin.x, origin.y, endX, endY, '#c084fc', '#ffffff', 0.30, 6.2, false);
           let friedSlot = null;
           for (let i = 0; i < target.weapons.length; i++) {
             const sl = target.weapons[i];
@@ -590,11 +594,20 @@
           }
           if (friedSlot && typeof target.getMountWorldPos === 'function') {
             const mp = target.getMountWorldPos(friedSlot);
-            this.effects.spawnLightningBolt(endX, endY, mp.x, mp.y, '#c084fc', '#ffffff', 0.3, 3.2, true);
-            this.effects.spawnRing(mp.x, mp.y, 4, 34, '#c084fc', 0.3, 2.4);
+            fxX = mp.x;
+            fxY = mp.y;
+            this.effects.spawnLightningBolt(endX, endY, mp.x, mp.y, '#e879f9', '#ffffff', 0.36, 4.4, true);
+            this.effects.spawnRing(mp.x, mp.y, 6, 56, '#e879f9', 0.36, 3.4);
           }
         }
-        this.effects.spawnRing(endX, endY, 8, 62, '#a855f7', 0.32, 2.6);
+        this.effects.spawnRing(endX, endY, 10, 96, '#c084fc', 0.38, 3.8);
+        this.effects.spawnRing(fxX, fxY, 6, 62, '#ffffff', 0.24, 2.2);
+        if (typeof this.effects.spawnLightFlash === 'function') {
+          this.effects.spawnLightFlash(fxX, fxY, 128, '#c084fc', 0.24, 0.72);
+        }
+        if (typeof this.effects.spawnCallout === 'function') {
+          this.effects.spawnCallout(fxX, fxY - 14, 'MOUNT FRIED', '#f5d0fe', 1.02);
+        }
       }
       if (this.audio && typeof this.audio.playArcDischarge === 'function') {
         this.audio.playArcDischarge((target.def && target.def.scale) || 1, endX, endY, this.camera, false, false);

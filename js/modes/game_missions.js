@@ -1838,7 +1838,7 @@
         player = this._initConvoyMission(playerColors, allyColors, enemyColors);
         defaultZoom =
           this.convoyHull === 'frigate_mk1'
-            ? 0.26
+            ? 0.34
             : this.convoyHull === 'corvette_mk1'
               ? 0.48
               : this.convoyHull === 'bomber_mk1'
@@ -1854,7 +1854,7 @@
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.23
+                  ? 0.30
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.43
                     : this.playerShipClass === 'bomber_mk1'
@@ -1865,7 +1865,7 @@
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.26
+                  ? 0.34
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.48
                     : this.playerShipClass === 'bomber_mk1'
@@ -1881,7 +1881,7 @@
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.17
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.23
+                  ? 0.30
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.43
                     : this.playerShipClass === 'bomber_mk1'
@@ -1892,7 +1892,7 @@
               : this.playerShipClass === 'destroyer_mk1'
                 ? 0.19
                 : this.playerShipClass === 'frigate_mk1'
-                  ? 0.26
+                  ? 0.34
                   : this.playerShipClass === 'corvette_mk1'
                     ? 0.48
                     : this.playerShipClass === 'bomber_mk1'

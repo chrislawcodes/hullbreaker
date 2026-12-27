@@ -3085,30 +3085,30 @@
             const hullR = Math.max(18, target.body.radius || (target.def && target.def.radius) || 36);
 
             if (isBlocked || isJamming) {
-              // Shield-rim mist splash + curved rim glow (muted cyan when blocked; live indigo-violet when jamming!)
-              stamp(isJamming ? sprites.indigo : sprites.cyan, ex, ey, (isJamming ? 34 : 30) * sc, 0.88);
-              stamp(sprites.violet, ex, ey, (isJamming ? 24 : 20) * sc, isJamming ? 0.68 : 0.38);
-              if (isJamming) stamp(sprites.whiteCore, ex, ey, 11 * sc, 0.78);
+              // Shield-rim mist splash + curved rim glow (muted cyan when blocked; bright violet-indigo when jamming!)
+              stamp(isJamming ? sprites.violet : sprites.cyan, ex, ey, (isJamming ? 42 : 30) * sc, isJamming ? 0.96 : 0.88);
+              stamp(sprites.magenta, ex, ey, (isJamming ? 28 : 20) * sc, isJamming ? 0.82 : 0.38);
+              if (isJamming) stamp(sprites.whiteCore, ex, ey, 15 * sc, 0.90);
               ctx.globalAlpha = 1;
 
               const sr = (target.def && target.def.shieldRadius) || hullR * 1.32;
               const hitAng = Math.atan2(ey - ty, ex - tx);
-              const arcSpan = Math.min(0.46, (34 * sc) / Math.max(24, sr));
-              ctx.strokeStyle = isJamming ? 'rgba(165, 180, 252, 0.44)' : 'rgba(186, 230, 253, 0.36)';
-              ctx.lineWidth = 9.5 * sc;
+              const arcSpan = Math.min(0.56, (44 * sc) / Math.max(24, sr));
+              ctx.strokeStyle = isJamming ? 'rgba(192, 132, 252, 0.62)' : 'rgba(186, 230, 253, 0.36)';
+              ctx.lineWidth = (isJamming ? 12 : 9.5) * sc;
               ctx.beginPath();
               ctx.arc(tx, ty, sr, hitAng - arcSpan, hitAng + arcSpan);
               ctx.stroke();
 
-              ctx.strokeStyle = isJamming ? 'rgba(233, 213, 255, 0.72)' : 'rgba(224, 242, 254, 0.62)';
-              ctx.lineWidth = 2.6 * sc;
+              ctx.strokeStyle = isJamming ? 'rgba(245, 208, 254, 0.90)' : 'rgba(224, 242, 254, 0.62)';
+              ctx.lineWidth = (isJamming ? 3.4 : 2.6) * sc;
               ctx.beginPath();
-              ctx.arc(tx, ty, sr, hitAng - arcSpan * 0.72, hitAng + arcSpan * 0.72);
+              ctx.arc(tx, ty, sr, hitAng - arcSpan * 0.78, hitAng + arcSpan * 0.78);
               ctx.stroke();
             }
 
-            // Crawling branching surface electricity on exposed hull hits (and subtle bleed-through arcs on high-charge Ion Jam!)
-            const showHullArcs = !isBlocked && (!isJamming || ionCharge > 0.35);
+            // Crawling branching surface electricity on exposed hull hits AND immediately when Ion-Jamming through shields
+            const showHullArcs = !isBlocked && (!isJamming || ionCharge > 0.04);
             if (showHullArcs) {
               if (!isJamming) {
                 stamp(sprites.violet, ex, ey, 42 * sc, 0.94);

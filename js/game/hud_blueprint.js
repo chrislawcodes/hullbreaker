@@ -1480,27 +1480,29 @@
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isPort = m.y < 0;
             const isSteadyWing = m.mountStyle === 'steady_turret' || cfg.group === 'steady' || cfg.group === 'secondary_bank';
-            const isCruiserForeBroad = isCruiser && (m.id === 'broad_port_fore' || m.id === 'broad_stbd_fore');
-            const isCruiserAftBroad = isCruiser && (m.id === 'broad_port' || m.id === 'broad_stbd');
+            const isForeBroad = (isCruiser || isFrigate) && (m.id === 'broad_port_fore' || m.id === 'broad_stbd_fore');
+            const isAftBroad = (isCruiser || isFrigate) && (m.id === 'broad_port' || m.id === 'broad_stbd');
             const offset = isFighter
               ? 24
               : isBomber
                 ? 32
                 : isCruiser && isSteadyWing
                   ? 52
-                  : isCruiserForeBroad
+                  : isCruiser && isForeBroad
                     ? 46
-                    : (isDestroyer || isCorvette) && isSteadyWing
-                      ? 32
-                      : isMed
-                        ? 24
-                        : isSteadyWing
-                          ? 28
-                          : isDestroyer
-                            ? 22
-                            : isFrigate
-                              ? 18
-                              : 24;
+                    : isFrigate && isForeBroad
+                      ? 26
+                      : (isDestroyer || isCorvette) && isSteadyWing
+                        ? 32
+                        : isMed
+                          ? 24
+                          : isSteadyWing
+                            ? 28
+                            : isDestroyer
+                              ? 22
+                              : isFrigate
+                                ? 18
+                                : 24;
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isCorvette && isSteadyWing) {
@@ -1509,9 +1511,9 @@
               tagYOff = 2;
             } else if (isCruiser && isSteadyWing) {
               tagYOff = -24;
-            } else if (isCruiserForeBroad) {
+            } else if (isForeBroad) {
               tagYOff = -10;
-            } else if (isCruiserAftBroad) {
+            } else if (isAftBroad) {
               tagYOff = 14;
             } else if (isDestroyer) {
               if (m.id === 'prow_port' || m.id === 'prow_stbd') tagYOff = -24;
@@ -1525,9 +1527,9 @@
             const line1 =
               isCruiser && m.linkedBank
                 ? `${grpLabel} BANK (${linkedBankCount}x)`
-                : isCruiserForeBroad
+                : isForeBroad
                   ? `FORE ${grpLabel}`
-                  : isCruiserAftBroad
+                  : isAftBroad
                     ? `AFT ${grpLabel}`
                     : isSteadyWing
                       ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`

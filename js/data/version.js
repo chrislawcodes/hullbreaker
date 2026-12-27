@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.28',
-    label: 'live-range-finder',
+    semver: '0.19.29',
+    label: 'gun-is-a-gun-range-pass',
     date: '2026-12-27',
-    tag: 'v0.19.28-live-range-finder'
+    tag: 'v0.19.29-gun-is-a-gun-range-pass'
   };
 
   HB.VERSION = VERSION;

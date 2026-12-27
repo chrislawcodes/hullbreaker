@@ -988,16 +988,24 @@
       }
 
       if (!bestThreat && Array.isArray(allShips)) {
+        const shellSpd = Math.max(420, bankDef.projectileSpeed || 960);
+        const selfR = (s.body && s.body.radius) || 0;
+        const selfVx = (s.body && s.body.vx) || 0;
+        const selfVy = (s.body && s.body.vy) || 0;
         for (let i = 0; i < allShips.length; i++) {
           const e = allShips[i];
           if (!e || !e.alive || !HB.Targeting.isHostileTeam(s.team, e.team, s._diplomacy) || e.cloaked) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
-          if (d > maxRange * 0.94) continue;
-          if (!isInSecBankArc(e.body.x, e.body.y)) continue;
-          const score = 80 + (1 - d / maxRange) * 60;
+          const effMaxD = maxRange * 0.96 + selfR + ((e.body && e.body.radius) || 0);
+          if (d > effMaxD) continue;
+          const tLead = HB.Math.clamp(Math.max(0, d - selfR) / shellSpd, 0.02, 0.65);
+          const leadX = e.body.x + ((e.body.vx || 0) - selfVx) * tLead;
+          const leadY = e.body.y + ((e.body.vy || 0) - selfVy) * tLead;
+          if (!isInSecBankArc(leadX, leadY)) continue;
+          const score = 80 + (1 - Math.min(1, d / Math.max(1, effMaxD))) * 60;
           if (score > bestScore) {
             bestScore = score;
-            bestThreat = { x: e.body.x, y: e.body.y, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
+            bestThreat = { x: leadX, y: leadY, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
           }
         }
       }
@@ -1007,8 +1015,8 @@
         s.controls.secondaryAimWorldX = bestThreat.x;
         s.controls.secondaryAimWorldY = bestThreat.y;
         const resumeCap = bestThreat.isOrdnance
-          ? Math.max(minShotCap, isContinuous ? 34 : (bankDef.secCapCost || 20))
-          : Math.max(minShotCap, isContinuous ? 56 : Math.min(60, (bankDef.secCapCost || 20) * 2));
+          ? Math.max(minShotCap, isContinuous ? 30 : (bankDef.secCapCost || 20))
+          : Math.max(minShotCap, isContinuous ? 36 : Math.min(52, (bankDef.secCapCost || 20) * 2));
         if (s.secCapLocked) return;
         if (this._secCapCharging) {
           if (cap < resumeCap) return;

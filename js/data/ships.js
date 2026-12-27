@@ -270,12 +270,12 @@
       shieldEnergyPerDamage: 0.95,
       shieldMinActivateEnergy: 42,
 
-      // Unified Manual Secondary Capacitor Bank (MMB / Space) + nimble anti-strike escort cadence
+      // Unified Manual Secondary Capacitor Bank (MMB / Space) — 1.0× "a gun is a gun" weapon parity
       usesSecondaryCapacitor: true,
       weaponCooldownMult: 1.50,
-      primaryDamageMult: 0.90,
-      secondaryPowerMult: 0.72,
-      secondaryRangeMult: 1.15,
+      primaryDamageMult: 1.0,
+      secondaryPowerMult: 1.0,
+      secondaryRangeMult: 1.0,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -381,13 +381,13 @@
       radius: 212,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (9pt Line Frigate: resilient fleet screen via dual overlapping MMB turrets)
+      // Survival & 4-Quadrant Shields (9pt Line Frigate: 1.0× "a gun is a gun" with twin broadsides per flank)
       maxHull: 1350,
       weaponCooldownMult: 1.48,
-      primaryDamageMult: 1.28,
-      primaryRangeMult: 1.40,
+      primaryDamageMult: 1.0,
+      primaryRangeMult: 1.0,
       secondaryPowerMult: 1.0,
-      secondaryRangeMult: 1.55,
+      secondaryRangeMult: 1.0,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -498,8 +498,8 @@
         },
         {
           id: 'broad_port',
-          label: 'PORT BROADSIDE',
-          x: -49,
+          label: 'PORT AFT BROADSIDE',
+          x: -64,
           y: -113,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
@@ -514,8 +514,8 @@
         },
         {
           id: 'broad_stbd',
-          label: 'STBD BROADSIDE',
-          x: -49,
+          label: 'STBD AFT BROADSIDE',
+          x: -64,
           y: 113,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
@@ -527,12 +527,48 @@
           pairId: 'broad_port',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_port_fore',
+          label: 'PORT FORE BROADSIDE',
+          x: 52,
+          y: -96,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          subStyle: 'fore_broadside',
+          size: 'medium',
+          armorArc: 'left',
+          arcCenter: -Math.PI * 0.5,
+          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          turnRate: MOUNT_TURN_RATES.medium,
+          pairId: 'broad_stbd_fore',
+          defaultWeapon: 'railgun',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'broad_stbd_fore',
+          label: 'STBD FORE BROADSIDE',
+          x: 52,
+          y: 96,
+          kind: 'turret',
+          mountStyle: 'broadside_heavy',
+          subStyle: 'fore_broadside',
+          size: 'medium',
+          armorArc: 'right',
+          arcCenter: Math.PI * 0.5,
+          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          turnRate: MOUNT_TURN_RATES.medium,
+          pairId: 'broad_port_fore',
+          defaultWeapon: 'railgun',
+          defaultGroup: 'primary'
         }
       ],
       weaponLoadout: [
         'plasma_battery',
         'plasma_battery',
         'flanker_missiles',
+        'railgun',
+        'railgun',
         'railgun',
         'railgun'
       ],
@@ -1673,19 +1709,21 @@
     }
   };
 
-  /** Ready-to-fly Frigate Blueprint Presets (LMB = Independent Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
+  /** Ready-to-fly Frigate Blueprint Presets (LMB = Twin Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
   const FRIGATE_PRESETS = {
     broadside_brawler: {
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
       role: 'Line Broadside',
-      summary: 'Railguns (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Railgun Broadsides (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port: { weaponId: 'railgun', group: 'primary' },
-        broad_stbd: { weaponId: 'railgun', group: 'primary' }
+        broad_stbd: { weaponId: 'railgun', group: 'primary' },
+        broad_port_fore: { weaponId: 'railgun', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
@@ -1693,13 +1731,15 @@
       id: 'lance_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
-      summary: 'Railguns (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Railgun Broadsides (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
         broad_port: { weaponId: 'railgun', group: 'primary' },
-        broad_stbd: { weaponId: 'railgun', group: 'primary' }
+        broad_stbd: { weaponId: 'railgun', group: 'primary' },
+        broad_port_fore: { weaponId: 'railgun', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
       subsystems: { engine: 'balanced', shield: 'focused', armor: 'heavy' }
     },
@@ -1707,13 +1747,15 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Plasma Broadsides (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
+        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     },
@@ -1721,13 +1763,15 @@
       id: 'beam_guardian',
       label: 'ION GUARDIAN',
       role: 'System Fry',
-      summary: 'Plasma Cannons (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Plasma Broadsides (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
         broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' }
+        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
       },
       subsystems: { engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
@@ -2357,7 +2401,7 @@
     fighter_mk1: 1.05,
     bomber_mk1: 0.85,
     corvette_mk1: 0.48,
-    frigate_mk1: 0.26,
+    frigate_mk1: 0.34,
     destroyer_mk1: 0.19,
     cruiser_mk1: 0.15
   };

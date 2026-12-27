@@ -2114,13 +2114,16 @@
       this._spawnExplosionPreset(x, y, splashRadius, null, EXPLOSION_PRESETS.flakAirburst);
     }
 
-    /** Matte Slate AA Flak detonation: moody low-glare naval shrapnel wall (non-additive so 6 Cruiser turrets never white out) */
+    /** Matte Slate AA Flak detonation: crisp readable naval shrapnel wall (controlled alpha so multi-turret bursts never white out) */
     spawnMatteSlateFlak(x, y, splashRadius) {
       const r = splashRadius || 62;
-      // Hairline muted slate-silver shockwave contour
-      this.spawnRing(x, y, 5, r * 0.84, 'rgba(148, 163, 184, 0.34)', 0.22, 1.35);
+      // Warm amber-steel shockwave contour (clearly readable against deep space)
+      this.spawnRing(x, y, 6, r * 0.88, 'rgba(251, 191, 36, 0.58)', 0.24, 1.85);
+      if (typeof this.spawnLightFlash === 'function') {
+        this.spawnLightFlash(x, y, r * 0.85, '#f59e0b', 0.09, 0.24);
+      }
 
-      // 5 subtle dark slate-charcoal vacuum dust wisps (soft low-alpha, zero cartoon borders!)
+      // 5 slate-charcoal flak smoke wisps
       for (let i = 0; i < 5; i++) {
         const a = HB.RNG.vfx() * HB.Math.TWO_PI;
         const dist = HB.RNG.vfxRange(0, r * 0.24);
@@ -2131,68 +2134,68 @@
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.1,
-          size: HB.RNG.vfxRange(11.0, 17.5),
-          endSize: HB.RNG.vfxRange(24.0, 36.0),
+          size: HB.RNG.vfxRange(11.5, 18.0),
+          endSize: HB.RNG.vfxRange(25.0, 38.0),
           life: HB.RNG.vfxRange(0.65, 1.02),
-          color: '#334155',
-          alpha: 0.44,
+          color: i % 2 === 0 ? '#475569' : '#334155',
+          alpha: 0.56,
           shape: 'flak_wisp'
         });
       }
 
-      // Compact restrained burnt-amber core crack (non-additive so overlapping bursts stay moody & crisp!)
+      // Crisp bright amber-white core crack (non-additive so overlapping bursts stay clean)
       this.spawnParticle({
         x,
         y,
         vx: 0,
         vy: 0,
         drag: 1.0,
-        size: r * 0.42,
-        endSize: r * 0.58,
-        life: 0.11,
-        color: '#c25e1a',
-        coreColor: '#fed7aa',
-        alpha: 0.62,
+        size: r * 0.48,
+        endSize: r * 0.66,
+        life: 0.16,
+        color: '#f59e0b',
+        coreColor: '#fffbeb',
+        alpha: 0.84,
         shape: 'flak_core'
       });
 
-      // 10 tumbling angular matte iron/charcoal shrapnel chips cooling from burnt copper -> dark steel
+      // 10 tumbling angular matte iron/steel shrapnel chips cooling from hot amber -> slate
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * HB.Math.TWO_PI + HB.RNG.vfxRange(-0.34, 0.34);
-        const spd = HB.RNG.vfxRange(62, 148);
+        const spd = HB.RNG.vfxRange(62, 152);
         this.spawnParticle({
           x: x + Math.cos(a) * 4,
           y: y + Math.sin(a) * 4,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
           drag: 2.5,
-          size: HB.RNG.vfxRange(2.8, 4.8),
-          endSize: HB.RNG.vfxRange(1.8, 3.0),
+          size: HB.RNG.vfxRange(3.0, 5.0),
+          endSize: HB.RNG.vfxRange(1.8, 3.2),
           life: HB.RNG.vfxRange(0.54, 0.90),
           angle: HB.RNG.vfx() * HB.Math.TWO_PI,
           spin: HB.RNG.vfxRange(-13, 13),
-          color: i % 2 === 0 ? '#475569' : '#64748b',
-          coreColor: '#c2601e',
-          alpha: 0.92,
+          color: i % 2 === 0 ? '#64748b' : '#94a3b8',
+          coreColor: '#f59e0b',
+          alpha: 0.94,
           shape: 'flak_chip'
         });
       }
 
-      // 7 short restrained burnt-orange/amber spark flicks (strictly non-additive!)
-      for (let i = 0; i < 7; i++) {
+      // 9 bright amber-gold shrapnel sparks
+      for (let i = 0; i < 9; i++) {
         const a = HB.RNG.vfx() * HB.Math.TWO_PI;
-        const spd = HB.RNG.vfxRange(120, 200);
+        const spd = HB.RNG.vfxRange(125, 220);
         this.spawnParticle({
           x,
           y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 4.8,
-          size: HB.RNG.vfxRange(1.5, 2.4),
-          endSize: 0.3,
-          life: HB.RNG.vfxRange(0.15, 0.28),
-          color: i < 2 ? '#fdba74' : '#c25e1a',
-          alpha: 0.78,
+          drag: 4.5,
+          size: HB.RNG.vfxRange(1.7, 2.7),
+          endSize: 0.35,
+          life: HB.RNG.vfxRange(0.18, 0.32),
+          color: i < 3 ? '#fef3c7' : '#f59e0b',
+          alpha: 0.90,
           shape: 'spark',
           additive: false
         });

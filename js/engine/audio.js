@@ -57,10 +57,10 @@
     },
     flakAirburst: {
       pitchJitter: [0.93, 1.07],
-      gain: 0.44,
+      gain: 0.56,
       steps: [
-        { kind: 'tone', type: 'triangle', f0: 125, f1: 42, dur: 0.14, gain: 0.86, delay: 0, flt: null, atk: 0.003 },
-        { kind: 'noise', f0: 1180, f1: 300, Q: 0.7, type: 'bandpass', dur: 0.2, gain: 0.9, delay: 0, atk: 0.003, useBrown: false }
+        { kind: 'tone', type: 'triangle', f0: 132, f1: 42, dur: 0.15, gain: 0.9, delay: 0, flt: null, atk: 0.003 },
+        { kind: 'noise', f0: 1240, f1: 310, Q: 0.72, type: 'bandpass', dur: 0.21, gain: 0.94, delay: 0, atk: 0.003, useBrown: false }
       ]
     },
     vortexBloom: {
@@ -1204,7 +1204,7 @@
         if (this._rapidVoiceTimes) this._rapidVoiceTimes.flakAirburst = now;
       }
       this._playRecipe('flakAirburst', {
-        scale: isRapidFlak ? Math.min(1.0, (scale || 1) * 0.65) : scale,
+        scale: isRapidFlak ? Math.min(1.0, (scale || 1) * 0.82) : scale,
         worldX,
         worldY,
         camera

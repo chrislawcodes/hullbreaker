@@ -1642,6 +1642,46 @@
         _drawSmallTurretBody(this, ctx, turretCtx);
       }
 
+      // World-space Railgun windup targeting sightline (readable even in tight Corvette/Fighter close fights)
+      if (
+        chargePct > 0.03 &&
+        !isFlashing &&
+        sl.def &&
+        (sl.def.id === 'railgun' || sl.def.id === 'mass_driver')
+      ) {
+        const isCommit = chargePct >= (sl.def.chargeLockFrac || 0.62);
+        const laserLen = sl.def.id === 'mass_driver' ? 520 : 380;
+        const startX = m.size === 'large' ? 28 : 20;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = isCommit ? 'rgba(254, 240, 138, 0.82)' : 'rgba(125, 211, 252, 0.46)';
+        ctx.lineWidth = isCommit ? 2.6 : 1.5;
+        if (!isCommit) {
+          ctx.setLineDash([12, 8]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(startX, 0);
+        ctx.lineTo(startX + laserLen * (0.45 + chargePct * 0.55), 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Muzzle optical charge star (grows hot amber-white right before discharge)
+        if (typeof this._drawOVAOpticalGlint === 'function') {
+          this._drawOVAOpticalGlint(
+            ctx,
+            startX,
+            0,
+            (8 + chargePct * 18) * (isCommit ? 1.25 : 1.0),
+            1.4 + chargePct * 2.2,
+            isCommit ? '#fde047' : '#7dd3fc',
+            '#ffffff',
+            0.55 + chargePct * 0.45
+          );
+        }
+        ctx.restore();
+      }
+
       this._drawDisabledMountOverlay(ctx, sl, ship, m);
       ctx.restore();
     },

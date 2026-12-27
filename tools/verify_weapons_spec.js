@@ -579,9 +579,9 @@ function auditInvariants(HB) {
     if (!w.preserveDamageMults) errors.push(`[Rule 6] Active MMB weapon '${id}' must set preserveDamageMults: true`);
     if (!(w.traverseMult > 0)) errors.push(`[Rule 6] Active MMB weapon '${id}' missing traverseMult`);
   }
-  // v0.19.15: hull floor 1.35 -> 1.1 (flat class-agnostic nerf 1.5 -> 1.15; no per-ship-type damage rules)
-  if (WEAPONS.heavy_rotary && !(WEAPONS.heavy_rotary.traverseMult >= 1.5 && WEAPONS.heavy_rotary.hullDamageMult >= 1.1 && WEAPONS.heavy_rotary.shieldDamageMult <= 0.75)) {
-    errors.push(`[Rule 7] heavy_rotary must be fast-slew anti-hull CIWS (traverseMult>=1.5, hull>=1.1, shd<=0.75)`);
+  // v0.19.29: heavy_rotary is AA Flak PD (fast-slew anti-fighter/ordnance, restrained hull mult so it doesn't shred warships)
+  if (WEAPONS.heavy_rotary && !(WEAPONS.heavy_rotary.traverseMult >= 1.5 && WEAPONS.heavy_rotary.hullDamageMult >= 0.7 && WEAPONS.heavy_rotary.hullDamageMult <= 1.0 && WEAPONS.heavy_rotary.shieldDamageMult <= 0.6)) {
+    errors.push(`[Rule 7] heavy_rotary must be fast-slew AA Flak PD (traverseMult>=1.5, hull 0.7..1.0, shd<=0.6)`);
   }
   if (WEAPONS.plasma_battery && !(WEAPONS.plasma_battery.traverseMult < 1.0 && WEAPONS.plasma_battery.shieldDamageMult >= 1.30)) {
     errors.push(`[Rule 7] plasma_battery must be moderate-slew anti-shield support (traverseMult<1.0, shd>=1.30)`);

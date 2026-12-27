@@ -821,7 +821,7 @@
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 235;
-        else if (id === 'siphon_tether') sum += 325;
+        else if (id === 'siphon_tether') sum += 640;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;
@@ -1342,7 +1342,8 @@
         } else if (w.id === 'channeled_laser') {
           score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
         } else if (w.id === 'siphon_tether') {
-          score = distance <= 540 ? (hittingFrontShield ? (w.ionFiresThroughShields ? 62 : 10) : 86) : 10;
+          const ionEff = (w.range || 800) + (w.tetherEdgeBased && target && target.body ? target.body.radius || 0 : 0);
+          score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
         } else if (w.id === 'flak_cannon') {
@@ -1365,7 +1366,7 @@
           const underCap = ownMines.count < (w.maxActiveMines || 3);
           score = distance <= 440 && underCap ? 52 : 6;
         } else if (w.id === 'railgun') {
-          score = distance > 260 && distance < 1350 ? 78 : 20;
+          score = distance > 240 && distance < 1450 ? 78 : 20;
         } else if (w.id === 'particle_lance') {
           score = distance > 180 && distance < 920 ? 86 : 16;
           if (hittingFrontShield) score += 16 * smartW;

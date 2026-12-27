@@ -100,7 +100,9 @@
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' }
+          broad_stbd: { weapon: 'railgun', group: 'primary' },
+          broad_port_fore: { weapon: 'railgun', group: 'primary' },
+          broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
@@ -205,7 +207,9 @@
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'siphon_tether', group: 'secondary' },
           broad_port: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' }
+          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' },
+          broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
+          broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'plasma_bolt', group: 'primary' },
@@ -311,7 +315,9 @@
           sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' }
+          broad_stbd: { weapon: 'railgun', group: 'primary' },
+          broad_port_fore: { weapon: 'railgun', group: 'primary' },
+          broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
@@ -416,7 +422,9 @@
           sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' }
+          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' },
+          broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
+          broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },

@@ -1477,6 +1477,7 @@
             }
           }
         } else if (isRotaryMode) {
+          const perShotCost = bankDef.secCapCostPerShot || 0;
           const drainPerSec = bankDef.secCapDrainPerSec || 38;
           const upTime = Math.max(0.05, bankDef.spoolUpTime || 0.55);
           const baseCd = bankDef.cooldown || 0.22;
@@ -1497,12 +1498,14 @@
             audio.playRotarySpinUp(this.def.scale, mountPos.x, mountPos.y, camera);
             leadSlot.rotarySpinSoundTimer = 0.55;
           }
-          this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
+          if (!(perShotCost > 0)) {
+            this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
+          }
           this.secCapFiring = true;
           this.secCapRegenPause = this.secCapRegenDelay;
           this._secCapRotaryCd = Math.max(0, (this._secCapRotaryCd || 0) - dt);
           if (this._secCapRotaryCd <= 0) {
-            // All in-arc rotary turrets ripple together in a physical wall-of-lead CIWS stream!
+            // All in-arc rotary turrets ripple together; per-shell cost ensures "a gun is a gun" across hull sizes
             const rateDiv = isMultiVolley ? volleySlots.length : 1;
             this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool) / rateDiv;
             const fireSlot = isMultiVolley
@@ -1510,6 +1513,9 @@
               : leadSlot;
             if (isMultiVolley) {
               this._secCapRippleIdx = (this._secCapRippleIdx + 1) % volleySlots.length;
+            }
+            if (perShotCost > 0) {
+              this.secCap = Math.max(0, this.secCap - perShotCost);
             }
             this._spawnWeaponShot(fireSlot, projectiles, effects, audio, camera, targetShip, 0);
           }
