@@ -71,11 +71,7 @@
       shdR: def.shieldRadius || 0,
       ar,
       drawSize: getHullDrawSize(shipId, def),
-      zoom: getShipZoom(shipId),
-      primRng: def.primaryRangeMult || 1.0,
-      secRng: def.secondaryRangeMult || 1.0,
-      secPwr: def.secondaryPowerMult || 1.0,
-      weaponRangeMult: def.weaponRangeMult || 1.0
+      zoom: getShipZoom(shipId)
     };
   }
 
@@ -166,7 +162,6 @@
         rightId: 'frigate_mk1',
         screenMode: 'live', // 'live' | '1280' | '1440' | '1920'
         sep: 820,
-        applyShipMults: true,
         ionEdgeOverride: null, // null = follow live weapon flag; boolean = sandbox override
         selectedWeaponId: 'siphon_tether',
         overrides: {} // weaponId -> { range?: number, speed?: number }
@@ -203,8 +198,6 @@
       this.elSlWepSpd = document.getElementById('rf-sl-wep-spd');
       this.elLblWepSpd = document.getElementById('rf-lbl-wep-spd');
       this.elChkIonEdge = document.getElementById('rf-chk-ion-edge');
-      this.elChkShipMults = document.getElementById('rf-chk-ship-mults');
-      this.elLblMults = document.getElementById('rf-lbl-mults');
 
       this.elLeftHead = document.getElementById('rf-left-head');
       this.elRightHead = document.getElementById('rf-right-head');
@@ -316,12 +309,6 @@
           this.render();
         });
       }
-      if (this.elChkShipMults) {
-        this.elChkShipMults.addEventListener('change', (ev) => {
-          this.state.applyShipMults = !!ev.target.checked;
-          this.render();
-        });
-      }
 
       if (this.canvas) {
         const updateDrag = (clientX) => {
@@ -400,7 +387,6 @@
     }
 
     resetToLive() {
-      this.state.applyShipMults = true;
       this.state.ionEdgeOverride = null;
       this.state.overrides = {};
       this._syncInputs();
@@ -434,7 +420,6 @@
     }
 
     _isSandboxModified() {
-      if (!this.state.applyShipMults) return true;
       if (this.state.ionEdgeOverride !== null) return true;
       return Object.keys(this.state.overrides).length > 0;
     }
@@ -454,13 +439,7 @@
       const isTether = w.fireMode === 'tether' || w.category === 'tether';
       const isBeam = w.fireMode === 'spinal_siege' || w.category === 'beam';
 
-      let mult = 1.0;
-      if (this.state.applyShipMults && !isTether) {
-        const grpMult = entry.controlGroup === 'secondary_bank' ? shooter.secRng : shooter.primRng;
-        mult = grpMult * shooter.weaponRangeMult;
-      }
-
-      const travelRng = Math.round(baseRange * mult);
+      const travelRng = Math.round(baseRange);
       const muzzleOffset = shooter.r;
       const tgtSurface = target.shdR > 0 ? target.shdR : target.r;
       const edgeIon = this._isIonEdgeActive(w);
@@ -471,8 +450,7 @@
         ? muzzleOffset + travelRng + (edgeIon ? target.r : 0)
         : muzzleOffset + travelRng + tgtSurface;
 
-      const splashMult = this.state.applyShipMults && entry.controlGroup === 'secondary_bank' ? shooter.secRng : 1.0;
-      const splashR = w.splashRadius ? Math.round(w.splashRadius * splashMult) : 0;
+      const splashR = w.splashRadius ? Math.round(w.splashRadius) : 0;
 
       const edited = !!(ov && (ov.range !== undefined || ov.speed !== undefined));
       return {
@@ -482,7 +460,6 @@
         baseRange,
         travelRng,
         speed,
-        mult,
         isTether,
         isBeam,
         edgeIon,
@@ -516,7 +493,6 @@
         }
         this.elSelScreen.value = this.state.screenMode;
       }
-      if (this.elChkShipMults) this.elChkShipMults.checked = this.state.applyShipMults;
 
       const ionDef = HB.Data && HB.Data.WEAPONS ? HB.Data.WEAPONS.siphon_tether : null;
       if (this.elChkIonEdge) {
@@ -903,9 +879,6 @@
       const team = isRight ? 'enemy' : 'player';
       const dirLabel = isRight ? '← FIRING LEFT' : 'FIRING RIGHT →';
       const sideCls = isRight ? 'is-right' : 'is-left';
-      const multNote = shooter.primRng !== 1.0 || shooter.secRng !== 1.0
-        ? ` · Mults ${shooter.primRng.toFixed(2)}×/${shooter.secRng.toFixed(2)}×`
-        : '';
 
       headEl.innerHTML =
         `<div class="rf-ship-thumb"><canvas width="52" height="52"></canvas></div>` +
@@ -914,7 +887,7 @@
             `<span class="rf-ship-name">${shooter.name}</span>` +
             `<span class="rf-dir-tag ${sideCls}">${dirLabel}</span>` +
           `</div>` +
-          `<div class="rf-ship-stats">Hull r=${shooter.r}m · Shd=${shooter.shdR ? shooter.shdR + 'm' : 'None'} · AR=${shooter.ar} · Zoom=${shooter.zoom}×${multNote}</div>` +
+          `<div class="rf-ship-stats">Hull r=${shooter.r}m · Shd=${shooter.shdR ? shooter.shdR + 'm' : 'None'} · AR=${shooter.ar} · Zoom=${shooter.zoom}×</div>` +
         `</div>`;
 
       // Paint real OVA ship sprite into thumbnail canvas (supports both PNGs & standalone inline data URIs)
@@ -1029,9 +1002,6 @@
         const isInst = selW.fireMode === 'tether' || selW.fireMode === 'spinal_siege' || (selW.projectileSpeed || 0) >= 9000;
         const curSpd = typeof selOv.speed === 'number' ? selOv.speed : (selW.projectileSpeed || 0);
         this.elLblWepSpd.textContent = isInst ? 'Instant' : `${curSpd} u/s`;
-      }
-      if (this.elLblMults) {
-        this.elLblMults.textContent = this.state.applyShipMults ? 'LIVE' : '1.0× FLAT';
       }
 
       const isSandbox = this._isSandboxModified();

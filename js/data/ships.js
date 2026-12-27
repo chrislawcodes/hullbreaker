@@ -135,7 +135,6 @@
 
       // Shieldless heavy armor + high-capacity ordnance reactor
       maxHull: 250,
-      weaponCooldownMult: 1.0,
       maxEnergy: 145,
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
@@ -272,10 +271,6 @@
 
       // Unified Manual Secondary Capacitor Bank (MMB / Space) — 1.0× "a gun is a gun" weapon parity
       usesSecondaryCapacitor: true,
-      weaponCooldownMult: 1.50,
-      primaryDamageMult: 1.0,
-      secondaryPowerMult: 1.0,
-      secondaryRangeMult: 1.0,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -383,11 +378,6 @@
 
       // Survival & 4-Quadrant Shields (9pt Line Frigate: 1.0× "a gun is a gun" with twin broadsides per flank)
       maxHull: 1350,
-      weaponCooldownMult: 1.48,
-      primaryDamageMult: 1.0,
-      primaryRangeMult: 1.0,
-      secondaryPowerMult: 1.0,
-      secondaryRangeMult: 1.0,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -641,11 +631,6 @@
 
       // Unified Manual Secondary Capacitor Bank (MMB / Space) + lethal 18pt Twin-Prow firepower
       usesSecondaryCapacitor: true,
-      weaponCooldownMult: 1.15,
-      primaryDamageMult: 1.82,
-      primaryRangeMult: 1.75,
-      secondaryPowerMult: 1.72,
-      secondaryRangeMult: 1.80,
       secondaryCapacitorConfig: {
         max: 100,
         regenPerSec: 18,
@@ -765,10 +750,6 @@
 
       // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 1800px hull, balanced vs 3 Frigates & 2 Destroyers)
       maxHull: 3350,
-      weaponCooldownMult: 1.24,
-      primaryDamageMult: 0.84, // Calibrated for 4x multi-barrel broadsides (~560+ dmg per full broadside!)
-      secondaryPowerMult: 0.65, // 3 simultaneous in-arc MMB turrets = ~1.95x real broadside volley firepower!
-      secondaryRangeMult: 2.35,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
@@ -2072,7 +2053,6 @@
       // Fire Control / Manual Turret Gunnery Profile
       hasTurrets,
       turretTraverseMult: roundClean(Math.min(1.35, tMods.turretTraverseMult || 1.0)),
-      weaponRangeMult: roundClean(tMods.weaponRangeMult || 1.0),
       weaponSpreadMult: roundClean(tMods.weaponSpreadMult || 1.0),
 
       // Engine & Space Glide Momentum

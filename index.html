@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=10" />
   <link rel="stylesheet" href="css/mobile.css?v=13" />
-  <link rel="stylesheet" href="css/range_finder.css?v=2" />
+  <link rel="stylesheet" href="css/range_finder.css?v=4" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1705,18 +1705,6 @@
                   <span>Ion edge-based (+ target hull r)</span>
                 </label>
               </div>
-
-              <div class="rf-ctrl-box">
-                <div class="rf-ctrl-head">
-                  <span>Hull Range Multipliers</span>
-                  <span id="rf-lbl-mults" class="rf-ctrl-val">LIVE</span>
-                </div>
-                <label class="rf-check-row">
-                  <input id="rf-chk-ship-mults" type="checkbox" checked />
-                  <span>Apply live ship range mults</span>
-                </label>
-                <div class="rf-ctrl-note">Uncheck to preview 1.0× flat ("a gun is a gun")</div>
-              </div>
             </div>
           </div>
 
@@ -1738,7 +1726,7 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=67"></script>
+  <script src="js/data/version.js?v=69"></script>
   <script src="js/engine/math.js?v=6"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/storage.js?v=1"></script>
@@ -1754,19 +1742,19 @@
   <script src="js/data/factions.js?v=26"></script>
   <script src="js/data/campaign.js?v=10"></script>
   <script src="js/data/story.js?v=3"></script>
-  <script src="js/data/subsystems.js?v=15"></script>
-  <script src="js/data/ships.js?v=62"></script>
+  <script src="js/data/subsystems.js?v=17"></script>
+  <script src="js/data/ships.js?v=64"></script>
   <script src="js/data/sprites.js?v=16"></script>
   <script src="js/data/neural_weights.js?v=4"></script>
   <script src="js/game/hull_parts.js?v=1"></script>
   <script src="js/game/particles.js?v=37"></script>
   <script src="js/game/projectile.js?v=31"></script>
-  <script src="js/game/ship.js?v=72"></script>
-  <script src="js/combat/weapon_battery.js?v=14"></script>
+  <script src="js/game/ship.js?v=74"></script>
+  <script src="js/combat/weapon_battery.js?v=16"></script>
   <script src="js/game/asteroid.js?v=10"></script>
   <script src="js/game/planet.js?v=8"></script>
   <script src="js/game/ai.js?v=42"></script>
-  <script src="js/ai/ai_warship.js?v=6"></script>
+  <script src="js/ai/ai_warship.js?v=8"></script>
   <script src="js/game/neural_pilot.js?v=11"></script>
   <script src="js/game/campaign.js?v=19"></script>
   <script src="js/game/telemetry.js?v=7"></script>
@@ -1777,22 +1765,22 @@
   <script src="js/render/render_weapons.js?v=18"></script>
   <script src="js/render/render_tactical.js?v=7"></script>
   <script src="js/game/hud_blueprint.js?v=2"></script>
-  <script src="js/game/hud.js?v=83"></script>
+  <script src="js/game/hud.js?v=84"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
-  <script src="js/ui/hud_picker.js?v=4"></script>
+  <script src="js/ui/hud_picker.js?v=6"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
   <script src="js/game/game.js?v=78"></script>
   <script src="js/modes/game_missions.js?v=7"></script>
   <script src="js/modes/game_campaign_events.js?v=3"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=3"></script>
-  <script src="js/combat/hit_resolver.js?v=15"></script>
-  <script src="js/combat/weapon_behaviors.js?v=6"></script>
+  <script src="js/combat/hit_resolver.js?v=17"></script>
+  <script src="js/combat/weapon_behaviors.js?v=8"></script>
   <script src="js/game/sim_harness.js?v=2"></script>
   <script src="js/data/playtest_scenarios.js?v=14"></script>
   <script src="js/data/mobile_playtest_scenarios.js?v=5"></script>
   <script src="js/data/playtest_ai_baseline.js?v=8"></script>
   <script src="js/game/playtest.js?v=21"></script>
-  <script src="js/ui/range_finder.js?v=2"></script>
+  <script src="js/ui/range_finder.js?v=4"></script>
   <script src="js/main.js?v=10"></script>
 </body>
 </html>

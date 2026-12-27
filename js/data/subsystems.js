@@ -270,10 +270,9 @@
           shortName: 'STD FC',
           proText: 'Balanced manual turret slew & spread',
           conText: 'Standard baseline',
-          summary: 'Balanced manual gunnery: 1.0x turret traverse, standard weapon range and spread',
+          summary: 'Balanced manual gunnery: 1.0x turret traverse and standard shot spread',
           mods: {
             turretTraverseMult: 1.0,
-            weaponRangeMult: 1.0,
             weaponSpreadMult: 1.0,
             maxEnergyMult: 1.0
           }
@@ -283,12 +282,11 @@
           name: 'Fast-Slew Drives',
           shortName: 'FAST SLEW',
           proText: '+20% Turret Slew',
-          conText: '-12% Weapon Range',
-          summary: 'High-torque manual turret drives: +20% turret traverse speed for tracking fast targets, -12% weapon range',
+          conText: '+18% Shot Spread',
+          summary: 'High-torque manual turret drives: +20% turret traverse speed for tracking fast targets, +18% shot spread',
           mods: {
             turretTraverseMult: 1.20,
-            weaponRangeMult: 0.88,
-            weaponSpreadMult: 1.0,
+            weaponSpreadMult: 1.18,
             maxEnergyMult: 1.0
           }
         },
@@ -296,12 +294,11 @@
           id: 'ballistic_director',
           name: 'Precision Optics',
           shortName: 'OPTICS',
-          proText: '+12% Weapon Range · -25% Spread',
+          proText: '-25% Shot Spread',
           conText: '-20% Turret Slew',
-          summary: 'Stabilized long-range manual optics: +12% weapon range and -25% shot spread, -20% turret traverse speed',
+          summary: 'Stabilized precision manual optics: -25% shot spread for tighter volleys, -20% turret traverse speed',
           mods: {
             turretTraverseMult: 0.80,
-            weaponRangeMult: 1.12,
             weaponSpreadMult: 0.75,
             maxEnergyMult: 1.0
           }

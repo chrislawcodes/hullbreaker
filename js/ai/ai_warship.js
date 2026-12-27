@@ -952,8 +952,7 @@
         return false;
       };
 
-      const secRangeMult = (s.def && s.def.secondaryRangeMult) || 1.0;
-      const maxRange = (bankDef.range || 680) * secRangeMult;
+      const maxRange = bankDef.range || 680;
 
       // Priority 1: Hostile interceptable ordnance or strike craft inside bank range & arc
       let bestThreat = null;

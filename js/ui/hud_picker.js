@@ -1913,10 +1913,8 @@
             this.elInspectorSub.textContent =
               `100% Manual Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock) · 1-Click Syncs All Linked Turrets`;
           } else {
-            const pwrPct = Math.round((shipDef.secondaryPowerMult || 1) * 100);
-            const rngPct = Math.round((shipDef.secondaryRangeMult || 1) * 100);
             this.elInspectorSub.textContent =
-              `100% Manual Tail Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock) · Bomber-Scaled (${pwrPct}% Power · ${rngPct}% Range)`;
+              `100% Manual Secondary Capacitor (${capCfg.regenPerSec}%/s · ${capCfg.regenDelay}s pause · ${capCfg.emptyLockThreshold}% unlock)`;
           }
         } else if (isWholeBat && batCount > 1) {
           const arcStr =

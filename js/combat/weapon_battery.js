@@ -596,13 +596,8 @@
       const fireAngle = launchBaseAngle + spread;
 
       // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
-      const rangeMult =
-        (slot.controlGroup === 'secondary_bank'
-          ? (this.def && this.def.secondaryRangeMult) || 1.0
-          : (this.def && this.def.primaryRangeMult) || 1.0) *
-        ((this.def && this.def.weaponRangeMult) || 1.0);
-      const effMaxRange = Math.round((weaponDef.range || 680) * rangeMult);
-      let maxRangeOverride = rangeMult !== 1.0 ? effMaxRange : undefined;
+      const effMaxRange = Math.round(weaponDef.range || 680);
+      let maxRangeOverride;
       if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
         let aimDist =
           typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist)
@@ -619,7 +614,7 @@
             aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
           }
         }
-        const minDet = Math.round((weaponDef.minDetonateRange || 160) * rangeMult);
+        const minDet = Math.round(weaponDef.minDetonateRange || 160);
         const fuseJitter = weaponDef.matteSlateFlak ? HB.RNG.simRange(-16, 16) : 0;
         maxRangeOverride = HB.Math.clamp(aimDist + fuseJitter, Math.max(85, minDet), effMaxRange);
       }
@@ -1351,8 +1346,7 @@
 
       const wantsFire = Boolean(this.controls && this.controls.fireSecondaryBank);
       const mode = bankDef.secCapMode || 'tap';
-      const secRangeMult = (this.def && this.def.secondaryRangeMult) || 1.0;
-      const effBankRange = (bankDef.range || 720) * secRangeMult;
+      const effBankRange = bankDef.range || 720;
       this.secCapOutOfArc = Boolean(wantsFire && !this.secCapLocked && !activeSlot && this.secCap > 0);
       const canFire = Boolean(wantsFire && !this.secCapLocked && activeSlot && this.secCap > 0);
 
@@ -1387,7 +1381,7 @@
         const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
         let sharedFlakDist = null;
         if (bankDef.airburstFlak) {
-          const minFlakDist = Math.round((bankDef.minDetonateRange || 110) * secRangeMult);
+          const minFlakDist = Math.round(bankDef.minDetonateRange || 110);
           sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(85, minFlakDist), effBankRange);
           leadSlot._flakAimDist = sharedFlakDist;
         }

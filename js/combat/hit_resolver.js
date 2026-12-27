@@ -324,11 +324,7 @@
     /** Detonate a MK-II Flak Cannon proximity airburst: shrapnel damage with radial falloff + bonus anti-ordnance pop */
     _detonateFlakAirburst(p, skipAsteroid) {
       const w = p.weapon;
-      const flakRangeMult =
-        p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryRangeMult
-          ? p.owner.def.secondaryRangeMult
-          : 1.0;
-      const splashR = (w.splashRadius || 90) * flakRangeMult;
+      const splashR = w.splashRadius || 90;
       const isMatteSlate = Boolean(w && w.matteSlateFlak);
 
       if (isMatteSlate && typeof this.effects.spawnMatteSlateFlak === 'function') {
@@ -342,11 +338,7 @@
         this.audio.playFlakAirburst(p.owner ? p.owner.def.scale : 1, p.x, p.y, this.camera, isMatteSlate);
       }
 
-      const flakSecMult =
-        p.owner && p.owner.usesSecondaryCapacitor && w && w.isSecondaryBank && p.owner.def && p.owner.def.secondaryPowerMult
-          ? p.owner.def.secondaryPowerMult
-          : 1.0;
-      const flakPdDmg = ((w && w.antiOrdnanceDamage) || 24) * flakSecMult;
+      const flakPdDmg = (w && w.antiOrdnanceDamage) || 24;
       const flakTicks = (w && w.airburstTicks) || 1;
 
       // Flak airburst splash applies uniformly across all targets (with radial falloff on ships when enabled)
@@ -536,16 +528,7 @@
               shooterProj.alive = false;
             }
             const sw = shooterProj.weapon;
-            const secMult =
-              shooterProj.owner &&
-              shooterProj.owner.usesSecondaryCapacitor &&
-              sw &&
-              sw.isSecondaryBank &&
-              shooterProj.owner.def &&
-              shooterProj.owner.def.secondaryPowerMult
-                ? shooterProj.owner.def.secondaryPowerMult
-                : 1.0;
-            const interceptDmg = ((sw && (sw.antiOrdnanceDamage || sw.damage)) || 10) * secMult;
+            const interceptDmg = (sw && (sw.antiOrdnanceDamage || sw.damage)) || 10;
             const label = sw && sw.id === 'interceptor_pods' ? 'POD INTERCEPT' : null;
             this._damageInterceptable(
               missile,
@@ -992,19 +975,6 @@
 
     /** Unified discrete hit resolver for Projectiles, Flak, Repulsor Wave, and Arc Lightning */
     _resolveDirectHit(attacker, w, target, hitX, hitY, dirX, dirY, baseDamage, angularImpulse) {
-      let scaledDamage = baseDamage;
-      if (attacker && attacker.usesSecondaryCapacitor && w) {
-        if (w.isSecondaryBank && attacker.def && attacker.def.secondaryPowerMult) {
-          scaledDamage *= attacker.def.secondaryPowerMult;
-        } else if (
-          typeof attacker.isPrimaryWeaponDef === 'function' &&
-          attacker.isPrimaryWeaponDef(w) &&
-          attacker.def &&
-          attacker.def.primaryDamageMult
-        ) {
-          scaledDamage *= attacker.def.primaryDamageMult;
-        }
-      }
       return this._applyShipHit(
         attacker,
         w,
@@ -1012,7 +982,7 @@
         {
           x: hitX,
           y: hitY,
-          damage: scaledDamage,
+          damage: baseDamage,
           weapon: w,
           impulseX: dirX * (w.impactImpulse || 0),
           impulseY: dirY * (w.impactImpulse || 0),
@@ -1115,7 +1085,7 @@
           shieldPct
         );
         if (target.isPlayer && !result.resisted) {
-          const hitDmg = result.shieldEnergyDrained || result.damageBlocked || scaledDamage || 0;
+          const hitDmg = result.shieldEnergyDrained || result.damageBlocked || baseDamage || 0;
           const bigThresh = this._getBigHitShakeThreshold(target);
           if (hitDmg >= bigThresh) {
             const overRatio = HB.Math.clamp((hitDmg - bigThresh) / Math.max(80, bigThresh), 0, 1);

@@ -667,11 +667,7 @@
           const aimAngle = slot.worldAimAngle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
-          const beamRangeMult =
-            slot.controlGroup === 'secondary_bank'
-              ? (ship.def && ship.def.secondaryRangeMult) || 1.0
-              : (ship.def && ship.def.primaryRangeMult) || 1.0;
-          const maxDist = (w.range || 460) * beamRangeMult;
+          const maxDist = w.range || 460;
 
           const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
           const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
@@ -704,11 +700,6 @@
             bd.ramp = ramp;
           }
 
-          const secBeamMult =
-            slot.controlGroup === 'secondary_bank' && ship.def && ship.def.secondaryPowerMult
-              ? ship.def.secondaryPowerMult
-              : 1.0;
-
           for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
             const missile = projectiles[mIdx];
             if (!missile.alive || !HB.Targeting.isHostileTeam(ship.team, missile.team, this.world.diplomacy) || !missile.isInterceptable()) continue;
@@ -724,7 +715,7 @@
             if (dSq <= sliceR * sliceR) {
               const sliceDmg =
                 missile.maxInterceptHp > 1
-                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * secBeamMult * dt
+                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * dt
                   : 99;
               this._damageInterceptable(
                 missile,
@@ -748,7 +739,7 @@
               slot.beamSparkTimer = 0.04;
             }
           } else if (hitAsteroid && hitAsteroid.alive) {
-            const tickDmg = (w.damagePerSec || w.damage || 28) * secBeamMult * dt;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * dt;
             this._resolveAsteroidHit(hitAsteroid, w, endX, endY, dx, dy, tickDmg, true);
             if (slot.beamSparkTimer <= 0) {
               this.effects.spawnBeamSizzle(endX, endY, aimAngle + Math.PI, '#c8b498');
@@ -764,7 +755,7 @@
             const rampMin = w.beamRampMin !== undefined ? w.beamRampMin : 1.0;
             const rampMax = w.beamRampMax !== undefined ? w.beamRampMax : 1.0;
             const rampMult = HB.Math.lerp(rampMin, rampMax, rampFrac);
-            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * secBeamMult * dt;
+            const tickDmg = (w.damagePerSec || w.damage || 28) * rampMult * dt;
             const beamArmorD =
               w.beamArmorDMin !== undefined
                 ? HB.Math.lerp(w.beamArmorDMin, w.beamArmorDMax || w.beamArmorDMin, rampFrac)
@@ -861,8 +852,7 @@
         const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
         const dx = Math.cos(aimAngle);
         const dy = Math.sin(aimAngle);
-        const lanceRangeMult = (ship.def && ship.def.primaryRangeMult) || 1.0;
-        const maxDist = (w.range || 1400) * lanceRangeMult;
+        const maxDist = w.range || 1400;
 
         const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
         const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;

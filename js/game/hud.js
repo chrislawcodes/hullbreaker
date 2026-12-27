@@ -313,14 +313,6 @@
 
     const sfbRole = getWeaponSfbRole(w);
     const usesSecCap = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
-    const cdMult = !w.isSecondaryBank ? ((shipDef && shipDef.weaponCooldownMult) || 1.0) : 1.0;
-    const dmgMult = usesSecCap
-      ? w.isSecondaryBank
-        ? (shipDef.secondaryPowerMult || 1.0)
-        : sfbRole === 'heavy'
-          ? (shipDef.primaryDamageMult || 1.0)
-          : 1.0
-      : 1.0;
 
     const roleBadge =
       sfbRole === 'secbank'
@@ -386,60 +378,60 @@
                                           : 'ORDNANCE · 1.0× SHIELDS · EXPLOSIVE BLAST';
 
     // For Ion weapons (blocked by shields, reduced hull mult), report honest effective unshielded DPS
-    const effDmgMult = dmgMult * (w.isIon ? (w.hullDamageMult || 0.65) : 1.0);
+    const effDmgMult = w.isIon ? (w.hullDamageMult || 0.65) : 1.0;
     let dmgText = String(Math.round((w.damage || 0) * effDmgMult));
     let dps = 0;
     let dpsText = null;
     let isUtility = false;
-    let cycleText = `${((w.cooldown || 0.5) * cdMult).toFixed(1)}s`;
+    let cycleText = `${(w.cooldown || 0.5).toFixed(1)}s`;
 
     if (w.isDecoy) {
       isUtility = true;
       const life = (w.decoyDuration || 5.5).toFixed(1);
       dmgText = `DECOY ${life}s`;
       dpsText = 'MISSILE LURE';
-      cycleText = `${((w.cooldown || 8.8) * cdMult).toFixed(1)}s CD`;
+      cycleText = `${(w.cooldown || 8.8).toFixed(1)}s CD`;
     } else if (w.isTractor) {
       isUtility = true;
       const hold = (w.tractorDuration || 4.2).toFixed(1);
       dmgText = `LOCK ${hold}s`;
       dpsText = 'PIN + DRAG';
-      cycleText = `${((w.cooldown || 8.5) * cdMult).toFixed(1)}s CD`;
+      cycleText = `${(w.cooldown || 8.5).toFixed(1)}s CD`;
     } else if (w.isSpinalSiege) {
       const chg = w.chargeTime || 1.2;
-      const d = (w.damage || 460) * dmgMult;
+      const d = w.damage || 460;
       dmgText = `${Math.round(d)} BEAM`;
-      dps = d / Math.max(chg + (w.cooldown || 11.5) * cdMult, 0.1);
-      cycleText = `${chg.toFixed(1)}s CHG · ${((w.cooldown || 11.5) * cdMult).toFixed(1)}s`;
+      dps = d / Math.max(chg + (w.cooldown || 11.5), 0.1);
+      cycleText = `${chg.toFixed(1)}s CHG · ${(w.cooldown || 11.5).toFixed(1)}s`;
     } else if (w.isPlasmaTorpedo) {
-      const d = (w.damage || 520) * dmgMult;
+      const d = w.damage || 520;
       const burn = w.quadBurnDamage || 0;
       dmgText = burn > 0 ? `${Math.round(d)}+${burn}` : `${Math.round(d)} MAX`;
-      dps = (d + burn) / Math.max((w.cooldown || 10.5) * cdMult, 0.1);
-      cycleText = `${((w.cooldown || 10.5) * cdMult).toFixed(1)}s CD`;
+      dps = (d + burn) / Math.max(w.cooldown || 10.5, 0.1);
+      cycleText = `${(w.cooldown || 10.5).toFixed(1)}s CD`;
     } else if (w.isHellbore) {
-      const d = (w.damage || 285) * dmgMult;
+      const d = w.damage || 285;
       dmgText = `${Math.round(d)} ENV`;
-      dps = d / Math.max((w.cooldown || 8.6) * cdMult, 0.1);
-      cycleText = `${((w.cooldown || 8.6) * cdMult).toFixed(1)}s CD`;
+      dps = d / Math.max(w.cooldown || 8.6, 0.1);
+      cycleText = `${(w.cooldown || 8.6).toFixed(1)}s CD`;
     } else if (w.isPpd) {
       const cnt = w.ppdPulseCount || 4;
-      const d = (w.damage || 90) * dmgMult;
+      const d = w.damage || 90;
       dmgText = `${Math.round(d)}×${cnt}`;
-      dps = (d * cnt) / Math.max((w.cooldown || 10.2) * cdMult, 0.1);
-      cycleText = `${((w.cooldown || 10.2) * cdMult).toFixed(1)}s CD`;
+      dps = (d * cnt) / Math.max(w.cooldown || 10.2, 0.1);
+      cycleText = `${(w.cooldown || 10.2).toFixed(1)}s CD`;
     } else if (w.isMacrossSwarm) {
       const cnt = w.burstCount || 32;
-      const d = (w.damage || 12) * dmgMult;
+      const d = w.damage || 12;
       dmgText = `${Math.round(d)}×${cnt}`;
-      dps = (d * cnt) / Math.max((w.cooldown || 11.2) * cdMult, 0.1);
-      cycleText = `${((w.cooldown || 11.2) * cdMult).toFixed(1)}s CD`;
+      dps = (d * cnt) / Math.max(w.cooldown || 11.2, 0.1);
+      cycleText = `${(w.cooldown || 11.2).toFixed(1)}s CD`;
     } else if (w.isCloak) {
       isUtility = true;
       const dur = (w.cloakDuration || 6.5).toFixed(1);
       dmgText = `CLOAK ${dur}s`;
       dpsText = 'STEALTH';
-      cycleText = `${((w.cooldown || 14) * cdMult).toFixed(1)}s CD`;
+      cycleText = `${(w.cooldown || 14).toFixed(1)}s CD`;
     } else if (w.fireMode === 'beam' || w.fireMode === 'tether') {
       const d = (w.damagePerSec || w.damage || 0) * effDmgMult;
       dmgText = `${Math.round(d)}/s`;
@@ -456,15 +448,15 @@
         cycleText = `${(w.beamMaxDuration || 3.0).toFixed(1)}s BEAM`;
       }
     } else if (w.isVortexLauncher) {
-      const d = (w.damagePerSec || w.damage || 0) * dmgMult;
+      const d = w.damagePerSec || w.damage || 0;
       const vDur = w.vortexDuration || 2.3;
-      const cycle = Math.max((w.cooldown || 1) * cdMult, 0.05);
+      const cycle = Math.max(w.cooldown || 1, 0.05);
       dmgText = `${Math.round(d)}/s`;
       dps = (d * vDur) / cycle;
       cycleText = `${cycle.toFixed(1)}s CD`;
     } else if (w.fireMode === 'rotary') {
       const minCd = Math.max(w.minCooldown || w.cooldown || 0.1, 0.02);
-      const rawD = (w.damage || 0) * dmgMult;
+      const rawD = w.damage || 0;
       dmgText = String(Math.round(rawD));
       if (w.isSecondaryBank && usesSecCap) {
         const capCfg = shipDef.secondaryCapacitorConfig || { max: 100, regenPerSec: 18, regenDelay: 0.7 };
@@ -476,9 +468,9 @@
         cycleText = `${drain}%/s CAP`;
       } else if (w.magSize > 0) {
         const avgCd = ((w.cooldown || minCd) + minCd * 3) * 0.25;
-        const magCycle = Math.max((w.magSize - 1) * avgCd + (w.reloadTime || 2.0) * cdMult, 0.1);
+        const magCycle = Math.max((w.magSize - 1) * avgCd + (w.reloadTime || 2.0), 0.1);
         dps = (rawD * w.magSize) / magCycle;
-        cycleText = `${w.magSize}rd / ${((w.reloadTime || 2.0) * cdMult).toFixed(1)}s`;
+        cycleText = `${w.magSize}rd / ${(w.reloadTime || 2.0).toFixed(1)}s`;
       } else {
         dps = rawD / minCd;
         cycleText = `${minCd.toFixed(2)}s SPOOL`;
@@ -526,14 +518,14 @@
         dps = ((rawDmg * totalHits + burnBonus) * tapsPerBar) / fullCycle;
         cycleText = `${cadence.toFixed(2)}s TAP`;
       } else if (w.magSize > 0) {
-        const shotCd = Math.max((w.cooldown || 0.15) * cdMult, 0.04);
-        const relSec = (w.reloadTime || 1.6) * cdMult;
+        const shotCd = Math.max(w.cooldown || 0.15, 0.04);
+        const relSec = w.reloadTime || 1.6;
         const magCycle = Math.max((w.magSize - 1) * shotCd + relSec, 0.1);
         dps = (rawDmg * totalHits * w.magSize + burnBonus * w.magSize) / magCycle;
         cycleText = `${w.magSize}rd / ${relSec.toFixed(1)}s`;
       } else {
         const cycle = Math.max(
-          charge + (w.cooldown || 0.5) * cdMult + (w.lanceTicks > 1 ? burstSpan : 0),
+          charge + (w.cooldown || 0.5) + (w.lanceTicks > 1 ? burstSpan : 0),
           burstSpan,
           0.05
         );
@@ -552,11 +544,7 @@
     } else if (w.range >= 9000) {
       rangeText = 'AREA';
     } else {
-      const rangeMult =
-        usesSecCap && w.isSecondaryBank && shipDef && shipDef.secondaryRangeMult
-          ? shipDef.secondaryRangeMult
-          : 1.0;
-      rangeText = `${Math.round((w.range || 0) * rangeMult)}m`;
+      rangeText = `${Math.round(w.range || 0)}m`;
     }
 
     return {
@@ -1116,17 +1104,11 @@
       return w.navalRole ? w.navalRole : 'SALVO';
     }
 
-    _formatRangeLabel(w, shipDef) {
+    _formatRangeLabel(w) {
       if (w.isCloak) return `REVEAL ${w.cloakRevealRadius || w.range || 220}m`;
       if (w.isMine) return `${w.maxActiveMines || 3} MAX · ${w.triggerRadius || 72}m`;
       if (w.range >= 9000) return 'AREA';
-      const usesSec = Boolean(shipDef && shipDef.usesSecondaryCapacitor);
-      const rangeMult =
-        w.isSecondaryBank && usesSec && shipDef.secondaryRangeMult
-          ? shipDef.secondaryRangeMult
-          : 1.0;
-      const rangeStr = `${Math.round((w.range || 0) * rangeMult)}m`;
-      return rangeStr;
+      return `${Math.round(w.range || 0)}m`;
     }
 
     _formatRegenRate(rate) {

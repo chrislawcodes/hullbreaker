@@ -488,7 +488,7 @@
       if (this.runningHot && !this.overheated && this.reactorHot && this.reactorHot.hotFireRateBonus) {
         rof *= 1 + this.reactorHot.hotFireRateBonus;
       }
-      const baseMult = (1 / Math.max(rof, 0.25)) * (this.def.weaponCooldownMult || 1.0);
+      const baseMult = 1 / Math.max(rof, 0.25);
       return this.overheated ? baseMult * 1.40 : baseMult;
     }
 
