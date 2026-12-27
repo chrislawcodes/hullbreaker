@@ -2352,7 +2352,18 @@
     return 'fighter_mk1';
   }
 
+  // Standard skirmish camera defaultZoom per ship class (shared by game_missions.js & RangeFinder)
+  const DEFAULT_SHIP_ZOOM = {
+    fighter_mk1: 1.05,
+    bomber_mk1: 0.85,
+    corvette_mk1: 0.48,
+    frigate_mk1: 0.26,
+    destroyer_mk1: 0.19,
+    cruiser_mk1: 0.15
+  };
+
   HB.Data = HB.Data || {};
+  HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
   HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
   HB.Data.SHIPS = SHIPS;
   HB.Data.CLASS_VISUALS = CLASS_VISUALS;

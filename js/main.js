@@ -46,6 +46,26 @@
       });
       game.playtest.checkAutoStartFromUrl();
     }
+
+    if (HB.RangeFinder) {
+      game.rangeFinder = new HB.RangeFinder(game);
+      const rfLandingBtn = document.getElementById('btn-landing-range-finder');
+      if (rfLandingBtn) {
+        rfLandingBtn.addEventListener('click', () => {
+          game.rangeFinder.open();
+        });
+      }
+      const rfTopbarBtn = document.getElementById('btn-toggle-range-finder');
+      if (rfTopbarBtn) {
+        rfTopbarBtn.addEventListener('click', () => {
+          const leftId = game.playerShipClass && HB.Data && HB.Data.SHIPS && HB.Data.SHIPS[game.playerShipClass]
+            ? game.playerShipClass
+            : undefined;
+          game.rangeFinder.open(leftId ? { leftId } : undefined);
+        });
+      }
+      game.rangeFinder.checkAutoOpenFromUrl();
+    }
   }
 
   if (document.readyState === 'loading') {

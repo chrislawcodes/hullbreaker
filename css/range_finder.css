@@ -1,0 +1,561 @@
+/* =========================================================
+   BITTER ORBIT — Live In-Game Weapon Range & Scale Finder
+   1984 OVA Mecha Bridge Console Styling
+   ========================================================= */
+
+.rf-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(3, 6, 14, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.rf-shell {
+  width: min(1220px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+  overflow: hidden;
+  user-select: text;
+}
+
+.rf-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: rgba(7, 13, 26, 0.96);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.rf-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rf-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-sky);
+}
+
+.rf-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rf-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.rf-version-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--accent-sky-light);
+}
+
+.rf-live-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(93, 211, 158, 0.4);
+  background: rgba(93, 211, 158, 0.12);
+  color: var(--accent-hull-ok);
+}
+
+.rf-live-badge.is-sandbox {
+  border-color: rgba(244, 185, 66, 0.5);
+  background: rgba(244, 185, 66, 0.14);
+  color: var(--accent-energy);
+}
+
+.rf-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rf-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: rgba(22, 34, 56, 0.85);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.rf-btn:hover {
+  border-color: var(--accent-sky);
+  background: rgba(34, 52, 82, 0.95);
+}
+
+.rf-btn.active {
+  border-color: var(--accent-sky);
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+}
+
+.rf-btn-warn {
+  border-color: rgba(244, 185, 66, 0.45);
+  color: var(--accent-energy);
+}
+
+.rf-btn-warn:hover {
+  border-color: var(--accent-energy);
+  background: rgba(244, 185, 66, 0.18);
+}
+
+.rf-btn-close {
+  border-color: rgba(239, 83, 80, 0.42);
+  color: #fca5a5;
+  padding: 6px 11px;
+}
+
+.rf-btn-close:hover {
+  border-color: var(--accent-hostile);
+  background: rgba(239, 83, 80, 0.2);
+  color: #ffffff;
+}
+
+.rf-body {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Preset & Selector Strip */
+.rf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.rf-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rf-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rf-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.rf-select {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: rgba(8, 14, 28, 0.96);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* Main Tactical Canvas Card */
+.rf-stage-card {
+  background: rgba(6, 11, 22, 0.94);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rf-stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  font-size: 12px;
+}
+
+.rf-matchup-title {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+
+.rf-gap-readout {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rf-canvas-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(142, 182, 224, 0.18);
+  background: radial-gradient(circle at 30% 50%, rgba(16, 30, 56, 0.55) 0%, #040812 72%);
+}
+
+.rf-canvas {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: 436px;
+  cursor: ew-resize;
+}
+
+/* What-If Sandbox Controls */
+.rf-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rf-ctrl-box {
+  background: rgba(12, 20, 38, 0.85);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rf-ctrl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rf-ctrl-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-sky-light);
+}
+
+.rf-ctrl-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.rf-slider {
+  width: 100%;
+  accent-color: var(--accent-sky);
+  cursor: pointer;
+}
+
+.rf-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.rf-check-row input {
+  accent-color: var(--accent-sky);
+  cursor: pointer;
+}
+
+/* Side-by-Side Left vs. Right Ship Weapon Panels */
+.rf-sides-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rf-ship-panel {
+  background: rgba(8, 15, 29, 0.92);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rf-ship-panel.is-left {
+  border-top: 2px solid var(--accent-hull-ok);
+}
+
+.rf-ship-panel.is-right {
+  border-top: 2px solid var(--accent-hostile);
+}
+
+.rf-ship-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.rf-ship-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: rgba(4, 8, 18, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.rf-ship-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rf-ship-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.rf-ship-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rf-ship-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rf-dir-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.rf-dir-tag.is-left {
+  color: var(--accent-hull-ok);
+}
+
+.rf-dir-tag.is-right {
+  color: var(--accent-hostile);
+}
+
+.rf-ship-stats {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.rf-weapon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rf-weapon-row {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(142, 182, 224, 0.14);
+  background: rgba(13, 22, 40, 0.72);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.rf-weapon-row:hover {
+  border-color: rgba(125, 211, 252, 0.45);
+  background: rgba(20, 34, 60, 0.85);
+}
+
+.rf-weapon-row.is-selected {
+  border-color: var(--accent-energy);
+  background: rgba(244, 185, 66, 0.1);
+}
+
+.rf-weapon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rf-weapon-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rf-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rf-weapon-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rf-weapon-slot {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rf-weapon-metrics {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.rf-metric-rng {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rf-metric-scr {
+  color: var(--text-secondary);
+}
+
+.rf-badge-hit {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  min-width: 30px;
+  text-align: center;
+}
+
+.rf-badge-hit.in {
+  background: rgba(93, 211, 158, 0.18);
+  color: var(--accent-hull-ok);
+  border: 1px solid rgba(93, 211, 158, 0.35);
+}
+
+.rf-badge-hit.out {
+  background: rgba(105, 126, 155, 0.16);
+  color: var(--text-muted);
+  border: 1px solid rgba(105, 126, 155, 0.25);
+}
+
+.rf-bar-track {
+  position: relative;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(4, 8, 18, 0.9);
+  border: 1px solid rgba(142, 182, 224, 0.18);
+}
+
+.rf-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+}
+
+.rf-bar-fill.is-left {
+  left: 0;
+}
+
+.rf-bar-fill.is-right {
+  right: 0;
+}
+
+.rf-weapon-sub {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.rf-edited-tag {
+  color: var(--accent-energy);
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .rf-controls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rf-sides-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .rf-overlay {
+    padding: 8px;
+  }
+  .rf-controls-grid {
+    grid-template-columns: 1fr;
+  }
+}

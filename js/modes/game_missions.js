@@ -1909,17 +1909,7 @@
         this.world.matchupMode = this.matchupMode;
 
         defaultZoom =
-          playerClass === 'cruiser_mk1'
-            ? 0.15
-            : playerClass === 'destroyer_mk1'
-              ? 0.19
-              : playerClass === 'frigate_mk1'
-                ? 0.26
-                : playerClass === 'corvette_mk1'
-                  ? 0.48
-                  : playerClass === 'bomber_mk1'
-                    ? 0.85
-                    : 1.05;
+          (HB.Data.DEFAULT_SHIP_ZOOM && HB.Data.DEFAULT_SHIP_ZOOM[playerClass]) || 1.05;
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
