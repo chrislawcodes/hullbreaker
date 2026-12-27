@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.32',
-    label: 'assault-rockets-range-trim',
+    semver: '0.19.33',
+    label: 'range-tiers-and-mmb-pass',
     date: '2026-12-27',
-    tag: 'v0.19.32-assault-rockets-range-trim'
+    tag: 'v0.19.33-range-tiers-and-mmb-pass'
   };
 
   HB.VERSION = VERSION;

@@ -821,7 +821,7 @@
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 270;
-        else if (id === 'siphon_tether') sum += 640;
+        else if (id === 'siphon_tether') sum += 600;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;
@@ -1333,7 +1333,7 @@
 
         if (w.id === 'plasma_cannon') score = distance <= 820 ? 54 : 22;
         else if (w.id === 'plasma_battery') {
-          score = distance <= 960 ? (hittingFrontShield ? 92 : 66) : 22;
+          score = distance <= 740 ? (hittingFrontShield ? 92 : 66) : 22;
         } else if (w.id === 'ion_blaster') {
           score = distance <= 700 ? (hittingFrontShield ? 10 : 84) : 12;
         } else if (w.id === 'repulsor_cone') {
@@ -1342,7 +1342,7 @@
         } else if (w.id === 'channeled_laser') {
           score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
         } else if (w.id === 'siphon_tether') {
-          const ionEff = (w.range || 800) + (w.tetherEdgeBased && target && target.body ? target.body.radius || 0 : 0);
+          const ionEff = (w.range || 750) + (w.tetherEdgeBased && target && target.body ? target.body.radius || 0 : 0);
           score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
@@ -1353,7 +1353,7 @@
         } else if (w.id === 'multi_arc_cannon') {
           score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
         } else if (w.id === 'ballistic_stream') {
-          score = distance <= 700 ? 82 : 18;
+          score = distance <= 730 ? 82 : 18;
         } else if (w.id === 'shrapnel_cone') {
           score = distance <= 430 ? 86 : 8;
         } else if (w.id === 'dumbfire_rocket') {
@@ -1389,7 +1389,7 @@
           score = distance >= 220 && distance <= 980 ? 88 : 18;
           if (bypassingShieldArc) score += 14 * smartW;
         } else if (w.id === 'heavy_rotary') {
-          score = distance <= 720 ? 78 : 16;
+          score = distance <= 740 ? 78 : 16;
         } else if (w.id === 'airburst_howitzer') {
           score = distance >= 180 && distance <= 900 ? 86 : 18;
         } else if (w.mountSize === 'medium' || w.mountSize === 'large') {

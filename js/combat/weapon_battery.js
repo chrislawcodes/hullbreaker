@@ -1521,13 +1521,19 @@
           }
         } else {
           // Tap-cadence Secondary Bank (Plasma Battery / Flak Curtain / Interceptor Pods)
+          // Gate-1 gun-is-a-gun: each firing turret pays shotCost so multi-turret hulls don't get free bolts per bar
           const shotCost = bankDef.secCapCost || 20;
           const cadence = bankDef.secCapCadence || 0.55;
-          if (this.secCapCadenceTimer > 0 && this.secCap >= shotCost) {
+          const fireCount = isMultiVolley
+            ? Math.min(volleySlots.length, Math.floor((this.secCap + 1e-6) / shotCost))
+            : this.secCap + 1e-6 >= shotCost
+              ? 1
+              : 0;
+          if (this.secCapCadenceTimer > 0 && fireCount > 0) {
             this.secCapRegenPause = this.secCapRegenDelay;
           }
-          if (this.secCapCadenceTimer <= 0 && this.secCap >= shotCost) {
-            this.secCap = Math.max(0, this.secCap - shotCost);
+          if (this.secCapCadenceTimer <= 0 && fireCount > 0) {
+            this.secCap = Math.max(0, this.secCap - fireCount * shotCost);
             this.secCapCadenceTimer = cadence;
             this.secCapRegenPause = this.secCapRegenDelay;
             this.secCapFiring = true;
@@ -1535,10 +1541,15 @@
               this.breakCloak('AMBUSH', effects, audio, camera);
             }
             if (isMultiVolley) {
-              // All in-arc secondary turrets open fire together in a 45ms staggered wave!
+              // In-arc turrets open fire in a 45ms staggered wave, capped by affordable fireCount
               const shotsPerTurret = bankDef.id === 'flak_cannon' ? 1 : Math.max(1, Math.min(2, bankDef.burstCount || 1));
-              for (let vi = 0; vi < volleySlots.length; vi++) {
-                const vSlot = volleySlots[vi];
+              const startIdx =
+                fireCount < volleySlots.length ? (this._secCapRippleIdx || 0) % volleySlots.length : 0;
+              if (fireCount < volleySlots.length) {
+                this._secCapRippleIdx = (startIdx + fireCount) % volleySlots.length;
+              }
+              for (let vi = 0; vi < fireCount; vi++) {
+                const vSlot = volleySlots[(startIdx + vi) % volleySlots.length];
                 const turretDelay = vi * 0.045;
                 for (let b = 0; b < shotsPerTurret; b++) {
                   const totalDelay = turretDelay + b * (bankDef.burstInterval || 0.07);

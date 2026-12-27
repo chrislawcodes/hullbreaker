@@ -88,27 +88,42 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 ---
 
+## Standardized 6-Tier Master Range Ladder
+
+Every active weapon snaps cleanly onto one of six readable spatial tiers:
+
+| Tier | Range | Archetype / Screen Anchor | Active Core Weapons |
+|---|---:|---|---|
+| **T1** | **`450m`** | Point-Blank / Snap Scatter (`~0.65×` Fighter half-screen) | **Shrapnel Cannon** (`shrapnel_cone`) |
+| **T2** | **`750m`** | Dogfight & Close Warship Screen (`~1.1×` Fighter / `0.5×` Corvette) | **Autocannon** (`ballistic_stream`), **Flak Cannon** (`heavy_rotary`), **Plasma Battery** (`plasma_battery`), **Ion Beam** (`siphon_tether`, edge-to-edge) |
+| **T3** | **`1000m`** | Mid-Range Brawl & Light Strike (`~2/3` Corvette half-screen) | **Assault Rockets** (`dumbfire_rocket`), **Plasma Cannon** (`plasma_bolt`) |
+| **T4** | **`1200m`** | Anti-Ship Standoff & Homing Fuel (`~0.8×` Corvette half-screen) | **Thermite Assault Rockets** (`rocket_salvo`), **Interceptor Missiles** (`swarm_missile`) |
+| **T5** | **`1400m`** | Line Sniper & Cruise Salvo (`~0.93×` Corvette screen-edge) | **Railgun** (`railgun`), **Pincer Cruise Missiles** (`flanker_missiles`) |
+| **T6** | **`2000m`** | Capital Siege *(Deferred — Cruiser Pass)* | **Heavy Railgun**, **Photon Torpedo**, **Spinal Siege Beam**, **Missile Storm** *(currently `3200–3400m` pre-Cruiser pass)* |
+
+---
+
 ## Core-15 Weapon Audit Tracker
 
 Track our systematic walk through all 15 active core weapons:
 
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
-| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `760m` · `1260 u/s` | **Audited (Baseline)** | `1.09s` head-on, `0.60s` flight, `45.6` raw DPS (`~20–27` real). Check `760m` vs Flak (`720m`) when we audit Flak. |
-| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1020 u/s` | **Playtest Pending** | Tuned in `v0.19.31`: `7 × 8.5` (`59.5` burst), `±10°`, `1.45s` CD (`41.0` max DPS), `1020 u/s`, `450m` (`0.64s` pass / `0.44s` flight) → wins `120–220m`, hands off to Autocannon at `300m+`; verify in Gate 8 playtest. |
-| **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Playtest Pending** | Trimmed in `v0.19.32`: `1000m` / `3.2s` lifetime (`280m` standoff outside `720m` Flak, cleanly below Medium Thermite `1080m`); verify in Gate 8 playtest. |
-| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1240m` · `260→400 u/s` | **Needs Full Walkthrough** | Low DPS (`9 DPS`), outrunnable with Boost; check Playtest #1 damage share (`144` dmg) & whether `3.3s` lifetime / missing seeker-break cone feels too fire-and-forget. |
-| **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `980m` · `1150 u/s` | **Needs Full Walkthrough** | `~2/3` Corvette screen; re-check TTK now that `weaponCooldownMult` is gone (`3.0s` true CD). |
-| **Medium** | LMB | **Railgun** (`railgun`) | `1400m` · `1050 u/s` | **Needs Full Walkthrough** | Newly slowed + extended + world-space windup laser in `v0.19.29`; re-check TTK at true `3.22s` CD & Corvette screen-edge (`1500m`) feel. |
-| **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1080m` · `200→... u/s` | **Needs Full Walkthrough** | `360m` standoff window over `720m` Flak (`+80m` over Small Assault Rockets `1000m`); check 3× Bombers vs Frigate parity. |
-| **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `800m` edge · Instant | **Needs Full Walkthrough** | Newly `800m` edge-based + bold `MOUNT FRIED` VFX in `v0.19.29`; verify Bomber & Corvette feel in playtest. |
-| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `1350m` · `310→540 u/s` | **Needs Full Walkthrough** | `90%` Corvette screen; verify bomber/fighter dodge rate (`73.3%` hit rate in `#3` was high) & PD interceptability. |
-| **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `720m` · `1220 u/s` | **Needs Full Walkthrough** | Newly per-shell cap (`7%`), `0.85×` hull, brighter FX/audio, AI lead in `v0.19.29`; verify hit feel (cursor fuse / `36m` proximity trigger) & `720m` vs Autocannon `760m`. |
-| **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `840m` · `960 u/s` | **Needs Full Walkthrough** | Compare directly against Flak Cannon (`720m`) & Plasma Cannon (`980m`) under true `1.0×` gun-is-a-gun. |
-| **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3250m` · `2450 u/s` | **Deferred (Cruiser Pass)** | Wait until Cruiser pass. |
-| **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `3200m` · `980 u/s` | **Deferred (Cruiser Pass)** | Wait until Cruiser pass. |
-| **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `3400m` · Instant | **Deferred (Cruiser Pass)** | Wait until Cruiser pass. |
-| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `3200m` · `360 u/s` | **Deferred (Cruiser Pass)** | Wait until Cruiser pass. |
+| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Audited (Baseline)** | Snapped to **T2 `750m`** (`v0.19.33`, matches Flak / Plasma Battery / Ion); `1.07s` head-on, `0.60s` flight, `45.6` raw DPS (`~20–27` real). |
+| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1020 u/s` | **Playtest Pending** | **T1 `450m`** (`v0.19.31`): `7 × 8.5` (`59.5` burst), `±10°`, `1.45s` CD (`41.0` max DPS), `1020 u/s`, `450m` (`0.64s` pass / `0.44s` flight) → wins `120–220m`, hands off to Autocannon at `300m+`; verify in Gate 8 playtest. |
+| **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Playtest Pending** | **T3 `1000m`** (`v0.19.32`): `1000m` / `3.2s` lifetime (`250m` standoff outside T2 `750m` Flak, cleanly below T4 `1200m` Thermite); verify in Gate 8 playtest. |
+| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Playtest Pending** | **T4 `1200m`** (`v0.19.33`): snapped `1240→1200m`, trimmed lifetime `3.3→2.9s`, added `seekerBreakConeRad: 1.55` (~89° break-turn counterplay); verify Playtest #1 damage share & dodge feel. |
+| **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `1000m` · `1150 u/s` | **Needs Full Walkthrough** | Snapped to **T3 `1000m`** (`v0.19.33`, `~2/3` Corvette screen); re-check TTK now that `weaponCooldownMult` is gone (`3.0s` true CD). |
+| **Medium** | LMB | **Railgun** (`railgun`) | `1400m` · `1050 u/s` | **Needs Full Walkthrough** | **T5 `1400m`**; slowed + extended + world-space windup laser in `v0.19.29`; re-check TTK at true `3.22s` CD & Corvette screen-edge (`1500m`) feel. |
+| **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1200m` · `200→740 u/s` | **Needs Full Walkthrough** | Snapped to **T4 `1200m`** / `3.35s` lifetime (`v0.19.33`, `450m` standoff over T2 `750m` Flak, `+200m` over T3 Small Assault Rockets); check 3× Bombers vs Frigate parity. |
+| **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `750m` edge · Instant | **Needs Full Walkthrough** | Snapped to **T2 `750m`** edge-to-edge (`v0.19.33`); bold `MOUNT FRIED` VFX in `v0.19.29`; verify Bomber & Corvette feel in playtest. |
+| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `1400m` · `310→540 u/s` | **Needs Full Walkthrough** | Snapped to **T5 `1400m`** (`v0.19.33`, `~93%` Corvette screen); verify bomber/fighter dodge rate (`73.3%` hit rate in `#3` was high) & PD interceptability. |
+| **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `750m` · `1350 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.33`): snapped `720→750m` (matches Autocannon), boosted speed `1220→1350 u/s`, widened proximity fuse `36→48m` (`7%` cap/shell, `0.85×` hull); verify anti-craft hit feel in Gate 8. |
+| **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `750m` · `960 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.33`): snapped `840→750m`, fixed legacy `maxProjectileSpeed` cap (`760→960 u/s`), `secCapCost` `20→16%`/turret + Gate-1 per-turret capacitor deduction (Corvette 6×2 = 12 bolts, Frigate 3×4 = 12 bolts/bar); verify in Gate 8. |
+| **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3250m` · `2450 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
+| **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `3200m` · `980 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
+| **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `3400m` · Instant | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
+| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `3200m` · `360 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
 
 ---
 
