@@ -7,109 +7,728 @@
   const RGB = HB.Palette.RGB;
   const rgba = HB.Color.rgba;
 
+  // =========================================================================
+  // Shared Option A Tactical Range & Firing-Arc Renderer (Combat + Range Finder)
+  // Clean state-colored range outlines: zero interior fill bleed, zero hull-rim holsters.
+  // =========================================================================
+  const ARC_STATE_COLORS = {
+    ready: { hex: '#22e58a', rgb: '34, 229, 138' },
+    reload: { hex: '#f59e0b', rgb: '245, 158, 11' },
+    offline: { hex: '#f43f5e', rgb: '244, 63, 94' },
+    ion_fried: { hex: '#c084fc', rgb: '192, 132, 252' }
+  };
+
+  function normAngleRad(a) {
+    let x = a;
+    while (x > Math.PI) x -= Math.PI * 2;
+    while (x <= -Math.PI) x += Math.PI * 2;
+    return x;
+  }
+
+  function groupShortTag(grp) {
+    if (grp === 'primary') return 'LMB';
+    if (grp === 'secondary') return 'RMB';
+    if (grp === 'secondary_bank') return 'MMB';
+    if (grp === 'auto' || grp === 'steady') return 'PD';
+    return 'WEP';
+  }
+
+  function groupSortRank(grp) {
+    if (grp === 'secondary_bank') return 0;
+    if (grp === 'primary') return 1;
+    if (grp === 'secondary') return 2;
+    return 3;
+  }
+
+  /**
+   * Compute merged angular coverage intervals on [-PI, PI] (or fullCircle when >= 345 deg).
+   */
+  function mergeAngularIntervals(intervals) {
+    if (!intervals || intervals.length === 0) return { fullCircle: false, arcs: [] };
+    const pieces = [];
+    for (let i = 0; i < intervals.length; i++) {
+      const iv = intervals[i];
+      const w = Math.max(0, iv.width || 0);
+      if (w >= Math.PI * 1.92) {
+        return { fullCircle: true, arcs: [{ a0: 0, a1: Math.PI * 2, center: 0, width: Math.PI * 2 }] };
+      }
+      const c = normAngleRad(iv.center || 0);
+      let s = c - w * 0.5;
+      let e = c + w * 0.5;
+      if (s < -Math.PI) {
+        pieces.push([s + Math.PI * 2, Math.PI]);
+        pieces.push([-Math.PI, e]);
+      } else if (e > Math.PI) {
+        pieces.push([s, Math.PI]);
+        pieces.push([-Math.PI, e - Math.PI * 2]);
+      } else {
+        pieces.push([s, e]);
+      }
+    }
+    pieces.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (let i = 0; i < pieces.length; i++) {
+      const cur = pieces[i];
+      if (!merged.length || cur[0] > merged[merged.length - 1][1] + 0.04) {
+        merged.push([cur[0], cur[1]]);
+      } else {
+        merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], cur[1]);
+      }
+    }
+    // Check wrap-around merge across -PI / +PI
+    if (merged.length > 1 && merged[0][0] <= -Math.PI + 0.04 && merged[merged.length - 1][1] >= Math.PI - 0.04) {
+      const first = merged.shift();
+      const last = merged[merged.length - 1];
+      last[1] = first[1] + Math.PI * 2;
+    }
+    let totalSpan = 0;
+    for (let i = 0; i < merged.length; i++) totalSpan += merged[i][1] - merged[i][0];
+    if (totalSpan >= Math.PI * 1.92) {
+      return { fullCircle: true, arcs: [{ a0: 0, a1: Math.PI * 2, center: 0, width: Math.PI * 2 }] };
+    }
+    return {
+      fullCircle: false,
+      arcs: merged.map((seg) => ({
+        a0: seg[0],
+        a1: seg[1],
+        center: (seg[0] + seg[1]) * 0.5,
+        width: seg[1] - seg[0]
+      }))
+    };
+  }
+
+  function evaluateSlotGroupState(slots, ship, controlGroup) {
+    if (!slots || slots.length === 0) return { state: 'ready', frac: 1, tagSuffix: 'RDY' };
+
+    let allOffline = true;
+    let maxReboot = 0;
+    for (let i = 0; i < slots.length; i++) {
+      if (!slots[i].offline) {
+        allOffline = false;
+      } else {
+        maxReboot = Math.max(maxReboot, slots[i].rebootProgress || 0);
+      }
+    }
+    if (allOffline) {
+      return { state: 'offline', frac: HB.Math.clamp(maxReboot, 0, 1), tagSuffix: 'OFFLINE' };
+    }
+
+    const online = slots.filter((s) => !s.offline);
+    let allIonFried = true;
+    let minIonRem = Infinity;
+    for (let i = 0; i < online.length; i++) {
+      const rem = online[i].ionFriedTimer || 0;
+      if (rem <= 0.05) {
+        allIonFried = false;
+      } else if (rem < minIonRem) {
+        minIonRem = rem;
+      }
+    }
+    if (allIonFried && isFinite(minIonRem)) {
+      return {
+        state: 'ion_fried',
+        frac: HB.Math.clamp(minIonRem / 6.0, 0.05, 1),
+        tagSuffix: 'ION'
+      };
+    }
+
+    // Secondary capacitor bank uses ship.secCap / ship.secCapLocked
+    if (controlGroup === 'secondary_bank' && ship && typeof ship.secCapMax === 'number' && ship.secCapMax > 0) {
+      const wDef = online[0] && online[0].def;
+      const cap = typeof ship.secCap === 'number' ? ship.secCap : ship.secCapMax;
+      const frac = HB.Math.clamp(cap / Math.max(1, ship.secCapMax), 0, 1);
+      const costPerShot = wDef && wDef.secCapCostPerShot ? wDef.secCapCostPerShot : 0;
+      const locked = Boolean(ship.secCapLocked) || (costPerShot > 0 && cap + 0.01 < costPerShot) || cap <= 0.5;
+      if (locked) {
+        return {
+          state: 'reload',
+          frac,
+          tagSuffix: `${Math.round(frac * 100)}%`
+        };
+      }
+      return { state: 'ready', frac: 1, tagSuffix: 'RDY' };
+    }
+
+    // Standard primary / secondary / auto slots
+    let anyReady = false;
+    let bestFrac = 0;
+    const cdMult = ship && typeof ship.getWeaponCooldownMult === 'function' ? ship.getWeaponCooldownMult() : 1;
+    for (let i = 0; i < online.length; i++) {
+      const sl = online[i];
+      const w = sl.def || {};
+      const isCharging = Boolean(sl.charge);
+      const ready =
+        isCharging ||
+        ((sl.reloadTimer || 0) <= 0 &&
+          (ship && typeof ship.isSlotReadyToFire === 'function'
+            ? ship.isSlotReadyToFire(sl)
+            : (sl.cooldownTimer || 0) <= 0));
+      if (ready) {
+        anyReady = true;
+        bestFrac = 1;
+        break;
+      }
+      let f = 0;
+      if ((sl.reloadTimer || 0) > 0 && w.reloadTime > 0) {
+        f = HB.Math.clamp(1 - sl.reloadTimer / w.reloadTime, 0, 1);
+      } else if ((sl.cooldownTimer || 0) > 0) {
+        const denom = Math.max(0.05, (w.cooldown || 1) * cdMult);
+        f = HB.Math.clamp(1 - sl.cooldownTimer / denom, 0, 1);
+      }
+      if (f > bestFrac) bestFrac = f;
+    }
+
+    if (anyReady) {
+      return { state: 'ready', frac: 1, tagSuffix: 'RDY' };
+    }
+    return {
+      state: 'reload',
+      frac: HB.Math.clamp(bestFrac, 0, 1),
+      tagSuffix: `${Math.round(bestFrac * 100)}%`
+    };
+  }
+
+  function sideLabelForSector(grp, centerRad, fullCircle, hasMultipleSameGroup) {
+    const base = groupShortTag(grp);
+    if (fullCircle || grp !== 'primary' || !hasMultipleSameGroup) return base;
+    const deg = normAngleRad(centerRad) * HB.Math.RAD_TO_DEG;
+    if (deg < -35 && deg > -145) return 'PORT';
+    if (deg > 35 && deg < 145) return 'STBD';
+    if (Math.abs(deg) <= 35) return 'BOW';
+    return 'AFT';
+  }
+
+  /**
+   * Build normalized Option A firing-arc descriptors from a live Player Ship.
+   */
+  function buildDescriptorsFromShip(ship) {
+    if (!ship || !Array.isArray(ship.weapons)) return [];
+    const grouped = new Map();
+    const secBankSlots = [];
+
+    for (let i = 0; i < ship.weapons.length; i++) {
+      const sl = ship.weapons[i];
+      if (!sl || !sl.mount || !sl.def) continue;
+      if (sl.def.isMine || !sl.def.range || sl.def.range > 5000) continue;
+      const grp = sl.controlGroup || sl.mount.defaultGroup || 'primary';
+      if (grp === 'secondary_bank') {
+        secBankSlots.push(sl);
+        continue;
+      }
+      const isHardpoint = sl.mount.kind === 'hardpoint';
+      const rangeKey = Math.round(sl.def.range / 10) * 10;
+      const cDeg = isHardpoint ? 0 : Math.round((normAngleRad(sl.mount.arcCenter || 0) * HB.Math.RAD_TO_DEG) / 5) * 5;
+      const wDeg = isHardpoint ? 0 : Math.round(((sl.mount.arcWidth || Math.PI) * HB.Math.RAD_TO_DEG) / 5) * 5;
+      const key = `${grp}|${isHardpoint ? 'hp' : 'tur'}|${cDeg}|${wDeg}|${rangeKey}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          controlGroup: grp,
+          isHardpoint,
+          range: sl.def.range,
+          arcCenter: isHardpoint ? 0 : normAngleRad(sl.mount.arcCenter || 0),
+          arcWidth: isHardpoint ? 0 : sl.mount.arcWidth || Math.PI,
+          slots: []
+        });
+      }
+      grouped.get(key).slots.push(sl);
+    }
+
+    const out = [];
+    // Count how many primary turret buckets exist (so Frigate/Cruiser label PORT/STBD cleanly)
+    let primaryTurretCount = 0;
+    grouped.forEach((entry) => {
+      if (entry.controlGroup === 'primary' && !entry.isHardpoint) primaryTurretCount++;
+    });
+
+    grouped.forEach((entry) => {
+      const st = evaluateSlotGroupState(entry.slots, ship, entry.controlGroup);
+      const isFull = !entry.isHardpoint && entry.arcWidth >= Math.PI * 1.92;
+      const half = entry.arcWidth * 0.5;
+      const labelName = sideLabelForSector(
+        entry.controlGroup,
+        entry.arcCenter,
+        isFull,
+        primaryTurretCount > 1
+      );
+      out.push({
+        controlGroup: entry.controlGroup,
+        isHardpoint: entry.isHardpoint,
+        fullCircle: isFull,
+        range: entry.range,
+        a0: isFull ? 0 : entry.arcCenter - half,
+        a1: isFull ? Math.PI * 2 : entry.arcCenter + half,
+        arcCenter: entry.arcCenter,
+        arcWidth: entry.arcWidth,
+        state: st.state,
+        frac: st.frac,
+        shortLabel: labelName,
+        statusLabel: st.tagSuffix,
+        weaponName: entry.slots[0] && entry.slots[0].def ? entry.slots[0].def.name : ''
+      });
+    });
+
+    if (secBankSlots.length > 0) {
+      let maxRange = 0;
+      const ivs = [];
+      for (let i = 0; i < secBankSlots.length; i++) {
+        const sl = secBankSlots[i];
+        if (sl.def.range > maxRange) maxRange = sl.def.range;
+        ivs.push({
+          center: sl.mount.arcCenter || 0,
+          width: sl.mount.arcWidth || Math.PI * 1.4
+        });
+      }
+      const merged = mergeAngularIntervals(ivs);
+      const st = evaluateSlotGroupState(secBankSlots, ship, 'secondary_bank');
+      for (let i = 0; i < merged.arcs.length; i++) {
+        const arc = merged.arcs[i];
+        out.push({
+          controlGroup: 'secondary_bank',
+          isHardpoint: false,
+          fullCircle: merged.fullCircle,
+          range: maxRange,
+          a0: arc.a0,
+          a1: arc.a1,
+          arcCenter: arc.center,
+          arcWidth: arc.width,
+          state: st.state,
+          frac: st.frac,
+          shortLabel: 'MMB',
+          statusLabel: st.tagSuffix,
+          weaponName: secBankSlots[0] && secBankSlots[0].def ? secBankSlots[0].def.name : ''
+        });
+      }
+    }
+
+    return out;
+  }
+
+  /**
+   * Build Option A descriptors directly from a ship def (for Range Finder 2D ARCS view).
+   * statePreset: 'ready' | 'mixed' | 'far_offline'
+   */
+  function buildDescriptorsFromShipDef(shipDef, weaponOverrides, statePreset) {
+    if (!shipDef || !HB.Data || typeof HB.Data.resolveShipMounts !== 'function') return [];
+    const mounts = HB.Data.resolveShipMounts(shipDef);
+    const weaponsMap = HB.Data.WEAPONS || {};
+    const overrides = weaponOverrides || {};
+    const fakeSlots = [];
+
+    for (let i = 0; i < mounts.length; i++) {
+      const m = mounts[i];
+      const baseDef = weaponsMap[m.defaultWeapon];
+      if (!baseDef) continue;
+      const ov = overrides[baseDef.id];
+      const effRange = ov && typeof ov.range === 'number' ? ov.range : baseDef.range;
+      fakeSlots.push({
+        mount: m,
+        controlGroup: m.defaultGroup || 'primary',
+        def: {
+          id: baseDef.id,
+          name: baseDef.name,
+          range: effRange,
+          isMine: baseDef.isMine,
+          cooldown: baseDef.cooldown,
+          reloadTime: baseDef.reloadTime,
+          secCapCostPerShot: baseDef.secCapCostPerShot
+        },
+        offline: false,
+        ionFriedTimer: 0,
+        reloadTimer: 0,
+        cooldownTimer: 0
+      });
+    }
+
+    const descriptors = buildDescriptorsFromShip({ weapons: fakeSlots, secCapMax: 100, secCap: 100 });
+    if (!statePreset || statePreset === 'ready') return descriptors;
+
+    // Apply illustrative combat state presets for inspecting overlap clarity
+    let maxRange = 0;
+    for (let i = 0; i < descriptors.length; i++) {
+      if (descriptors[i].range > maxRange) maxRange = descriptors[i].range;
+    }
+    for (let i = 0; i < descriptors.length; i++) {
+      const d = descriptors[i];
+      if (statePreset === 'far_offline') {
+        // Stress test: farthest RMB (or farthest weapon) = RED OFFLINE while closer weapons = EMERALD READY
+        const isFarRmb = d.controlGroup === 'secondary' && d.range >= maxRange - 40;
+        if (isFarRmb) {
+          d.state = 'offline';
+          d.frac = 0;
+          d.statusLabel = 'OFFLINE';
+        } else if (d.controlGroup === 'primary' && d.shortLabel === 'PORT') {
+          d.state = 'reload';
+          d.frac = 0.6;
+          d.statusLabel = '60%';
+        }
+      } else if (statePreset === 'mixed') {
+        if (d.controlGroup === 'primary' && d.shortLabel === 'PORT') {
+          d.state = 'reload';
+          d.frac = 0.6;
+          d.statusLabel = '60%';
+        } else if (d.controlGroup === 'secondary_bank') {
+          d.state = 'reload';
+          d.frac = 0.6;
+          d.statusLabel = '60%';
+        } else if (d.controlGroup === 'secondary' && !descriptors.some((x) => x.shortLabel === 'PORT')) {
+          d.state = 'reload';
+          d.frac = 0.55;
+          d.statusLabel = '55%';
+        }
+      }
+    }
+    return descriptors;
+  }
+
+  function drawStatePill(ctx, x, y, text, rgb, fontSize, bgAlpha) {
+    ctx.save();
+    ctx.font = HB.Draw && HB.Draw.monoFont
+      ? HB.Draw.monoFont(700, fontSize)
+      : `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const padX = Math.max(6, fontSize * 0.65);
+    const h = fontSize + 8;
+    const w = ctx.measureText(text).width + padX * 2;
+    const rx = x - w * 0.5;
+    const ry = y - h * 0.5;
+
+    ctx.fillStyle = `rgba(9, 14, 26, ${bgAlpha !== undefined ? bgAlpha : 0.80})`;
+    ctx.strokeStyle = `rgba(${rgb}, 0.78)`;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(rx, ry, w, h, 4);
+    } else {
+      ctx.rect(rx, ry, w, h);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = `rgb(${rgb})`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawOptionAOuterArc(ctx, r, a0, a1, state, frac, lw, invZ, isFullCircle) {
+    const col = ARC_STATE_COLORS[state] || ARC_STATE_COLORS.ready;
+    ctx.save();
+    if (state === 'ready') {
+      ctx.strokeStyle = `rgba(${col.rgb}, 0.22)`;
+      ctx.lineWidth = lw + 3.4 * invZ;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${col.rgb}, 0.90)`;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.stroke();
+    } else if (state === 'reload') {
+      ctx.strokeStyle = `rgba(${col.rgb}, 0.30)`;
+      ctx.lineWidth = lw * 0.82;
+      ctx.setLineDash([6 * invZ, 5 * invZ]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.stroke();
+
+      if (frac > 0.01) {
+        const span = (a1 - a0) * frac;
+        const mid = (a0 + a1) * 0.5;
+        const s0 = isFullCircle ? -Math.PI * 0.5 : mid - span * 0.5;
+        const s1 = isFullCircle ? s0 + span : mid + span * 0.5;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(${col.rgb}, 0.95)`;
+        ctx.lineWidth = lw + 1.0 * invZ;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, s0, s1);
+        ctx.stroke();
+      }
+    } else if (state === 'ion_fried') {
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+      const pulse = 0.5 + 0.5 * Math.sin(nowSec * 9.5);
+      ctx.strokeStyle = `rgba(${col.rgb}, ${(0.45 + pulse * 0.35).toFixed(3)})`;
+      ctx.lineWidth = lw;
+      ctx.setLineDash([7 * invZ, 6 * invZ]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.stroke();
+    } else {
+      // OFFLINE: unmistakable dashed crimson red arc (zero interior fill bleed)
+      ctx.strokeStyle = `rgba(${col.rgb}, 0.86)`;
+      ctx.lineWidth = lw;
+      ctx.setLineDash([9 * invZ, 7 * invZ]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Core Option A renderer used by BOTH live combat (_drawPlayerTacticalArcs)
+   * and the Weapon Range Finder's 2D ARCS view.
+   *
+   * @param {CanvasRenderingContext2D} ctx - Canvas context (world-space in combat, pixel-space in Range Finder)
+   * @param {Object} opts - { cx, cy, angle, innerRadius, descriptors, scale, showLabels, labelFontPx }
+   */
+  function drawOptionAArcs(ctx, opts) {
+    const descriptors = opts && opts.descriptors ? opts.descriptors : [];
+    if (descriptors.length === 0) return;
+
+    const cx = opts.cx || 0;
+    const cy = opts.cy || 0;
+    const shipAngle = opts.angle || 0;
+    // pxPerWorldUnit: camera.zoom in combat, pxPerM in Range Finder
+    // unitScale converts descriptor.range (meters) -> current ctx coordinate space (1 in combat world space, pxPerM in Range Finder)
+    const unitScale = typeof opts.unitScale === 'number' ? opts.unitScale : 1;
+    const screenZoom = Math.max(0.08, typeof opts.screenZoom === 'number' ? opts.screenZoom : 1);
+    const invZ = 1 / screenZoom; // 1 screen pixel expressed in current ctx units (when unitScale===1 -> 1/zoom; when unitScale===pxPerM -> 1)
+    const pxUnit = unitScale === 1 ? invZ : 1;
+    const innerR = Math.max(10 * pxUnit, (opts.innerRadius || 28) * unitScale + 6 * pxUnit);
+    const showLabels = opts.showLabels !== false;
+    const labelFontPx = (opts.labelFontPx || 11) * pxUnit;
+
+    // Sort: inner range first, then MMB -> LMB -> RMB -> PD
+    const sorted = descriptors.slice().sort((a, b) => {
+      if (Math.abs(a.range - b.range) > 20) return a.range - b.range;
+      return groupSortRank(a.controlGroup) - groupSortRank(b.controlGroup);
+    });
+
+    const hardpoints = sorted.filter((d) => d.isHardpoint);
+    const turrets = sorted.filter((d) => !d.isHardpoint);
+
+    const pendingLabels = [];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(shipAngle);
+
+    // 1. Fixed Forward Hardpoints (Fighter / Bomber): forward bore spine + crisp curved range brackets at exact weapon ranges
+    if (hardpoints.length > 0) {
+      let maxHpR = 0;
+      for (let i = 0; i < hardpoints.length; i++) {
+        if (hardpoints[i].range > maxHpR) maxHpR = hardpoints[i].range;
+      }
+      const maxHpDrawR = maxHpR * unitScale;
+
+      // Subtle dashed centerline spine out to farthest forward weapon
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 197, 240, 0.28)';
+      ctx.lineWidth = 1.2 * pxUnit;
+      ctx.setLineDash([6 * pxUnit, 6 * pxUnit]);
+      ctx.beginPath();
+      ctx.moveTo(innerR, 0);
+      ctx.lineTo(maxHpDrawR, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      const bracketHalf = 13 * HB.Math.DEG_TO_RAD;
+      for (let i = 0; i < hardpoints.length; i++) {
+        const d = hardpoints[i];
+        const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
+        let rDraw = d.range * unitScale;
+        if (i > 0 && Math.abs(hardpoints[i - 1].range - d.range) < 35) {
+          rDraw += 8 * pxUnit;
+        }
+        // Subtle forward lane rails framing the narrow bore-sight cone
+        ctx.save();
+        ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'offline' ? 0.36 : 0.32})`;
+        ctx.lineWidth = 1.15 * pxUnit;
+        if (d.state === 'offline' || d.state === 'ion_fried') {
+          ctx.setLineDash([6 * pxUnit, 6 * pxUnit]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(-bracketHalf) * innerR, Math.sin(-bracketHalf) * innerR);
+        ctx.lineTo(Math.cos(-bracketHalf) * rDraw, Math.sin(-bracketHalf) * rDraw);
+        ctx.moveTo(Math.cos(bracketHalf) * innerR, Math.sin(bracketHalf) * innerR);
+        ctx.lineTo(Math.cos(bracketHalf) * rDraw, Math.sin(bracketHalf) * rDraw);
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp state-colored nose range bracket at exact weapon range
+        drawOptionAOuterArc(ctx, rDraw, -bracketHalf, bracketHalf, d.state, d.frac, 2.35 * pxUnit, pxUnit, false);
+
+        // Center range crossbar tick right on the spine
+        ctx.save();
+        ctx.strokeStyle = `rgba(${col.rgb}, 0.92)`;
+        ctx.lineWidth = 1.8 * pxUnit;
+        ctx.beginPath();
+        ctx.moveTo(rDraw, -7 * pxUnit);
+        ctx.lineTo(rDraw, 7 * pxUnit);
+        ctx.stroke();
+        ctx.restore();
+
+        if (showLabels) {
+          const sign = i % 2 === 0 ? -1 : 1;
+          const labelAngle = sign * (bracketHalf + 0.03);
+          const lx = Math.cos(labelAngle) * rDraw;
+          const ly = Math.sin(labelAngle) * rDraw + sign * 12 * pxUnit;
+          pendingLabels.push({
+            localX: lx,
+            localY: ly,
+            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            rgb: col.rgb
+          });
+        }
+      }
+    }
+
+    // 2. Turret Arcs & Linked Secondary Rings (Corvette / Frigate / Destroyer / Cruiser)
+    const drawnTurretRadii = [];
+    const hasPrimaryBow = turrets.some(
+      (t) => t.controlGroup === 'primary' && !t.fullCircle && Math.abs(normAngleRad(t.arcCenter)) < 0.5
+    );
+
+    for (let i = 0; i < turrets.length; i++) {
+      const d = turrets[i];
+      const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
+      let rDraw = d.range * unitScale;
+
+      // Step outward by +8px on screen if an earlier overlapping turret arc shares nearly the same range
+      let stepCount = 0;
+      for (let prev = 0; prev < drawnTurretRadii.length; prev++) {
+        const p = drawnTurretRadii[prev];
+        if (Math.abs(p.range - d.range) < 38) {
+          // Only step outward if angular spans can visually overlap (or if either is a wide/full arc)
+          const sameNarrowSide =
+            !p.fullCircle &&
+            !d.fullCircle &&
+            Math.abs(normAngleRad(p.arcCenter - d.arcCenter)) > (p.arcWidth + d.arcWidth) * 0.5 - 0.05;
+          if (!sameNarrowSide) {
+            stepCount++;
+          }
+        }
+      }
+      if (stepCount > 0) {
+        rDraw += stepCount * 8 * pxUnit;
+      }
+      drawnTurretRadii.push({
+        range: d.range,
+        fullCircle: d.fullCircle,
+        arcCenter: d.arcCenter,
+        arcWidth: d.arcWidth
+      });
+
+      const lw = (d.controlGroup === 'primary' ? 2.4 : d.controlGroup === 'secondary' ? 2.1 : 1.95) * pxUnit;
+
+      if (d.fullCircle) {
+        drawOptionAOuterArc(ctx, rDraw, 0, Math.PI * 2, d.state, d.frac, lw, pxUnit, true);
+        // Clean 30-degree perimeter range ticks so the close-in ring reads immediately as a range boundary
+        ctx.save();
+        ctx.strokeStyle = `rgba(${col.rgb}, 0.52)`;
+        ctx.lineWidth = 1.3 * pxUnit;
+        const tickHalf = 4.5 * pxUnit;
+        for (let deg = 0; deg < 360; deg += 30) {
+          const rad = deg * HB.Math.DEG_TO_RAD;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(rad) * (rDraw - tickHalf), Math.sin(rad) * (rDraw - tickHalf));
+          ctx.lineTo(Math.cos(rad) * (rDraw + tickHalf), Math.sin(rad) * (rDraw + tickHalf));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (showLabels) {
+          const lblA = 24 * HB.Math.DEG_TO_RAD;
+          pendingLabels.push({
+            localX: Math.cos(lblA) * rDraw,
+            localY: Math.sin(lblA) * rDraw,
+            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            rgb: col.rgb
+          });
+        }
+      } else {
+        // Side boundary rays (zero interior fill wash -> Far RED never tints Close GREEN!)
+        ctx.save();
+        ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'ready' ? 0.52 : d.state === 'reload' ? 0.45 : 0.40})`;
+        ctx.lineWidth = (d.controlGroup === 'primary' ? 1.4 : 1.2) * pxUnit;
+        if (d.state === 'offline' || d.state === 'ion_fried') {
+          ctx.setLineDash([7 * pxUnit, 7 * pxUnit]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(d.a0) * innerR, Math.sin(d.a0) * innerR);
+        ctx.lineTo(Math.cos(d.a0) * rDraw, Math.sin(d.a0) * rDraw);
+        ctx.moveTo(Math.cos(d.a1) * innerR, Math.sin(d.a1) * innerR);
+        ctx.lineTo(Math.cos(d.a1) * rDraw, Math.sin(d.a1) * rDraw);
+        ctx.stroke();
+        ctx.restore();
+
+        drawOptionAOuterArc(ctx, rDraw, d.a0, d.a1, d.state, d.frac, lw, pxUnit, false);
+
+        if (showLabels) {
+          // Pick a clean non-colliding angle along the outer rim for the range-first pill
+          let lblA = d.arcCenter;
+          if (d.shortLabel === 'PORT') {
+            lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
+          } else if (d.controlGroup === 'secondary' && hasPrimaryBow) {
+            lblA = d.arcCenter + 14 * HB.Math.DEG_TO_RAD;
+          } else if (d.controlGroup === 'primary' && hasPrimaryBow) {
+            lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
+          }
+          const lblR = rDraw - (d.controlGroup === 'primary' ? 16 * pxUnit : 0);
+          pendingLabels.push({
+            localX: Math.cos(lblA) * lblR,
+            localY: Math.sin(lblA) * lblR,
+            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            rgb: col.rgb
+          });
+        }
+      }
+    }
+
+    ctx.restore();
+
+    // 3. Draw all range pills UPRIGHT in screen orientation so text is effortlessly readable at any heading
+    if (showLabels && pendingLabels.length > 0) {
+      const cosA = Math.cos(shipAngle);
+      const sinA = Math.sin(shipAngle);
+      for (let i = 0; i < pendingLabels.length; i++) {
+        const lbl = pendingLabels[i];
+        const wx = cx + lbl.localX * cosA - lbl.localY * sinA;
+        const wy = cy + lbl.localX * sinA + lbl.localY * cosA;
+        drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, 0.82);
+      }
+    }
+  }
+
+  HB.TacticalArcs = {
+    STATE_COLORS: ARC_STATE_COLORS,
+    buildDescriptorsFromShip,
+    buildDescriptorsFromShipDef,
+    drawOptionAArcs,
+    drawStatePill
+  };
+
   const mixinMethods = {
     /**
-     * Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] or auto-visible in Tactical Pause):
-     * - Subtle dashed max-range rings per active weapon group (LMB cyan, RMB emerald, AUTO amber)
-     * - Translucent firing arc wedges for every rotating turret on the player's ship
+     * Toggleable In-Battle Weapon Range & Firing-Arc Overlay ([V] / RNG button or Tactical Pause [P]):
+     * Option A — Clean State-Colored Range Outlines (zero interior fill bleed, zero hull-rim holsters).
+     * Works consistently across Fighter, Bomber, Corvette, Frigate, Destroyer, and Cruiser.
      */
     _drawPlayerTacticalArcs(ctx, player, camera) {
       if (!player || !player.alive || !player.weapons) return;
       const b = player.body;
-      const invZ = 1 / Math.max(camera.zoom, 0.12);
-      const groupPalette = {
-        primary: { rgb: '76, 201, 240', tag: 'LMB' },
-        secondary: { rgb: '82, 229, 183', tag: 'RMB' },
-        auto: { rgb: '244, 185, 66', tag: 'AUTO' }
-      };
+      const zoom = Math.max(camera.zoom || 0.3, 0.10);
+      const descriptors = buildDescriptorsFromShip(player);
+      if (descriptors.length === 0) return;
 
-      ctx.save();
+      const innerRadius =
+        player.def && player.def.shieldRadius ? player.def.shieldRadius : b.radius + 10;
 
-      // 1. Turret Firing Arc Wedges (underneath ship hull so broadside & wing coverage reads instantly)
-      const capWedgeR =
-        player.def && player.def.shipClass === 'Cruiser'
-          ? 390
-          : player.def && player.def.shipClass === 'Frigate'
-            ? 310
-            : 240;
-      for (let i = 0; i < player.weapons.length; i++) {
-        const sl = player.weapons[i];
-        if (!sl || !sl.mount || sl.mount.kind !== 'turret') continue;
-        const pal = groupPalette[sl.controlGroup] || groupPalette.secondary;
-        const mountPos = player.getMountWorldPos(sl);
-        const wRange =
-          sl.def && sl.def.range && sl.def.range < 5000 && !sl.def.isMine
-            ? sl.def.range
-            : capWedgeR;
-        const wedgeR = Math.min(wRange, capWedgeR);
-        const worldArcCenter = b.angle + (sl.mount.arcCenter || 0);
-        const halfArc = (sl.mount.arcWidth || 2.75) * 0.5;
-        const startA = worldArcCenter - halfArc;
-        const endA = worldArcCenter + halfArc;
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(mountPos.x, mountPos.y);
-        ctx.arc(mountPos.x, mountPos.y, wedgeR, startA, endA);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(${pal.rgb}, 0.08)`;
-        ctx.fill();
-
-        ctx.strokeStyle = `rgba(${pal.rgb}, 0.34)`;
-        ctx.lineWidth = Math.max(1.0, 1.15 * Math.min(invZ, 3.0));
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 2. Dashed Max-Range Rings per active weapon group (skipping infinite-range Drift Mines)
-      const groupOrder = ['primary', 'secondary', 'auto'];
-      const rings = [];
-      for (let g = 0; g < groupOrder.length; g++) {
-        const grp = groupOrder[g];
-        let maxR = 0;
-        for (let i = 0; i < player.weapons.length; i++) {
-          const sl = player.weapons[i];
-          if (!sl || sl.controlGroup !== grp || !sl.def) continue;
-          if (sl.def.isMine || !sl.def.range || sl.def.range > 5000) continue;
-          if (sl.def.range > maxR) maxR = sl.def.range;
-        }
-        if (maxR > 0) {
-          rings.push({ grp, range: maxR, pal: groupPalette[grp] });
-        }
-      }
-
-      const fontPx = HB.Math.clamp(10.5 * invZ, 10, 44);
-      ctx.font = HB.Draw.monoFont(700, fontPx);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-
-      for (let rIdx = 0; rIdx < rings.length; rIdx++) {
-        const ring = rings[rIdx];
-        const r = ring.range;
-        ctx.save();
-        ctx.strokeStyle = `rgba(${ring.pal.rgb}, 0.22)`;
-        ctx.lineWidth = Math.max(1.0, 1.25 * Math.min(invZ, 3.5));
-        ctx.setLineDash([8 * Math.min(invZ, 4.0), 7 * Math.min(invZ, 4.0)]);
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, r, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Stagger label horizontally if another ring has nearly identical radius
-        let xShift = 0;
-        for (let prev = 0; prev < rIdx; prev++) {
-          if (Math.abs(rings[prev].range - r) < 42) {
-            xShift += 74 * Math.min(invZ, 2.5);
-          }
-        }
-        const lx = b.x + xShift;
-        const ly = b.y - r - 4 * Math.min(invZ, 2.5);
-        ctx.fillStyle = `rgba(${ring.pal.rgb}, 0.78)`;
-        ctx.fillText(`${ring.pal.tag} ${Math.round(r)}m`, lx, ly);
-        ctx.restore();
-      }
-
-      ctx.restore();
+      drawOptionAArcs(ctx, {
+        cx: b.x,
+        cy: b.y,
+        angle: b.angle,
+        innerRadius,
+        descriptors,
+        unitScale: 1,
+        screenZoom: zoom,
+        showLabels: true,
+        labelFontPx: 11.5
+      });
     },
 
     /**
@@ -394,59 +1013,7 @@
         manualSlots.push(sl);
       }
 
-      // 1. Subtle Active-Arc Hull Wedge around player Corvette/Frigate/Destroyer/Cruiser for manual turrets that can bear on cursor
-      if (
-        player.def &&
-        (player.def.shipClass === 'Corvette' ||
-          player.def.shipClass === 'Frigate' ||
-          player.def.shipClass === 'Destroyer' ||
-          player.def.shipClass === 'Cruiser') &&
-        manualSlots.length > 0
-      ) {
-        ctx.save();
-        ctx.translate(player.body.x, player.body.y);
-        ctx.rotate(player.body.angle);
-        const wedgeInner = player.body.radius * 0.92;
-        const wedgeOuter =
-          (player.def.shieldRadius || player.body.radius + 26) +
-          (player.def.shipClass === 'Cruiser'
-            ? 92
-            : player.def.shipClass === 'Destroyer'
-              ? 78
-              : player.def.shipClass === 'Frigate'
-                ? 68
-                : 48);
-        for (let i = 0; i < manualSlots.length; i++) {
-          const sl = manualSlots[i];
-          if (sl.offline || !sl.canBearOnCursor || sl.mount.kind !== 'turret') continue;
-          const arcW = sl.mount.arcWidth || Math.PI;
-          if (arcW >= Math.PI * 1.92) continue;
-          const cA = sl.mount.arcCenter || 0;
-          const halfA = arcW * 0.5;
-          const isPrimary = sl.controlGroup === 'primary';
-          const fillRgba = isPrimary ? 'rgba(76, 201, 240, 0.055)' : 'rgba(82, 229, 183, 0.065)';
-          const edgeRgba = isPrimary ? 'rgba(76, 201, 240, 0.24)' : 'rgba(82, 229, 183, 0.28)';
-
-          ctx.fillStyle = fillRgba;
-          ctx.beginPath();
-          ctx.arc(0, 0, wedgeOuter, cA - halfA, cA + halfA);
-          ctx.arc(0, 0, wedgeInner, cA + halfA, cA - halfA, true);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.strokeStyle = edgeRgba;
-          ctx.lineWidth = Math.max(1.0, 1.2 * invZ);
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(cA - halfA) * wedgeInner, Math.sin(cA - halfA) * wedgeInner);
-          ctx.lineTo(Math.cos(cA - halfA) * wedgeOuter, Math.sin(cA - halfA) * wedgeOuter);
-          ctx.moveTo(Math.cos(cA + halfA) * wedgeInner, Math.sin(cA + halfA) * wedgeInner);
-          ctx.lineTo(Math.cos(cA + halfA) * wedgeOuter, Math.sin(cA + halfA) * wedgeOuter);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // 2. Aim Reticle + World-of-Warships Bearing Pips
+      // Aim Reticle + World-of-Warships Bearing Pips (decorative short hull wedge removed so all displayed arcs match true weapon range)
       ctx.save();
       ctx.translate(ax, ay);
 

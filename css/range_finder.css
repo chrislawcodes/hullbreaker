@@ -217,8 +217,42 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 14px;
+  gap: 8px 14px;
   font-size: 12px;
+}
+
+.rf-stage-meta-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.rf-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(142, 182, 224, 0.28);
+  background: rgba(8, 14, 28, 0.92);
+  padding: 2px;
+  gap: 2px;
+}
+
+.rf-view-btn {
+  padding: 3px 9px;
+  font-size: 10.5px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.rf-view-btn.active {
+  background: rgba(34, 229, 138, 0.16);
+  border-color: rgba(34, 229, 138, 0.65);
+  color: #5eeea8;
+}
+
+.rf-arc-state-wrap.hidden {
+  display: none;
 }
 
 .rf-matchup-title {
@@ -247,6 +281,10 @@
   min-width: 640px;
   height: 436px;
   cursor: ew-resize;
+}
+
+.rf-canvas.is-arcs-mode {
+  cursor: move;
 }
 
 /* What-If Sandbox Controls */

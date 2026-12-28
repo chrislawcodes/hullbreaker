@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=12" />
   <link rel="stylesheet" href="css/mobile.css?v=14" />
-  <link rel="stylesheet" href="css/range_finder.css?v=4" />
+  <link rel="stylesheet" href="css/range_finder.css?v=5" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -33,7 +33,7 @@
           </div>
           <div class="brand-right">
             <button id="btn-hud-pause" class="btn-hud-arcs" type="button" title="Pause Menu (Esc)">[ESC]</button>
-            <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle Weapon Range &amp; Turret Arcs (V)">ARCS</button>
+            <button id="btn-toggle-arcs" class="btn-hud-arcs" type="button" title="Toggle All Weapon Ranges &amp; Firing Arcs (V)">RNG</button>
             <button id="btn-toggle-keys" class="btn-hud-keys" type="button" title="Toggle Tactical Reference &amp; Controls (H)" aria-pressed="false">?</button>
             <button id="btn-toggle-music" class="btn-hud-audio" type="button" title="Toggle Adaptive Music (N)">BGM</button>
             <button id="btn-toggle-audio" class="btn-hud-audio" type="button" title="Toggle Sound (M)">SFX</button>
@@ -1668,7 +1668,21 @@
 
           <div class="rf-stage-card">
             <div class="rf-stage-meta">
-              <span id="rf-matchup-title" class="rf-matchup-title"></span>
+              <div class="rf-stage-meta-left">
+                <span id="rf-matchup-title" class="rf-matchup-title"></span>
+                <div class="rf-view-toggle" role="tablist" aria-label="Range Finder View Mode">
+                  <button type="button" id="rf-btn-view-ruler" class="rf-btn rf-view-btn active" role="tab" aria-selected="true">1D RULER</button>
+                  <button type="button" id="rf-btn-view-arcs" class="rf-btn rf-view-btn" role="tab" aria-selected="false">2D ARCS</button>
+                </div>
+                <label id="rf-arc-state-wrap" class="rf-picker-label rf-arc-state-wrap hidden">
+                  STATE:
+                  <select id="rf-sel-arc-state" class="rf-select">
+                    <option value="ready">All Ready</option>
+                    <option value="mixed">Mixed Reload</option>
+                    <option value="far_offline">Far Offline (Red/Green)</option>
+                  </select>
+                </label>
+              </div>
               <span id="rf-gap-readout" class="rf-gap-readout"></span>
             </div>
 
@@ -1759,14 +1773,14 @@
   <script src="js/game/neural_pilot.js?v=11"></script>
   <script src="js/game/campaign.js?v=22"></script>
   <script src="js/game/telemetry.js?v=7"></script>
-  <script src="js/game/renderer.js?v=85"></script>
+  <script src="js/game/renderer.js?v=86"></script>
   <script src="js/render/render_damage.js?v=2"></script>
   <script src="js/render/render_world.js?v=6"></script>
   <script src="js/render/render_hulls.js?v=8"></script>
   <script src="js/render/render_weapons.js?v=18"></script>
-  <script src="js/render/render_tactical.js?v=7"></script>
+  <script src="js/render/render_tactical.js?v=8"></script>
   <script src="js/game/hud_blueprint.js?v=3"></script>
-  <script src="js/game/hud.js?v=88"></script>
+  <script src="js/game/hud.js?v=89"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=9"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
@@ -1781,7 +1795,7 @@
   <script src="js/data/mobile_playtest_scenarios.js?v=5"></script>
   <script src="js/data/playtest_ai_baseline.js?v=8"></script>
   <script src="js/game/playtest.js?v=21"></script>
-  <script src="js/ui/range_finder.js?v=4"></script>
+  <script src="js/ui/range_finder.js?v=5"></script>
   <script src="js/main.js?v=10"></script>
 </body>
 </html>

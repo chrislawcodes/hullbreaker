@@ -463,8 +463,11 @@
       // Fighter/Bomber wingtip contrail ribbons underneath ships
       this._drawShipWingTrails(ctx, world.ships);
 
-      // Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] or auto-on in Tactical Pause)
-      if (world.player && world.player.alive && (world.showTacticalArcs || world.tacticalPaused)) {
+      // Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] / RNG or auto-on in Tactical Pause)
+      this._tacticalArcsOverlayActive = Boolean(
+        world.player && world.player.alive && (world.showTacticalArcs || world.tacticalPaused)
+      );
+      if (this._tacticalArcsOverlayActive) {
         this._drawPlayerTacticalArcs(ctx, world.player, camera);
       }
 
@@ -609,9 +612,11 @@
       this._drawConeWaves(ctx, world.effects.coneWaves);
       this._drawLightningBolts(ctx, world.effects.lightningBolts);
 
-      // Fixed-Hardpoint Nose Bore-Sight Guide (Fighters & Corvettes with fixed forward guns)
+      // Fixed-Hardpoint Nose Bore-Sight Guide (hidden while Option A Range Mode shows true-range nose brackets)
       if (world.player && world.player.alive) {
-        this._drawPlayerBoreSight(ctx, world.player, camera);
+        if (!this._tacticalArcsOverlayActive) {
+          this._drawPlayerBoreSight(ctx, world.player, camera);
+        }
         if (this.mobilePerfMode && typeof this._drawMobileDiegeticArcs === 'function') {
           this._drawMobileDiegeticArcs(ctx, world.player, camera, world.planets);
         }
@@ -871,6 +876,7 @@
 
     /** Section 1d: Tactical Firing-Arc Reload Indicators (Player Warship ONLY — zero text in space!) */
     _drawShipReloadArcIndicators(ctx, ship, camera) {
+      if (this._tacticalArcsOverlayActive) return;
       const b = ship.body;
       if (ship.isPlayer && ship.hasQuadShields && Array.isArray(ship.weapons)) {
         const hasAim =
@@ -1056,31 +1062,15 @@
     }
 
     _drawReloadArcOfflineCone(ctx, arc) {
-      const {
-        sl,
-        isSamePairedProw,
-        unifiedReboot,
-        mx,
-        my,
-        a0,
-        a1,
-        coneRange,
-        qa0,
-        qa1,
-        qCenter,
-        timingRingR,
-        dashScale,
-        lwScale,
-        drawTimingOnThisSlot
-      } = arc;
-      // Knocked offline (45s/60s passive repair, resets to 0 on hit) — quiet dashed crimson cone
+      const { sl, mx, my, a0, a1, coneRange, dashScale, lwScale } = arc;
+      // Knocked offline (45s/60s passive repair, resets to 0 on hit) — quiet dashed crimson outline (zero fill bleed)
       const resetFlash = sl.arcResetFlash || 0;
-      const outlineAlpha = 0.20 + resetFlash * 0.48;
+      const outlineAlpha = 0.24 + resetFlash * 0.48;
       ctx.save();
       ctx.translate(mx, my);
       ctx.setLineDash([8 * dashScale, 9 * dashScale]);
       ctx.strokeStyle = rgba(RGB.HOSTILE_SOFT, outlineAlpha);
-      ctx.lineWidth = (1.15 + resetFlash * 0.9) * lwScale;
+      ctx.lineWidth = (1.2 + resetFlash * 0.9) * lwScale;
       ctx.beginPath();
       ctx.moveTo(Math.cos(a0) * 18, Math.sin(a0) * 18);
       ctx.lineTo(Math.cos(a0) * coneRange, Math.sin(a0) * coneRange);
@@ -1088,50 +1078,14 @@
       ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
       ctx.stroke();
       ctx.restore();
-
-      // Concentric near-hull passive repair rim hugging the matching shield quadrant arc
-      if (drawTimingOnThisSlot) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = rgba(RGB.HOSTILE_SOFT, 0.22 + resetFlash * 0.45);
-        ctx.lineWidth = 1.6 * lwScale;
-        ctx.beginPath();
-        ctx.arc(0, 0, timingRingR, qa0, qa1);
-        ctx.stroke();
-
-        const rb = HB.Math.clamp(isSamePairedProw ? unifiedReboot : sl.rebootProgress || 0, 0, 1);
-        if (rb > 0.01) {
-          const span = (qa1 - qa0) * rb;
-          ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-          ctx.lineWidth = 2.4 * lwScale;
-          ctx.beginPath();
-          ctx.arc(0, 0, timingRingR, qCenter - span * 0.5, qCenter + span * 0.5);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
     }
 
     _drawReloadArcIonFriedCone(ctx, arc) {
-      const {
-        ionFriedRem,
-        mx,
-        my,
-        a0,
-        a1,
-        coneRange,
-        qa0,
-        qa1,
-        qCenter,
-        timingRingR,
-        dashScale,
-        lwScale,
-        drawTimingOnThisSlot
-      } = arc;
-      // Temporarily disabled by Capital Ion / Ion hit — dashed violet cone & shrinking countdown rim
+      const { mx, my, a0, a1, coneRange, dashScale, lwScale } = arc;
+      // Temporarily disabled by Capital Ion / Ion hit — dashed pulsing violet outline
       const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
       const pulse = 0.5 + 0.5 * Math.sin(nowSec * 9.5);
-      const outlineAlpha = 0.34 + pulse * 0.24;
+      const outlineAlpha = 0.36 + pulse * 0.24;
       ctx.save();
       ctx.translate(mx, my);
       ctx.setLineDash([7 * dashScale, 7 * dashScale]);
@@ -1144,47 +1098,10 @@
       ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
       ctx.stroke();
       ctx.restore();
-
-      if (drawTimingOnThisSlot) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(139, 92, 246, 0.28)';
-        ctx.lineWidth = 1.8 * lwScale;
-        ctx.beginPath();
-        ctx.arc(0, 0, timingRingR, qa0, qa1);
-        ctx.stroke();
-
-        const friedFrac = HB.Math.clamp(ionFriedRem / 6.0, 0.05, 1);
-        const span = (qa1 - qa0) * friedFrac;
-        ctx.strokeStyle = 'rgba(216, 180, 254, 0.92)';
-        ctx.lineWidth = 2.6 * lwScale;
-        ctx.beginPath();
-        ctx.arc(0, 0, timingRingR, qCenter - span * 0.5, qCenter + span * 0.5);
-        ctx.stroke();
-        ctx.restore();
-      }
     }
 
     _drawReloadArcActiveCone(ctx, arc) {
-      const {
-        sl,
-        w,
-        ship,
-        mx,
-        my,
-        arcCenter,
-        a0,
-        a1,
-        coneRange,
-        qa0,
-        qa1,
-        qCenter,
-        timingRingR,
-        hovered,
-        dashScale,
-        lwScale,
-        drawTimingOnThisSlot
-      } = arc;
+      const { sl, w, ship, mx, my, arcCenter, a0, a1, coneRange, hovered, dashScale, lwScale } = arc;
       const isCharging = Boolean(sl.charge);
       const ready =
         !isCharging &&
@@ -1206,52 +1123,30 @@
       let r;
       let g;
       let bl;
-      let fillInner;
-      let fillMid;
-      let fillOuter;
       let edgeAlpha;
       let rimAlpha;
 
       if (ready || isCharging) {
         // Crisp emerald-green when ready (brightening slightly on active charge telegraph)
-        const chBoost = isCharging ? 0.04 : 0;
-        r = isCharging ? 110 : 52;
-        g = isCharging ? 231 : 211;
-        bl = isCharging ? 183 : 153;
-        fillInner = (hovered ? 0.138 : 0.062) + chBoost + readyFlash * 0.12;
-        fillMid = (hovered ? 0.062 : 0.025) + chBoost * 0.5 + readyFlash * 0.055;
-        fillOuter = 0.007;
-        edgeAlpha = hovered ? 0.58 : 0.26;
-        rimAlpha = Math.min(1, (hovered ? 0.88 : 0.54) + readyFlash * 0.35);
+        r = isCharging ? 110 : 34;
+        g = isCharging ? 231 : 229;
+        bl = isCharging ? 183 : 138;
+        edgeAlpha = hovered ? 0.58 : 0.28;
+        rimAlpha = Math.min(1, (hovered ? 0.90 : 0.62) + readyFlash * 0.35);
       } else {
-        // Calm amber-yellow -> soft yellow-lime while recharging (static fill, very low alpha)
+        // Calm amber while recharging (outer arc sweep shows progress directly, zero interior fill)
         const t = Math.pow(frac, 1.35);
-        r = Math.round(HB.Math.lerp(245, 198, t));
-        g = Math.round(HB.Math.lerp(178, 214, t));
-        bl = Math.round(HB.Math.lerp(52, 78, t));
-        fillInner = hovered ? 0.068 : 0.032;
-        fillMid = hovered ? 0.028 : 0.012;
-        fillOuter = 0.002;
-        edgeAlpha = hovered ? 0.30 : 0.14;
-        rimAlpha = hovered ? 0.72 : 0.44;
+        r = Math.round(HB.Math.lerp(245, 224, t));
+        g = Math.round(HB.Math.lerp(158, 198, t));
+        bl = Math.round(HB.Math.lerp(11, 56, t));
+        edgeAlpha = hovered ? 0.34 : 0.16;
+        rimAlpha = hovered ? 0.80 : 0.56;
       }
 
       ctx.save();
       ctx.translate(mx, my);
 
-      // 1. Static radial fill (zero sweeping motion inside the cone)
-      const grad = ctx.createRadialGradient(0, 0, 20, 0, 0, coneRange);
-      grad.addColorStop(0, `rgba(${r}, ${g}, ${bl}, ${fillInner.toFixed(3)})`);
-      grad.addColorStop(0.58, `rgba(${r}, ${g}, ${bl}, ${fillMid.toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${r}, ${g}, ${bl}, ${fillOuter.toFixed(3)})`);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, coneRange, a0, a1);
-      ctx.closePath();
-      ctx.fill();
-
-      // 2. Side boundary rays
+      // 1. Side boundary rays (Option A: clean outlines only, zero fill wash)
       ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${edgeAlpha.toFixed(3)})`;
       ctx.lineWidth = (hovered && ready ? 1.55 : 1.05) * lwScale;
       if (!ready || !hovered) {
@@ -1264,14 +1159,14 @@
       ctx.lineTo(Math.cos(a1) * coneRange, Math.sin(a1) * coneRange);
       ctx.stroke();
 
-      // 3. Outer range rim with symmetric reload sweep
+      // 2. Outer range rim with symmetric reload sweep (no hull-rim holsters)
       ctx.setLineDash([]);
       const span = (a1 - a0) * frac;
       const s0 = arcCenter - span * 0.5;
       const s1 = arcCenter + span * 0.5;
 
       // Quiet full outer baseline
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(edgeAlpha * 0.55).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(edgeAlpha * 0.62).toFixed(3)})`;
       ctx.lineWidth = 1.05 * lwScale;
       ctx.beginPath();
       ctx.arc(0, 0, coneRange, a0, a1);
@@ -1280,13 +1175,14 @@
       // Crisp symmetric progress sweep along outer arc
       if (frac > 0.005) {
         ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${rimAlpha.toFixed(3)})`;
-        ctx.lineWidth = (ready ? (hovered ? 2.3 : 1.8) : 2.0) * lwScale;
+        ctx.lineWidth = (ready ? (hovered ? 2.35 : 1.85) : 2.1) * lwScale;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.arc(0, 0, coneRange, s0, s1);
         ctx.stroke();
       }
 
-      // 4a. Brief 0.25s emerald lock-in pulse along outer arc right as bank hits 100% ready
+      // 3. Brief 0.25s emerald lock-in pulse along outer arc right as bank hits 100% ready
       if (ready && readyFlash > 0.01) {
         const pulseAlpha = readyFlash * 0.62;
         const pulseExpand = (1 - readyFlash) * 9 * lwScale;
@@ -1297,7 +1193,7 @@
         ctx.stroke();
       }
 
-      // 5. Live barrel bearing sightline inside hovered ready cone
+      // 4. Live barrel bearing sightline inside hovered ready cone
       if (hovered && (ready || isCharging)) {
         ctx.setLineDash([6 * dashScale, 8 * dashScale]);
         ctx.strokeStyle = 'rgba(167, 243, 208, 0.44)';
@@ -1309,48 +1205,6 @@
       }
 
       ctx.restore();
-
-      // 3b & 4b. Concentric near-hull timing arc hugging the exact matching 4-quadrant shield arc!
-      if (drawTimingOnThisSlot) {
-        ctx.save();
-        ctx.lineCap = 'round';
-        const qSpan = (qa1 - qa0) * frac;
-        const qs0 = qCenter - qSpan * 0.5;
-        const qs1 = qCenter + qSpan * 0.5;
-        const isCruiserTiming = Boolean(ship.def && ship.def.shipClass === 'Cruiser');
-
-        // Subtle dark contrast track so reload arc pops cleanly over stars/glow
-        ctx.strokeStyle = 'rgba(7, 13, 24, 0.62)';
-        ctx.lineWidth = (isCruiserTiming ? 4.4 : 3.9) * lwScale;
-        ctx.beginPath();
-        ctx.arc(0, 0, timingRingR, qa0, qa1);
-        ctx.stroke();
-
-        ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? 0.36 : 0.24).toFixed(3)})`;
-        ctx.lineWidth = (isCruiserTiming ? 1.6 : 1.5) * lwScale;
-        ctx.beginPath();
-        ctx.arc(0, 0, timingRingR, qa0, qa1);
-        ctx.stroke();
-
-        if (frac > 0.005) {
-          ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${(ready ? (hovered ? 0.94 : 0.80) : (hovered ? 0.92 : 0.78)).toFixed(3)})`;
-          ctx.lineWidth = (ready ? (isCruiserTiming ? 2.9 : 2.65) : (isCruiserTiming ? 2.6 : 2.4)) * lwScale;
-          ctx.beginPath();
-          ctx.arc(0, 0, timingRingR, qs0, qs1);
-          ctx.stroke();
-        }
-
-        if (ready && readyFlash > 0.01) {
-          const pulseAlpha = readyFlash * 0.68;
-          const pulseExpand = (1 - readyFlash) * 8 * lwScale;
-          ctx.strokeStyle = `rgba(110, 231, 183, ${pulseAlpha.toFixed(3)})`;
-          ctx.lineWidth = 2.6 * lwScale;
-          ctx.beginPath();
-          ctx.arc(0, 0, timingRingR + pulseExpand, qa0, qa1);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
     }
 
     /** Sections 2 & 2b: Shield coverage guide and 4-arc directional armor ring / breach rims */

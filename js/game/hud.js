@@ -1348,14 +1348,14 @@
 
       const isShieldFree = Boolean(playerShip && playerShip.def && playerShip.def.hasShield === false);
       const isQuadPlayer = Boolean(playerShip && playerShip.hasQuadShields);
-      const hasTurrets = Boolean(
-        playerShip && typeof playerShip.hasTurrets === 'function' ? playerShip.hasTurrets() : isQuadPlayer
+      const hasRangeWeapons = Boolean(
+        playerShip && Array.isArray(playerShip.weapons) && playerShip.weapons.length > 0
       );
       if (this.elBtnToggleArcs) {
-        this.elBtnToggleArcs.classList.toggle('hidden', isQuadPlayer || !hasTurrets);
+        this.elBtnToggleArcs.classList.toggle('hidden', !hasRangeWeapons);
       }
       if (this.elCtrlV) {
-        this.elCtrlV.classList.toggle('hidden', isQuadPlayer || !hasTurrets);
+        this.elCtrlV.classList.toggle('hidden', !hasRangeWeapons);
       }
       const hcgWarship = document.getElementById('hcg-body-warship');
       const hcgBomber = document.getElementById('hcg-body-bomber');
