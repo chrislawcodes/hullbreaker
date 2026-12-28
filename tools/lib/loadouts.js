@@ -24,28 +24,28 @@ function cloneMounts(m) {
   return out;
 }
 
-function makeControlCorvetteMounts(mediumWeaponId) {
+function makeControlCorvetteMounts(primaryWeaponId = 'ballistic_stream', secondaryWeaponId = 'swarm_missile') {
   return {
-    bow_port: { weaponId: mediumWeaponId, group: 'primary' },
-    bow_stbd: { weaponId: mediumWeaponId, group: 'primary' },
-    wing_port: { weaponId: 'plasma_cannon', group: 'secondary' },
-    wing_stbd: { weaponId: 'plasma_cannon', group: 'secondary' },
-    stern_port: { weaponId: 'ballistic_stream', group: 'auto' },
-    stern_stbd: { weaponId: 'ballistic_stream', group: 'auto' }
+    bow_port: { weaponId: primaryWeaponId, group: 'primary' },
+    bow_stbd: { weaponId: primaryWeaponId, group: 'primary' },
+    pod_port: { weaponId: secondaryWeaponId, group: 'secondary' },
+    pod_stbd: { weaponId: secondaryWeaponId, group: 'secondary' }
   };
 }
 
-function makeControlFrigateMounts(mediumWeaponId, sternWeaponId = 'shrapnel_cone') {
+function makeControlFrigateMounts(
+  broadsideWeaponId = 'railgun',
+  tacticalWeaponId = 'flanker_missiles',
+  secBankWeaponId = 'plasma_battery'
+) {
   return {
-    dorsal_fore: { weaponId: mediumWeaponId, group: 'primary' },
-    dorsal_mid: { weaponId: mediumWeaponId, group: 'primary' },
-    broad_port: { weaponId: mediumWeaponId, group: 'secondary' },
-    broad_stbd: { weaponId: mediumWeaponId, group: 'secondary' },
-    pd_bow_port: { weaponId: 'plasma_cannon', group: 'auto' },
-    pd_bow_stbd: { weaponId: 'plasma_cannon', group: 'auto' },
-    pd_aft_port: { weaponId: 'ballistic_stream', group: 'auto' },
-    pd_aft_stbd: { weaponId: 'ballistic_stream', group: 'auto' },
-    pd_stern: { weaponId: sternWeaponId, group: 'auto' }
+    dorsal_fore: { weaponId: secBankWeaponId, group: 'secondary_bank' },
+    sec_aft: { weaponId: secBankWeaponId, group: 'secondary_bank' },
+    dorsal_mid: { weaponId: tacticalWeaponId, group: 'secondary' },
+    broad_port: { weaponId: broadsideWeaponId, group: 'primary' },
+    broad_stbd: { weaponId: broadsideWeaponId, group: 'primary' },
+    broad_port_fore: { weaponId: broadsideWeaponId, group: 'primary' },
+    broad_stbd_fore: { weaponId: broadsideWeaponId, group: 'primary' }
   };
 }
 

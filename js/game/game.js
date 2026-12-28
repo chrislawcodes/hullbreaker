@@ -254,6 +254,8 @@
       this.survivalIntensity = 'standard'; // 'standard' | 'brutal'
       this.allyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
       this.enemyAiDifficulty = 'veteran'; // 'rookie' | 'veteran' | 'ace'
+      this.allyAiSkillLevel = null; // null (tier auto) | 1..10
+      this.enemyAiSkillLevel = null; // null (tier auto) | 1..10
 
       // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, The Freehold, Aravel Union AI)
       this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'freehold'
@@ -507,12 +509,22 @@
             this.world.allyAiDifficulty = this.allyAiDifficulty;
             this.audio.playWeaponSwitch();
           },
+          onPickAllyAiLevel: (lvl) => {
+            this.audio.unlock();
+            this.allyAiSkillLevel = typeof lvl === 'number' && lvl >= 1 && lvl <= 10 ? Math.round(lvl) : null;
+            this.audio.playWeaponSwitch();
+          },
           onPickEnemyAiDifficulty: (diff) => {
             this.audio.unlock();
             this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
             this.aiDifficulty = this.enemyAiDifficulty;
             this.world.enemyAiDifficulty = this.enemyAiDifficulty;
             this.world.aiDifficulty = this.enemyAiDifficulty;
+            this.audio.playWeaponSwitch();
+          },
+          onPickEnemyAiLevel: (lvl) => {
+            this.audio.unlock();
+            this.enemyAiSkillLevel = typeof lvl === 'number' && lvl >= 1 && lvl <= 10 ? Math.round(lvl) : null;
             this.audio.playWeaponSwitch();
           },
           onPickAiDifficulty: (diff) => {
@@ -1187,6 +1199,12 @@
       }
       const activeMission =
         this.campaignActive && this.activeCampaignSortie ? this.activeCampaignSortie.mission : null;
+      if (!this.campaignActive && !base.skillLevel && !base.levelRange) {
+        const pinned = isEnemy ? this.enemyAiSkillLevel : this.allyAiSkillLevel;
+        if (typeof pinned === 'number' && pinned >= 1 && pinned <= 10) {
+          base.skillLevel = pinned;
+        }
+      }
       if (isEnemy && Array.isArray(this.enemyLevelRange) && !base.skillLevel && !base.levelRange) {
         base.levelRange = this.enemyLevelRange;
       }

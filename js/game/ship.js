@@ -843,7 +843,7 @@
       }
     }
 
-    /** Temporarily fry 1 active weapon mount (preferring hit facing / primary-secondary banks) via Capital Ion Disruptor */
+    /** Temporarily fry 1 active weapon mount strictly on the struck arc (preferring primary > secondary > secondary_bank) */
     applyCapitalIonMountFry(arcKey, durationSec, effects) {
       if (!this.alive || !durationSec || durationSec <= 0 || !Array.isArray(this.weapons)) return null;
       const candidates = [];
@@ -851,8 +851,10 @@
         const sl = this.weapons[i];
         if (!sl || sl.offline || (sl.ionFriedTimer || 0) > 0.2) continue;
         if (sl.controlGroup === 'auto') continue;
+        const slotArc = sl.armorArc || (sl.mount && sl.mount.armorArc) || null;
+        if (this.hasDirectionalArmor && slotArc && slotArc !== arcKey) continue;
         const prio =
-          (sl.armorArc === arcKey ? 4 : 0) +
+          (slotArc === arcKey ? 4 : 0) +
           (sl.controlGroup === 'primary' ? 3 : sl.controlGroup === 'secondary' ? 2 : 1);
         candidates.push({ sl, prio });
       }
@@ -2777,7 +2779,7 @@
           this.body.applyForce(cos * f, sin * f);
         } else if (thrustInput < -0.01) {
           this.thrustingReverse = true;
-          if (this.hasQuadShields && !this.isOrbitalBase) {
+          if (!this.isOrbitalBase) {
             const vFwd = this.body.vx * cos + this.body.vy * sin;
             const maxRevSpd = (this.def.maxCruiseSpeed || 160) * 0.42 * postureSpeedMult;
             if (vFwd > 8) {

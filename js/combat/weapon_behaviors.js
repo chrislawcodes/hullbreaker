@@ -545,12 +545,12 @@
     },
 
     /**
-     * v0.19.14 Ion rework — Ion works through raised shields instead of being auto-held:
-     * - Shield UP on the struck quadrant: pins that quadrant's regen timer, refreshes a short
-     *   disruption (0.50x turret slew & turning) and charges a mount fry over ionShieldFryChargeSec.
-     * - Shield DOWN / exposed hull: charges 2x faster and fries for longer (plus the existing
-     *   disruption + subsystem damage from the hit itself).
-     * All tuning lives on the weapon def (ionShield... / ionExposed... fields).
+     * Ion Beam charge & strictly directional mount fry:
+     * - Shield UP on the struck quadrant (`blocked === true`): pins that quadrant's regen timer and
+     *   refreshes mild slew disruption (`ionShieldJamSec`), but NEVER builds fry charge or fries
+     *   weapons through raised shields (existing partial charge decays instead).
+     * - Shield DOWN / exposed hull (`blocked === false`): charges over `ionExposedFryChargeSec` and
+     *   fries ONLY active weapon mounts on the struck `arcKey` for `ionExposedFrySec` seconds.
      */
     _tickIonCharge(ship, slot, w, target, origin, endX, endY, blocked, dt) {
       const arcKey =
@@ -564,19 +564,22 @@
         if ((w.ionShieldJamSec || 0) > 0 && typeof target.applyDisruption === 'function') {
           target.applyDisruption(w.ionShieldJamSec, this.effects);
         }
+        // Raised shields block weapon frying completely — bleed off any partial charge and return early.
+        slot.ionCharge = Math.max(0, (slot.ionCharge || 0) - dt * 0.6);
+        return;
       }
 
-      const chargeSec = blocked ? w.ionShieldFryChargeSec || 1.8 : w.ionExposedFryChargeSec || 0.9;
+      const chargeSec = w.ionExposedFryChargeSec || 0.9;
       slot.ionCharge = Math.min(1, (slot.ionCharge || 0) + dt / Math.max(0.2, chargeSec));
       if (slot.ionCharge < 1) return;
 
-      const frySec = blocked ? w.ionShieldFrySec || 1.6 : w.ionExposedFrySec || 2.8;
+      const frySec = w.ionExposedFrySec || 4.5;
       const friedId =
         typeof target.applyCapitalIonMountFry === 'function'
           ? target.applyCapitalIonMountFry(arcKey, frySec, this.effects)
           : null;
       if (!friedId) {
-        // Every eligible mount already fried — hold most of the charge for the next one
+        // Every eligible mount on this arc is already fried — hold most of the charge for the next one
         slot.ionCharge = 0.7;
         return;
       }

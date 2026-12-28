@@ -2600,7 +2600,10 @@
         syncSelectedOnClick: true,
         onSelect: (diff) => {
           this.allyAiDifficulty = diff;
+          this.allyAiSkillLevel = null;
+          if (this.elSelectAllyAiLevel) this.elSelectAllyAiLevel.value = '0';
           if (cbs.onPickAllyAiDifficulty) cbs.onPickAllyAiDifficulty(diff);
+          if (cbs.onPickAllyAiLevel) cbs.onPickAllyAiLevel(null);
         }
       });
 
@@ -2613,10 +2616,55 @@
         onSelect: (diff) => {
           this.enemyAiDifficulty = diff;
           this.aiDifficulty = diff;
+          this.enemyAiSkillLevel = null;
+          if (this.elSelectEnemyAiLevel) this.elSelectEnemyAiLevel.value = '0';
           if (cbs.onPickEnemyAiDifficulty) cbs.onPickEnemyAiDifficulty(diff);
           else if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
+          if (cbs.onPickEnemyAiLevel) cbs.onPickEnemyAiLevel(null);
         }
       });
+
+      const syncTierButtons = (container, diff) => {
+        if (!container) return;
+        const btns = container.querySelectorAll('.seg-btn');
+        for (let i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('selected', btns[i].dataset.difficulty === diff);
+        }
+      };
+
+      if (this.elSelectAllyAiLevel && !this._allyAiLevelBound) {
+        this._allyAiLevelBound = true;
+        this.elSelectAllyAiLevel.addEventListener('change', () => {
+          const raw = parseInt(this.elSelectAllyAiLevel.value, 10) || 0;
+          const lvl = raw >= 1 && raw <= 10 ? raw : null;
+          this.allyAiSkillLevel = lvl;
+          if (lvl !== null) {
+            const diff = lvl <= 3 ? 'rookie' : lvl <= 7 ? 'veteran' : 'ace';
+            this.allyAiDifficulty = diff;
+            syncTierButtons(this.elPickerAllyAiDifficulty, diff);
+            if (cbs.onPickAllyAiDifficulty) cbs.onPickAllyAiDifficulty(diff);
+          }
+          if (cbs.onPickAllyAiLevel) cbs.onPickAllyAiLevel(lvl);
+        });
+      }
+
+      if (this.elSelectEnemyAiLevel && !this._enemyAiLevelBound) {
+        this._enemyAiLevelBound = true;
+        this.elSelectEnemyAiLevel.addEventListener('change', () => {
+          const raw = parseInt(this.elSelectEnemyAiLevel.value, 10) || 0;
+          const lvl = raw >= 1 && raw <= 10 ? raw : null;
+          this.enemyAiSkillLevel = lvl;
+          if (lvl !== null) {
+            const diff = lvl <= 3 ? 'rookie' : lvl <= 7 ? 'veteran' : 'ace';
+            this.enemyAiDifficulty = diff;
+            this.aiDifficulty = diff;
+            syncTierButtons(this.elPickerEnemyAiDifficulty, diff);
+            if (cbs.onPickEnemyAiDifficulty) cbs.onPickEnemyAiDifficulty(diff);
+            else if (cbs.onPickAiDifficulty) cbs.onPickAiDifficulty(diff);
+          }
+          if (cbs.onPickEnemyAiLevel) cbs.onPickEnemyAiLevel(lvl);
+        });
+      }
 
       // 4. Quick Warship Preset <select> bindings (Tab 1 & Tab 2 stay synced)
       if (!this._presetSelectsBound) {

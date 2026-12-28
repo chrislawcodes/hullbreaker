@@ -2,352 +2,396 @@
 'use strict';
 
 /**
- * BITTER ORBIT — Headless 10-Level Fighter Pilot Skill Ladder Simulator & Verifier
+ * BITTER ORBIT — Headless 10-Level Pilot Skill Ladder Simulator & Verifier
  *
- * Uses the EXACT production physics, weapon, FighterAI, and NeuralPilot code
- * (loaded from index.html script order) to:
- *   1. Benchmark all 10 Fighter pilot skill levels (Lv 1..10) in a side-swapped
- *      round-robin tournament across multiple real Fighter loadouts.
- *   2. Compute Win Rate %, Elo rating, and adjacent-tier win rates (Lv K vs Lv K-1).
- *   3. Verify tier randomizer ranges: Rookie (1–3), Veteran (4–7), Ace (8–10).
- *   4. Verify Goal 1 (10–15s head-on max-thrust lead-up distance) and
- *      Goal 2 (Allied ESCORT vs ATTACK fleet order behavior).
+ * Uses the EXACT production physics, weapon, FighterAI, AIWarship, and NeuralPilot code
+ * (loaded from index.html script order) across worker threads to:
+ *   1. Benchmark all 10 AI skill levels (Lv 1..10) across ALL 4 core ship classes:
+ *      Fighter, Bomber, Corvette, and Frigate using live Core-15 weapon presets.
+ *   2. Benchmark Bomber strike-run effectiveness (3x Bombers Lv K vs Veteran Lv 6 Frigate)
+ *      to verify _updateCapitalRaider scales cleanly from Lv 1 to Lv 10.
+ *   3. Compute Win Rate %, Elo rating, adjacent-tier win rates (Lv K vs Lv K-1), and monotonicity.
+ *   4. Verify tier randomizer ranges (Rookie 1–3, Veteran 4–7, Ace 8–10) across all 4 classes
+ *      and confirm Ace Warships/Bombers use tactical controllers (not legacy Fighter NeuralPilot).
  *
  * Usage:
- *   node tools/balance/pilot_ladder_sim.js [--duels 4]
+ *   node tools/balance/pilot_ladder_sim.js [--class=all|fighter|bomber|corvette|frigate] [--duels=2] [--workers=4] [--json=out.json] [--skip-checks]
  */
 
-const { createHeadlessGame } = require('../lib/headless');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const { createHeadlessGame, loadScriptSources } = require('../lib/headless');
 const { defaultSubsystems } = require('../lib/loadouts');
 
-function createFastEnv() {
-  return createHeadlessGame({ seed: 42 });
+const CLASS_CONFIGS = {
+  fighter: {
+    id: 'fighter',
+    label: 'FIGHTER (1pt)',
+    hull: 'fighter_mk1',
+    sepX: 520,
+    maxTime: 75,
+    presets: ['dogfighter', 'swarm_striker', 'close_brawler', 'shield_hunter']
+  },
+  bomber: {
+    id: 'bomber',
+    label: 'BOMBER (2pt · 1v1)',
+    hull: 'bomber_mk1',
+    sepX: 580,
+    maxTime: 90,
+    presets: ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher']
+  },
+  corvette: {
+    id: 'corvette',
+    label: 'CORVETTE (3pt)',
+    hull: 'corvette_mk1',
+    sepX: 680,
+    maxTime: 110,
+    presets: ['escort_flak', 'siphon_duelist', 'lance_rotary', 'railgun_sniper']
+  },
+  frigate: {
+    id: 'frigate',
+    label: 'FRIGATE (9pt)',
+    hull: 'frigate_mk1',
+    sepX: 900,
+    maxTime: 165,
+    presets: ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian']
+  }
+};
+
+function createEnv(scriptSources, seed) {
+  return createHeadlessGame({
+    seed: seed || 42,
+    sources: scriptSources,
+    realm: 'global',
+    localStorage: true,
+    mockImage: true,
+    stubVisuals: true,
+    gameStubs: ['_applyPlayerInputs', '_finishMatch']
+  });
 }
 
-function runFighterDuel(env, seed, lvlA, lvlB, loadout) {
+function runMirrorLevelDuel(env, job) {
   const { HB, game } = env;
-  env.reseed(seed);
+  env.reseed(job.seed);
 
-  game.gameMode = 'skirmish';
-  game.arenaMode = 'open';
-  game.playerShipClass = 'fighter_mk1';
-  game.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
-  game.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
-  game.selectedPrimary = loadout[0];
-  game.selectedSecondary = loadout[1];
-  game.selectedSubsystems = defaultSubsystems();
-  const origRes = game._resolveEnemyFighterBuild;
-  game._resolveEnemyFighterBuild = () => ({
-    weapons: loadout.slice(),
-    subsystems: defaultSubsystems()
+  const dt = 1 / 30;
+  const maxSteps = Math.round((job.maxTime || 100) / dt);
+  const sepX = job.sepX || 650;
+
+  HB.Sim.resetWorldForDuel(game, {
+    facA: 'treaty',
+    facB: 'treaty',
+    preset: 'fighter_1v1',
+    fleetOrder: 'engage',
+    setAlerted: true
   });
 
-  game.startNewMatch();
-  game._resolveEnemyFighterBuild = origRes;
+  const leftColors = { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
+  const rightColors = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
+  const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
 
-  const p = game.world.player;
-  const e = game.world.ships.find((s) => s.team === 'enemy');
-  // Place ships at 900m combat engagement distance (skipping 12s straight-line lead-up)
-  p.body.x = -450;
-  p.body.y = 0;
-  p.body.vx = 0;
-  p.body.vy = 0;
-  p.body.angle = 0;
-  e.body.x = 450;
-  e.body.y = 0;
-  e.body.vx = 0;
-  e.body.vy = 0;
-  e.body.angle = Math.PI;
+  const diffA = HB.getPilotSkillProfile(job.lvlA).id;
+  const diffB = HB.getPilotSkillProfile(job.lvlB).id;
 
-  const diffA = HB.getFighterPilotProfile(lvlA).id;
-  const diffB = HB.getFighterPilotProfile(lvlB).id;
-  game._applyPlayerInputs = () => {};
-  const aiA = HB.createShipAI(p, { difficulty: diffA, skillLevel: lvlA, role: 'skirmish', useNeural: diffA === 'ace' });
-  const aiB = HB.createShipAI(e, { difficulty: diffB, skillLevel: lvlB, role: 'skirmish', useNeural: diffB === 'ace' });
-  game.world.ais = [aiA, aiB];
+  const sideLeft = HB.Sim.spawnFleetSide(game, [{ hull: job.hull, preset: job.preset }], {
+    team: 'player',
+    factionId: 'treaty',
+    baseX: -sepX,
+    angle: 0,
+    yFixed: 0,
+    colors: leftColors,
+    idPrefix: 'l',
+    namePrefix: 'L',
+    subsystems,
+    aiFactory: (sh) =>
+      HB.createShipAI(sh, {
+        difficulty: diffA,
+        skillLevel: job.lvlA,
+        role: 'skirmish',
+        useNeural: diffA === 'ace'
+      })
+  });
 
-  const dt = 1 / 60;
-  const maxTicks = 60 * 48;
-  let ticks = 0;
-  for (let t = 0; t < maxTicks; t++) {
-    if (game.state !== 'PLAYING') break;
+  const sideRight = HB.Sim.spawnFleetSide(game, [{ hull: job.hull, preset: job.preset }], {
+    team: 'enemy',
+    factionId: 'treaty',
+    baseX: sepX,
+    angle: Math.PI,
+    yFixed: 0,
+    colors: rightColors,
+    idPrefix: 'r',
+    namePrefix: 'R',
+    subsystems,
+    aiFactory: (sh) =>
+      HB.createShipAI(sh, {
+        difficulty: diffB,
+        skillLevel: job.lvlB,
+        role: 'skirmish',
+        useNeural: diffB === 'ace'
+      })
+  });
+
+  const p = sideLeft[0];
+  const e = sideRight[0];
+  game.world.player = p;
+  game.world.enemy = e;
+  game.playerShip = p;
+  game.enemyShip = e;
+
+  let steps = 0;
+  for (let s = 0; s < maxSteps; s++) {
     game._fixedUpdate(dt);
-    ticks++;
+    steps++;
+    if (!p.alive || !e.alive) break;
   }
 
   let winner = 'DRAW';
   if (p.alive && !e.alive) winner = 'A';
   else if (e.alive && !p.alive) winner = 'B';
   else {
-    const aPct = p.hull / p.maxHull;
-    const bPct = e.hull / e.maxHull;
-    if (aPct > bPct + 0.03) winner = 'A';
-    else if (bPct > aPct + 0.03) winner = 'B';
-  }
-  return { winner, duration: ticks * dt };
-}
-
-function verifyLeadUpDistances(env) {
-  const { game } = env;
-  console.log('\n=== GOAL 1 VERIFICATION: HEAD-ON MAX-THRUST LEAD-UP DISTANCE ===');
-  const classes = [
-    ['fighter_mk1', 'Fighter vs Fighter'],
-    ['corvette_mk1', 'Corvette vs Corvette'],
-    ['frigate_mk1', 'Frigate vs Frigate']
-  ];
-  for (const [cls, label] of classes) {
-    env.reseed(777);
-    game.gameMode = 'skirmish';
-    game.arenaMode = 'open';
-    game.playerShipClass = cls;
-    game.allyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0 };
-    game.enemyFleet = { fighter_mk1: 0, corvette_mk1: 0, frigate_mk1: 0, [cls]: 1 };
-    game.startNewMatch();
-
-    const p = game.world.player;
-    const e = game.world.ships.find((s) => s.team === 'enemy');
-    const startDist = Math.hypot(e.body.x - p.body.x, e.body.y - p.body.y);
-    // Simulate both ships max-thrusting straight at each other (no boost) until 650m weapon range
-    game._applyPlayerInputs = () => {
-      p.controls.thrust = 1.0;
-      p.controls.turn = 0;
-      p.controls.boost = false;
-      p.controls.firePrimary = false;
-      p.controls.fireSecondary = false;
-    };
-    // Override enemy AI to thrust straight at player (no boost) to measure pure max-thrust closing time
-    game.world.ais = [
-      {
-        ship: e,
-        update() {
-          e.controls.thrust = 1.0;
-          e.controls.turn = 0;
-          e.controls.boost = false;
-          e.controls.firePrimary = false;
-          e.controls.fireSecondary = false;
-        }
-      }
-    ];
-    let t = 0;
-    const dt = 1 / 60;
-    while (t < 30) {
-      game._fixedUpdate(dt);
-      t += dt;
-      const d = Math.hypot(e.body.x - p.body.x, e.body.y - p.body.y);
-      if (d <= 650) break;
-    }
-    const ok = t >= 10.0 && t <= 15.0;
-    console.log(
-      `  ${label.padEnd(22)} | Start Sep: ${Math.round(startDist).toString().padStart(5)}m | Time to 650m (max thrust): ${t.toFixed(2)}s | ${ok ? 'PASS (10-15s)' : 'OUT OF RANGE'}`
-    );
-  }
-}
-
-function verifyEscortVsAttack(env) {
-  const { game } = env;
-  console.log('\n=== GOAL 2 VERIFICATION: ALLIED ESCORT vs ATTACK MODES ===');
-
-  for (const mode of ['escort', 'attack']) {
-    env.reseed(909);
-    game.gameMode = 'skirmish';
-    game.arenaMode = 'open';
-    game.playerShipClass = 'fighter_mk1';
-    game.allyFleet = { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-    game.enemyFleet = { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-    game.startNewMatch();
-    game.setFleetOrder(mode);
-
-    const p = game.world.player;
-    const allies = game.world.ships.filter((s) => s.team === 'player' && !s.isPlayer);
-    // Player cruises gently forward at half throttle for 6 seconds while enemies are still thousands of meters away
-    game._applyPlayerInputs = () => {
-      p.controls.thrust = 0.5;
-      p.controls.turn = 0;
-      p.controls.boost = false;
-      p.controls.firePrimary = false;
-      p.controls.fireSecondary = false;
-    };
-
-    let maxDistFromPlayer = 0;
-    let avgDistFromPlayer = 0;
-    const samples = 60 * 6;
-    for (let i = 0; i < samples; i++) {
-      game._fixedUpdate(1 / 60);
-      let dSum = 0;
-      for (const a of allies) {
-        const d = Math.hypot(a.body.x - p.body.x, a.body.y - p.body.y);
-        if (d > maxDistFromPlayer) maxDistFromPlayer = d;
-        dSum += d;
-      }
-      avgDistFromPlayer += dSum / allies.length;
-    }
-    avgDistFromPlayer /= samples;
-    const finalDist =
-      allies.reduce((acc, a) => acc + Math.hypot(a.body.x - p.body.x, a.body.y - p.body.y), 0) /
-      allies.length;
-    const allyStates = game.world.ais
-      .filter((ai) => allies.includes(ai.ship))
-      .map((ai) => ai.state)
-      .join(', ');
-    console.log(
-      `  Mode=${mode.toUpperCase().padEnd(6)} | Avg Dist to Player: ${Math.round(avgDistFromPlayer).toString().padStart(4)}m | Final Dist (6s): ${Math.round(finalDist).toString().padStart(4)}m | States: [${allyStates}]`
-    );
+    const aPct = Math.max(0, p.hull) / p.maxHull;
+    const bPct = Math.max(0, e.hull) / e.maxHull;
+    if (aPct > bPct + 0.04) winner = 'A';
+    else if (bPct > aPct + 0.04) winner = 'B';
   }
 
-  // Active defense check: place an enemy Fighter at 500m attacking player while allies are in ESCORT
-  env.reseed(915);
-  game.gameMode = 'skirmish';
-  game.arenaMode = 'open';
-  game.playerShipClass = 'fighter_mk1';
-  game.allyFleet = { fighter_mk1: 2, corvette_mk1: 0, frigate_mk1: 0 };
-  game.enemyFleet = { fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 };
-  game.startNewMatch();
-  game.world.launchGraceTimer = 0;
-  game.setFleetOrder('escort');
-  const p = game.world.player;
-  const e = game.world.ships.find((s) => s.team === 'enemy');
-  const allies = game.world.ships.filter((s) => s.team === 'player' && !s.isPlayer);
-  e.body.x = p.body.x + 520;
-  e.body.y = p.body.y;
-  e.body.angle = Math.PI;
-  const startEnemyHull = e.hull;
-  game._applyPlayerInputs = () => {
-    p.controls.thrust = 0;
-    p.controls.turn = 0;
-    p.controls.boost = false;
-    p.controls.firePrimary = false;
-    p.controls.fireSecondary = false;
+  return {
+    type: 'duel',
+    classId: job.classId,
+    lvlA: job.lvlA,
+    lvlB: job.lvlB,
+    winner,
+    duration: steps * dt
   };
-  let sawDefend = false;
-  for (let i = 0; i < 60 * 5; i++) {
-    if (game.state !== 'PLAYING') break;
-    game._fixedUpdate(1 / 60);
-    for (const ai of game.world.ais) {
-      if (allies.includes(ai.ship) && (ai.state === 'DEFEND' || ai.state === 'INTERCEPT')) {
-        sawDefend = true;
-      }
+}
+
+function runBomberStrikeBench(env, job) {
+  const { HB, game } = env;
+  env.reseed(job.seed);
+
+  const dt = 1 / 30;
+  const maxSteps = Math.round(125 / dt);
+  const sepX = 950;
+
+  HB.Sim.resetWorldForDuel(game, {
+    facA: 'treaty',
+    facB: 'treaty',
+    preset: 'fighter_1v1',
+    fleetOrder: 'engage',
+    setAlerted: true
+  });
+
+  const leftColors = { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
+  const rightColors = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
+  const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
+  const diffB = HB.getPilotSkillProfile(job.bomberLvl).id;
+
+  const bombers = HB.Sim.spawnFleetSide(
+    game,
+    [
+      { hull: 'bomber_mk1', preset: 'torpedo_striker' },
+      { hull: 'bomber_mk1', preset: 'torpedo_striker' },
+      { hull: 'bomber_mk1', preset: 'torpedo_striker' }
+    ],
+    {
+      team: 'player',
+      factionId: 'treaty',
+      baseX: -sepX,
+      angle: 0,
+      colors: leftColors,
+      idPrefix: 'b',
+      namePrefix: 'B',
+      subsystems,
+      aiFactory: (sh) => HB.createShipAI(sh, { difficulty: diffB, skillLevel: job.bomberLvl, role: 'skirmish' })
     }
-  }
-  const dmgDealt = Math.round(startEnemyHull - (e.alive ? e.hull : 0));
-  console.log(
-    `  ESCORT Active Defense Test | Enemy at 520m | Entered DEFEND/INTERCEPT: ${sawDefend ? 'YES' : 'NO'} | Damage Dealt by Escorts (5s): ${dmgDealt} HP | ${sawDefend && dmgDealt > 0 ? 'PASS' : 'CHECK'}`
   );
+
+  const frigates = HB.Sim.spawnFleetSide(game, [{ hull: 'frigate_mk1', preset: job.frigatePreset }], {
+    team: 'enemy',
+    factionId: 'treaty',
+    baseX: sepX,
+    angle: Math.PI,
+    yFixed: 0,
+    colors: rightColors,
+    idPrefix: 'f',
+    namePrefix: 'F',
+    subsystems,
+    aiFactory: (sh) => HB.createShipAI(sh, { difficulty: 'veteran', skillLevel: 6, role: 'skirmish' })
+  });
+
+  const frig = frigates[0];
+  game.world.player = bombers[0];
+  game.world.enemy = frig;
+
+  let steps = 0;
+  for (let s = 0; s < maxSteps; s++) {
+    game._fixedUpdate(dt);
+    steps++;
+    if (!frig.alive || !bombers.some((b) => b.alive)) break;
+  }
+
+  const frigDmgPct = frig.alive ? (1 - Math.max(0, frig.hull) / frig.maxHull) * 100 : 100;
+  const bombersWon = !frig.alive && bombers.some((b) => b.alive);
+  return {
+    type: 'bomber_strike',
+    bomberLvl: job.bomberLvl,
+    bombersWon,
+    frigDmgPct,
+    bombersAlive: bombers.filter((b) => b.alive).length,
+    duration: steps * dt
+  };
+}
+
+if (!isMainThread) {
+  const { scriptSources, jobs, workerId } = workerData;
+  const env = createEnv(scriptSources, 8000 + workerId * 1009);
+  const results = [];
+  for (let i = 0; i < jobs.length; i++) {
+    const j = jobs[i];
+    if (j.type === 'bomber_strike') results.push(runBomberStrikeBench(env, j));
+    else results.push(runMirrorLevelDuel(env, j));
+  }
+  parentPort.postMessage(results);
+  setImmediate(() => process.exit(0));
 }
 
 function verifyTierRandomizer(env) {
   const { HB } = env;
-  console.log('\n=== GOAL 3A VERIFICATION: TIER RANDOM LEVEL ROLLER (3,000 rolls/tier) ===');
+  console.log('\n=== TIER RANDOMIZER & CLASS AI FACTORY VERIFICATION (all 4 classes) ===');
   env.reseed(2026);
-  const dummyFighter = new HB.Ship(HB.Data.SHIPS.fighter_mk1, { x: 0, y: 0, team: 'enemy' });
-  for (const [tier, expected] of [
-    ['rookie', [1, 3]],
-    ['veteran', [4, 7]],
-    ['ace', [8, 10]]
-  ]) {
-    const counts = {};
-    let outOfBounds = 0;
-    for (let i = 0; i < 3000; i++) {
-      const ai = HB.createShipAI(dummyFighter, { difficulty: tier, role: 'skirmish' });
-      const lv = ai.skillLevel;
-      counts[lv] = (counts[lv] || 0) + 1;
-      if (lv < expected[0] || lv > expected[1]) outOfBounds++;
+  const hulls = [
+    ['fighter_mk1', 'Fighter', true],
+    ['bomber_mk1', 'Bomber', false],
+    ['corvette_mk1', 'Corvette', false],
+    ['frigate_mk1', 'Frigate', false]
+  ];
+  let allPass = true;
+  for (const [hullId, label, expectNeuralAce] of hulls) {
+    const dummy = new HB.Ship(HB.Sim.buildShipOpts({ hull: hullId }, { id: 'chk', name: label, team: 'enemy', x: 0, y: 0, angle: 0 }));
+    for (const [tier, expected] of [
+      ['rookie', [1, 3]],
+      ['veteran', [4, 7]],
+      ['ace', [8, 10]]
+    ]) {
+      const counts = {};
+      let oob = 0;
+      let neuralCount = 0;
+      for (let i = 0; i < 600; i++) {
+        const ai = HB.createShipAI(dummy, { difficulty: tier, role: 'skirmish' });
+        const lv = ai.skillLevel;
+        counts[lv] = (counts[lv] || 0) + 1;
+        if (typeof lv !== 'number' || lv < expected[0] || lv > expected[1]) oob++;
+        if (ai.isNeural) neuralCount++;
+      }
+      const neuralOk = tier !== 'ace' ? neuralCount === 0 : expectNeuralAce ? neuralCount > 0 : neuralCount === 0;
+      const ok = oob === 0 && neuralOk;
+      if (!ok) allPass = false;
+      const distStr = Object.keys(counts)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((k) => `L${k}:${counts[k]}`)
+        .join(' ');
+      console.log(
+        `  ${label.padEnd(9)} ${tier.toUpperCase().padEnd(8)} (${expected[0]}-${expected[1]}) | ${distStr.padEnd(32)} | neural=${neuralCount} | ${ok ? 'PASS' : 'FAIL'}`
+      );
     }
-    const distStr = Object.keys(counts)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((k) => `Lv${k}:${counts[k]}`)
-      .join(' ');
-    console.log(
-      `  ${tier.toUpperCase().padEnd(8)} (expect ${expected[0]}-${expected[1]}) | ${distStr} | ${outOfBounds === 0 ? 'PASS' : `FAIL (${outOfBounds} OOB)`}`
-    );
   }
+  return allPass;
 }
 
-function main() {
-  const duelsArgIdx = process.argv.indexOf('--duels');
-  const duelsPerLoadoutSide = duelsArgIdx >= 0 ? Math.max(1, parseInt(process.argv[duelsArgIdx + 1], 10) || 2) : 2;
-
-  const env = createFastEnv();
-  verifyLeadUpDistances(env);
-  verifyEscortVsAttack(env);
-  verifyTierRandomizer(env);
-
-  console.log('\n=== GOAL 3B: 10-LEVEL FIGHTER PILOT LADDER ROUND-ROBIN TOURNAMENT ===');
-  const loadouts = [
-    ['plasma_cannon', 'dumbfire_rocket'],
-    ['ballistic_stream', 'swarm_missile'],
-    ['plasma_cannon', 'energy_orb'],
-    ['ballistic_stream', 'dumbfire_rocket']
-  ];
-
+function summarizeLadder(classId, label, duelRows) {
   const stats = {};
   const pairWins = {};
   for (let lv = 1; lv <= 10; lv++) {
-    stats[lv] = { wins: 0, losses: 0, draws: 0, games: 0, elo: 1200 };
+    stats[lv] = { wins: 0, losses: 0, draws: 0, games: 0, durSum: 0, elo: 1200 };
     pairWins[lv] = {};
   }
   const matchLog = [];
-  let seed = 50001;
 
-  for (let a = 1; a <= 10; a++) {
-    for (let b = a + 1; b <= 10; b++) {
-      let aW = 0;
-      let bW = 0;
-      let dW = 0;
-      for (const lo of loadouts) {
-        for (let rep = 0; rep < duelsPerLoadoutSide; rep++) {
-          // Symmetric side-swap
-          const r1 = runFighterDuel(env, seed++, a, b, lo);
-          if (r1.winner === 'A') { aW++; stats[a].wins++; stats[b].losses++; matchLog.push([a, b, 1]); }
-          else if (r1.winner === 'B') { bW++; stats[b].wins++; stats[a].losses++; matchLog.push([a, b, 0]); }
-          else { dW++; stats[a].draws++; stats[b].draws++; matchLog.push([a, b, 0.5]); }
-          stats[a].games++; stats[b].games++;
-
-          const r2 = runFighterDuel(env, seed++, b, a, lo);
-          if (r2.winner === 'A') { bW++; stats[b].wins++; stats[a].losses++; matchLog.push([b, a, 1]); }
-          else if (r2.winner === 'B') { aW++; stats[a].wins++; stats[b].losses++; matchLog.push([b, a, 0]); }
-          else { dW++; stats[a].draws++; stats[b].draws++; matchLog.push([b, a, 0.5]); }
-          stats[a].games++; stats[b].games++;
-        }
-      }
-      pairWins[a][b] = { w: aW, l: bW, d: dW };
-      pairWins[b][a] = { w: bW, l: aW, d: dW };
+  for (const r of duelRows) {
+    const { lvlA: a, lvlB: b, winner, duration } = r;
+    if (!pairWins[a][b]) pairWins[a][b] = { w: 0, l: 0, d: 0 };
+    if (!pairWins[b][a]) pairWins[b][a] = { w: 0, l: 0, d: 0 };
+    if (winner === 'A') {
+      stats[a].wins++;
+      stats[b].losses++;
+      pairWins[a][b].w++;
+      pairWins[b][a].l++;
+      matchLog.push([a, b, 1]);
+    } else if (winner === 'B') {
+      stats[b].wins++;
+      stats[a].losses++;
+      pairWins[b][a].w++;
+      pairWins[a][b].l++;
+      matchLog.push([a, b, 0]);
+    } else {
+      stats[a].draws++;
+      stats[b].draws++;
+      pairWins[a][b].d++;
+      pairWins[b][a].d++;
+      matchLog.push([a, b, 0.5]);
     }
+    stats[a].games++;
+    stats[b].games++;
+    stats[a].durSum += duration;
+    stats[b].durSum += duration;
   }
 
-  // Iterative Elo convergence
-  for (let iter = 0; iter < 40; iter++) {
-    for (const [p1, p2, score1] of matchLog) {
+  for (let iter = 0; iter < 50; iter++) {
+    for (const [p1, p2, s1] of matchLog) {
       const e1 = 1 / (1 + Math.pow(10, (stats[p2].elo - stats[p1].elo) / 400));
       const k = 16 / (1 + iter * 0.15);
-      stats[p1].elo += k * (score1 - e1);
-      stats[p2].elo += k * ((1 - score1) - (1 - e1));
+      stats[p1].elo += k * (s1 - e1);
+      stats[p2].elo += k * (1 - s1 - (1 - e1));
     }
   }
 
+  console.log(`\n=== 10-LEVEL SKILL LADDER: ${label} (${matchLog.length} duels) ===`);
   console.log(
-    ['LV', 'TIER'.padEnd(8), 'WIN%'.padStart(7), 'W-L-D'.padStart(12), 'ELO'.padStart(6), 'VS_PREV_LV'.padStart(12)].join(' | ')
+    ['LV', 'TIER'.padEnd(8), 'WIN%'.padStart(7), 'W-L-D'.padStart(12), 'ELO'.padStart(6), 'VS_PREV_LV'.padStart(14), 'AVG_T'.padStart(7)].join(' | ')
   );
-  console.log('-'.repeat(68));
+  console.log('-'.repeat(76));
 
   let monotonicElo = true;
   let monotonicWin = true;
+  let eloInversions = 0;
   let prevElo = -Infinity;
   let prevWin = -Infinity;
+  const rows = [];
 
   for (let lv = 1; lv <= 10; lv++) {
     const st = stats[lv];
     const winPct = ((st.wins + 0.5 * st.draws) / Math.max(1, st.games)) * 100;
+    const avgT = st.durSum / Math.max(1, st.games);
     const tier = lv <= 3 ? 'ROOKIE' : lv <= 7 ? 'VETERAN' : 'ACE';
     let vsPrev = '—';
+    let vsPrevPct = null;
     if (lv > 1) {
-      const pw = pairWins[lv][lv - 1];
+      const pw = pairWins[lv][lv - 1] || { w: 0, l: 0, d: 0 };
       const tot = pw.w + pw.l + pw.d;
-      vsPrev = `${Math.round(((pw.w + 0.5 * pw.d) / Math.max(1, tot)) * 100)}% (${pw.w}-${pw.l})`;
+      vsPrevPct = Math.round(((pw.w + 0.5 * pw.d) / Math.max(1, tot)) * 100);
+      vsPrev = `${vsPrevPct}% (${pw.w}-${pw.l}-${pw.d})`;
     }
-    if (st.elo <= prevElo) monotonicElo = false;
+    if (st.elo <= prevElo) {
+      monotonicElo = false;
+      eloInversions++;
+    }
     if (winPct <= prevWin) monotonicWin = false;
     prevElo = st.elo;
     prevWin = winPct;
+
+    rows.push({
+      level: lv,
+      tier,
+      winPct: Number(winPct.toFixed(1)),
+      wins: st.wins,
+      losses: st.losses,
+      draws: st.draws,
+      elo: Math.round(st.elo),
+      vsPrevPct,
+      avgTime: Number(avgT.toFixed(1))
+    });
 
     console.log(
       [
@@ -356,13 +400,181 @@ function main() {
         `${winPct.toFixed(1)}%`.padStart(7),
         `${st.wins}-${st.losses}-${st.draws}`.padStart(12),
         Math.round(st.elo).toString().padStart(6),
-        vsPrev.padStart(12)
+        vsPrev.padStart(14),
+        `${avgT.toFixed(1)}s`.padStart(7)
       ].join(' | ')
     );
   }
-  console.log('-'.repeat(68));
-  console.log(`Total Duels Simulated: ${matchLog.length}`);
-  console.log(`Strictly Monotonic Win%: ${monotonicWin ? 'PASS' : 'NEEDS TUNING'} | Strictly Monotonic Elo: ${monotonicElo ? 'PASS' : 'NEEDS TUNING'}`);
+
+  const eloSpread = Math.round(stats[10].elo - stats[1].elo);
+  console.log('-'.repeat(76));
+  console.log(
+    `Elo Spread (L10-L1): ${eloSpread} | Monotonic Win%: ${monotonicWin ? 'PASS' : 'WARN'} | Monotonic Elo: ${monotonicElo ? 'PASS' : `WARN (${eloInversions} inv)`}`
+  );
+  return { classId, label, duels: matchLog.length, eloSpread, monotonicWin, monotonicElo, eloInversions, rows };
 }
 
-main();
+function summarizeBomberStrike(rows) {
+  console.log('\n=== BOMBER ANTI-WARSHIP STRIKE LADDER (3x Bombers Lv K vs Veteran L6 Frigate) ===');
+  console.log(['LV', 'TIER'.padEnd(8), 'WIN%'.padStart(7), 'FRIG_DMG%'.padStart(10), 'ALIVE'.padStart(7), 'AVG_T'.padStart(7)].join(' | '));
+  console.log('-'.repeat(58));
+  const out = [];
+  for (let lv = 1; lv <= 10; lv++) {
+    const sub = rows.filter((r) => r.bomberLvl === lv);
+    const n = Math.max(1, sub.length);
+    const winPct = (sub.filter((r) => r.bombersWon).length / n) * 100;
+    const avgDmg = sub.reduce((s, r) => s + r.frigDmgPct, 0) / n;
+    const avgAlive = sub.reduce((s, r) => s + r.bombersAlive, 0) / n;
+    const avgT = sub.reduce((s, r) => s + r.duration, 0) / n;
+    const tier = lv <= 3 ? 'ROOKIE' : lv <= 7 ? 'VETERAN' : 'ACE';
+    out.push({
+      level: lv,
+      tier,
+      winPct: Number(winPct.toFixed(1)),
+      avgFrigDmgPct: Number(avgDmg.toFixed(1)),
+      avgAlive: Number(avgAlive.toFixed(2)),
+      avgTime: Number(avgT.toFixed(1))
+    });
+    console.log(
+      [
+        `L${lv}`.padStart(2),
+        tier.padEnd(8),
+        `${winPct.toFixed(1)}%`.padStart(7),
+        `${avgDmg.toFixed(1)}%`.padStart(10),
+        avgAlive.toFixed(2).padStart(7),
+        `${avgT.toFixed(1)}s`.padStart(7)
+      ].join(' | ')
+    );
+  }
+  return out;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const getVal = (prefix, fallback) => {
+    const eq = args.find((a) => a.startsWith(prefix + '='));
+    if (eq) return eq.slice(prefix.length + 1);
+    const idx = args.indexOf(prefix);
+    if (idx >= 0 && args[idx + 1]) return args[idx + 1];
+    return fallback;
+  };
+  const classArg = getVal('--class', 'all');
+  const duelsPerPresetSide = Math.max(1, parseInt(getVal('--duels', '1'), 10) || 1);
+  const numWorkers = Math.max(1, Math.min(os.cpus().length, parseInt(getVal('--workers', String(os.cpus().length)), 10) || 4));
+  const jsonOut = getVal('--json', '');
+  const skipChecks = args.includes('--skip-checks');
+
+  const scriptSources = loadScriptSources();
+  const t0 = Date.now();
+  let randomizerOk = true;
+  if (!skipChecks) {
+    const env = createEnv(scriptSources, 42);
+    randomizerOk = verifyTierRandomizer(env);
+  }
+
+  const classList = classArg === 'all' ? ['fighter', 'bomber', 'corvette', 'frigate'] : classArg.split(',').filter((c) => CLASS_CONFIGS[c]);
+  const jobs = [];
+  let seed = 50001;
+
+  for (const cid of classList) {
+    const cfg = CLASS_CONFIGS[cid];
+    for (let a = 1; a <= 10; a++) {
+      for (let b = a + 1; b <= 10; b++) {
+        for (const preset of cfg.presets) {
+          for (let rep = 0; rep < duelsPerPresetSide; rep++) {
+            jobs.push({
+              type: 'duel',
+              classId: cid,
+              hull: cfg.hull,
+              preset,
+              sepX: cfg.sepX,
+              maxTime: cfg.maxTime,
+              lvlA: a,
+              lvlB: b,
+              seed: seed++
+            });
+            jobs.push({
+              type: 'duel',
+              classId: cid,
+              hull: cfg.hull,
+              preset,
+              sepX: cfg.sepX,
+              maxTime: cfg.maxTime,
+              lvlA: b,
+              lvlB: a,
+              seed: seed++
+            });
+          }
+        }
+      }
+    }
+    if (cid === 'bomber') {
+      const frigPresets = ['broadside_brawler', 'lance_escort'];
+      const strikeReps = Math.max(4, duelsPerPresetSide * 4);
+      for (let lv = 1; lv <= 10; lv++) {
+        for (let r = 0; r < strikeReps; r++) {
+          jobs.push({
+            type: 'bomber_strike',
+            bomberLvl: lv,
+            frigatePreset: frigPresets[r % frigPresets.length],
+            seed: seed++
+          });
+        }
+      }
+    }
+  }
+
+  console.log(`\nRunning ${jobs.length} ladder matches across ${numWorkers} worker(s) [classes: ${classList.join(', ')}]...`);
+  const buckets = Array.from({ length: numWorkers }, () => []);
+  jobs.forEach((j, idx) => buckets[idx % numWorkers].push(j));
+
+  const allResults = [];
+  await Promise.all(
+    buckets.map(
+      (bucket, workerId) =>
+        new Promise((resolve, reject) => {
+          if (bucket.length === 0) return resolve();
+          const wk = new Worker(__filename, { workerData: { scriptSources, jobs: bucket, workerId } });
+          wk.on('message', (rows) => allResults.push(...rows));
+          wk.on('error', reject);
+          wk.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`Worker ${workerId} exit ${code}`))));
+        })
+    )
+  );
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    elapsedSec: Number(((Date.now() - t0) / 1000).toFixed(1)),
+    totalMatches: allResults.length,
+    randomizerOk,
+    ladders: {},
+    bomberStrike: null
+  };
+
+  for (const cid of classList) {
+    const cfg = CLASS_CONFIGS[cid];
+    const rows = allResults.filter((r) => r.type === 'duel' && r.classId === cid);
+    report.ladders[cid] = summarizeLadder(cid, cfg.label, rows);
+  }
+
+  const strikeRows = allResults.filter((r) => r.type === 'bomber_strike');
+  if (strikeRows.length > 0) {
+    report.bomberStrike = summarizeBomberStrike(strikeRows);
+  }
+
+  console.log(`\nDone in ${report.elapsedSec}s (${report.totalMatches} total matches).`);
+  if (jsonOut) {
+    const abs = path.resolve(process.cwd(), jsonOut);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, JSON.stringify(report, null, 2));
+    console.log(`Saved JSON -> ${abs}`);
+  }
+  process.exit(0);
+}
+
+if (isMainThread) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

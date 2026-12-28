@@ -817,6 +817,8 @@
       this.elFleetPowerFillAlly = document.getElementById('fleet-power-fill-ally');
       this.elPickerAllyAiDifficulty = document.getElementById('picker-ally-ai-difficulty');
       this.elPickerEnemyAiDifficulty = document.getElementById('picker-enemy-ai-difficulty');
+      this.elSelectAllyAiLevel = document.getElementById('select-ally-ai-level');
+      this.elSelectEnemyAiLevel = document.getElementById('select-enemy-ai-level');
       this.elEnemySkillBadge = document.getElementById('enemy-skill-badge');
       this.elBtnStartMatch = document.getElementById('btn-start-match');
 

@@ -61,19 +61,36 @@
           const targetOutSpd = (target.body.vx || 0) * rX + (target.body.vy || 0) * rY;
           targetReceding = targetOutSpd > 45;
         }
+        const shieldSkill =
+          this.skill && typeof this.skill.shieldSkill === 'number' ? this.skill.shieldSkill : 0.7;
+        const antiKite =
+          this.skill && typeof this.skill.antiKiteSkill === 'number' ? this.skill.antiKiteSkill : 0.65;
         let desired = 'balanced';
-        if (forceOff || distance > farEngDist) {
+        if (forceOff || distance > farEngDist + (1 - shieldSkill) * 380) {
           desired = 'high_engines';
-        } else if (isApproaching && targetReceding && distance > (isCruiserHull ? 780 : 660)) {
+        } else if (
+          antiKite >= 0.45 &&
+          (isApproaching || targetReceding) &&
+          targetReceding &&
+          distance > (isCruiserHull ? 740 : 620)
+        ) {
           // Actively pursuing a kiting/receding target -> use HIGH ENGINES to close into broadside & MMB range
           desired = 'high_engines';
-        } else if (facingDown && anyOtherHealthy && (this.flipCommitTimer || 0) > 1.0) {
+        } else if (shieldSkill >= 0.50 && facingDown && anyOtherHealthy && (this.flipCommitTimer || 0) > 1.0) {
           // Facing shield is DOWN mid-flip -> brief HIGH ENGINES burst to finish swinging a fresh shield in!
           desired = 'high_engines';
-        } else if (!isApproaching && !broadsideActive && !facingDown && minRatio < 0.72 && facingHitTimer >= 6.0 && distance > 960) {
+        } else if (
+          shieldSkill >= 0.35 &&
+          !isApproaching &&
+          !broadsideActive &&
+          !facingDown &&
+          minRatio < 0.72 &&
+          facingHitTimer >= 6.0 &&
+          distance > 960
+        ) {
           // Truly disengaged (not pursuing) with depleted quadrants -> brief HIGH SHIELDS recharge
           desired = 'high_shields';
-        } else if (minRatio > 0.80 && distance > 860 && !broadsideActive) {
+        } else if (shieldSkill >= 0.40 && minRatio > 0.80 && distance > 860 && !broadsideActive) {
           desired = 'high_engines';
         } else {
           // BALANCED gives full turn authority, 1.0x shield integrity, and steady regen
@@ -82,7 +99,7 @@
 
         if (s.shieldMode !== desired) {
           s.setShieldMode(desired, null, null, null, true);
-          this.shieldModeTimer = 1.25;
+          this.shieldModeTimer = HB.Math.clamp(2.55 - shieldSkill * 1.65, 0.85, 2.55);
         }
         return;
       }
@@ -117,21 +134,23 @@
       // Pick exact primary weapon lead speed (hitscan Burst Laser aims directly at target!)
       let prowLeadSpeed = 760;
       let prowHitscan = false;
+      let primaryDef = null;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
         if (sl.controlGroup !== 'primary') continue;
+        primaryDef = sl.def;
         if (this._isInstantBeamWeapon(sl.def)) {
           prowHitscan = true;
           break;
         }
-        if (sl.def.projectileSpeed > 0) {
-          prowLeadSpeed = sl.def.projectileSpeed;
+        if (sl.def.aiLeadSpeed > 0 || sl.def.projectileSpeed > 0) {
+          prowLeadSpeed = sl.def.aiLeadSpeed || sl.def.projectileSpeed;
           break;
         }
       }
-      const turretLead = prowHitscan
-        ? { x: target.body.x, y: target.body.y }
-        : this._computeLeadPoint(target, prowLeadSpeed);
+      const turretLead = primaryDef
+        ? this._computeTurretAimPoint(target, primaryDef, true)
+        : this._computeLeadPoint(target, prowLeadSpeed, true);
       if ((s.ecmJammedTimer || 0) > 0) {
         const jamAng = (s.animPhase || 0) * 3.7;
         const jamDist = Math.min(130, distance * 0.135);
@@ -142,12 +161,16 @@
         s.controls.aimWorldY = turretLead.y;
       }
 
+      const prowInherit =
+        primaryDef && typeof primaryDef.inheritVelocityFactor === 'number'
+          ? primaryDef.inheritVelocityFactor
+          : 0.25;
       // Keep bow lined up while charging Railguns / Burst Lasers — still allow paired prow gun to fire!
       if (s.isAnyCharging() && !planetSafe.emergency) {
         this.state = 'RAIL LOCK';
         const leadAngle = prowHitscan
           ? angleToTarget
-          : this._computeLeadAngle(target, prowLeadSpeed);
+          : this._computeLeadAngle(target, prowLeadSpeed, prowInherit);
         s.controls.turn = this._steerToward(leadAngle);
         s.controls.thrust = s.def.shipClass === 'Destroyer' ? 0.72 : 0.4;
         s.controls.boost = false;
@@ -165,6 +188,7 @@
 
       // Determine primary bow weapon lead speed
       let primarySpeed = 690;
+      let primaryInherit = prowInherit;
       let hasSiphonPrimary = false;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
@@ -173,13 +197,18 @@
           if (sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
             primarySpeed = sl.def.projectileSpeed;
           }
+          if (typeof sl.def.inheritVelocityFactor === 'number') {
+            primaryInherit = sl.def.inheritVelocityFactor;
+          }
           break;
         }
       }
       const effPreferredRange =
         hasSiphonPrimary && target.shieldActive ? Math.min(preferredRange, 385) : preferredRange;
 
-      const bowAimAngle = hasSiphonPrimary ? angleToTarget : this._computeLeadAngle(target, primarySpeed);
+      const bowAimAngle = hasSiphonPrimary
+        ? angleToTarget
+        : this._computeLeadAngle(target, primarySpeed, primaryInherit);
       let desiredAngle = bowAimAngle;
       let thrust = 0.45;
       let boost = false;
@@ -207,10 +236,15 @@
         desiredAngle = distToConvoy > 260 ? angleToConvoy : angleToConvoy + this.orbitDir * 0.7;
         thrust = distToConvoy > 300 ? 0.85 : 0.35;
       } else {
-        // Energy management
-        if (s.energy < s.maxEnergy * 0.18 && !s.isFiringBeam() && !s.isFiringTether()) {
+        // Energy management (only for legacy energy-weapon hulls; zero-energy quad-shield warships mirror
+        // total shield HP into s.energy and must NEVER disarm their guns when shields drop low!)
+        const needsWeaponEnergy =
+          !s.hasQuadShields &&
+          Array.isArray(s.weapons) &&
+          s.weapons.some((sl) => sl && sl.def && !sl.def.zeroEnergy && (sl.def.energyCost || 0) > 0);
+        if (needsWeaponEnergy && s.energy < s.maxEnergy * 0.18 && !s.isFiringBeam() && !s.isFiringTether()) {
           this.state = 'RECHARGE';
-        } else if (this.state === 'RECHARGE' && s.energy > s.maxEnergy * 0.5) {
+        } else if (this.state === 'RECHARGE' && (!needsWeaponEnergy || s.energy > s.maxEnergy * 0.5)) {
           this.state = 'ENGAGE';
         } else if (distance > effPreferredRange + 220) {
           this.state = 'APPROACH';
@@ -248,9 +282,85 @@
 
         // Corvette / Destroyer prow-hunter positioning: weave-orbit inside prow arc while keeping guns bearing!
         const isDestHull = s.def.shipClass === 'Destroyer';
+        const isAgileTarget = Boolean(
+          target && target.def && (target.def.shipClass === 'Fighter' || target.def.shipClass === 'Bomber')
+        );
+        const isGunboatCorvette = !isDestHull && !s.usesSecondaryCapacitor;
+        const rvx = s.body.vx - (target.body.vx || 0);
+        const rvy = s.body.vy - (target.body.vy || 0);
+        const invD = distance > 1 ? 1 / distance : 0;
+        const rX = dx * invD;
+        const rY = dy * invD;
+        const radSpd = rvx * rX + rvy * rY; // + closing, - drifting away
+        const shieldSkill =
+          this.skill && typeof this.skill.shieldSkill === 'number' ? this.skill.shieldSkill : 0.7;
+        const antiKite =
+          this.skill && typeof this.skill.antiKiteSkill === 'number' ? this.skill.antiKiteSkill : 0.65;
+        const boostFuelGate = HB.Math.clamp(55 - antiKite * 28, 22, 58);
+
         if (this.state === 'RECHARGE') {
           desiredAngle = angleToTarget;
           thrust = distance < 340 ? -0.55 : 0.25;
+        } else if (isGunboatCorvette && isAgileTarget) {
+          // Anti-craft screen / pivot stance: keep agile Fighters & Bombers inside the 110° forward bow turret cone
+          // instead of charging past them or accelerating in the wrong direction while turning!
+          let bowOnline = false;
+          for (let wi = 0; wi < s.weapons.length; wi++) {
+            if (s.weapons[wi].armorArc === 'front' && !s.weapons[wi].offline) {
+              bowOnline = true;
+              break;
+            }
+          }
+          desiredAngle = bowAimAngle;
+
+          if (!bowOnline) {
+            const foreShieldDown = Boolean(s.hasQuadShields && !s.isShieldUpOnArc('front'));
+            const leftShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('left') : 0;
+            const rightShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('right') : 0;
+            if (shieldSkill >= 0.42 && foreShieldDown && Math.max(leftShieldRatio, rightShieldRatio) > 0.25) {
+              const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.12);
+            }
+          }
+
+          const primaryRange = primaryDef && primaryDef.range ? primaryDef.range : 600;
+          const screenOuter = Math.max(effPreferredRange * 1.15, primaryRange * 0.88);
+          if (distance > screenOuter && radSpd <= 35) {
+            // Close with Newtonian lateral-velocity cancellation so Fighters/Bombers stay inside Autocannon range
+            const wantSpd = (s.def.maxCruiseSpeed || 225) * 0.92;
+            const perpX = -rY;
+            const perpY = rX;
+            const latSpd = rvx * perpX + rvy * perpY;
+            const bvx = rX * wantSpd - perpX * HB.Math.clamp(latSpd * 0.70, -wantSpd * 0.72, wantSpd * 0.72);
+            const bvy = rY * wantSpd - perpY * HB.Math.clamp(latSpd * 0.70, -wantSpd * 0.72, wantSpd * 0.72);
+            if (Math.hypot(bvx, bvy) > 12) {
+              desiredAngle = Math.atan2(bvy, bvx);
+            }
+            const alignErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
+            if (alignErr > 0.82) {
+              // Still turning around: brake drift instead of rocketing away from the target!
+              thrust = -0.35;
+            } else if (alignErr > 0.45) {
+              thrust = 0.45;
+            } else {
+              thrust = distance > screenOuter + 130 || radSpd < -15 ? 1.0 : 0.72;
+              if (
+                distance > Math.max(760, screenOuter + 140) &&
+                radSpd < 25 &&
+                s.boostFuel > boostFuelGate
+              ) {
+                boost = true;
+              }
+            }
+          } else if (distance < effPreferredRange * 0.75 || radSpd > 35 || (distance < screenOuter && radSpd > 0)) {
+            // Retro-brake (strictly governed by ship.js 42% bow-jet cap) and pivot nose onto lead angle
+            // so diving Fighters remain inside the 110° forward bow turret cone
+            thrust = radSpd > 45 || distance < effPreferredRange * 0.70 ? -0.85 : -0.60;
+          } else {
+            // Steady gun platform between 0.75x and screenOuter
+            const alignErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
+            thrust = radSpd > 10 ? -0.45 : radSpd < -25 ? (alignErr < 0.70 ? 0.62 : -0.25) : 0.10;
+          }
         } else if (this.state === 'APPROACH') {
           desiredAngle = angleToTarget + this.orbitDir * 0.14;
           thrust = 1.0;
@@ -277,22 +387,23 @@
               break;
             }
           }
-          const isAgileTarget = Boolean(
-            target && target.def && (target.def.shipClass === 'Fighter' || target.def.shipClass === 'Bomber')
-          );
-          const isGunboatCorvette = !isDestHull && !s.usesSecondaryCapacitor;
           const foreShieldDown = Boolean(s.hasQuadShields && !s.isShieldUpOnArc('front'));
           const leftShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('left') : 0;
           const rightShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('right') : 0;
           const bestFlankShield = Math.max(leftShieldRatio, rightShieldRatio);
 
-          if (foreShieldDown && bestFlankShield > 0.25 && (!isGunboatCorvette || !isAgileTarget || !bowOnline)) {
+          if (
+            shieldSkill >= 0.42 &&
+            foreShieldDown &&
+            bestFlankShield > 0.25 &&
+            (!isGunboatCorvette || !isAgileTarget || !bowOnline)
+          ) {
             if (!isDestHull || !primaryReadyNow) {
               const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
               const shieldAngle = isDestHull ? 0.92 : isGunboatCorvette && bowOnline ? 0.70 : 1.12;
               desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * shieldAngle);
             }
-          } else if (s.hasDirectionalArmor && s.armor) {
+          } else if (shieldSkill >= 0.35 && s.hasDirectionalArmor && s.armor) {
             const bestFlankArmor = Math.max(s.armor.left || 0, s.armor.right || 0);
             if ((!bowOnline || (s.armor.front <= 0 && !s.isShieldUpOnArc('front'))) && bestFlankArmor > 15 && !primaryReadyNow) {
               const flankSign = (s.armor.left || 0) >= (s.armor.right || 0) ? 1 : -1;
@@ -301,14 +412,8 @@
             }
           }
           // Newtonian drift compensation: reserve lateral-cancelling intercept burn for >1.45x range so prow guns keep bearing in combat!
-          const rvx = s.body.vx - (target.body.vx || 0);
-          const rvy = s.body.vy - (target.body.vy || 0);
-          const invD = distance > 1 ? 1 / distance : 0;
-          const radSpd = (rvx * dx + rvy * dy) * invD; // + closing, - drifting away
           if (distance > effPreferredRange * 1.45 && radSpd < 15) {
             const wantSpd = (s.def.maxCruiseSpeed || 200) * 0.92;
-            const rX = dx * invD;
-            const rY = dy * invD;
             const perpX = -rY;
             const perpY = rX;
             const latSpd = rvx * perpX + rvy * perpY;
@@ -318,7 +423,7 @@
               desiredAngle = Math.atan2(bvy, bvx);
             }
             thrust = 1.0;
-            if (s.boostFuel > 40) boost = true;
+            if (s.boostFuel > boostFuelGate) boost = true;
           } else if (distance < effPreferredRange * 0.58) {
             thrust = radSpd > 25 ? -0.85 : isDestHull ? 0.35 : -0.45;
             if (isDestHull && radSpd <= 25) {
@@ -326,9 +431,15 @@
             }
           } else if (distance > effPreferredRange * 1.08) {
             thrust = 0.95;
-            if (distance > effPreferredRange * 1.28 && radSpd < 0 && s.boostFuel > 45) boost = true;
+            if (distance > effPreferredRange * (1.35 - antiKite * 0.18) && radSpd < 10 && s.boostFuel > boostFuelGate) {
+              boost = true;
+            }
           } else {
             thrust = radSpd > 55 ? -0.55 : radSpd < -25 ? 0.90 : isDestHull ? 0.55 : 0.32;
+            if (antiKite >= 0.60 && radSpd < -35 && distance > effPreferredRange * 0.95 && s.boostFuel > boostFuelGate) {
+              thrust = 1.0;
+              boost = true;
+            }
           }
         }
       }
@@ -354,7 +465,7 @@
           thrust = 1.0;
           if (s.boostFuel > 35) boost = true;
         } else {
-          desiredAngle = prowHitscan ? angleToTarget : this._computeLeadAngle(target, prowLeadSpeed);
+          desiredAngle = prowHitscan ? angleToTarget : this._computeLeadAngle(target, prowLeadSpeed, prowInherit);
           thrust = distance > safeStandOff + 140 ? 0.9 : 0.5;
         }
       }
@@ -459,6 +570,7 @@
 
           const maxR = (w.range || 600) + target.body.radius;
           if (distance > maxR * 0.94) continue;
+          if ((this.warshipFireDelayTimer || 0) > 0 && !sl.beamActive && !sl.tetherActive && !sl.charge) continue;
           if (!this._isSlotReady(i, s.maxEnergy * 0.12)) continue;
 
           if (!clearLOS && (w.fireMode === 'tether' || w.fireMode === 'beam' || w.fireMode === 'flash_lance')) {
@@ -478,13 +590,11 @@
             continue;
           }
 
-          const aimPt =
-            w.fireMode === 'projectile' && w.projectileSpeed < 5000
-              ? this._computeLeadPoint(target, w.projectileSpeed)
-              : { x: target.body.x, y: target.body.y };
+          const aimPt = this._computeTurretAimPoint(target, w, false);
           const wantedAngle = Math.atan2(aimPt.y - mountPos.y, aimPt.x - mountPos.x);
           const aimErr = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantedAngle));
-          const tol =
+          const tolScale = this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0;
+          const baseTol =
             w.fireMode === 'tether'
               ? 0.56
               : w.fireMode === 'cone'
@@ -495,7 +605,16 @@
                     ? 0.19
                     : w.id === 'railgun' || w.id === 'particle_lance'
                       ? 0.19
-                      : 0.24;
+                      : w.id === 'swarm_missile' || w.id === 'flanker_missiles'
+                        ? 0.40
+                        : w.id === 'dumbfire_rocket' || w.id === 'rocket_salvo'
+                          ? 0.34
+                          : w.id === 'shrapnel_cone'
+                            ? 0.32
+                            : w.id === 'ballistic_stream'
+                              ? 0.28
+                              : 0.24;
+          const tol = baseTol * tolScale;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
           const inFixedArc = Boolean(
@@ -519,6 +638,10 @@
           markedTarget: target,
           shield: s.shieldMode !== 'off',
           suppressSecondaryWhenCloaked: true,
+          useWarshipFireSlack: true,
+          useThrottleScale: true,
+          throttleScaleFloor: 0.78,
+          planetSafe,
           target,
           distance,
           allShips,
@@ -553,25 +676,28 @@
 
       this.flipCommitTimer = Math.max(0, (this.flipCommitTimer || 0) - dt);
 
-      // Pick dominant lead speed from manual LMB primary turret for aim convergence
-      // (Hitscan flash_lance & beam primaries aim directly at target center instead of leading at 760 u/s!)
+      // Pick dominant lead speed from manual LMB primary turret on the active broadside for aim convergence
       let leadSpeed = 760;
-      let primaryIsHitscan = false;
+      let primaryDef = null;
+      const preferredArc = this.broadsideSide < 0 ? 'left' : 'right';
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
         if (sl.controlGroup !== 'primary') continue;
-        if (this._isInstantBeamWeapon(sl.def)) {
-          primaryIsHitscan = true;
-          break;
-        }
-        if (sl.def.projectileSpeed > 0) {
-          leadSpeed = sl.def.projectileSpeed;
-          break;
+        const onActiveSide =
+          sl.mount &&
+          (sl.mount.armorArc === preferredArc ||
+            String(sl.mount.id || '').startsWith(preferredArc === 'left' ? 'broad_port' : 'broad_stbd'));
+        if (!primaryDef || (onActiveSide && !sl.offline)) {
+          primaryDef = sl.def;
+          if (!this._isInstantBeamWeapon(sl.def) && (sl.def.aiLeadSpeed > 0 || sl.def.projectileSpeed > 0)) {
+            leadSpeed = sl.def.aiLeadSpeed || sl.def.projectileSpeed;
+          }
+          if (onActiveSide && !sl.offline) break;
         }
       }
-      const aimPt = primaryIsHitscan
-        ? { x: target.body.x, y: target.body.y }
-        : this._computeLeadPoint(target, leadSpeed);
+      const aimPt = primaryDef
+        ? this._computeTurretAimPoint(target, primaryDef, true)
+        : this._computeLeadPoint(target, leadSpeed, true);
       if ((s.ecmJammedTimer || 0) > 0) {
         const jamAng = (s.animPhase || 0) * 3.7;
         const jamDist = Math.min(135, distance * 0.135);
@@ -587,15 +713,21 @@
         s.triggerRepair(null, null, null);
       }
 
-      // Score Port (-1) vs Starboard (+1) by 4-Quadrant Shield + Armor + Independent Broadside Ready state
-      const portBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_port');
-      const stbdBroad = s.weapons.find((w) => w.mount && w.mount.id === 'broad_stbd');
-      const portReady = Boolean(portBroad && s.isSlotReadyToFire && s.isSlotReadyToFire(portBroad));
-      const stbdReady = Boolean(stbdBroad && s.isSlotReadyToFire && s.isSlotReadyToFire(stbdBroad));
+      // Score Port (-1) vs Starboard (+1) across ALL port/stbd broadside mounts (Frigates & Cruisers carry 2 per flank!)
+      const portBroads = s.weapons.filter(
+        (w) => w.controlGroup === 'primary' && w.mount && (w.mount.armorArc === 'left' || String(w.mount.id || '').startsWith('broad_port'))
+      );
+      const stbdBroads = s.weapons.filter(
+        (w) => w.controlGroup === 'primary' && w.mount && (w.mount.armorArc === 'right' || String(w.mount.id || '').startsWith('broad_stbd'))
+      );
+      const portReady = portBroads.some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
+      const stbdReady = stbdBroads.some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
+      const shieldSkill =
+        this.skill && typeof this.skill.shieldSkill === 'number' ? this.skill.shieldSkill : 0.7;
 
       const sideScore = (sideSign) => {
         const arcKey = sideSign < 0 ? 'left' : 'right';
-        const broad = sideSign < 0 ? portBroad : stbdBroad;
+        const broads = sideSign < 0 ? portBroads : stbdBroads;
         const ready = sideSign < 0 ? portReady : stbdReady;
         const shRatio = s.hasQuadShields ? s.getQuadShieldRatio(arcKey) : 0.7;
         const shDown = s.hasQuadShields && !s.isShieldUpOnArc(arcKey);
@@ -603,13 +735,16 @@
           s.hasDirectionalArmor && s.armor
             ? (s.armor[arcKey] || 0) / Math.max(1, arcKey === 'left' ? s.armor.maxLeft : s.armor.maxRight)
             : 1.0;
-        const offline = Boolean(broad && broad.offline);
+        const offlineFrac =
+          broads.length > 0 ? broads.filter((b) => b.offline).length / broads.length : 0;
+        const shWeight = 0.45 + 0.75 * shieldSkill;
+        const downPen = 0.25 + 0.50 * shieldSkill;
         return (
-          shRatio * 1.1 +
+          shRatio * shWeight +
           armRatio * 0.7 +
           (ready ? 0.8 : 0) -
-          (shDown ? 0.65 : 0) -
-          (offline ? 0.9 : 0)
+          (shDown ? downPen : 0) -
+          offlineFrac * 0.95
         );
       };
 
@@ -617,20 +752,36 @@
       const oppSide = -curSide;
       const curScore = sideScore(curSide);
       const oppScore = sideScore(oppSide);
-      const activeBroadSlot = curSide < 0 ? portBroad : stbdBroad;
-      const oppBroadSlot = oppSide < 0 ? portBroad : stbdBroad;
-      const activeOnLongCd = Boolean(
-        activeBroadSlot &&
-          !activeBroadSlot.charge &&
-          ((activeBroadSlot.cooldownTimer || 0) > 1.2 || activeBroadSlot.offline)
-      );
+      const activeBroads = curSide < 0 ? portBroads : stbdBroads;
+      const activeBroadSlot = activeBroads.find((b) => !b.offline) || activeBroads[0] || null;
+      const activeOnLongCd =
+        activeBroads.length > 0 &&
+        activeBroads.every((b) => b.offline || (!b.charge && (b.cooldownTimer || 0) > 1.2));
       const oppReady = oppSide < 0 ? portReady : stbdReady;
 
-      // Flip broadside cleanly when active side just fired (opposite loaded) OR facing shield/armor is decisively worse
+      // Flip broadside ONLY when active guns are knocked offline, fully ion-fried (while opposite flank has
+      // fresh shield + unfried guns), OR facing flank shield has collapsed AND flank armor is being chewed down
+      // (<55%) while opposite flank has fresh shield (avoids costly 180-deg spins mid-fight!)
       if (this.flipCommitTimer <= 0) {
-        if ((activeOnLongCd && oppReady && oppScore >= curScore - 0.15) || oppScore > curScore + 0.45) {
+        const oppBroads = oppSide < 0 ? portBroads : stbdBroads;
+        const allActiveOffline = activeBroads.length > 0 && activeBroads.every((b) => b.offline);
+        const curArcKey = curSide < 0 ? 'left' : 'right';
+        const oppArcKey = oppSide < 0 ? 'left' : 'right';
+        const curShDown = s.hasQuadShields && !s.isShieldUpOnArc(curArcKey);
+        const oppShRatio = s.hasQuadShields ? s.getQuadShieldRatio(oppArcKey) : 0;
+        const allActiveIonFried =
+          shieldSkill >= 0.50 &&
+          activeBroads.length > 0 &&
+          activeBroads.every((b) => b.offline || (b.ionFriedTimer || 0) > 1.5) &&
+          oppShRatio >= 0.50 &&
+          oppBroads.some((b) => !b.offline && (b.ionFriedTimer || 0) <= 0.2);
+        const curArmMax = curArcKey === 'left' ? (s.armor && s.armor.maxLeft) || 1 : (s.armor && s.armor.maxRight) || 1;
+        const curArmRatio = s.hasDirectionalArmor && s.armor ? (s.armor[curArcKey] || 0) / Math.max(1, curArmMax) : 0;
+        const shouldShieldFlip =
+          shieldSkill >= 0.50 && curShDown && curArmRatio < 0.55 && oppShRatio >= 0.60 && oppScore > curScore + 0.30;
+        if (allActiveOffline || allActiveIonFried || shouldShieldFlip) {
           this.broadsideSide = oppSide;
-          this.flipCommitTimer = isCruiser ? 3.4 : 2.5;
+          this.flipCommitTimer = isCruiser ? 9.5 : 8.0;
         }
       }
 
@@ -770,6 +921,7 @@
           const w = sl.def;
           const maxR = (w.range || 680) + target.body.radius;
           if (distance > maxR * 0.96) continue;
+          if ((this.warshipFireDelayTimer || 0) > 0 && !sl.beamActive && !sl.tetherActive && !sl.charge) continue;
           if (!this._isSlotReady(i, 0)) continue;
 
           if (w.fireMode === 'decoy' || w.isDecoy) {
@@ -864,13 +1016,11 @@
             continue;
           }
 
-          const shotPt =
-            (w.fireMode === 'projectile' || w.fireMode === 'rotary') && w.projectileSpeed < 5000
-              ? this._computeLeadPoint(target, w.projectileSpeed)
-              : { x: target.body.x, y: target.body.y };
+          const shotPt = this._computeTurretAimPoint(target, w, false);
           const wantedAngle = Math.atan2(shotPt.y - mountPos.y, shotPt.x - mountPos.x);
           const aimErr = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantedAngle));
-          const tol =
+          const tolScale = this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0;
+          const baseTol =
             w.fireMode === 'tether'
               ? 0.56
               : w.fireMode === 'cone'
@@ -884,9 +1034,12 @@
                     ? 0.185
                     : w.fireMode === 'beam'
                       ? 0.19
-                      : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
-                        ? 0.28
-                        : 0.24;
+                      : w.id === 'flanker_missiles' || w.id === 'macross_swarm'
+                        ? 0.38
+                        : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
+                          ? 0.28
+                          : 0.24;
+          const tol = baseTol * tolScale;
 
           const wantedLocal = HB.Math.angleDelta(s.body.angle, wantedAngle);
           const inFixedArc = Boolean(
@@ -908,6 +1061,10 @@
         { desiredAngle, thrust, boost, firePrimary, fireSecondary },
         {
           shield: s.shieldMode !== 'off',
+          useWarshipFireSlack: true,
+          useThrottleScale: true,
+          throttleScaleFloor: 0.80,
+          planetSafe,
           target,
           distance,
           allShips,
@@ -918,9 +1075,10 @@
     },
 
     /**
-     * AI Secondary Capacitor Bank manager for Frigates & Cruisers:
+     * AI Secondary Capacitor Bank manager for Frigates, Destroyers & Cruisers:
      * Priority 1: Intercept incoming hostile torpedoes/missiles and close Fighters/Bombers.
      * Priority 2: Suppress enemy warship shields/armor while keeping a capacitor reserve if target carries ordnance.
+     * Scales smoothly across pilot skill Levels 1–10 via skill.secBankSkill.
      */
     _updateSecondaryBankAI(target, distance, allShips, projectiles, clearLOS) {
       const s = this.ship;
@@ -940,6 +1098,22 @@
         }
       }
       if (bankSlots.length === 0) return;
+
+      const secSkill =
+        this.skill && typeof this.skill.secBankSkill === 'number' ? this.skill.secBankSkill : 0.75;
+      const leadScale = this.skill ? this.skill.leadFactor : 1.0;
+      const secAimErr = (1 - secSkill) * 0.46;
+      const applySecNoise = (wx, wy) => {
+        if (secAimErr <= 0.005) return { x: wx, y: wy };
+        const rdx = wx - s.body.x;
+        const rdy = wy - s.body.y;
+        const rD = Math.hypot(rdx, rdy);
+        if (rD < 1) return { x: wx, y: wy };
+        const ang = Math.atan2(rdy, rdx) + this._aimWanderOffset() * secAimErr;
+        return { x: s.body.x + Math.cos(ang) * rD, y: s.body.y + Math.sin(ang) * rD };
+      };
+      // Novice MMB gunners fire in hesitant bursts; Ace L10 gunners maintain continuous 100% disciplined fire
+      const secDutyActive = secSkill >= 0.99 || ((this._secBankCycle || 0) < 2.4 * (0.20 + 0.80 * secSkill));
 
       const cap = s.secCap || 0;
       const isContinuous = (bankDef.secCapMode || 'tap') === 'continuous';
@@ -968,30 +1142,47 @@
       let bestThreat = null;
       let bestScore = -1;
 
-      if (Array.isArray(projectiles)) {
+      const targetInBankRange = Boolean(
+        target &&
+          target.alive &&
+          !target.cloaked &&
+          distance <= maxRange * 0.96 + (target.body.radius || 0) &&
+          isInSecBankArc(target.body.x, target.body.y)
+      );
+
+      const bankInherit =
+        typeof bankDef.inheritVelocityFactor === 'number' ? bankDef.inheritVelocityFactor : 0.25;
+
+      if (Array.isArray(projectiles) && secSkill >= 0.52) {
+        const pdRangeMult = 1.05 + 0.55 * secSkill;
+        const selfVx = (s.body && s.body.vx) || 0;
+        const selfVy = (s.body && s.body.vy) || 0;
         for (let i = 0; i < projectiles.length; i++) {
           const p = projectiles[i];
           if (!p || !p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
+          const dmg = (p.weapon && p.weapon.damage) || 24;
+          // During a close warship broadside duel, only divert MMB turrets for heavy anti-capital torpedoes (>=40 dmg)
+          if (targetInBankRange && dmg < 40) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
           // v0.19.14 PD: engage inbound ordnance where the shells will MEET it, not where it is now.
-          // A closing rocket at 1.3x range is intercepted inside gun range, so track/fire earlier.
-          if (d > maxRange * 1.6) continue;
+          if (d > maxRange * pdRangeMult) continue;
           const closing =
             (p.vx * (s.body.x - p.x) + p.vy * (s.body.y - p.y)) / Math.max(1, d);
           if (closing < -40) continue; // Ignore ordnance flying away
           const shellSpd = Math.max(350, bankDef.projectileSpeed || 740);
-          const interceptD = d * shellSpd / (shellSpd + Math.max(0, closing));
+          const interceptD = (d * shellSpd) / (shellSpd + Math.max(0, closing));
           if (interceptD > maxRange * 0.95) continue;
-          const tLead = HB.Math.clamp(d / (shellSpd + Math.max(0, closing)), 0.02, 0.7);
-          const leadX = p.x + (p.vx || 0) * tLead;
-          const leadY = p.y + (p.vy || 0) * tLead;
-          if (!isInSecBankArc(leadX, leadY)) continue;
-          const dmg = (p.weapon && p.weapon.damage) || 24;
+          const tLead = HB.Math.clamp(d / (shellSpd + Math.max(0, closing)), 0.02, 0.7) * leadScale;
+          const leadPt = applySecNoise(
+            p.x + ((p.vx || 0) - selfVx * bankInherit) * tLead,
+            p.y + ((p.vy || 0) - selfVy * bankInherit) * tLead
+          );
+          if (!isInSecBankArc(leadPt.x, leadPt.y)) continue;
           const score = 150 + dmg * 1.4 + (1 - Math.min(1, interceptD / maxRange)) * 120 + (closing > 30 ? 80 : 0);
           if (score > bestScore) {
             bestScore = score;
-            bestThreat = { x: leadX, y: leadY, vx: p.vx || 0, vy: p.vy || 0, dist: d, isOrdnance: true };
+            bestThreat = { x: leadPt.x, y: leadPt.y, vx: p.vx || 0, vy: p.vy || 0, dist: d, isOrdnance: true };
           }
         }
       }
@@ -1009,19 +1200,21 @@
           if (!e || !e.alive || !HB.Targeting.isHostileTeam(s.team, e.team, s._diplomacy) || e.cloaked) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, e.body.x, e.body.y);
           const effMaxD = maxRange * 0.96 + selfR + ((e.body && e.body.radius) || 0);
-          const tLead = HB.Math.clamp(Math.max(0, d - selfR) / shellSpd, 0.02, 0.65);
-          const leadX = e.body.x + ((e.body.vx || 0) - selfVx) * tLead;
-          const leadY = e.body.y + ((e.body.vy || 0) - selfVy) * tLead;
-          if (!isInSecBankArc(leadX, leadY)) continue;
+          const tLead = HB.Math.clamp(Math.max(0, d - selfR) / shellSpd, 0.02, 0.65) * leadScale;
+          const leadPt = applySecNoise(
+            e.body.x + ((e.body.vx || 0) - selfVx * bankInherit) * tLead,
+            e.body.y + ((e.body.vy || 0) - selfVy * bankInherit) * tLead
+          );
+          if (!isInSecBankArc(leadPt.x, leadPt.y)) continue;
           if (d <= effMaxD) {
             const score = 80 + (1 - Math.min(1, d / Math.max(1, effMaxD))) * 60;
             if (score > bestScore) {
               bestScore = score;
-              bestThreat = { x: leadX, y: leadY, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
+              bestThreat = { x: leadPt.x, y: leadPt.y, vx: e.body.vx || 0, vy: e.body.vy || 0, dist: d, isOrdnance: false };
             }
-          } else if (d <= effMaxD * 1.45 && d < preTrackDist) {
+          } else if (secSkill >= 0.55 && d <= effMaxD * 1.45 && d < preTrackDist) {
             preTrackDist = d;
-            preTrackThreat = { x: leadX, y: leadY };
+            preTrackThreat = { x: leadPt.x, y: leadPt.y };
           }
         }
       }
@@ -1030,16 +1223,17 @@
         // Always track the threat so turrets pre-slew onto the lead point
         s.controls.secondaryAimWorldX = bestThreat.x;
         s.controls.secondaryAimWorldY = bestThreat.y;
+        const capSlack = Math.round((1 - secSkill) * 26);
         const resumeCap = bestThreat.isOrdnance
-          ? Math.max(minShotCap, isContinuous ? 28 : (bankDef.secCapCost || 16))
-          : Math.max(minShotCap, isContinuous ? 34 : Math.min(48, (bankDef.secCapCost || 16) * 2));
+          ? Math.max(minShotCap, (isContinuous ? 28 : (bankDef.secCapCost || 16)) + capSlack)
+          : Math.max(minShotCap, (isContinuous ? 34 : Math.min(48, (bankDef.secCapCost || 16) * 2)) + capSlack);
         if (s.secCapLocked) return;
         if (this._secCapCharging) {
           if (cap < resumeCap) return;
           this._secCapCharging = false;
         }
-        // Hold fire until at least one in-arc secondary turret is aligned within ~16 deg so AI Flak never wastes cap mid-slew
-        const alignTol = bestThreat.isOrdnance ? 0.34 : 0.28;
+        // Skilled gunners hold fire until turret aligns within ~16 deg so AI Flak never wastes cap mid-slew
+        const alignTol = (bestThreat.isOrdnance ? 0.34 : 0.28) * (1.85 - 0.85 * secSkill);
         let turretAligned = false;
         for (let i = 0; i < bankSlots.length; i++) {
           const sl = bankSlots[i];
@@ -1050,7 +1244,7 @@
             break;
           }
         }
-        if (turretAligned) {
+        if (turretAligned && secDutyActive) {
           s.controls.fireSecondaryBank = true;
         }
         return;
@@ -1068,9 +1262,9 @@
       if (!isInSecBankArc(target.body.x, target.body.y)) return;
       if (!clearLOS && !(bankDef.homingTurnRate > 0)) return;
 
-      // Keep a PD capacitor reserve when dueling an ordnance-armed opponent
+      // Keep a PD capacitor reserve when dueling an ordnance-armed opponent (skilled gunners manage reserve better)
       let targetHasOrdnance = false;
-      if (Array.isArray(target.weapons)) {
+      if (secSkill >= 0.45 && Array.isArray(target.weapons)) {
         for (let i = 0; i < target.weapons.length; i++) {
           const tw = target.weapons[i] && target.weapons[i].def;
           if (tw && (tw.category === 'ordnance' || tw.category === 'torpedo' || tw.category === 'missile' || tw.category === 'mlrs')) {
@@ -1086,26 +1280,31 @@
             ? 74
             : 50
           : targetHasOrdnance
-            ? 34
-            : 18;
+            ? Math.round(18 + 18 * secSkill)
+            : Math.round(10 + 10 * secSkill);
       if (s.secCapLocked || cap < reserve) {
         this._secCapCharging = true;
         return;
       }
       if (this._secCapCharging) {
-        const resumeOffense = Math.max(reserve + 24, isContinuous ? 62 : Math.min(60, (bankDef.secCapCost || 20) * 2));
+        const resumeOffense =
+          Math.max(reserve + 24, isContinuous ? 62 : Math.min(60, (bankDef.secCapCost || 20) * 2)) +
+          Math.round((1 - secSkill) * 18);
         if (cap < resumeOffense) return;
         this._secCapCharging = false;
       }
 
       const projSpd = bankDef.fireMode === 'beam' ? 9999 : Math.max(380, bankDef.projectileSpeed || 740);
-      const aimPt =
+      const rawAimPt =
         projSpd > 5000
           ? { x: target.body.x, y: target.body.y }
-          : this._computeLeadPoint(target, projSpd);
+          : this._computeLeadPoint(target, projSpd, true, bankInherit);
+      const aimPt = applySecNoise(rawAimPt.x, rawAimPt.y);
       s.controls.secondaryAimWorldX = aimPt.x;
       s.controls.secondaryAimWorldY = aimPt.y;
-      s.controls.fireSecondaryBank = true;
+      if (secDutyActive) {
+        s.controls.fireSecondaryBank = true;
+      }
     },
 
     /**
@@ -1142,6 +1341,8 @@
       const clearLOS = this._hasClearLOS(target, asteroids, planets);
       const boostThresh = this.skill ? this.skill.boostThreshold : 0.62;
       const allowIntercept = this.skill ? this.skill.interceptMissiles : true;
+      const jinkSkill =
+        this.skill && typeof this.skill.jinkSkill === 'number' ? this.skill.jinkSkill : 0.7;
 
       this.passTimer += dt;
       if (this.jinkTimer > 0) {
@@ -1168,7 +1369,7 @@
       // Check ALL rotating turrets on the target for Railgun/Lance charges or active beams aimed near us
       let targetChargingAtUs = false;
       let targetBeamingUs = false;
-      if (target.weapons && target.weapons.length > 0) {
+      if (jinkSkill >= 0.35 && target.weapons && target.weapons.length > 0) {
         for (let i = 0; i < target.weapons.length; i++) {
           const tw = target.weapons[i];
           if (!tw || tw.offline) continue;
@@ -1180,30 +1381,32 @@
         }
       }
 
-      // Sticky Railgun/heavy-ordnance evasion so Bombers keep breaking off while slugs are in flight
+      // Sticky Railgun/heavy-ordnance evasion so skilled Bombers keep breaking off while slugs are in flight
       const incomingRailThreat =
+        jinkSkill >= 0.35 &&
         threat &&
         !threat.projectile.isInterceptable() &&
-        threat.timeToHit < 1.15 &&
+        threat.timeToHit < 0.55 + 0.65 * jinkSkill &&
         Boolean(threat.projectile.weapon.aiEvadeThreat || threat.projectile.weapon.id === 'railgun');
 
       if (targetChargingAtUs || incomingRailThreat) {
         if (this.railEvadeTimer <= 0.1) {
           this.jinkDir = this.jinkDir ? -this.jinkDir : (HB.RNG.sim() < 0.5 ? 1 : -1);
         }
-        this.railEvadeTimer = Math.max(this.railEvadeTimer, 0.95);
+        this.railEvadeTimer = Math.max(this.railEvadeTimer, 0.55 + 0.45 * jinkSkill);
       }
 
       // Trigger crisp lateral jink weaves when taking fire or under incoming Flak/Rotary/Plasma/Ordnance
       const hotThreat =
+        jinkSkill >= 0.25 &&
         threat &&
         !threat.projectile.isInterceptable() &&
         threat.timeToHit < 0.58 &&
         threat.distance > 55 &&
         Boolean(threat.projectile.weapon.aiRaiderThreat);
 
-      if ((hotThreat || (s.hitFlashTimer > 0.08 && distance < 680)) && this.jinkTimer <= 0) {
-        this.jinkTimer = HB.RNG.simRange(0.72, 1.08);
+      if (jinkSkill >= 0.20 && (hotThreat || (s.hitFlashTimer > 0.08 && distance < 680)) && this.jinkTimer <= 0) {
+        this.jinkTimer = HB.RNG.simRange(0.72, 1.08) * (0.65 + 0.40 * jinkSkill);
         if (HB.RNG.sim() < 0.72) this.jinkDir *= -1;
       }
 
@@ -1273,20 +1476,30 @@
       };
 
       const interceptSlotIdx =
-        allowIntercept && threat && threat.projectile.isInterceptable() && threat.distance < 210
+        !isBomber && allowIntercept && threat && threat.projectile.isInterceptable() && threat.distance < 210
           ? this._findBestInterceptSlot(threat.distance)
           : -1;
+
+      const bomberBoostFloor = HB.Math.clamp(0.68 - 0.50 * jinkSkill, 0.18, 0.72);
+      const strikeReleaseRange =
+        strikeSlot && strikeSlot.def ? (strikeSlot.def.aiRaiderMaxRange || strikeSlot.def.range * 0.86) + targetRad : 760;
+      const bomberCommittedToRelease = Boolean(
+        isBomber &&
+          this.passPhase === 'STRIKE' &&
+          distance <= strikeReleaseRange * 1.05 &&
+          (strikeBurstActive || (strikeSlot && !strikeSlot.offline && (strikeSlot.cooldownTimer || 0) <= 0.45))
+      );
 
       if (mineHazard && mineHazard.distance < 130) {
         this.state = 'EVADE MINE';
         desiredAngle = HB.Math.normalizeAngle(mineHazard.threatAngle + Math.PI);
         thrust = 1.0;
         if (boostRatio > 0.25) boost = true;
-      } else if (targetChargingAtUs || targetBeamingUs || this.railEvadeTimer > 0) {
+      } else if (!bomberCommittedToRelease && (targetChargingAtUs || targetBeamingUs || this.railEvadeTimer > 0)) {
         this.state = 'EVADE';
         desiredAngle = HB.Math.normalizeAngle(angleToTarget + this.jinkDir * (Math.PI * 0.55));
         thrust = 1.0;
-        if (boostRatio > 0.14) boost = true;
+        if (boostRatio > Math.max(0.14, bomberBoostFloor - 0.10)) boost = true;
       } else if (threat && threat.projectile.isInterceptable() && threat.distance < 210 && interceptSlotIdx >= 0) {
         this.state = 'INTERCEPT';
         desiredAngle = threat.threatAngle;
@@ -1301,14 +1514,14 @@
         const wpY = target.body.y + Math.sin(stageBearing) * setupDist;
         desiredAngle = Math.atan2(wpY - s.body.y, wpX - s.body.x);
         if (this.jinkTimer > 0) {
-          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.32);
-        } else if (isBomber && distance < 1450) {
-          desiredAngle = HB.Math.normalizeAngle(desiredAngle + Math.sin(this.passTimer * 3.4) * 0.30);
+          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * (0.32 * jinkSkill));
+        } else if (isBomber && jinkSkill >= 0.40 && distance < 1450) {
+          desiredAngle = HB.Math.normalizeAngle(desiredAngle + Math.sin(this.passTimer * 3.4) * (0.30 * jinkSkill));
         }
         thrust = isBomber && distance < 1450 ? 1.0 : 0.92;
         if (distance > setupDist + 280 && boostRatio > Math.max(0.55, boostThresh * 0.85)) {
           boost = true;
-        } else if (isBomber && distance < 1450 && boostRatio > 0.58 && Math.sin(this.passTimer * 3.0) > 0.1) {
+        } else if (isBomber && jinkSkill >= 0.45 && distance < 1450 && boostRatio > 0.58 && Math.sin(this.passTimer * 3.0) > 0.1) {
           boost = true;
         }
       } else if (this.passPhase === 'EGRESS') {
@@ -1316,10 +1529,10 @@
         // Hard-bank away at 125-155 deg on afterburners to open transversal velocity and break Railgun locks
         desiredAngle = HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.52);
         if (this.jinkTimer > 0) {
-          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.34);
+          desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * (0.34 * jinkSkill));
         }
         thrust = 1.0;
-        if (boostRatio > 0.20 && distance < targetRad + 760) {
+        if (boostRatio > bomberBoostFloor && distance < targetRad + 760) {
           boost = true;
         }
         if (mineSlotIdx >= 0 && energyRatio > 0.30 && this._shouldDropMine(mineSlotIdx, distance, target, projectiles)) {
@@ -1341,13 +1554,13 @@
         // Slash in obliquely on afterburners, weave laterally to throw off Railguns, and fire across the pass
         const closeWindow = maxFireDist + targetRad;
         if (distance > closeWindow) {
-          desiredAngle = HB.Math.normalizeAngle(aimAngle + this.orbitDir * (isBomber ? 0.30 : 0.24));
+          desiredAngle = HB.Math.normalizeAngle(aimAngle + this.orbitDir * (isBomber ? 0.30 * (0.35 + 0.65 * jinkSkill) : 0.24));
           if (this.jinkTimer > 0) {
-            desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * 0.36);
+            desiredAngle = HB.Math.normalizeAngle(desiredAngle + this.jinkDir * (0.36 * jinkSkill));
           }
           thrust = 1.0;
           if (isBomber) {
-            if (boostRatio > 0.20 && Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.85) {
+            if (boostRatio > bomberBoostFloor && Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.85) {
               boost = true;
             }
           } else if (
@@ -1361,13 +1574,13 @@
           const readyToSnap = Boolean(strikeBurstActive || (activeWeapon && this._isSlotReady(chosenSlotIdx, 12)));
           const jinkBias =
             this.jinkTimer > 0 && distance > targetRad + 290 && !strikeBurstActive
-              ? this.jinkDir * 0.28
+              ? this.jinkDir * (0.28 * jinkSkill)
               : readyToSnap
                 ? this.orbitDir * 0.08
-                : this.orbitDir * (isBomber ? 0.24 : 0.14);
+                : this.orbitDir * (isBomber ? 0.24 * (0.35 + 0.65 * jinkSkill) : 0.14);
           desiredAngle = HB.Math.normalizeAngle(aimAngle + jinkBias);
           thrust = 1.0;
-          if ((isBomber && boostRatio > 0.20) || (hotThreat && boostRatio > 0.25)) {
+          if ((isBomber && boostRatio > bomberBoostFloor) || (hotThreat && boostRatio > 0.25)) {
             boost = true;
           }
         }

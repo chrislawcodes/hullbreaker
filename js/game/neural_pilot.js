@@ -310,7 +310,9 @@
   function findTrainedGenome(ship, difficulty) {
     const bank = HB.Data && HB.Data.NEURAL_PILOT_WEIGHTS;
     if (!bank || !ship || !ship.weapons || ship.weapons.length === 0) return null;
-    if (ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bomber') return null; // Frigates & Bombers use dedicated tactical controllers
+    // Legacy 18->16->7 neural weights were trained strictly for shieldless Fighters;
+    // Bombers & multi-mount Warships (Corvette/Frigate/Destroyer/Cruiser) use dedicated tactical controllers.
+    if (!ship.def || ship.def.shipClass !== 'Fighter') return null;
 
     const tier = difficulty === 'rookie' || difficulty === 'veteran' ? difficulty : 'ace';
     for (let i = 0; i < ship.weapons.length; i++) {
@@ -326,24 +328,35 @@
 
   /**
    * Unified Ship AI Factory:
-   * - For Fighters, rolls a 10-level skill rating (Rookie 1–3, Veteran 4–7, Ace 8–10) unless
-   *   an explicit opts.skillLevel (1–10) is passed.
+   * - Assigns a 10-level skill rating (Rookie 1–3, Veteran 4–7, Ace 8–10) across all combat ship classes
+   *   (Fighter, Bomber, Corvette, Frigate, Destroyer, Cruiser) unless an explicit opts.skillLevel is passed.
    * - Automatically uses HB.NeuralPilot (hybrid tactical-neural Ace with hard safety rails)
-   *   when trained weights exist for Ace skirmishers.
+   *   when trained weights exist for Ace Fighter skirmishers.
    * - Otherwise cleanly returns HB.FighterAI configured with the resolved skill level / tier.
    */
   function createShipAI(ship, options) {
     const opts = options ? Object.assign({}, options) : {};
-    const diff = opts.difficulty || 'veteran';
-    if (ship && ship.def && ship.def.shipClass === 'Fighter') {
+    let diff = opts.difficulty || 'veteran';
+    const isLeveled = HB.isLeveledCombatClass
+      ? HB.isLeveledCombatClass(ship)
+      : Boolean(ship && ship.def && ship.def.shipClass === 'Fighter');
+    if (isLeveled) {
       if (!(typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10)) {
         if (Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
           const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
           const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
           opts.skillLevel = lo + Math.floor(HB.RNG.sim() * (hi - lo + 1));
         } else {
-          opts.skillLevel = HB.rollFighterPilotLevel ? HB.rollFighterPilotLevel(diff) : 5;
+          opts.skillLevel = HB.rollPilotSkillLevel
+            ? HB.rollPilotSkillLevel(diff)
+            : HB.rollFighterPilotLevel
+              ? HB.rollFighterPilotLevel(diff)
+              : 5;
         }
+      }
+      if (HB.getPilotSkillProfile) {
+        diff = HB.getPilotSkillProfile(opts.skillLevel).id || diff;
+        opts.difficulty = diff;
       }
     }
     const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));

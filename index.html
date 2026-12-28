@@ -1051,11 +1051,26 @@
 
                   <!-- Bottom Symmetrical Slot: Allied AI Pilot Skill -->
                   <div class="fleet-ai-section fleet-ai-ally">
-                    <span class="field-label">ALLY AI SKILL</span>
+                    <div class="fleet-ai-head">
+                      <span class="field-label">ALLY AI SKILL</span>
+                      <select id="select-ally-ai-level" class="deck-select ai-level-select" aria-label="Allied AI Pilot Level">
+                        <option value="0" selected>TIER AUTO</option>
+                        <option value="1">LV 1 · Rookie</option>
+                        <option value="2">LV 2 · Rookie</option>
+                        <option value="3">LV 3 · Rookie</option>
+                        <option value="4">LV 4 · Veteran</option>
+                        <option value="5">LV 5 · Veteran</option>
+                        <option value="6">LV 6 · Veteran</option>
+                        <option value="7">LV 7 · Veteran</option>
+                        <option value="8">LV 8 · Ace</option>
+                        <option value="9">LV 9 · Ace</option>
+                        <option value="10">LV 10 · Apex Ace</option>
+                      </select>
+                    </div>
                     <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Allied AI Pilot Skill">
-                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts with relaxed aim &amp; shield timing">ROOKIE</button>
-                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts with smart weapon &amp; shield discipline">VETERAN</button>
-                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts with crisp aim, shield timing &amp; fleet obedience">ACE</button>
+                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts (Lv 1–3) with relaxed aim &amp; shield timing">ROOKIE</button>
+                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts (Lv 4–7) with smart weapon &amp; shield discipline">VETERAN</button>
+                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts (Lv 8–10) with crisp aim, shield timing &amp; fleet obedience">ACE</button>
                     </div>
                   </div>
                 </div>
@@ -1115,11 +1130,26 @@
 
                   <!-- Bottom Symmetrical Slot: Enemy AI Pilot Skill -->
                   <div class="fleet-ai-section fleet-ai-enemy">
-                    <span class="field-label">ENEMY AI SKILL</span>
+                    <div class="fleet-ai-head">
+                      <span class="field-label">ENEMY AI SKILL</span>
+                      <select id="select-enemy-ai-level" class="deck-select ai-level-select" aria-label="Enemy AI Pilot Level">
+                        <option value="0" selected>TIER AUTO</option>
+                        <option value="1">LV 1 · Rookie</option>
+                        <option value="2">LV 2 · Rookie</option>
+                        <option value="3">LV 3 · Rookie</option>
+                        <option value="4">LV 4 · Veteran</option>
+                        <option value="5">LV 5 · Veteran</option>
+                        <option value="6">LV 6 · Veteran</option>
+                        <option value="7">LV 7 · Veteran</option>
+                        <option value="8">LV 8 · Ace</option>
+                        <option value="9">LV 9 · Ace</option>
+                        <option value="10">LV 10 · Apex Ace</option>
+                      </select>
+                    </div>
                     <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
-                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields — ideal for learning momentum &amp; arcs">ROOKIE</button>
-                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI with smart weapon &amp; shield discipline">VETERAN</button>
-                      <button type="button" class="seg-btn" data-difficulty="ace" title="Evolved Neural Ace pilots with orbital &amp; asteroid safety rails">ACE</button>
+                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields (Lv 1–3) — ideal for learning momentum &amp; arcs">ROOKIE</button>
+                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI (Lv 4–7) with smart weapon &amp; shield discipline">VETERAN</button>
+                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite tactical &amp; Neural Ace pilots (Lv 8–10) across all ship classes">ACE</button>
                     </div>
                   </div>
                 </div>

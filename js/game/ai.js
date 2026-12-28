@@ -94,50 +94,69 @@
   };
 
   /**
-   * Simulator-calibrated 10-Level Fighter Pilot Skill Ladder (1 = lowest, 10 = highest).
-   * - Rookie:  random Level 1–3
-   * - Veteran: random Level 4–7
-   * - Ace:     random Level 8–10
+   * Simulator-calibrated 10-Level Pilot Skill Ladder (1 = lowest, 10 = highest)
+   * applied across Fighters, Bombers, Corvettes, Frigates, Destroyers & Cruisers.
+   * - Rookie:  Level 1–3
+   * - Veteran: Level 4–7
+   * - Ace:     Level 8–10
    */
   const FIGHTER_PILOT_LEVELS = {
     1: {
       level: 1,
       id: 'rookie',
       label: 'ROOKIE LV 1',
-      aimErrorRad: 0.46,
-      leadFactor: 0.12,
-      shieldWindow: 0.16,
-      shieldMinEnergyRatio: 0.50,
-      boostThreshold: 0.97,
-      fireCooldownSlack: 1.02,
+      aimErrorRad: 0.44,
+      turretAimErrorRad: 0.56,
+      leadFactor: 0.10,
+      shieldWindow: 0.14,
+      shieldMinEnergyRatio: 0.52,
+      shieldSkill: 0.08,
+      secBankSkill: 0.08,
+      jinkSkill: 0.0,
+      antiKiteSkill: 0.0,
+      interceptSkill: 0.0,
+      boostThreshold: 0.96,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 1.35,
       dodgeOrbs: false,
       interceptMissiles: false,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 1.40,
-      throttleScale: 0.70,
-      aimTolScale: 1.48,
-      weaponSmartWeight: 0.22,
+      turnGain: 1.45,
+      maxTurnCmd: 0.50,
+      throttleScale: 0.94,
+      aimTolScale: 1.34,
+      weaponSmartWeight: 0.20,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     2: {
       level: 2,
       id: 'rookie',
       label: 'ROOKIE LV 2',
-      aimErrorRad: 0.37,
-      leadFactor: 0.24,
-      shieldWindow: 0.19,
-      shieldMinEnergyRatio: 0.46,
-      boostThreshold: 0.94,
-      fireCooldownSlack: 0.80,
+      aimErrorRad: 0.36,
+      turretAimErrorRad: 0.48,
+      leadFactor: 0.21,
+      shieldWindow: 0.17,
+      shieldMinEnergyRatio: 0.48,
+      shieldSkill: 0.17,
+      secBankSkill: 0.17,
+      jinkSkill: 0.11,
+      antiKiteSkill: 0.10,
+      interceptSkill: 0.12,
+      boostThreshold: 0.92,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 1.12,
       dodgeOrbs: false,
-      interceptMissiles: false,
+      interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 1.72,
-      throttleScale: 0.77,
-      aimTolScale: 1.35,
-      weaponSmartWeight: 0.34,
+      turnGain: 1.76,
+      maxTurnCmd: 0.56,
+      throttleScale: 0.95,
+      aimTolScale: 1.28,
+      weaponSmartWeight: 0.32,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     3: {
@@ -145,19 +164,28 @@
       id: 'rookie',
       label: 'ROOKIE LV 3',
       aimErrorRad: 0.29,
-      leadFactor: 0.38,
-      shieldWindow: 0.22,
+      turretAimErrorRad: 0.40,
+      leadFactor: 0.32,
+      shieldWindow: 0.21,
       shieldMinEnergyRatio: 0.42,
-      boostThreshold: 0.90,
-      fireCooldownSlack: 0.60,
+      shieldSkill: 0.27,
+      secBankSkill: 0.27,
+      jinkSkill: 0.22,
+      antiKiteSkill: 0.20,
+      interceptSkill: 0.25,
+      boostThreshold: 0.88,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.92,
       dodgeOrbs: false,
-      interceptMissiles: false,
+      interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 2.05,
-      throttleScale: 0.83,
-      aimTolScale: 1.24,
-      weaponSmartWeight: 0.48,
+      turnGain: 2.08,
+      maxTurnCmd: 0.62,
+      throttleScale: 0.96,
+      aimTolScale: 1.22,
+      weaponSmartWeight: 0.46,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     4: {
@@ -165,19 +193,28 @@
       id: 'veteran',
       label: 'VETERAN LV 4',
       aimErrorRad: 0.22,
-      leadFactor: 0.52,
-      shieldWindow: 0.26,
-      shieldMinEnergyRatio: 0.34,
-      boostThreshold: 0.84,
-      fireCooldownSlack: 0.44,
+      turretAimErrorRad: 0.33,
+      leadFactor: 0.44,
+      shieldWindow: 0.25,
+      shieldMinEnergyRatio: 0.35,
+      shieldSkill: 0.38,
+      secBankSkill: 0.37,
+      jinkSkill: 0.35,
+      antiKiteSkill: 0.32,
+      interceptSkill: 0.39,
+      boostThreshold: 0.83,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.74,
       dodgeOrbs: true,
-      interceptMissiles: false,
+      interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 2.38,
-      throttleScale: 0.88,
-      aimTolScale: 1.14,
-      weaponSmartWeight: 0.66,
+      turnGain: 2.40,
+      maxTurnCmd: 0.68,
+      throttleScale: 0.97,
+      aimTolScale: 1.16,
+      weaponSmartWeight: 0.64,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     5: {
@@ -185,19 +222,28 @@
       id: 'veteran',
       label: 'VETERAN LV 5',
       aimErrorRad: 0.16,
-      leadFactor: 0.65,
-      shieldWindow: 0.30,
-      shieldMinEnergyRatio: 0.29,
-      boostThreshold: 0.79,
-      fireCooldownSlack: 0.32,
+      turretAimErrorRad: 0.26,
+      leadFactor: 0.56,
+      shieldWindow: 0.29,
+      shieldMinEnergyRatio: 0.30,
+      shieldSkill: 0.49,
+      secBankSkill: 0.47,
+      jinkSkill: 0.48,
+      antiKiteSkill: 0.45,
+      interceptSkill: 0.53,
+      boostThreshold: 0.78,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.58,
       dodgeOrbs: true,
       interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 2.70,
-      throttleScale: 0.92,
-      aimTolScale: 1.06,
+      turnGain: 2.74,
+      maxTurnCmd: 0.74,
+      throttleScale: 0.98,
+      aimTolScale: 1.11,
       weaponSmartWeight: 0.84,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     6: {
@@ -205,39 +251,56 @@
       id: 'veteran',
       label: 'VETERAN LV 6',
       aimErrorRad: 0.11,
-      leadFactor: 0.76,
+      turretAimErrorRad: 0.20,
+      leadFactor: 0.68,
       shieldWindow: 0.33,
       shieldMinEnergyRatio: 0.25,
-      boostThreshold: 0.74,
-      fireCooldownSlack: 0.22,
+      shieldSkill: 0.60,
+      secBankSkill: 0.58,
+      jinkSkill: 0.61,
+      antiKiteSkill: 0.58,
+      interceptSkill: 0.66,
+      boostThreshold: 0.73,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.44,
       dodgeOrbs: true,
       interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 3.05,
-      throttleScale: 0.95,
-      aimTolScale: 1.00,
-      weaponSmartWeight: 1.02,
+      turnGain: 3.08,
+      maxTurnCmd: 0.80,
+      throttleScale: 0.99,
+      aimTolScale: 1.07,
+      weaponSmartWeight: 1.05,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
     7: {
       level: 7,
       id: 'veteran',
       label: 'VETERAN LV 7',
-      aimErrorRad: 0.095,
-      leadFactor: 0.82,
+      aimErrorRad: 0.072,
+      turretAimErrorRad: 0.145,
+      leadFactor: 0.79,
       shieldWindow: 0.35,
       shieldMinEnergyRatio: 0.23,
-      boostThreshold: 0.72,
-      fireCooldownSlack: 0.17,
+      shieldSkill: 0.71,
+      secBankSkill: 0.69,
+      jinkSkill: 0.73,
+      antiKiteSkill: 0.71,
+      interceptSkill: 0.78,
+      boostThreshold: 0.68,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.31,
       dodgeOrbs: true,
       interceptMissiles: true,
       evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 3.25,
-      throttleScale: 0.97,
-      aimTolScale: 0.98,
-      weaponSmartWeight: 1.15,
+      turnGain: 3.42,
+      maxTurnCmd: 0.85,
+      throttleScale: 1.0,
+      aimTolScale: 1.04,
+      weaponSmartWeight: 1.26,
       dualSalvoMinEnergy: 0,
       neuralBlend: 0.0
     },
@@ -245,63 +308,87 @@
       level: 8,
       id: 'ace',
       label: 'ACE LV 8',
-      aimErrorRad: 0.052,
-      leadFactor: 0.90,
-      shieldWindow: 0.32,
+      aimErrorRad: 0.042,
+      turretAimErrorRad: 0.095,
+      leadFactor: 0.88,
+      shieldWindow: 0.33,
       shieldMinEnergyRatio: 0.24,
-      boostThreshold: 0.66,
-      fireCooldownSlack: 0.095,
+      shieldSkill: 0.82,
+      secBankSkill: 0.80,
+      jinkSkill: 0.84,
+      antiKiteSkill: 0.83,
+      interceptSkill: 0.88,
+      boostThreshold: 0.62,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.20,
       dodgeOrbs: true,
       interceptMissiles: true,
-      evadeFireWindow: 0.22,
+      evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 3.60,
+      turnGain: 3.78,
+      maxTurnCmd: 0.90,
       throttleScale: 1.0,
-      aimTolScale: 0.96,
-      weaponSmartWeight: 1.36,
-      dualSalvoMinEnergy: 0.72,
-      neuralBlend: 0.02
+      aimTolScale: 1.02,
+      weaponSmartWeight: 1.48,
+      dualSalvoMinEnergy: 0,
+      neuralBlend: 0.0
     },
     9: {
       level: 9,
       id: 'ace',
       label: 'ACE LV 9',
-      aimErrorRad: 0.022,
-      leadFactor: 0.96,
-      shieldWindow: 0.30,
+      aimErrorRad: 0.018,
+      turretAimErrorRad: 0.048,
+      leadFactor: 0.95,
+      shieldWindow: 0.31,
       shieldMinEnergyRatio: 0.25,
-      boostThreshold: 0.62,
-      fireCooldownSlack: 0.035,
+      shieldSkill: 0.91,
+      secBankSkill: 0.90,
+      jinkSkill: 0.93,
+      antiKiteSkill: 0.92,
+      interceptSkill: 0.95,
+      boostThreshold: 0.56,
+      fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.10,
       dodgeOrbs: true,
       interceptMissiles: true,
-      evadeFireWindow: 0.30,
+      evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 4.00,
+      turnGain: 4.14,
+      maxTurnCmd: 0.95,
       throttleScale: 1.0,
-      aimTolScale: 0.94,
-      weaponSmartWeight: 1.56,
-      dualSalvoMinEnergy: 0.50,
-      neuralBlend: 0.01
+      aimTolScale: 1.01,
+      weaponSmartWeight: 1.68,
+      dualSalvoMinEnergy: 0,
+      neuralBlend: 0.0
     },
     10: {
       level: 10,
       id: 'ace',
       label: 'ACE LV 10',
       aimErrorRad: 0.0,
+      turretAimErrorRad: 0.0,
       leadFactor: 1.0,
-      shieldWindow: 0.28,
+      shieldWindow: 0.29,
       shieldMinEnergyRatio: 0.26,
-      boostThreshold: 0.58,
+      shieldSkill: 1.0,
+      secBankSkill: 1.0,
+      jinkSkill: 1.0,
+      antiKiteSkill: 1.0,
+      interceptSkill: 1.0,
+      boostThreshold: 0.50,
       fireCooldownSlack: 0.0,
+      fireReactionDelay: 0.0,
       dodgeOrbs: true,
       interceptMissiles: true,
-      evadeFireWindow: 0.34,
+      evadeFireWindow: 0.0,
       evadeBoost: false,
-      turnGain: 4.35,
+      turnGain: 4.50,
+      maxTurnCmd: 1.0,
       throttleScale: 1.0,
-      aimTolScale: 0.92,
-      weaponSmartWeight: 1.85,
-      dualSalvoMinEnergy: 0.34,
+      aimTolScale: 1.00,
+      weaponSmartWeight: 1.90,
+      dualSalvoMinEnergy: 0,
       neuralBlend: 0.0,
       apexDuelist: true
     }
@@ -318,23 +405,33 @@
     return FIGHTER_PILOT_LEVELS[lvl] || FIGHTER_PILOT_LEVELS[5];
   }
 
+  function isLeveledCombatClass(ship) {
+    const cls = ship && ship.def && ship.def.shipClass;
+    return (
+      cls === 'Fighter' ||
+      cls === 'Bomber' ||
+      cls === 'Corvette' ||
+      cls === 'Frigate' ||
+      cls === 'Destroyer' ||
+      cls === 'Cruiser'
+    );
+  }
+
   /**
-   * Generalized Tactical Warship AI (Phase 3A–4: Fighters, Wingmen, Corvettes & Frigates).
-   * - Supports 10-Level Fighter Pilot Skill Ladder (Rookie 1–3, Veteran 4–7, Ace 8–10)
-   *   plus 3 Warship Skill Tiers for Corvettes & Frigates.
+   * Generalized Tactical Warship AI (Fighters, Bombers, Corvettes, Frigates, Destroyers & Cruisers).
+   * - Supports unified 10-Level Pilot Skill Ladder (Rookie 1–3, Veteran 4–7, Ace 8–10) across all combat ship classes.
    * - Operates for any team ('enemy' or allied 'player' wingmen) across multi-ship battles.
-   * - Handles weapon archetypes intelligently (drift_mine kiting, siphon_tether shield-down close-in,
-   *   channeled_laser beam commitment, broadside Frigate obliquing, and AUTO PD turrets).
-   * - Respects strict 1.5x / 0.75x Shield vs. Hull law and planetary orbital flight safety.
+   * - Respects strict 1.5x / 0.75x Shield vs. Hull law, 4-quadrant shields, MMB Secondary Capacitor Banks,
+   *   and planetary orbital flight safety.
    */
   class FighterAI {
     constructor(ship, options) {
       const opts = options || {};
       this.ship = ship;
       this.role = opts.role || 'skirmish'; // 'skirmish' | 'escort' | 'raider'
-      const isFighter = Boolean(ship && ship.def && ship.def.shipClass === 'Fighter');
+      const hasLevelLadder = isLeveledCombatClass(ship);
       let diffKey = opts.difficulty && AI_SKILL_PROFILES[opts.difficulty] ? opts.difficulty : 'veteran';
-      if (isFighter) {
+      if (hasLevelLadder) {
         const explicitLvl =
           typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10
             ? Math.round(opts.skillLevel)
@@ -363,12 +460,39 @@
       this.shieldHoldTimer = 0;
       this.aimNoisePhase = HB.RNG.sim() * Math.PI * 2;
       this.fireDelayTimer = 0;
+      this.warshipFireDelayTimer = 0;
+      this._slotReadyHold = [];
       this.currentTarget = null;
       this.passPhase = 'STRIKE';
       this.passTimer = 0;
       this.passOffset = HB.RNG.simRange(-1.15, 1.15);
       this.jinkTimer = 0;
       this.jinkDir = this.orbitDir;
+    }
+
+    _tickSlotReactionTimers(dt) {
+      const s = this.ship;
+      if (!s || !Array.isArray(s.weapons)) return;
+      const baseReact =
+        this.skill && typeof this.skill.fireReactionDelay === 'number'
+          ? this.skill.fireReactionDelay
+          : 0;
+      for (let i = 0; i < s.weapons.length; i++) {
+        const sl = s.weapons[i];
+        if (!sl || !sl.def) continue;
+        if (baseReact <= 0) {
+          this._slotReadyHold[i] = 0;
+          continue;
+        }
+        const cd = sl.def.cooldown || 0.5;
+        const scale = cd <= 0.55 ? 0.62 : cd < 1.8 ? 1.0 : 1.55;
+        const onCd = (sl.cooldownTimer || 0) > 0.04 || (sl.reloadTimer || 0) > 0.05;
+        if (onCd) {
+          this._slotReadyHold[i] = baseReact * scale;
+        } else if ((this._slotReadyHold[i] || 0) > 0) {
+          this._slotReadyHold[i] = Math.max(0, this._slotReadyHold[i] - dt);
+        }
+      }
     }
 
     _findSlotByPredicate(predicate) {
@@ -387,8 +511,10 @@
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         if (slot.beamOverheated) return false;
         const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
+        if (!active && (this._slotReadyHold[index] || 0) > 0) return false;
         return active ? (slot.beamHeat || 0) < 0.98 : slot.cooldownTimer <= 0.05 && (slot.beamHeat || 0) < 0.85;
       }
+      if ((this._slotReadyHold[index] || 0) > 0) return false;
       if (w.zeroEnergy) {
         if (w.fireMode === 'rotary') return true;
         return slot.cooldownTimer <= 0.05;
@@ -519,7 +645,8 @@
         // Skip neutral non-siege orbital bases (allow hostile Capture Outposts until suppressed so allies help soften them!)
         const isHostileCaptureStation = HB.Targeting.isHostileCaptureStation(cand);
         if (HB.Targeting.isNonCombatOrbitalBase(cand, true)) continue;
-        let score = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
+        const candDist = HB.Math.dist(s.body.x, s.body.y, cand.body.x, cand.body.y);
+        let score = candDist;
         if (isHostileCaptureStation) {
           score += s.def.shipClass === 'Bomber' ? 450 : 2200; // Bombers gladly run strikes on Capture Outposts!
         }
@@ -529,6 +656,25 @@
           else if (cand.def && cand.def.shipClass === 'Frigate') score *= 0.62;
           else if (cand.def && cand.def.shipClass === 'Corvette') score *= 0.72;
           else if (cand.isFreighter || cand.isSiegeBastion) score *= 0.70;
+        } else if (
+          s.def.shipClass === 'Corvette' &&
+          !s.usesSecondaryCapacitor &&
+          cand.def &&
+          (cand.def.shipClass === 'Fighter' || cand.def.shipClass === 'Bomber')
+        ) {
+          // Gunboat Corvette anti-craft screen: strongly prefer agile hostiles in weapon range (<=760m)
+          // and already inside the ±55° forward bow turret cone instead of endlessly spinning 180°.
+          const candAngle = Math.atan2(cand.body.y - s.body.y, cand.body.x - s.body.x);
+          const bowErr = Math.abs(HB.Math.angleDelta(s.body.angle, candAngle));
+          if (candDist <= 760) {
+            if (bowErr <= 0.96) {
+              score *= 0.46 + 0.20 * (bowErr / 0.96);
+            } else {
+              score *= 0.98 + 0.58 * ((bowErr - 0.96) / (Math.PI - 0.96));
+            }
+          } else {
+            score *= 0.90 + 0.22 * (bowErr / Math.PI);
+          }
         }
         if (escortPlayer) {
           // ESCORT mode strongly prioritizes hostiles closest to or actively aiming at the player
@@ -869,7 +1015,13 @@
       if (isCruiser) return HB.Math.clamp(base * 2.25, 1380, 1850);
       if (isDestroyer) return HB.Math.clamp(base * 1.55, 760, 1120);
       if (isFrigate) return HB.Math.clamp(base * 1.38, 620, 920);
-      return isCorvette ? Math.max(330, base) : base;
+      if (isCorvette) {
+        const hasShrapnelProw = s.weapons.some(
+          (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cone'
+        );
+        return hasShrapnelProw ? HB.Math.clamp(base, 275, 325) : Math.max(330, base);
+      }
+      return base;
     }
 
     /** Detect hostile armed Drift Mines obstructing the AI's flight path */
@@ -974,31 +1126,108 @@
       return mostUrgent;
     }
 
-    _computeLeadPoint(target, projectileSpeed) {
+    _aimWanderOffset() {
+      const p = this.aimNoisePhase || 0;
+      return 0.62 * Math.sin(p) + 0.38 * Math.cos(p * 0.63 + 1.15);
+    }
+
+    _computeLeadPoint(target, projectileSpeed, applyTurretNoise, inheritFactor, weaponDef) {
       const s = this.ship;
       const dx = target.body.x - s.body.x;
       const dy = target.body.y - s.body.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
       const effSpeed = Math.max(projectileSpeed, 220);
       const leadScale = this.skill ? this.skill.leadFactor : 1.0;
-      let timeToTarget = HB.Math.clamp(distance / effSpeed, 0, 1.5) * leadScale;
-      const ownInherit = 0.25;
-      let px = target.body.x + (target.body.vx - s.body.vx * ownInherit) * timeToTarget;
-      let py = target.body.y + (target.body.vy - s.body.vy * ownInherit) * timeToTarget;
-      if (this.skill && this.skill.apexDuelist) {
-        const d2 = Math.hypot(px - s.body.x, py - s.body.y);
-        timeToTarget = HB.Math.clamp(d2 / effSpeed, 0, 1.5);
+      const ownInherit = typeof inheritFactor === 'number' ? inheritFactor : 0.25;
+      const targetIsBigOrbit = Boolean(
+        target && target.def && (target.def.shipClass === 'Frigate' || target.def.shipClass === 'Cruiser')
+      );
+      let px;
+      let py;
+      if (weaponDef && weaponDef.ignitionDelay > 0 && weaponDef.coldDropSideSpeed > 0) {
+        // Exact 2-stage cold-drop rocket lead: ship velocity is only inherited during cold-drop,
+        // then booster ignition resets velocity strictly along launchAngle and accelerates to maxProjectileSpeed.
+        const tCold = weaponDef.ignitionDelay;
+        const coldFwdSpd =
+          typeof weaponDef.coldDropForwardSpeed === 'number' ? weaponDef.coldDropForwardSpeed : 56;
+        const coldFwdDist = coldFwdSpd * tCold * 0.8;
+        const kickBase = (weaponDef.projectileSpeed || 240) * 1.45;
+        const maxSpd = weaponDef.maxProjectileSpeed || 900;
+        const boostSpd = Math.min(maxSpd, Math.max(kickBase, (kickBase + maxSpd) * 0.58));
+        const effBoost = Math.max(220, boostSpd);
+        let tTotal = HB.Math.clamp(tCold + Math.max(0, distance - coldFwdDist) / effBoost, 0, 2.0) * leadScale;
+        px = target.body.x + target.body.vx * tTotal - s.body.vx * ownInherit * (tCold * leadScale);
+        py = target.body.y + target.body.vy * tTotal - s.body.vy * ownInherit * (tCold * leadScale);
+        if (this.skill && this.skill.apexDuelist && !targetIsBigOrbit) {
+          const d2 = Math.hypot(px - s.body.x, py - s.body.y);
+          tTotal = HB.Math.clamp(tCold + Math.max(0, d2 - coldFwdDist) / effBoost, 0, 2.0);
+          px = target.body.x + target.body.vx * tTotal - s.body.vx * ownInherit * tCold;
+          py = target.body.y + target.body.vy * tTotal - s.body.vy * ownInherit * tCold;
+        }
+      } else {
+        let timeToTarget = HB.Math.clamp(distance / effSpeed, 0, 1.5) * leadScale;
         px = target.body.x + (target.body.vx - s.body.vx * ownInherit) * timeToTarget;
         py = target.body.y + (target.body.vy - s.body.vy * ownInherit) * timeToTarget;
+        if (this.skill && this.skill.apexDuelist && !targetIsBigOrbit) {
+          const d2 = Math.hypot(px - s.body.x, py - s.body.y);
+          timeToTarget = HB.Math.clamp(d2 / effSpeed, 0, 1.5);
+          px = target.body.x + (target.body.vx - s.body.vx * ownInherit) * timeToTarget;
+          py = target.body.y + (target.body.vy - s.body.vy * ownInherit) * timeToTarget;
+        }
+      }
+      if (applyTurretNoise && this.skill) {
+        const tErr =
+          typeof this.skill.turretAimErrorRad === 'number'
+            ? this.skill.turretAimErrorRad
+            : (this.skill.aimErrorRad || 0) * 0.52;
+        if (tErr > 0) {
+          const rdx = px - s.body.x;
+          const rdy = py - s.body.y;
+          const rDist = Math.hypot(rdx, rdy);
+          if (rDist > 1) {
+            const ang = Math.atan2(rdy, rdx) + this._aimWanderOffset() * tErr;
+            px = s.body.x + Math.cos(ang) * rDist;
+            py = s.body.y + Math.sin(ang) * rDist;
+          }
+        }
       }
       return { x: px, y: py };
     }
 
-    _computeLeadAngle(target, projectileSpeed) {
-      const pt = this._computeLeadPoint(target, projectileSpeed);
+    _computeTurretAimPoint(target, weaponDef, applyNoise) {
+      const s = this.ship;
+      if (!weaponDef || weaponDef.aiNoLead || this._isInstantBeamWeapon(weaponDef)) {
+        let px = target.body.x;
+        let py = target.body.y;
+        if (applyNoise && this.skill) {
+          const tErr =
+            typeof this.skill.turretAimErrorRad === 'number'
+              ? this.skill.turretAimErrorRad
+              : (this.skill.aimErrorRad || 0) * 0.52;
+          if (tErr > 0) {
+            const rdx = px - s.body.x;
+            const rdy = py - s.body.y;
+            const rDist = Math.hypot(rdx, rdy);
+            if (rDist > 1) {
+              const ang = Math.atan2(rdy, rdx) + this._aimWanderOffset() * tErr;
+              px = s.body.x + Math.cos(ang) * rDist;
+              py = s.body.y + Math.sin(ang) * rDist;
+            }
+          }
+        }
+        return { x: px, y: py };
+      }
+      const speed = weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750;
+      const inheritFactor =
+        typeof weaponDef.inheritVelocityFactor === 'number' ? weaponDef.inheritVelocityFactor : 0.25;
+      return this._computeLeadPoint(target, speed, applyNoise, inheritFactor, weaponDef);
+    }
+
+    _computeLeadAngle(target, projectileSpeed, inheritFactor, weaponDef) {
+      const pt = this._computeLeadPoint(target, projectileSpeed, false, inheritFactor, weaponDef);
       let ang = Math.atan2(pt.y - this.ship.body.y, pt.x - this.ship.body.x);
       if (this.skill && this.skill.aimErrorRad > 0) {
-        ang = HB.Math.normalizeAngle(ang + Math.sin(this.aimNoisePhase) * this.skill.aimErrorRad);
+        ang = HB.Math.normalizeAngle(ang + this._aimWanderOffset() * this.skill.aimErrorRad);
       }
       return ang;
     }
@@ -1008,13 +1237,27 @@
     }
 
     _aimAngleForWeapon(weaponDef, target, angleToTarget) {
-      if (!weaponDef || weaponDef.aiNoLead) return angleToTarget;
-      return this._computeLeadAngle(target, weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750);
+      if (!weaponDef || weaponDef.aiNoLead) {
+        if (this.skill && this.skill.aimErrorRad > 0) {
+          return HB.Math.normalizeAngle(angleToTarget + this._aimWanderOffset() * this.skill.aimErrorRad * 0.80);
+        }
+        return angleToTarget;
+      }
+      const inheritFactor =
+        typeof weaponDef.inheritVelocityFactor === 'number' ? weaponDef.inheritVelocityFactor : 0.25;
+      return this._computeLeadAngle(
+        target,
+        weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750,
+        inheritFactor,
+        weaponDef
+      );
     }
 
     _steerToward(desiredAngle) {
       const gain = this.skill ? this.skill.turnGain : 3.2;
-      return steerTowardBody(this.ship.body, desiredAngle, gain, 0.42);
+      const maxCmd = this.skill && typeof this.skill.maxTurnCmd === 'number' ? this.skill.maxTurnCmd : 1.0;
+      const raw = steerTowardBody(this.ship.body, desiredAngle, gain, 0.42);
+      return HB.Math.clamp(raw, -maxCmd, maxCmd);
     }
 
     /** Shared escort geometry and speed-matching context for allied wingmen. */
@@ -1216,6 +1459,14 @@
     /** Commit steering intent to ship.controls, with optional fire slack, throttle scaling, and secondary bank AI. */
     _commitControls(intent, opts) {
       const s = this.ship;
+      const findGroupSlot = (group) => {
+        for (let i = 0; i < s.weapons.length; i++) {
+          if (s.weapons[i] && s.weapons[i].controlGroup === group && !s.weapons[i].offline) {
+            return s.weapons[i];
+          }
+        }
+        return s.weapons[0] || null;
+      };
       if (
         opts.applyFireSlack &&
         (intent.firePrimary || intent.fireSecondary) &&
@@ -1223,20 +1474,37 @@
         this.skill.fireCooldownSlack > 0 &&
         !s.isFiringBeam()
       ) {
-        const firedSlot = intent.firePrimary ? s.weapons[0] : s.weapons[1];
+        const firedSlot = intent.firePrimary ? findGroupSlot('primary') : findGroupSlot('secondary');
         const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 0.5 : 0.5;
-        const slackMult = fCd <= 0.4 ? Math.min(0.45, fCd / 0.85) : 1.0;
+        const slackMult = fCd <= 0.45 ? Math.min(0.45, fCd / 0.85) : 1.0;
         this.fireDelayTimer = this.skill.fireCooldownSlack * slackMult;
+      } else if (
+        opts.useWarshipFireSlack &&
+        (intent.firePrimary || intent.fireSecondary) &&
+        this.skill &&
+        this.skill.warshipFireSlack > 0 &&
+        !s.isFiringBeam() &&
+        !s.isFiringTether() &&
+        !s.isAnyCharging()
+      ) {
+        const firedSlot = intent.firePrimary ? findGroupSlot('primary') : findGroupSlot('secondary');
+        const fCd = firedSlot && firedSlot.def ? firedSlot.def.cooldown || 1.0 : 1.0;
+        const slackScale = fCd <= 0.6 ? 0.35 : fCd <= 1.8 ? 0.65 : 1.0;
+        this.warshipFireDelayTimer = Math.max(
+          this.warshipFireDelayTimer || 0,
+          this.skill.warshipFireSlack * slackScale
+        );
       }
 
       let finalThrust = intent.thrust;
       if (opts.useThrottleScale) {
+        const planetActive = Boolean(opts.planetSafe && opts.planetSafe.active);
         const thScale =
           this.skill &&
           typeof this.skill.throttleScale === 'number' &&
           this.state !== 'ESCORT' &&
           this.state !== 'ORBIT CLIMB' &&
-          !opts.planetSafe.active &&
+          !planetActive &&
           intent.thrust > 0
             ? opts.throttleScaleFloor !== undefined
               ? Math.max(opts.throttleScaleFloor, this.skill.throttleScale)
@@ -1357,7 +1625,7 @@
         } else if (w.id === 'shrapnel_cone') {
           score = distance <= 430 ? 86 : 8;
         } else if (w.id === 'dumbfire_rocket') {
-          score = distance > 150 && distance < 700 ? 64 : 16;
+          score = distance >= 140 && distance <= 600 ? 88 : 16;
           if (bypassingShieldArc) score += 10 * smartW;
         } else if (w.id === 'swarm_missile') {
           score = distance > 220 && distance < 980 ? 72 : 22;
@@ -1648,8 +1916,13 @@
       this._lastKnownTargetPos = { x: target.body.x, y: target.body.y, age: 0 };
 
       this.aimNoisePhase += dt * 1.9;
+      this._secBankCycle = ((this._secBankCycle || 0) + dt) % 2.4;
+      this._tickSlotReactionTimers(dt);
       if (this.fireDelayTimer > 0) {
         this.fireDelayTimer = Math.max(0, this.fireDelayTimer - dt);
+      }
+      if (this.warshipFireDelayTimer > 0) {
+        this.warshipFireDelayTimer = Math.max(0, this.warshipFireDelayTimer - dt);
       }
       this.orbitSwapTimer -= dt;
       if (this.orbitSwapTimer <= 0) {
@@ -1722,7 +1995,12 @@
 
       if (s.weaponCharge && !planetSafe.emergency) {
         this.state = 'RAIL LOCK';
-        const leadAngle = this._computeLeadAngle(target, s.weaponCharge.weaponDef.projectileSpeed);
+        const chargeDef = s.weaponCharge.weaponDef;
+        const leadAngle = this._computeLeadAngle(
+          target,
+          chargeDef.projectileSpeed,
+          chargeDef.inheritVelocityFactor
+        );
         s.controls.turn = this._steerToward(leadAngle);
         s.controls.thrust = 0.2;
         s.controls.boost = false;
@@ -1767,12 +2045,27 @@
         else firePrimary = true;
       };
 
+      const interceptSkill =
+        this.skill && typeof this.skill.interceptSkill === 'number'
+          ? this.skill.interceptSkill
+          : allowIntercept
+            ? 1.0
+            : 0.0;
+      const interceptMaxDist = 85 + 260 * interceptSkill;
+      const isAgileInterceptor = s.def.shipClass === 'Fighter';
       const interceptSlotIdx =
-        allowIntercept && threat && threat.projectile.isInterceptable()
+        isAgileInterceptor &&
+        allowIntercept &&
+        interceptSkill > 0 &&
+        threat &&
+        threat.projectile.isInterceptable() &&
+        threat.distance <= interceptMaxDist
           ? this._findBestInterceptSlot(threat.distance)
           : -1;
       const mineClearSlotIdx =
-        allowIntercept && mineHazard ? this._findBestInterceptSlot(mineHazard.distance) : -1;
+        isAgileInterceptor && allowIntercept && interceptSkill >= 0.35 && mineHazard
+          ? this._findBestInterceptSlot(mineHazard.distance)
+          : -1;
 
       if (
         threat &&
@@ -1895,9 +2188,12 @@
       } else {
         const lowEnergyCut = this.skill && this.skill.apexDuelist ? 0.16 : 0.18;
         const recoverEnergy = this.skill && this.skill.apexDuelist ? 0.46 : 0.54;
-        if (s.energy < Math.max(12, s.maxEnergy * lowEnergyCut) && !s.isFiringBeam()) {
+        const needsWeaponEnergy =
+          Array.isArray(s.weapons) &&
+          s.weapons.some((sl) => sl && sl.def && !sl.def.zeroEnergy && (sl.def.energyCost || 0) > 0);
+        if (needsWeaponEnergy && s.energy < Math.max(12, s.maxEnergy * lowEnergyCut) && !s.isFiringBeam()) {
           this.state = 'RECHARGE';
-        } else if (this.state === 'RECHARGE' && s.energy > s.maxEnergy * recoverEnergy) {
+        } else if (this.state === 'RECHARGE' && (!needsWeaponEnergy || s.energy > s.maxEnergy * recoverEnergy)) {
           this.state = 'FLANK';
         } else if (distance > preferredRange + 175) {
           this.state = 'APPROACH';
@@ -1930,32 +2226,67 @@
             activeWeapon.fireMode !== 'tether' &&
             activeWeapon.energyCost < 14);
 
+        const invD = distance > 1 ? 1 / distance : 0;
+        const rX = dx * invD;
+        const rY = dy * invD;
+        const perpX = -rY;
+        const perpY = rX;
+        const rvx = s.body.vx - (target.body.vx || 0);
+        const rvy = s.body.vy - (target.body.vy || 0);
+        const radSpd = rvx * rX + rvy * rY; // + closing, - separating
+        const latSpd = rvx * perpX + rvy * perpY;
+        const cruiseSpd = s.def.maxCruiseSpeed || 350;
+        const targetIsBomber = Boolean(target.def && target.def.shipClass === 'Bomber');
+
         if (this.state === 'RECHARGE') {
           desiredAngle = angleToTarget;
           if (distance < 300) thrust = -0.6;
           else if (distance > 620) thrust = 0.5;
           else thrust = 0.25;
         } else if (this.state === 'APPROACH') {
-          desiredAngle = angleToTarget + this.orbitDir * 0.18;
+          if (distance > preferredRange + 80 && radSpd < cruiseSpd * 0.55) {
+            // Newtonian lateral-velocity-canceling intercept burn with a slight oblique offset
+            // so Fighters break wide orbits WITHOUT flying dead-straight down a Bomber's nose!
+            const wantSpd = cruiseSpd * 0.92;
+            const wantLat = this.orbitDir * wantSpd * (targetIsBomber ? 0.34 : 0.14);
+            const latCancel = HB.Math.clamp((latSpd - wantLat) * 0.85, -wantSpd * 0.82, wantSpd * 0.82);
+            const bvx = rX * wantSpd - perpX * latCancel;
+            const bvy = rY * wantSpd - perpY * latCancel;
+            desiredAngle =
+              Math.hypot(bvx, bvy) > 12 ? Math.atan2(bvy, bvx) : angleToTarget + this.orbitDir * 0.18;
+          } else {
+            desiredAngle = angleToTarget + this.orbitDir * (targetIsBomber ? 0.34 : 0.18);
+          }
           thrust = 1.0;
-          if (distance > preferredRange + 260 && s.energy > s.maxEnergy * boostThresh) boost = true;
+          if (
+            distance > preferredRange + 160 &&
+            s.energy > s.maxEnergy * boostThresh &&
+            Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.55
+          ) {
+            boost = true;
+          }
 
           if (
             canFireThroughLOS &&
-            activeWeapon.aiApproachPoke &&
-            distance <= activeWeapon.range * 0.84 &&
-            this._isSlotReady(chosenSlotIdx, 18)
+            !activeWeapon.isMine &&
+            distance <= activeWeapon.range * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
+            this._isSlotReady(chosenSlotIdx, activeWeapon.aiApproachPoke ? 18 : 14) &&
+            !(targetIsBomber && targetAimedAtUs && distance < 720 && !activeWeapon.aiApproachPoke)
           ) {
             desiredAngle = aimAngle;
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
-            const tol = (activeWeapon.id === 'swarm_missile' ? 0.38 : 0.19) * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
+            const baseTol =
+              activeWeapon.id === 'swarm_missile'
+                ? 0.38
+                : activeWeapon.aiAimTolerance || 0.20;
+            const tol = baseTol * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
             if (aimErr <= tol) {
               triggerSlot(chosenSlotIdx);
             }
           }
         } else {
           const closeDist = Math.max(145, preferredRange * 0.62);
-          const farDist = preferredRange + 90;
+          const farDist = preferredRange + 80;
           const flankOffset = distance < closeDist ? 1.08 : distance < preferredRange ? 0.58 : 0.24;
           const flankNavAngle = angleToTarget + this.orbitDir * flankOffset;
 
@@ -1975,6 +2306,16 @@
           const readyToAttack = this._isSlotReady(
             chosenSlotIdx,
             activeWeapon.fireMode === 'beam' ? 12 : 14
+          );
+          const rapidTracking = Boolean(
+            canFireThroughLOS &&
+              !activeWeapon.isMine &&
+              activeWeapon.fireMode === 'projectile' &&
+              (activeWeapon.cooldown || 9) <= 0.65 &&
+              (chosenSlot.reloadTimer || 0) <= 0.05 &&
+              distance >= closeDist * 0.92 &&
+              distance <= maxFireDist + target.body.radius &&
+              !(targetIsBomber && targetAimedAtUs && distance < 640)
           );
 
           // Layer 3 proven: Drift Mine kiter pulls obliquely away when enemy closes inside 385m,
@@ -2000,14 +2341,58 @@
             thrust = distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.2;
           } else if (readyToAttack && canFireThroughLOS && distance <= maxFireDist + target.body.radius) {
             desiredAngle = aimAngle;
-            if (distance < closeDist * 0.85) thrust = -0.35;
-            else if (distance > preferredRange * 0.95) thrust = 0.88;
-            else thrust = 0.48;
+            if (radSpd < -25 && distance > closeDist * 0.85) {
+              thrust = 1.0;
+            } else if (distance < closeDist * 0.85) {
+              thrust = -0.35;
+            } else if (distance > preferredRange * 0.95) {
+              thrust = 0.88;
+            } else {
+              thrust = 0.48;
+            }
+          } else if (distance > farDist) {
+            if (radSpd < cruiseSpd * 0.55) {
+              // Newtonian lateral-velocity-canceling intercept burn to stay inside weapon range
+              const wantSpd = cruiseSpd * 0.92;
+              const wantLat = this.orbitDir * wantSpd * (targetIsBomber ? 0.34 : 0.14);
+              const latCancel = HB.Math.clamp((latSpd - wantLat) * 0.85, -wantSpd * 0.82, wantSpd * 0.82);
+              const bvx = rX * wantSpd - perpX * latCancel;
+              const bvy = rY * wantSpd - perpY * latCancel;
+              desiredAngle =
+                Math.hypot(bvx, bvy) > 12 ? Math.atan2(bvy, bvx) : angleToTarget + this.orbitDir * 0.22;
+            } else {
+              desiredAngle = angleToTarget + this.orbitDir * (targetIsBomber ? 0.34 : 0.22);
+            }
+            thrust = 1.0;
+            if (
+              s.energy > s.maxEnergy * boostThresh &&
+              Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.52
+            ) {
+              boost = true;
+            }
+          } else if (radSpd < -25) {
+            // Inside preferredRange + 80 while target is receding (e.g. backpedaling):
+            // stay nose-locked on aimAngle at full thrust instead of peeling off into a wide flanking orbit
+            const weave = targetAimedAtUs && distance < 560 && distance > 210 ? this.orbitDir * 0.16 : 0;
+            desiredAngle = HB.Math.normalizeAngle(aimAngle + weave);
+            thrust = 1.0;
+            if (
+              distance > preferredRange * 0.75 &&
+              s.energy > s.maxEnergy * boostThresh &&
+              Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.48
+            ) {
+              boost = true;
+            }
+          } else if (rapidTracking) {
+            // Hold nose steadily near aimAngle between rapid Autocannon bursts instead of whipping 60° away
+            const weave = targetAimedAtUs && distance < 520 ? this.orbitDir * 0.16 : 0;
+            desiredAngle = HB.Math.normalizeAngle(aimAngle + weave);
+            thrust = distance > preferredRange * 0.92 ? 0.92 : 0.58;
           } else {
-            desiredAngle = distance > farDist ? angleToTarget + this.orbitDir * 0.22 : flankNavAngle;
+            desiredAngle = flankNavAngle;
             thrust = 0.95;
             if (
-              (targetExposedArc === 'FRONT' || distance > farDist) &&
+              targetExposedArc === 'FRONT' &&
               distance > 200 &&
               distance < 560 &&
               s.energy > s.maxEnergy * boostThresh &&
@@ -2017,10 +2402,22 @@
             }
           }
 
+          // Anti-kiter pursuit: skilled Fighters boost-close when a kiter pulls away beyond preferred range
+          const antiKite = this.skill && typeof this.skill.antiKiteSkill === 'number' ? this.skill.antiKiteSkill : 0.6;
+          if (antiKite >= 0.45 && distance > preferredRange * 0.92 && distance > 240) {
+            if (radSpd < -25 && s.energy > s.maxEnergy * Math.max(0.32, boostThresh - 0.14 * antiKite)) {
+              thrust = 1.0;
+              if (Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle)) < 0.55) {
+                boost = true;
+              }
+            }
+          }
+
           if (!activeWeapon.isMine && canFireThroughLOS) {
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
+            const tolScale = this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0;
             const baseTol = activeWeapon.aiAimTolerance || 0.2;
-            const aimTolerance = baseTol * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
+            const aimTolerance = baseTol * tolScale;
 
             if (aimErr <= aimTolerance && distance <= maxFireDist + target.body.radius && readyToAttack) {
               triggerSlot(chosenSlotIdx);
@@ -2037,7 +2434,20 @@
                     otherSlot.def.fireMode === 'projectile' &&
                     (otherSlot.def.cooldown || 9) <= 1.60
                 );
-                const allowDual = isRapidDirectPair || (dualMin > 0 && s.energy > s.maxEnergy * dualMin);
+                const isRocketPair = Boolean(
+                  otherSlot &&
+                    otherSlot.def &&
+                    otherSlot.def.id === 'dumbfire_rocket' &&
+                    distance >= 140 &&
+                    distance <= 560
+                );
+                const allowDual =
+                  isRapidDirectPair ||
+                  isRocketPair ||
+                  (dualMin > 0 && s.energy > s.maxEnergy * dualMin);
+                const dualAimTol = isRocketPair
+                  ? 0.22 * tolScale
+                  : Math.min(0.28, aimTolerance * 1.2);
                 if (
                   allowDual &&
                   otherSlot &&
@@ -2045,7 +2455,7 @@
                   !otherSlot.def.isMine &&
                   distance <= otherSlot.def.range * 0.92 + target.body.radius &&
                   this._isSlotReady(otherIdx, this.skill && this.skill.apexDuelist ? 14 : 22) &&
-                  aimErr <= Math.min(0.28, aimTolerance * 1.2)
+                  aimErr <= dualAimTol
                 ) {
                   triggerSlot(otherIdx);
                 }
@@ -2377,8 +2787,12 @@
   HB.AI_SKILL_PROFILES = AI_SKILL_PROFILES;
   HB.PILOT_TIER_LEVEL_RANGES = PILOT_TIER_LEVEL_RANGES;
   HB.FIGHTER_PILOT_LEVELS = FIGHTER_PILOT_LEVELS;
+  HB.PILOT_SKILL_LEVELS = FIGHTER_PILOT_LEVELS;
   HB.rollFighterPilotLevel = rollFighterPilotLevel;
+  HB.rollPilotSkillLevel = rollFighterPilotLevel;
   HB.getFighterPilotProfile = getFighterPilotProfile;
+  HB.getPilotSkillProfile = getFighterPilotProfile;
+  HB.isLeveledCombatClass = isLeveledCombatClass;
   HB.AI_STEERING_TUNING = STEERING_TUNING;
   HB.FighterAI = FighterAI;
   HB.ShipAI = FighterAI;

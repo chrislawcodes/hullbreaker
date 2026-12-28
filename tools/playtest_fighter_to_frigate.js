@@ -80,7 +80,7 @@ function runMatch(env, job) {
   const rightColors = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
   const sepX = job.sep || 800;
   const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
-  const aiFactory = (sh) => HB.createShipAI(sh, { difficulty: 'veteran' });
+  const aiFactory = (sh) => HB.createShipAI(sh, { difficulty: 'veteran', skillLevel: 6 });
   const leftShips = HB.Sim.spawnFleetSide(game, sideLeft, {
     team: 'player',
     factionId: 'treaty',
@@ -187,14 +187,14 @@ function runMatch(env, job) {
 // Helper loadout constructors
 const fighter = (lmb, rmb) => ({ hull: 'fighter_mk1', lmb, rmb });
 const bomber = (preset = 'torpedo_striker', overrides = null) => ({ hull: 'bomber_mk1', preset, overrides });
-const corvette = (lmb, rmb, mmb) => ({
+const corvette = (lmb, rmb) => ({
   hull: 'corvette_mk1',
   preset: 'escort_flak',
   overrides: {
     bow_port: { weaponId: lmb, group: 'primary' },
-    bow_stbd: { weaponId: rmb, group: 'secondary' },
-    wing_port: { weaponId: mmb, group: 'secondary_bank' },
-    wing_stbd: { weaponId: mmb, group: 'secondary_bank' }
+    bow_stbd: { weaponId: lmb, group: 'primary' },
+    pod_port: { weaponId: rmb, group: 'secondary' },
+    pod_stbd: { weaponId: rmb, group: 'secondary' }
   }
 });
 const frigate = (lmb, rmb, mmb) => ({
@@ -203,6 +203,8 @@ const frigate = (lmb, rmb, mmb) => ({
   overrides: {
     broad_port: { weaponId: lmb, group: 'primary' },
     broad_stbd: { weaponId: lmb, group: 'primary' },
+    broad_port_fore: { weaponId: lmb, group: 'primary' },
+    broad_stbd_fore: { weaponId: lmb, group: 'primary' },
     dorsal_mid: { weaponId: rmb, group: 'secondary' },
     dorsal_fore: { weaponId: mmb, group: 'secondary_bank' },
     sec_aft: { weaponId: mmb, group: 'secondary_bank' }
@@ -291,7 +293,7 @@ const BRACKETS = [
     n: 16, sep: 650, maxSec: 95,
     target: { min: 65, max: 100, metric: 'decisive' },
     sideA: [fighter('ballistic_stream', 'swarm_missile')],
-    sideB: [bomber('siphon_raider')]
+    sideB: [bomber('shield_breaker')]
   },
   {
     section: 2,
@@ -307,35 +309,35 @@ const BRACKETS = [
   {
     section: 3,
     sectionTitle: '3) BOMBERS vs WARSHIPS (PD COUNTERPLAY, PINCER EVASION & ION SUPPORT)',
-    id: '2b_vs_corv_ciws',
-    name: '2x Bombers [Thermite] vs 1x Corvette [HeavyAuto CIWS]',
+    id: '2b_vs_corv_picket',
+    name: '2x Bombers [Thermite] vs 1x Corvette [Auto+Int Picket]',
     n: 16, sep: 820, maxSec: 100, trackOrdnance: true,
-    target: { min: 0, max: 25, metric: 'all' }, // Corvette anti-craft screen should dominate (>=75%)
+    target: { info: true }, // 4pt Bombers vs 3pt Anti-Fighter Gunboat Corvette
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker')],
-    sideB: [corvette('railgun', 'flanker_missiles', 'heavy_rotary')]
+    sideB: [corvette('ballistic_stream', 'swarm_missile')]
   },
   {
     section: 3,
-    id: '2b_vs_corv_plas',
-    name: '2x Bombers [Thermite] vs 1x Corvette [Plasma MMB]',
+    id: '2b_vs_corv_shrap',
+    name: '2x Bombers [Thermite] vs 1x Corvette [Shrap+Rkt Brawler]',
     n: 16, sep: 820, maxSec: 100, trackOrdnance: true,
     target: { info: true },
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker')],
-    sideB: [corvette('plasma_bolt', 'siphon_tether', 'plasma_battery')]
+    sideB: [corvette('shrapnel_cone', 'dumbfire_rocket')]
   },
   {
     section: 3,
     id: '3b_vs_frig_ciws_ion',
-    name: '3x Bombers [Thermite] vs 1x Frigate [Rail+Ion+CIWS]',
+    name: '3x Bombers [Thermite] vs 1x Frigate [Rail+Ion+Flak]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
-    target: { min: 0, max: 35, metric: 'all' }, // 9pt CIWS Frigate should hold vs 6pt Bombers
+    target: { min: 0, max: 35, metric: 'all' }, // 9pt Flak Frigate should hold vs 6pt Bombers
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
     sideB: [frigate('railgun', 'siphon_tether', 'heavy_rotary')]
   },
   {
     section: 3,
     id: '3b_vs_frig_ciws_pinc',
-    name: '3x Bombers [Thermite] vs 1x Frigate [Plasma+Pincer+CIWS]',
+    name: '3x Bombers [Thermite] vs 1x Frigate [Plasma+Pincer+Flak]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 0, max: 35, metric: 'all' },
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
@@ -346,14 +348,14 @@ const BRACKETS = [
     id: '3b_vs_frig_nopd',
     name: '3x Bombers [Thermite] vs 1x Frigate [Rail+Pincer+PlasmaMMB]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
-    target: { min: 30, max: 70, metric: 'all' }, // Non-PD Frigate should be threatened even by 3 Bombers
+    target: { min: 30, max: 70, metric: 'all' }, // Non-Flak Frigate should be threatened even by 3 Bombers
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
     sideB: [frigate('railgun', 'flanker_missiles', 'plasma_battery')]
   },
   {
     section: 3,
     id: '4b_vs_frig_ciws',
-    name: '4x Bombers [Thermite] (8pt) vs 1x Frigate [CIWS] (9pt)',
+    name: '4x Bombers [Thermite] (8pt) vs 1x Frigate [Flak] (9pt)',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 55, max: 95, metric: 'all' }, // 4 Bombers should saturate & sink unescorted Frigate
     sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
@@ -374,7 +376,7 @@ const BRACKETS = [
     name: '3x Bombers [2x Thermite + 1x Ion] vs 1x Frigate [PlasmaMMB]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { info: true }, // Compares mixed Ion-support Bomber wing vs pure 3x Thermite
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('siphon_raider')],
+    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('shield_breaker')],
     sideB: [frigate('railgun', 'flanker_missiles', 'plasma_battery')]
   },
   {
@@ -383,7 +385,7 @@ const BRACKETS = [
     name: '3x Bombers [All Ion Beam] vs 1x Frigate [PlasmaMMB]',
     n: 12, sep: 950, maxSec: 120,
     target: { info: true }, // Checks solo viability of pure Ion Bombers
-    sideA: [bomber('siphon_raider'), bomber('siphon_raider'), bomber('ion_gunship')],
+    sideA: [bomber('shield_breaker'), bomber('shield_breaker'), bomber('rail_breacher')],
     sideB: [frigate('railgun', 'flanker_missiles', 'plasma_battery')]
   },
 
@@ -391,11 +393,11 @@ const BRACKETS = [
   {
     section: 4,
     sectionTitle: '4) CORVETTE ANTI-CRAFT SCREEN & INTERNAL WEAPON PARITY (3pt)',
-    id: 'corv_ciws_vs_3f',
-    name: '1x Corvette [HeavyAuto CIWS] (3pt) vs 3x Fighters (3pt)',
+    id: 'corv_auto_int_vs_3f',
+    name: '1x Corvette [Auto+Int] (3pt) vs 3x Fighters (3pt)',
     n: 16, sep: 760, maxSec: 95,
-    target: { min: 45, max: 80, metric: 'all' }, // Dedicated anti-fighter screen should hold/win
-    sideA: [corvette('railgun', 'flanker_missiles', 'heavy_rotary')],
+    target: { min: 45, max: 85, metric: 'all' }, // Anti-fighter picket gunboat should hold/win
+    sideA: [corvette('ballistic_stream', 'swarm_missile')],
     sideB: [
       fighter('ballistic_stream', 'dumbfire_rocket'),
       fighter('shrapnel_cone', 'swarm_missile'),
@@ -404,11 +406,11 @@ const BRACKETS = [
   },
   {
     section: 4,
-    id: 'corv_plas_vs_3f',
-    name: '1x Corvette [Plasma MMB] (3pt) vs 3x Fighters (3pt)',
+    id: 'corv_shrap_rkt_vs_3f',
+    name: '1x Corvette [Shrap+Rkt] (3pt) vs 3x Fighters (3pt)',
     n: 16, sep: 760, maxSec: 95,
-    target: { min: 0, max: 45, metric: 'all' }, // Non-CIWS Corvette should struggle against 3 Fighters
-    sideA: [corvette('railgun', 'siphon_tether', 'plasma_battery')],
+    target: { min: 35, max: 80, metric: 'all' },
+    sideA: [corvette('shrapnel_cone', 'dumbfire_rocket')],
     sideB: [
       fighter('ballistic_stream', 'dumbfire_rocket'),
       fighter('shrapnel_cone', 'swarm_missile'),
@@ -417,39 +419,39 @@ const BRACKETS = [
   },
   {
     section: 4,
-    id: 'corv_lmb_pinc_ciws',
-    name: 'Corvette 1v1 LMB: Plasma Cannon vs Railgun (Pincer+CIWS)',
+    id: 'corv_lmb_int',
+    name: 'Corvette 1v1 LMB: Autocannon vs Shrapnel (w/ Interceptors)',
     n: 20, sep: 760, maxSec: 100,
     target: { min: 35, max: 65, metric: 'all' },
-    sideA: [corvette('plasma_bolt', 'flanker_missiles', 'heavy_rotary')],
-    sideB: [corvette('railgun', 'flanker_missiles', 'heavy_rotary')]
+    sideA: [corvette('ballistic_stream', 'swarm_missile')],
+    sideB: [corvette('shrapnel_cone', 'swarm_missile')]
   },
   {
     section: 4,
-    id: 'corv_lmb_ion_plas',
-    name: 'Corvette 1v1 LMB: Plasma Cannon vs Railgun (Ion+PlasmaMMB)',
+    id: 'corv_lmb_rkt',
+    name: 'Corvette 1v1 LMB: Autocannon vs Shrapnel (w/ Assault Rkt)',
     n: 20, sep: 760, maxSec: 100,
     target: { min: 35, max: 65, metric: 'all' },
-    sideA: [corvette('plasma_bolt', 'siphon_tether', 'plasma_battery')],
-    sideB: [corvette('railgun', 'siphon_tether', 'plasma_battery')]
+    sideA: [corvette('ballistic_stream', 'dumbfire_rocket')],
+    sideB: [corvette('shrapnel_cone', 'dumbfire_rocket')]
   },
   {
     section: 4,
-    id: 'corv_rmb',
-    name: 'Corvette 1v1 RMB: Pincer Cruise vs Ion Beam (Rail+CIWS)',
+    id: 'corv_rmb_auto',
+    name: 'Corvette 1v1 RMB: Interceptors vs Assault Rkt (w/ Autocannon)',
     n: 20, sep: 760, maxSec: 100,
     target: { min: 35, max: 65, metric: 'all' },
-    sideA: [corvette('railgun', 'flanker_missiles', 'heavy_rotary')],
-    sideB: [corvette('railgun', 'siphon_tether', 'heavy_rotary')]
+    sideA: [corvette('ballistic_stream', 'swarm_missile')],
+    sideB: [corvette('ballistic_stream', 'dumbfire_rocket')]
   },
   {
     section: 4,
-    id: 'corv_mmb',
-    name: 'Corvette 1v1 MMB: Plasma Battery vs Heavy Auto (Rail+Pincer)',
+    id: 'corv_rmb_shrap',
+    name: 'Corvette 1v1 RMB: Interceptors vs Assault Rkt (w/ Shrapnel)',
     n: 20, sep: 760, maxSec: 100,
-    target: { min: 55, max: 100, metric: 'all' }, // Plasma Battery should win warship-vs-warship MMB duels!
-    sideA: [corvette('railgun', 'flanker_missiles', 'plasma_battery')],
-    sideB: [corvette('railgun', 'flanker_missiles', 'heavy_rotary')]
+    target: { min: 35, max: 65, metric: 'all' },
+    sideA: [corvette('shrapnel_cone', 'swarm_missile')],
+    sideB: [corvette('shrapnel_cone', 'dumbfire_rocket')]
   },
 
   // === SECTION 5: FRIGATE INTERNAL WEAPON PARITY & 9pt TIER PARITY ===

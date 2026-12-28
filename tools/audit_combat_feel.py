@@ -211,14 +211,17 @@ DUEL_JS = r"""
       const angToB = Math.atan2(dy, dx);
       // Lead aim point
       let leadSpd = 950;
+      let leadInherit = 0.25;
       for (const sl of sA.weapons) {
         if (sl.controlGroup === 'primary' && sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
-          leadSpd = sl.def.projectileSpeed; break;
+          leadSpd = sl.def.projectileSpeed;
+          leadInherit = typeof sl.def.inheritVelocityFactor === 'number' ? sl.def.inheritVelocityFactor : 0.25;
+          break;
         }
       }
       const leadT = Math.min(1.5, dist / Math.max(200, leadSpd));
-      const aimX = sB.body.x + sB.body.vx * leadT;
-      const aimY = sB.body.y + sB.body.vy * leadT;
+      const aimX = sB.body.x + (sB.body.vx - sA.body.vx * leadInherit) * leadT;
+      const aimY = sB.body.y + (sB.body.vy - sA.body.vy * leadInherit) * leadT;
 
       const driveSecBank = (smartPd) => {
         sA.controls.fireSecondaryBank = false;
@@ -634,8 +637,8 @@ def main():
             # ==================================================================
             print("\n=== SUITE 2: COMBAT FEEL & PACING BREAKDOWN ===")
             pacing_cases = [
-                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "siege_artillery"}, 8),
-                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "siege_artillery"}, 8),
+                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "tempo_cruiser"},   8),
+                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "tempo_cruiser"},   8),
                 ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},   8),
                 ("Cruiser 1v1 (AI vs AI)",       "normal",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
                 ("Cruiser 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),

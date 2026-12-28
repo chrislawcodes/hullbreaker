@@ -885,6 +885,22 @@
   gap: 5px;
 }
 
+.fleet-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-level-select {
+  width: auto;
+  min-width: 112px;
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.2;
+  height: 22px;
+}
+
 .fleet-ai-ally {
   border-top-color: rgba(var(--accent-player-rgb), 0.24);
 }
