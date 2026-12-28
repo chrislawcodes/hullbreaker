@@ -1292,14 +1292,16 @@ function runHeadlessUnitAndRegressionTests() {
       'Ship must be separated cleanly outside polygon boundary'
     );
 
-    // Field generator deals diverse variants across all tiers
+    // Field generator spans 2x belt (>6km reach) and deals all 5 variants per tier
     const field = HB.AsteroidFieldGenerator.generateSkirmishField({ seed: 1337 });
     const monoVars = new Set(field.filter((a) => a.tier === 'monolith').map((a) => a.variant));
     const fracVars = new Set(field.filter((a) => a.tier === 'fractured').map((a) => a.variant));
     const chunkVars = new Set(field.filter((a) => a.tier === 'chunk').map((a) => a.variant));
-    assert.ok(monoVars.size >= 3, `Expected diverse monolith variants, got ${monoVars.size}`);
+    const maxDist = Math.max(...field.map((a) => Math.hypot(a.x, a.y)));
+    assert.strictEqual(monoVars.size, 5, `Expected all 5 monolith variants in 2x field, got ${monoVars.size}`);
     assert.strictEqual(fracVars.size, 5, `Expected all 5 fractured variants in field, got ${fracVars.size}`);
     assert.strictEqual(chunkVars.size, 5, `Expected all 5 chunk variants in field, got ${chunkVars.size}`);
+    assert.ok(maxDist > 6000, `Expected 2x expanded asteroid field reach > 6000m, got ${maxDist.toFixed(0)}m`);
   });
 
   return `${checks.length} sub-checks`;

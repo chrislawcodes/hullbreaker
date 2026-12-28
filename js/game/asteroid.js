@@ -542,10 +542,10 @@
    */
   const AsteroidFieldGenerator = {
     /**
-     * Generate a balanced Skirmish Asteroid Field (~3,600m play zone):
-     * - 3-5 Giant Monoliths (520-840m indestructible cover)
-     * - 7-10 Destructible Fractured Rocks (220-370m 1-split cover)
-     * - 10-14 Small Destructible Chunks (55-108m reference boulders)
+     * Generate an organic, sprawling 2x-scale Skirmish Asteroid Belt (~8,800m radius play zone):
+     * - 8-11 Giant Monoliths (420-980m indestructible cover) grouped along organic asymmetric ridges/clusters
+     * - 18-24 Destructible Fractured Rocks (155-420m 1-split cover) clustered around ridges & outer belt pockets
+     * - 32-42 Small Chunks / Satellite Debris (40-128m) forming rubble skirts & drifting belt stragglers
      * Keeps spawn bubbles & direct center sightline fair and open.
      */
     generateSkirmishField(options) {
@@ -563,9 +563,9 @@
       ];
 
       const isClear = (x, y, radius, minGap) => {
-        const effR = radius * 1.32;
+        const effR = radius * 1.42;
         // Keep direct central start sightline fair (narrow band between spawns)
-        if (Math.abs(x) < 620 && Math.abs(y) < effR + 165) {
+        if (Math.abs(x) < 640 && Math.abs(y) < effR + 175) {
           return false;
         }
         // Keep spawn bubbles completely clear
@@ -574,7 +574,7 @@
           const minD = z.clearRadius + effR;
           if (HB.Math.distSq(x, y, z.x, z.y) < minD * minD) return false;
         }
-        // Keep generous Corvette-passable gaps between all asteroids
+        // Keep navigable gaps between all asteroids using true polygon bounding radii
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
           const aBound = a.boundingRadius || a.radius;
@@ -584,51 +584,102 @@
         return true;
       };
 
-      // 1. Place 3-5 Monumental Monoliths (520-840m indestructible cover that shelters 1800px Cruisers)
-      const monolithTarget = 3 + Math.floor(rand() * 3); // 3..5
-      const anchorAngles = [
-        Math.PI * 0.48,
-        -Math.PI * 0.48,
-        Math.PI * 0.19,
-        -Math.PI * 0.81,
-        Math.PI * 0.81
-      ];
+      // Build 3-4 asymmetric organic belt cluster centers (inner tactical flanking + 2x outer sprawling belt)
+      const clusterCount = 3 + Math.floor(rand() * 2); // 3..4 organic pockets
+      const beltTilt = rand() * HB.Math.TWO_PI;
+      const clusters = [];
+      for (let c = 0; c < clusterCount; c++) {
+        const ang = beltTilt + (c / clusterCount) * HB.Math.TWO_PI + (rand() - 0.5) * 0.9;
+        const dist = c < 2 ? 2100 + rand() * 1900 : 4200 + rand() * 3400;
+        clusters.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist,
+          ridgeAngle: ang + Math.PI * 0.5 + (rand() - 0.5) * 0.85,
+          spread: 1100 + rand() * 1400
+        });
+      }
+
+      // 1. Place 8-11 Monumental Monoliths (420-980m wide variance, clustered along asymmetric ridges out to ~8,600m)
+      const monolithTarget = 8 + Math.floor(rand() * 4); // 8..11
+      const monoliths = [];
       for (let i = 0; i < monolithTarget; i++) {
-        const radius = Math.round(520 + rand() * 320); // 520..840m
-        let placed = false;
-        for (let attempt = 0; attempt < 40; attempt++) {
-          const baseA = anchorAngles[i % anchorAngles.length] + (rand() - 0.5) * 0.55;
-          const dist = i < 2 ? 1550 + rand() * 950 : 2450 + rand() * 1950;
-          const x = Math.cos(baseA) * dist;
-          const y = Math.sin(baseA) * dist;
-          if (isClear(x, y, radius, 720)) {
-            asteroids.push(
-              new Asteroid({
-                tier: 'monolith',
-                variant: nextMonolithVar(),
-                radius,
-                x,
-                y,
-                seed: Math.floor(rand() * 1e9)
-              })
-            );
-            placed = true;
+        // Wide organic size curve: mix of colossal 800-980m hulks and rugged 420-620m crags
+        const sizeRoll = rand();
+        const radius =
+          sizeRoll < 0.35
+            ? Math.round(760 + rand() * 220) // 760..980m colossal cover
+            : sizeRoll < 0.72
+              ? Math.round(540 + rand() * 220) // 540..760m standard monolith
+              : Math.round(420 + rand() * 140); // 420..560m compact ridge monolith
+
+        for (let attempt = 0; attempt < 48; attempt++) {
+          let x;
+          let y;
+          if (i < 2) {
+            // Guarantee 2 asymmetric inner tactical monoliths near the engagement zone
+            const side = i === 0 ? 1 : -1;
+            const a = side * (Math.PI * 0.36 + (rand() - 0.5) * 0.72) + (rand() < 0.5 ? 0 : Math.PI * 0.14);
+            const d = 1450 + rand() * 1350;
+            x = Math.cos(a) * d;
+            y = Math.sin(a) * d;
+          } else if (attempt < 34) {
+            // Cluster along organic asymmetric belt ridges
+            const cl = clusters[i % clusters.length];
+            const along = (rand() - 0.5) * 2 * cl.spread;
+            const across = (rand() - 0.5) * 1450;
+            x = cl.x + Math.cos(cl.ridgeAngle) * along - Math.sin(cl.ridgeAngle) * across;
+            y = cl.y + Math.sin(cl.ridgeAngle) * along + Math.cos(cl.ridgeAngle) * across;
+          } else {
+            const a = rand() * HB.Math.TWO_PI;
+            const d = 2200 + rand() * 6400;
+            x = Math.cos(a) * d;
+            y = Math.sin(a) * d;
+          }
+          // Tighter organic gap (480m) inside clusters while remaining warship-passable
+          if (isClear(x, y, radius, 480)) {
+            const ast = new Asteroid({
+              tier: 'monolith',
+              variant: nextMonolithVar(),
+              radius,
+              x,
+              y,
+              seed: Math.floor(rand() * 1e9)
+            });
+            asteroids.push(ast);
+            monoliths.push(ast);
             break;
           }
         }
-        void placed;
       }
 
-      // 2. Place 7-10 Destructible Fractured Rocks (220-370m): Fighters/Corvettes/Frigates weave through; 1180m Cruisers blast lanes open!
-      const fracturedTarget = 7 + Math.floor(rand() * 4); // 7..10
+      // 2. Place 18-24 Destructible Fractured Rocks (155-420m wide variance, clustered near ridges & across 2x belt)
+      const fracturedTarget = 18 + Math.floor(rand() * 7); // 18..24
       for (let i = 0; i < fracturedTarget; i++) {
-        const radius = Math.round(220 + rand() * 150); // 220..370m
-        for (let attempt = 0; attempt < 50; attempt++) {
-          const a = rand() * HB.Math.TWO_PI;
-          const dist = 1050 + rand() * 3250;
-          const x = Math.cos(a) * dist;
-          const y = Math.sin(a) * dist;
-          if (isClear(x, y, radius, 540)) {
+        const sizeRoll = rand();
+        const radius =
+          sizeRoll < 0.3
+            ? Math.round(155 + rand() * 75) // 155..230m agile cover
+            : sizeRoll < 0.75
+              ? Math.round(230 + rand() * 115) // 230..345m corvette cover
+              : Math.round(345 + rand() * 75); // 345..420m heavy destructible boulder
+
+        const anchorMono = monoliths.length > 0 && rand() < 0.62 ? monoliths[Math.floor(rand() * monoliths.length)] : null;
+        for (let attempt = 0; attempt < 48; attempt++) {
+          let x;
+          let y;
+          if (anchorMono && attempt < 30) {
+            // Organic pocket clustering around monolith shoulders
+            const ang = rand() * HB.Math.TWO_PI;
+            const ringD = (anchorMono.boundingRadius || anchorMono.radius) + radius * 1.45 + 260 + rand() * 1350;
+            x = anchorMono.x + Math.cos(ang) * ringD;
+            y = anchorMono.y + Math.sin(ang) * ringD;
+          } else {
+            const a = rand() * HB.Math.TWO_PI;
+            const dist = 1050 + rand() * 7550; // 2x outer belt reach (~8,600m)
+            x = Math.cos(a) * dist;
+            y = Math.sin(a) * dist;
+          }
+          if (isClear(x, y, radius, 280)) {
             asteroids.push(
               new Asteroid({
                 tier: 'fractured',
@@ -644,25 +695,30 @@
         }
       }
 
-      // 3. Scatter 10-14 Small Destructible Reference Boulders (55-108m): crisp Fighter-sized rocks drifting near giant monoliths so Cruisers feel truly massive
-      const chunkTarget = 10 + Math.floor(rand() * 5); // 10..14
+      // 3. Scatter 32-42 Small Destructible Chunks / Satellite Debris (40-128m): organic rubble wakes & drifting stragglers
+      const chunkTarget = 32 + Math.floor(rand() * 11); // 32..42
       for (let i = 0; i < chunkTarget; i++) {
-        const radius = Math.round(55 + rand() * 53); // 55..108m
-        const parent = asteroids.length > 0 ? asteroids[Math.floor(rand() * asteroids.length)] : null;
-        for (let attempt = 0; attempt < 30; attempt++) {
-          let x, y;
-          if (parent && attempt < 20) {
+        const sizeRoll = rand();
+        const radius =
+          sizeRoll < 0.45
+            ? Math.round(40 + rand() * 34) // 40..74m crisp fighter-sized pebbles
+            : Math.round(74 + rand() * 54); // 74..128m chunky drifting rubble
+        const parent = asteroids.length > 0 && rand() < 0.78 ? asteroids[Math.floor(rand() * asteroids.length)] : null;
+        for (let attempt = 0; attempt < 32; attempt++) {
+          let x;
+          let y;
+          if (parent && attempt < 22) {
             const ang = rand() * HB.Math.TWO_PI;
-            const ringDist = (parent.boundingRadius || parent.radius) + radius * 1.4 + 160 + rand() * 440;
+            const ringDist = (parent.boundingRadius || parent.radius) + radius * 1.45 + 95 + rand() * 680;
             x = parent.x + Math.cos(ang) * ringDist;
             y = parent.y + Math.sin(ang) * ringDist;
           } else {
             const a = rand() * HB.Math.TWO_PI;
-            const dist = 950 + rand() * 3400;
+            const dist = 950 + rand() * 7850; // 2x reach (~8,800m)
             x = Math.cos(a) * dist;
             y = Math.sin(a) * dist;
           }
-          if (isClear(x, y, radius, 120)) {
+          if (isClear(x, y, radius, 90)) {
             asteroids.push(
               new Asteroid({
                 tier: 'chunk',
@@ -670,8 +726,8 @@
                 radius,
                 x,
                 y,
-                vx: (rand() - 0.5) * 14,
-                vy: (rand() - 0.5) * 14,
+                vx: (rand() - 0.5) * 16,
+                vy: (rand() - 0.5) * 16,
                 seed: Math.floor(rand() * 1e9)
               })
             );
@@ -684,9 +740,9 @@
     },
 
     /**
-     * Generate a Convoy Corridor Asteroid Field framing the waypoint route:
+     * Generate a 2x-wide Organic Convoy Corridor Asteroid Field framing the waypoint route:
      * - Keeps a clean central highway lane for the 3 Freighters to cruise through smoothly.
-     * - Places flanking Giant Monoliths (ambush cover) & Corvette-sized Fractured Rocks along corridor sides.
+     * - Places flanking Giant Monoliths, clustered Fractured Rocks, and drifting Satellite Chunks out 2x wider on both flanks.
      * - Keeps Convoy spawn area and Starbase safety perimeter completely clear.
      */
     generateConvoyField(waypoints, starbase, options) {
@@ -696,6 +752,7 @@
       const asteroids = [];
       const nextMonolithVar = createVariantDealer('monolith', rand);
       const nextFracturedVar = createVariantDealer('fractured', rand);
+      const nextChunkVar = createVariantDealer('chunk', rand);
 
       if (!waypoints || waypoints.length < 2) return asteroids;
 
@@ -704,7 +761,6 @@
       const baseClearR = (starbase && starbase.safetyRadius ? starbase.safetyRadius : 260) + 460;
       const planets = opts.planets || [];
 
-      // Helper: shortest distance from (x,y) to any segment of the convoy route polyline
       const distToRoute = (x, y) => {
         let minSq = Infinity;
         for (let i = 0; i < waypoints.length - 1; i++) {
@@ -722,20 +778,15 @@
       };
 
       const isClear = (x, y, radius, lanePad, minGap) => {
-        const effR = radius * 1.32;
-        // Keep convoy launch staging area clear
+        const effR = radius * 1.42;
         if (HB.Math.dist(x, y, startPt.x, startPt.y) < 780 + effR) return false;
-        // Keep Starbase perimeter clear
         if (HB.Math.dist(x, y, basePt.x, basePt.y) < baseClearR + effR) return false;
-        // Keep planet atmosphere & low surface clear when orbiting a planet
         for (let p = 0; p < planets.length; p++) {
           const pl = planets[p];
           const minPlanetR = (pl.atmosphereRadius || pl.radius + 280) + effR + 160;
           if (HB.Math.distSq(x, y, pl.x, pl.y) < minPlanetR * minPlanetR) return false;
         }
-        // Keep central Freighter highway lane navigable
         if (distToRoute(x, y) < lanePad + effR) return false;
-        // Keep gap between asteroids
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
           const aBound = a.boundingRadius || a.radius;
@@ -745,7 +796,7 @@
         return true;
       };
 
-      // Walk along route segments placing alternating ambush monoliths & fractured rocks
+      // Walk along route segments placing 2x-wider organic flanking monoliths, fractured pockets & satellite rubble
       for (let seg = 0; seg < waypoints.length - 1; seg++) {
         const p0 = waypoints[seg];
         const p1 = waypoints[seg + 1];
@@ -755,17 +806,18 @@
         const nx = -uy;
         const ny = ux;
 
-        // Place ~1 monolith per ~2,200m of corridor + ~2 fractured rocks per ~1,050m
-        const monolithSlices = Math.max(1, Math.round(segLen / 2200));
+        // 2x flanking monolith density across inner ambush edge + deep outer belt (~720..3,200m lateral)
+        const monolithSlices = Math.max(2, Math.round(segLen / 1250));
         for (let m = 0; m < monolithSlices; m++) {
-          const t = (m + 0.35 + rand() * 0.35) / monolithSlices;
+          const t = (m + 0.2 + rand() * 0.6) / monolithSlices;
           const side = (seg + m) % 2 === 0 ? 1 : -1;
-          const radius = Math.round(480 + rand() * 280);
-          for (let attempt = 0; attempt < 18; attempt++) {
-            const lateral = side * (720 + radius + rand() * 760);
+          const radius = Math.round(420 + rand() * 480); // 420..900m wide variance
+          for (let attempt = 0; attempt < 22; attempt++) {
+            const deepOuter = m % 3 === 2;
+            const lateral = side * (deepOuter ? 1650 + radius + rand() * 1550 : 720 + radius + rand() * 1150);
             const x = p0.x + ux * (segLen * t) + nx * lateral;
             const y = p0.y + uy * (segLen * t) + ny * lateral;
-            if (isClear(x, y, radius, 540, 480)) {
+            if (isClear(x, y, radius, 540, 380)) {
               const ast = new Asteroid({
                 tier: 'monolith',
                 variant: nextMonolithVar(),
@@ -781,16 +833,17 @@
           }
         }
 
-        const rockSlices = Math.max(2, Math.round(segLen / 1050));
+        // 2x flanking fractured rock pockets across inner & outer corridor
+        const rockSlices = Math.max(4, Math.round(segLen / 620));
         for (let r = 0; r < rockSlices; r++) {
-          const t = (r + 0.2 + rand() * 0.6) / rockSlices;
+          const t = (r + 0.15 + rand() * 0.7) / rockSlices;
           const side = r % 2 === 0 ? -1 : 1;
-          const radius = Math.round(210 + rand() * 130);
-          for (let attempt = 0; attempt < 18; attempt++) {
-            const lateral = side * (480 + radius + rand() * 820);
+          const radius = Math.round(160 + rand() * 240); // 160..400m
+          for (let attempt = 0; attempt < 22; attempt++) {
+            const lateral = side * (480 + radius + rand() * 2600);
             const x = p0.x + ux * (segLen * t) + nx * lateral;
             const y = p0.y + uy * (segLen * t) + ny * lateral;
-            if (isClear(x, y, radius, 440, 420)) {
+            if (isClear(x, y, radius, 440, 260)) {
               const ast = new Asteroid({
                 tier: 'fractured',
                 variant: nextFracturedVar(),
@@ -807,14 +860,43 @@
         }
       }
 
+      // Scatter organic satellite debris chunks around flanking corridor rocks
+      const corridorBaseCount = asteroids.length;
+      const chunkTarget = Math.min(28, Math.max(10, Math.round(corridorBaseCount * 0.75)));
+      for (let i = 0; i < chunkTarget && corridorBaseCount > 0; i++) {
+        const parent = asteroids[Math.floor(rand() * corridorBaseCount)];
+        const radius = Math.round(44 + rand() * 76);
+        for (let attempt = 0; attempt < 20; attempt++) {
+          const ang = rand() * HB.Math.TWO_PI;
+          const ringD = (parent.boundingRadius || parent.radius) + radius * 1.45 + 110 + rand() * 640;
+          const x = parent.x + Math.cos(ang) * ringD;
+          const y = parent.y + Math.sin(ang) * ringD;
+          if (isClear(x, y, radius, 380, 95)) {
+            const ast = new Asteroid({
+              tier: 'chunk',
+              variant: nextChunkVar(),
+              radius,
+              x,
+              y,
+              vx: (rand() - 0.5) * 12,
+              vy: (rand() - 0.5) * 12,
+              seed: Math.floor(rand() * 1e9)
+            });
+            ast.inOrbitRing = planets.length > 0;
+            asteroids.push(ast);
+            break;
+          }
+        }
+      }
+
       return asteroids;
     },
 
     /**
-     * Generate a curated Orbital Asteroid Ring around a True-to-Scale Planet:
-     * - Curves gracefully along the ~750–1,450m orbital altitude band (r = 3,950..4,650m).
-     * - Mix of indestructible Giant Monoliths & 1-Split Fractured Rocks, clear of spawn bubbles
-     *   and central starting sightline.
+     * Generate a 2x-expanded Organic Orbital Asteroid Ring around a True-to-Scale Planet:
+     * - Curves gracefully across a doubled orbital altitude band (2x thicker belt!).
+     * - Mix of asymmetrically clustered Giant Monoliths, varied Fractured Rocks, and Satellite Debris Chunks,
+     *   clear of spawn bubbles and central starting sightline.
      */
     generateOrbitalRing(planet, options) {
       const opts = options || {};
@@ -824,6 +906,7 @@
       if (!planet) return asteroids;
       const nextMonolithVar = createVariantDealer('monolith', rand);
       const nextFracturedVar = createVariantDealer('fractured', rand);
+      const nextChunkVar = createVariantDealer('chunk', rand);
 
       const spawnZones = opts.spawnZones || [
         { x: -540, y: 0, clearRadius: 360 },
@@ -831,22 +914,18 @@
       ];
 
       const isClear = (x, y, radius, minGap) => {
-        const effR = radius * 1.32;
-        // Keep central low-orbit starting duel lane open
+        const effR = radius * 1.42;
         if (Math.abs(x) < 760 && Math.abs(y) < effR + 190) {
           return false;
         }
-        // Keep spawn bubbles completely clear
         for (let i = 0; i < spawnZones.length; i++) {
           const z = spawnZones[i];
           const minD = z.clearRadius + effR;
           if (HB.Math.distSq(x, y, z.x, z.y) < minD * minD) return false;
         }
-        // Keep safely above upper atmosphere
         const minPlanetR = (planet.atmosphereRadius || planet.radius + 280) + effR + 160;
         if (HB.Math.distSq(x, y, planet.x, planet.y) < minPlanetR * minPlanetR) return false;
 
-        // Keep generous warship-passable gaps between asteroids
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
           const aBound = a.boundingRadius || a.radius;
@@ -859,31 +938,78 @@
       const lowR = planet.lowOrbitRadius || planet.radius + 5200;
       const lowAlt = Math.max(1600, lowR - planet.radius);
       const atmAlt = Math.max(400, (planet.atmosphereRadius || planet.radius + 1700) - planet.radius);
-      const bandMinAlt = Math.max(atmAlt + 950, lowAlt - 1800);
-      const bandMaxAlt = lowAlt + 3200;
+      const bandMinAlt = Math.max(atmAlt + 900, lowAlt - 2200);
+      const bandMaxAlt = lowAlt + 7800; // 2x orbital ring altitude span (~10km belt thickness)
       const arcRad = (meters) => meters / Math.max(lowR, 1);
 
-      // Place 6 Giant Monoliths distributed around the 40km orbital ring (wide Dreadnought-passable gaps)
-      const monolithAngles = [
-        -Math.PI * 0.5 - arcRad(2400),
-        -Math.PI * 0.5 + arcRad(2400),
-        -Math.PI * 0.5 - arcRad(5800),
-        -Math.PI * 0.5 + arcRad(5800),
-        Math.PI * 0.18,
-        Math.PI * 0.82
+      // Place 11-13 Giant Monoliths across organic clusters along the expanded orbital ring
+      const monolithTarget = 11 + Math.floor(rand() * 3); // 11..13
+      const monolithSeeds = [
+        -Math.PI * 0.5 - arcRad(2300),
+        -Math.PI * 0.5 + arcRad(2500),
+        -Math.PI * 0.5 - arcRad(5400),
+        -Math.PI * 0.5 + arcRad(6100),
+        -Math.PI * 0.5 - arcRad(9600),
+        -Math.PI * 0.5 + arcRad(10200),
+        Math.PI * 0.14,
+        Math.PI * 0.86
       ];
-      for (let i = 0; i < monolithAngles.length; i++) {
-        const radius = Math.round(520 + rand() * 300);
-        for (let attempt = 0; attempt < 30; attempt++) {
-          const ang = monolithAngles[i] + (rand() - 0.5) * arcRad(1400);
+      const monoliths = [];
+      for (let i = 0; i < monolithTarget; i++) {
+        const radius = Math.round(430 + rand() * 520); // 430..950m wide variance
+        for (let attempt = 0; attempt < 34; attempt++) {
+          const ang =
+            i < monolithSeeds.length
+              ? monolithSeeds[i] + (rand() - 0.5) * arcRad(2200)
+              : rand() * HB.Math.TWO_PI;
           const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
           const rOrb = planet.radius + alt;
           const x = planet.x + Math.cos(ang) * rOrb;
           const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 820)) {
+          if (isClear(x, y, radius, 540)) {
             const ast = new Asteroid({
               tier: 'monolith',
               variant: nextMonolithVar(),
+              radius,
+              x,
+              y,
+              seed: Math.floor(rand() * 1e9)
+            });
+            ast.inOrbitRing = true;
+            asteroids.push(ast);
+            monoliths.push(ast);
+            break;
+          }
+        }
+      }
+
+      // Place 26-30 Fractured 1-Split Rocks clustered organically along the expanded orbital band
+      const fracturedCount = 26 + Math.floor(rand() * 5); // 26..30
+      for (let i = 0; i < fracturedCount; i++) {
+        const radius = Math.round(160 + rand() * 250); // 160..410m wide variance
+        const nearNorth = i < 14;
+        const anchor = monoliths.length > 0 && rand() < 0.45 ? monoliths[Math.floor(rand() * monoliths.length)] : null;
+        for (let attempt = 0; attempt < 36; attempt++) {
+          let x;
+          let y;
+          if (anchor && attempt < 20) {
+            const a = rand() * HB.Math.TWO_PI;
+            const ringD = (anchor.boundingRadius || anchor.radius) + radius * 1.45 + 260 + rand() * 1450;
+            x = anchor.x + Math.cos(a) * ringD;
+            y = anchor.y + Math.sin(a) * ringD;
+          } else {
+            const ang = nearNorth
+              ? -Math.PI * 0.5 + (rand() - 0.5) * arcRad(20000)
+              : rand() * HB.Math.TWO_PI;
+            const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
+            const rOrb = planet.radius + alt;
+            x = planet.x + Math.cos(ang) * rOrb;
+            y = planet.y + Math.sin(ang) * rOrb;
+          }
+          if (isClear(x, y, radius, 220)) {
+            const ast = new Asteroid({
+              tier: 'fractured',
+              variant: nextFracturedVar(),
               radius,
               x,
               y,
@@ -896,24 +1022,21 @@
         }
       }
 
-      // Place 14 Fractured 1-Split Rocks curving along the doubled Low-to-Mid orbital band
-      const fracturedCount = 14;
-      for (let i = 0; i < fracturedCount; i++) {
-        const radius = Math.round(220 + rand() * 145);
-        // Concentrate first 8 near northern orbital horizon for immediate tactical cover, rest around full ring
-        const nearNorth = i < 8;
-        for (let attempt = 0; attempt < 36; attempt++) {
-          const ang = nearNorth
-            ? -Math.PI * 0.5 + (rand() - 0.5) * arcRad(11000)
-            : rand() * HB.Math.TWO_PI;
-          const alt = bandMinAlt + rand() * (bandMaxAlt - bandMinAlt);
-          const rOrb = planet.radius + alt;
-          const x = planet.x + Math.cos(ang) * rOrb;
-          const y = planet.y + Math.sin(ang) * rOrb;
-          if (isClear(x, y, radius, 260)) {
+      // Scatter 24-30 drifting orbital satellite chunks around monoliths & fractured pockets
+      const ringBaseCount = asteroids.length;
+      const chunkCount = 24 + Math.floor(rand() * 7);
+      for (let i = 0; i < chunkCount && ringBaseCount > 0; i++) {
+        const parent = asteroids[Math.floor(rand() * ringBaseCount)];
+        const radius = Math.round(42 + rand() * 78);
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const a = rand() * HB.Math.TWO_PI;
+          const ringD = (parent.boundingRadius || parent.radius) + radius * 1.45 + 100 + rand() * 680;
+          const x = parent.x + Math.cos(a) * ringD;
+          const y = parent.y + Math.sin(a) * ringD;
+          if (isClear(x, y, radius, 95)) {
             const ast = new Asteroid({
-              tier: 'fractured',
-              variant: nextFracturedVar(),
+              tier: 'chunk',
+              variant: nextChunkVar(),
               radius,
               x,
               y,
