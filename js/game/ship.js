@@ -1183,7 +1183,8 @@
       this._hullPartLayout = HB.HullParts.getShipLayout(
         this.def.id,
         this.def.shipClass,
-        this.hullBreakSeed || 1
+        this.hullBreakSeed || 1,
+        this.factionId
       );
       return this._hullPartLayout;
     }
@@ -1256,6 +1257,26 @@
       let remainingIntactAfter = 0;
       for (let i = 0; i < frontList.length; i++) {
         const k = frontList[i];
+        if (k === partKey) continue;
+        if (!this.detachedParts || !this.detachedParts[k]) {
+          remainingIntactAfter++;
+        }
+      }
+      return remainingIntactAfter <= 0;
+    }
+
+    /** True if clipping off this rear/stern section would leave 0 intact stern engine banks on a living ship */
+    _wouldStripAllRearEngines(partKey) {
+      const layout = this.getHullPartLayout();
+      if (!layout || !layout.parts || !layout.parts[partKey]) return false;
+      if (layout.parts[partKey].arc !== 'rear') return false;
+      const rearList =
+        layout.arcParts && Array.isArray(layout.arcParts.rear) && layout.arcParts.rear.length > 0
+          ? layout.arcParts.rear
+          : ['rear'];
+      let remainingIntactAfter = 0;
+      for (let i = 0; i < rearList.length; i++) {
+        const k = rearList[i];
         if (k === partKey) continue;
         if (!this.detachedParts || !this.detachedParts[k]) {
           remainingIntactAfter++;
@@ -1481,7 +1502,7 @@
         }
       }
 
-      // Stage 1 (Armor hits 0): immediately shear an unarmed outer armor slab on this side if one exists;
+      // Stage 1 (Armor hits 0): immediately shear the nearest unarmed outer armor slab on this side if one exists;
       // otherwise emit an armor-plate shatter burst so every ship/side gets an unmistakable visual breach cue!
       if (armorStripped && this.detachedParts && this.hull > 0) {
         const layout = this.getHullPartLayout();
@@ -1489,14 +1510,38 @@
           layout && layout.arcParts && Array.isArray(layout.arcParts[arcKey]) && layout.arcParts[arcKey].length > 0
             ? layout.arcParts[arcKey]
             : [arcKey];
+        let hasHitLoc = false;
+        let locNX = 0;
+        let locNY = 0;
+        if (typeof hitX === 'number' && typeof hitY === 'number' && isFinite(hitX) && isFinite(hitY) && this.body) {
+          const half = Math.max(1, this.getHullDrawSize() * 0.5);
+          const dx = hitX - this.body.x;
+          const dy = hitY - this.body.y;
+          const cosA = Math.cos(-this.body.angle);
+          const sinA = Math.sin(-this.body.angle);
+          locNX = (dx * cosA - dy * sinA) / half;
+          locNY = (dx * sinA + dy * cosA) / half;
+          hasHitLoc = true;
+        }
         let unarmedKey = null;
+        let bestDistSq = Infinity;
         for (let ai = 0; ai < arcList.length; ai++) {
           const pk = arcList[ai];
           if (this.detachedParts[pk] || (this.shatteredParts && this.shatteredParts[pk])) continue;
           if (this._partHasAnyMount(pk)) continue;
-          if (this._wouldDecapitateFront(pk)) continue;
-          unarmedKey = pk;
-          break;
+          if (this._wouldDecapitateFront(pk) || this._wouldStripAllRearEngines(pk)) continue;
+          if (!hasHitLoc || !layout || !layout.parts || !layout.parts[pk]) {
+            unarmedKey = pk;
+            break;
+          }
+          const pd = layout.parts[pk];
+          const ddx = locNX - (pd.cx || 0);
+          const ddy = locNY - (pd.cy || 0);
+          const d2 = ddx * ddx + ddy * ddy;
+          if (d2 < bestDistSq) {
+            bestDistSq = d2;
+            unarmedKey = pk;
+          }
         }
         if (unarmedKey && this._detachHullPart(unarmedKey)) {
           partDetached = unarmedKey;
@@ -1559,7 +1604,7 @@
                 }
               }
               if (chosenKey) {
-                if (this._wouldDecapitateFront(chosenKey)) {
+                if (this._wouldDecapitateFront(chosenKey) || this._wouldStripAllRearEngines(chosenKey)) {
                   if (this._shatterHullPart(chosenKey)) {
                     partShattered = chosenKey;
                     if (this.gunShearedByArc) this.gunShearedByArc[arcKey] = priorGunShears + 1;

@@ -878,6 +878,96 @@
       }
     }
 
+    async writePlaytestReportToFolder(report, markdownSummary) {
+      if (!report || !this.dirHandle || this.dirPermission !== 'granted') {
+        return { ok: false, reason: 'not_linked' };
+      }
+      try {
+        if (typeof this.dirHandle.queryPermission === 'function') {
+          const perm = await this.dirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') {
+            this.dirPermission = 'prompt';
+            this._notifyFolderState();
+            return { ok: false, reason: 'prompt' };
+          }
+        }
+        const safeSid = String(report.sessionId || 'session').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const jsonName = `playtest_${safeSid}.json`;
+        const jsonText = JSON.stringify(report, null, 2);
+
+        const writeOne = async (fname, text) => {
+          const fh = await this.dirHandle.getFileHandle(fname, { create: true });
+          const w = await fh.createWritable();
+          await w.write(text);
+          await w.close();
+        };
+
+        await writeOne(jsonName, jsonText);
+        await writeOne('playtest_latest.json', jsonText);
+        if (markdownSummary) {
+          await writeOne(`playtest_${safeSid}.md`, markdownSummary);
+          await writeOne('playtest_latest.md', markdownSummary);
+        }
+
+        this.lastDiskWrite = {
+          ok: true,
+          matchId: report.sessionId,
+          filename: jsonName,
+          dirName: this.dirName
+        };
+        this._notifyFolderState();
+        return { ok: true, filename: jsonName, dirName: this.dirName };
+      } catch (err) {
+        return { ok: false, reason: (err && err.message) || 'write_failed' };
+      }
+    }
+
+    async syncPlaytestReportsToFolder(overwriteExisting) {
+      if (!this.dirHandle || this.dirPermission !== 'granted') {
+        return { ok: false, written: 0, skipped: 0 };
+      }
+      let reports = [];
+      try {
+        const keys = ['bitter_orbit_playtest_sessions_v1', 'bitter_orbit_mobile_playtest_sessions_v1'];
+        for (let ki = 0; ki < keys.length; ki++) {
+          let parsed = [];
+          if (HB.Storage && typeof HB.Storage.getJSON === 'function') {
+            parsed = HB.Storage.getJSON(keys[ki], []);
+          } else if (typeof global.localStorage !== 'undefined') {
+            const raw = global.localStorage.getItem(keys[ki]);
+            parsed = raw ? JSON.parse(raw) : [];
+          }
+          if (Array.isArray(parsed)) reports = reports.concat(parsed);
+        }
+      } catch (_) {
+        reports = [];
+      }
+      let written = 0;
+      let skipped = 0;
+      for (let i = 0; i < reports.length; i++) {
+        const rep = reports[i];
+        if (!rep || !rep.sessionId) continue;
+        const safeSid = String(rep.sessionId).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const jsonName = `playtest_${safeSid}.json`;
+        if (!overwriteExisting) {
+          let exists = false;
+          try {
+            await this.dirHandle.getFileHandle(jsonName, { create: false });
+            exists = true;
+          } catch (_) {
+            exists = false;
+          }
+          if (exists) {
+            skipped += 1;
+            continue;
+          }
+        }
+        const res = await this.writePlaytestReportToFolder(rep, null);
+        if (res.ok) written += 1;
+      }
+      return { ok: true, written, skipped };
+    }
+
     async syncAllToFolder(overwriteExisting) {
       if (!this.dirHandle || this.dirPermission !== 'granted') {
         return { ok: false, written: 0, skipped: 0 };
@@ -904,7 +994,12 @@
         const res = await this.writeMatchToFolder(m);
         if (res.ok) written += 1;
       }
-      return { ok: true, written, skipped };
+      const ptSync = await this.syncPlaytestReportsToFolder(overwriteExisting);
+      return {
+        ok: true,
+        written: written + (ptSync.written || 0),
+        skipped: skipped + (ptSync.skipped || 0)
+      };
     }
 
     getLogs() {

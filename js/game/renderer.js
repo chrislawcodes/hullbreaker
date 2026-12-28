@@ -1429,8 +1429,20 @@
           const lenCoeff = 19.0 + 6.2 * fighterCruisePop - 1.6 * fighterBoostNorm;
           const baseLen = lenCoeff * thrustV * scale;
           const plumeW = (3.8 + 0.65 * fighterCruisePop) * scale;
-          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, baseLen * portMult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0));
-          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, baseLen * stbdMult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + 1.9);
+          const half = ovaSpr.size * 0.5;
+          const bNozzles = [
+            { x: -23 * scale, y: -7.2 * scale, mult: portMult, ph: 0 },
+            { x: -23 * scale, y: 7.2 * scale, mult: stbdMult, ph: 1.9 }
+          ];
+          for (let bi = 0; bi < bNozzles.length; bi++) {
+            const bn = bNozzles[bi];
+            const nSt = this._getPointHullDamageState(ship, bn.x / half, bn.y / half, false);
+            if (nSt.detached) {
+              this._drawSeveredThrusterLeak(ctx, (nSt.seamX !== null ? nSt.seamX : -0.44) * half, bn.y, plumeW, exhaustCol, (ship.animPhase || 0) + bn.ph);
+            } else {
+              this._drawOVAThrusterPlume(ctx, bn.x, bn.y, baseLen * bn.mult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + bn.ph);
+            }
+          }
 
           // Crisp boost ignition Mach ring + slender wingtip speed streaks
           this._drawBoostAndBankFX(ctx, ship, {
@@ -1439,7 +1451,8 @@
             wingX: -12 * scale,
             wingY: 23 * scale,
             streakLen: 21 * scale,
-            color: exhaustCol
+            color: exhaustCol,
+            half
           });
 
           // Balanced 1984 OVA pressurized RCS side vernier jets (bow/stern turning couple + twin retro brakes)
@@ -1452,16 +1465,16 @@
             retroY: 8.5 * scale,
             len: (isBomber ? 12.8 : 15.2) * scale,
             halfW: (isBomber ? 1.95 : 2.25) * scale,
-            retroLen: 13.2 * scale
+            retroLen: 13.2 * scale,
+            half
           });
 
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          const half = ovaSpr.size * 0.5;
-          const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+          const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
           if (hasCut) {
             ctx.save();
-            this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+            this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
           }
           ctx.drawImage(ovaSpr.img, -half, -half, ovaSpr.size, ovaSpr.size);
           this._drawThermalGlow(ctx, ship, 14 * scale, -14 * scale, 6 * scale);
@@ -2725,12 +2738,15 @@
       ctx.restore();
     }
 
-    /** Opposing bow/stern RCS rotational verniers + angled twin retro-braking jets */
+    /** Opposing bow/stern RCS rotational verniers + angled twin retro-braking jets (skips ports on broken-off hull chunks!) */
     _drawShipVernierRCS(ctx, ship, ports) {
       if (!ports) return;
       const turnV = ship.turnVisual || 0;
       const absTurn = Math.abs(turnV);
       const isEnemy = ship.team === 'enemy';
+      const half = ports.half || 0;
+      const isGone = (x, y) =>
+        half > 0 && this._getPointHullDamageState(ship, x / half, y / half, false).detached;
 
       // Rotational torque couple:
       // Turning right (CW, +Y) -> Bow Port fires -Y, Stern Starboard fires +Y!
@@ -2739,11 +2755,19 @@
         const dir = turnV > 0 ? 1 : -1;
         const inten = HB.Math.clamp(absTurn * 1.05, 0.14, 0.94);
         if (dir > 0) {
-          this._drawOVAVernierJet(ctx, ports.bowX, -ports.bowY, -Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
-          this._drawOVAVernierJet(ctx, ports.sternX, ports.sternY, Math.PI * 0.48, ports.len * 0.90, ports.halfW * 0.92, inten * 0.90, isEnemy);
+          if (!isGone(ports.bowX, -ports.bowY)) {
+            this._drawOVAVernierJet(ctx, ports.bowX, -ports.bowY, -Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
+          }
+          if (!isGone(ports.sternX, ports.sternY)) {
+            this._drawOVAVernierJet(ctx, ports.sternX, ports.sternY, Math.PI * 0.48, ports.len * 0.90, ports.halfW * 0.92, inten * 0.90, isEnemy);
+          }
         } else {
-          this._drawOVAVernierJet(ctx, ports.bowX, ports.bowY, Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
-          this._drawOVAVernierJet(ctx, ports.sternX, -ports.sternY, -Math.PI * 0.48, ports.len * 0.90, ports.halfW * 0.92, inten * 0.90, isEnemy);
+          if (!isGone(ports.bowX, ports.bowY)) {
+            this._drawOVAVernierJet(ctx, ports.bowX, ports.bowY, Math.PI * 0.52, ports.len, ports.halfW, inten, isEnemy);
+          }
+          if (!isGone(ports.sternX, -ports.sternY)) {
+            this._drawOVAVernierJet(ctx, ports.sternX, -ports.sternY, -Math.PI * 0.48, ports.len * 0.90, ports.halfW * 0.92, inten * 0.90, isEnemy);
+          }
         }
       }
 
@@ -2751,19 +2775,27 @@
       const retroV = ship.retroVisual !== undefined ? ship.retroVisual : ship.thrustingReverse ? 1 : 0;
       if (retroV > 0.06) {
         const rLen = ports.retroLen || ports.len * 1.05;
-        this._drawOVAVernierJet(ctx, ports.retroX, -ports.retroY, -0.34, rLen, ports.halfW * 1.04, retroV * 0.94, isEnemy);
-        this._drawOVAVernierJet(ctx, ports.retroX, ports.retroY, 0.34, rLen, ports.halfW * 1.04, retroV * 0.94, isEnemy);
+        if (!isGone(ports.retroX, -ports.retroY)) {
+          this._drawOVAVernierJet(ctx, ports.retroX, -ports.retroY, -0.34, rLen, ports.halfW * 1.04, retroV * 0.94, isEnemy);
+        }
+        if (!isGone(ports.retroX, ports.retroY)) {
+          this._drawOVAVernierJet(ctx, ports.retroX, ports.retroY, 0.34, rLen, ports.halfW * 1.04, retroV * 0.94, isEnemy);
+        }
       }
     }
 
-    /** Crisp Mach ring on boost ignition + sleek wingtip speed streaks */
+    /** Crisp Mach ring on boost ignition + sleek wingtip speed streaks (respecting detached hull sections) */
     _drawBoostAndBankFX(ctx, ship, cfg) {
       if (!cfg) return;
+      const half = cfg.half || 0;
+      const rearBroken = Boolean(
+        ship && ship.hasDetachedParts && typeof ship.isArcDetached === 'function' && ship.isArcDetached('rear')
+      );
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
-      // 1. Crisp translucent Mach-cone shock ring when Shift Boost first ignites
-      if (ship.boostIgniteTimer > 0) {
+      // 1. Crisp translucent Mach-cone shock ring when Shift Boost first ignites (suppressed when stern engine bank is missing!)
+      if (ship.boostIgniteTimer > 0 && !rearBroken) {
         const prog = 1 - HB.Math.clamp(ship.boostIgniteTimer / 0.23, 0, 1);
         const rx = cfg.nozzleX - prog * cfg.ringR * 1.02;
         const ry = cfg.ringR * (0.52 + prog * 0.85);
@@ -2775,23 +2807,31 @@
         ctx.stroke();
       }
 
-      // 2. Sleek wingtip plasma speed streaks while actively boosting
+      // 2. Sleek wingtip plasma speed streaks while actively boosting (only on intact wings)
       if (ship.boosting && cfg.wingY) {
         const sl = cfg.streakLen * (0.86 + HB.RNG.vfx() * 0.24);
-        const g = ctx.createLinearGradient(cfg.wingX, 0, cfg.wingX - sl, 0);
-        g.addColorStop(0, 'rgba(255, 251, 235, 0.52)');
-        g.addColorStop(0.42, cfg.color || '#ffd166');
-        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.globalAlpha = 0.72;
-        ctx.strokeStyle = g;
-        ctx.lineWidth = Math.max(1.0, cfg.ringR * 0.09);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cfg.wingX, -cfg.wingY);
-        ctx.lineTo(cfg.wingX - sl, -cfg.wingY * 1.05);
-        ctx.moveTo(cfg.wingX, cfg.wingY);
-        ctx.lineTo(cfg.wingX - sl, cfg.wingY * 1.05);
-        ctx.stroke();
+        const portGone = half > 0 && this._getPointHullDamageState(ship, cfg.wingX / half, -cfg.wingY / half, false).detached;
+        const stbdGone = half > 0 && this._getPointHullDamageState(ship, cfg.wingX / half, cfg.wingY / half, false).detached;
+        if (!portGone || !stbdGone) {
+          const g = ctx.createLinearGradient(cfg.wingX, 0, cfg.wingX - sl, 0);
+          g.addColorStop(0, 'rgba(255, 251, 235, 0.52)');
+          g.addColorStop(0.42, cfg.color || '#ffd166');
+          g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.globalAlpha = 0.72;
+          ctx.strokeStyle = g;
+          ctx.lineWidth = Math.max(1.0, cfg.ringR * 0.09);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (!portGone) {
+            ctx.moveTo(cfg.wingX, -cfg.wingY);
+            ctx.lineTo(cfg.wingX - sl, -cfg.wingY * 1.05);
+          }
+          if (!stbdGone) {
+            ctx.moveTo(cfg.wingX, cfg.wingY);
+            ctx.lineTo(cfg.wingX - sl, cfg.wingY * 1.05);
+          }
+          ctx.stroke();
+        }
       }
 
       ctx.restore();

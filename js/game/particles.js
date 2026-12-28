@@ -2780,10 +2780,17 @@
           if (ship.detachedParts[ks[i]]) detachedMap[ks[i]] = true;
         }
       }
+      const shatteredMap = {};
+      if (ship.shatteredParts) {
+        const sk = Object.keys(ship.shatteredParts);
+        for (let i = 0; i < sk.length; i++) {
+          if (ship.shatteredParts[sk[i]]) shatteredMap[sk[i]] = true;
+        }
+      }
 
       const mountSnaps = HB.HullParts ? HB.HullParts.snapshotMounts(ship) : [];
       const layout = HB.HullParts
-        ? HB.HullParts.getShipLayout(ship.def.id, ship.def.shipClass, ship.hullBreakSeed || 1)
+        ? HB.HullParts.getShipLayout(ship.def.id, ship.def.shipClass, ship.hullBreakSeed || 1, ship.factionId)
         : null;
 
       // Pick 1-2 still-attached outer chunks to shear off mid-cascade for dramatic progressive breakup!
@@ -2820,6 +2827,7 @@
         hullBreakSeed: ship.hullBreakSeed || 1,
         layout,
         detachedParts: detachedMap,
+        shatteredParts: shatteredMap,
         midShearQueue,
         mounts: mountSnaps,
         spriteImg: spriteSnap && spriteSnap.img ? spriteSnap.img : null,
@@ -2879,7 +2887,7 @@
       const trimColor = isShip ? (source.colors && source.colors.trim) || '#ff7043' : source.trimColor || '#ff7043';
       const hullColor = isShip ? (source.colors && source.colors.hull) || '#94a3b8' : source.hullColor || '#94a3b8';
       const seed = source.hullBreakSeed || 1;
-      const layout = source.layout || HB.HullParts.getShipLayout(defId, shipClass, seed);
+      const layout = source.layout || HB.HullParts.getShipLayout(defId, shipClass, seed, source.factionId);
       const partDef = layout && layout.parts ? layout.parts[partKey] : null;
       if (!partDef) return;
 
@@ -2942,6 +2950,7 @@
         drag: isCruiser ? 0.16 : isFrigate || isDestroyer ? 0.20 : 0.30,
         partKey,
         partDef,
+        shattered: Boolean(source.shatteredParts && source.shatteredParts[partKey]),
         pivotLX,
         pivotLY,
         shipClass,
@@ -3037,12 +3046,12 @@
       }
     }
 
-    /** Blast chunky sprite-clipped prow armor cowling chunks & charred turret shrapnel off a shattered bow without decapitating the hull */
+    /** Blast the exact sprite-clipped bite chunks off a shattered bow or stern without decapitating or stripping all engines */
     spawnShatteredProwDebris(ship, partKey, spriteSnap, impactX, impactY) {
       if (!ship || !ship.body || !HB.HullParts) return;
       const defId = ship.def.id;
       const shipClass = ship.def.shipClass;
-      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1);
+      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1, ship.factionId);
       const partDef = layout && layout.parts ? layout.parts[partKey] : null;
       if (!partDef) return;
 
@@ -3058,88 +3067,141 @@
       const sinA = Math.sin(ship.body.angle);
       const isCruiser = shipClass === 'Cruiser';
       const isBig = isCruiser || shipClass === 'Destroyer' || shipClass === 'Frigate';
+      const isRear = partDef.arc === 'rear';
+      const sizeKick = HB.Math.clamp(half * 0.78, 95, 420);
 
-      // Spawn 3 chunky jagged armor-cowling chunks sliced from the prow edges so real hull plating tumbles away!
-      const baseCX = partDef.cx || 0.56;
-      const baseCY = partDef.cy || 0;
-      const chunkDefs = [
-        { ox: baseCX + 0.08, oy: baseCY - 0.16, r: 0.17, pushX: 0.82, pushY: -0.68 },
-        { ox: baseCX + 0.08, oy: baseCY + 0.16, r: 0.17, pushX: 0.82, pushY: 0.68 },
-        { ox: baseCX - 0.04, oy: baseCY + (HB.RNG.vfx() < 0.5 ? -0.06 : 0.06), r: 0.15, pushX: 0.96, pushY: (HB.RNG.vfx() - 0.5) * 0.5 }
-      ];
-      const sizeKick = HB.Math.clamp(half * 0.72, 90, 380);
-      for (let i = 0; i < chunkDefs.length; i++) {
-        const cd = chunkDefs[i];
-        const poly = [];
-        const sides = 6;
-        for (let s = 0; s < sides; s++) {
-          const ang = (s / sides) * HB.Math.TWO_PI;
-          const rad = cd.r * HB.RNG.vfxRange(0.72, 1.18);
-          poly.push([cd.ox + Math.cos(ang) * rad, cd.oy + Math.sin(ang) * rad]);
+      // Spawn the EXACT bite polygons carved out of the living ship silhouette so every missing piece physically tumbles away!
+      const bites = HB.HullParts.getShatterBites(partDef);
+      if (bites.length > 0) {
+        const allMounts = HB.HullParts.snapshotMounts(ship);
+        for (let i = 0; i < bites.length; i++) {
+          const bite = bites[i];
+          const pivotLX = (bite.cx || partDef.cx || 0) * half;
+          const pivotLY = (bite.cy || partDef.cy || 0) * half;
+          const wx = ship.body.x + cosA * pivotLX - sinA * pivotLY;
+          const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
+          const pLen = Math.max(0.01, Math.hypot(bite.pushX || 1, bite.pushY || 0));
+          const locPX = (bite.pushX || (isRear ? -1 : 1)) / pLen;
+          const locPY = (bite.pushY || 0) / pLen;
+          const wPushX = cosA * locPX - sinA * locPY;
+          const wPushY = sinA * locPX + cosA * locPY;
+          const sepSpd = sizeKick * HB.RNG.vfxRange(0.86, 1.26);
+          const life = isCruiser ? 12.5 : isBig ? 9.8 : 7.0;
+          const spinSign = (bite.pushY || 0) < 0 ? -1 : 1;
+
+          this._pushHullChunk({
+            x: wx,
+            y: wy,
+            vx: (ship.body.vx || 0) * 0.82 + wPushX * sepSpd + HB.RNG.vfxRange(-20, 20),
+            vy: (ship.body.vy || 0) * 0.82 + wPushY * sepSpd + HB.RNG.vfxRange(-20, 20),
+            angle: ship.body.angle,
+            spin: (ship.body.angularVelocity || 0) * 0.55 + spinSign * HB.RNG.vfxRange(0.75, 1.75),
+            drag: isCruiser ? 0.18 : isBig ? 0.22 : 0.30,
+            partKey: bite.key || `${partKey}_bite_${i}`,
+            partDef: bite,
+            pivotLX,
+            pivotLY,
+            shipClass,
+            spriteImg,
+            spriteSize: drawSize,
+            radius: radius * 0.55,
+            hullColor,
+            trimColor,
+            mounts: HB.HullParts.filterMountsInPart(allMounts, bite, half),
+            smokeTimer: HB.RNG.vfxRange(0.03, 0.10),
+            sparkTimer: HB.RNG.vfxRange(0.08, 0.24),
+            cookoffTimer: isBig ? HB.RNG.vfxRange(0.6, 1.8) : -1,
+            cookoffsLeft: isBig ? 1 : 0,
+            heatLife: isBig ? 4.4 : 3.4,
+            maxHeatLife: isBig ? 4.4 : 3.4,
+            life,
+            maxLife: life
+          });
         }
-        const pivotLX = cd.ox * half;
-        const pivotLY = cd.oy * half;
-        const wx = ship.body.x + cosA * pivotLX - sinA * pivotLY;
-        const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
-        const wPushX = cosA * cd.pushX - sinA * cd.pushY;
-        const wPushY = sinA * cd.pushX + cosA * cd.pushY;
-        const sepSpd = sizeKick * HB.RNG.vfxRange(0.82, 1.25);
-        const life = isCruiser ? 11.0 : isBig ? 8.5 : 6.2;
+      } else {
+        const baseCX = partDef.cx || (isRear ? -0.56 : 0.56);
+        const baseCY = partDef.cy || 0;
+        const dirX = isRear ? -1 : 1;
+        const chunkDefs = [
+          { ox: baseCX + dirX * 0.08, oy: baseCY - 0.16, r: 0.17, pushX: dirX * 0.82, pushY: -0.68 },
+          { ox: baseCX + dirX * 0.08, oy: baseCY + 0.16, r: 0.17, pushX: dirX * 0.82, pushY: 0.68 }
+        ];
+        for (let i = 0; i < chunkDefs.length; i++) {
+          const cd = chunkDefs[i];
+          const poly = [];
+          const sides = 6;
+          for (let s = 0; s < sides; s++) {
+            const ang = (s / sides) * HB.Math.TWO_PI;
+            const rad = cd.r * HB.RNG.vfxRange(0.72, 1.18);
+            poly.push([cd.ox + Math.cos(ang) * rad, cd.oy + Math.sin(ang) * rad]);
+          }
+          const pivotLX = cd.ox * half;
+          const pivotLY = cd.oy * half;
+          const wx = ship.body.x + cosA * pivotLX - sinA * pivotLY;
+          const wy = ship.body.y + sinA * pivotLX + cosA * pivotLY;
+          const wPushX = cosA * cd.pushX - sinA * cd.pushY;
+          const wPushY = sinA * cd.pushX + cosA * cd.pushY;
+          const sepSpd = sizeKick * HB.RNG.vfxRange(0.82, 1.25);
+          const life = isCruiser ? 11.0 : isBig ? 8.5 : 6.2;
 
-        this._pushHullChunk({
-          x: wx,
-          y: wy,
-          vx: (ship.body.vx || 0) * 0.8 + wPushX * sepSpd + HB.RNG.vfxRange(-24, 24),
-          vy: (ship.body.vy || 0) * 0.8 + wPushY * sepSpd + HB.RNG.vfxRange(-24, 24),
-          angle: ship.body.angle,
-          spin: (ship.body.angVel || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.RNG.vfxRange(1.1, 2.4),
-          drag: 0.24,
-          partKey: `${partKey}_plate_${i}`,
-          partDef: {
-            key: `${partKey}_plate_${i}`,
-            arc: 'front',
-            poly,
-            seam: [poly[0], poly[1], poly[2], poly[3]],
-            cx: cd.ox,
-            cy: cd.oy,
-            seamMidX: cd.ox,
-            seamMidY: cd.oy,
-            pushX: cd.pushX,
-            pushY: cd.pushY,
-            ribs: []
-          },
-          pivotLX,
-          pivotLY,
-          shipClass,
-          spriteImg,
-          spriteSize: drawSize,
-          radius: radius * 0.5,
-          hullColor,
-          trimColor,
-          mounts: [],
-          smokeTimer: HB.RNG.vfxRange(0.04, 0.12),
-          sparkTimer: HB.RNG.vfxRange(0.10, 0.28),
-          cookoffTimer: -1,
-          cookoffsLeft: 0,
-          heatLife: 3.6,
-          maxHeatLife: 3.6,
-          life,
-          maxLife: life
-        });
+          this._pushHullChunk({
+            x: wx,
+            y: wy,
+            vx: (ship.body.vx || 0) * 0.8 + wPushX * sepSpd + HB.RNG.vfxRange(-24, 24),
+            vy: (ship.body.vy || 0) * 0.8 + wPushY * sepSpd + HB.RNG.vfxRange(-24, 24),
+            angle: ship.body.angle,
+            spin: (ship.body.angularVelocity || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.RNG.vfxRange(1.1, 2.4),
+            drag: 0.24,
+            partKey: `${partKey}_plate_${i}`,
+            partDef: {
+              key: `${partKey}_plate_${i}`,
+              arc: partDef.arc || 'front',
+              poly,
+              seam: [poly[0], poly[1], poly[2], poly[3]],
+              cx: cd.ox,
+              cy: cd.oy,
+              seamMidX: cd.ox,
+              seamMidY: cd.oy,
+              pushX: cd.pushX,
+              pushY: cd.pushY,
+              ribs: []
+            },
+            pivotLX,
+            pivotLY,
+            shipClass,
+            spriteImg,
+            spriteSize: drawSize,
+            radius: radius * 0.5,
+            hullColor,
+            trimColor,
+            mounts: [],
+            smokeTimer: HB.RNG.vfxRange(0.04, 0.12),
+            sparkTimer: HB.RNG.vfxRange(0.10, 0.28),
+            cookoffTimer: -1,
+            cookoffsLeft: 0,
+            heatLife: 3.6,
+            maxHeatLife: 3.6,
+            life,
+            maxLife: life
+          });
+        }
       }
 
-      // Explosive fracture burst right across the shattered bow
-      const bowWX = ship.body.x + cosA * (baseCX * half) - sinA * (baseCY * half);
-      const bowWY = ship.body.y + sinA * (baseCX * half) + cosA * (baseCY * half);
-      const fxX = impactX !== undefined && impactX !== null ? bowWX * 0.6 + impactX * 0.4 : bowWX;
-      const fxY = impactY !== undefined && impactY !== null ? bowWY * 0.6 + impactY * 0.4 : bowWY;
-      const blastR = HB.Math.clamp(radius * 0.36, 26, 120);
-      this.spawnHitBurst(fxX, fxY, ship.body.angle, '#ff8b38', isCruiser ? 22 : isBig ? 18 : 14, blastR);
+      // Explosive fracture burst right across the shattered bow or stern
+      const baseCX = partDef.cx || (isRear ? -0.56 : 0.56);
+      const baseCY = partDef.cy || 0;
+      const partWX = ship.body.x + cosA * (baseCX * half) - sinA * (baseCY * half);
+      const partWY = ship.body.y + sinA * (baseCX * half) + cosA * (baseCY * half);
+      const fxX = impactX !== undefined && impactX !== null ? partWX * 0.6 + impactX * 0.4 : partWX;
+      const fxY = impactY !== undefined && impactY !== null ? partWY * 0.6 + impactY * 0.4 : partWY;
+      const blastR = HB.Math.clamp(radius * 0.38, 28, 125);
+      const burstAngle = ship.body.angle + (isRear ? Math.PI : 0);
+      this.spawnHitBurst(fxX, fxY, burstAngle, '#ff8b38', isCruiser ? 22 : isBig ? 18 : 14, blastR);
       this.spawnRing(fxX, fxY, blastR * 0.22, blastR * 1.15, '#ffd166', 0.36, isCruiser ? 4.0 : 2.8);
 
       const shardCount = isCruiser ? 12 : isBig ? 9 : 7;
       for (let i = 0; i < shardCount; i++) {
-        const a = ship.body.angle + HB.RNG.vfxRange(-1.25, 1.25);
+        const a = burstAngle + HB.RNG.vfxRange(-1.25, 1.25);
         const spd = HB.RNG.vfxRange(sizeKick * 0.8, sizeKick * 2.1);
         this.spawnParticle({
           x: fxX + HB.RNG.vfxRange(-blastR * 0.3, blastR * 0.3),
@@ -3165,7 +3227,7 @@
       if (!ship || !HB.HullParts) return;
       const defId = ship.def.id;
       const shipClass = ship.def.shipClass;
-      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1);
+      const layout = HB.HullParts.getShipLayout(defId, shipClass, ship.hullBreakSeed || 1, ship.factionId);
       if (!layout || !layout.parts) return;
 
       const drawSize =
@@ -3231,6 +3293,7 @@
           drag: isFighter ? 0.50 : isBomber ? 0.40 : 0.22,
           partKey: key,
           partDef,
+          shattered: Boolean(ship.shatteredParts && ship.shatteredParts[key]),
           pivotLX,
           pivotLY,
           shipClass,
@@ -3260,7 +3323,7 @@
       const isFreighter = c.shipClass === 'Freighter';
       const layout =
         c.layout ||
-        (HB.HullParts ? HB.HullParts.getShipLayout(c.shipDefId, c.shipClass, c.hullBreakSeed || 1) : null);
+        (HB.HullParts ? HB.HullParts.getShipLayout(c.shipDefId, c.shipClass, c.hullBreakSeed || 1, c.factionId) : null);
 
       const cosA = Math.cos(c.angle);
       const sinA = Math.sin(c.angle);
@@ -3311,6 +3374,7 @@
             drag: isCruiser ? 0.15 : isFrigate || isDestroyer ? 0.20 : 0.28,
             partKey: key,
             partDef,
+            shattered: Boolean(c.shatteredParts && c.shatteredParts[key]),
             pivotLX,
             pivotLY,
             shipClass: c.shipClass,

@@ -385,6 +385,31 @@
         : `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">🤖 WATCH ON AUTO-PILOT</button>`;
       const eyebrowLabel = isMob ? 'MOBILE PLAYTEST SUITE' : 'ROTATING PLAYTEST SUITE';
 
+      const tel = this.game && this.game.telemetry;
+      const fStat = tel && typeof tel.getFolderStatus === 'function' ? tel.getFolderStatus() : null;
+      let folderBarHtml = '';
+      if (fStat && fStat.supported) {
+        if (fStat.state === 'granted') {
+          folderBarHtml = `
+            <div class="pt-folder-bar pt-fb-ok">
+              <span>🟢 Auto-saving feedback to <strong>${escapeHtml(fStat.dirName || 'logs')}/</strong> after every scenario</span>
+              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="link-folder">CHANGE</button>
+            </div>`;
+        } else if (fStat.state === 'prompt') {
+          folderBarHtml = `
+            <div class="pt-folder-bar pt-fb-warn">
+              <span>🟡 Log folder <strong>${escapeHtml(fStat.dirName || 'logs')}/</strong> paused — will auto-reconnect on Start</span>
+              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="reconnect-folder">RECONNECT NOW</button>
+            </div>`;
+        } else {
+          folderBarHtml = `
+            <div class="pt-folder-bar">
+              <span>📁 Link your log folder once so all playtest feedback auto-saves for the AI</span>
+              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="link-folder">LINK LOG FOLDER</button>
+            </div>`;
+        }
+      }
+
       this._modalOpen = true;
       this._elModal.innerHTML = `
         <div class="pt-modal-card pt-launch-card">
@@ -398,6 +423,7 @@
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher">✕</button>
           </div>
           ${resumeBannerHtml}
+          ${folderBarHtml}
           <div class="pt-launch-list">${rowsHtml}</div>
           <div class="pt-modal-actions">
             ${primaryBtnHtml}
@@ -411,16 +437,34 @@
       `;
       this._elModal.classList.remove('hidden');
 
-      this._elModal.onclick = (ev) => {
+      const tryReconnect = async () => {
+        if (tel && tel.dirPermission === 'prompt' && typeof tel.reconnectFolder === 'function') {
+          await tel.reconnectFolder();
+        }
+      };
+
+      this._elModal.onclick = async (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
         if (!btn) return;
+        const act = btn.getAttribute('data-pt-action');
+        if (act === 'link-folder' && tel && typeof tel.linkFolder === 'function') {
+          await tel.linkFolder();
+          this.openLauncherModal();
+          return;
+        }
+        if (act === 'reconnect-folder' && tel && typeof tel.reconnectFolder === 'function') {
+          await tel.reconnectFolder();
+          this.openLauncherModal();
+          return;
+        }
         const jumpIdx = btn.getAttribute('data-pt-jump');
         if (jumpIdx !== null) {
+          await tryReconnect();
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: Number(jumpIdx), resumeSaved: Boolean(saved) });
           return;
         }
-        const act = btn.getAttribute('data-pt-action');
         if (act === 'resume-human' && saved) {
+          await tryReconnect();
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: Math.max(0, nextResumeIdx), resumeSaved: true });
         } else if (act === 'view-saved-report' && saved) {
           this.sessionId = saved.sessionId || `pt_${nowIsoStamp()}`;
@@ -432,14 +476,17 @@
         } else if (act === 'view-last-report' && lastReport) {
           this._showSummaryModal(lastReport, { readOnly: true });
         } else if (act === 'start-fresh') {
+          await tryReconnect();
           this._clearSavedProgress();
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0, resumeSaved: false });
         } else if (act === 'discard-saved') {
           this._clearSavedProgress();
           this.openLauncherModal();
         } else if (act === 'start-human') {
+          await tryReconnect();
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: 0, resumeSaved: false });
         } else if (act === 'start-watch') {
+          await tryReconnect();
           this.startSuite({ autoMode: false, autoPilot: true, startIndex: 0, resumeSaved: false });
         } else if (act === 'close-launcher') {
           this._closeModal();
@@ -1865,6 +1912,12 @@
         this.results.push(entry);
       }
       this._saveProgress();
+      // Incremental auto-save after EVERY scenario so partial runs are never lost and land in the log folder immediately!
+      if (!this.autoMode) {
+        const liveReport = this.buildReportObject();
+        this._persistReportLocal(liveReport);
+        this.saveReportToLinkedFolder(liveReport, { promptToLink: false, allowReconnect: true });
+      }
     }
 
     buildReportObject() {
@@ -2009,17 +2062,30 @@
       HB.Storage.setJSON(key, arr.slice(-30));
     }
 
-    async saveReportToLinkedFolder(report) {
+    async saveReportToLinkedFolder(report, opts) {
+      const options = opts || {};
+      const promptToLink = options.promptToLink !== false;
+      const allowReconnect = options.allowReconnect !== false;
       const tel = this.game && this.game.telemetry;
       if (!tel || !tel.dirSupported) {
         return { ok: false, reason: 'unsupported' };
       }
+      if (tel.dirHandle && tel.dirPermission === 'prompt' && allowReconnect && typeof tel.reconnectFolder === 'function') {
+        await tel.reconnectFolder();
+      }
       if (!tel.dirHandle || tel.dirPermission !== 'granted') {
+        if (!promptToLink) {
+          return { ok: false, reason: tel.dirHandle ? 'prompt' : 'unlinked' };
+        }
         const linked = await tel.linkFolder();
         if (!linked || !linked.ok) return linked || { ok: false, reason: 'cancelled' };
       }
+      const md = this.buildMarkdownSummary(report);
+      if (typeof tel.writePlaytestReportToFolder === 'function') {
+        return tel.writePlaytestReportToFolder(report, md);
+      }
       try {
-        const fname = `playtest_${report.playlistId}_${nowIsoStamp()}.json`;
+        const fname = `playtest_${report.sessionId || nowIsoStamp()}.json`;
         const fh = await tel.dirHandle.getFileHandle(fname, { create: true });
         const writable = await fh.createWritable();
         await writable.write(JSON.stringify(report, null, 2));
@@ -2036,7 +2102,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `playtest_${report.playlistId}_${nowIsoStamp()}.json`;
+      a.download = `playtest_${report.sessionId || nowIsoStamp()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2220,18 +2286,20 @@
         return;
       }
 
-      // Auto-write to linked folder quietly if already linked
-      const tel = this.game && this.game.telemetry;
-      if (tel && tel.dirHandle && tel.dirPermission === 'granted') {
-        this.saveReportToLinkedFolder(report).then((res) => {
-          const st = document.getElementById('pt-save-status');
-          if (st && res && res.ok) {
-            st.textContent = `Auto-saved ${res.filename} to ${res.dirName}/`;
-          }
-        });
-      }
-
       this._showSummaryModal(report);
+
+      // Automatically write final report (.json + .md + playtest_latest.*) to linked log folder!
+      this.saveReportToLinkedFolder(report, { promptToLink: false, allowReconnect: true }).then((res) => {
+        const st = document.getElementById('pt-save-status');
+        if (!st) return;
+        if (res && res.ok) {
+          st.textContent = `✓ Auto-saved ${res.filename} + .md + playtest_latest.json to ${res.dirName}/`;
+        } else if (res && res.reason === 'prompt') {
+          st.textContent = 'Click "SAVE TO LOG FOLDER" to reconnect your folder and auto-sync all playtest reports.';
+        } else if (res && res.reason === 'unlinked') {
+          st.textContent = 'Tip: click "SAVE TO LOG FOLDER" once to link your log folder for automatic AI sync.';
+        }
+      });
     }
 
     _showSummaryModal(report, opts) {

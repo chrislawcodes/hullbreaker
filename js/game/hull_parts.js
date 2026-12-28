@@ -131,7 +131,8 @@
       return ribs;
     }
 
-    function getClassParams(defId, shipClass) {
+    function getClassParams(defId, shipClass, factionId) {
+      const fid = factionId || 'treaty';
       if (defId === 'cruiser_mk1' || shipClass === 'Cruiser') {
         return {
           mode: 'warship',
@@ -145,6 +146,7 @@
           xMid: -0.02,
           sideBreaks: [-0.21, 0.06],
           ySide: 0.082,
+          yRearKeep: 0.132,
           amp: 0.034,
           labels: {
             left: 'PORT BROADSIDE SHEARED!',
@@ -177,6 +179,7 @@
           xMid: -0.06,
           sideBreaks: [-0.14],
           ySide: 0.21,
+          yRearKeep: 0.23,
           amp: 0.052,
           labels: {
             left: 'PORT WING SHEARED!',
@@ -197,9 +200,9 @@
       if (defId === 'frigate_mk1' || shipClass === 'Frigate') {
         return {
           mode: 'warship',
-          sideCols: 2, // 2 port + 2 stbd + 1 prow + 1 stern + 2 core = 8 chunky pieces!
-          splitFront: false,
-          splitRear: false,
+          sideCols: 2, // 2 port + 2 stbd + 2 prow + 2 stern + 2 core = 10 chunky pieces!
+          splitFront: true,
+          splitRear: true,
           xRear: -0.46,
           xRearOuter: -0.64,
           xFront: 0.25,
@@ -207,6 +210,7 @@
           xMid: -0.06,
           sideBreaks: [-0.08],
           ySide: 0.165,
+          yRearKeep: fid === 'union' ? 0.28 : 0.148,
           amp: 0.052,
           labels: {
             left: 'PORT SPONSON SHEARED!',
@@ -216,16 +220,20 @@
             right_aft: 'STBD SPONSON SHEARED!',
             right_fore: 'STBD BOW FLANK SHEARED!',
             front: 'ARMORED PROW SHEARED!',
-            rear: 'STERN ENGINES BLOWN OFF!'
+            front_port: 'PORT BOW PLATE SHEARED!',
+            front_stbd: 'STBD BOW PLATE SHEARED!',
+            rear: 'STERN ENGINES BLOWN OFF!',
+            rear_port: 'PORT THRUSTERS BLOWN OFF!',
+            rear_stbd: 'STBD THRUSTERS BLOWN OFF!'
           }
         };
       }
       if (defId === 'corvette_mk1' || shipClass === 'Corvette') {
         return {
           mode: 'warship',
-          sideCols: 1, // 1 port + 1 stbd + 1 prow + 1 stern + 2 core = 6 chunky pieces!
-          splitFront: false,
-          splitRear: false,
+          sideCols: 1, // 1 port + 1 stbd + 2 prow mandibles + 2 stern pods + 2 core = 8 chunky pieces!
+          splitFront: true,
+          splitRear: true,
           xRear: -0.44,
           xRearOuter: -0.78,
           xFront: 0.26,
@@ -233,21 +241,26 @@
           xMid: -0.08,
           sideBreaks: [],
           ySide: 0.23,
+          yRearKeep: fid === 'treaty' ? 0.122 : 0.245,
           amp: 0.068,
           labels: {
             left: 'PORT WING SHEARED!',
             right: 'STBD WING SHEARED!',
             front: 'PROW CAP SHEARED!',
-            rear: 'AFT THRUSTERS BLOWN OFF!'
+            front_port: 'PORT PROW PRONG SHEARED!',
+            front_stbd: 'STBD PROW PRONG SHEARED!',
+            rear: 'AFT THRUSTERS BLOWN OFF!',
+            rear_port: 'PORT ENGINE POD LOST!',
+            rear_stbd: 'STBD ENGINE POD LOST!'
           }
         };
       }
       if (defId === 'freighter_mk1' || shipClass === 'Freighter') {
         return {
           mode: 'warship',
-          sideCols: 1, // 6 chunky pieces
-          splitFront: false,
-          splitRear: false,
+          sideCols: 1, // 1 port + 1 stbd + 2 cab cheeks + 2 thruster pods + 2 core = 8 chunky pieces!
+          splitFront: true,
+          splitRear: true,
           xRear: -0.46,
           xRearOuter: -0.64,
           xFront: 0.36,
@@ -255,12 +268,17 @@
           xMid: -0.05,
           sideBreaks: [],
           ySide: 0.24,
+          yRearKeep: 0.32,
           amp: 0.058,
           labels: {
             left: 'PORT CARGO PODS LOST!',
             right: 'STBD CARGO PODS LOST!',
             front: 'FORWARD CAB SHEARED!',
-            rear: 'AFT ENGINES BLOWN OFF!'
+            front_port: 'PORT CAB ARMOR SHEARED!',
+            front_stbd: 'STBD CAB ARMOR SHEARED!',
+            rear: 'AFT ENGINES BLOWN OFF!',
+            rear_port: 'PORT THRUSTER POD LOST!',
+            rear_stbd: 'STBD THRUSTER POD LOST!'
           }
         };
       }
@@ -308,8 +326,8 @@
       };
     }
 
-    function buildLayout(defId, shipClass, seed) {
-      const cfg = getClassParams(defId, shipClass);
+    function buildLayout(defId, shipClass, seed, factionId) {
+      const cfg = getClassParams(defId, shipClass, factionId);
       const rand = seededRng((seed || 1) * 997 + (defId ? defId.length * 31 : 7));
 
       if (cfg.mode === 'radial4') {
@@ -570,17 +588,26 @@
       // Midship vertical fracture seam splitting core_aft and core_fore
       const midSeam = makeJaggedEdge(xM, -yS, xM, yS, 4, cfg.amp * 1.05, rand);
 
-      // Fore & Rear core-wall seams (optionally split at y = 0 for twin-prow / twin-stern hulls!)
+      // Fore & Rear core-wall seams (optionally split near y = 0 for twin-prow / twin-stern hulls!)
       let foreMid;
       let foreMidTop;
       let foreMidBot;
       let foreCenter;
+      let foreCenterIn;
+      let foreCenterOut;
+      let xFrontTip = Math.min(0.74, Math.max(xF + (0.95 - xF) * 0.62, cfg.xFrontOuter + 0.22));
+      let fmMidY = 0;
       if (splitFront) {
-        const fmY = (rand() - 0.5) * 0.04;
+        const fmSign = rand() < 0.5 ? -1 : 1;
+        const fmY = fmSign * (0.016 + rand() * 0.015);
+        fmMidY = fmSign * (0.014 + rand() * 0.014);
+        const fmEndY = (rand() - 0.5) * 0.03;
         foreMidTop = makeJaggedEdge(xF, -yS, xF, fmY, 3, cfg.amp * 0.85, rand);
         foreMidBot = makeJaggedEdge(xF, fmY, xF, yS, 3, cfg.amp * 0.85, rand);
         foreMid = concatChains([foreMidTop, foreMidBot]);
-        foreCenter = makeJaggedEdge(xF, fmY, B, (rand() - 0.5) * 0.04, 4, cfg.amp * 0.65, rand);
+        foreCenterIn = makeJaggedEdge(xF, fmY, xFrontTip, fmMidY, 2, cfg.amp * 0.45, rand);
+        foreCenterOut = makeJaggedEdge(xFrontTip, fmMidY, B, fmEndY, 2, cfg.amp * 0.45, rand);
+        foreCenter = concatChains([foreCenterIn, foreCenterOut]);
       } else {
         foreMid = makeJaggedEdge(xF, -yS, xF, yS, 4, cfg.amp, rand);
       }
@@ -590,11 +617,12 @@
       let rearMidBot;
       let rearCenter;
       if (splitRear) {
-        const rmY = (rand() - 0.5) * 0.04;
+        const rmSign = rand() < 0.5 ? -1 : 1;
+        const rmY = rmSign * (0.016 + rand() * 0.015);
         rearMidTop = makeJaggedEdge(xR, -yS, xR, rmY, 3, cfg.amp * 0.85, rand);
         rearMidBot = makeJaggedEdge(xR, rmY, xR, yS, 3, cfg.amp * 0.85, rand);
         rearMid = concatChains([rearMidTop, rearMidBot]);
-        rearCenter = makeJaggedEdge(xR, rmY, -B, (rand() - 0.5) * 0.04, 4, cfg.amp * 0.65, rand);
+        rearCenter = makeJaggedEdge(xR, rmY, -B, rmSign * (0.012 + rand() * 0.014), 4, cfg.amp * 0.48, rand);
       } else {
         rearMid = makeJaggedEdge(xR, -yS, xR, yS, 4, cfg.amp, rand);
       }
@@ -683,7 +711,7 @@
         arcParts.right.push(key);
       }
 
-      // 3. Front (prow) chunk(s)
+      // 3. Front (prow) chunk(s) with strictly-disjoint shatterBites (real nose-tip & outer cheek chunks!)
       if (splitFront) {
         const fpPoly = concatChains([portDivs[sideCols], foreMidTop, foreCenter, [[B, -B]]]);
         const fpSeam = concatChains([foreMidTop, foreCenter]);
@@ -691,6 +719,36 @@
         const fsSeam = concatChains([rev(foreCenter), foreMidBot]);
         const cFP = computeCentroid(fpPoly, (xF + 0.92) * 0.5, -0.22);
         const cFS = computeCentroid(fsPoly, (xF + 0.92) * 0.5, 0.22);
+
+        const xCheekA = cfg.xFrontOuter + 0.02;
+        const xCheekB = Math.max(xCheekA + 0.09, xFrontTip - 0.13);
+        const yCheekMag = Math.max(0.14, yS * 0.68);
+
+        // Front-port shatter bites: jagged diagonal nose-tip shear + outer port cheek gouge
+        const fpTipSeam = makeJaggedEdge(xFrontTip - 0.01, -B, xFrontTip + 0.03, fmMidY, 4, cfg.amp * 0.45, rand);
+        const fpTipPoly = concatChains([fpTipSeam, foreCenterOut, [[B, -B]]]);
+        const fpTipC = computeCentroid(fpTipPoly, (xFrontTip + 0.94) * 0.5, -0.18);
+
+        const fpCheekSeam = concatChains([
+          makeJaggedEdge(xCheekA, -B, xCheekA + 0.01, -yCheekMag, 2, cfg.amp * 0.28, rand),
+          makeJaggedEdge(xCheekA + 0.01, -yCheekMag, xCheekB, -yCheekMag * 1.15, 2, cfg.amp * 0.30, rand),
+          makeJaggedEdge(xCheekB, -yCheekMag * 1.15, xCheekB + 0.03, -B, 2, cfg.amp * 0.26, rand)
+        ]);
+        const fpCheekPoly = concatChains([fpCheekSeam, [[xCheekA, -B]]]);
+        const fpCheekC = computeCentroid(fpCheekPoly, (xCheekA + xCheekB) * 0.5, -yCheekMag - 0.14);
+
+        // Front-stbd shatter bites: jagged diagonal nose-tip shear + outer stbd cheek gouge
+        const fsTipSeam = makeJaggedEdge(xFrontTip + 0.03, fmMidY, xFrontTip - 0.01, B, 4, cfg.amp * 0.45, rand);
+        const fsTipPoly = concatChains([rev(foreCenterOut), fsTipSeam, [[B, B]]]);
+        const fsTipC = computeCentroid(fsTipPoly, (xFrontTip + 0.94) * 0.5, 0.18);
+
+        const fsCheekSeam = concatChains([
+          makeJaggedEdge(xCheekA, B, xCheekA + 0.01, yCheekMag, 2, cfg.amp * 0.28, rand),
+          makeJaggedEdge(xCheekA + 0.01, yCheekMag, xCheekB, yCheekMag * 1.15, 2, cfg.amp * 0.30, rand),
+          makeJaggedEdge(xCheekB, yCheekMag * 1.15, xCheekB + 0.03, B, 2, cfg.amp * 0.26, rand)
+        ]);
+        const fsCheekPoly = concatChains([fsCheekSeam, [[xCheekA, B]]]);
+        const fsCheekC = computeCentroid(fsCheekPoly, (xCheekA + xCheekB) * 0.5, yCheekMag + 0.14);
 
         parts.front_port = {
           key: 'front_port',
@@ -703,7 +761,35 @@
           seamMidY: -yS * 0.45,
           pushX: 0.95,
           pushY: -0.45,
-          ribs: buildRibs(foreMidTop, -1, 0, 4, rand)
+          ribs: buildRibs(foreMidTop, -1, 0, 4, rand),
+          shatterBites: [
+            {
+              key: 'front_port_tip',
+              arc: 'front',
+              poly: fpTipPoly,
+              seam: fpTipSeam,
+              cx: Math.max(0.62, Math.min(0.88, fpTipC.x)),
+              cy: Math.min(-0.08, Math.max(-0.36, fpTipC.y)),
+              seamMidX: xFrontTip,
+              seamMidY: -0.14,
+              pushX: 0.96,
+              pushY: -0.34,
+              ribs: buildRibs(fpTipSeam, -1, 0, 3, rand)
+            },
+            {
+              key: 'front_port_cheek',
+              arc: 'front',
+              poly: fpCheekPoly,
+              seam: fpCheekSeam,
+              cx: Math.max(0.40, Math.min(0.68, fpCheekC.x)),
+              cy: Math.min(-0.16, Math.max(-0.46, fpCheekC.y)),
+              seamMidX: (xCheekA + xCheekB) * 0.5,
+              seamMidY: -yCheekMag,
+              pushX: 0.45,
+              pushY: -0.92,
+              ribs: buildRibs(fpCheekSeam, 0, 1, 2, rand)
+            }
+          ]
         };
         parts.front_stbd = {
           key: 'front_stbd',
@@ -716,7 +802,35 @@
           seamMidY: yS * 0.45,
           pushX: 0.95,
           pushY: 0.45,
-          ribs: buildRibs(foreMidBot, -1, 0, 4, rand)
+          ribs: buildRibs(foreMidBot, -1, 0, 4, rand),
+          shatterBites: [
+            {
+              key: 'front_stbd_tip',
+              arc: 'front',
+              poly: fsTipPoly,
+              seam: fsTipSeam,
+              cx: Math.max(0.62, Math.min(0.88, fsTipC.x)),
+              cy: Math.max(0.08, Math.min(0.36, fsTipC.y)),
+              seamMidX: xFrontTip,
+              seamMidY: 0.14,
+              pushX: 0.96,
+              pushY: 0.34,
+              ribs: buildRibs(fsTipSeam, -1, 0, 3, rand)
+            },
+            {
+              key: 'front_stbd_cheek',
+              arc: 'front',
+              poly: fsCheekPoly,
+              seam: fsCheekSeam,
+              cx: Math.max(0.40, Math.min(0.68, fsCheekC.x)),
+              cy: Math.max(0.16, Math.min(0.46, fsCheekC.y)),
+              seamMidX: (xCheekA + xCheekB) * 0.5,
+              seamMidY: yCheekMag,
+              pushX: 0.45,
+              pushY: 0.92,
+              ribs: buildRibs(fsCheekSeam, 0, -1, 2, rand)
+            }
+          ]
         };
         allKeys.push('front_port', 'front_stbd');
         detachableKeys.push('front_port', 'front_stbd');
@@ -742,7 +856,7 @@
         arcParts.front.push('front');
       }
 
-      // 4. Rear (stern) chunk(s)
+      // 4. Rear (stern) chunk(s) with strictly-disjoint outer-pod shatterBites (preserving inner thruster nozzle!)
       if (splitRear) {
         const rpPoly = concatChains([[[-B, -B]], portDivs[0], rearMidTop, rearCenter]);
         const rpSeam = concatChains([rearMidTop, rearCenter]);
@@ -750,6 +864,23 @@
         const rsSeam = concatChains([rev(rearCenter), rearMidBot]);
         const cRP = computeCentroid(rpPoly, (xR - 0.92) * 0.5, -0.22);
         const cRS = computeCentroid(rsPoly, (xR - 0.92) * 0.5, 0.22);
+
+        const yKeep = cfg.yRearKeep || 0.16;
+        const xRearBite = cfg.xRearOuter - 0.025;
+
+        const rpPodSeam = concatChains([
+          makeJaggedEdge(-B, -yKeep, xRearBite, -yKeep, 3, cfg.amp * 0.40, rand),
+          makeJaggedEdge(xRearBite, -yKeep, xRearBite, -B, 3, cfg.amp * 0.40, rand)
+        ]);
+        const rpPodPoly = concatChains([rpPodSeam, [[-B, -B]]]);
+        const rpPodC = computeCentroid(rpPodPoly, (xRearBite - 0.92) * 0.5, -yKeep - 0.16);
+
+        const rsPodSeam = concatChains([
+          makeJaggedEdge(-B, yKeep, xRearBite, yKeep, 3, cfg.amp * 0.40, rand),
+          makeJaggedEdge(xRearBite, yKeep, xRearBite, B, 3, cfg.amp * 0.40, rand)
+        ]);
+        const rsPodPoly = concatChains([rsPodSeam, [[-B, B]]]);
+        const rsPodC = computeCentroid(rsPodPoly, (xRearBite - 0.92) * 0.5, yKeep + 0.16);
 
         parts.rear_port = {
           key: 'rear_port',
@@ -762,7 +893,22 @@
           seamMidY: -yS * 0.45,
           pushX: -0.95,
           pushY: -0.45,
-          ribs: buildRibs(rearMidTop, 1, 0, 4, rand)
+          ribs: buildRibs(rearMidTop, 1, 0, 4, rand),
+          shatterBites: [
+            {
+              key: 'rear_port_outer',
+              arc: 'rear',
+              poly: rpPodPoly,
+              seam: rpPodSeam,
+              cx: Math.min(-0.62, Math.max(-0.90, rpPodC.x)),
+              cy: Math.min(-yKeep - 0.08, Math.max(-0.56, rpPodC.y)),
+              seamMidX: xRearBite,
+              seamMidY: -yKeep,
+              pushX: -0.78,
+              pushY: -0.68,
+              ribs: buildRibs(rpPodSeam, 0.5, 0.85, 3, rand)
+            }
+          ]
         };
         parts.rear_stbd = {
           key: 'rear_stbd',
@@ -775,7 +921,22 @@
           seamMidY: yS * 0.45,
           pushX: -0.95,
           pushY: 0.45,
-          ribs: buildRibs(rearMidBot, 1, 0, 4, rand)
+          ribs: buildRibs(rearMidBot, 1, 0, 4, rand),
+          shatterBites: [
+            {
+              key: 'rear_stbd_outer',
+              arc: 'rear',
+              poly: rsPodPoly,
+              seam: rsPodSeam,
+              cx: Math.min(-0.62, Math.max(-0.90, rsPodC.x)),
+              cy: Math.max(yKeep + 0.08, Math.min(0.56, rsPodC.y)),
+              seamMidX: xRearBite,
+              seamMidY: yKeep,
+              pushX: -0.78,
+              pushY: 0.68,
+              ribs: buildRibs(rsPodSeam, 0.5, -0.85, 3, rand)
+            }
+          ]
         };
         allKeys.push('rear_port', 'rear_stbd');
         detachableKeys.push('rear_port', 'rear_stbd');
@@ -848,8 +1009,13 @@
       };
     }
 
-    function getShipLayout(defId, shipClass, seed) {
-      return buildLayout(defId, shipClass, seed);
+    function getShipLayout(defId, shipClass, seed, factionId) {
+      return buildLayout(defId, shipClass, seed, factionId);
+    }
+
+    function getShatterBites(partDef) {
+      if (!partDef || !Array.isArray(partDef.shatterBites)) return [];
+      return partDef.shatterBites;
     }
 
     function pointInPoly(px, py, poly) {
@@ -905,6 +1071,9 @@
     function getShatterCallout(defId, shipClass, partKey) {
       if (partKey === 'front_port') return 'PORT PROW SHATTERED!';
       if (partKey === 'front_stbd') return 'STBD PROW SHATTERED!';
+      if (partKey === 'rear_port') return 'PORT THRUSTER SHATTERED!';
+      if (partKey === 'rear_stbd') return 'STBD THRUSTER SHATTERED!';
+      if (partKey === 'rear') return 'STERN ENGINE SHATTERED!';
       if (defId === 'freighter_mk1' || shipClass === 'Freighter') return 'FORWARD CAB CRUSHED!';
       return 'PROW SHATTERED!';
     }
@@ -912,6 +1081,7 @@
     return {
       BOUND: B,
       getShipLayout,
+      getShatterBites,
       pointInPoly,
       snapshotMounts,
       filterMountsInPart,

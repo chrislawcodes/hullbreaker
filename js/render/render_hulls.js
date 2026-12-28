@@ -1731,17 +1731,31 @@
                     { x: -74, y: -15.6, w: 5.0 },
                     { x: -74, y: 15.6, w: 5.0 }
                   ];
+        const half = 82;
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
+          const nSt = this._getPointHullDamageState(ship, nz.x / half, nz.y / half, true);
+          if (nSt.detached) {
+            this._drawSeveredThrusterLeak(
+              ctx,
+              (nSt.seamX !== null ? nSt.seamX : -0.44) * half,
+              nz.y,
+              nz.w,
+              exhaustCol,
+              (ship.animPhase || 0) + i * 1.3
+            );
+            continue;
+          }
           // Outer-turn nozzles brighten slightly to visually drive Corvette yaw torque without bending fixed bells
           const sideBias = nz.y < 0 ? 1 : -1;
           const lever = Math.abs(nz.y) > 10 ? 0.30 : 0.16;
           const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.70, 1.32);
+          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
             nz.y,
-            27.5 * thrustV * diffMult * plumeLenScale,
+            27.5 * thrustV * diffMult * plumeLenScale * dmgMult,
             nz.w * plumeWScale,
             exhaustCol,
             0,
@@ -1757,7 +1771,8 @@
           wingX: -14,
           wingY: 42,
           streakLen: 38,
-          color: exhaustCol
+          color: exhaustCol,
+          half
         });
 
         // Crisp opposing bow & stern RCS maneuvering vernier jets + twin forward retro-braking jets
@@ -1770,16 +1785,16 @@
           retroY: 18,
           len: 22,
           halfW: 3.0,
-          retroLen: 23
+          retroLen: 23,
+          half
         });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = 82;
-        const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
         if (hasCut) {
           ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
         }
         ctx.drawImage(ovaSpr.img, -half, -half, 164, 164);
         this._drawThermalGlow(ctx, ship, 32, -44, 15);
@@ -1988,16 +2003,30 @@
                     { x: -141, y: -35, w: 9.2 },
                     { x: -141, y: 35, w: 9.2 }
                   ];
+        const half = 156;
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
+          const nSt = this._getPointHullDamageState(ship, nz.x / half, nz.y / half, true);
+          if (nSt.detached) {
+            this._drawSeveredThrusterLeak(
+              ctx,
+              (nSt.seamX !== null ? nSt.seamX : -0.46) * half,
+              nz.y,
+              nz.w,
+              exhaustCol,
+              (ship.animPhase || 0) + i * 1.1
+            );
+            continue;
+          }
           const sideBias = nz.y < 0 ? 1 : -1;
           const lever = Math.abs(nz.y) > 22 ? 0.28 : 0.14;
           const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.30);
+          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
             nz.y,
-            45 * thrustV * diffMult * plumeLenScale,
+            45 * thrustV * diffMult * plumeLenScale * dmgMult,
             nz.w * plumeWScale,
             exhaustCol,
             0,
@@ -2013,7 +2042,8 @@
           wingX: -24,
           wingY: 82,
           streakLen: 68,
-          color: exhaustCol
+          color: exhaustCol,
+          half
         });
 
         // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
@@ -2026,16 +2056,16 @@
           retroY: 33,
           len: 36,
           halfW: 4.8,
-          retroLen: 38
+          retroLen: 38,
+          half
         });
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = 156;
-        const hasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
         if (hasCut) {
           ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
         }
         ctx.drawImage(ovaSpr.img, -half, -half, 312, 312);
         this._drawThermalGlow(ctx, ship, 56, -88, 30);
@@ -2289,11 +2319,20 @@
         const baseFlameLen = (ship.boosting ? 72 : 34) * HB.Math.clamp(thrustV, 0.25, 1.55) * flicker;
         for (let i = 0; i < nozzles.length; i++) {
           const n = nozzles[i];
-          const sideRearKey = i === 0 ? 'rear_port' : 'rear_stbd';
-          const nozzleGone = Boolean(
-            ship.detachedParts && (ship.detachedParts.rear || ship.detachedParts[sideRearKey])
-          );
-          const flameLen = baseFlameLen * (nozzleGone ? 0.24 : 1.0);
+          const nSt = this._getPointHullDamageState(ship, n.x / 138, n.y / 138, true);
+          if (nSt.detached) {
+            this._drawSeveredThrusterLeak(
+              ctx,
+              (nSt.seamX !== null ? nSt.seamX : -0.45) * 138,
+              n.y,
+              9.5,
+              pal.glow,
+              (ship.animPhase || 0) + i * 1.4
+            );
+            continue;
+          }
+          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
+          const flameLen = baseFlameLen * dmgMult;
           const g = ctx.createLinearGradient(n.x, n.y, n.x - flameLen, n.y);
           g.addColorStop(0, '#ffffff');
           g.addColorStop(0.28, ship.boosting ? '#fde68a' : pal.glow);
@@ -2309,10 +2348,10 @@
       }
 
       // 2. Main Predatory Twin-Prow Hull Silhouette (split bow fangs + swept hunting wings)
-      const ddHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+      const ddHasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
       if (ddHasCut) {
         ctx.save();
-        this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, 138);
+        this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, 138, ship.shatteredParts);
       }
       ctx.fillStyle = isFlashing ? '#ffffff' : pal.base;
       ctx.strokeStyle = '#090e18';
@@ -2522,14 +2561,27 @@
                   ];
         for (let i = 0; i < nozzles.length; i++) {
           const nz = nozzles[i];
+          const nSt = this._getPointHullDamageState(ship, nz.x / halfDraw, nz.y / halfDraw, true);
+          if (nSt.detached) {
+            this._drawSeveredThrusterLeak(
+              ctx,
+              (nSt.seamX !== null ? nSt.seamX : -0.46) * halfDraw,
+              nz.y,
+              nz.w,
+              exhaustCol,
+              (ship.animPhase || 0) + i * 1.15
+            );
+            continue;
+          }
           const sideBias = nz.y < 0 ? 1 : -1;
           const lever = Math.abs(nz.y) > 100 * sc ? 0.28 : 0.14;
           const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.32);
+          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
           this._drawOVAThrusterPlume(
             ctx,
             nz.x,
             nz.y,
-            195 * sc * thrustV * diffMult * plumeLenScale,
+            195 * sc * thrustV * diffMult * plumeLenScale * dmgMult,
             nz.w * plumeWScale,
             exhaustCol,
             0,
@@ -2545,7 +2597,8 @@
           wingX: -140 * sc,
           wingY: 310 * sc,
           streakLen: 260 * sc,
-          color: exhaustCol
+          color: exhaustCol,
+          half: halfDraw
         });
 
         // Compact, realistic capital bow & stern RCS maneuvering verniers (sized to true warship scale)
@@ -2558,13 +2611,14 @@
           retroY: 122 * sc,
           len: 82 * sc,
           halfW: 11 * sc,
-          retroLen: 88 * sc
+          retroLen: 88 * sc,
+          half: halfDraw
         });
 
-        const crHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        const crHasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
         if (crHasCut) {
           ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, halfDraw);
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, halfDraw, ship.shatteredParts);
         }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
@@ -3058,15 +3112,34 @@
         ctx.save();
         ctx.scale(sprScale, sprScale);
         const tScale = ship.thrustingForward ? 0.90 : 0.30;
-        this._drawOVAThrusterPlume(ctx, -44, -14, 18 * tScale, 3.9, '#f4b942');
-        this._drawOVAThrusterPlume(ctx, -44, 14, 18 * tScale, 3.9, '#f4b942');
+        const half = 54;
+        const frNozzles = [
+          { x: -44, y: -14 },
+          { x: -44, y: 14 }
+        ];
+        for (let i = 0; i < frNozzles.length; i++) {
+          const fn = frNozzles[i];
+          const nSt = this._getPointHullDamageState(ship, fn.x / half, fn.y / half, true);
+          if (nSt.detached) {
+            this._drawSeveredThrusterLeak(
+              ctx,
+              (nSt.seamX !== null ? nSt.seamX : -0.46) * half,
+              fn.y,
+              3.9,
+              '#f4b942',
+              (ship.animPhase || 0) + i * 1.5
+            );
+            continue;
+          }
+          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
+          this._drawOVAThrusterPlume(ctx, fn.x, fn.y, 18 * tScale * dmgMult, 3.9, '#f4b942');
+        }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const half = 54;
-        const frHasCut = Boolean(ship.hasDetachedParts && !ship._isBlueprint);
+        const frHasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
         if (frHasCut) {
           ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half);
+          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
         }
         ctx.drawImage(ovaSpr.img, -half, -half, 108, 108);
         if (isFlashing) {

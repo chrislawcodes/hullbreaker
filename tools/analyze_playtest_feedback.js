@@ -35,17 +35,34 @@ function collectJsonFiles(targetPath) {
   }
   const st = fs.statSync(abs);
   if (st.isFile()) return [abs];
-  return fs
-    .readdirSync(abs)
-    .filter((f) => f.startsWith('playtest_') && f.endsWith('.json'))
-    .sort()
-    .map((f) => path.join(abs, f));
+  const found = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        walk(full);
+      } else if (ent.isFile() && ent.name.startsWith('playtest_') && ent.name.endsWith('.json') && ent.name !== 'playtest_latest.json') {
+        found.push(full);
+      }
+    }
+  };
+  walk(abs);
+  return found.sort();
+}
+
+function findDefaultLogFolder() {
+  const candidates = ['logs', 'human_logs', 'playtest_logs'].map((d) => path.join(ROOT, d));
+  for (const dir of candidates) {
+    if (fs.existsSync(dir) && fs.statSync(dir).isDirectory()) return dir;
+  }
+  return null;
 }
 
 function main() {
-  const target = process.argv[2];
+  const target = process.argv[2] || findDefaultLogFolder();
   if (!target) {
     console.log('Usage: node tools/analyze_playtest_feedback.js <report.json | log_folder>');
+    console.log('Tip: link your repo logs/ folder in the Playtest Suite so reports auto-save directly for the AI.');
     process.exit(0);
   }
   const files = collectJsonFiles(target);
@@ -56,6 +73,7 @@ function main() {
 
   const aiBaseline = loadAiBaseline();
   const byScenario = new Map();
+  const seenSessions = new Set();
   let totalSessions = 0;
   let totalErrors = 0;
   const alignTotals = { MATCH: 0, CLOSE: 0, SURPRISE_GAP: 0 };
@@ -64,6 +82,8 @@ function main() {
   for (const f of files) {
     const data = JSON.parse(fs.readFileSync(f, 'utf8'));
     if (data.schema !== 'bitter_orbit_playtest_report_v1') continue;
+    if (data.sessionId && seenSessions.has(data.sessionId)) continue;
+    if (data.sessionId) seenSessions.add(data.sessionId);
     totalSessions++;
     totalErrors += (data.runtimeErrors || []).length;
     for (const r of data.results || []) {
