@@ -2008,14 +2008,14 @@ html:not(.hb-mobile-mode) .hud-top-left .btn-hud-keys {
   padding: 0 8px;
   border-radius: 6px;
   font-size: 10.5px;
-  background: rgba(6, 12, 24, 0.42);
-  border: 1px solid rgba(142, 182, 224, 0.28);
+  background: rgba(6, 12, 24, 0.26);
+  border: 1px solid rgba(142, 182, 224, 0.24);
   color: rgba(214, 232, 250, 0.9);
 }
 
 html:not(.hb-mobile-mode) .hud-top-left .btn-hud-arcs:hover,
 html:not(.hb-mobile-mode) .hud-top-left .btn-hud-keys:hover {
-  background: rgba(16, 30, 52, 0.68);
+  background: rgba(16, 30, 52, 0.56);
   border-color: rgba(142, 198, 245, 0.55);
 }
 
@@ -2023,8 +2023,8 @@ html:not(.hb-mobile-mode) #hud-planet-row {
   margin-top: 6px;
   padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(6, 12, 24, 0.42);
-  border: 1px solid rgba(142, 182, 224, 0.24);
+  background: rgba(6, 12, 24, 0.26);
+  border: 1px solid rgba(142, 182, 224, 0.22);
   pointer-events: none;
 }
 
@@ -2037,7 +2037,7 @@ html:not(.hb-mobile-mode) .hud-top-stack .hud-panel,
 html:not(.hb-mobile-mode) .campaign-objective-banner,
 html:not(.hb-mobile-mode) .combat-radio-toast,
 html:not(.hb-mobile-mode) .tactical-pause-banner {
-  background: rgba(6, 12, 24, 0.42) !important;
+  background: rgba(6, 12, 24, 0.26) !important;
   box-shadow: none !important;
   pointer-events: none;
 }
@@ -2053,12 +2053,12 @@ html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
   right: 14px;
   width: 274px !important;
   padding: 8px 11px !important;
-  background: rgba(6, 12, 24, 0.36) !important;
-  border: 1px solid rgba(248, 113, 113, 0.32) !important;
-  border-top-color: rgba(254, 202, 202, 0.38) !important;
+  background: rgba(6, 12, 24, 0.22) !important;
+  border: 1px solid rgba(248, 113, 113, 0.28) !important;
+  border-top-color: rgba(254, 202, 202, 0.34) !important;
   box-shadow: none !important;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.82);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .force-status-row {
@@ -2067,7 +2067,7 @@ html:not(.hb-mobile-mode) .hud-top-right .force-status-row {
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .force-badge {
-  background: rgba(6, 12, 24, 0.48);
+  background: rgba(6, 12, 24, 0.26);
   font-size: 9.5px;
   padding: 1px 6px;
 }
@@ -2099,7 +2099,7 @@ html:not(.hb-mobile-mode) .hud-top-right .enemy-lock-row {
 html:not(.hb-mobile-mode) .hud-top-right .enemy-skill-badge {
   font-size: 10px;
   padding: 1px 5px;
-  background: rgba(6, 12, 24, 0.45);
+  background: rgba(6, 12, 24, 0.26);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-range-pill {
@@ -2138,16 +2138,16 @@ html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-
   z-index: 1;
   height: 22px;
   border-radius: 5px;
-  background: rgba(6, 12, 24, 0.56);
-  border: 1px solid rgba(248, 113, 113, 0.44);
+  background: rgba(6, 12, 24, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.42);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-fill-drain {
-  background: rgba(255, 245, 224, 0.34);
+  background: rgba(255, 245, 224, 0.22);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .fill-enemy-hull {
-  background: linear-gradient(90deg, rgba(153, 27, 27, 0.68), rgba(220, 38, 38, 0.76));
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.34), rgba(239, 68, 68, 0.42));
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-label-row {
@@ -2179,7 +2179,7 @@ html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
   gap: 8px;
   margin-top: 4px;
   padding-top: 5px;
-  border-top: 1px solid rgba(148, 184, 218, 0.16);
+  border-top: 1px solid rgba(148, 184, 218, 0.14);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
@@ -2226,12 +2226,12 @@ html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
   max-width: 244px !important;
   padding: 8px !important;
   border-radius: 10px;
-  background: rgba(6, 12, 24, 0.36) !important;
-  border: 1px solid rgba(142, 182, 224, 0.24) !important;
-  border-top-color: rgba(186, 224, 255, 0.34) !important;
+  background: rgba(6, 12, 24, 0.22) !important;
+  border: 1px solid rgba(142, 182, 224, 0.20) !important;
+  border-top-color: rgba(186, 224, 255, 0.28) !important;
   box-shadow: none !important;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.82);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .systems-grid,
@@ -2290,24 +2290,24 @@ html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first
   z-index: 1;
   height: 24px;
   border-radius: 5px;
-  background: rgba(6, 12, 24, 0.56);
-  border: 1px solid rgba(52, 211, 153, 0.46);
+  background: rgba(6, 12, 24, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.44);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-fill-drain {
-  background: rgba(255, 245, 224, 0.32);
+  background: rgba(255, 245, 224, 0.22);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull {
-  background: linear-gradient(90deg, rgba(6, 95, 70, 0.76), rgba(16, 185, 129, 0.78));
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.36), rgba(16, 185, 129, 0.44));
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull.warn {
-  background: linear-gradient(90deg, rgba(161, 98, 7, 0.78), rgba(234, 179, 8, 0.8));
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.4), rgba(234, 179, 8, 0.46));
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .fill-player-hull.critical {
-  background: linear-gradient(90deg, rgba(153, 27, 27, 0.8), rgba(220, 38, 38, 0.84));
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.44), rgba(220, 38, 38, 0.5));
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > .meter-group:first-child .meter-label-row {
@@ -2341,8 +2341,8 @@ html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-track.t
   z-index: 1;
   height: 22px;
   border-radius: 5px;
-  background: rgba(6, 12, 24, 0.56);
-  border: 1px solid rgba(92, 225, 255, 0.36);
+  background: rgba(6, 12, 24, 0.22);
+  border: 1px solid rgba(92, 225, 255, 0.34);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .meter-label-row {
@@ -2362,16 +2362,16 @@ html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group .reactor-tag {
   font-size: 8.5px;
   padding: 0 4px;
   margin-left: 4px;
-  background: rgba(6, 12, 24, 0.52);
+  background: rgba(6, 12, 24, 0.28);
   color: #e2f1ff;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-fill.is-boost {
-  background: linear-gradient(90deg, rgba(180, 83, 9, 0.72), rgba(245, 158, 11, 0.74));
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.34), rgba(245, 158, 11, 0.42));
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-fill.is-shield {
-  background: linear-gradient(90deg, rgba(3, 105, 161, 0.74), rgba(56, 189, 248, 0.74));
+  background: linear-gradient(90deg, rgba(3, 105, 161, 0.36), rgba(56, 189, 248, 0.42));
 }
 
 /* Remove duplicate Fighter Boost chip when #player-energy-group already displays Afterburner bar */
@@ -2392,8 +2392,8 @@ html:not(.hb-mobile-mode) .hud-bottom-center .sys-chip {
   padding: 3px 6px;
   gap: 5px;
   min-height: 24px;
-  background: rgba(6, 12, 24, 0.48);
-  border: 1px solid rgba(142, 182, 224, 0.26);
+  background: rgba(6, 12, 24, 0.22);
+  border: 1px solid rgba(142, 182, 224, 0.24);
   justify-content: flex-start;
 }
 
@@ -2431,8 +2431,8 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot {
   min-height: 26px;
   padding: 4px 8px !important;
   border-radius: 5px;
-  background: rgba(6, 12, 24, 0.52);
-  border: 1px solid rgba(148, 197, 255, 0.34);
+  background: rgba(6, 12, 24, 0.22);
+  border: 1px solid rgba(148, 197, 255, 0.30);
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -2442,16 +2442,16 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot {
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-secondary-hud {
-  border-color: rgba(251, 146, 60, 0.44);
+  border-color: rgba(251, 146, 60, 0.40);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-sec-cap-hud {
-  border-color: rgba(56, 189, 248, 0.44);
+  border-color: rgba(56, 189, 248, 0.40);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-auto-hud {
   pointer-events: auto;
-  border-color: rgba(56, 189, 248, 0.38);
+  border-color: rgba(56, 189, 248, 0.34);
 }
 
 /* Strip verbose multi-line flavor labels inside combat weapon pills */
@@ -2473,7 +2473,7 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-hotkey {
   font-size: 9px;
   font-weight: 800;
   white-space: nowrap;
-  color: rgba(226, 240, 255, 0.82);
+  color: rgba(226, 240, 255, 0.86);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name {
@@ -2530,14 +2530,14 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot > .weapon-cd-track {
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-cd-fill {
-  opacity: 0.34;
+  opacity: 0.22;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-sec-cap-hud .sec-cap-tick {
   top: 0;
   bottom: 0;
   height: 100%;
-  background: rgba(6, 12, 24, 0.55);
+  background: rgba(6, 12, 24, 0.42);
 }
 
 /* Mirrored Broadside P / S split-bar slot stays readable on 2 compact rows */
@@ -2589,7 +2589,7 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip {
   position: relative;
   height: 100%;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
@@ -2598,39 +2598,39 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-fill {
   display: block;
   height: 100%;
   border-radius: 1px;
-  background: linear-gradient(90deg, #f59e0b, #fcd34d);
-  box-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.8), rgba(252, 211, 77, 0.86));
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.35);
   transition: width 0.05s linear;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip.is-charging .weapon-pip-fill {
-  opacity: 0.72;
+  opacity: 0.7;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-secondary-hud .weapon-pip-fill,
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-strip.is-mine-pips .weapon-pip-fill {
-  background: linear-gradient(90deg, #ea580c, #fb923c);
-  box-shadow: 0 0 6px rgba(251, 146, 60, 0.45);
+  background: linear-gradient(90deg, rgba(234, 88, 12, 0.8), rgba(251, 146, 60, 0.86));
+  box-shadow: 0 0 5px rgba(251, 146, 60, 0.35);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-pip-strip.is-cap-pips .weapon-pip-fill {
-  background: linear-gradient(90deg, #0284c7, #7dd3fc);
-  box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.82), rgba(125, 211, 252, 0.88));
+  box-shadow: 0 0 5px rgba(56, 189, 248, 0.4);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.is-reloading .weapon-pip-fill {
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.55), rgba(125, 211, 252, 0.85));
-  box-shadow: 0 0 5px rgba(125, 211, 252, 0.45);
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.5), rgba(125, 211, 252, 0.78));
+  box-shadow: 0 0 5px rgba(125, 211, 252, 0.38);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.sec-cap-locked .weapon-pip-fill,
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.mount-offline .weapon-pip-fill {
-  background: linear-gradient(90deg, #b91c1c, #f87171);
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.8), rgba(248, 113, 113, 0.84));
   box-shadow: none;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.has-pips.is-ion-fried .weapon-pip-fill {
-  background: linear-gradient(90deg, #7c3aed, #c4b5fd);
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.8), rgba(196, 181, 253, 0.84));
   box-shadow: none;
 }
 
@@ -2645,7 +2645,7 @@ html:not(.hb-mobile-mode) #sector-radar-panel {
 html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
   width: 152px;
   height: 152px;
-  opacity: 0.88;
+  opacity: 0.72;
 }
 
 html:not(.hb-mobile-mode) .fleet-orders-bar {
@@ -2661,8 +2661,8 @@ html:not(.hb-mobile-mode) .fleet-orders-bar {
   gap: 4px;
   padding: 4px;
   border-radius: 8px;
-  background: rgba(6, 12, 24, 0.42);
-  border: 1px solid rgba(142, 182, 224, 0.24);
+  background: rgba(6, 12, 24, 0.24);
+  border: 1px solid rgba(142, 182, 224, 0.20);
   box-shadow: none;
   pointer-events: auto;
 }
