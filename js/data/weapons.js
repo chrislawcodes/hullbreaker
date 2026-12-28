@@ -104,7 +104,8 @@
   const AI_RAIDER_MAX_RANGE_OVERRIDES = {
     siege_torpedo: 740,
     plasma_mortar: 680,
-    mlrs_barrage: 680
+    mlrs_barrage: 680,
+    rocket_salvo: 680
   };
   const AI_APPROACH_POKE_IDS = new Set([
     'swarm_missile',

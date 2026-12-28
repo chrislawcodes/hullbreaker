@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_38_2btn_corvette_ion_pincer_shrapnel',
-    title: 'Fighter → Frigate: 2-Button Gunboat Corvette, Full-Range Ion, Pincer Dart & Shrapnel',
-    subtitle: '7 targeted skirmishes verifying v0.19.38: 2-button Shielded Gunboat Corvette (zero MMB; 2× Small LMB + 2× Small RMB @ 3.5 rad/s), fixed full-1000m unlatched Ion search beam + bold EMP MOUNT FRIED VFX/audio, straight-dart Pincer Cruise (0.04 turn, 0.46s paint), easier-to-shake Interceptors (3.95s CD, 1.30 rad break), and tighter 7×9.5 Shrapnel (±7.5°, 1120 u/s).',
-    updatedFor: 'v0.19.38',
-    changesSinceLastRun: 'Removed MMB Secondary Bank from Corvettes (now crisp 4-mount 2-button Shielded Gunboat: 2× Small LMB + 2× Small RMB @ 3.5 rad/s + Q Shields; MMB Flak/Plasma debuts on Frigate+) · Fixed Ion Beam 190m searching-beam cap (now draws full 1000m reach unlatched) + hull-scaled violet EMP rings, bold ⚡ MOUNT FRIED callout & heavy arc audio · Interceptor Missiles cooldown 3.35→3.95s & break-turn cone 1.55→1.30 rad (~74°) · Pincer Cruise post-snap homing 0.18→0.04 & telegraph 0.34→0.46s · Shrapnel tightened ±10°→±7.5°, 1020→1120 u/s, 8.5→9.5 dmg (66.5 burst).',
+    playlistId: 'focus_v0_19_39_corvette_and_bomber_ai',
+    title: 'Fighter → Frigate: Corvette Gunboat AI & Afterburner Bomber AI Pass',
+    subtitle: '7 targeted skirmishes verifying v0.19.39 AI fixes: Gunboat Corvette stays nose-on so Twin Autocannons never lock out of arc when front shields drop, and Thermite Bombers close inside 892m on afterburners with sticky 0.95s Railgun windup/in-flight evasion.',
+    updatedFor: 'v0.19.39',
+    changesSinceLastRun: 'Fixed Corvette AI turning 64° sideways (outside its ±55° Autocannon arc) when front shield dropped — now stays nose-on vs Fighters/Bombers and caps warship shield-angling to 40° (0.70 rad) so Twin Autocannons keep firing · Fixed Bomber AI firing Thermite from 1100m+ (added rocket_salvo: 680 close-in strike range, held lead through full 6-rocket salvo, raised STRIKE timeout 3.5→4.8s) · Added sticky 0.95s Railgun evade timer (catches led windups + in-flight slugs) and SETUP lateral weave + boost pulses inside 1450m.',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -90,18 +90,18 @@
       },
       {
         id: 'pt_fighters_vs_ciws_corvette',
-        title: '3× Fighters vs. 2-Button Gunboat Corvette (2× Auto + 2× Interceptors, No MMB)',
+        title: '3× Fighters vs. Fixed-AI 2-Button Gunboat Corvette (Nose-On Twin Auto + Interceptors)',
         tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
-        focusNote: 'Fly Kestrel Fighter (Autocannon + 1000m Assault Rockets) with 2 wingmen vs. the streamlined 2-Button Gunboat Corvette (2× Small Autocannons @ 3.5 rad/s + 2× Small Interceptor Pods @ 3.95s CD / 1.30 rad break cone — NO MMB Flak!). Tests whether Fighters can shake Corvette Interceptors cleanly while still respecting its twin 3.5 rad/s Autocannons.',
+        focusNote: 'Fly Kestrel Fighter (Autocannon + 1000m Assault Rockets) with 2 wingmen vs. the 2-Button Gunboat Corvette whose AI now stays nose-on instead of turning 64° sideways out of its ±55° Autocannon arc! Tests whether the Corvette’s Twin 3.5 rad/s Autocannons now genuinely tear into Fighters that fly in front of its prow.',
         criteria: {
           lookFor: [
-            'Enemy 2-Button Gunboat Corvette feels scary and cohesive (Twin 3.5 rad/s Autocannons + 8-missile Interceptor volleys) without the extra redundant Flak bank.',
-            'Corvette Interceptors (3.95s CD, 1.30 rad break cone) give real breathing room between salvos and shake cleanly with hard break-turns + Boost.',
-            '3× Fighters vs. 1 Corvette feels like a tight, winnable-with-skill 3pt parity fight (Corvette still favored if Fighters fly straight in).'
+            'Enemy Corvette keeps its nose tracking diving Fighters even after its front shield drops — Twin 3.5 rad/s Autocannons actively hammer straight-in runs!',
+            'You must flank, use wingman crossfire, and fire 1000m Assault Rockets instead of sitting in front of its nose.',
+            'Corvette Interceptors (3.95s CD, 1.30 rad break cone) pressure at standoff while staying shakeable with sharp break-turns.'
           ],
           redFlags: [
-            'Corvette Interceptors still feel relentless / impossible to shake.',
-            'Removing MMB made Corvette too easy for 3× Fighters to roll over.'
+            'Enemy Corvette Autocannons still feel absent or barely fire after its front shield drops.',
+            'OR Corvette deletes all 3 Fighters in <10s with no flanking counterplay.'
           ],
           metricChecks: [
             { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
@@ -123,20 +123,20 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Engage the 2-Button Gunboat Corvette with Autocannon & Rockets', requiredInAuto: true },
+          { id: 'fired', label: 'Engage the nose-on Gunboat Corvette with Autocannon & Rockets', requiredInAuto: true },
           { id: 'hit', label: 'Land hits on the enemy Corvette', requiredInAuto: true },
           { id: 'shield_break', label: 'Crack a Corvette shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corvette_2btn_threat',
-            prompt: 'Without MMB Flak, did the 2-Button Gunboat Corvette (2× Auto + 2× Interceptors) still feel like a scary, fair anti-Fighter threat?',
-            options: ['Yes — scary, cohesive & fair!', 'Too weak without MMB', 'Still too oppressive']
+            id: 'corvette_ai_auto_threat',
+            prompt: 'With the Corvette AI nose-angle fix, did its Twin Autocannons now feel genuinely dangerous & impactful?',
+            options: ['Yes — scary, punchy & fair!', 'Still felt too weak / passive', 'Too oppressive / melted Fighters']
           },
           {
             id: 'corvette_interceptors_395_dodge',
-            prompt: 'Were the Corvette’s twin Interceptor salvos (3.95s CD, 1.30 rad break) now cleanly shakeable?',
-            options: ['Yes — fun & shakeable!', 'Still too relentless / hard to shake', 'Too easy / barely noticed']
+            prompt: 'Alongside live Twin Autocannons, how did the Corvette’s twin Interceptor salvos (3.95s CD, 1.30 rad) feel?',
+            options: ['Fair & shakeable pressure!', 'Too easy / barely noticed', 'Too relentless / hard to shake']
           }
         ]
       },
@@ -300,17 +300,17 @@
       },
       {
         id: 'pt_frigate_manual_pd_vs_bombers',
-        title: 'Flak Frigate (0.34× Zoom) vs. 3× Afterburner-Slashing Thermite Bombers',
+        title: 'Flak Frigate (0.34× Zoom) vs. 3× Fixed-AI Thermite Bombers (Close-In & Rail Evade)',
         tag: '9pt vs 6pt · BOMBER AI & RAILGUNS',
-        focusNote: 'Fly Ironclad Escort Frigate (Twin 1400m Railgun Broadsides + 1000m Edge Ion + 750m per-shell Flak) vs. 3 Thermite Bombers whose AI now uses real boostFuel to stage outside 750m Flak, slash in & egress on afterburners with lateral weave, and break-boost wider against Railgun windups. Tests whether Bombers are now properly evasive against Frigate Railguns!',
+        focusNote: 'Fly Ironclad Escort Frigate (Twin 1400m Railgun Broadsides + 1000m Edge Ion + 750m per-shell Flak) vs. 3 Thermite Bombers whose AI now closes to <=892m before releasing full 6-rocket Thermite salvos, weaves on boost during SETUP, and holds a sticky 0.95s perpendicular afterburner evade against Railgun windups & in-flight slugs!',
         criteria: {
           lookFor: [
-            'Enemy Thermite Bombers visibly ignite afterburners on approach & egress, weave laterally, and break-boost when your Railgun laser paints them — no more slow straight-line clay pigeons!',
-            '3× Bombers launch 1200m corkscrew salvos from standoff outside 750m Flak, forcing real PD timing + shield rotation.',
-            'Hitting fast-slashing Bombers with Twin Railguns requires real lead & timing, while Flak PD rewards manual sweep-intercepts.'
+            'Enemy Thermite Bombers visibly weave on boost during SETUP, break hard sideways for a full ~1s when you wind up or fire Railguns, and dive inside ~850m before dumping full 6-rocket Thermite salvos!',
+            '3× Bombers actually threaten your Frigate shields & hull if you don’t intercept salvos with manual Flak PD and rotate damaged shields.',
+            'Hitting evading Bombers with Twin Railguns now requires genuine timing & patience.'
           ],
           redFlags: [
-            'Bombers still cruise lazily in straight lines and get effortlessly picked off by Frigate Railguns.',
+            'Bombers still fire Thermite lazily from 1100m+ or fail to dodge Railgun windups/slugs.',
             'OR 3× Thermite Bombers insta-delete the Frigate in <15s with zero PD counterplay.'
           ],
           metricChecks: [
@@ -333,15 +333,15 @@
         },
         autoTimeoutSec: 44,
         milestones: [
-          { id: 'fired', label: 'Time your per-shell Flak curtain against 1200m Thermite salvos', requiredInAuto: true },
-          { id: 'hit', label: 'Catch afterburner-slashing Bombers with Flak or Twin Railguns', requiredInAuto: true },
+          { id: 'fired', label: 'Time your per-shell Flak curtain against close-in Thermite salvos', requiredInAuto: true },
+          { id: 'hit', label: 'Catch evading Bombers with Flak or Twin Railguns', requiredInAuto: true },
           { id: 'kill', label: 'Shoot down a Thermite Bomber', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'bomber_afterburner_evasion',
-            prompt: 'With Bombers now using real boostFuel to slash in, weave & break-boost Railguns, did they feel much harder to snipe?',
-            options: ['Yes — awesome slashing attack runs!', 'Still a bit too easy to Railgun', 'Too squirrelly / impossible to hit']
+            id: 'bomber_ai_v39_evasion',
+            prompt: 'With the new Bomber AI (sticky 0.95s Railgun evade + close-in <=892m Thermite drops), did Bombers dodge Railguns and land scary Thermite runs?',
+            options: ['Yes — awesome evasive strike runs!', 'Better, still a bit easy to Railgun', 'Still didn’t close / dodge well']
           },
           {
             id: 'bombers_threat_vs_frigate',

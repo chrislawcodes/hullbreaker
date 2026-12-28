@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.38',
-    label: '2btn-corvette-ion-pincer-shrapnel',
+    semver: '0.19.39',
+    label: 'corvette-and-bomber-ai',
     date: '2026-12-27',
-    tag: 'v0.19.38-2btn-corvette-ion-pincer-shrapnel'
+    tag: 'v0.19.39-corvette-and-bomber-ai'
   };
 
   HB.VERSION = VERSION;
