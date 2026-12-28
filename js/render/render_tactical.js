@@ -188,14 +188,20 @@
     };
   }
 
-  function sideLabelForSector(grp, centerRad, fullCircle, hasMultipleSameGroup) {
-    const base = groupShortTag(grp);
-    if (fullCircle || grp !== 'primary' || !hasMultipleSameGroup) return base;
+  function sideTagForSector(grp, centerRad, fullCircle, hasMultipleSameGroup) {
+    if (fullCircle || grp !== 'primary' || !hasMultipleSameGroup) return '';
     const deg = normAngleRad(centerRad) * HB.Math.RAD_TO_DEG;
     if (deg < -35 && deg > -145) return 'PORT';
     if (deg > 35 && deg < 145) return 'STBD';
     if (Math.abs(deg) <= 35) return 'BOW';
     return 'AFT';
+  }
+
+  function weaponLabelForSlots(slots, grp, sideTag) {
+    const def = slots && slots[0] ? slots[0].def : null;
+    const raw = def ? def.shortName || def.name || '' : '';
+    const wep = raw ? String(raw).trim().toUpperCase() : groupShortTag(grp);
+    return sideTag ? `${sideTag} ${wep}` : wep;
   }
 
   /**
@@ -234,7 +240,7 @@
     }
 
     const out = [];
-    // Count how many primary turret buckets exist (so Frigate/Cruiser label PORT/STBD cleanly)
+    // Count how many primary turret buckets exist (so Frigate/Cruiser prefix PORT/STBD cleanly)
     let primaryTurretCount = 0;
     grouped.forEach((entry) => {
       if (entry.controlGroup === 'primary' && !entry.isHardpoint) primaryTurretCount++;
@@ -244,12 +250,13 @@
       const st = evaluateSlotGroupState(entry.slots, ship, entry.controlGroup);
       const isFull = !entry.isHardpoint && entry.arcWidth >= Math.PI * 1.92;
       const half = entry.arcWidth * 0.5;
-      const labelName = sideLabelForSector(
+      const sideTag = sideTagForSector(
         entry.controlGroup,
         entry.arcCenter,
         isFull,
         primaryTurretCount > 1
       );
+      const labelName = weaponLabelForSlots(entry.slots, entry.controlGroup, sideTag);
       out.push({
         controlGroup: entry.controlGroup,
         isHardpoint: entry.isHardpoint,
@@ -261,6 +268,7 @@
         arcWidth: entry.arcWidth,
         state: st.state,
         frac: st.frac,
+        sideTag,
         shortLabel: labelName,
         statusLabel: st.tagSuffix,
         weaponName: entry.slots[0] && entry.slots[0].def ? entry.slots[0].def.name : ''
@@ -280,6 +288,7 @@
       }
       const merged = mergeAngularIntervals(ivs);
       const st = evaluateSlotGroupState(secBankSlots, ship, 'secondary_bank');
+      const secLabel = weaponLabelForSlots(secBankSlots, 'secondary_bank', '');
       for (let i = 0; i < merged.arcs.length; i++) {
         const arc = merged.arcs[i];
         out.push({
@@ -293,7 +302,8 @@
           arcWidth: arc.width,
           state: st.state,
           frac: st.frac,
-          shortLabel: 'MMB',
+          sideTag: '',
+          shortLabel: secLabel,
           statusLabel: st.tagSuffix,
           weaponName: secBankSlots[0] && secBankSlots[0].def ? secBankSlots[0].def.name : ''
         });
@@ -326,6 +336,7 @@
         def: {
           id: baseDef.id,
           name: baseDef.name,
+          shortName: baseDef.shortName,
           range: effRange,
           isMine: baseDef.isMine,
           cooldown: baseDef.cooldown,
@@ -356,13 +367,13 @@
           d.state = 'offline';
           d.frac = 0;
           d.statusLabel = 'OFFLINE';
-        } else if (d.controlGroup === 'primary' && d.shortLabel === 'PORT') {
+        } else if (d.controlGroup === 'primary' && d.sideTag === 'PORT') {
           d.state = 'reload';
           d.frac = 0.6;
           d.statusLabel = '60%';
         }
       } else if (statePreset === 'mixed') {
-        if (d.controlGroup === 'primary' && d.shortLabel === 'PORT') {
+        if (d.controlGroup === 'primary' && d.sideTag === 'PORT') {
           d.state = 'reload';
           d.frac = 0.6;
           d.statusLabel = '60%';
@@ -370,7 +381,7 @@
           d.state = 'reload';
           d.frac = 0.6;
           d.statusLabel = '60%';
-        } else if (d.controlGroup === 'secondary' && !descriptors.some((x) => x.shortLabel === 'PORT')) {
+        } else if (d.controlGroup === 'secondary' && !descriptors.some((x) => x.sideTag === 'PORT')) {
           d.state = 'reload';
           d.frac = 0.55;
           d.statusLabel = '55%';
@@ -661,7 +672,7 @@
         if (showLabels) {
           // Pick a clean non-colliding angle along the outer rim for the range-first pill
           let lblA = d.arcCenter;
-          if (d.shortLabel === 'PORT') {
+          if (d.sideTag === 'PORT') {
             lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
           } else if (d.controlGroup === 'secondary' && hasPrimaryBow) {
             lblA = d.arcCenter + 14 * HB.Math.DEG_TO_RAD;
