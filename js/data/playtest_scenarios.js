@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_36_ion_ai_flak_bomber_pincer',
-    title: 'Fighter → Frigate: 1000m Ion, AI Flak Gunnery, Afterburner Bombers & Pincer Dash',
-    subtitle: '7 targeted skirmishes verifying v0.19.36 fixes: T3 1000m edge-based Ion Beam (1.1s/4.0s fries, 0.5× slew jam), AI Flak pre-tracking + alignment gate, afterburner-slashing Bomber AI, and dodgeable Pincer Cruise ramjet dash (465 u/s, 0.18 turn), alongside the 5-tier range ladder and zero ship weapon multipliers.',
-    updatedFor: 'v0.19.36',
-    changesSinceLastRun: 'AI Corvette Flak gunnery fix (pre-tracks Fighters out to 1.45× range & holds fire until turret is aligned <=0.28 rad instead of dumping cap mid-slew) · Ion Beam upgraded to T3 1000m edge-to-edge (outside 750m Flak), faster/longer mount fries (1.1s/4.0s through shields, 0.6s/5.5s exposed), 0.50× turret slew jam · Bomber AI fixed to read real boostFuel (0..100), stage outside 750m Flak, slash in & egress on afterburners with lateral weave, and break-boost wider against Railgun windups · Pincer Cruise committed ramjet dash (stage2Speed 540→465 u/s, homingTurnRate 0.45→0.18) · Plus v0.19.33–35 5-tier range ladder, no-mag Autocannon, and Twin Frigate Broadsides.',
+    playlistId: 'focus_v0_19_37_corvette_gunboat_and_ion_ai',
+    title: 'Fighter → Frigate: Anti-Fighter Gunboat Corvette, 1000m Ion & Afterburner Bombers',
+    subtitle: '7 targeted skirmishes testing the new 6-mount Small-Battery Gunboat Corvette (2× Small LMB @ 3.5 rad/s + 2× Small RMB Pods + 2× Medium MMB), T3 1000m edge-based Ion Beam, AI Flak alignment gate, afterburner-slashing Bomber AI, and committed-dash Pincer Cruise (465 u/s, 0.18 turn).',
+    updatedFor: 'v0.19.37',
+    changesSinceLastRun: 'Corvette rebuilt as a pure Small-Battery Anti-Fighter Gunboat with zero special rules (2× Small LMB turrets @ 3.5 rad/s Autocannon/Shrapnel · 2× Small RMB pods Interceptor Missiles/Assault Rockets · 2× Medium MMB Flak/Plasma Battery — Medium Railgun/Plasma/Pincer/Ion now start on Frigate+) · AI Flak pre-tracks out to 1.45× range & holds fire until aligned <=0.28 rad · Ion Beam T3 1000m edge-to-edge (1.1s/4.0s fries, 0.5× slew jam) · Afterburner-slashing Bomber AI using real boostFuel · Pincer Cruise committed dash (465 u/s, 0.18 turn).',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -90,23 +90,22 @@
       },
       {
         id: 'pt_fighters_vs_ciws_corvette',
-        title: '3× Fighters vs. Flak Corvette (AI Flak Pre-Track & Alignment Gate)',
+        title: '3× Fighters vs. Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak)',
         tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
-        focusNote: 'Fly Kestrel Fighter (no-mag 0.42s Autocannon @ 750m + 1000m Assault Rockets) with 2 wingmen vs. Flak Corvette (AI Flak now pre-tracks Fighters out to 1.45× range & holds fire until aligned <=0.28 rad so it stops wasting cap mid-slew, plus 1400m Railgun laser & 465 u/s committed-dash Pincers). Tests whether enemy Corvette AA now genuinely punishes straight-in dives.',
+        focusNote: 'Fly Kestrel Fighter (no-mag Autocannon @ 750m + 1000m Assault Rockets) with 2 wingmen vs. the rebuilt Anti-Fighter Gunboat Corvette (2× Small Autocannons @ 3.5 rad/s + 2× Small Interceptor Pods = 8 seekers + 2× Medium Flak with AI pre-track & alignment gate). Tests whether a Corvette now feels like a true, dangerous anti-Fighter escort!',
         criteria: {
           lookFor: [
-            'Enemy Corvette actively pre-tracks approaching Fighters and fires disciplined, aimed 750m Flak bursts once turrets align (no more cap-dumping into empty space mid-slew).',
-            'Flying straight inside 750m feels genuinely hazardous; weaving, flanking, and firing 1000m Assault Rockets from standoff pays off.',
-            'Corvette Railgun laser windup and slower committed-dash Pincers (465 u/s, 0.18 turn) are clearly readable and dodgeable.'
+            'Enemy Gunboat Corvette is now a real anti-Fighter threat: fast-tracking Twin Autocannons (3.5 rad/s), 8-missile Interceptor volleys, and aimed Flak punish straight-in dives.',
+            'No more out-of-place capital Railguns or Pincer Cruise on Corvettes — fighting a Corvette feels like dueling a heavy armored AA gunship.',
+            'Using 1000m Assault Rockets, wingman crossfire, and hard break-turns/Boost to shake Interceptors gives 3× Fighters a fair, tense fight.'
           ],
           redFlags: [
-            'Enemy Corvette Flak still feels weak or barely noticed when diving inside 750m.',
-            'Railgun laser telegraph is hard to spot, or Pincers still track too hard after booster drop.'
+            'Enemy Gunboat Corvette still feels too weak vs. Fighters, OR deletes all 3 Fighters in <10s with no counterplay.',
+            'Corvette Interceptors feel impossible to shake with break-turns + Boost.'
           ],
           metricChecks: [
             { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
-            { id: 'fighter_survives_open', label: 'Fight lasts >= 16s (not an instant deletion)', metric: 'elapsedSec', op: '>=', value: 16 },
-            { id: 'pincer_dodgeable_f', label: 'Enemy Pincer Cruise hit rate stays <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true }
+            { id: 'fighter_survives_open', label: 'Fight lasts >= 16s (not an instant deletion)', metric: 'elapsedSec', op: '>=', value: 16 }
           ]
         },
         launch: {
@@ -124,20 +123,20 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Engage the Flak Corvette with no-mag Autocannon & 1000m Rockets', requiredInAuto: true },
+          { id: 'fired', label: 'Engage the AA Gunboat Corvette with Autocannon & 1000m Rockets', requiredInAuto: true },
           { id: 'hit', label: 'Land hits on the enemy Corvette', requiredInAuto: true },
           { id: 'shield_break', label: 'Crack a Corvette shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'ai_flak_gunnery_threat',
-            prompt: 'With AI Flak pre-tracking and holding fire until aligned, did the enemy Corvette feel like a real anti-Fighter threat?',
-            options: ['Yes — punchy, dangerous & fair!', 'Still too weak / barely felt', 'Too oppressive / undodgeable']
+            id: 'gunboat_corvette_threat',
+            prompt: 'Against the rebuilt Gunboat Corvette (2× Auto + 2× Interceptors + Flak), did it feel like a true anti-Fighter warship?',
+            options: ['Yes — scary, cohesive & fair!', 'Still too weak / barely felt', 'Too oppressive / melted Fighters']
           },
           {
-            id: 'fighter_no_mag_and_rail_laser',
-            prompt: 'How did the no-mag Autocannon, 1000m Rockets, and reading the Railgun windup laser feel?',
-            options: ['Clean & spot-on!', 'Railgun laser still hard to read', 'Autocannon / Rockets felt off']
+            id: 'corvette_interceptors_dodge',
+            prompt: 'How did dodging the Corvette’s twin Interceptor salvos (8 seekers) feel in a Fighter?',
+            options: ['Fun & shakeable with break-turns!', 'Too relentless / hard to shake', 'Barely noticed them']
           }
         ]
       },
@@ -197,21 +196,21 @@
       },
       {
         id: 'pt_corvette_screen_vs_fighters',
-        title: 'Corvette Flak AA Screen (7%/shell Cap, 1350 u/s, 48m Prox) vs. 3× Fighters',
+        title: 'Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak) vs. 3× Fighters',
         tag: '3pt vs 3pt · CORVETTE ANTI-FIGHTER',
-        focusNote: 'Fly Escort Picket Corvette (1.0× true gun power, per-shell 7% Flak cap ≈ 14 shells/bar, 750m range, 1350 u/s speed, 48m proximity fuse, brighter amber-steel bursts & louder audio) vs. 3 Fighters. Tests whether Corvette now feels like the decisive anti-Fighter counter!',
+        focusNote: 'Fly the rebuilt Escort Picket Corvette (2× Small Autocannons @ 3.5 rad/s LMB + 2× Small Interceptor Pods = 8 seekers RMB + 2× Medium Flak MMB) vs. 3 Fighters. Tests how cohesive and deadly all 3 anti-Fighter weapon banks feel together!',
         criteria: {
           lookFor: [
-            'Holding MMB delivers a full, satisfying ~14-shot Flak burst (no more 3-shot lockout!) at true 1.0× power.',
-            'Faster 1350 u/s shells + wider 48m proximity trigger + 750m range catch weaving Fighters reliably when you lead manually.',
-            'Brightened Matte Slate Flak bursts (amber-steel shock contour + hot core + louder pop) read crisply against space without blinding you.'
+            'All 3 weapon buttons now feel purpose-built for hunting Fighters: Twin 3.5 rad/s Autocannons track tight turns, Twin Interceptor Pods launch 8 seekers at 1200m, and Flak sweeps close passes.',
+            'Holding MMB delivers a clean ~14-shot Flak burst while LMB Autocannons chew through Fighters entering your forward 110° arc.',
+            'Corvette feels decisively favored as the anti-Fighter specialist without being an effortless AFK win.'
           ],
           redFlags: [
-            'Corvette still struggles to hit or kill Fighters with Flak, OR runs dry too fast.',
-            'Flak visuals/audio still feel too dim/quiet, OR too loud/bright.'
+            'Corvette still struggles to kill Fighters even with 2× Auto + 2× Interceptors + 2× Flak.',
+            'OR Fighters melt instantly before getting a single attack run off.'
           ],
           metricChecks: [
-            { id: 'ciws_primary_work', label: 'Manual Flak Cannon (MMB) lands >= 80 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 80 },
+            { id: 'ciws_primary_work', label: 'Manual Flak Cannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
             { id: 'fighter_pressure', label: 'At least 1 Fighter destroyed or damaged below 50% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
             { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
           ]
@@ -230,41 +229,41 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Sweep Fighters manually with 7%/shell Flak bursts', requiredInAuto: true },
-          { id: 'hit', label: 'Catch hostile Fighters in 48m proximity Flak bursts', requiredInAuto: true },
+          { id: 'fired', label: 'Fire Twin Autocannons, Twin Interceptors & Flak Cannon', requiredInAuto: true },
+          { id: 'hit', label: 'Track and hammer hostile Fighters across all 3 banks', requiredInAuto: true },
           { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_flak_14shot_feel',
-            prompt: 'Did the per-shell Flak cap (~14 shots), 1350 u/s speed & 48m proximity fuse make Corvette a crisp Fighter-killer?',
-            options: ['Yes — feels awesome & fair!', 'Still too hard to hit / cap too tight', 'Too easy / melted Fighters']
+            id: 'corv_gunboat_aa_feel',
+            prompt: 'How did the new Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak) feel against 3 Fighters?',
+            options: ['Awesome — true anti-Fighter gunboat!', 'Felt too strong / melted Fighters', 'Still felt awkward / too weak']
           },
           {
-            id: 'flak_brighter_fx_audio',
-            prompt: 'How did the brightened Matte Slate Flak visuals & boosted airburst audio feel?',
-            options: ['Crisp, punchy & readable!', 'Still too dark / quiet', 'Too bright / loud']
+            id: 'corv_twin_turret_slew',
+            prompt: 'How did the fast-tracking Small LMB/RMB turrets (3.5 rad/s) feel alongside Medium Flak?',
+            options: ['Crisp, agile & super cohesive!', 'LMB/RMB felt underpowered next to Flak', 'LMB/RMB overshadowed Flak']
           }
         ]
       },
       {
         id: 'pt_corvette_duel_plasma_vs_rail',
-        title: 'Corvette 1v1: Plasma (1000m) + Ion (1000m) vs. Railgun Laser (1400m) + Flak',
-        tag: 'CORVETTE 1v1 · 1000m ION & PINCER',
-        focusNote: 'Fly Ion Duelist (1000m Plasma Cannon + upgraded T3 1000m edge Ion w/ 1.1s/4.0s fries & 0.5× jam + 750m Plasma Battery) vs. Escort Picket (1400m @ 1050 u/s Railgun laser + committed-dash 465 u/s, 0.18-turn Pincer + 0.85× hull Flak). Tests comfortable 1000m Ion engagement reach in Corvette duels and Pincer dodgeability.',
+        title: 'Corvette 1v1: Rocket Gunboat (Plasma + 2× Rockets) vs. Escort Picket (Flak + 2× Interceptors)',
+        tag: 'CORVETTE 1v1 · GUNBOAT BUILDS',
+        focusNote: 'Fly Rocket Gunboat Corvette (2× Autocannon LMB + 2× Assault Rockets = 8 unguided rockets RMB + 2× Plasma Battery MMB) vs. Escort Picket (2× Autocannon + 2× Interceptors + 2× Flak). Tests the anti-warship Corvette build (Plasma Battery + Twin Assault Rockets) vs. the anti-Fighter AA build!',
         criteria: {
           lookFor: [
-            'Ion Beam (now T3 1000m edge-to-edge, matching your Plasma Cannon!) latches comfortably from brawl range without having to sit on top of the enemy Corvette.',
-            'Holding Ion for 1.1s visibly halts enemy turret slew (0.5×) and knocks enemy mounts offline for 4.0s (5.5s on bare hull).',
-            'Enemy Pincer Cruise missiles (465 u/s, 0.18 turn) and Railgun windup laser are clearly readable & dodgeable, while enemy Flak stays weak vs. warship hull.'
+            'Plasma Battery (MMB) + Twin Assault Rockets (8× 26 dmg @ 1000m) clearly wins the Corvette-vs-Corvette warship duel against an AA-specced Escort Picket.',
+            'Twin Small Autocannons (3.5 rad/s) give crisp sustained pressure while Plasma Battery strips shields and Twin Assault Rockets punch through AR 6 armor.',
+            'Enemy Flak + Interceptors stay weaker against your shielded, AR 6 Corvette hull (role tradeoff works cleanly!).'
           ],
           redFlags: [
-            'Ion Beam still feels short or weak compared to Plasma Cannon / Pincer.',
-            'Enemy Pincer Cruise still lands >50% hit rate on a maneuvering Corvette, or Flak shreds hull (>45%).'
+            'Twin Assault Rockets delete a Corvette in a single salvo (<8s TTK).',
+            'OR enemy AA Escort Picket out-duels the Plasma/Rocket Gunboat in a warship 1v1.'
           ],
           metricChecks: [
             { id: 'no_instant_delete', label: 'Corvette 1v1 lasts >= 12s (not a burst delete)', metric: 'elapsedSec', op: '>=', value: 12 },
-            { id: 'plasma_cannon_lands', label: 'Plasma Cannon lands solid hits on rival Corvette', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 60 },
+            { id: 'rockets_or_plasma_land', label: 'Plasma Battery strips enemy shields (>= 60 dmg)', metric: 'weaponsDealt.plasma_battery.totalDmg', op: '>=', value: 60 },
             { id: 'enemy_ciws_not_dominant', label: 'Enemy Flak Cannon stays <= 45% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 45, optionalIfNull: true }
           ]
         },
@@ -282,20 +281,20 @@
         },
         autoTimeoutSec: 38,
         milestones: [
-          { id: 'fired', label: 'Fire 1000m Plasma Cannon, 1000m Edge Ion & 960 u/s Plasma Battery', requiredInAuto: true },
+          { id: 'fired', label: 'Fire 2× Autocannon, 2× Assault Rockets & Plasma Battery', requiredInAuto: true },
           { id: 'shield_break', label: 'Strip enemy Corvette shields', requiredInAuto: true },
           { id: 'kill', label: 'Destroy the rival Corvette', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_1000m_ion_feel',
-            prompt: 'How did the new 1000m edge-based Ion Beam (matching Plasma Cannon range, 1.1s/4.0s fries) feel in a Corvette duel?',
-            options: ['Spot-on reach & awesome impact!', 'Range good, fry still felt subtle', 'Still felt too short / weak']
+            id: 'corv_rocket_gunboat_feel',
+            prompt: 'How did the Rocket Gunboat (2× Auto + 2× Assault Rockets + Plasma Battery) feel in a Corvette 1v1?',
+            options: ['Punchy & clearly beat AA build!', '2× Assault Rockets felt too bursty / strong', 'Felt underwhelming without Medium LMB']
           },
           {
-            id: 'corv_pincer_and_rail_dodge',
-            prompt: 'How did dodging the enemy’s slower Pincer dash (465 u/s, 0.18 turn) and Railgun laser feel?',
-            options: ['Readable & fair!', 'Pincer still hit too reliably', 'Railgun laser still hard to read']
+            id: 'corv_duel_pacing',
+            prompt: 'How did the pacing and feel of a Small-Battery Corvette 1v1 compare to before?',
+            options: ['Much better — fast gunboat feel!', 'A bit too fast / fragile', 'Too slow / bullet-spongey']
           }
         ]
       },

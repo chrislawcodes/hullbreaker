@@ -7,7 +7,9 @@ Companion to [`WEAPONS_SPEC.md`](WEAPONS_SPEC.md) (which holds the live stat tab
 
 ## Core Philosophy
 - **A gun is a gun:** Zero ship-class combat rules and zero hidden ship-hull multipliers (`range`, `damage`, `power`, `cooldown`). Turret tracking is strictly constant by mount size (`Small 3.5` / `Medium 2.0` / `Large 0.5 rad/s`).
-- **Emergent Counter Triangle:** Corvettes beat Fighters & Bombers → Frigates beat Corvettes → Fighters & 3× Thermite Bombers threaten / beat Frigates — emerging naturally from **range, speed, mount size, armor rating, and capacitor economics**.
+- **Emergent Counter Triangle (via Mount Size & Physics):**
+  - **Corvette (`3pt`)** mounts `2× Small LMB` + `2× Small RMB` (`3.5 rad/s` turrets) + `2× Medium MMB` — an unmistakable anti-fighter/anti-bomber gunboat with zero Corvette-only weapons.
+  - **Frigate (`9pt`)** is the first true capital warship (`4× Medium LMB` + `1× Medium RMB` + `2× Medium MMB`, `AR 15`) — beats Corvettes, while 3× Thermite Bombers threaten unescorted Frigates.
 - **Feel verified by math, then by human hands:** Do the geometry and clock math *before* tuning, verify live in the Range Finder, then confirm in the in-game Playtest Suite.
 
 ---

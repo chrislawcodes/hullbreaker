@@ -1626,7 +1626,7 @@
           key: 'secondary',
           badge: 'RMB',
           cssClass: 'bat-secondary',
-          title: 'TACTICAL BAY',
+          title: secondary.length > 1 ? 'ORDNANCE PODS' : 'TACTICAL BAY',
           mounts: secondary
         });
       }
@@ -1943,11 +1943,13 @@
       const isRoleLockedPrimary = Boolean(
         ((isLarge || isMedium) &&
           (mount.mountStyle === 'broadside_heavy' || mount.mountStyle === 'prow_heavy')) ||
-          mount.mountStyle === 'bomber_nose_gun'
+          mount.mountStyle === 'bomber_nose_gun' ||
+          (shipDef.usesSecondaryCapacitor && mount.defaultGroup === 'primary')
       );
       const isRoleLockedTactical = Boolean(
         ((isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')) ||
-          mount.mountStyle === 'bomber_strike_bay'
+          mount.mountStyle === 'bomber_strike_bay' ||
+          (shipDef.usesSecondaryCapacitor && mount.defaultGroup === 'secondary')
       );
       const isRoleLockedMount = isRoleLockedPrimary || isRoleLockedTactical;
 
@@ -1959,8 +1961,8 @@
           mirrorWrap.classList.toggle('hidden', !hasEditablePairs);
           mirrorWrap.classList.toggle('mirror-inactive', hasEditablePairs && !currentIsEditablePair);
           mirrorWrap.title = currentIsEditablePair
-            ? 'Mirror Port & Starboard LMB mounts together'
-            : 'Applies to Port/Starboard LMB pair mounts (linked MMB banks always stay synced)';
+            ? 'Mirror Port & Starboard pair mounts together'
+            : 'Applies to Port/Starboard pair mounts (linked MMB banks always stay synced)';
         }
       }
 
@@ -2086,7 +2088,7 @@
             return r === 'heavy' || r === 'tactical';
           });
           const groups = isRoleLockedPrimary
-            ? [buildGroup('NOSE GUN · LMB', 'group-steady', steadyIonList)]
+            ? [buildGroup(shipDef.usesSecondaryCapacitor ? 'PROW GUNS · LMB' : 'NOSE GUN · LMB', 'group-steady', steadyIonList)]
             : isRoleLockedTactical
               ? [buildGroup('STRIKE ORDNANCE · RMB', 'group-heavy', strikeTacList)]
               : [

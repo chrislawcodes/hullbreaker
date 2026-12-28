@@ -90,8 +90,10 @@
           strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'plasma_bolt', group: 'primary' },
-          bow_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
+          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
+          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
+          pod_port: { weapon: 'swarm_missile', group: 'secondary' },
+          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' },
           wing_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
           wing_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' }
         },
@@ -197,8 +199,10 @@
           strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'railgun', group: 'primary' },
-          bow_stbd: { weapon: 'siphon_tether', group: 'secondary' },
+          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
+          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
+          pod_port: { weapon: 'swarm_missile', group: 'secondary' },
+          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' },
           wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
@@ -305,8 +309,10 @@
           strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'railgun', group: 'primary' },
-          bow_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
+          bow_port: { weapon: 'shrapnel_cone', group: 'primary' },
+          bow_stbd: { weapon: 'shrapnel_cone', group: 'primary' },
+          pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
+          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' },
           wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
@@ -412,8 +418,10 @@
           strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'plasma_bolt', group: 'primary' },
-          bow_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
+          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
+          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
+          pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
+          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' },
           wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },

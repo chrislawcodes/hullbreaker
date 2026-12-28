@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.36-ion-ai-flak-bomber-pincer) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.37-corvette-small-gunboat) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -132,7 +132,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.36-ion-ai-
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Fighter** (`fighter_mk1`) | 1pt | 1× / r=22 | 205 | None | None · AR 0 | 1 / 1 / 0 | — | 350 / 540 | 4 |
 | **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 250 | None | None · AR 0 | 1 / 1 / 0 | — | 220 / 335 | 4 |
-| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 1 / 1 / 2 | 2 rad/s | 225 / 350 | 6 |
+| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 2 / 2 / 2 | 2 rad/s | 225 / 350 | 6 |
 | **Freighter** (`freighter_mk1`) | Convoy | 5.4× / r=146 | 560 | 95/85/70 | 55/50/38 · AR 8 | 2 / 0 / 0 | — | 68 / 68 | 6 |
 | **Frigate** (`frigate_mk1`) | 9pt | 7.8× / r=212 | 1350 | 165/142/95 | 120/98/68 · AR 15 | 4 / 1 / 2 | 2 rad/s | 190 / 292 | 8 |
 | **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2150 | 230/190/130 | 180/145/95 · AR 18 | 2 / 1 / 2 | 2 rad/s | 226 / 338 | 10 |
@@ -164,21 +164,21 @@ _Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0
 _Armor 0 → armor-plate shatter · 1 port wing mount (`wing_port`) · 6 pcs_
 | Weapon | Volley | Shield Down | Armor Off | Mount Offline (~85%) | Gun Shear (~66%) | Destroyed |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Autocannon** (S·LMB) | 6.6×3 | 3 | 5 | 7 | 10 | 19 |
-| **Shrapnel Cannon** (S·LMB) | 8.5×7 | 1 | 2 | 3 | 3 | 7 |
-| **Assault Rockets** (S·RMB) | 26×4 | 1 | 1 | 2 | 2 | 4 |
-| **Interceptor Missiles** (S·RMB) | 7.5×4 | 2 | 3 | 4 | 6 | 12 |
-| **Railgun** (M·LMB) | 102 | 1 | 1 | 2 | 2 | 4 |
-| **Plasma Cannon** (M·LMB) | 44×2 | 1 | 1 | 2 | 2 | 5 |
-| **Ion Beam** (M·RMB) | 28/s | 6.5s | 8.8s | 8.5s | 15.3s | 28s |
-| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | 1 | 2 |
-| **Pincer Cruise Missiles** (M·RMB) | 8×10 | 1 | 1 | 2 | 3 | 5 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 7 | 12 | 16 | 22 | 42 |
-| **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | 5 | 10 |
-| **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 | 1 | 2 |
-| **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 | 1 | 2 |
+| **Autocannon** (S·LMB) | 6.6×3 | 3 | 5 | 7 | — | 19 |
+| **Shrapnel Cannon** (S·LMB) | 8.5×7 | 1 | 2 | 3 | — | 7 |
+| **Assault Rockets** (S·RMB) | 26×4 | 1 | 1 | 2 | — | 4 |
+| **Interceptor Missiles** (S·RMB) | 7.5×4 | 2 | 3 | 4 | — | 12 |
+| **Railgun** (M·LMB) | 102 | 1 | 1 | 2 | — | 4 |
+| **Plasma Cannon** (M·LMB) | 44×2 | 1 | 1 | 2 | — | 5 |
+| **Ion Beam** (M·RMB) | 28/s | 6.5s | 8.8s | 8.5s | — | 28s |
+| **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | — | 2 |
+| **Pincer Cruise Missiles** (M·RMB) | 8×10 | 1 | 1 | 2 | — | 5 |
+| **Flak Cannon** (M·MMB) | 5.6×2 | 7 | 12 | 16 | — | 42 |
+| **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | — | 10 |
+| **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 | — | 2 |
+| **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 | — | 2 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 1 | 1 | — | 1 |
-| **Missile Storm** (L·RMB) | 12×32 | 1 | 1 | 1 | 1 | 1 |
+| **Missile Storm** (L·RMB) | 12×32 | 1 | 1 | 1 | — | 1 |
 
 #### **Freighter** (`freighter_mk1`) — Port Shield `85` · Armor `50` (AR `8`) · Hull `560` · Offline `84` / Shear `190`
 _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_

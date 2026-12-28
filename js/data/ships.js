@@ -278,46 +278,81 @@
         emptyLockThreshold: 25
       },
 
-      // Legacy hardpoints reference kept in sync with prow & dorsal spine mounts
+      // Legacy hardpoints reference kept in sync with twin bow guns & twin ordnance pods
       hardpoints: [
-        { x: 72, y: 0, mountSize: 'medium' },
-        { x: -31, y: 0, mountSize: 'medium' }
+        { x: 62, y: -22, mountSize: 'small' },
+        { x: 62, y: 22, mountSize: 'small' },
+        { x: 12, y: -34, mountSize: 'small' },
+        { x: 12, y: 34, mountSize: 'small' }
       ],
 
-      // 4 Clean Warship Mounts:
-      // 1 Centerline Prow Heavy Cannon (LMB) + 1 Dorsal Spine Tactical Bay (RMB)
-      // + 2 Linked Wing Sponson Secondary Bank Turrets (MMB / Space — 360° coverage)
+      // 6 Clean Anti-Fighter Gunboat Mounts ("a gun is a gun" — Small mounts track at constant 3.5 rad/s!):
+      // 2× Small Forward Gun Turrets (LMB: Autocannon / Shrapnel)
+      // + 2× Small Forward Ordnance Pods (RMB: Interceptor Missiles / Assault Rockets)
+      // + 2× Medium Linked Wing Sponson Secondary Bank Turrets (MMB / Space: Flak / Plasma Battery — 360° coverage)
       mounts: [
         {
           id: 'bow_port',
-          label: 'PROW HEAVY',
-          x: 72,
-          y: 0,
+          label: 'PORT PROW GUN',
+          x: 62,
+          y: -22,
           kind: 'turret',
-          mountStyle: 'prow_heavy',
-          size: 'medium',
+          mountStyle: 'pd_turret',
+          size: 'small',
           armorArc: 'front',
           arcCenter: 0,
-          arcWidth: 68 * HB.Math.DEG_TO_RAD,
-          turnRate: MOUNT_TURN_RATES.medium,
-          pairId: null,
-          defaultWeapon: 'railgun',
+          arcWidth: 110 * HB.Math.DEG_TO_RAD,
+          turnRate: MOUNT_TURN_RATES.small,
+          pairId: 'bow_stbd',
+          defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
         },
         {
           id: 'bow_stbd',
-          label: 'DORSAL TACTICAL',
-          x: -31,
-          y: 0,
+          label: 'STBD PROW GUN',
+          x: 62,
+          y: 22,
+          kind: 'turret',
+          mountStyle: 'pd_turret',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 110 * HB.Math.DEG_TO_RAD,
+          turnRate: MOUNT_TURN_RATES.small,
+          pairId: 'bow_port',
+          defaultWeapon: 'ballistic_stream',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'pod_port',
+          label: 'PORT ORDNANCE POD',
+          x: 12,
+          y: -34,
           kind: 'turret',
           mountStyle: 'tactical_bay',
-          size: 'medium',
+          size: 'small',
           armorArc: 'front',
           arcCenter: 0,
           arcWidth: 140 * HB.Math.DEG_TO_RAD,
-          turnRate: MOUNT_TURN_RATES.medium,
-          pairId: null,
-          defaultWeapon: 'flanker_missiles',
+          turnRate: MOUNT_TURN_RATES.small,
+          pairId: 'pod_stbd',
+          defaultWeapon: 'swarm_missile',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'pod_stbd',
+          label: 'STBD ORDNANCE POD',
+          x: 12,
+          y: 34,
+          kind: 'turret',
+          mountStyle: 'tactical_bay',
+          size: 'small',
+          armorArc: 'front',
+          arcCenter: 0,
+          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          turnRate: MOUNT_TURN_RATES.small,
+          pairId: 'pod_port',
+          defaultWeapon: 'swarm_missile',
           defaultGroup: 'secondary'
         },
         {
@@ -356,8 +391,10 @@
         }
       ],
       weaponLoadout: [
-        'railgun',
-        'flanker_missiles',
+        'ballistic_stream',
+        'ballistic_stream',
+        'swarm_missile',
+        'swarm_missile',
         'heavy_rotary',
         'heavy_rotary'
       ],
@@ -1634,16 +1671,18 @@
     }
   };
 
-  /** Ready-to-fly Corvette Blueprint Presets (LMB = Fore Knockout · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
+  /** Ready-to-fly Corvette Blueprint Presets (LMB = 2× Small Prow Guns · RMB = 2× Small Ordnance Pods · MMB/Space = 2× Linked Secondary Bank) */
   const CORVETTE_PRESETS = {
     escort_flak: {
       id: 'escort_flak',
       label: 'ESCORT PICKET',
-      role: 'Anti-Strike',
-      summary: 'Railgun (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
+      role: 'Anti-Fighter AA',
+      summary: '2× Autocannon (LMB) · 2× Interceptor Missiles (RMB) · 2× Flak Cannon (MMB)',
       mounts: {
-        bow_port: { weaponId: 'railgun', group: 'primary' },
-        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+        bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
+        bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
+        pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
+        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
@@ -1651,12 +1690,14 @@
     },
     siphon_duelist: {
       id: 'siphon_duelist',
-      label: 'ION DUELIST',
-      role: 'Shield & Ion Fry',
-      summary: 'Plasma Cannon (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      label: 'ROCKET GUNBOAT',
+      role: 'Skirmisher & Anti-Shield',
+      summary: '2× Autocannon (LMB) · 2× Assault Rockets (RMB) · 2× Plasma Battery (MMB)',
       mounts: {
-        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
+        bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
+        pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
         wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -1664,12 +1705,14 @@
     },
     lance_rotary: {
       id: 'lance_rotary',
-      label: 'PLASMA PINCER',
-      role: 'Shield-Wrap Raider',
-      summary: 'Plasma Cannon (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
+      label: 'SHRAPNEL HUNTER',
+      role: 'Close Interception',
+      summary: '2× Shrapnel Cannon (LMB) · 2× Interceptor Missiles (RMB) · 2× Flak Cannon (MMB)',
       mounts: {
-        bow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+        bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
+        bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
+        pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
+        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
         wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
@@ -1677,12 +1720,14 @@
     },
     railgun_sniper: {
       id: 'railgun_sniper',
-      label: 'RAIL DISRUPTOR',
-      role: 'Stand-Off Sniper',
-      summary: 'Railgun (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      label: 'BREACH BRAWLER',
+      role: 'Close Assault Raider',
+      summary: '2× Shrapnel Cannon (LMB) · 2× Assault Rockets (RMB) · 2× Plasma Battery (MMB)',
       mounts: {
-        bow_port: { weaponId: 'railgun', group: 'primary' },
-        bow_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
+        bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
+        pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
+        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
         wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -2178,7 +2223,7 @@
       barH: 4,
       barPadY: 13,
       barNotches: 4,
-      turretScale: { main: 1.56, secBank: 0.92 },
+      turretScale: { main: 1.05, tacticalBay: 0.78, secBank: 0.94 },
       nozzleOffsets: [
         { x: -56, y: -16 },
         { x: -58, y: 0 },

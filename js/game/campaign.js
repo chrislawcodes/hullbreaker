@@ -141,8 +141,10 @@
         factionId: this.state.playerFaction || 'treaty',
         shipDefId: 'corvette_mk1',
         mountConfigs: {
-          bow_port: { weaponId: 'railgun', group: 'primary' },
-          bow_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+          bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
+          bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
+          pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
+          pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
           wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
           wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
         },

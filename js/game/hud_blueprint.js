@@ -1506,7 +1506,11 @@
             const tagX = isPort ? pos.x - offset : pos.x + offset;
             let tagYOff = m.id === 'stern_port' || m.id === 'stern_stbd' ? 8 : 0;
             if (isCorvette && isSteadyWing) {
-              tagYOff = -10;
+              tagYOff = 14;
+            } else if (isCorvette && (m.id === 'bow_port' || m.id === 'bow_stbd')) {
+              tagYOff = -16;
+            } else if (isCorvette && (m.id === 'pod_port' || m.id === 'pod_stbd')) {
+              tagYOff = -2;
             } else if (isBomber && m.id === 'nose_gun') {
               tagYOff = 2;
             } else if (isCruiser && isSteadyWing) {
@@ -1533,11 +1537,15 @@
                     ? `AFT ${grpLabel}`
                     : isSteadyWing
                       ? `${isPort ? 'PORT' : 'STBD'} ${grpLabel}`
-                      : isBomber && m.id === 'nose_gun'
-                        ? `NOSE ${grpLabel}`
-                        : m.id === 'stern_port' || m.id === 'stern_stbd'
-                          ? `AFT ${grpLabel}`
-                          : grpLabel;
+                      : isCorvette && (m.id === 'bow_port' || m.id === 'bow_stbd')
+                        ? `PROW ${grpLabel}`
+                        : isCorvette && (m.id === 'pod_port' || m.id === 'pod_stbd')
+                          ? `POD ${grpLabel}`
+                          : isBomber && m.id === 'nose_gun'
+                            ? `NOSE ${grpLabel}`
+                            : m.id === 'stern_port' || m.id === 'stern_stbd'
+                              ? `AFT ${grpLabel}`
+                              : grpLabel;
             const line2 = wDef.shortName;
 
             // Crisp leader line connecting mount socket to callout pill

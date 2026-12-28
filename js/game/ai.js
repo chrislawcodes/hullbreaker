@@ -869,7 +869,7 @@
       if (isCruiser) return HB.Math.clamp(base * 2.25, 1380, 1850);
       if (isDestroyer) return HB.Math.clamp(base * 1.55, 760, 1120);
       if (isFrigate) return HB.Math.clamp(base * 1.38, 620, 920);
-      return isCorvette ? Math.max(410, base) : base;
+      return isCorvette ? Math.max(330, base) : base;
     }
 
     /** Detect hostile armed Drift Mines obstructing the AI's flight path */
