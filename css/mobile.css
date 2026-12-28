@@ -524,7 +524,8 @@ html.hb-mobile-mode .hud-top-right #enemy-aspect,
 html.hb-mobile-mode .hud-top-right #enemy-loadout-text,
 html.hb-mobile-mode .hud-top-right .enemy-armor-row,
 html.hb-mobile-mode #desktop-pause-audio,
-html.hb-mobile-mode #sector-radar-panel .radar-header {
+html.hb-mobile-mode #sector-radar-panel .radar-header,
+html.hb-mobile-mode #sector-radar-panel .radar-zoom-badge {
   display: none !important;
 }
 

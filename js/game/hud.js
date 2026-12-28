@@ -583,6 +583,8 @@
       // Telemetry elements
       this.elSpeed = document.getElementById('hud-speed');
       this.elZoom = document.getElementById('hud-zoom');
+      this.elRadarZoomBadge = document.getElementById('radar-zoom-badge');
+      this._lastZoomBadgeText = '';
       this.elCoords = document.getElementById('hud-coords');
       this.elPlanetRow = document.getElementById('hud-planet-row');
       this.elAltitude = document.getElementById('hud-altitude');
@@ -2025,8 +2027,15 @@
     _updateFlightAndCampaignTelemetry(world, player, camera) {
       // Top-left flight telemetry
       this.elSpeed.textContent = String(Math.round(player.body.getSpeed()));
-      this.elZoom.textContent =
-        camera.zoom < 0.1 ? camera.zoom.toFixed(3) : camera.zoom.toFixed(2);
+      const zoomStr = camera.zoom < 0.1 ? camera.zoom.toFixed(3) : camera.zoom.toFixed(2);
+      this.elZoom.textContent = zoomStr;
+      if (this.elRadarZoomBadge) {
+        const badgeTxt = `${zoomStr}×`;
+        if (badgeTxt !== this._lastZoomBadgeText) {
+          this._lastZoomBadgeText = badgeTxt;
+          this.elRadarZoomBadge.textContent = badgeTxt;
+        }
+      }
       const sx = Math.round(player.body.x / 100);
       const sy = Math.round(player.body.y / 100);
       this.elCoords.textContent = `${sx >= 0 ? '+' : ''}${sx}, ${sy >= 0 ? '+' : ''}${sy}`;
