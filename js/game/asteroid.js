@@ -99,33 +99,80 @@
 
       this.alive = true;
       this.hitFlashTimer = 0;
+      if (cfg.variant !== undefined) this.variant = cfg.variant;
+      if (cfg.flipX === -1 || cfg.flipX === 1) this.flipX = cfg.flipX;
 
-      // Deterministic jagged rocky polygon (10-15 vertices)
-      const vertexCount = this.tier === 'monolith'
-        ? 13 + Math.floor(rand() * 3) // 13-15
-        : this.tier === 'fractured'
-          ? 11 + Math.floor(rand() * 3) // 11-13
-          : 10 + Math.floor(rand() * 3); // 10-12
+      // Resolve deterministic sprite variant & exact alpha-extracted collision polygon hull
+      const variantInfo =
+        HB.Sprites && typeof HB.Sprites.getAsteroidVariantInfo === 'function'
+          ? HB.Sprites.getAsteroidVariantInfo(this)
+          : null;
 
-      this.vertices = [];
-      for (let i = 0; i < vertexCount; i++) {
-        const baseA = (i / vertexCount) * HB.Math.TWO_PI;
-        const aJitter = (rand() - 0.5) * (HB.Math.TWO_PI / vertexCount) * 0.34;
-        const rScale = this.tier === 'monolith'
-          ? 0.84 + rand() * 0.24
-          : 0.78 + rand() * 0.3;
-        const a = baseA + aJitter;
-        const r = this.radius * rScale;
-        this.vertices.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+      this.variant = variantInfo ? variantInfo.variant : (Math.abs(Math.floor(this.seed || 1)) % 5) + 1;
+      this.flipX = variantInfo ? variantInfo.flipX : ((Math.abs(Math.floor(this.seed || 1)) >> 3) & 1) === 1 ? -1 : 1;
+      this.spriteKey = variantInfo ? variantInfo.key : `asteroid_${this.tier}_${this.variant}`;
+      this.drawScale = variantInfo ? variantInfo.drawScale : 2.4;
+
+      this.localHull = [];
+      if (variantInfo && variantInfo.vertices && variantInfo.vertices.length >= 3) {
+        const rawVerts = variantInfo.vertices;
+        for (let i = 0; i < rawVerts.length; i++) {
+          this.localHull.push({
+            x: rawVerts[i][0] * this.flipX * this.radius,
+            y: rawVerts[i][1] * this.radius
+          });
+        }
+        // Preserve clockwise winding when horizontally mirrored
+        if (this.flipX < 0) {
+          this.localHull.reverse();
+        }
+        this.boundingRadius = this.radius * variantInfo.boundingRadius;
+        this.innerRadius = this.radius * variantInfo.innerRadius;
+      } else {
+        // Fallback deterministic rocky polygon when sprite hull table is unavailable
+        const vertexCount = this.tier === 'monolith'
+          ? 13 + Math.floor(rand() * 3)
+          : this.tier === 'fractured'
+            ? 11 + Math.floor(rand() * 3)
+            : 10 + Math.floor(rand() * 3);
+        let maxR = 0;
+        let minR = Infinity;
+        for (let i = 0; i < vertexCount; i++) {
+          const baseA = (i / vertexCount) * HB.Math.TWO_PI;
+          const aJitter = (rand() - 0.5) * (HB.Math.TWO_PI / vertexCount) * 0.34;
+          const rScale = this.tier === 'monolith'
+            ? 0.84 + rand() * 0.24
+            : 0.78 + rand() * 0.3;
+          const a = baseA + aJitter;
+          const r = this.radius * rScale;
+          if (r > maxR) maxR = r;
+          if (r < minR) minR = r;
+          this.localHull.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        }
+        this.boundingRadius = maxR || this.radius;
+        this.innerRadius = isFinite(minR) ? minR : this.radius * 0.8;
       }
 
-      // Deterministic interior craters
+      // Keep `vertices` aliased to the exact collision polygon so fallback rendering matches 1:1
+      this.vertices = this.localHull;
+
+      // Pre-allocated world-space polygon cache (updated lazily on position/rotation change)
+      this._worldHull = new Array(this.localHull.length);
+      for (let i = 0; i < this.localHull.length; i++) {
+        this._worldHull[i] = { x: 0, y: 0 };
+      }
+      this._hullCacheX = NaN;
+      this._hullCacheY = NaN;
+      this._hullCacheAngle = NaN;
+      this._closestScratch = { x: 0, y: 0, distSq: Infinity, edgeIndex: -1 };
+
+      // Deterministic interior craters (strictly inside localHull for fallback rendering)
       const craterCount = this.tier === 'monolith' ? 5 : this.tier === 'fractured' ? 3 : 2;
       this.craters = [];
       for (let i = 0; i < craterCount; i++) {
         const ca = rand() * HB.Math.TWO_PI;
-        const cd = (0.18 + rand() * 0.42) * this.radius;
-        const cr = (0.1 + rand() * 0.14) * this.radius;
+        const cd = (0.14 + rand() * 0.36) * this.innerRadius;
+        const cr = (0.1 + rand() * 0.14) * this.innerRadius;
         this.craters.push({
           x: Math.cos(ca) * cd,
           y: Math.sin(ca) * cd,
@@ -133,14 +180,14 @@
         });
       }
 
-      // Deterministic mineral ridge highlights (for monolith metallic sheen)
+      // Deterministic mineral ridge highlights (for fallback rendering)
       this.ridges = [];
       const ridgeCount = this.tier === 'monolith' ? 4 : 2;
       for (let i = 0; i < ridgeCount; i++) {
         const a1 = rand() * HB.Math.TWO_PI;
         const a2 = a1 + (0.6 + rand() * 1.4);
-        const r1 = (0.25 + rand() * 0.45) * this.radius;
-        const r2 = (0.25 + rand() * 0.45) * this.radius;
+        const r1 = (0.2 + rand() * 0.42) * this.innerRadius;
+        const r2 = (0.2 + rand() * 0.42) * this.innerRadius;
         this.ridges.push({
           x1: Math.cos(a1) * r1,
           y1: Math.sin(a1) * r1,
@@ -149,23 +196,26 @@
         });
       }
 
-      // Deterministic fracture crack polylines (revealed proportionally as hull drops)
+      // Deterministic fracture crack polylines anchored on actual hull vertices & kept strictly inside silhouette
       this.cracks = [];
-      if (!this.indestructible) {
+      if (!this.indestructible && this.localHull.length >= 3) {
         const crackCount = this.tier === 'fractured' ? 6 : 4;
+        const nVerts = this.localHull.length;
         for (let i = 0; i < crackCount; i++) {
-          const edgeA = (i / crackCount) * HB.Math.TWO_PI + (rand() - 0.5) * 0.55;
-          const startR = this.radius * (0.76 + rand() * 0.14);
-          const midR = this.radius * (0.32 + rand() * 0.28);
-          const midA = edgeA + (rand() - 0.5) * 0.45;
-          const endR = this.radius * (0.04 + rand() * 0.22);
-          const endA = midA + (rand() - 0.5) * 0.7;
+          const vIdx = Math.floor(((i + 0.25 + rand() * 0.5) / crackCount) * nVerts) % nVerts;
+          const vPt = this.localHull[vIdx];
+          const sx = vPt.x * 0.9;
+          const sy = vPt.y * 0.9;
+          const mx = sx * (0.46 + rand() * 0.18) + (rand() - 0.5) * this.innerRadius * 0.26;
+          const my = sy * (0.46 + rand() * 0.18) + (rand() - 0.5) * this.innerRadius * 0.26;
+          const ex = (rand() - 0.5) * this.innerRadius * 0.36;
+          const ey = (rand() - 0.5) * this.innerRadius * 0.36;
           this.cracks.push({
-            threshold: (i + 0.5) / (crackCount + 0.6), // progressively appears with damageFrac
+            threshold: (i + 0.5) / (crackCount + 0.6),
             pts: [
-              { x: Math.cos(edgeA) * startR, y: Math.sin(edgeA) * startR },
-              { x: Math.cos(midA) * midR, y: Math.sin(midA) * midR },
-              { x: Math.cos(endA) * endR, y: Math.sin(endA) * endR }
+              { x: sx, y: sy },
+              { x: mx, y: my },
+              { x: ex, y: ey }
             ]
           });
         }
@@ -187,6 +237,88 @@
     set angle(v) { this.body.angle = v; }
     get angularVelocity() { return this.body.angularVelocity; }
     set angularVelocity(v) { this.body.angularVelocity = v; }
+
+    /**
+     * Return this asteroid's rotated, translated world-space collision polygon.
+     * Reuses a pre-allocated vertex array and only recomputes when position or rotation changes.
+     */
+    getWorldHull() {
+      const bx = this.body.x;
+      const by = this.body.y;
+      const ang = this.body.angle;
+      if (bx !== this._hullCacheX || by !== this._hullCacheY || ang !== this._hullCacheAngle) {
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const local = this.localHull;
+        const world = this._worldHull;
+        for (let i = 0; i < local.length; i++) {
+          const lx = local[i].x;
+          const ly = local[i].y;
+          world[i].x = bx + lx * cos - ly * sin;
+          world[i].y = by + lx * sin + ly * cos;
+        }
+        this._hullCacheX = bx;
+        this._hullCacheY = by;
+        this._hullCacheAngle = ang;
+      }
+      return this._worldHull;
+    }
+
+    /** True if world point (wx, wy) is inside or within `pad` meters of the asteroid's polygon surface. */
+    containsPoint(wx, wy, pad) {
+      const p = pad > 0 ? pad : 0;
+      const maxR = this.boundingRadius + p;
+      const dx = wx - this.body.x;
+      const dy = wy - this.body.y;
+      if (dx * dx + dy * dy > maxR * maxR) return false;
+      const hull = this.getWorldHull();
+      if (HB.Math.pointInPolygon(wx, wy, hull)) return true;
+      if (p <= 0) return false;
+      const cp = HB.Math.closestPointOnPolygon(wx, wy, hull, this._closestScratch);
+      return cp.distSq <= p * p;
+    }
+
+    /**
+     * Exact distance from world point (wx, wy) to the asteroid's polygon surface (0 if inside).
+     * Optional `out` receives the closest surface point `{ x, y, inside }`.
+     */
+    distanceToPoint(wx, wy, out) {
+      const hull = this.getWorldHull();
+      const inside = HB.Math.pointInPolygon(wx, wy, hull);
+      const cp = HB.Math.closestPointOnPolygon(wx, wy, hull, this._closestScratch);
+      if (out) {
+        out.x = inside ? wx : cp.x;
+        out.y = inside ? wy : cp.y;
+        out.inside = inside;
+      }
+      return inside ? 0 : Math.sqrt(cp.distSq);
+    }
+
+    /** Exact raycast against this asteroid's rotated polygon hull with bounding-circle broadphase. */
+    raycast(ox, oy, dx, dy, maxDist, pad) {
+      const p = pad > 0 ? pad : 0;
+      const broadT = HB.Math.rayCircleIntersect(
+        ox,
+        oy,
+        dx,
+        dy,
+        maxDist,
+        this.body.x,
+        this.body.y,
+        this.boundingRadius + p
+      );
+      if (broadT === null) return null;
+      return HB.Math.rayPolygonIntersect(ox, oy, dx, dy, maxDist, this.getWorldHull(), p);
+    }
+
+    /** Exact swept segment-vs-polygon test with bounding-circle broadphase. */
+    intersectsSegment(x1, y1, x2, y2, pad) {
+      const p = pad > 0 ? pad : 0;
+      const broadR = this.boundingRadius + p;
+      const dSq = HB.Math.pointToSegmentDistSq(this.body.x, this.body.y, x1, y1, x2, y2);
+      if (dSq > broadR * broadR) return false;
+      return HB.Math.segmentIntersectsPolygon(x1, y1, x2, y2, this.getWorldHull(), p);
+    }
 
     getDamageFraction() {
       if (this.indestructible || !isFinite(this.maxHull) || this.maxHull <= 0) return 0;
@@ -284,11 +416,16 @@
         const py = Math.sin(perpAngle);
 
         const childRadius = HB.Math.clamp(Math.round(this.radius * 0.55), 34, 52);
-        const sepDist = childRadius * 0.88;
+        const sepDist = childRadius * 1.05;
         const pushSpeed = 68;
+        const chunkCount = (HB.Sprites && HB.Sprites.ASTEROID_VARIANT_COUNTS && HB.Sprites.ASTEROID_VARIANT_COUNTS.chunk) || 5;
+        const baseVar = Math.abs(Math.floor(this.seed || 1)) % chunkCount;
+        const varA = (baseVar % chunkCount) + 1;
+        const varB = ((baseVar + 2) % chunkCount) + 1;
 
         const childA = new Asteroid({
           tier: 'chunk',
+          variant: varA,
           canSplit: false,
           radius: childRadius,
           maxHull: 95,
@@ -303,6 +440,7 @@
 
         const childB = new Asteroid({
           tier: 'chunk',
+          variant: varB,
           canSplit: false,
           radius: childRadius,
           maxHull: 95,
@@ -331,17 +469,21 @@
   }
 
   /**
-   * Asteroid Raycast & Line-of-Sight Occlusion Helpers
+   * Asteroid Raycast & Line-of-Sight Occlusion Helpers (exact rotated polygon hulls)
    */
-  function raycastAsteroids(ox, oy, dx, dy, maxDist, asteroids) {
+  function raycastAsteroids(ox, oy, dx, dy, maxDist, asteroids, pad) {
     if (!asteroids || asteroids.length === 0) return null;
     let bestT = maxDist;
     let bestAst = null;
+    const extraPad = pad > 0 ? pad : 0;
 
     for (let i = 0; i < asteroids.length; i++) {
       const ast = asteroids[i];
       if (!ast || !ast.alive) continue;
-      const t = HB.Math.rayCircleIntersect(ox, oy, dx, dy, bestT, ast.body.x, ast.body.y, ast.radius);
+      const t =
+        typeof ast.raycast === 'function'
+          ? ast.raycast(ox, oy, dx, dy, bestT, extraPad)
+          : HB.Math.rayCircleIntersect(ox, oy, dx, dy, bestT, ast.body.x, ast.body.y, ast.radius + extraPad);
       if (t !== null && t < bestT) {
         bestT = t;
         bestAst = ast;
@@ -363,13 +505,36 @@
     for (let i = 0; i < asteroids.length; i++) {
       const ast = asteroids[i];
       if (!ast || !ast.alive) continue;
-      const r = ast.radius + pad;
-      const dSq = HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, x1, y1, x2, y2);
-      if (dSq <= r * r) {
-        return ast;
+      if (typeof ast.intersectsSegment === 'function') {
+        if (ast.intersectsSegment(x1, y1, x2, y2, pad)) return ast;
+      } else {
+        const r = ast.radius + pad;
+        const dSq = HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, x1, y1, x2, y2);
+        if (dSq <= r * r) return ast;
       }
     }
     return null;
+  }
+
+  /** Deterministic shuffled variant dealer so fields showcase all 5 variants per tier before repeating */
+  function createVariantDealer(tier, rand) {
+    const count =
+      (HB.Sprites && HB.Sprites.ASTEROID_VARIANT_COUNTS && HB.Sprites.ASTEROID_VARIANT_COUNTS[tier]) || 5;
+    let bag = [];
+    const refill = () => {
+      bag = [];
+      for (let i = 1; i <= count; i++) bag.push(i);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = bag[i];
+        bag[i] = bag[j];
+        bag[j] = tmp;
+      }
+    };
+    return () => {
+      if (bag.length === 0) refill();
+      return bag.pop();
+    };
   }
 
   /**
@@ -378,8 +543,9 @@
   const AsteroidFieldGenerator = {
     /**
      * Generate a balanced Skirmish Asteroid Field (~3,600m play zone):
-     * - 3-5 Giant Monoliths (140-240m indestructible cover)
-     * - 6-9 Corvette-sized Fractured Rocks (60-105m 1-split cover)
+     * - 3-5 Giant Monoliths (520-840m indestructible cover)
+     * - 7-10 Destructible Fractured Rocks (220-370m 1-split cover)
+     * - 10-14 Small Destructible Chunks (55-108m reference boulders)
      * Keeps spawn bubbles & direct center sightline fair and open.
      */
     generateSkirmishField(options) {
@@ -387,6 +553,9 @@
       const seed = opts.seed !== undefined ? opts.seed : Math.floor(HB.RNG.sim() * 1e9);
       const rand = createSeededRand(seed);
       const asteroids = [];
+      const nextMonolithVar = createVariantDealer('monolith', rand);
+      const nextFracturedVar = createVariantDealer('fractured', rand);
+      const nextChunkVar = createVariantDealer('chunk', rand);
 
       const spawnZones = opts.spawnZones || [
         { x: -500, y: 0, clearRadius: 340 },
@@ -394,20 +563,22 @@
       ];
 
       const isClear = (x, y, radius, minGap) => {
+        const effR = radius * 1.32;
         // Keep direct central start sightline fair (narrow band between spawns)
-        if (Math.abs(x) < 620 && Math.abs(y) < radius + 165) {
+        if (Math.abs(x) < 620 && Math.abs(y) < effR + 165) {
           return false;
         }
         // Keep spawn bubbles completely clear
         for (let i = 0; i < spawnZones.length; i++) {
           const z = spawnZones[i];
-          const minD = z.clearRadius + radius;
+          const minD = z.clearRadius + effR;
           if (HB.Math.distSq(x, y, z.x, z.y) < minD * minD) return false;
         }
         // Keep generous Corvette-passable gaps between all asteroids
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
-          const minD = a.radius + radius + minGap;
+          const aBound = a.boundingRadius || a.radius;
+          const minD = aBound + effR + minGap;
           if (HB.Math.distSq(x, y, a.body.x, a.body.y) < minD * minD) return false;
         }
         return true;
@@ -434,6 +605,7 @@
             asteroids.push(
               new Asteroid({
                 tier: 'monolith',
+                variant: nextMonolithVar(),
                 radius,
                 x,
                 y,
@@ -460,6 +632,7 @@
             asteroids.push(
               new Asteroid({
                 tier: 'fractured',
+                variant: nextFracturedVar(),
                 radius,
                 x,
                 y,
@@ -480,7 +653,7 @@
           let x, y;
           if (parent && attempt < 20) {
             const ang = rand() * HB.Math.TWO_PI;
-            const ringDist = parent.radius + radius + 160 + rand() * 440;
+            const ringDist = (parent.boundingRadius || parent.radius) + radius * 1.4 + 160 + rand() * 440;
             x = parent.x + Math.cos(ang) * ringDist;
             y = parent.y + Math.sin(ang) * ringDist;
           } else {
@@ -493,6 +666,7 @@
             asteroids.push(
               new Asteroid({
                 tier: 'chunk',
+                variant: nextChunkVar(),
                 radius,
                 x,
                 y,
@@ -520,6 +694,8 @@
       const seed = opts.seed !== undefined ? opts.seed : Math.floor(HB.RNG.sim() * 1e9);
       const rand = createSeededRand(seed);
       const asteroids = [];
+      const nextMonolithVar = createVariantDealer('monolith', rand);
+      const nextFracturedVar = createVariantDealer('fractured', rand);
 
       if (!waypoints || waypoints.length < 2) return asteroids;
 
@@ -546,22 +722,24 @@
       };
 
       const isClear = (x, y, radius, lanePad, minGap) => {
+        const effR = radius * 1.32;
         // Keep convoy launch staging area clear
-        if (HB.Math.dist(x, y, startPt.x, startPt.y) < 780 + radius) return false;
+        if (HB.Math.dist(x, y, startPt.x, startPt.y) < 780 + effR) return false;
         // Keep Starbase perimeter clear
-        if (HB.Math.dist(x, y, basePt.x, basePt.y) < baseClearR + radius) return false;
+        if (HB.Math.dist(x, y, basePt.x, basePt.y) < baseClearR + effR) return false;
         // Keep planet atmosphere & low surface clear when orbiting a planet
         for (let p = 0; p < planets.length; p++) {
           const pl = planets[p];
-          const minPlanetR = (pl.atmosphereRadius || pl.radius + 280) + radius + 160;
+          const minPlanetR = (pl.atmosphereRadius || pl.radius + 280) + effR + 160;
           if (HB.Math.distSq(x, y, pl.x, pl.y) < minPlanetR * minPlanetR) return false;
         }
         // Keep central Freighter highway lane navigable
-        if (distToRoute(x, y) < lanePad + radius) return false;
+        if (distToRoute(x, y) < lanePad + effR) return false;
         // Keep gap between asteroids
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
-          const minD = a.radius + radius + minGap;
+          const aBound = a.boundingRadius || a.radius;
+          const minD = aBound + effR + minGap;
           if (HB.Math.distSq(x, y, a.body.x, a.body.y) < minD * minD) return false;
         }
         return true;
@@ -590,6 +768,7 @@
             if (isClear(x, y, radius, 540, 480)) {
               const ast = new Asteroid({
                 tier: 'monolith',
+                variant: nextMonolithVar(),
                 radius,
                 x,
                 y,
@@ -614,6 +793,7 @@
             if (isClear(x, y, radius, 440, 420)) {
               const ast = new Asteroid({
                 tier: 'fractured',
+                variant: nextFracturedVar(),
                 radius,
                 x,
                 y,
@@ -642,6 +822,8 @@
       const rand = createSeededRand(seed);
       const asteroids = [];
       if (!planet) return asteroids;
+      const nextMonolithVar = createVariantDealer('monolith', rand);
+      const nextFracturedVar = createVariantDealer('fractured', rand);
 
       const spawnZones = opts.spawnZones || [
         { x: -540, y: 0, clearRadius: 360 },
@@ -649,24 +831,26 @@
       ];
 
       const isClear = (x, y, radius, minGap) => {
+        const effR = radius * 1.32;
         // Keep central low-orbit starting duel lane open
-        if (Math.abs(x) < 760 && Math.abs(y) < radius + 190) {
+        if (Math.abs(x) < 760 && Math.abs(y) < effR + 190) {
           return false;
         }
         // Keep spawn bubbles completely clear
         for (let i = 0; i < spawnZones.length; i++) {
           const z = spawnZones[i];
-          const minD = z.clearRadius + radius;
+          const minD = z.clearRadius + effR;
           if (HB.Math.distSq(x, y, z.x, z.y) < minD * minD) return false;
         }
         // Keep safely above upper atmosphere
-        const minPlanetR = (planet.atmosphereRadius || planet.radius + 280) + radius + 160;
+        const minPlanetR = (planet.atmosphereRadius || planet.radius + 280) + effR + 160;
         if (HB.Math.distSq(x, y, planet.x, planet.y) < minPlanetR * minPlanetR) return false;
 
         // Keep generous warship-passable gaps between asteroids
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
-          const minD = a.radius + radius + minGap;
+          const aBound = a.boundingRadius || a.radius;
+          const minD = aBound + effR + minGap;
           if (HB.Math.distSq(x, y, a.body.x, a.body.y) < minD * minD) return false;
         }
         return true;
@@ -699,6 +883,7 @@
           if (isClear(x, y, radius, 820)) {
             const ast = new Asteroid({
               tier: 'monolith',
+              variant: nextMonolithVar(),
               radius,
               x,
               y,
@@ -728,6 +913,7 @@
           if (isClear(x, y, radius, 260)) {
             const ast = new Asteroid({
               tier: 'fractured',
+              variant: nextFracturedVar(),
               radius,
               x,
               y,

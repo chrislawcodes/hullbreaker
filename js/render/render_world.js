@@ -926,7 +926,7 @@
       }
     },
 
-    /** Render 1984 OVA Hand-Inked 3-Tone Cel Asteroids (Giant Monoliths, Fractured Rocks w/ cracks, Split Chunks) */
+    /** Render Oil-Impasto Matte-Painted Asteroids (15 variants across Monoliths, Fractured Rocks w/ cracks, Split Chunks) */
     _drawAsteroids(ctx, asteroids, camera, planets) {
       const bounds = camera.getVisibleWorldBounds(280);
       const invZoom = 1 / Math.max(camera.zoom, 0.25);
@@ -939,11 +939,12 @@
         const ax = ast.body.x;
         const ay = ast.body.y;
         const r = ast.radius;
+        const cullR = ast.boundingRadius || r * 1.4;
         if (
-          ax + r < bounds.left ||
-          ax - r > bounds.right ||
-          ay + r < bounds.top ||
-          ay - r > bounds.bottom
+          ax + cullR < bounds.left ||
+          ax - cullR > bounds.right ||
+          ay + cullR < bounds.top ||
+          ay - cullR > bounds.bottom
         ) {
           continue;
         }
@@ -953,8 +954,8 @@
         const dmgFrac = ast.getDamageFraction();
         const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
-        // Try crisp mipmapped 1984 OVA hand-inked asteroid sprite first
-        const approxDevPx = r * 2.2 * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+        // Try crisp mipmapped oil-impasto asteroid sprite first
+        const approxDevPx = r * (ast.drawScale || 2.5) * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
         const astSpr =
           HB.Sprites && typeof HB.Sprites.getAsteroidSprite === 'function'
             ? HB.Sprites.getAsteroidSprite(ast, approxDevPx)
@@ -964,12 +965,26 @@
           const drawSize = r * astSpr.drawScale;
           const half = drawSize * 0.5;
 
+          // Pre-compute optional planet bounce direction/intensity when orbiting near a planet
+          let bounceAngle = 0;
+          let bounceAlpha = 0;
+          if (hasPlanets) {
+            const pl = planets[0];
+            const dist = Math.hypot(pl.x - ax, pl.y - ay);
+            const alt = dist - (pl.radius || 40000);
+            if (dist < (pl.gravityWellRadius || pl.radius + 36000)) {
+              const altFrac = HB.Math.clamp(1 - Math.max(0, alt) / 26000, 0.2, 0.9);
+              bounceAngle = Math.atan2(pl.y - ay, pl.x - ax);
+              bounceAlpha = 0.24 * altFrac;
+            }
+          }
+
           ctx.save();
           ctx.translate(ax, ay);
 
-          // 1 & 2. Hand-inked 1984 OVA Asteroid Sprite + exact silhouette-masked world-space NW sun shading
+          // 1 & 2. Oil-Impasto Asteroid Sprite + exact silhouette-masked world-space NW sun & planetshine shading
           // Using a reusable scratch canvas with 'source-atop' ensures zero glow/shadow bleeds into empty space!
-          // In mobilePerfMode, draw the hand-inked sprite directly to avoid per-asteroid offscreen canvas resizes & GPU stalls.
+          // In mobilePerfMode, draw the sprite directly to avoid per-asteroid offscreen canvas resizes & GPU stalls.
           let drawnShaded = false;
           if (
             !this.mobilePerfMode &&
@@ -1009,12 +1024,22 @@
               sctx.rotate(sunAngleWorld);
 
               const shadowGrad = sctx.createLinearGradient(sHalf * 0.55, 0, -sHalf * 0.92, 0);
-              shadowGrad.addColorStop(0, isMonolith ? 'rgba(204, 232, 255, 0.14)' : 'rgba(255, 224, 168, 0.12)');
+              shadowGrad.addColorStop(0, isMonolith ? 'rgba(208, 226, 245, 0.13)' : 'rgba(255, 228, 178, 0.11)');
               shadowGrad.addColorStop(0.35, 'rgba(0, 0, 0, 0)');
-              shadowGrad.addColorStop(0.68, 'rgba(4, 9, 20, 0.16)');
-              shadowGrad.addColorStop(1, 'rgba(3, 7, 16, 0.44)');
+              shadowGrad.addColorStop(0.68, 'rgba(5, 11, 24, 0.18)');
+              shadowGrad.addColorStop(1, 'rgba(4, 9, 20, 0.44)');
               sctx.fillStyle = shadowGrad;
               sctx.fillRect(-sHalf, -sHalf, bufPx, bufPx);
+
+              // Silhouette-masked orbital planetshine bounce strictly on rock pixels (zero empty-space halo!)
+              if (bounceAlpha > 0.01) {
+                sctx.rotate(-sunAngleWorld + bounceAngle);
+                const bounceGrad = sctx.createLinearGradient(sHalf * 0.92, 0, sHalf * 0.12, 0);
+                bounceGrad.addColorStop(0, `rgba(96, 214, 255, ${bounceAlpha.toFixed(3)})`);
+                bounceGrad.addColorStop(1, 'rgba(96, 214, 255, 0)');
+                sctx.fillStyle = bounceGrad;
+                sctx.fillRect(-sHalf, -sHalf, bufPx, bufPx);
+              }
               sctx.restore();
 
               ctx.imageSmoothingEnabled = true;
@@ -1034,10 +1059,20 @@
             ctx.restore();
           }
 
-          // 3. Dynamic Progressive Glowing Molten Fracture Cracks on damaged destructible asteroids!
+          // 3. Dynamic Progressive Glowing Molten Fracture Cracks clipped strictly to the rock's exact polygon hull!
           if (!isMonolith && dmgFrac > 0.04 && ast.cracks && ast.cracks.length > 0) {
             ctx.save();
             ctx.rotate(ast.body.angle);
+            if (ast.localHull && ast.localHull.length >= 3) {
+              ctx.beginPath();
+              for (let v = 0; v < ast.localHull.length; v++) {
+                const pt = ast.localHull[v];
+                if (v === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+              }
+              ctx.closePath();
+              ctx.clip();
+            }
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             const pulse = dmgFrac > 0.55 ? 0.8 + 0.25 * Math.sin(nowSec * 9.5 + (ast.seed || 0)) : 1;
@@ -1075,27 +1110,7 @@
             ctx.restore();
           }
 
-          // 3b. Subtle directional planet-bounce rim highlight when orbiting near a planet
-          if (hasPlanets) {
-            const pl = planets[0];
-            const dist = Math.hypot(pl.x - ax, pl.y - ay);
-            const alt = dist - (pl.radius || 40000);
-            if (dist < (pl.gravityWellRadius || pl.radius + 36000)) {
-              const altFrac = HB.Math.clamp(1 - Math.max(0, alt) / 26000, 0.2, 0.9);
-              const toPl = Math.atan2(pl.y - ay, pl.x - ax);
-              ctx.save();
-              ctx.globalCompositeOperation = 'lighter';
-              ctx.lineCap = 'round';
-              ctx.strokeStyle = `rgba(96, 214, 255, ${(0.20 * altFrac).toFixed(3)})`;
-              ctx.lineWidth = Math.max(2.6, r * 0.085);
-              ctx.beginPath();
-              ctx.arc(0, 0, r * 0.95, toPl - 0.92, toPl + 0.92);
-              ctx.stroke();
-              ctx.restore();
-            }
-          }
-
-          // 4. Crisp OVA Hit Flash Flare when struck
+          // 4. Crisp Hit Flash Flare when struck
           if (isFlashing) {
             this._drawAnamorphicFlare(
               ctx,
@@ -1268,7 +1283,7 @@
           const barW = Math.min(72, Math.max(36, r * 0.85)) * Math.min(invZoom, 1.8);
           const barH = 3.5 * Math.min(invZoom, 1.8);
           const bx = ax - barW * 0.5;
-          const by = ay - r - 12 * Math.min(invZoom, 1.8);
+          const by = ay - cullR - 12 * Math.min(invZoom, 1.8);
           ctx.save();
           ctx.fillStyle = 'rgba(7, 11, 18, 0.78)';
           ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);

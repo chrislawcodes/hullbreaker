@@ -1209,6 +1209,99 @@ function runHeadlessUnitAndRegressionTests() {
     }
   });
 
+  // 15-variant oil-impasto asteroid sprite manifest + exact concave rotated polygon hitbox checks
+  check('15 asteroid sprites & exact concave polygon hitboxes', () => {
+    const { HB } = loadGame();
+    const tiers = ['monolith', 'fractured', 'chunk'];
+    let totalCount = 0;
+    for (const tier of tiers) {
+      assert.strictEqual(HB.Sprites.ASTEROID_VARIANT_COUNTS[tier], 5, `${tier} must have 5 variants`);
+      for (let v = 1; v <= 5; v++) {
+        const key = `asteroid_${tier}_${v}`;
+        const filePath = path.join(ROOT, 'assets', 'sprites', `${key}.png`);
+        assert.ok(fs.existsSync(filePath), `Missing sprite file: ${key}.png`);
+        const hull = HB.Sprites.ASTEROID_HULLS[key];
+        assert.ok(hull && Array.isArray(hull.vertices) && hull.vertices.length >= 14, `Invalid hull for ${key}`);
+        assert.ok(hull.drawScale > 1.8 && hull.boundingRadius >= 1.0, `Invalid scale/bounds for ${key}`);
+        totalCount++;
+      }
+    }
+    assert.strictEqual(totalCount, 15, 'Expected exactly 15 asteroid sprite variants');
+
+    // Test concave crescent bay on fractured_2 (unflipped, angle = 0):
+    // Open crescent notch at (+0.65R, -0.75R) lies INSIDE old 1.0R circle (~0.99R), must NOT hit!
+    const crescent = new HB.Asteroid({
+      tier: 'fractured',
+      variant: 2,
+      flipX: 1,
+      radius: 200,
+      x: 0,
+      y: 0,
+      angle: 0,
+      angularVelocity: 0
+    });
+    assert.strictEqual(
+      crescent.containsPoint(130, -150, 0),
+      false,
+      'Open crescent bay inside 1.0R circle must not register as solid rock'
+    );
+    // Solid upper horn tip at (0, -230) lies OUTSIDE old 1.0R circle (1.15R), MUST hit!
+    assert.strictEqual(
+      crescent.containsPoint(0, -230, 0),
+      true,
+      'Solid crescent horn tip beyond 1.0R must register as solid rock'
+    );
+    // Ray grazing cleanly through the concave bay must miss
+    const bayMiss = HB.AsteroidUtils.raycastAsteroids(130, -350, 0, 1, 220, [crescent]);
+    assert.strictEqual(bayMiss, null, 'Ray into empty crescent bay must not hit invisible circle wall');
+    // Ray hitting the solid upper horn at y = -230 must hit cleanly
+    const hornHit = HB.AsteroidUtils.raycastAsteroids(-200, -225, 1, 0, 400, [crescent]);
+    assert.ok(hornHit && hornHit.asteroid === crescent, 'Ray striking protruding crescent horn must register hit');
+
+    // Test rotation: rotating monolith_1 by PI/2 rotates its long axis from NW-SE to NE-SW
+    const mono = new HB.Asteroid({
+      tier: 'monolith',
+      variant: 1,
+      flipX: 1,
+      radius: 500,
+      x: 0,
+      y: 0,
+      angle: 0,
+      angularVelocity: 0
+    });
+    const r0Hit = mono.containsPoint(480, 420, 0);
+    assert.strictEqual(r0Hit, true, 'monolith_1 SE lobe should be solid at angle=0');
+    assert.strictEqual(mono.containsPoint(480, -420, 0), false, 'monolith_1 NE flank should be empty at angle=0');
+    mono.body.angle = Math.PI * 0.5;
+    assert.strictEqual(mono.containsPoint(-420, 480, 0), true, 'monolith_1 rotated +90 deg should move solid lobe');
+    assert.strictEqual(mono.containsPoint(480, 420, 0), false, 'monolith_1 rotated +90 deg should vacate old lobe');
+
+    // Ship-vs-asteroid polygon collision pushes ship cleanly out without sticking
+    const shipBody = new HB.Physics.PhysicsBody({ x: 0, y: -255, vx: 0, vy: 120, radius: 22, mass: 10 });
+    const col = HB.Physics.resolveCirclePolygonCollision(
+      shipBody,
+      crescent.body,
+      crescent.getWorldHull(),
+      crescent.boundingRadius,
+      0.35
+    );
+    assert.ok(col && col.impactSpeed > 100, 'Ship colliding with protruding crescent horn must bounce');
+    assert.ok(shipBody.vy < 0, 'Ship must bounce back upward off crescent horn');
+    assert.ok(
+      crescent.distanceToPoint(shipBody.x, shipBody.y) >= shipBody.radius - 0.5,
+      'Ship must be separated cleanly outside polygon boundary'
+    );
+
+    // Field generator deals diverse variants across all tiers
+    const field = HB.AsteroidFieldGenerator.generateSkirmishField({ seed: 1337 });
+    const monoVars = new Set(field.filter((a) => a.tier === 'monolith').map((a) => a.variant));
+    const fracVars = new Set(field.filter((a) => a.tier === 'fractured').map((a) => a.variant));
+    const chunkVars = new Set(field.filter((a) => a.tier === 'chunk').map((a) => a.variant));
+    assert.ok(monoVars.size >= 3, `Expected diverse monolith variants, got ${monoVars.size}`);
+    assert.strictEqual(fracVars.size, 5, `Expected all 5 fractured variants in field, got ${fracVars.size}`);
+    assert.strictEqual(chunkVars.size, 5, `Expected all 5 chunk variants in field, got ${chunkVars.size}`);
+  });
+
   return `${checks.length} sub-checks`;
 }
 

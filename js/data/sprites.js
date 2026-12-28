@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v14';
+  const ASSET_VERSION = 'v15';
 
   const SPRITE_KEYS = [
     'fighter_ally_0', 'fighter_ally_l20', 'fighter_ally_r20', 'fighter_ally_l30',
@@ -22,8 +22,10 @@
     'fighter_concord_0', 'corvette_concord', 'frigate_concord', 'cruiser_concord',
     'fighter_freehold_0', 'corvette_freehold', 'frigate_freehold', 'cruiser_freehold',
     'fighter_union_0', 'corvette_union', 'frigate_union', 'cruiser_union',
-    'platform_union', 'freighter', 'asteroid_monolith_1', 'asteroid_monolith_2',
-    'asteroid_fractured_1', 'asteroid_fractured_2', 'asteroid_chunk_1', 'asteroid_chunk_2'
+    'platform_union', 'freighter',
+    'asteroid_monolith_1', 'asteroid_monolith_2', 'asteroid_monolith_3', 'asteroid_monolith_4', 'asteroid_monolith_5',
+    'asteroid_fractured_1', 'asteroid_fractured_2', 'asteroid_fractured_3', 'asteroid_fractured_4', 'asteroid_fractured_5',
+    'asteroid_chunk_1', 'asteroid_chunk_2', 'asteroid_chunk_3', 'asteroid_chunk_4', 'asteroid_chunk_5'
   ];
 
   const SPRITE_MANIFEST = {};
@@ -368,25 +370,88 @@
     return { img, size, key, bankStage };
   }
 
+  const ASTEROID_VARIANT_COUNTS = {
+    monolith: 5,
+    fractured: 5,
+    chunk: 5
+  };
+
   /**
-   * Returns { img, key, flipX, drawScale } for the given Asteroid tier & deterministic seed,
-   * using the mipmap pyramid for crisp rendering at any zoom level.
+   * Exact alpha-extracted silhouette hulls for all 15 oil-impasto asteroid sprites.
+   * Coordinates are centered on the sprite's opaque area centroid and normalized to
+   * `asteroid.radius = 1.0`, matching `drawSize = asteroid.radius * drawScale`.
    */
-  function getAsteroidSprite(asteroid, targetDevicePx) {
+  const ASTEROID_HULLS = {
+    asteroid_monolith_1: { drawScale: 2.538, boundingRadius: 1.357, innerRadius: 0.699, vertices: [[-0.592, -1.167], [-0.349, -1.088], [-0.151, -1.083], [0.087, -0.905], [0.265, -0.647], [0.468, -0.597], [0.711, -0.325], [0.806, -0.072], [1.043, 0.181], [1.038, 0.463], [1.088, 0.637], [0.969, 0.915], [0.771, 1.083], [0.31, 1.108], [0.017, 0.88], [-0.359, 0.81], [-0.597, 0.483], [-0.622, 0.34], [-0.701, 0.196], [-0.865, 0.082], [-1.024, -0.211], [-0.999, -0.468], [-1.038, -0.652], [-0.939, -0.979]] },
+    asteroid_monolith_2: { drawScale: 2.678, boundingRadius: 1.232, innerRadius: 0.807, vertices: [[0.165, -0.923], [0.463, -0.787], [0.672, -0.824], [0.923, -0.751], [1.101, -0.39], [1.017, -0.06], [0.85, 0.097], [0.761, 0.269], [0.771, 0.442], [0.636, 0.698], [0.395, 0.876], [0.311, 1.07], [0.008, 1.232], [-0.264, 1.101], [-0.384, 0.871], [-0.615, 0.761], [-0.735, 0.489], [-0.782, 0.217], [-0.955, 0.076], [-0.986, -0.133], [-1.106, -0.4], [-0.934, -0.73], [-0.604, -0.839], [-0.374, -0.782]] },
+    asteroid_monolith_3: { drawScale: 2.404, boundingRadius: 1.117, innerRadius: 0.906, vertices: [[0.002, -1.106], [0.575, -0.777], [0.73, -0.599], [0.885, -0.556], [1.054, -0.35], [1.021, -0.049], [0.927, 0.045], [0.899, 0.35], [0.65, 0.909], [0.401, 0.96], [0.261, 0.909], [0.134, 0.97], [-0.063, 0.904], [-0.312, 0.965], [-0.603, 0.923], [-0.768, 0.697], [-0.786, 0.5], [-0.918, 0.298], [-0.894, 0.171], [-1.017, -0.04], [-1.049, -0.345], [-0.613, -0.749]] },
+    asteroid_monolith_4: { drawScale: 2.745, boundingRadius: 1.269, innerRadius: 0.66, vertices: [[0.281, -0.925], [0.587, -0.882], [0.78, -0.667], [1.102, -0.539], [1.241, -0.18], [1.134, 0.174], [0.973, 0.265], [0.834, 0.523], [0.625, 0.662], [0.367, 0.63], [0.233, 0.775], [-0.142, 0.952], [-0.973, 0.625], [-1.059, 0.394], [-1.263, 0.126], [-1.161, -0.217], [-0.952, -0.335], [-0.812, -0.56], [-0.614, -0.651], [-0.255, -0.609], [-0.131, -0.748]] },
+    asteroid_monolith_5: { drawScale: 2.319, boundingRadius: 1.086, innerRadius: 0.872, vertices: [[0.143, -1.03], [0.677, -0.849], [0.795, -0.659], [0.808, -0.519], [0.976, -0.337], [1.067, -0.075], [0.777, 0.65], [0.564, 0.831], [0.328, 0.808], [-0.197, 1.044], [-0.414, 0.962], [-0.573, 0.804], [-0.754, 0.759], [-0.935, 0.546], [-0.926, 0.269], [-1.012, 0.143], [-1.053, -0.102], [-0.79, -0.442], [-0.709, -0.727], [-0.46, -0.854], [-0.274, -0.854]] },
+    asteroid_fractured_1: { drawScale: 2.337, boundingRadius: 1.113, innerRadius: 0.856, vertices: [[0.386, -1.044], [0.624, -0.831], [0.672, -0.66], [0.879, -0.581], [1.05, -0.161], [0.977, 0.186], [0.806, 0.368], [0.782, 0.63], [0.575, 0.831], [0.332, 0.843], [-0.04, 1.074], [-0.764, 0.752], [-1.068, -0.07], [-0.739, -0.685], [-0.417, -0.843], [-0.271, -0.812], [-0.027, -1.013]] },
+    asteroid_fractured_2: { drawScale: 2.689, boundingRadius: 1.236, innerRadius: 0.514, vertices: [[0.004, -1.229], [0.13, -1.096], [0.186, -0.494], [0.55, -0.249], [1.138, -0.361], [1.236, 0.004], [0.998, 0.571], [0.816, 0.76], [0.543, 0.823], [0.403, 0.963], [0.151, 1.054], [-0.669, 0.676], [-0.83, 0.494], [-0.823, 0.333], [-1.005, 0.067], [-1.061, -0.165], [-0.865, -0.578], [-0.865, -0.746], [-0.711, -0.928], [-0.298, -1.166]] },
+    asteroid_fractured_3: { drawScale: 2.341, boundingRadius: 1.125, innerRadius: 0.817, vertices: [[0.472, -1.021], [0.783, -0.777], [0.82, -0.533], [1.058, -0.186], [0.997, 0.125], [0.826, 0.381], [0.796, 0.594], [0.558, 0.82], [0.265, 0.844], [0.125, 0.96], [-0.174, 1.046], [-0.393, 0.96], [-0.558, 0.789], [-0.668, 0.783], [-0.887, 0.655], [-0.972, 0.466], [-0.96, 0.253], [-1.039, 0.125], [-1.076, -0.107], [-0.869, -0.369], [-0.771, -0.625], [-0.521, -0.735], [-0.332, -0.747], [-0.015, -0.991]] },
+    asteroid_fractured_4: { drawScale: 2.648, boundingRadius: 1.333, innerRadius: 0.435, vertices: [[-0.631, -1.093], [-0.245, -1.059], [0.079, -0.838], [0.293, -0.452], [0.293, -0.321], [0.376, -0.39], [0.665, -0.362], [0.921, -0.252], [1.196, 0.203], [1.217, 0.541], [0.872, 0.983], [0.369, 1.1], [-0.1, 0.831], [-0.231, 0.403], [-0.314, 0.459], [-0.631, 0.424], [-0.907, 0.259], [-0.962, 0.052], [-1.148, -0.148], [-1.19, -0.596], [-0.845, -1.031]] },
+    asteroid_fractured_5: { drawScale: 2.656, boundingRadius: 1.221, innerRadius: 0.851, vertices: [[-0.017, -1.221], [0.252, -1.082], [0.349, -0.903], [0.564, -0.764], [0.612, -0.605], [0.854, -0.46], [1.048, -0.045], [0.764, 0.605], [0.626, 0.771], [0.439, 0.833], [0.308, 1.048], [0.038, 1.207], [-0.543, 0.833], [-0.612, 0.591], [-0.875, 0.446], [-1.055, 0.024], [-0.958, -0.225], [-0.757, -0.446], [-0.695, -0.681], [-0.46, -0.82], [-0.294, -1.082]] },
+    asteroid_chunk_1: { drawScale: 2.476, boundingRadius: 1.217, innerRadius: 0.787, vertices: [[0.556, -1.078], [0.663, -1.02], [0.895, -0.624], [0.875, -0.276], [1.03, 0.073], [1.03, 0.131], [0.885, 0.392], [0.827, 0.604], [0.614, 0.692], [0.382, 0.904], [0.285, 0.953], [-0.092, 0.846], [-0.537, 0.943], [-0.721, 0.846], [-0.779, 0.846], [-0.866, 0.566], [-1.059, 0.382], [-1.136, 0.189], [-0.875, -0.237], [-0.817, -0.556], [-0.692, -0.682], [-0.382, -0.779], [-0.169, -0.769], [0.15, -0.991]] },
+    asteroid_chunk_2: { drawScale: 3.208, boundingRadius: 1.472, innerRadius: 0.587, vertices: [[-0.921, -0.783], [-0.633, -0.771], [-0.382, -0.695], [-0.132, -0.708], [0.069, -0.583], [0.721, -0.545], [0.909, -0.432], [1.297, -0.37], [1.472, -0.006], [1.297, 0.445], [1.109, 0.52], [0.971, 0.508], [0.645, 0.633], [0.357, 0.545], [-0.044, 0.62], [-0.169, 0.733], [-0.783, 0.796], [-0.934, 0.645], [-0.971, 0.495], [-1.122, 0.37], [-1.172, 0.219], [-1.147, 0.069], [-1.259, -0.269], [-1.234, -0.407]] },
+    asteroid_chunk_3: { drawScale: 2.589, boundingRadius: 1.31, innerRadius: 0.569, vertices: [[0.177, -1.118], [0.743, -1.067], [0.895, -0.875], [0.925, -0.622], [1.047, -0.43], [0.986, -0.066], [0.733, 0.298], [0.683, 0.551], [0.44, 0.774], [0.076, 0.824], [-0.046, 0.966], [-0.359, 1.107], [-0.592, 1.037], [-0.723, 0.915], [-0.966, 0.885], [-1.188, 0.49], [-1.026, 0.025], [-0.784, -0.005], [-0.551, -0.157], [-0.41, -0.49], [-0.47, -0.733], [-0.308, -0.925], [-0.096, -0.956]] },
+    asteroid_chunk_4: { drawScale: 2.396, boundingRadius: 1.1, innerRadius: 0.884, vertices: [[-0.023, -1.1], [0.342, -0.95], [0.501, -0.744], [0.819, -0.613], [1.053, -0.295], [0.997, 0.042], [0.856, 0.239], [0.838, 0.566], [0.613, 0.913], [0.267, 0.978], [0.014, 0.884], [-0.304, 0.969], [-0.641, 0.894], [-0.828, 0.576], [-0.819, 0.37], [-0.856, 0.248], [-1.006, 0.042], [-1.062, -0.267], [-1.044, -0.342], [-0.828, -0.576], [-0.548, -0.707], [-0.388, -0.922]] },
+    asteroid_chunk_5: { drawScale: 3.247, boundingRadius: 1.49, innerRadius: 0.731, vertices: [[-0.032, -1.49], [0.222, -1.249], [0.298, -0.996], [0.514, -0.805], [0.628, -0.374], [0.894, -0.07], [1.097, 0.564], [0.843, 0.78], [0.653, 0.742], [0.463, 0.805], [0.07, 1.084], [-0.336, 0.907], [-0.488, 0.742], [-0.602, 0.704], [-0.869, 0.755], [-1.122, 0.59], [-0.932, -0.019], [-0.704, -0.209], [-0.59, -0.641], [-0.387, -0.818], [-0.298, -1.135]] }
+  };
+
+  /**
+   * Synchronously resolves deterministic variant, flip, drawScale, and exact polygon hull
+   * for an Asteroid in both browser and headless Node.js simulations.
+   */
+  function getAsteroidVariantInfo(asteroid) {
     if (!asteroid) return null;
     const tier = asteroid.indestructible
       ? 'monolith'
       : asteroid.tier === 'chunk'
         ? 'chunk'
         : 'fractured';
+    const count = ASTEROID_VARIANT_COUNTS[tier] || 5;
     const seed = Math.abs(Math.floor(asteroid.seed || 1));
-    const variant = (seed % 2) + 1;
-    const flipX = ((seed >> 2) & 1) === 1 ? -1 : 1;
+    const variant =
+      asteroid.variant >= 1 && asteroid.variant <= count
+        ? Math.floor(asteroid.variant)
+        : (seed % count) + 1;
+    const flipX =
+      asteroid.flipX === -1 || asteroid.flipX === 1
+        ? asteroid.flipX
+        : ((seed >> 3) & 1) === 1
+          ? -1
+          : 1;
     const key = `asteroid_${tier}_${variant}`;
-    const img = targetDevicePx ? getMipImage(key, targetDevicePx) : getImage(key);
+    const hull = ASTEROID_HULLS[key] || null;
+    return {
+      tier,
+      variant,
+      key,
+      flipX,
+      drawScale: hull ? hull.drawScale : 2.4,
+      boundingRadius: hull ? hull.boundingRadius : 1.15,
+      innerRadius: hull ? hull.innerRadius : 0.85,
+      vertices: hull ? hull.vertices : null
+    };
+  }
+
+  /**
+   * Returns { img, key, flipX, drawScale, boundingRadius } for the given Asteroid tier & deterministic seed,
+   * using the mipmap pyramid for crisp rendering at any zoom level.
+   */
+  function getAsteroidSprite(asteroid, targetDevicePx) {
+    const info = getAsteroidVariantInfo(asteroid);
+    if (!info) return null;
+    const img = targetDevicePx ? getMipImage(info.key, targetDevicePx) : getImage(info.key);
     if (!img) return null;
-    const drawScale = tier === 'monolith' && variant === 2 ? 2.34 : tier === 'chunk' ? 2.24 : 2.16;
-    return { img, key, flipX, drawScale };
+    return {
+      img,
+      key: info.key,
+      flipX: info.flipX,
+      drawScale: info.drawScale,
+      boundingRadius: info.boundingRadius
+    };
   }
 
   // Eagerly begin loading in browser environments
@@ -396,6 +461,8 @@
     ASSET_VERSION,
     MANIFEST: SPRITE_MANIFEST,
     HULL_DRAW_SIZE,
+    ASTEROID_VARIANT_COUNTS,
+    ASTEROID_HULLS,
     init,
     onReady,
     getImage,
@@ -403,6 +470,7 @@
     getSpriteByKey,
     getPreviewSprite,
     getShipSprite,
+    getAsteroidVariantInfo,
     getAsteroidSprite
   };
 })(window);

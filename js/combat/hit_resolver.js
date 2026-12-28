@@ -42,16 +42,19 @@
           for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
             const ast = asteroids[aIdx];
             if (!ast || !ast.alive || !ast.indestructible) continue;
-            const tAst = HB.Math.rayCircleIntersect(
-              originX,
-              originY,
-              dirX,
-              dirY,
-              bestDist,
-              ast.body.x,
-              ast.body.y,
-              ast.body.radius
-            );
+            const tAst =
+              typeof ast.raycast === 'function'
+                ? ast.raycast(originX, originY, dirX, dirY, bestDist, beamHalfW)
+                : HB.Math.rayCircleIntersect(
+                    originX,
+                    originY,
+                    dirX,
+                    dirY,
+                    bestDist,
+                    ast.body.x,
+                    ast.body.y,
+                    ast.body.radius + beamHalfW
+                  );
             if (tAst !== null && tAst < bestDist) {
               bestDist = tAst;
               hitAsteroid = ast;
@@ -66,7 +69,8 @@
             dirX,
             dirY,
             bestDist,
-            asteroids
+            asteroids,
+            beamHalfW
           );
           if (astHit) {
             bestDist = astHit.t;
@@ -310,8 +314,12 @@
         for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
           const ast = asteroids[aIdx];
           if (!ast || !ast.alive || ast === skipAsteroid || ast.indestructible) continue;
-          const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
-          if (d <= splashR + ast.radius) {
+          const surfDist =
+            typeof ast.distanceToPoint === 'function'
+              ? ast.distanceToPoint(p.x, p.y)
+              : Math.max(0, HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y) - ast.radius);
+          if (surfDist <= splashR) {
+            const d = HB.Math.dist(p.x, p.y, ast.body.x, ast.body.y);
             const len = Math.max(1, d);
             const dirX = (ast.body.x - p.x) / len;
             const dirY = (ast.body.y - p.y) / len;
@@ -594,6 +602,12 @@
               const spd = Math.max(1, Math.hypot(p.vx, p.vy));
               const dirX = p.vx / spd;
               const dirY = p.vy / spd;
+              const hitPt =
+                typeof p.getAsteroidImpactPoint === 'function'
+                  ? p.getAsteroidImpactPoint(ast)
+                  : { x: p.x, y: p.y };
+              p.x = hitPt.x;
+              p.y = hitPt.y;
               p.alive = false;
 
               const astDmg = p.weapon.cursorDetonate
@@ -601,7 +615,7 @@
                 : p.weapon.isVortexLauncher || p.weapon.category === 'vortex'
                   ? p.weapon.damage * 0.5
                   : p.weapon.damage;
-              this._resolveAsteroidHit(ast, p.weapon, p.x, p.y, dirX, dirY, astDmg, false);
+              this._resolveAsteroidHit(ast, p.weapon, hitPt.x, hitPt.y, dirX, dirY, astDmg, false);
               this._detonateProjectile(p, { reason: 'asteroid', skipAsteroid: ast });
 
               projectiles.splice(i, 1);

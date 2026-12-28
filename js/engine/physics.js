@@ -222,6 +222,91 @@
     return null;
   }
 
+  const _polyClosestScratch = { x: 0, y: 0, distSq: Infinity, edgeIndex: -1 };
+
+  /**
+   * Resolve circle-vs-polygon collision (convex or concave) using a fast bounding-circle
+   * broadphase and exact closest-boundary-point narrowphase with mass-weighted impulse exchange.
+   */
+  function resolveCirclePolygonCollision(circleBody, polyBody, worldPoly, boundingRadius, restitution) {
+    if (!worldPoly || worldPoly.length < 3) {
+      return resolveCircleCollision(circleBody, polyBody, restitution);
+    }
+
+    const r = circleBody.radius;
+    const bR = boundingRadius > 0 ? boundingRadius : polyBody.radius;
+    const maxD = r + bR;
+    const bdx = polyBody.x - circleBody.x;
+    const bdy = polyBody.y - circleBody.y;
+    if (bdx * bdx + bdy * bdy >= maxD * maxD) {
+      return null;
+    }
+
+    const inside = HB.Math.pointInPolygon(circleBody.x, circleBody.y, worldPoly);
+    const cp = HB.Math.closestPointOnPolygon(circleBody.x, circleBody.y, worldPoly, _polyClosestScratch);
+    if (!inside && cp.distSq >= r * r) {
+      return null;
+    }
+
+    const totalInvMass = circleBody.invMass + polyBody.invMass;
+    if (totalInvMass <= 0) return null;
+
+    const dist = Math.sqrt(cp.distSq);
+    let nx;
+    let ny;
+    let overlap;
+
+    if (inside) {
+      overlap = r + dist;
+      if (dist > 1e-6) {
+        nx = -(cp.x - circleBody.x) / dist;
+        ny = -(cp.y - circleBody.y) / dist;
+      } else {
+        const cLen = Math.hypot(bdx, bdy);
+        nx = cLen > 1e-6 ? bdx / cLen : 1;
+        ny = cLen > 1e-6 ? bdy / cLen : 0;
+      }
+    } else {
+      overlap = r - dist;
+      if (dist > 1e-6) {
+        nx = (cp.x - circleBody.x) / dist;
+        ny = (cp.y - circleBody.y) / dist;
+      } else {
+        const cLen = Math.hypot(bdx, bdy);
+        nx = cLen > 1e-6 ? bdx / cLen : 1;
+        ny = cLen > 1e-6 ? bdy / cLen : 0;
+      }
+    }
+
+    const correctionA = overlap * (circleBody.invMass / totalInvMass);
+    const correctionB = overlap * (polyBody.invMass / totalInvMass);
+    circleBody.x -= nx * correctionA;
+    circleBody.y -= ny * correctionA;
+    polyBody.x += nx * correctionB;
+    polyBody.y += ny * correctionB;
+
+    const rvx = polyBody.vx - circleBody.vx;
+    const rvy = polyBody.vy - circleBody.vy;
+    const velAlongNormal = rvx * nx + rvy * ny;
+
+    if (velAlongNormal < 0) {
+      const e = restitution !== undefined ? restitution : 0.45;
+      const j = (-(1 + e) * velAlongNormal) / totalInvMass;
+      const ix = j * nx;
+      const iy = j * ny;
+      circleBody.applyImpulse(-ix, -iy);
+      polyBody.applyImpulse(ix, iy);
+
+      return {
+        x: cp.x,
+        y: cp.y,
+        impactSpeed: -velAlongNormal
+      };
+    }
+
+    return null;
+  }
+
   const _bodyGravScratch = { ax: 0, ay: 0 };
   const _wellGravScratch = { ax: 0, ay: 0, mag: 0, dirX: 0, dirY: 1, dist: 0, altitude: 0 };
 
@@ -269,6 +354,7 @@
   HB.Physics = {
     PhysicsBody,
     resolveCircleCollision,
+    resolveCirclePolygonCollision,
     accumulateGravity
   };
 })(window);

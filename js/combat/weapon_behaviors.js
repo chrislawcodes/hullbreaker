@@ -1683,9 +1683,12 @@
           for (let aIdx = asteroids.length - 1; aIdx >= 0; aIdx--) {
             const ast = asteroids[aIdx];
             if (!ast || !ast.alive || ast.indestructible) continue;
-            const hitR = ast.body.radius + corridorR;
-            const dSq = HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, origin.x, origin.y, endX, endY);
-            if (dSq <= hitR * hitR) {
+            const hit =
+              typeof ast.intersectsSegment === 'function'
+                ? ast.intersectsSegment(origin.x, origin.y, endX, endY, corridorR)
+                : HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, origin.x, origin.y, endX, endY) <=
+                  (ast.body.radius + corridorR) * (ast.body.radius + corridorR);
+            if (hit) {
               // Vaporize cleanly without splitting into blocking rubble
               ast.canSplit = false;
               this._resolveAsteroidHit(ast, w, ast.body.x, ast.body.y, dx, dy, Math.max(w.damage * 4, (ast.hull || 200) + 500), false);
@@ -2143,21 +2146,28 @@
 
         // Shove movable asteroids/chunks inside cone (0.75x Energy)
         if (asteroids && asteroids.length > 0) {
+          const surfPt = { x: 0, y: 0, inside: false };
           for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
             const ast = asteroids[aIdx];
             if (!ast || !ast.alive) continue;
-            const d = HB.Math.dist(origin.x, origin.y, ast.body.x, ast.body.y);
-            if (d > range + ast.radius) continue;
-            const angTo = Math.atan2(ast.body.y - origin.y, ast.body.x - origin.x);
+            const surfDist =
+              typeof ast.distanceToPoint === 'function'
+                ? ast.distanceToPoint(origin.x, origin.y, surfPt)
+                : Math.max(0, HB.Math.dist(origin.x, origin.y, ast.body.x, ast.body.y) - ast.radius);
+            if (surfDist > range) continue;
+            const hitX = typeof ast.distanceToPoint === 'function' ? surfPt.x : ast.body.x;
+            const hitY = typeof ast.distanceToPoint === 'function' ? surfPt.y : ast.body.y;
+            const angTo = Math.atan2(hitY - origin.y, hitX - origin.x);
             if (Math.abs(HB.Math.angleDelta(aimAngle, angTo)) > coneHalf + 0.12) continue;
+            const d = HB.Math.dist(origin.x, origin.y, ast.body.x, ast.body.y);
             const len = Math.max(1, d);
             const dirX = (ast.body.x - origin.x) / len;
             const dirY = (ast.body.y - origin.y) / len;
             this._resolveAsteroidHit(
               ast,
               w,
-              ast.body.x - dirX * ast.radius,
-              ast.body.y - dirY * ast.radius,
+              hitX,
+              hitY,
               dirX,
               dirY,
               w.damage,

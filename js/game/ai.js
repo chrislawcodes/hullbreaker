@@ -624,7 +624,7 @@
         for (let i = 0; i < asteroids.length; i++) {
           const ast = asteroids[i];
           if (!ast || !ast.alive) continue;
-          evalObstacle(ast.body.x, ast.body.y, ast.radius);
+          evalObstacle(ast.body.x, ast.body.y, ast.boundingRadius || ast.radius);
         }
       }
 
@@ -2182,11 +2182,12 @@
           const dx = s.body.x - ast.body.x;
           const dy = s.body.y - ast.body.y;
           const dist = Math.hypot(dx, dy);
-          const safeR = ast.radius + s.body.radius + 78;
+          const astBound = ast.boundingRadius || ast.radius;
+          const safeR = astBound + s.body.radius + 78;
           if (dist > safeR + 280 || dist < 1) continue;
 
           const pathDistSq = HB.Math.pointToSegmentDistSq(ast.body.x, ast.body.y, s.body.x, s.body.y, probeX, probeY);
-          const clearR = ast.radius + s.body.radius + 45;
+          const clearR = astBound + s.body.radius + 45;
           if (dist < safeR || pathDistSq <= clearR * clearR) {
             const rx = dx / dist;
             const ry = dy / dist;

@@ -1066,7 +1066,7 @@
           const ast = asteroids[i];
           if (!ast || !ast.alive) continue;
           const d = HB.Math.dist(sx, sy, ast.body.x, ast.body.y);
-          const minD = ast.radius + rad + asteroidPad;
+          const minD = (ast.boundingRadius || ast.radius) + rad + asteroidPad;
           if (d < minD) {
             const a = d > 1 ? Math.atan2(sy - ast.body.y, sx - ast.body.x) : fallbackAngle;
             sx = ast.body.x + Math.cos(a) * minD;
@@ -1924,7 +1924,7 @@
           ast.update(dt, ast.inOrbitRing ? null : this.world.gravitySources);
         }
 
-        // 2. Keep moving rocks/chunks separated cleanly from other asteroids
+        // 2. Keep moving rocks/chunks separated cleanly from other asteroids using exact polygon hulls
         for (let i = 0; i < asteroids.length; i++) {
           const a = asteroids[i];
           if (!a.alive) continue;
@@ -1932,18 +1932,41 @@
             const b = asteroids[j];
             if (!b.alive) continue;
             if (a.body.invMass === 0 && b.body.invMass === 0) continue;
-            HB.Physics.resolveCircleCollision(a.body, b.body, 0.35);
+            // Test smaller/moving rock against larger/heavier rock's exact polygon silhouette
+            if (a.body.invMass === 0 || (b.body.invMass > 0 && a.radius >= b.radius)) {
+              HB.Physics.resolveCirclePolygonCollision(
+                b.body,
+                a.body,
+                typeof a.getWorldHull === 'function' ? a.getWorldHull() : null,
+                a.boundingRadius || a.radius,
+                0.35
+              );
+            } else {
+              HB.Physics.resolveCirclePolygonCollision(
+                a.body,
+                b.body,
+                typeof b.getWorldHull === 'function' ? b.getWorldHull() : null,
+                b.boundingRadius || b.radius,
+                0.35
+              );
+            }
           }
         }
 
-        // 3. Ship-vs-Asteroid forgiving Newtonian bounce (0 dmg < 160 u/s, modest scaled dmg >= 160 u/s)
+        // 3. Ship-vs-Asteroid forgiving Newtonian bounce against exact rotated polygon hull
         for (let sIdx = 0; sIdx < ships.length; sIdx++) {
           const ship = ships[sIdx];
           if (!ship.alive) continue;
           for (let aIdx = 0; aIdx < asteroids.length; aIdx++) {
             const ast = asteroids[aIdx];
             if (!ast.alive) continue;
-            const col = HB.Physics.resolveCircleCollision(ship.body, ast.body, 0.35);
+            const col = HB.Physics.resolveCirclePolygonCollision(
+              ship.body,
+              ast.body,
+              typeof ast.getWorldHull === 'function' ? ast.getWorldHull() : null,
+              ast.boundingRadius || ast.radius,
+              0.35
+            );
             if (!col) continue;
 
             if (col.impactSpeed >= 160) {

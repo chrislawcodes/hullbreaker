@@ -960,9 +960,12 @@
       return false;
     }
 
-    /** Swept segment-vs-circle intersection against an Asteroid */
+    /** Swept segment-vs-rotated-polygon intersection against an Asteroid */
     checkHitAsteroid(asteroid) {
       if (!this.alive || !asteroid || !asteroid.alive) return false;
+      if (typeof asteroid.intersectsSegment === 'function') {
+        return asteroid.intersectsSegment(this.prevX, this.prevY, this.x, this.y, this.radius);
+      }
       const hitRadius = asteroid.radius + this.radius;
       const dSq = HB.Math.pointToSegmentDistSq(
         asteroid.body.x,
@@ -973,6 +976,24 @@
         this.y
       );
       return dSq <= hitRadius * hitRadius;
+    }
+
+    /** Compute the exact surface impact point along this projectile's swept segment against an Asteroid */
+    getAsteroidImpactPoint(asteroid) {
+      if (asteroid && typeof asteroid.raycast === 'function') {
+        const dx = this.x - this.prevX;
+        const dy = this.y - this.prevY;
+        const segLen = Math.hypot(dx, dy);
+        if (segLen > 1e-5) {
+          const ux = dx / segLen;
+          const uy = dy / segLen;
+          const t = asteroid.raycast(this.prevX, this.prevY, ux, uy, segLen, this.radius);
+          if (t !== null) {
+            return { x: this.prevX + ux * t, y: this.prevY + uy * t };
+          }
+        }
+      }
+      return { x: this.x, y: this.y };
     }
 
     /** Swept segment-vs-circle intersection against a Planet surface */
