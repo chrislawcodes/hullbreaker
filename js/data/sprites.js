@@ -342,10 +342,10 @@
         const key30 = `fighter_${variant}_${dir}30`;
         const key20 = `fighter_${variant}_${dir}20`;
         const key0 = `fighter_${variant}_0`;
-        if (absB >= 0.56 && SPRITE_MANIFEST[key30] && getImage(key30)) {
+        if (absB >= 0.48 && SPRITE_MANIFEST[key30] && getImage(key30)) {
           key = key30;
           bankStage = 30;
-        } else if (absB >= 0.2 && SPRITE_MANIFEST[key20] && getImage(key20)) {
+        } else if (absB >= 0.16 && SPRITE_MANIFEST[key20] && getImage(key20)) {
           key = key20;
           bankStage = 20;
         } else {

@@ -2697,18 +2697,18 @@
         !this.isFreighter &&
         (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber')
       ) {
+        const isBomber = this.def.shipClass === 'Bomber';
         const refTurn = Math.max(0.45, (this.def.maxTurnRate || 2.5) * 0.56);
         const velBank = HB.Math.clamp((this.body.angularVelocity || 0) / refTurn, -1, 1);
-        const targetBank = HB.Math.clamp(turnInput * 0.62 + velBank * 0.68, -1, 1);
+        const targetBank = HB.Math.clamp(turnInput * (isBomber ? 0.62 : 0.68) + velBank * 0.68, -1, 1);
         const isLeaningIn = Math.abs(targetBank) > Math.abs(this.bankVisual || 0);
-        const bankRate =
-          this.def.shipClass === 'Bomber'
-            ? isLeaningIn
-              ? 9.5
-              : 6.4
-            : isLeaningIn
-              ? 13.0
-              : 8.2;
+        const bankRate = isBomber
+          ? isLeaningIn
+            ? 9.5
+            : 6.4
+          : isLeaningIn
+            ? 14.5
+            : 8.2;
         this.bankVisual += (targetBank - (this.bankVisual || 0)) * Math.min(1, dt * bankRate);
       } else {
         this.bankVisual = 0;
@@ -3381,16 +3381,19 @@
       this.body.activeSpeedCap = modeSpeedCap * engineSpdMult;
       this.body.integrate(dt, gravitySources);
 
-      // Smooth Fighter / Bomber wingtip contrail ribbons during hard banking turns or afterburner boost
+      // Smooth Fighter / Bomber wingtip contrail ribbons during hard banking turns, active fighter thrust, or boost
       if (
         !this.isOrbitalBase &&
         !this.isFreighter &&
         (this.def.shipClass === 'Fighter' || this.def.shipClass === 'Bomber') &&
         this.wingTrails
       ) {
+        const isFighter = this.def.shipClass === 'Fighter';
         const spd = Math.hypot(this.body.vx, this.body.vy);
         const bankAbs = Math.abs(this.bankVisual || 0);
-        const emitTrail = this.boosting || (spd > 135 && bankAbs > 0.24);
+        const bankTrail = isFighter ? spd > 115 && bankAbs > 0.18 : spd > 135 && bankAbs > 0.24;
+        const cruiseTrail = isFighter && this.thrustingForward && spd > 150;
+        const emitTrail = this.boosting || bankTrail || cruiseTrail;
         this._wingTrailSampleTimer = (this._wingTrailSampleTimer || 0) + dt;
         if (emitTrail && this._wingTrailSampleTimer >= 0.016) {
           this._wingTrailSampleTimer = 0;
@@ -3399,7 +3402,11 @@
           const wy = (this.def.shipClass === 'Bomber' ? 23.5 : 21.5) * sc;
           const pL = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, wx, -wy);
           const pR = HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, wx, wy);
-          const intensity = this.boosting ? 1.0 : HB.Math.clamp((bankAbs - 0.18) * 1.45, 0.25, 0.85);
+          const bankInt = bankTrail
+            ? HB.Math.clamp((bankAbs - (isFighter ? 0.12 : 0.18)) * 1.45, isFighter ? 0.36 : 0.25, 0.88)
+            : 0;
+          const cruiseInt = cruiseTrail ? HB.Math.clamp((spd - 135) / 215, 0.24, 0.44) : 0;
+          const intensity = this.boosting ? 1.0 : Math.max(bankInt, cruiseInt);
           this.wingTrails[0].push({ x: pL.x, y: pL.y, life: 0.34, maxLife: 0.34, intensity, boost: this.boosting });
           this.wingTrails[1].push({ x: pR.x, y: pR.y, life: 0.34, maxLife: 0.34, intensity, boost: this.boosting });
           if (this.wingTrails[0].length > 18) this.wingTrails[0].shift();
@@ -3425,7 +3432,13 @@
       // Thruster plumes (suppressed while silent-running under Cloak Field!)
       if (effects && (this.thrustingForward || this.boosting) && !(this.cloaked && this.cloakRevealTimer <= 0)) {
         this.thrusterParticleTimer += dt;
-        const interval = this.boosting ? 0.024 : this.isFreighter ? 0.080 : 0.048;
+        const interval = this.boosting
+          ? 0.024
+          : this.isFreighter
+            ? 0.080
+            : this.def.shipClass === 'Fighter'
+              ? 0.036
+              : 0.048;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
           const vis =

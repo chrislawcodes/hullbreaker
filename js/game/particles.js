@@ -742,11 +742,11 @@
         vx: shipVx * 0.35 + Math.cos(angle) * speed,
         vy: shipVy * 0.35 + Math.sin(angle) * speed,
         drag: 2.8,
-        size: isBoosting ? HB.RNG.vfxRange(2.3, 4.0) : HB.RNG.vfxRange(1.6, 2.8),
+        size: isBoosting ? HB.RNG.vfxRange(2.3, 4.0) : HB.RNG.vfxRange(1.8, 3.0),
         endSize: 0.4,
-        life: isBoosting ? HB.RNG.vfxRange(0.17, 0.28) : HB.RNG.vfxRange(0.11, 0.19),
+        life: isBoosting ? HB.RNG.vfxRange(0.17, 0.28) : HB.RNG.vfxRange(0.13, 0.22),
         color: isBoosting ? '#ffd166' : accentColor || '#4cc9f0',
-        alpha: isBoosting ? 0.60 : 0.40
+        alpha: isBoosting ? 0.60 : 0.48
       });
     }
 

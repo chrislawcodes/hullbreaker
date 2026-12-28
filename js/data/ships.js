@@ -2219,7 +2219,11 @@
       barH: 3,
       barPadY: 13,
       barNotches: 0,
-      turretScale: { main: 0.68 }
+      turretScale: { main: 0.68 },
+      nozzleOffsets: [
+        { x: -24, y: -7.2 },
+        { x: -24, y: 7.2 }
+      ]
     },
     Bastion: {
       isCapital: false,

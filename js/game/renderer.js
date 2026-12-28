@@ -228,8 +228,14 @@
           const newest = pts[pts.length - 1];
           const fade = HB.Math.clamp(newest.life / newest.maxLife, 0, 1);
           if (fade <= 0.04) continue;
-          const hw = (isBoost ? 2.15 : 1.45) * sc * fade;
-          this._drawTaperedRibbon(ctx, pts, null, null, hw, headCol, tailCol, true);
+          const inten = isBoost ? 1.0 : HB.Math.clamp(newest.intensity !== undefined ? newest.intensity : 0.75, 0.2, 1.0);
+          const ribbonHead = isBoost
+            ? headCol
+            : ship.team === 'enemy'
+              ? `rgba(255, 198, 170, ${(0.42 * inten * alpha).toFixed(3)})`
+              : `rgba(196, 238, 255, ${(0.46 * inten * alpha).toFixed(3)})`;
+          const hw = (isBoost ? 2.15 : 0.75 + 0.85 * inten) * sc * fade;
+          this._drawTaperedRibbon(ctx, pts, null, null, hw, ribbonHead, tailCol, true);
         }
       }
     }
@@ -1544,15 +1550,15 @@
           const thrustV = ship.thrustVisual !== undefined ? ship.thrustVisual : ship.boosting ? 1.54 : ship.thrustingForward ? 1.0 : 0.28;
           const recoilX = -(ship.recoilVisual || 0) * 2.4 * scale;
 
-          // Fighters roll smoothly up to 30° using baked ±20°/±30° frames; heavier Strike Bombers
+          // Fighters roll smoothly up to 35° (+5° extra roll) using baked ±20°/±30° frames; heavier Strike Bombers
           // keep a restrained 14° bank so their aft turret and heavy hull stay rigid and legible.
           const isBomber = ship.def.shipClass === 'Bomber';
           const bakedDeg = ovaSpr.bankStage || 0;
-          const extraDeg = isBomber ? 14 : Math.max(10, 30 - bakedDeg * 0.55);
+          const extraDeg = isBomber ? 14 : Math.max(15, 35 - bakedDeg * 0.55);
           const rollRad = absB * (extraDeg * HB.Math.DEG_TO_RAD);
           const ySquash = Math.cos(rollRad);
-          const skewY = bank * (isBomber ? 0.025 : bakedDeg >= 30 ? 0.045 : 0.085);
-          const dipOffsetY = bank * (isBomber ? 0.9 : 1.6) * scale;
+          const skewY = bank * (isBomber ? 0.025 : bakedDeg >= 30 ? 0.068 : 0.115);
+          const dipOffsetY = bank * (isBomber ? 0.9 : 2.4) * scale;
           ctx.save();
           ctx.transform(1, 0, skewY, ySquash, recoilX, dipOffsetY);
 
@@ -1560,12 +1566,17 @@
           const exhaustCol = ship.boosting
             ? (ship.colors && ship.colors.boost) || '#ffd166'
             : (ship.colors && ship.colors.engine) || (ship.team === 'enemy' ? '#f97316' : '#38bdf8');
-          const portMult = HB.Math.clamp(1 + turnV * 0.36, 0.64, 1.36);
-          const stbdMult = HB.Math.clamp(1 - turnV * 0.36, 0.64, 1.36);
-          const gimbalRad = -turnV * (8.5 * HB.Math.DEG_TO_RAD);
-          const baseLen = 19.0 * thrustV * scale;
-          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, baseLen * portMult, 3.8 * scale, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0));
-          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, baseLen * stbdMult, 3.8 * scale, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + 1.9);
+          const diffGain = isBomber ? 0.36 : 0.44;
+          const portMult = HB.Math.clamp(1 + turnV * diffGain, 1 - diffGain, 1 + diffGain);
+          const stbdMult = HB.Math.clamp(1 - turnV * diffGain, 1 - diffGain, 1 + diffGain);
+          const gimbalRad = -turnV * ((isBomber ? 8.5 : 11.5) * HB.Math.DEG_TO_RAD);
+          const fighterCruisePop = isBomber ? 0 : HB.Math.clamp((thrustV - 0.28) / 0.69, 0, 1);
+          const fighterBoostNorm = isBomber ? 0 : HB.Math.clamp((thrustV - 1.0) / 0.38, 0, 1);
+          const lenCoeff = 19.0 + 6.2 * fighterCruisePop - 1.6 * fighterBoostNorm;
+          const baseLen = lenCoeff * thrustV * scale;
+          const plumeW = (3.8 + 0.65 * fighterCruisePop) * scale;
+          this._drawOVAThrusterPlume(ctx, -23 * scale, -7.2 * scale, baseLen * portMult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0));
+          this._drawOVAThrusterPlume(ctx, -23 * scale, 7.2 * scale, baseLen * stbdMult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + 1.9);
 
           // Crisp boost ignition Mach ring + slender wingtip speed streaks
           this._drawBoostAndBankFX(ctx, ship, {
@@ -1585,8 +1596,8 @@
             sternY: 12.5 * scale,
             retroX: 15 * scale,
             retroY: 8.5 * scale,
-            len: 12.8 * scale,
-            halfW: 1.95 * scale,
+            len: (isBomber ? 12.8 : 15.2) * scale,
+            halfW: (isBomber ? 1.95 : 2.25) * scale,
             retroLen: 13.2 * scale
           });
 
