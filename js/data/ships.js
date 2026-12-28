@@ -269,27 +269,20 @@
       shieldEnergyPerDamage: 0.95,
       shieldMinActivateEnergy: 42,
 
-      // Unified Manual Secondary Capacitor Bank (MMB / Space) — 1.0× "a gun is a gun" weapon parity
-      usesSecondaryCapacitor: true,
-      secondaryCapacitorConfig: {
-        max: 100,
-        regenPerSec: 18,
-        regenDelay: 0.70,
-        emptyLockThreshold: 25
-      },
+      // 2-Button Shielded Gunboat (LMB + RMB + Q 4-Quad Shields; MMB Secondary Capacitor Bank debuts on Frigate+)
+      usesSecondaryCapacitor: false,
 
       // Legacy hardpoints reference kept in sync with twin bow guns & twin ordnance pods
       hardpoints: [
         { x: 62, y: -22, mountSize: 'small' },
         { x: 62, y: 22, mountSize: 'small' },
-        { x: 12, y: -34, mountSize: 'small' },
-        { x: 12, y: 34, mountSize: 'small' }
+        { x: 6, y: -38, mountSize: 'small' },
+        { x: 6, y: 38, mountSize: 'small' }
       ],
 
-      // 6 Clean Anti-Fighter Gunboat Mounts ("a gun is a gun" — Small mounts track at constant 3.5 rad/s!):
+      // 4 Clean Anti-Fighter Gunboat Mounts ("a gun is a gun" — Small mounts track at constant 3.5 rad/s!):
       // 2× Small Forward Gun Turrets (LMB: Autocannon / Shrapnel)
-      // + 2× Small Forward Ordnance Pods (RMB: Interceptor Missiles / Assault Rockets)
-      // + 2× Medium Linked Wing Sponson Secondary Bank Turrets (MMB / Space: Flak / Plasma Battery — 360° coverage)
+      // + 2× Small Flank Ordnance Pods (RMB: Interceptor Missiles / Assault Rockets)
       mounts: [
         {
           id: 'bow_port',
@@ -326,12 +319,12 @@
         {
           id: 'pod_port',
           label: 'PORT ORDNANCE POD',
-          x: 12,
-          y: -34,
+          x: 6,
+          y: -38,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'small',
-          armorArc: 'front',
+          armorArc: 'left',
           arcCenter: 0,
           arcWidth: 140 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
@@ -342,61 +335,25 @@
         {
           id: 'pod_stbd',
           label: 'STBD ORDNANCE POD',
-          x: 12,
-          y: 34,
+          x: 6,
+          y: 38,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'small',
-          armorArc: 'front',
+          armorArc: 'right',
           arcCenter: 0,
           arcWidth: 140 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'pod_port',
           defaultWeapon: 'swarm_missile',
           defaultGroup: 'secondary'
-        },
-        {
-          id: 'wing_port',
-          label: 'PORT SECONDARY BANK',
-          x: -41,
-          y: -60,
-          kind: 'turret',
-          mountStyle: 'steady_turret',
-          size: 'medium',
-          armorArc: 'left',
-          arcCenter: -82 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: MOUNT_TURN_RATES.medium,
-          pairId: 'wing_stbd',
-          linkedBank: true,
-          defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'secondary_bank'
-        },
-        {
-          id: 'wing_stbd',
-          label: 'STBD SECONDARY BANK',
-          x: -41,
-          y: 60,
-          kind: 'turret',
-          mountStyle: 'steady_turret',
-          size: 'medium',
-          armorArc: 'right',
-          arcCenter: 82 * HB.Math.DEG_TO_RAD,
-          arcWidth: 220 * HB.Math.DEG_TO_RAD,
-          turnRate: MOUNT_TURN_RATES.medium,
-          pairId: 'wing_port',
-          linkedBank: true,
-          defaultWeapon: 'heavy_rotary',
-          defaultGroup: 'secondary_bank'
         }
       ],
       weaponLoadout: [
         'ballistic_stream',
         'ballistic_stream',
         'swarm_missile',
-        'swarm_missile',
-        'heavy_rotary',
-        'heavy_rotary'
+        'swarm_missile'
       ],
 
       // Reserved for Phase 5 multi-part Dreadnoughts
@@ -1671,35 +1628,31 @@
     }
   };
 
-  /** Ready-to-fly Corvette Blueprint Presets (LMB = 2× Small Prow Guns · RMB = 2× Small Ordnance Pods · MMB/Space = 2× Linked Secondary Bank) */
+  /** Ready-to-fly Corvette Blueprint Presets (2-Button Shielded Gunboat: LMB = 2× Small Prow Guns · RMB = 2× Small Ordnance Pods) */
   const CORVETTE_PRESETS = {
     escort_flak: {
       id: 'escort_flak',
       label: 'ESCORT PICKET',
       role: 'Anti-Fighter AA',
-      summary: '2× Autocannon (LMB) · 2× Interceptor Missiles (RMB) · 2× Flak Cannon (MMB)',
+      summary: '2× Autocannon (LMB) · 2× Interceptor Missiles (RMB)',
       mounts: {
         bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
         bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
         pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
-        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
-        wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' }
       },
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     siphon_duelist: {
       id: 'siphon_duelist',
       label: 'ROCKET GUNBOAT',
-      role: 'Skirmisher & Anti-Shield',
-      summary: '2× Autocannon (LMB) · 2× Assault Rockets (RMB) · 2× Plasma Battery (MMB)',
+      role: 'Anti-Ship Skirmisher',
+      summary: '2× Autocannon (LMB) · 2× Assault Rockets (RMB)',
       mounts: {
         bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
         bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
         pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' }
       },
       subsystems: { engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
@@ -1707,14 +1660,12 @@
       id: 'lance_rotary',
       label: 'SHRAPNEL HUNTER',
       role: 'Close Interception',
-      summary: '2× Shrapnel Cannon (LMB) · 2× Interceptor Missiles (RMB) · 2× Flak Cannon (MMB)',
+      summary: '2× Shrapnel Cannon (LMB) · 2× Interceptor Missiles (RMB)',
       mounts: {
         bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
         bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
         pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
-        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
-        wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
@@ -1722,14 +1673,12 @@
       id: 'railgun_sniper',
       label: 'BREACH BRAWLER',
       role: 'Close Assault Raider',
-      summary: '2× Shrapnel Cannon (LMB) · 2× Assault Rockets (RMB) · 2× Plasma Battery (MMB)',
+      summary: '2× Shrapnel Cannon (LMB) · 2× Assault Rockets (RMB)',
       mounts: {
         bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
         bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
         pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        wing_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        wing_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
+        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     }

@@ -397,7 +397,7 @@
     for (let i = 0; i < SUBSYSTEM_ORDER.length; i++) {
       const slotId = SUBSYSTEM_ORDER[i];
       if (slotId === 'shield' && !hasShield) continue;
-      if (slotId === 'targeting' && (!hasTurrets || (baseShipDef && baseShipDef.usesSecondaryCapacitor))) continue;
+      if (slotId === 'targeting' && (!hasTurrets || (baseShipDef && (baseShipDef.usesSecondaryCapacitor || baseShipDef.quadShields)))) continue;
       const slot = SUBSYSTEMS[slotId];
       if (norm[slotId] !== slot.defaultId) {
         nonDefaults.push(slot.byId[norm[slotId]].shortName);

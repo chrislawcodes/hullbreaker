@@ -437,7 +437,7 @@ function generateBreakpointTables(HB, orderedWeapons) {
 
   // 2. Armored Warships & Freighter (Port flank, fresh shield -> kill)
   const armoredClasses = [
-    { id: 'corvette_mk1', note: 'Armor 0 → armor-plate shatter · 1 port wing mount (`wing_port`) · 6 pcs', multiGun: false, hasPortGun: true },
+    { id: 'corvette_mk1', note: 'Armor 0 → armor-plate shatter · 1 port ordnance pod (`pod_port`) · 6 pcs', multiGun: false, hasPortGun: true },
     { id: 'freighter_mk1', note: 'Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs', multiGun: false, hasPortGun: false },
     { id: 'frigate_mk1', note: 'Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) · 8 pcs', multiGun: false, hasPortGun: true },
     { id: 'destroyer_mk1', note: 'Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 10 pcs', multiGun: false, hasPortGun: true },

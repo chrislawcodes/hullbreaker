@@ -144,9 +144,7 @@
           bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
           bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
           pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
-          pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' },
-          wing_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-          wing_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+          pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' }
         },
         subsystems: {
           reactor: 'high_capacity',

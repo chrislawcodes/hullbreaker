@@ -197,8 +197,6 @@
               <span class="rl-label">ROLES</span>
               <span class="rl-metric rl-lmb">LMB <strong>${counts.primary}</strong></span>
               <span class="rl-metric rl-rmb">RMB <strong>${counts.secondary}</strong></span>
-              <span class="rl-metric rl-steady">STEADY <strong>${counts.steady}</strong></span>
-              <span class="rl-metric rl-auto">PD <strong>${counts.auto}</strong></span>
             </div>
           </div>
         `;
@@ -470,6 +468,7 @@
         slotId === 'targeting' &&
         baseShip &&
         (baseShip.usesSecondaryCapacitor ||
+          baseShip.quadShields ||
           (HB.Data.shipHasTurrets && !HB.Data.shipHasTurrets(baseShip)));
       const hideSlot = Boolean(hideShieldSlot || hideTargetingSlot);
       if (ref.groupCard) {
@@ -1940,16 +1939,17 @@
 
       const isLarge = mount.size === 'large';
       const isMedium = mount.size === 'medium';
+      const isWarshipRoleLocked = Boolean(shipDef.usesSecondaryCapacitor || shipDef.quadShields);
       const isRoleLockedPrimary = Boolean(
         ((isLarge || isMedium) &&
           (mount.mountStyle === 'broadside_heavy' || mount.mountStyle === 'prow_heavy')) ||
           mount.mountStyle === 'bomber_nose_gun' ||
-          (shipDef.usesSecondaryCapacitor && mount.defaultGroup === 'primary')
+          (isWarshipRoleLocked && mount.defaultGroup === 'primary')
       );
       const isRoleLockedTactical = Boolean(
         ((isLarge || isMedium) && (mount.mountStyle === 'tactical_bay' || mount.id === 'dorsal_mid')) ||
           mount.mountStyle === 'bomber_strike_bay' ||
-          (shipDef.usesSecondaryCapacitor && mount.defaultGroup === 'secondary')
+          (isWarshipRoleLocked && mount.defaultGroup === 'secondary')
       );
       const isRoleLockedMount = isRoleLockedPrimary || isRoleLockedTactical;
 
@@ -1971,7 +1971,7 @@
         const pills = this.elInspectorChannels.querySelectorAll('.channel-pill');
         pills.forEach((p) => {
           const isLegacyAuto = p.dataset.group === 'steady' || p.dataset.group === 'auto';
-          p.classList.toggle('hidden', Boolean(shipDef.usesSecondaryCapacitor && isLegacyAuto));
+          p.classList.toggle('hidden', Boolean(isWarshipRoleLocked && isLegacyAuto));
           p.classList.toggle('selected', p.dataset.group === cfg.group);
         });
       }
@@ -2088,7 +2088,7 @@
             return r === 'heavy' || r === 'tactical';
           });
           const groups = isRoleLockedPrimary
-            ? [buildGroup(shipDef.usesSecondaryCapacitor ? 'PROW GUNS · LMB' : 'NOSE GUN · LMB', 'group-steady', steadyIonList)]
+            ? [buildGroup(isWarshipRoleLocked ? 'PROW GUNS · LMB' : 'NOSE GUN · LMB', 'group-steady', steadyIonList)]
             : isRoleLockedTactical
               ? [buildGroup('STRIKE ORDNANCE · RMB', 'group-heavy', strikeTacList)]
               : [

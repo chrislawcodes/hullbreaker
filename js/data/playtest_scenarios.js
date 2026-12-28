@@ -13,11 +13,11 @@
    * while `tools/run_playtest_suite.py` runs the exact same scenarios automatically in Chromium.
    */
   HB.Data.PLAYTEST_PLAYLIST = {
-    playlistId: 'focus_v0_19_37_corvette_gunboat_and_ion_ai',
-    title: 'Fighter → Frigate: Anti-Fighter Gunboat Corvette, 1000m Ion & Afterburner Bombers',
-    subtitle: '7 targeted skirmishes testing the new 6-mount Small-Battery Gunboat Corvette (2× Small LMB @ 3.5 rad/s + 2× Small RMB Pods + 2× Medium MMB), T3 1000m edge-based Ion Beam, AI Flak alignment gate, afterburner-slashing Bomber AI, and committed-dash Pincer Cruise (465 u/s, 0.18 turn).',
-    updatedFor: 'v0.19.37',
-    changesSinceLastRun: 'Corvette rebuilt as a pure Small-Battery Anti-Fighter Gunboat with zero special rules (2× Small LMB turrets @ 3.5 rad/s Autocannon/Shrapnel · 2× Small RMB pods Interceptor Missiles/Assault Rockets · 2× Medium MMB Flak/Plasma Battery — Medium Railgun/Plasma/Pincer/Ion now start on Frigate+) · AI Flak pre-tracks out to 1.45× range & holds fire until aligned <=0.28 rad · Ion Beam T3 1000m edge-to-edge (1.1s/4.0s fries, 0.5× slew jam) · Afterburner-slashing Bomber AI using real boostFuel · Pincer Cruise committed dash (465 u/s, 0.18 turn).',
+    playlistId: 'focus_v0_19_38_2btn_corvette_ion_pincer_shrapnel',
+    title: 'Fighter → Frigate: 2-Button Gunboat Corvette, Full-Range Ion, Pincer Dart & Shrapnel',
+    subtitle: '7 targeted skirmishes verifying v0.19.38: 2-button Shielded Gunboat Corvette (zero MMB; 2× Small LMB + 2× Small RMB @ 3.5 rad/s), fixed full-1000m unlatched Ion search beam + bold EMP MOUNT FRIED VFX/audio, straight-dart Pincer Cruise (0.04 turn, 0.46s paint), easier-to-shake Interceptors (3.95s CD, 1.30 rad break), and tighter 7×9.5 Shrapnel (±7.5°, 1120 u/s).',
+    updatedFor: 'v0.19.38',
+    changesSinceLastRun: 'Removed MMB Secondary Bank from Corvettes (now crisp 4-mount 2-button Shielded Gunboat: 2× Small LMB + 2× Small RMB @ 3.5 rad/s + Q Shields; MMB Flak/Plasma debuts on Frigate+) · Fixed Ion Beam 190m searching-beam cap (now draws full 1000m reach unlatched) + hull-scaled violet EMP rings, bold ⚡ MOUNT FRIED callout & heavy arc audio · Interceptor Missiles cooldown 3.35→3.95s & break-turn cone 1.55→1.30 rad (~74°) · Pincer Cruise post-snap homing 0.18→0.04 & telegraph 0.34→0.46s · Shrapnel tightened ±10°→±7.5°, 1020→1120 u/s, 8.5→9.5 dmg (66.5 burst).',
     verdicts: [
       { id: 'great', label: 'FEELS GREAT', color: '#52e5b7' },
       { id: 'tweak', label: 'OKAY / TWEAK', color: '#facc15' },
@@ -38,22 +38,22 @@
     scenarios: [
       {
         id: 'pt_fighter_shrapnel_butterfly_dogfight',
-        title: 'Fighter Dogfight: 7-Shard Shrapnel (450m) + Seeker-Break Interceptors',
+        title: 'Fighter Dogfight: Tightened 7×9.5 Shrapnel (±7.5°, 1120 u/s) + Interceptors',
         tag: '2pt vs 2pt · FIGHTER CROSSOVER',
-        focusNote: 'Fly Kestrel Fighter (buffed 7×8.5 Shrapnel @ 450m, 1020 u/s, ±10°, 1.45s CD + Interceptors @ 1200m with 1.55 rad seeker break & 2.9s burn) with 1 wingman vs. 2 enemy Fighters (no-mag 0.42s Autocannon @ 750m + trimmed 1000m Assault Rockets). Tests Shrapnel close-range payoff vs. Autocannon and Interceptor dodge fairness.',
+        focusNote: 'Fly Kestrel Fighter (tightened 7×9.5 Shrapnel @ ±7.5°, 1120 u/s, 450m + 3.95s / 1.30 rad Interceptors) with 1 wingman vs. 2 enemy Fighters (Autocannon + Assault Rockets). Tests whether tighter, faster, punchier Shrapnel now feels genuinely strong up close!',
         criteria: {
           lookFor: [
-            'Shrapnel Cannon (450m, 1020 u/s, 7 shards across ±10°) lands meaty close-range chunks (42–60 dmg inside 200m) and feels genuinely rewarding vs. Autocannon in tight turns.',
-            'Interceptor Missiles (2.9s burn, 1.55 rad seeker break cone) feel crisp when fired ahead, while sharp break-turns or Boost cleanly shake incoming locks — guns stay the main killer.',
-            'Enemy no-mag Autocannon (750m) and trimmed 1000m Assault Rockets keep dogfights sharp and readable.'
+            'Shrapnel Cannon (7×9.5 = 66.5 max burst, ±7.5° cone, 1120 u/s) consistently lands chunky 45–60 dmg snapshots inside 250m and feels clearly worth picking over Autocannon.',
+            'Interceptor Missiles (3.95s CD, 1.30 rad break cone) remain a crisp pressure tool while clean break-turns reliably shake locks.',
+            'Dogfight feels sharp, responsive, and gun-led.'
           ],
           redFlags: [
-            'Shrapnel Cannon still feels too hard to connect or underpowered next to Autocannon.',
-            'Interceptor Missiles still dominate total dogfight damage (>55% share) or feel impossible to shake.'
+            'Shrapnel Cannon still feels weak or inconsistent inside 250m.',
+            'Interceptors feel too weak after the 3.95s / 1.30 rad tune, OR still too sticky.'
           ],
           metricChecks: [
-            { id: 'shrapnel_lands', label: 'Player Shrapnel Cannon lands >= 50 dmg', metric: 'weaponsDealt.shrapnel_cone.totalDmg', op: '>=', value: 50, optionalIfNull: true },
-            { id: 'interceptors_land', label: 'Player Interceptors land >= 25 dmg', metric: 'weaponsDealt.swarm_missile.totalDmg', op: '>=', value: 25, optionalIfNull: true },
+            { id: 'shrapnel_lands', label: 'Player Shrapnel Cannon lands >= 60 dmg', metric: 'weaponsDealt.shrapnel_cone.totalDmg', op: '>=', value: 60, optionalIfNull: true },
+            { id: 'interceptors_land', label: 'Player Interceptors land >= 20 dmg', metric: 'weaponsDealt.swarm_missile.totalDmg', op: '>=', value: 20, optionalIfNull: true },
             { id: 'dogfight_pacing', label: 'Dogfight lasts >= 12s (clean back-and-forth)', metric: 'elapsedSec', op: '>=', value: 12 }
           ]
         },
@@ -71,37 +71,37 @@
         },
         autoTimeoutSec: 38,
         milestones: [
-          { id: 'fired', label: 'Fire 7-Shard Shrapnel & Interceptors', requiredInAuto: true },
-          { id: 'hit', label: 'Land close-range Shrapnel hits on enemy Fighters', requiredInAuto: true },
+          { id: 'fired', label: 'Fire tightened ±7.5° Shrapnel & Interceptors', requiredInAuto: true },
+          { id: 'hit', label: 'Land close-range Shrapnel chunks on enemy Fighters', requiredInAuto: true },
           { id: 'kill', label: 'Score a dogfight kill', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'shrapnel_450m_feel',
-            prompt: 'How did the buffed Shrapnel Cannon (7 shards, 450m, 1020 u/s, 1.45s CD) feel vs. Autocannon?',
+            id: 'shrapnel_tight_feel',
+            prompt: 'How did the tightened, faster Shrapnel Cannon (7×9.5, ±7.5°, 1120 u/s) feel vs. Autocannon?',
             options: ['Punchy & clearly worth picking!', 'Still a bit weak / hard to land', 'Felt too strong']
           },
           {
-            id: 'interceptor_fairness',
-            prompt: 'Did Interceptor Missiles feel fair to use and dodge (1.55 rad break-turn cone, 2.9s burn)?',
-            options: ['Fair & crisp pressure tool', 'Still felt too auto-win / sticky', 'Broke lock too easily']
+            id: 'interceptor_395_feel',
+            prompt: 'How did Interceptors feel at 3.95s CD and 1.30 rad break-turn cone?',
+            options: ['Fair & crisp pressure tool', 'Broke lock too easily / too slow', 'Still felt too sticky']
           }
         ]
       },
       {
         id: 'pt_fighters_vs_ciws_corvette',
-        title: '3× Fighters vs. Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak)',
+        title: '3× Fighters vs. 2-Button Gunboat Corvette (2× Auto + 2× Interceptors, No MMB)',
         tag: '3pt vs 3pt · FIGHTER vs CORVETTE',
-        focusNote: 'Fly Kestrel Fighter (no-mag Autocannon @ 750m + 1000m Assault Rockets) with 2 wingmen vs. the rebuilt Anti-Fighter Gunboat Corvette (2× Small Autocannons @ 3.5 rad/s + 2× Small Interceptor Pods = 8 seekers + 2× Medium Flak with AI pre-track & alignment gate). Tests whether a Corvette now feels like a true, dangerous anti-Fighter escort!',
+        focusNote: 'Fly Kestrel Fighter (Autocannon + 1000m Assault Rockets) with 2 wingmen vs. the streamlined 2-Button Gunboat Corvette (2× Small Autocannons @ 3.5 rad/s + 2× Small Interceptor Pods @ 3.95s CD / 1.30 rad break cone — NO MMB Flak!). Tests whether Fighters can shake Corvette Interceptors cleanly while still respecting its twin 3.5 rad/s Autocannons.',
         criteria: {
           lookFor: [
-            'Enemy Gunboat Corvette is now a real anti-Fighter threat: fast-tracking Twin Autocannons (3.5 rad/s), 8-missile Interceptor volleys, and aimed Flak punish straight-in dives.',
-            'No more out-of-place capital Railguns or Pincer Cruise on Corvettes — fighting a Corvette feels like dueling a heavy armored AA gunship.',
-            'Using 1000m Assault Rockets, wingman crossfire, and hard break-turns/Boost to shake Interceptors gives 3× Fighters a fair, tense fight.'
+            'Enemy 2-Button Gunboat Corvette feels scary and cohesive (Twin 3.5 rad/s Autocannons + 8-missile Interceptor volleys) without the extra redundant Flak bank.',
+            'Corvette Interceptors (3.95s CD, 1.30 rad break cone) give real breathing room between salvos and shake cleanly with hard break-turns + Boost.',
+            '3× Fighters vs. 1 Corvette feels like a tight, winnable-with-skill 3pt parity fight (Corvette still favored if Fighters fly straight in).'
           ],
           redFlags: [
-            'Enemy Gunboat Corvette still feels too weak vs. Fighters, OR deletes all 3 Fighters in <10s with no counterplay.',
-            'Corvette Interceptors feel impossible to shake with break-turns + Boost.'
+            'Corvette Interceptors still feel relentless / impossible to shake.',
+            'Removing MMB made Corvette too easy for 3× Fighters to roll over.'
           ],
           metricChecks: [
             { id: 'corvette_pressured', label: 'Fighters strip Corvette shields or bring hull <= 65%', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 },
@@ -123,40 +123,40 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Engage the AA Gunboat Corvette with Autocannon & 1000m Rockets', requiredInAuto: true },
+          { id: 'fired', label: 'Engage the 2-Button Gunboat Corvette with Autocannon & Rockets', requiredInAuto: true },
           { id: 'hit', label: 'Land hits on the enemy Corvette', requiredInAuto: true },
           { id: 'shield_break', label: 'Crack a Corvette shield quadrant', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'gunboat_corvette_threat',
-            prompt: 'Against the rebuilt Gunboat Corvette (2× Auto + 2× Interceptors + Flak), did it feel like a true anti-Fighter warship?',
-            options: ['Yes — scary, cohesive & fair!', 'Still too weak / barely felt', 'Too oppressive / melted Fighters']
+            id: 'corvette_2btn_threat',
+            prompt: 'Without MMB Flak, did the 2-Button Gunboat Corvette (2× Auto + 2× Interceptors) still feel like a scary, fair anti-Fighter threat?',
+            options: ['Yes — scary, cohesive & fair!', 'Too weak without MMB', 'Still too oppressive']
           },
           {
-            id: 'corvette_interceptors_dodge',
-            prompt: 'How did dodging the Corvette’s twin Interceptor salvos (8 seekers) feel in a Fighter?',
-            options: ['Fun & shakeable with break-turns!', 'Too relentless / hard to shake', 'Barely noticed them']
+            id: 'corvette_interceptors_395_dodge',
+            prompt: 'Were the Corvette’s twin Interceptor salvos (3.95s CD, 1.30 rad break) now cleanly shakeable?',
+            options: ['Yes — fun & shakeable!', 'Still too relentless / hard to shake', 'Too easy / barely noticed']
           }
         ]
       },
       {
         id: 'pt_bombers_ion_vs_pincer_frigate',
-        title: '4× Bombers (1000m Edge Ion + Afterburner Wing) vs. Pincer Frigate',
-        tag: '8pt vs 9pt · 1000m ION & PINCER DASH',
-        focusNote: 'Fly Ion Disruptor Bomber (upgraded T3 1000m edge-to-edge Ion Beam, 1.1s shield fry → 4.0s mount offline, 0.6s exposed → 5.5s offline, 0.50× turret slew jam) leading 3 afterburner-slashing Thermite wingmen vs. Aegis Line Frigate (Twin Railgun Broadsides + committed-dash 465 u/s, 0.18-turn Pincers). Tests Ion usefulness and Pincer dodgeability.',
+        title: '4× Bombers (Full-1000m Ion & Bold EMP Fry) vs. Straight-Dart Pincer Frigate',
+        tag: '8pt vs 9pt · ION FIX & PINCER DART',
+        focusNote: 'Fly Ion Disruptor Bomber (FIXED unlatched searching beam now draws full 1000m reach instead of a 190m stub + hull-scaled violet EMP rings, bold ⚡ MOUNT FRIED callout & heavy arc crack) leading 3 Thermite wingmen vs. Aegis Line Frigate (Pincer Cruise now commits straight at 0.04 turn after a longer 0.46s lock telegraph).',
         criteria: {
           lookFor: [
-            'Ion Beam (1000m edge-to-edge, outside 750m Flak!) latches comfortably from standoff, visibly halves Frigate turret slew (0.50×), and pops a MOUNT FRIED burst after 1.1s (offline 4.0s).',
-            'Enemy Pincer Cruise missiles (465 u/s, 0.18 homingTurnRate) snap once at booster drop and then commit straight — banking laterally cleanly dodges the volley.',
-            'Allied Thermite Bombers slash in on afterburners from standoff, launch 1200m corkscrew salvos, and bank out cleanly.'
+            'Holding RMB Ion Beam visually extends the full 1000m even before latching (no more 190m stub!) so gauging range is effortless.',
+            'Every 1.1s shield fry erupts with a massive hull-scaled violet EMP shockwave, bright flash, loud electric crack, and unmistakable ⚡ MOUNT FRIED 4s callout.',
+            'Frigate Pincer Cruise missiles (0.46s paint telegraph, 0.04 post-snap homing) fly straight after booster drop — banking perpendicular cleanly dodges the entire volley!'
           ],
           redFlags: [
-            'Ion Beam still feels too short or not worth bringing next to Thermite.',
-            'Pincer Cruise still hits >35% of missiles after the 465 u/s & 0.18 turn-rate tune.'
+            'Ion searching beam still looks shorter than its true latch range, or MOUNT FRIED still feels subtle.',
+            'Pincer Cruise missiles still curve into a banking Bomber after booster drop.'
           ],
           metricChecks: [
-            { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true },
+            { id: 'pincer_dodgeable', label: 'Enemy Pincer Cruise hit rate on Bombers <= 30%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 30, optionalIfNull: true },
             { id: 'ion_contributed', label: 'Player Ion Beam deals shield/hull pressure', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
             { id: 'ion_fries', label: 'Ion Beam fries at least 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1 },
             { id: 'frigate_damaged', label: 'Frigate loses shields or >=20% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 80 }
@@ -177,40 +177,40 @@
         autoTimeoutSec: 44,
         autoMinObserveSec: 30,
         milestones: [
-          { id: 'fired', label: 'Latch onto the Frigate with T3 1000m edge-based Ion Beam', requiredInAuto: true },
-          { id: 'hit', label: 'Trigger a 4.0s MOUNT FRIED burst on the Frigate', requiredInAuto: false },
+          { id: 'fired', label: 'Test the full-1000m searching Ion Beam & latch onto the Frigate', requiredInAuto: true },
+          { id: 'hit', label: 'Trigger a bold ⚡ MOUNT FRIED EMP burst on the Frigate', requiredInAuto: false },
           { id: 'shield_break', label: 'Break a Frigate shield quadrant with Thermite wingmen', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'ion_1000m_and_4s_fry',
-            prompt: 'With 1000m edge reach, 1.1s/4.0s mount fries & 0.5× slew jam, did Ion Beam feel genuinely worth using?',
-            options: ['Yes — super impactful & fun!', 'Range good, fry still felt subtle', 'Still underwhelming vs. Thermite']
+            id: 'ion_1000m_vis_and_emp',
+            prompt: 'Did the fixed 1000m searching beam and louder/bigger ⚡ MOUNT FRIED EMP bursts read clearly?',
+            options: ['Super clear, punchy & awesome!', 'Range reads great, fry still subtle', 'Still hard to tell range / impact']
           },
           {
-            id: 'pincer_465_dodge_feel',
-            prompt: 'Were the slower committed-dash Pincer Cruise missiles (465 u/s, 0.18 turn) cleanly dodgeable in a Bomber?',
+            id: 'pincer_004_dart_dodge',
+            prompt: 'With 0.04 post-snap homing and 0.46s paint telegraph, were Pincer Cruise volleys cleanly dodgeable?',
             options: ['Awesome & cleanly dodgeable!', 'Still hits too reliably', 'Too easy / barely a threat']
           }
         ]
       },
       {
         id: 'pt_corvette_screen_vs_fighters',
-        title: 'Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak) vs. 3× Fighters',
+        title: '2-Button Gunboat Corvette (2× Auto + 2× Interceptors, No MMB) vs. 3× Fighters',
         tag: '3pt vs 3pt · CORVETTE ANTI-FIGHTER',
-        focusNote: 'Fly the rebuilt Escort Picket Corvette (2× Small Autocannons @ 3.5 rad/s LMB + 2× Small Interceptor Pods = 8 seekers RMB + 2× Medium Flak MMB) vs. 3 Fighters. Tests how cohesive and deadly all 3 anti-Fighter weapon banks feel together!',
+        focusNote: 'Fly the streamlined 2-Button Escort Picket Corvette (2× Small Autocannons @ 3.5 rad/s LMB + 2× Small Interceptor Pods @ 3.95s CD / 1.30 rad break RMB + Q 4-Quad Shields — MMB removed!) vs. 3 Fighters. Tests whether Corvette now feels tight, crisp, and fairly favored without 100%-hull stomping Fighters!',
         criteria: {
           lookFor: [
-            'All 3 weapon buttons now feel purpose-built for hunting Fighters: Twin 3.5 rad/s Autocannons track tight turns, Twin Interceptor Pods launch 8 seekers at 1200m, and Flak sweeps close passes.',
-            'Holding MMB delivers a clean ~14-shot Flak burst while LMB Autocannons chew through Fighters entering your forward 110° arc.',
-            'Corvette feels decisively favored as the anti-Fighter specialist without being an effortless AFK win.'
+            'Clean 2-button combat (LMB Twin Autocannons + RMB Twin Interceptors + Q Shields) feels focused and intuitive — zero redundant MMB clutter.',
+            'Twin 3.5 rad/s Autocannons track weaving Fighters sharply inside 750m while Twin Interceptor Pods pressure at 1200m.',
+            '3× Fighters now actually chip your shields/hull if you let them flank you — a tense, rewarding anti-Fighter duel instead of an effortless 100%-hull stomp.'
           ],
           redFlags: [
-            'Corvette still struggles to kill Fighters even with 2× Auto + 2× Interceptors + 2× Flak.',
-            'OR Fighters melt instantly before getting a single attack run off.'
+            'Corvette still stomps 3× Fighters with 100% hull untouched.',
+            'OR removing MMB leaves Corvette too fragile / unable to track flanking Fighters.'
           ],
           metricChecks: [
-            { id: 'ciws_primary_work', label: 'Manual Flak Cannon (MMB) lands >= 60 dmg on Fighters', metric: 'weaponsDealt.heavy_rotary.totalDmg', op: '>=', value: 60 },
+            { id: 'auto_primary_work', label: 'Twin Autocannons (LMB) land >= 120 dmg on Fighters', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 120 },
             { id: 'fighter_pressure', label: 'At least 1 Fighter destroyed or damaged below 50% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
             { id: 'corvette_survives', label: 'Corvette holds out at least 20s against 3 Fighters', metric: 'elapsedSec', op: '>=', value: 20 }
           ]
@@ -229,42 +229,42 @@
         },
         autoTimeoutSec: 40,
         milestones: [
-          { id: 'fired', label: 'Fire Twin Autocannons, Twin Interceptors & Flak Cannon', requiredInAuto: true },
-          { id: 'hit', label: 'Track and hammer hostile Fighters across all 3 banks', requiredInAuto: true },
+          { id: 'fired', label: 'Fire Twin 3.5 rad/s Autocannons & Twin Interceptors', requiredInAuto: true },
+          { id: 'hit', label: 'Track and hammer hostile Fighters', requiredInAuto: true },
           { id: 'kill', label: 'Destroy at least one Fighter', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_gunboat_aa_feel',
-            prompt: 'How did the new Triple-AA Gunboat Corvette (2× Auto + 2× Interceptors + Flak) feel against 3 Fighters?',
-            options: ['Awesome — true anti-Fighter gunboat!', 'Felt too strong / melted Fighters', 'Still felt awkward / too weak']
+            id: 'corv_2btn_feel',
+            prompt: 'Without MMB, how did the 2-Button Gunboat Corvette (2× Auto + 2× Interceptors + Q Shields) feel vs. 3 Fighters?',
+            options: ['Awesome — crisp, fair & focused!', 'Still melted Fighters too easily', 'Felt too weak without MMB']
           },
           {
-            id: 'corv_twin_turret_slew',
-            prompt: 'How did the fast-tracking Small LMB/RMB turrets (3.5 rad/s) feel alongside Medium Flak?',
-            options: ['Crisp, agile & super cohesive!', 'LMB/RMB felt underpowered next to Flak', 'LMB/RMB overshadowed Flak']
+            id: 'corv_no_mmb_flow',
+            prompt: 'Did removing MMB from Corvettes (introducing MMB on Frigate+) make Corvette combat feel cleaner?',
+            options: ['Yes — way cleaner & sharper!', 'Missed having MMB on Corvette', 'Neutral / hard to tell']
           }
         ]
       },
       {
         id: 'pt_corvette_duel_plasma_vs_rail',
-        title: 'Corvette 1v1: Rocket Gunboat (Plasma + 2× Rockets) vs. Escort Picket (Flak + 2× Interceptors)',
-        tag: 'CORVETTE 1v1 · GUNBOAT BUILDS',
-        focusNote: 'Fly Rocket Gunboat Corvette (2× Autocannon LMB + 2× Assault Rockets = 8 unguided rockets RMB + 2× Plasma Battery MMB) vs. Escort Picket (2× Autocannon + 2× Interceptors + 2× Flak). Tests the anti-warship Corvette build (Plasma Battery + Twin Assault Rockets) vs. the anti-Fighter AA build!',
+        title: 'Corvette 1v1: Rocket Gunboat (2× Auto + 2× Rockets) vs. Escort Picket (2× Auto + 2× Interceptors)',
+        tag: 'CORVETTE 1v1 · 2-BUTTON BUILDS',
+        focusNote: 'Fly Rocket Gunboat Corvette (2× Autocannon LMB + 2× Assault Rockets = 8 unguided rockets RMB, no MMB) vs. Escort Picket (2× Autocannon + 2× Interceptors). Tests how the anti-ship Assault Rocket Corvette compares to the anti-Fighter Interceptor Corvette in a clean 2-button warship duel!',
         criteria: {
           lookFor: [
-            'Plasma Battery (MMB) + Twin Assault Rockets (8× 26 dmg @ 1000m) clearly wins the Corvette-vs-Corvette warship duel against an AA-specced Escort Picket.',
-            'Twin Small Autocannons (3.5 rad/s) give crisp sustained pressure while Plasma Battery strips shields and Twin Assault Rockets punch through AR 6 armor.',
-            'Enemy Flak + Interceptors stay weaker against your shielded, AR 6 Corvette hull (role tradeoff works cleanly!).'
+            'Twin Assault Rockets (8× 26 dmg @ 1000m) clearly give the Rocket Gunboat the edge in Corvette-vs-Corvette duels against an AA Interceptor Corvette.',
+            'Shield rotation (Q) and Twin 3.5 rad/s Autocannons keep the 1v1 fast, tactical, and readable without instant burst deletions.',
+            'Enemy Interceptors glance weakly off your shields and AR 6 armor (clear role tradeoff!).'
           ],
           redFlags: [
-            'Twin Assault Rockets delete a Corvette in a single salvo (<8s TTK).',
-            'OR enemy AA Escort Picket out-duels the Plasma/Rocket Gunboat in a warship 1v1.'
+            'Twin Assault Rockets delete a rival Corvette in a single salvo (<8s TTK).',
+            'OR enemy AA Escort Picket out-duels the Rocket Gunboat despite bringing anti-Fighter Interceptors.'
           ],
           metricChecks: [
             { id: 'no_instant_delete', label: 'Corvette 1v1 lasts >= 12s (not a burst delete)', metric: 'elapsedSec', op: '>=', value: 12 },
-            { id: 'rockets_or_plasma_land', label: 'Plasma Battery strips enemy shields (>= 60 dmg)', metric: 'weaponsDealt.plasma_battery.totalDmg', op: '>=', value: 60 },
-            { id: 'enemy_ciws_not_dominant', label: 'Enemy Flak Cannon stays <= 45% of hull damage taken', metric: 'derived.enemyRotaryHullSharePct', op: '<=', value: 45, optionalIfNull: true }
+            { id: 'rockets_land', label: 'Twin Assault Rockets land >= 50 dmg on rival Corvette', metric: 'weaponsDealt.dumbfire_rocket.totalDmg', op: '>=', value: 50, optionalIfNull: true },
+            { id: 'auto_duel_work', label: 'Twin Autocannons land >= 80 dmg', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 80, optionalIfNull: true }
           ]
         },
         launch: {
@@ -281,20 +281,20 @@
         },
         autoTimeoutSec: 38,
         milestones: [
-          { id: 'fired', label: 'Fire 2× Autocannon, 2× Assault Rockets & Plasma Battery', requiredInAuto: true },
+          { id: 'fired', label: 'Fire 2× Autocannon & 2× Assault Rockets', requiredInAuto: true },
           { id: 'shield_break', label: 'Strip enemy Corvette shields', requiredInAuto: true },
           { id: 'kill', label: 'Destroy the rival Corvette', requiredInAuto: false }
         ],
         questions: [
           {
-            id: 'corv_rocket_gunboat_feel',
-            prompt: 'How did the Rocket Gunboat (2× Auto + 2× Assault Rockets + Plasma Battery) feel in a Corvette 1v1?',
-            options: ['Punchy & clearly beat AA build!', '2× Assault Rockets felt too bursty / strong', 'Felt underwhelming without Medium LMB']
+            id: 'corv_rocket_vs_interceptor_duel',
+            prompt: 'How did the Rocket Gunboat (2× Auto + 2× Assault Rockets) feel against an AA Corvette in a 2-button duel?',
+            options: ['Punchy & clearly beat AA build!', '2× Assault Rockets felt too bursty', 'Felt too weak / slow to kill']
           },
           {
-            id: 'corv_duel_pacing',
-            prompt: 'How did the pacing and feel of a Small-Battery Corvette 1v1 compare to before?',
-            options: ['Much better — fast gunboat feel!', 'A bit too fast / fragile', 'Too slow / bullet-spongey']
+            id: 'corv_2btn_duel_pacing',
+            prompt: 'How did the pacing of a 2-button Corvette 1v1 feel (with Q-shields & armor)?',
+            options: ['Awesome fast gunboat duel!', 'A bit too fast / fragile', 'Too slow / bullet-spongey']
           }
         ]
       },

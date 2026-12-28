@@ -403,8 +403,8 @@
 
           const target = slot.tetherTarget;
           if (!target) {
-            // Unlatched searching filament out along aimAngle (clamped by asteroids & planets)
-            let probeLen = Math.min(maxRange * 0.45, 190);
+            // Unlatched searching filament out to full maxRange (clamped by asteroids & planets) so true reach reads clearly
+            let probeLen = maxRange;
             const pdx = Math.cos(aimAngle);
             const pdy = Math.sin(aimAngle);
             if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.raycastPlanets) {
@@ -491,13 +491,16 @@
                 slot.tetherCalloutDamage += res.effectiveDamage || res.hullDamage;
                 if (slot.tetherCalloutTimer <= 0) {
                   if (res.blocked && w.ionFiresThroughShields) {
-                    this.effects.spawnCallout(res.x, res.y, 'ION JAM', '#a5b4fc', 0.86);
+                    this.effects.spawnCallout(res.x, res.y, 'ION JAM', '#a5b4fc', 0.80);
                     slot.tetherCalloutDamage = 0;
+                    slot.tetherCalloutTimer = 0.85;
                   } else if (res.blocked) {
-                    this.effects.spawnCallout(res.x, res.y, 'ION BLOCKED', '#94a3b8', 0.84);
+                    this.effects.spawnCallout(res.x, res.y, 'ION BLOCKED', '#94a3b8', 0.82);
+                    slot.tetherCalloutTimer = 0.70;
                   } else if (isIonLock) {
-                    this.effects.spawnCallout(res.x, res.y, 'ION LOCK', '#c4b5fd', 0.88);
+                    this.effects.spawnCallout(res.x, res.y, 'ION LOCK', '#c4b5fd', 0.84);
                     slot.tetherCalloutDamage = 0;
+                    slot.tetherCalloutTimer = 0.70;
                   } else if (slot.tetherCalloutDamage >= 1) {
                     this.effects.spawnCallout(
                       res.x,
@@ -507,8 +510,8 @@
                       0.85
                     );
                     slot.tetherCalloutDamage = 0;
+                    slot.tetherCalloutTimer = 0.48;
                   }
-                  slot.tetherCalloutTimer = 0.42;
                 }
               }
             }
@@ -544,7 +547,7 @@
     /**
      * v0.19.14 Ion rework — Ion works through raised shields instead of being auto-held:
      * - Shield UP on the struck quadrant: pins that quadrant's regen timer, refreshes a short
-     *   disruption (0.65x turret slew & turning) and charges a mount fry over ionShieldFryChargeSec.
+     *   disruption (0.50x turret slew & turning) and charges a mount fry over ionShieldFryChargeSec.
      * - Shield DOWN / exposed hull: charges 2x faster and fries for longer (plus the existing
      *   disruption + subsystem damage from the hit itself).
      * All tuning lives on the weapon def (ionShield... / ionExposed... fields).
@@ -578,12 +581,15 @@
         return;
       }
       slot.ionCharge = 0;
+      slot.tetherCalloutTimer = Math.max(slot.tetherCalloutTimer || 0, 0.95);
 
       if (this.effects) {
         let fxX = endX;
         let fxY = endY;
+        const tRad = (target.body && target.body.radius) || 40;
+        const empR = Math.max(105, Math.round(tRad * 0.95));
         if (typeof this.effects.spawnLightningBolt === 'function') {
-          this.effects.spawnLightningBolt(origin.x, origin.y, endX, endY, '#c084fc', '#ffffff', 0.30, 6.2, false);
+          this.effects.spawnLightningBolt(origin.x, origin.y, endX, endY, '#e879f9', '#ffffff', 0.38, 7.6, false);
           let friedSlot = null;
           for (let i = 0; i < target.weapons.length; i++) {
             const sl = target.weapons[i];
@@ -596,21 +602,21 @@
             const mp = target.getMountWorldPos(friedSlot);
             fxX = mp.x;
             fxY = mp.y;
-            this.effects.spawnLightningBolt(endX, endY, mp.x, mp.y, '#e879f9', '#ffffff', 0.36, 4.4, true);
-            this.effects.spawnRing(mp.x, mp.y, 6, 56, '#e879f9', 0.36, 3.4);
+            this.effects.spawnLightningBolt(endX, endY, mp.x, mp.y, '#f0abfc', '#ffffff', 0.44, 5.6, true);
+            this.effects.spawnRing(mp.x, mp.y, 10, Math.max(76, Math.round(empR * 0.65)), '#e879f9', 0.44, 4.4);
           }
         }
-        this.effects.spawnRing(endX, endY, 10, 96, '#c084fc', 0.38, 3.8);
-        this.effects.spawnRing(fxX, fxY, 6, 62, '#ffffff', 0.24, 2.2);
+        this.effects.spawnRing(endX, endY, 14, empR, '#c084fc', 0.46, 4.6);
+        this.effects.spawnRing(fxX, fxY, 10, Math.round(empR * 0.82), '#ffffff', 0.32, 3.0);
         if (typeof this.effects.spawnLightFlash === 'function') {
-          this.effects.spawnLightFlash(fxX, fxY, 128, '#c084fc', 0.24, 0.72);
+          this.effects.spawnLightFlash(fxX, fxY, Math.max(165, Math.round(empR * 1.45)), '#e879f9', 0.32, 0.90);
         }
         if (typeof this.effects.spawnCallout === 'function') {
-          this.effects.spawnCallout(fxX, fxY - 14, 'MOUNT FRIED', '#f5d0fe', 1.02);
+          this.effects.spawnCallout(fxX, fxY - 18, `⚡ MOUNT FRIED ${frySec.toFixed(0)}s`, '#ffffff', 1.28);
         }
       }
       if (this.audio && typeof this.audio.playArcDischarge === 'function') {
-        this.audio.playArcDischarge((target.def && target.def.scale) || 1, endX, endY, this.camera, false, false);
+        this.audio.playArcDischarge(Math.max(1.6, (target.def && target.def.scale) || 1.6), endX, endY, this.camera, true, false);
       }
       if (target.isPlayer && this.camera) this.camera.addShake(0.2);
     },

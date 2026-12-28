@@ -34,10 +34,10 @@
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (2× Auto + 2× Interceptors + Flak)' },
-    { value: 'siphon_duelist', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets + Plasma)' },
-    { value: 'lance_rotary', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors + Flak)' },
-    { value: 'railgun_sniper', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets + Plasma)' },
+    { value: 'escort_flak', label: 'Escort Picket (2× Auto + 2× Interceptors)' },
+    { value: 'siphon_duelist', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets)' },
+    { value: 'lance_rotary', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors)' },
+    { value: 'railgun_sniper', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 

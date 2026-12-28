@@ -93,9 +93,7 @@
           bow_port: { weapon: 'ballistic_stream', group: 'primary' },
           bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
           pod_port: { weapon: 'swarm_missile', group: 'secondary' },
-          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' },
-          wing_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          wing_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' }
+          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
@@ -202,9 +200,7 @@
           bow_port: { weapon: 'ballistic_stream', group: 'primary' },
           bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
           pod_port: { weapon: 'swarm_missile', group: 'secondary' },
-          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' },
-          wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
@@ -312,9 +308,7 @@
           bow_port: { weapon: 'shrapnel_cone', group: 'primary' },
           bow_stbd: { weapon: 'shrapnel_cone', group: 'primary' },
           pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
@@ -421,9 +415,7 @@
           bow_port: { weapon: 'ballistic_stream', group: 'primary' },
           bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
           pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          wing_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          wing_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
