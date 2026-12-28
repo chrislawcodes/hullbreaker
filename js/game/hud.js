@@ -1358,7 +1358,7 @@
       const hcgWarship = document.getElementById('hcg-body-warship');
       const hcgBomber = document.getElementById('hcg-body-bomber');
       const hcgStrike = document.getElementById('hcg-body-strike');
-      const isBomberGuide = Boolean(isShieldFree && playerShip && playerShip.usesSecondaryCapacitor);
+      const isBomberGuide = Boolean(playerShip && playerShip.def && playerShip.def.shipClass === 'Bomber');
       if (hcgWarship && hcgStrike) {
         hcgWarship.classList.toggle('hidden', isShieldFree);
         if (hcgBomber) hcgBomber.classList.toggle('hidden', !isBomberGuide);
@@ -1395,20 +1395,21 @@
           playerShip.def.shipClass === 'Destroyer' ||
           playerShip.def.shipClass === 'Cruiser');
       const usesSecCap = Boolean(playerShip.usesSecondaryCapacitor);
+      const primarySlots = isWarship ? playerShip.weapons.filter((sl) => sl.controlGroup === 'primary') : [];
+      const secondarySlots = isWarship ? playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary') : [];
+      const secBankSlots = isWarship ? playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary_bank') : [];
+      const steadySlots = isWarship ? playerShip.weapons.filter((sl) => sl.controlGroup === 'steady') : [];
+      const autoSlots = isWarship ? playerShip.weapons.filter((sl) => sl.controlGroup === 'auto') : [];
+      const hasAutoPd = Boolean(isWarship && !usesSecCap && (autoSlots.length > 0 || steadySlots.length > 0));
       if (this.elCtrlMmb) {
         this.elCtrlMmb.classList.toggle('hidden', !usesSecCap);
       }
       if (this.elCtrlT) {
-        this.elCtrlT.classList.toggle('hidden', !isWarship || usesSecCap);
+        this.elCtrlT.classList.toggle('hidden', !hasAutoPd);
       }
       this.elWeaponSlots.classList.toggle('corvette-weapons-col', isWarship);
 
       if (isWarship) {
-        const primarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'primary');
-        const secondarySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary');
-        const secBankSlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'secondary_bank');
-        const steadySlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'steady');
-        const autoSlots = playerShip.weapons.filter((sl) => sl.controlGroup === 'auto');
 
         const portBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_port');
         const stbdBroad = primarySlots.find((sl) => sl.mount && sl.mount.id === 'broad_stbd');
@@ -1600,9 +1601,11 @@
         const silentArcPrimary = isQuadPlayer;
         const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary, pSplitLabels, primarySlots);
         const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false, null, secondarySlots);
-        const aRef = usesSecCap ? makeSecondaryCapacitorCard(secBankSlots) : makeCompactPdPill();
-
-
+        const aRef = usesSecCap
+          ? makeSecondaryCapacitorCard(secBankSlots)
+          : hasAutoPd
+            ? makeCompactPdPill()
+            : null;
 
         this.corvetteHudRefs = {
           primary: {
@@ -1616,7 +1619,9 @@
           secondary: { ref: sRef, slots: secondarySlots, silentArcStatus: false },
           auto: usesSecCap
             ? { ref: aRef, slots: secBankSlots, isSecCap: true }
-            : { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
+            : hasAutoPd
+              ? { ref: aRef, slots: autoSlots.length > 0 ? autoSlots : steadySlots, hasSteady: steadySlots.length > 0, isPdPill: true }
+              : null
         };
         return;
       }
@@ -2959,6 +2964,7 @@
       );
 
       const autoGroup = this.corvetteHudRefs.auto;
+      if (!autoGroup || !autoGroup.ref) return;
       const aRef = autoGroup.ref;
       if (autoGroup.isSecCap && player.usesSecondaryCapacitor) {
         const capPct = HB.Math.clamp(
