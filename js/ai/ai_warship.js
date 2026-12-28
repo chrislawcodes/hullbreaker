@@ -851,8 +851,11 @@
         const errY = wantVy - s.body.vy;
         const fwdErr = errX * Math.cos(s.body.angle) + errY * Math.sin(s.body.angle);
 
-        // Close promptly whenever drifting past standoffMax + 140
-        if (distance > standoffMax + 140) {
+        // Close promptly whenever drifting past standoffMax + 140;
+        // against fast Corvettes inside 1150m, Frigates turn broadside early so flank guns unmask before point-blank.
+        const targetIsCorvette = Boolean(target && target.def && target.def.shipClass === 'Corvette');
+        const earlyBroadsideVsCorvette = !isCruiser && targetIsCorvette && distance <= 1150;
+        if (distance > standoffMax + 140 && !earlyBroadsideVsCorvette) {
           this.state = 'APPROACH';
         } else {
           this.state = targetTurtling ? 'FLANK' : 'BROADSIDE';
@@ -893,6 +896,11 @@
               angleToTarget - this.broadsideSide * Math.min(2.04, broadsideOffset + 0.45)
             );
             thrust = radSpd > 30 ? -0.45 : HB.Math.clamp(fwdErr / 80, 0.15, 0.68);
+          } else if (earlyBroadsideVsCorvette && distance > standoffMax) {
+            // Early broadside turn vs closing Corvettes (or closing broadside tack if target holds range)
+            const earlyOff = radSpd > 40 ? broadsideOffset : 1.05;
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * earlyOff);
+            thrust = radSpd > 40 ? HB.Math.clamp(fwdErr / 75, 0.25, 0.82) : 0.92;
           } else if (predDist > standoffMax) {
             desiredAngle = HB.Math.normalizeAngle(
               angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.62 : 0.88)

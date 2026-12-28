@@ -371,15 +371,15 @@
       mass: 1800,
 
       // Survival & 4-Quadrant Shields (9pt Line Frigate: 1.0× "a gun is a gun" with twin broadsides per flank)
-      maxHull: 1350,
+      maxHull: 1200,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
-        front: 120,
-        left: 98,
-        right: 98,
-        rear: 68,
-        armorRating: 15,
+        front: 230,
+        left: 190,
+        right: 190,
+        rear: 130,
+        armorRating: 22,
         frontHalfDeg: 35,
         rearHalfDeg: 35,
         mountDisableThreshold: 174,
