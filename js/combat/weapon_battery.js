@@ -291,9 +291,10 @@
       return Math.max(yawOver, timeOver, churnOver);
     },
 
-    /** Smoothly slew a turret mount toward desiredWorldAngle, strictly clamped inside its firing arc */
-    _slewMountToward(slot, desiredWorldAngle, dt) {
+    /** Smoothly slew a turret mount toward desiredWorldAngle, clamped inside its firing arc (+ optional convergence gimbal slack) */
+    _slewMountToward(slot, desiredWorldAngle, dt, extraGimbalRad) {
       const mount = slot.mount;
+      const gimbalSlack = extraGimbalRad || 0;
       if (slot.charge && typeof slot.charge.lockedWorldAngle === 'number') {
         slot.worldAimAngle = slot.charge.lockedWorldAngle;
         slot.localAimAngle = HB.Math.angleDelta(this.body.angle, slot.charge.lockedWorldAngle);
@@ -367,10 +368,11 @@
         desiredWorldAngle === null ? center : HB.Math.angleDelta(this.body.angle, desiredWorldAngle);
 
       const relToCenter = HB.Math.angleDelta(center, desiredLocal);
-      slot.canBearOnCursor = desiredWorldAngle === null ? true : Math.abs(relToCenter) <= halfArc + 0.002;
+      slot.canBearOnCursor = desiredWorldAngle === null ? true : Math.abs(relToCenter) <= halfArc + gimbalSlack + 0.002;
 
       const isFull360 = (mount.arcWidth || Math.PI) >= HB.Math.TWO_PI - 0.02;
-      const clampedOffset = isFull360 ? relToCenter : HB.Math.clamp(relToCenter, -halfArc, halfArc);
+      const effHalfArc = Math.min(Math.PI, halfArc + gimbalSlack);
+      const clampedOffset = isFull360 ? relToCenter : HB.Math.clamp(relToCenter, -effHalfArc, effHalfArc);
       const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
       const weaponTraverseMult = slot.def && slot.def.traverseMult ? slot.def.traverseMult : 1.0;
       const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
@@ -1245,8 +1247,12 @@
     },
 
     /**
-     * Cross-broadside fire-control stagger (1.5s): firing Port puts Starboard on a brief 1.5s link cooldown
-     * (and vice versa), preventing spin-in-place 2x broadside DPS exploits while still allowing deliberate shield-flipping.
+     * SFB 4-battery diagonal fire-control stagger:
+     * - On 4-mount Frigate/Cruiser hulls (Port Fore, Stbd Fore, Port Aft, Stbd Aft), firing any mount
+     *   staggers its diagonal opposite (Port Fore <-> Stbd Aft, Stbd Fore <-> Port Aft).
+     *   This allows clean twin salvos BOTH bow-on (Port Fore + Stbd Fore -> staggers both Aft mounts)
+     *   AND on either beam (Fore + Aft -> staggers both opposite-flank mounts) while strictly
+     *   preventing 3x-4x spin-flip DPS exploits.
      */
     _applyBroadsideStagger(firedSlot) {
       if (
@@ -1259,7 +1265,17 @@
       }
       const firedArc = firedSlot.mount.armorArc;
       const pairId = firedSlot.mount.pairId;
+      const firedIsFore =
+        firedSlot.mount.subStyle === 'fore_broadside' || String(firedSlot.mount.id || '').includes('_fore');
       const staggerSec = Math.max(1.8, (firedSlot.cooldownTimer || 3.2) * 0.75);
+
+      let heavyCount = 0;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const w = this.weapons[i];
+        if (w && w.mount && w.mount.mountStyle === 'broadside_heavy') heavyCount++;
+      }
+      if (heavyCount < 4) return;
+
       for (let i = 0; i < this.weapons.length; i++) {
         const other = this.weapons[i];
         if (!other || other === firedSlot || !other.mount || other.mount.mountStyle !== 'broadside_heavy') {
@@ -1268,7 +1284,13 @@
         const isOppositeFlank =
           (firedArc && other.mount.armorArc && other.mount.armorArc !== firedArc) ||
           (pairId && other.mount.id === pairId);
-        if (isOppositeFlank && (other.cooldownTimer || 0) < staggerSec) {
+        if (!isOppositeFlank) continue;
+
+        const otherIsFore =
+          other.mount.subStyle === 'fore_broadside' || String(other.mount.id || '').includes('_fore');
+        if (otherIsFore === firedIsFore) continue;
+
+        if ((other.cooldownTimer || 0) < staggerSec) {
           other.cooldownTimer = staggerSec;
         }
       }
@@ -1310,11 +1332,14 @@
         }
       }
 
-      // Slew all online secondary_bank mounts, collect all in-arc turrets, and track best-bearing lead mount
+      // Slew all online secondary_bank mounts, collect all in-arc turrets (strictly ship-centered bearing),
+      // and track best-bearing lead mount while allowing barrels to converge onto close-in targets
       let activeSlot = null;
       let bestArcRatio = Infinity;
       const inArcSlots = [];
-      const FORGIVING_MARGIN = 0.16;
+      const FORGIVING_MARGIN = 0.10;
+      const shipDesiredWorld = Math.atan2(aimY - this.body.y, aimX - this.body.x);
+      const shipDesiredLocal = HB.Math.angleDelta(this.body.angle, shipDesiredWorld);
 
       for (let i = 0; i < bankSlots.length; i++) {
         const sl = bankSlots[i];
@@ -1326,8 +1351,7 @@
         const desiredWorld = Math.atan2(aimY - mPos.y, aimX - mPos.x);
         sl._secDesiredWorld = desiredWorld;
 
-        const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
-        const relToCenter = HB.Math.angleDelta((sl.mount && sl.mount.arcCenter) || 0, desiredLocal);
+        const relToCenter = HB.Math.angleDelta((sl.mount && sl.mount.arcCenter) || 0, shipDesiredLocal);
         const halfArc = ((sl.mount && sl.mount.arcWidth) || Math.PI * 2) * 0.5;
         if (Math.abs(relToCenter) <= halfArc + FORGIVING_MARGIN) {
           inArcSlots.push(sl);
@@ -1388,7 +1412,7 @@
 
         // Pure manual aim: every MMB turret slews directly toward the aimed cursor/point (zero auto-aim cone)
         const alignBankSlot = (sl, angleRad) => {
-          this._slewMountToward(sl, angleRad, dt);
+          this._slewMountToward(sl, angleRad, dt, 0.45);
         };
 
         const spinOverload = typeof this.getSpinOverload === 'function' ? this.getSpinOverload() : 0;
@@ -1414,7 +1438,7 @@
           if (sl.offline || (sl.ionFriedTimer || 0) > 0) continue;
           if (volleySlots.indexOf(sl) !== -1) continue;
           if (sl._secDesiredWorld !== undefined) {
-            this._slewMountToward(sl, sl._secDesiredWorld, dt);
+            this._slewMountToward(sl, sl._secDesiredWorld, dt, 0);
           }
         }
 

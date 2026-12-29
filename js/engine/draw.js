@@ -111,8 +111,8 @@
     const g = gap !== undefined ? gap : 0.09;
     const offset = (opts && opts.offset) || 0;
     const degToRad = Math.PI / 180;
-    const fh = (armor && armor.frontHalfRad) || (opts && opts.frontHalfRad) || 35 * degToRad;
-    const rh = (armor && armor.rearHalfRad) || (opts && opts.rearHalfRad) || 35 * degToRad;
+    const fh = (armor && armor.frontHalfRad) || (opts && opts.frontHalfRad) || 45 * degToRad;
+    const rh = (armor && armor.rearHalfRad) || (opts && opts.rearHalfRad) || 45 * degToRad;
     return [
       { key: 'front', start: -fh + g + offset, end: fh - g + offset, val: armor ? armor.front : undefined, max: armor ? armor.maxFront : undefined },
       { key: 'right', start: fh + g + offset, end: Math.PI - rh - g + offset, val: armor ? armor.right : undefined, max: armor ? armor.maxRight : undefined },

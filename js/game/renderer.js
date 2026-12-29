@@ -885,7 +885,7 @@
           typeof ship.controls.aimWorldY === 'number' &&
           isFinite(ship.controls.aimWorldX) &&
           isFinite(ship.controls.aimWorldY);
-        const forgivingRad = 13 * HB.Math.DEG_TO_RAD;
+        const forgivingRad = 5 * HB.Math.DEG_TO_RAD;
         const invZ = 1 / Math.max(camera.zoom, 0.25);
         const lwScale = Math.min(invZ, 1.8);
         const dashScale = Math.min(invZ, 1.6);
@@ -901,7 +901,13 @@
         const timingClearance = Math.max(28, shieldR * 0.052);
         const timingRingR = shieldR + shieldSwell + timingClearance;
         const drawnQuadTiming = {};
-        let drawnUnifiedProwCone = false;
+        const drawnArcKeys = new Set();
+        const shipAimLocal = hasAim
+          ? HB.Math.angleDelta(
+              b.angle,
+              Math.atan2(ship.controls.aimWorldY - b.y, ship.controls.aimWorldX - b.x)
+            )
+          : null;
 
         for (let wi = 0; wi < ship.weapons.length; wi++) {
           const rawSl = ship.weapons[wi];
@@ -910,42 +916,43 @@
           const rawW = rawSl.def;
           if (!rawM || !rawW) continue;
 
-          // Paired spinal prow mounts share an identical forward cone when mirrored with the same weapon
-          const isPairedProw = Boolean(rawM.mountStyle === 'prow_heavy' && rawM.pairId);
-          const pairSlot = isPairedProw
-            ? ship.weapons.find((s2) => s2 && s2 !== rawSl && s2.mount && s2.mount.id === rawM.pairId)
-            : null;
-          const isSamePairedProw = Boolean(
-            isPairedProw && pairSlot && pairSlot.def && pairSlot.def.id === rawW.id
-          );
-          if (isSamePairedProw && drawnUnifiedProwCone) continue;
-          if (isSamePairedProw) drawnUnifiedProwCone = true;
+          // Ship-centered arcs: deduplicate primary mounts sharing identical (arcCenter, arcWidth, weaponId)
+          // (e.g. Frigate 2× Front or Destroyer 3× Front batteries) so they render one crisp unified cone.
+          const arcKey = `${rawW.id}:${Math.round((rawM.arcCenter || 0) * 100)}:${Math.round((rawM.arcWidth || 0) * 100)}`;
+          if (drawnArcKeys.has(arcKey)) continue;
+          drawnArcKeys.add(arcKey);
 
-          // Pick the representative active slot for a unified paired prow so one knocked/fried tube
-          // never masks the other online tube as OFFLINE or FRIED
+          const groupSlots = ship.weapons.filter(
+            (s2) =>
+              s2 &&
+              s2.controlGroup === 'primary' &&
+              s2.mount &&
+              s2.def &&
+              `${s2.def.id}:${Math.round((s2.mount.arcCenter || 0) * 100)}:${Math.round((s2.mount.arcWidth || 0) * 100)}` ===
+                arcKey
+          );
+          const isUnifiedGroup = groupSlots.length > 1;
+
+          // Pick the best online/ready representative slot in this shared arc group so one knocked/fried mount
+          // never masks active sibling barrels as OFFLINE or FRIED.
           let sl = rawSl;
           let unifiedReboot = rawSl.rebootProgress || 0;
           let unifiedIonFried = rawSl.ionFriedTimer || 0;
-          if (isSamePairedProw && pairSlot) {
-            const aOff = Boolean(rawSl.offline);
-            const bOff = Boolean(pairSlot.offline);
-            if (aOff && bOff) {
-              unifiedReboot = Math.max(rawSl.rebootProgress || 0, pairSlot.rebootProgress || 0);
-            } else if (aOff && !bOff) {
-              sl = pairSlot;
-            } else if (!aOff && bOff) {
-              sl = rawSl;
+          if (isUnifiedGroup) {
+            const onlineSlots = groupSlots.filter((s2) => !s2.offline);
+            if (onlineSlots.length === 0) {
+              unifiedReboot = Math.max(...groupSlots.map((s2) => s2.rebootProgress || 0));
+              sl = groupSlots[0];
             } else {
-              const aFried = (rawSl.ionFriedTimer || 0) > 0.05;
-              const bFried = (pairSlot.ionFriedTimer || 0) > 0.05;
-              if (aFried && bFried) {
-                unifiedIonFried = Math.min(rawSl.ionFriedTimer || 0, pairSlot.ionFriedTimer || 0);
-              } else if (aFried && !bFried) {
-                sl = pairSlot;
-              } else if (!aFried && bFried) {
-                sl = rawSl;
-              } else if ((pairSlot.cooldownTimer || 0) < (rawSl.cooldownTimer || 0)) {
-                sl = pairSlot;
+              const unfried = onlineSlots.filter((s2) => (s2.ionFriedTimer || 0) <= 0.05);
+              if (unfried.length === 0) {
+                unifiedIonFried = Math.min(...onlineSlots.map((s2) => s2.ionFriedTimer || 0));
+                sl = onlineSlots[0];
+              } else {
+                unifiedIonFried = 0;
+                sl = unfried.reduce((best, cur) =>
+                  (cur.cooldownTimer || 0) < (best.cooldownTimer || 0) ? cur : best
+                );
               }
             }
           }
@@ -954,10 +961,11 @@
           const w = sl.def;
           if (!m || !w) continue;
 
-          const mx = m.x || 0;
-          const my = isSamePairedProw ? 0 : m.y || 0;
+          // Ship-centered cone anchor (flush with 4×90° shield dividers, zero turret parallax)
+          const mx = 0;
+          const my = 0;
           const arcCenter = m.arcCenter || 0;
-          const halfArc = (m.arcWidth || 68 * HB.Math.DEG_TO_RAD) * 0.5;
+          const halfArc = (m.arcWidth || 90 * HB.Math.DEG_TO_RAD) * 0.5;
           const coneRange = Math.max(220, w.range || 1000);
           const a0 = arcCenter - halfArc;
           const a1 = arcCenter + halfArc;
@@ -975,32 +983,19 @@
           const qa0 = qb.a0;
           const qa1 = qb.a1;
           const qCenter = (qa0 + qa1) * 0.5;
-          const otherUnmirroredOnline = Boolean(
-            isPairedProw && !isSamePairedProw && pairSlot && !pairSlot.offline && (pairSlot.ionFriedTimer || 0) <= 0.05
-          );
-          const deferTimingToOnlinePair = Boolean(
-            otherUnmirroredOnline && (sl.offline || (sl.ionFriedTimer || 0) > 0.05)
-          );
-          const drawTimingOnThisSlot = !drawnQuadTiming[quadKey] && !deferTimingToOnlinePair;
+          const drawTimingOnThisSlot = !drawnQuadTiming[quadKey];
           if (drawTimingOnThisSlot) drawnQuadTiming[quadKey] = true;
 
           let hovered = false;
-          if (hasAim) {
-            const worldPos = ship.getMountWorldPos(sl);
-            const desiredWorld = Math.atan2(
-              ship.controls.aimWorldY - worldPos.y,
-              ship.controls.aimWorldX - worldPos.x
-            );
-            const desiredLocal = HB.Math.angleDelta(b.angle, desiredWorld);
-            const rel = Math.abs(HB.Math.angleDelta(arcCenter, desiredLocal));
+          if (shipAimLocal !== null) {
+            const rel = Math.abs(HB.Math.angleDelta(arcCenter, shipAimLocal));
             hovered = rel <= halfArc + forgivingRad;
           }
-
 
           if (sl.offline) {
             this._drawReloadArcOfflineCone(ctx, {
               sl,
-              isSamePairedProw,
+              isSamePairedProw: isUnifiedGroup,
               unifiedReboot,
               mx,
               my,
@@ -1018,7 +1013,7 @@
             continue;
           }
 
-          const ionFriedRem = isSamePairedProw ? unifiedIonFried : sl.ionFriedTimer || 0;
+          const ionFriedRem = isUnifiedGroup ? unifiedIonFried : sl.ionFriedTimer || 0;
           if (ionFriedRem > 0.05) {
             this._drawReloadArcIonFriedCone(ctx, {
               ionFriedRem,

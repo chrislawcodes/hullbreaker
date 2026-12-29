@@ -97,8 +97,8 @@
           maxRight: da.right || 0,
           maxRear: da.rear || 0,
           armorRating: da.armorRating || 0,
-          frontHalfRad: (da.frontHalfDeg || 35) * HB.Math.DEG_TO_RAD,
-          rearHalfRad: (da.rearHalfDeg || 35) * HB.Math.DEG_TO_RAD,
+          frontHalfRad: (da.frontHalfDeg || 45) * HB.Math.DEG_TO_RAD,
+          rearHalfRad: (da.rearHalfDeg || 45) * HB.Math.DEG_TO_RAD,
           hitTimers: { front: 99, left: 99, right: 99, rear: 99 },
           breachFlash: { front: 0, left: 0, right: 0, rear: 0 }
         };
@@ -249,6 +249,8 @@
           if (!mc && !Array.isArray(mountConfigs)) {
             if (mount.id === 'broad_port_fore' && mountConfigs.broad_port) mc = mountConfigs.broad_port;
             else if (mount.id === 'broad_stbd_fore' && mountConfigs.broad_stbd) mc = mountConfigs.broad_stbd;
+            else if (mount.id === 'prow_center' && mountConfigs.prow_port) mc = mountConfigs.prow_port;
+            else if ((mount.id === 'rmb_port' || mount.id === 'rmb_stbd') && mountConfigs.dorsal_mid) mc = mountConfigs.dorsal_mid;
           }
           if (mc) {
             if (mc.weaponId || mc.weapon) weaponId = mc.weaponId || mc.weapon;
@@ -1067,17 +1069,17 @@
     }
 
     /**
-     * Classify a world impact point into one of 4 Cardinal armor arcs:
-     * 'front' (±35° = 70°), 'rear' (±35° aft = 70°), 'left' (110°), 'right' (110°).
+     * Classify a world impact point into one of 4 equal 90° Cardinal armor/shield quadrants:
+     * 'front' (±45° = 90°), 'rear' (±45° aft = 90°), 'left' (90°), 'right' (90°).
      */
     classifyArmorArc(worldX, worldY) {
       const impactAngle = Math.atan2(worldY - this.body.y, worldX - this.body.x);
       const rel = HB.Math.angleDelta(this.body.angle, impactAngle);
       const absRel = Math.abs(rel);
       const frontHalf =
-        (this.armor && this.armor.frontHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+        (this.armor && this.armor.frontHalfRad) || 45 * HB.Math.DEG_TO_RAD;
       const rearHalf =
-        (this.armor && this.armor.rearHalfRad) || 35 * HB.Math.DEG_TO_RAD;
+        (this.armor && this.armor.rearHalfRad) || 45 * HB.Math.DEG_TO_RAD;
 
       if (absRel <= frontHalf) return 'front';
       if (absRel >= Math.PI - rearHalf) return 'rear';
@@ -2826,14 +2828,16 @@
           this.thrustingReverse = true;
           if (!this.isOrbitalBase) {
             const vFwd = this.body.vx * cos + this.body.vy * sin;
-            const maxRevSpd = (this.def.maxCruiseSpeed || 160) * 0.42 * postureSpeedMult;
+            const revCapFrac = this.hasQuadShields ? 0.26 : 0.42;
+            const revThrustFrac = this.hasQuadShields ? 0.30 : 0.45;
+            const maxRevSpd = (this.def.maxCruiseSpeed || 160) * revCapFrac * postureSpeedMult;
             if (vFwd > 8) {
               // Full retro-braking power while arresting forward momentum
               const f = this.def.retroForce * thrustInput * engineThrustMult;
               this.body.applyForce(cos * f, sin * f);
             } else if (vFwd > -maxRevSpd) {
-              // Bow retro thrusters backpedal gently up to 42% cruise (cannot full-speed reverse-kite!)
-              const f = this.def.retroForce * 0.45 * thrustInput * engineThrustMult;
+              // Bow retro thrusters backpedal gently (warships capped at 26% cruise to prevent SFB reverse-kiting!)
+              const f = this.def.retroForce * revThrustFrac * thrustInput * engineThrustMult;
               this.body.applyForce(cos * f, sin * f);
             }
           } else {
@@ -2890,7 +2894,12 @@
         isFinite(this.controls.aimWorldY);
 
       const shipsList = Array.isArray(allShips) ? allShips : targetShip ? [this, targetShip] : [this];
-      const FORGIVING_ARC_RAD = 13 * HB.Math.DEG_TO_RAD; // ~13° forgiving arc edge on loaded LMB cones
+      const FORGIVING_ARC_RAD = 5 * HB.Math.DEG_TO_RAD; // Crisp 5° edge snap on ship-centered 4×90° quadrant lines
+      const shipDesiredWorld = hasAimPoint
+        ? Math.atan2(this.controls.aimWorldY - this.body.y, this.controls.aimWorldX - this.body.x)
+        : null;
+      const shipDesiredLocal =
+        shipDesiredWorld !== null ? HB.Math.angleDelta(this.body.angle, shipDesiredWorld) : null;
 
       for (let i = 0; i < this.weapons.length; i++) {
         const slot = this.weapons[i];
@@ -2904,8 +2913,8 @@
           continue;
         }
 
-
         // Manual group ('primary' LMB Direct Knockout or 'secondary' RMB Tactical Bay)
+        // Legality is measured strictly from ship center (zero turret parallax); barrels still converge onto cursor.
         let canFireOnAim = true;
         let snappedEdgeLocal = null;
         if (slot.mount && slot.mount.kind === 'turret') {
@@ -2913,12 +2922,10 @@
           const desiredWorld = hasAimPoint
             ? Math.atan2(this.controls.aimWorldY - mountPos.y, this.controls.aimWorldX - mountPos.x)
             : null;
-          this._slewMountToward(slot, desiredWorld, dt);
-          if (desiredWorld !== null) {
-            const desiredLocal = HB.Math.angleDelta(this.body.angle, desiredWorld);
-            const relToCenter = HB.Math.angleDelta(slot.mount.arcCenter || 0, desiredLocal);
+          if (shipDesiredLocal !== null) {
+            const relToCenter = HB.Math.angleDelta(slot.mount.arcCenter || 0, shipDesiredLocal);
             const halfArc = (slot.mount.arcWidth || Math.PI) * 0.5;
-            const margin = group === 'primary' && this.hasQuadShields ? FORGIVING_ARC_RAD : 0.08;
+            const margin = group === 'primary' && this.hasQuadShields ? FORGIVING_ARC_RAD : 0.06;
             canFireOnAim = Math.abs(relToCenter) <= halfArc + margin;
             if (
               canFireOnAim &&
@@ -2926,12 +2933,15 @@
               this.hasQuadShields &&
               Math.abs(relToCenter) > halfArc
             ) {
-              // Forgiving edge snap: fire cleanly along the cone edge instead of giving a dud click!
+              // Forgiving edge snap: fire cleanly along the quadrant line instead of giving a dud click!
               snappedEdgeLocal = HB.Math.normalizeAngle(
                 (slot.mount.arcCenter || 0) + Math.sign(relToCenter) * halfArc
               );
             }
           }
+          // Grant barrel convergence gimbal slack when ship-centered bearing is legal so close-range shots converge cleanly
+          this._slewMountToward(slot, desiredWorld, dt, canFireOnAim ? 0.45 : 0);
+          slot.canBearOnCursor = canFireOnAim;
         } else {
           slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;
           slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);

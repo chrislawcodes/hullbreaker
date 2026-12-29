@@ -366,13 +366,13 @@
           thrust = 1.0;
           if (distance > effPreferredRange + 300 && s.boostFuel > 45) boost = true;
         } else {
-          // Gentle weave-offset inside twin 78° prow cone so Destroyer stays mobile & dodges incoming fire without losing bow guns
-          const weaveOffset = isDestHull ? this.orbitDir * 0.34 : 0;
+          // Gentle weave-offset inside 90° Front quadrant (±45°) so Destroyer stays mobile & keeps all 3 prow guns on target
+          const weaveOffset = isDestHull ? this.orbitDir * 0.28 : 0;
           desiredAngle = HB.Math.normalizeAngle(bowAimAngle + weaveOffset);
 
-          // Rotate a fresh flank shield without disarming our own forward guns:
+          // Rotate a fresh flank shield across the ±45° quadrant divider when front shield cracks or during LMB reload:
+          // - Paired FP/FS RMB pods + 360° MMB keep firing cleanly while the flank shield absorbs incoming fire!
           // - Against agile Fighters/Bombers, a Gunboat Corvette stays nose-on while bow guns are online so Twin Autocannons keep tracking.
-          // - Against warships, cap Gunboat Corvette angling to 0.70 rad (~40°: crosses 35° flank shield boundary while staying well inside ±55° LMB arc!).
           let primaryReadyNow = false;
           for (let wi = 0; wi < s.weapons.length; wi++) {
             if (s.weapons[wi].controlGroup === 'primary' && this._isSlotReady(wi, 0)) {
@@ -388,26 +388,31 @@
             }
           }
           const foreShieldDown = Boolean(s.hasQuadShields && !s.isShieldUpOnArc('front'));
+          const foreShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('front') : 1;
           const leftShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('left') : 0;
           const rightShieldRatio = s.hasQuadShields ? s.getQuadShieldRatio('right') : 0;
           const bestFlankShield = Math.max(leftShieldRatio, rightShieldRatio);
 
           if (
             shieldSkill >= 0.42 &&
-            foreShieldDown &&
-            bestFlankShield > 0.25 &&
+            ((foreShieldDown && bestFlankShield > 0.25 && (!primaryReadyNow || (s.armor && s.armor.front < 45))) ||
+              (isDestHull && !primaryReadyNow && foreShieldRatio < 0.32 && bestFlankShield > foreShieldRatio + 0.28)) &&
             (!isGunboatCorvette || !isAgileTarget || !bowOnline)
           ) {
-            if (!isDestHull || !primaryReadyNow) {
+            if (isDestHull) {
+              // Cross cleanly past ±45° (1.14 rad ≈ 65°) onto fresh Port/Stbd shield between prow salvos while FP/FS RMB + MMB fire!
               const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
-              const shieldAngle = isDestHull ? 0.92 : isGunboatCorvette && bowOnline ? 0.70 : 1.12;
+              desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * 1.14);
+            } else if (!primaryReadyNow) {
+              const flankSign = leftShieldRatio >= rightShieldRatio ? 1 : -1;
+              const shieldAngle = 1.12;
               desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * shieldAngle);
             }
           } else if (shieldSkill >= 0.35 && s.hasDirectionalArmor && s.armor) {
             const bestFlankArmor = Math.max(s.armor.left || 0, s.armor.right || 0);
             if ((!bowOnline || (s.armor.front <= 0 && !s.isShieldUpOnArc('front'))) && bestFlankArmor > 15 && !primaryReadyNow) {
               const flankSign = (s.armor.left || 0) >= (s.armor.right || 0) ? 1 : -1;
-              const armorAngle = isGunboatCorvette && bowOnline ? 0.70 : 1.05;
+              const armorAngle = isDestHull ? 1.14 : 1.12;
               desiredAngle = HB.Math.normalizeAngle(angleToTarget + flankSign * armorAngle);
             }
           }
@@ -652,10 +657,11 @@
     },
 
     /**
-     * SFB Naval Broadside 6x Frigate AI:
-     * - Orbits at ~78° broadside bearing to bring active Port/Starboard LMB broadside + Fore Steady turret on target.
-     * - Scores Port vs. Starboard by (shieldRatio*1.1 + armorRatio*0.7 + bankReady*0.8) and flips sides smoothly
-     *   when its broadside reloads or its facing shield goes DOWN, locked by a 2.5s flipCommitTimer to prevent shimmying.
+     * SFB Overlapping-Arc Warship AI (Frigates & Cruisers):
+     * - Uses 3 active combat facings ('front' Bow Pass, 'left' Port Flank, 'right' Starboard Flank).
+     * - Closes bow-in (unmasking twin LF/RF Fore LMB guns + Cruiser Spinal Siege + strongest front shield),
+     *   then shield-dances onto its healthiest flank (~86° beam -> twin Fore+Aft LMB guns) whenever the bow
+     *   shield cracks, gets chewed down, or distance tightens into a sweeping pass.
      */
     _updateFrigate(dt, target, allShips, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
@@ -675,24 +681,53 @@
           : null;
 
       this.flipCommitTimer = Math.max(0, (this.flipCommitTimer || 0) - dt);
+      if (!this.sfbFacing) this.sfbFacing = 'front';
 
-      // Pick dominant lead speed from manual LMB primary turret on the active broadside for aim convergence
+      // Group 4 SFB LMB batteries by firing overlap: Fore (LF+RF), Port Beam (Port Fore+Aft), Stbd Beam (Stbd Fore+Aft)
+      const mountBearsAt = (m, localRad) => {
+        if (!m) return false;
+        if (typeof s.isLocalAngleInMountArc === 'function') return s.isLocalAngleInMountArc(m, localRad, 0.02);
+        const half = ((m.arcWidth || Math.PI) * 0.5) + 0.02;
+        return Math.abs(HB.Math.angleDelta(m.arcCenter || 0, localRad)) <= half;
+      };
+      const foreBroads = s.weapons.filter((w) => w.controlGroup === 'primary' && mountBearsAt(w.mount, 0));
+      const portBroads = s.weapons.filter((w) => w.controlGroup === 'primary' && mountBearsAt(w.mount, -Math.PI * 0.5));
+      const stbdBroads = s.weapons.filter((w) => w.controlGroup === 'primary' && mountBearsAt(w.mount, Math.PI * 0.5));
+      const portRmb = s.weapons.filter((w) => w.controlGroup === 'secondary' && mountBearsAt(w.mount, -Math.PI * 0.5));
+      const stbdRmb = s.weapons.filter((w) => w.controlGroup === 'secondary' && mountBearsAt(w.mount, Math.PI * 0.5));
+      const hasFlankLmb = portBroads.length > 0 || stbdBroads.length > 0;
+      const foreReady = foreBroads.some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
+      const portReady = (hasFlankLmb ? portBroads : portRmb).some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
+      const stbdReady = (hasFlankLmb ? stbdBroads : stbdRmb).some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
+      const spinalSlot = s.weapons.find(
+        (w) => w.controlGroup === 'secondary' && w.def && (w.def.fireMode === 'spinal_siege' || w.def.isSpinalSiege)
+      );
+      const spinalReady = Boolean(spinalSlot && !spinalSlot.offline && (spinalSlot.cooldownTimer || 0) <= 0.6);
+
+      // Pick dominant lead speed from active facing's primary turrets for aim convergence
       let leadSpeed = 760;
       let primaryDef = null;
-      const preferredArc = this.broadsideSide < 0 ? 'left' : 'right';
-      for (let i = 0; i < s.weapons.length; i++) {
-        const sl = s.weapons[i];
-        if (sl.controlGroup !== 'primary') continue;
-        const onActiveSide =
-          sl.mount &&
-          (sl.mount.armorArc === preferredArc ||
-            String(sl.mount.id || '').startsWith(preferredArc === 'left' ? 'broad_port' : 'broad_stbd'));
-        if (!primaryDef || (onActiveSide && !sl.offline)) {
+      const preferredSlots =
+        this.sfbFacing === 'front' ? foreBroads : this.sfbFacing === 'left' ? portBroads : stbdBroads;
+      for (let i = 0; i < preferredSlots.length; i++) {
+        const sl = preferredSlots[i];
+        if (!primaryDef || !sl.offline) {
           primaryDef = sl.def;
           if (!this._isInstantBeamWeapon(sl.def) && (sl.def.aiLeadSpeed > 0 || sl.def.projectileSpeed > 0)) {
             leadSpeed = sl.def.aiLeadSpeed || sl.def.projectileSpeed;
           }
-          if (onActiveSide && !sl.offline) break;
+          if (!sl.offline) break;
+        }
+      }
+      if (!primaryDef) {
+        for (let i = 0; i < s.weapons.length; i++) {
+          const sl = s.weapons[i];
+          if (sl.controlGroup !== 'primary') continue;
+          primaryDef = sl.def;
+          if (!this._isInstantBeamWeapon(sl.def) && (sl.def.aiLeadSpeed > 0 || sl.def.projectileSpeed > 0)) {
+            leadSpeed = sl.def.aiLeadSpeed || sl.def.projectileSpeed;
+          }
+          if (!sl.offline) break;
         }
       }
       const aimPt = primaryDef
@@ -713,84 +748,229 @@
         s.triggerRepair(null, null, null);
       }
 
-      // Score Port (-1) vs Starboard (+1) across ALL port/stbd broadside mounts (Frigates & Cruisers carry 2 per flank!)
-      const portBroads = s.weapons.filter(
-        (w) => w.controlGroup === 'primary' && w.mount && (w.mount.armorArc === 'left' || String(w.mount.id || '').startsWith('broad_port'))
-      );
-      const stbdBroads = s.weapons.filter(
-        (w) => w.controlGroup === 'primary' && w.mount && (w.mount.armorArc === 'right' || String(w.mount.id || '').startsWith('broad_stbd'))
-      );
-      const portReady = portBroads.some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
-      const stbdReady = stbdBroads.some((b) => s.isSlotReadyToFire && s.isSlotReadyToFire(b));
       const shieldSkill =
         this.skill && typeof this.skill.shieldSkill === 'number' ? this.skill.shieldSkill : 0.7;
 
-      const sideScore = (sideSign) => {
-        const arcKey = sideSign < 0 ? 'left' : 'right';
-        const broads = sideSign < 0 ? portBroads : stbdBroads;
-        const ready = sideSign < 0 ? portReady : stbdReady;
+      const facingScore = (arcKey) => {
+        const guns =
+          arcKey === 'front'
+            ? foreBroads
+            : arcKey === 'left'
+              ? hasFlankLmb
+                ? portBroads
+                : portRmb
+              : hasFlankLmb
+                ? stbdBroads
+                : stbdRmb;
+        const ready = arcKey === 'front' ? foreReady : arcKey === 'left' ? portReady : stbdReady;
         const shRatio = s.hasQuadShields ? s.getQuadShieldRatio(arcKey) : 0.7;
         const shDown = s.hasQuadShields && !s.isShieldUpOnArc(arcKey);
+        const armMax =
+          arcKey === 'front'
+            ? (s.armor && s.armor.maxFront) || 1
+            : arcKey === 'left'
+              ? (s.armor && s.armor.maxLeft) || 1
+              : (s.armor && s.armor.maxRight) || 1;
         const armRatio =
-          s.hasDirectionalArmor && s.armor
-            ? (s.armor[arcKey] || 0) / Math.max(1, arcKey === 'left' ? s.armor.maxLeft : s.armor.maxRight)
-            : 1.0;
+          s.hasDirectionalArmor && s.armor ? (s.armor[arcKey] || 0) / Math.max(1, armMax) : 1.0;
         const offlineFrac =
-          broads.length > 0 ? broads.filter((b) => b.offline).length / broads.length : 0;
-        const shWeight = 0.45 + 0.75 * shieldSkill;
-        const downPen = 0.25 + 0.50 * shieldSkill;
+          guns.length > 0 ? guns.filter((b) => b.offline || (b.ionFriedTimer || 0) > 1.5).length / guns.length : 0;
+        const shWeight = 0.55 + 0.85 * shieldSkill;
+        const downPen = 0.35 + 0.55 * shieldSkill;
+        const spinalBonus = arcKey === 'front' && spinalReady && !shDown && shRatio >= 0.25 ? 0.35 : 0;
+        const frontLmbBonus = !hasFlankLmb && arcKey === 'front' && foreReady && !shDown ? 0.42 : 0;
         return (
           shRatio * shWeight +
-          armRatio * 0.7 +
-          (ready ? 0.8 : 0) -
+          armRatio * 0.65 +
+          (ready ? 0.55 : 0) +
+          spinalBonus +
+          frontLmbBonus -
           (shDown ? downPen : 0) -
-          offlineFrac * 0.95
+          offlineFrac * 1.05
         );
       };
 
-      const curSide = this.broadsideSide < 0 ? -1 : 1;
-      const oppSide = -curSide;
-      const curScore = sideScore(curSide);
-      const oppScore = sideScore(oppSide);
-      const activeBroads = curSide < 0 ? portBroads : stbdBroads;
-      const activeBroadSlot = activeBroads.find((b) => !b.offline) || activeBroads[0] || null;
-      const activeOnLongCd =
-        activeBroads.length > 0 &&
-        activeBroads.every((b) => b.offline || (!b.charge && (b.cooldownTimer || 0) > 1.2));
-      const oppReady = oppSide < 0 ? portReady : stbdReady;
+      const scoreFront = facingScore('front');
+      const scoreLeft = facingScore('left');
+      const scoreRight = facingScore('right');
+      const bestFlankKey = scoreLeft >= scoreRight ? 'left' : 'right';
+      const bestFlankSign = bestFlankKey === 'left' ? -1 : 1;
+      const bestFlankScore = Math.max(scoreLeft, scoreRight);
 
-      // Flip broadside ONLY when active guns are knocked offline, fully ion-fried (while opposite flank has
-      // fresh shield + unfried guns), OR facing flank shield has collapsed AND flank armor is being chewed down
-      // (<55%) while opposite flank has fresh shield (avoids costly 180-deg spins mid-fight!)
-      if (this.flipCommitTimer <= 0) {
-        const oppBroads = oppSide < 0 ? portBroads : stbdBroads;
-        const allActiveOffline = activeBroads.length > 0 && activeBroads.every((b) => b.offline);
-        const curArcKey = curSide < 0 ? 'left' : 'right';
-        const oppArcKey = oppSide < 0 ? 'left' : 'right';
-        const curShDown = s.hasQuadShields && !s.isShieldUpOnArc(curArcKey);
-        const oppShRatio = s.hasQuadShields ? s.getQuadShieldRatio(oppArcKey) : 0;
-        const allActiveIonFried =
-          shieldSkill >= 0.50 &&
-          activeBroads.length > 0 &&
-          activeBroads.every((b) => b.offline || (b.ionFriedTimer || 0) > 1.5) &&
-          oppShRatio >= 0.50 &&
-          oppBroads.some((b) => !b.offline && (b.ionFriedTimer || 0) <= 0.2);
-        const curArmMax = curArcKey === 'left' ? (s.armor && s.armor.maxLeft) || 1 : (s.armor && s.armor.maxRight) || 1;
-        const curArmRatio = s.hasDirectionalArmor && s.armor ? (s.armor[curArcKey] || 0) / Math.max(1, curArmMax) : 0;
-        const shouldShieldFlip =
-          shieldSkill >= 0.50 && curShDown && curArmRatio < 0.55 && oppShRatio >= 0.60 && oppScore > curScore + 0.30;
-        if (allActiveOffline || allActiveIonFried || shouldShieldFlip) {
-          this.broadsideSide = oppSide;
-          this.flipCommitTimer = isCruiser ? 9.5 : 8.0;
+      const curArc = this.sfbFacing;
+      const curGuns =
+        curArc === 'front'
+          ? foreBroads
+          : curArc === 'left'
+            ? hasFlankLmb
+              ? portBroads
+              : portRmb
+            : hasFlankLmb
+              ? stbdBroads
+              : stbdRmb;
+      const curShRatio = s.hasQuadShields ? s.getQuadShieldRatio(curArc) : 1;
+      const curShDown = s.hasQuadShields && !s.isShieldUpOnArc(curArc);
+      const curArmMax =
+        curArc === 'front'
+          ? (s.armor && s.armor.maxFront) || 1
+          : curArc === 'left'
+            ? (s.armor && s.armor.maxLeft) || 1
+            : (s.armor && s.armor.maxRight) || 1;
+      const curArmRatio = s.hasDirectionalArmor && s.armor ? (s.armor[curArc] || 0) / Math.max(1, curArmMax) : 1;
+      const allCurDisabled =
+        curGuns.length > 0 && curGuns.every((b) => b.offline || (b.ionFriedTimer || 0) > 1.5);
+
+      // Compute engagement envelope before facing switch so close passes naturally wheel onto a flank
+      const targetSpeed = target && target.body ? target.body.getSpeed() : 120;
+      const targetTurtling = Boolean(
+        target &&
+          target.hasQuadShields &&
+          (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
+      );
+      const targetIsCruiser = Boolean(target && target.def && target.def.shipClass === 'Cruiser');
+      const targetShd = (target && target.def && (target.def.shieldRadius || target.body.radius)) || 40;
+      const ownShd = (s.def && (s.def.shieldRadius || s.body.radius)) || 40;
+      const standoffPad = isCruiser
+        ? Math.max(460, ownShd + targetShd * 0.72)
+        : targetIsCruiser
+          ? targetShd + ownShd * 0.5
+          : Math.max(0, (ownShd + targetShd) * 0.45);
+      const standoffMin = (targetTurtling ? 420 : Math.max(420, preferredRange * 0.68)) + standoffPad;
+      const standoffMax = (targetTurtling ? 620 : Math.max(620, preferredRange * 0.96)) + standoffPad;
+
+      const hasAftBroads = hasFlankLmb && (portBroads.length > 1 || stbdBroads.length > 1);
+      // Detect head-on bow-charger (FaceTankRam / aggressive joust) so AI cuts oblique before ramming range
+      const invDPre = distance > 1 ? 1 / distance : 0;
+      const rXPre = dx * invDPre;
+      const rYPre = dy * invDPre;
+      const rvxPre = s.body.vx - (target.body.vx || 0);
+      const rvyPre = s.body.vy - (target.body.vy || 0);
+      const radSpdPre = rvxPre * rXPre + rvyPre * rYPre;
+      const cruiseSpdPre = s.def.maxCruiseSpeed || 160;
+      const angleFromTargetToUs = HB.Math.normalizeAngle(angleToTarget + Math.PI);
+      const targetNoseErr =
+        target && target.body ? Math.abs(HB.Math.angleDelta(target.body.angle, angleFromTargetToUs)) : Math.PI;
+      const targetChargingBow = Boolean(
+        target &&
+          target.hasQuadShields &&
+          targetNoseErr < 0.42 &&
+          radSpdPre > cruiseSpdPre * 0.52 &&
+          distance < standoffMax * 1.18
+      );
+
+      const targetIsSmallOrEscort = Boolean(target && target.body && target.body.radius < 150);
+
+      // SFB 4×90° Quadrant Shield-Dancing transition logic (hysteresis via flipCommitTimer prevents shimmying)
+      if (this.flipCommitTimer <= 0 || allCurDisabled) {
+        if (curArc === 'front') {
+          const bestFlankSh = s.hasQuadShields ? s.getQuadShieldRatio(bestFlankKey) : 0;
+          const bestFlankUp = !s.hasQuadShields || s.isShieldUpOnArc(bestFlankKey);
+          const bowCracked =
+            shieldSkill >= 0.40 &&
+            bestFlankUp &&
+            (hasFlankLmb
+              ? (curShDown && bestFlankSh >= 0.30) ||
+                (curShRatio < 0.28 && bestFlankSh >= curShRatio + 0.28) ||
+                (curShDown && curArmRatio < 0.65 && bestFlankScore > scoreFront + 0.10)
+              : (curShDown && bestFlankSh >= 0.30 && (!foreReady || curArmRatio < 0.72)) ||
+                (!foreReady && curShRatio < 0.38 && bestFlankSh >= curShRatio + 0.28));
+          const antiRamCut =
+            shieldSkill >= 0.40 &&
+            !targetIsSmallOrEscort &&
+            targetChargingBow &&
+            bestFlankUp &&
+            (curShDown || curShRatio < 0.46 || distance < standoffMin + 85);
+          const closeBreak = hasFlankLmb && distance < standoffMin + 55 && bestFlankUp;
+          if (allCurDisabled || bowCracked || antiRamCut || closeBreak) {
+            this.sfbFacing = bestFlankKey;
+            this.broadsideSide = bestFlankSign;
+            this.flipCommitTimer = antiRamCut
+              ? isCruiser
+                ? 5.2
+                : 2.5
+              : isCruiser
+                ? 6.5
+                : hasFlankLmb
+                  ? 4.8
+                  : 1.8;
+          }
+        } else {
+          const oppFlankKey = curArc === 'left' ? 'right' : 'left';
+          const oppFlankSign = oppFlankKey === 'left' ? -1 : 1;
+          const frontSh = s.hasQuadShields ? s.getQuadShieldRatio('front') : 0;
+          const frontUp = !s.hasQuadShields || s.isShieldUpOnArc('front');
+          const oppSh = s.hasQuadShields ? s.getQuadShieldRatio(oppFlankKey) : 0;
+          const oppUp = !s.hasQuadShields || s.isShieldUpOnArc(oppFlankKey);
+          const curScore = curArc === 'left' ? scoreLeft : scoreRight;
+          const oppScore = curArc === 'left' ? scoreRight : scoreLeft;
+
+          const flankCracked =
+            shieldSkill >= 0.45 &&
+            ((curShDown && curArmRatio < 0.65) || (curShRatio < 0.22 && (frontSh > 0.45 || oppSh > 0.55)));
+          const bowRecoveredForPass = hasFlankLmb
+            ? shieldSkill >= 0.45 &&
+              !targetChargingBow &&
+              distance > standoffMin + 130 &&
+              frontUp &&
+              frontSh >= 0.72 &&
+              curShRatio < 0.45 &&
+              scoreFront > curScore + 0.18
+            : !targetChargingBow &&
+              ((foreReady && (frontUp || curShDown || curShRatio < 0.30)) ||
+                (frontUp && frontSh >= 0.52));
+
+          if (allCurDisabled || flankCracked) {
+            // Prefer swinging back to BOW if front is healthy (~70-85° turn vs ~160° full broadside flip!)
+            if (frontUp && frontSh >= 0.28 && (scoreFront >= oppScore - 0.15 || !hasFlankLmb) && (distance > standoffMin || !hasFlankLmb) && !targetChargingBow) {
+              this.sfbFacing = 'front';
+              this.flipCommitTimer = isCruiser ? 5.5 : 2.4;
+            } else if (oppUp && (oppSh >= 0.35 || oppScore > curScore + 0.25)) {
+              this.sfbFacing = oppFlankKey;
+              this.broadsideSide = oppFlankSign;
+              this.flipCommitTimer = isCruiser ? 7.5 : 3.2;
+            } else if (frontUp || !hasFlankLmb) {
+              this.sfbFacing = 'front';
+              this.flipCommitTimer = isCruiser ? 5.0 : 2.2;
+            }
+          } else if (bowRecoveredForPass) {
+            this.sfbFacing = 'front';
+            this.flipCommitTimer = isCruiser ? 5.2 : 2.4;
+          }
         }
       }
 
-      const activeBroadReady = this.broadsideSide < 0 ? portReady : stbdReady;
-      // Crisp naval broadside orbit (~78° = 1.36 rad) when presenting broadside; slightly tighter (~52°) when closing
-      const broadsideOffset = activeBroadReady ? 1.36 : 1.05;
+      if (this.sfbFacing === 'left') this.broadsideSide = -1;
+      else if (this.sfbFacing === 'right') this.broadsideSide = 1;
 
-      let desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
-      let thrust = 0.38;
+      const activeBroadReady =
+        this.sfbFacing === 'front' ? foreReady : this.sfbFacing === 'left' ? portReady : stbdReady;
+      const activeBroadSlot =
+        (this.sfbFacing === 'front'
+          ? foreBroads
+          : this.sfbFacing === 'left'
+            ? hasFlankLmb
+              ? portBroads
+              : portRmb
+            : hasFlankLmb
+              ? stbdBroads
+              : stbdRmb
+        ).find((b) => !b.offline) || null;
+      // 4×90° Quadrant Offsets:
+      // - 4-mount Cruiser (FP/FS + P/S): ~88° (1.54 rad) sits dead-center in 45°..135° Port/Stbd quadrant for full 2-gun beam salvos!
+      // - 2-mount Front-LMB Frigate (F ±45° LMB + FP/FS RMB): ~72° (1.25 rad) cleanly crosses ±45° onto fresh flank shield while side RMB + MMB fire!
+      const broadsideOffset = hasAftBroads
+        ? activeBroadReady
+          ? 1.54
+          : 1.40
+        : activeBroadReady
+          ? 1.25
+          : 1.18;
+
+      let desiredAngle =
+        this.sfbFacing === 'front'
+          ? HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.14)
+          : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * broadsideOffset);
+      let thrust = 0.42;
       let boost = false;
       let firePrimary = false;
       let fireSecondary = false;
@@ -803,7 +983,7 @@
           mode: 'frigate',
           angleToTarget,
           distance,
-          broadsideOffset
+          broadsideOffset: this.sfbFacing === 'front' ? 0.14 : broadsideOffset
         });
         ({ desiredAngle, thrust, boost } = escortIntent);
       } else if (convoyCenter && distance > 1250) {
@@ -813,37 +993,19 @@
         desiredAngle = distToConvoy > 340 ? angleToConvoy : angleToConvoy + this.broadsideSide * 0.75;
         thrust = distToConvoy > 380 ? 0.85 : 0.3;
       } else {
-        const targetSpeed = target && target.body ? target.body.getSpeed() : 120;
-        const targetTurtling = Boolean(
-          target &&
-            target.hasQuadShields &&
-            (target.shieldMode === 'high_shields' || (targetSpeed < 42 && distance < 950))
-        );
-        const targetIsCruiser = Boolean(target && target.def && target.def.shipClass === 'Cruiser');
-        const targetShd = (target && target.def && (target.def.shieldRadius || target.body.radius)) || 40;
-        const ownShd = (s.def && (s.def.shieldRadius || s.body.radius)) || 40;
-        const standoffPad = isCruiser
-          ? Math.max(460, ownShd + targetShd * 0.72)
-          : targetIsCruiser
-            ? targetShd + ownShd * 0.5
-            : Math.max(0, (ownShd + targetShd) * 0.45);
-        const standoffMin = (targetTurtling ? 420 : Math.max(420, preferredRange * 0.68)) + standoffPad;
-        const standoffMax = (targetTurtling ? 620 : Math.max(620, preferredRange * 0.96)) + standoffPad;
-
         // Relative velocity along target line-of-sight (+ closing, - drifting outward)
-        const rvx = s.body.vx - (target.body.vx || 0);
-        const rvy = s.body.vy - (target.body.vy || 0);
-        const invD = distance > 1 ? 1 / distance : 0;
-        const rX = dx * invD;
-        const rY = dy * invD;
-        const radSpd = rvx * rX + rvy * rY;
+        const rvx = rvxPre;
+        const rvy = rvyPre;
+        const rX = rXPre;
+        const rY = rYPre;
+        const radSpd = radSpdPre;
         const predDist = distance - radSpd * 1.15;
         const midRange = (standoffMin + standoffMax) * 0.5;
-        // Tangential unit vector in broadside orbit direction (perp to LOS)
+        // Tangential unit vector in shield-dance orbit direction (perp to LOS)
         const tX = rY * this.broadsideSide;
         const tY = -rX * this.broadsideSide;
-        const cruiseSpd = s.def.maxCruiseSpeed || 160;
-        const orbitSpd = cruiseSpd * (targetTurtling ? 0.62 : 0.66);
+        const cruiseSpd = cruiseSpdPre;
+        const orbitSpd = cruiseSpd * (targetTurtling ? 0.62 : 0.68);
         const radWant = HB.Math.clamp((distance - midRange) * 0.48, -75, cruiseSpd * 0.85);
         const wantVx = (target.body.vx || 0) + tX * orbitSpd + rX * radWant;
         const wantVy = (target.body.vy || 0) + tY * orbitSpd + rY * radWant;
@@ -851,64 +1013,77 @@
         const errY = wantVy - s.body.vy;
         const fwdErr = errX * Math.cos(s.body.angle) + errY * Math.sin(s.body.angle);
 
-        // Close promptly whenever drifting past standoffMax + 140;
-        // against fast Corvettes inside 1150m, Frigates turn broadside early so flank guns unmask before point-blank.
-        const targetIsCorvette = Boolean(target && target.def && target.def.shipClass === 'Corvette');
-        const earlyBroadsideVsCorvette = !isCruiser && targetIsCorvette && distance <= 1150;
-        if (distance > standoffMax + 140 && !earlyBroadsideVsCorvette) {
+        if (distance > standoffMax + 140) {
           this.state = 'APPROACH';
+        } else if (this.sfbFacing === 'front') {
+          this.state = 'BOW_PASS';
         } else {
           this.state = targetTurtling ? 'FLANK' : 'BROADSIDE';
         }
 
         if (this.state === 'APPROACH') {
+          // SFB bow-in approach: close cleanly inside ±45° Front quadrant while firing Fore LMB + paired RMB!
+          const wantSpd = cruiseSpd * 0.98;
+          const perpX = -rY;
+          const perpY = rX;
+          const latSpd = rvx * perpX + rvy * perpY;
+          const bvx = rX * wantSpd - perpX * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.55, wantSpd * 0.55);
+          const bvy = rY * wantSpd - perpY * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.55, wantSpd * 0.55);
+          const rawApproach = Math.hypot(bvx, bvy) > 12 ? Math.atan2(bvy, bvx) : angleToTarget;
           const primaryRange =
-            (activeBroadSlot && activeBroadSlot.def && activeBroadSlot.def.range) || (isCruiser ? 1240 : 950);
-          if (activeBroadReady && distance <= primaryRange * 0.94 && distance > standoffMax) {
-            // Closing broadside tack: keep advancing at full thrust while unmasking loaded broadside against kiters!
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.92);
-            thrust = 1.0;
-            if (distance > standoffMax + 160 && radSpd < cruiseSpd * 0.9 && s.boostFuel > 22) {
-              boost = true;
-            }
+            (activeBroadSlot && activeBroadSlot.def && activeBroadSlot.def.range) || (isCruiser ? 1400 : 1050);
+          const bowAlignLimit = hasAftBroads ? 0.36 : 0.30;
+          if (foreReady && distance <= primaryRange * 0.94) {
+            const clampedOff = HB.Math.clamp(HB.Math.angleDelta(angleToTarget, rawApproach), -bowAlignLimit, bowAlignLimit);
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget + clampedOff);
           } else {
-            const wantSpd = cruiseSpd * 0.98;
-            const perpX = -rY;
-            const perpY = rX;
-            const latSpd = rvx * perpX + rvy * perpY;
-            const bvx = rX * wantSpd - perpX * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
-            const bvy = rY * wantSpd - perpY * HB.Math.clamp(latSpd * 0.65, -wantSpd * 0.72, wantSpd * 0.72);
-            desiredAngle =
-              Math.hypot(bvx, bvy) > 12
-                ? Math.atan2(bvy, bvx)
-                : HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * 0.36);
-            thrust = radSpd > cruiseSpd * 0.92 && distance < standoffMax + 300 ? 0.35 : 1.0;
-            if (distance > standoffMax + 120 && radSpd < cruiseSpd * 0.95 && s.boostFuel > 20) {
-              boost = true;
-            }
+            desiredAngle = rawApproach;
+          }
+          thrust = radSpd > cruiseSpd * 0.92 && distance < standoffMax + 300 ? 0.42 : 1.0;
+          if (distance > standoffMax + 120 && radSpd < cruiseSpd * 0.95 && s.boostFuel > 20) {
+            boost = true;
+          }
+        } else if (this.state === 'BOW_PASS') {
+          // SFB Bow Attack Run: crisp bow alignment (±8°–12°) cleanly inside 90° Front LMB + Front Shield quadrant
+          const bowSweep = spinalReady ? 0.10 : targetIsSmallOrEscort ? 0.08 : hasAftBroads ? 0.20 : 0.14;
+          desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * bowSweep);
+          if (targetIsSmallOrEscort && !hasFlankLmb) {
+            thrust = distance < standoffMin ? -0.45 : radSpd > 25 ? 0.15 : 0.68;
+          } else if (distance < standoffMin + 55) {
+            // Smoothly wheel past 45° onto healthiest flank instead of stalling or ramming
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * (hasAftBroads ? 1.48 : 1.24));
+            thrust = 0.72;
+          } else if (predDist > standoffMax) {
+            thrust = 0.92;
+          } else {
+            // Brisk forward sweeping momentum (never stalling in front of heavy guns or FaceTankRam!)
+            thrust = radSpd > cruiseSpd * 0.72 ? 0.35 : 0.68;
           }
         } else {
-          const inwardBias = HB.Math.clamp((predDist - midRange) / 280, -0.42, 0.62);
-          const orbitOff = HB.Math.clamp(broadsideOffset - inwardBias, 0.82, 2.02);
+          // SFB Flank Shield-Dance Orbit (stays cleanly inside 45°..135° Port/Stbd quadrant!)
+          const minOrbitOff = hasAftBroads ? 1.15 : 1.04;
+          const maxOrbitOff = hasAftBroads ? 1.98 : 1.72;
+          const inwardBias = HB.Math.clamp((predDist - midRange) / 300, -0.34, 0.48);
+          const orbitOff = HB.Math.clamp(broadsideOffset - inwardBias, minOrbitOff, maxOrbitOff);
           desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * orbitOff);
-          if (distance < standoffMin) {
+          if (targetChargingBow && distance < standoffMax * 0.95) {
+            // Cut laterally at full throttle (+ brief boost if close) so the bow-rammer overshoots past our nose!
+            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * (hasAftBroads ? 1.50 : 1.32));
+            thrust = 1.0;
+            if (distance < standoffMin + 120 && s.boostFuel > 28) boost = true;
+          } else if (distance < standoffMin) {
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * Math.min(2.04, broadsideOffset + 0.45)
+              angleToTarget - this.broadsideSide * Math.min(maxOrbitOff + 0.12, broadsideOffset + 0.32)
             );
-            thrust = radSpd > 30 ? -0.45 : HB.Math.clamp(fwdErr / 80, 0.15, 0.68);
-          } else if (earlyBroadsideVsCorvette && distance > standoffMax) {
-            // Early broadside turn vs closing Corvettes (or closing broadside tack if target holds range)
-            const earlyOff = radSpd > 40 ? broadsideOffset : 1.05;
-            desiredAngle = HB.Math.normalizeAngle(angleToTarget - this.broadsideSide * earlyOff);
-            thrust = radSpd > 40 ? HB.Math.clamp(fwdErr / 75, 0.25, 0.82) : 0.92;
+            thrust = radSpd > 30 ? 0.32 : HB.Math.clamp(fwdErr / 80, 0.25, 0.78);
           } else if (predDist > standoffMax) {
             desiredAngle = HB.Math.normalizeAngle(
-              angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.62 : 0.88)
+              angleToTarget - this.broadsideSide * (distance > standoffMax + 65 ? 0.88 : 1.05)
             );
-            thrust = HB.Math.clamp(fwdErr / 70, 0.25, 0.92);
+            thrust = HB.Math.clamp(fwdErr / 70, 0.32, 0.92);
           } else {
-            // Centripetal velocity throttle: keep brisk 62-66% cruise orbit without flinging to 1500m!
-            thrust = fwdErr >= 0 ? HB.Math.clamp(fwdErr / 75, 0.18, 0.82) : HB.Math.clamp(fwdErr / 95, -0.55, 0);
+            // Centripetal velocity throttle: keep brisk 65-68% cruise orbit without reverse-camping
+            thrust = fwdErr >= 0 ? HB.Math.clamp(fwdErr / 75, 0.24, 0.85) : HB.Math.clamp(fwdErr / 110, -0.20, 0);
           }
         }
       }
@@ -1061,8 +1236,8 @@
         }
       }
 
-      // Rational [Q] 3-State Power Shift for Frigate
-      const frigBroadsidePose = this.state === 'BROADSIDE';
+      // Rational [Q] 3-State Power Shift for Frigate / Cruiser
+      const frigBroadsidePose = this.state === 'BROADSIDE' || this.state === 'BOW_PASS';
       this._updateWarshipShieldPosture(dt, target, distance, allShips, false, frigBroadsidePose);
 
       this._commitControls(

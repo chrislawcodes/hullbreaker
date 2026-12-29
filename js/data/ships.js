@@ -18,6 +18,33 @@
     large: 0.5
   };
 
+  // Declarative 4×90° Quadrant Firing-Arc Grammar (aligned flush with ±45° / ±135° shield dividers).
+  // Any ship mount may specify `arc: 'F' | 'FP' | 'FS' | ...` and receive exact ship-centered arcCenter / arcWidth.
+  const ARC_CODES = {
+    F: { arcCenter: 0, arcWidth: 90 * HB.Math.DEG_TO_RAD, label: 'FRONT (90°)' },
+    FP: { arcCenter: -45 * HB.Math.DEG_TO_RAD, arcWidth: 180 * HB.Math.DEG_TO_RAD, label: 'FRONT + PORT (180°)' },
+    FS: { arcCenter: 45 * HB.Math.DEG_TO_RAD, arcWidth: 180 * HB.Math.DEG_TO_RAD, label: 'FRONT + STBD (180°)' },
+    P: { arcCenter: -90 * HB.Math.DEG_TO_RAD, arcWidth: 90 * HB.Math.DEG_TO_RAD, label: 'PORT (90°)' },
+    S: { arcCenter: 90 * HB.Math.DEG_TO_RAD, arcWidth: 90 * HB.Math.DEG_TO_RAD, label: 'STBD (90°)' },
+    PR: { arcCenter: -135 * HB.Math.DEG_TO_RAD, arcWidth: 180 * HB.Math.DEG_TO_RAD, label: 'PORT + REAR (180°)' },
+    SR: { arcCenter: 135 * HB.Math.DEG_TO_RAD, arcWidth: 180 * HB.Math.DEG_TO_RAD, label: 'STBD + REAR (180°)' },
+    R: { arcCenter: Math.PI, arcWidth: 90 * HB.Math.DEG_TO_RAD, label: 'REAR (90°)' },
+    FPS: { arcCenter: 0, arcWidth: 270 * HB.Math.DEG_TO_RAD, label: 'FORE + FLANKS (270°)' },
+    RPS: { arcCenter: Math.PI, arcWidth: 270 * HB.Math.DEG_TO_RAD, label: 'AFT + FLANKS (270°)' },
+    FPR: { arcCenter: -90 * HB.Math.DEG_TO_RAD, arcWidth: 270 * HB.Math.DEG_TO_RAD, label: 'PORT + FORE/AFT (270°)' },
+    FSR: { arcCenter: 90 * HB.Math.DEG_TO_RAD, arcWidth: 270 * HB.Math.DEG_TO_RAD, label: 'STBD + FORE/AFT (270°)' },
+    ALL: { arcCenter: 0, arcWidth: HB.Math.TWO_PI, label: 'ALL-AROUND (360°)' }
+  };
+
+  function applyArcCode(mount) {
+    if (!mount || !mount.arc) return mount;
+    const spec = ARC_CODES[mount.arc];
+    if (!spec) return mount;
+    mount.arcCenter = spec.arcCenter;
+    mount.arcWidth = spec.arcWidth;
+    return mount;
+  }
+
   const SHIPS = {
     fighter_mk1: {
       id: 'fighter_mk1',
@@ -224,8 +251,8 @@
         right: 30,
         rear: 21,
         armorRating: 6,
-        frontHalfDeg: 35,
-        rearHalfDeg: 35,
+        frontHalfDeg: 45,
+        rearHalfDeg: 45,
         mountDisableThreshold: 45,
         engineDisableThreshold: 60,
         rebootDelay: 2.0,
@@ -281,8 +308,8 @@
       ],
 
       // 4 Clean Anti-Fighter Gunboat Mounts ("a gun is a gun" — Small mounts track at constant 3.5 rad/s!):
-      // 2× Small Forward Gun Turrets (LMB: Autocannon / Shrapnel)
-      // + 2× Small Flank Ordnance Pods (RMB: Interceptor Missiles / Assault Rockets)
+      // 2× Small Escort Gun Turrets (LMB: FP / FS 180° — converge Front, screen Flanks vs agile Fighters)
+      // + 2× Small Flank Ordnance Pods (RMB: FP / FS 180° — Front + mounted side)
       mounts: [
         {
           id: 'bow_port',
@@ -293,8 +320,7 @@
           mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 110 * HB.Math.DEG_TO_RAD,
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'bow_stbd',
           defaultWeapon: 'ballistic_stream',
@@ -309,8 +335,7 @@
           mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 110 * HB.Math.DEG_TO_RAD,
+          arc: 'FS',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'bow_port',
           defaultWeapon: 'ballistic_stream',
@@ -325,8 +350,7 @@
           mountStyle: 'tactical_bay',
           size: 'small',
           armorArc: 'left',
-          arcCenter: 0,
-          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'pod_stbd',
           defaultWeapon: 'swarm_missile',
@@ -341,8 +365,7 @@
           mountStyle: 'tactical_bay',
           size: 'small',
           armorArc: 'right',
-          arcCenter: 0,
-          arcWidth: 140 * HB.Math.DEG_TO_RAD,
+          arc: 'FS',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'pod_port',
           defaultWeapon: 'swarm_missile',
@@ -370,20 +393,20 @@
       radius: 212,
       mass: 1800,
 
-      // Survival & 4-Quadrant Shields (9pt Line Frigate: 1.0× "a gun is a gun" with twin broadsides per flank)
-      maxHull: 1200,
+      // Survival & 4-Quadrant Shields (9pt SFB Escort Frigate: 4×90° quadrants — LMB F 90°, RMB FP+FS 180°, MMB 360°)
+      maxHull: 1080,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
-        front: 230,
-        left: 190,
-        right: 190,
-        rear: 130,
+        front: 155,
+        left: 155,
+        right: 155,
+        rear: 105,
         armorRating: 22,
-        frontHalfDeg: 35,
-        rearHalfDeg: 35,
-        mountDisableThreshold: 174,
-        engineDisableThreshold: 125,
+        frontHalfDeg: 45,
+        rearHalfDeg: 45,
+        mountDisableThreshold: 162,
+        engineDisableThreshold: 118,
         rebootDelay: 2.0,
         rebootDuration: 30.0
       },
@@ -392,18 +415,18 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 165,
-        left: 142,
-        right: 142,
-        rear: 95,
-        rechargePoolPerSec: 15.5,
-        downDuration: 7.5,
+        front: 150,
+        left: 125,
+        right: 125,
+        rear: 85,
+        rechargePoolPerSec: 13.5,
+        downDuration: 7.8,
         highEnginesSpeedMult: 1.30
       },
 
       // Strictly force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
       thrustForce: 232000,
-      retroForce: 174000,
+      retroForce: 115000,
       boostForce: 408000,
       boostEnergyPerSec: 38,
       linearDrag: 0.001,
@@ -425,13 +448,13 @@
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 72,
 
-      // Legacy hardpoints reference kept empty (all 5 mounts are rotating turrets)
+      // Legacy hardpoints reference kept empty (all 6 mounts are rotating turrets)
       hardpoints: [],
 
-      // 5 Unified Naval Broadside Mounts (100% Manual Controls):
-      // - LMB: Independent Port & Starboard Broadside Knockout banks (weighty ~4.5–6.0s reload)
-      // - RMB: Dorsal Tactical Playmaker (deliberate ~9–13.5s CD)
-      // - MMB / SPACE: 2 Linked Secondary Capacitor Bank Turrets (360° combined coverage, 1-click ship-wide refit)
+      // 6 SFB Escort Frigate Mounts (100% Manual Controls · 4×90° Quadrant Grammar):
+      // - LMB: 2× Front Main Batteries (F: -45°..+45°, flush with Front Shield)
+      // - RMB: 2× Paired Tactical Pods (FP: -135°..+45° Port / FS: -45°..+135° Stbd — converge Fore, cover Flanks)
+      // - MMB / SPACE: 2 Linked Secondary Capacitor Bank Turrets (FPS 270° + RPS 270° -> 360° all-around)
       mounts: [
         {
           id: 'dorsal_fore',
@@ -442,8 +465,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          arc: 'FPS',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
@@ -458,72 +480,53 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'rear',
-          arcCenter: Math.PI,
-          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          arc: 'RPS',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           defaultWeapon: 'plasma_battery',
           defaultGroup: 'secondary_bank'
         },
         {
-          id: 'dorsal_mid',
-          label: 'TACTICAL BAY',
-          x: -31,
-          y: 0,
+          id: 'rmb_port',
+          label: 'PORT TACTICAL POD',
+          x: -24,
+          y: -96,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'medium',
-          armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          armorArc: 'left',
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.medium,
+          pairId: 'rmb_stbd',
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
         {
-          id: 'broad_port',
-          label: 'PORT AFT BROADSIDE',
-          x: -64,
-          y: -113,
+          id: 'rmb_stbd',
+          label: 'STBD TACTICAL POD',
+          x: -24,
+          y: 96,
           kind: 'turret',
-          mountStyle: 'broadside_heavy',
-          size: 'medium',
-          armorArc: 'left',
-          arcCenter: -Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
-          turnRate: MOUNT_TURN_RATES.medium,
-          pairId: 'broad_stbd',
-          defaultWeapon: 'railgun',
-          defaultGroup: 'primary'
-        },
-        {
-          id: 'broad_stbd',
-          label: 'STBD AFT BROADSIDE',
-          x: -64,
-          y: 113,
-          kind: 'turret',
-          mountStyle: 'broadside_heavy',
+          mountStyle: 'tactical_bay',
           size: 'medium',
           armorArc: 'right',
-          arcCenter: Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          arc: 'FS',
           turnRate: MOUNT_TURN_RATES.medium,
-          pairId: 'broad_port',
-          defaultWeapon: 'railgun',
-          defaultGroup: 'primary'
+          pairId: 'rmb_port',
+          defaultWeapon: 'flanker_missiles',
+          defaultGroup: 'secondary'
         },
         {
           id: 'broad_port_fore',
-          label: 'PORT FORE BROADSIDE',
+          label: 'PORT FORE BATTERY',
           x: 52,
           y: -96,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           subStyle: 'fore_broadside',
           size: 'medium',
-          armorArc: 'left',
-          arcCenter: -Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          armorArc: 'front',
+          arc: 'F',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'broad_stbd_fore',
           defaultWeapon: 'railgun',
@@ -531,16 +534,15 @@
         },
         {
           id: 'broad_stbd_fore',
-          label: 'STBD FORE BROADSIDE',
+          label: 'STBD FORE BATTERY',
           x: 52,
           y: 96,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           subStyle: 'fore_broadside',
           size: 'medium',
-          armorArc: 'right',
-          arcCenter: Math.PI * 0.5,
-          arcWidth: 80 * HB.Math.DEG_TO_RAD,
+          armorArc: 'front',
+          arc: 'F',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'broad_port_fore',
           defaultWeapon: 'railgun',
@@ -551,8 +553,7 @@
         'plasma_battery',
         'plasma_battery',
         'flanker_missiles',
-        'railgun',
-        'railgun',
+        'flanker_missiles',
         'railgun',
         'railgun'
       ],
@@ -571,18 +572,18 @@
       radius: 320,
       mass: 2150,
 
-      // Survival & 4-Quadrant Shields (18pt Stealth Hunter-Killer: sits cleanly between Frigate 9pt & Cruiser 27pt)
-      maxHull: 2150,
+      // Survival & 4-Quadrant Shields (18pt SFB Battlecruiser Hunter-Killer: sits cleanly between Frigate 9pt & Cruiser 27pt)
+      maxHull: 2780,
       directionalArmor: {
-        front: 180,
-        left: 145,
-        right: 145,
-        rear: 95,
-        armorRating: 18,
-        frontHalfDeg: 40,
-        rearHalfDeg: 35,
-        mountDisableThreshold: 277,
-        engineDisableThreshold: 165,
+        front: 275,
+        left: 220,
+        right: 220,
+        rear: 135,
+        armorRating: 21,
+        frontHalfDeg: 45,
+        rearHalfDeg: 45,
+        mountDisableThreshold: 410,
+        engineDisableThreshold: 230,
         rebootDelay: 2.0,
         rebootDuration: 30.0
       },
@@ -591,18 +592,18 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 5.5,
       quadShields: {
-        front: 230,
-        left: 190,
-        right: 190,
-        rear: 130,
-        rechargePoolPerSec: 22,
-        downDuration: 9.5,
+        front: 365,
+        left: 285,
+        right: 285,
+        rear: 175,
+        rechargePoolPerSec: 36,
+        downDuration: 7.8,
         highEnginesSpeedMult: 1.34
       },
 
       // Fast aggressive hunter-killer propulsion (fastest warship) + Deep Newtonian Space Drift
       thrustForce: 335000,
-      retroForce: 248000,
+      retroForce: 155000,
       boostForce: 640000,
       boostEnergyPerSec: 38,
       linearDrag: 0.001,
@@ -623,21 +624,21 @@
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 76,
 
-      // Unified Manual Secondary Capacitor Bank (MMB / Space) + lethal 18pt Twin-Prow firepower
+      // Unified Manual Secondary Capacitor Bank (MMB / Space) + lethal 18pt Triple-Prow firepower
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: {
-        max: 100,
-        regenPerSec: 18,
-        regenDelay: 0.70,
+        max: 135,
+        regenPerSec: 28,
+        regenDelay: 0.65,
         emptyLockThreshold: 25
       },
 
       hardpoints: [],
 
-      // 5 Clean Twin-Prow Hunter-Killer Mounts:
-      // - 2x Medium (M) Paired Forward Spinal Batteries (LMB, 78 deg prow cone)
-      // - 1x Medium (M) Dorsal Tactical Bay (RMB: Pincer Cruise Missiles / Ion Beam)
-      // - 2x Medium (M) Linked Wing Secondary Bank Turrets (MMB / Space — 360° coverage)
+      // 7 SFB Battlecruiser Hunter-Killer Mounts (4×90° Quadrant Grammar):
+      // - LMB: 3× Medium Forward Prow Batteries (F: -45°..+45°, flush with Front Shield)
+      // - RMB: 2× Paired Tactical Pods (FP: -135°..+45° Port / FS: -45°..+135° Stbd — converge Fore, cover Flanks)
+      // - MMB / SPACE: 2× Linked Wing Secondary Bank Turrets (FPR + FSR 270° -> 360° all-around)
       mounts: [
         {
           id: 'prow_port',
@@ -647,9 +648,8 @@
           kind: 'turret',
           mountStyle: 'prow_heavy',
           size: 'medium',
-          armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 78 * HB.Math.DEG_TO_RAD,
+          armorArc: 'left',
+          arc: 'F',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'prow_stbd',
           defaultWeapon: 'railgun',
@@ -663,26 +663,54 @@
           kind: 'turret',
           mountStyle: 'prow_heavy',
           size: 'medium',
-          armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 78 * HB.Math.DEG_TO_RAD,
+          armorArc: 'right',
+          arc: 'F',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'prow_port',
           defaultWeapon: 'railgun',
           defaultGroup: 'primary'
         },
         {
-          id: 'dorsal_mid',
-          label: 'TACTICAL BAY',
-          x: 16,
+          id: 'prow_center',
+          label: 'CENTER PROW BATTERY',
+          x: 205,
           y: 0,
+          kind: 'turret',
+          mountStyle: 'prow_heavy',
+          size: 'medium',
+          armorArc: 'front',
+          arc: 'F',
+          turnRate: MOUNT_TURN_RATES.medium,
+          defaultWeapon: 'railgun',
+          defaultGroup: 'primary'
+        },
+        {
+          id: 'rmb_port',
+          label: 'PORT TACTICAL POD',
+          x: 16,
+          y: -88,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'medium',
-          armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 260 * HB.Math.DEG_TO_RAD,
+          armorArc: 'left',
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.medium,
+          pairId: 'rmb_stbd',
+          defaultWeapon: 'flanker_missiles',
+          defaultGroup: 'secondary'
+        },
+        {
+          id: 'rmb_stbd',
+          label: 'STBD TACTICAL POD',
+          x: 16,
+          y: 88,
+          kind: 'turret',
+          mountStyle: 'tactical_bay',
+          size: 'medium',
+          armorArc: 'right',
+          arc: 'FS',
+          turnRate: MOUNT_TURN_RATES.medium,
+          pairId: 'rmb_port',
           defaultWeapon: 'flanker_missiles',
           defaultGroup: 'secondary'
         },
@@ -695,8 +723,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'left',
-          arcCenter: -82 * HB.Math.DEG_TO_RAD,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          arc: 'FPR',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_stbd',
           linkedBank: true,
@@ -712,8 +739,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'right',
-          arcCenter: 82 * HB.Math.DEG_TO_RAD,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          arc: 'FSR',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_port',
           linkedBank: true,
@@ -724,6 +750,8 @@
       weaponLoadout: [
         'railgun',
         'railgun',
+        'railgun',
+        'flanker_missiles',
         'flanker_missiles',
         'heavy_rotary',
         'heavy_rotary'
@@ -743,19 +771,19 @@
       mass: 4100,
 
       // Survival & 4-Quadrant Shields (27pt Capital Scale: massive 1800px hull, balanced vs 3 Frigates & 2 Destroyers)
-      maxHull: 3350,
+      maxHull: 4150,
       usesSecondaryCapacitor: true,
       secondaryCapacitorConfig: { max: 100, regenPerSec: 18, regenDelay: 0.70, emptyLockThreshold: 25 },
       directionalArmor: {
-        front: 260,
-        left: 225,
-        right: 225,
-        rear: 145,
-        armorRating: 23,
-        frontHalfDeg: 35,
-        rearHalfDeg: 35,
-        mountDisableThreshold: 432,
-        engineDisableThreshold: 300,
+        front: 325,
+        left: 280,
+        right: 280,
+        rear: 185,
+        armorRating: 24,
+        frontHalfDeg: 45,
+        rearHalfDeg: 45,
+        mountDisableThreshold: 520,
+        engineDisableThreshold: 360,
         rebootDelay: 2.0,
         rebootDuration: 30.0
       },
@@ -764,18 +792,18 @@
       energyRegenDelay: 0.35,
       shieldHitRegenDelay: 6.0,
       quadShields: {
-        front: 300,
-        left: 255,
-        right: 255,
-        rear: 170,
-        rechargePoolPerSec: 26,
-        downDuration: 10.3,
+        front: 415,
+        left: 350,
+        right: 350,
+        rear: 230,
+        rechargePoolPerSec: 36,
+        downDuration: 8.6,
         highEnginesSpeedMult: 1.28
       },
 
       // Heavy force-based capital thruster profile (slower than Frigates & Destroyers so flanking works!) + Deep Newtonian Drift
-      thrustForce: 405000,
-      retroForce: 300000,
+      thrustForce: 350000,
+      retroForce: 190000,
       boostForce: 755000,
       boostEnergyPerSec: 46,
       boostBurnPerSec: 20,
@@ -784,9 +812,9 @@
       maxBoostSpeed: 246,
       overspeedDrag: 0.26,
 
-      // Heavy deliberate capital battleship turn authority (wide majestic broadside arcs)
-      turnAccel: 0.82,
-      maxTurnRate: 0.22,
+      // Heavy deliberate capital battleship turn authority (SFB shield-dance responsiveness + >=22° Newtonian slip)
+      turnAccel: 0.96,
+      maxTurnRate: 0.255,
       angularDrag: 2.0,
 
       // Directional Shield Geometry
@@ -798,10 +826,10 @@
 
       hardpoints: [],
 
-      // 11 Unified Capital Battleship Mounts (100% Manual Controls):
-      // - 4x Large (L) Broadside Main Batteries: 2 Port + 2 Starboard (LMB — twin-turret broadside thunder!)
-      // - 1x Large (L) Dorsal Capital Tactical Bay (RMB)
-      // - 6x Linked Small-Profile Secondary Capacitor Bank Turrets: 3 Port + 3 Starboard (MMB / SPACE — simultaneous multi-turret broadside volleys!)
+      // 11 SFB 4×90° Quadrant Capital Battleship Mounts (100% Manual Controls):
+      // - 4x Large (L) Main Batteries: 2× Fore (FP/FS 180°) + 2× Aft (P/S 90°) -> exact 2-gun coverage in FRONT, PORT, and STBD, 90° REAR blind spot!
+      // - 1x Large (L) Dorsal Capital Tactical Bay (RMB: Spinal Siege / 32× Missile Storm)
+      // - 6x Linked Secondary Capacitor Bank Turrets: 3 Port + 3 Starboard (MMB / SPACE — 360° combined, flush with ±45°/±135° lines)
       mounts: [
         {
           id: 'broad_port',
@@ -812,8 +840,7 @@
           mountStyle: 'broadside_heavy',
           size: 'large',
           armorArc: 'left',
-          arcCenter: -Math.PI * 0.5,
-          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          arc: 'P',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd',
           defaultWeapon: 'mass_driver',
@@ -828,8 +855,7 @@
           mountStyle: 'broadside_heavy',
           size: 'large',
           armorArc: 'right',
-          arcCenter: Math.PI * 0.5,
-          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          arc: 'S',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port',
           defaultWeapon: 'mass_driver',
@@ -845,8 +871,7 @@
           subStyle: 'fore_broadside',
           size: 'large',
           armorArc: 'left',
-          arcCenter: -Math.PI * 0.5,
-          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd_fore',
           defaultWeapon: 'mass_driver',
@@ -862,8 +887,7 @@
           subStyle: 'fore_broadside',
           size: 'large',
           armorArc: 'right',
-          arcCenter: Math.PI * 0.5,
-          arcWidth: 86 * HB.Math.DEG_TO_RAD,
+          arc: 'FS',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port_fore',
           defaultWeapon: 'mass_driver',
@@ -878,8 +902,7 @@
           mountStyle: 'tactical_bay',
           size: 'large',
           armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 280 * HB.Math.DEG_TO_RAD,
+          arc: 'FPS',
           turnRate: MOUNT_TURN_RATES.large,
           defaultWeapon: 'spinal_siege',
           defaultGroup: 'secondary'
@@ -893,8 +916,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: -45 * HB.Math.DEG_TO_RAD,
-          arcWidth: 215 * HB.Math.DEG_TO_RAD,
+          arc: 'FP',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'steady_stbd',
@@ -910,8 +932,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'front',
-          arcCenter: 45 * HB.Math.DEG_TO_RAD,
-          arcWidth: 215 * HB.Math.DEG_TO_RAD,
+          arc: 'FS',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'steady_port',
@@ -927,8 +948,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'left',
-          arcCenter: -90 * HB.Math.DEG_TO_RAD,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          arc: 'FPR',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_mid_stbd',
@@ -944,8 +964,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'right',
-          arcCenter: 90 * HB.Math.DEG_TO_RAD,
-          arcWidth: 210 * HB.Math.DEG_TO_RAD,
+          arc: 'FSR',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_mid_port',
@@ -961,8 +980,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'rear',
-          arcCenter: -135 * HB.Math.DEG_TO_RAD,
-          arcWidth: 225 * HB.Math.DEG_TO_RAD,
+          arc: 'PR',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_aft_stbd',
@@ -978,8 +996,7 @@
           mountStyle: 'steady_turret',
           size: 'medium',
           armorArc: 'rear',
-          arcCenter: 135 * HB.Math.DEG_TO_RAD,
-          arcWidth: 225 * HB.Math.DEG_TO_RAD,
+          arc: 'SR',
           turnRate: MOUNT_TURN_RATES.medium,
           linkedBank: true,
           pairId: 'sec_aft_port',
@@ -1081,8 +1098,8 @@
         right: 50,
         rear: 38,
         armorRating: 8,
-        frontHalfDeg: 35,
-        rearHalfDeg: 35,
+        frontHalfDeg: 45,
+        rearHalfDeg: 45,
         mountDisableThreshold: 84,
         engineDisableThreshold: 55,
         rebootDelay: 2.5,
@@ -1135,8 +1152,7 @@
           mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'front',
-          arcCenter: 0,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          arc: 'FPS',
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
@@ -1150,8 +1166,7 @@
           mountStyle: 'pd_turret',
           size: 'small',
           armorArc: 'rear',
-          arcCenter: Math.PI,
-          arcWidth: 230 * HB.Math.DEG_TO_RAD,
+          arc: 'RPS',
           turnRate: MOUNT_TURN_RATES.small,
           defaultWeapon: 'ballistic_stream',
           defaultGroup: 'primary'
@@ -1684,19 +1699,18 @@
     }
   };
 
-  /** Ready-to-fly Frigate Blueprint Presets (LMB = Twin Port/Stbd Broadsides · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
+  /** Ready-to-fly Frigate Blueprint Presets (4×90° Quadrants: LMB = 2× Front F · RMB = 2× Paired FP/FS Pods · MMB/Space = 2× Linked 360° Bank) */
   const FRIGATE_PRESETS = {
     broadside_brawler: {
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
-      role: 'Line Broadside',
-      summary: 'Twin Railgun Broadsides (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
+      role: 'Line Escort',
+      summary: 'Twin Front Railguns (LMB) · Paired Pincer Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
-        broad_port: { weaponId: 'railgun', group: 'primary' },
-        broad_stbd: { weaponId: 'railgun', group: 'primary' },
+        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
+        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port_fore: { weaponId: 'railgun', group: 'primary' },
         broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
@@ -1706,13 +1720,12 @@
       id: 'lance_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
-      summary: 'Twin Railgun Broadsides (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Front Railguns (LMB) · Paired Ion Beams (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
-        broad_port: { weaponId: 'railgun', group: 'primary' },
-        broad_stbd: { weaponId: 'railgun', group: 'primary' },
+        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
+        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
         broad_port_fore: { weaponId: 'railgun', group: 'primary' },
         broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
@@ -1722,13 +1735,12 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Twin Plasma Broadsides (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Front Plasma Cannons (LMB) · Paired Pincer Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
-        broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
+        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
         broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
       },
@@ -1738,13 +1750,12 @@
       id: 'beam_guardian',
       label: 'ION GUARDIAN',
       role: 'System Fry',
-      summary: 'Twin Plasma Broadsides (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Front Plasma Cannons (LMB) · Paired Ion Beams (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
-        broad_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
+        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
+        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
         broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
         broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
       },
@@ -1752,17 +1763,19 @@
     }
   };
 
-  /** Ready-to-fly Destroyer Blueprint Presets (LMB = Twin Forward Prow M Batteries · RMB = Tactical Bay · MMB/Space = 2× Linked Secondary Bank) */
+  /** Ready-to-fly Destroyer Blueprint Presets (4×90° Quadrants: LMB = 3× Front F · RMB = 2× Paired FP/FS Pods · MMB/Space = 2× Linked 360° Bank) */
   const DESTROYER_PRESETS = {
     ghost_sub: {
       id: 'ghost_sub',
       label: 'PINCER HUNTER',
-      role: 'Twin-Prow Raider',
-      summary: 'Twin Railguns (LMB) · Pincer Cruise Missiles (RMB) · Flak Cannon (MMB)',
+      role: 'Triple-Prow Raider',
+      summary: 'Triple Front Railguns (LMB) · Paired Pincer Missiles (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
-        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
+        prow_center: { weaponId: 'railgun', group: 'primary' },
+        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
+        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
@@ -1772,11 +1785,13 @@
       id: 'rail_lancer',
       label: 'RAIL LANCER',
       role: 'Stand-Off Sniper',
-      summary: 'Twin Railguns (LMB) · Ion Beam (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Triple Front Railguns (LMB) · Paired Ion Beams (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        prow_center: { weaponId: 'railgun', group: 'primary' },
+        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
+        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -1786,11 +1801,13 @@
       id: 'breach_hound',
       label: 'PLASMA HOUND',
       role: 'Shield-Breaker',
-      summary: 'Twin Plasma Cannons (LMB) · Pincer Cruise Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Triple Front Plasma Cannons (LMB) · Paired Pincer Missiles (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
-        dorsal_mid: { weaponId: 'flanker_missiles', group: 'secondary' },
+        prow_center: { weaponId: 'plasma_bolt', group: 'primary' },
+        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
+        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -1800,11 +1817,13 @@
       id: 'ion_stalker',
       label: 'ION STALKER',
       role: 'System-Fry Hunter',
-      summary: 'Twin Plasma Cannons (LMB) · Ion Beam (RMB) · Flak Cannon (MMB)',
+      summary: 'Triple Front Plasma Cannons (LMB) · Paired Ion Beams (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
-        dorsal_mid: { weaponId: 'siphon_tether', group: 'secondary' },
+        prow_center: { weaponId: 'plasma_bolt', group: 'primary' },
+        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
+        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
         steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
       },
@@ -1872,6 +1891,14 @@
     }
   };
 
+  // Resolve declarative `arc` codes onto concrete `arcCenter` / `arcWidth` across all base SHIPS mounts
+  Object.keys(SHIPS).forEach((sid) => {
+    const def = SHIPS[sid];
+    if (def && Array.isArray(def.mounts)) {
+      def.mounts.forEach(applyArcCode);
+    }
+  });
+
   function getShipDef(shipId) {
     return SHIPS[shipId] || SHIPS.fighter_mk1;
   }
@@ -1884,10 +1911,10 @@
     if (!shipDef || !Array.isArray(shipDef.mounts)) return [];
     const fid = factionId || shipDef.factionId || null;
     const overrides = fid && shipDef.factionMounts ? shipDef.factionMounts[fid] : null;
-    if (!overrides) return shipDef.mounts;
+    if (!overrides) return shipDef.mounts.map((m) => (m.arc && m.arcWidth === undefined ? applyArcCode(Object.assign({}, m)) : m));
     return shipDef.mounts.map((m) => {
       const ov = overrides[m.id];
-      return ov ? Object.assign({}, m, ov) : m;
+      return ov ? applyArcCode(Object.assign({}, m, ov)) : m;
     });
   }
 
@@ -2387,6 +2414,8 @@
   HB.Data = HB.Data || {};
   HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
   HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
+  HB.Data.ARC_CODES = ARC_CODES;
+  HB.Data.applyArcCode = applyArcCode;
   HB.Data.SHIPS = SHIPS;
   HB.Data.CLASS_VISUALS = CLASS_VISUALS;
   HB.Data.getClassVisuals = getClassVisuals;

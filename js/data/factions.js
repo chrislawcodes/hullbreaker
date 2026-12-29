@@ -98,16 +98,17 @@
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
-          broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' },
+          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port_fore: { weapon: 'railgun', group: 'primary' },
           broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
-          dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
+          prow_center: { weapon: 'railgun', group: 'primary' },
+          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
@@ -205,16 +206,17 @@
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          dorsal_mid: { weapon: 'siphon_tether', group: 'secondary' },
-          broad_port: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' },
+          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
+          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
           broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
           broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'plasma_bolt', group: 'primary' },
           prow_stbd: { weapon: 'plasma_bolt', group: 'primary' },
-          dorsal_mid: { weapon: 'siphon_tether', group: 'secondary' },
+          prow_center: { weapon: 'plasma_bolt', group: 'primary' },
+          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
+          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
           steady_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
           steady_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' }
         },
@@ -313,16 +315,17 @@
         frigate_mk1: {
           dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
-          broad_port: { weapon: 'railgun', group: 'primary' },
-          broad_stbd: { weapon: 'railgun', group: 'primary' },
+          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port_fore: { weapon: 'railgun', group: 'primary' },
           broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
-          dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
+          prow_center: { weapon: 'railgun', group: 'primary' },
+          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },
@@ -420,16 +423,17 @@
         frigate_mk1: {
           dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          dorsal_mid: { weapon: 'flanker_missiles', group: 'secondary' },
-          broad_port: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd: { weapon: 'plasma_bolt', group: 'primary' },
+          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
           broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
           broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
-          dorsal_mid: { weapon: 'siphon_tether', group: 'secondary' },
+          prow_center: { weapon: 'railgun', group: 'primary' },
+          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
+          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
           steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
           steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
         },

@@ -242,11 +242,11 @@
       const fh =
         (shipDef.directionalArmor && shipDef.directionalArmor.frontHalfDeg
           ? shipDef.directionalArmor.frontHalfDeg
-          : 35) * HB.Math.DEG_TO_RAD;
+          : 45) * HB.Math.DEG_TO_RAD;
       const rh =
         (shipDef.directionalArmor && shipDef.directionalArmor.rearHalfDeg
           ? shipDef.directionalArmor.rearHalfDeg
-          : 35) * HB.Math.DEG_TO_RAD;
+          : 45) * HB.Math.DEG_TO_RAD;
       const gap = 4.5 * HB.Math.DEG_TO_RAD;
       const up = -Math.PI * 0.5;
       const qs = shipDef.quadShields || null;
@@ -547,11 +547,11 @@
       const fh =
         (shipDef.directionalArmor && shipDef.directionalArmor.frontHalfDeg
           ? shipDef.directionalArmor.frontHalfDeg
-          : 35) * HB.Math.DEG_TO_RAD;
+          : 45) * HB.Math.DEG_TO_RAD;
       const rh =
         (shipDef.directionalArmor && shipDef.directionalArmor.rearHalfDeg
           ? shipDef.directionalArmor.rearHalfDeg
-          : 35) * HB.Math.DEG_TO_RAD;
+          : 45) * HB.Math.DEG_TO_RAD;
       const qGap = 4.5 * HB.Math.DEG_TO_RAD;
       const up = -Math.PI * 0.5;
       const quadArcBounds = {
