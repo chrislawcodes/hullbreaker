@@ -1192,12 +1192,12 @@
       }
       if (fid === 'freehold') {
         return {
-          base: '#d99b26',
-          shade: '#8f4719',
+          base: '#cfd6df',
+          shade: '#8b96a6',
           trim: '#ea580c',
-          barrel: '#8b929e',
-          sleeve: '#4a4f59',
-          ink: '#0a0908'
+          barrel: '#7c8798',
+          sleeve: '#475569',
+          ink: '#090d16'
         };
       }
       if (ship.team === 'enemy' && fid !== 'treaty') {
@@ -1719,8 +1719,10 @@
               ]
             : fid === 'freehold'
               ? [
-                  { x: -74, y: -17.0, w: 5.4 },
-                  { x: -74, y: 17.0, w: 5.4 }
+                  { x: -73.8, y: -43.3, w: 4.5 },
+                  { x: -73.8, y: -27.5, w: 4.5 },
+                  { x: -73.8, y: 27.5, w: 4.5 },
+                  { x: -73.8, y: 43.3, w: 4.5 }
                 ]
               : fid === 'union'
                 ? [
@@ -1994,10 +1996,11 @@
                 ]
               : fid === 'freehold'
                 ? [
-                    { x: -120, y: -56, w: 7.6 },
-                    { x: -141, y: -19.5, w: 8.8 },
-                    { x: -141, y: 19.5, w: 8.8 },
-                    { x: -120, y: 56, w: 7.6 }
+                    { x: -141.5, y: -47.0, w: 6.8 },
+                    { x: -143.0, y: -24.4, w: 7.4 },
+                    { x: -144.0, y: 0.0, w: 8.0 },
+                    { x: -143.0, y: 24.4, w: 7.4 },
+                    { x: -141.5, y: 47.0, w: 6.8 }
                   ]
                 : [
                     { x: -141, y: -35, w: 9.2 },
@@ -2048,12 +2051,12 @@
 
         // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: fid === 'treaty' ? 60 : 108,
-          bowY: fid === 'treaty' ? 38 : 31,
+          bowX: fid === 'treaty' ? 60 : fid === 'freehold' ? 124 : 108,
+          bowY: fid === 'treaty' ? 38 : fid === 'freehold' ? 54 : 31,
           sternX: -112,
-          sternY: 44,
-          retroX: fid === 'treaty' ? 62 : 110,
-          retroY: fid === 'treaty' ? 36 : 33,
+          sternY: fid === 'freehold' ? 54 : 44,
+          retroX: fid === 'treaty' ? 62 : fid === 'freehold' ? 126 : 110,
+          retroY: fid === 'treaty' ? 36 : fid === 'freehold' ? 46 : 33,
           len: 36,
           halfW: 4.8,
           retroLen: 38,
@@ -2539,10 +2542,13 @@
               ]
             : fid === 'freehold'
               ? [
-                  { x: -808 * sc, y: -152 * sc, w: 34 * sc },
-                  { x: -828 * sc, y: -52 * sc, w: 36 * sc },
-                  { x: -828 * sc, y: 52 * sc, w: 36 * sc },
-                  { x: -808 * sc, y: 152 * sc, w: 34 * sc }
+                  { x: -766 * sc, y: -345 * sc, w: 32 * sc },
+                  { x: -766 * sc, y: -232 * sc, w: 32 * sc },
+                  { x: -826 * sc, y: -114 * sc, w: 28 * sc },
+                  { x: -816 * sc, y: 0 * sc, w: 26 * sc },
+                  { x: -826 * sc, y: 114 * sc, w: 28 * sc },
+                  { x: -766 * sc, y: 232 * sc, w: 32 * sc },
+                  { x: -766 * sc, y: 345 * sc, w: 32 * sc }
                 ]
               : fid === 'union'
                 ? [

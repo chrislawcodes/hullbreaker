@@ -1459,17 +1459,32 @@
           const baseLen = lenCoeff * thrustV * scale;
           const plumeW = (3.8 + 0.65 * fighterCruisePop) * scale;
           const half = ovaSpr.size * 0.5;
-          const bNozzles = [
-            { x: -23 * scale, y: -7.2 * scale, mult: portMult, ph: 0 },
-            { x: -23 * scale, y: 7.2 * scale, mult: stbdMult, ph: 1.9 }
-          ];
+          const fid = ship.factionId || (ship.team === 'union' ? 'union' : ship.team === 'enemy' ? 'concord' : 'treaty');
+          const bNozzles =
+            fid === 'freehold' && isBomber
+              ? [
+                  { x: -55, y: -13, mult: portMult, ph: 0, wScale: 1.0 },
+                  { x: -53, y: 0, mult: 0.9, ph: 0.95, wScale: 0.78 },
+                  { x: -55, y: 13, mult: stbdMult, ph: 1.9, wScale: 1.0 }
+                ]
+              : fid === 'freehold'
+                ? [
+                    { x: -35, y: -8, mult: portMult, ph: 0, wScale: 0.95 },
+                    { x: -34, y: 0, mult: 0.88, ph: 0.95, wScale: 0.76 },
+                    { x: -35, y: 8, mult: stbdMult, ph: 1.9, wScale: 0.95 }
+                  ]
+                : [
+                    { x: -23 * scale, y: -7.2 * scale, mult: portMult, ph: 0, wScale: 1.0 },
+                    { x: -23 * scale, y: 7.2 * scale, mult: stbdMult, ph: 1.9, wScale: 1.0 }
+                  ];
           for (let bi = 0; bi < bNozzles.length; bi++) {
             const bn = bNozzles[bi];
             const nSt = this._getPointHullDamageState(ship, bn.x / half, bn.y / half, false);
+            const nw = plumeW * (bn.wScale || 1.0);
             if (nSt.detached) {
-              this._drawSeveredThrusterLeak(ctx, (nSt.seamX !== null ? nSt.seamX : -0.44) * half, bn.y, plumeW, exhaustCol, (ship.animPhase || 0) + bn.ph);
+              this._drawSeveredThrusterLeak(ctx, (nSt.seamX !== null ? nSt.seamX : -0.44) * half, bn.y, nw, exhaustCol, (ship.animPhase || 0) + bn.ph);
             } else {
-              this._drawOVAThrusterPlume(ctx, bn.x, bn.y, baseLen * bn.mult, plumeW, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + bn.ph);
+              this._drawOVAThrusterPlume(ctx, bn.x, bn.y, baseLen * bn.mult, nw, exhaustCol, gimbalRad, ship.boosting, (ship.animPhase || 0) + bn.ph);
             }
           }
 

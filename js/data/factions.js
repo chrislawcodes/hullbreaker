@@ -14,6 +14,42 @@
   const PLAYABLE_ORDER = ['treaty', 'concord', 'freehold'];
   const ALL_FACTION_ORDER = ['treaty', 'concord', 'freehold', 'union'];
 
+  const UNIFIED_HULL_MODS = {
+    maxHullMult: 1.0,
+    armorSideMult: 1.0,
+    massMult: 1.0,
+    thrustMult: 1.0,
+    boostForceMult: 1.0,
+    maxCruiseSpeedMult: 1.0,
+    maxBoostSpeedMult: 1.0,
+    turnRateMult: 1.0,
+    maxEnergyMult: 1.0,
+    energyRegenMult: 1.0,
+    shieldUpkeepMult: 1.0,
+    shieldEnergyPerDamageMult: 1.0,
+    frontArcDeltaDeg: 0
+  };
+
+  const UNIFIED_QUAD_SHIELD_MODS = {
+    front: 1.0,
+    left: 1.0,
+    right: 1.0,
+    rear: 1.0,
+    rechargeMult: 1.0
+  };
+
+  const UNIFIED_DEFAULT_SUBSYSTEMS = {
+    engine: 'balanced',
+    shield: 'standard',
+    armor: 'standard'
+  };
+
+  const UNIFIED_ALLOWED_SUBSYSTEMS = {
+    engine: ['balanced', 'agile', 'high_speed'],
+    shield: ['standard', 'focused', 'wide_arc'],
+    armor: ['standard', 'light', 'heavy']
+  };
+
   const FACTIONS = {
     treaty: {
       id: 'treaty',
@@ -22,9 +58,9 @@
       callsignPrefix: 'BELLAR',
       role: 'The Rising Neighbor',
       playable: true,
-      tagline: 'Sleek Aerospace · Balanced 4-Quad Shields · 5.2s Recovery',
-      reactorType: '5.2s Recovery',
-      shieldType: 'Balanced 4-Quad Aegis',
+      tagline: 'Sleek Aerospace · Unified Hull Spec · Standard 4-Quad Shields',
+      reactorType: 'Standard Hull Spec',
+      shieldType: 'Balanced 4-Quad Grid',
       colors: {
         accent: '#38bdf8',
         secondary: '#60a5fa',
@@ -45,38 +81,13 @@
         freighter_mk1: 'Osteron Skimmer',
         orbital_base_mk1: 'Treaty Relay Bastion'
       },
-      hullMods: {
-        maxHullMult: 0.86,
-        massMult: 0.94,
-        thrustMult: 1.05,
-        boostForceMult: 1.03,
-        maxCruiseSpeedMult: 1.04,
-        maxBoostSpeedMult: 1.04,
-        turnRateMult: 1.05,
-        maxEnergyMult: 1.05,
-        energyRegenMult: 1.10,
-        shieldUpkeepMult: 0.85,
-        shieldEnergyPerDamageMult: 0.84,
-        frontArcDeltaDeg: 0
-      },
-      quadShieldMods: {
-        front: 0.95,
-        left: 0.96,
-        right: 0.96,
-        rear: 1.02,
-        rechargeMult: 1.03,
-        downDuration: 5.2,
-        highEnginesSpeedMult: 1.30
-      },
-      defaultSubsystems: {
-        engine: 'balanced',
-        shield: 'phase_aegis',
-        armor: 'standard'
-      },
+      hullMods: Object.assign({}, UNIFIED_HULL_MODS),
+      quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
+      defaultSubsystems: Object.assign({}, UNIFIED_DEFAULT_SUBSYSTEMS),
       allowedSubsystems: {
-        engine: ['balanced', 'agile', 'high_speed'],
-        shield: ['standard', 'focused', 'wide_arc', 'phase_aegis'],
-        armor: ['standard', 'light', 'heavy']
+        engine: UNIFIED_ALLOWED_SUBSYSTEMS.engine.slice(),
+        shield: UNIFIED_ALLOWED_SUBSYSTEMS.shield.slice(),
+        armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
@@ -130,9 +141,9 @@
       callsignPrefix: 'CONCORD',
       role: 'The Crumbling Empire',
       playable: true,
-      tagline: 'Gilded Ironclads · Heavy Fore & Flank Shields · 5.5s Recovery',
-      reactorType: 'Heavy Fore/Flank Shields',
-      shieldType: 'Bastion 4-Quad Grid',
+      tagline: 'Gilded Ironclads · Unified Hull Spec · Standard 4-Quad Shields',
+      reactorType: 'Standard Hull Spec',
+      shieldType: 'Balanced 4-Quad Grid',
       colors: {
         accent: '#e11d48',
         secondary: '#eab308',
@@ -153,38 +164,13 @@
         freighter_mk1: 'Concord Bulk Ore',
         orbital_base_mk1: 'Cinder Bastion'
       },
-      hullMods: {
-        maxHullMult: 1.28,
-        massMult: 1.07,
-        thrustMult: 0.97,
-        boostForceMult: 0.96,
-        maxCruiseSpeedMult: 0.96,
-        maxBoostSpeedMult: 0.96,
-        turnRateMult: 0.94,
-        maxEnergyMult: 1.18,
-        energyRegenMult: 0.95,
-        shieldUpkeepMult: 1.08,
-        shieldEnergyPerDamageMult: 0.94,
-        frontArcDeltaDeg: 20
-      },
-      quadShieldMods: {
-        front: 1.26,
-        left: 1.24,
-        right: 1.24,
-        rear: 0.94,
-        rechargeMult: 0.97,
-        downDuration: 5.5,
-        highEnginesSpeedMult: 1.30
-      },
-      defaultSubsystems: {
-        engine: 'balanced',
-        shield: 'bastion_barrier',
-        armor: 'heavy'
-      },
+      hullMods: Object.assign({}, UNIFIED_HULL_MODS),
+      quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
+      defaultSubsystems: Object.assign({}, UNIFIED_DEFAULT_SUBSYSTEMS),
       allowedSubsystems: {
-        engine: ['balanced', 'agile', 'high_speed'],
-        shield: ['standard', 'focused', 'wide_arc', 'bastion_barrier'],
-        armor: ['heavy', 'standard', 'light']
+        engine: UNIFIED_ALLOWED_SUBSYSTEMS.engine.slice(),
+        shield: UNIFIED_ALLOWED_SUBSYSTEMS.shield.slice(),
+        armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
@@ -238,9 +224,9 @@
       callsignPrefix: 'FARLINE',
       role: 'The Merchant Syndicate',
       playable: true,
-      tagline: 'Industrial Kitbash · Tough Fore Shield · +38% High-Engines Burst',
-      reactorType: '+38% HI-ENG Burst',
-      shieldType: 'Fore-Heavy Baffle Grid',
+      tagline: 'Modular Intermodal · Unified Hull Spec · Standard 4-Quad Shields',
+      reactorType: 'Standard Hull Spec',
+      shieldType: 'Balanced 4-Quad Grid',
       colors: {
         accent: '#f59e0b',
         secondary: '#ea580c',
@@ -261,39 +247,13 @@
         freighter_mk1: 'Stillwater Hauler',
         orbital_base_mk1: 'Pier Zero Redoubt'
       },
-      hullMods: {
-        maxHullMult: 1.05,
-        armorSideMult: 1.06,
-        massMult: 1.0,
-        thrustMult: 1.06,
-        boostForceMult: 1.14,
-        maxCruiseSpeedMult: 1.03,
-        maxBoostSpeedMult: 1.10,
-        turnRateMult: 1.01,
-        maxEnergyMult: 0.90,
-        energyRegenMult: 0.93,
-        shieldUpkeepMult: 1.16,
-        shieldEnergyPerDamageMult: 1.22,
-        frontArcDeltaDeg: -25
-      },
-      quadShieldMods: {
-        front: 1.10,
-        left: 0.88,
-        right: 0.88,
-        rear: 0.80,
-        rechargeMult: 0.97,
-        downDuration: 5.2,
-        highEnginesSpeedMult: 1.38
-      },
-      defaultSubsystems: {
-        engine: 'high_speed',
-        shield: 'scrap_baffle',
-        armor: 'standard'
-      },
+      hullMods: Object.assign({}, UNIFIED_HULL_MODS),
+      quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
+      defaultSubsystems: Object.assign({}, UNIFIED_DEFAULT_SUBSYSTEMS),
       allowedSubsystems: {
-        engine: ['high_speed', 'balanced', 'agile'],
-        shield: ['standard', 'focused', 'wide_arc', 'scrap_baffle'],
-        armor: ['standard', 'heavy', 'light']
+        engine: UNIFIED_ALLOWED_SUBSYSTEMS.engine.slice(),
+        shield: UNIFIED_ALLOWED_SUBSYSTEMS.shield.slice(),
+        armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
@@ -347,9 +307,9 @@
       callsignPrefix: 'ARAVEL',
       role: 'The Breakaway Locals (AI-Only)',
       playable: false,
-      tagline: 'Frontier Workhorses · Short-Range Ambush · Fortified Stations',
-      reactorType: 'Balanced 5.0s Recovery',
-      shieldType: 'Frontier 4-Quad Grid',
+      tagline: 'Frontier Workhorses · Unified Hull Spec · Standard 4-Quad Shields',
+      reactorType: 'Standard Hull Spec',
+      shieldType: 'Balanced 4-Quad Grid',
       colors: {
         accent: '#34d399',
         secondary: '#d1fae5',
@@ -370,38 +330,13 @@
         freighter_mk1: 'Hearth Grain Tender',
         orbital_base_mk1: 'Union Defense Platform'
       },
-      hullMods: {
-        maxHullMult: 1.15,
-        massMult: 1.08,
-        thrustMult: 0.96,
-        boostForceMult: 0.94,
-        maxCruiseSpeedMult: 0.94,
-        maxBoostSpeedMult: 0.94,
-        turnRateMult: 1.0,
-        maxEnergyMult: 1.0,
-        energyRegenMult: 1.05,
-        shieldUpkeepMult: 0.95,
-        shieldEnergyPerDamageMult: 1.0,
-        frontArcDeltaDeg: -10
-      },
-      quadShieldMods: {
-        front: 1.05,
-        left: 1.0,
-        right: 1.0,
-        rear: 0.90,
-        rechargeMult: 1.0,
-        downDuration: 5.0,
-        highEnginesSpeedMult: 1.30
-      },
-      defaultSubsystems: {
-        engine: 'agile',
-        shield: 'standard',
-        armor: 'heavy'
-      },
+      hullMods: Object.assign({}, UNIFIED_HULL_MODS),
+      quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
+      defaultSubsystems: Object.assign({}, UNIFIED_DEFAULT_SUBSYSTEMS),
       allowedSubsystems: {
-        engine: ['balanced', 'agile'],
-        shield: ['standard', 'focused'],
-        armor: ['heavy', 'standard']
+        engine: UNIFIED_ALLOWED_SUBSYSTEMS.engine.slice(),
+        shield: UNIFIED_ALLOWED_SUBSYSTEMS.shield.slice(),
+        armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
         small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],

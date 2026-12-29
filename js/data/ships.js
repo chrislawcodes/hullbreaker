@@ -135,8 +135,8 @@
           wing_stbd: { x: -4, y: 10 }
         },
         freehold: {
-          wing_port: { x: 14, y: -10 },
-          wing_stbd: { x: 14, y: 10 }
+          wing_port: { x: 20, y: -22 },
+          wing_stbd: { x: 20, y: 22 }
         },
         union: {
           wing_port: { x: 4, y: -18 },
@@ -229,6 +229,13 @@
           defaultGroup: 'secondary'
         }
       ],
+      // Pixel-measured hardpoint alignment for faction-specific Bomber hulls (124-unit draw size)
+      factionMounts: {
+        freehold: {
+          nose_gun: { x: 36, y: -50 },
+          strike_bay: { x: 46, y: 0 }
+        }
+      },
       weaponLoadout: ['ballistic_stream', 'rocket_salvo'],
       subParts: []
     },
@@ -372,6 +379,15 @@
           defaultGroup: 'secondary'
         }
       ],
+      // Pixel-measured barbette alignment for faction-specific Corvette hulls (280-unit draw size)
+      factionMounts: {
+        freehold: {
+          bow_port: { x: 102, y: -57 },
+          bow_stbd: { x: 102, y: 57 },
+          pod_port: { x: 26, y: 0 },
+          pod_stbd: { x: -49, y: 0 }
+        }
+      },
       weaponLoadout: [
         'ballistic_stream',
         'ballistic_stream',
@@ -558,6 +574,14 @@
           broad_stbd_fore: { x: -13, y: 73 },
           rmb_stbd: { x: -161, y: 71 },
           sec_aft: { x: -221, y: 70 }
+        },
+        freehold: {
+          dorsal_fore: { x: -67, y: 0 },
+          sec_aft: { x: -222, y: 0 },
+          rmb_port: { x: -67, y: -116 },
+          rmb_stbd: { x: -67, y: 116 },
+          broad_port_fore: { x: 240, y: -114 },
+          broad_stbd_fore: { x: 240, y: 114 }
         }
       },
       weaponLoadout: [
@@ -1044,17 +1068,17 @@
           sec_aft_stbd: { x: -232, y: 96 }
         },
         freehold: {
-          broad_port: { x: -88, y: -200 },
-          broad_stbd: { x: -88, y: 200 },
-          broad_port_fore: { x: 154, y: -148 },
-          broad_stbd_fore: { x: 154, y: 148 },
-          dorsal_mid: { x: -248, y: 0 },
-          steady_port: { x: 470, y: -120 },
-          steady_stbd: { x: 470, y: 120 },
-          sec_mid_port: { x: 314, y: -148 },
-          sec_mid_stbd: { x: 314, y: 148 },
-          sec_aft_port: { x: -350, y: -164 },
-          sec_aft_stbd: { x: -350, y: 164 }
+          broad_port: { x: -255, y: -268 },
+          broad_stbd: { x: -255, y: 268 },
+          broad_port_fore: { x: 186, y: -268 },
+          broad_stbd_fore: { x: 186, y: 268 },
+          dorsal_mid: { x: 20, y: 0 },
+          steady_port: { x: 540, y: -268 },
+          steady_stbd: { x: 540, y: 268 },
+          sec_mid_port: { x: -475, y: -132 },
+          sec_mid_stbd: { x: -475, y: 132 },
+          sec_aft_port: { x: -545, y: -330 },
+          sec_aft_stbd: { x: -545, y: 330 }
         },
         union: {
           broad_port: { x: -268, y: -296 },

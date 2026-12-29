@@ -787,9 +787,9 @@
         const uLoadouts = (uFac && uFac.defaultLoadouts) || {};
         const uSubs = (uFac && uFac.defaultSubsystems) || {
           reactor: 'balanced',
-          engine: 'agile',
+          engine: 'balanced',
           shield: 'standard',
-          armor: 'heavy'
+          armor: 'standard'
         };
         const rawMountMap = uLoadouts.corvette_mk1 || null;
         const mountConfigs = {};

@@ -9,7 +9,7 @@
    * data-URI sprites (`HB.INLINE_SPRITE_URLS`) in strict-CSP standalone builds.
    * Safely degrades to null in headless Node.js VM simulations.
    */
-  const ASSET_VERSION = 'v17';
+  const ASSET_VERSION = 'v18';
 
   const SPRITE_KEYS = [
     'fighter_ally_0', 'fighter_ally_l20', 'fighter_ally_r20', 'fighter_ally_l30',
