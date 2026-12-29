@@ -1172,11 +1172,18 @@
           ctx.stroke();
           ctx.restore();
 
-          // When a single weapon is hovered/isolated, display crisp count + range badges on every covered quadrant!
+          // When a single weapon is hovered/isolated, display weapon name + count + range on every covered quadrant!
           if (focusWeaponId && focusWeaponId === w.id) {
             const bx = cx + Math.cos(qDef.mid) * Math.max(24, rPx - 14);
             const by = cy + Math.sin(qDef.mid) * Math.max(24, rPx - 14);
-            rimBadges.push({ x: bx, y: by, text: `${cnt}× · ${Math.round(w.range)}m`, rgb: col.rgb });
+            rimBadges.push({
+              x: bx,
+              y: by,
+              text: `${w.shortName} · ${cnt}× · ${Math.round(w.range)}m`,
+              rgb: col.rgb,
+              fontSize: 9.5,
+              bgAlpha: 0.88
+            });
           }
         }
       }
@@ -1198,11 +1205,107 @@
       this._drawShipOnCanvas(ctx, right, 'enemy', tx, ty, pxPerM, true, '#ef5350');
       this._drawShipOnCanvas(ctx, left, 'player', cx, cy, pxPerM, false, '#5dd39e');
 
-      // Draw isolated-weapon rim pills cleanly above sprites
+      // In default (non-isolated) view, place a clean weapon-name pill directly on each weapon's firing arc
+      if (!focusWeaponId && weapons.length > 0) {
+        const placedRimRects = [];
+        const badgeFont = 9.0;
+        ctx.save();
+        ctx.font = `700 ${badgeFont}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        const bScale = Math.max(0.75, badgeFont / 11);
+        const bPadX = Math.max(5.5 * bScale, badgeFont * 0.62);
+        const bH = badgeFont + 7 * bScale;
+        const safeMinX = cardW + 22;
+        const safeMaxX = cssW - cardW - 22;
+        const safeMinY = 16;
+        const safeMaxY = cssH - 36;
+        const angOffsets = [0, -14, 14, -26, 26, -34, 34];
+
+        for (let wIdx = 0; wIdx < weapons.length; wIdx++) {
+          const w = weapons[wIdx];
+          const prefQuads = [activeQuad, 'fore', 'port', 'stbd', 'aft'];
+          let targetQ = null;
+          for (let qi = 0; qi < prefQuads.length; qi++) {
+            const qk = prefQuads[qi];
+            if ((w.quads[qk] || 0) > 0) {
+              targetQ = qk;
+              break;
+            }
+          }
+          if (!targetQ) continue;
+
+          const col = colorForWeapon(w);
+          const rPx = (leftEdge + w.range) * pxPerM;
+          const labelText = w.shortName;
+          const bW = ctx.measureText(labelText).width + bPadX * 2;
+          const halfW = bW * 0.5;
+          const halfH = bH * 0.5;
+
+          const tryQuads = [targetQ].concat(
+            quadKeys.filter((qk) => qk !== targetQ && (w.quads[qk] || 0) > 0)
+          );
+          let bestPt = null;
+          let bestScore = -Infinity;
+
+          for (let tqi = 0; tqi < tryQuads.length && bestScore < 1000; tqi++) {
+            const qDef = quadDefs[tryQuads[tqi]];
+            const qPenalty = tqi === 0 ? 0 : 120;
+            for (let oi = 0; oi < angOffsets.length; oi++) {
+              const candA = qDef.mid + angOffsets[oi] * DEG;
+              if (candA < qDef.a0 + 0.08 || candA > qDef.a1 - 0.08) continue;
+              const bx = cx + Math.cos(candA) * Math.max(26, rPx);
+              const by = cy + Math.sin(candA) * Math.max(26, rPx);
+              const x0 = bx - halfW;
+              const x1 = bx + halfW;
+              const y0 = by - halfH;
+              const y1 = by + halfH;
+              if (x0 < safeMinX || x1 > safeMaxX || y0 < safeMinY || y1 > safeMaxY) continue;
+
+              let overlaps = false;
+              for (let pi = 0; pi < placedRimRects.length; pi++) {
+                const pr = placedRimRects[pi];
+                if (x0 < pr.x1 + 4 && x1 > pr.x0 - 4 && y0 < pr.y1 + 4 && y1 > pr.y0 - 4) {
+                  overlaps = true;
+                  break;
+                }
+              }
+              if (overlaps) continue;
+
+              const distTarget = Math.hypot(bx - tx, by - ty);
+              const distShip = Math.hypot(bx - cx, by - cy);
+              const clearTarget = distTarget > 28;
+              const clearShip = distShip > 28;
+              const score =
+                (clearTarget && clearShip ? 1000 : 0) +
+                Math.min(distTarget, 80) -
+                Math.abs(angOffsets[oi]) * 0.5 -
+                qPenalty;
+              if (score > bestScore) {
+                bestScore = score;
+                bestPt = { x: bx, y: by, x0, x1, y0, y1 };
+              }
+            }
+          }
+
+          if (bestPt) {
+            placedRimRects.push(bestPt);
+            rimBadges.push({
+              x: bestPt.x,
+              y: bestPt.y,
+              text: labelText,
+              rgb: col.rgb,
+              fontSize: badgeFont,
+              bgAlpha: 0.84
+            });
+          }
+        }
+        ctx.restore();
+      }
+
+      // Draw firing-arc weapon pills cleanly above sprites
       if (arcsApi && typeof arcsApi.drawStatePill === 'function') {
         for (let i = 0; i < rimBadges.length; i++) {
           const b = rimBadges[i];
-          arcsApi.drawStatePill(ctx, b.x, b.y, b.text, b.rgb, 9.5, 0.88);
+          arcsApi.drawStatePill(ctx, b.x, b.y, b.text, b.rgb, b.fontSize || 9.5, b.bgAlpha || 0.88);
         }
       }
 

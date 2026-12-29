@@ -645,18 +645,19 @@
     ctx.font = HB.Draw && HB.Draw.monoFont
       ? HB.Draw.monoFont(700, fontSize)
       : `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    const padX = Math.max(6, fontSize * 0.65);
-    const h = fontSize + 8;
+    const scale = Math.max(0.75, fontSize / 11);
+    const padX = Math.max(5.5 * scale, fontSize * 0.62);
+    const h = fontSize + 7 * scale;
     const w = ctx.measureText(text).width + padX * 2;
     const rx = x - w * 0.5;
     const ry = y - h * 0.5;
 
     ctx.fillStyle = `rgba(9, 14, 26, ${bgAlpha !== undefined ? bgAlpha : 0.80})`;
     ctx.strokeStyle = `rgba(${rgb}, 0.78)`;
-    ctx.lineWidth = 1.15;
+    ctx.lineWidth = 1.15 * scale;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(rx, ry, w, h, 4);
+      ctx.roundRect(rx, ry, w, h, 4 * scale);
     } else {
       ctx.rect(rx, ry, w, h);
     }
@@ -666,8 +667,18 @@
     ctx.fillStyle = `rgb(${rgb})`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, x, y + 0.5);
+    ctx.fillText(text, x, y + 0.5 * scale);
     ctx.restore();
+  }
+
+  function formatArcLabelText(d, labelMode) {
+    if (labelMode === 'name') {
+      if (d.state === 'offline' || d.state === 'ion_fried') {
+        return `${d.shortLabel} ${d.statusLabel}`;
+      }
+      return d.shortLabel;
+    }
+    return `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`;
   }
 
   function drawOptionAOuterArc(ctx, r, a0, a1, state, frac, lw, invZ, isFullCircle) {
@@ -733,7 +744,7 @@
    * and the Weapon Range Finder's 2D ARCS view.
    *
    * @param {CanvasRenderingContext2D} ctx - Canvas context (world-space in combat, pixel-space in Range Finder)
-   * @param {Object} opts - { cx, cy, angle, innerRadius, descriptors, scale, showLabels, labelFontPx }
+   * @param {Object} opts - { cx, cy, angle, innerRadius, descriptors, scale, showLabels, labelMode, labelFontPx, labelBgAlpha }
    */
   function drawOptionAArcs(ctx, opts) {
     const descriptors = opts && opts.descriptors ? opts.descriptors : [];
@@ -751,7 +762,10 @@
     const pxUnit = unitScale === 1 ? invZ : 1;
     const innerR = Math.max(10 * pxUnit, (opts.innerRadius || 28) * unitScale + 6 * pxUnit);
     const showLabels = opts.showLabels !== false;
-    const labelFontPx = (opts.labelFontPx || 11) * pxUnit;
+    const labelMode = opts.labelMode === 'name' ? 'name' : 'full';
+    const baseLabelFontPx = opts.labelFontPx || 11;
+    const labelFontPx = baseLabelFontPx * pxUnit;
+    const labelBgAlpha = typeof opts.labelBgAlpha === 'number' ? opts.labelBgAlpha : 0.84;
 
     // Sort: inner range first, then MMB -> LMB -> RMB -> PD
     const sorted = descriptors.slice().sort((a, b) => {
@@ -830,9 +844,13 @@
           const lx = Math.cos(labelAngle) * rDraw;
           const ly = Math.sin(labelAngle) * rDraw + sign * 12 * pxUnit;
           pendingLabels.push({
+            isHardpoint: true,
+            sign,
+            bracketHalf,
+            rDraw,
             localX: lx,
             localY: ly,
-            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            text: formatArcLabelText(d, labelMode),
             rgb: col.rgb
           });
         }
@@ -897,11 +915,13 @@
         if (showLabels) {
           pendingLabels.push({
             r: rDraw,
+            rDraw,
             prefAngle: 24 * HB.Math.DEG_TO_RAD,
             a0: 0,
             a1: Math.PI * 2,
             fullCircle: true,
-            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            controlGroup: d.controlGroup,
+            text: formatArcLabelText(d, labelMode),
             rgb: col.rgb
           });
         }
@@ -924,7 +944,7 @@
         drawOptionAOuterArc(ctx, rDraw, d.a0, d.a1, d.state, d.frac, lw, pxUnit, false);
 
         if (showLabels) {
-          // Pick a clean non-colliding angle along the outer rim for the range-first pill
+          // Pick a clean non-colliding angle along the outer rim for the weapon pill
           let lblA = d.arcCenter;
           if (d.sideTag === 'PORT') {
             lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
@@ -936,11 +956,13 @@
           const lblR = rDraw - (d.controlGroup === 'primary' ? 14 * pxUnit : 0);
           pendingLabels.push({
             r: lblR,
+            rDraw,
             prefAngle: lblA,
             a0: d.a0,
             a1: d.a1,
             fullCircle: false,
-            text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
+            controlGroup: d.controlGroup,
+            text: formatArcLabelText(d, labelMode),
             rgb: col.rgb
           });
         }
@@ -949,54 +971,219 @@
 
     ctx.restore();
 
-    // 3. Draw all range pills UPRIGHT in screen orientation, keeping them on their arc and clear of HUD panels
+    // 3. Draw all firing-arc weapon pills UPRIGHT in screen orientation, keeping them on their arc
+    //    (or along a visible boundary ray when zoomed inside a long-range rim) and clear of HUD & each other.
     if (showLabels && pendingLabels.length > 0) {
       const cosA = Math.cos(shipAngle);
       const sinA = Math.sin(shipAngle);
       const cam = opts.camera || null;
-      const viewW = cam && cam.width ? cam.width : 0;
-      const viewH = cam && cam.height ? cam.height : 0;
+      const viewW = cam ? cam.viewportWidth || cam.width || 0 : 0;
+      const viewH = cam ? cam.viewportHeight || cam.height || 0 : 0;
+      const hasViewport = Boolean(cam && viewW && viewH);
+      const placedRects = [];
 
-      const isScreenPointClear = (wx, wy) => {
-        if (!cam || !viewW || !viewH) return true;
-        const sx = (wx - cam.x) * screenZoom + viewW * 0.5;
-        const sy = (wy - cam.y) * screenZoom + viewH * 0.5;
-        if (sx < 110 || sx > viewW - 110 || sy < 56 || sy > viewH - 36) return false;
-        // Avoid bottom-right tactical rail & radar panel
-        if (sx > viewW - 340 && sy > viewH - 380) return false;
-        // Avoid top-right target card
-        if (sx > viewW - 330 && sy < 175) return false;
+      ctx.save();
+      ctx.font = HB.Draw && HB.Draw.monoFont
+        ? HB.Draw.monoFont(700, baseLabelFontPx)
+        : `700 ${baseLabelFontPx}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      const pillScale = Math.max(0.75, baseLabelFontPx / 11);
+      const pillPadX = Math.max(5.5 * pillScale, baseLabelFontPx * 0.62);
+      const pillHpx = baseLabelFontPx + 7 * pillScale;
+      const pillWidths = pendingLabels.map((lbl) => ctx.measureText(lbl.text).width + pillPadX * 2);
+      ctx.restore();
+
+      const worldToScreen = (wx, wy) => {
+        if (!hasViewport) return { sx: wx, sy: wy };
+        return {
+          sx: (wx - cam.x) * screenZoom + viewW * 0.5,
+          sy: (wy - cam.y) * screenZoom + viewH * 0.5
+        };
+      };
+
+      const isRectClear = (wx, wy, wPx, hPx) => {
+        const pt = worldToScreen(wx, wy);
+        const halfW = (hasViewport ? wPx : wPx * pxUnit) * 0.5;
+        const halfH = (hasViewport ? hPx : hPx * pxUnit) * 0.5;
+        const x0 = pt.sx - halfW;
+        const x1 = pt.sx + halfW;
+        const y0 = pt.sy - halfH;
+        const y1 = pt.sy + halfH;
+
+        if (hasViewport) {
+          if (x0 < 18 || x1 > viewW - 18 || y0 < 24 || y1 > viewH - 28) return false;
+          // Avoid top-left [ESC] / [RNG] / [?] toggle strip
+          if (x0 < 175 && y0 < 66) return false;
+          // Avoid bottom-right tactical status card, weapon slots & radar panel
+          if (x1 > viewW - 280 && y1 > viewH - 385) return false;
+          // Avoid top-right target card
+          if (x1 > viewW - 310 && y0 < 165) return false;
+        }
+
+        const gap = hasViewport ? 5 : 5 * pxUnit;
+        for (let pi = 0; pi < placedRects.length; pi++) {
+          const pr = placedRects[pi];
+          if (x0 < pr.x1 + gap && x1 > pr.x0 - gap && y0 < pr.y1 + gap && y1 > pr.y0 - gap) {
+            return false;
+          }
+        }
         return true;
       };
 
-      const offsetsDeg = [0, -18, 18, -36, 36, -54, 54, -75, 75, -100, 100, -125, 125];
+      const recordRect = (wx, wy, wPx, hPx) => {
+        const pt = worldToScreen(wx, wy);
+        const halfW = (hasViewport ? wPx : wPx * pxUnit) * 0.5;
+        const halfH = (hasViewport ? hPx : hPx * pxUnit) * 0.5;
+        placedRects.push({
+          x0: pt.sx - halfW,
+          x1: pt.sx + halfW,
+          y0: pt.sy - halfH,
+          y1: pt.sy + halfH
+        });
+      };
+
+      // Find the farthest visible point along a ship-local ray angle inside the safe viewport
+      const findPointOnVisibleRay = (localRayAngle, tMin, tMax, wPx, hPx) => {
+        if (!hasViewport || tMax <= tMin) return null;
+        const worldA = shipAngle + localRayAngle;
+        const dirX = Math.cos(worldA);
+        const dirY = Math.sin(worldA);
+        const ox = (cx - cam.x) * screenZoom + viewW * 0.5;
+        const oy = (cy - cam.y) * screenZoom + viewH * 0.5;
+        const dx = dirX * screenZoom;
+        const dy = dirY * screenZoom;
+
+        const minX = 18 + wPx * 0.5;
+        const maxX = viewW - 18 - wPx * 0.5;
+        const minY = 24 + hPx * 0.5;
+        const maxY = viewH - 28 - hPx * 0.5;
+
+        let tLo = tMin;
+        let tHi = tMax;
+        if (Math.abs(dx) > 1e-6) {
+          let tx0 = (minX - ox) / dx;
+          let tx1 = (maxX - ox) / dx;
+          if (tx0 > tx1) {
+            const tmp = tx0;
+            tx0 = tx1;
+            tx1 = tmp;
+          }
+          tLo = Math.max(tLo, tx0);
+          tHi = Math.min(tHi, tx1);
+        } else if (ox < minX || ox > maxX) {
+          return null;
+        }
+        if (Math.abs(dy) > 1e-6) {
+          let ty0 = (minY - oy) / dy;
+          let ty1 = (maxY - oy) / dy;
+          if (ty0 > ty1) {
+            const tmp = ty0;
+            ty0 = ty1;
+            ty1 = tmp;
+          }
+          tLo = Math.max(tLo, ty0);
+          tHi = Math.min(tHi, ty1);
+        } else if (oy < minY || oy > maxY) {
+          return null;
+        }
+
+        if (tLo > tHi) return null;
+        const step = 28 * pxUnit;
+        for (let t = tHi - 10 * pxUnit; t >= tLo; t -= step) {
+          const twx = cx + dirX * t;
+          const twy = cy + dirY * t;
+          if (isRectClear(twx, twy, wPx, hPx)) {
+            return { wx: twx, wy: twy };
+          }
+        }
+        const fallbackX = cx + dirX * tLo;
+        const fallbackY = cy + dirY * tLo;
+        if (isRectClear(fallbackX, fallbackY, wPx, hPx)) {
+          return { wx: fallbackX, wy: fallbackY };
+        }
+        return null;
+      };
+
+      const offsetsDeg = [
+        0, -10, 10, -20, 20, -30, 30, -42, 42, -55, 55,
+        -70, 70, -88, 88, -108, 108, -130, 130, -155, 155, 180
+      ];
+
       for (let i = 0; i < pendingLabels.length; i++) {
         const lbl = pendingLabels[i];
-        let wx;
-        let wy;
-        if (typeof lbl.localX === 'number') {
-          wx = cx + lbl.localX * cosA - lbl.localY * sinA;
-          wy = cy + lbl.localX * sinA + lbl.localY * cosA;
+        const wPx = pillWidths[i];
+        let wx = null;
+        let wy = null;
+
+        if (lbl.isHardpoint) {
+          const candSigns = [lbl.sign, -lbl.sign];
+          for (let si = 0; si < candSigns.length; si++) {
+            const sgn = candSigns[si];
+            const la = sgn * (lbl.bracketHalf + 0.03);
+            const lx = Math.cos(la) * lbl.rDraw;
+            const ly = Math.sin(la) * lbl.rDraw + sgn * 12 * pxUnit;
+            const twx = cx + lx * cosA - ly * sinA;
+            const twy = cy + lx * sinA + ly * cosA;
+            if (isRectClear(twx, twy, wPx, pillHpx)) {
+              wx = twx;
+              wy = twy;
+              break;
+            }
+          }
+          if (wx === null && hasViewport) {
+            const rayPt =
+              findPointOnVisibleRay(lbl.sign * lbl.bracketHalf, innerR + 30 * pxUnit, lbl.rDraw, wPx, pillHpx) ||
+              findPointOnVisibleRay(-lbl.sign * lbl.bracketHalf, innerR + 30 * pxUnit, lbl.rDraw, wPx, pillHpx);
+            if (rayPt) {
+              wx = rayPt.wx;
+              wy = rayPt.wy;
+            }
+          }
+          if (wx === null && !hasViewport) {
+            wx = cx + lbl.localX * cosA - lbl.localY * sinA;
+            wy = cy + lbl.localX * sinA + lbl.localY * cosA;
+          }
         } else {
-          let chosenA = lbl.prefAngle;
           for (let oi = 0; oi < offsetsDeg.length; oi++) {
             const candA = lbl.prefAngle + offsetsDeg[oi] * HB.Math.DEG_TO_RAD;
-            if (!lbl.fullCircle && (candA < lbl.a0 + 0.08 || candA > lbl.a1 - 0.08)) continue;
+            if (!lbl.fullCircle && (candA < lbl.a0 + 0.06 || candA > lbl.a1 - 0.06)) continue;
             const lx = Math.cos(candA) * lbl.r;
             const ly = Math.sin(candA) * lbl.r;
             const twx = cx + lx * cosA - ly * sinA;
             const twy = cy + lx * sinA + ly * cosA;
-            if (isScreenPointClear(twx, twy)) {
-              chosenA = candA;
+            if (isRectClear(twx, twy, wPx, pillHpx)) {
+              wx = twx;
+              wy = twy;
               break;
             }
           }
-          const lx = Math.cos(chosenA) * lbl.r;
-          const ly = Math.sin(chosenA) * lbl.r;
-          wx = cx + lx * cosA - ly * sinA;
-          wy = cy + lx * sinA + ly * cosA;
+
+          // When the outer arc rim is zoomed off-screen, anchor the weapon name on a visible boundary ray
+          if (wx === null && !lbl.fullCircle && hasViewport) {
+            const rayOrder = i % 2 === 0 ? [lbl.a0, lbl.a1] : [lbl.a1, lbl.a0];
+            const minRayR = innerR + 32 * pxUnit;
+            for (let ri = 0; ri < rayOrder.length; ri++) {
+              const rayPt = findPointOnVisibleRay(rayOrder[ri], minRayR, lbl.rDraw, wPx, pillHpx);
+              if (rayPt) {
+                wx = rayPt.wx;
+                wy = rayPt.wy;
+                break;
+              }
+            }
+          }
+
+          // Headless / no-camera fallback: place at preferred angle
+          if (wx === null && !hasViewport) {
+            const lx = Math.cos(lbl.prefAngle) * lbl.r;
+            const ly = Math.sin(lbl.prefAngle) * lbl.r;
+            wx = cx + lx * cosA - ly * sinA;
+            wy = cy + lx * sinA + ly * cosA;
+          }
         }
-        drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, 0.84);
+
+        if (wx !== null && wy !== null) {
+          recordRect(wx, wy, wPx, pillHpx);
+          drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, labelBgAlpha);
+        }
       }
     }
   }
@@ -1012,14 +1199,20 @@
 
   const mixinMethods = {
     /**
-     * Toggleable In-Battle Weapon Range & Firing-Arc Overlay ([V] / RNG button or Tactical Pause [P]):
-     * Option A — Clean State-Colored Range Outlines (zero interior fill bleed, zero hull-rim holsters).
-     * Works consistently across Fighter, Bomber, Corvette, Frigate, Destroyer, and Cruiser.
+     * In-Battle Weapon Range & Firing-Arc Overlay:
+     * - Full mode ([V] / RNG button or Tactical Pause [P]): range + weapon name + status pills across all ship classes.
+     * - Compact mode (default always-on Warship firing arcs): clean weapon name pills directly on each arc.
      */
-    _drawPlayerTacticalArcs(ctx, player, camera) {
+    _drawPlayerTacticalArcs(ctx, player, camera, opts) {
       if (!player || !player.alive || !player.weapons) return;
       const b = player.body;
-      const zoom = Math.max(camera.zoom || 0.3, 0.10);
+      const rawZoom =
+        camera && typeof camera.getEffectiveZoom === 'function'
+          ? camera.getEffectiveZoom()
+          : camera
+            ? camera.zoom
+            : 0.3;
+      const zoom = Math.max(rawZoom || 0.3, 0.10);
       const descriptors = buildDescriptorsFromShip(player);
       if (descriptors.length === 0) return;
 
@@ -1029,7 +1222,10 @@
         HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
           ? HB.Data.getShipRangeOriginRadius(player)
           : innerRadius;
+      const compact = Boolean(opts && opts.compact);
 
+      ctx.save();
+      if (compact) ctx.globalAlpha = 0.78;
       drawOptionAArcs(ctx, {
         cx: b.x,
         cy: b.y,
@@ -1041,8 +1237,11 @@
         screenZoom: zoom,
         camera,
         showLabels: true,
-        labelFontPx: 11.5
+        labelMode: compact ? 'name' : 'full',
+        labelFontPx: compact ? 10.5 : 11.5,
+        labelBgAlpha: compact ? 0.78 : 0.86
       });
+      ctx.restore();
     },
 
     /**

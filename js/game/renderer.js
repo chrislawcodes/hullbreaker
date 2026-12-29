@@ -464,11 +464,22 @@
       this._drawShipWingTrails(ctx, world.ships);
 
       // Toggleable In-Battle Weapon Range & Turret Arc Overlay ([V] / RNG or auto-on in Tactical Pause)
+      // Warships also display their merged firing arcs with upright weapon names by default in combat.
       this._tacticalArcsOverlayActive = Boolean(
         world.player && world.player.alive && (world.showTacticalArcs || world.tacticalPaused)
       );
+      this._defaultWarshipArcsDrawn = false;
       if (this._tacticalArcsOverlayActive) {
         this._drawPlayerTacticalArcs(ctx, world.player, camera);
+      } else if (
+        world.player &&
+        world.player.alive &&
+        world.player.hasQuadShields &&
+        HB.TacticalArcs &&
+        typeof this._drawPlayerTacticalArcs === 'function'
+      ) {
+        this._drawPlayerTacticalArcs(ctx, world.player, camera, { compact: true });
+        this._defaultWarshipArcsDrawn = true;
       }
 
       // Projectiles & trails
@@ -882,9 +893,9 @@
       }
     }
 
-    /** Section 1d: Tactical Firing-Arc Reload Indicators (Player Warship ONLY — zero text in space!) */
+    /** Section 1d: Tactical Firing-Arc Reload Indicators (fallback when world-space warship arcs were not drawn) */
     _drawShipReloadArcIndicators(ctx, ship, camera) {
-      if (this._tacticalArcsOverlayActive) return;
+      if (this._tacticalArcsOverlayActive || this._defaultWarshipArcsDrawn) return;
       const b = ship.body;
       if (ship.isPlayer && ship.hasQuadShields && Array.isArray(ship.weapons)) {
         if (HB.TacticalArcs && typeof HB.TacticalArcs.buildDescriptorsFromShip === 'function') {
