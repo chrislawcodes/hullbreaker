@@ -614,7 +614,7 @@
         this._halfScreenMeters(l) + r.shdR + 650,
         reaches.maxBoth + 400
       );
-      const maxSep = Math.min(7600, Math.ceil(rawMax / 50) * 50);
+      const maxSep = Math.min(8800, Math.ceil(rawMax / 50) * 50);
       this.state.sep = Math.max(minSep, Math.min(maxSep, this.state.sep));
 
       if (this.elSep) {
@@ -756,7 +756,7 @@
         reaches.maxLeft + 220,
         1550
       );
-      return Math.min(7800, need);
+      return Math.min(9200, need);
     }
 
     _drawShipOnCanvas(ctx, shipMeta, team, cx, cy, pxPerM, faceLeft, accentColor) {

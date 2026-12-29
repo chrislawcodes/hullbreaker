@@ -90,24 +90,24 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 ---
 
-## Standardized Fleet-Scale Range Ladder (`v0.19.44`)
+## Standardized Fleet-Scale Range Ladder (`v0.19.45`)
 
-Every active weapon sits on a clear screen landmark for its primary hull (Frigate Medium guns scale `2–3×` Corvette Small guns):
+Every active weapon sits on a clear screen landmark for its primary hull (Frigate Medium guns scale `2–3×` Corvette Small guns; Cruise Missiles sit `1.5–2×` their tier's Railgun):
 
 | Mount Size | Range | Screen Landmark | Active Core Weapons |
 |---|---:|---|---|
 | **Small** | **`450m`** | Point-Blank Scatter (`~0.65×` Fighter) | **Shrapnel Cannon** (`shrapnel_cone`) |
 | **Small** | **`750m`** | Dogfight Main Gun (`1.09×` Fighter / `0.50×` Corvette) | **Autocannon** (`ballistic_stream`) |
 | **Small** | **`1000m`** | Light Strike (`0.67×` Corvette) | **Assault Rockets** (`dumbfire_rocket`) |
-| **Small** | **`1200m`** | Homing Fuel (`0.80×` Corvette) | **Interceptor Missiles** (`swarm_missile`) |
+| **Small** | **`1200m`** | Homing Fuel (`1.60×` Auto, `3.8s` life) | **Interceptor Missiles** (`swarm_missile`) |
 | **Medium** | **`900m`** | Frigate `~3/8` Screen Close / PD (`MMB`) | **Flak Cannon** (`900m`, `1750 u/s`), **Plasma Battery** (`900m`) |
 | **Medium** | **`1200m`** | Frigate `~1/2` Screen Standoff & Fry (`RMB`) | **Thermite Assault Rockets** (`1200m`), **Ion Beam** (`1200m` edge-to-edge) |
 | **Medium** | **`1500m`** | Frigate `~2/3` Screen Brawl (`LMB` · `2.0×` Auto) | **Plasma Cannon** (`plasma_bolt`, `1250 u/s`) |
 | **Medium** | **`2100m`** | Frigate `~7/8` Screen Sniper (`LMB` · `2.8×` Auto) | **Railgun** (`railgun`, `1350 u/s`) |
-| **Medium** | **`2400m`** | Frigate Screen-Edge Cruise (`RMB` · `2.4×` Rockets) | **Pincer Cruise Missiles** (`flanker_missiles`) |
+| **Medium** | **`3800m`** | Beyond-Screen Capital Cruise (`1.81×` Rail / `~1.57×` straight-line) | **Pincer Cruise Missiles** (`flanker_missiles`, `9.8s` life) |
 | **Large** | **`2800m`** | Cruiser `~60%` Screen Brawl (`LMB`) | **Photon Torpedo** (`photon_torpedo`) |
 | **Large** | **`3600m`** | Cruiser `~75%` Screen Sniper / Siege (`LMB` / `RMB`) | **Heavy Railgun** (`mass_driver`), **Spinal Siege Beam** (`spinal_siege`) |
-| **Large** | **`4000m`** | Cruiser `~83%` Screen Capital Cruise (`RMB`) | **Missile Storm** (`macross_swarm`) |
+| **Large** | **`6200m`** | Beyond-Screen Fleet Cruise (`1.72×` Heavy Rail / `~1.57×` straight-line) | **Missile Storm** (`macross_swarm`, `12.2s` life) |
 
 ---
 
@@ -120,18 +120,18 @@ Track our systematic walk through all 15 active core weapons:
 | **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Balanced ✓** | `750m` (`v0.19.34`): no-mag `0.42s` 3-round burst (`47.1` raw DPS); great on Fighters & 2-button Corvettes. |
 | **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1120 u/s` | **Balanced ✓** | `450m` (`v0.19.38`): `7 × 9.5` (`66.5` burst), `±7.5°`, `1120 u/s` — rated **GREAT** in human playtest #1! |
 | **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Balanced ✓** | `1000m` (`v0.19.32`): `3.2s` lifetime; great on Fighters & Rocket Gunboat Corvettes. |
-| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Balanced ✓** | `1200m` (`v0.19.38`): `3.95s` CD, `1.30 rad` break-turn cone — rated **Fair & crisp** in #1! |
+| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Balanced ✓** | `1200m` (`v0.19.45`: `3.8s` life so it reaches full `1200m`), `3.95s` CD, `1.30 rad` break-turn cone — rated **Fair & crisp** in #1! |
 | **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `1500m` · `1250 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`1500m`** (`2.0×` Autocannon, `63%` Frigate screen, `1250 u/s`) so Frigate brawl LMB clearly outranges MMB. |
 | **Medium** | LMB | **Railgun** (`railgun`) | `2100m` · `1350 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`2100m`** (`2.8×` Autocannon, `88%` Frigate screen, `1350 u/s`, `+600m` over Plasma Cannon) for true capital sniper reach. |
 | **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1200m` · `200→740 u/s` | **Playtest Pending** | `1200m` (`300m` outside `900m` Flak); Bomber AI closes inside `680m` edge (`v0.19.39`). |
 | **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `1200m` edge · Instant | **Playtest Pending** | Expanded (`v0.19.40`) to **`1200m`** edge-to-edge (`1454m` c2c vs Frigate); fixed `190m` search cap & bold `⚡ MOUNT FRIED` EMP bursts in `v0.19.38`. |
-| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `2400m` · `310→465 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`2400m`** (`100%` Frigate screen edge, `6.2s` life, `0.04` straight-dart dash & `0.46s` paint telegraph). |
+| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `3800m` · `310→465 u/s` | **Playtest Pending** | Expanded (`v0.19.45`) to **`3800m`** (`1.81×` Railgun odometer / `~3300m` = `1.57×` straight-line after dogleg, `9.8s` life, `0.04` straight-dart dash & `0.46s` paint telegraph). |
 | **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `900m` · `1750 u/s` | **Playtest Pending** | `v0.19.44`: removed cursor self-destruct (now full-range `68m` proximity / `84m` airburst), tightened spread `0.014–0.028`, gated slewing mounts, and snapped MMB lead pip to Flak speed. |
 | **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `900m` · `960 u/s` | **Playtest Pending** | Nudged (`v0.19.40`) to **`900m`** (`2.0×` Shrapnel, `38%` Frigate screen, `16%` cap/turret). |
 | **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3600m` · `2450 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`3600m`** (`75%` Cruiser screen, `1.7×` Frigate Railgun). |
 | **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `2800m` · `980→1180 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`2800m`** (`58%` Cruiser screen, `+700m` over Frigate Railgun). |
 | **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `3600m` · Instant | **Cruiser Pass** | Snapped (`v0.19.40`) to **`3600m`** (`75%` Cruiser screen). |
-| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `4000m` · `360→640 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`4000m`** (`83%` Cruiser screen, `7.8s` life). |
+| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `6200m` · `360→640 u/s` | **Cruiser Pass** | Expanded (`v0.19.45`) to **`6200m`** (`1.72×` Heavy Railgun odometer / `~5650m` = `1.57×` straight-line after VLS dogleg, `12.2s` life). |
 
 ---
 
