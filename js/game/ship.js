@@ -1863,10 +1863,15 @@
           };
         } else {
           const prevSh = curQuad;
-          const absorbRatio = prevSh / Math.max(shieldCost, 0.001);
+          const noShieldPen = Boolean(ionBlocked && weapon && !weapon.ionFiresThroughShields);
+          const absorbRatio = noShieldPen ? 1 : prevSh / Math.max(shieldCost, 0.001);
           const damageBlocked = baseDamage * absorbRatio;
-          const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
-          const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+          const rawBleed = noShieldPen ? 0 : baseDamage * (1 - absorbRatio) * hullMult;
+          const bleedDamage = noShieldPen
+            ? 0
+            : isContinuous
+              ? rawBleed
+              : Math.max(1, Math.round(rawBleed));
 
           // Quadrant hits 0 -> SHIELDS DOWN for faction-tuned duration (+1.5s if broken by Particle Lance)
           s[quadKey] = 0;
@@ -1875,20 +1880,20 @@
           this._syncQuadShieldEnergy();
 
           let dirInfo = null;
-          if (this.hasDirectionalArmor && this.armor) {
-            dirInfo = this._applyDirectionalHullDamage(
-              bleedDamage,
-              effHitX,
-              effHitY,
-              isContinuous,
-              weapon,
-              hitInfo.effectiveHitSize,
-              Boolean(hitInfo.skipRepairReset)
-            );
-          } else {
-            this.hull = Math.max(0, this.hull - bleedDamage);
-          }
           if (bleedDamage > 0) {
+            if (this.hasDirectionalArmor && this.armor) {
+              dirInfo = this._applyDirectionalHullDamage(
+                bleedDamage,
+                effHitX,
+                effHitY,
+                isContinuous,
+                weapon,
+                hitInfo.effectiveHitSize,
+                Boolean(hitInfo.skipRepairReset)
+              );
+            } else {
+              this.hull = Math.max(0, this.hull - bleedDamage);
+            }
             this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
           }
           this.hitFlashTimer = 0.14;
@@ -1922,11 +1927,11 @@
               glanced: dirInfo ? dirInfo.glanced : false,
               liveAR: dirInfo ? dirInfo.liveAR : 0,
               blocked: false,
-              ionBlocked: false,
-              resisted: false,
+              ionBlocked: noShieldPen,
+              resisted: noShieldPen,
               shieldEffective: false,
               shieldBreak: true,
-              shieldDownHit: true,
+              shieldDownHit: !noShieldPen,
               damageBlocked,
               shieldEnergyDrained: prevSh,
               hullDamage: dirInfo ? dirInfo.innerHullDmg : bleedDamage,
@@ -1994,10 +1999,15 @@
         };
       } else {
         const prevEnergy = this.energy;
-        const absorbRatio = prevEnergy / Math.max(energyCost, 0.001);
+        const noShieldPen = Boolean(ionBlocked && weapon && !weapon.ionFiresThroughShields);
+        const absorbRatio = noShieldPen ? 1 : prevEnergy / Math.max(energyCost, 0.001);
         const damageBlocked = baseDamage * absorbRatio;
-        const rawBleed = baseDamage * (1 - absorbRatio) * hullMult;
-        const bleedDamage = isContinuous ? rawBleed : Math.max(1, Math.round(rawBleed));
+        const rawBleed = noShieldPen ? 0 : baseDamage * (1 - absorbRatio) * hullMult;
+        const bleedDamage = noShieldPen
+          ? 0
+          : isContinuous
+            ? rawBleed
+            : Math.max(1, Math.round(rawBleed));
 
         this.energy = 0;
         this.shieldActive = false;
@@ -2008,8 +2018,8 @@
           this.isCaptureTarget && this.captureState !== 'captured'
             ? Math.max(25, this.captureSuppressHull || Math.round(this.maxHull * 0.22))
             : 0;
-        this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
         if (bleedDamage > 0) {
+          this.hull = Math.max(minHullFloor, this.hull - bleedDamage);
           this.hullDrainHoldTimer = Math.max(this.hullDrainHoldTimer || 0, 0.22);
         }
         this.hitFlashTimer = 0.14;
@@ -2035,11 +2045,11 @@
           glanced: false,
           liveAR: 0,
           blocked: false,
-          ionBlocked: false,
+          ionBlocked: noShieldPen,
           resisted,
           shieldEffective: false,
           shieldBreak: true,
-          shieldDownHit: true,
+          shieldDownHit: !noShieldPen,
           damageBlocked,
           shieldEnergyDrained: prevEnergy,
           hullDamage: bleedDamage,
@@ -2982,9 +2992,11 @@
               ? effFirePrimary
               : effFireSecondary);
 
-        // RMB Ion Auto-Hold Guardrail: for cooldown burst Ion weapons, hold fire if target's facing shield is UP
-        // (continuous tether Ion beams fire freely so players see immediate ION BLOCKED shield deflection feedback)
+        // RMB Ion Auto-Hold Guardrail: AI ships hold burst Ion fire if target's facing shield is UP.
+        // Players always fire Ion Cannon freely even against raised shields, where bolts deflect with
+        // ION BLOCKED and zero shield penetration (no hull damage, disruption, or mount frying).
         if (
+          !this.isPlayer &&
           wantsFire &&
           group === 'secondary' &&
           slot.def &&
@@ -2998,21 +3010,6 @@
             if (ionTarget.isShieldUpFacingPoint(mPos.x, mPos.y)) {
               wantsFire = false;
               this.rmbBufferTimer = 0;
-              if (this.isPlayer && (this.ionHoldChirpTimer || 0) <= 0) {
-                this.ionHoldChirpTimer = 0.80;
-                if (audio && typeof audio.playIonBlockedChirp === 'function') {
-                  audio.playIonBlockedChirp(this.body.x, this.body.y, camera);
-                }
-                if (effects) {
-                  effects.spawnCallout(
-                    this.body.x,
-                    this.body.y - this.body.radius - 16,
-                    'SHIELD UP — ION HELD',
-                    '#60a5fa',
-                    0.85
-                  );
-                }
-              }
             }
           }
         }

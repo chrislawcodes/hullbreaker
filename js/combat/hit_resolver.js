@@ -1053,7 +1053,7 @@
         const arcKey =
           result.armorArc ||
           (typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(hitX, hitY) : 'front');
-        if (result.blocked) {
+        if (result.blocked || result.ionBlocked) {
           if (w.ionFiresThroughShields) {
             const sh = target.shields;
             if (sh && sh.hitTimers && typeof sh.hitTimers[arcKey] === 'number') {

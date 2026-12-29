@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.48-standardized-range-rules) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.49-ion-shield-up-fire) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -210,7 +210,7 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 4 | 15 | 19 | 24 | 44 |
 | **Railgun** (M·LMB) | 96 | 2 | 4 | 5 | 7 | 13 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 2 | 4 | 5 | 7 | 14 |
-| **Ion Cannon** (M·RMB) | 26 | 24 | 64 | 37 | 103 | 180 |
+| **Ion Cannon** (M·RMB) | 26 | 24 | 65 | 38 | 104 | 181 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 2 | 3 | 6 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×6 | 3 | 10 | 13 | 16 | 29 |
 | **Flak Cannon** (M·MMB) | 5.6×2 | 24 | 67 | 81 | 99 | 160 |
@@ -250,7 +250,7 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 12 | 31 | 47 / 64 / 81 | 69 / 85 / 102 | 142 |
 | **Railgun** (M·LMB) | 96 | 5 | 8 | 13 / 19 / 25 | 20 / 26 / 32 | 45 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 3 | 7 | 13 / 20 / 26 | 21 / 27 / 33 | 48 |
-| **Ion Cannon** (M·RMB) | 26 | 65 | 141 | 116 / 156 / 184 | 293 / 360 / 427 | 587 |
+| **Ion Cannon** (M·RMB) | 26 | 65 | 141 | 116 / 156 / 184 | 293 / 360 / 427 | 588 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 3 | 6 / 8 / 10 | 9 / 11 / 13 | 18 |
 | **Pincer Cruise Missiles** (M·RMB) | 8×6 | 7 | 20 | 31 / 42 / 54 | 45 / 57 / 68 | 95 |
 | **Flak Cannon** (M·MMB) | 5.6×2 | 67 | 150 | 203 / 257 / 310 | 271 / 325 / 378 | 507 |

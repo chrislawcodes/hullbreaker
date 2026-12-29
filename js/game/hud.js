@@ -26,9 +26,9 @@
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
     { value: 'torpedo_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
-    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Beam)' },
+    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Cannon)' },
     { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
-    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Beam)' },
+    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -356,7 +356,7 @@
                           : w.isBreacher
                             ? `ORDNANCE · ${(w.armorAblationMult || 2.4).toFixed(1)}× ARMOR STRIP · ${(w.shieldDamageMult || 0.8).toFixed(1)}× SHD`
                             : famId === 'ion'
-                              ? 'ION · 0.12× SHD (BLOCKED) · -35% SLOW & SYSTEM FRY'
+                              ? `ION · ${Number(w.shieldDamageMult !== undefined ? w.shieldDamageMult : 0.2)}× SHD (BLOCKED) · -35% SLOW & SYSTEM FRY`
                               : famId === 'plasma'
                                 ? w.quadBurnDamage > 0
                                   ? `PLASMA · 1.3× SHIELDS · +${w.quadBurnDamage} BURN DoT`
