@@ -584,6 +584,9 @@
       if (suiteId === 'aegis_choir') {
         return { root: 261.63, minorThird: 311.13, majorThird: 329.63, fifth: 392.0, oct: 523.25 };
       }
+      if (suiteId === 'nocturne_orbit') {
+        return { root: 174.61, minorThird: 207.65, majorThird: 220.0, fifth: 261.63, oct: 349.23 };
+      }
       return { root: 293.66, minorThird: 349.23, majorThird: 369.99, fifth: 440.0, oct: 587.33 };
     }
 

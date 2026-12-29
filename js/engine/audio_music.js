@@ -293,9 +293,14 @@
         lastEngageStingTime: -99,
         lastStingerPlayTime: -99,
         wasInCombat: false,
-        // Tri-Suite 7-Movement Real Orchestral & Choral Stem State + Beat-Quantized Transition Stingers
-        suites: ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir'],
-        suiteBpm: { sovereign_fleet: 104, starlight_vanguard: 112, aegis_choir: 108 },
+        // 4-Suite 7-Movement Adaptive Score State + Beat-Quantized Transition Stingers
+        suites: ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir', 'nocturne_orbit'],
+        suiteBpm: {
+          sovereign_fleet: 104,
+          starlight_vanguard: 112,
+          aegis_choir: 108,
+          nocturne_orbit: 112
+        },
         suiteTierBpm: {
           aegis_choir: {
             approach: 92,
@@ -305,6 +310,15 @@
             skirmish_climax: 118,
             capital: 112,
             capital_climax: 120
+          },
+          nocturne_orbit: {
+            approach: 84,
+            duel: 104,
+            duel_climax: 114,
+            skirmish: 112,
+            skirmish_climax: 120,
+            capital: 116,
+            capital_climax: 126
           }
         },
         tiers: ['approach', 'duel', 'duel_climax', 'skirmish', 'skirmish_climax', 'capital', 'capital_climax'],
@@ -328,15 +342,16 @@
         warmedAlternate: false
       };
 
-      // Begin loading a randomly selected orchestral suite immediately on unlock
+      // Begin loading a randomly selected adaptive suite immediately on unlock
       const initialSuite = this._pickRandomSuite(null);
       this._activateMusicSuite(initialSuite);
     },
 
-    /** Pick randomly among all orchestral & choral suites while preventing repetitive streaks */
+    /** Pick randomly among all adaptive suites while preventing repetitive streaks */
     _pickRandomSuite(prevSuite) {
       const m = this.music;
-      const list = m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir'];
+      const list =
+        m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir', 'nocturne_orbit'];
       if (!prevSuite || list.length < 2) {
         const picked = list[Math.floor(HB.RNG.vfx() * list.length)];
         if (m) m.suiteStreak = 1;
