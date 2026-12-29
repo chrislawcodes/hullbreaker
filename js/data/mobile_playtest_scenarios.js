@@ -164,7 +164,7 @@
         shortTitle: '3v1 Radar & Clarity',
         tag: 'UI · RADAR & CLARITY',
         focusNote:
-          'Lead 2 allied Fighters against an Escort Corvette in Asteroids. Check the minimal circular radar (top-left), off-screen chevrons, incoming missile edge alerts, ESCORT/ATTACK fleet buttons, and multi-ship FPS.',
+          'Lead 2 allied Fighters against an Escort Corvette in Asteroids. Check the minimal circular radar (top-right), off-screen chevrons, incoming missile edge alerts, ESCORT/ATTACK fleet buttons, and multi-ship FPS.',
         criteria: {
           lookFor: [
             'Clean circular radar (just ship blips & range ring) gives fast spatial awareness without clutter.',
@@ -220,15 +220,15 @@
         shortTitle: 'Orbit Gravity & HUD',
         tag: 'FIGHTER · ORBIT & HUD',
         focusNote:
-          '1v1 Fighter duel in Planetary Orbit (Autocannon + Missiles). Check curving through gravity with the Heading Stick + Boost, top-left ALT / LOW ALTITUDE alert readability, and the cleaner full-screen framing with no top playtest strip.',
+          '1v1 Fighter duel in Planetary Orbit (Autocannon + Missiles). Check curving through gravity with the Heading Stick + Boost, top-right ALT / LOW ALTITUDE alert readability, and the cleaner full-screen framing with no top playtest strip.',
         criteria: {
           lookFor: [
             'Curving around the planet with Heading Stick + top Boost button feels intuitive and fun.',
-            'Top-left altitude / atmosphere warnings stay legible without colliding with the radar.',
+            'Top-right altitude / atmosphere warnings stay legible without colliding with the radar.',
             'Full-screen framing (no top playtest strip) gives room to see both the planetary horizon and your opponent.'
           ],
           redFlags: [
-            'Top-left telemetry + altitude row overlaps the circular radar on landscape screens.',
+            'Top-right telemetry + altitude row overlaps the circular radar on landscape screens.',
             'Gravity pulls you in before you can react because framing feels too tight.'
           ],
           metricChecks: [
