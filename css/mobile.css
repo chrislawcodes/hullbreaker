@@ -268,25 +268,25 @@ html.hb-mobile-mode #global-version-stamp {
   margin-top: -63px;
   border-radius: 50%;
   border: 2px solid rgba(124, 210, 245, 0.28);
-  background: radial-gradient(circle, rgba(14, 30, 48, 0.26) 0%, rgba(10, 22, 36, 0.42) 100%);
-  opacity: 0.56;
+  background: radial-gradient(circle, rgba(14, 30, 48, 0.10) 0%, rgba(10, 22, 36, 0.20) 100%);
+  opacity: 0.44;
   transition: opacity 0.14s ease, border-color 0.12s ease;
   pointer-events: none;
 }
 
 .mobile-stick-base.engaged {
-  opacity: 0.96;
+  opacity: 0.78;
   margin-bottom: 0;
 }
 
 .mobile-stick-base.mode-coast {
-  border-color: rgba(92, 225, 255, 0.88);
-  box-shadow: 0 0 18px rgba(92, 225, 255, 0.28);
+  border-color: rgba(92, 225, 255, 0.78);
+  box-shadow: 0 0 14px rgba(92, 225, 255, 0.22);
 }
 
 .mobile-stick-base.mode-thrust {
-  border-color: rgba(255, 184, 77, 0.94);
-  box-shadow: 0 0 22px rgba(255, 184, 77, 0.34);
+  border-color: rgba(255, 184, 77, 0.84);
+  box-shadow: 0 0 16px rgba(255, 184, 77, 0.26);
 }
 
 /* Inner coast-ring guide (spin/aim without main engines) */
@@ -299,7 +299,7 @@ html.hb-mobile-mode #global-version-stamp {
   margin-left: -24px;
   margin-top: -24px;
   border-radius: 50%;
-  border: 1px dashed rgba(124, 210, 245, 0.38);
+  border: 1px dashed rgba(124, 210, 245, 0.34);
 }
 
 .mobile-stick-puck {
@@ -311,15 +311,15 @@ html.hb-mobile-mode #global-version-stamp {
   margin-left: -22px;
   margin-top: -22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(168, 238, 255, 0.9), rgba(44, 150, 198, 0.72));
-  border: 2px solid rgba(235, 250, 255, 0.85);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(circle at 35% 30%, rgba(168, 238, 255, 0.48), rgba(44, 150, 198, 0.34));
+  border: 2px solid rgba(235, 250, 255, 0.68);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
   will-change: transform;
 }
 
 .mobile-stick-base.mode-thrust .mobile-stick-puck {
-  background: radial-gradient(circle at 35% 30%, rgba(255, 230, 165, 0.95), rgba(235, 128, 42, 0.84));
-  border-color: #fff3d6;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 230, 165, 0.56), rgba(235, 128, 42, 0.42));
+  border-color: rgba(255, 243, 214, 0.76);
 }
 
 .mobile-stick-mode {
@@ -351,8 +351,8 @@ html.hb-mobile-mode #global-version-stamp {
   --fuel-pct: 100%;
   position: absolute;
   border-radius: 50%;
-  border: 2px solid rgba(154, 210, 245, 0.45);
-  background: rgba(11, 22, 36, 0.72);
+  border: 2px solid rgba(154, 210, 245, 0.42);
+  background: rgba(10, 20, 34, 0.28);
   color: #edf7ff;
   pointer-events: auto;
   touch-action: none;
@@ -364,7 +364,7 @@ html.hb-mobile-mode #global-version-stamp {
   gap: 2px;
   padding: 4px;
   overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   transition: transform 0.06s ease, border-color 0.1s ease, background 0.1s ease;
 }
 
@@ -375,7 +375,7 @@ html.hb-mobile-mode #global-version-stamp {
   right: 0;
   bottom: 0;
   height: var(--cd-pct, 0%);
-  background: rgba(5, 10, 18, 0.62);
+  background: rgba(5, 10, 18, 0.42);
   pointer-events: none;
 }
 
@@ -389,7 +389,8 @@ html.hb-mobile-mode #global-version-stamp {
   font-size: 0.54rem;
   font-weight: 800;
   letter-spacing: 0.12em;
-  opacity: 0.78;
+  opacity: 0.84;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 5px rgba(0, 0, 0, 0.8);
 }
 
 .mobile-act-name {
@@ -398,6 +399,7 @@ html.hb-mobile-mode #global-version-stamp {
   letter-spacing: 0.06em;
   line-height: 1.05;
   text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.82);
 }
 
 .mobile-act-btn.is-pressed {
@@ -410,14 +412,14 @@ html.hb-mobile-mode #global-version-stamp {
   bottom: 6px;
   width: 84px;
   height: 84px;
-  border-color: rgba(255, 184, 77, 0.78);
-  background: radial-gradient(circle at 40% 30%, rgba(255, 178, 72, 0.28), rgba(18, 26, 38, 0.82));
+  border-color: rgba(255, 184, 77, 0.66);
+  background: radial-gradient(circle at 40% 30%, rgba(255, 178, 72, 0.18), rgba(14, 22, 34, 0.30));
 }
 
 .mobile-btn-primary.is-pressed {
   border-color: #ffd98a;
-  background: radial-gradient(circle at 40% 30%, rgba(255, 184, 77, 0.58), rgba(45, 32, 16, 0.9));
-  box-shadow: 0 0 22px rgba(255, 184, 77, 0.45);
+  background: radial-gradient(circle at 40% 30%, rgba(255, 184, 77, 0.42), rgba(40, 28, 14, 0.52));
+  box-shadow: 0 0 18px rgba(255, 184, 77, 0.38);
 }
 
 /* Secondary Fire (Rockets / Missiles) — directly left of Primary for easy thumb slide */
@@ -426,14 +428,14 @@ html.hb-mobile-mode #global-version-stamp {
   bottom: 10px;
   width: 74px;
   height: 74px;
-  border-color: rgba(255, 112, 67, 0.78);
-  background: radial-gradient(circle at 40% 30%, rgba(255, 104, 62, 0.28), rgba(20, 22, 34, 0.82));
+  border-color: rgba(255, 112, 67, 0.66);
+  background: radial-gradient(circle at 40% 30%, rgba(255, 104, 62, 0.18), rgba(16, 18, 30, 0.30));
 }
 
 .mobile-btn-secondary.is-pressed {
   border-color: #ff9c7a;
-  background: radial-gradient(circle at 40% 30%, rgba(255, 108, 66, 0.56), rgba(48, 22, 16, 0.9));
-  box-shadow: 0 0 20px rgba(255, 104, 62, 0.45);
+  background: radial-gradient(circle at 40% 30%, rgba(255, 108, 66, 0.42), rgba(44, 20, 14, 0.52));
+  box-shadow: 0 0 18px rgba(255, 104, 62, 0.38);
 }
 
 /* Afterburner Boost — cleanly at the top of the right-thumb cluster */
@@ -442,24 +444,24 @@ html.hb-mobile-mode #global-version-stamp {
   bottom: 100px;
   width: 66px;
   height: 66px;
-  border-color: rgba(92, 225, 255, 0.72);
-  background: rgba(10, 24, 40, 0.8);
+  border-color: rgba(92, 225, 255, 0.62);
+  background: rgba(8, 20, 34, 0.28);
 }
 
 .mobile-btn-boost::before {
   height: var(--fuel-pct, 100%);
-  background: linear-gradient(to top, rgba(43, 228, 200, 0.34), rgba(92, 225, 255, 0.18));
+  background: linear-gradient(to top, rgba(43, 228, 200, 0.26), rgba(92, 225, 255, 0.12));
 }
 
 .mobile-btn-boost.is-pressed,
 .mobile-btn-boost.is-boosting {
   border-color: #9bf2ff;
-  box-shadow: 0 0 22px rgba(92, 225, 255, 0.5);
+  box-shadow: 0 0 18px rgba(92, 225, 255, 0.42);
 }
 
 .mobile-btn-boost.is-empty {
-  border-color: rgba(255, 92, 92, 0.55);
-  opacity: 0.7;
+  border-color: rgba(255, 92, 92, 0.52);
+  opacity: 0.65;
 }
 
 /* Target Cycle (TGT) — tucked cleanly above Secondary and left of Boost */
@@ -469,8 +471,8 @@ html.hb-mobile-mode #global-version-stamp {
   width: 56px;
   height: 56px;
   gap: 1px;
-  border-color: rgba(248, 113, 113, 0.78);
-  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.26), rgba(14, 18, 30, 0.84));
+  border-color: rgba(248, 113, 113, 0.66);
+  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.16), rgba(12, 16, 28, 0.30));
   color: #fff1f2;
 }
 
@@ -490,6 +492,7 @@ html.hb-mobile-mode #global-version-stamp {
   color: #fecaca;
   pointer-events: none;
   flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
 }
 
 .mobile-btn-target .mobile-act-name {
@@ -500,8 +503,8 @@ html.hb-mobile-mode #global-version-stamp {
 
 .mobile-btn-target.is-pressed {
   border-color: #fecaca;
-  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.58), rgba(46, 16, 22, 0.92));
-  box-shadow: 0 0 20px rgba(248, 113, 113, 0.52);
+  background: radial-gradient(circle at 40% 30%, rgba(248, 113, 113, 0.42), rgba(42, 14, 20, 0.52));
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.42);
 }
 
 /* --------------------------------------------------------------------------
@@ -571,10 +574,9 @@ html.hb-mobile-mode #btn-hud-pause {
   justify-content: center;
   font-size: 0.78rem;
   color: #edf2f9;
-  background: rgba(8, 14, 27, 0.7);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  border: 1px solid rgba(142, 182, 224, 0.34);
+  background: rgba(6, 12, 24, 0.32);
+  border: 1px solid rgba(142, 182, 224, 0.32);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
 }
 
 /* Pure circular radar cleanly anchored top-left, zero box or text overlap */
@@ -605,9 +607,10 @@ html.hb-mobile-mode #hud-planet-row {
   margin-top: 0;
   padding: 3px 7px;
   border-radius: 6px;
-  background: rgba(8, 14, 27, 0.68);
+  background: rgba(6, 12, 24, 0.32);
   border: 1px solid rgba(142, 182, 224, 0.24);
   font-size: 0.58rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
 }
 
 html.hb-mobile-mode #hud-planet-row .atmos-alert {
@@ -641,7 +644,7 @@ html.hb-mobile-mode .hud-top-right .enemy-header {
   margin: 0;
   padding: 0 4px 0 8px;
   min-width: 0;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.8);
 }
 
 html.hb-mobile-mode .hud-top-right .enemy-title-group {
@@ -676,7 +679,7 @@ html.hb-mobile-mode .hud-top-right .meter-group.compact:not(#enemy-shield-row) .
   z-index: 3;
   padding: 0 8px 0 4px;
   font-size: 0.58rem;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.8);
 }
 
 html.hb-mobile-mode .hud-top-right .meter-group.compact:not(#enemy-shield-row) .meter-label {
@@ -696,16 +699,16 @@ html.hb-mobile-mode .hud-top-right .meter-group.compact:not(#enemy-shield-row) .
   z-index: 1;
   height: 24px;
   border-radius: 6px;
-  background: rgba(8, 14, 27, 0.78);
-  border: 1px solid rgba(248, 113, 113, 0.56);
+  background: rgba(6, 12, 24, 0.32);
+  border: 1px solid rgba(248, 113, 113, 0.48);
 }
 
 html.hb-mobile-mode .meter-fill-drain {
-  background: rgba(255, 245, 224, 0.34);
+  background: rgba(255, 245, 224, 0.24);
 }
 
 html.hb-mobile-mode .hud-top-right .fill-enemy-hull {
-  background: linear-gradient(90deg, rgba(153, 27, 27, 0.84), rgba(220, 38, 38, 0.88));
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.46), rgba(220, 38, 38, 0.54));
 }
 
 /* Optional hairline blue shield strip tucked onto bottom of Enemy bar for shielded foes (e.g. 3v1 Raid Corvette) */
@@ -723,7 +726,7 @@ html.hb-mobile-mode .hud-top-right #enemy-shield-row .meter-label-row {
 html.hb-mobile-mode .hud-top-right #enemy-shield-row .meter-track.slim {
   height: 3px;
   border-radius: 2px;
-  background: rgba(8, 14, 27, 0.7);
+  background: rgba(6, 12, 24, 0.36);
 }
 
 /* Multi-ship force counter neatly tucked below Your Hull bar on the right */
@@ -740,6 +743,8 @@ html.hb-mobile-mode .hud-top-right #force-status-row {
 html.hb-mobile-mode .hud-top-right .force-badge {
   font-size: 0.54rem;
   padding: 1px 5px;
+  background: rgba(6, 12, 24, 0.32);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
 }
 
 /* Top-Right Row 2: Player Inline Hull Fill-Bar (eliminates bottom-left flight stick overlap!) */
@@ -783,12 +788,20 @@ html.hb-mobile-mode .hud-bottom-center .vitals-column > .meter-group:first-child
   z-index: 1;
   height: 21px;
   border-radius: 5px;
-  background: rgba(8, 14, 27, 0.76);
-  border: 1px solid rgba(52, 211, 153, 0.52);
+  background: rgba(6, 12, 24, 0.32);
+  border: 1px solid rgba(52, 211, 153, 0.46);
 }
 
 html.hb-mobile-mode .hud-bottom-center .fill-player-hull {
-  background: linear-gradient(90deg, rgba(6, 95, 70, 0.84), rgba(16, 185, 129, 0.86));
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.46), rgba(16, 185, 129, 0.54));
+}
+
+html.hb-mobile-mode .hud-bottom-center .fill-player-hull.warn {
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.48), rgba(234, 179, 8, 0.56));
+}
+
+html.hb-mobile-mode .hud-bottom-center .fill-player-hull.critical {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.52), rgba(220, 38, 38, 0.60));
 }
 
 html.hb-mobile-mode .hud-bottom-center .vitals-column > .meter-group:first-child .meter-label-row {
@@ -797,7 +810,7 @@ html.hb-mobile-mode .hud-bottom-center .vitals-column > .meter-group:first-child
   z-index: 3;
   padding: 0 8px;
   font-size: 0.58rem;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.8);
 }
 
 html.hb-mobile-mode .hud-bottom-center .vitals-column > .meter-group:first-child .meter-label {
@@ -825,8 +838,8 @@ html.hb-mobile-mode .fleet-orders-bar {
   gap: 4px;
   padding: 3px;
   border-radius: 6px;
-  background: rgba(8, 14, 27, 0.72);
-  border: 1px solid rgba(142, 182, 224, 0.28);
+  background: rgba(6, 12, 24, 0.32);
+  border: 1px solid rgba(142, 182, 224, 0.26);
   pointer-events: auto;
 }
 
@@ -835,17 +848,18 @@ html.hb-mobile-mode .fleet-order-btn {
   padding: 4px 5px;
   font-size: 0.58rem;
   border-radius: 4px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.94);
 }
 
 html.hb-mobile-mode .fleet-order-btn.selected[data-fleet-order="escort"] {
-  background: rgba(56, 189, 248, 0.24);
-  border-color: rgba(125, 211, 252, 0.78);
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(125, 211, 252, 0.72);
   color: #bae6fd;
 }
 
 html.hb-mobile-mode .fleet-order-btn.selected[data-fleet-order="attack"] {
-  background: rgba(251, 146, 60, 0.24);
-  border-color: rgba(253, 186, 116, 0.8);
+  background: rgba(251, 146, 60, 0.22);
+  border-color: rgba(253, 186, 116, 0.74);
   color: #fed7aa;
 }
 
@@ -866,7 +880,7 @@ html.hb-mobile-mode .mobile-act-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.84);
 }
 
 html.hb-mobile-mode .mobile-btn-primary .mobile-act-name {
@@ -879,10 +893,10 @@ html.hb-mobile-mode .mobile-act-sub {
   font-size: 0.46rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  opacity: 0.9;
+  opacity: 0.94;
   color: #fde68a;
   line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 5px rgba(0, 0, 0, 0.84);
 }
 
 html.hb-mobile-mode .mobile-btn-secondary .mobile-act-sub {
@@ -897,6 +911,15 @@ html.hb-mobile-mode .hud-top-stack {
   top: max(6px, env(safe-area-inset-top));
   max-width: min(260px, 44vw);
   gap: 4px;
+}
+
+html.hb-mobile-mode .hud-top-stack .hud-panel,
+html.hb-mobile-mode .campaign-objective-banner,
+html.hb-mobile-mode .combat-radio-toast,
+html.hb-mobile-mode .tactical-pause-banner {
+  background: rgba(6, 12, 24, 0.32) !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96);
 }
 
 /* Compact single-line Survival / Convoy wave pill on mobile (never eats top of screen) */

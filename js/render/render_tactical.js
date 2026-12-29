@@ -1777,16 +1777,23 @@
       }
       ctx.restore();
 
-      // Distance tag (desktop only; mobile uses clean directional chevrons without range clutter)
-      if (!this.mobilePerfMode) {
-        const labelText = isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`;
-        const labelY = iy > this.height - 56 ? -18 : 20;
-        ctx.font = HB.Draw.monoFont(700, 10);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#f4f8ff';
-        ctx.fillText(labelText, 0, labelY);
+      // Distance tag (shown on both desktop and mobile)
+      const labelText = isFreighter ? `${targetShip.shortTag || 'CVY'} ${distance}m` : `${distance}m`;
+      const labelOffset = this.mobilePerfMode ? Math.max(20, Math.round(11 * chevScale + 9)) : 20;
+      const labelY = iy > this.height - (labelOffset + 36) ? (this.mobilePerfMode ? -labelOffset : -18) : labelOffset;
+      ctx.font = HB.Draw.monoFont(this.mobilePerfMode ? 800 : 700, this.mobilePerfMode ? 10.5 : 10);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const halfTextW = ctx.measureText(labelText).width * 0.5 + 6;
+      const labelX = HB.Math.clamp(ix, halfTextW, this.width - halfTextW) - ix;
+      if (this.mobilePerfMode) {
+        ctx.strokeStyle = 'rgba(5, 10, 18, 0.92)';
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(labelText, labelX, labelY);
       }
+      ctx.fillStyle = isFreighter ? '#ffd166' : isAlly ? '#9ff2d8' : '#f4f8ff';
+      ctx.fillText(labelText, labelX, labelY);
       ctx.restore();
     },
 
@@ -2078,11 +2085,11 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Clean circular radar scope backdrop
+      // Clean circular radar scope backdrop (more translucent on mobile so ships show through)
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, rRad, 0, HB.Math.TWO_PI);
-      ctx.fillStyle = 'rgba(6, 12, 24, 0.88)';
+      ctx.fillStyle = this.mobilePerfMode ? 'rgba(6, 12, 24, 0.40)' : 'rgba(6, 12, 24, 0.88)';
       ctx.fill();
       ctx.clip();
 
@@ -2098,7 +2105,7 @@
           if (!pl) continue;
           const pt = toRadar(pl.x, pl.y);
           const pr = pl.radius * scale;
-          ctx.fillStyle = 'rgba(20, 48, 84, 0.55)';
+          ctx.fillStyle = this.mobilePerfMode ? 'rgba(20, 48, 84, 0.34)' : 'rgba(20, 48, 84, 0.55)';
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, pr, 0, HB.Math.TWO_PI);
           ctx.fill();

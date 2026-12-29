@@ -714,18 +714,26 @@
             ctx.fill();
             ctx.stroke();
             ctx.restore();
-            if (!this.mobilePerfMode) {
-              ctx.save();
-              ctx.font = HB.Draw.monoFont(700, 10.5);
-              ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
-              const intelText = `${np.label} ${(dMeters / 1000).toFixed(1)}km`;
-              const halfTextW = ctx.measureText(intelText).width * 0.5 + 8;
-              const labelX = HB.Math.clamp(ex, halfTextW, this.width - halfTextW);
-              const labelY = ey > this.height - 52 ? ey - 18 : ey + 20;
-              ctx.textAlign = 'center';
-              ctx.fillText(intelText, labelX, labelY);
-              ctx.restore();
+            ctx.save();
+            ctx.font = HB.Draw.monoFont(this.mobilePerfMode ? 800 : 700, 10.5);
+            const intelText = this.mobilePerfMode
+              ? dMeters >= 1000
+                ? `${(dMeters / 1000).toFixed(1)}km`
+                : `${dMeters}m`
+              : `${np.label} ${(dMeters / 1000).toFixed(1)}km`;
+            const halfTextW = ctx.measureText(intelText).width * 0.5 + 8;
+            const labelX = HB.Math.clamp(ex, halfTextW, this.width - halfTextW);
+            const labelY = ey > this.height - 52 ? ey - 18 : ey + 20;
+            ctx.textAlign = 'center';
+            if (this.mobilePerfMode) {
+              ctx.strokeStyle = 'rgba(5, 10, 18, 0.92)';
+              ctx.lineWidth = 2.6;
+              ctx.lineJoin = 'round';
+              ctx.strokeText(intelText, labelX, labelY);
             }
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+            ctx.fillText(intelText, labelX, labelY);
+            ctx.restore();
           }
         }
         if (world.convoy && world.convoy.active && world.convoy.starbase) {
