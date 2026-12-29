@@ -1291,7 +1291,7 @@
           if (playerInvolved) {
             this._triggerSlowMo(isFrig ? 0.24 : 0.18, isFrig ? 0.34 : 0.42);
           }
-        });
+        }, attacker);
       } else {
         const spriteSnap =
           this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
@@ -1304,7 +1304,7 @@
           target.def.scale
         );
         if (typeof this.effects.spawnDirectShipBreakup === 'function') {
-          this.effects.spawnDirectShipBreakup(target, spriteSnap);
+          this.effects.spawnDirectShipBreakup(target, spriteSnap, attacker);
         }
         this.audio.playExplosion(target.def.scale, target.body.x, target.body.y, this.camera);
         const shakeAmt =
@@ -2029,6 +2029,340 @@
     }
 
     /**
+     * Resolve physical collisions for broken drifting ship hull chunks:
+     * 1. Hulk-vs-Hulk soft separation & clack bounce so broken wreckage interacts cleanly.
+     * 2. Ship-vs-Hulk mass-weighted Newtonian bounce, spin kick, directional shield/armor/hull
+     *    damage via _applyShipHit, and structural chunk shattering on heavy slams.
+     */
+    _resolveHullDebrisCollisions(dt) {
+      if (!this.effects || !Array.isArray(this.effects.hulks) || this.effects.hulks.length === 0) return;
+      const hulks = this.effects.hulks;
+      const ships = this.world.ships;
+
+      // 1. Pairwise Hulk-vs-Hulk separation & bounce (skip freshly spawned siblings from same ship breakup)
+      for (let i = 0; i < hulks.length; i++) {
+        const a = hulks[i];
+        if (!a || (a.spawnGraceTimer || 0) > 0) continue;
+        const aFrac = a.life / Math.max(0.1, a.maxLife || 1);
+        if (aFrac < (a.solidCutoffFrac || 0.22)) continue;
+        const aR = (a.hitRadius || 20) * 0.85;
+        const aInvM = a.invMass !== undefined ? a.invMass : 1 / Math.max(16, a.mass || 80);
+
+        for (let j = i + 1; j < hulks.length; j++) {
+          const b = hulks[j];
+          if (!b || (b.spawnGraceTimer || 0) > 0) continue;
+          const bFrac = b.life / Math.max(0.1, b.maxLife || 1);
+          if (bFrac < (b.solidCutoffFrac || 0.22)) continue;
+          // Let sibling pieces from the same freshly broken ship fly clear before bumping into each other
+          if (
+            a.sourceShipId &&
+            a.sourceShipId === b.sourceShipId &&
+            ((a.ownerGraceTimer || 0) > 0 || (b.ownerGraceTimer || 0) > 0)
+          ) {
+            continue;
+          }
+
+          const bR = (b.hitRadius || 20) * 0.85;
+          const minDist = aR + bR;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq >= minDist * minDist || distSq <= 1e-8) continue;
+
+          const bInvM = b.invMass !== undefined ? b.invMass : 1 / Math.max(16, b.mass || 80);
+          const totalInvM = aInvM + bInvM;
+          if (totalInvM <= 0) continue;
+
+          const dist = Math.sqrt(distSq);
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+          a.x -= nx * overlap * (aInvM / totalInvM);
+          a.y -= ny * overlap * (aInvM / totalInvM);
+          b.x += nx * overlap * (bInvM / totalInvM);
+          b.y += ny * overlap * (bInvM / totalInvM);
+
+          const rvx = b.vx - a.vx;
+          const rvy = b.vy - a.vy;
+          const velN = rvx * nx + rvy * ny;
+          if (velN < 0) {
+            const jImp = (-(1 + 0.32) * velN) / totalInvM;
+            a.vx -= jImp * nx * aInvM;
+            a.vy -= jImp * ny * aInvM;
+            b.vx += jImp * nx * bInvM;
+            b.vy += jImp * ny * bInvM;
+
+            const vt = rvx * -ny + rvy * nx;
+            a.spin = HB.Math.clamp((a.spin || 0) - (vt / Math.max(24, aR)) * 0.22, -7, 7);
+            b.spin = HB.Math.clamp((b.spin || 0) + (vt / Math.max(24, bR)) * 0.22, -7, 7);
+            if (-velN >= 85) {
+              const cx = a.x + nx * aR;
+              const cy = a.y + ny * aR;
+              this.effects.spawnHitBurst(cx, cy, Math.atan2(ny, nx), '#ffd166', 5, 16);
+            }
+          }
+        }
+      }
+
+      if (!ships || ships.length === 0) return;
+
+      const wreckWeapon = {
+        id: 'hull_wreckage',
+        name: 'Hull Wreckage',
+        category: 'ballistic',
+        weaponFamily: 'kinetic',
+        shieldDamageMult: 1.0,
+        hullDamageMult: 1.0,
+        armorAblationMult: 1.15
+      };
+
+      // 2. Ship-vs-Hulk collision, momentum exchange, directional damage & shattering
+      for (let hIdx = hulks.length - 1; hIdx >= 0; hIdx--) {
+        const h = hulks[hIdx];
+        if (!h || (h.spawnGraceTimer || 0) > 0) continue;
+        const lifeFrac = h.life / Math.max(0.1, h.maxLife || 1);
+        if (lifeFrac < (h.solidCutoffFrac || 0.22)) continue;
+
+        const hR = h.hitRadius || 20;
+        const hMass = Math.max(16, h.mass || 80);
+        const hInvM = h.invMass !== undefined ? h.invMass : 1 / hMass;
+
+        for (let sIdx = 0; sIdx < ships.length; sIdx++) {
+          const ship = ships[sIdx];
+          if (!ship || !ship.alive || !ship.body) continue;
+          if (h.sourceShipId && h.sourceShipId === ship.id && (h.ownerGraceTimer || 0) > 0) {
+            continue;
+          }
+
+          // Check whether this ship has an active shield facing the incoming hull chunk
+          let shieldUpOnArc = false;
+          if (ship.hasQuadShields && ship.shields && typeof ship.classifyArmorArc === 'function') {
+            const q = ship.classifyArmorArc(h.x, h.y);
+            shieldUpOnArc = (ship.shields[q] || 0) > 0.01 && (ship.shields.downTimers[q] || 0) <= 0;
+          } else if (
+            ship.def &&
+            ship.def.hasShield !== false &&
+            ship.shieldActive &&
+            ship.energy > 0 &&
+            typeof ship.classifyHitArc === 'function'
+          ) {
+            shieldUpOnArc = ship.classifyHitArc(h.x, h.y) === 'FRONT';
+          }
+          const shipColR =
+            shieldUpOnArc && ship.def && ship.def.shieldRadius ? ship.def.shieldRadius : ship.body.radius;
+
+          const minDist = shipColR + hR;
+          const dx = h.x - ship.body.x;
+          const dy = h.y - ship.body.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq >= minDist * minDist) continue;
+
+          const totalInvM = (ship.body.invMass || 0) + hInvM;
+          if (totalInvM <= 0) continue;
+
+          const dist = distSq > 1e-8 ? Math.sqrt(distSq) : 1;
+          const nx = distSq > 1e-8 ? dx / dist : 1;
+          const ny = distSq > 1e-8 ? dy / dist : 0;
+          const overlap = minDist - (distSq > 1e-8 ? dist : 0);
+
+          // Separate ship and chunk proportionally by inverse mass
+          const shipInvM = ship.body.invMass || 0;
+          ship.body.x -= nx * overlap * (shipInvM / totalInvM);
+          ship.body.y -= ny * overlap * (shipInvM / totalInvM);
+          h.x += nx * overlap * (hInvM / totalInvM);
+          h.y += ny * overlap * (hInvM / totalInvM);
+
+          // Relative velocity of chunk with respect to ship
+          const rvx = h.vx - ship.body.vx;
+          const rvy = h.vy - ship.body.vy;
+          const velAlongNormal = rvx * nx + rvy * ny;
+          if (velAlongNormal >= 0) continue;
+
+          const impactSpeed = -velAlongNormal;
+          const restitution = shieldUpOnArc ? 0.52 : 0.40;
+          const jImp = (-(1 + restitution) * velAlongNormal) / totalInvM;
+          const impX = jImp * nx;
+          const impY = jImp * ny;
+
+          if (typeof ship.body.applyImpulse === 'function') {
+            ship.body.applyImpulse(-impX, -impY);
+          } else {
+            ship.body.vx -= impX * shipInvM;
+            ship.body.vy -= impY * shipInvM;
+          }
+          h.vx += impX * hInvM;
+          h.vy += impY * hInvM;
+
+          // Spin exchange from tangential glance
+          const vt = rvx * -ny + rvy * nx;
+          h.spin = HB.Math.clamp((h.spin || 0) + (vt / Math.max(18, hR)) * 0.45, -8, 8);
+          if (typeof ship.body.applyAngularImpulse === 'function') {
+            const shipTorque = HB.Math.clamp(
+              (-vt * hMass * 0.0014) / Math.max(1, (ship.body.mass || 100) * 0.01),
+              -1.6,
+              1.6
+            );
+            ship.body.applyAngularImpulse(shipTorque);
+          }
+
+          const colX = ship.body.x + nx * shipColR;
+          const colY = ship.body.y + ny * shipColR;
+          const sparkNormal = Math.atan2(ny, nx);
+          const shipKey = ship.id || `ship_${sIdx}`;
+          const onCooldown = Boolean(h.hitCooldowns && h.hitCooldowns[shipKey] > 0);
+
+          if (!onCooldown && impactSpeed >= 75) {
+            if (!h.hitCooldowns) h.hitCooldowns = Object.create(null);
+            h.hitCooldowns[shipKey] = 0.45;
+
+            const massFactor = Math.pow(HB.Math.clamp(hMass / 120, 0.18, 4.2), 0.58);
+            const rawDmg = (impactSpeed - 55) * 0.145 * massFactor;
+            const slamDmg = HB.Math.clamp(Math.round(rawDmg), 4, 135);
+            const effHitSize = Math.max(slamDmg, Math.round(hMass * 0.34));
+            const attacker =
+              h.sourceAttacker && h.sourceAttacker !== ship && h.sourceAttacker.team !== ship.team
+                ? h.sourceAttacker
+                : null;
+
+            const hitInfo = {
+              x: colX,
+              y: colY,
+              damage: slamDmg,
+              weapon: wreckWeapon,
+              effectiveHitSize: effHitSize
+            };
+
+            const onFeedback = (result) => {
+              if (!result) return;
+              if (result.blocked) {
+                if (typeof this.effects.spawnShieldDeflect === 'function') {
+                  this.effects.spawnShieldDeflect(
+                    result.x,
+                    result.y,
+                    sparkNormal,
+                    result.resisted,
+                    (ship.colors && ship.colors.shield) || '#38bdf8',
+                    HB.Math.clamp(hR * 0.85, 18, 65)
+                  );
+                }
+                this.effects.spawnHitBurst(
+                  result.x,
+                  result.y,
+                  sparkNormal,
+                  '#ffd166',
+                  8,
+                  HB.Math.clamp(hR * 0.65, 16, 48)
+                );
+                if (result.shieldBreak) {
+                  this.effects.spawnCallout(result.x, result.y, 'SHIELD BREAK!', '#ff6b6b', 1.15);
+                  if (this.audio && typeof this.audio.playShieldBreak === 'function') {
+                    this.audio.playShieldBreak(ship.def.scale, result.x, result.y, this.camera);
+                  }
+                } else if ((result.shieldEnergyDrained || 0) >= 8) {
+                  this.effects.spawnCallout(
+                    result.x,
+                    result.y,
+                    `WRECK -${Math.round(result.shieldEnergyDrained)}`,
+                    '#7cc4ff',
+                    0.92
+                  );
+                }
+                if (this.audio && typeof this.audio.playShipCollision === 'function') {
+                  this.audio.playShipCollision(impactSpeed, colX, colY, this.camera);
+                }
+                if (ship.isPlayer && this.camera && typeof this.camera.addShake === 'function') {
+                  this.camera.addShake(HB.Math.clamp(impactSpeed / 580 + hMass / 1600, 0.12, 0.38));
+                }
+              } else {
+                const dealt = Math.max(
+                  1,
+                  Math.round((result.armorAbsorbed || 0) + (result.hullDamage || 0))
+                );
+                this.effects.spawnHitBurst(
+                  result.x,
+                  result.y,
+                  sparkNormal,
+                  result.glanced ? '#cbd5e1' : '#ff9f43',
+                  slamDmg >= 32 ? 16 : 10,
+                  HB.Math.clamp(hR * 0.82, 20, 66)
+                );
+                if (!result.glanced && slamDmg >= 28) {
+                  this.effects.spawnRing(
+                    result.x,
+                    result.y,
+                    8,
+                    HB.Math.clamp(hR * 1.12, 28, 86),
+                    '#ffb84d',
+                    0.28,
+                    2.8
+                  );
+                }
+                const label = result.glanced
+                  ? 'WRECK GLANCE'
+                  : slamDmg >= 35
+                    ? `WRECK SLAM -${dealt}`
+                    : `WRECK HIT -${dealt}`;
+                this.effects.spawnCallout(
+                  result.x,
+                  result.y,
+                  label,
+                  result.glanced ? '#cbd5e1' : slamDmg >= 35 ? '#ff7043' : '#ffb84d',
+                  slamDmg >= 35 ? 1.08 : 0.96
+                );
+                if (this.audio && typeof this.audio.playShipCollision === 'function') {
+                  this.audio.playShipCollision(Math.min(600, impactSpeed * 1.25), colX, colY, this.camera);
+                }
+                if (
+                  (ship.isPlayer || (this.world.lockedTarget === ship && slamDmg >= 28)) &&
+                  this.camera &&
+                  typeof this.camera.addShake === 'function'
+                ) {
+                  this.camera.addShake(HB.Math.clamp(slamDmg / 135, 0.14, 0.48));
+                }
+              }
+            };
+
+            if (typeof this._applyShipHit === 'function') {
+              this._applyShipHit(attacker, wreckWeapon, ship, hitInfo, onFeedback);
+            } else {
+              const res = ship.applyHit(hitInfo);
+              if (res) {
+                onFeedback(res);
+                if (res.killed) this._onShipDestroyed(ship, attacker);
+              }
+            }
+          } else if (impactSpeed >= 30) {
+            this.effects.spawnHitBurst(colX, colY, sparkNormal, '#dce8f5', 6, 18);
+            if (this.audio && typeof this.audio.playShipCollision === 'function') {
+              this.audio.playShipCollision(impactSpeed * 0.75, colX, colY, this.camera);
+            }
+            if (ship.isPlayer && this.camera && typeof this.camera.addShake === 'function') {
+              this.camera.addShake(HB.Math.clamp(impactSpeed / 950, 0.04, 0.12));
+            }
+          }
+
+          // Impact recoil also wears down & shatters the drifting chunk itself!
+          if (impactSpeed >= 55) {
+            const shipMassRatio = HB.Math.clamp((ship.body.mass || 200) / Math.max(20, hMass), 0.45, 3.6);
+            const chunkSelfDmg = Math.max(8, impactSpeed * 0.14 * shipMassRatio);
+            h.hp = (h.hp !== undefined ? h.hp : 60) - chunkSelfDmg;
+            h.hitFlashTimer = 0.14;
+            h.heatLife = Math.min(h.maxHeatLife || 4.0, (h.heatLife || 0) + 0.55);
+            if (h.hp <= 0) {
+              if (typeof this.effects.shatterHullChunk === 'function') {
+                this.effects.shatterHullChunk(hIdx, colX, colY, this.audio, this.camera);
+              }
+              if (hulks[hIdx] === h) {
+                hulks.splice(hIdx, 1);
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    /**
      * Advance planetary axial cloud rotation and apply upper-atmosphere re-entry drag
      * + fiery orange-white plasma streaks via pure PhysicsBody.applyForce.
      */
@@ -2344,6 +2678,9 @@
 
       // Update Asteroid Field physics & Ship-vs-Asteroid / Starbase collisions
       this._updateAsteroids(dt);
+
+      // Resolve physical collisions & impact damage from broken drifting ship hull parts
+      this._resolveHullDebrisCollisions(dt);
 
       // Resolve continuous beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
       this._tickWeaponBehaviors('postCollision', dt);

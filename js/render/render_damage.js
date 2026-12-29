@@ -510,9 +510,10 @@
       ctx.translate(h.x, h.y);
       ctx.rotate(h.angle);
       ctx.translate(-(h.pivotLX || 0), -(h.pivotLY || 0));
-      ctx.globalAlpha = alpha * 0.96;
+      ctx.globalAlpha = alpha;
 
       const slabOff = HB.Math.clamp(half * 0.046, 2.8, 16.0);
+      const hitFlash = h.hitFlashTimer > 0 ? HB.Math.clamp(h.hitFlashTimer / 0.14, 0, 1) : 0;
 
       if (h.spriteImg && partDef && partDef.poly && this._ensureChunkCanvases()) {
         const px = Math.min(256, Math.max(96, Math.ceil(h.spriteSize * (this._currentZoom || 1) * 1.15)));
@@ -545,9 +546,9 @@
         const sx = (partDef.seamMidX || 0) * cHalf;
         const sy = (partDef.seamMidY || 0) * cHalf;
         const sg = cctx.createRadialGradient(sx, sy, cHalf * 0.05, sx, sy, cHalf * 0.95);
-        sg.addColorStop(0, 'rgba(8, 10, 16, 0.62)');
-        sg.addColorStop(0.45, 'rgba(14, 18, 26, 0.28)');
-        sg.addColorStop(1, 'rgba(10, 14, 22, 0.08)');
+        sg.addColorStop(0, 'rgba(8, 10, 16, 0.56)');
+        sg.addColorStop(0.45, 'rgba(14, 18, 26, 0.22)');
+        sg.addColorStop(1, 'rgba(10, 14, 22, 0.04)');
         cctx.fillStyle = sg;
         cctx.fillRect(-cHalf, -cHalf, px, px);
 
@@ -557,6 +558,12 @@
           for (let b = 0; b < partDef.shatterBites.length; b++) {
             this._drawChunkyFractureSeam(cctx, partDef.shatterBites[b], cHalf, Math.max(0.3, heatFrac), false, true);
           }
+        }
+        // Brief warm-white kinetic impact flash when slammed by a ship or shot
+        if (hitFlash > 0.02) {
+          cctx.globalCompositeOperation = 'source-atop';
+          cctx.fillStyle = `rgba(255, 226, 170, ${(hitFlash * 0.58).toFixed(3)})`;
+          cctx.fillRect(-cHalf, -cHalf, px, px);
         }
         cctx.restore();
 
@@ -598,7 +605,7 @@
         this._traceNormalizedPoly(ctx, partDef.poly, half * 0.74);
         ctx.fill();
         ctx.translate(-slabOff * 0.4, -slabOff * 0.4);
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = hitFlash > 0.05 ? '#cbd5e1' : '#475569';
         ctx.strokeStyle = '#070a10';
         ctx.lineWidth = Math.max(2, half * 0.025);
         ctx.beginPath();

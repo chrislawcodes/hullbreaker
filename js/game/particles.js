@@ -2761,7 +2761,7 @@
     }
 
     /** Multi-stage critical death cascade for Corvettes, Frigates, Destroyers, Cruisers & Freighters culminating in chunky split hulks */
-    spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate) {
+    spawnCapitalDeathCascade(ship, spriteSnap, onFinalDetonate, attacker) {
       if (!ship) return;
       const isCruiser = ship.def.shipClass === 'Cruiser';
       const isDestroyer = ship.def.shipClass === 'Destroyer';
@@ -2821,6 +2821,9 @@
           (HB.RNG.vfx() < 0.5 ? -1 : 1) * (isCruiser ? 0.14 : isDestroyer ? 0.22 : isFrigate ? 0.24 : 0.44),
         radius: ship.body.radius || (isCruiser ? 590 : isDestroyer ? 320 : isFrigate ? 212 : 92),
         scale: ship.def.scale || (isCruiser ? 22 : isDestroyer ? 11.7 : isFrigate ? 7.8 : 3.4),
+        sourceShipId: ship.id || null,
+        sourceTeam: ship.team || null,
+        sourceAttacker: attacker && attacker !== ship ? attacker : null,
         shipDefId: ship.def.id,
         shipClass: ship.def.shipClass,
         factionId: ship.factionId || 'treaty',
@@ -2853,8 +2856,83 @@
       );
     }
 
+    /** Derive physical hitbox radius, mass, structural HP, and grace timers for a solid drifting hull chunk */
+    _initChunkPhysics(chunk) {
+      if (!chunk) return chunk;
+      const half = (chunk.spriteSize || 120) * 0.5;
+      const partDef = chunk.partDef || null;
+      const isBite = Boolean(chunk.isBite);
+
+      // Compute tight collision radius matching visible sprite polygon extents (clamped inside opaque hull bounds)
+      if (chunk.hitRadius === undefined) {
+        let computedR = Math.max(10, (chunk.radius || 40) * (isBite ? 0.24 : 0.34));
+        if (partDef && Array.isArray(partDef.poly) && partDef.poly.length >= 3) {
+          const cx = HB.Math.clamp(partDef.cx || 0, -0.82, 0.82);
+          const cy = HB.Math.clamp(partDef.cy || 0, -0.82, 0.82);
+          let distSum = 0;
+          for (let i = 0; i < partDef.poly.length; i++) {
+            const vx = HB.Math.clamp(partDef.poly[i][0], -0.85, 0.85);
+            const vy = HB.Math.clamp(partDef.poly[i][1], -0.85, 0.85);
+            distSum += Math.hypot(vx - cx, vy - cy);
+          }
+          const meanNormR = distSum / partDef.poly.length;
+          computedR = meanNormR * half * (isBite ? 0.78 : 0.82);
+        }
+        chunk.hitRadius = HB.Math.clamp(computedR, 10, Math.max(14, half * 0.44));
+      }
+
+      const sc = chunk.shipClass || 'Corvette';
+      const isCore = chunk.partKey === 'core_fore' || chunk.partKey === 'core_aft';
+      if (chunk.mass === undefined) {
+        let baseMass = 95;
+        if (sc === 'Cruiser' || (chunk.radius || 0) >= 480) baseMass = 420;
+        else if (sc === 'Destroyer') baseMass = 260;
+        else if (sc === 'Frigate' || sc === 'Bastion') baseMass = 210;
+        else if (sc === 'Freighter') baseMass = 90;
+        else if (sc === 'Corvette') baseMass = 95;
+        else if (sc === 'Bomber') baseMass = 64;
+        else if (sc === 'Fighter') baseMass = 26;
+        const sizeMult = isBite ? 0.48 : isCore ? 1.18 : 1.0;
+        chunk.mass = Math.max(16, Math.round(baseMass * sizeMult));
+      }
+      chunk.invMass = chunk.mass > 0 ? 1 / chunk.mass : 0;
+
+      if (chunk.maxHp === undefined) {
+        let baseHp = 95;
+        if (sc === 'Cruiser' || (chunk.radius || 0) >= 480) baseHp = 340;
+        else if (sc === 'Destroyer') baseHp = 240;
+        else if (sc === 'Frigate' || sc === 'Bastion') baseHp = 190;
+        else if (sc === 'Freighter') baseHp = 95;
+        else if (sc === 'Corvette') baseHp = 95;
+        else if (sc === 'Bomber') baseHp = 48;
+        else if (sc === 'Fighter') baseHp = 24;
+        chunk.maxHp = Math.max(14, Math.round(baseHp * (isBite ? 0.52 : isCore ? 1.2 : 1.0)));
+      }
+      if (chunk.hp === undefined) {
+        chunk.hp = chunk.maxHp;
+      }
+
+      if (chunk.ownerGraceTimer === undefined) {
+        chunk.ownerGraceTimer = (chunk.radius || 0) >= 140 ? 1.15 : 0.85;
+      }
+      if (chunk.spawnGraceTimer === undefined) {
+        chunk.spawnGraceTimer = 0.07;
+      }
+      if (!chunk.hitCooldowns) {
+        chunk.hitCooldowns = Object.create(null);
+      }
+      if (chunk.hitFlashTimer === undefined) {
+        chunk.hitFlashTimer = 0;
+      }
+      if (chunk.solidCutoffFrac === undefined) {
+        chunk.solidCutoffFrac = 0.22;
+      }
+      return chunk;
+    }
+
     /** Push a chunky broken hull section into the drifting hulks list with cap enforcement */
     _pushHullChunk(chunk) {
+      this._initChunkPhysics(chunk);
       const maxHulks = 84;
       if (this.hulks.length >= maxHulks) {
         let oldestIdx = 0;
@@ -2871,8 +2949,53 @@
       this.hulks.push(chunk);
     }
 
+    /** Shatter a damaged/slammed drifting hull chunk into flying steel plates, sparks, and a crunch ring */
+    shatterHullChunk(index, impactX, impactY, audio, camera) {
+      if (index < 0 || index >= this.hulks.length) return false;
+      const h = this.hulks[index];
+      this.hulks.splice(index, 1);
+      if (!h) return false;
+
+      const cx = impactX !== undefined && impactX !== null ? h.x * 0.65 + impactX * 0.35 : h.x;
+      const cy = impactY !== undefined && impactY !== null ? h.y * 0.65 + impactY * 0.35 : h.y;
+      const hitR = h.hitRadius || 28;
+      const isHeavy = hitR >= 65;
+      const blastR = HB.Math.clamp(hitR * 1.15, 22, 115);
+
+      this.spawnHitBurst(cx, cy, HB.RNG.vfx() * HB.Math.TWO_PI, '#ff9f43', isHeavy ? 18 : 11, blastR);
+      this.spawnRing(cx, cy, blastR * 0.18, blastR * 1.15, '#ffd166', 0.32, isHeavy ? 3.4 : 2.2);
+
+      const shardCount = HB.Math.clamp(Math.round(hitR / 10) + 4, 6, 16);
+      const szScale = HB.Math.clamp(hitR / 42, 0.7, 2.3);
+      for (let i = 0; i < shardCount; i++) {
+        const a = HB.RNG.vfx() * HB.Math.TWO_PI;
+        const spd = HB.RNG.vfxRange(85, 240) * Math.min(1.6, 0.75 + szScale * 0.35);
+        this.spawnParticle({
+          x: cx + HB.RNG.vfxRange(-hitR * 0.32, hitR * 0.32),
+          y: cy + HB.RNG.vfxRange(-hitR * 0.32, hitR * 0.32),
+          vx: (h.vx || 0) * 0.55 + Math.cos(a) * spd,
+          vy: (h.vy || 0) * 0.55 + Math.sin(a) * spd,
+          drag: HB.RNG.vfxRange(0.75, 1.45),
+          size: HB.RNG.vfxRange(3.6, 7.4) * szScale,
+          endSize: 1.8,
+          life: HB.RNG.vfxRange(0.55, 1.35),
+          color: i % 3 === 0 ? h.trimColor || '#ff7043' : i % 2 === 0 ? h.hullColor || '#cbd5e1' : '#475569',
+          strokeColor: INK,
+          alpha: 0.96,
+          shape: 'debris',
+          angle: HB.RNG.vfx() * HB.Math.TWO_PI,
+          spin: HB.RNG.vfxRange(-14, 14)
+        });
+      }
+
+      if (audio && typeof audio.playExplosion === 'function') {
+        audio.playExplosion(HB.Math.clamp(hitR / 95, 0.45, 1.35), cx, cy, camera);
+      }
+      return true;
+    }
+
     /** Spawn a single chunky sheared-off side part flying off a still-living ship (or mid-cascade) */
-    spawnDetachedHullPart(source, partKey, spriteSnap, impactX, impactY) {
+    spawnDetachedHullPart(source, partKey, spriteSnap, impactX, impactY, attacker) {
       if (!source || !partKey || !HB.HullParts) return;
       const isShip = Boolean(source.body && source.def);
       const x = isShip ? source.body.x : source.x;
@@ -2884,6 +3007,10 @@
       const defId = isShip ? source.def.id : source.shipDefId;
       const shipClass = isShip ? source.def.shipClass : source.shipClass;
       const radius = isShip ? source.body.radius : source.radius || 90;
+      const sourceShipId = isShip ? source.id || null : source.sourceShipId || null;
+      const sourceTeam = isShip ? source.team || null : source.sourceTeam || null;
+      const sourceAttacker =
+        attacker && attacker !== source ? attacker : !isShip ? source.sourceAttacker || null : null;
       const trimColor = isShip ? (source.colors && source.colors.trim) || '#ff7043' : source.trimColor || '#ff7043';
       const hullColor = isShip ? (source.colors && source.colors.hull) || '#94a3b8' : source.hullColor || '#94a3b8';
       const seed = source.hullBreakSeed || 1;
@@ -2948,6 +3075,9 @@
         angle,
         spin: angVel * 0.65 + spinSign * spinMag,
         drag: isCruiser ? 0.16 : isFrigate || isDestroyer ? 0.20 : 0.30,
+        sourceShipId,
+        sourceTeam,
+        sourceAttacker,
         partKey,
         partDef,
         shattered: Boolean(source.shatteredParts && source.shatteredParts[partKey]),
@@ -3047,7 +3177,7 @@
     }
 
     /** Blast the exact sprite-clipped bite chunks off a shattered bow or stern without decapitating or stripping all engines */
-    spawnShatteredProwDebris(ship, partKey, spriteSnap, impactX, impactY) {
+    spawnShatteredProwDebris(ship, partKey, spriteSnap, impactX, impactY, attacker) {
       if (!ship || !ship.body || !HB.HullParts) return;
       const defId = ship.def.id;
       const shipClass = ship.def.shipClass;
@@ -3063,6 +3193,9 @@
       const radius = ship.body.radius || 60;
       const hullColor = (ship.colors && ship.colors.hull) || '#cbd5e1';
       const trimColor = (ship.colors && ship.colors.trim) || '#38bdf8';
+      const sourceShipId = ship.id || null;
+      const sourceTeam = ship.team || null;
+      const sourceAttacker = attacker && attacker !== ship ? attacker : null;
       const cosA = Math.cos(ship.body.angle);
       const sinA = Math.sin(ship.body.angle);
       const isCruiser = shipClass === 'Cruiser';
@@ -3097,6 +3230,10 @@
             angle: ship.body.angle,
             spin: (ship.body.angularVelocity || 0) * 0.55 + spinSign * HB.RNG.vfxRange(0.75, 1.75),
             drag: isCruiser ? 0.18 : isBig ? 0.22 : 0.30,
+            sourceShipId,
+            sourceTeam,
+            sourceAttacker,
+            isBite: true,
             partKey: bite.key || `${partKey}_bite_${i}`,
             partDef: bite,
             pivotLX,
@@ -3152,6 +3289,10 @@
             angle: ship.body.angle,
             spin: (ship.body.angularVelocity || 0) * 0.5 + (i % 2 === 0 ? -1 : 1) * HB.RNG.vfxRange(1.1, 2.4),
             drag: 0.24,
+            sourceShipId,
+            sourceTeam,
+            sourceAttacker,
+            isBite: true,
             partKey: `${partKey}_plate_${i}`,
             partDef: {
               key: `${partKey}_plate_${i}`,
@@ -3223,7 +3364,7 @@
     }
 
     /** Immediate chunky breakup for Fighters, Bombers, Orbital Satellites & non-cascade ships */
-    spawnDirectShipBreakup(ship, spriteSnap) {
+    spawnDirectShipBreakup(ship, spriteSnap, attacker) {
       if (!ship || !HB.HullParts) return;
       const defId = ship.def.id;
       const shipClass = ship.def.shipClass;
@@ -3236,6 +3377,9 @@
         Math.round((ship.body.radius || 24) * 3.4);
       const half = drawSize * 0.5;
       const spriteImg = (spriteSnap && spriteSnap.img) || null;
+      const sourceShipId = ship.id || null;
+      const sourceTeam = ship.team || null;
+      const sourceAttacker = attacker && attacker !== ship ? attacker : null;
       const cosA = Math.cos(ship.body.angle);
       const sinA = Math.sin(ship.body.angle);
       const isFighter = shipClass === 'Fighter';
@@ -3291,6 +3435,9 @@
           angle: ship.body.angle,
           spin: (ship.body.angularVelocity || 0) * 0.45 + spinSign * spinMag,
           drag: isFighter ? 0.50 : isBomber ? 0.40 : 0.22,
+          sourceShipId,
+          sourceTeam,
+          sourceAttacker,
           partKey: key,
           partDef,
           shattered: Boolean(ship.shatteredParts && ship.shatteredParts[key]),
@@ -3372,6 +3519,9 @@
             angle: c.angle,
             spin: c.spin * 0.7 + spinSign * spinBase * HB.RNG.vfxRange(0.68, 1.35) * (isCore ? 0.72 : 1.15),
             drag: isCruiser ? 0.15 : isFrigate || isDestroyer ? 0.20 : 0.28,
+            sourceShipId: c.sourceShipId || null,
+            sourceTeam: c.sourceTeam || null,
+            sourceAttacker: c.sourceAttacker || null,
             partKey: key,
             partDef,
             shattered: Boolean(c.shatteredParts && c.shatteredParts[key]),
@@ -3563,6 +3713,25 @@
         }
         if (h.heatLife > 0) {
           h.heatLife = Math.max(0, h.heatLife - dt);
+        }
+        if (h.ownerGraceTimer > 0) {
+          h.ownerGraceTimer = Math.max(0, h.ownerGraceTimer - dt);
+        }
+        if (h.spawnGraceTimer > 0) {
+          h.spawnGraceTimer = Math.max(0, h.spawnGraceTimer - dt);
+        }
+        if (h.hitFlashTimer > 0) {
+          h.hitFlashTimer = Math.max(0, h.hitFlashTimer - dt);
+        }
+        if (h.hitCooldowns) {
+          for (const shipKey in h.hitCooldowns) {
+            const rem = h.hitCooldowns[shipKey] - dt;
+            if (rem <= 0) {
+              delete h.hitCooldowns[shipKey];
+            } else {
+              h.hitCooldowns[shipKey] = rem;
+            }
+          }
         }
         const damp = Math.exp(-(h.drag !== undefined ? h.drag : 0.32) * dt);
         h.vx *= damp;

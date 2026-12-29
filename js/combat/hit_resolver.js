@@ -625,6 +625,100 @@
         }
       }
 
+      // 2b-bis. Swept Projectile-vs-Hull-Wreckage impacts (substantial solid broken ship sections block shots, get knocked/spun, and shatter!)
+      const hulks = this.effects && Array.isArray(this.effects.hulks) ? this.effects.hulks : null;
+      if (hulks && hulks.length > 0) {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          if (!p.alive) {
+            projectiles.splice(i, 1);
+            continue;
+          }
+          if ((p.age || 0) < 0.035) continue;
+
+          const segX = p.x - (p.prevX !== undefined ? p.prevX : p.x);
+          const segY = p.y - (p.prevY !== undefined ? p.prevY : p.y);
+          const segLen = Math.hypot(segX, segY);
+          const spd = Math.max(1, Math.hypot(p.vx, p.vy));
+          const dirX = p.vx / spd;
+          const dirY = p.vy / spd;
+          const rayDx = segLen > 1e-4 ? segX / segLen : dirX;
+          const rayDy = segLen > 1e-4 ? segY / segLen : dirY;
+
+          for (let hIdx = hulks.length - 1; hIdx >= 0; hIdx--) {
+            const h = hulks[hIdx];
+            if (!h || (h.spawnGraceTimer || 0) > 0) continue;
+            // Skip tiny fighter scraps so dogfight shots stay crisp, and skip freshly sheared chunks still clearing their parent hull
+            const hR = h.hitRadius || 0;
+            if (hR < 22) continue;
+            if ((h.ownerGraceTimer || 0) > 0.45) continue;
+            const lifeFrac = h.life / Math.max(0.1, h.maxLife || 1);
+            if (lifeFrac < (h.solidCutoffFrac || 0.22)) continue;
+
+            const hitR = hR * 0.9 + (p.radius || 3);
+            let hit = false;
+            let hitX = p.x;
+            let hitY = p.y;
+            const prevX = p.prevX !== undefined ? p.prevX : p.x;
+            const prevY = p.prevY !== undefined ? p.prevY : p.y;
+            const dEndSq = (p.x - h.x) * (p.x - h.x) + (p.y - h.y) * (p.y - h.y);
+            if (dEndSq <= hitR * hitR) {
+              hit = true;
+            } else if (segLen > 1e-4 && HB.Math.rayCircleIntersect) {
+              const tHit = HB.Math.rayCircleIntersect(prevX, prevY, rayDx, rayDy, segLen, h.x, h.y, hitR);
+              if (tHit !== null) {
+                hit = true;
+                hitX = prevX + rayDx * tHit;
+                hitY = prevY + rayDy * tHit;
+              }
+            }
+            if (!hit) continue;
+
+            p.x = hitX;
+            p.y = hitY;
+            p.alive = false;
+
+            const w = p.weapon || {};
+            const hMass = Math.max(24, h.mass || 90);
+            const projDmg = Math.max(2, (w.damage || 12) * (p.pierceMult || 1.0));
+            // Knock & spin the broken slab with ballistic momentum!
+            const pushImpulse = Math.max(projDmg * 45, (w.impactImpulse || 0) * 0.65);
+            const dv = HB.Math.clamp(pushImpulse / hMass, 4, 145);
+            h.vx += dirX * dv;
+            h.vy += dirY * dv;
+            const rx = hitX - h.x;
+            const ry = hitY - h.y;
+            const cross = rx * dirY - ry * dirX;
+            h.spin = HB.Math.clamp((h.spin || 0) + (cross / Math.max(24, hR)) * (dv * 0.015), -7.5, 7.5);
+            if (p.owner && p.owner.alive) {
+              h.sourceAttacker = p.owner;
+            }
+            h.hp = (h.hp !== undefined ? h.hp : 80) - projDmg;
+            h.hitFlashTimer = 0.12;
+            h.heatLife = Math.min(h.maxHeatLife || 4.0, (h.heatLife || 0) + 0.45);
+
+            const sparkNormal = Math.atan2(-dirY, -dirX);
+            this.effects.spawnHitBurst(hitX, hitY, sparkNormal, w.color || '#ffb84d', 9, 24);
+            if (this.audio && typeof this.audio.playShipCollision === 'function') {
+              this.audio.playShipCollision(120, hitX, hitY, this.camera);
+            }
+
+            if (h.hp <= 0) {
+              if (typeof this.effects.shatterHullChunk === 'function') {
+                this.effects.shatterHullChunk(hIdx, hitX, hitY, this.audio, this.camera);
+              }
+              if (hulks[hIdx] === h) {
+                hulks.splice(hIdx, 1);
+              }
+            }
+
+            this._detonateProjectile(p, { reason: 'wreckage' });
+            projectiles.splice(i, 1);
+            break;
+          }
+        }
+      }
+
       // 2c. Swept Projectile-vs-Planet surface impacts (burn up with atmospheric flash & trigger splash weapons!)
       const planets = this.world.planets;
       if (planets && planets.length > 0) {
@@ -723,7 +817,7 @@
       }
     },
 
-    _handleDirectionalDamageEvents(target, result) {
+    _handleDirectionalDamageEvents(target, result, attacker) {
       if (!target || !result) return;
       if (this.playtest && this.playtest.active) {
         this.playtest.onCombatEvent(target, result);
@@ -759,7 +853,7 @@
             ? this.renderer.getShipSpriteSnapshot(target)
             : null;
         if (typeof this.effects.spawnDetachedHullPart === 'function') {
-          this.effects.spawnDetachedHullPart(target, result.partDetached, spriteSnap, result.x, result.y);
+          this.effects.spawnDetachedHullPart(target, result.partDetached, spriteSnap, result.x, result.y, attacker);
         }
         if (this.audio && typeof this.audio.playHullShear === 'function') {
           this.audio.playHullShear(target.def.scale * 0.72, result.x, result.y, this.camera);
@@ -786,7 +880,7 @@
             ? this.renderer.getShipSpriteSnapshot(target)
             : null;
         if (typeof this.effects.spawnShatteredProwDebris === 'function') {
-          this.effects.spawnShatteredProwDebris(target, result.partShattered, spriteSnap, result.x, result.y);
+          this.effects.spawnShatteredProwDebris(target, result.partShattered, spriteSnap, result.x, result.y, attacker);
         }
         if (this.audio && typeof this.audio.playHullShear === 'function') {
           this.audio.playHullShear(target.def.scale * 0.68, result.x, result.y, this.camera);
@@ -965,7 +1059,7 @@
         onFeedback(result);
       }
 
-      this._handleDirectionalDamageEvents(target, result);
+      this._handleDirectionalDamageEvents(target, result, attacker);
 
       if (result.killed) {
         this._onShipDestroyed(target, attacker);
