@@ -1167,6 +1167,16 @@
         return true;
       };
 
+      // Priority 0: When actively firing MMB / Secondary Bank (Flak or Plasma Battery), show lead for that bank!
+      if (player.controls && player.controls.fireSecondaryBank) {
+        for (let i = 0; i < player.weapons.length; i++) {
+          const sl = player.weapons[i];
+          if (sl && sl.controlGroup === 'secondary_bank' && isProjectileLeadable(sl.def, false)) {
+            return sl.def;
+          }
+        }
+      }
+
       // Priority 1: Non-homing projectile weapon in Primary, then Secondary
       const groups = ['primary', 'secondary'];
       for (let g = 0; g < groups.length; g++) {
@@ -1199,10 +1209,15 @@
       const dx = target.body.x - player.body.x;
       const dy = target.body.y - player.body.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 1650 || dist < 12) return;
+      if (dist < 12) return;
 
       const w = this._getPlayerLeadWeaponDef(player);
       if (!w) return;
+      const maxPipDist = Math.max(
+        1650,
+        (w.range || 1650) + (player.body.radius || 0) + (target.body.radius || 0) + 300
+      );
+      if (dist > maxPipDist) return;
 
       const effSpeed =
         w.maxProjectileSpeed && w.maxProjectileSpeed > w.projectileSpeed

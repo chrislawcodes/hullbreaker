@@ -597,28 +597,23 @@
       }
       const fireAngle = launchBaseAngle + spread;
 
-      // Airburst Howitzer & Secondary Bank Flak Curtain timed fuse: detonates at cursor/lock distance
+      // Airburst Howitzer timed fuse: detonates at cursor/lock distance
+      // (AA Flak flies full weapon range and detonates via proximity fuze on Fighters/Bombers/missiles, or airbursts at max range)
       const effMaxRange = Math.round(weaponDef.range || 680);
       let maxRangeOverride;
-      if (weaponDef.cursorDetonate || (weaponDef.airburstFlak && slot.controlGroup === 'secondary_bank')) {
-        let aimDist =
-          typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist)
-            ? slot._flakAimDist
-            : effMaxRange * 0.75;
-        if (!(typeof slot._flakAimDist === 'number' && isFinite(slot._flakAimDist))) {
-          const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
-          const ay = typeof slot._secAimY === 'number' ? slot._secAimY : this.controls.aimWorldY;
-          if (typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay)) {
-            aimDist = HB.Math.dist(worldPos.x, worldPos.y, ax, ay);
-          } else if (targetShip && targetShip.alive) {
-            const tx = targetShip.body ? targetShip.body.x : targetShip.x;
-            const ty = targetShip.body ? targetShip.body.y : targetShip.y;
-            aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
-          }
+      if (weaponDef.cursorDetonate) {
+        let aimDist = effMaxRange * 0.75;
+        const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
+        const ay = typeof slot._secAimY === 'number' ? slot._secAimY : this.controls.aimWorldY;
+        if (typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay)) {
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, ax, ay);
+        } else if (targetShip && targetShip.alive) {
+          const tx = targetShip.body ? targetShip.body.x : targetShip.x;
+          const ty = targetShip.body ? targetShip.body.y : targetShip.y;
+          aimDist = HB.Math.dist(worldPos.x, worldPos.y, tx, ty);
         }
         const minDet = Math.round(weaponDef.minDetonateRange || 160);
-        const fuseJitter = weaponDef.matteSlateFlak ? HB.RNG.simRange(-16, 16) : 0;
-        maxRangeOverride = HB.Math.clamp(aimDist + fuseJitter, Math.max(85, minDet), effMaxRange);
+        maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 
       // Pincer Cruise Missiles & Capital Missile Storm: crisp symmetric twin-wing pincer alternation (left/right)
@@ -1370,7 +1365,6 @@
 
       const wantsFire = Boolean(this.controls && this.controls.fireSecondaryBank);
       const mode = bankDef.secCapMode || 'tap';
-      const effBankRange = bankDef.range || 720;
       this.secCapOutOfArc = Boolean(wantsFire && !this.secCapLocked && !activeSlot && this.secCap > 0);
       const canFire = Boolean(wantsFire && !this.secCapLocked && activeSlot && this.secCap > 0);
 
@@ -1402,13 +1396,6 @@
         const leadSlot = activeSlot || volleySlots[0];
         const mountPos = this.getMountWorldPos(leadSlot);
         let resolvedAimAngle = Math.atan2(aimY - mountPos.y, aimX - mountPos.x);
-        const rawAimDist = Math.hypot(aimX - mountPos.x, aimY - mountPos.y);
-        let sharedFlakDist = null;
-        if (bankDef.airburstFlak) {
-          const minFlakDist = Math.round(bankDef.minDetonateRange || 110);
-          sharedFlakDist = HB.Math.clamp(rawAimDist, Math.max(85, minFlakDist), effBankRange);
-          leadSlot._flakAimDist = sharedFlakDist;
-        }
 
         // Pure manual aim: every MMB turret slews directly toward the aimed cursor/point (zero auto-aim cone)
         const alignBankSlot = (sl, angleRad) => {
@@ -1428,9 +1415,6 @@
             const rPos = this.getMountWorldPos(rSlot);
             const rAng = Math.atan2(aimY - rPos.y, aimX - rPos.x);
             alignBankSlot(rSlot, rAng);
-            if (sharedFlakDist !== null) {
-              rSlot._flakAimDist = HB.Math.clamp(sharedFlakDist + (ri - 1) * 55, 95, effBankRange);
-            }
           }
         }
         for (let bi = 0; bi < bankSlots.length; bi++) {
@@ -1516,26 +1500,28 @@
             audio.playRotarySpinUp(this.def.scale, mountPos.x, mountPos.y, camera);
             leadSlot.rotarySpinSoundTimer = 0.55;
           }
-          if (!(perShotCost > 0)) {
-            this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
-          }
-          this.secCapFiring = true;
-          this.secCapRegenPause = this.secCapRegenDelay;
           this._secCapRotaryCd = Math.max(0, (this._secCapRotaryCd || 0) - dt);
-          if (this._secCapRotaryCd <= 0) {
-            // All in-arc rotary turrets ripple together; per-shell cost ensures "a gun is a gun" across hull sizes
-            const rateDiv = isMultiVolley ? volleySlots.length : 1;
-            this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool) / rateDiv;
-            const fireSlot = isMultiVolley
-              ? volleySlots[this._secCapRippleIdx % volleySlots.length]
-              : leadSlot;
-            if (isMultiVolley) {
-              this._secCapRippleIdx = (this._secCapRippleIdx + 1) % volleySlots.length;
+          // Only fire turrets that have actually slewed onto the aimed line (<= 18 deg) so slewing mounts don't dump cap into space
+          const alignedSlots = volleySlots.filter((sl) => (sl.aimErrorRad || 0) <= 0.32);
+          if (alignedSlots.length > 0) {
+            if (!(perShotCost > 0)) {
+              this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
             }
-            if (perShotCost > 0) {
-              this.secCap = Math.max(0, this.secCap - perShotCost);
+            this.secCapFiring = true;
+            this.secCapRegenPause = this.secCapRegenDelay;
+            if (this._secCapRotaryCd <= 0) {
+              // All aligned in-arc rotary turrets ripple together; per-shell cost ensures "a gun is a gun" across hull sizes
+              const rateDiv = alignedSlots.length;
+              this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool) / rateDiv;
+              const fireSlot = alignedSlots[this._secCapRippleIdx % alignedSlots.length];
+              if (alignedSlots.length > 1) {
+                this._secCapRippleIdx = (this._secCapRippleIdx + 1) % alignedSlots.length;
+              }
+              if (perShotCost > 0) {
+                this.secCap = Math.max(0, this.secCap - perShotCost);
+              }
+              this._spawnWeaponShot(fireSlot, projectiles, effects, audio, camera, targetShip, 0);
             }
-            this._spawnWeaponShot(fireSlot, projectiles, effects, audio, camera, targetShip, 0);
           }
           if (this.secCap <= 0.01) {
             this.secCap = 0;
