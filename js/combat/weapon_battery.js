@@ -597,10 +597,29 @@
       }
       const fireAngle = launchBaseAngle + spread;
 
+      // All weapon ranges are measured outward from where the ship's shield ends (or hull edge if shieldless).
+      // (AA Flak flies full shield-edge range and detonates via proximity fuze on Fighters/Bombers/missiles, or airbursts at max range)
+      const baseWeaponRange = Math.round(weaponDef.range || 680);
+      const outerRange =
+        HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+          ? HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange)
+          : baseWeaponRange;
+      const muzzleOuterRange =
+        HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function' && outerRange < 90000
+          ? HB.Data.getMuzzleRangeToOuterCircle(this, worldPos.x, worldPos.y, fireAngle, outerRange)
+          : outerRange;
+      const effMaxRange = Math.round(muzzleOuterRange);
+      let maxRangeOverride = outerRange < 90000 ? muzzleOuterRange : undefined;
+      let maxLifetimeOverride;
+      if (!weaponDef.isMine && outerRange < 90000 && muzzleOuterRange > baseWeaponRange) {
+        const extraDist = muzzleOuterRange - baseWeaponRange;
+        const estSpd = Math.max(
+          220,
+          weaponDef.stage2Speed || weaponDef.maxProjectileSpeed || weaponDef.projectileSpeed || 600
+        );
+        maxLifetimeOverride = (weaponDef.maxLifetime || 4.0) + (extraDist / estSpd) * 1.15;
+      }
       // Airburst Howitzer timed fuse: detonates at cursor/lock distance
-      // (AA Flak flies full weapon range and detonates via proximity fuze on Fighters/Bombers/missiles, or airbursts at max range)
-      const effMaxRange = Math.round(weaponDef.range || 680);
-      let maxRangeOverride;
       if (weaponDef.cursorDetonate) {
         let aimDist = effMaxRange * 0.75;
         const ax = typeof slot._secAimX === 'number' ? slot._secAimX : this.controls.aimWorldX;
@@ -715,6 +734,7 @@
         y: spawnY,
         angle: finalFireAngle,
         maxRangeOverride,
+        maxLifetimeOverride,
         doglegSign,
         doglegAngleOverride,
         doglegDurationOverride,

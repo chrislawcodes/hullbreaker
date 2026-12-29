@@ -1043,8 +1043,72 @@
         this.matchStats.playerDamageBlocked += result.damageBlocked;
       }
 
-      // Shield-Blocked Ion Law: active enemy shield BLOCKS Ion disruption completely!
-      if (
+      // Ion Projectile & Disruption Law:
+      // - Raised shields: NEVER fry weapons; Ion Cannons with `ionFiresThroughShields` pin quadrant
+      //   regen and apply brief slew jam (`ionShieldJamSec`).
+      // - Exposed hull / shieldless craft: apply full disruption + fry 1 mount strictly on struck arc.
+      if (w && w.isIon && w.fireMode !== 'tether' && target.alive) {
+        const hitX = result.x !== undefined ? result.x : hitInfo.x;
+        const hitY = result.y !== undefined ? result.y : hitInfo.y;
+        const arcKey =
+          result.armorArc ||
+          (typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(hitX, hitY) : 'front');
+        if (result.blocked) {
+          if (w.ionFiresThroughShields) {
+            const sh = target.shields;
+            if (sh && sh.hitTimers && typeof sh.hitTimers[arcKey] === 'number') {
+              sh.hitTimers[arcKey] = Math.min(sh.hitTimers[arcKey], 0);
+            }
+            if ((w.ionShieldJamSec || 0) > 0 && typeof target.applyDisruption === 'function') {
+              target.applyDisruption(w.ionShieldJamSec, this.effects);
+              result.ionDisrupted = true;
+            }
+          }
+        } else {
+          if (w.disruptDuration > 0 && typeof target.applyDisruption === 'function') {
+            target.applyDisruption(w.disruptDuration, this.effects);
+            result.ionDisrupted = true;
+          }
+          if ((w.ionExposedFrySec || 0) > 0 && typeof target.applyCapitalIonMountFry === 'function') {
+            const frySec = w.ionExposedFrySec;
+            const friedId = target.applyCapitalIonMountFry(arcKey, frySec, this.effects);
+            if (friedId) {
+              result.ionMountFried = friedId;
+              if (this.effects) {
+                const tRad = (target.body && target.body.radius) || 40;
+                const empR = Math.max(85, Math.round(tRad * 0.85));
+                let fxX = hitX;
+                let fxY = hitY;
+                let friedSlot = null;
+                if (Array.isArray(target.weapons)) {
+                  for (let i = 0; i < target.weapons.length; i++) {
+                    const sl = target.weapons[i];
+                    if (sl && ((sl.mount && sl.mount.id === friedId) || sl.weaponId === friedId)) {
+                      friedSlot = sl;
+                      break;
+                    }
+                  }
+                }
+                if (friedSlot && typeof target.getMountWorldPos === 'function') {
+                  const mp = target.getMountWorldPos(friedSlot);
+                  fxX = mp.x;
+                  fxY = mp.y;
+                  if (typeof this.effects.spawnLightningBolt === 'function') {
+                    this.effects.spawnLightningBolt(hitX, hitY, mp.x, mp.y, '#f0abfc', '#ffffff', 0.36, 4.8, true);
+                  }
+                }
+                this.effects.spawnRing(fxX, fxY, 10, empR, '#c084fc', 0.38, 3.8);
+                if (typeof this.effects.spawnLightFlash === 'function') {
+                  this.effects.spawnLightFlash(fxX, fxY, Math.max(135, Math.round(empR * 1.3)), '#e879f9', 0.26, 0.85);
+                }
+              }
+              if (this.audio && typeof this.audio.playArcDischarge === 'function') {
+                this.audio.playArcDischarge(Math.max(1.4, (target.def && target.def.scale) || 1.4), hitX, hitY, this.camera, true, false);
+              }
+            }
+          }
+        }
+      } else if (
         !result.blocked &&
         w &&
         w.disruptDuration > 0 &&

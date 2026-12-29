@@ -891,6 +891,10 @@
           const descriptors = HB.TacticalArcs.buildDescriptorsFromShip(ship);
           if (descriptors.length > 0) {
             const shieldR = (ship.def && ship.def.shieldRadius) || b.radius + 16;
+            const rangeOrigin =
+              HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+                ? HB.Data.getShipRangeOriginRadius(ship)
+                : shieldR;
             const zoom = Math.max(camera.zoom || 0.3, 0.10);
             ctx.save();
             ctx.globalAlpha = 0.72;
@@ -899,6 +903,7 @@
               cy: 0,
               angle: 0,
               innerRadius: shieldR,
+              rangeOrigin,
               descriptors,
               unitScale: 1,
               screenZoom: zoom,

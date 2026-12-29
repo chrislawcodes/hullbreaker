@@ -573,7 +573,15 @@
 
           if (sl.controlGroup === 'primary' && !readyToAmbush) continue;
 
-          const maxR = (w.range || 600) + target.body.radius;
+          const ownRangeOrigin =
+            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+              ? HB.Data.getShipRangeOriginRadius(s)
+              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const tgtSurf =
+            (target.def && target.def.hasShield !== false && target.def.shieldRadius > 0
+              ? target.def.shieldRadius
+              : target.body && target.body.radius) || 0;
+          const maxR = ownRangeOrigin + (w.range || 600) + tgtSurf;
           if (distance > maxR * 0.94) continue;
           if ((this.warshipFireDelayTimer || 0) > 0 && !sl.beamActive && !sl.tetherActive && !sl.charge) continue;
           if (!this._isSlotReady(i, s.maxEnergy * 0.12)) continue;
@@ -1098,11 +1106,19 @@
 
       // Evaluate 'primary' (broadside knockout) and 'secondary' (dorsal tactical) independently
       if (this.state !== 'ESCORT') {
+        const ownRangeOrigin =
+          HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+            ? HB.Data.getShipRangeOriginRadius(s)
+            : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+        const targetSurfaceR =
+          (target.def && target.def.hasShield !== false && target.def.shieldRadius > 0
+            ? target.def.shieldRadius
+            : target.body && target.body.radius) || 0;
         for (let i = 0; i < s.weapons.length; i++) {
           const sl = s.weapons[i];
           if (sl.controlGroup === 'auto' || sl.controlGroup === 'steady' || sl.controlGroup === 'secondary_bank') continue;
           const w = sl.def;
-          const maxR = (w.range || 680) + target.body.radius;
+          const maxR = ownRangeOrigin + (w.range || 680) + targetSurfaceR;
           if (distance > maxR * 0.96) continue;
           if ((this.warshipFireDelayTimer || 0) > 0 && !sl.beamActive && !sl.tetherActive && !sl.charge) continue;
           if (!this._isSlotReady(i, 0)) continue;
@@ -1130,7 +1146,7 @@
           }
 
           if (w.fireMode === 'tractor' || w.isTractor) {
-            if (!target.cloaked && clearLOS && distance <= (w.range || 760) * 0.96) {
+            if (!target.cloaked && clearLOS && distance <= (ownRangeOrigin + (w.range || 760) + targetSurfaceR) * 0.96) {
               const mountPos = s.getMountWorldPos(sl);
               const wantedAngle = Math.atan2(target.body.y - mountPos.y, target.body.x - mountPos.x);
               const aimErr = Math.abs(HB.Math.angleDelta(sl.worldAimAngle, wantedAngle));
@@ -1145,7 +1161,7 @@
           if (w.fireMode === 'ppd' || w.isPpd) {
             const minR = (w.ppdMinRange || 650) + 40;
             const maxR = (w.ppdMaxRange || 2550) * 0.96;
-            const edgeDist = Math.max(0, distance - (s.body.radius || 0) - (target.body.radius || 0));
+            const edgeDist = Math.max(0, distance - ownRangeOrigin - targetSurfaceR);
             if (!target.cloaked && clearLOS && edgeDist >= minR && edgeDist <= maxR) {
               const mountPos = s.getMountWorldPos(sl);
               const wantedAngle = Math.atan2(target.body.y - mountPos.y, target.body.x - mountPos.x);
@@ -1159,7 +1175,7 @@
           }
 
           if (w.fireMode === 'spinal_siege' || w.isSpinalSiege) {
-            if (!target.cloaked && distance <= (w.range || 3400) * 0.94) {
+            if (!target.cloaked && distance <= (ownRangeOrigin + (w.range || 3400) + targetSurfaceR) * 0.94) {
               const wantedAngle = Math.atan2(target.body.y - s.body.y, target.body.x - s.body.x);
               const bowErr = Math.abs(HB.Math.angleDelta(s.body.angle, wantedAngle));
               if (bowErr <= 0.24) {
@@ -1171,14 +1187,14 @@
           }
 
           if (w.isMacrossSwarm) {
-            if (!target.cloaked && distance <= (w.range || 2850) * 0.94) {
+            if (!target.cloaked && distance <= (ownRangeOrigin + (w.range || 2850) + targetSurfaceR) * 0.94) {
               if (sl.controlGroup === 'secondary') fireSecondary = true;
               else firePrimary = true;
             }
             continue;
           }
 
-          if (w.isPlasmaTorpedo && distance > Math.min(2150, (w.range || 2750) * 0.80)) {
+          if (w.isPlasmaTorpedo && distance > Math.min(2150 + ownRangeOrigin, (ownRangeOrigin + (w.range || 2750)) * 0.80)) {
             continue;
           }
 
@@ -1319,7 +1335,10 @@
         return false;
       };
 
-      const maxRange = bankDef.range || 680;
+      const maxRange =
+        HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+          ? HB.Data.getWeaponOuterRange(s, bankDef, bankDef.range || 680)
+          : bankDef.range || 680;
 
       // Priority 1: Hostile interceptable ordnance or strike craft inside bank range & arc
       let bestThreat = null;

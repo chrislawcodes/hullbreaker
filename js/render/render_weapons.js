@@ -299,38 +299,143 @@
   }
 
   function _drawIonBoltBody(renderer, ctx, p, w) {
-    // Crackling electric-violet Ion Blaster bolt with live zig-zag lightning arcs (distinct from smooth emerald plasma!)
+    // Airbrushed Nebula-Braid Double-Helix compressed into a sleek tapered bolt shape
+    // Sized proportionally to Medium Plasma Cannon / Railgun before ctx.scale(vs, vs)
     const isSmallIon = w.mountSize === 'small';
-    const halfL = w.projectileLength * (isSmallIon ? 0.54 : 0.6);
-    const r = isSmallIon ? Math.max(2.6, w.projectileRadius * 0.95) : Math.max(3.6, w.projectileRadius * 1.15);
+    const boltLen = isSmallIon
+      ? Math.max(22, (w.projectileLength || 13) * 1.65)
+      : Math.max(42, (w.projectileLength || 28) * 1.5);
+    const xTail = -boltLen * 0.74;
+    const xHead = boltLen * 0.26;
+    const span = xHead - xTail;
+    const maxAmp = isSmallIon
+      ? Math.max(3.0, w.projectileRadius * 0.96)
+      : Math.max(5.4, w.projectileRadius * 0.98);
+    const waves = isSmallIon ? 1.5 : 1.85;
+    const phase = -(p.age || 0) * 16.5 + (p.swirlPhase || 0);
+    const sprites = renderer && typeof renderer._getIonGlowSprites === 'function'
+      ? renderer._getIonGlowSprites()
+      : null;
+
+    const stamp = (sp, x, y, r, alpha) => {
+      if (!sp || alpha <= 0.005 || r <= 0.5) return;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
+    };
+
+    // Bolt-shaped envelope: fine trailing tail -> widest around u≈0.64 -> crisp spearhead pinch at nose
+    const boltEnv = (u) => {
+      const clamped = Math.max(0.0001, Math.min(0.9999, u));
+      return Math.min(1.0, Math.pow(clamped, 0.58) * Math.pow(1 - clamped, 0.34) * 1.92);
+    };
+
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const ig = ctx.createRadialGradient(0, 0, 1, 0, 0, halfL * (isSmallIon ? 0.92 : 1.1));
-    ig.addColorStop(0, '#ffffff');
-    ig.addColorStop(0.36, '#a78bfa');
-    ig.addColorStop(0.75, 'rgba(139, 92, 246, 0.42)');
-    ig.addColorStop(1, 'rgba(139, 92, 246, 0)');
-    ctx.fillStyle = ig;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, halfL * (isSmallIon ? 0.92 : 1.1), r * (isSmallIon ? 1.35 : 1.8), 0, 0, HB.Math.TWO_PI);
-    ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    // Live crackling dual micro-lightning arcs wrapping the ion bolt
-    const phase = p.age * 38 + (p.swirlPhase || 0);
-    ctx.strokeStyle = '#e9d5ff';
-    ctx.lineWidth = isSmallIon ? 1.15 : 1.45;
-    for (let k = -1; k <= 1; k += 2) {
+    // 1. Soft backlit violet halation enveloping the bolt spine
+    const auraGrad = ctx.createLinearGradient(xTail, 0, xHead + 5, 0);
+    auraGrad.addColorStop(0, 'rgba(139, 92, 246, 0)');
+    auraGrad.addColorStop(0.45, 'rgba(139, 92, 246, 0.14)');
+    auraGrad.addColorStop(0.82, 'rgba(168, 85, 247, 0.26)');
+    auraGrad.addColorStop(1, 'rgba(233, 213, 255, 0.16)');
+    ctx.strokeStyle = auraGrad;
+    ctx.lineWidth = maxAmp * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(xTail + span * 0.1, 0);
+    ctx.lineTo(xHead - 1, 0);
+    ctx.stroke();
+
+    const samples = isSmallIon ? 14 : 20;
+
+    // 2. Slower, wider 3rd smoky plasma veil helix drifting around the bolt
+    if (sprites && sprites.violet) {
+      const veilCount = Math.round(samples * 0.65);
+      for (let i = 0; i <= veilCount; i++) {
+        const u = i / veilCount;
+        const env = boltEnv(u);
+        const theta = u * waves * 0.62 * HB.Math.TWO_PI + phase * 0.58 + 1.1;
+        const px = xTail + span * u;
+        const py = Math.sin(theta) * maxAmp * 1.28 * env;
+        const rad = (isSmallIon ? 3.8 : 6.2) * (0.35 + 0.65 * env);
+        stamp(sprites.violet, px, py, rad, 0.24 * (0.25 + 0.75 * env));
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. Primary double-helix braid of overlapping airbrushed violet/magenta puffs + crisp twin filaments
+    for (let strand = 0; strand < 2; strand++) {
+      const sOff = strand === 0 ? 0 : Math.PI;
+      if (sprites && sprites.violet && sprites.magenta) {
+        for (let i = 0; i <= samples; i++) {
+          const u = i / samples;
+          const env = boltEnv(u);
+          const theta = u * waves * HB.Math.TWO_PI + phase + sOff;
+          const z = Math.cos(theta);
+          const py = Math.sin(theta) * maxAmp * env;
+          const px = xTail + span * u;
+          const depth = 0.56 + 0.44 * ((z + 1) * 0.5);
+          const swell = 1 + 0.36 * (1 - Math.abs(Math.sin(theta)));
+          const sizeEnv = 0.32 + 0.68 * env;
+          const fadeTail = Math.min(1, u * 3.2);
+
+          stamp(sprites.violet, px, py, (isSmallIon ? 3.2 : 5.2) * sizeEnv * depth * swell, 0.44 * depth * fadeTail);
+          stamp(sprites.magenta, px, py, (isSmallIon ? 1.7 : 2.7) * sizeEnv * depth * swell, 0.42 * depth * fadeTail);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Crisp lavender-white core filament along each helix strand so the braid reads sharply at capital zoom
+      const filGrad = ctx.createLinearGradient(xTail, 0, xHead, 0);
+      filGrad.addColorStop(0, 'rgba(168, 85, 247, 0)');
+      filGrad.addColorStop(0.28, 'rgba(192, 132, 252, 0.55)');
+      filGrad.addColorStop(0.75, strand === 0 ? 'rgba(245, 208, 254, 0.92)' : 'rgba(216, 180, 254, 0.86)');
+      filGrad.addColorStop(1, 'rgba(255, 255, 255, 0.96)');
+      ctx.strokeStyle = filGrad;
+      ctx.lineWidth = isSmallIon ? 0.9 : 1.35;
       ctx.beginPath();
-      ctx.moveTo(-halfL * 0.7, 0);
-      ctx.lineTo(-halfL * 0.2, k * (r * 0.8 + Math.sin(phase + k) * (isSmallIon ? 1.5 : 2.2)));
-      ctx.lineTo(halfL * 0.25, k * (r * 0.5 + Math.cos(phase * 1.3 - k) * (isSmallIon ? 1.6 : 2.4)));
-      ctx.lineTo(halfL * 0.75, 0);
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const env = boltEnv(u);
+        const theta = u * waves * HB.Math.TWO_PI + phase + sOff;
+        const px = xTail + span * u;
+        const py = Math.sin(theta) * maxAmp * env;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
       ctx.stroke();
     }
 
+    // 4. Glowing white-hot blooms at natural helix crossing knots along the bolt spine
+    const kMin = Math.floor((phase / HB.Math.TWO_PI) * 2) - 1;
+    const kMax = kMin + Math.ceil(waves * 2) + 3;
+    for (let k = kMin; k <= kMax; k++) {
+      const u = (k * 0.5 - phase / HB.Math.TWO_PI) / waves;
+      if (u > 0.10 && u < 0.95) {
+        const kx = xTail + span * u;
+        const env = boltEnv(u);
+        if (sprites && sprites.whiteCore) {
+          stamp(sprites.whiteCore, kx, 0, (isSmallIon ? 2.6 : 4.2) * (0.45 + 0.55 * env), 0.52 * env);
+        } else {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 * env).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(kx, 0, (isSmallIon ? 1.2 : 1.9) * env, 0, HB.Math.TWO_PI);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 5. Focused white-hot spearhead core at the leading tip of the bolt
+    if (sprites && sprites.magenta && sprites.whiteCore) {
+      stamp(sprites.magenta, xHead - 1, 0, isSmallIon ? 3.8 : 6.0, 0.78);
+      stamp(sprites.whiteCore, xHead - 0.5, 0, isSmallIon ? 2.6 : 4.2, 0.92);
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.ellipse(1.2, 0, halfL * 0.42, r * 0.42, 0, 0, HB.Math.TWO_PI);
+    ctx.ellipse(xHead - 1.2, 0, isSmallIon ? 2.4 : 3.8, isSmallIon ? 1.0 : 1.55, 0, 0, HB.Math.TWO_PI);
     ctx.fill();
     ctx.restore();
   }
@@ -1834,6 +1939,18 @@
             w.trailStyle === 'plasma' && w.isIon ? null : PROJECTILE_TRAIL_DRAWERS[w.trailStyle];
           if (trailDrawer) {
             trailDrawer(this, ctx, p, w, vs);
+          } else if (w.isIon) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = 'rgba(139, 92, 246, 0.24)';
+            ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.55 : 0.62) * vs;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let t = 1; t < p.trail.length; t++) {
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+            }
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
           } else {
             ctx.strokeStyle = w.glowColor;
             ctx.lineWidth = w.projectileRadius * (w.mountSize === 'small' ? 0.92 : 1.25) * vs;

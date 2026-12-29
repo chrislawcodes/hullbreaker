@@ -719,6 +719,7 @@
     // pxPerWorldUnit: camera.zoom in combat, pxPerM in Range Finder
     // unitScale converts descriptor.range (meters) -> current ctx coordinate space (1 in combat world space, pxPerM in Range Finder)
     const unitScale = typeof opts.unitScale === 'number' ? opts.unitScale : 1;
+    const rangeOrigin = typeof opts.rangeOrigin === 'number' && isFinite(opts.rangeOrigin) ? opts.rangeOrigin : 0;
     const screenZoom = Math.max(0.08, typeof opts.screenZoom === 'number' ? opts.screenZoom : 1);
     const invZ = 1 / screenZoom; // 1 screen pixel expressed in current ctx units (when unitScale===1 -> 1/zoom; when unitScale===pxPerM -> 1)
     const pxUnit = unitScale === 1 ? invZ : 1;
@@ -747,7 +748,7 @@
       for (let i = 0; i < hardpoints.length; i++) {
         if (hardpoints[i].range > maxHpR) maxHpR = hardpoints[i].range;
       }
-      const maxHpDrawR = maxHpR * unitScale;
+      const maxHpDrawR = (rangeOrigin + maxHpR) * unitScale;
 
       // Subtle dashed centerline spine out to farthest forward weapon
       ctx.save();
@@ -764,7 +765,7 @@
       for (let i = 0; i < hardpoints.length; i++) {
         const d = hardpoints[i];
         const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
-        let rDraw = d.range * unitScale;
+        let rDraw = (rangeOrigin + d.range) * unitScale;
         if (i > 0 && Math.abs(hardpoints[i - 1].range - d.range) < 35) {
           rDraw += 8 * pxUnit;
         }
@@ -820,7 +821,7 @@
     for (let i = 0; i < turrets.length; i++) {
       const d = turrets[i];
       const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
-      let rDraw = d.range * unitScale;
+      let rDraw = (rangeOrigin + d.range) * unitScale;
 
       // Step outward by +8px on screen if an earlier overlapping turret arc shares nearly the same range
       let stepCount = 0;
@@ -996,12 +997,17 @@
 
       const innerRadius =
         player.def && player.def.shieldRadius ? player.def.shieldRadius : b.radius + 10;
+      const rangeOrigin =
+        HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+          ? HB.Data.getShipRangeOriginRadius(player)
+          : innerRadius;
 
       drawOptionAArcs(ctx, {
         cx: b.x,
         cy: b.y,
         angle: b.angle,
         innerRadius,
+        rangeOrigin,
         descriptors,
         unitScale: 1,
         screenZoom: zoom,

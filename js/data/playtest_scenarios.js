@@ -72,7 +72,7 @@
           title: 'Imposing Frigate 1v1: Wide Range Ladder (3800m Pincer / 2100m Rail / 1200m Ion / 900m MMB)',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 2100m @ 1350 u/s Railguns F 90° LMB · 2× Paired 3800m Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Beams) in open space. Test the imposing capital silhouette, wide standoff Pincer → Railgun → Ion → MMB range separation, and 4×90° shield-dancing!',
+            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 2100m @ 1350 u/s Railguns F 90° LMB · 2× Paired 3800m Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test the imposing capital silhouette, wide standoff Pincer → Railgun → Ion → MMB range separation, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
               'The enlarged Frigate (2.76× Corvette) at 0.30× zoom feels imposing and capital-ship-like, with ship-centered 4×90° cones flush with shield dividers.',
@@ -125,11 +125,11 @@
           title: 'Ironclad Flak Frigate vs. 3× Thermite Bombers',
           tag: '9pt vs 6pt · FRIGATE PD SCREEN',
           focusNote:
-            'Fly Ironclad Escort Frigate (2× Front Railguns F 90° · 2× Paired Ion Beams FP/FS 180° · 2× 360° Flak Cannon MMB) vs. 3× Thermite Bombers in Asteroids. Test 360° Flak PD intercepting close-in Thermite runs, flank Ion pods frying Bomber strike bays, and Front Railguns punishing diving Bombers.',
+            'Fly Ironclad Escort Frigate (2× Front Railguns F 90° · 2× Paired Ion Cannons FP/FS 180° · 2× 360° Flak Cannon MMB) vs. 3× Thermite Bombers in Asteroids. Test 360° Flak PD intercepting close-in Thermite runs, flank Ion pods frying Bomber strike bays, and Front Railguns punishing diving Bombers.',
           criteria: {
             lookFor: [
               '360° Flak MMB (FPS + RPS) covers incoming Thermite salvos seamlessly from every angle without dead zones.',
-              'Paired FP/FS Ion Beams reach 180° across Front + mounted flank to disrupt & fry flanking Bombers.',
+              'Paired FP/FS Ion Cannons reach 180° across Front + mounted flank to disrupt & fry flanking Bombers.',
               '3× Thermite Bombers feel dangerous if you ignore PD or expose a downed 90° shield, while disciplined Flak + shield rotation holds the line.'
             ],
             redFlags: [
@@ -157,7 +157,7 @@
           autoTimeoutSec: 44,
           milestones: [
             { id: 'fired', label: 'Intercept Thermite salvos with 360° Flak MMB', requiredInAuto: true },
-            { id: 'hit', label: 'Catch Bombers with Front Railguns or flank Ion Beams', requiredInAuto: true },
+            { id: 'hit', label: 'Catch Bombers with Front Railguns or flank Ion Cannons', requiredInAuto: true },
             { id: 'kill', label: 'Destroy a Thermite Bomber', requiredInAuto: false }
           ],
           questions: [
@@ -484,20 +484,20 @@
           title: '4× Bombers (Ion Lead + 3× Thermite) vs. Flak Frigate',
           tag: '8pt vs 9pt · ION DISRUPTION',
           focusNote:
-            'Fly Ion Disruptor Bomber (1200m edge Ion Beam) leading 3 Thermite wingmen against an Ironclad Flak Frigate. Raised shields strictly block Ion (ION BLOCKED — zero frying/arcs); once your wingmen crack a 90° shield face, beam the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
+            'Fly Ion Disruptor Bomber (1200m Ion Cannon) leading 3 Thermite wingmen against an Ironclad Flak Frigate. Raised shields strictly block Ion (ION BLOCKED — zero frying/arcs); once your wingmen crack a 90° shield face, land Ion Cannon helix bolts on the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
           criteria: {
             lookFor: [
-              'Hitting a raised 90° shield shows ONLY clean cyan shield deflection (ION BLOCKED) — zero crawling hull arcs, zero fry-charge ring, and zero mount frying.',
-              'Once wingmen drop a 90° shield face, beaming the exposed hull crawls violet arcs across it and triggers bold ⚡ MOUNT FRIED bursts on that arc.',
+              'Hitting a raised 90° shield shows ONLY clean cyan shield deflection (ION BLOCKED) — zero mount frying.',
+              'Once wingmen drop a 90° shield face, landing Ion Cannon helix bolts on the exposed hull triggers bold ⚡ MOUNT FRIED bursts on that arc.',
               'Ion lead + 3× Thermite wingmen feels like true combined-arms strike warfare.'
             ],
             redFlags: [
-              'Ion Beam shows crawling hull arcs or fry-charge rings while hitting raised shields or arcs with no active mounts left to fry.',
+              'Ion Cannon fries mounts while hitting raised shields or fails to trigger ⚡ MOUNT FRIED on an exposed arc.',
               'Flak Frigate wipes the entire 4-Bomber wing effortlessly.'
             ],
             metricChecks: [
-              { id: 'bomber_ion_dmg', label: 'Player Ion Beam deals >= 15 dmg', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
-              { id: 'bomber_ion_fry', label: 'Ion Beam fries >= 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1, optionalIfNull: true },
+              { id: 'bomber_ion_dmg', label: 'Player Ion Cannon deals >= 15 dmg', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
+              { id: 'bomber_ion_fry', label: 'Ion Cannon fries >= 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1, optionalIfNull: true },
               { id: 'bomber_wing_dmg', label: 'Frigate brought <= 75% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 75 }
             ]
           },
@@ -516,14 +516,14 @@
           autoTimeoutSec: 44,
           autoMinObserveSec: 28,
           milestones: [
-            { id: 'fired', label: 'Latch 1000m Ion Beam onto the Flak Frigate', requiredInAuto: true },
+            { id: 'fired', label: 'Latch 1000m Ion Cannon onto the Flak Frigate', requiredInAuto: true },
             { id: 'shield_break', label: 'Help wingmen crack a Frigate shield quadrant', requiredInAuto: false },
             { id: 'hit', label: 'Trigger ⚡ MOUNT FRIED on an exposed quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'bomber_ion_feel',
-              prompt: 'How did the Bomber Ion Beam feel as a support lead for 3 Thermite wingmen?',
+              prompt: 'How did the Bomber Ion Cannon feel as a support lead for 3 Thermite wingmen?',
               options: ['Awesome tactical support role!', 'Felt a bit weak at 18/s DPS', 'Hard to stay latched / read']
             },
             {
@@ -841,7 +841,7 @@
           title: '1× Destroyer vs. 2× Frigates (18pt vs 18pt Triangle)',
           tag: '18pt vs 18pt · TRIANGLE PARITY',
           focusNote:
-            'Fly Rail Lancer Destroyer (3× Front Railguns · 2× Paired Ion Beams · 360° Plasma Battery MMB) vs. 2× Aegis Line Frigates in Asteroids. Focus down one Frigate with triple-prow bursts while angling fresh 90° shields against the second!',
+            'Fly Rail Lancer Destroyer (3× Front Railguns · 2× Paired Ion Cannons · 360° Plasma Battery MMB) vs. 2× Aegis Line Frigates in Asteroids. Focus down one Frigate with triple-prow bursts while angling fresh 90° shields against the second!',
           criteria: {
             lookFor: [
               'Focusing fire with 3× Prow Railguns + Plasma MMB + Ion lets you crack and cripple one Frigate before both overwhelm you.',
@@ -883,7 +883,7 @@
             },
             {
               id: 'dest_ion_mmb_feel',
-              prompt: 'How did paired FP/FS Ion Beams + 360° wing Plasma Battery feel when flanked by a second Frigate?',
+              prompt: 'How did paired FP/FS Ion Cannons + 360° wing Plasma Battery feel when flanked by a second Frigate?',
               options: ['Great side coverage & pressure!', 'Side firepower felt too light', 'Ion felt too strong']
             }
           ]

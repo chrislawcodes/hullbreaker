@@ -1623,7 +1623,7 @@
       id: 'shield_breaker',
       label: 'ION DISRUPTOR',
       role: 'System Fry',
-      summary: 'Autocannon (LMB) · Ion Beam (RMB) · Chips shields & cripples exposed warship turrets & engines',
+      summary: 'Autocannon (LMB) · Ion Cannon (RMB) · Chips shields & cripples exposed warship turrets & engines',
       mounts: {
         nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
@@ -1645,7 +1645,7 @@
       id: 'rail_breacher',
       label: 'SCORCH DISRUPTOR',
       role: 'Close System Fry',
-      summary: 'Shrapnel Cannon (LMB) · Ion Beam (RMB) · Point-blank escort killer & subsystem stunner',
+      summary: 'Shrapnel Cannon (LMB) · Ion Cannon (RMB) · Point-blank escort killer & subsystem stunner',
       mounts: {
         nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
         strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
@@ -1731,7 +1731,7 @@
       id: 'lance_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
-      summary: 'Twin Front Railguns (LMB) · Paired Ion Beams (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Front Railguns (LMB) · Paired Ion Cannons (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1761,7 +1761,7 @@
       id: 'beam_guardian',
       label: 'ION GUARDIAN',
       role: 'System Fry',
-      summary: 'Twin Front Plasma Cannons (LMB) · Paired Ion Beams (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Front Plasma Cannons (LMB) · Paired Ion Cannons (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
@@ -1796,7 +1796,7 @@
       id: 'rail_lancer',
       label: 'RAIL LANCER',
       role: 'Stand-Off Sniper',
-      summary: 'Triple Front Railguns (LMB) · Paired Ion Beams (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Triple Front Railguns (LMB) · Paired Ion Cannons (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
@@ -1828,7 +1828,7 @@
       id: 'ion_stalker',
       label: 'ION STALKER',
       role: 'System-Fry Hunter',
-      summary: 'Triple Front Plasma Cannons (LMB) · Paired Ion Beams (RMB) · Flak Cannon (MMB)',
+      summary: 'Triple Front Plasma Cannons (LMB) · Paired Ion Cannons (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -2422,11 +2422,59 @@
     cruiser_mk1: 0.15
   };
 
+  /**
+   * Canonical range origin radius for a ship (where all weapon ranges start):
+   * - Shielded warships/bases: outer shield perimeter (`shieldRadius`)
+   * - Shieldless craft (Fighter / Bomber): outer hull perimeter (`radius`)
+   */
+  function getShipRangeOriginRadius(shipOrDef) {
+    if (!shipOrDef) return 0;
+    const def = shipOrDef.def || shipOrDef;
+    if (!def) return 0;
+    if (def.hasShield !== false && def.shieldRadius > 0) return def.shieldRadius;
+    if (typeof def.radius === 'number' && def.radius > 0) return def.radius;
+    if (shipOrDef.body && typeof shipOrDef.body.radius === 'number') return shipOrDef.body.radius;
+    return 0;
+  }
+
+  /**
+   * Ship-center-to-outer-perimeter reach of a weapon:
+   * Every weapon's `range` is measured outward from where the ship's shield ends (or hull edge if shieldless).
+   */
+  function getWeaponOuterRange(shipOrDef, weaponDef, rangeOverride) {
+    const baseRange =
+      typeof rangeOverride === 'number' && isFinite(rangeOverride)
+        ? rangeOverride
+        : (weaponDef && weaponDef.range) || 680;
+    if (baseRange >= 90000) return baseRange;
+    return getShipRangeOriginRadius(shipOrDef) + baseRange;
+  }
+
+  /**
+   * Exact ray distance from a turret/hardpoint muzzle `(originX, originY)` along `fireAngle`
+   * to the ship-centered outer range circle (`outerRadius = shieldEdge + weapon.range`).
+   */
+  function getMuzzleRangeToOuterCircle(ship, originX, originY, fireAngle, outerRadius) {
+    if (!ship || !ship.body || !(outerRadius > 0) || outerRadius >= 90000) return outerRadius;
+    const ox = originX - ship.body.x;
+    const oy = originY - ship.body.y;
+    const dx = Math.cos(fireAngle);
+    const dy = Math.sin(fireAngle);
+    const b = ox * dx + oy * dy;
+    const c = ox * ox + oy * oy - outerRadius * outerRadius;
+    const disc = b * b - c;
+    if (disc <= 0) return Math.max(80, outerRadius);
+    return Math.max(80, -b + Math.sqrt(disc));
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
   HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
   HB.Data.ARC_CODES = ARC_CODES;
   HB.Data.applyArcCode = applyArcCode;
+  HB.Data.getShipRangeOriginRadius = getShipRangeOriginRadius;
+  HB.Data.getWeaponOuterRange = getWeaponOuterRange;
+  HB.Data.getMuzzleRangeToOuterCircle = getMuzzleRangeToOuterCircle;
   HB.Data.SHIPS = SHIPS;
   HB.Data.CLASS_VISUALS = CLASS_VISUALS;
   HB.Data.getClassVisuals = getClassVisuals;

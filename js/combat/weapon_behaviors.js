@@ -693,7 +693,14 @@
           const aimAngle = slot.worldAimAngle;
           const dx = Math.cos(aimAngle);
           const dy = Math.sin(aimAngle);
-          const maxDist = w.range || 460;
+          const outerBeamR =
+            HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+              ? HB.Data.getWeaponOuterRange(ship, w, w.range || 460)
+              : w.range || 460;
+          const maxDist =
+            HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function'
+              ? HB.Data.getMuzzleRangeToOuterCircle(ship, origin.x, origin.y, aimAngle, outerBeamR)
+              : outerBeamR;
 
           const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
           const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
@@ -878,7 +885,14 @@
         const aimAngle = slot ? slot.worldAimAngle : ship.body.angle;
         const dx = Math.cos(aimAngle);
         const dy = Math.sin(aimAngle);
-        const maxDist = w.range || 1400;
+        const outerLanceR =
+          HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+            ? HB.Data.getWeaponOuterRange(ship, w, w.range || 1400)
+            : w.range || 1400;
+        const maxDist =
+          HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function'
+            ? HB.Data.getMuzzleRangeToOuterCircle(ship, origin.x, origin.y, aimAngle, outerLanceR)
+            : outerLanceR;
 
         const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
         const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
@@ -1681,7 +1695,14 @@
         const aimAngle = ship.body.angle;
         const dx = Math.cos(aimAngle);
         const dy = Math.sin(aimAngle);
-        const maxDist = w.range || 3400;
+        const outerSpinalR =
+          HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+            ? HB.Data.getWeaponOuterRange(ship, w, w.range || 3400)
+            : w.range || 3400;
+        const maxDist =
+          HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function'
+            ? HB.Data.getMuzzleRangeToOuterCircle(ship, origin.x, origin.y, aimAngle, outerSpinalR)
+            : outerSpinalR;
 
         const beamHalfW = (w.beamWidth || 68) * 0.35;
         const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship, {

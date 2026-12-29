@@ -55,7 +55,10 @@
       this.distanceTraveled = 0;
       this.maxRange =
         config.maxRangeOverride !== undefined ? config.maxRangeOverride : config.weapon.range;
-      this.maxLifetime = config.weapon.maxLifetime || 4.0;
+      this.maxLifetime =
+        config.maxLifetimeOverride !== undefined
+          ? config.maxLifetimeOverride
+          : config.weapon.maxLifetime || 4.0;
       this.age = 0;
       this.alive = true;
 

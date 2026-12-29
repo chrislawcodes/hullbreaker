@@ -557,15 +557,12 @@
       const isBeam = w.fireMode === 'spinal_siege' || w.category === 'beam';
 
       const travelRng = Math.round(baseRange);
-      const muzzleOffset = shooter.r;
+      const shooterEdge = shooter.shdR > 0 ? shooter.shdR : shooter.r;
       const tgtSurface = target.shdR > 0 ? target.shdR : target.r;
       const edgeIon = this._isIonEdgeActive(w);
 
-      // Matches live weapon_behaviors.js (tether: muzzle -> target center, or + target.r if edge-based)
-      // and weapon_battery.js / projectile.js (projectiles: muzzle -> target shield/hull edge).
-      const maxCenterToCenter = isTether
-        ? muzzleOffset + travelRng + (edgeIon ? target.r : 0)
-        : muzzleOffset + travelRng + tgtSurface;
+      // All weapon ranges are measured outward from where the shooter's shield ends (or hull edge if shieldless)
+      const maxCenterToCenter = shooterEdge + travelRng + tgtSurface;
 
       const splashR = w.splashRadius ? Math.round(w.splashRadius) : 0;
 
@@ -852,14 +849,11 @@
         return { hex, rgb: hexToRgbStr(hex) };
       };
 
+      const leftEdge = left.shdR > 0 ? left.shdR : left.r;
       const weaponReachesTarget = (w) => {
         if (w.state === 'offline') return false;
-        const isTether = w.def && (w.def.fireMode === 'tether' || w.def.category === 'tether');
-        const edgeIon = this._isIonEdgeActive(w.def);
         const tgtSurf = right.shdR > 0 ? right.shdR : right.r;
-        const maxCenterDist = isTether
-          ? left.r + w.range + (edgeIon ? right.r : 0)
-          : left.r + w.range + tgtSurf;
+        const maxCenterDist = leftEdge + w.range + tgtSurf;
         return this.state.sep <= maxCenterDist;
       };
 
@@ -880,7 +874,8 @@
         const cy = Math.round(cssH * 0.50);
         const availRight = cssW - cx - cardW - 44;
         const halfH = cssH * 0.5 - 32;
-        const maxFitR = Math.max(maxWeaponRange * 1.06, 850);
+        const maxOuterRange = leftEdge + maxWeaponRange;
+        const maxFitR = Math.max(maxOuterRange * 1.06, 850);
         const pxPerM = Math.min(availRight / maxFitR, halfH / (maxFitR * 0.52));
 
         this.lastGeom = {
@@ -891,10 +886,10 @@
         };
 
         // Concentric scale rings (250m / 500m / 750m / 1000m / 1250m)
-        const ringStep = maxWeaponRange > 1400 ? 500 : 250;
+        const ringStep = maxOuterRange > 1400 ? 500 : 250;
         ctx.save();
         ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
-        for (let rM = ringStep; rM <= maxWeaponRange * 1.25; rM += ringStep) {
+        for (let rM = ringStep; rM <= maxOuterRange * 1.25; rM += ringStep) {
           const rPx = rM * pxPerM;
           if (cx + rPx > cssW - cardW - 18) break;
           ctx.strokeStyle = 'rgba(142, 182, 224, 0.11)';
@@ -920,25 +915,25 @@
 
         const bracketHalf = 14 * DEG;
         const inNoseArc = Math.abs(bDeg) <= 16;
-        const innerR = Math.max(16, left.r * pxPerM + 10);
+        const innerR = Math.max(16, leftEdge * pxPerM + 10);
 
         // Subtle forward lane fill
         ctx.save();
         ctx.fillStyle = inNoseArc ? 'rgba(34, 229, 138, 0.055)' : 'rgba(142, 182, 224, 0.03)';
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, maxWeaponRange * pxPerM, -bracketHalf, bracketHalf);
+        ctx.arc(cx, cy, maxOuterRange * pxPerM, -bracketHalf, bracketHalf);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
 
-        // Draw each nose weapon's true-range bracket
+        // Draw each nose weapon's true-range bracket (from shield/hull edge)
         const sortedAsc = weapons.slice().sort((a, b) => a.range - b.range);
         for (let i = 0; i < sortedAsc.length; i++) {
           const w = sortedAsc[i];
           const col = colorForWeapon(w);
           const isFocused = !focusWeaponId || focusWeaponId === w.id;
-          const rPx = w.range * pxPerM;
+          const rPx = (leftEdge + w.range) * pxPerM;
 
           ctx.save();
           ctx.strokeStyle = `rgba(${col.rgb}, ${isFocused ? 0.36 : 0.12})`;
@@ -1049,8 +1044,9 @@
       // =====================================================================
       const cx = Math.round(cssW * 0.50);
       const cy = Math.round(cssH * 0.49);
+      const maxOuterRange = leftEdge + maxWeaponRange;
       const maxRpx = Math.min(cssH * 0.41, (cssW - cardW * 2 - 72) * 0.48);
-      const pxPerM = maxRpx / maxWeaponRange;
+      const pxPerM = maxRpx / maxOuterRange;
 
       this.lastGeom = {
         leftX: cx,
@@ -1089,10 +1085,10 @@
 
       // 2. Concentric meter rings + dashed SCREEN EDGE ring + crisp +-45 / +-135 SFB Quadrant Diagonals
       const screenHalfM = this._halfScreenMeters(left);
-      const ringStep = maxWeaponRange > 2600 ? 1000 : maxWeaponRange > 1200 ? 500 : 250;
+      const ringStep = maxOuterRange > 2600 ? 1000 : maxOuterRange > 1200 ? 500 : 250;
       ctx.save();
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      for (let rM = ringStep; rM <= maxWeaponRange * 1.15; rM += ringStep) {
+      for (let rM = ringStep; rM <= maxOuterRange * 1.15; rM += ringStep) {
         const rPx = rM * pxPerM;
         ctx.strokeStyle = 'rgba(142, 182, 224, 0.11)';
         ctx.lineWidth = 1;
@@ -1134,7 +1130,7 @@
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 3. Draw clean per-quadrant weapon range arcs (one single ring per weapon per quadrant!)
+      // 3. Draw clean per-quadrant weapon range arcs (measured outward from shield edge!)
       const rimBadges = [];
       for (let qIdx = 0; qIdx < quadKeys.length; qIdx++) {
         const qKey = quadKeys[qIdx];
@@ -1146,7 +1142,7 @@
           const cnt = w.quads[qKey] || 0;
           if (!cnt) continue;
           const col = colorForWeapon(w);
-          const rPx = w.range * pxPerM;
+          const rPx = (leftEdge + w.range) * pxPerM;
 
           const isHighlightedWeapon = focusWeaponId ? focusWeaponId === w.id : isActQuad;
           const isDimmedByFocus = Boolean(focusWeaponId && focusWeaponId !== w.id);

@@ -1610,7 +1610,11 @@
         } else if (w.id === 'channeled_laser') {
           score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
         } else if (w.id === 'siphon_tether') {
-          const ionEff = (w.range || 750) + (w.tetherEdgeBased && target && target.body ? target.body.radius || 0 : 0);
+          const ownEdge =
+            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+              ? HB.Data.getShipRangeOriginRadius(s)
+              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const ionEff = ownEdge + (w.range || 1200) + (target && target.body ? target.body.radius || 0 : 0);
           score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
@@ -2266,10 +2270,16 @@
             boost = true;
           }
 
+          const ownRangeOrigin =
+            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+              ? HB.Data.getShipRangeOriginRadius(s)
+              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
+
           if (
             canFireThroughLOS &&
             !activeWeapon.isMine &&
-            distance <= activeWeapon.range * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
+            distance <= effActiveRange * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
             this._isSlotReady(chosenSlotIdx, activeWeapon.aiApproachPoke ? 18 : 14) &&
             !(targetIsBomber && targetAimedAtUs && distance < 720 && !activeWeapon.aiApproachPoke)
           ) {
@@ -2289,19 +2299,24 @@
           const farDist = preferredRange + 80;
           const flankOffset = distance < closeDist ? 1.08 : distance < preferredRange ? 0.58 : 0.24;
           const flankNavAngle = angleToTarget + this.orbitDir * flankOffset;
+          const ownRangeOrigin =
+            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
+              ? HB.Data.getShipRangeOriginRadius(s)
+              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
 
           const maxFireDist =
             activeWeapon.fireMode === 'beam'
-              ? activeWeapon.range - 15
+              ? effActiveRange - 15
               : activeWeapon.fireMode === 'arc'
-                ? activeWeapon.range - 10
+                ? effActiveRange - 10
                 : activeWeapon.fireMode === 'cone'
-                  ? activeWeapon.range - 12
+                  ? effActiveRange - 12
                   : activeWeapon.id === 'shrapnel_cone'
-                    ? activeWeapon.range - 15
+                    ? effActiveRange - 15
                     : activeWeapon.isMine
                       ? 450
-                      : activeWeapon.range * 0.88;
+                      : effActiveRange * 0.88;
 
           const readyToAttack = this._isSlotReady(
             chosenSlotIdx,
