@@ -476,12 +476,19 @@
       // Simultaneous multi-pellet scatter burst (Shrapnel Cone & Flechette Cannon)
       if (weaponDef.pelletCount && weaponDef.pelletCount > 1) {
         const count = weaponDef.pelletCount;
-        const coneHalf = weaponDef.coneSpreadHalfAngle || 19 * HB.Math.DEG_TO_RAD;
+        const coneHalf =
+          weaponDef.coneSpreadHalfAngle || weaponDef.coneHalfRad || 19 * HB.Math.DEG_TO_RAD;
         const jitter = weaponDef.pelletSpeedJitter || 0;
 
         const crackTime = weaponDef.canisterCrackTime || 0;
         const inheritVx = this.body.vx * weaponDef.inheritVelocityFactor;
         const inheritVy = this.body.vy * weaponDef.inheritVelocityFactor;
+        const baseWeaponRange = Math.round(weaponDef.range || 450);
+        const outerRange =
+          HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
+            ? HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange)
+            : baseWeaponRange;
+        const isCloakAmbush = (this.cloakAmbushTimer || 0) > 0 && slot.controlGroup === 'primary';
 
         for (let pIdx = 0; pIdx < count; pIdx++) {
           const frac = count > 1 ? (pIdx / (count - 1)) * 2 - 1 : 0;
@@ -490,6 +497,18 @@
           const pelletAngle = baseAngle + pelletSpread;
           const speedOverride =
             weaponDef.projectileSpeed + (jitter > 0 ? HB.RNG.simRange(-jitter, jitter) : 0);
+
+          const muzzleOuterRange =
+            HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function' && outerRange < 90000
+              ? HB.Data.getMuzzleRangeToOuterCircle(this, worldPos.x, worldPos.y, pelletAngle, outerRange)
+              : outerRange;
+          const maxRangeOverride = outerRange < 90000 ? muzzleOuterRange : undefined;
+          let maxLifetimeOverride;
+          if (outerRange < 90000 && muzzleOuterRange > baseWeaponRange) {
+            const extraDist = muzzleOuterRange - baseWeaponRange;
+            const estSpd = Math.max(220, speedOverride || weaponDef.projectileSpeed || 600);
+            maxLifetimeOverride = (weaponDef.maxLifetime || 4.0) + (extraDist / estSpd) * 1.15;
+          }
 
           const pellet = new HB.Projectile({
             owner: this,
@@ -500,6 +519,8 @@
             y: worldPos.y,
             angle: crackTime > 0 ? baseAngle : pelletAngle,
             speedOverride: crackTime > 0 ? weaponDef.projectileSpeed : speedOverride,
+            maxRangeOverride,
+            maxLifetimeOverride,
             canisterCrackTime: crackTime,
             canisterSplitAngle: pelletAngle,
             canisterSplitSpeed: speedOverride,
@@ -508,6 +529,10 @@
             inheritVx,
             inheritVy
           });
+          if (isCloakAmbush) {
+            pellet.damage *= 1.4;
+            pellet.isAmbushShot = true;
+          }
           projectiles.push(pellet);
         }
 

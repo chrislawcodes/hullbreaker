@@ -92,7 +92,7 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.49-ion-shi
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ballistic_stream` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 750u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
-| `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 7×8 | 0.75× / 1× | 1.32s CD | 1120→1180 | 450u | 1.18× | 42 | 8-Shard Close Scatter |
+| `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 4.3×9 | 0.75× / 1× | 0.98s CD | 1120 | 450u | 1.18× | 39 | 9-Shard Close Scatter |
 | `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1000u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
 | `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1200u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
 
@@ -145,7 +145,7 @@ _Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0
 | Weapon | Volley | Fighter Kill | Bomber Wing Shear | Bomber Kill |
 | :--- | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 10 | 5 | 12 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 4 | 2 | 5 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 6 | 3 | 7 |
 | **Assault Rockets** (S·RMB) | 20×4 | 3 | 2 | 4 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 7 | 4 | 8 |
 | **Railgun** (M·LMB) | 96 | 3 | 2 | 3 |
@@ -165,7 +165,7 @@ _Armor 0 → armor-plate shatter · 1 port ordnance pod (`pod_port`) · 6 pcs_
 | Weapon | Volley | Shield Down | Armor Off | Mount Offline (~85%) | Gun Shear (~66%) | Destroyed |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 3 | 5 | 8 | 11 | 22 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 1 | 2 | 3 | 4 | 8 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 2 | 3 | 5 | 6 | 13 |
 | **Assault Rockets** (S·RMB) | 20×4 | 1 | 1 | 2 | 3 | 6 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 2 | 3 | 5 | 7 | 14 |
 | **Railgun** (M·LMB) | 96 | 1 | 1 | 2 | 3 | 5 |
@@ -185,7 +185,7 @@ _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_
 | Weapon | Volley | Shield Down | Armor Off *(Pods Shear)* | Destroyed |
 | :--- | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 6 | 10 | 37 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 3 | 4 | 14 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 3 | 6 | 22 |
 | **Assault Rockets** (S·RMB) | 20×4 | 2 | 2 | 9 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 3 | 6 | 23 |
 | **Railgun** (M·LMB) | 96 | 2 | 2 | 8 |
@@ -205,7 +205,7 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | Weapon | Volley | Shield Down | Armor Off | Mount Offline (~85%) | Gun Shear (~66%) | Destroyed |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 9 | 28 | 36 | 46 | 80 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 3 | 11 | 14 | 17 | 30 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 5 | 21 | 26 | 31 | 51 |
 | **Assault Rockets** (S·RMB) | 20×4 | 2 | 5 | 7 | 10 | 19 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 5 | 16 | 21 | 28 | 50 |
 | **Railgun** (M·LMB) | 96 | 2 | 4 | 6 | 8 | 15 |
@@ -225,7 +225,7 @@ _Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 
 | Weapon | Volley | Shield Down | Armor Off | Mount Offline (~85%) | Gun Shear (~66%) | Destroyed |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 20 | 46 | 66 | 106 | 179 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 7 | 17 | 25 | 40 | 67 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 10 | 33 | 44 | 67 | 110 |
 | **Assault Rockets** (S·RMB) | 20×4 | 4 | 8 | 14 | 24 | 43 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 10 | 26 | 39 | 66 | 113 |
 | **Railgun** (M·LMB) | 96 | 4 | 7 | 11 | 21 | 36 |
@@ -245,7 +245,7 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | Weapon | Volley | Shield Down | Armor Off | Mounts Offline (85/70/55%) | Gun Slabs Shear (66/51/36%) | Destroyed |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Autocannon** (S·LMB) | 6.6×3 | 24 | 61 | 90 / 120 / 150 | 128 / 157 / 187 | 258 |
-| **Shrapnel Cannon** (S·LMB) | 7×8 | 9 | 23 | 34 / 45 / 56 | 48 / 59 / 70 | 97 |
+| **Shrapnel Cannon** (S·LMB) | 4.3×9 | 13 | 44 | 61 / 78 / 96 | 83 / 100 / 118 | 159 |
 | **Assault Rockets** (S·RMB) | 20×4 | 5 | 11 | 18 / 26 / 34 | 28 / 36 / 44 | 62 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 12 | 34 | 54 / 73 / 93 | 78 / 98 / 117 | 164 |
 | **Railgun** (M·LMB) | 96 | 5 | 9 | 15 / 22 / 29 | 23 / 30 / 36 | 52 |

@@ -1254,7 +1254,7 @@
       if (dist > maxPipDist) return;
 
       const effSpeed =
-        w.maxProjectileSpeed && w.maxProjectileSpeed > w.projectileSpeed
+        w.projectileAccel > 0 && w.maxProjectileSpeed && w.maxProjectileSpeed > w.projectileSpeed
           ? w.projectileSpeed * 0.35 + w.maxProjectileSpeed * 0.65
           : w.projectileSpeed;
       if (!effSpeed || effSpeed <= 1) return;

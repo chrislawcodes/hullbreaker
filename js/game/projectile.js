@@ -36,8 +36,10 @@
       this.angle = config.angle;
       this.speed =
         config.speedOverride !== undefined ? config.speedOverride : config.weapon.projectileSpeed;
-      this.vx = Math.cos(this.angle) * this.speed + (config.inheritVx || 0);
-      this.vy = Math.sin(this.angle) * this.speed + (config.inheritVy || 0);
+      this.launchInheritVx = config.inheritVx || 0;
+      this.launchInheritVy = config.inheritVy || 0;
+      this.vx = Math.cos(this.angle) * this.speed + this.launchInheritVx;
+      this.vy = Math.sin(this.angle) * this.speed + this.launchInheritVy;
       if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
         this.angle = Math.atan2(this.vy, this.vx);
       }
@@ -631,9 +633,24 @@
           : (this.weapon && this.weapon.doglegDuration) || 0;
       const isDoglegLaunch = effDoglegDur > 0 && this.age < effDoglegDur && !this.boosterStaged;
       if (!this.isColdDropping && !isDoglegLaunch) {
-        this.distanceTraveled += hasCorkscrew
-          ? this.corkFwdSpeed * dt
-          : Math.sqrt(stepX * stepX + stepY * stepY);
+        if (hasCorkscrew) {
+          this.distanceTraveled += this.corkFwdSpeed * dt;
+        } else {
+          const w = this.weapon;
+          const useLaunchFrame =
+            w &&
+            !w.homingTurnRate &&
+            !w.cursorDetonate &&
+            !(effDoglegDur > 0) &&
+            !(w.ignitionDelay > 0);
+          if (useLaunchFrame) {
+            const relVx = this.vx - (this.launchInheritVx || 0);
+            const relVy = this.vy - (this.launchInheritVy || 0);
+            this.distanceTraveled += Math.hypot(relVx, relVy) * dt;
+          } else {
+            this.distanceTraveled += Math.sqrt(stepX * stepX + stepY * stepY);
+          }
+        }
       }
       if (this.weapon && this.weapon.isPlasmaTorpedo) {
         const pMult = this.getPlasmaEnergyMult();
@@ -685,7 +702,7 @@
                                     : ts === 'ballistic'
                                       ? 9
                                       : ts === 'shrapnel'
-                                        ? 4
+                                        ? 6
                                         : 9;
         if (this.trail.length > maxPoints) {
           this.trail.shift();
