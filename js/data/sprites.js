@@ -181,6 +181,7 @@
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
       const hasInline = Boolean(inlineMap && inlineMap[k]);
+      if (HB.INLINE_SPRITES_ONLY && !hasInline) continue;
       const src = hasInline ? inlineMap[k] : `${SPRITE_MANIFEST[k]}?v=${ASSET_VERSION}`;
       const im = new global.Image();
       im.decoding = 'async';
