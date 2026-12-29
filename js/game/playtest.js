@@ -4,6 +4,7 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
   const STORAGE_KEY = 'bitter_orbit_playtest_sessions_v1';
   const PROGRESS_STORAGE_KEY = 'bitter_orbit_playtest_progress_v1';
+  const SELECTED_SUITE_STORAGE_KEY = 'bitter_orbit_playtest_selected_ship_v1';
   const MOBILE_STORAGE_KEY = 'bitter_orbit_mobile_playtest_sessions_v1';
   const MOBILE_PROGRESS_STORAGE_KEY = 'bitter_orbit_mobile_playtest_progress_v1';
   const GITHUB_REPO = 'chrislawcodes/hullbreaker';
@@ -58,6 +59,7 @@
     constructor(game) {
       this.game = game;
       this.playlist = null;
+      this.selectedShipId = null;
 
       this.active = false;
       this.autoMode = false;
@@ -96,8 +98,13 @@
       return this._isMobileMode() ? MOBILE_PROGRESS_STORAGE_KEY : PROGRESS_STORAGE_KEY;
     }
 
-    /** Select mobile or desktop playtest playlist based on current runtime mode */
-    syncPlaylistForMode() {
+    _getAvailableSuites() {
+      if (this._isMobileMode()) return [];
+      const suites = HB.Data && HB.Data.PLAYTEST_SUITES;
+      return Array.isArray(suites) ? suites : [];
+    }
+
+    _resolveDesktopSuite(shipOrPlaylistId) {
       const fallback = {
         playlistId: 'default',
         title: 'Playtest Suite',
@@ -106,10 +113,47 @@
         quickTags: [],
         scenarios: []
       };
+      const byId = HB.Data && HB.Data.PLAYTEST_SUITES_BY_ID;
+      const suites = HB.Data && Array.isArray(HB.Data.PLAYTEST_SUITES) ? HB.Data.PLAYTEST_SUITES : [];
+      if (shipOrPlaylistId && byId) {
+        const raw = String(shipOrPlaylistId).trim();
+        const hit = byId[raw] || byId[raw.toLowerCase()];
+        if (hit) return hit;
+      }
+      if (suites.length > 0) return suites[0];
+      return (HB.Data && HB.Data.PLAYTEST_PLAYLIST) || fallback;
+    }
+
+    /** Switch the active desktop playtest track to a specific ship class */
+    selectShipSuite(shipOrPlaylistId) {
+      if (this._isMobileMode()) {
+        this.syncPlaylistForMode();
+        return this.playlist;
+      }
+      const suite = this._resolveDesktopSuite(shipOrPlaylistId);
+      this.playlist = suite;
+      this.selectedShipId = suite.shipId || null;
+      if (HB.Storage && this.selectedShipId) {
+        HB.Storage.setJSON(SELECTED_SUITE_STORAGE_KEY, this.selectedShipId);
+      }
+      this._updateLandingBadge();
+      this._publishStatus();
+      return suite;
+    }
+
+    /** Select mobile or desktop playtest playlist based on current runtime mode */
+    syncPlaylistForMode() {
       if (this._isMobileMode() && HB.Data && HB.Data.MOBILE_PLAYTEST_PLAYLIST) {
         this.playlist = HB.Data.MOBILE_PLAYTEST_PLAYLIST;
       } else {
-        this.playlist = (HB.Data && HB.Data.PLAYTEST_PLAYLIST) || fallback;
+        let preferred = this.selectedShipId;
+        if (!preferred && HB.Storage) {
+          const stored = HB.Storage.getJSON(SELECTED_SUITE_STORAGE_KEY, null);
+          if (typeof stored === 'string' && stored.trim()) preferred = stored.trim();
+        }
+        const suite = this._resolveDesktopSuite(preferred);
+        this.playlist = suite;
+        this.selectedShipId = suite.shipId || null;
       }
       this._updateLandingBadge();
     }
@@ -165,10 +209,14 @@
       return this.autoMode ? this.simSpeedMult : 1;
     }
 
-    /** Check URL query params (?playtest=1 or ?playtest=auto) right after Game initializes */
+    /** Check URL query params (?playtest=1&ship=frigate or ?playtest=auto) right after Game initializes */
     checkAutoStartFromUrl() {
       if (typeof global.location === 'undefined' || !global.location.search) return;
       const params = new URLSearchParams(global.location.search);
+      const shipParam = params.get('ship') || params.get('suite');
+      if (shipParam && !this._isMobileMode()) {
+        this.selectShipSuite(shipParam);
+      }
       const mode = params.get('playtest');
       if (mode === 'auto') {
         const speed = Number(params.get('speed') || 5);
@@ -200,11 +248,26 @@
       return true;
     }
 
-    _loadSavedProgress() {
-      if (!HB.Storage || !this.playlist) return null;
-      const saved = HB.Storage.getJSON(this._getProgressStorageKey(), null);
+    _readProgressMap() {
+      if (!HB.Storage) return {};
+      const raw = HB.Storage.getJSON(this._getProgressStorageKey(), null);
+      if (!raw || typeof raw !== 'object') return {};
+      if (raw.schema === 'bitter_orbit_playtest_progress_v2' && raw.byPlaylist && typeof raw.byPlaylist === 'object') {
+        return Object.assign({}, raw.byPlaylist);
+      }
+      if (raw.playlistId && Array.isArray(raw.results) && raw.results.length > 0) {
+        return { [raw.playlistId]: raw };
+      }
+      return {};
+    }
+
+    _loadSavedProgress(targetPlaylistId) {
+      if (!HB.Storage) return null;
+      const pid = targetPlaylistId || (this.playlist && this.playlist.playlistId);
+      if (!pid) return null;
+      const byPlaylist = this._readProgressMap();
+      const saved = byPlaylist[pid];
       if (!saved || typeof saved !== 'object') return null;
-      if (saved.playlistId !== this.playlist.playlistId) return null;
       if (!Array.isArray(saved.results) || saved.results.length === 0) return null;
       return saved;
     }
@@ -214,9 +277,12 @@
       if (!Array.isArray(this.results) || this.results.length === 0) return;
       const v = HB.VERSION || {};
       const nextIdx = this._findNextUncompletedIndex(this.currentIndex);
-      HB.Storage.setJSON(this._getProgressStorageKey(), {
+      const byPlaylist = this._readProgressMap();
+      byPlaylist[this.playlist.playlistId] = {
         schema: 'bitter_orbit_playtest_progress_v1',
         playlistId: this.playlist.playlistId,
+        shipId: this.playlist.shipId || null,
+        shipClass: this.playlist.shipClass || null,
         version: v.semver || this.playlist.updatedFor || 'dev',
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         sessionId: this.sessionId || `pt_${nowIsoStamp()}`,
@@ -225,17 +291,34 @@
         nextIndex: nextIdx,
         results: this.results,
         runtimeErrors: this.runtimeErrors || []
+      };
+      HB.Storage.setJSON(this._getProgressStorageKey(), {
+        schema: 'bitter_orbit_playtest_progress_v2',
+        byPlaylist
       });
       this._updateLandingBadge();
     }
 
-    _clearSavedProgress() {
+    _clearSavedProgress(targetPlaylistId) {
       if (HB.Storage) {
         const key = this._getProgressStorageKey();
-        if (typeof HB.Storage.remove === 'function') {
-          HB.Storage.remove(key);
+        const pid = targetPlaylistId || (this.playlist && this.playlist.playlistId);
+        const byPlaylist = this._readProgressMap();
+        if (pid) {
+          delete byPlaylist[pid];
+        }
+        const remainingKeys = Object.keys(byPlaylist);
+        if (remainingKeys.length === 0) {
+          if (typeof HB.Storage.remove === 'function') {
+            HB.Storage.remove(key);
+          } else {
+            HB.Storage.setJSON(key, null);
+          }
         } else {
-          HB.Storage.setJSON(key, null);
+          HB.Storage.setJSON(key, {
+            schema: 'bitter_orbit_playtest_progress_v2',
+            byPlaylist
+          });
         }
       }
       this._updateLandingBadge();
@@ -243,14 +326,27 @@
 
     _updateLandingBadge() {
       if (typeof document === 'undefined') return;
-      const saved = this._loadSavedProgress();
-      const total = (this.playlist && this.playlist.scenarios ? this.playlist.scenarios.length : 0);
       const isMob = this._isMobileMode();
 
       const desktopBtn = document.getElementById('btn-landing-playtest');
       if (desktopBtn && !isMob) {
+        let badgeSuite = this.playlist;
+        let saved = this._loadSavedProgress();
+        if (!saved) {
+          const suites = this._getAvailableSuites();
+          for (let i = 0; i < suites.length; i++) {
+            const s = this._loadSavedProgress(suites[i].playlistId);
+            if (s) {
+              badgeSuite = suites[i];
+              saved = s;
+              break;
+            }
+          }
+        }
+        const total = badgeSuite && badgeSuite.scenarios ? badgeSuite.scenarios.length : 0;
         if (saved && total > 0) {
-          desktopBtn.textContent = `✦ Playtest Suite (${saved.results.length}/${total} saved)`;
+          const shipLabel = badgeSuite && badgeSuite.shipClass ? `${badgeSuite.shipClass} ` : '';
+          desktopBtn.textContent = `✦ Playtest Suite (${shipLabel}${saved.results.length}/${total})`;
         } else {
           desktopBtn.textContent = '✦ Playtest Suite';
         }
@@ -258,6 +354,8 @@
 
       const mobBtn = document.getElementById('btn-mobile-playtest');
       if (mobBtn && isMob) {
+        const saved = this._loadSavedProgress();
+        const total = this.playlist && this.playlist.scenarios ? this.playlist.scenarios.length : 0;
         if (saved && total > 0) {
           mobBtn.textContent = `✦ PLAYTEST (${saved.results.length}/${total})`;
         } else {
@@ -266,10 +364,19 @@
       }
     }
 
-    _loadLastReport() {
+    _loadLastReport(targetPlaylistId) {
       if (!HB.Storage) return null;
       const list = HB.Storage.getJSON(this._getStorageKey(), []);
       if (!Array.isArray(list) || list.length === 0) return null;
+      if (targetPlaylistId) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const item = list[i];
+          if (item && typeof item === 'object' && Array.isArray(item.results) && item.playlistId === targetPlaylistId) {
+            return item;
+          }
+        }
+        return null;
+      }
       const last = list[list.length - 1];
       return last && typeof last === 'object' && Array.isArray(last.results) ? last : null;
     }
@@ -297,7 +404,7 @@
       this.exitSuite();
     }
 
-    /** Open the rotating Playtest Suite launcher overlay */
+    /** Open the ship-specific Playtest Suite launcher overlay */
     openLauncherModal() {
       this.syncPlaylistForMode();
       if (!this._ensureDom()) return;
@@ -308,11 +415,12 @@
           this.game.touchControls.elTouchLayer.classList.add('hidden');
         }
       }
+      const suites = this._getAvailableSuites();
       const pl = this.playlist;
       const scenarios = pl.scenarios || [];
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
-      const saved = this._loadSavedProgress();
-      const lastReport = !saved ? this._loadLastReport() : null;
+      const saved = this._loadSavedProgress(pl.playlistId);
+      const lastReport = !saved ? this._loadLastReport(isMob ? null : pl.playlistId) : null;
       const doneById = {};
       if (saved) {
         saved.results.forEach((r) => {
@@ -322,6 +430,39 @@
       const doneCount = Object.keys(doneById).length;
       const nextResumeIdx = saved ? this._findNextUncompletedIndex(-1, saved.results) : 0;
       const allDone = saved && doneCount >= scenarios.length && scenarios.length > 0;
+      const shipUpper = pl.shipClass ? String(pl.shipClass).toUpperCase() : '';
+
+      let shipPickerHtml = '';
+      if (!isMob && suites.length > 1) {
+        const btnsHtml = suites
+          .map((suite) => {
+            const isSelected = suite.playlistId === pl.playlistId;
+            const suiteSaved = this._loadSavedProgress(suite.playlistId);
+            const suiteTotal = Array.isArray(suite.scenarios) ? suite.scenarios.length : 0;
+            const savedCount = suiteSaved && Array.isArray(suiteSaved.results) ? suiteSaved.results.length : 0;
+            const metaText = savedCount > 0
+              ? `<span class="pt-ship-saved">✓ ${savedCount}/${suiteTotal}</span>`
+              : `<span class="pt-ship-badge${suite.featured ? ' pt-badge-featured' : ''}">${escapeHtml(suite.badge || `${suiteTotal} SCENARIOS`)}</span>`;
+            return `
+              <button type="button" class="pt-ship-btn${isSelected ? ' selected' : ''}${suite.featured ? ' pt-ship-featured' : ''}${savedCount > 0 ? ' has-saved' : ''}" data-pt-ship="${escapeHtml(suite.shipId)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+                <span class="pt-ship-btn-top">
+                  <span class="pt-ship-name">${escapeHtml(suite.shipClass || suite.shipId)}</span>
+                  <span class="pt-ship-pts">${escapeHtml(suite.ptsLabel || '')}</span>
+                </span>
+                <span class="pt-ship-meta">${metaText}</span>
+              </button>`;
+          })
+          .join('');
+        shipPickerHtml = `
+          <div class="pt-ship-picker-wrap">
+            <div class="pt-ship-picker-label">CHOOSE SHIP TO PLAYTEST · 3 CURATED SCENARIOS + FEEDBACK PER SHIP</div>
+            <div class="pt-ship-picker" role="group" aria-label="Choose ship class to playtest">${btnsHtml}</div>
+          </div>`;
+      }
+
+      const arcBarHtml = !isMob && pl.arcSummary
+        ? `<div class="pt-ship-arc-bar"><span class="pt-arc-badge">FIRING ARCS</span> <span>${escapeHtml(pl.arcSummary)}</span></div>`
+        : '';
 
       const resumeBannerHtml = saved
         ? `<div class="pt-resume-banner">
@@ -367,11 +508,18 @@
         })
         .join('');
 
+      const startLabel = shipUpper
+        ? `▶ START ${scenarios.length} ${escapeHtml(shipUpper)} SCENARIOS`
+        : `▶ START ALL ${scenarios.length} SCENARIOS`;
+      const resumeLabel = shipUpper
+        ? `▶ RESUME ${escapeHtml(shipUpper)} #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)`
+        : `▶ RESUME AT #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)`;
+
       const primaryBtnHtml = saved
         ? allDone
           ? `<button type="button" class="btn-primary pt-btn-main" data-pt-action="view-saved-report">📋 OPEN SAVED REPORT (${doneCount}/${scenarios.length})</button>`
-          : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="resume-human">▶ RESUME AT #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)</button>`
-        : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="start-human">▶ START ALL ${scenarios.length} SCENARIOS</button>`;
+          : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="resume-human">${resumeLabel}</button>`
+        : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="start-human">${startLabel}</button>`;
 
       const extraSavedBtnsHtml = saved
         ? `${!allDone ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-saved-report">📋 REPORT SO FAR (${doneCount}/${scenarios.length})</button>` : ''}
@@ -383,7 +531,7 @@
       const watchBtnHtml = isMob
         ? ''
         : `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">🤖 WATCH ON AUTO-PILOT</button>`;
-      const eyebrowLabel = isMob ? 'MOBILE PLAYTEST SUITE' : 'ROTATING PLAYTEST SUITE';
+      const eyebrowLabel = isMob ? 'MOBILE PLAYTEST SUITE' : 'SHIP PLAYTEST SUITE';
 
       const tel = this.game && this.game.telemetry;
       const fStat = tel && typeof tel.getFolderStatus === 'function' ? tel.getFolderStatus() : null;
@@ -418,10 +566,12 @@
               <div class="pt-eyebrow">${eyebrowLabel} · ${escapeHtml(versionTag)}</div>
               <h2 class="pt-modal-title">${escapeHtml(pl.title)}</h2>
               <p class="pt-modal-sub">${escapeHtml(pl.subtitle)}</p>
-              ${pl.changesSinceLastRun ? `<div class="pt-launch-crit"><span class="pt-crit-tag">CHANGED SINCE LAST RUN</span> ${escapeHtml(pl.changesSinceLastRun)}</div>` : ''}
+              ${pl.changesSinceLastRun ? `<div class="pt-launch-crit"><span class="pt-crit-tag">WHAT'S NEW</span> ${escapeHtml(pl.changesSinceLastRun)}</div>` : ''}
             </div>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher">✕</button>
           </div>
+          ${shipPickerHtml}
+          ${arcBarHtml}
           ${resumeBannerHtml}
           ${folderBarHtml}
           <div class="pt-launch-list">${rowsHtml}</div>
@@ -446,6 +596,12 @@
       this._elModal.onclick = async (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
         if (!btn) return;
+        const shipPick = btn.getAttribute('data-pt-ship');
+        if (shipPick) {
+          this.selectShipSuite(shipPick);
+          this.openLauncherModal();
+          return;
+        }
         const act = btn.getAttribute('data-pt-action');
         if (act === 'link-folder' && tel && typeof tel.linkFolder === 'function') {
           await tel.linkFolder();
@@ -1940,6 +2096,8 @@
         buildTag: v.tag || this.playlist.updatedFor || 'dev',
         playlistId: this.playlist.playlistId,
         playlistTitle: this.playlist.title,
+        shipId: this.playlist.shipId || null,
+        shipClass: this.playlist.shipClass || null,
         mode: this.autoMode ? 'automated' : 'human',
         aiBaselineRef: base ? { generatedAt: base.generatedAt, buildTag: base.buildTag, playlistId: base.playlistId } : null,
         summary: {
@@ -1966,7 +2124,8 @@
       const lines = [];
       const isMob = r.platform === 'mobile' || Boolean(r.deviceInfo);
       lines.push(`# BITTER ORBIT ${isMob ? 'Mobile ' : ''}Playtest Report — ${r.playlistTitle}`);
-      lines.push(`- **Build**: \`${r.buildTag}\` (${r.version}) · **Playlist**: \`${r.playlistId}\` · **Mode**: \`${r.mode}\``);
+      const shipPart = r.shipClass ? ` · **Ship**: \`${r.shipClass}\`` : '';
+      lines.push(`- **Build**: \`${r.buildTag}\` (${r.version})${shipPart} · **Playlist**: \`${r.playlistId}\` · **Mode**: \`${r.mode}\``);
       if (r.deviceInfo) {
         const d = r.deviceInfo;
         lines.push(`- **Device**: \`${d.viewport}\` (${d.orientation}, DPR ${d.dpr ?? '?'}) · **Controls**: aimAssist=\`${d.aimAssist}\`, hand=\`${d.handedness}\`, size=\`${d.controlSize}\`, autoZoom=\`${d.autoZoom}\``);
@@ -2120,7 +2279,8 @@
       const alignStr = align
         ? ` | AI: ${align.matches}M/${align.close}C/${align.surpriseGaps}G`
         : '';
-      lines.push(`**Build:** \`${r.buildTag}\` | **Playlist:** \`${r.playlistId}\` | **Done:** ${r.summary.completed}/${r.summary.totalScenarios} | **Err:** ${r.summary.runtimeErrorCount}${alignStr}`);
+      const shipStr = r.shipClass ? ` | **Ship:** \`${r.shipClass}\`` : '';
+      lines.push(`**Build:** \`${r.buildTag}\`${shipStr} | **Playlist:** \`${r.playlistId}\` | **Done:** ${r.summary.completed}/${r.summary.totalScenarios} | **Err:** ${r.summary.runtimeErrorCount}${alignStr}`);
       if (r.deviceInfo) {
         const d = r.deviceInfo;
         lines.push(`**Mobile:** ${d.viewport} (${d.orientation}, dpr:${d.dpr ?? '?'}) | assist:${d.aimAssist} hand:${d.handedness} size:${d.controlSize} zoom:${d.autoZoom}`);
@@ -2386,6 +2546,7 @@
         ? 'Previous submitted report — re-copy or file again anytime, or start a fresh run from the menu:'
         : 'Submitting via GitHub, Copy, or Download automatically resets the suite for your next run:';
       const showResumeMore = !readOnly && report.summary.completed < report.summary.totalScenarios;
+      const showSwitchShip = !isMob && this._getAvailableSuites().length > 1;
       const closeLabel = readOnly
         ? 'BACK TO MENU'
         : report.summary.completed >= report.summary.totalScenarios
@@ -2407,6 +2568,7 @@
           <div class="pt-export-grid">${exportButtonsHtml}</div>
           <div class="pt-modal-actions">
             ${showResumeMore ? `<button type="button" class="btn-primary pt-btn-sub" data-pt-sum="resume-more">▶ RESUME REMAINING (${report.summary.totalScenarios - report.summary.completed} LEFT)</button>` : ''}
+            ${showSwitchShip ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="switch-ship">⇄ TEST ANOTHER SHIP</button>` : ''}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-sum="close">${closeLabel}</button>
           </div>
         </div>
@@ -2454,6 +2616,18 @@
         } else if (act === 'resume-more') {
           const nextIdx = this._findNextUncompletedIndex(-1, report.results);
           this.startSuite({ autoMode: false, autoPilot: false, startIndex: Math.max(0, nextIdx), resumeSaved: true });
+        } else if (act === 'switch-ship') {
+          if (readOnly) {
+            this.openLauncherModal();
+            return;
+          }
+          if (submitted || report.summary.completed >= report.summary.totalScenarios) {
+            this._clearSavedProgress();
+          } else {
+            this._saveProgress();
+          }
+          this.exitSuite();
+          this.openLauncherModal();
         } else if (act === 'close') {
           if (readOnly) {
             this._closeModal();
