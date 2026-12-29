@@ -121,6 +121,8 @@ const NODE_GLOBALS = readonlyGlobals([
   'clearTimeout',
   'setInterval',
   'clearInterval',
+  'setImmediate',
+  'clearImmediate',
   'URL',
   'URLSearchParams',
   'globalThis',
