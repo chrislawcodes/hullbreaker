@@ -1981,10 +1981,10 @@
         const nozzles =
           fid === 'treaty'
             ? [
-                { x: -141, y: -33, w: 7.0 },
-                { x: -141, y: -11, w: 7.8 },
-                { x: -141, y: 11, w: 7.8 },
-                { x: -141, y: 33, w: 7.0 }
+                { x: -143, y: -37.5, w: 6.8 },
+                { x: -143, y: -17.5, w: 7.4 },
+                { x: -143, y: 20.0, w: 7.4 },
+                { x: -143, y: 40.0, w: 6.8 }
               ]
             : fid === 'concord'
               ? [
@@ -2048,12 +2048,12 @@
 
         // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: 108,
-          bowY: 31,
+          bowX: fid === 'treaty' ? 60 : 108,
+          bowY: fid === 'treaty' ? 38 : 31,
           sternX: -112,
           sternY: 44,
-          retroX: 110,
-          retroY: 33,
+          retroX: fid === 'treaty' ? 62 : 110,
+          retroY: fid === 'treaty' ? 36 : 33,
           len: 36,
           halfW: 4.8,
           retroLen: 38,

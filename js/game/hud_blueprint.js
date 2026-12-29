@@ -1412,14 +1412,14 @@
         const skipDuplicateCruiserSecLabel = isCruiser && m.linkedBank && m.id !== 'steady_port';
         if (showMountLabels && !skipDuplicateCruiserSecLabel) {
           const grpLabel = GROUP_LABELS[cfg.group] || 'LMB';
-          const isCenterline = Math.abs(m.y) < 4;
+          const isCenterline = Math.abs(m.y) < 4 || (isFrigate && (m.id === 'dorsal_fore' || m.id === 'sec_aft'));
 
           ctx.save();
           if (isCenterline) {
             const isCorvette = !isFighter && !isBomber && !isFrigate && !isDestroyer && !isCruiser;
             const isProw = m.id === 'bow_port' || m.id === 'dorsal_fore' || m.id === 'nose_gun' || m.id === 'strike_bay';
             const isStern = m.id === 'pd_stern' || m.id === 'tail_gunner' || m.id === 'sec_aft';
-            const pillY = isStern
+            const rawPillY = isStern
               ? isBomber
                 ? pos.y + 44
                 : pos.y + 26
@@ -1436,6 +1436,7 @@
                       : isCorvette && m.id === 'bow_stbd'
                         ? pos.y + 42
                         : pos.y + 30;
+            const pillY = Math.max(38, Math.min(h - 14, rawPillY));
             const locTag =
               m.mountStyle === 'prow_heavy'
                 ? 'PROW'

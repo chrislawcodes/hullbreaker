@@ -549,6 +549,17 @@
           defaultGroup: 'primary'
         }
       ],
+      // Pixel-measured barbette alignment for faction-specific Frigate hulls (768-unit draw size)
+      factionMounts: {
+        treaty: {
+          dorsal_fore: { x: 223, y: -57 },
+          broad_port_fore: { x: 125, y: -57 },
+          rmb_port: { x: -12, y: -58 },
+          broad_stbd_fore: { x: -13, y: 73 },
+          rmb_stbd: { x: -161, y: 71 },
+          sec_aft: { x: -221, y: 70 }
+        }
+      },
       weaponLoadout: [
         'plasma_battery',
         'plasma_battery',
