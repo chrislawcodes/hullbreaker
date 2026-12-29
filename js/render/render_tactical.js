@@ -188,12 +188,27 @@
     };
   }
 
-  function sideTagForSector(grp, centerRad, fullCircle, hasMultipleSameGroup) {
-    if (fullCircle || grp !== 'primary' || !hasMultipleSameGroup) return '';
+  const SFB_QUADRANTS = [
+    { key: 'port', center: -Math.PI * 0.5, a0: -Math.PI * 0.75, a1: -Math.PI * 0.25 },
+    { key: 'fore', center: 0, a0: -Math.PI * 0.25, a1: Math.PI * 0.25 },
+    { key: 'stbd', center: Math.PI * 0.5, a0: Math.PI * 0.25, a1: Math.PI * 0.75 },
+    { key: 'aft', center: Math.PI, a0: Math.PI * 0.75, a1: Math.PI * 1.25 }
+  ];
+
+  function mountCoversAngle(mount, angleRad) {
+    if (!mount) return false;
+    const w = mount.arcWidth || 0;
+    if (w >= Math.PI * 1.92) return true;
+    const c = normAngleRad(mount.arcCenter || 0);
+    return Math.abs(normAngleRad(angleRad - c)) <= w * 0.5 + 0.05;
+  }
+
+  function sideTagForSector(centerRad, fullCircle, spanRad) {
+    if (fullCircle || spanRad >= Math.PI * 1.35) return '';
     const deg = normAngleRad(centerRad) * HB.Math.RAD_TO_DEG;
     if (deg < -35 && deg > -145) return 'PORT';
     if (deg > 35 && deg < 145) return 'STBD';
-    if (Math.abs(deg) <= 35) return 'BOW';
+    if (Math.abs(deg) <= 35) return 'FORE';
     return 'AFT';
   }
 
@@ -206,10 +221,13 @@
 
   /**
    * Build normalized Option A firing-arc descriptors from a live Player Ship.
+   * Merges mirrored SFB quadrant mounts of the same weapon onto a single radius
+   * (splitting cleanly by quadrant only if one flank is reloading/offline while another is ready).
    */
   function buildDescriptorsFromShip(ship) {
     if (!ship || !Array.isArray(ship.weapons)) return [];
-    const grouped = new Map();
+    const hardpointGroups = new Map();
+    const turretWeaponGroups = new Map();
     const secBankSlots = [];
 
     for (let i = 0; i < ship.weapons.length; i++) {
@@ -223,56 +241,174 @@
       }
       const isHardpoint = sl.mount.kind === 'hardpoint';
       const rangeKey = Math.round(sl.def.range / 10) * 10;
-      const cDeg = isHardpoint ? 0 : Math.round((normAngleRad(sl.mount.arcCenter || 0) * HB.Math.RAD_TO_DEG) / 5) * 5;
-      const wDeg = isHardpoint ? 0 : Math.round(((sl.mount.arcWidth || Math.PI) * HB.Math.RAD_TO_DEG) / 5) * 5;
-      const key = `${grp}|${isHardpoint ? 'hp' : 'tur'}|${cDeg}|${wDeg}|${rangeKey}`;
-      if (!grouped.has(key)) {
-        grouped.set(key, {
-          controlGroup: grp,
-          isHardpoint,
-          range: sl.def.range,
-          arcCenter: isHardpoint ? 0 : normAngleRad(sl.mount.arcCenter || 0),
-          arcWidth: isHardpoint ? 0 : sl.mount.arcWidth || Math.PI,
-          slots: []
-        });
+      const wepKey = sl.def.id || sl.def.name || grp;
+      if (isHardpoint) {
+        const key = `${grp}|hp|${wepKey}|${rangeKey}`;
+        if (!hardpointGroups.has(key)) {
+          hardpointGroups.set(key, { controlGroup: grp, range: sl.def.range, slots: [] });
+        }
+        hardpointGroups.get(key).slots.push(sl);
+      } else {
+        const key = `${grp}|tur|${wepKey}|${rangeKey}`;
+        if (!turretWeaponGroups.has(key)) {
+          turretWeaponGroups.set(key, { controlGroup: grp, range: sl.def.range, slots: [] });
+        }
+        turretWeaponGroups.get(key).slots.push(sl);
       }
-      grouped.get(key).slots.push(sl);
     }
 
     const out = [];
-    // Count how many primary turret buckets exist (so Frigate/Cruiser prefix PORT/STBD cleanly)
-    let primaryTurretCount = 0;
-    grouped.forEach((entry) => {
-      if (entry.controlGroup === 'primary' && !entry.isHardpoint) primaryTurretCount++;
-    });
 
-    grouped.forEach((entry) => {
+    // 1. Fixed forward hardpoints (Fighter / Bomber)
+    hardpointGroups.forEach((entry) => {
       const st = evaluateSlotGroupState(entry.slots, ship, entry.controlGroup);
-      const isFull = !entry.isHardpoint && entry.arcWidth >= Math.PI * 1.92;
-      const half = entry.arcWidth * 0.5;
-      const sideTag = sideTagForSector(
-        entry.controlGroup,
-        entry.arcCenter,
-        isFull,
-        primaryTurretCount > 1
-      );
-      const labelName = weaponLabelForSlots(entry.slots, entry.controlGroup, sideTag);
       out.push({
         controlGroup: entry.controlGroup,
-        isHardpoint: entry.isHardpoint,
-        fullCircle: isFull,
+        isHardpoint: true,
+        fullCircle: false,
         range: entry.range,
-        a0: isFull ? 0 : entry.arcCenter - half,
-        a1: isFull ? Math.PI * 2 : entry.arcCenter + half,
-        arcCenter: entry.arcCenter,
-        arcWidth: entry.arcWidth,
+        a0: 0,
+        a1: 0,
+        arcCenter: 0,
+        arcWidth: 0,
         state: st.state,
         frac: st.frac,
-        sideTag,
-        shortLabel: labelName,
+        sideTag: '',
+        shortLabel: weaponLabelForSlots(entry.slots, entry.controlGroup, ''),
         statusLabel: st.tagSuffix,
         weaponName: entry.slots[0] && entry.slots[0].def ? entry.slots[0].def.name : ''
       });
+    });
+
+    // 2. Turret weapon groups: merge mirrored SFB quadrant mounts onto one clean arc per weapon
+    turretWeaponGroups.forEach((entry) => {
+      const slots = entry.slots;
+      const quadStates = [];
+      let coveredCount = 0;
+      for (let q = 0; q < SFB_QUADRANTS.length; q++) {
+        const qDef = SFB_QUADRANTS[q];
+        const qSlots = [];
+        for (let s = 0; s < slots.length; s++) {
+          if (mountCoversAngle(slots[s].mount, qDef.center)) qSlots.push(slots[s]);
+        }
+        if (qSlots.length > 0) {
+          coveredCount++;
+          quadStates.push({
+            qDef,
+            slots: qSlots,
+            st: evaluateSlotGroupState(qSlots, ship, entry.controlGroup)
+          });
+        } else {
+          quadStates.push(null);
+        }
+      }
+
+      // Check if all covered quadrants share the exact same readiness state -> single merged envelope!
+      let uniformState = null;
+      let allSame = coveredCount > 0;
+      let minFrac = 1;
+      for (let q = 0; q < quadStates.length; q++) {
+        const qs = quadStates[q];
+        if (!qs) continue;
+        if (!uniformState) {
+          uniformState = qs.st;
+          minFrac = qs.st.frac;
+        } else if (qs.st.state !== uniformState.state || Math.abs(qs.st.frac - uniformState.frac) > 0.08) {
+          allSame = false;
+        }
+      }
+
+      if (coveredCount === 0 || allSame) {
+        const ivs = slots.map((sl) => ({
+          center: sl.mount.arcCenter || 0,
+          width: sl.mount.arcWidth || Math.PI * 0.5
+        }));
+        const merged = mergeAngularIntervals(ivs);
+        const st = uniformState || evaluateSlotGroupState(slots, ship, entry.controlGroup);
+        for (let m = 0; m < merged.arcs.length; m++) {
+          const arc = merged.arcs[m];
+          const sideTag = merged.arcs.length > 1 ? sideTagForSector(arc.center, merged.fullCircle, arc.width) : '';
+          out.push({
+            controlGroup: entry.controlGroup,
+            isHardpoint: false,
+            fullCircle: merged.fullCircle,
+            range: entry.range,
+            a0: arc.a0,
+            a1: arc.a1,
+            arcCenter: arc.center,
+            arcWidth: arc.width,
+            state: st.state,
+            frac: st.state === 'reload' ? minFrac : st.frac,
+            sideTag,
+            shortLabel: weaponLabelForSlots(slots, entry.controlGroup, sideTag),
+            statusLabel: st.tagSuffix,
+            weaponName: slots[0] && slots[0].def ? slots[0].def.name : ''
+          });
+        }
+      } else {
+        // Coalesce adjacent covered quadrants that share the same live state (e.g., PORT offline, FORE+STBD ready)
+        const runs = [];
+        for (let q = 0; q < quadStates.length; q++) {
+          const qs = quadStates[q];
+          if (!qs) continue;
+          const prev = runs.length > 0 ? runs[runs.length - 1] : null;
+          if (
+            prev &&
+            prev.endIdx === q - 1 &&
+            prev.st.state === qs.st.state &&
+            Math.abs(prev.st.frac - qs.st.frac) <= 0.08
+          ) {
+            prev.endIdx = q;
+            prev.a1 = qs.qDef.a1;
+            prev.slots = prev.slots.concat(qs.slots);
+          } else {
+            runs.push({
+              startIdx: q,
+              endIdx: q,
+              a0: qs.qDef.a0,
+              a1: qs.qDef.a1,
+              st: qs.st,
+              slots: qs.slots.slice()
+            });
+          }
+        }
+        // Wrap-around merge if aft (3) and port (0) share state
+        if (
+          runs.length > 1 &&
+          runs[0].startIdx === 0 &&
+          runs[runs.length - 1].endIdx === 3 &&
+          runs[0].st.state === runs[runs.length - 1].st.state &&
+          Math.abs(runs[0].st.frac - runs[runs.length - 1].st.frac) <= 0.08
+        ) {
+          const first = runs.shift();
+          const last = runs[runs.length - 1];
+          last.a1 = first.a1 + Math.PI * 2;
+          last.slots = last.slots.concat(first.slots);
+        }
+
+        for (let r = 0; r < runs.length; r++) {
+          const run = runs[r];
+          const span = run.a1 - run.a0;
+          const center = normAngleRad((run.a0 + run.a1) * 0.5);
+          const sideTag = runs.length > 1 ? sideTagForSector(center, false, span) : '';
+          out.push({
+            controlGroup: entry.controlGroup,
+            isHardpoint: false,
+            fullCircle: false,
+            range: entry.range,
+            a0: run.a0,
+            a1: run.a1,
+            arcCenter: center,
+            arcWidth: span,
+            state: run.st.state,
+            frac: run.st.frac,
+            sideTag,
+            shortLabel: weaponLabelForSlots(run.slots, entry.controlGroup, sideTag),
+            statusLabel: run.st.tagSuffix,
+            weaponName: run.slots[0] && run.slots[0].def ? run.slots[0].def.name : ''
+          });
+        }
+      }
     });
 
     if (secBankSlots.length > 0) {
@@ -314,7 +450,100 @@
   }
 
   /**
-   * Build Option A descriptors directly from a ship def (for Range Finder 2D ARCS view).
+   * Build structured 4-Quadrant SFB weapon summaries from a ship def (used by Range Finder Option 2).
+   */
+  function buildQuadrantSummaryFromShipDef(shipDef, weaponOverrides, statePreset) {
+    if (!shipDef || !HB.Data || typeof HB.Data.resolveShipMounts !== 'function') {
+      return { hasOnlyHardpoints: false, weapons: [], maxRange: 1000 };
+    }
+    const mounts = HB.Data.resolveShipMounts(shipDef);
+    const weaponsMap = HB.Data.WEAPONS || {};
+    const overrides = weaponOverrides || {};
+    const byWeapon = new Map();
+    let anyTurret = false;
+    let maxRange = 600;
+
+    for (let i = 0; i < mounts.length; i++) {
+      const m = mounts[i];
+      const baseDef = weaponsMap[m.defaultWeapon];
+      if (!baseDef || baseDef.isMine || !baseDef.range || baseDef.range > 5000) continue;
+      const ov = overrides[baseDef.id];
+      const effRange = ov && typeof ov.range === 'number' ? ov.range : baseDef.range;
+      if (effRange > maxRange) maxRange = effRange;
+
+      const grp = m.defaultGroup || 'primary';
+      const isHardpoint = m.kind === 'hardpoint';
+      if (!isHardpoint) anyTurret = true;
+      const key = `${grp}|${baseDef.id}`;
+      if (!byWeapon.has(key)) {
+        byWeapon.set(key, {
+          id: baseDef.id,
+          controlGroup: grp,
+          slotLabel: groupShortTag(grp),
+          name: baseDef.name,
+          shortName: (baseDef.shortName || baseDef.name || groupShortTag(grp)).toUpperCase(),
+          def: baseDef,
+          range: effRange,
+          isHardpoint,
+          quads: { fore: 0, port: 0, stbd: 0, aft: 0 },
+          totalMounts: 0,
+          state: 'ready',
+          frac: 1,
+          statusLabel: 'RDY'
+        });
+      }
+      const entry = byWeapon.get(key);
+      entry.totalMounts++;
+      if (effRange > entry.range) entry.range = effRange;
+      if (isHardpoint) {
+        entry.quads.fore++;
+      } else {
+        for (let q = 0; q < SFB_QUADRANTS.length; q++) {
+          const qDef = SFB_QUADRANTS[q];
+          if (mountCoversAngle(m, qDef.center)) {
+            entry.quads[qDef.key]++;
+          }
+        }
+      }
+    }
+
+    const weapons = Array.from(byWeapon.values()).sort((a, b) => {
+      if (Math.abs(a.range - b.range) > 20) return b.range - a.range;
+      return groupSortRank(b.controlGroup) - groupSortRank(a.controlGroup);
+    });
+
+    if (statePreset && statePreset !== 'ready') {
+      for (let i = 0; i < weapons.length; i++) {
+        const w = weapons[i];
+        if (statePreset === 'far_offline') {
+          if (w.controlGroup === 'secondary' && w.range >= maxRange - 40) {
+            w.state = 'offline';
+            w.frac = 0;
+            w.statusLabel = 'OFFLINE';
+          }
+        } else if (statePreset === 'mixed') {
+          if (w.controlGroup === 'primary') {
+            w.state = 'reload';
+            w.frac = 0.6;
+            w.statusLabel = '60%';
+          } else if (w.controlGroup === 'secondary_bank') {
+            w.state = 'reload';
+            w.frac = 0.6;
+            w.statusLabel = '60%';
+          }
+        }
+      }
+    }
+
+    return {
+      hasOnlyHardpoints: !anyTurret,
+      weapons,
+      maxRange
+    };
+  }
+
+  /**
+   * Build Option A descriptors directly from a ship def (for Range Finder & headless checks).
    * statePreset: 'ready' | 'mixed' | 'far_offline'
    */
   function buildDescriptorsFromShipDef(shipDef, weaponOverrides, statePreset) {
@@ -353,7 +582,6 @@
     const descriptors = buildDescriptorsFromShip({ weapons: fakeSlots, secCapMax: 100, secCap: 100 });
     if (!statePreset || statePreset === 'ready') return descriptors;
 
-    // Apply illustrative combat state presets for inspecting overlap clarity
     let maxRange = 0;
     for (let i = 0; i < descriptors.length; i++) {
       if (descriptors[i].range > maxRange) maxRange = descriptors[i].range;
@@ -361,7 +589,6 @@
     for (let i = 0; i < descriptors.length; i++) {
       const d = descriptors[i];
       if (statePreset === 'far_offline') {
-        // Stress test: farthest RMB (or farthest weapon) = RED OFFLINE while closer weapons = EMERALD READY
         const isFarRmb = d.controlGroup === 'secondary' && d.range >= maxRange - 40;
         if (isFarRmb) {
           d.state = 'offline';
@@ -373,7 +600,7 @@
           d.statusLabel = '60%';
         }
       } else if (statePreset === 'mixed') {
-        if (d.controlGroup === 'primary' && d.sideTag === 'PORT') {
+        if (d.controlGroup === 'primary') {
           d.state = 'reload';
           d.frac = 0.6;
           d.statusLabel = '60%';
@@ -381,10 +608,6 @@
           d.state = 'reload';
           d.frac = 0.6;
           d.statusLabel = '60%';
-        } else if (d.controlGroup === 'secondary' && !descriptors.some((x) => x.sideTag === 'PORT')) {
-          d.state = 'reload';
-          d.frac = 0.55;
-          d.statusLabel = '55%';
         }
       }
     }
@@ -709,6 +932,7 @@
     STATE_COLORS: ARC_STATE_COLORS,
     buildDescriptorsFromShip,
     buildDescriptorsFromShipDef,
+    buildQuadrantSummaryFromShipDef,
     drawOptionAArcs,
     drawStatePill
   };

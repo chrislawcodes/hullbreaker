@@ -140,7 +140,29 @@
     if (w.id === 'railgun') return '#38bdf8';
     if (w.id === 'mass_driver') return '#60a5fa';
     if (w.id === 'siphon_tether') return '#c084fc';
+    if (w.id === 'flanker_missiles') return '#fb923c';
+    if (w.id === 'plasma_battery') return '#22e58a';
+    if (w.id === 'spinal_siege') return '#c084fc';
+    if (w.id === 'swarm_missile') return '#fb7185';
     return w.color || '#38bdf8';
+  }
+
+  function hexToRgbStr(hex) {
+    if (!hex || typeof hex !== 'string') return '56, 189, 248';
+    const clean = hex.replace('#', '');
+    if (clean.length === 3) {
+      const r = parseInt(clean[0] + clean[0], 16);
+      const g = parseInt(clean[1] + clean[1], 16);
+      const b = parseInt(clean[2] + clean[2], 16);
+      return `${r}, ${g}, ${b}`;
+    }
+    if (clean.length === 6) {
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      if (isFinite(r) && isFinite(g) && isFinite(b)) return `${r}, ${g}, ${b}`;
+    }
+    return '56, 189, 248';
   }
 
   function getSizeShort(sz) {
@@ -153,6 +175,8 @@
       this.root = null;
       this.canvas = null;
       this.lastGeom = null;
+      this.arcCardHits = [];
+      this.hoveredArcWeaponId = null;
       this.dragging = false;
       this.boundKeyDown = null;
       this.boundResize = null;
@@ -165,6 +189,7 @@
         viewMode: 'ruler', // 'ruler' | 'arcs'
         arcStatePreset: 'ready', // 'ready' | 'mixed' | 'far_offline'
         targetBearingRad: 0,
+        isolatedWeaponId: null,
         sep: 820,
         ionEdgeOverride: null, // null = follow live weapon flag; boolean = sandbox override
         selectedWeaponId: 'siphon_tether',
@@ -340,6 +365,20 @@
       }
 
       if (this.canvas) {
+        const hitTestArcWeapon = (clientX, clientY) => {
+          if (this.state.viewMode !== 'arcs' || !this.arcCardHits || this.arcCardHits.length === 0) return null;
+          const rect = this.canvas.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const y = clientY - rect.top;
+          for (let i = 0; i < this.arcCardHits.length; i++) {
+            const h = this.arcCardHits[i];
+            if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+              return h;
+            }
+          }
+          return null;
+        };
+
         const updateDrag = (clientX, clientY) => {
           if (!this.lastGeom) return;
           const rect = this.canvas.getBoundingClientRect();
@@ -362,6 +401,20 @@
         };
 
         this.canvas.addEventListener('pointerdown', (ev) => {
+          const hit = hitTestArcWeapon(ev.clientX, ev.clientY);
+          if (hit) {
+            this.state.isolatedWeaponId = this.state.isolatedWeaponId === hit.weaponId ? null : hit.weaponId;
+            if (hit.weaponId && this.elSelOverrideWep) {
+              const hasOpt = Array.from(this.elSelOverrideWep.options).some((o) => o.value === hit.weaponId);
+              if (hasOpt) {
+                this.state.selectedWeaponId = hit.weaponId;
+                this.elSelOverrideWep.value = hit.weaponId;
+                this._syncWeaponOverrideSliders();
+              }
+            }
+            this.render();
+            return;
+          }
           this.dragging = true;
           if (typeof this.canvas.setPointerCapture === 'function') {
             this.canvas.setPointerCapture(ev.pointerId);
@@ -369,7 +422,27 @@
           updateDrag(ev.clientX, ev.clientY);
         });
         this.canvas.addEventListener('pointermove', (ev) => {
-          if (this.dragging) updateDrag(ev.clientX, ev.clientY);
+          if (this.dragging) {
+            updateDrag(ev.clientX, ev.clientY);
+            return;
+          }
+          if (this.state.viewMode === 'arcs') {
+            const hit = hitTestArcWeapon(ev.clientX, ev.clientY);
+            const nextId = hit ? hit.weaponId : null;
+            this.canvas.style.cursor = hit ? 'pointer' : 'move';
+            if (nextId !== this.hoveredArcWeaponId) {
+              this.hoveredArcWeaponId = nextId;
+              this.render();
+            }
+          } else {
+            this.canvas.style.cursor = '';
+          }
+        });
+        this.canvas.addEventListener('pointerleave', () => {
+          if (this.hoveredArcWeaponId !== null) {
+            this.hoveredArcWeaponId = null;
+            if (this.state.viewMode === 'arcs') this.render();
+          }
         });
         this.canvas.addEventListener('pointerup', () => {
           this.dragging = false;
@@ -414,6 +487,7 @@
         this.state.leftId = opts.leftId;
         if (opts.rightId) this.state.rightId = opts.rightId;
       }
+      this.state.isolatedWeaponId = null;
       this.root.classList.remove('hidden');
       this._syncInputs();
       this.render();
@@ -428,6 +502,7 @@
       this.state.ionEdgeOverride = null;
       this.state.overrides = {};
       this.state.targetBearingRad = 0;
+      this.state.isolatedWeaponId = null;
       this._syncInputs();
       this.render();
     }
@@ -709,92 +784,360 @@
 
     _draw2DArcsCanvas(ctx, cssW, cssH, left, right) {
       const arcsApi = HB.TacticalArcs;
-      const descriptors =
-        arcsApi && typeof arcsApi.buildDescriptorsFromShipDef === 'function'
-          ? arcsApi.buildDescriptorsFromShipDef(left.def, this.state.overrides, this.state.arcStatePreset)
-          : [];
+      const summary =
+        arcsApi && typeof arcsApi.buildQuadrantSummaryFromShipDef === 'function'
+          ? arcsApi.buildQuadrantSummaryFromShipDef(left.def, this.state.overrides, this.state.arcStatePreset)
+          : { hasOnlyHardpoints: false, weapons: [], maxRange: 1000 };
 
-      let maxWeaponRange = 1000;
-      let hasAftOrSide = false;
-      for (let i = 0; i < descriptors.length; i++) {
-        const d = descriptors[i];
-        if (d.range > maxWeaponRange) maxWeaponRange = d.range;
-        if (d.fullCircle || Math.abs(d.arcCenter) > 0.7 || d.arcWidth > Math.PI) {
-          hasAftOrSide = true;
+      this.arcCardHits = [];
+      const weapons = summary.weapons || [];
+      const maxWeaponRange = Math.max(600, summary.maxRange || 1000);
+      const isStateMode = this.state.arcStatePreset !== 'ready';
+      const statePalette = (arcsApi && arcsApi.STATE_COLORS) || {
+        ready: { hex: '#22e58a', rgb: '34, 229, 138' },
+        reload: { hex: '#f59e0b', rgb: '245, 158, 11' },
+        offline: { hex: '#f43f5e', rgb: '244, 63, 94' }
+      };
+
+      const roundBox = (x, y, w, h, rad) => {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, w, h, rad);
+        } else {
+          ctx.rect(x, y, w, h);
         }
+      };
+
+      const colorForWeapon = (w) => {
+        if (isStateMode) {
+          const st = statePalette[w.state] || statePalette.ready;
+          return { hex: st.hex, rgb: st.rgb };
+        }
+        const hex = formatWeaponColor(w.def);
+        return { hex, rgb: hexToRgbStr(hex) };
+      };
+
+      const weaponReachesTarget = (w) => {
+        if (w.state === 'offline') return false;
+        const isTether = w.def && (w.def.fireMode === 'tether' || w.def.category === 'tether');
+        const edgeIon = this._isIonEdgeActive(w.def);
+        const tgtSurf = right.shdR > 0 ? right.shdR : right.r;
+        const maxCenterDist = isTether
+          ? left.r + w.range + (edgeIon ? right.r : 0)
+          : left.r + w.range + tgtSurf;
+        return this.state.sep <= maxCenterDist;
+      };
+
+      const focusWeaponId = this.hoveredArcWeaponId || this.state.isolatedWeaponId || null;
+      const bRad = this.state.targetBearingRad || 0;
+      let bDeg = Math.round((bRad * 180) / Math.PI);
+      while (bDeg > 180) bDeg -= 360;
+      while (bDeg <= -180) bDeg += 360;
+
+      const DEG = Math.PI / 180;
+      const cardW = Math.min(234, Math.max(188, Math.round(cssW * 0.21)));
+
+      // =====================================================================
+      // A. FIXED-FORWARD STRIKE CRAFT (Fighter / Bomber) — Single FORE Card
+      // =====================================================================
+      if (summary.hasOnlyHardpoints) {
+        const cx = Math.round(cssW * 0.22);
+        const cy = Math.round(cssH * 0.50);
+        const availRight = cssW - cx - cardW - 44;
+        const halfH = cssH * 0.5 - 32;
+        const maxFitR = Math.max(maxWeaponRange * 1.06, 850);
+        const pxPerM = Math.min(availRight / maxFitR, halfH / (maxFitR * 0.52));
+
+        this.lastGeom = {
+          leftX: cx,
+          pxPerM,
+          rightX: cx + Math.cos(bRad) * this.state.sep * pxPerM,
+          cy
+        };
+
+        // Concentric scale rings (250m / 500m / 750m / 1000m / 1250m)
+        const ringStep = maxWeaponRange > 1400 ? 500 : 250;
+        ctx.save();
+        ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        for (let rM = ringStep; rM <= maxWeaponRange * 1.25; rM += ringStep) {
+          const rPx = rM * pxPerM;
+          if (cx + rPx > cssW - cardW - 18) break;
+          ctx.strokeStyle = 'rgba(142, 182, 224, 0.11)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(130, 160, 198, 0.56)';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`${rM}m`, cx + rPx * 0.72 + 4, cy - rPx * 0.69);
+        }
+        ctx.strokeStyle = 'rgba(142, 182, 224, 0.14)';
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(16, cy);
+        ctx.lineTo(cssW - cardW - 24, cy);
+        ctx.moveTo(cx, 16);
+        ctx.lineTo(cx, cssH - 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        const bracketHalf = 14 * DEG;
+        const inNoseArc = Math.abs(bDeg) <= 16;
+        const innerR = Math.max(16, left.r * pxPerM + 10);
+
+        // Subtle forward lane fill
+        ctx.save();
+        ctx.fillStyle = inNoseArc ? 'rgba(34, 229, 138, 0.055)' : 'rgba(142, 182, 224, 0.03)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, maxWeaponRange * pxPerM, -bracketHalf, bracketHalf);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Draw each nose weapon's true-range bracket
+        const sortedAsc = weapons.slice().sort((a, b) => a.range - b.range);
+        for (let i = 0; i < sortedAsc.length; i++) {
+          const w = sortedAsc[i];
+          const col = colorForWeapon(w);
+          const isFocused = !focusWeaponId || focusWeaponId === w.id;
+          const rPx = w.range * pxPerM;
+
+          ctx.save();
+          ctx.strokeStyle = `rgba(${col.rgb}, ${isFocused ? 0.36 : 0.12})`;
+          ctx.lineWidth = 1.15;
+          if (w.state === 'offline') ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(-bracketHalf) * innerR, cy + Math.sin(-bracketHalf) * innerR);
+          ctx.lineTo(cx + Math.cos(-bracketHalf) * rPx, cy + Math.sin(-bracketHalf) * rPx);
+          ctx.moveTo(cx + Math.cos(bracketHalf) * innerR, cy + Math.sin(bracketHalf) * innerR);
+          ctx.lineTo(cx + Math.cos(bracketHalf) * rPx, cy + Math.sin(bracketHalf) * rPx);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (isFocused && w.state !== 'offline') {
+            ctx.strokeStyle = `rgba(${col.rgb}, 0.24)`;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rPx, -bracketHalf, bracketHalf);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = `rgba(${col.rgb}, ${isFocused ? 0.94 : 0.22})`;
+          ctx.lineWidth = isFocused ? 2.6 : 1.4;
+          if (w.state === 'offline') ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rPx, -bracketHalf, bracketHalf);
+          ctx.stroke();
+          ctx.restore();
+
+          if (isFocused && arcsApi && typeof arcsApi.drawStatePill === 'function') {
+            const sign = i % 2 === 0 ? -1 : 1;
+            const py = cy + sign * (Math.sin(bracketHalf) * rPx + 14);
+            arcsApi.drawStatePill(ctx, cx + rPx, py, `${Math.round(w.range)}m · ${w.shortName}`, col.rgb, 9.5, 0.86);
+          }
+        }
+
+        // Target vector + sprites
+        const tx = cx + Math.cos(bRad) * this.state.sep * pxPerM;
+        const ty = cy + Math.sin(bRad) * this.state.sep * pxPerM;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 83, 80, 0.5)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+
+        this._drawShipOnCanvas(ctx, right, 'enemy', tx, ty, pxPerM, true, '#ef5350');
+        this._drawShipOnCanvas(ctx, left, 'player', cx, cy, pxPerM, false, '#5dd39e');
+
+        // Single clean FORE (NOSE) Card on the right
+        const cardX = cssW - cardW - 14;
+        const cardH = Math.max(96, 48 + weapons.length * 26);
+        const cardY = Math.round(cy - cardH * 0.5);
+        ctx.save();
+        ctx.fillStyle = inNoseArc ? 'rgba(10, 26, 34, 0.92)' : 'rgba(8, 14, 28, 0.90)';
+        ctx.strokeStyle = inNoseArc ? 'rgba(34, 229, 138, 0.78)' : 'rgba(110, 165, 220, 0.36)';
+        ctx.lineWidth = inNoseArc ? 1.5 : 1.1;
+        roundBox(cardX, cardY, cardW, cardH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = inNoseArc ? '#34d399' : '#9bb8d9';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FORE (FIXED NOSE)', cardX + 11, cardY + 16);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = inNoseArc ? '#fca5a5' : '#94a3b8';
+        ctx.fillText(inNoseArc ? `TARGET ${this.state.sep}m` : 'OFF-AXIS', cardX + cardW - 11, cardY + 16);
+
+        for (let i = 0; i < weapons.length; i++) {
+          const w = weapons[i];
+          const col = colorForWeapon(w);
+          const ry = cardY + 42 + i * 26;
+          const isIso = this.state.isolatedWeaponId === w.id;
+          const isHov = this.hoveredArcWeaponId === w.id;
+          const rowHit = { x: cardX + 6, y: ry - 11, w: cardW - 12, h: 22, weaponId: w.id };
+          this.arcCardHits.push(rowHit);
+
+          if (isIso || isHov) {
+            ctx.fillStyle = `rgba(${col.rgb}, ${isIso ? 0.18 : 0.10})`;
+            roundBox(rowHit.x, rowHit.y, rowHit.w, rowHit.h, 4);
+            ctx.fill();
+          }
+
+          const hits = inNoseArc && weaponReachesTarget(w);
+          ctx.fillStyle = col.hex;
+          ctx.fillRect(cardX + 11, ry - 4, 6, 8);
+          ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#e5f0ff';
+          ctx.textAlign = 'left';
+          ctx.fillText(w.shortName, cardX + 22, ry);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = w.state === 'offline' ? '#f43f5e' : hits ? '#34d399' : '#64748b';
+          const badge = w.state === 'offline' ? 'OFF' : hits ? `${Math.round(w.range)}m ✓` : `${Math.round(w.range)}m ·`;
+          ctx.fillText(badge, cardX + cardW - 11, ry);
+        }
+        ctx.restore();
+
+        this._draw2DArcsHintBar(ctx, cssH, focusWeaponId);
+        return;
       }
 
-      // Compute clean uniform scale so the entire 2D arc envelope fits inside cssH with margin
-      const halfH = cssH * 0.5 - 26;
-      const cx = hasAftOrSide ? Math.round(cssW * 0.44) : Math.round(cssW * 0.18);
-      const cy = Math.round(cssH * 0.5);
-      const availRight = cssW - cx - 44;
-      const maxFitR = Math.max(maxWeaponRange * 1.08, left.shdR + 240);
-      const pxPerM = hasAftOrSide
-        ? Math.min(halfH / maxFitR, (Math.min(cx - 32, availRight)) / maxFitR)
-        : Math.min(availRight / maxFitR, halfH / (maxFitR * 0.78));
+      // =====================================================================
+      // B. WARSHIP 4-QUADRANT TACTICAL SHEET (Corvette / Frigate / Destroyer / Cruiser)
+      // =====================================================================
+      const cx = Math.round(cssW * 0.50);
+      const cy = Math.round(cssH * 0.49);
+      const maxRpx = Math.min(cssH * 0.41, (cssW - cardW * 2 - 72) * 0.48);
+      const pxPerM = maxRpx / maxWeaponRange;
 
-      this.lastGeom = { leftX: cx, pxPerM, rightX: cx + Math.cos(this.state.targetBearingRad) * this.state.sep * pxPerM, cy };
+      this.lastGeom = {
+        leftX: cx,
+        pxPerM,
+        rightX: cx + Math.cos(bRad) * this.state.sep * pxPerM,
+        cy
+      };
 
-      // 1. Subtle concentric range grid & cardinal crosshairs centered on Left ship
+      const activeQuad =
+        bDeg >= -45 && bDeg <= 45
+          ? 'fore'
+          : bDeg < -45 && bDeg >= -135
+            ? 'port'
+            : bDeg > 45 && bDeg <= 135
+              ? 'stbd'
+              : 'aft';
+
+      const quadDefs = {
+        fore: { label: 'FORE (FRONT 90°)', a0: -45 * DEG, a1: 45 * DEG, mid: 0 },
+        port: { label: 'PORT (LEFT 90°)', a0: -135 * DEG, a1: -45 * DEG, mid: -90 * DEG },
+        stbd: { label: 'STBD (RIGHT 90°)', a0: 45 * DEG, a1: 135 * DEG, mid: 90 * DEG },
+        aft: { label: 'AFT (REAR 90°)', a0: 135 * DEG, a1: 225 * DEG, mid: 180 * DEG }
+      };
+      const quadKeys = ['fore', 'port', 'stbd', 'aft'];
+
+      // 1. Subtle highlight on active target quadrant
+      const aq = quadDefs[activeQuad];
+      ctx.save();
+      ctx.fillStyle = 'rgba(34, 229, 138, 0.065)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxRpx, aq.a0, aq.a1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Concentric meter rings + crisp +-45 / +-135 SFB Quadrant Diagonals
       const ringStep = maxWeaponRange > 2400 ? 1000 : maxWeaponRange > 1300 ? 500 : 250;
       ctx.save();
-      ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      for (let rM = ringStep; rM <= maxWeaponRange * 1.4; rM += ringStep) {
+      ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      for (let rM = ringStep; rM <= maxWeaponRange * 1.15; rM += ringStep) {
         const rPx = rM * pxPerM;
-        if (rPx > cssW) break;
-        ctx.strokeStyle = 'rgba(142, 182, 224, 0.10)';
+        ctx.strokeStyle = 'rgba(142, 182, 224, 0.11)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
         ctx.stroke();
-        const lx = hasAftOrSide ? cx - rPx * 0.866 - 6 : cx + rPx * 0.707 + 4;
-        const ly = hasAftOrSide ? cy - rPx * 0.5 - 2 : cy - rPx * 0.707 - 2;
-        if (lx > 18 && lx < cssW - 44 && ly > 18 && ly < cssH - 36) {
-          ctx.fillStyle = 'rgba(130, 160, 198, 0.52)';
-          ctx.textAlign = hasAftOrSide ? 'right' : 'left';
-          ctx.fillText(`${rM}m`, lx, ly);
-        }
+        ctx.fillStyle = 'rgba(130, 160, 198, 0.54)';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`${rM}m`, cx - rPx * 0.94 - 3, cy - rPx * 0.34);
       }
 
-      // Faint cardinal bearing lines (0 deg nose, +-90 deg broadside, 180 deg aft)
-      ctx.strokeStyle = 'rgba(142, 182, 224, 0.12)';
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath();
-      ctx.moveTo(16, cy);
-      ctx.lineTo(cssW - 16, cy);
-      ctx.moveTo(cx, 16);
-      ctx.lineTo(cx, cssH - 16);
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(120, 175, 235, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      const diagDegs = [-135, -45, 45, 135];
+      for (let i = 0; i < diagDegs.length; i++) {
+        const a = diagDegs[i] * DEG;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * (maxRpx + 12), cy + Math.sin(a) * (maxRpx + 12));
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 2. Shared Option A Firing Arcs (1:1 identical to live combat [V] / RNG mode)
-      if (arcsApi && typeof arcsApi.drawOptionAArcs === 'function') {
-        arcsApi.drawOptionAArcs(ctx, {
-          cx,
-          cy,
-          angle: 0,
-          innerRadius: left.shdR > 0 ? left.shdR : left.r + 10,
-          descriptors,
-          unitScale: pxPerM,
-          screenZoom: 1,
-          showLabels: true,
-          labelFontPx: 10.5
-        });
+      // 3. Draw clean per-quadrant weapon range arcs (one single ring per weapon per quadrant!)
+      const rimBadges = [];
+      for (let qIdx = 0; qIdx < quadKeys.length; qIdx++) {
+        const qKey = quadKeys[qIdx];
+        const qDef = quadDefs[qKey];
+        const isActQuad = qKey === activeQuad;
+
+        for (let wIdx = 0; wIdx < weapons.length; wIdx++) {
+          const w = weapons[wIdx];
+          const cnt = w.quads[qKey] || 0;
+          if (!cnt) continue;
+          const col = colorForWeapon(w);
+          const rPx = w.range * pxPerM;
+
+          const isHighlightedWeapon = focusWeaponId ? focusWeaponId === w.id : isActQuad;
+          const isDimmedByFocus = Boolean(focusWeaponId && focusWeaponId !== w.id);
+          const alpha = isHighlightedWeapon ? 0.95 : isDimmedByFocus ? 0.14 : 0.32;
+          const lw = isHighlightedWeapon ? (cnt >= 2 ? 3.0 : 2.1) : 1.35;
+
+          ctx.save();
+          if (isHighlightedWeapon && w.state !== 'offline') {
+            ctx.strokeStyle = `rgba(${col.rgb}, ${cnt >= 2 ? 0.26 : 0.16})`;
+            ctx.lineWidth = lw + 4.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rPx, qDef.a0 + 0.018, qDef.a1 - 0.018);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = `rgba(${col.rgb}, ${alpha})`;
+          ctx.lineWidth = lw;
+          if (w.state === 'offline') {
+            ctx.setLineDash([7, 5]);
+          } else if (w.state === 'reload') {
+            ctx.setLineDash([5, 4]);
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, rPx, qDef.a0 + 0.014, qDef.a1 - 0.014);
+          ctx.stroke();
+          ctx.restore();
+
+          // When a single weapon is hovered/isolated, display crisp count + range badges on every covered quadrant!
+          if (focusWeaponId && focusWeaponId === w.id) {
+            const bx = cx + Math.cos(qDef.mid) * Math.max(24, rPx - 14);
+            const by = cy + Math.sin(qDef.mid) * Math.max(24, rPx - 14);
+            rimBadges.push({ x: bx, y: by, text: `${cnt}× · ${Math.round(w.range)}m`, rgb: col.rgb });
+          }
+        }
       }
 
-      // 3. Draw draggable Right (target) ship at (sep, targetBearingRad) & bearing vector line
-      const bRad = this.state.targetBearingRad || 0;
+      // 4. Target bearing line + true-scale OVA sprites
       const tx = cx + Math.cos(bRad) * this.state.sep * pxPerM;
       const ty = cy + Math.sin(bRad) * this.state.sep * pxPerM;
-
       ctx.save();
-      ctx.strokeStyle = 'rgba(239, 83, 80, 0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(239, 83, 80, 0.55)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(tx, ty);
@@ -802,39 +1145,147 @@
       ctx.setLineDash([]);
       ctx.restore();
 
-      // Real OVA sprites at true-to-scale size
       this._drawShipOnCanvas(ctx, right, 'enemy', tx, ty, pxPerM, true, '#ef5350');
       this._drawShipOnCanvas(ctx, left, 'player', cx, cy, pxPerM, false, '#5dd39e');
 
-      // Bearing & range badge near target ship
-      const deg = Math.round((bRad * 180) / Math.PI);
-      const degLabel = `${deg >= 0 ? '+' : ''}${deg}°`;
+      // Draw isolated-weapon rim pills cleanly above sprites
       if (arcsApi && typeof arcsApi.drawStatePill === 'function') {
-        const clampedTx = Math.max(82, Math.min(cssW - 82, tx));
-        const clampedTy = Math.max(28, Math.min(cssH - 42, ty + Math.max(22, (right.shdR || right.r) * pxPerM + 16)));
-        arcsApi.drawStatePill(ctx, clampedTx, clampedTy, `${right.name} · ${this.state.sep}m (${degLabel})`, '239, 83, 80', 10, 0.84);
+        for (let i = 0; i < rimBadges.length; i++) {
+          const b = rimBadges[i];
+          arcsApi.drawStatePill(ctx, b.x, b.y, b.text, b.rgb, 9.5, 0.88);
+        }
       }
 
-      // Compact bottom-left Option A legend & drag hint
+      // 5. Four Pinned Quadrant Firepower Cards (PORT / AFT / STBD left, FORE right) with dashed leaders
+      const cardH = 114;
+      const cardPos = {
+        port: { x: 14, y: 18 },
+        aft: { x: 14, y: 148 },
+        stbd: { x: 14, y: 278 },
+        fore: { x: cssW - cardW - 14, y: Math.round(cy - cardH * 0.5) }
+      };
+
+      const anchors = {
+        port: { rx: cx - maxRpx * 0.25, ry: cy - maxRpx * 0.88, cx: cardPos.port.x + cardW, cy: cardPos.port.y + cardH * 0.5 },
+        aft: { rx: cx - maxRpx * 0.78, ry: cy, cx: cardPos.aft.x + cardW, cy: cardPos.aft.y + cardH * 0.5 },
+        stbd: { rx: cx - maxRpx * 0.25, ry: cy + maxRpx * 0.88, cx: cardPos.stbd.x + cardW, cy: cardPos.stbd.y + cardH * 0.5 },
+        fore: { rx: cx + maxRpx * 0.94, ry: cy, cx: cardPos.fore.x, cy: cardPos.fore.y + cardH * 0.5 }
+      };
+
+      for (let qIdx = 0; qIdx < quadKeys.length; qIdx++) {
+        const qk = quadKeys[qIdx];
+        const a = anchors[qk];
+        const isAct = qk === activeQuad;
+        ctx.save();
+        ctx.strokeStyle = isAct ? 'rgba(34, 229, 138, 0.55)' : 'rgba(110, 165, 220, 0.20)';
+        ctx.lineWidth = isAct ? 1.4 : 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.cx, a.cy);
+        ctx.lineTo(a.rx, a.ry);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let qIdx = 0; qIdx < quadKeys.length; qIdx++) {
+        const qKey = quadKeys[qIdx];
+        const pos = cardPos[qKey];
+        const isAct = qKey === activeQuad;
+        const wepsInQ = weapons.filter((w) => (w.quads[qKey] || 0) > 0);
+
+        ctx.save();
+        ctx.fillStyle = isAct ? 'rgba(10, 26, 34, 0.92)' : 'rgba(8, 14, 28, 0.88)';
+        ctx.strokeStyle = isAct ? 'rgba(34, 229, 138, 0.82)' : 'rgba(110, 165, 220, 0.30)';
+        ctx.lineWidth = isAct ? 1.55 : 1.05;
+        roundBox(pos.x, pos.y, cardW, cardH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Card header
+        ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = isAct ? '#34d399' : '#9bb8d9';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(quadDefs[qKey].label, pos.x + 10, pos.y + 15);
+        if (isAct) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillText(`TGT ${this.state.sep}m`, pos.x + cardW - 10, pos.y + 15);
+        }
+
+        if (wepsInQ.length === 0) {
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#64748b';
+          ctx.textAlign = 'left';
+          ctx.fillText('BLIND SPOT (NO WEAPONS)', pos.x + 10, pos.y + 44);
+        } else {
+          const rowStep = wepsInQ.length > 3 ? 20 : 24;
+          for (let wi = 0; wi < wepsInQ.length; wi++) {
+            const w = wepsInQ[wi];
+            const cnt = w.quads[qKey];
+            const col = colorForWeapon(w);
+            const ry = pos.y + 39 + wi * rowStep;
+            const isIso = this.state.isolatedWeaponId === w.id;
+            const isHov = this.hoveredArcWeaponId === w.id;
+            const hitRect = { x: pos.x + 5, y: ry - 10, w: cardW - 10, h: 20, weaponId: w.id };
+            this.arcCardHits.push(hitRect);
+
+            if (isIso || isHov) {
+              ctx.fillStyle = `rgba(${col.rgb}, ${isIso ? 0.20 : 0.11})`;
+              roundBox(hitRect.x, hitRect.y, hitRect.w, hitRect.h, 4);
+              ctx.fill();
+            }
+
+            const hits = isAct && weaponReachesTarget(w);
+            ctx.fillStyle = col.hex;
+            ctx.fillRect(pos.x + 10, ry - 4, 6, 8);
+
+            ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillStyle = focusWeaponId && focusWeaponId !== w.id ? '#64748b' : '#e5f0ff';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${cnt}× ${w.shortName}`, pos.x + 21, ry);
+
+            ctx.textAlign = 'right';
+            if (w.state === 'offline') {
+              ctx.fillStyle = '#f43f5e';
+              ctx.fillText('OFF', pos.x + cardW - 10, ry);
+            } else if (isAct) {
+              ctx.fillStyle = hits ? '#34d399' : '#64748b';
+              ctx.fillText(hits ? `${Math.round(w.range)}m ✓` : `${Math.round(w.range)}m ·`, pos.x + cardW - 10, ry);
+            } else {
+              ctx.fillStyle = focusWeaponId === w.id ? col.hex : '#9bb8d9';
+              ctx.fillText(`${Math.round(w.range)}m`, pos.x + cardW - 10, ry);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      this._draw2DArcsHintBar(ctx, cssH, focusWeaponId);
+    }
+
+    _draw2DArcsHintBar(ctx, cssH, focusWeaponId) {
       ctx.save();
-      const legText = 'EMERALD = READY · AMBER = RELOADING · DASHED RED = OFFLINE · DRAG ENEMY IN 2D';
-      ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      const legText = focusWeaponId
+        ? 'ISOLATED WEAPON ACTIVE · CLICK ROW AGAIN TO SHOW ALL · DRAG ENEMY IN 2D'
+        : 'DRAG ENEMY IN 2D TO TEST QUADRANT COVERAGE · HOVER OR CLICK ANY WEAPON ROW TO ISOLATE';
+      ctx.font = '600 9.8px ui-monospace, SFMono-Regular, Menlo, monospace';
       const lw = ctx.measureText(legText).width + 20;
-      ctx.fillStyle = 'rgba(7, 12, 24, 0.82)';
-      ctx.strokeStyle = 'rgba(110, 165, 220, 0.34)';
+      ctx.fillStyle = 'rgba(7, 12, 24, 0.84)';
+      ctx.strokeStyle = focusWeaponId ? 'rgba(56, 189, 248, 0.55)' : 'rgba(110, 165, 220, 0.32)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(12, cssH - 30, lw, 20, 4);
+        ctx.roundRect(14, cssH - 26, lw, 19, 4);
       } else {
-        ctx.rect(12, cssH - 30, lw, 20);
+        ctx.rect(14, cssH - 26, lw, 19);
       }
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#a8c6e8';
+      ctx.fillStyle = focusWeaponId ? '#7dd3fc' : '#9ab8da';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(legText, 22, cssH - 20);
+      ctx.fillText(legText, 24, cssH - 16.5);
       ctx.restore();
     }
 
