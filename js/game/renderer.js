@@ -879,6 +879,27 @@
       if (this._tacticalArcsOverlayActive) return;
       const b = ship.body;
       if (ship.isPlayer && ship.hasQuadShields && Array.isArray(ship.weapons)) {
+        if (HB.TacticalArcs && typeof HB.TacticalArcs.buildDescriptorsFromShip === 'function') {
+          const descriptors = HB.TacticalArcs.buildDescriptorsFromShip(ship);
+          if (descriptors.length > 0) {
+            const shieldR = (ship.def && ship.def.shieldRadius) || b.radius + 16;
+            const zoom = Math.max(camera.zoom || 0.3, 0.10);
+            ctx.save();
+            ctx.globalAlpha = 0.72;
+            HB.TacticalArcs.drawOptionAArcs(ctx, {
+              cx: 0,
+              cy: 0,
+              angle: 0,
+              innerRadius: shieldR,
+              descriptors,
+              unitScale: 1,
+              screenZoom: zoom,
+              showLabels: false
+            });
+            ctx.restore();
+          }
+          return;
+        }
         const hasAim =
           ship.controls &&
           typeof ship.controls.aimWorldX === 'number' &&

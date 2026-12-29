@@ -866,10 +866,12 @@
         ctx.restore();
 
         if (showLabels) {
-          const lblA = 24 * HB.Math.DEG_TO_RAD;
           pendingLabels.push({
-            localX: Math.cos(lblA) * rDraw,
-            localY: Math.sin(lblA) * rDraw,
+            r: rDraw,
+            prefAngle: 24 * HB.Math.DEG_TO_RAD,
+            a0: 0,
+            a1: Math.PI * 2,
+            fullCircle: true,
             text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
             rgb: col.rgb
           });
@@ -898,14 +900,17 @@
           if (d.sideTag === 'PORT') {
             lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
           } else if (d.controlGroup === 'secondary' && hasPrimaryBow) {
-            lblA = d.arcCenter + 14 * HB.Math.DEG_TO_RAD;
+            lblA = d.arcCenter - 20 * HB.Math.DEG_TO_RAD;
           } else if (d.controlGroup === 'primary' && hasPrimaryBow) {
-            lblA = d.arcCenter - 14 * HB.Math.DEG_TO_RAD;
+            lblA = d.arcCenter + 14 * HB.Math.DEG_TO_RAD;
           }
-          const lblR = rDraw - (d.controlGroup === 'primary' ? 16 * pxUnit : 0);
+          const lblR = rDraw - (d.controlGroup === 'primary' ? 14 * pxUnit : 0);
           pendingLabels.push({
-            localX: Math.cos(lblA) * lblR,
-            localY: Math.sin(lblA) * lblR,
+            r: lblR,
+            prefAngle: lblA,
+            a0: d.a0,
+            a1: d.a1,
+            fullCircle: false,
             text: `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`,
             rgb: col.rgb
           });
@@ -915,15 +920,54 @@
 
     ctx.restore();
 
-    // 3. Draw all range pills UPRIGHT in screen orientation so text is effortlessly readable at any heading
+    // 3. Draw all range pills UPRIGHT in screen orientation, keeping them on their arc and clear of HUD panels
     if (showLabels && pendingLabels.length > 0) {
       const cosA = Math.cos(shipAngle);
       const sinA = Math.sin(shipAngle);
+      const cam = opts.camera || null;
+      const viewW = cam && cam.width ? cam.width : 0;
+      const viewH = cam && cam.height ? cam.height : 0;
+
+      const isScreenPointClear = (wx, wy) => {
+        if (!cam || !viewW || !viewH) return true;
+        const sx = (wx - cam.x) * screenZoom + viewW * 0.5;
+        const sy = (wy - cam.y) * screenZoom + viewH * 0.5;
+        if (sx < 110 || sx > viewW - 110 || sy < 56 || sy > viewH - 36) return false;
+        // Avoid bottom-right tactical rail & radar panel
+        if (sx > viewW - 340 && sy > viewH - 380) return false;
+        // Avoid top-right target card
+        if (sx > viewW - 330 && sy < 175) return false;
+        return true;
+      };
+
+      const offsetsDeg = [0, -18, 18, -36, 36, -54, 54, -75, 75, -100, 100, -125, 125];
       for (let i = 0; i < pendingLabels.length; i++) {
         const lbl = pendingLabels[i];
-        const wx = cx + lbl.localX * cosA - lbl.localY * sinA;
-        const wy = cy + lbl.localX * sinA + lbl.localY * cosA;
-        drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, 0.82);
+        let wx;
+        let wy;
+        if (typeof lbl.localX === 'number') {
+          wx = cx + lbl.localX * cosA - lbl.localY * sinA;
+          wy = cy + lbl.localX * sinA + lbl.localY * cosA;
+        } else {
+          let chosenA = lbl.prefAngle;
+          for (let oi = 0; oi < offsetsDeg.length; oi++) {
+            const candA = lbl.prefAngle + offsetsDeg[oi] * HB.Math.DEG_TO_RAD;
+            if (!lbl.fullCircle && (candA < lbl.a0 + 0.08 || candA > lbl.a1 - 0.08)) continue;
+            const lx = Math.cos(candA) * lbl.r;
+            const ly = Math.sin(candA) * lbl.r;
+            const twx = cx + lx * cosA - ly * sinA;
+            const twy = cy + lx * sinA + ly * cosA;
+            if (isScreenPointClear(twx, twy)) {
+              chosenA = candA;
+              break;
+            }
+          }
+          const lx = Math.cos(chosenA) * lbl.r;
+          const ly = Math.sin(chosenA) * lbl.r;
+          wx = cx + lx * cosA - ly * sinA;
+          wy = cy + lx * sinA + ly * cosA;
+        }
+        drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, 0.84);
       }
     }
   }
@@ -961,6 +1005,7 @@
         descriptors,
         unitScale: 1,
         screenZoom: zoom,
+        camera,
         showLabels: true,
         labelFontPx: 11.5
       });
