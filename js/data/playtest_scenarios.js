@@ -40,7 +40,7 @@
   function makeSuite(spec) {
     return Object.assign(
       {
-        updatedFor: 'v0.19.42',
+        updatedFor: 'v0.19.43',
         verdicts: COMMON_VERDICTS,
         quickTags: COMMON_QUICK_TAGS
       },
@@ -50,38 +50,38 @@
 
   const PLAYTEST_SUITES = [
     // =========================================================================
-    // 1. FRIGATE (9pt · FEATURED · v0.19.42 4×90° SFB Quadrant Architecture)
+    // 1. FRIGATE (9pt · FEATURED · v0.19.43 Imposing Scale, Ranges & 4×90° Quadrants)
     // =========================================================================
     makeSuite({
       shipId: 'frigate',
       shipClass: 'Frigate',
       shipDefId: 'frigate_mk1',
       ptsLabel: '9pt',
-      badge: 'NEW · 4×90°',
+      badge: 'NEW · 2.76× & RANGES',
       featured: true,
       arcSummary: 'LMB Front 90° · RMB FP/FS 180° · MMB 360°',
-      playlistId: 'ship_frigate_v0_19_42_quadrants',
-      title: 'Frigate Playtest · Ship-Centered 4×90° Quadrants',
+      playlistId: 'ship_frigate_v0_19_43_imposing_ranges',
+      title: 'Frigate Playtest · Imposing 2.76× Hull, Wide Ranges & 4×90° Quadrants',
       subtitle:
-        '3 focused Frigate sorties testing the v0.19.42 ship-centered 4×90° shield & weapon quadrants: Front-only LMB (90°), paired Port/Stbd RMB pods (180° FP/FS), and 360° MMB across duels, Bomber PD, and Corvette packs.',
+        '3 focused Frigate sorties testing the enlarged imposing Frigate (r=254m, 2.76× Corvette, 0.30× zoom = 2400m half-screen), expanded Medium range ladder (750m Flak · 900m Plasma Bat · 1200m Ion · 1500m Plasma Cannon · 2100m Railgun · 2400m Pincer), and ship-centered 4×90° quadrants.',
       changesSinceLastRun:
-        'New ship-centered 4×90° equal shield quadrants (±45°/±135°) · Frigate LMB is now 2× Front-only (F 90°) aligned flush with the Front Shield · RMB is now 2× paired tactical pods (FP/FS 180° — converge Fore, cover Flanks) · Firing-arc legality & HUD cones anchor to ship center with zero turret parallax.',
+        'Scaled Frigate hull, shields & mounts +20% (r=254m, 2.76× Corvette, 0.30× zoom = 2400m half-screen) · Expanded Medium range spread to 2–3× Corvette guns (Flak 750m · Plasma Battery 900m · Ion 1200m edge · Plasma Cannon 1500m @ 1250 u/s · Railgun 2100m @ 1350 u/s · Pincer Cruise 2400m) + Cruiser Large ladder (2800 / 3600 / 4000m) · Built on v0.19.42 ship-centered 4×90° shield & firing quadrants.',
       scenarios: [
         {
           id: 'pt_frigate_quadrant_duel',
-          title: 'Frigate 1v1: 4×90° Quadrant Duel & Flank Shield-Dance',
+          title: 'Imposing Frigate 1v1: Wide Range Ladder (2400m/2100m/1200m/900m) & 4×90° Dance',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly Aegis Line Frigate (2× Front Railguns F 90° LMB · 2× Paired Pincer 6× Pods FP/FS 180° RMB · 360° Plasma Battery MMB) vs. Ion Guardian Frigate (Front Plasma + Paired Ion Beams) in open space. Test ship-centered arc cones, full bow convergence, and rolling onto fresh 90° flank shields while side RMB + MMB stay active!',
+            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 2100m @ 1350 u/s Railguns F 90° LMB · 2× Paired 2400m Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Beams) in open space. Test the imposing capital silhouette, wide range separation, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
-              'Ship-centered firing-arc cones sit flush with the ±45° / ±135° shield dividers with zero turret-offset parallax, and barrels converge cleanly onto close targets.',
-              'Pointing nose inside ±45° brings full firepower (2× LMB + 2× RMB + MMB); turning past ±45° protects a cracked Front Shield while your flank RMB pod + 360° MMB keep fighting.',
-              'Pacing feels weighty and tactical — rotating fresh 90° shields visibly swings the duel instead of face-tanking.'
+              'The enlarged Frigate (2.76× Corvette) at 0.30× zoom feels imposing and capital-ship-like, with ship-centered 4×90° cones flush with shield dividers.',
+              'Clear range ladder: 2400m Pincer opens from the screen edge, 2100m @ 1350 u/s Railguns anchor line duels, 1200m Ion punishes mid-range closing, and 900m Plasma Battery shreds shields up close.',
+              'Pointing nose inside ±45° brings full firepower; turning past ±45° protects a cracked Front Shield while flank RMB + 360° MMB stay active.'
             ],
             redFlags: [
-              'Arc boundaries feel confusing or shots fail to fire when the cursor looks inside the Front 90° cone.',
-              'Turning onto a flank shield feels helpless or too sluggish to swing back for LMB bow salvos.'
+              'Long-range Frigate weapons (2100m Railgun / 2400m Pincer) still feel cramped, OR feel effortless to snipe across the map.',
+              'Arc boundaries feel confusing or turning onto a flank shield feels too sluggish.'
             ],
             metricChecks: [
               { id: 'frigate_duel_lmb', label: 'Front Railguns (LMB) land >= 120 dmg', metric: 'weaponsDealt.railgun.totalDmg', op: '>=', value: 120, optionalIfNull: true },
@@ -103,20 +103,20 @@
           },
           autoTimeoutSec: 48,
           milestones: [
-            { id: 'fired', label: 'Fire Front 90° LMB, paired FP/FS RMB, and 360° MMB', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 2100m Front LMB, 2400m FP/FS RMB, and 900m 360° MMB', requiredInAuto: true },
             { id: 'shield_break', label: 'Break an enemy Frigate 90° shield quadrant', requiredInAuto: true },
             { id: 'armor_strip', label: 'Strip armor on a cracked quadrant', requiredInAuto: false }
           ],
           questions: [
             {
+              id: 'frigate_scale_and_ranges',
+              prompt: 'How did the enlarged imposing Frigate (2.76× Corvette, 0.30× zoom) and wider Medium range spread (900m → 1200m → 1500m → 2100m → 2400m) feel?',
+              options: ['Imposing & awesome range separation!', 'Size great, long range still felt short', 'Ranges felt too long / cam zoomed out too far']
+            },
+            {
               id: 'frigate_4x90_clarity',
               prompt: 'How did the ship-centered 4×90° arcs (LMB Front 90°, RMB FP/FS 180°, MMB 360°) feel to aim & read?',
               options: ['Super clean & intuitive!', 'Good, takes a moment to learn', 'Confusing or felt too narrow']
-            },
-            {
-              id: 'frigate_shield_dance_feel',
-              prompt: 'How did rotating onto fresh 90° flank shields (using flank RMB + MMB) between LMB bow passes feel?',
-              options: ['Awesome SFB tactical dance!', 'Wanted wider LMB on flanks', 'Felt too sluggish to turn back']
             }
           ]
         },

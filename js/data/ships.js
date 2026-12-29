@@ -388,9 +388,9 @@
       name: 'Aegis MK-I',
       shipClass: 'Frigate',
 
-      // 7.80x Fighter linear scale (61x area!); 9pt line frigate & fleet anti-fighter screen
-      scale: 7.80,
-      radius: 212,
+      // 9.36x Fighter linear scale (2.76x Corvette! 88x Fighter area); imposing 9pt line frigate & capital broadside warship
+      scale: 9.36,
+      radius: 254,
       mass: 1800,
 
       // Survival & 4-Quadrant Shields (9pt SFB Escort Frigate: 4×90° quadrants — LMB F 90°, RMB FP+FS 180°, MMB 360°)
@@ -443,7 +443,7 @@
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
 
-      shieldRadius: 285,
+      shieldRadius: 342,
       shieldUpkeepPerSec: 20,
       shieldEnergyPerDamage: 0.85,
       shieldMinActivateEnergy: 72,
@@ -459,7 +459,7 @@
         {
           id: 'dorsal_fore',
           label: 'FORE SECONDARY BANK',
-          x: 120,
+          x: 144,
           y: 0,
           kind: 'turret',
           mountStyle: 'steady_turret',
@@ -474,7 +474,7 @@
         {
           id: 'sec_aft',
           label: 'AFT SECONDARY BANK',
-          x: -133,
+          x: -160,
           y: 0,
           kind: 'turret',
           mountStyle: 'steady_turret',
@@ -489,8 +489,8 @@
         {
           id: 'rmb_port',
           label: 'PORT TACTICAL POD',
-          x: -24,
-          y: -96,
+          x: -29,
+          y: -115,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'medium',
@@ -504,8 +504,8 @@
         {
           id: 'rmb_stbd',
           label: 'STBD TACTICAL POD',
-          x: -24,
-          y: 96,
+          x: -29,
+          y: 115,
           kind: 'turret',
           mountStyle: 'tactical_bay',
           size: 'medium',
@@ -519,8 +519,8 @@
         {
           id: 'broad_port_fore',
           label: 'PORT FORE BATTERY',
-          x: 52,
-          y: -96,
+          x: 62,
+          y: -115,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           subStyle: 'fore_broadside',
@@ -535,8 +535,8 @@
         {
           id: 'broad_stbd_fore',
           label: 'STBD FORE BATTERY',
-          x: 52,
-          y: 96,
+          x: 62,
+          y: 115,
           kind: 'turret',
           mountStyle: 'broadside_heavy',
           subStyle: 'fore_broadside',
@@ -2176,18 +2176,18 @@
     Frigate: {
       isCapital: true,
       isLargeHull: true,
-      bowShockW: 14,
-      bowCoreW: 5.2,
-      barW: 74,
+      bowShockW: 16,
+      bowCoreW: 6.0,
+      barW: 86,
       barH: 5,
-      barPadY: 18,
+      barPadY: 20,
       barNotches: 6,
-      turretScale: { main: 1.98, secBank: 0.98 },
+      turretScale: { main: 2.25, secBank: 1.12 },
       nozzleOffsets: [
-        { x: -102, y: -32 },
-        { x: -106, y: -12 },
-        { x: -106, y: 12 },
-        { x: -102, y: 32 }
+        { x: -122, y: -38 },
+        { x: -127, y: -14 },
+        { x: -127, y: 14 },
+        { x: -122, y: 38 }
       ]
     },
     Corvette: {
@@ -2406,7 +2406,7 @@
     fighter_mk1: 1.05,
     bomber_mk1: 0.85,
     corvette_mk1: 0.48,
-    frigate_mk1: 0.34,
+    frigate_mk1: 0.30,
     destroyer_mk1: 0.19,
     cruiser_mk1: 0.15
   };

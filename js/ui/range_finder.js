@@ -14,13 +14,13 @@
 
   const MATCHUP_PRESETS = [
     { id: 'f_vs_f', label: 'Fighter vs Fighter', left: 'fighter_mk1', right: 'fighter_mk1', sep: 520 },
-    { id: 'b_vs_fr', label: 'Bomber vs Frigate', left: 'bomber_mk1', right: 'frigate_mk1', sep: 820 },
+    { id: 'b_vs_fr', label: 'Bomber vs Frigate', left: 'bomber_mk1', right: 'frigate_mk1', sep: 980 },
     { id: 'c_vs_f', label: 'Corvette vs Fighter', left: 'corvette_mk1', right: 'fighter_mk1', sep: 720 },
     { id: 'c_vs_c', label: 'Corvette vs Corvette', left: 'corvette_mk1', right: 'corvette_mk1', sep: 950 },
-    { id: 'c_vs_fr', label: 'Corvette vs Frigate', left: 'corvette_mk1', right: 'frigate_mk1', sep: 1150 },
-    { id: 'fr_vs_fr', label: 'Frigate vs Frigate', left: 'frigate_mk1', right: 'frigate_mk1', sep: 1650 },
-    { id: 'fr_vs_b', label: 'Frigate vs Bomber', left: 'frigate_mk1', right: 'bomber_mk1', sep: 900 },
-    { id: 'b_vs_cr', label: 'Bomber vs Cruiser', left: 'bomber_mk1', right: 'cruiser_mk1', sep: 1200 }
+    { id: 'c_vs_fr', label: 'Corvette vs Frigate', left: 'corvette_mk1', right: 'frigate_mk1', sep: 1350 },
+    { id: 'fr_vs_fr', label: 'Frigate vs Frigate', left: 'frigate_mk1', right: 'frigate_mk1', sep: 2050 },
+    { id: 'fr_vs_b', label: 'Frigate vs Bomber', left: 'frigate_mk1', right: 'bomber_mk1', sep: 1050 },
+    { id: 'b_vs_cr', label: 'Bomber vs Cruiser', left: 'bomber_mk1', right: 'cruiser_mk1', sep: 1400 }
   ];
 
   const TACTICAL_CATEGORIES = new Set(['ordnance', 'missile', 'mlrs', 'tether', 'beam', 'mine', 'decoy', 'cloak', 'tractor']);
@@ -43,7 +43,7 @@
       : shipId === 'destroyer_mk1'
         ? 0.19
         : shipId === 'frigate_mk1'
-          ? 0.26
+          ? 0.30
           : shipId === 'corvette_mk1'
             ? 0.48
             : shipId === 'bomber_mk1'

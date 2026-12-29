@@ -967,7 +967,7 @@
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
         if (id === 'shrapnel_cone') sum += 270;
-        else if (id === 'siphon_tether') sum += 820;
+        else if (id === 'siphon_tether') sum += 920;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;
@@ -979,7 +979,7 @@
         else if (id === 'multi_arc_cannon') sum += 410;
         else if (id === 'energy_orb') sum += 430;
         else if (id === 'plasma_cannon') sum += 460;
-        else if (id === 'plasma_battery') sum += 540;
+        else if (id === 'plasma_battery') sum += 620;
         else if (id === 'interceptor_pods') sum += 520;
         else if (id === 'swarm_missile') sum += 470;
         else if (id === 'heavy_rotary') sum += 460;
@@ -989,32 +989,32 @@
         else if (id === 'wild_weasel') sum += 600;
         else if (id === 'capital_ion') sum += 580;
         else if (id === 'tractor_beam') sum += 540;
-        else if (id === 'spinal_siege') sum += 640;
+        else if (id === 'spinal_siege') sum += 680;
         else if (id === 'plasma_torpedo') sum += 560;
         else if (id === 'hellbore') sum += 620;
         else if (id === 'ppd_pulsar') sum += 680;
-        else if (id === 'macross_swarm') sum += 640;
+        else if (id === 'macross_swarm') sum += 720;
         else if (id === 'breacher_pod') sum += 520;
         else if (id === 'flak_cannon') sum += 530;
         else if (id === 'plasma_mortar') sum += 660;
-        else if (id === 'plasma_bolt') sum += 610;
+        else if (id === 'plasma_bolt') sum += 820;
         else if (id === 'shield_disruptor') sum += 580;
         else if (id === 'mlrs_barrage') sum += 580;
         else if (id === 'siege_torpedo') sum += 600;
         else if (id === 'airburst_howitzer') sum += 620;
-        else if (id === 'flanker_missiles') sum += 620;
+        else if (id === 'flanker_missiles') sum += 1000;
         else if (id === 'particle_lance') sum += 630;
-        else if (id === 'railgun') sum += 660;
+        else if (id === 'railgun') sum += 1050;
         else if (id === 'photon_torpedo') sum += 580;
         else if (id === 'heavy_lance') sum += 600;
-        else if (id === 'mass_driver') sum += 670;
+        else if (id === 'mass_driver') sum += 720;
         else sum += 460;
         count++;
       }
       const base = count > 0 ? sum / count : 460;
-      if (isCruiser) return HB.Math.clamp(base * 2.25, 1380, 1850);
-      if (isDestroyer) return HB.Math.clamp(base * 1.55, 760, 1120);
-      if (isFrigate) return HB.Math.clamp(base * 1.38, 620, 920);
+      if (isCruiser) return HB.Math.clamp(base * 2.25, 1380, 1950);
+      if (isDestroyer) return HB.Math.clamp(base * 1.45, 920, 1450);
+      if (isFrigate) return HB.Math.clamp(base * 1.38, 880, 1520);
       if (isCorvette) {
         const hasShrapnelProw = s.weapons.some(
           (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cone'

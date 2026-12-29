@@ -39,7 +39,7 @@
     fighter_mk1: 82,        // radius 22 -> normal full-size hero dogfighter (1.0x anchor)
     bomber_mk1: 124,        // radius 35 -> 1.51x Fighter heavy armored strike bomber
     corvette_mk1: 280,      // radius 92 -> 3.41x Fighter agile escort warship
-    frigate_mk1: 640,       // radius 212 -> 7.80x Fighter line frigate
+    frigate_mk1: 768,       // radius 254 -> 9.36x Fighter (2.76x Corvette) imposing line frigate
     cruiser_mk1: 1800,      // radius 590 -> 22.0x Fighter (482x area!) colossal capital battleship
     freighter_mk1: 440,     // radius 146 -> massive bulk convoy freighter
     orbital_base_mk1: 1720  // radius 520-680 -> monumental Aravel Union Orbital Defense Fortress

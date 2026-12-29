@@ -21,7 +21,7 @@ Companion to [`WEAPONS_SPEC.md`](WEAPONS_SPEC.md) (which holds the live stat tab
 | **Fighter** | `22m` / `None` | `0` | `350 / 540 m/s` | `1.05×` | `686m` | `2.0s` (`1.3s` boost) | `1.0s` (`0.6s` boost) |
 | **Bomber** | `35m` / `None` | `0` | `220 / 335 m/s` | `0.85×` | `847m` | `3.9s` | `1.9s` |
 | **Corvette** | `92m` / `132m` | `6` | `225 / 350 m/s` | `0.48×` | `1500m` | `6.7s` | `3.3s` |
-| **Frigate** | `212m` / `285m` | `15` | `190 / 292 m/s` | `0.34×` | `2118m` | `11.2s` | `5.6s` |
+| **Frigate** | `254m` / `342m` | `15` | `190 / 292 m/s` | `0.30×` | `2400m` | `12.6s` | `6.3s` |
 | **Cruiser** | `590m` / `895m` | `23` | `162 / 246 m/s` | `0.15×` | `4800m` | `29.6s` | `14.8s` |
 
 ---
@@ -32,18 +32,18 @@ Walk each weapon (and its slot-mate on the same mouse button) through all 8 gate
 
 ### Gate 1 — Gun-Is-a-Gun Purity
 - [ ] **No hidden scaling:** Weapon deals the same damage, range, and cooldown on every hull that can mount it.
-- [ ] **Edge-to-edge measurement:** Projectiles spawn at muzzle and impact shield/hull edge; beams & tethers set `tetherEdgeBased: true` so large hulls (`r = 212–590m`) never swallow range.
+- [ ] **Edge-to-edge measurement:** Projectiles spawn at muzzle and impact shield/hull edge; beams & tethers set `tetherEdgeBased: true` so large hulls (`r = 254–590m`) never swallow range.
 - [ ] **Fair capacitor scaling (MMB):** Multi-turret banks pay capacitor **per shell / volley** (`secCapCostPerShot` / `secCapCost`), never flat time-drain that grants free extra shells to multi-turret ships.
 
 ### Gate 2 — Screen-Fraction & Sightline Check (`range_finder.html`)
 Inspect the weapon in [`range_finder.html`](range_finder.html) against its primary hull's screen edge:
-- **Warship standard (`Medium` anchored to Corvette `1500m` half-screen):**
-  - **Point-Blank:** `~1/3` screen (`~500–720m`)
-  - **Brawl:** `~2/3` screen (`~800–1050m`)
-  - **Strike / Line:** `~3/3` screen (`~1080–1500m`)
-  - **Beyond Screen:** `> 1.0×` screen (`~1350–1750m`) — *allowed ONLY with a dodgeable flight time (`>= 0.9s`) or clear telegraph/PD counter.*
-- **Strike Craft note (`Small` on Fighter `686m`):** Because Fighters cross half-screen in `2.0s` (`1.0s` head-on), obey **Gate 3's minimum time-window floors** rather than shrinking guns below hittable durations.
-- [ ] **No unfair off-screen sniping:** Fast, untelegraphed direct-fire guns stay inside or right at their primary hull's screen edge.
+- **Small (`Fighter 686m` / `Corvette 1500m` half-screen):** Obeys Gate 3 minimum closing-time floors (`450 / 750 / 1000 / 1200m`).
+- **Medium (`Frigate 2400m` half-screen — `2–3×` Corvette gun ranges!):**
+  - **~1/3 Screen (Close / PD):** `750–900m` (`Flak`, `Plasma Battery`)
+  - **~1/2–2/3 Screen (Brawl / Strike):** `1200–1500m` (`Thermite`, `Ion`, `Plasma Cannon`)
+  - **~3/3 Screen Edge (Sniper / Cruise):** `2100–2400m` (`Railgun`, `Pincer Cruise`)
+- **Large (`Cruiser 4800m` half-screen):** `2800m` (`Photon Torpedo`), `3600m` (`Heavy Railgun`, `Spinal Siege`), `4000m` (`Missile Storm`).
+- [ ] **No unfair off-screen sniping:** Long-range standoff weapons carry dodgeable flight times (`>= 1.2s`) and clear laser/paint telegraphs or PD counters.
 
 ### Gate 3 — The 3-Clock Engagement Window Test
 Verify all three clocks against the weapon's primary targets:
@@ -53,14 +53,14 @@ Verify all three clocks against the weapon's primary targets:
    - Strike / Standoff: **`>= 1.5–2.0s`** head-on
 2. **Projectile Flight Time (`Range ÷ Projectile Speed`):**
    - Anti-Fighter direct guns: **`<= 0.60s`** at max range (beyond `0.6s`, a `350–540 m/s` Fighter displaces `210–320m` off the lead point).
-   - Dodgeable Warship Standoff (`Railgun`, `Pincer`): **`~0.9–1.4s`** at max range so a skilled defender can react and juke.
+   - Dodgeable Warship Standoff (`Railgun`, `Pincer`): **`~1.1–1.6s`** at max range so a skilled defender can react and juke.
 3. **Homing Fuel & Escape Speed (Missiles):**
    - Range represents curved flight fuel, not sniper range.
    - Missile top speed must remain outrunnable with Boost or shakeable via hard turn / PD intercept.
 - [ ] All 3 clocks sit cleanly in their target band.
 
 ### Gate 4 — Easiness-to-Hit vs. Expected Damage Crossover (Slot-Mate Pair Test)
-Compare the weapon directly against the **other weapon on the same mouse button & mount size** across realistic distances (`120m`, `200m`, `300m`, `450m`, `700m`, `1000m`, `1400m`):
+Compare the weapon directly against the **other weapon on the same mouse button & mount size** across realistic distances (`120m`, `200m`, `300m`, `450m`, `700m`, `1000m`, `1500m`, `2100m`):
 - Compute **actual hit geometry** (cone width vs. target diameter `2 × r`, proximity fuse radius, spread, lead difficulty) × **real sustained & burst DPS** (including reloads and cooldowns).
 - [ ] **Clear crossover curve:** Weapon A wins in its intended distance/situation; Weapon B wins in its own. Neither strictly dominates at every range.
 - [ ] **Risk pays reward:** Shorter range, narrower timing window, or harder aim MUST pay noticeably higher burst or effective DPS; wider/easier/homing/longer-range weapons MUST deal lower raw DPS or offer clear counterplay.
@@ -74,12 +74,12 @@ Check breakpoints against `AR 0` (Fighter/Bomber), `AR 6` (Corvette), `AR 15` (F
 
 ### Gate 6 — Counter-Triangle Spatial Boundaries
 Check how the weapon's range and tracking affect cross-class matchups **with zero ship-class rules**:
-- [ ] **Fighter Guns vs. Corvette Flak:** Fighters trying to gun down a Corvette must enter (or closely contest) Corvette AA Flak range.
-- [ ] **Bomber Strike Ordnance vs. Frigate Flak:** Bomber `Thermite Rockets` outrange `Flak Cannon` by `>= 250m`, preserving a standoff launch-and-peel window against slower Frigates while faster Corvettes can push in to trap Bombers.
-- [ ] **Frigate vs. Corvette:** Frigate broadsides + `AR 15` decisively beat a solo Corvette and trade fairly vs. `3× Corvettes` (9pt parity).
+- [ ] **Fighter Guns vs. Corvette:** Fighters trying to gun down a Corvette enter its `750m` Twin `3.5 rad/s` Autocannon / `1200m` Twin Interceptor envelope.
+- [ ] **Bomber Strike Ordnance vs. Frigate Flak:** Bomber `Thermite Rockets` (`1200m`) outrange Frigate `Flak Cannon` (`750m`) by `450m`, preserving a standoff launch-and-peel window against slower Frigates while faster Corvettes intercept Bombers.
+- [ ] **Frigate vs. Corvette:** Imposing `254m` Frigate (`AR 15`, Twin Broadsides `1500–2100m`, Pincer `2400m`) decisively commands the battlefield against Corvettes.
 
 ### Gate 7 — Telegraph, Counterplay & Readability
-- [ ] **Telegraph before big hits:** Standoff or burst weapons announce themselves clearly (Railgun laser sightline + commit flash, Pincer booster-drop snap, Ion fry-charge ring + `MOUNT FRIED` burst, Flak bright amber-steel airburst).
+- [ ] **Telegraph before big hits:** Standoff or burst weapons announce themselves clearly (Railgun laser sightline + commit flash, Pincer booster-drop snap, Ion fry-charge ring + `⚡ MOUNT FRIED` burst, Flak bright amber-steel airburst).
 - [ ] **Active pilot counter:** Homing missiles and snipers can be defeated by Boost, lateral juke, hard break-turn, or manual PD fire.
 - [ ] **Audio & visual clarity:** Shots, impacts, and status effects read clearly against dark space without whiting out multi-turret volleys.
 
@@ -90,18 +90,24 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 ---
 
-## Standardized 6-Tier Master Range Ladder
+## Standardized Fleet-Scale Range Ladder (`v0.19.40`)
 
-Every active weapon snaps cleanly onto one of six readable spatial tiers:
+Every active weapon sits on a clear screen landmark for its primary hull (Frigate Medium guns scale `2–3×` Corvette Small guns):
 
-| Tier | Range | Archetype / Screen Anchor | Active Core Weapons |
+| Mount Size | Range | Screen Landmark | Active Core Weapons |
 |---|---:|---|---|
-| **T1** | **`450m`** | Point-Blank / Snap Scatter (`~0.65×` Fighter half-screen) | **Shrapnel Cannon** (`shrapnel_cone`) |
-| **T2** | **`750m`** | Dogfight & Close Warship Screen (`~1.1×` Fighter / `0.5×` Corvette) | **Autocannon** (`ballistic_stream`), **Flak Cannon** (`heavy_rotary`), **Plasma Battery** (`plasma_battery`) |
-| **T3** | **`1000m`** | Mid-Range Brawl & Light Strike (`~2/3` Corvette half-screen) | **Assault Rockets** (`dumbfire_rocket`), **Plasma Cannon** (`plasma_bolt`), **Ion Beam** (`siphon_tether`, edge-to-edge) |
-| **T4** | **`1200m`** | Anti-Ship Standoff & Homing Fuel (`~0.8×` Corvette half-screen) | **Thermite Assault Rockets** (`rocket_salvo`), **Interceptor Missiles** (`swarm_missile`) |
-| **T5** | **`1400m`** | Line Sniper & Cruise Salvo (`~0.93×` Corvette screen-edge) | **Railgun** (`railgun`), **Pincer Cruise Missiles** (`flanker_missiles`) |
-| **T6** | **`2000m`** | Capital Siege *(Deferred — Cruiser Pass)* | **Heavy Railgun**, **Photon Torpedo**, **Spinal Siege Beam**, **Missile Storm** *(currently `3200–3400m` pre-Cruiser pass)* |
+| **Small** | **`450m`** | Point-Blank Scatter (`~0.65×` Fighter) | **Shrapnel Cannon** (`shrapnel_cone`) |
+| **Small** | **`750m`** | Dogfight Main Gun (`1.09×` Fighter / `0.50×` Corvette) | **Autocannon** (`ballistic_stream`) |
+| **Small** | **`1000m`** | Light Strike (`0.67×` Corvette) | **Assault Rockets** (`dumbfire_rocket`) |
+| **Small** | **`1200m`** | Homing Fuel (`0.80×` Corvette) | **Interceptor Missiles** (`swarm_missile`) |
+| **Medium** | **`750m` / `900m`** | Frigate `~1/3` Screen Close / PD (`MMB`) | **Flak Cannon** (`750m`), **Plasma Battery** (`900m`) |
+| **Medium** | **`1200m`** | Frigate `~1/2` Screen Standoff & Fry (`RMB`) | **Thermite Assault Rockets** (`1200m`), **Ion Beam** (`1200m` edge-to-edge) |
+| **Medium** | **`1500m`** | Frigate `~2/3` Screen Brawl (`LMB` · `2.0×` Auto) | **Plasma Cannon** (`plasma_bolt`, `1250 u/s`) |
+| **Medium** | **`2100m`** | Frigate `~7/8` Screen Sniper (`LMB` · `2.8×` Auto) | **Railgun** (`railgun`, `1350 u/s`) |
+| **Medium** | **`2400m`** | Frigate Screen-Edge Cruise (`RMB` · `2.4×` Rockets) | **Pincer Cruise Missiles** (`flanker_missiles`) |
+| **Large** | **`2800m`** | Cruiser `~60%` Screen Brawl (`LMB`) | **Photon Torpedo** (`photon_torpedo`) |
+| **Large** | **`3600m`** | Cruiser `~75%` Screen Sniper / Siege (`LMB` / `RMB`) | **Heavy Railgun** (`mass_driver`), **Spinal Siege Beam** (`spinal_siege`) |
+| **Large** | **`4000m`** | Cruiser `~83%` Screen Capital Cruise (`RMB`) | **Missile Storm** (`macross_swarm`) |
 
 ---
 
@@ -111,21 +117,21 @@ Track our systematic walk through all 15 active core weapons:
 
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
-| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.34`): removed 8-pip magazine (`0.42s` continuous 3-round burst, `47.1` raw DPS, `~21–28` real), `1.07s` head-on, `0.60s` flight. |
-| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1120 u/s` | **Playtest Pending** | **T1 `450m`** (`v0.19.38`): tightened cone `±10°→±7.5°`, boosted speed `1020→1120 u/s`, bumped `8.5→9.5` (`66.5` burst, `45.9` raw DPS) for punchier dogfight chunks. |
-| **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Playtest Pending** | **T3 `1000m`** (`v0.19.32`): `1000m` / `3.2s` lifetime (`250m` standoff outside T2 `750m` Flak, cleanly below T4 `1200m` Thermite); verify in Gate 8 playtest. |
-| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Playtest Pending** | **T4 `1200m`** (`v0.19.38`): `cooldown` `3.35→3.95s` and `seekerBreakConeRad` `1.55→1.30 rad` (~74° break-turn shakes twin Corvette salvos cleanly). |
-| **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `1000m` · `1150 u/s` | **Needs Full Walkthrough** | Snapped to **T3 `1000m`** (`v0.19.33`, `~2/3` Corvette screen); re-check TTK now that `weaponCooldownMult` is gone (`3.0s` true CD). |
-| **Medium** | LMB | **Railgun** (`railgun`) | `1400m` · `1050 u/s` | **Needs Full Walkthrough** | **T5 `1400m`**; slowed + extended + world-space windup laser in `v0.19.29`; re-check TTK at true `3.22s` CD & Corvette screen-edge (`1500m`) feel. |
-| **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1200m` · `200→740 u/s` | **Needs Full Walkthrough** | Snapped to **T4 `1200m`** / `3.35s` lifetime (`v0.19.33`, `450m` standoff over T2 `750m` Flak, `+200m` over T3 Small Assault Rockets); check 3× Bombers vs Frigate parity. |
-| **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `1000m` edge · Instant | **Playtest Pending** | **T3 `1000m`** edge-to-edge (`v0.19.38`): fixed `190m` unlatched searching-beam cap → draws full `1000m` reach, amplified hull-scaled EMP rings + `⚡ MOUNT FRIED` callout + heavy arc audio (`1.1s/4.0s` fries, `0.50×` jam). |
-| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `1400m` · `310→465 u/s` | **Playtest Pending** | **T5 `1400m`** (`v0.19.38`): near-zero post-snap homing (`0.18→0.04`) & longer lock telegraph (`0.34→0.46s`) for a crisp straight committed dash. |
-| **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `750m` · `1350 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.33`, AI gunnery fix `v0.19.36`): `1350 u/s`, `48m` proximity fuse, `7%` cap/shell, `0.85×` hull; AI now pre-tracks targets out to `1.45×` range & holds fire until aligned (`<= 0.28 rad`) so AI Flak stops wasting capacitor mid-slew. |
-| **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `750m` · `960 u/s` | **Playtest Pending** | **T2 `750m`** (`v0.19.33`): snapped `840→750m`, fixed legacy `maxProjectileSpeed` cap (`760→960 u/s`), `secCapCost` `20→16%`/turret + Gate-1 per-turret capacitor deduction (Corvette 6×2 = 12 bolts, Frigate 3×4 = 12 bolts/bar); verify in Gate 8. |
-| **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3250m` · `2450 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
-| **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `3200m` · `980 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
-| **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `3400m` · Instant | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
-| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `3200m` · `360 u/s` | **Deferred (Cruiser Pass)** | Target **T6 `2000m`** in Cruiser pass. |
+| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `750m` · `1260 u/s` | **Balanced ✓** | `750m` (`v0.19.34`): no-mag `0.42s` 3-round burst (`47.1` raw DPS); great on Fighters & 2-button Corvettes. |
+| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `450m` · `1120 u/s` | **Balanced ✓** | `450m` (`v0.19.38`): `7 × 9.5` (`66.5` burst), `±7.5°`, `1120 u/s` — rated **GREAT** in human playtest #1! |
+| **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1000m` · `240→980 u/s` | **Balanced ✓** | `1000m` (`v0.19.32`): `3.2s` lifetime; great on Fighters & Rocket Gunboat Corvettes. |
+| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1200m` · `260→400 u/s` | **Balanced ✓** | `1200m` (`v0.19.38`): `3.95s` CD, `1.30 rad` break-turn cone — rated **Fair & crisp** in #1! |
+| **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `1500m` · `1250 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`1500m`** (`2.0×` Autocannon, `63%` Frigate screen, `1250 u/s`) so Frigate brawl LMB clearly outranges MMB. |
+| **Medium** | LMB | **Railgun** (`railgun`) | `2100m` · `1350 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`2100m`** (`2.8×` Autocannon, `88%` Frigate screen, `1350 u/s`, `+600m` over Plasma Cannon) for true capital sniper reach. |
+| **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1200m` · `200→740 u/s` | **Playtest Pending** | `1200m` (`450m` outside `750m` Flak); Bomber AI closes inside `680m` edge (`v0.19.39`). |
+| **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `1200m` edge · Instant | **Playtest Pending** | Expanded (`v0.19.40`) to **`1200m`** edge-to-edge (`1454m` c2c vs Frigate); fixed `190m` search cap & bold `⚡ MOUNT FRIED` EMP bursts in `v0.19.38`. |
+| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `2400m` · `310→465 u/s` | **Playtest Pending** | Expanded (`v0.19.40`) to **`2400m`** (`100%` Frigate screen edge, `6.2s` life, `0.04` straight-dart dash & `0.46s` paint telegraph). |
+| **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `750m` · `1350 u/s` | **Playtest Pending** | Kept tight at **`750m`** (`~1/3` Frigate screen) so `1200m` Thermite Bombers keep their standoff window. |
+| **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `900m` · `960 u/s` | **Playtest Pending** | Nudged (`v0.19.40`) to **`900m`** (`2.0×` Shrapnel, `38%` Frigate screen, `16%` cap/turret). |
+| **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3600m` · `2450 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`3600m`** (`75%` Cruiser screen, `1.7×` Frigate Railgun). |
+| **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `2800m` · `980→1180 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`2800m`** (`58%` Cruiser screen, `+700m` over Frigate Railgun). |
+| **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `3600m` · Instant | **Cruiser Pass** | Snapped (`v0.19.40`) to **`3600m`** (`75%` Cruiser screen). |
+| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `4000m` · `360→640 u/s` | **Cruiser Pass** | Snapped (`v0.19.40`) to **`4000m`** (`83%` Cruiser screen, `7.8s` life). |
 
 ---
 

@@ -95,13 +95,13 @@
     } else if (hullId === 'frigate_mk1') {
       if (mode === 'subsystems') {
         cy = h * 0.54;
-        scale = Math.min(w / 910, h / 820);
+        scale = Math.min(w / 1092, h / 984);
       } else if (mode === 'mission') {
         cy = h * 0.54;
-        scale = Math.min(w / 755, h / 670);
+        scale = Math.min(w / 906, h / 804);
       } else {
         cy = h * 0.55;
-        scale = Math.min(w / 890, h / 790);
+        scale = Math.min(w / 1068, h / 948);
       }
     } else {
       // corvette_mk1
