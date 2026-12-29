@@ -1304,6 +1304,55 @@ function runHeadlessUnitAndRegressionTests() {
     assert.ok(maxDist > 6000, `Expected 2x expanded asteroid field reach > 6000m, got ${maxDist.toFixed(0)}m`);
   });
 
+  // Regression: Frigate Flak Cannon (heavy_rotary) secondary bank firing with only 1 turret in arc (bow/stern)
+  // Previously crashed with TypeError in _spawnWeaponShot when _secCapRippleIdx was undefined.
+  check('Frigate secondary rotary (Flak) fires cleanly in 1-turret & 2-turret arcs', () => {
+    const { HB } = loadGame({ seed: 2026 });
+    const dt = 1 / 60;
+    const flakMounts = HB.Data.cloneFrigatePresetMounts('lance_escort');
+    const frigate = new HB.Ship({
+      id: 'reg_frigate_flak',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountLoadout: flakMounts
+    });
+    const target = new HB.Ship({
+      id: 'reg_frigate_target',
+      team: 'enemy',
+      factionId: 'concord',
+      shipDefId: 'frigate_mk1',
+      x: 650,
+      y: 0,
+      angle: Math.PI,
+      mountLoadout: flakMounts
+    });
+    const projectiles = [];
+    // Simulate both fresh state and explicitly cleared _secCapRippleIdx while aiming dead ahead (1 turret in arc)
+    delete frigate._secCapRippleIdx;
+    for (let f = 0; f < 45; f++) {
+      frigate.controls.aimWorldX = target.body.x;
+      frigate.controls.aimWorldY = target.body.y;
+      frigate.controls.fireSecondaryBank = true;
+      frigate.update(dt, projectiles, null, null, null, target, null, [frigate, target]);
+    }
+    assert.ok(projectiles.length > 0, 'Expected Frigate Flak Cannon to fire in 1-turret forward arc');
+    const bowShots = projectiles.length;
+
+    // Also aim broadside (both dorsal_fore + sec_aft in arc) and verify ripple fires cleanly
+    for (let f = 0; f < 60; f++) {
+      frigate.controls.aimWorldX = 0;
+      frigate.controls.aimWorldY = 650;
+      frigate.controls.fireSecondaryBank = true;
+      frigate.update(dt, projectiles, null, null, null, target, null, [frigate, target]);
+    }
+    assert.ok(projectiles.length > bowShots, 'Expected Frigate Flak Cannon to ripple in 2-turret broadside arc');
+    assert.ok(Number.isInteger(frigate._secCapRippleIdx), 'Expected _secCapRippleIdx to remain an integer');
+  });
+
   return `${checks.length} sub-checks`;
 }
 

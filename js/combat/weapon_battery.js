@@ -1513,9 +1513,10 @@
               // All aligned in-arc rotary turrets ripple together; per-shell cost ensures "a gun is a gun" across hull sizes
               const rateDiv = alignedSlots.length;
               this._secCapRotaryCd = HB.Math.lerp(baseCd, minCd, nextSpool) / rateDiv;
-              const fireSlot = alignedSlots[this._secCapRippleIdx % alignedSlots.length];
+              const rippleIdx = (this._secCapRippleIdx || 0) % alignedSlots.length;
+              const fireSlot = alignedSlots[rippleIdx];
               if (alignedSlots.length > 1) {
-                this._secCapRippleIdx = (this._secCapRippleIdx + 1) % alignedSlots.length;
+                this._secCapRippleIdx = (rippleIdx + 1) % alignedSlots.length;
               }
               if (perShotCost > 0) {
                 this.secCap = Math.max(0, this.secCap - perShotCost);

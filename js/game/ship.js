@@ -416,6 +416,7 @@
       this.secCapLocked = false;
       this.secCapCadenceTimer = 0;
       this.secCapActive = false;
+      this._secCapRippleIdx = 0;
 
       // Control inputs applied each tick by Player or AI
       this.controls = {
