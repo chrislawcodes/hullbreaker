@@ -12,7 +12,8 @@
     normalizeFleetMap,
     sumFleetMap,
     fleetsEqual,
-    getPrimaryEnemyClass
+    getPrimaryEnemyClass,
+    getDefaultShipZoom
   } = HB.Data;
 
   const HULL_BUILD_SPECS = {
@@ -64,7 +65,7 @@
       playerShipClass: 'fighter_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ fighter_mk1: 1 }),
-      defaultZoom: 1.0,
+      defaultZoom: getDefaultShipZoom('fighter_mk1'),
       launchText: 'LAUNCH 1v1 FIGHTER DUEL'
     },
     corvette_1v1: {
@@ -74,7 +75,7 @@
       playerShipClass: 'corvette_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ corvette_mk1: 1 }),
-      defaultZoom: 0.72,
+      defaultZoom: getDefaultShipZoom('corvette_mk1'),
       launchText: 'LAUNCH 1v1 CORVETTE CLASH'
     },
     corvette_1v3: {
@@ -84,7 +85,7 @@
       playerShipClass: 'corvette_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ fighter_mk1: 3 }),
-      defaultZoom: 0.72,
+      defaultZoom: getDefaultShipZoom('corvette_mk1'),
       launchText: 'LAUNCH 1v3 CORVETTE vs 3 FIGHTERS'
     },
     fighters_3v1: {
@@ -94,7 +95,7 @@
       playerShipClass: 'fighter_mk1',
       allyFleet: makeFleet({ fighter_mk1: 2 }),
       enemyFleet: makeFleet({ corvette_mk1: 1 }),
-      defaultZoom: 1.0,
+      defaultZoom: getDefaultShipZoom('fighter_mk1'),
       launchText: 'LAUNCH 3v1 FLEET BATTLE'
     },
     frigate_1v1: {
@@ -104,7 +105,7 @@
       playerShipClass: 'frigate_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ frigate_mk1: 1 }),
-      defaultZoom: 0.48,
+      defaultZoom: getDefaultShipZoom('frigate_mk1'),
       launchText: 'LAUNCH 1v1 FRIGATE BATTLE'
     },
     frigate_1v2_corvettes: {
@@ -114,7 +115,7 @@
       playerShipClass: 'frigate_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ corvette_mk1: 2 }),
-      defaultZoom: 0.48,
+      defaultZoom: getDefaultShipZoom('frigate_mk1'),
       launchText: 'LAUNCH 1v2 FRIGATE vs 2 CORVETTES'
     },
     destroyer_1v1: {
@@ -124,7 +125,7 @@
       playerShipClass: 'destroyer_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ destroyer_mk1: 1 }),
-      defaultZoom: 0.44,
+      defaultZoom: getDefaultShipZoom('destroyer_mk1'),
       launchText: 'LAUNCH 1v1 DESTROYER HUNT'
     },
     destroyer_vs_2_frigates: {
@@ -134,7 +135,7 @@
       playerShipClass: 'destroyer_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ frigate_mk1: 2 }),
-      defaultZoom: 0.44,
+      defaultZoom: getDefaultShipZoom('destroyer_mk1'),
       launchText: 'LAUNCH DESTROYER vs 2 FRIGATES'
     },
     cruiser_1v1: {
@@ -144,7 +145,7 @@
       playerShipClass: 'cruiser_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ cruiser_mk1: 1 }),
-      defaultZoom: 0.36,
+      defaultZoom: getDefaultShipZoom('cruiser_mk1'),
       launchText: 'LAUNCH 1v1 CRUISER BATTLE'
     },
     cruiser_vs_3_frigates: {
@@ -154,7 +155,7 @@
       playerShipClass: 'cruiser_mk1',
       allyFleet: makeFleet(),
       enemyFleet: makeFleet({ frigate_mk1: 3 }),
-      defaultZoom: 0.36,
+      defaultZoom: getDefaultShipZoom('cruiser_mk1'),
       launchText: 'LAUNCH CRUISER vs 3 FRIGATES'
     }
   };
@@ -209,9 +210,10 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.renderer = new HB.Renderer(canvas);
+      const initialZoom = getDefaultShipZoom('fighter_mk1');
       this.camera = new HB.Camera2D({
-        zoom: 1.0,
-        defaultZoom: 1.0,
+        zoom: initialZoom,
+        defaultZoom: initialZoom,
         minZoom: 0.025,
         maxZoom: 2.0
       });

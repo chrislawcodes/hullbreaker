@@ -1831,73 +1831,29 @@
       };
 
       let player;
-      let defaultZoom = 1.0;
+      let defaultZoom = HB.Data.getDefaultShipZoom('fighter_mk1');
 
       if (this.gameMode === 'convoy') {
         this.world.matchupMode = `convoy_${this.convoySide}`;
         player = this._initConvoyMission(playerColors, allyColors, enemyColors);
-        defaultZoom =
-          this.convoyHull === 'frigate_mk1'
-            ? 0.34
-            : this.convoyHull === 'corvette_mk1'
-              ? 0.48
-              : this.convoyHull === 'bomber_mk1'
-                ? 0.84
-                : 1.00;
+        const spawnedHull = (player && player.def && player.def.id) || this.playerShipClass || this.convoyHull;
+        defaultZoom = HB.Data.getDefaultShipZoom(spawnedHull, {
+          planet: this.convoyArena === 'planet'
+        });
       } else if (this.gameMode === 'siege') {
         this.world.matchupMode = `siege_${this.siegeSide}`;
         player = this._initSiegeMission(playerColors, allyColors, enemyColors);
-        defaultZoom =
-          this.arenaMode === 'planet'
-            ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.13
-              : this.playerShipClass === 'destroyer_mk1'
-                ? 0.17
-                : this.playerShipClass === 'frigate_mk1'
-                  ? 0.30
-                  : this.playerShipClass === 'corvette_mk1'
-                    ? 0.43
-                    : this.playerShipClass === 'bomber_mk1'
-                      ? 0.78
-                      : 0.95
-            : this.playerShipClass === 'cruiser_mk1'
-              ? 0.15
-              : this.playerShipClass === 'destroyer_mk1'
-                ? 0.19
-                : this.playerShipClass === 'frigate_mk1'
-                  ? 0.34
-                  : this.playerShipClass === 'corvette_mk1'
-                    ? 0.48
-                    : this.playerShipClass === 'bomber_mk1'
-                      ? 0.84
-                      : 1.02;
+        const spawnedHull = (player && player.def && player.def.id) || this.playerShipClass;
+        defaultZoom = HB.Data.getDefaultShipZoom(spawnedHull, {
+          planet: this.arenaMode === 'planet'
+        });
       } else if (this.gameMode === 'survival') {
         this.world.matchupMode = `survival_${this.survivalMode}`;
         player = this._initSurvivalMission(playerColors, allyColors, enemyColors);
-        defaultZoom =
-          this.arenaMode === 'planet'
-            ? this.playerShipClass === 'cruiser_mk1'
-              ? 0.13
-              : this.playerShipClass === 'destroyer_mk1'
-                ? 0.17
-                : this.playerShipClass === 'frigate_mk1'
-                  ? 0.30
-                  : this.playerShipClass === 'corvette_mk1'
-                    ? 0.43
-                    : this.playerShipClass === 'bomber_mk1'
-                      ? 0.78
-                      : 0.95
-            : this.playerShipClass === 'cruiser_mk1'
-              ? 0.15
-              : this.playerShipClass === 'destroyer_mk1'
-                ? 0.19
-                : this.playerShipClass === 'frigate_mk1'
-                  ? 0.34
-                  : this.playerShipClass === 'corvette_mk1'
-                    ? 0.48
-                    : this.playerShipClass === 'bomber_mk1'
-                      ? 0.84
-                      : 1.02;
+        const spawnedHull = (player && player.def && player.def.id) || this.playerShipClass;
+        defaultZoom = HB.Data.getDefaultShipZoom(spawnedHull, {
+          planet: this.arenaMode === 'planet'
+        });
       } else {
         const playerClass = normalizeShipClassId(this.playerShipClass);
         const allyFleet = normalizeFleetMap(this.allyFleet, ALLY_FLEET_MAX, false);
@@ -1908,8 +1864,7 @@
         this.enemyFleet = enemyFleet;
         this.world.matchupMode = this.matchupMode;
 
-        defaultZoom =
-          (HB.Data.DEFAULT_SHIP_ZOOM && HB.Data.DEFAULT_SHIP_ZOOM[playerClass]) || 1.05;
+        defaultZoom = HB.Data.getDefaultShipZoom(playerClass);
 
         const playerDef = HB.Data.getShipDef(playerClass);
         const enemyPrimaryDef = HB.Data.getShipDef(getPrimaryEnemyClass(enemyFleet));
@@ -2517,18 +2472,7 @@
         }
 
         // Slightly wider default zoom so the luminous curved northern horizon frames the battle immediately
-        defaultZoom =
-          playerClass === 'cruiser_mk1'
-            ? 0.13
-            : playerClass === 'destroyer_mk1'
-              ? 0.17
-              : playerClass === 'frigate_mk1'
-                ? 0.23
-                : playerClass === 'corvette_mk1'
-                  ? 0.43
-                  : playerClass === 'bomber_mk1'
-                    ? 0.78
-                    : 0.95;
+        defaultZoom = HB.Data.getDefaultShipZoom(playerClass, { planet: true });
       } else if (this.arenaMode === 'asteroids' && HB.AsteroidFieldGenerator) {
         this.world.asteroids = HB.AsteroidFieldGenerator.generateSkirmishField({
           spawnZones

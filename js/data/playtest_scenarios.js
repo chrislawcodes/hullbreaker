@@ -72,7 +72,7 @@
           title: 'Imposing Frigate 1v1: Standardized Rings (3200m Pincer / 1800m Rail / 1500m Plasma / 900m MMB)',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 1800m @ 1250 u/s Railguns F 90° LMB · 2× Paired 3200m post-stage Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test shield-edge 2D rings, Pincer standoff → Railgun vs. Plasma line duel, and 4×90° shield-dancing!',
+            'Fly the enlarged Aegis Line Frigate (r=254m, 0.17× zoom, 2× Front 1800m @ 1250 u/s Railguns F 90° LMB · 2× Paired 3200m post-stage Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test shield-edge 2D rings, Pincer standoff → Railgun vs. Plasma line duel, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
               '2D tactical range rings measure outward from turret/hull clearance so every band (900m MMB → 1200m Ion → 1500m Plasma → 1800m Railgun → 3200m Pincer) sits cleanly outside the Frigate’s 342m shield.',

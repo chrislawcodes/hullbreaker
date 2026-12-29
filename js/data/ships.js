@@ -2412,15 +2412,31 @@
     return 'fighter_mk1';
   }
 
-  // Standard skirmish camera defaultZoom per ship class (shared by game_missions.js & RangeFinder)
+  // Standard camera defaultZoom per ship class (shared by game_missions.js, game.js & RangeFinder)
+  // Power-law scale curve (p = 0.85) anchored at Fighter = 1.00: preserves sense of scale while keeping
+  // roomy tactical framing for larger warships.
   const DEFAULT_SHIP_ZOOM = {
-    fighter_mk1: 1.05,
-    bomber_mk1: 0.85,
-    corvette_mk1: 0.48,
-    frigate_mk1: 0.30,
-    destroyer_mk1: 0.19,
-    cruiser_mk1: 0.15
+    fighter_mk1: 1.00,
+    bomber_mk1: 0.71,
+    corvette_mk1: 0.35,
+    frigate_mk1: 0.17,
+    destroyer_mk1: 0.16,
+    cruiser_mk1: 0.07
   };
+
+  // Slightly wider camera in Planetary Orbit arenas so the curved horizon frames the battle
+  const PLANET_ZOOM_MULT = 0.9;
+
+  function getDefaultShipZoom(shipClassId, opts) {
+    const base =
+      typeof DEFAULT_SHIP_ZOOM[shipClassId] === 'number'
+        ? DEFAULT_SHIP_ZOOM[shipClassId]
+        : DEFAULT_SHIP_ZOOM.fighter_mk1;
+    if (opts && opts.planet) {
+      return Math.round(base * PLANET_ZOOM_MULT * 100) / 100;
+    }
+    return base;
+  }
 
   /**
    * Canonical range origin radius for a ship (where all weapon ranges start):
@@ -2469,6 +2485,8 @@
 
   HB.Data = HB.Data || {};
   HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
+  HB.Data.PLANET_ZOOM_MULT = PLANET_ZOOM_MULT;
+  HB.Data.getDefaultShipZoom = getDefaultShipZoom;
   HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
   HB.Data.ARC_CODES = ARC_CODES;
   HB.Data.applyArcCode = applyArcCode;

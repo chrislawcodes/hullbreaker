@@ -14,11 +14,11 @@
       this.x = opts.x || 0;
       this.y = opts.y || 0;
 
-      this.zoom = opts.zoom || 0.95;
+      this.zoom = opts.zoom || 1.00;
       this.targetZoom = this.zoom;
       this.minZoom = opts.minZoom || 0.006;
       this.maxZoom = opts.maxZoom || 2.0;
-      this.defaultZoom = opts.defaultZoom || 0.95;
+      this.defaultZoom = opts.defaultZoom || 1.00;
 
       this.followStiffness = opts.followStiffness || 6.5;
       this.zoomStiffness = opts.zoomStiffness || 9.0;
