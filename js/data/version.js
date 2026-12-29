@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.44',
-    label: 'flak-proximity-aa-fix',
+    semver: '0.19.45',
+    label: 'ion-shield-blocked',
     date: '2026-12-28',
-    tag: 'v0.19.44-flak-proximity-aa-fix'
+    tag: 'v0.19.45-ion-shield-blocked'
   };
 
   HB.VERSION = VERSION;

@@ -484,15 +484,15 @@
           title: '4× Bombers (Ion Lead + 3× Thermite) vs. Flak Frigate',
           tag: '8pt vs 9pt · ION DISRUPTION',
           focusNote:
-            'Fly Ion Disruptor Bomber (1000m Ion Beam) leading 3 Thermite wingmen against an Ironclad Flak Frigate. Pin its 90° shield regen, jam its turret slew, and trigger bold ⚡ MOUNT FRIED bursts once your wingmen crack a shield!',
+            'Fly Ion Disruptor Bomber (1200m edge Ion Beam) leading 3 Thermite wingmen against an Ironclad Flak Frigate. Raised shields strictly block Ion (ION BLOCKED — zero frying/arcs); once your wingmen crack a 90° shield face, beam the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
           criteria: {
             lookFor: [
-              'Full 1000m searching Ion Beam makes gauging latch distance effortless.',
-              'Beaming an exposed 90° quadrant triggers unmistakable violet EMP rings and fries mounts on that arc.',
+              'Hitting a raised 90° shield shows ONLY clean cyan shield deflection (ION BLOCKED) — zero crawling hull arcs, zero fry-charge ring, and zero mount frying.',
+              'Once wingmen drop a 90° shield face, beaming the exposed hull crawls violet arcs across it and triggers bold ⚡ MOUNT FRIED bursts on that arc.',
               'Ion lead + 3× Thermite wingmen feels like true combined-arms strike warfare.'
             ],
             redFlags: [
-              'Ion Beam feels too weak after the per-pod tune or fails to fry exposed mounts.',
+              'Ion Beam shows crawling hull arcs or fry-charge rings while hitting raised shields or arcs with no active mounts left to fry.',
               'Flak Frigate wipes the entire 4-Bomber wing effortlessly.'
             ],
             metricChecks: [

@@ -3107,26 +3107,20 @@
               ctx.stroke();
             }
 
-            // Crawling branching surface electricity on exposed hull hits AND immediately when Ion-Jamming through shields
-            const showHullArcs = !isBlocked && (!isJamming || ionCharge > 0.04);
+            // Crawling branching surface electricity ONLY on exposed hull when actually frying an active system on that arc (NEVER on shields!)
+            const isFrying = Boolean(td.isFrying);
+            const showHullArcs = !isBlocked && !isJamming && isFrying;
             if (showHullArcs) {
-              if (!isJamming) {
-                stamp(sprites.violet, ex, ey, 42 * sc, 0.94);
-                stamp(sprites.magenta, ex, ey, 25 * sc, 0.85);
-                stamp(sprites.whiteCore, ex, ey, 14 * sc, 0.90);
-                ctx.globalAlpha = 1;
-              }
+              stamp(sprites.violet, ex, ey, 42 * sc, 0.94);
+              stamp(sprites.magenta, ex, ey, 25 * sc, 0.85);
+              stamp(sprites.whiteCore, ex, ey, 14 * sc, 0.90);
+              ctx.globalAlpha = 1;
 
               // Transform impact point into target ship's local hull frame
               const cosA = Math.cos(-tAng);
               const sinA = Math.sin(-tAng);
-              // When jamming through shield, anchor leak-through arcs on the nearest hull point along the hit vector
-              const impWorldR = isJamming ? hullR * 0.96 : Math.hypot(ex - tx, ey - ty);
-              const hitAngW = Math.atan2(ey - ty, ex - tx);
-              const rdx = isJamming ? Math.cos(hitAngW) * impWorldR : ex - tx;
-              const rdy = isJamming ? Math.sin(hitAngW) * impWorldR : ey - ty;
-              const impLX = rdx * cosA - rdy * sinA;
-              const impLY = rdx * sinA + rdy * cosA;
+              const impLX = (ex - tx) * cosA - (ey - ty) * sinA;
+              const impLY = (ex - tx) * sinA + (ey - ty) * cosA;
               const impDist = Math.max(1, Math.hypot(impLX, impLY));
               const inX = -impLX / impDist;
               const inY = -impLY / impDist;
@@ -3163,8 +3157,7 @@
               }
 
               const arcScale = Math.max(0.75, Math.min(2.2, hullR / 78));
-              const arcCount = isJamming ? 2 : isDisrupting ? 5 : 3;
-              const jamAlphaMult = isJamming ? HB.Math.clamp((ionCharge - 0.35) / 0.65, 0.2, 0.72) : 1.0;
+              const arcCount = 5;
 
               ctx.save();
               ctx.translate(tx, ty);
@@ -3186,7 +3179,7 @@
                 if (headU <= tailU + 0.02) continue;
 
                 const fadeIn = Math.sin(Math.min(1, cycle / 0.14) * Math.PI * 0.5);
-                const alpha = fadeIn * (1 - tailU) * (isDisrupting ? 0.94 : 0.76) * jamAlphaMult;
+                const alpha = fadeIn * (1 - tailU) * 0.94;
                 if (alpha <= 0.02) continue;
 
                 const dest = dests[(cycleId + k) % dests.length];
@@ -3246,10 +3239,15 @@
               }
 
               ctx.restore();
+            } else if (!isBlocked && !isJamming) {
+              // Non-frying exposed hull contact glow (no eligible unfried mounts on this arc): soft violet tip spark, zero fake frying arcs
+              stamp(sprites.violet, ex, ey, 26 * sc, 0.72);
+              stamp(sprites.magenta, ex, ey, 14 * sc, 0.62);
+              ctx.globalAlpha = 1;
             }
 
-            // Preserve v0.19.14 Ion fry-charge ring: fills clockwise toward the next mount fry
-            if (ionCharge > 0.02) {
+            // Ion fry-charge ring: ONLY draws when actively charging a real mount fry on an exposed arc!
+            if (!isBlocked && !isJamming && isFrying && ionCharge > 0.02) {
               const ringR = (15 + ionCharge * 9) * Math.max(0.85, sc * 0.85);
               const flicker = ionCharge > 0.8 ? 0.65 + 0.35 * Math.sin(nowSec * 42) : 1;
               ctx.globalAlpha = 0.32 * flicker;

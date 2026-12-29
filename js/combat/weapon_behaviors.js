@@ -522,8 +522,11 @@
           }
 
           const ionJamming = Boolean(w.isIon && w.ionFiresThroughShields && isIonBlocked);
-          if (w.isIon && w.ionFiresThroughShields && result && target.alive) {
-            this._tickIonCharge(ship, slot, w, target, origin, endX, endY, isIonBlocked, dt);
+          let ionFrying = false;
+          if (w.isIon && result && target.alive && (!isIonBlocked || w.ionFiresThroughShields)) {
+            ionFrying = this._tickIonCharge(ship, slot, w, target, origin, endX, endY, isIonBlocked, dt);
+          } else if (slot.ionCharge > 0) {
+            slot.ionCharge = Math.max(0, slot.ionCharge - dt * 1.6);
           }
 
           slot.tetherData = {
@@ -532,10 +535,11 @@
             endX,
             endY,
             hitTarget: target,
-            isLeeching: isIonLock,
+            isLeeching: !isIonBlocked && isIonLock,
             isBlocked: isIonBlocked,
             isJamming: ionJamming,
-            ionCharge: slot.ionCharge || 0,
+            isFrying: ionFrying,
+            ionCharge: ionFrying ? slot.ionCharge || 0 : 0,
             leechedAmount: 0
           };
         }
@@ -546,13 +550,18 @@
 
     /**
      * Ion Beam charge & strictly directional mount fry:
-     * - Shield UP on the struck quadrant (`blocked === true`): pins that quadrant's regen timer and
-     *   refreshes mild slew disruption (`ionShieldJamSec`), but NEVER builds fry charge or fries
-     *   weapons through raised shields (existing partial charge decays instead).
-     * - Shield DOWN / exposed hull (`blocked === false`): charges over `ionExposedFryChargeSec` and
-     *   fries ONLY active weapon mounts on the struck `arcKey` for `ionExposedFrySec` seconds.
+     * - Shield UP on the struck quadrant (`blocked === true`): blocked completely unless
+     *   `w.ionFiresThroughShields` is enabled — decays any partial charge and returns false.
+     * - Shield DOWN / exposed hull (`blocked === false`): only charges & reports `isFrying` when
+     *   the struck `arcKey` actually has an eligible active mount to fry, then fries it for
+     *   `ionExposedFrySec` seconds.
      */
     _tickIonCharge(ship, slot, w, target, origin, endX, endY, blocked, dt) {
+      if (blocked && !w.ionFiresThroughShields) {
+        if (slot.ionCharge > 0) slot.ionCharge = Math.max(0, slot.ionCharge - dt * 1.6);
+        return false;
+      }
+
       const arcKey =
         typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(origin.x, origin.y) : 'front';
 
@@ -565,13 +574,21 @@
           target.applyDisruption(w.ionShieldJamSec, this.effects);
         }
         // Raised shields block weapon frying completely — bleed off any partial charge and return early.
-        slot.ionCharge = Math.max(0, (slot.ionCharge || 0) - dt * 0.6);
-        return;
+        slot.ionCharge = Math.max(0, (slot.ionCharge || 0) - dt * 1.6);
+        return false;
+      }
+
+      const hasEligibleMount =
+        typeof target.hasEligibleIonFryMount === 'function' ? target.hasEligibleIonFryMount(arcKey) : true;
+      if (!hasEligibleMount) {
+        // Every eligible mount on this arc is already fried/offline (or arc has none) — zero fake charge/arcs
+        if (slot.ionCharge > 0) slot.ionCharge = Math.max(0, slot.ionCharge - dt * 1.6);
+        return false;
       }
 
       const chargeSec = w.ionExposedFryChargeSec || 0.9;
       slot.ionCharge = Math.min(1, (slot.ionCharge || 0) + dt / Math.max(0.2, chargeSec));
-      if (slot.ionCharge < 1) return;
+      if (slot.ionCharge < 1) return true;
 
       const frySec = w.ionExposedFrySec || 4.5;
       const friedId =
@@ -579,9 +596,8 @@
           ? target.applyCapitalIonMountFry(arcKey, frySec, this.effects)
           : null;
       if (!friedId) {
-        // Every eligible mount on this arc is already fried — hold most of the charge for the next one
-        slot.ionCharge = 0.7;
-        return;
+        slot.ionCharge = 0;
+        return false;
       }
       slot.ionCharge = 0;
       slot.tetherCalloutTimer = Math.max(slot.tetherCalloutTimer || 0, 0.95);
@@ -622,6 +638,7 @@
         this.audio.playArcDischarge(Math.max(1.6, (target.def && target.def.scale) || 1.6), endX, endY, this.camera, true, false);
       }
       if (target.isPlayer && this.camera) this.camera.addShake(0.2);
+      return true;
     },
 
     /** Crackling violet arcs on every Ion-fried mount so knocked-out turrets read clearly at a glance */

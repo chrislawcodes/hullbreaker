@@ -845,6 +845,20 @@
       }
     }
 
+    /** Check whether the struck arc currently has at least one active, non-fried weapon mount eligible for Ion frying */
+    hasEligibleIonFryMount(arcKey) {
+      if (!this.alive || !Array.isArray(this.weapons)) return false;
+      for (let i = 0; i < this.weapons.length; i++) {
+        const sl = this.weapons[i];
+        if (!sl || sl.offline || (sl.ionFriedTimer || 0) > 0.2) continue;
+        if (sl.controlGroup === 'auto') continue;
+        const slotArc = sl.armorArc || (sl.mount && sl.mount.armorArc) || null;
+        if (this.hasDirectionalArmor && slotArc && arcKey && slotArc !== arcKey) continue;
+        return true;
+      }
+      return false;
+    }
+
     /** Temporarily fry 1 active weapon mount strictly on the struck arc (preferring primary > secondary > secondary_bank) */
     applyCapitalIonMountFry(arcKey, durationSec, effects) {
       if (!this.alive || !durationSec || durationSec <= 0 || !Array.isArray(this.weapons)) return null;
@@ -2967,9 +2981,16 @@
               ? effFirePrimary
               : effFireSecondary);
 
-        // RMB Ion Auto-Hold Guardrail: if target's facing shield is UP, hold fire & chirp instead of wasting cooldown
-        // (skipped for Ion weapons that work through shields — v0.19.14 Ion rework)
-        if (wantsFire && group === 'secondary' && slot.def && slot.def.isIon && !slot.def.ionFiresThroughShields) {
+        // RMB Ion Auto-Hold Guardrail: for cooldown burst Ion weapons, hold fire if target's facing shield is UP
+        // (continuous tether Ion beams fire freely so players see immediate ION BLOCKED shield deflection feedback)
+        if (
+          wantsFire &&
+          group === 'secondary' &&
+          slot.def &&
+          slot.def.isIon &&
+          slot.def.fireMode !== 'tether' &&
+          !slot.def.ionFiresThroughShields
+        ) {
           const ionTarget = (this.controls && this.controls.markedTarget) || targetShip;
           if (ionTarget && ionTarget.alive && typeof ionTarget.isShieldUpFacingPoint === 'function') {
             const mPos = this.getMountWorldPos(slot);
@@ -3685,6 +3706,7 @@
         return ship.applyQuadBurn(quadKey, totalDamage, durationSec, color, effects);
       },
       applyDisruption(durationSec, effects) { return ship.applyDisruption(durationSec, effects); },
+      hasEligibleIonFryMount(arcKey) { return ship.hasEligibleIonFryMount(arcKey); },
       applyCapitalIonMountFry(arcKey, durationSec, effects) {
         return ship.applyCapitalIonMountFry(arcKey, durationSec, effects);
       },

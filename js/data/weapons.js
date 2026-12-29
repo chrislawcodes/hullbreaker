@@ -695,7 +695,7 @@
       name: "Ion Beam",
       shortName: "ION BEAM",
       roleLabel: "System Fry · RMB",
-      summary: "Continuous electric-violet Ion beam (1200m edge-to-edge). Through raised shields: pins quadrant regen & jams turret slew (0.5×) without frying weapons. Once that quadrant's shield drops: fries weapons strictly on the struck arc for 4.5s every 0.9s + subsystem damage.",
+      summary: "Continuous electric-violet Ion helix beam (1200m edge-to-edge). Blocked by raised shields (0.2×); once a quadrant's shield drops, crawls electricity across the exposed hull and fries active weapons strictly on the struck arc for 4.5s every 0.9s + 2.4× subsystem damage.",
       category: "tether",
       damageType: "energy",
       fireMode: "tether",
@@ -724,15 +724,15 @@
       isIon: true,
       disruptDuration: 2,
       subsystemDamageMult: 2.4,
-      // Ion Beam: 1200m edge-based reach. Through raised shields it pins quadrant regen & applies
-      // mild slew disruption (0.45s) without frying weapons; once the quadrant shield drops, fries
-      // weapons strictly on the struck arc (0.9s charge / 4.5s fry).
-      ionFiresThroughShields: true,
-      ionShieldJamSec: 0.45, // refreshed while beamed: 0.50x enemy turret slew & turning
-      ionShieldFryChargeSec: 0, // raised shields never fry weapons
+      // Strict Shield-Blocked Ion Law (1200m edge-based reach): raised shields completely block
+      // system frying, jamming & disruption; once the struck quadrant's shield drops, fries active
+      // weapons strictly on that arc (0.9s charge / 4.5s fry).
+      ionFiresThroughShields: false,
+      ionShieldJamSec: 0,
+      ionShieldFryChargeSec: 0,
       ionShieldFrySec: 0,
-      ionExposedFryChargeSec: 0.9, // exposed arc charges mount fry in 0.9s
-      ionExposedFrySec: 4.5, // fries a weapon mount strictly on the struck arc for 4.5s
+      ionExposedFryChargeSec: 0.9,
+      ionExposedFrySec: 4.5,
       navalRole: "ION BEAM"
     }),
     particle_lance: defineWeapon("particle_lance", "laser", {
