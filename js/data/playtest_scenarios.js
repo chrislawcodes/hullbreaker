@@ -40,7 +40,7 @@
   function makeSuite(spec) {
     return Object.assign(
       {
-        updatedFor: 'v0.19.46',
+        updatedFor: 'v0.19.48',
         verdicts: COMMON_VERDICTS,
         quickTags: COMMON_QUICK_TAGS
       },
@@ -50,38 +50,38 @@
 
   const PLAYTEST_SUITES = [
     // =========================================================================
-    // 1. FRIGATE (9pt · FEATURED · v0.19.46 Imposing Scale, Ranges, Flak & 4×90° Quadrants)
+    // 1. FRIGATE (9pt · FEATURED · v0.19.48 Standardized Range Rules & 4×90° Quadrants)
     // =========================================================================
     makeSuite({
       shipId: 'frigate',
       shipClass: 'Frigate',
       shipDefId: 'frigate_mk1',
       ptsLabel: '9pt',
-      badge: 'NEW · 2.76× & RANGES',
+      badge: 'NEW · RANGE RULES',
       featured: true,
       arcSummary: 'LMB Front 90° · RMB FP/FS 180° · MMB 360°',
-      playlistId: 'ship_frigate_v0_19_46_imposing_ranges',
-      title: 'Frigate Playtest · Imposing 2.76× Hull, Wide Ranges & 4×90° Quadrants',
+      playlistId: 'ship_frigate_v0_19_48_range_rules',
+      title: 'Frigate Playtest · Standardized Range Rules, 2.76× Hull & 4×90° Quadrants',
       subtitle:
-        '3 focused Frigate sorties testing the enlarged imposing Frigate (r=254m, 2.76× Corvette, 0.30× zoom = 2400m half-screen), expanded Medium range ladder (900m Flak/Plasma Bat · 1200m Ion · 1500m Plasma Cannon · 2100m Railgun · 3800m Pincer Cruise), and ship-centered 4×90° quadrants.',
+        '3 focused Frigate sorties testing the 6 first-principles Range Rules (1×:2×:4× scaling, turret-clearance 2D rings, post-staging cruise fuel): 900m MMB · 1200m Ion · 1500m Plasma / 1800m Railgun Line LMB · 3200m Pincer Cruise standoff.',
       changesSinceLastRun:
-        'Expanded Cruise Missiles to 1.5–2× Railgun reach (Pincer Cruise 3800m / 9.8s life ≈ 3300m straight-line vs 2100m Railgun; Cruiser Missile Storm 6200m / 12.2s life vs 3600m Heavy Railgun) · Fixed Frigate Flak AA (900m full-range proximity fuze, 1750 u/s, alignment-gated turrets, MMB lead pip) · Enlarged imposing 2.76× Frigate (r=254m, 0.30× zoom) on v0.19.42 4×90° quadrants.',
+        'Locked in Option-2 standardized Range Rules (1×:2×:4×): Railgun is now a 1800m / 1250 u/s / 96 dmg Line Armor-Cracker (+300m over 1500m Plasma Cannon), while Cruise Missiles own true standoff (3200m Pincer / 6400m Missile Storm = 1.78× Railgun straight-line post-staging, zero dogleg fuel burn) · 2D tactical rings now draw outward from turret/hull clearance instead of ship center.',
       scenarios: [
         {
           id: 'pt_frigate_quadrant_duel',
-          title: 'Imposing Frigate 1v1: Wide Range Ladder (3800m Pincer / 2100m Rail / 1200m Ion / 900m MMB)',
+          title: 'Imposing Frigate 1v1: Standardized Rings (3200m Pincer / 1800m Rail / 1500m Plasma / 900m MMB)',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 2100m @ 1350 u/s Railguns F 90° LMB · 2× Paired 3800m Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test the imposing capital silhouette, wide standoff Pincer → Railgun → Ion → MMB range separation, and 4×90° shield-dancing!',
+            'Fly the enlarged Aegis Line Frigate (r=254m, 0.30× zoom, 2× Front 1800m @ 1250 u/s Railguns F 90° LMB · 2× Paired 3200m post-stage Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test shield-edge 2D rings, Pincer standoff → Railgun vs. Plasma line duel, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
-              'The enlarged Frigate (2.76× Corvette) at 0.30× zoom feels imposing and capital-ship-like, with ship-centered 4×90° cones flush with shield dividers.',
-              'Clear range ladder: 3800m Pincer Cruise opens from beyond screen edge (~1.6× Railgun straight-line), 2100m @ 1350 u/s Railguns anchor line duels, 1200m Ion punishes mid-range closing, and 900m Plasma Battery shreds shields up close.',
+              '2D tactical range rings measure outward from turret/hull clearance so every band (900m MMB → 1200m Ion → 1500m Plasma → 1800m Railgun → 3200m Pincer) sits cleanly outside the Frigate’s 342m shield.',
+              'Pincer Cruise owns true long-range standoff (3200m real post-staging reach = 1.78× Railgun), while Railgun (1800m, 96 dmg) and Plasma Cannon (1500m) fight cleanly as complementary line batteries.',
               'Pointing nose inside ±45° brings full firepower; turning past ±45° protects a cracked Front Shield while flank RMB + 360° MMB stay active.'
             ],
             redFlags: [
-              '3800m Pincers or 2100m Railguns still feel cramped, OR feel effortless to snipe across the map.',
-              'Arc boundaries feel confusing or turning onto a flank shield feels too sluggish.'
+              '1800m Railgun still dominates Plasma Cannon without needing shield-strip support, OR 3200m Pincer feels too short/too oppressive.',
+              'Turret-clearance 2D rings feel inaccurate or cluttered.'
             ],
             metricChecks: [
               { id: 'frigate_duel_lmb', label: 'Front Railguns (LMB) land >= 120 dmg', metric: 'weaponsDealt.railgun.totalDmg', op: '>=', value: 120, optionalIfNull: true },
@@ -103,15 +103,15 @@
           },
           autoTimeoutSec: 48,
           milestones: [
-            { id: 'fired', label: 'Fire 2100m Front LMB, 3800m FP/FS RMB, and 900m 360° MMB', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 1800m Front Railguns, 3200m FP/FS Pincers, and 900m 360° MMB', requiredInAuto: true },
             { id: 'shield_break', label: 'Break an enemy Frigate 90° shield quadrant', requiredInAuto: true },
             { id: 'armor_strip', label: 'Strip armor on a cracked quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'frigate_scale_and_ranges',
-              prompt: 'How did the enlarged imposing Frigate (2.76× Corvette, 0.30× zoom) and wider Medium range spread (900m → 1200m → 1500m → 2100m → 3800m Pincer) feel?',
-              options: ['Imposing & awesome range separation!', 'Size great, long range still felt short', 'Ranges felt too long / cam zoomed out too far']
+              prompt: 'How did the Option-2 Frigate range ladder (900m MMB · 1200m Ion · 1500m Plasma · 1800m Railgun · 3200m Pincer) and turret-clearance rings feel?',
+              options: ['Super clean & well-spaced!', 'Railgun vs Plasma felt great, tweak Pincer', 'Rings still felt too close / off']
             },
             {
               id: 'frigate_4x90_clarity',

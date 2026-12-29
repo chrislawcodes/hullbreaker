@@ -18,7 +18,7 @@
     { id: 'c_vs_f', label: 'Corvette vs Fighter', left: 'corvette_mk1', right: 'fighter_mk1', sep: 720 },
     { id: 'c_vs_c', label: 'Corvette vs Corvette', left: 'corvette_mk1', right: 'corvette_mk1', sep: 950 },
     { id: 'c_vs_fr', label: 'Corvette vs Frigate', left: 'corvette_mk1', right: 'frigate_mk1', sep: 1550 },
-    { id: 'fr_vs_fr', label: 'Frigate vs Frigate', left: 'frigate_mk1', right: 'frigate_mk1', sep: 2200 },
+    { id: 'fr_vs_fr', label: 'Frigate vs Frigate', left: 'frigate_mk1', right: 'frigate_mk1', sep: 1950 },
     { id: 'fr_vs_b', label: 'Frigate vs Bomber', left: 'frigate_mk1', right: 'bomber_mk1', sep: 1250 },
     { id: 'fr_vs_cr', label: 'Frigate vs Cruiser', left: 'frigate_mk1', right: 'cruiser_mk1', sep: 2600 },
     { id: 'cr_vs_cr', label: 'Cruiser vs Cruiser', left: 'cruiser_mk1', right: 'cruiser_mk1', sep: 3800 }

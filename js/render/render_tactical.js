@@ -224,6 +224,17 @@
    * Merges mirrored SFB quadrant mounts of the same weapon onto a single radius
    * (splitting cleanly by quadrant only if one flank is reloading/offline while another is ready).
    */
+  function avgMountOffset(items) {
+    if (!items || items.length === 0) return 0;
+    let sum = 0;
+    for (let i = 0; i < items.length; i++) {
+      const m = items[i] && items[i].mount ? items[i].mount : items[i];
+      if (!m) continue;
+      sum += Math.hypot(m.x || 0, m.y || 0);
+    }
+    return Math.round(sum / items.length);
+  }
+
   function buildDescriptorsFromShip(ship) {
     if (!ship || !Array.isArray(ship.weapons)) return [];
     const hardpointGroups = new Map();
@@ -233,7 +244,7 @@
     for (let i = 0; i < ship.weapons.length; i++) {
       const sl = ship.weapons[i];
       if (!sl || !sl.mount || !sl.def) continue;
-      if (sl.def.isMine || !sl.def.range || sl.def.range > 5000) continue;
+      if (sl.def.isMine || !sl.def.range || sl.def.range > 20000) continue;
       const grp = sl.controlGroup || sl.mount.defaultGroup || 'primary';
       if (grp === 'secondary_bank') {
         secBankSlots.push(sl);
@@ -262,11 +273,13 @@
     // 1. Fixed forward hardpoints (Fighter / Bomber)
     hardpointGroups.forEach((entry) => {
       const st = evaluateSlotGroupState(entry.slots, ship, entry.controlGroup);
+      const mOff = avgMountOffset(entry.slots);
       out.push({
         controlGroup: entry.controlGroup,
         isHardpoint: true,
         fullCircle: false,
         range: entry.range,
+        drawRange: entry.range + mOff,
         a0: 0,
         a1: 0,
         arcCenter: 0,
@@ -283,6 +296,7 @@
     // 2. Turret weapon groups: merge mirrored SFB quadrant mounts onto one clean arc per weapon
     turretWeaponGroups.forEach((entry) => {
       const slots = entry.slots;
+      const mOff = avgMountOffset(slots);
       const quadStates = [];
       let coveredCount = 0;
       for (let q = 0; q < SFB_QUADRANTS.length; q++) {
@@ -333,6 +347,7 @@
             isHardpoint: false,
             fullCircle: merged.fullCircle,
             range: entry.range,
+            drawRange: entry.range + mOff,
             a0: arc.a0,
             a1: arc.a1,
             arcCenter: arc.center,
@@ -396,6 +411,7 @@
             isHardpoint: false,
             fullCircle: false,
             range: entry.range,
+            drawRange: entry.range + mOff,
             a0: run.a0,
             a1: run.a1,
             arcCenter: center,
@@ -422,6 +438,7 @@
           width: sl.mount.arcWidth || Math.PI * 1.4
         });
       }
+      const secOff = avgMountOffset(secBankSlots);
       const merged = mergeAngularIntervals(ivs);
       const st = evaluateSlotGroupState(secBankSlots, ship, 'secondary_bank');
       const secLabel = weaponLabelForSlots(secBankSlots, 'secondary_bank', '');
@@ -432,6 +449,7 @@
           isHardpoint: false,
           fullCircle: merged.fullCircle,
           range: maxRange,
+          drawRange: maxRange + secOff,
           a0: arc.a0,
           a1: arc.a1,
           arcCenter: arc.center,
@@ -454,7 +472,7 @@
    */
   function buildQuadrantSummaryFromShipDef(shipDef, weaponOverrides, statePreset) {
     if (!shipDef || !HB.Data || typeof HB.Data.resolveShipMounts !== 'function') {
-      return { hasOnlyHardpoints: false, weapons: [], maxRange: 1000 };
+      return { hasOnlyHardpoints: false, weapons: [], maxRange: 1000, maxDrawRange: 1000 };
     }
     const mounts = HB.Data.resolveShipMounts(shipDef);
     const weaponsMap = HB.Data.WEAPONS || {};
@@ -462,13 +480,15 @@
     const byWeapon = new Map();
     let anyTurret = false;
     let maxRange = 600;
+    let maxDrawRange = 600;
 
     for (let i = 0; i < mounts.length; i++) {
       const m = mounts[i];
       const baseDef = weaponsMap[m.defaultWeapon];
-      if (!baseDef || baseDef.isMine || !baseDef.range || baseDef.range > 5000) continue;
+      if (!baseDef || baseDef.isMine || !baseDef.range || baseDef.range > 20000) continue;
       const ov = overrides[baseDef.id];
       const effRange = ov && typeof ov.range === 'number' ? ov.range : baseDef.range;
+      const mDist = Math.hypot(m.x || 0, m.y || 0);
       if (effRange > maxRange) maxRange = effRange;
 
       const grp = m.defaultGroup || 'primary';
@@ -484,6 +504,8 @@
           shortName: (baseDef.shortName || baseDef.name || groupShortTag(grp)).toUpperCase(),
           def: baseDef,
           range: effRange,
+          drawRange: effRange,
+          _mountDistSum: 0,
           isHardpoint,
           quads: { fore: 0, port: 0, stbd: 0, aft: 0 },
           totalMounts: 0,
@@ -494,7 +516,10 @@
       }
       const entry = byWeapon.get(key);
       entry.totalMounts++;
+      entry._mountDistSum += mDist;
       if (effRange > entry.range) entry.range = effRange;
+      entry.drawRange = entry.range + Math.round(entry._mountDistSum / entry.totalMounts);
+      if (entry.drawRange > maxDrawRange) maxDrawRange = entry.drawRange;
       if (isHardpoint) {
         entry.quads.fore++;
       } else {
@@ -538,7 +563,8 @@
     return {
       hasOnlyHardpoints: !anyTurret,
       weapons,
-      maxRange
+      maxRange,
+      maxDrawRange
     };
   }
 
@@ -746,7 +772,8 @@
     if (hardpoints.length > 0) {
       let maxHpR = 0;
       for (let i = 0; i < hardpoints.length; i++) {
-        if (hardpoints[i].range > maxHpR) maxHpR = hardpoints[i].range;
+        const hpR = hardpoints[i].drawRange || hardpoints[i].range;
+        if (hpR > maxHpR) maxHpR = hpR;
       }
       const maxHpDrawR = (rangeOrigin + maxHpR) * unitScale;
 
@@ -821,13 +848,14 @@
     for (let i = 0; i < turrets.length; i++) {
       const d = turrets[i];
       const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
-      let rDraw = (rangeOrigin + d.range) * unitScale;
+      const dRad = d.range;
+      let rDraw = (rangeOrigin + dRad) * unitScale;
 
       // Step outward by +8px on screen if an earlier overlapping turret arc shares nearly the same range
       let stepCount = 0;
       for (let prev = 0; prev < drawnTurretRadii.length; prev++) {
         const p = drawnTurretRadii[prev];
-        if (Math.abs(p.range - d.range) < 38) {
+        if (Math.abs(p.range - dRad) < 38) {
           // Only step outward if angular spans can visually overlap (or if either is a wide/full arc)
           const sameNarrowSide =
             !p.fullCircle &&
@@ -842,7 +870,7 @@
         rDraw += stepCount * 8 * pxUnit;
       }
       drawnTurretRadii.push({
-        range: d.range,
+        range: dRad,
         fullCircle: d.fullCircle,
         arcCenter: d.arcCenter,
         arcWidth: d.arcWidth

@@ -625,7 +625,12 @@
       } else if (Math.abs(this.vx) > 0.001 || Math.abs(this.vy) > 0.001) {
         this.angle = Math.atan2(this.vy, this.vx);
       }
-      if (!this.isColdDropping) {
+      const effDoglegDur =
+        typeof this.doglegDurationOverride === 'number'
+          ? this.doglegDurationOverride
+          : (this.weapon && this.weapon.doglegDuration) || 0;
+      const isDoglegLaunch = effDoglegDur > 0 && this.age < effDoglegDur && !this.boosterStaged;
+      if (!this.isColdDropping && !isDoglegLaunch) {
         this.distanceTraveled += hasCorkscrew
           ? this.corkFwdSpeed * dt
           : Math.sqrt(stepX * stepX + stepY * stepY);
