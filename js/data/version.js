@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.55',
-    label: 'sfb-ssd-system-damage-hud',
+    semver: '0.19.56',
+    label: 'large-sfb-ssd-damage-console',
     date: '2026-12-30',
-    tag: 'v0.19.55-sfb-ssd-system-damage-hud'
+    tag: 'v0.19.56-large-sfb-ssd-damage-console'
   };
 
   HB.VERSION = VERSION;

@@ -2352,43 +2352,46 @@ html:not(.hb-mobile-mode) .hud-top-right #enemy-shield-row .meter-label-row {
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 5px;
-  border-top: 1px solid rgba(148, 184, 218, 0.14);
+  gap: 5px;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 184, 218, 0.16);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
-  width: 54px;
-  height: 54px;
+  width: 164px;
+  height: 164px;
   flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.42);
+  border: 1px solid rgba(148, 184, 218, 0.22);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-info {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
-  flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
+/* Shield % is rendered directly around the large SSD arcs on desktop */
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-summary {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #bae6fd;
-  white-space: nowrap;
+  display: none !important;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts,
 html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-state {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.15;
@@ -2427,43 +2430,119 @@ html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) .systems-gri
   gap: 6px;
 }
 
-/* Player Vitals inside Right Rail (Full-width Hull bar + Live SFB SSD Schematic & System Alerts) */
+/* Player Vitals inside Right Rail (Full-width Hull bar) + Dedicated Bottom-Left SFB SSD Panel */
 html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) > #player-quad-row {
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 18;
+  width: 228px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px 9px;
+  border-radius: 10px;
+  background: rgba(6, 12, 24, 0.36);
+  border: 1px solid rgba(142, 182, 224, 0.26);
+  border-top-color: rgba(186, 224, 255, 0.34);
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row.ssd-alert {
+  border-color: rgba(244, 63, 94, 0.62);
+  background: rgba(24, 8, 16, 0.44);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row.ssd-warn {
+  border-color: rgba(251, 191, 36, 0.56);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-head {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 2px 0 0;
-  border: none;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(148, 184, 218, 0.16);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-title {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(186, 230, 253, 0.92);
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-badge {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-badge.is-nominal {
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.45);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-badge.is-warn {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.58);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .ssd-panel-badge.is-crit {
+  color: #fecaca;
+  background: rgba(136, 19, 55, 0.72);
+  border-color: rgba(244, 63, 94, 0.8);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
-  width: 56px;
-  height: 56px;
+  width: 200px;
+  height: 200px;
   flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.46);
+  border: 1px solid rgba(148, 184, 218, 0.22);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .player-quad-info {
   display: flex !important;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
-  flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
+html:not(.hb-mobile-mode) .hud-bottom-center .player-quad-info:has(#player-quad-state.hidden) {
+  display: none !important;
+}
+
+/* Shield % is rendered directly around the large SSD arcs on desktop */
 html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-summary {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: #bae6fd;
-  line-height: 1.2;
+  display: none !important;
 }
 
 /* Inline Player Hull Fill-Bar */
@@ -2941,13 +3020,20 @@ html:not(.hb-mobile-mode) .fleet-order-btn {
   }
 
   html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
-    width: 46px;
-    height: 46px;
+    width: 136px;
+    height: 136px;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row {
+    left: 12px;
+    bottom: 12px;
+    width: 202px;
+    padding: 7px 8px 8px;
   }
 
   html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
-    width: 48px;
-    height: 48px;
+    width: 178px;
+    height: 178px;
   }
 
   html:not(.hb-mobile-mode) .fleet-orders-bar {
@@ -2962,10 +3048,10 @@ html:not(.hb-mobile-mode) .fleet-order-btn {
 .sys-alert-pill {
   display: inline-flex;
   align-items: center;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 2px 5px;
+  border-radius: 3.5px;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.2;
