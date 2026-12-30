@@ -2360,34 +2360,43 @@ html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
-  width: 40px;
-  height: 40px;
+  width: 54px;
+  height: 54px;
   flex-shrink: 0;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  flex: 1;
   min-width: 0;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-summary {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: #bae6fd;
   white-space: nowrap;
 }
 
-html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts {
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts,
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fca5a5;
-  line-height: 1.25;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts.hidden,
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-state.hidden {
+  display: none !important;
 }
 
 /* 4. Right-Edge Tactical Rail (Relocated Player Command Strip — 0px Bottom-Center!) */
@@ -2418,39 +2427,43 @@ html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) .systems-gri
   gap: 6px;
 }
 
-/* Player Vitals inside Right Rail */
+/* Player Vitals inside Right Rail (Full-width Hull bar + Live SFB SSD Schematic & System Alerts) */
 html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 5px;
 }
 
-html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) {
-  grid-template-columns: 38px 1fr;
-  align-items: center;
-  gap: 7px;
-}
-
 html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) > #player-quad-row {
-  grid-column: 1;
-  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 2px 0 0;
   border: none;
 }
 
-html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column:has(#player-quad-row:not(.hidden)) > .meter-group:first-child {
-  grid-column: 2;
-  grid-row: 1;
-}
-
 html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
-  width: 38px;
-  height: 38px;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .player-quad-info {
-  display: none !important;
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-summary {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #bae6fd;
+  line-height: 1.2;
 }
 
 /* Inline Player Hull Fill-Bar */
@@ -2637,9 +2650,19 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-role-row {
   display: none !important;
 }
 
-html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-slot-top,
-html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name-row {
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-slot-top {
   display: contents;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name-row {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-hotkey {
@@ -2654,16 +2677,22 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-hotkey {
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-name {
-  grid-column: 2;
-  grid-row: 1;
-  position: relative;
-  z-index: 2;
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 10.5px;
   font-weight: 800;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-pd-pill .weapon-mount-pips {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+  justify-content: flex-start;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .weapon-cost,
@@ -2677,6 +2706,16 @@ html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot .pd-pill-state {
   font-weight: 800;
   white-space: nowrap;
   color: #fde68a;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-partial .weapon-cost,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-partial .pd-pill-state {
+  color: #fbbf24;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-offline .weapon-cost,
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-offline .pd-pill-state {
+  color: #fda4af;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.slot-auto-hud .pd-pill-state {
@@ -2901,11 +2940,191 @@ html:not(.hb-mobile-mode) .fleet-order-btn {
     padding: 6px !important;
   }
 
+  html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
+    width: 46px;
+    height: 46px;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
+    width: 48px;
+    height: 48px;
+  }
+
   html:not(.hb-mobile-mode) .fleet-orders-bar {
     right: 158px;
     bottom: 18px;
   }
 }
+
+/* ============================================================
+   SFB Layer 1: System Damage Pills & Per-Mount SSD Pip Boxes
+   ============================================================ */
+.sys-alert-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.sys-alert-pill.pill-lost {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.78);
+  border-color: rgba(239, 68, 68, 0.82);
+}
+
+.sys-alert-pill.pill-off {
+  color: #fda4af;
+  background: rgba(136, 19, 55, 0.62);
+  border-color: rgba(244, 63, 94, 0.72);
+}
+
+.sys-alert-pill.pill-ion {
+  color: #e9d5ff;
+  background: rgba(88, 28, 135, 0.62);
+  border-color: rgba(192, 132, 252, 0.72);
+}
+
+.sys-alert-pill.pill-core {
+  color: #fed7aa;
+  background: rgba(154, 52, 18, 0.65);
+  border-color: rgba(251, 146, 60, 0.78);
+}
+
+.sys-alert-pill.pill-warn {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.52);
+  border-color: rgba(251, 191, 36, 0.62);
+}
+
+.sys-alert-pill.pill-shd {
+  color: #bae6fd;
+  background: rgba(12, 74, 110, 0.52);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.sys-alert-pill.pill-more {
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.weapon-mount-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  flex-shrink: 0;
+}
+
+.mount-pip {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  border: 1px solid rgba(148, 197, 255, 0.55);
+  background: rgba(10, 18, 32, 0.78);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.mount-pip-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: #38bdf8;
+  transition: height 0.12s linear;
+}
+
+.mount-pip.mp-ok {
+  background: #fde047;
+  border-color: rgba(254, 240, 138, 0.9);
+  box-shadow: 0 0 3px rgba(253, 224, 71, 0.45);
+}
+
+.weapon-slot.slot-secondary-hud .mount-pip.mp-ok {
+  background: #52e5b7;
+  border-color: rgba(167, 243, 208, 0.9);
+  box-shadow: 0 0 3px rgba(82, 229, 183, 0.45);
+}
+
+.weapon-slot.slot-sec-cap-hud .mount-pip.mp-ok,
+.weapon-slot.slot-auto-hud .mount-pip.mp-ok {
+  background: #38bdf8;
+  border-color: rgba(186, 230, 253, 0.9);
+  box-shadow: 0 0 3px rgba(56, 189, 248, 0.45);
+}
+
+.mount-pip.mp-off {
+  background: rgba(69, 10, 24, 0.88);
+  border-color: #fb7185;
+  box-shadow: 0 0 4px rgba(244, 63, 94, 0.7);
+  animation: hb-sfb-off-pulse 1.05s ease-in-out infinite;
+}
+
+.mount-pip.mp-fried {
+  background: rgba(126, 34, 206, 0.85);
+  border-color: #e9d5ff;
+  box-shadow: 0 0 4px rgba(192, 132, 252, 0.75);
+}
+
+.mount-pip.mp-lost {
+  background: rgba(15, 10, 16, 0.92);
+  border-color: rgba(239, 68, 68, 0.72);
+}
+
+.mount-pip.mp-lost::before,
+.mount-pip.mp-lost::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 50%;
+  height: 1.2px;
+  background: #ef4444;
+  transform-origin: center;
+}
+
+.mount-pip.mp-lost::before {
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.mount-pip.mp-lost::after {
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-partial {
+  border-color: rgba(251, 191, 36, 0.78) !important;
+  background: linear-gradient(90deg, rgba(66, 32, 6, 0.36), rgba(6, 12, 24, 0.28)) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-offline {
+  border-color: rgba(244, 63, 94, 0.82) !important;
+  background: linear-gradient(90deg, rgba(76, 10, 26, 0.56), rgba(14, 10, 18, 0.42)) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .weapon-slot.mount-sheared .weapon-name {
+  text-decoration: line-through;
+  color: #fca5a5;
+}
+
+@keyframes hb-sfb-off-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.48;
+  }
+}
+
 
 
 

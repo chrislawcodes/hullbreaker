@@ -1450,6 +1450,116 @@
       }
     }
 
+    /** Crisp SFB breaker-trip + warning klaxon (player) or electric arc-pop + disable confirm (enemy) */
+    playSystemOffline(kind, isPlayer, worldX, worldY, camera) {
+      if (!this._canPlay()) return;
+      const now = this.ctx.currentTime;
+      if (now - (this._lastSysOffTime || 0) < 0.08) return;
+      this._lastSysOffTime = now;
+
+      const key = this._getSuiteKey();
+      const spatial = isPlayer ? { pan: 0, gain: 1 } : this._computeSpatial(worldX, worldY, camera);
+      const out = this._createOutNode(spatial.pan, (isPlayer ? 0.28 : 0.22) * spatial.gain, {
+        hero: Boolean(isPlayer)
+      });
+
+      // 1. Short crisp electrical breaker-arc snap
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isPlayer ? 2100 : 2600, now);
+      bp.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+      bp.Q.setValueAtTime(1.8, now);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.62, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(out);
+      noise.start(now);
+      noise.stop(now + 0.13);
+
+      // 2. Descending power-down relay drop
+      const drop = this.ctx.createOscillator();
+      const dropG = this.ctx.createGain();
+      drop.type = 'sawtooth';
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(isPlayer ? 1100 : 1400, now);
+      const startHz = kind === 'engine' || kind === 'core' ? key.root * 1.5 : key.fifth;
+      const endHz = kind === 'engine' || kind === 'core' ? key.root * 0.45 : key.root * 0.6;
+      drop.frequency.setValueAtTime(startHz, now);
+      drop.frequency.exponentialRampToValueAtTime(endHz, now + 0.20);
+      dropG.gain.setValueAtTime(0.38, now);
+      dropG.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      drop.connect(lp);
+      lp.connect(dropG);
+      dropG.connect(out);
+      drop.start(now);
+      drop.stop(now + 0.23);
+
+      // 3. Bridge double-klaxon for player loss OR crisp high disable-confirm chirp for enemy knockout
+      if (isPlayer) {
+        const pulses = kind === 'core' ? [0.06, 0.20, 0.34] : [0.06, 0.20];
+        for (let i = 0; i < pulses.length; i++) {
+          const t = now + pulses[i];
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(kind === 'engine' ? key.minorThird : key.fifth, t);
+          osc.frequency.exponentialRampToValueAtTime(key.root, t + 0.10);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.42, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.115);
+          osc.connect(g);
+          g.connect(out);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        }
+      } else {
+        const t = now + 0.04;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(key.oct * 1.5, t);
+        osc.frequency.exponentialRampToValueAtTime(key.fifth * 2, t + 0.12);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.36, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.14);
+      }
+    }
+
+    /** Clean ascending 2-note bridge relay-online chime when a player mount or engine finishes rebooting */
+    playSystemRestored(isPlayer) {
+      if (!this._canPlay() || !isPlayer) return;
+      const now = this.ctx.currentTime;
+      const key = this._getSuiteKey();
+      const out = this._createOutNode(0, 0.20, { hero: true });
+      const notes = [
+        { t: 0, hz: key.fifth },
+        { t: 0.09, hz: key.oct }
+      ];
+      for (let i = 0; i < notes.length; i++) {
+        const t = now + notes[i].t;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[i].hz, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.45, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.16);
+      }
+    }
+
     /** Short crisp key-matched double-chirp when RMB Ion is auto-held because target's facing shield is UP */
     playIonBlockedChirp(worldX, worldY, camera) {
       if (!this._canPlay()) return;

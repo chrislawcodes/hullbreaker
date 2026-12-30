@@ -473,6 +473,7 @@
             }
           }
         }
+        this._updatePlayerSystemAlerts(player);
         return;
       }
 
@@ -514,6 +515,93 @@
         }
         if (this.audio && typeof this.audio.playShieldWarning === 'function') {
           this.audio.playShieldWarning(50);
+        }
+      }
+      this._updatePlayerSystemAlerts(player);
+    },
+
+    /** One-shot SFB Damage Control bridge alerts for Core Strain onset and repaired mounts/engines */
+    _updatePlayerSystemAlerts(player) {
+      if (!player || !player.alive || !player.hasDirectionalArmor) return;
+
+      // 1. Core Strain (<30% hull: -20% shield/reactor recharge)
+      if (player.coreStrain && !player._coreStrainWarned) {
+        player._coreStrainWarned = true;
+        player.sysHitFlashTimer = Math.max(player.sysHitFlashTimer || 0, 0.9);
+        if (this.effects) {
+          this.effects.spawnCallout(
+            player.body.x,
+            player.body.y - player.body.radius - 20,
+            'CORE STRAIN -20% REGEN!',
+            '#fb923c',
+            1.12
+          );
+        }
+        if (this.audio && typeof this.audio.playSystemOffline === 'function') {
+          this.audio.playSystemOffline('core', true, player.body.x, player.body.y, this.camera);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'DAMAGE CTRL',
+              role: 'REACTOR',
+              color: '#fb923c',
+              text: 'Hull critical — Core Strain (-20% shield recharge)!'
+            },
+            3.2
+          );
+        }
+      } else if (!player.coreStrain && player._coreStrainWarned) {
+        player._coreStrainWarned = false;
+      }
+
+      // 2. Repaired mounts coming back online
+      const weapons = Array.isArray(player.weapons) ? player.weapons : [];
+      if (!player._prevMountOffline) {
+        player._prevMountOffline = weapons.map((sl) => Boolean(sl && sl.offline));
+      }
+      for (let i = 0; i < weapons.length; i++) {
+        const sl = weapons[i];
+        const curOff = Boolean(sl && sl.offline);
+        const prevOff = Boolean(player._prevMountOffline[i]);
+        if (prevOff && !curOff && sl && sl.mount) {
+          if (this.audio && typeof this.audio.playSystemRestored === 'function') {
+            this.audio.playSystemRestored(true);
+          }
+          if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'DAMAGE CTRL',
+                role: 'ONLINE',
+                color: '#52e5b7',
+                text: `${sl.mount.label} repaired and back online.`
+              },
+              2.6
+            );
+          }
+        }
+        player._prevMountOffline[i] = curOff;
+      }
+
+      // 3. Aft engines fully restored after sustaining damage
+      const engDmg = player.engineDamage || 0;
+      if (engDmg >= 0.15) {
+        player._hadEngineDamage = true;
+      } else if (player._hadEngineDamage && engDmg <= 0.01) {
+        player._hadEngineDamage = false;
+        if (this.audio && typeof this.audio.playSystemRestored === 'function') {
+          this.audio.playSystemRestored(true);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          this.hud.showCombatRadioToast(
+            {
+              speaker: 'DAMAGE CTRL',
+              role: 'ENGINES',
+              color: '#52e5b7',
+              text: 'Aft engines restored to full thrust.'
+            },
+            2.6
+          );
         }
       }
     },

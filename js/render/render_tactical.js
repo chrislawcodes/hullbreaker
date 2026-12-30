@@ -1579,15 +1579,40 @@
         const activeCol = sl.controlGroup === 'primary' ? '#4cc9f0' : '#52e5b7';
 
         if (sl.offline) {
-          // Knocked offline: dim red ×
-          ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
-          ctx.lineWidth = 1.4 * invZ;
-          ctx.beginPath();
-          ctx.moveTo(px - pipR * 0.75, py - pipR * 0.75);
-          ctx.lineTo(px + pipR * 0.75, py + pipR * 0.75);
-          ctx.moveTo(px + pipR * 0.75, py - pipR * 0.75);
-          ctx.lineTo(px - pipR * 0.75, py + pipR * 0.75);
-          ctx.stroke();
+          if (sl.sheared) {
+            // Permanently sheared mount: dark charred square + sharp red ×
+            ctx.fillStyle = 'rgba(15, 10, 16, 0.85)';
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+            ctx.lineWidth = 1.15 * invZ;
+            ctx.fillRect(px - pipR, py - pipR, pipR * 2, pipR * 2);
+            ctx.strokeRect(px - pipR, py - pipR, pipR * 2, pipR * 2);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1.45 * invZ;
+            ctx.beginPath();
+            ctx.moveTo(px - pipR * 0.72, py - pipR * 0.72);
+            ctx.lineTo(px + pipR * 0.72, py + pipR * 0.72);
+            ctx.moveTo(px + pipR * 0.72, py - pipR * 0.72);
+            ctx.lineTo(px - pipR * 0.72, py + pipR * 0.72);
+            ctx.stroke();
+          } else {
+            // Knocked offline (repairing): crimson × + live cyan reboot progress arc
+            const rb = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.92)';
+            ctx.lineWidth = 1.5 * invZ;
+            ctx.beginPath();
+            ctx.moveTo(px - pipR * 0.75, py - pipR * 0.75);
+            ctx.lineTo(px + pipR * 0.75, py + pipR * 0.75);
+            ctx.moveTo(px + pipR * 0.75, py - pipR * 0.75);
+            ctx.lineTo(px - pipR * 0.75, py + pipR * 0.75);
+            ctx.stroke();
+            if (rb > 0.02) {
+              ctx.strokeStyle = '#38bdf8';
+              ctx.lineWidth = 1.55 * invZ;
+              ctx.beginPath();
+              ctx.arc(px, py, pipR * 1.15, -Math.PI * 0.5, -Math.PI * 0.5 + rb * HB.Math.TWO_PI);
+              ctx.stroke();
+            }
+          }
           continue;
         }
 

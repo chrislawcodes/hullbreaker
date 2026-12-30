@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
   <link rel="stylesheet" href="css/tactical_factions.css?v=4" />
   <link rel="stylesheet" href="css/campaign.css?v=4" />
-  <link rel="stylesheet" href="css/polish_playtest.css?v=14" />
+  <link rel="stylesheet" href="css/polish_playtest.css?v=16" />
   <link rel="stylesheet" href="css/mobile.css?v=16" />
   <link rel="stylesheet" href="css/range_finder.css?v=6" />
 </head>
@@ -159,7 +159,7 @@
           </div>
         </div>
         <div id="enemy-armor-row" class="enemy-armor-row hidden" aria-label="Target directional armor and systems">
-          <canvas id="enemy-armor-canvas" width="44" height="44" class="enemy-armor-canvas"></canvas>
+          <canvas id="enemy-armor-canvas" width="128" height="128" class="enemy-armor-canvas"></canvas>
           <div class="enemy-armor-info">
             <div id="enemy-armor-summary" class="enemy-armor-summary hidden"></div>
             <div id="enemy-sys-alerts" class="enemy-sys-alerts hidden"></div>
@@ -267,7 +267,7 @@
             </div>
 
             <div id="player-quad-row" class="player-quad-row hidden" aria-label="4-Quadrant Shields and Directional Armor">
-              <canvas id="player-shield-canvas" width="44" height="44" class="enemy-armor-canvas"></canvas>
+              <canvas id="player-shield-canvas" width="128" height="128" class="enemy-armor-canvas"></canvas>
               <div class="player-quad-info">
                 <div id="player-quad-summary" class="enemy-armor-summary">F100 · A100</div>
                 <div id="player-quad-state" class="enemy-sys-alerts hidden"></div>
@@ -1770,7 +1770,7 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=96"></script>
+  <script src="js/data/version.js?v=97"></script>
   <script src="js/engine/math.js?v=7"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/storage.js?v=1"></script>
@@ -1780,7 +1780,7 @@
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=13"></script>
   <script src="js/engine/touch_controls.js?v=14"></script>
-  <script src="js/engine/audio.js?v=27"></script>
+  <script src="js/engine/audio.js?v=29"></script>
   <script src="js/engine/audio_music.js?v=5"></script>
   <script src="js/data/weapons.js?v=86"></script>
   <script src="js/data/factions.js?v=32"></script>
@@ -1793,7 +1793,7 @@
   <script src="js/game/hull_parts.js?v=2"></script>
   <script src="js/game/particles.js?v=44"></script>
   <script src="js/game/projectile.js?v=36"></script>
-  <script src="js/game/ship.js?v=82"></script>
+  <script src="js/game/ship.js?v=83"></script>
   <script src="js/combat/weapon_battery.js?v=25"></script>
   <script src="js/game/asteroid.js?v=12"></script>
   <script src="js/game/planet.js?v=8"></script>
@@ -1807,17 +1807,17 @@
   <script src="js/render/render_world.js?v=6"></script>
   <script src="js/render/render_hulls.js?v=13"></script>
   <script src="js/render/render_weapons.js?v=24"></script>
-  <script src="js/render/render_tactical.js?v=18"></script>
+  <script src="js/render/render_tactical.js?v=19"></script>
   <script src="js/game/hud_blueprint.js?v=7"></script>
-  <script src="js/game/hud.js?v=92"></script>
+  <script src="js/game/hud.js?v=93"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=10"></script>
   <script src="js/ui/hud_campaign.js?v=2"></script>
   <script src="js/game/game.js?v=83"></script>
   <script src="js/modes/game_missions.js?v=10"></script>
   <script src="js/modes/game_campaign_events.js?v=5"></script>
-  <script src="js/modes/game_diplomacy_targeting.js?v=5"></script>
-  <script src="js/combat/hit_resolver.js?v=22"></script>
+  <script src="js/modes/game_diplomacy_targeting.js?v=7"></script>
+  <script src="js/combat/hit_resolver.js?v=24"></script>
   <script src="js/combat/weapon_behaviors.js?v=14"></script>
   <script src="js/game/sim_harness.js?v=3"></script>
   <script src="js/data/playtest_scenarios.js?v=31"></script>

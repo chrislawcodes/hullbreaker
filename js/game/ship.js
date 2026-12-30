@@ -1143,6 +1143,10 @@
         }
       }
 
+      if (this.sysHitFlashTimer > 0) {
+        this.sysHitFlashTimer = Math.max(0, this.sysHitFlashTimer - dt * 1.4);
+      }
+
       this.repairCooldown = 0;
       this.repairActiveTimer = 0;
 
