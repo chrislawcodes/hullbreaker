@@ -75,7 +75,7 @@
 
 ### 9. `thermite_rockets` — ~~Rocket Salvo~~ → **PROMOTED (`v0.19.6`) to Bomber Strike Bay RMB as `Thermite Assault Rockets`**
 - **Status:** **Active Core Weapon (`bomberOnly: true`)** — see `WEAPONS_SPEC.md` (`Medium — RMB · Bomber Strike Bay`).
-- **Promotion Notes:** Rebuilt as 6× 2-stage unguided Assault Rockets with a non-stacking `+48` thermite quadrant burn (`34×6 + 48 burn` / `5.60s` CD) so Bombers fly dedicated unguided anti-ship slashing runs using the Assault Rocket family silhouette rather than firing homing anti-fighter/pincer cruise missiles.
+- **Promotion Notes:** Rebuilt as 6× 2-stage unguided Assault Rockets with a non-stacking `+48` thermite quadrant burn (`34×6 + 48 burn` / `5.60s` CD) so Bombers fly dedicated unguided anti-ship slashing runs using the Assault Rocket family silhouette rather than firing homing anti-fighter or Pincer Cruise salvos.
 
 ### 10. `plasma_jet` — Plasma Torch *(Medium · LMB · Plasma)*
 - **Last Stats:** `30×4 + 48 burn` · `3.75s` CD · `720 u/s` · `680u` range · `1.30×` shields / `1.0×` hull · `45` base DPS

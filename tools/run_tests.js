@@ -615,7 +615,7 @@ function runHeadlessUnitAndRegressionTests() {
       const rearHullBefore = beamTarget.hull;
       game._updateActiveBeams(0.05);
       assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Rear quad shield should intercept beam');
-      assert.strictEqual(beamTarget.hull, rearHullBefore, 'Ion beam blocked by rear shield must not damage hull');
+      assert.strictEqual(beamTarget.hull, rearHullBefore, 'Ion Cannon blocked by rear shield must not damage hull');
 
       // Side quad shield up -> beam from +Y hits side shield
       beamTarget.body.x = 300;
@@ -624,7 +624,7 @@ function runHeadlessUnitAndRegressionTests() {
       const sideHullBefore = beamTarget.hull;
       game._updateActiveBeams(0.05);
       assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Side quad shield should intercept beam');
-      assert.strictEqual(beamTarget.hull, sideHullBefore, 'Ion beam blocked by side shield must not damage hull');
+      assert.strictEqual(beamTarget.hull, sideHullBefore, 'Ion Cannon blocked by side shield must not damage hull');
 
       // Union diplomacy: neutral Union ship skipped when unionHostileToPlayer=false, hit when true
       const unionShip = new HB.Ship({

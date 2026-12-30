@@ -193,13 +193,13 @@ def predict_human_assessment(r, human_history=None):
         enemy_rail = _num(((tele.get("weaponsTaken") or {}).get("railgun") or {}).get("totalDmg"), 0)
         answers["corv_lmb_feel"] = "Competitive & punchy" if plasma_dmg > enemy_rail and outcome != "defeat" else "Harder to land than Railgun"
         answers["corv_rmb_mmb"] = (
-            "Enemy Heavy Auto still shredded hull" if enemy_rotary_share >= 55
+            "Enemy Flak Cannon still shredded hull" if enemy_rotary_share >= 55
             else "Enemy Railgun/Pincer overwhelmed me" if outcome == "defeat"
             else "Felt balanced"
         )
     elif sc_id == "pt_frigate_mmb_plasma_vs_ciws":
         if enemy_rotary_share >= 50:
-            answers["mmb_warship_split"] = "Heavy Auto still shredded hull too fast"
+            answers["mmb_warship_split"] = "Flak Cannon still shredded hull too fast"
         elif outcome == "victory":
             answers["mmb_warship_split"] = "Plasma Battery felt stronger"
         else:
@@ -212,7 +212,7 @@ def predict_human_assessment(r, human_history=None):
             answers["frig_vs_3corv"] = "Frigate crushed them"
         else:
             answers["frig_vs_3corv"] = "Close & winnable"
-        answers["ion_beam_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact still too subtle"
+        answers["ion_cannon_feel"] = "Rewarding & clear" if ion_fries >= 1 else "Impact still too subtle"
     elif sc_id == "pt_fighters_vs_ciws_corvette":
         if outcome == "defeat":
             answers["fighter_vs_corv_threat"] = "Still shredded Fighters too fast"

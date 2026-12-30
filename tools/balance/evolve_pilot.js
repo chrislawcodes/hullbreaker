@@ -280,8 +280,8 @@ function main() {
       ]
     },
     {
-      id: 'suspect_siphon_tether',
-      label: 'Bot-Bias Test: Corvette Siphon Tether (vs Flak & Vortex)',
+      id: 'suspect_ion_cannon',
+      label: 'Bot-Bias Test: Corvette Ion Cannon (vs Flak & Vortex)',
       shipClass: 'corvette_mk1',
       mediumWeapon: 'ion_cannon',
       maxSeconds: 55,

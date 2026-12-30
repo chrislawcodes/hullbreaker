@@ -9,7 +9,7 @@
  *
  *   Section 1: Fighter Internal Weapon Parity (LMB Autocannon vs Shrapnel, RMB Rockets vs Interceptors)
  *   Section 2: Fighter vs Bomber Counter Hierarchy (1v1 across all loadouts & 2v1)
- *   Section 3: Bombers vs Warships (PD CIWS counterplay, Pincer anti-ship evasion, Ion Beam support)
+ *   Section 3: Bombers vs Warships (PD CIWS counterplay, Pincer anti-ship evasion, Ion Cannon support)
  *   Section 4: Corvette Anti-Craft Screen & Internal Weapon Parity (vs 3 Fighters + LMB/RMB/MMB 1v1)
  *   Section 5: Frigate Internal Weapon Parity & 9pt Tier Parity (LMB/RMB/MMB 1v1 + 3 Corvettes vs Frigate)
  *
@@ -288,7 +288,7 @@ const BRACKETS = [
   {
     section: 2,
     id: 'fvb_ion_bomber',
-    name: '1x Fighter [Auto+Int] vs 1x Bomber [Ion Beam]',
+    name: '1x Fighter [Auto+Int] vs 1x Bomber [Ion Cannon]',
     n: 16, sep: 650, maxSec: 95,
     target: { min: 65, max: 100, metric: 'decisive' },
     sideA: [fighter('autocannon', 'interceptor_missiles')],
@@ -381,7 +381,7 @@ const BRACKETS = [
   {
     section: 3,
     id: '3b_all_ion_vs_frig',
-    name: '3x Bombers [All Ion Beam] vs 1x Frigate [PlasmaMMB]',
+    name: '3x Bombers [All Ion Cannon] vs 1x Frigate [PlasmaMMB]',
     n: 12, sep: 950, maxSec: 120,
     target: { info: true }, // Checks solo viability of pure Ion Bombers
     sideA: [bomber('ion_disruptor'), bomber('ion_disruptor'), bomber('scorch_disruptor')],
@@ -476,7 +476,7 @@ const BRACKETS = [
   {
     section: 5,
     id: 'frig_rmb_rail_plas',
-    name: 'Frigate 1v1 RMB: Pincer Cruise vs Ion Beam (Rail+PlasmaMMB)',
+    name: 'Frigate 1v1 RMB: Pincer Cruise vs Ion Cannon (Rail+PlasmaMMB)',
     n: 20, sep: 950, maxSec: 120,
     target: { min: 35, max: 65, metric: 'all' },
     sideA: [frigate('railgun', 'pincer_cruise', 'plasma_battery')],
@@ -485,7 +485,7 @@ const BRACKETS = [
   {
     section: 5,
     id: 'frig_rmb_plas_ciws',
-    name: 'Frigate 1v1 RMB: Pincer Cruise vs Ion Beam (Plasma+CIWS)',
+    name: 'Frigate 1v1 RMB: Pincer Cruise vs Ion Cannon (Plasma+CIWS)',
     n: 20, sep: 950, maxSec: 120,
     target: { min: 35, max: 65, metric: 'all' },
     sideA: [frigate('plasma_cannon', 'pincer_cruise', 'flak_cannon')],

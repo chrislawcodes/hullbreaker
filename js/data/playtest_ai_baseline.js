@@ -409,7 +409,7 @@
           },
           {
             "id": "ion_contributed",
-            "label": "Player Ion Beam deals shield/hull pressure",
+            "label": "Player Ion Cannon deals shield/hull pressure",
             "metric": "weaponsDealt.ion_cannon.totalDmg",
             "op": ">=",
             "target": 15,
@@ -418,7 +418,7 @@
           },
           {
             "id": "ion_fries",
-            "label": "Ion Beam fries at least 1 Frigate mount",
+            "label": "Ion Cannon fries at least 1 Frigate mount",
             "metric": "specials.ionMountsDisabled",
             "op": ">=",
             "target": 1,
@@ -653,7 +653,7 @@
         "items": [
           {
             "id": "ciws_primary_work",
-            "label": "Manual Heavy Autocannon (MMB) lands >= 60 dmg on Fighters",
+            "label": "Manual Flak Cannon (MMB) lands >= 60 dmg on Fighters",
             "metric": "weaponsDealt.flak_cannon.totalDmg",
             "op": ">=",
             "target": 60,
@@ -897,7 +897,7 @@
           },
           {
             "id": "enemy_ciws_not_dominant",
-            "label": "Enemy Heavy Autocannon accounts for <= 55% of hull damage taken",
+            "label": "Enemy Flak Cannon accounts for <= 55% of hull damage taken",
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 55,
@@ -1157,7 +1157,7 @@
     },
     "pt_frigate_mmb_plasma_vs_ciws": {
       "scenarioId": "pt_frigate_mmb_plasma_vs_ciws",
-      "title": "Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon",
+      "title": "Frigate 1v1 MMB Split: Plasma Battery vs. Flak Cannon",
       "passed": true,
       "outcome": "auto_complete",
       "elapsedSec": 38.8,
@@ -1357,7 +1357,7 @@
           },
           {
             "id": "ciws_hull_share",
-            "label": "Enemy Heavy Autocannon stays <= 45% of hull damage taken",
+            "label": "Enemy Flak Cannon stays <= 45% of hull damage taken",
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 45,
@@ -1621,7 +1621,7 @@
           },
           {
             "id": "ion_fries_mount",
-            "label": "Ion Beam disables at least 1 enemy mount or deals >= 40 dmg",
+            "label": "Ion Cannon disables at least 1 enemy mount or deals >= 40 dmg",
             "metric": "derived.ionImpactScore",
             "op": ">=",
             "target": 1,
@@ -1634,7 +1634,7 @@
       "aiPredictedVerdict": "off",
       "aiPredictedAnswers": {
         "frig_vs_3corv": "Corvettes still melt Frigate too fast",
-        "ion_beam_feel": "Rewarding & clear"
+        "ion_cannon_feel": "Rewarding & clear"
       },
       "aiReasoning": "2 objective criteria miss(es). Enemy flak_cannon dealt 83% of hull damage (humans flag single-weapon shredding). Fast defeat in 18.1s."
     }

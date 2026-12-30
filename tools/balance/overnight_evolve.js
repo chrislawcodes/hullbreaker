@@ -128,7 +128,7 @@ const SCENARIOS = [
 
   // --- 5 Small Kinetic/Explosive (paired with controlled light_plasma_cannon) ---
   {
-    id: 'small_ballistic_stream',
+    id: 'small_autocannon',
     weaponId: 'autocannon',
     tier: 'small_hull',
     role: 'ANTI-HULL',
@@ -146,7 +146,7 @@ const SCENARIOS = [
     ]
   },
   {
-    id: 'small_shrapnel_cone',
+    id: 'small_shrapnel_cannon',
     weaponId: 'shrapnel_cannon',
     tier: 'small_hull',
     role: 'ANTI-HULL',
@@ -164,7 +164,7 @@ const SCENARIOS = [
     ]
   },
   {
-    id: 'small_dumbfire_rocket',
+    id: 'small_assault_rockets',
     weaponId: 'assault_rockets',
     tier: 'small_hull',
     role: 'ANTI-HULL',
@@ -182,7 +182,7 @@ const SCENARIOS = [
     ]
   },
   {
-    id: 'small_swarm_missile',
+    id: 'small_interceptor_missiles',
     weaponId: 'interceptor_missiles',
     tier: 'small_hull',
     role: 'ANTI-HULL',
@@ -224,10 +224,10 @@ const SCENARIOS = [
     ['gravity_vortex', 'ANTI-SHIELD', 'Gravity Vortex'],
     ['multi_arc_cannon', 'ANTI-SHIELD', 'Multi-Arc Cannon'],
     ['plasma_mortar', 'ANTI-SHIELD', 'Plasma Mortar'],
-    ['ion_cannon', 'ANTI-SHIELD', 'Siphon Tether'],
+    ['ion_cannon', 'ANTI-SHIELD', 'Ion Cannon'],
     ['railgun', 'ANTI-HULL', 'Railgun'],
     ['flak_curtain', 'ANTI-HULL', 'Flak Cannon'],
-    ['flak_cannon', 'ANTI-HULL', 'Heavy Rotary'],
+    ['flak_cannon', 'ANTI-HULL', 'Flak Cannon'],
     ['siege_torpedo', 'ANTI-HULL', 'Siege Torpedo'],
     ['mlrs_barrage', 'ANTI-HULL', 'MLRS Barrage']
   ].map(([wId, role, name], idx) => ({

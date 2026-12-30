@@ -297,7 +297,7 @@ function driveDegenerateShip(HB, game, sA, enemies, botType, dt) {
     return;
   }
 
-  // 5) Bomber Ion Beam Edge-of-Range Kiter (holds 860-970m frying warship turrets outside 750m Flak!)
+  // 5) Bomber Ion Cannon Edge-of-Range Kiter (holds 860-970m frying warship turrets outside 750m Flak!)
   if (botType === 'bomber_ion_kiter') {
     const minDist = 830 + (sB.body.radius || 0);
     const maxDist = 960 + (sB.body.radius || 0);
@@ -1165,7 +1165,7 @@ function buildConfigurations(blockFilter, opts) {
         botA: 'bomber_ion_kiter',
         gateMode: 'max',
         gatePct: 45,
-        note: 'Tests if 1000m Ion Beam kiting safely strips 750m Flak Frigate',
+        note: 'Tests if 1000m Ion Cannon kiting safely strips 750m Flak Frigate',
         sideA: fleet('bomber_mk1', ['ion_disruptor', 'ion_disruptor', 'ion_disruptor']),
         sideB: [ship('frigate_mk1', 'ironclad_escort')]
       },
