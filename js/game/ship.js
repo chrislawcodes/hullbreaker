@@ -212,10 +212,14 @@
               arcWidth: 0,
               turnRate: 0,
               pairId: null,
-              defaultWeapon: (this.def.weaponLoadout && this.def.weaponLoadout[idx]) || 'plasma_cannon',
+              defaultWeapon: (this.def.weaponLoadout && this.def.weaponLoadout[idx]) || 'autocannon',
               defaultGroup: idx === 1 ? 'secondary' : 'primary'
             }));
 
+      const resolveWep = (id) =>
+        HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
+          ? HB.Data.resolveLegacyWeaponId(id)
+          : id;
       const mountConfigs = config.mountConfigs || null;
       const loadoutIds =
         Array.isArray(config.weaponLoadout) && config.weaponLoadout.length > 0
@@ -227,13 +231,13 @@
         const linkedCandidates = baseMounts.filter((m) => m.linkedBank || m.defaultGroup === 'secondary_bank');
         for (let ci = 0; ci < linkedCandidates.length && !syncedSecBankWeaponId; ci++) {
           const mc = mountConfigs[linkedCandidates[ci].id];
-          const candId = (mc && (mc.weaponId || mc.weapon)) || null;
+          const candId = resolveWep((mc && (mc.weaponId || mc.weapon)) || null);
           if (candId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(candId) !== -1) {
             syncedSecBankWeaponId = candId;
           }
         }
         if (!syncedSecBankWeaponId && mountConfigs.sec_aft) {
-          const legId = mountConfigs.sec_aft.weaponId || mountConfigs.sec_aft.weapon || null;
+          const legId = resolveWep(mountConfigs.sec_aft.weaponId || mountConfigs.sec_aft.weapon || null);
           if (legId && HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(legId) !== -1) {
             syncedSecBankWeaponId = legId;
           }
@@ -241,7 +245,7 @@
       }
 
       this.weapons = baseMounts.map((mount, idx) => {
-        let weaponId = mount.defaultWeapon || 'plasma_cannon';
+        let weaponId = resolveWep(mount.defaultWeapon || 'autocannon');
         let controlGroup = mount.defaultGroup || (idx === 1 ? 'secondary' : 'primary');
 
         if (mountConfigs) {
@@ -253,11 +257,11 @@
             else if ((mount.id === 'rmb_port' || mount.id === 'rmb_stbd') && mountConfigs.dorsal_mid) mc = mountConfigs.dorsal_mid;
           }
           if (mc) {
-            if (mc.weaponId || mc.weapon) weaponId = mc.weaponId || mc.weapon;
+            if (mc.weaponId || mc.weapon) weaponId = resolveWep(mc.weaponId || mc.weapon);
             if (mc.group || mc.controlGroup) controlGroup = mc.group || mc.controlGroup;
           }
         } else if (Array.isArray(loadoutIds) && loadoutIds[idx]) {
-          weaponId = loadoutIds[idx];
+          weaponId = resolveWep(loadoutIds[idx]);
         }
 
         if (controlGroup === 'auto' || controlGroup === 'steady') {
@@ -267,7 +271,7 @@
           controlGroup = 'secondary_bank';
           if (syncedSecBankWeaponId) weaponId = syncedSecBankWeaponId;
           else if (HB.Data.SECONDARY_BANK_IDS && HB.Data.SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
-            weaponId = mount.defaultWeapon || 'plasma_battery';
+            weaponId = resolveWep(mount.defaultWeapon || 'plasma_battery');
           }
         }
 
@@ -392,7 +396,7 @@
       this._prevFirePrimary = false;
       this._prevFireSecondary = false;
 
-      // EMP Disruption timer (from Multi-Arc / Ion Beam: -35% turn rate & turret traverse)
+      // EMP Disruption timer (from Multi-Arc / Ion Cannon: -35% turn rate & turret traverse)
       this.disruptedTimer = 0;
 
       // Fighter / Bomber wingtip tapered contrail ribbon history (left & right tips)
@@ -1137,6 +1141,10 @@
         if (a.breachFlash[k] > 0) {
           a.breachFlash[k] = Math.max(0, a.breachFlash[k] - dt * 2.4);
         }
+      }
+
+      if (this.sysHitFlashTimer > 0) {
+        this.sysHitFlashTimer = Math.max(0, this.sysHitFlashTimer - dt * 1.4);
       }
 
       this.repairCooldown = 0;
@@ -2389,7 +2397,7 @@
           const mSt = wSlot.mount ? wSlot.mount.mountStyle : '';
           const isHeavyRec =
             wId === 'railgun' ||
-            wId === 'mass_driver' ||
+            wId === 'heavy_railgun' ||
             wId === 'particle_lance' ||
             wId === 'heavy_lance' ||
             wId === 'plasma_mortar' ||
@@ -2942,6 +2950,7 @@
         // Legality is measured strictly from ship center (zero turret parallax); barrels still converge onto cursor.
         let canFireOnAim = true;
         let snappedEdgeLocal = null;
+        let isTurretAligned = true;
         if (slot.mount && slot.mount.kind === 'turret') {
           const mountPos = this.getMountWorldPos(slot);
           const desiredWorld = hasAimPoint
@@ -2967,6 +2976,12 @@
           // Grant barrel convergence gimbal slack when ship-centered bearing is legal so close-range shots converge cleanly
           this._slewMountToward(slot, desiredWorld, dt, canFireOnAim ? 0.45 : 0);
           slot.canBearOnCursor = canFireOnAim;
+          if (hasAimPoint && typeof this.isSlotAlignedToAim === 'function') {
+            isTurretAligned = this.isSlotAlignedToAim(slot);
+            if (!isTurretAligned && snappedEdgeLocal !== null) {
+              isTurretAligned = Math.abs(HB.Math.angleDelta(slot.localAimAngle, snappedEdgeLocal)) <= 0.18;
+            }
+          }
         } else {
           slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;
           slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
@@ -2983,9 +2998,11 @@
             slot.def.vlsOmniLaunch)
         ) {
           canFireOnAim = true;
+          isTurretAligned = true;
         }
         let wantsFire =
           canFireOnAim &&
+          isTurretAligned &&
           (slot.def && slot.def.isCloak
             ? group === 'secondary' && rmbJustPressed
             : group === 'primary'

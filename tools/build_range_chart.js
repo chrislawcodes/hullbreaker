@@ -239,7 +239,7 @@ function verifyBundle(html) {
   if (!rf || !rf.state) {
     throw new Error('Range chart did not boot __bitterOrbitRangeFinder');
   }
-  const pincerRng = HB.Data.WEAPONS.flanker_missiles.range;
+  const pincerRng = HB.Data.WEAPONS.pincer_cruise.range;
   const railRng = HB.Data.WEAPONS.railgun.range;
   const ver = (HB.VERSION && HB.VERSION.tag) || 'unknown';
   const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);

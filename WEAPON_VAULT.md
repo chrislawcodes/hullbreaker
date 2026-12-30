@@ -9,20 +9,20 @@
 ## Active Core Set (Reference — Exact 2 Choices per Mount Role)
 | Size & Slot | Option 1 | Option 2 | Core Tradeoff |
 | :--- | :--- | :--- | :--- |
-| **Small · LMB** *(Fighter / Bomber Nose)* | `ballistic_stream` (Autocannon) | `shrapnel_cone` (Shrapnel Cannon) | Mid-range tracking stream vs close knife-fight scatter |
-| **Small · RMB** *(Fighter Strike)* | `dumbfire_rocket` (Assault Rockets) | `swarm_missile` (Interceptor Missiles) | High-skill 2-stage unguided HE burst vs agile homing seekers |
-| **Medium · LMB** *(Warship Main)* | `plasma_bolt` (Plasma Cannon) | `railgun` (Railgun) | Heavy twin-bolt anti-shield cannon vs armor-cracking sniper |
-| **Medium · RMB** *(Bomber Strike Bay)* | `rocket_salvo` (Thermite Assault Rockets) | `siphon_tether` (Ion Beam) | 6× 2-stage unguided thermite burn vs shield-chip & subsystem fry |
-| **Medium · RMB** *(Warship Tactical Bay)* | `flanker_missiles` (Pincer Cruise Missiles) | `siphon_tether` (Ion Beam) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
-| **Medium · MMB** *(Secondary Cap Bank)* | `heavy_rotary` (Heavy Autocannon) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD hose vs standoff anti-shield salvo |
-| **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (Photon Torpedo) | `mass_driver` (Heavy Railgun) | Shiny red twin antimatter salvo vs hyper-velocity armor-cracker |
-| **Large · RMB** *(Cruiser Special)* | `spinal_siege` (Spinal Siege Beam) | `macross_swarm` (Missile Storm) | Telegraphed bow super-beam vs 32× 360° VLS Capital Pincer Cruise |
+| **Small · LMB** *(Fighter / Bomber Nose)* | `autocannon` (Autocannon) | `shrapnel_cannon` (Shrapnel Cannon) | Mid-range tracking stream vs close knife-fight scatter |
+| **Small · RMB** *(Fighter Strike)* | `assault_rockets` (Assault Rockets) | `interceptor_missiles` (Interceptor Missiles) | High-skill 2-stage unguided HE burst vs agile homing seekers |
+| **Medium · LMB** *(Warship Main)* | `plasma_cannon` (Plasma Cannon) | `railgun` (Railgun) | Heavy twin-bolt anti-shield cannon vs armor-cracking sniper |
+| **Medium · RMB** *(Bomber Strike Bay)* | `thermite_rockets` (Thermite Assault Rockets) | `ion_cannon` (Ion Cannon) | 6× 2-stage unguided thermite burn vs shield-chip & subsystem fry |
+| **Medium · RMB** *(Warship Tactical Bay)* | `pincer_cruise` (Pincer Cruise) | `ion_cannon` (Ion Cannon) | Twin-wing anti-ship shield-wrap cruise vs subsystem disabler |
+| **Medium · MMB** *(Secondary Cap Bank)* | `flak_cannon` (Flak Cannon) | `plasma_battery` (Plasma Battery) | Fast-slew anti-fighter/PD airburst vs standoff anti-shield salvo |
+| **Large · LMB** *(Cruiser Broadside)* | `photon_torpedo` (Photon Torpedo) | `heavy_railgun` (Heavy Railgun) | Shiny red twin antimatter salvo vs hyper-velocity armor-cracker |
+| **Large · RMB** *(Cruiser Special)* | `spinal_siege` (Spinal Siege Beam) | `missile_storm` (Missile Storm) | Telegraphed bow super-beam vs 32× 360° VLS Capital Pincer Cruise |
 
 ---
 
 ## Vaulted Small Weapons (Fighter / Bomber Nose)
 
-### 1. `plasma_cannon` — Light Plasma Cannon *(Small · LMB · Plasma)*
+### 1. `light_plasma_cannon` — Light Plasma Cannon *(Small · LMB · Plasma)*
 - **Last Stats:** `8.5×3` burst · `1.08s` CD · `740 u/s` · `780u` range · `1.30×` shields / `1.0×` hull · `24` base DPS
 - **Design Intent:** Steady 3-round shield-stripping pulse gun for Fighters assisting against shielded warships (Corvettes/Frigates).
 - **Why Vaulted:** Fighters' primary job is dogfighting other Fighters and hunting Bombers (both shieldless). Starting Fighters with pure kinetic anti-craft guns (`Autocannon` + `Shrapnel Cannon`) keeps Fighter identity razor-sharp.
@@ -32,7 +32,7 @@
 - **Last Stats:** `24` dmg · `1.45s` CD · `290 u/s` · `920u` range · `95m` shield-splash radius · `1.30×` shields / `1.0×` hull · `17` base DPS
 - **Design Intent:** Slow, heavy crackling plasma sphere for area denial and stripping shields off large slow targets; forces opponents to dodge or eat splash.
 - **Why Vaulted:** Niche slow-projectile weapon; less immediate for core Fighter-vs-Fighter dogfighting.
-- **Re-Introduction Notes:** Pairs naturally with `plasma_cannon` if an anti-warship Fighter wing is introduced.
+- **Re-Introduction Notes:** Pairs naturally with `light_plasma_cannon` if an anti-warship Fighter wing is introduced.
 
 ### 3. `drift_mine` — Drift Mines *(Small · RMB · Ordnance)*
 - **Last Stats:** `52` dmg · `2.4s` CD · `88→120 u/s` · `115m` blast · capped at 3 active mines per ship · `22` base DPS
@@ -58,7 +58,7 @@
 ### 6. `siege_torpedo` — Thermite Torpedo *(Medium · LMB / Bomber RMB · Ordnance)*
 - **Last Stats:** `60 + 54 burn` · `5.0s` CD · `265→455 u/s` homing · `980u` range · `1.0×` shd / `1.0×` hull · `23` base DPS
 - **Design Intent:** Heavy homing anti-ship torpedo that applies a thermite quadrant burn DoT; slow enough for enemy MMB to shoot down, lethal if unscreened. Classic Bomber strike-bay signature weapon.
-- **Why Vaulted:** Using `Pincer Cruise Missiles` in Medium RMB gives Bombers and warships a single unified homing anti-ship ordnance choice while we stabilize the core 14.
+- **Why Vaulted:** Using `Pincer Cruise` in Medium RMB gives warships a unified homing anti-ship ordnance choice while we stabilize the Core roster.
 - **Re-Introduction Notes:** Prime candidate to promote specifically for **Bomber Strike Bays** and siege Frigates once base balance is locked!
 
 ### 7. `twin_cannon` — Twin Cannon *(Medium · LMB · Ballistic)*
@@ -73,9 +73,9 @@
 - **Why Vaulted:** Specialized skill weapon; better added after the direct-fire baseline is rock-solid.
 - **Re-Introduction Notes:** Already has OVA cel-shaded airburst clouds; double-check timed-fuse readability when returning.
 
-### 9. `rocket_salvo` — ~~Rocket Salvo~~ → **PROMOTED (`v0.19.6`) to Bomber Strike Bay RMB as `Thermite Assault Rockets`**
+### 9. `thermite_rockets` — ~~Rocket Salvo~~ → **PROMOTED (`v0.19.6`) to Bomber Strike Bay RMB as `Thermite Assault Rockets`**
 - **Status:** **Active Core Weapon (`bomberOnly: true`)** — see `WEAPONS_SPEC.md` (`Medium — RMB · Bomber Strike Bay`).
-- **Promotion Notes:** Rebuilt as 6× 2-stage unguided Assault Rockets with a non-stacking `+48` thermite quadrant burn (`34×6 + 48 burn` / `5.60s` CD) so Bombers fly dedicated unguided anti-ship slashing runs using the Assault Rocket family silhouette rather than firing homing anti-fighter/pincer cruise missiles.
+- **Promotion Notes:** Rebuilt as 6× 2-stage unguided Assault Rockets with a non-stacking `+48` thermite quadrant burn (`34×6 + 48 burn` / `5.60s` CD) so Bombers fly dedicated unguided anti-ship slashing runs using the Assault Rocket family silhouette rather than firing homing anti-fighter or Pincer Cruise salvos.
 
 ### 10. `plasma_jet` — Plasma Torch *(Medium · LMB · Plasma)*
 - **Last Stats:** `30×4 + 48 burn` · `3.75s` CD · `720 u/s` · `680u` range · `1.30×` shields / `1.0×` hull · `45` base DPS
@@ -90,20 +90,20 @@
 ### 11. `shield_disruptor` — Shield Disruptor *(Medium · RMB · Exotic)*
 - **Last Stats:** `66` dmg · `0.18s` charge + `7.2s` CD · `940 u/s` · `840u` range · `1.0×` shd / `0.10×` hull · collapses standing shield quadrants
 - **Design Intent:** Precision anti-shield playmaker that opens a firing window for Railgun LMB follow-ups; virtually useless against bare hull (`0.10×`).
-- **Why Vaulted:** `Pincer Cruise Missiles` + `Ion Beam` gives a richer ordnance vs subsystem-disable core pair.
+- **Why Vaulted:** `Pincer Cruise` + `Ion Cannon` gives a richer ordnance vs subsystem-disable core pair.
 - **Re-Introduction Notes:** Very clean, well-balanced tactical tool — easy early promotion back into Medium RMB!
 
 ### 12. `mlrs_barrage` — MLRS Barrage *(Medium · RMB · Ordnance)*
 - **Last Stats:** `15.5×8` missiles · `5.4s` CD · `275→590 u/s` · `1100u` range · `23` base DPS
 - **Design Intent:** 8-missile straight-tracking PD saturation barrage; overwhelms enemy MMB capacitor so follow-up torpedoes get through.
-- **Why Vaulted:** Overlaps with `Pincer Cruise Missiles` (10×) in the core 2-weapon RMB slot.
+- **Why Vaulted:** Overlaps with `Pincer Cruise` in the core 2-weapon RMB slot.
 - **Re-Introduction Notes:** Keep distinct from Pincer Cruise (direct fast saturation vs wide-arc flank-wrapping pincer) when un-vaulting.
 
 ### 13. `breacher_pod` — Breacher Pod *(Medium · RMB · Ordnance)*
 - **Last Stats:** `22×3` burst · `5.0s` CD · `820 u/s` · `780u` range · `0.80×` shd / `1.0×` hull · high armor ablation
 - **Design Intent:** Armor-shredding bunker-buster pods that strip directional armor plate so rapid-fire weapons penetrate at 100%.
 - **Why Vaulted:** Niche anti-armor tactical bay; Railgun already covers core armor cracking.
-- **Re-Introduction Notes:** Strong pairing with Heavy Autocannon / Twin Cannon builds when restored.
+- **Re-Introduction Notes:** Strong pairing with Flak Cannon / Twin Cannon builds when restored.
 
 ### 14. `mine_launcher` — Mine Launcher *(Medium · RMB · Ordnance)*
 - **Last Stats:** `74×2` mines · `5.2s` CD · `325 u/s` · `620u` range · `28` base DPS
@@ -113,7 +113,7 @@
 ### 15. `flechette_cannon` — Flechette Cannon *(Medium · RMB · Ballistic)*
 - **Last Stats:** `24×7` pellets · `3.45s` CD · `940 u/s` · `660u` range · `0.80×` shd / `1.0×` hull · `49` base DPS · `antiFighter: true`
 - **Design Intent:** Close-range anti-fighter/brawler buckshot burst in the RMB slot.
-- **Why Vaulted:** Heavy Autocannon already covers close anti-fighter fire in the core set.
+- **Why Vaulted:** Flak Cannon already covers close anti-fighter fire in the core set.
 
 ### 16. `cloak_field` — Cloak Field *(Medium · RMB · Exotic)*
 - **Last Stats:** `6.5s` stealth cloak · `13.0s` CD · breaks on firing (`AMBUSH`)
@@ -123,7 +123,7 @@
 
 ### 17. `multi_arc_cannon` — Chain Arc *(Medium · Legacy Retired · Ion)*
 - **Last Stats:** `28` dmg · `2.2s` CD · `560u` range · `0.12×` shd / `0.55×` hull
-- **Why Retired:** Superseded by `siphon_tether` (Ion Beam) for cleaner continuous subsystem disabling.
+- **Why Retired:** Superseded by `ion_cannon` (Ion Cannon) for cleaner subsystem disabling.
 
 ---
 
@@ -131,8 +131,8 @@
 
 ### 18. `interceptor_pods` — Interceptor Pods *(Medium · MMB · Ordnance)*
 - **Last Stats:** `14×4` homing pods · `25%` cap / `0.65s` cadence · `460→580 u/s` · `700u` range · `1.40×` slew · `46°` lock · `0.65×` shd / `1.35×` hull · `32` anti-ordnance · `25` base DPS
-- **Design Intent:** Point-defense counter-missile launcher (like naval RAM / Iron Dome) that automatically splits 4 homing interceptors across incoming torpedoes, Pincer Cruise Missiles, and Bombers.
-- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Autocannon` vs `Plasma Battery`) first.
+- **Design Intent:** Point-defense counter-missile launcher (like naval RAM / Iron Dome) that automatically splits 4 homing interceptors across incoming torpedoes, Pincer Cruise, and Bombers.
+- **Why Vaulted:** Streamlining MMB to 2 core options (`Flak Cannon` vs `Plasma Battery`) first.
 - **Playtest / Audit Notes (from 776-match MMB audit `v0.18.22`):**
   - Crushed Bombers (`96%` vs 3 Bombers, `50%` vs 4 Bombers on Frigate) and #1 vs 3 Fighters (`46%` on Corvette).
   - **Fix before promoting:** Slightly overtuned in Frigate 1v1 warship duels (`54%` vs Plasma Battery because homing pods never miss) — trim `shieldDamageMult: 0.65 → 0.45`, `damage: 14 → 12`, `hullDamageMult: 1.45`. Also lower the AI capacitor hoard reserve in `js/game/ai.js` (`74% → 38%`) which caused it to underperform vs Missile Storm Cruisers (`5%`). Consider renaming to **PD Missiles** or **Counter-Missiles** for instant player clarity.
@@ -140,14 +140,14 @@
 ### 19. `channeled_laser` — Cutting Laser *(Medium · MMB · Laser)*
 - **Last Stats:** `40/s` beam · `32%/s` cap (`8%` ignite) · `700u` range · `0.70×` slew · `14°` cone · ramps `0.70×→1.70×` over `2.6s` & armor-pen `16→56` · `0.90×` shd / `1.15×` hull · `13` sustained DPS
 - **Design Intent:** Surgical continuous anti-armor beam that slices incoming ordnance in its line and melts through capital armor when held smoothly on a big hull.
-- **Why Vaulted:** Streamlining MMB to 2 core options (`Heavy Autocannon` vs `Plasma Battery`) first.
+- **Why Vaulted:** Streamlining MMB to 2 core options (`Flak Cannon` vs `Plasma Battery`) first.
 - **Playtest / Audit Notes (from 776-match MMB audit `v0.18.22`):**
   - Surprisingly **#1 Missile Storm slicer** (`60%` win rate, `85.7` PD kills/match!).
   - **Fix before promoting:** Severely underpowered in warship duels (`4%` vs Plasma on Frigate, `30%` on Cruiser) because its capacitor ran dry in `2.9s` while `beamRampUpSec` was `2.6s` (averaging only `13` sustained DPS vs Plasma's `24`). Raise `damagePerSec: 40 → 64`, cut `beamRampUpSec: 2.6 → 1.4s`, start `beamRampMin: 0.85`, and trim `secCapDrainPerSec: 32 → 26`.
 
-### 20. `flak_cannon` — Flak Curtain *(Medium · Legacy Retired · Ordnance)*
+### 20. `flak_curtain` — Flak Curtain *(Medium · Legacy Retired · Ordnance)*
 - **Last Stats:** `42` dmg · `25%` cap · `0.78s` cadence · `680 u/s` · `118m` blast · `740u` range
-- **Why Retired:** Duplicative of `Heavy Autocannon` + `Interceptor Pods` (and players wanting timed airburst flak shells still have `Airburst Howitzer` in the Vault).
+- **Why Retired:** Duplicative of `Flak Cannon` + `Interceptor Pods` (and players wanting timed airburst flak shells still have `Airburst Howitzer` in the Vault).
 
 ---
 
@@ -188,7 +188,7 @@
 ### 26. `capital_ion` — Heavy Ion Array *(Large · RMB · Ion)*
 - **Last Stats:** `85` dmg · `7.4s` CD · Instant · `2750u` range · `0.12×` shd / `0.55×` hull · heavy capital turret/engine disable
 - **Design Intent:** Capital-scale shield-blocked Ion burst to knock out enemy Cruiser broadsides & engines once a quadrant drops.
-- **Why Vaulted:** Medium `Ion Beam` already tests subsystem disabling in the core set; bring back for Cruiser specialization later.
+- **Why Vaulted:** Medium `Ion Cannon` already tests subsystem disabling in the core set; bring back for Cruiser specialization later.
 
 ### 27. `tractor_beam` — Tractor Beam *(Large · RMB · Exotic)*
 - **Last Stats:** Hold beam · `8.5s` CD · `2450u` range · arrests enemy drift & drags targets into broadside range

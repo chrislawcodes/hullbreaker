@@ -5,25 +5,25 @@
   HB.AI = HB.AI || {};
 
   const PREFERRED_WEAPON_RANGE = {
-    shrapnel_cone: 270,
-    siphon_tether: 920,
+    shrapnel_cannon: 270,
+    ion_cannon: 920,
     repulsor_cone: 380,
     flechette_cannon: 380,
     plasma_jet: 410,
     twin_cannon: 420,
     mine_launcher: 450,
     drift_mine: 520,
-    ballistic_stream: 460,
-    dumbfire_rocket: 380,
+    autocannon: 460,
+    assault_rockets: 380,
     multi_arc_cannon: 410,
     energy_orb: 430,
-    plasma_cannon: 460,
+    light_plasma_cannon: 460,
     plasma_battery: 620,
     interceptor_pods: 520,
-    swarm_missile: 470,
-    heavy_rotary: 460,
+    interceptor_missiles: 470,
+    flak_cannon: 460,
     channeled_laser: 500,
-    rocket_salvo: 510,
+    thermite_rockets: 510,
     gravity_vortex: 580,
     wild_weasel: 600,
     capital_ion: 580,
@@ -32,31 +32,31 @@
     plasma_torpedo: 560,
     hellbore: 620,
     ppd_pulsar: 680,
-    macross_swarm: 720,
+    missile_storm: 720,
     breacher_pod: 520,
-    flak_cannon: 530,
+    flak_curtain: 530,
     plasma_mortar: 660,
-    plasma_bolt: 820,
+    plasma_cannon: 820,
     shield_disruptor: 580,
     mlrs_barrage: 580,
     siege_torpedo: 600,
     airburst_howitzer: 620,
-    flanker_missiles: 1000,
+    pincer_cruise: 1000,
     particle_lance: 630,
     railgun: 1050,
     photon_torpedo: 580,
     heavy_lance: 600,
-    mass_driver: 720
+    heavy_railgun: 720
   };
 
   const INTERCEPT_PRIORITY = [
     { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
-    { id: 'shrapnel_cone', maxRange: 425, buffer: 10 },
+    { id: 'shrapnel_cannon', maxRange: 425, buffer: 10 },
     { id: 'multi_arc_cannon', maxRange: 430, buffer: 12 },
-    { id: 'flak_cannon', maxRange: 700, buffer: 12 },
-    { id: 'ballistic_stream', maxRange: 440, buffer: 8 },
+    { id: 'flak_curtain', maxRange: 700, buffer: 12 },
+    { id: 'autocannon', maxRange: 440, buffer: 8 },
     { id: 'channeled_laser', maxRange: 620, buffer: 14 },
-    { id: 'plasma_cannon', maxRange: 420, buffer: 10 }
+    { id: 'light_plasma_cannon', maxRange: 420, buffer: 10 }
   ];
 
   function isInstantBeamWeapon(w) {
@@ -129,7 +129,7 @@
     if (cls === 'Frigate') return HB.Math.clamp(base * 1.38, 880, 1520);
     if (cls === 'Corvette') {
       const hasShrapnelProw = s.weapons.some(
-        (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cone'
+        (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cannon'
       );
       return hasShrapnelProw ? HB.Math.clamp(base, 275, 325) : Math.max(330, base);
     }
@@ -289,7 +289,7 @@
       const w = slot.def;
       let score = 0;
 
-      if (w.id === 'plasma_cannon') score = distance <= 820 ? 54 : 22;
+      if (w.id === 'light_plasma_cannon') score = distance <= 820 ? 54 : 22;
       else if (w.id === 'plasma_battery') {
         score = distance <= 740 ? (hittingFrontShield ? 92 : 66) : 22;
       } else if (w.id === 'ion_blaster') {
@@ -299,7 +299,7 @@
         if (hittingFrontShield && distance <= 435) score += 20;
       } else if (w.id === 'channeled_laser') {
         score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
-      } else if (w.id === 'siphon_tether') {
+      } else if (w.id === 'ion_cannon') {
         const ownEdge =
           HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
             ? HB.Data.getShipRangeOriginRadius(s)
@@ -308,20 +308,20 @@
         score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
       } else if (w.id === 'gravity_vortex') {
         score = distance >= 120 && distance <= 820 ? 82 : 20;
-      } else if (w.id === 'flak_cannon') {
+      } else if (w.id === 'flak_curtain') {
         score = distance <= 840 ? 76 : 18;
       } else if (w.id === 'energy_orb') {
         score = distance >= 140 && distance <= 780 ? 72 : 20;
       } else if (w.id === 'multi_arc_cannon') {
         score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
-      } else if (w.id === 'ballistic_stream') {
+      } else if (w.id === 'autocannon') {
         score = distance <= 730 ? 82 : 18;
-      } else if (w.id === 'shrapnel_cone') {
+      } else if (w.id === 'shrapnel_cannon') {
         score = distance <= 430 ? 86 : 8;
-      } else if (w.id === 'dumbfire_rocket') {
+      } else if (w.id === 'assault_rockets') {
         score = distance >= 140 && distance <= 600 ? 88 : 16;
         if (bypassingShieldArc) score += 15;
-      } else if (w.id === 'swarm_missile') {
+      } else if (w.id === 'interceptor_missiles') {
         score = distance > 220 && distance < 980 ? 72 : 22;
         if (hittingFrontShield) score += 18;
       } else if (w.id === 'drift_mine') {
@@ -351,7 +351,7 @@
       } else if (w.id === 'mlrs_barrage') {
         score = distance >= 220 && distance <= 980 ? 88 : 18;
         if (bypassingShieldArc) score += 20;
-      } else if (w.id === 'heavy_rotary') {
+      } else if (w.id === 'flak_cannon') {
         score = distance <= 740 ? 78 : 16;
       } else if (w.id === 'airburst_howitzer') {
         score = distance >= 180 && distance <= 900 ? 86 : 18;
@@ -462,7 +462,7 @@
         return null;
       }
 
-      if (w.isMacrossSwarm) {
+      if (w.isMissileStorm) {
         if (!target.cloaked && distance <= (ownRangeOrigin + (w.range || 2850) + targetSurfaceR) * 0.94) {
           return sl.controlGroup === 'secondary' ? 'secondary' : 'primary';
         }
@@ -505,14 +505,14 @@
               ? 0.52
               : w.fireMode === 'flash_lance' ||
                   w.id === 'railgun' ||
-                  w.id === 'mass_driver' ||
+                  w.id === 'heavy_railgun' ||
                   w.id === 'heavy_lance'
                 ? 0.185
                 : w.fireMode === 'beam'
                   ? 0.19
-                  : w.id === 'flanker_missiles' || w.id === 'macross_swarm'
+                  : w.id === 'pincer_cruise' || w.id === 'missile_storm'
                     ? 0.38
-                    : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
+                    : w.fireMode === 'rotary' || w.id === 'flak_curtain' || w.id === 'mlrs_barrage'
                       ? 0.28
                       : 0.24;
     } else {
@@ -527,13 +527,13 @@
                 ? 0.19
                 : w.id === 'railgun' || w.id === 'particle_lance'
                   ? 0.19
-                  : w.id === 'swarm_missile' || w.id === 'flanker_missiles'
+                  : w.id === 'interceptor_missiles' || w.id === 'pincer_cruise'
                     ? 0.40
-                    : w.id === 'dumbfire_rocket' || w.id === 'rocket_salvo'
+                    : w.id === 'assault_rockets' || w.id === 'thermite_rockets'
                       ? 0.34
-                      : w.id === 'shrapnel_cone'
+                      : w.id === 'shrapnel_cannon'
                         ? 0.32
-                        : w.id === 'ballistic_stream'
+                        : w.id === 'autocannon'
                           ? 0.28
                           : 0.24;
     }
@@ -647,8 +647,11 @@
         if (!p || !p.alive || p.isMine || p.team === s.team) continue;
         if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
         const dmg = (p.weapon && p.weapon.damage) || 24;
-        // During a close warship broadside duel, only divert MMB turrets for heavy anti-capital torpedoes (>=40 dmg)
-        if (targetInBankRange && dmg < 40) continue;
+        const isHeavyOrdnance = Boolean(
+          p.weapon && (p.weapon.id === 'thermite_rockets' || p.weapon.category === 'torpedo' || p.weapon.category === 'ordnance')
+        );
+        // During a close warship broadside duel, always divert MMB PD for Thermite / heavy anti-ship ordnance (>=20 dmg)
+        if (targetInBankRange && !isHeavyOrdnance && dmg < 28) continue;
         const pdx = sx - p.x;
         const pdy = sy - p.y;
         const dSq = pdx * pdx + pdy * pdy;

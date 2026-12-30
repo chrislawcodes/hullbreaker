@@ -136,7 +136,7 @@
     if (!def) return 0.24;
     if (def.fireMode === 'cone') return 0.64;
     if (def.fireMode === 'arc') return 0.48;
-    if (def.id === 'shrapnel_cone') return 0.28;
+    if (def.id === 'shrapnel_cannon') return 0.28;
     if (def.fireMode === 'beam') return 0.16;
     return 0.24;
   }
@@ -866,11 +866,24 @@
       const hasDefendAnchor = Boolean(
         hasCap && directive.anchorType !== 'CENTROID' && directive.anchorType !== 'NONE'
       );
-      if (
+      let liveOutSpd = 0;
+      if (hasDefendAnchor) {
+        const ax = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.x : directive.anchorX - directive.anchorOffsetX;
+        const ay = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.y : directive.anchorY - directive.anchorOffsetY;
+        const odx = s.body.x - ax;
+        const ody = s.body.y - ay;
+        const od = Math.hypot(odx, ody);
+        if (od > 1) {
+          liveOutSpd = (((s.body.vx || 0) - liveAnchor.vx) * odx + ((s.body.vy || 0) - liveAnchor.vy) * ody) / od;
+        }
+      }
+      const hardLeashBreak = Boolean(
         hasDefendAnchor &&
-        stationWeight >= 0.70 &&
-        liveAnchor.dSurf > directive.surfFreeRadius + 60
-      ) {
+          ((stationWeight >= 0.84 && liveAnchor.dSurf > directive.surfFreeRadius + 140) ||
+            liveAnchor.dSurf > directive.surfLeashRadius - 40 ||
+            (liveOutSpd > 80 && liveAnchor.dSurf + liveOutSpd * 1.15 > directive.surfLeashRadius + 40))
+      );
+      if (hardLeashBreak) {
         let retX = liveAnchor.x;
         let retY = liveAnchor.y;
         if (directive.anchorShip && directive.anchorShip.alive) {
@@ -956,7 +969,7 @@
         rawIntent.interceptSlotIndex = mineClearSlotIdx;
         rawIntent.interceptGroup = mSlot.controlGroup === 'secondary' ? 'secondary' : 'primary';
         rawIntent.interceptAngle = mineHazard.threatAngle;
-        rawIntent.interceptTol = mSlot.def && mSlot.def.fireMode === 'cone' ? 0.64 : mSlot.def && mSlot.def.fireMode === 'arc' ? 0.48 : mSlot.def && mSlot.def.id === 'shrapnel_cone' ? 0.28 : 0.20;
+        rawIntent.interceptTol = mSlot.def && mSlot.def.fireMode === 'cone' ? 0.64 : mSlot.def && mSlot.def.fireMode === 'arc' ? 0.48 : mSlot.def && mSlot.def.id === 'shrapnel_cannon' ? 0.28 : 0.20;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
         return;
       }
@@ -982,11 +995,7 @@
         return;
       }
 
-      const isLeashBreak = Boolean(
-        hasDefendAnchor &&
-          stationWeight >= 0.70 &&
-          liveAnchor.dSurf > directive.surfFreeRadius + 60
-      );
+      const isLeashBreak = hardLeashBreak;
 
       if (targetChargingRail && !hasShield) {
         rawIntent.state = 'EVADE';
@@ -1059,7 +1068,11 @@
       // =========================================================================
       // TIER 3 & TIER 4: UNIFIED CONTEXT STEERING COMPOSITION
       // =========================================================================
-      const combatScale = hasDefendAnchor ? 1.0 - 0.85 * stationWeight : 1.0;
+      const combatScale = hasDefendAnchor
+        ? stationWeight > 0.45
+          ? 1.0 - 0.85 * ((stationWeight - 0.45) / 0.55)
+          : 1.0
+        : 1.0;
       const wantCruiseFormation = Boolean(
         hasCap &&
           !inPeel &&
@@ -1068,7 +1081,9 @@
           directive.elementRole !== 'SOLO' &&
           directive.wingmate &&
           directive.wingmate.alive &&
-          distance > 2200
+          distance > 2200 &&
+          (hasDefendAnchor ||
+            Math.hypot(directive.wingmate.body.x - s.body.x, directive.wingmate.body.y - s.body.y) < 1200)
       );
 
       // Tier 4B: Long-range transit 2-Ship / 3-Ship Vic Wingman Formation Cruise
@@ -1203,18 +1218,19 @@
                   : hasCap
                     ? 0.0
                     : effOrbitDir * 0.10;
-            const closeSpd = inPeel ? cruiseSpd * 1.04 : cruiseSpd * 0.98;
+            const closeSpd = inPeel ? cruiseSpd * 1.08 : cruiseSpd * 0.98;
             steering.addIntercept(s, target, oblique, closeSpd, 1.60 * combatScale, 1.25);
             rawIntent.state = inPeel ? 'PEEL' : wantCruiseFormation ? (directive.posture === 'ESCORT_CLOSE' ? 'ESCORT' : 'CAP CRUISE') : bracketOff !== 0 ? 'BRACKET' : 'APPROACH';
           }
           rawIntent.thrust = 1.0;
-          if (distance > preferredRange + 60 && energyRatio > (kitingTarget ? 0.28 : 0.42)) {
+          if (distance > preferredRange + 60 && energyRatio > (inPeel ? 0.24 : kitingTarget ? 0.28 : 0.42)) {
             rawIntent.boost = true;
           }
 
           if (
             canFireThroughLOS &&
             !activeWeapon.isMine &&
+            !(activeWeapon.id === 'assault_rockets' && (distance < 75 || distance > 680)) &&
             !(kite && kite.isBackpedaling && distance > 340) &&
             distance <= effActiveRange * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
             gun.isSlotReady(s, chosenSlotIdx, activeWeapon.aiApproachPoke ? 18 : 14) &&
@@ -1229,8 +1245,22 @@
             rawIntent.exactAimY = chosenExactY;
             rawIntent.aimNoLead = chosenNoLead;
             rawIntent.rawAimAngle = angleToTarget;
-            const tol = activeWeapon.id === 'swarm_missile' ? 0.38 : activeWeapon.aiAimTolerance || 0.20;
+            const tol = activeWeapon.id === 'interceptor_missiles' ? 0.38 : activeWeapon.aiAimTolerance || 0.20;
             this._pushFireCandidate(rawIntent, chosenSlotIdx, chosenSlot, chosenExactX, chosenExactY, chosenNoLead, tol);
+            if (hasCap) {
+              for (let si = 0; si < s.weapons.length; si++) {
+                if (si === chosenSlotIdx) continue;
+                const sl = s.weapons[si];
+                if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
+                const sw = sl.def;
+                if (!sw || sw.isMine) continue;
+                if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
+                const slMax = ownRangeOrigin + (sw.range || 680) * 0.86 + target.body.radius;
+                if (distance > slMax || !gun.isSlotReady(s, si, 14)) continue;
+                const sPt = computeExactLead(s, target, sw, this._leadScratch);
+                this._pushFireCandidate(rawIntent, si, sl, sPt.x, sPt.y, sPt.noLead, sw.id === 'interceptor_missiles' ? 0.38 : sw.aiAimTolerance || 0.20);
+              }
+            }
           }
         } else {
           // Close Dogfight / Peel / Bracket / Anti-Kite
@@ -1241,7 +1271,7 @@
               ? effActiveRange - 15
               : activeWeapon.fireMode === 'arc'
                 ? effActiveRange - 10
-                : activeWeapon.fireMode === 'cone' || activeWeapon.id === 'shrapnel_cone'
+                : activeWeapon.fireMode === 'cone' || activeWeapon.id === 'shrapnel_cannon'
                   ? effActiveRange - 15
                   : activeWeapon.isMine
                     ? 450
@@ -1413,14 +1443,14 @@
               if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
               const sw = sl.def;
               if (!sw || sw.isMine) continue;
-              if (sw.id === 'dumbfire_rocket' && (distance < 75 || distance > 680)) continue;
+              if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
               const slEffRange = ownRangeOrigin + (sw.range || 680);
               const slMaxFire =
                 sw.fireMode === 'beam'
                   ? slEffRange - 15
                   : sw.fireMode === 'arc'
                     ? slEffRange - 10
-                    : sw.fireMode === 'cone' || sw.id === 'shrapnel_cone'
+                    : sw.fireMode === 'cone' || sw.id === 'shrapnel_cannon'
                       ? slEffRange - 15
                       : slEffRange * 0.88;
               if (distance > slMaxFire + target.body.radius) continue;
@@ -1438,7 +1468,7 @@
 
               const slBaseTol = sw.aiAimTolerance || 0.20;
               const slPrecision = Boolean(
-                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cone'
+                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
               );
               const slAngTol = Math.max(
                 0.125,

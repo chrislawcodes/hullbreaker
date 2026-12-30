@@ -799,7 +799,7 @@
             ? 0.64
             : iDef.fireMode === 'arc'
               ? 0.48
-              : iDef.id === 'shrapnel_cone'
+              : iDef.id === 'shrapnel_cannon'
                 ? 0.28
                 : iDef.fireMode === 'beam'
                   ? 0.16
@@ -818,7 +818,7 @@
             ? 0.64
             : mDef.fireMode === 'arc'
               ? 0.48
-              : mDef.id === 'shrapnel_cone'
+              : mDef.id === 'shrapnel_cannon'
                 ? 0.28
                 : 0.2;
         if (aimErr <= clearTol) {
@@ -986,7 +986,7 @@
             precomposed = true;
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, aimAngle));
             const tol =
-              activeWeapon.id === 'swarm_missile'
+              activeWeapon.id === 'interceptor_missiles'
                 ? 0.38
                 : activeWeapon.aiAimTolerance || 0.20;
             if (aimErr <= tol) {
@@ -1009,7 +1009,7 @@
                 ? effActiveRange - 10
                 : activeWeapon.fireMode === 'cone'
                   ? effActiveRange - 12
-                  : activeWeapon.id === 'shrapnel_cone'
+                  : activeWeapon.id === 'shrapnel_cannon'
                     ? effActiveRange - 15
                     : activeWeapon.isMine
                       ? 450
@@ -1171,14 +1171,14 @@
               if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
               const sw = sl.def;
               if (!sw || sw.isMine) continue;
-              if (sw.id === 'dumbfire_rocket' && (distance < 75 || distance > 680)) continue;
+              if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
               const slEffRange = ownRangeOrigin + (sw.range || 680);
               const slMaxFire =
                 sw.fireMode === 'beam'
                   ? slEffRange - 15
                   : sw.fireMode === 'arc'
                     ? slEffRange - 10
-                    : sw.fireMode === 'cone' || sw.id === 'shrapnel_cone'
+                    : sw.fireMode === 'cone' || sw.id === 'shrapnel_cannon'
                       ? slEffRange - 15
                       : slEffRange * 0.88;
               if (distance > slMaxFire + target.body.radius) continue;
@@ -1188,7 +1188,7 @@
               const slErr = Math.abs(HB.Math.angleDelta(s.body.angle, slAim));
               const slBaseTol = sw.aiAimTolerance || 0.2;
               const slPrecision = Boolean(
-                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cone'
+                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
               );
               const slAngTol = Math.max(
                 0.125,

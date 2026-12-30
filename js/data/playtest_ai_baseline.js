@@ -52,8 +52,8 @@
             "hull": "fighter_mk1",
             "preset": null,
             "weapons": [
-              "ballistic_stream",
-              "dumbfire_rocket"
+              "autocannon",
+              "assault_rockets"
             ]
           },
           "enemies": [
@@ -62,9 +62,9 @@
               "preset": null,
               "weapons": [
                 "railgun",
-                "flanker_missiles",
-                "heavy_rotary",
-                "heavy_rotary"
+                "pincer_cruise",
+                "flak_cannon",
+                "flak_cannon"
               ]
             }
           ]
@@ -79,7 +79,7 @@
           "enemyMinHullPct": 72.1
         },
         "weaponsDealt": {
-          "ballistic_stream": {
+          "autocannon": {
             "shots": 6,
             "hits": 13,
             "hitPct": 100,
@@ -90,7 +90,7 @@
             "shieldBreaks": 1,
             "kills": 0
           },
-          "dumbfire_rocket": {
+          "assault_rockets": {
             "shots": 3,
             "hits": 7,
             "hitPct": 100,
@@ -103,7 +103,7 @@
           }
         },
         "weaponsTaken": {
-          "heavy_rotary": {
+          "flak_cannon": {
             "hits": 1,
             "shieldDmg": 0,
             "armorDmg": 0,
@@ -111,7 +111,7 @@
             "totalDmg": 11,
             "shieldBreaks": 0
           },
-          "flanker_missiles": {
+          "pincer_cruise": {
             "hits": 2,
             "shieldDmg": 0,
             "armorDmg": 0,
@@ -132,18 +132,18 @@
           "enemyPincerHitPct": 15,
           "playerMissilesShotDown": 0,
           "allyFired": {
-            "swarm_missile": 16,
-            "dumbfire_rocket": 20
+            "interceptor_missiles": 16,
+            "assault_rockets": 20
           },
           "allyIntercepted": {
-            "swarm_missile": 7,
-            "dumbfire_rocket": 9
+            "interceptor_missiles": 7,
+            "assault_rockets": 9
           },
           "enemyFired": {
-            "flanker_missiles": 20
+            "pincer_cruise": 20
           },
           "enemyIntercepted": {
-            "flanker_missiles": 1
+            "pincer_cruise": 1
           }
         },
         "specials": {
@@ -261,10 +261,10 @@
         "loadouts": {
           "player": {
             "hull": "bomber_mk1",
-            "preset": "shield_breaker",
+            "preset": "ion_disruptor",
             "weapons": [
-              "ballistic_stream",
-              "siphon_tether"
+              "autocannon",
+              "ion_cannon"
             ]
           },
           "enemies": [
@@ -274,7 +274,7 @@
               "weapons": [
                 "plasma_battery",
                 "plasma_battery",
-                "flanker_missiles",
+                "pincer_cruise",
                 "railgun",
                 "railgun"
               ]
@@ -291,7 +291,7 @@
           "enemyMinHullPct": 96.3
         },
         "weaponsDealt": {
-          "ballistic_stream": {
+          "autocannon": {
             "shots": 3,
             "hits": 8,
             "hitPct": 100,
@@ -302,7 +302,7 @@
             "shieldBreaks": 0,
             "kills": 0
           },
-          "siphon_tether": {
+          "ion_cannon": {
             "shots": 0,
             "hits": 0,
             "hitPct": 0,
@@ -323,7 +323,7 @@
             "totalDmg": 114,
             "shieldBreaks": 0
           },
-          "flanker_missiles": {
+          "pincer_cruise": {
             "hits": 1,
             "shieldDmg": 0,
             "armorDmg": 0,
@@ -344,16 +344,16 @@
           "enemyPincerHitPct": 10,
           "playerMissilesShotDown": 1,
           "allyFired": {
-            "rocket_salvo": 24
+            "thermite_rockets": 24
           },
           "allyIntercepted": {
-            "rocket_salvo": 2
+            "thermite_rockets": 2
           },
           "enemyFired": {
-            "flanker_missiles": 20
+            "pincer_cruise": 20
           },
           "enemyIntercepted": {
-            "flanker_missiles": 4
+            "pincer_cruise": 4
           }
         },
         "specials": {
@@ -409,8 +409,8 @@
           },
           {
             "id": "ion_contributed",
-            "label": "Player Ion Beam deals shield/hull pressure",
-            "metric": "weaponsDealt.siphon_tether.totalDmg",
+            "label": "Player Ion Cannon deals shield/hull pressure",
+            "metric": "weaponsDealt.ion_cannon.totalDmg",
             "op": ">=",
             "target": 15,
             "actual": 7,
@@ -418,7 +418,7 @@
           },
           {
             "id": "ion_fries",
-            "label": "Ion Beam fries at least 1 Frigate mount",
+            "label": "Ion Cannon fries at least 1 Frigate mount",
             "metric": "specials.ionMountsDisabled",
             "op": ">=",
             "target": 1,
@@ -480,12 +480,12 @@
         "loadouts": {
           "player": {
             "hull": "corvette_mk1",
-            "preset": "escort_flak",
+            "preset": "escort_picket",
             "weapons": [
               "railgun",
-              "flanker_missiles",
-              "heavy_rotary",
-              "heavy_rotary"
+              "pincer_cruise",
+              "flak_cannon",
+              "flak_cannon"
             ]
           },
           "enemies": [
@@ -493,24 +493,24 @@
               "hull": "fighter_mk1",
               "preset": null,
               "weapons": [
-                "ballistic_stream",
-                "dumbfire_rocket"
+                "autocannon",
+                "assault_rockets"
               ]
             },
             {
               "hull": "fighter_mk1",
               "preset": null,
               "weapons": [
-                "shrapnel_cone",
-                "swarm_missile"
+                "shrapnel_cannon",
+                "interceptor_missiles"
               ]
             },
             {
               "hull": "fighter_mk1",
               "preset": null,
               "weapons": [
-                "shrapnel_cone",
-                "dumbfire_rocket"
+                "shrapnel_cannon",
+                "assault_rockets"
               ]
             }
           ]
@@ -525,7 +525,7 @@
           "enemyMinHullPct": 54.6
         },
         "weaponsDealt": {
-          "flanker_missiles": {
+          "pincer_cruise": {
             "shots": 1,
             "hits": 2,
             "hitPct": 100,
@@ -547,7 +547,7 @@
             "shieldBreaks": 0,
             "kills": 0
           },
-          "heavy_rotary": {
+          "flak_cannon": {
             "shots": 59,
             "hits": 5,
             "hitPct": 8.5,
@@ -560,7 +560,7 @@
           }
         },
         "weaponsTaken": {
-          "ballistic_stream": {
+          "autocannon": {
             "hits": 10,
             "shieldDmg": 40,
             "armorDmg": 4,
@@ -568,7 +568,7 @@
             "totalDmg": 52,
             "shieldBreaks": 1
           },
-          "dumbfire_rocket": {
+          "assault_rockets": {
             "hits": 12,
             "shieldDmg": 86,
             "armorDmg": 63,
@@ -576,7 +576,7 @@
             "totalDmg": 296,
             "shieldBreaks": 3
           },
-          "shrapnel_cone": {
+          "shrapnel_cannon": {
             "hits": 5,
             "shieldDmg": 24,
             "armorDmg": 7,
@@ -597,16 +597,16 @@
           "enemyPincerHitPct": null,
           "playerMissilesShotDown": 5,
           "allyFired": {
-            "flanker_missiles": 10
+            "pincer_cruise": 10
           },
           "allyIntercepted": {},
           "enemyFired": {
-            "swarm_missile": 8,
-            "dumbfire_rocket": 16
+            "interceptor_missiles": 8,
+            "assault_rockets": 16
           },
           "enemyIntercepted": {
-            "swarm_missile": 4,
-            "dumbfire_rocket": 1
+            "interceptor_missiles": 4,
+            "assault_rockets": 1
           }
         },
         "specials": {
@@ -653,8 +653,8 @@
         "items": [
           {
             "id": "ciws_primary_work",
-            "label": "Manual Heavy Autocannon (MMB) lands >= 60 dmg on Fighters",
-            "metric": "weaponsDealt.heavy_rotary.totalDmg",
+            "label": "Manual Flak Cannon (MMB) lands >= 60 dmg on Fighters",
+            "metric": "weaponsDealt.flak_cannon.totalDmg",
             "op": ">=",
             "target": 60,
             "actual": 55,
@@ -686,7 +686,7 @@
         "corvette_screen": "Strong & fair",
         "corvette_mmb_feel": "Crisp & rewarding"
       },
-      "aiReasoning": "1 objective criteria miss(es). Enemy dumbfire_rocket dealt 95% of hull damage (humans flag single-weapon shredding)."
+      "aiReasoning": "1 objective criteria miss(es). Enemy assault_rockets dealt 95% of hull damage (humans flag single-weapon shredding)."
     },
     "pt_corvette_duel_plasma_vs_rail": {
       "scenarioId": "pt_corvette_duel_plasma_vs_rail",
@@ -724,10 +724,10 @@
         "loadouts": {
           "player": {
             "hull": "corvette_mk1",
-            "preset": "siphon_duelist",
+            "preset": "rocket_gunboat",
             "weapons": [
-              "plasma_bolt",
-              "siphon_tether",
+              "plasma_cannon",
+              "ion_cannon",
               "plasma_battery",
               "plasma_battery"
             ]
@@ -738,9 +738,9 @@
               "preset": null,
               "weapons": [
                 "railgun",
-                "flanker_missiles",
-                "heavy_rotary",
-                "heavy_rotary"
+                "pincer_cruise",
+                "flak_cannon",
+                "flak_cannon"
               ]
             }
           ]
@@ -766,7 +766,7 @@
             "shieldBreaks": 1,
             "kills": 0
           },
-          "plasma_bolt": {
+          "plasma_cannon": {
             "shots": 1,
             "hits": 2,
             "hitPct": 100,
@@ -777,7 +777,7 @@
             "shieldBreaks": 1,
             "kills": 0
           },
-          "siphon_tether": {
+          "ion_cannon": {
             "shots": 0,
             "hits": 0,
             "hitPct": 0,
@@ -798,7 +798,7 @@
             "totalDmg": 75,
             "shieldBreaks": 1
           },
-          "heavy_rotary": {
+          "flak_cannon": {
             "hits": 30,
             "shieldDmg": 33,
             "armorDmg": 13,
@@ -806,7 +806,7 @@
             "totalDmg": 293,
             "shieldBreaks": 1
           },
-          "flanker_missiles": {
+          "pincer_cruise": {
             "hits": 3,
             "shieldDmg": 24,
             "armorDmg": 0,
@@ -829,10 +829,10 @@
           "allyFired": {},
           "allyIntercepted": {},
           "enemyFired": {
-            "flanker_missiles": 10
+            "pincer_cruise": 10
           },
           "enemyIntercepted": {
-            "flanker_missiles": 1
+            "pincer_cruise": 1
           }
         },
         "specials": {
@@ -889,7 +889,7 @@
           {
             "id": "plasma_cannon_lands",
             "label": "Plasma Cannon lands solid hits on rival Corvette",
-            "metric": "weaponsDealt.plasma_bolt.totalDmg",
+            "metric": "weaponsDealt.plasma_cannon.totalDmg",
             "op": ">=",
             "target": 50,
             "actual": 82,
@@ -897,7 +897,7 @@
           },
           {
             "id": "enemy_ciws_not_dominant",
-            "label": "Enemy Heavy Autocannon accounts for <= 55% of hull damage taken",
+            "label": "Enemy Flak Cannon accounts for <= 55% of hull damage taken",
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 55,
@@ -912,7 +912,7 @@
         "corv_lmb_feel": "Competitive & punchy",
         "corv_rmb_mmb": "Enemy Heavy Auto still shredded hull"
       },
-      "aiReasoning": "1 objective criteria miss(es). Enemy heavy_rotary dealt 100% of hull damage (humans flag single-weapon shredding). Calibrated toward 1 prior human run(s) (avg 1.0)."
+      "aiReasoning": "1 objective criteria miss(es). Enemy flak_cannon dealt 100% of hull damage (humans flag single-weapon shredding). Calibrated toward 1 prior human run(s) (avg 1.0)."
     },
     "pt_frigate_manual_pd_vs_bombers": {
       "scenarioId": "pt_frigate_manual_pd_vs_bombers",
@@ -950,11 +950,11 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "lance_escort",
+            "preset": "ironclad_escort",
             "weapons": [
-              "heavy_rotary",
-              "heavy_rotary",
-              "siphon_tether",
+              "flak_cannon",
+              "flak_cannon",
+              "ion_cannon",
               "railgun",
               "railgun"
             ]
@@ -964,24 +964,24 @@
               "hull": "bomber_mk1",
               "preset": null,
               "weapons": [
-                "ballistic_stream",
-                "rocket_salvo"
+                "autocannon",
+                "thermite_rockets"
               ]
             },
             {
               "hull": "bomber_mk1",
               "preset": null,
               "weapons": [
-                "ballistic_stream",
-                "rocket_salvo"
+                "autocannon",
+                "thermite_rockets"
               ]
             },
             {
               "hull": "bomber_mk1",
               "preset": null,
               "weapons": [
-                "ballistic_stream",
-                "rocket_salvo"
+                "autocannon",
+                "thermite_rockets"
               ]
             }
           ]
@@ -996,7 +996,7 @@
           "enemyMinHullPct": 0
         },
         "weaponsDealt": {
-          "heavy_rotary": {
+          "flak_cannon": {
             "shots": 62,
             "hits": 14,
             "hitPct": 22.6,
@@ -1007,7 +1007,7 @@
             "shieldBreaks": 0,
             "kills": 0
           },
-          "siphon_tether": {
+          "ion_cannon": {
             "shots": 0,
             "hits": 0,
             "hitPct": 0,
@@ -1031,7 +1031,7 @@
           }
         },
         "weaponsTaken": {
-          "ballistic_stream": {
+          "autocannon": {
             "hits": 6,
             "shieldDmg": 30,
             "armorDmg": 0,
@@ -1039,7 +1039,7 @@
             "totalDmg": 30,
             "shieldBreaks": 0
           },
-          "rocket_salvo": {
+          "thermite_rockets": {
             "hits": 6,
             "shieldDmg": 170,
             "armorDmg": 24,
@@ -1070,10 +1070,10 @@
           "allyFired": {},
           "allyIntercepted": {},
           "enemyFired": {
-            "rocket_salvo": 18
+            "thermite_rockets": 18
           },
           "enemyIntercepted": {
-            "rocket_salvo": 14
+            "thermite_rockets": 14
           }
         },
         "specials": {
@@ -1157,7 +1157,7 @@
     },
     "pt_frigate_mmb_plasma_vs_ciws": {
       "scenarioId": "pt_frigate_mmb_plasma_vs_ciws",
-      "title": "Frigate 1v1 MMB Split: Plasma Battery vs. Heavy Autocannon",
+      "title": "Frigate 1v1 MMB Split: Plasma Battery vs. Flak Cannon",
       "passed": true,
       "outcome": "auto_complete",
       "elapsedSec": 38.8,
@@ -1191,11 +1191,11 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "broadside_brawler",
+            "preset": "aegis_line",
             "weapons": [
               "plasma_battery",
               "plasma_battery",
-              "flanker_missiles",
+              "pincer_cruise",
               "railgun",
               "railgun"
             ]
@@ -1205,9 +1205,9 @@
               "hull": "frigate_mk1",
               "preset": null,
               "weapons": [
-                "heavy_rotary",
-                "heavy_rotary",
-                "siphon_tether",
+                "flak_cannon",
+                "flak_cannon",
+                "ion_cannon",
                 "railgun",
                 "railgun"
               ]
@@ -1224,7 +1224,7 @@
           "enemyMinHullPct": 90.3
         },
         "weaponsDealt": {
-          "flanker_missiles": {
+          "pincer_cruise": {
             "shots": 3,
             "hits": 12,
             "hitPct": 100,
@@ -1259,7 +1259,7 @@
           }
         },
         "weaponsTaken": {
-          "heavy_rotary": {
+          "flak_cannon": {
             "hits": 56,
             "shieldDmg": 397,
             "armorDmg": 56,
@@ -1267,7 +1267,7 @@
             "totalDmg": 454,
             "shieldBreaks": 1
           },
-          "siphon_tether": {
+          "ion_cannon": {
             "hits": 0,
             "shieldDmg": 46,
             "armorDmg": 0,
@@ -1296,10 +1296,10 @@
           "enemyPincerHitPct": null,
           "playerMissilesShotDown": 0,
           "allyFired": {
-            "flanker_missiles": 30
+            "pincer_cruise": 30
           },
           "allyIntercepted": {
-            "flanker_missiles": 6
+            "pincer_cruise": 6
           },
           "enemyFired": {},
           "enemyIntercepted": {}
@@ -1357,7 +1357,7 @@
           },
           {
             "id": "ciws_hull_share",
-            "label": "Enemy Heavy Autocannon stays <= 45% of hull damage taken",
+            "label": "Enemy Flak Cannon stays <= 45% of hull damage taken",
             "metric": "derived.enemyRotaryHullSharePct",
             "op": "<=",
             "target": 45,
@@ -1419,13 +1419,13 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "beam_guardian",
+            "preset": "ion_guardian",
             "weapons": [
               "plasma_battery",
               "plasma_battery",
-              "siphon_tether",
-              "plasma_bolt",
-              "plasma_bolt"
+              "ion_cannon",
+              "plasma_cannon",
+              "plasma_cannon"
             ]
           },
           "enemies": [
@@ -1433,10 +1433,10 @@
               "hull": "corvette_mk1",
               "preset": null,
               "weapons": [
-                "plasma_bolt",
-                "flanker_missiles",
-                "heavy_rotary",
-                "heavy_rotary"
+                "plasma_cannon",
+                "pincer_cruise",
+                "flak_cannon",
+                "flak_cannon"
               ]
             },
             {
@@ -1444,19 +1444,19 @@
               "preset": null,
               "weapons": [
                 "railgun",
-                "flanker_missiles",
-                "heavy_rotary",
-                "heavy_rotary"
+                "pincer_cruise",
+                "flak_cannon",
+                "flak_cannon"
               ]
             },
             {
               "hull": "corvette_mk1",
               "preset": null,
               "weapons": [
-                "plasma_bolt",
-                "flanker_missiles",
-                "heavy_rotary",
-                "heavy_rotary"
+                "plasma_cannon",
+                "pincer_cruise",
+                "flak_cannon",
+                "flak_cannon"
               ]
             }
           ]
@@ -1482,7 +1482,7 @@
             "shieldBreaks": 2,
             "kills": 0
           },
-          "siphon_tether": {
+          "ion_cannon": {
             "shots": 0,
             "hits": 0,
             "hitPct": 0,
@@ -1493,7 +1493,7 @@
             "shieldBreaks": 0,
             "kills": 0
           },
-          "plasma_bolt": {
+          "plasma_cannon": {
             "shots": 1,
             "hits": 2,
             "hitPct": 100,
@@ -1506,7 +1506,7 @@
           }
         },
         "weaponsTaken": {
-          "plasma_bolt": {
+          "plasma_cannon": {
             "hits": 8,
             "shieldDmg": 206,
             "armorDmg": 29,
@@ -1514,7 +1514,7 @@
             "totalDmg": 363,
             "shieldBreaks": 0
           },
-          "heavy_rotary": {
+          "flak_cannon": {
             "hits": 142,
             "shieldDmg": 192,
             "armorDmg": 129,
@@ -1522,7 +1522,7 @@
             "totalDmg": 1285,
             "shieldBreaks": 2
           },
-          "flanker_missiles": {
+          "pincer_cruise": {
             "hits": 19,
             "shieldDmg": 72,
             "armorDmg": 9,
@@ -1553,10 +1553,10 @@
           "allyFired": {},
           "allyIntercepted": {},
           "enemyFired": {
-            "flanker_missiles": 30
+            "pincer_cruise": 30
           },
           "enemyIntercepted": {
-            "flanker_missiles": 6
+            "pincer_cruise": 6
           }
         },
         "specials": {
@@ -1621,7 +1621,7 @@
           },
           {
             "id": "ion_fries_mount",
-            "label": "Ion Beam disables at least 1 enemy mount or deals >= 40 dmg",
+            "label": "Ion Cannon disables at least 1 enemy mount or deals >= 40 dmg",
             "metric": "derived.ionImpactScore",
             "op": ">=",
             "target": 1,
@@ -1634,9 +1634,9 @@
       "aiPredictedVerdict": "off",
       "aiPredictedAnswers": {
         "frig_vs_3corv": "Corvettes still melt Frigate too fast",
-        "ion_beam_feel": "Rewarding & clear"
+        "ion_cannon_feel": "Rewarding & clear"
       },
-      "aiReasoning": "2 objective criteria miss(es). Enemy heavy_rotary dealt 83% of hull damage (humans flag single-weapon shredding). Fast defeat in 18.1s."
+      "aiReasoning": "2 objective criteria miss(es). Enemy flak_cannon dealt 83% of hull damage (humans flag single-weapon shredding). Fast defeat in 18.1s."
     }
   }
 };

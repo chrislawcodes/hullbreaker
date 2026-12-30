@@ -1,4 +1,69 @@
-# HULLBREAKER — Phase 1 Implementation Plan
+# BITTER ORBIT (HULLBREAKER) — Active Development Plan (`v0.19.50+`)
+
+> **Companion Specs:** [`WEAPONS_SPEC.md`](WEAPONS_SPEC.md) (live weapon/ship tables & 11 invariants) · [`WEAPON_BALANCE_TESTS.md`](WEAPON_BALANCE_TESTS.md) (8-Gate Audit & Core-15 Tracker) · [`WEAPON_VAULT.md`](WEAPON_VAULT.md) (29 parked weapons for Stage 5 promotion).
+
+---
+
+## Locked Fleet & Caliber Architecture
+
+### 1. Four Physical Mount Calibers — Pure "A Gun Is a Gun" (Zero Hull Multipliers)
+Every ship from `1pt` Fighter to `54+pt` Dreadnought composes out of **4 physical mount calibers** (`Small`, `Medium`, `Large`, `XL`). Ranges measure outward from shield edge (or hull edge if shieldless) with zero hidden hull-class multipliers:
+
+| Mount Caliber | Main Range Band | Ships Using It | Role in the Pecking Order |
+| :--- | :---: | :--- | :--- |
+| **`Small`** | `500m` Short · `1000m` Mid · `1500m` Long (`1:2:3`) | **Fighter** (`1×` fixed) · **Bomber** (nose) · **Corvette** (`2×` LMB + `2×` RMB 180° turrets) | Close dogfight & anti-strike screen. Low per-shot `D` shreds `AR 0` craft and naturally glances off heavy warship armor (`AR 21–30`). |
+| **`Medium`** | `1000m` Short/PD · `2000m` Mid · `3000m` Long (`1:2:3`) | **Bomber** (Strike Bay) · **Frigate** (line + MMB PD) · **Destroyer** (cloaked sub) · **Cruiser** (MMB PD) | Anti-warship punch (`Thermite` / `Ion`), line broadsides (`Plasma` / `Railgun`), and warship point-defense (`Flak` / `Plasma Battery`). |
+| **`Large`** | `4000m` Mid · `6000m` Long (`+ 1000m` M-PD) | **Cruiser** (`4×` broadsides + `1×` special) · **Dreadnought** (`6–8×` broadsides) | Heavy capital broadsides & long-range fleet ordnance; slow turret slew demands escorts. |
+| **`XL`** *(Stage 4)* | `~6000m` Spinal · `~8000–9000m` Cruise | **Dreadnought** (`1–2×` spinal / super-mounts) | Only 2 iconic telegraphed super-weapons on tapered range headroom so Cruisers and Bombers can still close and contest. |
+
+### 2. Every Ship Earns Its Place in the Pecking Order
+- **Fighter (`1pt`):** Fast, shieldless air-superiority interceptor — hunts **Bombers**, duels rival Fighters, harasses exposed subsystems/PD; light rounds bounce off fresh warship armor.
+- **Bomber (`2pt`):** Fragile, slow-turning glass-cannon strike craft carrying the only small-hull `Medium` anti-warship bay (`Thermite` / `Ion`) — **threatens EVERY unescorted warship** (`Frigate`, `Destroyer`, `Cruiser`, `Dreadnought`). You *must* mop Bombers up.
+- **Corvette (`3pt`):** Shielded, turreted anti-craft gunboat sharing Fighter **`Small`** guns (`2×` LMB + `2×` RMB rotating 180° turrets + 4×90° shields, zero MMB) — clears **Fighters & Bombers** without stealing Bomber's anti-armor role; loses to armored warships.
+- **Frigate (`9pt`):** Dependable surface line warship (`2× Medium` LMB, `2× Medium` RMB, `2× Medium` 360° MMB PD) — crushes Corvettes, brings high Flak/missile density per point, anchors the line.
+- **Destroyer (`18pt`):** **Cloaked Space Submarine** (Stage 2 rework) — keeps `Medium` prow weapons (`3×` LMB + `2×` RMB), **removes `MMB` PD turrets**, and puts **Built-In Cloak Drive on `MMB / Space`** using the Secondary Capacitor bar as its Cloak Battery. Slips past capital guns into weak rear blind spots, surfaces for a massive `LMB + RMB` ambush, and gets crushed up close if flushed out by escorts.
+- **Cruiser (`27pt`):** Capital broadside anchor (`4× Large` LMB, `1× Large` RMB, `6× Medium` MMB) — dominates line ships head-on; relies on escorts to screen Bombers and flush out Cloaked Destroyers.
+- **Dreadnought (`54+pt`, Stage 4):** Multi-part siege fortress (`subParts` + `6–8× Large` broadsides + `1–2× XL` spinal) — dominates Cruisers head-on, demands a full combined-arms escort screen against Bombers, flanking Destroyers, and subsystem raids.
+
+---
+
+## 5-Stage Roadmap (Active)
+
+### Stage 1 — Lock the `Medium` Ring (`Bomber` + `Frigate`, 7 Core Medium Weapons) *(IN PROGRESS)*
+*Prerequisite satisfied: all 4 `Small` Core weapons (`Fighter` & `Corvette`) are `Balanced ✓`.*
+- [x] Audit & repair Bomber and Frigate Medium-weapon playtest harnesses (`js/data/playtest_scenarios.js`, `tools/playtest_fighter_to_frigate.js`, `tools/lib/loadouts.js`).
+- [ ] Run automated Fighter-to-Frigate parity + combat feel audit across all 7 Medium weapons (`Plasma Cannon`, `Railgun`, `Thermite Assault Rockets`, `Ion Cannon`, `Pincer Cruise Missiles`, `Flak Cannon`, `Plasma Battery`).
+- [ ] Complete Gate 8 human playtest passes on **Bomber** (3 sorties) and **Frigate** (3 sorties) in the in-game Playtest Suite.
+- [ ] Tune any failing Medium weapon pairs and promote all 7 Medium weapons to `Balanced ✓` in [`WEAPON_BALANCE_TESTS.md`](WEAPON_BALANCE_TESTS.md).
+
+### Stage 2 — Rework `Destroyer` (`18pt`) into the Cloak-on-`MMB` Submarine
+*Executed once `Medium` weapons are locked, before Cruiser/Dreadnought passes.*
+- [ ] Remove Destroyer's `2× MMB` defense turrets (`steady_port`, `steady_stbd` — zero Flak/PD).
+- [ ] Promote [`cloak_field`](js/data/weapons.js) from the vault into Destroyer's built-in **`MMB / Space` Cloak Drive**, driven by Destroyer's Secondary Capacitor bar as a Cloak Battery (shields drop while submerged, breaks locks/missiles, firing `LMB`/`RMB` surfaces for an ambush volley with a mandatory surface/recharge lockout window, proximity sensor reveal by Fighters/Corvettes/Frigates, no silent boost sprint).
+- [ ] Upgrade Destroyer AI (stealth flank/rear-arc ambush & escape) and escort anti-submarine patrol/reveal behavior.
+- [ ] Update Destroyer playtest scenarios & automated parity brackets (`1 Destroyer` vs `2 Frigates`, `Destroyer` vs `Cruiser` rear ambush, `Fighters/Corvettes/Bombers` punishing a surfaced Destroyer).
+
+### Stage 3 — Lock the `Large` Capital Ring (`Cruiser`, `27pt`, 4 Core Large Weapons)
+*Completes 15/15 Core weapons + Cloak at `Balanced ✓`.*
+- [ ] Run the Cruiser Pass on `Heavy Railgun`, `Photon Torpedo`, `Spinal Siege Beam`, and `Missile Storm` (verifying tapered range headroom for future `XL` Dreadnoughts).
+- [ ] Human playtest + automated parity across `Cruiser` vs `3 Frigates`, `Cruiser` vs `Cloaked Destroyer`, and `Cruiser` vs `Bomber packs`.
+- [ ] Promote all 4 `Large` weapons to `Balanced ✓` in [`WEAPON_BALANCE_TESTS.md`](WEAPON_BALANCE_TESTS.md).
+
+### Stage 4 — Build the `Dreadnought` (`54+pt`, Destructible `subParts` + 2 `XL` Super-Weapons)
+*Built on top of proven `Small`, `Medium`, and `Large` weapons.*
+- [ ] Implement multi-part destructible `subParts` (shield generators, engine manifolds, turret batteries).
+- [ ] Outfit Dreadnought via the 4-Caliber Cascade: `6–8× Large` broadsides + `Medium` PD clusters + **2 iconic `XL` spinal/super-weapons** (`~4500–5000m` line / `~7500m` cruise, heavy telegraph, slow slew).
+- [ ] Playtest combined-arms fleet battles (`Dreadnought` vs `2 Cruisers`, `Bombers` + `Cloaked Destroyers` vs unescorted vs escorted Dreadnought).
+
+### Stage 5 — Promote Vaulted Weapons from [`WEAPON_VAULT.md`](WEAPON_VAULT.md) (One at a Time)
+*Expand slots from `2 → 3` tactical choices only after all 7 ship classes and Core 15 are locked.*
+- [ ] Un-vault high-impact candidates one by one through the 8-Gate Test (top candidates: `Pulse Laser` M·LMB, `Shield Disruptor` M·RMB, `Drift Mines` S·RMB, `Hellbore` / `Plasma Torpedo` / `Tractor Beam` L).
+
+---
+
+# Completed Historical Phases (Archive)
+
+## HULLBREAKER — Phase 1 Implementation Plan
 
 **Target Milestone:** Playable 1v1 Fighter Sandbox (plain HTML, CSS, JavaScript + HTML5 Canvas, no external libraries).
 
@@ -21,8 +86,8 @@
 ### 4. Modular Data Registries
 - [x] `js/data/ships.js` — Data-driven ship registry starting with `fighter_mk1` (and enemy variant tint/loadout) with scale, mass, hull, unified energy, thruster forces, turn dynamics, shield/flank arc angles, hardpoints, and future-ready `subParts` hook.
 - [x] `js/data/weapons.js` — Data-driven weapon registry with 2 starter weapons:
-  - [x] `plasma_cannon` (MK-I Plasma Cannon — steady readable energy bolts, reliable shield pressure).
-  - [x] `dumbfire_rocket` (MK-I Dumbfire Rockets — twin heavy warheads with rocket thrust, smoke trail, splash radius, and knockback impulse).
+  - [x] `light_plasma_cannon` (MK-I Plasma Cannon — steady readable energy bolts, reliable shield pressure).
+  - [x] `assault_rockets` (MK-I Dumbfire Rockets — twin heavy warheads with rocket thrust, smoke trail, splash radius, and knockback impulse).
 
 ### 5. Combat Entities & Mechanics
 - [x] `js/game/ship.js` — Ship entity built on force-based physics:
@@ -57,9 +122,9 @@
 **Target Milestone:** 4 distinct modular weapons (`Plasma`, `Two-Stage Salvo Rockets`, `Railgun`, `Robotech 4-Missile Swarm`), Pre-Round Loadout Picker, and direct `LMB` Primary + `RMB` Secondary firing (Flak deferred to Phase 3).
 
 ### 1. Data-Driven 4-Weapon Arsenal (`js/data/weapons.js`, `js/data/ships.js`)
-- [x] Rework `dumbfire_rocket` with two-stage propulsion (slow cold-launch pod drop -> fiery booster ignition acceleration) and bold finned silhouette.
+- [x] Rework `assault_rockets` with two-stage propulsion (slow cold-launch pod drop -> fiery booster ignition acceleration) and bold finned silhouette.
 - [x] Keep `railgun` (`0.38s` charge telegraph sightline, hypervelocity lance, heavy recoil & shield breaker).
-- [x] Replace generic homing/flak with `swarm_missile` (4 staggered Robotech-style swirling micro-missiles with wide fan launch, sinusoidal weave + bounded homing, long contrails, and shootable mid-flight interception).
+- [x] Replace generic homing/flak with `interceptor_missiles` (4 staggered Robotech-style swirling micro-missiles with wide fan launch, sinusoidal weave + bounded homing, long contrails, and shootable mid-flight interception).
 - [x] Keep `fighter_mk1` at 2 simultaneous weapon slots (Primary + Secondary) configurable per match.
 
 ### 2. Dual-Trigger Combat & Simulation (`js/game/ship.js`, `js/game/projectile.js`, `js/game/game.js`)
@@ -85,7 +150,7 @@
 
 ### Batch A — Strict `1.5x / 0.75x` Pipeline + First 3 New Weapons (6 Fighter Weapons Live: 3 Energy / 3 Hull)
 - [x] Add `hullDamageMult` alongside `shieldDamageMult` (`1.5 / 0.75` Energy, `0.75 / 1.5` Kinetic & Explosive) in `js/data/weapons.js` and `js/game/ship.js`.
-- [x] Retune existing Fighter weapons (`plasma_cannon`, `dumbfire_rocket`, `swarm_missile`) around strict `1.5x / 0.75x` and tag `railgun` as `mountSize: 'medium'` (filtered out of Tier 1 Fighter picker, preserved for Phase 3 Corvettes/Frigates).
+- [x] Retune existing Fighter weapons (`light_plasma_cannon`, `assault_rockets`, `interceptor_missiles`) around strict `1.5x / 0.75x` and tag `railgun` as `mountSize: 'medium'` (filtered out of Tier 1 Fighter picker, preserved for Phase 3 Corvettes/Frigates).
 - [x] Add `RESISTED` combat callout, visual spark cue, and distinct dull-thud shield SFX when Anti-Hull hits a raised Front Shield (and `SHIELD` / `HULL` role pills on Pre-Round Picker & HUD).
 - [x] Implement **Rapid Ballistic Stream** (Kinetic mid-close spray & sustained missile sweeper).
 - [x] Implement **Channeled Laser** (Mid-close continuous tracking beam while trigger is held, steady reactor drain, shield-melter).

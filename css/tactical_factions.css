@@ -1212,7 +1212,7 @@
 
 .fac-dot-treaty { background: var(--accent-sky); box-shadow: 0 0 6px rgba(var(--accent-sky-rgb), 0.65); }
 .fac-dot-concord { background: #e11d48; box-shadow: 0 0 6px rgba(225, 29, 72, 0.65); }
-.fac-dot-freehold { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.65); }
+.fac-dot-farline { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.65); }
 .fac-dot-union { background: #34d399; box-shadow: 0 0 6px rgba(52, 211, 153, 0.65); }
 
 .faction-pill.selected[data-faction="treaty"] {
@@ -1227,7 +1227,7 @@
   color: #ffe4e6;
 }
 
-.faction-pill.selected[data-faction="freehold"] {
+.faction-pill.selected[data-faction="farline"] {
   background: rgba(245, 158, 11, 0.20);
   border-color: rgba(234, 88, 12, 0.76);
   color: #fef3c7;
@@ -1299,7 +1299,7 @@
 
 .sub-faction-pill.fac-treaty { background: rgba(var(--accent-sky-rgb), 0.22); color: var(--accent-sky-light); border: 1px solid rgba(var(--accent-sky-rgb), 0.45); }
 .sub-faction-pill.fac-concord { background: rgba(225, 29, 72, 0.24); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.45); }
-.sub-faction-pill.fac-freehold { background: rgba(245, 158, 11, 0.24); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.5); }
+.sub-faction-pill.fac-farline { background: rgba(245, 158, 11, 0.24); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.5); }
 
 .subsystem-options-grid.cols-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));

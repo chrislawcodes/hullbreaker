@@ -435,7 +435,11 @@
     for (let i = 0; i < ship.weapons.length; i++) {
       const sl = ship.weapons[i];
       if (sl.controlGroup === 'auto') continue;
-      const entry = bank[sl.weaponId];
+      const wid =
+        HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
+          ? HB.Data.resolveLegacyWeaponId(sl.weaponId)
+          : sl.weaponId;
+      const entry = bank[wid];
       if (entry && entry[tier] && entry[tier].length === GENOME_LEN) {
         return new Float32Array(entry[tier]);
       }

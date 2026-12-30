@@ -32,7 +32,7 @@ const {
   printRankTable
 } = require('../lib/ladder');
 
-const makeControlFrigateMounts = (mediumWeaponId) => _makeControlFrigateMounts(mediumWeaponId, 'shrapnel_cone');
+const makeControlFrigateMounts = (mediumWeaponId) => _makeControlFrigateMounts(mediumWeaponId, 'shrapnel_cannon');
 const summarizeTracker = (tracker, matches) => _summarizeTracker(tracker, matches, { passes: 14, highKPasses: 7 });
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -89,17 +89,17 @@ function runSkirmishMatch(env, seed, config) {
 
   // Team A flagship loadout
   if (config.teamA.shipClass === 'fighter_mk1') {
-    const w = config.teamA.weapons || ['plasma_cannon', 'ballistic_stream'];
+    const w = config.teamA.weapons || ['light_plasma_cannon', 'autocannon'];
     game.selectedPrimary = w[0];
     game.selectedSecondary = w[1];
   } else if (config.teamA.shipClass === 'corvette_mk1') {
     game.corvetteMounts = config.teamA.mountConfigs
       ? cloneMounts(config.teamA.mountConfigs)
-      : HB.Data.cloneCorvettePresetMounts(config.teamA.preset || 'escort_flak');
+      : HB.Data.cloneCorvettePresetMounts(config.teamA.preset || 'escort_picket');
   } else if (config.teamA.shipClass === 'frigate_mk1') {
     game.frigateMounts = config.teamA.mountConfigs
       ? cloneMounts(config.teamA.mountConfigs)
-      : HB.Data.cloneFrigatePresetMounts(config.teamA.preset || 'broadside_brawler');
+      : HB.Data.cloneFrigatePresetMounts(config.teamA.preset || 'aegis_line');
   }
   game.selectedSubsystems = defaultSubsystems(config.teamA.subsystems);
 
@@ -276,12 +276,12 @@ function runMissionMatch(env, seed, config) {
   game.enemyFleet = Object.assign({ fighter_mk1: 1, corvette_mk1: 0, frigate_mk1: 0 }, config.enemyFleet || {});
 
   if (game.playerShipClass === 'corvette_mk1') {
-    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts(config.corvettePreset || 'escort_flak');
+    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts(config.corvettePreset || 'escort_picket');
   } else if (game.playerShipClass === 'frigate_mk1') {
-    game.frigateMounts = HB.Data.cloneFrigatePresetMounts(config.frigatePreset || 'broadside_brawler');
+    game.frigateMounts = HB.Data.cloneFrigatePresetMounts(config.frigatePreset || 'aegis_line');
   } else {
-    game.selectedPrimary = 'plasma_cannon';
-    game.selectedSecondary = 'ballistic_stream';
+    game.selectedPrimary = 'light_plasma_cannon';
+    game.selectedSecondary = 'autocannon';
   }
   game.selectedSubsystems = defaultSubsystems();
 
@@ -369,7 +369,7 @@ function main() {
     // A1: Small Energy (3 weapons)
     const sEnergyTracker = makeTracker(smallEnergy);
     const sEnergyMatches = [];
-    const hullPartners = FAST_MODE ? ['ballistic_stream'] : ['ballistic_stream', 'dumbfire_rocket'];
+    const hullPartners = FAST_MODE ? ['autocannon'] : ['autocannon', 'assault_rockets'];
     for (const partner of hullPartners) {
       for (const arena of arenas) {
         for (let i = 0; i < smallEnergy.length; i++) {
@@ -396,7 +396,7 @@ function main() {
     // A2: Small Hull (5 weapons)
     const sHullTracker = makeTracker(smallHull);
     const sHullMatches = [];
-    const energyPartners = FAST_MODE ? ['plasma_cannon'] : ['plasma_cannon', 'energy_orb'];
+    const energyPartners = FAST_MODE ? ['light_plasma_cannon'] : ['light_plasma_cannon', 'energy_orb'];
     for (const partner of energyPartners) {
       for (const arena of arenas) {
         for (let i = 0; i < smallHull.length; i++) {
@@ -479,7 +479,7 @@ function main() {
     // B3: All 12 Medium Weapons — 1v1 Frigate Rotating Turrets Trial
     const frigTrials = 2;
     const medFrig = [];
-    const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
+    const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
     for (const wId of mediumWeapons) {
       let wins = 0;
       let hull = 0;

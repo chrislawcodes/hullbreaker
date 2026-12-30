@@ -13,7 +13,7 @@
    *
    * Supported template tokens inside any string:
    *   {sector} -> Sector name (e.g., "Lantern Cut", "Rost")
-   *   {enemy}  -> Rival faction name (e.g., "Meridian Concord", "The Freehold")
+   *   {enemy}  -> Rival faction name (e.g., "Meridian Concord", "Farline")
    */
 
   const COMMANDERS = {
@@ -27,7 +27,7 @@
       role: 'MERIDIAN CONCORD · NADIR BASE',
       color: '#f87171'
     },
-    freehold: {
+    farline: {
       name: 'TRAFFIC · CORP',
       role: 'FOSTA · FARLINE PIER ZERO',
       color: '#fbbf24'
@@ -79,7 +79,7 @@
             'Concord logistics depend upon uninterrupted transit past {sector}. Sweep the {enemy} screen before they can log our freight schedules for a larger strike.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: '{enemy} patrols are trying to fence off salvage lanes in {sector}.',
           briefing:
@@ -118,7 +118,7 @@
             'Our supply timetable shall not wait for belt politics. Enter {sector}, dismantle the {enemy} screen, and restore order to the crossing.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: '{enemy} gunships are sweeping our hidden belt caches in {sector}.',
           briefing:
@@ -157,7 +157,7 @@
             'Every freighter that makes it past {sector} buys {enemy} another week of defiance. Cut the convoy down before it reaches safety.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: 'Fat {enemy} ore tankers are lumbering through {sector} — ripe for the taking.',
           briefing:
@@ -186,7 +186,7 @@
             'Our supply haulers traversing {sector} have drawn {enemy} interceptors. Form a screen around the freighters and escort them into station defense range.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: 'Member-line haulers in {sector} are being hunted by {enemy} patrols.',
           briefing:
@@ -210,7 +210,7 @@
             'Destroying the orbital gantry at {sector} wastes months of fabrication. Neutralize its {enemy} escort, disable the station guns below 35% hull, and hold close while boarding shuttles take control.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: 'A {enemy} ore gantry over {sector} is sitting on a mountain of salvage.',
           briefing:
@@ -234,7 +234,7 @@
             'Concord telemetry locked onto your prior hull’s intact Field Mod pod in {sector}. Hold inside the yellow recovery zone to reclaim imperial hardware before {enemy} scavengers claim it.'
         }
       ],
-      freehold: [
+      farline: [
         {
           cardHook: 'Your downed hull left good gear floating in {sector} — go grab it back.',
           briefing:
@@ -258,7 +258,7 @@
         head: 'NADIR COMMAND · IMPERIAL CHARTER',
         text: 'For three centuries the Meridian Concord has held Aravel, yet Bellar Treaty engineers and Farline haulers now encroach on every lane. Uphold your Mantle, enforce imperial stewardship across the belt, and earn Signet Corvette command.'
       },
-      freehold: {
+      farline: {
         head: 'PIER ZERO · BACKHAUL DISPATCH',
         text: 'Concord toll collectors and Treaty diplomats are circling the Aravel System while Union locals get squeezed in the middle. Farline runs out of hidden Pier Zero ("The Scrapyard") — win raids, keep your Print Tab clean, and carve out toll-free space.'
       }
@@ -272,7 +272,7 @@
         head: 'NADIR SUCCESSION VATS · MANTLE CONTINUITY',
         text: 'Proctor Lomaar logs unbroken Mantle continuity in your new Vessel. Only the Worthy elite receive Succession Vats — losing hulls still costs Prestige at Nadir and deepens the gulf with mortal Union crews.'
       },
-      freehold: {
+      farline: {
         head: 'PIER ZERO · PRINT TANK WAKE-UP',
         text: 'Fresh Print smells like ozone and hot coolant, and Underwriter Kedra just stapled a hull write-off onto Backhaul’s Print Tab. Mortal Union crews get no second chances — which is why they hate watching "Spares" walk back into Dusk Yard.'
       }
@@ -286,7 +286,7 @@
         head: 'ACT II · THE BELT CRACKDOWN',
         text: 'Open hostilities have begun across the Cinder Belt. Take command of your Signet Corvette and crush rival encroachment before local unrest spreads.'
       },
-      freehold: {
+      farline: {
         head: 'ACT II · THE BELT CRACKDOWN',
         text: 'The big powers just dropped the act and turned the belt into a shooting gallery. Your Mule-Rig Corvette gives Farline real teeth — time to make them bleed for every rock.'
       }
@@ -300,7 +300,7 @@
         head: 'ACT III · THE GATE RACE',
         text: 'Union demolition barges are rushing the ancient Aravel Gate. Deploy your Regent Frigate and secure the ring for the Meridian Concord.'
       },
-      freehold: {
+      farline: {
         head: 'ACT III · THE GATE RACE',
         text: 'The Union is blowing the docks and the empires are throwing everything at the Aravel Gate. Roll out your Ironclad Frigate and seize the biggest prize in the system for Farline.'
       }
@@ -310,7 +310,7 @@
   const FACTION_DISPLAY = {
     treaty: 'Bellar Treaty',
     concord: 'Meridian Concord',
-    freehold: 'Farline',
+    farline: 'Farline',
     union: 'Aravel Union'
   };
 
@@ -410,43 +410,43 @@
       denial_skirmish: {
         treaty: 'Hostile {enemy} patrol is holding orbit ahead in {sector}. Set wingmen orders and close on your terms.',
         concord: '{enemy} pickets are circling {sector} ahead. Form up your flight and sweep them clean.',
-        freehold: '{enemy} patrol is cruising blind up ahead in {sector}. Line up your attack run before they spot us.'
+        farline: '{enemy} patrol is cruising blind up ahead in {sector}. Line up your attack run before they spot us.'
       },
       belt_patrol: {
         treaty: 'Sensors show {enemy} scouts threading the rocks of {sector}. Use the asteroids to close clean.',
         concord: '{enemy} raiders are lurking inside {sector}. Keep your wingmen tight and clear the lane.',
-        freehold: '{enemy} flight is sniffing around {sector}. Slip through the rubble and jump them on our terms.'
+        farline: '{enemy} flight is sniffing around {sector}. Slip through the rubble and jump them on our terms.'
       },
       convoy_ambush: {
         treaty: '{enemy} fuel tankers are transiting {sector} ahead. Crack their hulls before they reach the station.',
         concord: 'Target convoy spotted ahead in {sector}. Sink at least two haulers to break their supply run.',
-        freehold: 'Fat {enemy} tankers cruising right down {sector}. Move in fast, pop their hulls, and grab the salvage.'
+        farline: 'Fat {enemy} tankers cruising right down {sector}. Move in fast, pop their hulls, and grab the salvage.'
       },
       keep_standing: {
         treaty: 'Keep close to the three haulers through {sector}. Raiders are staging ahead — intercept them before they reach the convoy.',
         concord: 'Our supply haulers are moving through {sector}. Watch the forward radar for {enemy} raiders.',
-        freehold: 'Three friendly haulers are counting on us in {sector}. Stay sharp — {enemy} raiders are waiting up the lane.'
+        farline: 'Three friendly haulers are counting on us in {sector}. Stay sharp — {enemy} raiders are waiting up the lane.'
       },
       station_capture: {
         treaty: 'The {sector} outpost is ahead under {enemy} guard. Clear the screen, weaken the station hull, then hold close to board.',
         concord: '{enemy} holds the {sector} gantry ahead. Strip its defenses and move inside the capture ring intact.',
-        freehold: 'Target outpost is sitting ahead in {sector}. Knock down its escort, soften the hull, and board it before they scuttle.'
+        farline: 'Target outpost is sitting ahead in {sector}. Knock down its escort, soften the hull, and board it before they scuttle.'
       }
     },
     contact: {
       treaty: 'Contacts just lit their burners — {enemy} picked us up on radar! Weapons free.',
       concord: 'Enemy transponders spiked. {enemy} patrol has locked our approach — engage!',
-      freehold: 'They spotted us! {enemy} flight is breaking patrol and burning straight in!'
+      farline: 'They spotted us! {enemy} flight is breaking patrol and burning straight in!'
     },
     contact_convoy_escort: {
       treaty: 'Raider flight detected ahead! {enemy} interceptors are diving on the haulers — intercept!',
       concord: 'Hostile raiders breaking cover up the lane. Intercept them before they touch our convoy!',
-      freehold: 'Heads up — {enemy} raiders just lit burners toward our haulers! Cut them off!'
+      farline: 'Heads up — {enemy} raiders just lit burners toward our haulers! Cut them off!'
     },
     cleared: {
       treaty: 'Primary goal secured. Fly out past the green perimeter to extract safely, or wipe the remaining hostiles for a bonus.',
       concord: 'Objective complete. Cross the green ring to bank the win, or finish the remaining {enemy} ships for bonus Prestige.',
-      freehold: 'Job done! Burn past the green ring to cash out clean, or stick around and wreck the rest for extra Prestige.'
+      farline: 'Job done! Burn past the green ring to cash out clean, or stick around and wreck the rest for extra Prestige.'
     }
   };
 

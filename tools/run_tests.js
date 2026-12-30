@@ -615,7 +615,7 @@ function runHeadlessUnitAndRegressionTests() {
       const rearHullBefore = beamTarget.hull;
       game._updateActiveBeams(0.05);
       assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Rear quad shield should intercept beam');
-      assert.strictEqual(beamTarget.hull, rearHullBefore, 'Ion beam blocked by rear shield must not damage hull');
+      assert.strictEqual(beamTarget.hull, rearHullBefore, 'Ion Cannon blocked by rear shield must not damage hull');
 
       // Side quad shield up -> beam from +Y hits side shield
       beamTarget.body.x = 300;
@@ -624,7 +624,7 @@ function runHeadlessUnitAndRegressionTests() {
       const sideHullBefore = beamTarget.hull;
       game._updateActiveBeams(0.05);
       assert.strictEqual(beamSlot.beamData.hitType, 'shield', 'Side quad shield should intercept beam');
-      assert.strictEqual(beamTarget.hull, sideHullBefore, 'Ion beam blocked by side shield must not damage hull');
+      assert.strictEqual(beamTarget.hull, sideHullBefore, 'Ion Cannon blocked by side shield must not damage hull');
 
       // Union diplomacy: neutral Union ship skipped when unionHostileToPlayer=false, hit when true
       const unionShip = new HB.Ship({
@@ -653,7 +653,7 @@ function runHeadlessUnitAndRegressionTests() {
         vx: 500,
         vy: 0,
         team: 'player',
-        weapon: HB.Data.WEAPONS.railgun || HB.Data.WEAPONS.ballistic_stream,
+        weapon: HB.Data.WEAPONS.railgun || HB.Data.WEAPONS.autocannon,
         owner: shooter
       });
       proj.prevX = 240;
@@ -1304,12 +1304,12 @@ function runHeadlessUnitAndRegressionTests() {
     assert.ok(maxDist > 6000, `Expected 2x expanded asteroid field reach > 6000m, got ${maxDist.toFixed(0)}m`);
   });
 
-  // Regression: Frigate Flak Cannon (heavy_rotary) secondary bank firing with only 1 turret in arc (bow/stern)
+  // Regression: Frigate Flak Cannon (flak_cannon) secondary bank firing with only 1 turret in arc (bow/stern)
   // Previously crashed with TypeError in _spawnWeaponShot when _secCapRippleIdx was undefined.
   check('Frigate secondary rotary (Flak) fires cleanly in 1-turret & 2-turret arcs', () => {
     const { HB } = loadGame({ seed: 2026 });
     const dt = 1 / 60;
-    const flakMounts = HB.Data.cloneFrigatePresetMounts('lance_escort');
+    const flakMounts = HB.Data.cloneFrigatePresetMounts('ironclad_escort');
     const frigate = new HB.Ship({
       id: 'reg_frigate_flak',
       team: 'player',
@@ -1436,6 +1436,130 @@ function runHeadlessUnitAndRegressionTests() {
     );
     const corvTgt = HB.AI.Sensors.acquireTarget(allyCorv, ships, null, focusCtx, { role: 'skirmish' });
     assert.strictEqual(corvTgt, enemyFar, 'Non-Fighter allied Corvette must also target lockedTarget under [3] FOCUS');
+  });
+
+  // Regression: All slewing turrets (LMB, RMB, MMB tap & rotary) must not fire off-target while mid-slew
+  check('Slewing turrets hold fire until aligned within 0.18 rad (LMB & MMB)', () => {
+    const { HB } = loadGame({ seed: 2027 });
+    const dt = 1 / 60;
+    const frigate = new HB.Ship({
+      id: 'reg_align_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const projectiles = [];
+    // Point LMB front turrets far port (-40 deg) and aim far starboard (+40 deg)
+    for (const sl of frigate.weapons) {
+      if (sl.controlGroup === 'primary') {
+        sl.localAimAngle = -40 * HB.Math.DEG_TO_RAD;
+        sl.worldAimAngle = sl.localAimAngle;
+      }
+    }
+    const aimAng = 40 * HB.Math.DEG_TO_RAD;
+    frigate.controls.aimWorldX = Math.cos(aimAng) * 900;
+    frigate.controls.aimWorldY = Math.sin(aimAng) * 900;
+    frigate.controls.firePrimary = true;
+    frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    const anyPrimaryCharging = frigate.weapons.some((sl) => sl.controlGroup === 'primary' && Boolean(sl.charge));
+    assert.strictEqual(anyPrimaryCharging, false, 'LMB turrets must not start charging while mid-slew > 0.18 rad');
+    assert.strictEqual(projectiles.length, 0, 'LMB turrets must not emit shots while mid-slew');
+
+    // Now test MMB tap-mode Plasma Battery: aim starboard (+90 deg) while fore is at 0 deg and aft is at 180 deg
+    frigate.controls.firePrimary = false;
+    frigate.controls.aimWorldX = 0;
+    frigate.controls.aimWorldY = 900;
+    frigate.controls.fireSecondaryBank = true;
+    const capBefore = frigate.secCap;
+    frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    assert.strictEqual(projectiles.length, 0, 'MMB Plasma Battery must not fire off-target while mid-slew');
+    assert.strictEqual(frigate.secCap, capBefore, 'MMB capacitor must not drain when no turret is aligned');
+
+    // Slew long enough for both fore & aft Plasma Battery turrets to align onto +90 deg and fire
+    for (let f = 0; f < 90; f++) {
+      frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    }
+    assert.ok(projectiles.length > 0, 'MMB Plasma Battery should fire cleanly once turrets finish slewing onto target');
+  });
+
+  // Regression: Blind-spot center parking prevents 270 deg bow-crossing whip & idle convergence aligns close flank targets
+  check('Frigate sec_aft parks astern on bow-cross & converges on close flank while idle', () => {
+    const { HB } = loadGame({ seed: 2028 });
+    const dt = 1 / 60;
+    const frigate = new HB.Ship({
+      id: 'reg_park_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const secAft = frigate.weapons.find((sl) => sl.mount && sl.mount.id === 'sec_aft');
+    assert.ok(secAft, 'Expected sec_aft mount on Frigate');
+
+    // Aim across the bow centerline (+3 deg then -3 deg) without firing: sec_aft must stay parked at stern (PI)
+    for (let f = 0; f < 30; f++) {
+      const a = (f < 15 ? 3 : -3) * HB.Math.DEG_TO_RAD;
+      frigate.controls.aimWorldX = Math.cos(a) * 900;
+      frigate.controls.aimWorldY = Math.sin(a) * 900;
+      frigate.update(dt, [], null, null, null, null, null, [frigate]);
+    }
+    const distFromStern = Math.abs(HB.Math.angleDelta(Math.PI, secAft.localAimAngle));
+    assert.ok(
+      distFromStern < 0.05,
+      `Expected sec_aft to remain parked astern during bow aim, got offset ${(distFromStern * HB.Math.RAD_TO_DEG).toFixed(1)} deg`
+    );
+
+    // Aim at a close starboard-forward flank target (+50 deg, 400u) WITHOUT pressing MMB:
+    // idle convergence gimbal slack must allow sec_aft to align within 0.18 rad before clicking MMB
+    const flankAng = 50 * HB.Math.DEG_TO_RAD;
+    frigate.controls.aimWorldX = Math.cos(flankAng) * 400;
+    frigate.controls.aimWorldY = Math.sin(flankAng) * 400;
+    frigate.controls.fireSecondaryBank = false;
+    for (let f = 0; f < 150; f++) {
+      frigate.update(dt, [], null, null, null, null, null, [frigate]);
+    }
+    assert.ok(
+      secAft.aimErrorRad <= 0.18,
+      `Expected sec_aft to converge on close flank target while idle, got aimErrorRad=${secAft.aimErrorRad.toFixed(3)}`
+    );
+  });
+
+  // Regression: Tactical MMB range ring excludes knocked-out turrets to expose real blind spots
+  check('Tactical MMB range ring reflects offline sec_aft rear dead zone', () => {
+    const { HB } = loadGame({ seed: 2029 });
+    const frigate = new HB.Ship({
+      id: 'reg_ring_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const fullDesc = HB.TacticalArcs.buildDescriptorsFromShip(frigate).find(
+      (d) => d.controlGroup === 'secondary_bank'
+    );
+    assert.ok(fullDesc && fullDesc.fullCircle === true, 'Expected 360 deg combined MMB ring when both turrets are online');
+
+    const secAft = frigate.weapons.find((sl) => sl.mount && sl.mount.id === 'sec_aft');
+    secAft.offline = true;
+    const damagedDesc = HB.TacticalArcs.buildDescriptorsFromShip(frigate).find(
+      (d) => d.controlGroup === 'secondary_bank'
+    );
+    assert.ok(damagedDesc, 'Expected remaining online MMB arc descriptor when sec_aft is offline');
+    assert.strictEqual(damagedDesc.fullCircle, false, 'MMB ring must no longer claim 360 deg when sec_aft is offline');
+    assert.ok(
+      Math.abs(damagedDesc.arcWidth - 1.5 * Math.PI) < 0.1,
+      `Expected 270 deg remaining fore MMB arc, got ${(damagedDesc.arcWidth * HB.Math.RAD_TO_DEG).toFixed(1)} deg`
+    );
   });
 
   return `${checks.length} sub-checks`;

@@ -332,10 +332,10 @@ function runS1Match(env, cfg) {
   configureCapTeams(game, capTeams);
 
   const specs = [
-    { hull: 'fighter_mk1', preset: 'dogfighter' },
-    { hull: 'fighter_mk1', preset: 'dogfighter' },
-    { hull: 'fighter_mk1', preset: 'swarm_striker' },
-    { hull: 'fighter_mk1', preset: 'swarm_striker' }
+    { hull: 'fighter_mk1', preset: 'assault_striker' },
+    { hull: 'fighter_mk1', preset: 'assault_striker' },
+    { hull: 'fighter_mk1', preset: 'interceptor' },
+    { hull: 'fighter_mk1', preset: 'interceptor' }
   ];
   const subsystems = getSubsystems(HB);
   const aiFactory = buildAiFactory(HB, cfg.skillLevel);
@@ -630,7 +630,7 @@ function runS2Match(env, cfg) {
 
   const frigateArr = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'frigate_mk1', preset: 'broadside_brawler' }],
+    [{ hull: 'frigate_mk1', preset: 'aegis_line' }],
     {
       team: 'player',
       factionId: 'treaty',
@@ -650,8 +650,8 @@ function runS2Match(env, cfg) {
   const defFighters = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' }
     ],
     {
       team: 'player',
@@ -671,10 +671,10 @@ function runS2Match(env, cfg) {
   const atkFighters = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'close_brawler' },
-      { hull: 'fighter_mk1', preset: 'close_brawler' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'shrapnel_brawler' },
+      { hull: 'fighter_mk1', preset: 'shrapnel_brawler' }
     ],
     {
       team: 'enemy',
@@ -1019,7 +1019,7 @@ function runS3Match(env, cfg) {
 
   const frigate = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'frigate_mk1', preset: 'broadside_brawler' }],
+    [{ hull: 'frigate_mk1', preset: 'aegis_line' }],
     {
       team: 'player',
       factionId: 'treaty',
@@ -1038,8 +1038,8 @@ function runS3Match(env, cfg) {
   const capFighters = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' }
     ],
     {
       team: 'player',
@@ -1059,7 +1059,7 @@ function runS3Match(env, cfg) {
 
   const decoy = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'fighter_mk1', preset: 'swarm_striker' }],
+    [{ hull: 'fighter_mk1', preset: 'interceptor' }],
     {
       team: 'enemy',
       factionId: 'treaty',
@@ -1078,7 +1078,7 @@ function runS3Match(env, cfg) {
 
   const atk1 = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'fighter_mk1', preset: 'close_brawler' }],
+    [{ hull: 'fighter_mk1', preset: 'shrapnel_brawler' }],
     {
       team: 'enemy',
       factionId: 'treaty',
@@ -1095,7 +1095,7 @@ function runS3Match(env, cfg) {
 
   const atk2 = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'fighter_mk1', preset: 'close_brawler' }],
+    [{ hull: 'fighter_mk1', preset: 'shrapnel_brawler' }],
     {
       team: 'enemy',
       factionId: 'treaty',
@@ -1372,7 +1372,7 @@ function runScenario4(env, opts, mode) {
   const vetRuns = Math.floor(totalRuns / 2);
   const aceRuns = totalRuns - vetRuns;
   const baseSeed = opts.seedOverride !== null ? opts.seedOverride + 3000 : 7201;
-  const presets = ['dogfighter', 'close_brawler'];
+  const presets = ['assault_striker', 'shrapnel_brawler'];
 
   let winsA = 0;
   let winsB = 0;
@@ -1468,8 +1468,8 @@ function runCheck5Privacy(env, mode) {
   const capPair = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' }
     ],
     {
       team: 'player',
@@ -1490,7 +1490,7 @@ function runCheck5Privacy(env, mode) {
   // Cloaked enemy Destroyer inside 600m (560m away) using production engageCloak()
   const cloakedDest = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'destroyer_mk1', preset: 'ghost_sub' }],
+    [{ hull: 'destroyer_mk1', preset: 'pincer_hunter' }],
     {
       team: 'enemy',
       factionId: 'treaty',
@@ -1517,7 +1517,7 @@ function runCheck5Privacy(env, mode) {
   // Undetected enemy Fighter inside 600m (~583m away, > 550m visual threshold with low sensorDetectRange)
   const hiddenFighter = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'fighter_mk1', preset: 'dogfighter' }],
+    [{ hull: 'fighter_mk1', preset: 'assault_striker' }],
     {
       team: 'enemy',
       factionId: 'treaty',
@@ -1632,7 +1632,7 @@ function runDeterminismSnapshot(env, ticks, capActive) {
 
   const frigate = HB.Sim.spawnFleetSide(
     game,
-    [{ hull: 'frigate_mk1', preset: 'broadside_brawler' }],
+    [{ hull: 'frigate_mk1', preset: 'aegis_line' }],
     {
       team: 'player',
       factionId: 'treaty',
@@ -1651,8 +1651,8 @@ function runDeterminismSnapshot(env, ticks, capActive) {
   HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' }
     ],
     {
       team: 'player',
@@ -1672,10 +1672,10 @@ function runDeterminismSnapshot(env, ticks, capActive) {
   const atk = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'dogfighter' },
-      { hull: 'fighter_mk1', preset: 'close_brawler' },
-      { hull: 'fighter_mk1', preset: 'close_brawler' }
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'assault_striker' },
+      { hull: 'fighter_mk1', preset: 'shrapnel_brawler' },
+      { hull: 'fighter_mk1', preset: 'shrapnel_brawler' }
     ],
     {
       team: 'enemy',
@@ -1790,8 +1790,8 @@ function runCheck7Perf(env, opts, mode) {
   const pFrigs = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'frigate_mk1', preset: 'broadside_brawler' },
-      { hull: 'frigate_mk1', preset: 'broadside_brawler' }
+      { hull: 'frigate_mk1', preset: 'aegis_line' },
+      { hull: 'frigate_mk1', preset: 'aegis_line' }
     ],
     {
       team: 'player',
@@ -1812,7 +1812,7 @@ function runCheck7Perf(env, opts, mode) {
     game,
     Array.from({ length: 8 }, (_, idx) => ({
       hull: 'fighter_mk1',
-      preset: idx % 2 === 0 ? 'dogfighter' : 'swarm_striker'
+      preset: idx % 2 === 0 ? 'assault_striker' : 'interceptor'
     })),
     {
       team: 'player',
@@ -1832,8 +1832,8 @@ function runCheck7Perf(env, opts, mode) {
   const eFrigs = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'frigate_mk1', preset: 'broadside_brawler' },
-      { hull: 'frigate_mk1', preset: 'broadside_brawler' }
+      { hull: 'frigate_mk1', preset: 'aegis_line' },
+      { hull: 'frigate_mk1', preset: 'aegis_line' }
     ],
     {
       team: 'enemy',
@@ -1854,7 +1854,7 @@ function runCheck7Perf(env, opts, mode) {
     game,
     Array.from({ length: 8 }, (_, idx) => ({
       hull: 'fighter_mk1',
-      preset: idx % 2 === 0 ? 'dogfighter' : 'close_brawler'
+      preset: idx % 2 === 0 ? 'assault_striker' : 'shrapnel_brawler'
     })),
     {
       team: 'enemy',
@@ -2069,7 +2069,7 @@ function evaluateGates(report, mode) {
 
   if (report.s4) {
     const s4 = report.s4;
-    const symPass = s4.winRatePct >= 45.0 && s4.winRatePct <= 55.0;
+    const symPass = s4.winRatePct >= 45.0 - 1e-9 && s4.winRatePct <= 55.0 + 1e-9;
     const g8Pass =
       s4.aceNeuralAllTrue &&
       s4.capInterferenceTicks === 0 &&

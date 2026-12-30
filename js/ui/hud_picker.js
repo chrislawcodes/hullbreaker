@@ -751,11 +751,11 @@
           activeHull === 'cruiser_mk1'
             ? '4× Large Broadsides (LMB) · Capital Special (RMB) · 6× Linked Secondary/PD Bank (MMB/Space)'
             : activeHull === 'destroyer_mk1'
-              ? 'Twin Spinal Prow Guns (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
+              ? '3× Front Prow Batteries (LMB) · 2× Tactical Pods (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
               : activeHull === 'frigate_mk1'
-                ? 'Port/Stbd Broadsides (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
+                ? '2× Front Main Batteries (LMB) · 2× Tactical Pods (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
                 : activeHull === 'corvette_mk1'
-                  ? 'Prow Heavy (LMB) · Tactical Bay (RMB) · 2× Linked Secondary/PD Bank (MMB/Space)'
+                  ? '2× Small Prow Guns (LMB) · 2× Small Ordnance Pods (RMB) · 4-Quadrant Shields'
                   : activeHull === 'bomber_mk1'
                     ? 'Heavy Strike Craft · Small Nose Gun (LMB) · Medium Strike Bay (RMB) · No Shields'
                     : 'Agile dogfighter · Anti-Fighter Gun (LMB) · Strike Ordnance (RMB) · No Shields';
@@ -2179,14 +2179,14 @@
       } else {
         cfg = {
           matchupMode: 'fighter_1v1',
-          primary: initialConfigOrPrimary || 'ballistic_stream',
-          secondary: secondaryOrCallbacks || 'dumbfire_rocket',
+          primary: initialConfigOrPrimary || 'autocannon',
+          secondary: secondaryOrCallbacks || 'assault_rockets',
           enemyPreset: enemyPresetLegacy || 'random',
           enemyCorvettePreset: 'random',
           enemyFrigatePreset: 'random',
           subsystems: subsLegacy || null,
-          corvettePreset: 'escort_flak',
-          corvetteMounts: HB.Data.cloneCorvettePresetMounts('escort_flak'),
+          corvettePreset: 'escort_picket',
+          corvetteMounts: HB.Data.cloneCorvettePresetMounts('escort_picket'),
           autoSafetyFloor: 0.25
         };
         cbs = cbsLegacy || {};
@@ -2263,8 +2263,8 @@
       };
 
       this.matchupMode = this._resolveMatchingPresetId(false) || 'custom';
-      this.selectedPrimary = sanitizeWeapon(cfg.primary || 'ballistic_stream', 'small', 'primary');
-      this.selectedSecondary = sanitizeWeapon(cfg.secondary || 'dumbfire_rocket', 'small', 'secondary');
+      this.selectedPrimary = sanitizeWeapon(cfg.primary || 'autocannon', 'small', 'primary');
+      this.selectedSecondary = sanitizeWeapon(cfg.secondary || 'assault_rockets', 'small', 'secondary');
       this.inspectedFighterWeaponId = this.selectedPrimary;
 
       this.enemyPreset = cfg.enemyPreset || 'random';
@@ -2276,15 +2276,15 @@
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(cfg.subsystems, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
-      this.corvettePreset = cfg.corvettePreset || 'escort_flak';
+      this.corvettePreset = cfg.corvettePreset || 'escort_picket';
       const srcMounts = cfg.corvetteMounts || HB.Data.cloneCorvettePresetMounts(this.corvettePreset);
       this.corvetteMounts = sanitizeMountMap('corvette_mk1', srcMounts);
-      this.frigatePreset = cfg.frigatePreset || 'broadside_brawler';
+      this.frigatePreset = cfg.frigatePreset || 'aegis_line';
       const srcFrigMounts =
         cfg.frigateMounts ||
         (HB.Data.cloneFrigatePresetMounts ? HB.Data.cloneFrigatePresetMounts(this.frigatePreset) : {});
       this.frigateMounts = sanitizeMountMap('frigate_mk1', srcFrigMounts);
-      this.destroyerPreset = cfg.destroyerPreset || 'ghost_sub';
+      this.destroyerPreset = cfg.destroyerPreset || 'pincer_hunter';
       const srcDestMounts =
         cfg.destroyerMounts ||
         (HB.Data.cloneDestroyerPresetMounts ? HB.Data.cloneDestroyerPresetMounts(this.destroyerPreset) : {});
@@ -2294,7 +2294,7 @@
         cfg.cruiserMounts ||
         (HB.Data.cloneCruiserPresetMounts ? HB.Data.cloneCruiserPresetMounts(this.cruiserPreset) : {});
       this.cruiserMounts = sanitizeMountMap('cruiser_mk1', srcCruisMounts);
-      this.bomberPreset = cfg.bomberPreset || 'torpedo_striker';
+      this.bomberPreset = cfg.bomberPreset || 'thermite_striker';
       const srcBomberMounts =
         cfg.bomberMounts ||
         (HB.Data.cloneBomberPresetMounts ? HB.Data.cloneBomberPresetMounts(this.bomberPreset) : {});

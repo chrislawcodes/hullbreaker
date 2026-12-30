@@ -409,10 +409,10 @@
       }
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       const spawnConvoyFleetGroup = (fleetMap, opts) => {
@@ -433,7 +433,7 @@
           const y = ay + side * (225 + Math.floor(i / 2) * 140);
           const build = isEnemyGroup
             ? this._resolveEnemyFrigateBuild(i)
-            : this._resolveAllyPresetBuild('frigate_mk1', i, ['broadside_brawler', 'lance_escort', 'beam_guardian'], {
+            : this._resolveAllyPresetBuild('frigate_mk1', i, ['aegis_line', 'ironclad_escort', 'ion_guardian'], {
                 reactor: 'balanced',
                 engine: 'balanced',
                 shield: 'standard',
@@ -460,7 +460,7 @@
           const y = ay + side * (170 + tier * 125);
           const build = isEnemyGroup
             ? this._resolveEnemyCorvetteBuild(i)
-            : this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_flak', 'siphon_duelist', 'lance_rotary'], {
+            : this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter'], {
                 reactor: 'balanced',
                 engine: 'balanced',
                 shield: 'standard',
@@ -806,14 +806,14 @@
 
       const playerRad = player.body.radius || 24;
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       for (let i = 0; i < allyFleet.frigate_mk1; i++) {
-        const build = this._resolveAllyPresetBuild('frigate_mk1', i, ['lance_escort', 'broadside_brawler', 'beam_guardian'], {
+        const build = this._resolveAllyPresetBuild('frigate_mk1', i, ['ironclad_escort', 'aegis_line', 'ion_guardian'], {
           reactor: 'balanced',
           engine: 'balanced',
           shield: 'wide_arc',
@@ -833,7 +833,7 @@
       }
 
       for (let i = 0; i < allyFleet.corvette_mk1; i++) {
-        const build = this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_flak', 'siphon_duelist', 'lance_rotary'], {
+        const build = this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter'], {
           reactor: 'balanced',
           engine: 'balanced',
           shield: 'standard',
@@ -1270,10 +1270,10 @@
       this.world.ships.push(player);
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       const spawnSiegeFleet = (fleetMap, opts) => {
@@ -1293,7 +1293,7 @@
           const y = ay - fwdY * (110 + i * 75) + latY * (side * (235 + Math.floor(i / 2) * 140));
           const build = isEnemyGroup
             ? this._resolveEnemyFrigateBuild(i)
-            : this._resolveAllyPresetBuild('frigate_mk1', i, ['broadside_brawler', 'lance_escort', 'beam_guardian'], {
+            : this._resolveAllyPresetBuild('frigate_mk1', i, ['aegis_line', 'ironclad_escort', 'ion_guardian'], {
                 reactor: 'balanced',
                 engine: 'balanced',
                 shield: 'standard',
@@ -1320,7 +1320,7 @@
           const y = ay + fwdY * (40 - tier * 100) + latY * (side * (175 + tier * 120));
           const build = isEnemyGroup
             ? this._resolveEnemyCorvetteBuild(i)
-            : this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_flak', 'siphon_duelist', 'lance_rotary'], {
+            : this._resolveAllyPresetBuild('corvette_mk1', i, ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter'], {
                 reactor: 'balanced',
                 engine: 'balanced',
                 shield: 'standard',
@@ -1673,7 +1673,7 @@
 
       // 2. Automated Starbase Defense Turrets (2 turrets, 520m range vs Raiders near the Starbase!)
       if (sb && sb.turrets) {
-        const baseWeapon = HB.Data.getWeapon('ballistic_stream');
+        const baseWeapon = HB.Data.getWeapon('autocannon');
         for (let tIdx = 0; tIdx < sb.turrets.length; tIdx++) {
           const tur = sb.turrets[tIdx];
           tur.cooldown = Math.max(0, tur.cooldown - dt);
@@ -2011,7 +2011,7 @@
       );
 
       // 2a0. Allied Cruisers (0..1) heavy capital line anchor
-      const allyCruisPresets = ['line_breaker', 'lance_command'];
+      const allyCruisPresets = ['line_breaker', 'siege_sovereign'];
       const allyCruisDef = HB.Data.getShipDef('cruiser_mk1');
       const allyCruisRad = (allyCruisDef && (allyCruisDef.shieldRadius || allyCruisDef.radius)) || 380;
       for (let i = 0; i < (allyFleet.cruiser_mk1 || 0); i++) {
@@ -2035,7 +2035,7 @@
       }
 
       // 2a1. Allied Destroyers (0..1) stealth capital hunter wing
-      const allyDestPresets = ['ghost_sub', 'rail_lancer'];
+      const allyDestPresets = ['pincer_hunter', 'rail_lancer'];
       const allyDestDef = HB.Data.getShipDef('destroyer_mk1');
       const allyDestRad = (allyDestDef && (allyDestDef.shieldRadius || allyDestDef.radius)) || 240;
       for (let i = 0; i < (allyFleet.destroyer_mk1 || 0); i++) {
@@ -2059,7 +2059,7 @@
       }
 
       // 2a. Allied Frigates (0..1) staggered flank-astern support (off-axis so faster frigates never clip flagship stern)
-      const allyFrigPresets = ['lance_escort', 'broadside_brawler'];
+      const allyFrigPresets = ['ironclad_escort', 'aegis_line'];
       const allyFrigDef = HB.Data.getShipDef('frigate_mk1');
       const allyFrigRad = (allyFrigDef && (allyFrigDef.shieldRadius || allyFrigDef.radius)) || 178;
       for (let i = 0; i < allyFleet.frigate_mk1; i++) {
@@ -2083,7 +2083,7 @@
       }
 
       // 2b. Allied Corvettes (0..2) flanking upper/lower mid-line
-      const allyCorvPresets = ['escort_flak', 'lance_rotary'];
+      const allyCorvPresets = ['escort_picket', 'shrapnel_hunter'];
       const allyCorvY = Math.max(260, playerClear + 175);
       const allyCorvX = -baseX - Math.max(145, playerClear * 0.45);
       for (let i = 0; i < allyFleet.corvette_mk1; i++) {
@@ -2108,7 +2108,7 @@
       }
 
       // 2b2. Allied Strike Bombers (0..3) in heavy strike echelon behind flanks
-      const allyBomberPresets = ['torpedo_striker', 'shield_breaker', 'salvo_carpet'];
+      const allyBomberPresets = ['thermite_striker', 'ion_disruptor', 'assault_bomber'];
       for (let i = 0; i < (allyFleet.bomber_mk1 || 0); i++) {
         const build = this._resolveAllyPresetBuild('bomber_mk1', i, allyBomberPresets, {
           reactor: 'high_capacity',
@@ -2133,19 +2133,19 @@
       // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
       const allyFighterTemplates = [
         {
-          weapons: ['ballistic_stream', 'swarm_missile'],
+          weapons: ['autocannon', 'interceptor_missiles'],
           subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
         },
         {
-          weapons: ['ballistic_stream', 'dumbfire_rocket'],
+          weapons: ['autocannon', 'assault_rockets'],
           subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
         },
         {
-          weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+          weapons: ['shrapnel_cannon', 'assault_rockets'],
           subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
         },
         {
-          weapons: ['shrapnel_cone', 'swarm_missile'],
+          weapons: ['shrapnel_cannon', 'interceptor_missiles'],
           subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
         }
       ];
@@ -2326,7 +2326,7 @@
         const bombPresets =
           this.enemyBomberPreset && this.enemyBomberPreset !== 'random'
             ? [this.enemyBomberPreset]
-            : ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
+            : ['thermite_striker', 'ion_disruptor', 'assault_bomber', 'scorch_disruptor'];
         const bombX = baseX + (nEnemyFight > 0 ? 25 : -40);
         for (let i = 0; i < nEnemyBomb; i++) {
           const sideSign = i % 2 === 0 ? -1 : 1;

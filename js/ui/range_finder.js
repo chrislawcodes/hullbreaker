@@ -128,14 +128,14 @@
 
   function formatWeaponColor(w) {
     if (!w) return '#38bdf8';
-    if (w.id === 'heavy_rotary') return '#f59e0b';
+    if (w.id === 'flak_cannon') return '#f59e0b';
     if (w.id === 'railgun') return '#38bdf8';
-    if (w.id === 'mass_driver') return '#60a5fa';
-    if (w.id === 'siphon_tether') return '#c084fc';
-    if (w.id === 'flanker_missiles') return '#fb923c';
+    if (w.id === 'heavy_railgun') return '#60a5fa';
+    if (w.id === 'ion_cannon') return '#c084fc';
+    if (w.id === 'pincer_cruise') return '#fb923c';
     if (w.id === 'plasma_battery') return '#22e58a';
     if (w.id === 'spinal_siege') return '#c084fc';
-    if (w.id === 'swarm_missile') return '#fb7185';
+    if (w.id === 'interceptor_missiles') return '#fb7185';
     return w.color || '#38bdf8';
   }
 
@@ -183,7 +183,7 @@
         isolatedWeaponId: null,
         sep: 1950,
         ionEdgeOverride: null, // null = follow live weapon flag; boolean = sandbox override
-        selectedWeaponId: 'siphon_tether',
+        selectedWeaponId: 'ion_cannon',
         overrides: {} // weaponId -> { range?: number, speed?: number }
       };
 
@@ -682,7 +682,7 @@
         this.elSelScreen.value = this.state.screenMode;
       }
 
-      const ionDef = HB.Data && HB.Data.WEAPONS ? HB.Data.WEAPONS.siphon_tether : null;
+      const ionDef = HB.Data && HB.Data.WEAPONS ? HB.Data.WEAPONS.ion_cannon : null;
       if (this.elChkIonEdge) {
         this.elChkIonEdge.checked = this._isIonEdgeActive(ionDef);
       }

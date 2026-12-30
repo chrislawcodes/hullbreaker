@@ -847,7 +847,11 @@
           1.02
         );
       }
+      const isPlayerAttacker = Boolean(attacker && attacker.isPlayer);
+      const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
+
       if (result.partDetached) {
+        target.sysHitFlashTimer = 1.0;
         const spriteSnap =
           this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
             ? this.renderer.getShipSpriteSnapshot(target)
@@ -864,8 +868,7 @@
           HB.HullParts && typeof HB.HullParts.getDetachCallout === 'function'
             ? HB.HullParts.getDetachCallout(target.def.id, target.def.shipClass, result.partDetached)
             : `${String(result.partDetached).toUpperCase()} SHEARED!`;
-        this.effects.spawnCallout(result.x, result.y - 22, label, '#ffb84d', 1.16);
-        const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
+        this.effects.spawnCallout(result.x, result.y - 22, label, target.isPlayer ? '#ff5a5f' : '#ffb84d', 1.18);
         if (this.camera && typeof this.camera.addShake === 'function') {
           const isBig = ((target.def && target.def.scale) || 1) >= 6;
           this.camera.addShake(isPlayerOrLock ? (isBig ? 0.42 : 0.28) : isBig ? 0.18 : 0.10);
@@ -873,8 +876,32 @@
         if (isPlayerOrLock) {
           this._triggerHitstop(0.036);
         }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          if (target.isPlayer) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'DAMAGE CTRL',
+                role: 'HULL SHEAR',
+                color: '#ff5a5f',
+                text: `${label} Seated weapon mounts permanently destroyed!`
+              },
+              3.4
+            );
+          } else if (isPlayerAttacker || this.world.lockedTarget === target) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'TACTICAL',
+                role: 'INTERNALS',
+                color: '#ffb84d',
+                text: `Target ${label.toLowerCase()} — section torn free!`
+              },
+              2.8
+            );
+          }
+        }
       }
       if (result.partShattered) {
+        target.sysHitFlashTimer = 1.0;
         const spriteSnap =
           this.renderer && typeof this.renderer.getShipSpriteSnapshot === 'function'
             ? this.renderer.getShipSpriteSnapshot(target)
@@ -889,8 +916,7 @@
           HB.HullParts && typeof HB.HullParts.getShatterCallout === 'function'
             ? HB.HullParts.getShatterCallout(target.def.id, target.def.shipClass, result.partShattered)
             : 'PROW SHATTERED!';
-        this.effects.spawnCallout(result.x, result.y - 22, label, '#ff8b38', 1.16);
-        const isPlayerOrLock = Boolean(target.isPlayer || this.world.lockedTarget === target);
+        this.effects.spawnCallout(result.x, result.y - 22, label, target.isPlayer ? '#ff5a5f' : '#ff8b38', 1.18);
         if (this.camera && typeof this.camera.addShake === 'function') {
           const isBig = ((target.def && target.def.scale) || 1) >= 6;
           this.camera.addShake(isPlayerOrLock ? (isBig ? 0.38 : 0.24) : isBig ? 0.16 : 0.09);
@@ -898,26 +924,124 @@
         if (isPlayerOrLock) {
           this._triggerHitstop(0.032);
         }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          if (target.isPlayer) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'DAMAGE CTRL',
+                role: 'HULL BREACH',
+                color: '#ff5a5f',
+                text: `${label} Mounted weapons permanently lost!`
+              },
+              3.4
+            );
+          } else if (isPlayerAttacker || this.world.lockedTarget === target) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'TACTICAL',
+                role: 'INTERNALS',
+                color: '#ff8b38',
+                text: `Target ${label.toLowerCase()} — bow mounts destroyed!`
+              },
+              2.8
+            );
+          }
+        }
       }
       if (result.mountDisabled && result.mountDisabled.mount) {
+        target.sysHitFlashTimer = Math.max(target.sysHitFlashTimer || 0, 0.85);
         const mp = target.getMountWorldPos(result.mountDisabled);
-        this.effects.spawnHitBurst(mp.x, mp.y, HB.RNG.vfx() * HB.Math.TWO_PI, '#7dd3fc', 12, 26);
+        const calloutCol = target.isPlayer ? '#ff5a5f' : '#fbbf24';
+        this.effects.spawnHitBurst(mp.x, mp.y, HB.RNG.vfx() * HB.Math.TWO_PI, calloutCol, 16, 34);
+        this.effects.spawnRing(mp.x, mp.y, 4, 28, calloutCol, 0.26, 2.4);
+        const mLabel = result.mountDisabled.mount.label || 'WEAPON';
         this.effects.spawnCallout(
           mp.x,
-          mp.y - 16,
-          `${result.mountDisabled.mount.label} OFFLINE`,
-          '#7dd3fc',
-          0.98
+          mp.y - 18,
+          `${mLabel} OFFLINE!`,
+          calloutCol,
+          1.12
         );
+        if (target.isPlayer && this.camera && typeof this.camera.addShake === 'function') {
+          this.camera.addShake(0.14);
+        }
+        if (
+          (target.isPlayer || isPlayerAttacker || this.world.lockedTarget === target) &&
+          this.audio &&
+          typeof this.audio.playSystemOffline === 'function'
+        ) {
+          this.audio.playSystemOffline('mount', Boolean(target.isPlayer), mp.x, mp.y, this.camera);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          const arcName = String(result.mountDisabled.armorArc || result.armorArc || 'damaged').toUpperCase();
+          if (target.isPlayer) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'DAMAGE CTRL',
+                role: 'SYSTEMS',
+                color: '#ff5a5f',
+                text: `${mLabel} knocked offline! Protect ${arcName} side to reboot.`
+              },
+              3.2
+            );
+          } else if (isPlayerAttacker || this.world.lockedTarget === target) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'TACTICAL',
+                role: 'INTERNALS',
+                color: '#fbbf24',
+                text: `Internal hit — enemy ${mLabel} knocked offline!`
+              },
+              2.6
+            );
+          }
+        }
       }
       if (result.engineDamaged) {
+        target.sysHitFlashTimer = Math.max(target.sysHitFlashTimer || 0, 0.9);
+        const engPen = (target.def && target.def.engineDamagePenalty) || 0.30;
+        const penPct = Math.max(10, Math.round((target.engineDamage || 0.5) * engPen * 100));
+        this.effects.spawnRing(target.body.x, target.body.y, 8, target.body.radius * 0.9, '#fb923c', 0.32, 2.5);
         this.effects.spawnCallout(
           target.body.x,
-          target.body.y + target.body.radius + 10,
-          'ENGINES DAMAGED',
+          target.body.y + target.body.radius + 14,
+          `ENGINES HIT -${penPct}%!`,
           '#fb923c',
-          0.98
+          1.12
         );
+        if (target.isPlayer && this.camera && typeof this.camera.addShake === 'function') {
+          this.camera.addShake(0.16);
+        }
+        if (
+          (target.isPlayer || isPlayerAttacker || this.world.lockedTarget === target) &&
+          this.audio &&
+          typeof this.audio.playSystemOffline === 'function'
+        ) {
+          this.audio.playSystemOffline('engine', Boolean(target.isPlayer), target.body.x, target.body.y, this.camera);
+        }
+        if (this.hud && typeof this.hud.showCombatRadioToast === 'function') {
+          if (target.isPlayer) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'DAMAGE CTRL',
+                role: 'ENGINES',
+                color: '#fb923c',
+                text: `Aft engines damaged (-${penPct}% thrust)! Shield stern to restore.`
+              },
+              3.2
+            );
+          } else if (isPlayerAttacker || this.world.lockedTarget === target) {
+            this.hud.showCombatRadioToast(
+              {
+                speaker: 'TACTICAL',
+                role: 'INTERNALS',
+                color: '#fbbf24',
+                text: `Target aft engines crippled (-${penPct}% speed)!`
+              },
+              2.6
+            );
+          }
+        }
       }
     },
 
@@ -1195,7 +1319,7 @@
 
       if (result.blocked) {
         const isPlasmaHit = Boolean(w && w.weaponFamily === 'plasma');
-        const isHeavyPlasma = Boolean(isPlasmaHit && (w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35));
+        const isHeavyPlasma = Boolean(isPlasmaHit && (w.id === 'plasma_cannon' || w.mountSize === 'large' || (w.damage || 0) >= 35));
         const shdFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 145, 1.0, 2.3);
         const ringR =
           (w.isShieldDisruptor ? 44 : w.splashRadius > 0 ? 36 : isPlasmaHit ? 30 : w.category === 'ballistic' ? 18 : 26) *
@@ -1234,7 +1358,7 @@
         } else if (!result.hellboreEnveloping) {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
-        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+        if (w && (w.id === 'railgun' || w.id === 'heavy_railgun') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
           this.effects.spawnRailgunSpallBurst(
             result.x,
             result.y,
@@ -1359,14 +1483,14 @@
           w.category === 'lance' ||
           w.mountSize === 'large' ||
           w.id === 'railgun' ||
-          w.id === 'mass_driver' ||
+          w.id === 'heavy_railgun' ||
           w.id === 'twin_cannon' ||
           w.id === 'airburst_howitzer' ||
-          w.id === 'rocket_salvo' ||
+          w.id === 'thermite_rockets' ||
           w.id === 'breacher_pod';
         const isUltraHeavy =
           w.id === 'railgun' ||
-          w.id === 'mass_driver' ||
+          w.id === 'heavy_railgun' ||
           w.id === 'twin_cannon' ||
           w.id === 'particle_lance' ||
           w.id === 'heavy_lance' ||
@@ -1384,7 +1508,7 @@
         const ringR =
           (isShieldDownKnockout
             ? 68
-            : w.id === 'mass_driver' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
+            : w.id === 'heavy_railgun' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
               ? 64
               : w.id === 'railgun' || w.id === 'particle_lance'
                 ? 48
@@ -1427,7 +1551,7 @@
           this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, burstCount, ringR);
         }
         if (w && w.weaponFamily === 'plasma' && typeof this.effects.spawnPlasmaSplatter === 'function') {
-          const isHeavyPlasmaHull = Boolean(w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35);
+          const isHeavyPlasmaHull = Boolean(w.id === 'plasma_cannon' || w.mountSize === 'large' || (w.damage || 0) >= 35);
           this.effects.spawnPlasmaSplatter(
             fxX,
             fxY,
@@ -1438,7 +1562,7 @@
             target.body ? target.body.vy : 0
           );
         }
-        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+        if (w && (w.id === 'railgun' || w.id === 'heavy_railgun') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
           this.effects.spawnRailgunSpallBurst(
             fxX,
             fxY,
@@ -1448,13 +1572,13 @@
             target.body ? target.body.vy : 0
           );
         }
-        if (w && w.id === 'swarm_missile' && typeof this.effects.spawnInterceptorStarburst === 'function') {
+        if (w && w.id === 'interceptor_missiles' && typeof this.effects.spawnInterceptorStarburst === 'function') {
           this.effects.spawnInterceptorStarburst(fxX, fxY);
         }
-        if (w && w.id === 'ballistic_stream' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
+        if (w && w.id === 'autocannon' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
           this.effects.spawnNeedleStitchImpact(fxX, fxY, sparkNormal, result.armorAbsorbed > 0);
         }
-        if (w && w.id === 'shrapnel_cone' && typeof this.effects.spawnShrapnelImpact === 'function') {
+        if (w && w.id === 'shrapnel_cannon' && typeof this.effects.spawnShrapnelImpact === 'function') {
           this.effects.spawnShrapnelImpact(fxX, fxY, sparkNormal);
         }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {

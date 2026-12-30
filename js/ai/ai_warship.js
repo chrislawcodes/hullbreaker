@@ -174,7 +174,7 @@
       let hasSiphonPrimary = false;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (sl.def.id === 'siphon_tether' && sl.controlGroup !== 'auto') hasSiphonPrimary = true;
+        if (sl.def.id === 'ion_cannon' && sl.controlGroup !== 'auto') hasSiphonPrimary = true;
         if (sl.controlGroup === 'primary') {
           if (sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
             primarySpeed = sl.def.projectileSpeed;

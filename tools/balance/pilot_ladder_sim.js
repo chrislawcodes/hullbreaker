@@ -32,7 +32,7 @@ const CLASS_CONFIGS = {
     hull: 'fighter_mk1',
     sepX: 520,
     maxTime: 75,
-    presets: ['dogfighter', 'swarm_striker', 'close_brawler', 'shield_hunter']
+    presets: ['assault_striker', 'interceptor', 'shrapnel_brawler', 'escort_hunter']
   },
   bomber: {
     id: 'bomber',
@@ -40,7 +40,7 @@ const CLASS_CONFIGS = {
     hull: 'bomber_mk1',
     sepX: 580,
     maxTime: 90,
-    presets: ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher']
+    presets: ['thermite_striker', 'ion_disruptor', 'assault_bomber', 'scorch_disruptor']
   },
   corvette: {
     id: 'corvette',
@@ -48,7 +48,7 @@ const CLASS_CONFIGS = {
     hull: 'corvette_mk1',
     sepX: 680,
     maxTime: 110,
-    presets: ['escort_flak', 'siphon_duelist', 'lance_rotary', 'railgun_sniper']
+    presets: ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter', 'breach_brawler']
   },
   frigate: {
     id: 'frigate',
@@ -56,7 +56,7 @@ const CLASS_CONFIGS = {
     hull: 'frigate_mk1',
     sepX: 900,
     maxTime: 165,
-    presets: ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian']
+    presets: ['aegis_line', 'ironclad_escort', 'plasma_vanguard', 'ion_guardian']
   }
 };
 
@@ -191,9 +191,9 @@ function runBomberStrikeBench(env, job) {
   const bombers = HB.Sim.spawnFleetSide(
     game,
     [
-      { hull: 'bomber_mk1', preset: 'torpedo_striker' },
-      { hull: 'bomber_mk1', preset: 'torpedo_striker' },
-      { hull: 'bomber_mk1', preset: 'torpedo_striker' }
+      { hull: 'bomber_mk1', preset: 'thermite_striker' },
+      { hull: 'bomber_mk1', preset: 'thermite_striker' },
+      { hull: 'bomber_mk1', preset: 'thermite_striker' }
     ],
     {
       team: 'player',
@@ -509,7 +509,7 @@ async function main() {
       }
     }
     if (cid === 'bomber') {
-      const frigPresets = ['broadside_brawler', 'lance_escort'];
+      const frigPresets = ['aegis_line', 'ironclad_escort'];
       const strikeReps = Math.max(4, duelsPerPresetSide * 4);
       for (let lv = 1; lv <= 10; lv++) {
         for (let r = 0; r < strikeReps; r++) {

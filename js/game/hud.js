@@ -16,37 +16,37 @@
 
   const ENEMY_FIGHTER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Fighter Build' },
-    { value: 'dogfighter', label: 'Assault Striker (Autocannon + Assault Rockets)' },
-    { value: 'swarm_striker', label: 'Interceptor (Autocannon + Interceptors)' },
-    { value: 'close_brawler', label: 'Shrapnel Brawler (Shrapnel + Assault Rockets)' },
-    { value: 'shield_hunter', label: 'Escort Hunter (Shrapnel + Interceptors)' },
+    { value: 'assault_striker', label: 'Assault Striker (Autocannon + Assault Rockets)' },
+    { value: 'interceptor', label: 'Interceptor (Autocannon + Interceptors)' },
+    { value: 'shrapnel_brawler', label: 'Shrapnel Brawler (Shrapnel + Assault Rockets)' },
+    { value: 'escort_hunter', label: 'Escort Hunter (Shrapnel + Interceptors)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
-    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Cannon)' },
-    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
-    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Cannon)' },
+    { value: 'thermite_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
+    { value: 'ion_disruptor', label: 'Ion Disruptor (Autocannon + Ion Cannon)' },
+    { value: 'assault_bomber', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
+    { value: 'scorch_disruptor', label: 'Scorch Disruptor (Shrapnel + Ion Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (2× Auto + 2× Interceptors)' },
-    { value: 'siphon_duelist', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets)' },
-    { value: 'lance_rotary', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors)' },
-    { value: 'railgun_sniper', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets)' },
+    { value: 'escort_picket', label: 'Escort Picket (2× Auto + 2× Interceptors)' },
+    { value: 'rocket_gunboat', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets)' },
+    { value: 'shrapnel_hunter', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors)' },
+    { value: 'breach_brawler', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
-    { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
-    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Flak Cannon)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Flak Cannon)' },
-    { value: 'beam_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
+    { value: 'aegis_line', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
+    { value: 'ironclad_escort', label: 'Ironclad Escort (Railguns + Ion + Flak Cannon)' },
+    { value: 'plasma_vanguard', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Flak Cannon)' },
+    { value: 'ion_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -54,17 +54,17 @@
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
     { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Flak Cannon)' },
-    { value: 'macross_carrier', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
-    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Flak Cannon)' },
+    { value: 'storm_flagship', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
+    { value: 'siege_sovereign', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Flak Cannon)' },
-    { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
-    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Cannons + Pincer Cruise + Plasma)' },
-    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Cannons + Ion + Flak Cannon)' },
+    { value: 'pincer_hunter', label: 'Pincer Hunter (Triple Railguns + Pincer Cruise + Flak Cannon)' },
+    { value: 'rail_lancer', label: 'Rail Lancer (Triple Railguns + Ion + Plasma)' },
+    { value: 'plasma_hound', label: 'Plasma Hound (Triple Plasma Cannons + Pincer Cruise + Plasma)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Triple Plasma Cannons + Ion + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -229,13 +229,13 @@
     if (
       w.id === 'cloak_field' ||
       w.id === 'mlrs_barrage' ||
-      w.id === 'flanker_missiles' ||
-      w.id === 'rocket_salvo' ||
+      w.id === 'pincer_cruise' ||
+      w.id === 'thermite_rockets' ||
       w.id === 'shield_disruptor' ||
       w.id === 'breacher_pod' ||
       w.id === 'mine_launcher' ||
       w.id === 'flechette_cannon' ||
-      w.id === 'swarm_missile' ||
+      w.id === 'interceptor_missiles' ||
       w.id === 'gravity_vortex' ||
       w.id === 'repulsor_cone' ||
       w.id === 'wild_weasel' ||
@@ -244,7 +244,7 @@
       w.id === 'plasma_torpedo' ||
       w.id === 'hellbore' ||
       w.id === 'ppd_pulsar' ||
-      w.id === 'macross_swarm' ||
+      w.id === 'missile_storm' ||
       w.id === 'drift_mine' ||
       w.isCloak ||
       w.isMine ||
@@ -254,16 +254,16 @@
       w.isPlasmaTorpedo ||
       w.isHellbore ||
       w.isPpd ||
-      w.isMacrossSwarm ||
+      w.isMissileStorm ||
       w.isVortexLauncher ||
       w.fireMode === 'cone_wave'
     ) {
       return 'tactical';
     }
     if (
-      w.id === 'ballistic_stream' ||
-      w.id === 'shrapnel_cone' ||
-      w.id === 'flak_cannon' ||
+      w.id === 'autocannon' ||
+      w.id === 'shrapnel_cannon' ||
+      w.id === 'flak_curtain' ||
       w.category === 'flak' ||
       w.category === 'shrapnel'
     ) {
@@ -271,17 +271,17 @@
     }
     if (
       w.id === 'railgun' ||
-      w.id === 'mass_driver' ||
+      w.id === 'heavy_railgun' ||
       w.id === 'photon_torpedo' ||
       w.id === 'heavy_lance' ||
       w.id === 'twin_cannon' ||
       w.id === 'airburst_howitzer' ||
       w.id === 'siege_torpedo' ||
       w.id === 'particle_lance' ||
-      w.id === 'plasma_bolt' ||
+      w.id === 'plasma_cannon' ||
       w.id === 'plasma_jet' ||
       w.id === 'plasma_mortar' ||
-      w.id === 'dumbfire_rocket' ||
+      w.id === 'assault_rockets' ||
       w.id === 'energy_orb'
     ) {
       return 'heavy';
@@ -349,7 +349,7 @@
                     ? 'EXOTIC · ENVELOPING · HITS WEAKEST / DOWN SHIELD'
                     : w.isPpd
                       ? 'EXOTIC · 650–3400m · 1.35× SHD · 4 WAVES'
-                      : w.isMacrossSwarm
+                      : w.isMissileStorm
                         ? 'ORDNANCE · 360° VLS · 32× SWARM · PD-SHOOTABLE'
                         : w.isShieldDisruptor
                           ? 'EXOTIC · SHIELD STRIPPER · 0.1× HULL'
@@ -420,7 +420,7 @@
       dmgText = `${Math.round(d)}×${cnt}`;
       dps = (d * cnt) / Math.max(w.cooldown || 10.2, 0.1);
       cycleText = `${(w.cooldown || 10.2).toFixed(1)}s CD`;
-    } else if (w.isMacrossSwarm) {
+    } else if (w.isMissileStorm) {
       const cnt = w.burstCount || 32;
       const d = w.damage || 12;
       dmgText = `${Math.round(d)}×${cnt}`;
@@ -712,7 +712,7 @@
       this.elBtnDeckBackTitle = document.getElementById('btn-deck-back-title');
       this.campaignStep = 'map'; // 'map' | 'ready'
       this.refitMode = 'preset'; // 'preset' | 'hardpoints'
-      this.selectedFighterPreset = 'dogfighter';
+      this.selectedFighterPreset = 'assault_striker';
       this._contractReturnTarget = 'landing';
       this._landingControlsBound = false;
 
@@ -880,11 +880,11 @@
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
       this.matchupMode = 'fighter_1v1';
-      this.selectedPrimary = 'ballistic_stream';
-      this.selectedSecondary = 'dumbfire_rocket';
+      this.selectedPrimary = 'autocannon';
+      this.selectedSecondary = 'assault_rockets';
       this.selectedFighterMountId = 'wing_port';
       this.hoveredFighterMountId = null;
-      this.inspectedFighterWeaponId = 'ballistic_stream';
+      this.inspectedFighterWeaponId = 'autocannon';
       this.inspectedWarshipWeaponId = null;
 
       this.enemyPreset = 'random';
@@ -897,25 +897,25 @@
         ? HB.Data.normalizeSubsystems()
         : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
-        ? HB.Data.cloneCorvettePresetMounts('escort_flak')
+        ? HB.Data.cloneCorvettePresetMounts('escort_picket')
         : {};
-      this.corvettePreset = 'escort_flak';
+      this.corvettePreset = 'escort_picket';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
-        ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        ? HB.Data.cloneFrigatePresetMounts('aegis_line')
         : {};
-      this.frigatePreset = 'broadside_brawler';
+      this.frigatePreset = 'aegis_line';
       this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts
-        ? HB.Data.cloneDestroyerPresetMounts('ghost_sub')
+        ? HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
         : {};
-      this.destroyerPreset = 'ghost_sub';
+      this.destroyerPreset = 'pincer_hunter';
       this.cruiserMounts = HB.Data.cloneCruiserPresetMounts
         ? HB.Data.cloneCruiserPresetMounts('line_breaker')
         : {};
       this.cruiserPreset = 'line_breaker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
-        ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
+        ? HB.Data.cloneBomberPresetMounts('thermite_striker')
         : {};
-      this.bomberPreset = 'torpedo_striker';
+      this.bomberPreset = 'thermite_striker';
       this.selectedMountByHull = {
         corvette_mk1: 'bow_port',
         frigate_mk1: 'broad_port',
@@ -1449,6 +1449,20 @@
           return html;
         };
 
+        const buildMountPipsHtml = (groupSlots) => {
+          if (!playerShip || !playerShip.hasDirectionalArmor || !Array.isArray(groupSlots) || groupSlots.length === 0) {
+            return '';
+          }
+          let html = '<span class="weapon-mount-pips" aria-label="Mount integrity">';
+          for (let mi = 0; mi < groupSlots.length; mi++) {
+            const m = groupSlots[mi] && groupSlots[mi].mount;
+            const lbl = (m && m.label) || `Mount ${mi + 1}`;
+            html += `<span class="mount-pip mp-ok" title="${lbl}"><span class="mount-pip-fill"></span></span>`;
+          }
+          html += '</span>';
+          return html;
+        };
+
         const makeCompactWeaponTile = (hotkey, extraClass, summary, mirrored, silentArcStatus, splitLabels, groupSlots) => {
           const card = document.createElement('div');
           const leadDef = groupSlots && groupSlots[0] && groupSlots[0].def;
@@ -1491,6 +1505,7 @@
                 <div class="weapon-cd-fill"></div>
               </div>
             </div>`;
+          const mountPipsHtml = buildMountPipsHtml(groupSlots);
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">${hotkey}</span>
@@ -1498,6 +1513,7 @@
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${summary.name}</span>
+              ${mountPipsHtml}
             </div>
             ${barHtml}
           `;
@@ -1516,6 +1532,7 @@
             cdFill: card.querySelector('.weapon-cd-fill'),
             pipFills: hasPips ? Array.from(card.querySelectorAll('.weapon-pip-fill')) : null,
             pipCount,
+            mountPips: mountPipsHtml ? Array.from(card.querySelectorAll('.mount-pip')) : null,
             portFill: card.querySelector('.weapon-split-fill[data-side="port"]'),
             stbdFill: card.querySelector('.weapon-split-fill[data-side="stbd"]'),
             portLabel: card.querySelector('.weapon-split-label[data-side="port"]'),
@@ -1541,6 +1558,7 @@
           card.className = `weapon-slot slot-compact slot-sec-cap-hud${hasPips ? ' has-pips' : ''}`;
           card.id = 'hud-sec-cap-card';
           card.title = `${displayName} — Hold or tap MMB / Space to fire Secondary Capacitor Bank (Manual Aim)`;
+          const mountPipsHtml = buildMountPipsHtml(bankSlots);
           card.innerHTML = `
             <div class="weapon-slot-top">
               <span class="weapon-hotkey">MMB · SPC</span>
@@ -1548,6 +1566,7 @@
             </div>
             <div class="weapon-name-row">
               <span class="weapon-name">${displayName}</span>
+              ${mountPipsHtml}
             </div>
             ${hasPips ? buildPipStripHtml(ticks, 'is-cap-pips') : ''}
             <div class="weapon-single-bar-wrap">
@@ -1566,15 +1585,18 @@
             baseRole: '',
             cdFill: card.querySelector('.sec-cap-fill'),
             pipFills: hasPips ? Array.from(card.querySelectorAll('.weapon-pip-fill')) : null,
-            pipCount: ticks
+            pipCount: ticks,
+            mountPips: mountPipsHtml ? Array.from(card.querySelectorAll('.mount-pip')) : null
           };
         };
 
-        const makeCompactPdPill = () => {
+        const makeCompactPdPill = (pdSlots) => {
           const card = document.createElement('div');
           card.className = 'weapon-slot slot-auto-hud slot-pd-pill';
+          const mountPipsHtml = buildMountPipsHtml(pdSlots);
           card.innerHTML = `
             <span class="weapon-hotkey">[T] PD</span>
+            ${mountPipsHtml}
             <span class="pd-pill-state">ON</span>
             <div class="weapon-cd-track compact-track">
               <div class="weapon-cd-fill"></div>
@@ -1587,7 +1609,8 @@
             costEl: card.querySelector('.pd-pill-state'),
             roleEl: null,
             baseRole: '',
-            cdFill: card.querySelector('.weapon-cd-fill')
+            cdFill: card.querySelector('.weapon-cd-fill'),
+            mountPips: mountPipsHtml ? Array.from(card.querySelectorAll('.mount-pip')) : null
           };
         };
 
@@ -1605,10 +1628,11 @@
         const silentArcPrimary = isQuadPlayer;
         const pRef = makeCompactWeaponTile('LMB', '', pSummary, isMirroredBroadside, silentArcPrimary, pSplitLabels, primarySlots);
         const sRef = makeCompactWeaponTile('RMB', 'slot-secondary-hud', sSummary, false, false, null, secondarySlots);
+        const pdSlots = autoSlots.length > 0 ? autoSlots : steadySlots;
         const aRef = usesSecCap
           ? makeSecondaryCapacitorCard(secBankSlots)
           : hasAutoPd
-            ? makeCompactPdPill()
+            ? makeCompactPdPill(pdSlots)
             : null;
 
         this.corvetteHudRefs = {
@@ -2429,41 +2453,74 @@
           }
         }
         if (this.elPlayerQuadState) {
-          const alerts = [];
-          const qLabels = [
-            { k: 'front', n: 'FORE' },
-            { k: 'left', n: 'PORT' },
-            { k: 'right', n: 'STBD' },
-            { k: 'rear', n: 'AFT' }
-          ];
-          const a = player.hasDirectionalArmor && player.armor ? player.armor : null;
-          const downQuads = {};
-          for (let qi = 0; qi < qLabels.length; qi++) {
-            const q = qLabels[qi];
-            const dt = s.downTimers[q.k] || 0;
-            if (dt > 0) {
-              downQuads[q.k] = true;
-              const isOpen = a && a[q.k] <= 0;
-              alerts.push(isOpen ? `${q.n} DN ${dt.toFixed(0)}s (OPEN)` : `${q.n} DN ${dt.toFixed(0)}s`);
-            }
-          }
-          if (a) {
-            for (let qi = 0; qi < qLabels.length; qi++) {
-              const q = qLabels[qi];
-              if (a[q.k] <= 0 && !downQuads[q.k]) {
-                alerts.push(`${q.n} OPEN`);
-                break;
-              }
-            }
-          }
-          if ((player.engineDamage || 0) >= 0.15) {
-            alerts.push(`ENG -${Math.round(player.engineDamage * 30)}%`);
-          }
-          const hasAlerts = alerts.length > 0;
+          const pillsHtml = this._buildSystemAlertPillsHtml(player, true, 5);
+          const hasAlerts = pillsHtml.length > 0;
           this.elPlayerQuadState.classList.toggle('hidden', !hasAlerts);
           this.elPlayerQuadState.classList.toggle('has-alerts', hasAlerts);
-          if (hasAlerts) {
-            this.elPlayerQuadState.textContent = alerts[0];
+          if (this._lastPlayerAlertHtml !== pillsHtml) {
+            this._lastPlayerAlertHtml = pillsHtml;
+            this.elPlayerQuadState.innerHTML = pillsHtml;
+          }
+        }
+        if (this.elPlayerQuadRow) {
+          const weapons = Array.isArray(player.weapons) ? player.weapons : [];
+          let lostCnt = 0;
+          let offCnt = 0;
+          let friedCnt = 0;
+          for (let wi = 0; wi < weapons.length; wi++) {
+            const sl = weapons[wi];
+            if (!sl) continue;
+            if (sl.sheared) lostCnt++;
+            else if (sl.offline) offCnt++;
+            else if ((sl.ionFriedTimer || 0) > 0.05) friedCnt++;
+          }
+          const engCrit = (player.engineDamage || 0) >= 0.5;
+          const engWarn = (player.engineDamage || 0) >= 0.15;
+          const anyDown =
+            (s.downTimers.front || 0) > 0 ||
+            (s.downTimers.left || 0) > 0 ||
+            (s.downTimers.right || 0) > 0 ||
+            (s.downTimers.rear || 0) > 0;
+          const a = player.hasDirectionalArmor && player.armor ? player.armor : null;
+          const anyOpen = Boolean(a && (a.front <= 0 || a.left <= 0 || a.right <= 0 || a.rear <= 0));
+          const isCrit = Boolean(player.coreStrain || lostCnt > 0 || offCnt > 0 || engCrit);
+          const isWarn = !isCrit && Boolean(friedCnt > 0 || engWarn || anyOpen || anyDown);
+
+          this.elPlayerQuadRow.classList.toggle('ssd-alert', isCrit);
+          this.elPlayerQuadRow.classList.toggle('ssd-warn', isWarn);
+
+          if (!this._elPlayerSsdBadge) {
+            this._elPlayerSsdBadge = this.elPlayerQuadRow.querySelector('.ssd-panel-badge');
+          }
+          if (this._elPlayerSsdBadge) {
+            let badgeText = 'NOMINAL';
+            let badgeCls = 'ssd-panel-badge is-nominal';
+            if (player.coreStrain) {
+              badgeText = 'CORE CRIT';
+              badgeCls = 'ssd-panel-badge is-crit';
+            } else if (lostCnt + offCnt > 0) {
+              badgeText = `${lostCnt + offCnt} SYS OFF`;
+              badgeCls = 'ssd-panel-badge is-crit';
+            } else if (engCrit) {
+              badgeText = 'ENG HIT';
+              badgeCls = 'ssd-panel-badge is-crit';
+            } else if (friedCnt > 0) {
+              badgeText = 'ION HIT';
+              badgeCls = 'ssd-panel-badge is-warn';
+            } else if (anyOpen) {
+              badgeText = 'BREACHED';
+              badgeCls = 'ssd-panel-badge is-warn';
+            } else if (anyDown || engWarn) {
+              badgeText = 'DEGRADED';
+              badgeCls = 'ssd-panel-badge is-warn';
+            }
+            if (this._lastPlayerSsdBadgeText !== badgeText) {
+              this._lastPlayerSsdBadgeText = badgeText;
+              this._elPlayerSsdBadge.textContent = badgeText;
+            }
+            if (this._elPlayerSsdBadge.className !== badgeCls) {
+              this._elPlayerSsdBadge.className = badgeCls;
+            }
           }
         }
       } else {
@@ -2701,6 +2758,7 @@
       let maxReady = 0;
       let minCdSec = Infinity;
       let offlineCount = 0;
+      let shearedCount = 0;
       let friedCount = 0;
       let minFriedSec = Infinity;
       let maxReboot = 0;
@@ -2709,6 +2767,7 @@
         const sl = slots[i];
         if (sl.offline) {
           offlineCount++;
+          if (sl.sheared) shearedCount++;
           if ((sl.rebootProgress || 0) > maxReboot) maxReboot = sl.rebootProgress || 0;
           continue;
         }
@@ -2834,7 +2893,14 @@
         }
       }
 
+      const allSheared = shearedCount >= slots.length && slots.length > 0;
+      const onlineCount = Math.max(0, slots.length - offlineCount - friedCount);
+      if (ref.mountPips) {
+        this._updateMountPips(ref.mountPips, slots);
+      }
+
       ref.card.classList.toggle('mount-offline', allOffline);
+      ref.card.classList.toggle('mount-sheared', allSheared);
       ref.card.classList.toggle('is-ion-fried', allFried);
       ref.card.classList.toggle('mount-partial', partialOffline);
       ref.card.classList.toggle('charging', !allOffline && !allFried && anyCharging);
@@ -2852,12 +2918,26 @@
 
       if (!entry.isPdPill && ref.costEl) {
         const mineAtCap = Boolean(mineSlot && activeMines >= (mineSlot.def.maxActiveMines || 4));
+        const offLabel = allSheared ? 'LOST' : maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
+        const partialBadge = `${onlineCount}/${slots.length}`;
         if (entry.isMirroredBroadside) {
-          ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
+          ref.costEl.textContent = allOffline
+            ? offLabel
+            : allFried
+              ? `FRIED ${minFriedSec.toFixed(1)}s`
+              : partialOffline
+                ? partialBadge
+                : '';
         } else if (entry.silentArcStatus) {
-          ref.costEl.textContent = allOffline ? 'OFF' : allFried ? `FRIED ${minFriedSec.toFixed(1)}s` : '';
+          ref.costEl.textContent = allOffline
+            ? offLabel
+            : allFried
+              ? `FRIED ${minFriedSec.toFixed(1)}s`
+              : partialOffline
+                ? partialBadge
+                : '';
         } else if (allOffline) {
-          ref.costEl.textContent = maxReboot > 0.02 ? `FIX ${Math.round(maxReboot * 100)}%` : 'OFF';
+          ref.costEl.textContent = offLabel;
         } else if (allFried) {
           ref.costEl.textContent = `FRIED ${minFriedSec.toFixed(1)}s`;
         } else if (cloakActiveNow) {
@@ -2885,6 +2965,8 @@
           ref.costEl.textContent = 'SHD BLK';
         } else if (shdDisruptorNoShield) {
           ref.costEl.textContent = 'NO SHD';
+        } else if (partialOffline) {
+          ref.costEl.textContent = partialBadge;
         } else {
           ref.costEl.textContent = 'RDY';
         }
@@ -2939,6 +3021,30 @@
       }
     }
 
+    _updateMountPips(mountPips, slots) {
+      if (!mountPips || !slots) return;
+      const n = Math.min(mountPips.length, slots.length);
+      for (let i = 0; i < n; i++) {
+        const pip = mountPips[i];
+        const sl = slots[i];
+        if (!pip || !sl) continue;
+        const isLost = Boolean(sl.sheared);
+        const isOff = !isLost && Boolean(sl.offline);
+        const isFried = !isLost && !isOff && (sl.ionFriedTimer || 0) > 0.05;
+        const cls = isLost ? 'mount-pip mp-lost' : isOff ? 'mount-pip mp-off' : isFried ? 'mount-pip mp-fried' : 'mount-pip mp-ok';
+        if (pip.className !== cls) {
+          pip.className = cls;
+        }
+        const fill = pip.firstElementChild;
+        if (fill) {
+          const pct = isOff ? `${Math.round(HB.Math.clamp(sl.rebootProgress || 0, 0, 1) * 100)}%` : '0%';
+          if (fill.style.height !== pct) {
+            fill.style.height = pct;
+          }
+        }
+      }
+    }
+
     _updatePipStrip(pipFills, filledValue) {
       if (!pipFills || pipFills.length === 0) return;
       for (let k = 0; k < pipFills.length; k++) {
@@ -2985,37 +3091,60 @@
         );
         const locked = Boolean(player.secCapLocked);
         const firing = Boolean(player.secCapFiring);
-        const allOffline =
-          autoGroup.slots.length > 0 && autoGroup.slots.every((sl) => sl.offline || (sl.ionFriedTimer || 0) > 0);
+        let bankOff = 0;
+        let bankSheared = 0;
+        let bankMaxRb = 0;
+        for (let bi = 0; bi < autoGroup.slots.length; bi++) {
+          const sl = autoGroup.slots[bi];
+          if (sl.offline || (sl.ionFriedTimer || 0) > 0.05) {
+            bankOff++;
+            if (sl.sheared) bankSheared++;
+            if (sl.offline && (sl.rebootProgress || 0) > bankMaxRb) bankMaxRb = sl.rebootProgress || 0;
+          }
+        }
+        const totalBank = autoGroup.slots.length;
+        const allOffline = totalBank > 0 && bankOff >= totalBank;
+        const allSheared = totalBank > 0 && bankSheared >= totalBank;
+        const partialOffline = bankOff > 0 && !allOffline;
+        if (aRef.mountPips) {
+          this._updateMountPips(aRef.mountPips, autoGroup.slots);
+        }
         aRef.card.classList.toggle('sec-cap-locked', locked);
         aRef.card.classList.toggle('sec-cap-firing', firing);
         aRef.card.classList.toggle('slot-offline', allOffline);
+        aRef.card.classList.toggle('mount-offline', allOffline);
+        aRef.card.classList.toggle('mount-partial', partialOffline);
         if (aRef.cdFill) {
           aRef.cdFill.style.width = `${capPct.toFixed(1)}%`;
         }
+        const offText = allSheared ? 'LOST' : bankMaxRb > 0.02 ? `FIX ${Math.round(bankMaxRb * 100)}%` : 'OFF';
         if (aRef.pipFills && aRef.pipCount > 1) {
           const exactCharges = (capPct / 100) * aRef.pipCount;
           this._updatePipStrip(aRef.pipFills, exactCharges);
           if (aRef.costEl) {
             const readyCount = Math.floor(exactCharges + 1e-6);
             aRef.costEl.textContent = allOffline
-              ? 'OFFLINE'
+              ? offText
               : locked
                 ? 'LOCK'
                 : player.secCapOutOfArc
-                  ? 'AFT ARC'
-                  : readyCount >= 1
-                    ? 'RDY'
-                    : 'CHG';
+                  ? 'NO ARC'
+                  : partialOffline
+                    ? `${totalBank - bankOff}/${totalBank}`
+                    : readyCount >= 1
+                      ? 'RDY'
+                      : 'CHG';
           }
         } else if (aRef.costEl) {
           aRef.costEl.textContent = allOffline
-            ? 'OFFLINE'
+            ? offText
             : locked
               ? `LOCK ${Math.round(capPct)}%`
               : player.secCapOutOfArc
-                ? 'AFT ARC'
-                : `${Math.round(capPct)}%`;
+                ? 'NO ARC'
+                : partialOffline
+                  ? `${totalBank - bankOff}/${totalBank}`
+                  : `${Math.round(capPct)}%`;
         }
       } else {
         this._updateWarshipWeaponGroup(
@@ -3029,7 +3158,16 @@
         aRef.card.classList.toggle('auto-off', !player.autoEnabled);
         aRef.card.classList.toggle('auto-hold', false);
         if (aRef.hotkeyEl) aRef.hotkeyEl.textContent = '[T] PD';
-        if (aRef.costEl) aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
+        if (aRef.costEl) {
+          const offCnt = autoGroup.slots.filter((sl) => sl.offline || (sl.ionFriedTimer || 0) > 0.05).length;
+          if (autoGroup.slots.length > 0 && offCnt >= autoGroup.slots.length) {
+            aRef.costEl.textContent = 'OFF';
+          } else if (offCnt > 0 && player.autoEnabled) {
+            aRef.costEl.textContent = `${autoGroup.slots.length - offCnt}/${autoGroup.slots.length}`;
+          } else {
+            aRef.costEl.textContent = player.autoEnabled ? 'ON' : 'OFF';
+          }
+        }
       }
     }
 
@@ -3413,71 +3551,197 @@
             this.elEnemyArmorSummary.classList.remove('hidden');
           }
           if (this.elEnemySysAlerts) {
-            const alerts = [];
-            if ((enemy.tractorLockedTimer || 0) > 0.05) {
-              alerts.push('TRACTORED');
-            }
-            if ((enemy.disruptedTimer || 0) > 0.05) {
-              alerts.push(`ION ${enemy.disruptedTimer.toFixed(1)}s`);
-            }
-            if (a.front <= 0) alerts.push('FORE OPEN');
-            if (a.left <= 0) alerts.push('PORT OPEN');
-            if (a.right <= 0) alerts.push('STBD OPEN');
-            if (a.rear <= 0) alerts.push('AFT OPEN');
-            const compactMountTag = (m) => {
-              if (!m || !m.label) return 'MOUNT';
-              return String(m.label)
-                .replace(/CAPITAL BATTERY/i, 'LMB')
-                .replace(/BROADSIDE/i, 'LMB')
-                .replace(/SECONDARY BANK/i, 'MMB')
-                .replace(/TACTICAL BAY/i, 'RMB')
-                .trim();
-            };
-            for (let i = 0; i < enemy.weapons.length; i++) {
-              const sl = enemy.weapons[i];
-              if (sl.offline && sl.mount) {
-                alerts.push(`${compactMountTag(sl.mount)} OFF`);
-              } else if ((sl.ionFriedTimer || 0) > 0.05 && sl.mount) {
-                alerts.push(`${compactMountTag(sl.mount)} FRIED`);
-              }
-            }
-            if ((enemy.engineDamage || 0) >= 0.15) {
-              alerts.push(`ENG -${Math.round(enemy.engineDamage * 30)}%`);
-            }
-            if (enemy.coreStrain) {
-              alerts.push('CORE STRAIN');
-            }
-            const hasAlerts = alerts.length > 0;
+            const pillsHtml = this._buildSystemAlertPillsHtml(enemy, false, 4);
+            const hasAlerts = pillsHtml.length > 0;
             this.elEnemySysAlerts.classList.toggle('hidden', !hasAlerts);
             this.elEnemySysAlerts.classList.toggle('has-alerts', hasAlerts);
-            if (hasAlerts) {
-              this.elEnemySysAlerts.textContent = alerts.slice(0, 3).join(' · ');
+            if (this._lastEnemyAlertHtml !== pillsHtml) {
+              this._lastEnemyAlertHtml = pillsHtml;
+              this.elEnemySysAlerts.innerHTML = pillsHtml;
             }
           }
         }
       }
     }
 
-    /** Draw compact Outer 4-Quadrant Shields + Inner 4-Arc Armor schematic (scales cleanly to any canvas size) */
+    /** Format compact high-contrast SFB system status pills (silence = healthy!) */
+    _buildSystemAlertPillsHtml(target, isPlayer, maxPills) {
+      if (!target || !target.alive) return '';
+      const pills = [];
+      const addPill = (text, cls) => {
+        pills.push(`<span class="sys-alert-pill ${cls}">${text}</span>`);
+      };
+
+      const compactMountName = (sl) => {
+        const m = sl && sl.mount;
+        if (!m || !m.label) return 'GUN';
+        const raw = String(m.label)
+          .toUpperCase()
+          .replace(/CAPITAL\s+BATTERY/g, 'MAIN')
+          .replace(/CAPITAL\s+TACTICAL\s+BAY/g, 'TAC BAY')
+          .replace(/TACTICAL\s+BAY/g, 'TAC')
+          .replace(/SECONDARY\s+BANK/g, 'SEC')
+          .replace(/SECONDARY/g, 'SEC')
+          .replace(/ORDNANCE\s+POD/g, 'POD')
+          .replace(/BROADSIDE/g, 'GUN')
+          .replace(/BATTERY/g, 'GUN')
+          .replace(/PROW\s+GUN/g, 'PROW')
+          .replace(/TURRET/g, '')
+          .replace(/\bPORT\b/g, 'P')
+          .replace(/\bSTBD\b/g, 'S')
+          .replace(/\bFORE\b/g, 'F')
+          .replace(/\bAFT\b/g, 'A')
+          .replace(/\bBOW\b/g, 'F')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return raw.length > 11 ? raw.slice(0, 11).trim() : raw;
+      };
+
+      // 1. Highest priority: Permanently sheared or knocked-offline mounts & Ion-fried mounts
+      const weapons = Array.isArray(target.weapons) ? target.weapons : [];
+      for (let i = 0; i < weapons.length; i++) {
+        const sl = weapons[i];
+        if (!sl || !sl.mount) continue;
+        if (sl.sheared) {
+          addPill(`${compactMountName(sl)} LOST`, 'pill-lost');
+        } else if (sl.offline) {
+          const rb = Math.round((sl.rebootProgress || 0) * 100);
+          addPill(rb > 4 ? `${compactMountName(sl)} ${rb}%` : `${compactMountName(sl)} OFF`, 'pill-off');
+        } else if ((sl.ionFriedTimer || 0) > 0.05) {
+          addPill(`${compactMountName(sl)} ION`, 'pill-ion');
+        }
+      }
+
+      // 2. Engine damage (uses ship's true engineDamagePenalty!)
+      const engDmg = target.engineDamage || 0;
+      if (engDmg >= 0.15) {
+        const engPen = (target.def && target.def.engineDamagePenalty) || 0.30;
+        const pct = Math.max(5, Math.round(engDmg * engPen * 100));
+        const engRb = Math.round((target.engineRebootProgress || 0) * 100);
+        addPill(
+          isPlayer && engRb > 5 ? `ENG -${pct}% (${engRb}%)` : `ENG -${pct}%`,
+          engDmg >= 0.5 ? 'pill-off' : 'pill-warn'
+        );
+      }
+
+      // 3. Core strain (<30% hull: -20% shield/reactor recharge)
+      if (target.coreStrain) {
+        addPill('CORE -20%', 'pill-core');
+      }
+
+      // 4. Tractor / Ion disruption (primarily on enemy target)
+      if ((target.tractorLockedTimer || 0) > 0.05) {
+        addPill('TRACTORED', 'pill-ion');
+      }
+      if ((target.disruptedTimer || 0) > 0.05) {
+        addPill(`ION ${target.disruptedTimer.toFixed(1)}s`, 'pill-ion');
+      }
+
+      // 5. Breached armor arcs & down shield quadrants
+      const a = target.hasDirectionalArmor && target.armor ? target.armor : null;
+      const s = target.hasQuadShields && target.shields ? target.shields : null;
+      const qDefs = [
+        { k: 'front', n: 'FORE' },
+        { k: 'left', n: 'PORT' },
+        { k: 'right', n: 'STBD' },
+        { k: 'rear', n: 'AFT' }
+      ];
+      const shownArc = {};
+      if (s) {
+        for (let qi = 0; qi < qDefs.length; qi++) {
+          const q = qDefs[qi];
+          const dt = s.downTimers[q.k] || 0;
+          if (dt > 0) {
+            shownArc[q.k] = true;
+            const isOpen = Boolean(a && a[q.k] <= 0);
+            addPill(isOpen ? `${q.n} OPEN` : `${q.n} DN ${dt.toFixed(0)}s`, isOpen ? 'pill-warn' : 'pill-shd');
+          }
+        }
+      }
+      if (a) {
+        for (let qi = 0; qi < qDefs.length; qi++) {
+          const q = qDefs[qi];
+          if (a[q.k] <= 0 && !shownArc[q.k]) {
+            addPill(`${q.n} OPEN`, 'pill-warn');
+          }
+        }
+      }
+
+      if (pills.length === 0) return '';
+      const limit = maxPills || 4;
+      if (pills.length <= limit) return pills.join('');
+      const extra = pills.length - (limit - 1);
+      return `${pills.slice(0, limit - 1).join('')}<span class="sys-alert-pill pill-more">+${extra}</span>`;
+    }
+
+    /** Draw High-Visibility SFB SSD Paper-Doll (200x200 logical on 400x400 Retina canvas) */
     _drawQuadShipSchematic(canvas, target) {
       if (!canvas || !target) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const cw = canvas.width || 44;
-      const ch = canvas.height || 44;
+      const cw = canvas.width || 400;
+      const ch = canvas.height || 400;
       ctx.clearRect(0, 0, cw, ch);
       ctx.save();
-      ctx.scale(cw / 54, ch / 54);
+      ctx.scale(cw / 200, ch / 200);
 
-      const cx = 27;
-      const cy = 28.08;
+      const cx = 100;
+      const cy = 100;
       const up = -Math.PI * 0.5;
       const a = target.armor;
-      const gap = 0.09;
+      const gap = 0.085;
       const arcs = HB.Geom.quadArcs(a, gap, { offset: up });
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
-      // Outer Ring: 4-Quadrant Shields (mirrors [Q] Power Shift, Cloak SHD OFF, and Decloak Warmup!)
+      // 0. 1984 OVA Technical Blueprint Grid + Corner Registration Ticks
+      ctx.save();
+      ctx.strokeStyle = 'rgba(138, 174, 214, 0.08)';
+      ctx.lineWidth = 1;
+      for (let g = 20; g < 200; g += 20) {
+        ctx.beginPath();
+        ctx.moveTo(g, 0);
+        ctx.lineTo(g, 200);
+        ctx.moveTo(0, g);
+        ctx.lineTo(200, g);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(76, 201, 240, 0.16)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx, 18);
+      ctx.lineTo(cx, 182);
+      ctx.moveTo(18, cy);
+      ctx.lineTo(182, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Corner ticks
+      ctx.strokeStyle = 'rgba(126, 212, 248, 0.36)';
+      ctx.lineWidth = 1.4;
+      const cp = 5;
+      const cl = 9;
+      ctx.beginPath();
+      ctx.moveTo(cp, cp + cl); ctx.lineTo(cp, cp); ctx.lineTo(cp + cl, cp);
+      ctx.moveTo(200 - cp - cl, cp); ctx.lineTo(200 - cp, cp); ctx.lineTo(200 - cp, cp + cl);
+      ctx.moveTo(200 - cp, 200 - cp - cl); ctx.lineTo(200 - cp, 200 - cp); ctx.lineTo(200 - cp - cl, 200 - cp);
+      ctx.moveTo(cp + cl, 200 - cp); ctx.lineTo(cp, 200 - cp); ctx.lineTo(cp, 200 - cp - cl);
+      ctx.stroke();
+      ctx.restore();
+
+      // Brief crimson perimeter hit-flash when a system is knocked offline or sheared
+      const hitFlash = HB.Math.clamp(target.sysHitFlashTimer || 0, 0, 1);
+      if (hitFlash > 0.02) {
+        ctx.save();
+        ctx.fillStyle = `rgba(244, 63, 94, ${(hitFlash * 0.25).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 90, 0, HB.Math.TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 1. Outer Ring: 4-Quadrant Shields + Live Quadrant % / DOWN Readouts
+      const shieldR = 75.5;
       if (target.hasQuadShields && target.shields) {
         const s = target.shields;
         const isCloakedOff = Boolean(target.cloaked);
@@ -3485,61 +3749,102 @@
         const thick = HB.Math.clamp(target.shieldThicknessVisual || 1.0, 0.35, 2.2);
         const isHiShd = !isCloakedOff && !isCloakWarmup && (thick > 1.38 || target.shieldMode === 'high_shields');
         const isHiEng = !isCloakedOff && !isCloakWarmup && (thick < 0.65 || target.shieldMode === 'high_engines');
-        const lineW = isHiShd ? 4.4 : isHiEng ? 1.35 : 2.6;
-        const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+        const lineW = isHiShd ? 8.5 : isHiEng ? 3.5 : 6.0;
+
         for (let i = 0; i < arcs.length; i++) {
           const sp = arcs[i];
           const shieldKey = sp.key;
-          const isDown = (s.downTimers[shieldKey] || 0) > 0 || (s[shieldKey] || 0) <= 0;
+          const downSec = s.downTimers[shieldKey] || 0;
+          const isDown = downSec > 0 || (s[shieldKey] || 0) <= 0;
           const pct = target.getQuadShieldRatio(shieldKey);
+
           ctx.save();
           ctx.lineCap = 'round';
+          // Subtle recessed shield track
+          ctx.strokeStyle = 'rgba(148, 184, 218, 0.12)';
+          ctx.lineWidth = 6.0;
+          ctx.beginPath();
+          ctx.arc(cx, cy, shieldR, sp.start, sp.end);
+          ctx.stroke();
+
           if (isCloakedOff) {
-            ctx.strokeStyle = 'rgba(167, 139, 250, 0.42)';
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([2.5, 3.0]);
+            ctx.strokeStyle = 'rgba(167, 139, 250, 0.50)';
+            ctx.lineWidth = 3.5;
+            ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, sp.start, sp.end);
+            ctx.arc(cx, cy, shieldR, sp.start, sp.end);
             ctx.stroke();
           } else if (isCloakWarmup) {
-            const pulseA = 0.45 + 0.35 * Math.sin(nowSec * 14 + i);
+            const pulseA = 0.48 + 0.38 * Math.sin(nowSec * 14 + i);
             ctx.strokeStyle = rgba(RGB.AMBER, pulseA);
-            ctx.lineWidth = 2.0;
-            ctx.setLineDash([3.0, 2.5]);
+            ctx.lineWidth = 4.8;
+            ctx.setLineDash([7, 5]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, sp.start, sp.end);
+            ctx.arc(cx, cy, shieldR, sp.start, sp.end);
             ctx.stroke();
           } else if (isDown) {
-            ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([2.5, 2.5]);
+            const dp = 0.55 + 0.40 * Math.sin(nowSec * 8 + i);
+            ctx.strokeStyle = `rgba(244, 63, 94, ${dp.toFixed(3)})`;
+            ctx.lineWidth = 4.2;
+            ctx.setLineDash([6, 6]);
             ctx.beginPath();
-            ctx.arc(cx, cy, 22, sp.start, sp.end);
+            ctx.arc(cx, cy, shieldR, sp.start, sp.end);
             ctx.stroke();
           } else {
             const baseCol = pct <= 0.25 ? '#ff6b5a' : pct <= 0.55 ? '#fbbf24' : isHiShd ? '#7dd3fc' : '#38bdf8';
             if (isHiEng) {
-              ctx.setLineDash([3.5, 3.0]);
-              ctx.globalAlpha = 0.62;
+              ctx.setLineDash([8, 5]);
+              ctx.globalAlpha = 0.72;
             }
             ctx.strokeStyle = baseCol;
             ctx.lineWidth = lineW;
             ctx.beginPath();
-            ctx.arc(cx, cy, isHiShd ? 22.8 : isHiEng ? 21.2 : 22, sp.start, sp.end);
+            ctx.arc(cx, cy, isHiShd ? shieldR + 1.2 : isHiEng ? shieldR - 1.0 : shieldR, sp.start, sp.end);
             ctx.stroke();
 
-            // Double inner containment arc when in HIGH SHIELDS!
             if (isHiShd && pct > 0.25) {
               ctx.strokeStyle = '#e0f7ff';
-              ctx.globalAlpha = 0.72;
-              ctx.lineWidth = 1.25;
+              ctx.globalAlpha = 0.78;
+              ctx.lineWidth = 2.2;
               ctx.beginPath();
-              ctx.arc(cx, cy, 19.2, sp.start + 0.04, sp.end - 0.04);
+              ctx.arc(cx, cy, shieldR - 5.2, sp.start + 0.03, sp.end - 0.03);
               ctx.stroke();
             }
           }
           ctx.restore();
         }
+
+        // Crisp live Quadrant Shield Readouts around the ring (F / A top & bottom, P / S left & right)
+        const drawQuadLabel = (key, shortTag, lx, ly, stacked) => {
+          const downSec = s.downTimers[key] || 0;
+          const isDown = downSec > 0 || (s[key] || 0) <= 0;
+          const pctInt = Math.round(target.getQuadShieldRatio(key) * 100);
+          const col = isCloakedOff
+            ? '#c4b5fd'
+            : isDown
+              ? '#fda4af'
+              : pctInt <= 25
+                ? '#ff8070'
+                : pctInt <= 55
+                  ? '#fde68a'
+                  : '#bae6fd';
+          ctx.save();
+          ctx.font = HB.Draw.monoFont(800, 10.5);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = col;
+          if (stacked) {
+            ctx.fillText(shortTag, lx, ly - 5.5);
+            ctx.fillText(isDown ? `DN${Math.ceil(downSec)}` : `${pctInt}`, lx, ly + 6.0);
+          } else {
+            ctx.fillText(isDown ? `${shortTag} DN ${Math.ceil(downSec)}s` : `${shortTag} ${pctInt}%`, lx, ly);
+          }
+          ctx.restore();
+        };
+        drawQuadLabel('front', 'F', cx, 11.5, false);
+        drawQuadLabel('rear', 'A', cx, 189.0, false);
+        drawQuadLabel('left', 'P', 12.5, cy, true);
+        drawQuadLabel('right', 'S', 187.5, cy, true);
       } else if (target.def && target.def.hasShield !== false) {
         const shHalf =
           typeof target.getActiveShieldHalfAngle === 'function'
@@ -3547,53 +3852,451 @@
             : target.def.frontArcHalfAngle || Math.PI * 0.5;
         if (shHalf > 0.02) {
           ctx.save();
-          ctx.strokeStyle = target.shieldActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.28)';
-          ctx.lineWidth = target.shieldActive ? 2.4 : 1.3;
+          ctx.strokeStyle = target.shieldActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.30)';
+          ctx.lineWidth = target.shieldActive ? 6.0 : 3.2;
           ctx.beginPath();
-          ctx.arc(cx, cy, 22, up - shHalf, up + shHalf);
+          ctx.arc(cx, cy, shieldR, up - shHalf, up + shHalf);
           ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Inner Ring: 4 Cardinal Armor Plates (Mint >60%, Amber thinning, Dashed Red breached)
+      // 2. Middle Ring: 4 Cardinal Armor Plates + Quadrant Dividers + Sheared Hatch
+      const armorR = 62.5;
+      const isArcSheared = (arcKey) => {
+        if (typeof target.isArcDetached === 'function' && target.isArcDetached(arcKey)) return true;
+        if (target.hasShatteredParts && target.shatteredParts) {
+          const layout = typeof target.getHullPartLayout === 'function' ? target.getHullPartLayout() : null;
+          const list = layout && layout.arcParts && layout.arcParts[arcKey];
+          if (Array.isArray(list)) {
+            for (let li = 0; li < list.length; li++) {
+              if (target.shatteredParts[list[li]]) return true;
+            }
+          }
+        }
+        return false;
+      };
+      const shearedLeft = isArcSheared('left');
+      const shearedRight = isArcSheared('right');
+      const shearedFront = isArcSheared('front');
+      const shearedRear = isArcSheared('rear');
+
+      // Subtle 45-degree quadrant divider ticks between Armor & Shield rings
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 184, 218, 0.25)';
+      ctx.lineWidth = 1.1;
+      for (let q = 0; q < 4; q++) {
+        const ang = -Math.PI * 0.25 + q * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * (armorR - 5), cy + Math.sin(ang) * (armorR - 5));
+        ctx.lineTo(cx + Math.cos(ang) * (shieldR + 4), cy + Math.sin(ang) * (shieldR + 4));
+        ctx.stroke();
+      }
+      ctx.restore();
+
       if (a) {
         const armorVals = [
-          { val: a.front, max: a.maxFront, start: arcs[0].start, end: arcs[0].end },
-          { val: a.right, max: a.maxRight, start: arcs[1].start, end: arcs[1].end },
-          { val: a.rear, max: a.maxRear, start: arcs[2].start, end: arcs[2].end },
-          { val: a.left, max: a.maxLeft, start: arcs[3].start, end: arcs[3].end }
+          { key: 'front', val: a.front, max: a.maxFront, start: arcs[0].start, end: arcs[0].end, sheared: shearedFront },
+          { key: 'right', val: a.right, max: a.maxRight, start: arcs[1].start, end: arcs[1].end, sheared: shearedRight },
+          { key: 'rear', val: a.rear, max: a.maxRear, start: arcs[2].start, end: arcs[2].end, sheared: shearedRear },
+          { key: 'left', val: a.left, max: a.maxLeft, start: arcs[3].start, end: arcs[3].end, sheared: shearedLeft }
         ];
         for (let i = 0; i < armorVals.length; i++) {
           const sp = armorVals[i];
           const pct = sp.max > 0 ? HB.Math.clamp(sp.val / sp.max, 0, 1) : 0;
           ctx.save();
-          if (pct <= 0) {
-            ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
-            ctx.lineWidth = 2.0;
-            ctx.setLineDash([3, 3]);
+          ctx.lineCap = 'round';
+          if (sp.sheared) {
+            const pA = 0.62 + 0.35 * Math.sin(nowSec * 7.5 + i);
+            ctx.strokeStyle = `rgba(244, 63, 94, ${pA.toFixed(3)})`;
+            ctx.lineWidth = 6.2;
+            ctx.setLineDash([4, 5]);
+          } else if (pct <= 0) {
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+            ctx.lineWidth = 4.6;
+            ctx.setLineDash([6, 5]);
           } else {
             ctx.strokeStyle = pct > 0.6 ? '#52e5b7' : '#fbbf24';
-            ctx.lineWidth = 3.8;
+            ctx.lineWidth = 6.6;
           }
           ctx.beginPath();
-          ctx.arc(cx, cy, 15.5, sp.start, sp.end);
+          ctx.arc(cx, cy, armorR, sp.start, sp.end);
           ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Center upward-pointing warship silhouette
+      // 3. Ship Silhouette Cutaway (Real HD Sprite Clipped by Detached/Shattered Hull Parts + Blueprint Fallback)
+      const hullId = target.def && target.def.id;
+      const sprVariant = target.factionId || (target.isPlayer ? 'ally' : 'enemy');
+      const ovaSpr =
+        hullId && HB.Sprites && HB.Sprites.getPreviewSprite
+          ? HB.Sprites.getPreviewSprite(hullId, sprVariant)
+          : null;
+      const layout = typeof target.getHullPartLayout === 'function' ? target.getHullPartLayout() : null;
+
       ctx.save();
-      ctx.fillStyle = target.coreStrain ? '#fb923c' : target.isPlayer ? '#e2e8f0' : '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 7.5);
-      ctx.lineTo(cx + 5.5, cy + 6.5);
-      ctx.lineTo(cx, cy + 3.5);
-      ctx.lineTo(cx - 5.5, cy + 6.5);
-      ctx.closePath();
-      ctx.fill();
+      ctx.translate(cx, cy);
+      if (ovaSpr && ovaSpr.img) {
+        const half = 54;
+        ctx.save();
+        ctx.rotate(-Math.PI * 0.5); // Rotate nose (+X in sprite) cleanly UP (-Y on SSD)
+
+        // Apply exact evenodd hull-part clipping so sheared wings/sponsons literally vanish from the SSD!
+        const hasDetach = Boolean(target.hasDetachedParts && target.detachedParts);
+        const hasShatter = Boolean(target.hasShatteredParts && target.shatteredParts);
+        if (layout && layout.parts && (hasDetach || hasShatter)) {
+          const ext = half * 1.18;
+          ctx.beginPath();
+          ctx.rect(-ext, -ext, ext * 2, ext * 2);
+          const traceNorm = (poly) => {
+            if (!poly || poly.length < 3) return;
+            ctx.moveTo(poly[0][0] * half, poly[0][1] * half);
+            for (let pi = 1; pi < poly.length; pi++) {
+              ctx.lineTo(poly[pi][0] * half, poly[pi][1] * half);
+            }
+            ctx.closePath();
+          };
+          if (hasDetach) {
+            const dk = Object.keys(target.detachedParts);
+            for (let di = 0; di < dk.length; di++) {
+              const pDef = target.detachedParts[dk[di]] && layout.parts[dk[di]];
+              if (pDef && pDef.poly) traceNorm(pDef.poly);
+            }
+          }
+          if (hasShatter) {
+            const sk = Object.keys(target.shatteredParts);
+            for (let si = 0; si < sk.length; si++) {
+              const k = sk[si];
+              if (!target.shatteredParts[k] || (hasDetach && target.detachedParts[k])) continue;
+              const pDef = layout.parts[k];
+              if (pDef && Array.isArray(pDef.shatterBites)) {
+                for (let bi = 0; bi < pDef.shatterBites.length; bi++) {
+                  if (pDef.shatterBites[bi] && pDef.shatterBites[bi].poly) {
+                    traceNorm(pDef.shatterBites[bi].poly);
+                  }
+                }
+              }
+            }
+          }
+          ctx.clip('evenodd');
+        }
+
+        ctx.globalAlpha = target.coreStrain ? 0.48 : 0.56;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(ovaSpr.img, -half, -half, half * 2, half * 2);
+        ctx.restore();
+
+        // Highlight crimson fracture seams along any sheared/shattered sections right on the SSD!
+        if (layout && layout.parts && (hasDetach || hasShatter)) {
+          ctx.save();
+          ctx.rotate(-Math.PI * 0.5);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const drawSeam = (seam) => {
+            if (!seam || seam.length < 2) return;
+            ctx.strokeStyle = '#ff5a5f';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(seam[0][0] * half, seam[0][1] * half);
+            for (let si = 1; si < seam.length; si++) {
+              ctx.lineTo(seam[si][0] * half, seam[si][1] * half);
+            }
+            ctx.stroke();
+          };
+          if (hasDetach) {
+            const dk = Object.keys(target.detachedParts);
+            for (let di = 0; di < dk.length; di++) {
+              const pDef = target.detachedParts[dk[di]] && layout.parts[dk[di]];
+              if (pDef && pDef.seam) drawSeam(pDef.seam);
+            }
+          }
+          if (hasShatter) {
+            const sk = Object.keys(target.shatteredParts);
+            for (let si = 0; si < sk.length; si++) {
+              const k = sk[si];
+              if (!target.shatteredParts[k] || (hasDetach && target.detachedParts[k])) continue;
+              const pDef = layout.parts[k];
+              if (pDef && Array.isArray(pDef.shatterBites)) {
+                for (let bi = 0; bi < pDef.shatterBites.length; bi++) {
+                  if (pDef.shatterBites[bi] && pDef.shatterBites[bi].seam) {
+                    drawSeam(pDef.shatterBites[bi].seam);
+                  }
+                }
+              }
+            }
+          }
+          ctx.restore();
+        }
+      } else {
+        // Crisp blueprint hull polygon fallback (e.g. Destroyer or pre-load)
+        const leftW = shearedLeft ? 18 : 34;
+        const rightW = shearedRight ? 18 : 34;
+        const foreY = shearedFront ? -34 : -48;
+        const aftY = shearedRear ? 34 : 44;
+        ctx.fillStyle = target.coreStrain
+          ? 'rgba(124, 45, 18, 0.58)'
+          : target.isPlayer
+            ? 'rgba(30, 52, 82, 0.78)'
+            : 'rgba(54, 34, 48, 0.74)';
+        ctx.strokeStyle = target.coreStrain
+          ? '#fb923c'
+          : target.isPlayer
+            ? 'rgba(148, 197, 255, 0.72)'
+            : 'rgba(248, 113, 113, 0.65)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(0, foreY);
+        ctx.lineTo(rightW * 0.45, -26);
+        ctx.lineTo(rightW, 6);
+        ctx.lineTo(rightW * 0.75, aftY);
+        ctx.lineTo(-leftW * 0.75, aftY);
+        ctx.lineTo(-leftW, 6);
+        ctx.lineTo(-leftW * 0.45, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
+
+      // 4. Reactor / Core Module (seated cleanly above stern engines so weapon boxes never occlude it!)
+      ctx.save();
+      const coreY = cy + 28;
+      if (target.coreStrain) {
+        const corePulse = 0.72 + 0.28 * Math.sin(nowSec * 9.0);
+        ctx.fillStyle = `rgba(194, 65, 12, ${corePulse.toFixed(3)})`;
+        ctx.strokeStyle = '#ffedd5';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(cx - 22, coreY - 6.5, 44, 13, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = HB.Draw.monoFont(900, 8.8);
+        ctx.fillStyle = '#fff7ed';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CORE!', cx, coreY + 0.4);
+      } else {
+        ctx.fillStyle = 'rgba(10, 18, 34, 0.78)';
+        ctx.strokeStyle = 'rgba(148, 197, 255, 0.36)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(cx - 18, coreY - 5.5, 36, 11, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = HB.Draw.monoFont(800, 7.5);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.68)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CORE', cx, coreY + 0.4);
+      }
+      ctx.restore();
+
+      // 5. Large Stern Engine Block (ENG bar at aft of hull: Mint -> Amber -> Pulsing Red + Reboot bar)
+      if (target.hasDirectionalArmor) {
+        const engDmg = HB.Math.clamp(target.engineDamage || 0, 0, 1);
+        const engRb = HB.Math.clamp(target.engineRebootProgress || 0, 0, 1);
+        const engPen = (target.def && target.def.engineDamagePenalty) || 0.30;
+        const penPct = Math.max(5, Math.round(engDmg * engPen * 100));
+        const ew = 54;
+        const eh = 13.5;
+        const ex = cx - ew * 0.5;
+        const ey = cy + 38.5;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 12, 24, 0.90)';
+        ctx.fillRect(ex - 1, ey - 1, ew + 2, eh + 2);
+        if (engDmg >= 0.5) {
+          const ep = 0.65 + 0.35 * Math.sin(nowSec * 8.5);
+          ctx.fillStyle = `rgba(225, 29, 72, ${ep.toFixed(3)})`;
+          ctx.fillRect(ex, ey, ew, eh);
+          if (engRb > 0.03) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(ex, ey + eh - 3.2, ew * engRb, 3.2);
+          }
+        } else if (engDmg >= 0.15) {
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.72)';
+          ctx.fillRect(ex, ey, ew, eh);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(ex, ey, ew * (1 - engDmg * 0.65), eh);
+          if (engRb > 0.03) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(ex, ey + eh - 3.0, ew * engRb, 3.0);
+          }
+        } else {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.88)';
+          ctx.fillRect(ex, ey, ew, eh);
+        }
+        ctx.strokeStyle = engDmg >= 0.5 ? '#fecdd3' : engDmg >= 0.15 ? '#fde68a' : '#052e23';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(ex, ey, ew, eh);
+
+        ctx.font = HB.Draw.monoFont(900, 8.8);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = engDmg >= 0.5 ? '#ffffff' : '#04111a';
+        ctx.fillText(engDmg >= 0.15 ? `ENG -${penPct}%` : 'ENGINES', cx, ey + eh * 0.5 + 0.3);
+        ctx.restore();
+      }
+
+      // 6. Large Per-Mount SFB Weapon Boxes (with weapon-group codes L/R/M/P, reboot % & bold X when sheared!)
+      const weapons = Array.isArray(target.weapons) ? target.weapons : [];
+      if (weapons.length > 0) {
+        let maxAbsX = 18;
+        let maxAbsY = 18;
+        for (let i = 0; i < weapons.length; i++) {
+          const m = weapons[i] && weapons[i].mount;
+          if (!m) continue;
+          const ax = Math.abs(m.x || 0);
+          const ay = Math.abs(m.y || 0);
+          if (ax > maxAbsX) maxAbsX = ax;
+          if (ay > maxAbsY) maxAbsY = ay;
+        }
+        const span = Math.max(maxAbsX, maxAbsY, 1);
+
+        const pts = [];
+        for (let i = 0; i < weapons.length; i++) {
+          const sl = weapons[i];
+          const m = sl && sl.mount;
+          if (!m) continue;
+          // Local +X = forward (-Y on SSD), +Y = starboard (+X on SSD)
+          let px = cx + HB.Math.clamp((m.y || 0) / span, -1, 1) * 35;
+          let py = cy - 6 - HB.Math.clamp((m.x || 0) / span, -1, 1) * 34;
+          // Keep weapon boxes cleanly clear of the CORE + ENGINES stern stack
+          if (py > cy + 12) py = cy + 12;
+          const sz = m.size === 'large' ? 18.5 : m.size === 'medium' ? 16.5 : 14.0;
+          pts.push({ sl, m, px, py, sz });
+        }
+        // Clean repulsion pass so every mount box is cleanly separated and readable
+        for (let iter = 0; iter < 5; iter++) {
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = i + 1; j < pts.length; j++) {
+              const dx = pts[j].px - pts[i].px;
+              const dy = pts[j].py - pts[i].py;
+              const minD = (pts[i].sz + pts[j].sz) * 0.58 + 2.5;
+              const d = Math.hypot(dx, dy);
+              if (d < minD) {
+                const push = (minD - d) * 0.52;
+                const ang = d > 0.01 ? Math.atan2(dy, dx) : (i % 2 === 0 ? 0 : Math.PI);
+                pts[i].px -= Math.cos(ang) * push;
+                pts[i].py -= Math.sin(ang) * push;
+                pts[j].px += Math.cos(ang) * push;
+                pts[j].py += Math.sin(ang) * push;
+              }
+            }
+          }
+          // Clamp inside armor ring & clear of CORE + stern engine stack
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p.py > cy + 13) p.py = cy + 13;
+            const r = Math.hypot(p.px - cx, p.py - cy);
+            const maxR = armorR - p.sz * 0.72 - 3;
+            if (r > maxR && r > 0.01) {
+              p.px = cx + ((p.px - cx) / r) * maxR;
+              p.py = cy + ((p.py - cy) / r) * maxR;
+            }
+          }
+        }
+
+        // Draw healthy boxes first, then Ion/Offline/Sheared boxes on top so damage always stands out
+        pts.sort((p1, p2) => {
+          const rank = (s) => (s.sheared ? 3 : s.offline ? 2 : (s.ionFriedTimer || 0) > 0.05 ? 1 : 0);
+          return rank(p1.sl) - rank(p2.sl);
+        });
+
+        for (let i = 0; i < pts.length; i++) {
+          const { sl, px, py, sz } = pts[i];
+          const half = sz * 0.5;
+          const x0 = px - half;
+          const y0 = py - half;
+          const isFried = !sl.offline && (sl.ionFriedTimer || 0) > 0.05;
+          const grpCode =
+            sl.controlGroup === 'primary'
+              ? 'L'
+              : sl.controlGroup === 'secondary'
+                ? 'R'
+                : sl.controlGroup === 'secondary_bank'
+                  ? 'M'
+                  : 'P';
+
+          ctx.save();
+          if (sl.sheared) {
+            // Permanently sheared/destroyed mount: blackened box + bold crimson X
+            ctx.fillStyle = 'rgba(10, 8, 14, 0.94)';
+            ctx.fillRect(x0, y0, sz, sz);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1.9;
+            ctx.strokeRect(x0, y0, sz, sz);
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 2.2, y0 + 2.2);
+            ctx.lineTo(x0 + sz - 2.2, y0 + sz - 2.2);
+            ctx.moveTo(x0 + sz - 2.2, y0 + 2.2);
+            ctx.lineTo(x0 + 2.2, y0 + sz - 2.2);
+            ctx.stroke();
+          } else if (sl.offline) {
+            // Knocked offline: dark crimson box + live bottom-up cyan reboot fill + pulsing red frame + %
+            const offPulse = 0.65 + 0.35 * Math.sin(nowSec * 9.5 + i);
+            const rb = HB.Math.clamp(sl.rebootProgress || 0, 0, 1);
+            ctx.fillStyle = 'rgba(48, 8, 20, 0.95)';
+            ctx.fillRect(x0, y0, sz, sz);
+            if (rb > 0.02) {
+              const fh = sz * rb;
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.80)';
+              ctx.fillRect(x0, y0 + sz - fh, sz, fh);
+            }
+            ctx.strokeStyle = `rgba(251, 113, 133, ${offPulse.toFixed(3)})`;
+            ctx.lineWidth = 2.0;
+            ctx.strokeRect(x0, y0, sz, sz);
+            // Diagonal slash behind label
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.62)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x0 + 1.5, y0 + sz - 1.5);
+            ctx.lineTo(x0 + sz - 1.5, y0 + 1.5);
+            ctx.stroke();
+            // Live reboot % or OFF glyph
+            ctx.font = HB.Draw.monoFont(900, rb > 0.04 ? 8.2 : 8.8);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(rb > 0.04 ? `${Math.round(rb * 100)}` : '!', px, py + 0.5);
+          } else if (isFried) {
+            // Ion-fried: pulsing electric violet box
+            const fp = 0.70 + 0.30 * Math.sin(nowSec * 12 + i);
+            ctx.fillStyle = `rgba(147, 51, 234, ${fp.toFixed(3)})`;
+            ctx.fillRect(x0, y0, sz, sz);
+            ctx.strokeStyle = '#f5d0fe';
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(x0, y0, sz, sz);
+            ctx.font = HB.Draw.monoFont(900, 8.8);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('⚡', px, py + 0.6);
+          } else {
+            // Online healthy mount box tinted by weapon control group with bold group letter
+            const grpCol =
+              sl.controlGroup === 'primary'
+                ? '#fde047'
+                : sl.controlGroup === 'secondary'
+                  ? '#52e5b7'
+                  : '#38bdf8';
+            ctx.fillStyle = grpCol;
+            ctx.fillRect(x0, y0, sz, sz);
+            ctx.strokeStyle = '#060c18';
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(x0, y0, sz, sz);
+            ctx.font = HB.Draw.monoFont(900, sz >= 18 ? 10.5 : 9.2);
+            ctx.fillStyle = '#06101e';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(grpCode, px, py + 0.6);
+          }
+          ctx.restore();
+        }
+      }
+
       ctx.restore();
     }
 

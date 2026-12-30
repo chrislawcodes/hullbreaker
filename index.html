@@ -10,9 +10,9 @@
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
   <link rel="stylesheet" href="css/base_hud.css?v=2" />
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
-  <link rel="stylesheet" href="css/tactical_factions.css?v=5" />
-  <link rel="stylesheet" href="css/campaign.css?v=3" />
-  <link rel="stylesheet" href="css/polish_playtest.css?v=14" />
+  <link rel="stylesheet" href="css/tactical_factions.css?v=8" />
+  <link rel="stylesheet" href="css/campaign.css?v=7" />
+  <link rel="stylesheet" href="css/polish_playtest.css?v=20" />
   <link rel="stylesheet" href="css/mobile.css?v=18" />
   <link rel="stylesheet" href="css/range_finder.css?v=6" />
 </head>
@@ -159,7 +159,7 @@
           </div>
         </div>
         <div id="enemy-armor-row" class="enemy-armor-row hidden" aria-label="Target directional armor and systems">
-          <canvas id="enemy-armor-canvas" width="44" height="44" class="enemy-armor-canvas"></canvas>
+          <canvas id="enemy-armor-canvas" width="400" height="400" class="enemy-armor-canvas"></canvas>
           <div class="enemy-armor-info">
             <div id="enemy-armor-summary" class="enemy-armor-summary hidden"></div>
             <div id="enemy-sys-alerts" class="enemy-sys-alerts hidden"></div>
@@ -270,7 +270,11 @@
             </div>
 
             <div id="player-quad-row" class="player-quad-row hidden" aria-label="4-Quadrant Shields and Directional Armor">
-              <canvas id="player-shield-canvas" width="44" height="44" class="enemy-armor-canvas"></canvas>
+              <div class="ssd-panel-head">
+                <span class="ssd-panel-title">DAMAGE CTRL</span>
+                <span class="ssd-panel-badge is-nominal">NOMINAL</span>
+              </div>
+              <canvas id="player-shield-canvas" width="400" height="400" class="enemy-armor-canvas"></canvas>
               <div class="player-quad-info">
                 <div id="player-quad-summary" class="enemy-armor-summary">F100 · A100</div>
                 <div id="player-quad-state" class="enemy-sys-alerts hidden"></div>
@@ -423,22 +427,22 @@
             <span class="cfc-cta">FLY FOR THE CONCORD →</span>
           </button>
 
-          <button type="button" class="contract-faction-card cfc-freehold" data-contract-faction="freehold">
+          <button type="button" class="contract-faction-card cfc-farline" data-contract-faction="farline">
             <div class="cfc-top">
               <span class="cfc-role-tag">MERCHANT SYNDICATE</span>
               <span class="cfc-style-tag">BOOST · ORDNANCE</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
-              <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_freehold.png" data-sprite-src="assets/sprites/frigate_freehold.png" alt="" />
-              <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_freehold.png" data-sprite-src="assets/sprites/corvette_freehold.png" alt="" />
-              <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_freehold_0.png" data-sprite-src="assets/sprites/fighter_freehold_0.png" alt="" />
+              <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_farline.png" data-sprite-src="assets/sprites/frigate_farline.png" alt="" />
+              <img class="cfc-ship cfc-corvette" src="assets/sprites/corvette_farline.png" data-sprite-src="assets/sprites/corvette_farline.png" alt="" />
+              <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_farline_0.png" data-sprite-src="assets/sprites/fighter_farline_0.png" alt="" />
             </div>
             <h3 class="cfc-name">FARLINE</h3>
             <p class="cfc-blurb">Fast burst-speed Q-ship brawlers packed with shrapnel, flak, and rockets.</p>
             <div class="cfc-stat-bars">
-              <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:86%"></div></div></div>
-              <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:70%"></div></div></div>
-              <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-freehold" style="width:42%"></div></div></div>
+              <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-farline" style="width:86%"></div></div></div>
+              <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-farline" style="width:70%"></div></div></div>
+              <div class="cfc-stat-row"><span>SHIELDS</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-farline" style="width:42%"></div></div></div>
             </div>
             <span class="cfc-cta">FLY FOR FARLINE →</span>
           </button>
@@ -543,11 +547,11 @@
               </div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-energy">MMB / SPACE · SECONDARY BANK</span>
-                <span><strong>Manual Capacitor &amp; Point Defense:</strong> All warships share one <strong>100% capacitor</strong> (18%/s regen, 0.7s pause, 25% lockout) — fire <strong>Heavy Autocannons</strong> against fighters &amp; missiles or <strong>Plasma Batteries</strong> to break shields.</span>
+                <span><strong>Manual Capacitor &amp; Point Defense:</strong> All warships share one <strong>100% capacitor</strong> (18%/s regen, 0.7s pause, 25% lockout) — fire <strong>Flak Cannons</strong> against fighters &amp; missiles or <strong>Plasma Batteries</strong> to break shields.</span>
               </div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-energy">RMB · TACTICAL &amp; SPECIAL</span>
-                <span><strong>Playmakers &amp; Capital Specials:</strong> Assault Rockets, Interceptor Missiles, Thermite Assault Rockets, Pincer Cruise Missiles, Ion Cannon, Spinal Siege Beam &amp; 32× Missile Storm. <strong>Ion</strong> is blocked by shields (0.2×) and cripples exposed subsystems.</span>
+                <span><strong>Playmakers &amp; Capital Specials:</strong> Assault Rockets, Interceptor Missiles, Thermite Assault Rockets, Pincer Cruise, Ion Cannon, Spinal Siege Beam &amp; 32× Missile Storm. <strong>Ion</strong> is blocked by shields (0.2×) and cripples exposed subsystems.</span>
               </div>
             </div>
             <div class="guide-pop-section">
@@ -637,7 +641,7 @@
                     <div class="camp-map-legend" aria-label="Solar map legend">
                       <span class="cml-item"><i class="cml-dot cml-treaty"></i>Treaty</span>
                       <span class="cml-item"><i class="cml-dot cml-concord"></i>Concord</span>
-                      <span class="cml-item"><i class="cml-dot cml-freehold"></i>Farline</span>
+                      <span class="cml-item"><i class="cml-dot cml-farline"></i>Farline</span>
                       <span class="cml-item"><i class="cml-dot cml-union"></i>Miners</span>
                       <span class="cml-item"><i class="cml-pin">1</i>Active Missions</span>
                     </div>
@@ -998,8 +1002,8 @@
                       <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Gilded imperial ironclads · Unified hull & shield baseline">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline: Modular intermodal fleet · Unified hull & shield baseline">
-                        <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
+                      <button type="button" class="faction-pill" data-faction="farline" title="Farline: Modular intermodal fleet · Unified hull & shield baseline">
+                        <span class="fac-dot fac-dot-farline"></span><span>FARLINE</span>
                       </button>
                     </div>
                   </div>
@@ -1098,8 +1102,8 @@
                       <button type="button" class="faction-pill selected" data-faction="concord" title="The Meridian Concord">
                         <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                       </button>
-                      <button type="button" class="faction-pill" data-faction="freehold" title="Farline">
-                        <span class="fac-dot fac-dot-freehold"></span><span>FARLINE</span>
+                      <button type="button" class="faction-pill" data-faction="farline" title="Farline">
+                        <span class="fac-dot fac-dot-farline"></span><span>FARLINE</span>
                       </button>
                       <button type="button" class="faction-pill" data-faction="treaty" title="The Bellar Treaty">
                         <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
@@ -1575,21 +1579,21 @@
           <div class="ml-section">
             <div class="ml-section-label">2. KESTREL LOADOUT</div>
             <div class="ml-loadout-grid" role="group" aria-label="Fighter loadout preset">
-              <button type="button" class="ml-tile selected" data-mobile-loadout="dogfighter" aria-pressed="true">
-                <span class="ml-tile-name">DOGFIGHTER</span>
-                <span class="ml-tile-sub">Autocannon + Rockets</span>
+              <button type="button" class="ml-tile selected" data-mobile-loadout="assault_striker" aria-pressed="true">
+                <span class="ml-tile-name">ASSAULT STRIKER</span>
+                <span class="ml-tile-sub">Autocannon + Assault Rockets</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="swarm" aria-pressed="false">
+              <button type="button" class="ml-tile" data-mobile-loadout="interceptor" aria-pressed="false">
                 <span class="ml-tile-name">INTERCEPTOR</span>
-                <span class="ml-tile-sub">Autocannon + Missiles</span>
+                <span class="ml-tile-sub">Autocannon + Interceptors</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="brawler" aria-pressed="false">
-                <span class="ml-tile-name">BRAWLER</span>
-                <span class="ml-tile-sub">Shrapnel + Rockets</span>
+              <button type="button" class="ml-tile" data-mobile-loadout="shrapnel_brawler" aria-pressed="false">
+                <span class="ml-tile-name">SHRAPNEL BRAWLER</span>
+                <span class="ml-tile-sub">Shrapnel + Assault Rockets</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="hunter" aria-pressed="false">
-                <span class="ml-tile-name">HUNTER</span>
-                <span class="ml-tile-sub">Shrapnel + Missiles</span>
+              <button type="button" class="ml-tile" data-mobile-loadout="escort_hunter" aria-pressed="false">
+                <span class="ml-tile-name">ESCORT HUNTER</span>
+                <span class="ml-tile-sub">Shrapnel + Interceptors</span>
               </button>
             </div>
           </div>
@@ -1773,7 +1777,7 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=91"></script>
+  <script src="js/data/version.js?v=101"></script>
   <script src="js/engine/math.js?v=7"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/storage.js?v=1"></script>
@@ -1782,59 +1786,59 @@
   <script src="js/engine/physics.js?v=10"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=13"></script>
-  <script src="js/engine/touch_controls.js?v=13"></script>
-  <script src="js/engine/audio.js?v=26"></script>
+  <script src="js/engine/touch_controls.js?v=17"></script>
+  <script src="js/engine/audio.js?v=32"></script>
   <script src="js/engine/audio_music.js?v=5"></script>
-  <script src="js/data/weapons.js?v=81"></script>
-  <script src="js/data/factions.js?v=31"></script>
-  <script src="js/data/campaign.js?v=10"></script>
-  <script src="js/data/story.js?v=3"></script>
-  <script src="js/data/subsystems.js?v=19"></script>
-  <script src="js/data/ships.js?v=75"></script>
-  <script src="js/data/sprites.js?v=23"></script>
-  <script src="js/data/neural_weights.js?v=4"></script>
+  <script src="js/data/weapons.js?v=89"></script>
+  <script src="js/data/factions.js?v=35"></script>
+  <script src="js/data/campaign.js?v=14"></script>
+  <script src="js/data/story.js?v=7"></script>
+  <script src="js/data/subsystems.js?v=23"></script>
+  <script src="js/data/ships.js?v=82"></script>
+  <script src="js/data/sprites.js?v=27"></script>
+  <script src="js/data/neural_weights.js?v=8"></script>
   <script src="js/game/hull_parts.js?v=2"></script>
-  <script src="js/game/particles.js?v=40"></script>
-  <script src="js/game/projectile.js?v=35"></script>
-  <script src="js/game/ship.js?v=80"></script>
-  <script src="js/combat/weapon_battery.js?v=23"></script>
+  <script src="js/game/particles.js?v=47"></script>
+  <script src="js/game/projectile.js?v=39"></script>
+  <script src="js/game/ship.js?v=86"></script>
+  <script src="js/combat/weapon_battery.js?v=28"></script>
   <script src="js/game/asteroid.js?v=12"></script>
   <script src="js/game/planet.js?v=8"></script>
-  <script src="js/ai/fleet_director.js?v=4"></script>
-  <script src="js/ai/sensors.js?v=8"></script>
-  <script src="js/ai/gunnery.js?v=8"></script>
+  <script src="js/ai/fleet_director.js?v=6"></script>
+  <script src="js/ai/sensors.js?v=10"></script>
+  <script src="js/ai/gunnery.js?v=11"></script>
   <script src="js/ai/steering.js?v=6"></script>
-  <script src="js/ai/skill_filter.js?v=8"></script>
-  <script src="js/ai/brains/fighter_brain.js?v=1"></script>
-  <script src="js/game/ai.js?v=57"></script>
-  <script src="js/ai/ai_warship.js?v=20"></script>
-  <script src="js/game/neural_pilot.js?v=14"></script>
+  <script src="js/ai/skill_filter.js?v=9"></script>
+  <script src="js/ai/brains/fighter_brain.js?v=4"></script>
+  <script src="js/game/ai.js?v=60"></script>
+  <script src="js/ai/ai_warship.js?v=23"></script>
+  <script src="js/game/neural_pilot.js?v=17"></script>
   <script src="js/ai/controller.js?v=4"></script>
-  <script src="js/game/campaign.js?v=22"></script>
+  <script src="js/game/campaign.js?v=26"></script>
   <script src="js/game/telemetry.js?v=8"></script>
-  <script src="js/game/renderer.js?v=97"></script>
+  <script src="js/game/renderer.js?v=100"></script>
   <script src="js/render/render_damage.js?v=4"></script>
   <script src="js/render/render_world.js?v=6"></script>
-  <script src="js/render/render_hulls.js?v=12"></script>
-  <script src="js/render/render_weapons.js?v=20"></script>
-  <script src="js/render/render_tactical.js?v=20"></script>
-  <script src="js/game/hud_blueprint.js?v=6"></script>
-  <script src="js/game/hud.js?v=92"></script>
+  <script src="js/render/render_hulls.js?v=16"></script>
+  <script src="js/render/render_weapons.js?v=27"></script>
+  <script src="js/render/render_tactical.js?v=23"></script>
+  <script src="js/game/hud_blueprint.js?v=10"></script>
+  <script src="js/game/hud.js?v=97"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
-  <script src="js/ui/hud_picker.js?v=9"></script>
-  <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=85"></script>
-  <script src="js/modes/game_missions.js?v=12"></script>
-  <script src="js/modes/game_campaign_events.js?v=4"></script>
-  <script src="js/modes/game_diplomacy_targeting.js?v=6"></script>
-  <script src="js/combat/hit_resolver.js?v=21"></script>
-  <script src="js/combat/weapon_behaviors.js?v=13"></script>
-  <script src="js/game/sim_harness.js?v=5"></script>
-  <script src="js/data/playtest_scenarios.js?v=27"></script>
-  <script src="js/data/mobile_playtest_scenarios.js?v=6"></script>
-  <script src="js/data/playtest_ai_baseline.js?v=8"></script>
-  <script src="js/game/playtest.js?v=23"></script>
-  <script src="js/ui/range_finder.js?v=14"></script>
+  <script src="js/ui/hud_picker.js?v=13"></script>
+  <script src="js/ui/hud_campaign.js?v=5"></script>
+  <script src="js/game/game.js?v=88"></script>
+  <script src="js/modes/game_missions.js?v=15"></script>
+  <script src="js/modes/game_campaign_events.js?v=8"></script>
+  <script src="js/modes/game_diplomacy_targeting.js?v=10"></script>
+  <script src="js/combat/hit_resolver.js?v=27"></script>
+  <script src="js/combat/weapon_behaviors.js?v=17"></script>
+  <script src="js/game/sim_harness.js?v=8"></script>
+  <script src="js/data/playtest_scenarios.js?v=34"></script>
+  <script src="js/data/mobile_playtest_scenarios.js?v=10"></script>
+  <script src="js/data/playtest_ai_baseline.js?v=13"></script>
+  <script src="js/game/playtest.js?v=27"></script>
+  <script src="js/ui/range_finder.js?v=18"></script>
   <script src="js/main.js?v=10"></script>
 </body>
 </html>

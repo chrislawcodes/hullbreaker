@@ -7,7 +7,7 @@
  * Evolves compact, zero-dependency MLP pilots (18 -> 16 -> 7, ~415 floats) directly
  * inside the real 60Hz production HULLBREAKER simulation to:
  *   1. Separate true weapon weakness from heuristic FighterAI blind spots
- *      (testing channeled_laser, drift_mine, siphon_tether, and control benchmark).
+ *      (testing channeled_laser, drift_mine, ion_cannon, and control benchmark).
  *   2. Capture Gen-0 (Rookie), Mid-Gen (Veteran), and Final (Ace) policy snapshots
  *      that can be embedded directly as AI difficulty tiers in the browser game!
  *
@@ -247,47 +247,47 @@ function main() {
       id: 'control_plasma_autocannon',
       label: 'Fighter Control (Plasma + Autocannon)',
       shipClass: 'fighter_mk1',
-      weapons: ['plasma_cannon', 'ballistic_stream'],
+      weapons: ['light_plasma_cannon', 'autocannon'],
       maxSeconds: 45,
       evoSeed: 1111,
       opponents: [
-        { weapons: ['plasma_cannon', 'ballistic_stream'] },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'] }
+        { weapons: ['light_plasma_cannon', 'autocannon'] },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'] }
       ]
     },
     {
       id: 'suspect_channeled_laser',
       label: 'Bot-Bias Test: Channeled Laser (+ Autocannon)',
       shipClass: 'fighter_mk1',
-      weapons: ['channeled_laser', 'ballistic_stream'],
+      weapons: ['channeled_laser', 'autocannon'],
       maxSeconds: 45,
       evoSeed: 2222,
       opponents: [
-        { weapons: ['plasma_cannon', 'ballistic_stream'] },
-        { weapons: ['shrapnel_cone', 'ballistic_stream'] }
+        { weapons: ['light_plasma_cannon', 'autocannon'] },
+        { weapons: ['shrapnel_cannon', 'autocannon'] }
       ]
     },
     {
       id: 'suspect_drift_mine',
       label: 'Bot-Bias Test: Drift Mines (+ Plasma)',
       shipClass: 'fighter_mk1',
-      weapons: ['plasma_cannon', 'drift_mine'],
+      weapons: ['light_plasma_cannon', 'drift_mine'],
       maxSeconds: 45,
       evoSeed: 3333,
       opponents: [
-        { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-        { weapons: ['plasma_cannon', 'shrapnel_cone'] }
+        { weapons: ['light_plasma_cannon', 'assault_rockets'] },
+        { weapons: ['light_plasma_cannon', 'shrapnel_cannon'] }
       ]
     },
     {
-      id: 'suspect_siphon_tether',
-      label: 'Bot-Bias Test: Corvette Siphon Tether (vs Flak & Vortex)',
+      id: 'suspect_ion_cannon',
+      label: 'Bot-Bias Test: Corvette Ion Cannon (vs Flak & Vortex)',
       shipClass: 'corvette_mk1',
-      mediumWeapon: 'siphon_tether',
+      mediumWeapon: 'ion_cannon',
       maxSeconds: 55,
       evoSeed: 4444,
       opponents: [
-        { mediumWeapon: 'flak_cannon' },
+        { mediumWeapon: 'flak_curtain' },
         { mediumWeapon: 'gravity_vortex' }
       ]
     }

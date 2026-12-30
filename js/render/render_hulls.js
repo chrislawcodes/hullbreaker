@@ -902,7 +902,7 @@
         flags: { isMissilePod, isIonWep },
         isReady
       } = t;
-      // Harrier Bomber heavy centerline recessed ordnance bay (Thermite Assault Rockets vs Ion Beam)
+      // Harrier Bomber heavy centerline recessed ordnance bay (Thermite Assault Rockets vs Ion Cannon)
       const bKick = recEase * 3.2;
       ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
@@ -1074,7 +1074,7 @@
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
       ctx.lineWidth = 0.9;
 
-      if (wId === 'swarm_missile' || (isMissilePod && sl.def && sl.def.trailStyle === 'swarm')) {
+      if (wId === 'interceptor_missiles' || (isMissilePod && sl.def && sl.def.trailStyle === 'swarm')) {
         // Sleek twin-rail Interceptor Missile rack with pale ice-cyan seeker dart peeking forward
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.fillRect(-4.2 - bKick * 0.35, -2.0, 7.6, 4.0);
@@ -1190,7 +1190,7 @@
           ink: '#080a0f'
         };
       }
-      if (fid === 'freehold') {
+      if (fid === 'farline') {
         return {
           base: '#cfd6df',
           shade: '#8b96a6',
@@ -1287,7 +1287,7 @@
             (def.chargeTime > 0 ||
               def.fireMode === 'flash_lance' ||
               def.id === 'railgun' ||
-              def.id === 'mass_driver')
+              def.id === 'heavy_railgun')
         ),
         isMissilePod: Boolean(
           def &&
@@ -1314,11 +1314,11 @@
           def && (def.fireMode === 'flash_lance' || def.id === 'particle_lance' || def.id === 'heavy_lance')
         ),
         isMortarWep: Boolean(def && def.id === 'plasma_mortar'),
-        isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'heavy_rotary')),
+        isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'flak_cannon')),
         isBeamWep: Boolean(def && (def.fireMode === 'beam' || def.id === 'channeled_laser')),
-        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cone' || (def.pelletCount || 0) > 1)),
+        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cannon' || (def.pelletCount || 0) > 1)),
         isPlasmaBoltWep: Boolean(
-          def && (def.id === 'plasma_bolt' || def.id === 'plasma_jet' || def.weaponFamily === 'plasma')
+          def && (def.id === 'plasma_cannon' || def.id === 'plasma_jet' || def.weaponFamily === 'plasma')
         )
       };
     },
@@ -1647,10 +1647,10 @@
         chargePct > 0.03 &&
         !isFlashing &&
         sl.def &&
-        (sl.def.id === 'railgun' || sl.def.id === 'mass_driver')
+        (sl.def.id === 'railgun' || sl.def.id === 'heavy_railgun')
       ) {
         const isCommit = chargePct >= (sl.def.chargeLockFrac || 0.62);
-        const laserLen = sl.def.id === 'mass_driver' ? 520 : 380;
+        const laserLen = sl.def.id === 'heavy_railgun' ? 520 : 380;
         const startX = m.size === 'large' ? 28 : 20;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -1717,7 +1717,7 @@
                 { x: -73, y: 4.8, w: 4.1 },
                 { x: -73, y: 14.5, w: 3.6 }
               ]
-            : fid === 'freehold'
+            : fid === 'farline'
               ? [
                   { x: -73.8, y: -43.3, w: 4.5 },
                   { x: -73.8, y: -27.5, w: 4.5 },
@@ -1994,7 +1994,7 @@
                   { x: -141, y: 0, w: 8.8 },
                   { x: -141, y: 25, w: 7.8 }
                 ]
-              : fid === 'freehold'
+              : fid === 'farline'
                 ? [
                     { x: -141.5, y: -47.0, w: 6.8 },
                     { x: -143.0, y: -24.4, w: 7.4 },
@@ -2051,12 +2051,12 @@
 
         // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
         this._drawShipVernierRCS(ctx, ship, {
-          bowX: fid === 'treaty' ? 60 : fid === 'freehold' ? 124 : 108,
-          bowY: fid === 'treaty' ? 38 : fid === 'freehold' ? 54 : 31,
+          bowX: fid === 'treaty' ? 60 : fid === 'farline' ? 124 : 108,
+          bowY: fid === 'treaty' ? 38 : fid === 'farline' ? 54 : 31,
           sternX: -112,
-          sternY: fid === 'freehold' ? 54 : 44,
-          retroX: fid === 'treaty' ? 62 : fid === 'freehold' ? 126 : 110,
-          retroY: fid === 'treaty' ? 36 : fid === 'freehold' ? 46 : 33,
+          sternY: fid === 'farline' ? 54 : 44,
+          retroX: fid === 'treaty' ? 62 : fid === 'farline' ? 126 : 110,
+          retroY: fid === 'treaty' ? 36 : fid === 'farline' ? 46 : 33,
           len: 36,
           halfW: 4.8,
           retroLen: 38,
@@ -2297,7 +2297,7 @@
       const pal =
         fid === 'concord'
           ? { base: '#5f1826', light: '#99263c', dark: '#2b0912', trim: '#eab308', accent: '#fde047', glow: '#f59e0b' }
-          : fid === 'freehold'
+          : fid === 'farline'
             ? { base: '#573620', light: '#875534', dark: '#2a180d', trim: '#f59e0b', accent: '#fde68a', glow: '#fb923c' }
             : fid === 'union'
               ? { base: '#21473b', light: '#356f5d', dark: '#0f241e', trim: '#34d399', accent: '#a7f3d0', glow: '#4ade80' }
@@ -2380,7 +2380,7 @@
         ctx.lineTo(94, 28);
         ctx.lineTo(128, 9);
         ctx.lineTo(106, 0);
-      } else if (fid === 'freehold') {
+      } else if (fid === 'farline') {
         ctx.moveTo(124, -14);
         ctx.lineTo(102, -32);
         ctx.lineTo(44, -40);
@@ -2540,7 +2540,7 @@
                 { x: -816 * sc, y: 64 * sc, w: 34 * sc },
                 { x: -768 * sc, y: 158 * sc, w: 28 * sc }
               ]
-            : fid === 'freehold'
+            : fid === 'farline'
               ? [
                   { x: -766 * sc, y: -345 * sc, w: 32 * sc },
                   { x: -766 * sc, y: -232 * sc, w: 32 * sc },
@@ -2648,7 +2648,7 @@
                   navStbd: { x: -425, y: 338 },
                   navBow: [{ x: 830, y: 0 }]
                 }
-              : fid === 'freehold'
+              : fid === 'farline'
                 ? {
                     ventCol: '#f59e0b',
                     vents: [{ x: 290, y: -68, w: 145, h: 22 }, { x: 290, y: 68, w: 145, h: 22 }],
@@ -2822,7 +2822,7 @@
                 ink: '#17070c',
                 bridge: '#fde047'
               }
-            : fid === 'freehold'
+            : fid === 'farline'
               ? {
                   hull: '#6c5a44',
                   light: '#937b5e',
@@ -2946,7 +2946,7 @@
         ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
         ctx.lineWidth = 2.8;
         ctx.beginPath();
-        if (fid === 'freehold') {
+        if (fid === 'farline') {
           ctx.moveTo(156, -24);
           ctx.lineTo(164, -14);
           ctx.lineTo(164, 14);

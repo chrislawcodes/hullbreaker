@@ -16,12 +16,12 @@
    * - Kinetic & Explosive (Anti-Hull): shieldDamageMult = 0.75, hullDamageMult = 1.5  (Warm palette: amber / orange / white-hot steel)
    *
    * Complete 7-Weapon Tier 1 Small Arsenal (mountSize: 'small' — 2 Anti-Shield / 5 Anti-Hull):
-   * - plasma_cannon    : Fast steady plasma bolts & PD (Anti-Shield — strips Corvette, Frigate & Bastion shields)
+   * - light_plasma_cannon    : Fast steady plasma bolts & PD (Anti-Shield — strips Corvette, Frigate & Bastion shields)
    * - energy_orb       : Slow heavy crackling plasma sphere with 64m splash (Anti-Shield — heavy capital shield-breaker)
-   * - ballistic_stream : High-ROF kinetic tracer stream & missile sweeper (Anti-Hull)
-   * - shrapnel_cone    : 8-pellet close-range kinetic scatter cone & snap PD clear (Anti-Hull)
-   * - dumbfire_rocket  : Two-stage heavy warheads (Anti-Hull)
-   * - swarm_missile    : 4x Robotech swirling micro-missiles wrapping around Front Shields (Anti-Hull)
+   * - autocannon : High-ROF kinetic tracer stream & missile sweeper (Anti-Hull)
+   * - shrapnel_cannon    : 8-pellet close-range kinetic scatter cone & snap PD clear (Anti-Hull)
+   * - assault_rockets  : Two-stage heavy warheads (Anti-Hull)
+   * - interceptor_missiles    : 4x Robotech swirling micro-missiles wrapping around Front Shields (Anti-Hull)
    * - drift_mine       : Floating proximity mines capped at 3 active per ship (Anti-Hull)
    *
    * Complete 12-Weapon Tier 2 Medium Warship Arsenal (mountSize: 'medium' — 7 Energy / 5 Kinetic-Explosive):
@@ -63,68 +63,68 @@
    */
   const CORE_ACTIVE_WEAPON_IDS = new Set([
     // Small (2 LMB Direct Guns + 2 RMB Strike Ordnance)
-    'ballistic_stream',
-    'shrapnel_cone',
-    'dumbfire_rocket',
-    'swarm_missile',
+    'autocannon',
+    'shrapnel_cannon',
+    'assault_rockets',
+    'interceptor_missiles',
     // Medium (2 LMB Primary + 2 Warship RMB + 2 Bomber Strike RMB + 2 MMB Secondary Bank)
-    'plasma_bolt',
+    'plasma_cannon',
     'railgun',
-    'flanker_missiles',
-    'rocket_salvo',
-    'siphon_tether',
-    'heavy_rotary',
+    'pincer_cruise',
+    'thermite_rockets',
+    'ion_cannon',
+    'flak_cannon',
     'plasma_battery',
     // Large (2 LMB Broadside + 2 RMB Capital Special)
     'photon_torpedo',
-    'mass_driver',
+    'heavy_railgun',
     'spinal_siege',
-    'macross_swarm'
+    'missile_storm'
   ]);
 
   const AI_LEAD_SPEED_OVERRIDES = {
-    dumbfire_rocket: 560,
-    rocket_salvo: 460
+    assault_rockets: 560,
+    thermite_rockets: 460
   };
   const AI_AIM_TOLERANCE_OVERRIDES = {
-    shrapnel_cone: 0.24,
+    shrapnel_cannon: 0.24,
     railgun: 0.1,
-    dumbfire_rocket: 0.15,
-    swarm_missile: 0.38,
+    assault_rockets: 0.15,
+    interceptor_missiles: 0.38,
     energy_orb: 0.2,
-    ballistic_stream: 0.22
+    autocannon: 0.22
   };
   const AI_RAIDER_AIM_TOLERANCE_OVERRIDES = {
     siege_torpedo: 0.30,
     mlrs_barrage: 0.30,
-    swarm_missile: 0.30,
+    interceptor_missiles: 0.30,
     plasma_mortar: 0.24,
-    shrapnel_cone: 0.36
+    shrapnel_cannon: 0.36
   };
   const AI_RAIDER_MAX_RANGE_OVERRIDES = {
     siege_torpedo: 740,
     plasma_mortar: 680,
     mlrs_barrage: 680,
-    rocket_salvo: 680
+    thermite_rockets: 680
   };
   const AI_APPROACH_POKE_IDS = new Set([
-    'swarm_missile',
-    'plasma_cannon',
+    'interceptor_missiles',
+    'light_plasma_cannon',
     'energy_orb',
     'railgun'
   ]);
   const AI_RAIDER_THREAT_IDS = new Set([
+    'flak_curtain',
     'flak_cannon',
-    'heavy_rotary',
-    'plasma_cannon',
+    'light_plasma_cannon',
     'railgun',
     'plasma_mortar',
-    'dumbfire_rocket',
+    'assault_rockets',
     'siege_torpedo',
     'mlrs_barrage'
   ]);
   const AI_EVADE_THREAT_IDS = new Set([
-    'dumbfire_rocket',
+    'assault_rockets',
     'railgun',
     'siege_torpedo',
     'plasma_mortar',
@@ -170,7 +170,7 @@
       w.coreColor = '#f3e8ff';
       w.glowColor = 'rgba(168, 85, 247, 0.82)';
     } else if (family === 'railgun') {
-      w.color = id === 'mass_driver' ? '#dbeafe' : '#bae6fd';
+      w.color = id === 'heavy_railgun' ? '#dbeafe' : '#bae6fd';
       w.coreColor = '#ffffff';
       w.glowColor = 'rgba(147, 197, 253, 0.86)';
       if (!w.preserveDamageMults) {
@@ -180,7 +180,7 @@
       }
     } else if (family === 'ballistic') {
       if (!w.preserveDamageMults && !w.isIon && !w.isShieldDisruptor && !w.isBreacher && !w.isPpd) {
-        w.shieldDamageMult = id === 'twin_cannon' ? 0.85 : id === 'ballistic_stream' || id === 'shrapnel_cone' ? 0.75 : 0.80;
+        w.shieldDamageMult = id === 'twin_cannon' ? 0.85 : id === 'autocannon' || id === 'shrapnel_cannon' ? 0.75 : 0.80;
         w.hullDamageMult = 1.0;
         w.armorDamageMult = 1.0;
       }
@@ -198,7 +198,7 @@
         w.fireMode === 'cone' ||
         w.fireMode === 'tether'
     );
-    w.aiNoLead = Boolean(w.aiIsHitscan || id === 'swarm_missile' || w.isMine);
+    w.aiNoLead = Boolean(w.aiIsHitscan || id === 'interceptor_missiles' || w.isMine);
     w.aiLeadSpeed =
       w.aiLeadSpeed !== undefined
         ? w.aiLeadSpeed
@@ -237,7 +237,7 @@
   }
 
   const WEAPONS = {
-    plasma_cannon: defineWeapon("plasma_cannon", "plasma", {
+    light_plasma_cannon: defineWeapon("light_plasma_cannon", "plasma", {
       name: "Light Plasma Cannon",
       shortName: "LT PLASMA",
       roleLabel: "Shield-Breaker 3x Pulse",
@@ -375,11 +375,11 @@
       energyPerSec: 0,
       navalRole: "PLASMA ORB"
     }),
-    ballistic_stream: defineWeapon("ballistic_stream", "ballistic", {
+    autocannon: defineWeapon("autocannon", "ballistic", {
       name: "Autocannon",
       shortName: "AUTOCANNON",
       roleLabel: "3× Rapid Gunpod · Anti-Craft",
-      summary: "Twin-barrel 3-round tungsten needle stitcher (1260 u/s, 750m). Shreds Fighters, Bombers & missiles with surgical precision; light rounds glance off warship plate.",
+      summary: "Twin-barrel 3-round tungsten needle stitcher (1260 u/s, 1000m). Shreds Fighters, Bombers & missiles with surgical precision; light rounds glance off warship plate.",
       category: "ballistic",
       damageType: "kinetic",
       mountSize: "small",
@@ -391,8 +391,8 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1260,
       inheritVelocityFactor: 0.85,
-      range: 750,
-      maxLifetime: 0.74,
+      range: 1000,
+      maxLifetime: 1.00,
       spreadRad: 0.022,
       damage: 6.6,
       recoilImpulse: 220,
@@ -408,20 +408,20 @@
       energyPerSec: 0,
       navalRole: "AUTOCANNON"
     }),
-    shrapnel_cone: defineWeapon("shrapnel_cone", "ballistic", {
+    shrapnel_cannon: defineWeapon("shrapnel_cannon", "ballistic", {
       name: "Shrapnel Cannon",
       shortName: "SHRAPNEL",
-      roleLabel: "9-Shard Close Scatter",
-      summary: "Point-blank canister shotgun: shell cracks open right off the nose into 9 fast tumbling steel shards (±11°, 450m). Forgiving close-range anti-craft scatter; light shards glance off warship armor.",
+      roleLabel: "11-Shard Wide Scatter",
+      summary: "Point-blank canister shotgun: shell cracks open right off the nose into 11 fast tumbling steel shards (±16.5°, 500m). Wide forgiving close-range anti-craft scatter; light shards glance off warship armor.",
       category: "shrapnel",
       damageType: "kinetic",
       mountSize: "small",
       excludeFromFighters: false,
       centerlineMount: true,
-      cooldown: 0.98,
+      cooldown: 1.06,
       burstInterval: 0,
-      pelletCount: 9,
-      coneSpreadHalfAngle: 0.19198621771937624,
+      pelletCount: 11,
+      coneSpreadHalfAngle: 0.28797932657906433,
       canisterCrackTime: 0.018,
       pelletSpeedJitter: 55,
       projectileSpeed: 1120,
@@ -429,10 +429,10 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1120,
       inheritVelocityFactor: 0.85,
-      range: 450,
-      maxLifetime: 0.56,
+      range: 500,
+      maxLifetime: 0.62,
       spreadRad: 0.022,
-      damage: 4.3,
+      damage: 3,
       recoilImpulse: 820,
       impactImpulse: 520,
       projectileRadius: 2.8,
@@ -446,7 +446,7 @@
       energyPerSec: 0,
       navalRole: "SHRAPNEL CANNON"
     }),
-    dumbfire_rocket: defineWeapon("dumbfire_rocket", "ordnance", {
+    assault_rockets: defineWeapon("assault_rockets", "ordnance", {
       name: "Assault Rockets",
       shortName: "ASSAULT RKT",
       roleLabel: "Dual Strike · 4× 2-Stage HE Pod",
@@ -467,7 +467,7 @@
       projectileAccel: 1850,
       maxProjectileSpeed: 980,
       inheritVelocityFactor: 0.85,
-      range: 1000,
+      range: 1500,
       maxLifetime: 3.2,
       damage: 20,
       splashRadius: 54,
@@ -487,7 +487,7 @@
       energyPerSec: 0,
       navalRole: "ASSAULT ROCKETS"
     }),
-    swarm_missile: defineWeapon("swarm_missile", "ordnance", {
+    interceptor_missiles: defineWeapon("interceptor_missiles", "ordnance", {
       name: "Interceptor Missiles",
       shortName: "INTERCEPTOR",
       roleLabel: "Anti-Fighter · 4× Agile Homing",
@@ -511,8 +511,8 @@
       seekerBreakConeRad: 1.30,
       swirlAmplitude: 0,
       swirlFrequency: 5.5,
-      range: 1200,
-      maxLifetime: 3.8,
+      range: 1500,
+      maxLifetime: 4.6,
       spreadRad: 0.04,
       damage: 7.5,
       splashRadius: 22,
@@ -576,7 +576,7 @@
       name: "Railgun",
       shortName: "RAILGUN",
       roleLabel: "Line Armor-Cracker · LMB",
-      summary: "Charged 1250 u/s sabot-peel tungsten flechette (0.68s dodgeable windup with targeting laser & final 0.26s lock-commit, high armor pen, 0.8× vs shields). Heavy 1800m line armor-cracker.",
+      summary: "Charged 1250 u/s sabot-peel tungsten flechette (0.68s dodgeable windup with targeting laser & final 0.26s lock-commit, high armor pen, 0.8× vs shields). Heavy 2000m line armor-cracker.",
       category: "kinetic",
       damageType: "kinetic",
       mountSize: "medium",
@@ -591,8 +591,8 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1250,
       inheritVelocityFactor: 0.85,
-      range: 1800,
-      maxLifetime: 1.9,
+      range: 2000,
+      maxLifetime: 2.2,
       spreadRad: 0.004,
       damage: 96,
       recoilImpulse: 3200,
@@ -606,11 +606,11 @@
       pierceShips: false,
       navalRole: "RAILGUN"
     }),
-    flak_cannon: defineWeapon("flak_cannon", "ordnance", {
+    flak_curtain: defineWeapon("flak_curtain", "ordnance", {
       name: "Flak Curtain",
-      shortName: "FLAK",
+      shortName: "FLAK CURTAIN",
       roleLabel: "Retired · Legacy Flak",
-      summary: "Retired legacy airburst cannon (superseded by Heavy Autocannon & Interceptor Pods).",
+      summary: "Retired legacy airburst cannon (superseded by Flak Cannon & Interceptor Pods).",
       category: "flak",
       damageType: "explosive",
       mountSize: "medium",
@@ -691,11 +691,11 @@
       energyPerSec: 0,
       navalRole: "GRAVITY WELL"
     }),
-    siphon_tether: defineWeapon("siphon_tether", "ion", {
+    ion_cannon: defineWeapon("ion_cannon", "ion", {
       name: "Ion Cannon",
       shortName: "ION CANNON",
       roleLabel: "System Fry · RMB",
-      summary: "Aimed electric-violet double-helix Ion bolt (1200m from shield edge, 1120 u/s). Blocked by raised shields (0.2×); once a quadrant's shield drops, fries an active weapon mount strictly on the struck arc for 3.8s + disrupts engines.",
+      summary: "Aimed electric-violet double-helix Ion bolt (2000m from shield edge, 1120 u/s). Blocked by raised shields (0.2×); once a quadrant's shield drops, fries an active weapon mount strictly on the struck arc for 3.8s + disrupts engines.",
       category: "energy",
       damageType: "energy",
       mountSize: "medium",
@@ -708,8 +708,8 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1120,
       inheritVelocityFactor: 0.85,
-      range: 1200,
-      maxLifetime: 1.65,
+      range: 2000,
+      maxLifetime: 2.35,
       spreadRad: 0.012,
       damage: 26,
       shieldDamageMult: 0.2,
@@ -724,7 +724,7 @@
       isIon: true,
       disruptDuration: 2.0,
       subsystemDamageMult: 2.4,
-      // Strict Shield-Blocked Ion Law (1200m from shield edge): raised shields completely block
+      // Strict Shield-Blocked Ion Law (2000m from shield edge): raised shields completely block
       // system frying, jamming & disruption; once the struck quadrant's shield drops, aimed Ion
       // Cannon helix bolts fry 1 active weapon mount strictly on that arc for 3.8s.
       ionFiresThroughShields: false,
@@ -842,11 +842,11 @@
       burnDps: 22,
       navalRole: "PLASMA MORTAR"
     }),
-    heavy_rotary: defineWeapon("heavy_rotary", "ballistic", {
+    flak_cannon: defineWeapon("flak_cannon", "ballistic", {
       name: "Flak Cannon",
       shortName: "FLAK",
       roleLabel: "AA Flak PD · 84m AOE · 1.8× Slew",
-      summary: "Rapid-slew warship AA flak battery (900m past shield edge, full-range proximity fuze, 1750 u/s, 84m airburst with radial falloff, 7% cap/shell, 1.8× slew, 0.45× shields, 0.85× hull). Sweeps Fighters, Bombers & missile salvos; light shrapnel glances off capital armor.",
+      summary: "Rapid-slew warship AA flak battery (1000m past shield edge, full-range proximity fuze, 1750 u/s, 84m airburst with radial falloff, 7% cap/shell, 1.8× slew, 0.45× shields, 1.0× hull). Sweeps Fighters, Bombers & missile salvos; light shrapnel glances off capital armor.",
       category: "rotary",
       damageType: "kinetic",
       fireMode: "rotary",
@@ -866,14 +866,14 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1750,
       inheritVelocityFactor: 0.85,
-      range: 900,
+      range: 1000,
       minDetonateRange: 105,
-      maxLifetime: 0.75,
+      maxLifetime: 0.82,
       minSpreadRad: 0.014,
       spreadRad: 0.028,
-      damage: 5.6,
+      damage: 6.5,
       shieldDamageMult: 0.45,
-      hullDamageMult: 0.85,
+      hullDamageMult: 1.0,
       proximityTriggerRadius: 68,
       splashRadius: 84,
       antiOrdnanceDamage: 26,
@@ -881,9 +881,9 @@
       impactImpulse: 520,
       projectileRadius: 3.2,
       projectileLength: 16,
-      color: "#d97706",
-      coreColor: "#fef3c7",
-      glowColor: "rgba(217, 119, 6, 0.42)",
+      color: "#f59e0b",
+      coreColor: "#fffbeb",
+      glowColor: "rgba(251, 191, 36, 0.68)",
       trailStyle: "rotary",
       muzzleFlashSize: 10,
       traverseMult: 1.8,
@@ -1024,7 +1024,7 @@
       name: "Plasma Battery",
       shortName: "PLASMA BAT",
       roleLabel: "Anti-Shield · 1.4× Shd · 16% Cap/Turret",
-      summary: "Twin plasma salvo (900m, 1.4× shields / 0.85× hull, 16% cap/turret). Strips & pins warship shields; moderate turret slew.",
+      summary: "Twin plasma salvo (1000m, 1.4× shields / 0.85× hull, 16% cap/turret). Strips & pins warship shields; moderate turret slew.",
       category: "energy",
       damageType: "energy",
       mountSize: "medium",
@@ -1036,8 +1036,8 @@
       projectileAccel: 0,
       maxProjectileSpeed: 960,
       inheritVelocityFactor: 0.85,
-      range: 900,
-      maxLifetime: 1.55,
+      range: 1000,
+      maxLifetime: 1.65,
       spreadRad: 0.018,
       damage: 22,
       shieldDamageMult: 1.4,
@@ -1126,7 +1126,7 @@
       muzzleFlashSize: 20,
       traverseMult: 0.84
     }),
-    rocket_salvo: defineWeapon("rocket_salvo", "ordnance", {
+    thermite_rockets: defineWeapon("thermite_rockets", "ordnance", {
       name: "Thermite Assault Rockets",
       shortName: "THERMITE RKT",
       roleLabel: "Anti-Ship · 6× 2-Stage Thermite · RMB",
@@ -1155,8 +1155,8 @@
       projectileAccel: 1200,
       maxProjectileSpeed: 740,
       inheritVelocityFactor: 0.85,
-      range: 1200,
-      maxLifetime: 3.35,
+      range: 2000,
+      maxLifetime: 4.40,
       spreadRad: 0.012,
       launchFanHalfRad: 0.022,
       damage: 34,
@@ -1178,12 +1178,12 @@
       muzzleFlashSize: 18,
       traverseMult: 0.88
     }),
-    plasma_bolt: defineWeapon("plasma_bolt", "plasma", {
+    plasma_cannon: defineWeapon("plasma_cannon", "plasma", {
       name: "Plasma Cannon",
       shortName: "PLASMA CANNON",
       roleLabel: "Twin Anti-Shield Salvo · LMB",
       navalRole: "PLASMA CANNON",
-      summary: "Heavy twin-bolt emerald plasma cannon (44×2, 1.3× vs shields, 1250 u/s, 1500m brawl range, zero charge). Melts active warship shields & pins recovery; heavier per-shot punch than Plasma Battery.",
+      summary: "Heavy twin-bolt emerald plasma cannon (44×2, 1.3× vs shields, 1250 u/s, 2000m line range, zero charge). Melts active warship shields & pins recovery; heavier per-shot punch than Plasma Battery.",
       category: "energy",
       damageType: "energy",
       mountSize: "medium",
@@ -1196,7 +1196,7 @@
       projectileAccel: 0,
       maxProjectileSpeed: 1250,
       inheritVelocityFactor: 0.85,
-      range: 1500,
+      range: 2000,
       maxLifetime: 2.2,
       spreadRad: 0.012,
       damage: 44,
@@ -1204,7 +1204,7 @@
       impactImpulse: 3000,
       projectileRadius: 6.4,
       projectileLength: 34,
-      trailStyle: "plasma_bolt",
+      trailStyle: "plasma_cannon",
       muzzleFlashSize: 22,
       traverseMult: 0.98
     }),
@@ -1241,11 +1241,12 @@
       traverseMult: 0.94,
       navalRole: "PLASMA TORCH"
     }),
-    flanker_missiles: defineWeapon("flanker_missiles", "ordnance", {
-      name: "Pincer Cruise Missiles",
+    pincer_cruise: defineWeapon("pincer_cruise", "ordnance", {
+      name: "Pincer Cruise",
       shortName: "PINCER 6×",
       roleLabel: "Anti-Ship Cruise · 6× · RMB",
-      summary: "6 two-stage anti-ship cruise missiles per pod (3 left, 3 right; 7 HP each, 3200m post-stage reach; 12× combined bow salvo from paired FP/FS pods) carving wide Macross smoke arcs before dropping boosters for a snap-locked crimson ramjet dash.",
+      navalRole: "PINCER CRUISE",
+      summary: "6 two-stage anti-ship cruise missiles per pod (3 left, 3 right; 7 HP each, 3000m post-stage reach; 12× combined bow salvo from paired FP/FS pods) carving wide Macross smoke arcs before dropping boosters for a snap-locked crimson ramjet dash.",
       category: "mlrs",
       damageType: "explosive",
       mountSize: "medium",
@@ -1262,7 +1263,7 @@
       projectileAccel: 210,
       maxProjectileSpeed: 425,
       inheritVelocityFactor: 0.14,
-      range: 3200,
+      range: 3000,
       maxLifetime: 9.2,
       spreadRad: 0.024,
       doglegDuration: 0.78,
@@ -1291,7 +1292,7 @@
       color: "#f43f5e",
       coreColor: "#ffe4e6",
       glowColor: "rgba(244, 63, 94, 0.85)",
-      trailStyle: "flanker",
+      trailStyle: "pincer",
       muzzleFlashSize: 22,
       traverseMult: 1.35
     }),
@@ -1463,7 +1464,7 @@
       trailStyle: "cloak",
       muzzleFlashSize: 20
     }),
-    mass_driver: defineWeapon("mass_driver", "railgun", {
+    heavy_railgun: defineWeapon("heavy_railgun", "railgun", {
       name: "Heavy Railgun",
       shortName: "HVY RAIL",
       roleLabel: "Twin Capital Rail Salvo · LMB",
@@ -1483,8 +1484,8 @@
       projectileAccel: 0,
       maxProjectileSpeed: 2450,
       inheritVelocityFactor: 0.85,
-      range: 3600,
-      maxLifetime: 1.8,
+      range: 4000,
+      maxLifetime: 2.15,
       spreadRad: 0.032,
       damage: 168,
       recoilImpulse: 6600,
@@ -1518,8 +1519,8 @@
       homingDelay: 0,
       swirlAmplitude: 0,
       swirlFrequency: 0,
-      range: 3000,
-      maxLifetime: 4.0,
+      range: 4000,
+      maxLifetime: 4.5,
       spreadRad: 0.036,
       damage: 114,
       splashRadius: 280,
@@ -1685,7 +1686,7 @@
       chargeTime: 1.2,
       burstInterval: 0,
       projectileSpeed: 9999,
-      range: 3600,
+      range: 4000,
       damage: 460,
       pierceMaxTargets: 1,
       pierceFalloff: 1,
@@ -1817,7 +1818,7 @@
       muzzleFlashSize: 74,
       traverseMult: 0.96
     }),
-    macross_swarm: defineWeapon("macross_swarm", "ordnance", {
+    missile_storm: defineWeapon("missile_storm", "ordnance", {
       name: "Missile Storm",
       shortName: "MSL STORM",
       roleLabel: "Capital Pincer Cruise · 32× 360° VLS · RMB",
@@ -1827,7 +1828,7 @@
       damageType: "explosive",
       mountSize: "large",
       capitalSlot: "secondary",
-      isMacrossSwarm: true,
+      isMissileStorm: true,
       vlsOmniLaunch: true,
       cooldown: 11.2,
       burstCount: 32,
@@ -1845,8 +1846,8 @@
       seekerBreakGraceSec: 1.25,
       swirlAmplitude: 0.11,
       swirlFrequency: 4.6,
-      range: 6400,
-      maxLifetime: 12.6,
+      range: 6000,
+      maxLifetime: 12.0,
       spreadRad: 0.06,
       damage: 12,
       splashRadius: 28,
@@ -1860,7 +1861,7 @@
       color: "#ff5232",
       coreColor: "#ffe4d6",
       glowColor: "rgba(255, 82, 50, 0.90)",
-      trailStyle: "macross",
+      trailStyle: "missile_storm",
       muzzleFlashSize: 34,
       traverseMult: 1.4
     }),
@@ -1917,39 +1918,39 @@
 
   const WEAPON_ORDER = [
     // 7 Small Weapons (Fighters, Bombers, Warship PD & Corvette Wing Steady)
-    'plasma_cannon',
+    'light_plasma_cannon',
     'energy_orb',
-    'ballistic_stream',
-    'shrapnel_cone',
-    'dumbfire_rocket',
-    'swarm_missile',
+    'autocannon',
+    'shrapnel_cannon',
+    'assault_rockets',
+    'interceptor_missiles',
     'drift_mine',
     // 8 Medium LMB Main Weapons (3 Kinetic · 2 Ordnance · 1 Laser · 2 Plasma)
     'railgun',
     'twin_cannon',
     'airburst_howitzer',
     'siege_torpedo',
-    'rocket_salvo',
+    'thermite_rockets',
     'particle_lance',
-    'plasma_bolt',
+    'plasma_cannon',
     'plasma_jet',
     // 8 Medium RMB Tactical Playmakers (Cloak Field is Prow-Hunter exclusive: Corvette & Destroyer)
     'cloak_field',
     'mlrs_barrage',
-    'flanker_missiles',
+    'pincer_cruise',
     'shield_disruptor',
     'breacher_pod',
-    'siphon_tether',
+    'ion_cannon',
     'mine_launcher',
     'flechette_cannon',
     // 5 Unified Secondary Capacitor Banks (Laser · Plasma · Explosive · Kinetic · Ordnance)
     'channeled_laser',
     'plasma_battery',
+    'flak_curtain',
     'flak_cannon',
-    'heavy_rotary',
     'interceptor_pods',
     // 11 Active Large (L) Capital Weapons (4 LMB Broadsides + 7 RMB Tactical Playmakers)
-    'mass_driver',
+    'heavy_railgun',
     'photon_torpedo',
     'heavy_lance',
     'plasma_mortar',
@@ -1957,7 +1958,7 @@
     'plasma_torpedo',
     'hellbore',
     'ppd_pulsar',
-    'macross_swarm',
+    'missile_storm',
     'capital_ion',
     'tractor_beam',
     // Legacy Compat (hidden)
@@ -1969,24 +1970,48 @@
   ];
 
   const SECONDARY_BANK_IDS = [
-    'heavy_rotary',
+    'flak_cannon',
     'plasma_battery'
   ];
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Missiles, Torpedoes & Mines
   const PD_WEAPON_IDS = new Set([
-    'ballistic_stream',
-    'shrapnel_cone',
-    'heavy_rotary'
+    'autocannon',
+    'shrapnel_cannon',
+    'flak_cannon'
   ]);
 
+  const LEGACY_WEAPON_ID_MAP = Object.freeze({
+    ballistic_stream: 'autocannon',
+    shrapnel_cone: 'shrapnel_cannon',
+    dumbfire_rocket: 'assault_rockets',
+    swarm_missile: 'interceptor_missiles',
+    swarm_missiles: 'interceptor_missiles',
+    plasma_bolt: 'plasma_cannon',
+    flanker_missiles: 'pincer_cruise',
+    rocket_salvo: 'thermite_rockets',
+    siphon_tether: 'ion_cannon',
+    heavy_rotary: 'flak_cannon',
+    mass_driver: 'heavy_railgun',
+    macross_swarm: 'missile_storm'
+  });
+
+  function resolveLegacyWeaponId(weaponId) {
+    if (typeof weaponId !== 'string') return weaponId;
+    return Object.prototype.hasOwnProperty.call(LEGACY_WEAPON_ID_MAP, weaponId)
+      ? LEGACY_WEAPON_ID_MAP[weaponId]
+      : weaponId;
+  }
+
   function getWeapon(weaponId) {
-    return WEAPONS[weaponId] || WEAPONS.ballistic_stream;
+    const resolved = resolveLegacyWeaponId(weaponId);
+    return WEAPONS[resolved] || WEAPONS.autocannon;
   }
 
   /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core weapon for its slot */
   function sanitizeWeaponForSlot(weaponId, mountSize, group, mountOrTag) {
-    const w = WEAPONS[weaponId];
+    const resolvedId = resolveLegacyWeaponId(weaponId);
+    const w = WEAPONS[resolvedId];
     const mountTag =
       typeof mountOrTag === 'string'
         ? mountOrTag
@@ -1998,41 +2023,41 @@
       ((!w.requiredMountTag || w.requiredMountTag === mountTag) &&
         (!w.excludedMountTag || w.excludedMountTag !== mountTag));
     if (w && !w.hiddenInPicker && mountTagOk && (!mountSize || w.mountSize === mountSize)) {
-      if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
+      if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(resolvedId) === -1) {
         // Fall through to MMB mapping below
       } else {
-        return weaponId;
+        return resolvedId;
       }
     }
     if (group === 'secondary_bank') {
-      if (weaponId === 'channeled_laser' || weaponId === 'plasma_battery') return 'plasma_battery';
-      return 'heavy_rotary';
+      if (resolvedId === 'channeled_laser' || resolvedId === 'plasma_battery') return 'plasma_battery';
+      return 'flak_cannon';
     }
     const sz = mountSize || (w && w.mountSize) || 'small';
     if (sz === 'small') {
-      if (group === 'secondary' || weaponId === 'drift_mine' || weaponId === 'swarm_missile') {
-        return weaponId === 'dumbfire_rocket' ? 'dumbfire_rocket' : 'swarm_missile';
+      if (group === 'secondary' || resolvedId === 'drift_mine' || resolvedId === 'interceptor_missiles') {
+        return resolvedId === 'assault_rockets' ? 'assault_rockets' : 'interceptor_missiles';
       }
-      if (weaponId === 'shrapnel_cone') return 'shrapnel_cone';
-      return 'ballistic_stream';
+      if (resolvedId === 'shrapnel_cannon') return 'shrapnel_cannon';
+      return 'autocannon';
     }
     if (sz === 'large') {
       if (group === 'secondary') {
-        if (weaponId === 'plasma_torpedo' || weaponId === 'macross_swarm') return 'macross_swarm';
+        if (resolvedId === 'plasma_torpedo' || resolvedId === 'missile_storm') return 'missile_storm';
         return 'spinal_siege';
       }
-      if (weaponId === 'mass_driver' || weaponId === 'heavy_lance') return 'mass_driver';
+      if (resolvedId === 'heavy_railgun' || resolvedId === 'heavy_lance') return 'heavy_railgun';
       return 'photon_torpedo';
     }
     // Medium
     if (group === 'secondary') {
-      if (weaponId === 'siphon_tether' || weaponId === 'shield_disruptor' || weaponId === 'cloak_field') {
-        return 'siphon_tether';
+      if (resolvedId === 'ion_cannon' || resolvedId === 'shield_disruptor' || resolvedId === 'cloak_field') {
+        return 'ion_cannon';
       }
-      return mountTag === 'strike_bay' ? 'rocket_salvo' : 'flanker_missiles';
+      return mountTag === 'strike_bay' ? 'thermite_rockets' : 'pincer_cruise';
     }
-    if (weaponId === 'plasma_bolt' || weaponId === 'plasma_jet' || weaponId === 'particle_lance') {
-      return 'plasma_bolt';
+    if (resolvedId === 'plasma_cannon' || resolvedId === 'plasma_jet' || resolvedId === 'particle_lance') {
+      return 'plasma_cannon';
     }
     return 'railgun';
   }
@@ -2051,7 +2076,7 @@
   }
 
   function isPDWeapon(weaponId) {
-    return PD_WEAPON_IDS.has(weaponId);
+    return PD_WEAPON_IDS.has(resolveLegacyWeaponId(weaponId));
   }
 
   HB.Data = HB.Data || {};
@@ -2060,6 +2085,8 @@
   HB.Data.WEAPON_FAMILIES = WEAPON_FAMILIES;
   HB.Data.CORE_ACTIVE_WEAPON_IDS = CORE_ACTIVE_WEAPON_IDS;
   HB.Data.SECONDARY_BANK_IDS = SECONDARY_BANK_IDS;
+  HB.Data.LEGACY_WEAPON_ID_MAP = LEGACY_WEAPON_ID_MAP;
+  HB.Data.resolveLegacyWeaponId = resolveLegacyWeaponId;
   HB.Data.getWeapon = getWeapon;
   HB.Data.sanitizeWeaponForSlot = sanitizeWeaponForSlot;
   HB.Data.getWeaponList = getWeaponList;

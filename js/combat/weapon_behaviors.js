@@ -325,7 +325,7 @@
     },
 
     /**
-     * Resolve continuous Guarded Siphon Tethers with ALL 3 STRICT GUARDRAILS + ASTEROID OCCLUSION:
+     * Resolve continuous Ion Tethers with ALL 3 STRICT GUARDRAILS + ASTEROID OCCLUSION:
      * 1. Shield-Only Leech: energy returned ONLY when hitting an active enemy Front Shield (0 on bare hull).
      * 2. Disabled While Own Q-Shield Active: if ship.shieldActive === true, 0 energy returned.
      * 3. Breakable Leash (440m / ±42° hold arc / Asteroid cover): snaps immediately if broken or occluded!
@@ -549,7 +549,7 @@
     },
 
     /**
-     * Ion Beam charge & strictly directional mount fry:
+     * Ion Cannon charge & strictly directional mount fry:
      * - Shield UP on the struck quadrant (`blocked === true`): blocked completely unless
      *   `w.ionFiresThroughShields` is enabled — decays any partial charge and returns false.
      * - Shield DOWN / exposed hull (`blocked === false`): only charges & reports `isFrying` when

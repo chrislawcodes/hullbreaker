@@ -167,7 +167,7 @@ function verifyStrictCSP(htmlContent) {
   if (!HB.Factions || Object.keys(HB.Factions.FACTIONS).length !== 4) {
     throw new Error('Expected 4 factions in HB.Factions.FACTIONS!');
   }
-  game.playerFaction = 'freehold';
+  game.playerFaction = 'farline';
   game.enemyFaction = 'concord';
   game.unionPresence = 'neutral';
   game.aiDifficulty = 'veteran';
@@ -254,7 +254,7 @@ function verifyStrictCSP(htmlContent) {
   if (game.campaign.getCloneLabel() !== 'MANTLE · VESSEL') {
     throw new Error('Expected Concord run backup label to be MANTLE · VESSEL!');
   }
-  game.campaign.startNewRun('freehold');
+  game.campaign.startNewRun('farline');
   if (game.campaign.getCloneLabel() !== 'PRINT TAB · INSURED') {
     throw new Error('Expected Farline run backup label to be PRINT TAB · INSURED!');
   }

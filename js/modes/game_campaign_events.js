@@ -7,7 +7,7 @@
   const { makeFleet } = HB.Data;
 
   const mixinMethods = {
-    /** Enter Campaign Deck (syncs active run faction — Treaty, Concord, or Freehold — & unlocked hull) */
+    /** Enter Campaign Deck (syncs active run faction — Treaty, Concord, or Farline — & unlocked hull) */
     enterCampaignDeck() {
       if (!this._skirmishBackup) {
         this._skirmishBackup = {
@@ -272,8 +272,8 @@
       this.playerShipClass = 'fighter_mk1';
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
-      this.selectedPrimary = 'ballistic_stream';
-      this.selectedSecondary = 'dumbfire_rocket';
+      this.selectedPrimary = 'autocannon';
+      this.selectedSecondary = 'assault_rockets';
       this.enemyAiDifficulty = 'rookie';
 
       this._initMatchEntities();
@@ -370,7 +370,7 @@
         diplomacy: this.world.diplomacy,
         isPlayer: false,
         shipDefId: 'fighter_mk1',
-        weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+        weaponLoadout: ['autocannon', 'assault_rockets'],
         x: dx,
         y: dy,
         angle: pAng + Math.PI,
@@ -408,13 +408,13 @@
       const dist = 1120;
       const sx = px + Math.cos(pAng) * dist;
       const sy = py + Math.sin(pAng) * dist;
-      const tierFac = lv <= 3 ? 'freehold' : lv <= 7 ? 'concord' : 'concord';
+      const tierFac = lv <= 3 ? 'farline' : lv <= 7 ? 'concord' : 'concord';
       const prof = HB.getFighterPilotProfile ? HB.getFighterPilotProfile(lv) : { id: 'rookie' };
       const loadouts = [
-        ['ballistic_stream', 'dumbfire_rocket'],
-        ['shrapnel_cone', 'dumbfire_rocket'],
-        ['ballistic_stream', 'swarm_missile'],
-        ['shrapnel_cone', 'swarm_missile']
+        ['autocannon', 'assault_rockets'],
+        ['shrapnel_cannon', 'assault_rockets'],
+        ['autocannon', 'interceptor_missiles'],
+        ['shrapnel_cannon', 'interceptor_missiles']
       ];
       const loadout = loadouts[(lv - 1) % loadouts.length];
       const sc = new HB.Ship({
@@ -1121,7 +1121,7 @@
           diplomacy: this.world.diplomacy,
           isPlayer: false,
           shipDefId: 'orbital_sat_mk1',
-          weaponLoadout: [isQuiet ? 'shrapnel_cone' : 'ballistic_stream'],
+          weaponLoadout: [isQuiet ? 'shrapnel_cannon' : 'autocannon'],
           autoSafetyFloor: 0.1,
           x: sc.x,
           y: sc.y,
@@ -1218,7 +1218,7 @@
             if (bestAst) {
               sat._clearTimer = 0.55;
               const ang = Math.atan2(bestAst.body.y - sat.body.y, bestAst.body.x - sat.body.x);
-              const wDef = HB.Data.getWeapon('ballistic_stream');
+              const wDef = HB.Data.getWeapon('autocannon');
               if (wDef && HB.Projectile) {
                 this.world.projectiles.push(
                   new HB.Projectile({
@@ -1868,7 +1868,7 @@
           : 2;
       const pFac = this.playerFaction || 'treaty';
       const eFac = this.enemyFaction || 'concord';
-      const thirdFac = ['treaty', 'concord', 'freehold'].find((f) => f !== pFac && f !== eFac) || 'freehold';
+      const thirdFac = ['treaty', 'concord', 'farline'].find((f) => f !== pFac && f !== eFac) || 'farline';
 
       const spawnEventShip = (cfg) => {
         const isHostileEv = cfg && cfg.team === 'enemy';
@@ -2063,7 +2063,7 @@
             id: 'evt_union_raider',
             name: 'BARGE RAIDER',
             team: 'enemy',
-            factionId: 'freehold',
+            factionId: 'farline',
             shipDefId: 'fighter_mk1',
             x: barge.body.x + 560,
             y: barge.body.y

@@ -63,24 +63,24 @@
       playlistId: 'ship_frigate_v0_19_48_range_rules',
       title: 'Frigate Playtest · Standardized Range Rules, 2.76× Hull & 4×90° Quadrants',
       subtitle:
-        '3 focused Frigate sorties testing the 6 first-principles Range Rules (1×:2×:4× scaling, turret-clearance 2D rings, post-staging cruise fuel): 900m MMB · 1200m Ion · 1500m Plasma / 1800m Railgun Line LMB · 3200m Pincer Cruise standoff.',
+        '3 focused Frigate sorties testing the exact 1:2:3 screen-thirds range ladder & 4×90° quadrants: 1000m Short MMB · 2000m Mid Line (Plasma / Railgun / Ion) · 3000m Long Pincer Cruise.',
       changesSinceLastRun:
-        'Locked in Option-2 standardized Range Rules (1×:2×:4×): Railgun is now a 1800m / 1250 u/s / 96 dmg Line Armor-Cracker (+300m over 1500m Plasma Cannon), while Cruise Missiles own true standoff (3200m Pincer / 6400m Missile Storm = 1.78× Railgun straight-line post-staging, zero dogleg fuel burn) · 2D tactical rings now draw outward from turret/hull clearance instead of ship center.',
+        'Standardized to Option C exact 1:2:3 screen thirds: 1000m Flak/Plasma MMB (1/3) · 2000m Plasma/Railgun/Ion/Thermite (2/3) · 3000m Pincer Cruise (3/3 screen edge), plus centralized SHIP_MOVEMENT_PROFILES and brightened Flak AA.',
       scenarios: [
         {
           id: 'pt_frigate_quadrant_duel',
-          title: 'Imposing Frigate 1v1: Standardized Rings (3200m Pincer / 1800m Rail / 1500m Plasma / 900m MMB)',
+          title: 'Imposing Frigate 1v1: 1:2:3 Screen Thirds (1000m MMB · 2000m Line · 3000m Pincer)',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly the enlarged Aegis Line Frigate (r=254m, 0.17× zoom, 2× Front 1800m @ 1250 u/s Railguns F 90° LMB · 2× Paired 3200m post-stage Pincer 6× Pods FP/FS 180° RMB · 360° 900m Plasma Battery MMB) vs. Ion Guardian Frigate (1500m Front Plasma + Paired 1200m Ion Cannons) in open space. Test shield-edge 2D rings, Pincer standoff → Railgun vs. Plasma line duel, and 4×90° shield-dancing!',
+            'Fly the Aegis Line Frigate (r=254m, 2× Front 2000m Railguns F 90° LMB · 2× Paired 3000m Pincer 6× Pods FP/FS 180° RMB · 360° 1000m Plasma Battery MMB) vs. Ion Guardian Frigate (2000m Front Plasma + Paired 2000m Ion Cannons) in open space. Test the even 1k/2k/3k thirds, Shield-vs-Armor duel at 2000m, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
-              '2D tactical range rings measure outward from turret/hull clearance so every band (900m MMB → 1200m Ion → 1500m Plasma → 1800m Railgun → 3200m Pincer) sits cleanly outside the Frigate’s 342m shield.',
-              'Pincer Cruise owns true long-range standoff (3200m real post-staging reach = 1.78× Railgun), while Railgun (1800m, 96 dmg) and Plasma Cannon (1500m) fight cleanly as complementary line batteries.',
+              '2D tactical range rings divide the open screen into exact equal thirds past the Frigate’s 342m shield: 1000m MMB (1/3) → 2000m Line/Ion (2/3) → 3000m Pincer (3/3).',
+              'Railgun (armor-cracker) and Plasma Cannon (shield-melter) fight cleanly on the same 2000m Mid ring while Pincer Cruise (3000m) owns standoff.',
               'Pointing nose inside ±45° brings full firepower; turning past ±45° protects a cracked Front Shield while flank RMB + 360° MMB stay active.'
             ],
             redFlags: [
-              '1800m Railgun still dominates Plasma Cannon without needing shield-strip support, OR 3200m Pincer feels too short/too oppressive.',
+              '2000m guns feel too slow/floaty to lead at max range, OR 3000m Pincer feels too short/too oppressive.',
               'Turret-clearance 2D rings feel inaccurate or cluttered.'
             ],
             metricChecks: [
@@ -95,23 +95,23 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'frigate_mk1',
-            playerPreset: 'broadside_brawler',
+            playerPreset: 'aegis_line',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 1 }),
-            enemyFrigatePreset: 'beam_guardian',
+            enemyFrigatePreset: 'ion_guardian',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 48,
           milestones: [
-            { id: 'fired', label: 'Fire 1800m Front Railguns, 3200m FP/FS Pincers, and 900m 360° MMB', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 2000m Front Railguns, 3000m FP/FS Pincers, and 1000m 360° MMB', requiredInAuto: true },
             { id: 'shield_break', label: 'Break an enemy Frigate 90° shield quadrant', requiredInAuto: true },
             { id: 'armor_strip', label: 'Strip armor on a cracked quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'frigate_scale_and_ranges',
-              prompt: 'How did the Option-2 Frigate range ladder (900m MMB · 1200m Ion · 1500m Plasma · 1800m Railgun · 3200m Pincer) and turret-clearance rings feel?',
-              options: ['Super clean & well-spaced!', 'Railgun vs Plasma felt great, tweak Pincer', 'Rings still felt too close / off']
+              prompt: 'How did the Option C 1:2:3 Frigate range ladder (1000m MMB · 2000m Line/Ion · 3000m Pincer) feel on screen?',
+              options: ['Super clean & well-spaced!', 'Rings look even, tweak projectile speed/feel', 'Still felt too zoomed out / slow to close']
             },
             {
               id: 'frigate_4x90_clarity',
@@ -148,10 +148,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'frigate_mk1',
-            playerPreset: 'lance_escort',
+            playerPreset: 'ironclad_escort',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ bomber_mk1: 3 }),
-            enemyBomberPreset: 'torpedo_striker',
+            enemyBomberPreset: 'thermite_striker',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 44,
@@ -190,7 +190,7 @@
               '3× Corvettes delete your Frigate in <18s before you can finish even one Corvette.'
             ],
             metricChecks: [
-              { id: 'frigate_corv_plasma', label: 'Front Plasma Cannons land >= 100 dmg', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 100, optionalIfNull: true },
+              { id: 'frigate_corv_plasma', label: 'Front Plasma Cannons land >= 100 dmg', metric: 'weaponsDealt.plasma_cannon.totalDmg', op: '>=', value: 100, optionalIfNull: true },
               { id: 'frigate_corv_pressure', label: 'Destroy or cripple at least 1 Corvette (<= 50% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
               { id: 'frigate_corv_survive', label: 'Frigate survives >= 20s against 3 Corvettes', metric: 'elapsedSec', op: '>=', value: 20 }
             ]
@@ -201,7 +201,7 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'frigate_mk1',
-            playerPreset: 'tempo_cruiser',
+            playerPreset: 'plasma_vanguard',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ corvette_mk1: 3 }),
             enemyCorvettePreset: 'random',
@@ -264,7 +264,7 @@
               'Missiles feel impossible to shake or completely useless.'
             ],
             metricChecks: [
-              { id: 'fighter_shrapnel_dmg', label: 'Shrapnel Cannon lands >= 55 dmg', metric: 'weaponsDealt.shrapnel_cone.totalDmg', op: '>=', value: 55, optionalIfNull: true },
+              { id: 'fighter_shrapnel_dmg', label: 'Shrapnel Cannon lands >= 55 dmg', metric: 'weaponsDealt.shrapnel_cannon.totalDmg', op: '>=', value: 55, optionalIfNull: true },
               { id: 'fighter_dogfight_pace', label: 'Dogfight lasts >= 12s', metric: 'elapsedSec', op: '>=', value: 12 }
             ]
           },
@@ -274,8 +274,8 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'shrapnel_cone',
-            playerSecondary: 'swarm_missile',
+            playerPrimary: 'shrapnel_cannon',
+            playerSecondary: 'interceptor_missiles',
             allyFleet: HB.Data.makeFleet({ fighter_mk1: 1 }),
             enemyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
             enemySkill: 'veteran'
@@ -316,7 +316,7 @@
               'Killing a Bomber with Autocannon + Rockets takes too long (>35s).'
             ],
             metricChecks: [
-              { id: 'fighter_bomber_hit', label: 'Autocannon lands >= 80 dmg on the Bomber', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 80, optionalIfNull: true },
+              { id: 'fighter_bomber_hit', label: 'Autocannon lands >= 80 dmg on the Bomber', metric: 'weaponsDealt.autocannon.totalDmg', op: '>=', value: 80, optionalIfNull: true },
               { id: 'fighter_bomber_kill', label: 'Destroy or cripple the Bomber (<= 40% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 40 }
             ]
           },
@@ -326,11 +326,11 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'ballistic_stream',
-            playerSecondary: 'dumbfire_rocket',
+            playerPrimary: 'autocannon',
+            playerSecondary: 'assault_rockets',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ bomber_mk1: 1 }),
-            enemyBomberPreset: 'torpedo_striker',
+            enemyBomberPreset: 'thermite_striker',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 36,
@@ -379,11 +379,11 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'ballistic_stream',
-            playerSecondary: 'dumbfire_rocket',
+            playerPrimary: 'autocannon',
+            playerSecondary: 'assault_rockets',
             allyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
             enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
-            enemyCorvettePreset: 'escort_flak',
+            enemyCorvettePreset: 'escort_picket',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 40,
@@ -419,23 +419,23 @@
       badge: 'STRIKE',
       featured: false,
       arcSummary: 'Small Nose Gun · Medium Strike Bay (Thermite / Ion)',
-      playlistId: 'ship_bomber_v0_19_42',
-      title: 'Bomber Playtest · Anti-Frigate Runs & Ion Support',
+      playlistId: 'ship_bomber_v0_19_52_option_c',
+      title: 'Bomber Playtest · Anti-Frigate Runs & 2000m Ion Cannon Support',
       subtitle:
-        '3 Harrier Bomber strike sorties testing Thermite attack runs against the new 4×90° Frigate, 1000m Ion mount-frying, and breaking past Escort Corvettes.',
+        '3 Harrier Bomber strike sorties testing 2000m Thermite runs against the 4×90° Frigate (2× Frigate 1000m Flak), 2000m aimed Ion Cannon mount-frying, and breaking past Escort Corvettes.',
       changesSinceLastRun:
-        'Target Frigates now use 4×90° shield quadrants with Front-only LMB and paired FP/FS Pincer 6× pods — flanking their 90° rear/sides is more rewarding than ever!',
+        'Synced Bomber strike bay to Option C 1:2:3 Range Ladder: Thermite Assault Rockets (2000m, 2× Frigate 1000m Flak) and aimed double-helix Ion Cannon bolts (2000m from shield edge; blocked by raised shields, fries exposed arc mounts for 3.8s), plus heavier Bomber handling.',
       scenarios: [
         {
           id: 'pt_bomber_thermite_strike_frigate',
           title: '3× Thermite Bombers vs. 4×90° Aegis Frigate',
           tag: '6pt vs 9pt · THERMITE STRIKE',
           focusNote:
-            'Lead 2 Thermite Bomber wingmen against an Aegis Line Frigate (Front Railguns + Paired FP/FS Pincer 6× + Plasma MMB) in Asteroids. Dodge its Front 90° Railguns & Pincer darts, dive inside 850m, and crack one of its 90° shields with Thermite burn!',
+            'Lead 2 Thermite Bomber wingmen against an Aegis Line Frigate (2000m Front Railguns + Paired 3000m FP/FS Pincer 6× + 1000m Plasma MMB) in Asteroids. Dodge its Front 90° Railguns & Pincer darts, launch 2000m Thermite salvos from outside MMB reach or dive in to crack a 90° shield with Thermite burn!',
           criteria: {
             lookFor: [
               'Banking out of the Frigate’s Front 90° cone avoids its Twin Railguns; clean perpendicular breaks dodge its Pincer 6× darts.',
-              'Close-in Thermite salvos crack a 90° shield quadrant and leave searing burn damage on armor.',
+              '2000m Thermite salvos crack a 90° shield quadrant and leave searing burn damage on armor.',
               'Feels like a classic high-stakes torpedo bombing run.'
             ],
             redFlags: [
@@ -443,7 +443,7 @@
               'Thermite salvos feel too weak to dent a Frigate shield.'
             ],
             metricChecks: [
-              { id: 'bomber_thermite_dmg', label: 'Thermite salvo lands >= 100 dmg on Frigate', metric: 'weaponsDealt.rocket_salvo.totalDmg', op: '>=', value: 100, optionalIfNull: true },
+              { id: 'bomber_thermite_dmg', label: 'Thermite salvo lands >= 100 dmg on Frigate', metric: 'weaponsDealt.thermite_rockets.totalDmg', op: '>=', value: 100, optionalIfNull: true },
               { id: 'bomber_pincer_dodge', label: 'Enemy Pincer hit rate <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true },
               { id: 'bomber_frigate_hurt', label: 'Frigate brought <= 80% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 80 }
             ]
@@ -454,22 +454,22 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'bomber_mk1',
-            playerPreset: 'torpedo_striker',
+            playerPreset: 'thermite_striker',
             allyFleet: HB.Data.makeFleet({ bomber_mk1: 2 }),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 1 }),
-            enemyFrigatePreset: 'broadside_brawler',
+            enemyFrigatePreset: 'aegis_line',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 44,
           milestones: [
-            { id: 'fired', label: 'Deliver a close-in Thermite salvo on the Frigate', requiredInAuto: true },
+            { id: 'fired', label: 'Deliver a 2000m Thermite salvo on the Frigate', requiredInAuto: true },
             { id: 'shield_break', label: 'Crack a Frigate 90° shield quadrant', requiredInAuto: false },
             { id: 'armor_strip', label: 'Burn through Frigate directional armor', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'bomber_thermite_feel',
-              prompt: 'How did running Thermite attack passes against the 4×90° Frigate feel?',
+              prompt: 'How did running 2000m Thermite attack passes against the 4×90° Frigate feel?',
               options: ['Thrilling & punchy!', 'Felt too fragile / died too fast', 'Thermite felt too weak vs shields']
             },
             {
@@ -484,11 +484,11 @@
           title: '4× Bombers (Ion Lead + 3× Thermite) vs. Flak Frigate',
           tag: '8pt vs 9pt · ION DISRUPTION',
           focusNote:
-            'Fly Ion Disruptor Bomber (1200m Ion Cannon) leading 3 Thermite wingmen against an Ironclad Flak Frigate. Raised shields strictly block Ion (ION BLOCKED — zero frying/arcs); once your wingmen crack a 90° shield face, land Ion Cannon helix bolts on the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
+            'Fly Ion Disruptor Bomber (2000m aimed Ion Cannon helix bolt) leading 3 Thermite wingmen against an Ironclad Flak Frigate (1000m Flak MMB). Raised shields strictly block Ion (ION BLOCKED — zero frying); once your wingmen crack a 90° shield face, land Ion Cannon bolts on the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
           criteria: {
             lookFor: [
               'Hitting a raised 90° shield shows ONLY clean cyan shield deflection (ION BLOCKED) — zero mount frying.',
-              'Once wingmen drop a 90° shield face, landing Ion Cannon helix bolts on the exposed hull triggers bold ⚡ MOUNT FRIED bursts on that arc.',
+              'Once wingmen drop a 90° shield face, landing 2000m Ion Cannon helix bolts on the exposed hull triggers bold ⚡ MOUNT FRIED bursts on that arc.',
               'Ion lead + 3× Thermite wingmen feels like true combined-arms strike warfare.'
             ],
             redFlags: [
@@ -496,7 +496,7 @@
               'Flak Frigate wipes the entire 4-Bomber wing effortlessly.'
             ],
             metricChecks: [
-              { id: 'bomber_ion_dmg', label: 'Player Ion Cannon deals >= 15 dmg', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
+              { id: 'bomber_ion_dmg', label: 'Player Ion Cannon deals >= 15 dmg', metric: 'weaponsDealt.ion_cannon.totalDmg', op: '>=', value: 15, optionalIfNull: true },
               { id: 'bomber_ion_fry', label: 'Ion Cannon fries >= 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1, optionalIfNull: true },
               { id: 'bomber_wing_dmg', label: 'Frigate brought <= 75% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 75 }
             ]
@@ -507,24 +507,24 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'bomber_mk1',
-            playerPreset: 'shield_breaker',
+            playerPreset: 'ion_disruptor',
             allyFleet: HB.Data.makeFleet({ bomber_mk1: 3 }),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 1 }),
-            enemyFrigatePreset: 'lance_escort',
+            enemyFrigatePreset: 'ironclad_escort',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 44,
           autoMinObserveSec: 28,
           milestones: [
-            { id: 'fired', label: 'Latch 1000m Ion Cannon onto the Flak Frigate', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 2000m Ion Cannon bolts at the Flak Frigate', requiredInAuto: true },
             { id: 'shield_break', label: 'Help wingmen crack a Frigate shield quadrant', requiredInAuto: false },
             { id: 'hit', label: 'Trigger ⚡ MOUNT FRIED on an exposed quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'bomber_ion_feel',
-              prompt: 'How did the Bomber Ion Cannon feel as a support lead for 3 Thermite wingmen?',
-              options: ['Awesome tactical support role!', 'Felt a bit weak at 18/s DPS', 'Hard to stay latched / read']
+              prompt: 'How did the 2000m aimed Ion Cannon feel as a support lead for 3 Thermite wingmen?',
+              options: ['Awesome tactical support role!', 'Felt a bit weak / slow to fry mounts', 'Hard to aim or read on exposed arcs']
             },
             {
               id: 'bomber_vs_flak_frigate',
@@ -549,7 +549,7 @@
               'Bomber feels too sluggish to line up a shot on a moving Corvette.'
             ],
             metricChecks: [
-              { id: 'bomber_corv_thermite', label: 'Thermite lands >= 50 dmg on Corvette', metric: 'weaponsDealt.rocket_salvo.totalDmg', op: '>=', value: 50, optionalIfNull: true },
+              { id: 'bomber_corv_thermite', label: 'Thermite lands >= 50 dmg on Corvette', metric: 'weaponsDealt.thermite_rockets.totalDmg', op: '>=', value: 50, optionalIfNull: true },
               { id: 'bomber_corv_hurt', label: 'Corvette brought <= 65% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 }
             ]
           },
@@ -559,10 +559,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'bomber_mk1',
-            playerPreset: 'torpedo_striker',
+            playerPreset: 'thermite_striker',
             allyFleet: HB.Data.makeFleet({ bomber_mk1: 1 }),
             enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
-            enemyCorvettePreset: 'escort_flak',
+            enemyCorvettePreset: 'escort_picket',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 38,
@@ -622,7 +622,7 @@
               'OR Corvette stomps all 3 Fighters with zero shield/hull threat.'
             ],
             metricChecks: [
-              { id: 'corv_auto_dmg', label: 'Autocannons land >= 110 dmg on Fighters', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 110 },
+              { id: 'corv_auto_dmg', label: 'Autocannons land >= 110 dmg on Fighters', metric: 'weaponsDealt.autocannon.totalDmg', op: '>=', value: 110 },
               { id: 'corv_fighter_hurt', label: 'Destroy or cripple >= 1 Fighter (<= 50% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
               { id: 'corv_survive_fighters', label: 'Corvette holds out >= 20s', metric: 'elapsedSec', op: '>=', value: 20 }
             ]
@@ -633,7 +633,7 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'corvette_mk1',
-            playerPreset: 'escort_flak',
+            playerPreset: 'escort_picket',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ fighter_mk1: 3 }),
             enemyPreset: 'random',
@@ -676,7 +676,7 @@
             ],
             metricChecks: [
               { id: 'corv_duel_pace', label: 'Corvette 1v1 lasts >= 12s', metric: 'elapsedSec', op: '>=', value: 12 },
-              { id: 'corv_duel_rockets', label: 'Assault Rockets land >= 50 dmg', metric: 'weaponsDealt.dumbfire_rocket.totalDmg', op: '>=', value: 50, optionalIfNull: true }
+              { id: 'corv_duel_rockets', label: 'Assault Rockets land >= 50 dmg', metric: 'weaponsDealt.assault_rockets.totalDmg', op: '>=', value: 50, optionalIfNull: true }
             ]
           },
           launch: {
@@ -685,10 +685,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'corvette_mk1',
-            playerPreset: 'siphon_duelist',
+            playerPreset: 'rocket_gunboat',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
-            enemyCorvettePreset: 'escort_flak',
+            enemyCorvettePreset: 'escort_picket',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 36,
@@ -737,10 +737,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'corvette_mk1',
-            playerPreset: 'railgun_sniper',
+            playerPreset: 'breach_brawler',
             allyFleet: HB.Data.makeFleet({ corvette_mk1: 2 }),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 1 }),
-            enemyFrigatePreset: 'broadside_brawler',
+            enemyFrigatePreset: 'aegis_line',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 44,
@@ -811,10 +811,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'destroyer_mk1',
-            playerPreset: 'ghost_sub',
+            playerPreset: 'pincer_hunter',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ destroyer_mk1: 1 }),
-            enemyDestroyerPreset: 'breach_hound',
+            enemyDestroyerPreset: 'plasma_hound',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 50,
@@ -866,7 +866,7 @@
             playerPreset: 'rail_lancer',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 2 }),
-            enemyFrigatePreset: 'broadside_brawler',
+            enemyFrigatePreset: 'aegis_line',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 52,
@@ -915,7 +915,7 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'destroyer_mk1',
-            playerPreset: 'breach_hound',
+            playerPreset: 'plasma_hound',
             allyFleet: HB.Data.makeFleet({ destroyer_mk1: 1 }),
             enemyFleet: HB.Data.makeFleet({ cruiser_mk1: 1 }),
             enemyCruiserPreset: 'line_breaker',
@@ -978,7 +978,7 @@
               'Cruiser feels either impossibly sluggish or way too nimble for a 27pt battleship.'
             ],
             metricChecks: [
-              { id: 'cruiser_duel_lmb', label: 'Heavy Railguns land >= 300 dmg', metric: 'weaponsDealt.mass_driver.totalDmg', op: '>=', value: 300, optionalIfNull: true },
+              { id: 'cruiser_duel_lmb', label: 'Heavy Railguns land >= 300 dmg', metric: 'weaponsDealt.heavy_railgun.totalDmg', op: '>=', value: 300, optionalIfNull: true },
               { id: 'cruiser_duel_shield', label: 'Break an enemy Cruiser 90° shield', metric: 'counts.shieldBreaks', op: '>=', value: 1 },
               { id: 'cruiser_duel_pace', label: 'Capital duel lasts >= 28s', metric: 'elapsedSec', op: '>=', value: 28 }
             ]
@@ -1044,7 +1044,7 @@
             playerPreset: 'photon_flagship',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ frigate_mk1: 3 }),
-            enemyFrigatePreset: 'broadside_brawler',
+            enemyFrigatePreset: 'aegis_line',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 58,
@@ -1083,7 +1083,7 @@
               '6× MMB turrets feel sluggish or fail to cover your 90° stern.'
             ],
             metricChecks: [
-              { id: 'cruiser_2d_vls', label: 'Missile Storm VLS deals >= 120 dmg', metric: 'weaponsDealt.macross_swarm.totalDmg', op: '>=', value: 120, optionalIfNull: true },
+              { id: 'cruiser_2d_vls', label: 'Missile Storm VLS deals >= 120 dmg', metric: 'weaponsDealt.missile_storm.totalDmg', op: '>=', value: 120, optionalIfNull: true },
               { id: 'cruiser_2d_survive', label: 'Cruiser survives >= 24s against 2 Destroyers', metric: 'elapsedSec', op: '>=', value: 24 }
             ]
           },
@@ -1093,10 +1093,10 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'cruiser_mk1',
-            playerPreset: 'macross_carrier',
+            playerPreset: 'storm_flagship',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ destroyer_mk1: 2 }),
-            enemyDestroyerPreset: 'ghost_sub',
+            enemyDestroyerPreset: 'pincer_hunter',
             enemySkill: 'veteran'
           },
           autoTimeoutSec: 54,

@@ -39,14 +39,14 @@ function simulateOp(env, seed, sc, playerLevel) {
 
   game.playerShipClass = sc.act === 3 ? 'frigate_mk1' : sc.act === 2 ? 'corvette_mk1' : 'fighter_mk1';
   if (game.playerShipClass === 'fighter_mk1') {
-    game.selectedPrimary = 'ballistic_stream';
-    game.selectedSecondary = 'dumbfire_rocket';
+    game.selectedPrimary = 'autocannon';
+    game.selectedSecondary = 'assault_rockets';
   } else if (game.playerShipClass === 'corvette_mk1') {
-    game.corvettePreset = 'escort_flak';
-    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_flak');
+    game.corvettePreset = 'escort_picket';
+    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_picket');
   } else {
-    game.frigatePreset = 'broadside_brawler';
-    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
+    game.frigatePreset = 'aegis_line';
+    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
   }
   game.selectedSubsystems = defaultSubsystems();
 
@@ -181,7 +181,7 @@ function main(argv = process.argv.slice(2)) {
     const op = game.campaign._buildOpFromTemplate(
       tpl,
       arenaOverride || tpl.arenas[0],
-      ['concord', 'freehold'],
+      ['concord', 'farline'],
       isHard ? 2 : 0,
       turn
     );

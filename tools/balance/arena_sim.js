@@ -178,7 +178,7 @@ function main() {
   // -------------------------------------------------------------------------
   const sEnergyTracker = makeTracker(smallEnergy);
   const sEnergyMatches = [];
-  const controlHulls = FAST_MODE ? ['ballistic_stream'] : ['ballistic_stream', 'dumbfire_rocket'];
+  const controlHulls = FAST_MODE ? ['autocannon'] : ['autocannon', 'assault_rockets'];
   for (const partner of controlHulls) {
     for (const arena of arenas) {
       for (let i = 0; i < smallEnergy.length; i++) {
@@ -214,7 +214,7 @@ function main() {
   // -------------------------------------------------------------------------
   const sHullTracker = makeTracker(smallHull);
   const sHullMatches = [];
-  const controlEnergies = FAST_MODE ? ['plasma_cannon'] : ['plasma_cannon', 'channeled_laser'];
+  const controlEnergies = FAST_MODE ? ['light_plasma_cannon'] : ['light_plasma_cannon', 'channeled_laser'];
   for (const partner of controlEnergies) {
     for (const arena of arenas) {
       for (let i = 0; i < smallHull.length; i++) {
@@ -335,7 +335,7 @@ function main() {
   // -------------------------------------------------------------------------
   const frigTrials = FAST_MODE ? 2 : 2;
   const medFrigSummary = [];
-  const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
+  const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
   for (const wId of mediumWeapons) {
     let wins = 0;
     let totalDur = 0;
@@ -390,8 +390,8 @@ function main() {
     ['armor', 'light']
   ];
   const subLoadouts = [
-    ['plasma_cannon', 'ballistic_stream'],
-    ['shrapnel_cone', 'dumbfire_rocket']
+    ['light_plasma_cannon', 'autocannon'],
+    ['shrapnel_cannon', 'assault_rockets']
   ];
   const subSummary = [];
   for (const [slot, opt] of subOptions) {

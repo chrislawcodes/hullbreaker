@@ -529,10 +529,13 @@
       if (p.isInterceptable()) {
         const nearSelfMax = 390 + sRad;
         let near = dSq < nearSelfMax * nearSelfMax;
-        if (!near && hasDefend && dSq < 291600) {
+        if (!near && hasDefend && dSq < 384400) {
+          const defPad =
+            (defendShip.def && defendShip.def.shieldRadius) || (defendShip.body && defendShip.body.radius) || 220;
+          const defMax = defPad + 240;
           const ddx = p.x - defX;
           const ddy = p.y - defY;
-          near = ddx * ddx + ddy * ddy < 211600;
+          near = ddx * ddx + ddy * ddy < defMax * defMax;
         }
         if (near) {
           const d = Math.sqrt(dSq);

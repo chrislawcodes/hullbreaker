@@ -637,9 +637,9 @@ def main():
             # ==================================================================
             print("\n=== SUITE 2: COMBAT FEEL & PACING BREAKDOWN ===")
             pacing_cases = [
-                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "tempo_cruiser"},   8),
-                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "tempo_cruiser"},   8),
-                ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},   8),
+                ("Frigate 1v1 (AI vs AI)",       "normal",      {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "plasma_vanguard"},   8),
+                ("Frigate 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "plasma_vanguard"},   8),
+                ("Destroyer 1v1 (AI vs AI)",     "normal",      {"hull": "destroyer_mk1", "preset": "pincer_hunter"},         {"hull": "destroyer_mk1", "preset": "plasma_hound"},   8),
                 ("Cruiser 1v1 (AI vs AI)",       "normal",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
                 ("Cruiser 1v1 (HumanAimProxy)",  "human_proxy", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},8),
             ]
@@ -675,23 +675,23 @@ def main():
             print("\n=== SUITE 3: ADVERSARIAL EXPLOIT & SKILL MATRIX (vs Veteran ShipAI) ===")
             # mode: 'max' = exploit must be <= gate; 'min' = skilled human baseline should be >= gate; 'info' = informational only
             exploit_cases = [
-                ("SpinTurtle (Frigate)",          "spin_turtle",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "max",  "Parked + HighShd + spin A"),
+                ("SpinTurtle (Frigate)",          "spin_turtle",          {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 37.5, "max",  "Parked + HighShd + spin A"),
                 ("SpinTurtle (Cruiser)",          "spin_turtle",          {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "max",  "Parked + HighShd + spin A"),
-                ("MovingSpin HiShd (Frigate)",    "moving_spin",          {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A circle-spin (HighShd)"),
-                ("MovingSpin Balanced (Frigate)", "moving_spin_balanced", {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 50.0, "max",  "W+A full-turn circle-spin!"),
+                ("MovingSpin HiShd (Frigate)",    "moving_spin",          {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 50.0, "max",  "W+A circle-spin (HighShd)"),
+                ("MovingSpin Balanced (Frigate)", "moving_spin_balanced", {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 50.0, "max",  "W+A full-turn circle-spin!"),
                 ("MovingSpin Balanced (Cruiser)", "moving_spin_balanced", {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "W+A full-turn circle-spin!"),
                 ("KiteSpinCombo (Cruiser)",       "drift_kite_spin",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "Boost-drift kite + spin"),
                 ("ReverseWiggle (Cruiser)",       "reverse_wiggle",       {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 50.0, "max",  "Hold S reverse + A/D spin"),
-                ("HighShdCamp (Frigate)",         "high_shields_camp",    {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Locked on High Shields"),
+                ("HighShdCamp (Frigate)",         "high_shields_camp",    {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 62.5, "max",  "Locked on High Shields"),
                 ("HighShdCamp (Cruiser)",         "high_shields_camp",    {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Locked on High Shields"),
-                ("QFlickerCheese (Frigate)",      "q_flicker_cheese",     {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 62.5, "max",  "Flicker Q before hits"),
+                ("QFlickerCheese (Frigate)",      "q_flicker_cheese",     {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 62.5, "max",  "Flicker Q before hits"),
                 ("QFlickerCheese (Cruiser)",      "q_flicker_cheese",     {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 62.5, "max",  "Flicker Q before hits"),
-                ("FaceTankRam (Frigate)",         "face_tank_ram",        {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 25.0, "max",  "Brain-dead W-key charge"),
-                ("CloakHitRun (Ghost Sub)",       "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "ghost_sub"},         {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
-                ("CloakHitRun (Rail Lancer)",     "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "rail_lancer"},       {"hull": "destroyer_mk1", "preset": "breach_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
-                ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "lance_escort"},      8, 75.0,"info", "Sniper vs brawler (info)"),
+                ("FaceTankRam (Frigate)",         "face_tank_ram",        {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 25.0, "max",  "Brain-dead W-key charge"),
+                ("CloakHitRun (Ghost Sub)",       "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "pincer_hunter"},         {"hull": "destroyer_mk1", "preset": "plasma_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
+                ("CloakHitRun (Rail Lancer)",     "cloak_hit_run",        {"hull": "destroyer_mk1", "preset": "rail_lancer"},       {"hull": "destroyer_mk1", "preset": "plasma_hound"},      8, 75.0, "max",  "Cloak -> Ambush -> Boost kite"),
+                ("MaxRangeKiter (Frigate)",       "max_range_kiter",      {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "ironclad_escort"},      8, 75.0,"info", "Sniper vs brawler (info)"),
                 ("MaxRangeKiter (Cruiser)",       "max_range_kiter",      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "photon_flagship"},   8, 75.0, "info", "Sniper vs torp (info)"),
-                ("ShieldEdgeTurner (Frigate)",    "shield_edge_turner",   {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, {"hull": "frigate_mk1",   "preset": "broadside_brawler"}, 8, 37.5, "min",  "Skilled tactical human proxy"),
+                ("ShieldEdgeTurner (Frigate)",    "shield_edge_turner",   {"hull": "frigate_mk1",   "preset": "aegis_line"}, {"hull": "frigate_mk1",   "preset": "aegis_line"}, 8, 37.5, "min",  "Skilled tactical human proxy"),
                 ("ShieldEdgeTurner (Cruiser)",    "shield_edge_turner",   {"hull": "cruiser_mk1",   "preset": "line_breaker"},      {"hull": "cruiser_mk1",   "preset": "line_breaker"},      8, 37.5, "min",  "Skilled tactical human proxy"),
             ]
             print(f"  {'Strategy / Bot':<30} {'BotWin':>10} {'AIWin':>6} {'Draws':>6} {'Time':>7} {'Gate':>8}  {'Status'}")

@@ -125,7 +125,7 @@
         this.coldDropYaw = 0;
       }
 
-      // Unique per-missile swirl phase & Flanker dogleg hook direction
+      // Unique per-missile swirl phase & Pincer dogleg hook direction
       this.swirlPhase =
         config.swirlPhase !== undefined ? config.swirlPhase : HB.RNG.sim() * HB.Math.TWO_PI;
       this.swirlSign = config.swirlSign !== undefined ? config.swirlSign : HB.RNG.sim() < 0.5 ? 1 : -1;
@@ -212,7 +212,7 @@
       if (this.weapon.id === 'railgun' || this.weapon.trailStyle === 'rail') {
         return 0.55;
       }
-      if (this.weapon.id === 'swarm_missile' || this.weapon.trailStyle === 'swarm' || this.weapon.trailStyle === 'macross') {
+      if (this.weapon.id === 'interceptor_missiles' || this.weapon.trailStyle === 'swarm' || this.weapon.trailStyle === 'missile_storm') {
         return 1.2;
       }
       return 1.85;
@@ -327,7 +327,7 @@
             (this.weapon.quadBurnDamage || 0) > 0
           );
         }
-        if (audio && (!this.weapon.isMacrossSwarm || HB.RNG.vfx() < 0.22)) {
+        if (audio && (!this.weapon.isMissileStorm || HB.RNG.vfx() < 0.22)) {
           audio.playRocketIgnition(
             this.owner ? this.owner.def.scale : 1,
             this.x,
@@ -337,7 +337,7 @@
         }
       }
 
-      // 2. Curved Dogleg Outward Hook (Flanker Missiles), Two-Stage Booster-Drop Snap-Lock, & Homing Guidance
+      // 2. Curved Dogleg Outward Hook (Pincer Cruise), Two-Stage Booster-Drop Snap-Lock, & Homing Guidance
       const effDoglegDur =
         typeof this.doglegDurationOverride === 'number'
           ? this.doglegDurationOverride
@@ -667,7 +667,7 @@
         this.trail.push({ x: this.x, y: this.y, ignited: this.ignited, staged: this.boosterStaged });
         const ts = this.weapon.trailStyle;
         const maxPoints =
-          ts === 'flanker'
+          ts === 'pincer'
             ? 54
             : ts === 'swarm'
               ? 42
@@ -679,7 +679,7 @@
                   ? 18
                   : ts === 'mlrs'
                     ? 16
-                    : ts === 'macross'
+                    : ts === 'missile_storm'
                       ? 15
                       : ts === 'hellbore'
                         ? 16
@@ -691,7 +691,7 @@
                             ? 13
                           : ts === 'orb' || ts === 'vortex' || ts === 'mortar' || ts === 'shield_disruptor'
                             ? 14
-                            : ts === 'twin_cannon' || ts === 'plasma_bolt'
+                            : ts === 'twin_cannon' || ts === 'plasma_cannon'
                               ? 14
                               : ts === 'plasma_jet'
                                 ? 12
@@ -709,10 +709,10 @@
         }
       }
 
-      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/flanker/macross plumes, plasma sparks & rail Mach rings
+      // Exhaust, contrail, flak smoke, mortar embers, torpedo/mlrs/pincer/missile_storm plumes, plasma sparks & rail Mach rings
       const ts = this.weapon.trailStyle;
       const isVolatilePlasma =
-        ts === 'plasma_bolt' || (ts === 'plasma' && !this.weapon.isIon);
+        ts === 'plasma_cannon' || (ts === 'plasma' && !this.weapon.isIon);
       if (
         effects &&
         (isVolatilePlasma ||
@@ -722,9 +722,9 @@
           ts === 'photon_torpedo' ||
           ts === 'plasma_torpedo' ||
           ts === 'hellbore' ||
-          ts === 'macross' ||
+          ts === 'missile_storm' ||
           ts === 'mlrs' ||
-          ts === 'flanker' ||
+          ts === 'pincer' ||
           ts === 'breacher' ||
           ts === 'swarm' ||
           ts === 'orb' ||
@@ -738,11 +738,11 @@
         const interval =
           ts === 'rail'
             ? 0.044
-            : ts === 'plasma_bolt'
+            : ts === 'plasma_cannon'
               ? 0.022
             : isVolatilePlasma
               ? 0.040
-            : ts === 'macross'
+            : ts === 'missile_storm'
               ? this.ignited
                 ? 0.085
                 : 0.16
@@ -750,7 +750,7 @@
               ? this.ignited
                 ? 0.022
                 : 0.095
-            : ts === 'flanker'
+            : ts === 'pincer'
               ? this.boosterStaged
                 ? 0.036
                 : 0.040
@@ -789,7 +789,7 @@
                 tailX,
                 tailY,
                 this.angle + Math.PI,
-                ts === 'plasma_bolt'
+                ts === 'plasma_cannon'
               );
             }
           } else if (
@@ -825,7 +825,7 @@
           } else {
             const tailX = this.x - Math.cos(this.angle) * (this.weapon.projectileLength * 0.52);
             const tailY = this.y - Math.sin(this.angle) * (this.weapon.projectileLength * 0.52);
-            if (ts === 'flanker') {
+            if (ts === 'pincer') {
               const pSc = typeof HB.getWeaponVisualScale === 'function' ? Math.min(1.6, HB.getWeaponVisualScale(this.owner, this.weapon)) : 1.0;
               if (!this.boosterStaged) {
                 // Stage 1: Iconic 1984 Macross cel-inked ivory/slate smoke knuckles + warm solid-booster sparks
@@ -865,7 +865,7 @@
                   additive: true
                 });
               }
-            } else if (ts === 'swarm' || ts === 'macross') {
+            } else if (ts === 'swarm' || ts === 'missile_storm') {
               effects.spawnSwarmContrail(tailX, tailY, this.angle + Math.PI, this.weapon.color);
             } else if (ts === 'torpedo' && typeof effects.spawnTorpedoTrail === 'function') {
               effects.spawnTorpedoTrail(tailX, tailY, this.angle + Math.PI, this.ignited);

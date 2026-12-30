@@ -17,26 +17,26 @@
   } = HB.Data;
 
   const HULL_BUILD_SPECS = {
-    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', fallbackPreset: 'torpedo_striker' },
+    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', fallbackPreset: 'thermite_striker' },
     corvette_mk1: {
       presetsKey: 'CORVETTE_PRESETS',
       presetProp: 'enemyCorvettePreset',
       mountsProp: 'corvetteMounts',
-      fallbackPreset: 'escort_flak',
+      fallbackPreset: 'escort_picket',
       variantStep: 2
     },
     frigate_mk1: {
       presetsKey: 'FRIGATE_PRESETS',
       presetProp: 'enemyFrigatePreset',
       mountsProp: 'frigateMounts',
-      fallbackPreset: 'broadside_brawler',
+      fallbackPreset: 'aegis_line',
       variantStep: 1
     },
     destroyer_mk1: {
       presetsKey: 'DESTROYER_PRESETS',
       presetProp: 'enemyDestroyerPreset',
       mountsProp: 'destroyerMounts',
-      fallbackPreset: 'ghost_sub',
+      fallbackPreset: 'pincer_hunter',
       variantStep: 1
     },
     cruiser_mk1: {
@@ -161,41 +161,41 @@
   };
 
   const ENEMY_BUILD_PRESETS = {
-    dogfighter: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+    assault_striker: {
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
-    swarm_striker: {
-      weapons: ['ballistic_stream', 'swarm_missile'],
+    interceptor: {
+      weapons: ['autocannon', 'interceptor_missiles'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
-    close_brawler: {
-      weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+    shrapnel_brawler: {
+      weapons: ['shrapnel_cannon', 'assault_rockets'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },
-    shield_hunter: {
-      weapons: ['shrapnel_cone', 'swarm_missile'],
+    escort_hunter: {
+      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     },
     // Back-compat aliases for legacy preset keys
     ion_disruptor: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     },
     skirmisher: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     zoner: {
-      weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+      weapons: ['shrapnel_cannon', 'assault_rockets'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'light' }
     },
     sweeper: {
-      weapons: ['ballistic_stream', 'swarm_missile'],
+      weapons: ['autocannon', 'interceptor_missiles'],
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'standard' }
     },
     flanker: {
-      weapons: ['shrapnel_cone', 'swarm_missile'],
+      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
       subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'light' }
     }
   };
@@ -259,9 +259,9 @@
       this.allyAiSkillLevel = null; // null (tier auto) | 1..10
       this.enemyAiSkillLevel = null; // null (tier auto) | 1..10
 
-      // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, The Freehold, Aravel Union AI)
-      this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'freehold'
-      this.enemyFaction = 'concord'; // 'treaty' | 'concord' | 'freehold'
+      // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, Farline, Aravel Union AI)
+      this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'farline'
+      this.enemyFaction = 'concord'; // 'treaty' | 'concord' | 'farline'
       this.unionPresence = 'none'; // 'none' | 'neutral' | 'hostile'
       this.unlockAllWeapons = false;
 
@@ -275,8 +275,8 @@
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'bomber_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'destroyer_mk1' | 'cruiser_mk1'
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
-      this.selectedPrimary = 'ballistic_stream';
-      this.selectedSecondary = 'dumbfire_rocket';
+      this.selectedPrimary = 'autocannon';
+      this.selectedSecondary = 'assault_rockets';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(null, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
@@ -287,21 +287,21 @@
       this.enemyCruiserPreset = 'random';
 
       // Warship & Strike Bomber Blueprint Refit State (Bomber 3, Corvette 6, Frigate 9, Destroyer 9, Cruiser 12 turrets)
-      this.bomberPreset = 'torpedo_striker';
+      this.bomberPreset = 'thermite_striker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
-        ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
+        ? HB.Data.cloneBomberPresetMounts('thermite_striker')
         : {};
-      this.corvettePreset = 'escort_flak';
+      this.corvettePreset = 'escort_picket';
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
-        ? HB.Data.cloneCorvettePresetMounts('escort_flak')
+        ? HB.Data.cloneCorvettePresetMounts('escort_picket')
         : {};
-      this.frigatePreset = 'broadside_brawler';
+      this.frigatePreset = 'aegis_line';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
-        ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        ? HB.Data.cloneFrigatePresetMounts('aegis_line')
         : {};
-      this.destroyerPreset = 'ghost_sub';
+      this.destroyerPreset = 'pincer_hunter';
       this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts
-        ? HB.Data.cloneDestroyerPresetMounts('ghost_sub')
+        ? HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
         : {};
       this.cruiserPreset = 'line_breaker';
       this.cruiserMounts = HB.Data.cloneCruiserPresetMounts
@@ -438,7 +438,8 @@
           },
           onPickEnemyFaction: (fid) => {
             this.audio.unlock();
-            const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'concord';
+            const resolved = HB.Factions && HB.Factions.resolveLegacyFactionId ? HB.Factions.resolveLegacyFactionId(fid) : fid;
+            const valid = resolved === 'treaty' || resolved === 'concord' || resolved === 'farline' ? resolved : 'concord';
             this.enemyFaction = valid;
             this.world.enemyFaction = valid;
             this.audio.playWeaponSwitch();
@@ -870,8 +871,12 @@
           subsystems: Object.assign({}, this.selectedSubsystems)
         };
       }
-      if (ENEMY_BUILD_PRESETS[this.enemyPreset]) {
-        const preset = ENEMY_BUILD_PRESETS[this.enemyPreset];
+      const resolvedFighterPreset =
+        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
+          ? HB.Data.resolveLegacyPresetId(this.enemyPreset)
+          : this.enemyPreset;
+      if (ENEMY_BUILD_PRESETS[resolvedFighterPreset]) {
+        const preset = ENEMY_BUILD_PRESETS[resolvedFighterPreset];
         return {
           weapons: preset.weapons.slice(),
           subsystems: Object.assign({}, preset.subsystems)
@@ -884,10 +889,10 @@
         this.gameMode === 'siege';
 
       const combos = [
-        ['ballistic_stream', 'dumbfire_rocket'],
-        ['ballistic_stream', 'swarm_missile'],
-        ['shrapnel_cone', 'dumbfire_rocket'],
-        ['shrapnel_cone', 'swarm_missile']
+        ['autocannon', 'assault_rockets'],
+        ['autocannon', 'interceptor_missiles'],
+        ['shrapnel_cannon', 'assault_rockets'],
+        ['shrapnel_cannon', 'interceptor_missiles']
       ];
       const idx =
         variantIndex !== undefined
@@ -907,7 +912,11 @@
         return { mountConfigs: {}, subsystems: HB.Data.normalizeSubsystems() };
       }
       const presets = HB.Data[spec.presetsKey] || {};
-      const presetSel = this[spec.presetProp];
+      const rawPresetSel = this[spec.presetProp];
+      const presetSel =
+        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
+          ? HB.Data.resolveLegacyPresetId(rawPresetSel)
+          : rawPresetSel;
       if (presetSel === 'mirror' && this.playerShipClass === hullId) {
         const srcMounts = this[spec.mountsProp] || {};
         const copy = {};
@@ -960,7 +969,8 @@
 
     /** Switch player faction and cleanly snap subsystems & non-sandbox weapons to that faction's tech */
     _applyPlayerFactionSelection(fid) {
-      const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'treaty';
+      const resolved = HB.Factions && HB.Factions.resolveLegacyFactionId ? HB.Factions.resolveLegacyFactionId(fid) : fid;
+      const valid = resolved === 'treaty' || resolved === 'concord' || resolved === 'farline' ? resolved : 'treaty';
       this.playerFaction = valid;
       this.world.playerFaction = valid;
       const f = HB.Factions ? HB.Factions.getFaction(valid) : null;
@@ -2705,7 +2715,7 @@
       // Resolve physical collisions & impact damage from broken drifting ship hull parts
       this._resolveHullDebrisCollisions(dt);
 
-      // Resolve continuous beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
+      // Resolve continuous beams, Particle Lances, Ion Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
       this._tickWeaponBehaviors('postCollision', dt);
 
       // Update projectiles, Flak airbursts, Gravity Vortex blooms, missile shootdowns, asteroid & ship hits

@@ -401,7 +401,7 @@ function simulateWeaponVsShip(HB, shipDefId, w) {
 function fmtWeaponLabel(w) {
   const sz = w.mountSize === 'small' ? 'S' : w.mountSize === 'large' ? 'L' : 'M';
   const roleUpper = (w.roleLabel || '').toUpperCase();
-  const isSmallRmb = w.mountSize === 'small' && (w.id === 'dumbfire_rocket' || w.id === 'swarm_missile' || w.weaponFamily === 'ordnance');
+  const isSmallRmb = w.mountSize === 'small' && (w.id === 'assault_rockets' || w.id === 'interceptor_missiles' || w.weaponFamily === 'ordnance');
   const role = w.isSecondaryBank
     ? 'MMB'
     : isSmallRmb || roleUpper.includes('RMB')
@@ -414,7 +414,7 @@ function generateBreakpointTables(HB, orderedWeapons) {
   const out = [];
   out.push('### Live Combat Breakpoints — Hits to Shield Down / Armor Off / Offline / Shear / Kill');
   out.push(
-    '_Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0.86×`, `Freehold ~1.05×`, `Concord ~1.28×` hull) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots (continuous beams like **Ion Beam** are in seconds)._'
+    '_Simulated directly through `Ship.applyHit` on unified Base Chassis (`Treaty`, `Farline`, `Concord` share unified hull baselines) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots._'
   );
   out.push('');
 
@@ -532,23 +532,23 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 5: Core Roster (exact 2 choices per Mouse Button x Mount Role: Bomber Strike Bay uses rocket_salvo vs siphon_tether; Warship RMB uses flanker_missiles vs siphon_tether)
+  // Rule 5: Core Roster (exact 2 choices per Mouse Button x Mount Role: Bomber Strike Bay uses thermite_rockets vs ion_cannon; Warship RMB uses pincer_cruise vs ion_cannon)
   const expectedCore = [
-    'ballistic_stream',
-    'shrapnel_cone',
-    'dumbfire_rocket',
-    'swarm_missile',
-    'plasma_bolt',
+    'autocannon',
+    'shrapnel_cannon',
+    'assault_rockets',
+    'interceptor_missiles',
+    'plasma_cannon',
     'railgun',
-    'flanker_missiles',
-    'rocket_salvo',
-    'siphon_tether',
-    'heavy_rotary',
+    'pincer_cruise',
+    'thermite_rockets',
+    'ion_cannon',
+    'flak_cannon',
     'plasma_battery',
     'photon_torpedo',
-    'mass_driver',
+    'heavy_railgun',
     'spinal_siege',
-    'macross_swarm'
+    'missile_storm'
   ];
   const actualActive = Object.values(WEAPONS)
     .filter((w) => !w.hiddenInPicker)
@@ -559,13 +559,13 @@ function auditInvariants(HB) {
       `[Rule 5] Active Core-14 roster mismatch: expected ${JSON.stringify(expectedCore.slice().sort())}, got ${JSON.stringify(actualActive)}`
     );
   }
-  const expectedMmb = ['heavy_rotary', 'plasma_battery'];
+  const expectedMmb = ['flak_cannon', 'plasma_battery'];
   const actualMmb = HB.Data.SECONDARY_BANK_IDS || [];
   if (JSON.stringify(actualMmb) !== JSON.stringify(expectedMmb)) {
     errors.push(`[Rule 5] SECONDARY_BANK_IDS mismatch: expected ${JSON.stringify(expectedMmb)}, got ${JSON.stringify(actualMmb)}`);
   }
-  if (!WEAPONS.flak_cannon || !WEAPONS.flak_cannon.hiddenInPicker) {
-    errors.push(`[Rule 5] flak_cannon must remain hiddenInPicker: true`);
+  if (!WEAPONS.flak_curtain || !WEAPONS.flak_curtain.hiddenInPicker) {
+    errors.push(`[Rule 5] flak_curtain must remain hiddenInPicker: true`);
   }
 
   // Rule 6 & 7: Active MMB weapons have real traverseMult + distinct Anti-Strike vs Anti-Warship splits
@@ -579,9 +579,9 @@ function auditInvariants(HB) {
     if (!w.preserveDamageMults) errors.push(`[Rule 6] Active MMB weapon '${id}' must set preserveDamageMults: true`);
     if (!(w.traverseMult > 0)) errors.push(`[Rule 6] Active MMB weapon '${id}' missing traverseMult`);
   }
-  // v0.19.29: heavy_rotary is AA Flak PD (fast-slew anti-fighter/ordnance, restrained hull mult so it doesn't shred warships)
-  if (WEAPONS.heavy_rotary && !(WEAPONS.heavy_rotary.traverseMult >= 1.5 && WEAPONS.heavy_rotary.hullDamageMult >= 0.7 && WEAPONS.heavy_rotary.hullDamageMult <= 1.0 && WEAPONS.heavy_rotary.shieldDamageMult <= 0.6)) {
-    errors.push(`[Rule 7] heavy_rotary must be fast-slew AA Flak PD (traverseMult>=1.5, hull 0.7..1.0, shd<=0.6)`);
+  // v0.19.29: flak_cannon is AA Flak PD (fast-slew anti-fighter/ordnance, restrained hull mult so it doesn't shred warships)
+  if (WEAPONS.flak_cannon && !(WEAPONS.flak_cannon.traverseMult >= 1.5 && WEAPONS.flak_cannon.hullDamageMult >= 0.7 && WEAPONS.flak_cannon.hullDamageMult <= 1.0 && WEAPONS.flak_cannon.shieldDamageMult <= 0.6)) {
+    errors.push(`[Rule 7] flak_cannon must be fast-slew AA Flak PD (traverseMult>=1.5, hull 0.7..1.0, shd<=0.6)`);
   }
   if (WEAPONS.plasma_battery && !(WEAPONS.plasma_battery.traverseMult < 1.0 && WEAPONS.plasma_battery.shieldDamageMult >= 1.30)) {
     errors.push(`[Rule 7] plasma_battery must be moderate-slew anti-shield support (traverseMult<1.0, shd>=1.30)`);

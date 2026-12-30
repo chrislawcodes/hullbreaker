@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const PRESET_REGISTRY = {
-    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', cloneFn: 'cloneBomberPresetMounts', defaultPreset: 'torpedo_striker' },
-    corvette_mk1: { presetsKey: 'CORVETTE_PRESETS', cloneFn: 'cloneCorvettePresetMounts', defaultPreset: 'escort_flak' },
-    frigate_mk1: { presetsKey: 'FRIGATE_PRESETS', cloneFn: 'cloneFrigatePresetMounts', defaultPreset: 'broadside_brawler' },
-    destroyer_mk1: { presetsKey: 'DESTROYER_PRESETS', cloneFn: 'cloneDestroyerPresetMounts', defaultPreset: 'ghost_sub' },
+    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', cloneFn: 'cloneBomberPresetMounts', defaultPreset: 'thermite_striker' },
+    corvette_mk1: { presetsKey: 'CORVETTE_PRESETS', cloneFn: 'cloneCorvettePresetMounts', defaultPreset: 'escort_picket' },
+    frigate_mk1: { presetsKey: 'FRIGATE_PRESETS', cloneFn: 'cloneFrigatePresetMounts', defaultPreset: 'aegis_line' },
+    destroyer_mk1: { presetsKey: 'DESTROYER_PRESETS', cloneFn: 'cloneDestroyerPresetMounts', defaultPreset: 'pincer_hunter' },
     cruiser_mk1: { presetsKey: 'CRUISER_PRESETS', cloneFn: 'cloneCruiserPresetMounts', defaultPreset: 'line_breaker' }
   };
 
@@ -62,12 +62,14 @@
     if (HB.Data) {
       if (hull === 'fighter_mk1') {
         const fMap = HB.Data.FIGHTER_PRESETS;
-        const p = (fMap && fMap[presetId]) || (fMap && fMap.dogfighter);
+        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+        const p = (fMap && fMap[resolved]) || (fMap && fMap.assault_striker);
         presetSubs = p && p.subsystems ? p.subsystems : null;
       } else {
         const entry = PRESET_REGISTRY[hull];
         const map = entry && HB.Data[entry.presetsKey];
-        const p = (map && map[presetId]) || (map && entry && map[entry.defaultPreset]);
+        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+        const p = (map && map[resolved]) || (map && entry && map[entry.defaultPreset]);
         presetSubs = p && p.subsystems ? p.subsystems : null;
       }
     }
@@ -90,9 +92,10 @@
 
     if (hull === 'fighter_mk1') {
       if (spec.lmb || spec.rmb) {
-        weaponLoadout = [spec.lmb || 'ballistic_stream', spec.rmb || 'dumbfire_rocket'];
+        weaponLoadout = [spec.lmb || 'autocannon', spec.rmb || 'assault_rockets'];
       } else if (HB.Data && HB.Data.FIGHTER_PRESETS) {
-        const p = HB.Data.FIGHTER_PRESETS[preset] || HB.Data.FIGHTER_PRESETS.dogfighter;
+        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(preset) : preset;
+        const p = HB.Data.FIGHTER_PRESETS[resolved] || HB.Data.FIGHTER_PRESETS.assault_striker;
         weaponLoadout = [p.primary, p.secondary];
       }
     } else {

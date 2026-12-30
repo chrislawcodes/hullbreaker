@@ -604,10 +604,10 @@
         a.type = 'WARSHIP';
         a.ship = bestWarship;
         a.pad = getShipPad(bestWarship);
-        a.baseOffset = bestRank >= 3 ? 600 : 520;
-        a.innerFree = 640;
+        a.baseOffset = bestRank >= 3 ? 720 : 680;
+        a.innerFree = 720;
         a.outerLeash = 1200;
-        a.surfFree = 820;
+        a.surfFree = 840;
         a.surfLeash = 1160;
         a.px = bestWarship.body.x;
         a.py = bestWarship.body.y;
@@ -1042,8 +1042,8 @@
             (1 - aimErr / 0.55) * 0.35 +
             (onSix ? 0.30 : 0.0) +
             hullStress;
-          // Dispatch peels on genuine six-o'clock tails or critically hurt wingmen (never symmetric head-on jousts)
-          const genuineTail = (onSix && score >= 0.58) || (fHullFrac < 0.45 && score >= 0.64);
+          // Dispatch peels on genuine six-o'clock tails or wounded wingmen (responsive latency <= 0.45s without head-on joust spam)
+          const genuineTail = (onSix && score >= 0.48) || (fHullFrac < 0.48 && score >= 0.56);
           if (genuineTail && score > bestScore) {
             bestScore = score;
             bestH = h;
@@ -1088,8 +1088,8 @@
           const dHP = Math.hypot(prot.body.x - h.body.x, prot.body.y - h.body.y);
           const maxHoldD =
             prot === a.ship && (a.type === 'PLAYER' || a.type === 'WARSHIP')
-              ? a.pad + 780
-              : 850;
+              ? a.pad + 920
+              : 880;
           if (dHP > maxHoldD) {
             valid = false;
           } else {
@@ -1162,9 +1162,9 @@
           }
         }
       } else if (a.type === 'WARSHIP' && a.ship && a.ship.alive) {
-        // Peel hostile strike craft breaching < 440m of defended warship's shield rim
+        // Peel hostile strike craft breaching < 760m of defended warship's shield rim (1000m AC / 1500m Rocket envelope)
         const prot = a.ship;
-        const maxRange = a.pad + 440;
+        const maxRange = a.pad + 760;
         for (let i = 0; i < eligible.length; i++) {
           const h = eligible[i];
           if (this._peeledHostiles.has(h.id)) continue;
@@ -1177,7 +1177,7 @@
           );
           if (aimErr > 0.65) continue;
           let bestPeeler = null;
-          let bestPeelerD = 880;
+          let bestPeelerD = 1050;
           for (let j = 0; j < fighters.length; j++) {
             const f = fighters[j];
             const fDir = this._getOrCreateDirective(f.id);
@@ -1202,7 +1202,7 @@
             }
           }
           if (bestPeeler) {
-            this._assignPeel(bestPeeler, h, prot, HB.Math.clamp(1 - Math.max(0, d - a.pad) / 440, 0.55, 1.0));
+            this._assignPeel(bestPeeler, h, prot, HB.Math.clamp(1 - Math.max(0, d - a.pad) / 760, 0.55, 1.0));
           }
         }
       }
@@ -1216,7 +1216,7 @@
         const victim = this._peelQueue[i];
         const threatH = this._tailThreatHostile.get(victim.id);
         const vScore = this._tailThreatScore.get(victim.id) || 0;
-        if (!threatH || vScore < 0.56) continue;
+        if (!threatH || vScore < 0.48) continue;
         if (strictSingleMark && this._peeledHostiles.has(threatH.id)) continue;
 
         const vDir = this._getOrCreateDirective(victim.id);
@@ -1265,17 +1265,17 @@
 
     _pickSectionPeeler(victim, vDir, threatH, vScore) {
       let best = null;
-      let bestD = 660;
+      let bestD = 700;
       const m1 = vDir.wingmate;
       const m2 = vDir.wingmate2;
-      if (m1 && this._canPeelFor(m1, victim, threatH, vScore, 660)) {
+      if (m1 && this._canPeelFor(m1, victim, threatH, vScore, 700)) {
         const d = Math.hypot(m1.body.x - threatH.body.x, m1.body.y - threatH.body.y);
         if (d < bestD) {
           bestD = d;
           best = m1;
         }
       }
-      if (m2 && this._canPeelFor(m2, victim, threatH, vScore, 660)) {
+      if (m2 && this._canPeelFor(m2, victim, threatH, vScore, 700)) {
         const d = Math.hypot(m2.body.x - threatH.body.x, m2.body.y - threatH.body.y);
         if (d < bestD) {
           bestD = d;
@@ -1289,7 +1289,7 @@
           for (let i = 0; i < members.length; i++) {
             const m = members[i];
             if (m === victim || m === m1 || m === m2) continue;
-            if (this._canPeelFor(m, victim, threatH, vScore, 660)) {
+            if (this._canPeelFor(m, victim, threatH, vScore, 700)) {
               const d = Math.hypot(m.body.x - threatH.body.x, m.body.y - threatH.body.y);
               if (d < bestD) {
                 bestD = d;
@@ -1299,10 +1299,10 @@
           }
         }
       }
-      // Cross-section snap-peel: if wingmate is busy/far, allow any nearby friendly Fighter (< 540m)
+      // Cross-section snap-peel: if wingmate is busy/far, allow any nearby friendly Fighter (< 560m)
       // already roughly facing the tail threat to immediately punish the tunnel-visioned attacker!
       if (!best) {
-        let oppD = 540;
+        let oppD = 560;
         const fighters = this._fighters;
         for (let i = 0; i < fighters.length; i++) {
           const cand = fighters[i];
@@ -1336,14 +1336,22 @@
       if (pDir) pDir.hasActivePeeler = true;
     }
 
-    _getMaxAttackers(h, nFighters, nHostileStrike, hasHumanPlayer, lockedTarget, isFocusOrder) {
+    _getMaxAttackers(h, nFighters, nHostileStrike, hasHumanPlayer, lockedTarget, isFocusOrder, hasDefendAsset, anchor) {
       if (isFocusOrder && h === lockedTarget) {
         return Math.max(4, nFighters);
       }
       const cls = h.def ? h.def.shipClass : '';
+      const hHullFrac = h.hull / Math.max(1, h.maxHull);
       let cap;
       if (cls === 'Fighter') {
-        cap = nFighters <= nHostileStrike ? 1 : 2;
+        if (hasDefendAsset && anchor) {
+          const dSurf = Math.max(0, Math.hypot(h.body.x - anchor.px, h.body.y - anchor.py) - anchor.pad);
+          // Defending a Warship/Convoy: allow 2v1 pincer focus-fire on raiders breaching the inner killzone or already wounded
+          cap = dSurf < 820 || hHullFrac < 0.65 ? 2 : 1;
+        } else {
+          // Pure Fighter furball: strict anti-dogpile except executing critically crippled (<16% hull) targets
+          cap = nFighters <= nHostileStrike ? (hHullFrac < 0.16 ? 2 : 1) : 2;
+        }
       } else if (cls === 'Bomber') {
         cap = 2;
       } else {
@@ -1367,7 +1375,7 @@
       if (target) {
         if (st.lastTargetId !== target.id) {
           st.lastTargetId = target.id;
-          st.targetHoldTimer = 1.40;
+          st.targetHoldTimer = 2.10;
         }
         const c = (this._attackerCounts.get(target.id) || 0) + 1;
         this._attackerCounts.set(target.id, c);
@@ -1386,11 +1394,11 @@
       let cost = dShipToH;
       if (hasDefendAsset) {
         const dAnchorToH = Math.hypot(h.body.x - a.px, h.body.y - a.py);
-        cost = dShipToH * 0.52 + dAnchorToH * 0.48;
-        // Strongly prioritize raiders closing inside 620m of protectee surface
+        cost = dShipToH * 0.45 + dAnchorToH * 0.55;
+        // Strongly prioritize raiders closing inside 820m of protectee surface (1000m AC / 1500m Rocket envelope)
         const dSurfH = Math.max(0, dAnchorToH - a.pad);
-        if (dSurfH < 620) {
-          cost *= 0.58 + 0.42 * (dSurfH / 620);
+        if (dSurfH < 820) {
+          cost *= 0.48 + 0.52 * (dSurfH / 820);
         }
       }
 
@@ -1418,7 +1426,7 @@
       if (outnumbering) {
         if (hHullFrac < 0.80) cost *= 0.48 + 0.42 * (hHullFrac / 0.80);
       } else if (hHullFrac < 0.65) {
-        cost *= 0.60 + 0.32 * (hHullFrac / 0.65);
+        cost *= 0.52 + 0.38 * (hHullFrac / 0.65);
       }
       if (h.hasQuadShields && !h.shieldActive) cost *= 0.88;
 
@@ -1430,9 +1438,12 @@
 
       if (h.id === st.lastTargetId && (!isFocusOrder || h === lockedTarget)) {
         if (hasDefendAsset) {
-          cost *= st.targetHoldTimer > 0 ? 0.54 : 0.68;
+          cost *= st.targetHoldTimer > 0 ? 0.50 : 0.64;
+        } else if (dShipToH < 720) {
+          // Strong close-dogfight commitment prevents 3-cycle bipartite target thrashing mid-kill
+          cost *= st.targetHoldTimer > 0 ? 0.46 : 0.60;
         } else {
-          cost *= st.targetHoldTimer > 0 ? 0.76 : 0.86;
+          cost *= st.targetHoldTimer > 0 ? 0.72 : 0.84;
         }
       }
 
@@ -1565,10 +1576,14 @@
         const fDone = this._fighterDone;
 
         let nFree = 0;
+        let hasPriorityFocus = false;
         for (let j = 0; j < nH; j++) {
           const h = eligible[j];
-          hCaps[j] = this._getMaxAttackers(h, nFighters, nHostileStrike, hasHumanPlayer, lockedTarget, isFocusOrder);
+          hCaps[j] = this._getMaxAttackers(h, nFighters, nHostileStrike, hasHumanPlayer, lockedTarget, isFocusOrder, hasDefendAsset, a);
           hCnts[j] = this._attackerCounts.get(h.id) || 0;
+          if (hCaps[j] >= 2 && (hasDefendAsset || h.hull / Math.max(1, h.maxHull) < 0.16)) {
+            hasPriorityFocus = true;
+          }
           if (hCnts[j] === 0 && nFree < 16) {
             this._bpFreeH[nFree++] = j;
           }
@@ -1594,8 +1609,8 @@
         }
 
         let remaining = nU;
-        // Exact Stage 0 minimum-total-cost assignment when every unassigned fighter can take a distinct free hostile!
-        if (nU >= 2 && nU <= 5 && nFree >= nU && nFree <= 8) {
+        // Exact Stage 0 minimum-total-cost assignment when every unassigned fighter should take a distinct free hostile!
+        if (!hasPriorityFocus && nU >= 2 && nU <= 5 && nFree >= nU && nFree <= 8) {
           if (this._solveExactBipartite(nU, nH, nFree, costMat)) {
             for (let i = 0; i < nU; i++) {
               const j = this._bpBestChoice[i];
@@ -1616,8 +1631,9 @@
           }
         }
 
-        // Iterative global minimum-edge matching for remaining fighters / surplus 2v1 bracketing / overflow
-        for (let stage = 0; stage < 3 && remaining > 0; stage++) {
+        // Iterative global minimum-edge matching for remaining fighters / 2v1 focus-kill bracketing / overflow
+        const startStage = hasPriorityFocus ? 1 : 0;
+        for (let stage = startStage; stage < 3 && remaining > 0; stage++) {
           while (remaining > 0) {
             let bestI = -1;
             let bestJ = -1;
