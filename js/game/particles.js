@@ -2117,28 +2117,28 @@
     /** Matte Slate AA Flak detonation: crisp readable naval shrapnel wall (controlled alpha so multi-turret bursts never white out) */
     spawnMatteSlateFlak(x, y, splashRadius) {
       const r = splashRadius || 62;
-      // Warm amber-steel shockwave contour (clearly readable against deep space)
-      this.spawnRing(x, y, 6, r * 0.88, 'rgba(251, 191, 36, 0.58)', 0.24, 1.85);
+      // Crisp bright amber-gold shockwave contour (unmistakable AA flak ring against deep space)
+      this.spawnRing(x, y, 8, r * 0.96, 'rgba(251, 191, 36, 0.86)', 0.28, 2.4);
       if (typeof this.spawnLightFlash === 'function') {
-        this.spawnLightFlash(x, y, r * 0.85, '#f59e0b', 0.09, 0.24);
+        this.spawnLightFlash(x, y, r * 1.05, '#fbbf24', 0.22, 0.26);
       }
 
-      // 5 slate-charcoal flak smoke wisps
-      for (let i = 0; i < 5; i++) {
+      // 6 lingering naval flak smoke puffs (classic OVA/WWII flak cloud read)
+      for (let i = 0; i < 6; i++) {
         const a = HB.RNG.vfx() * HB.Math.TWO_PI;
-        const dist = HB.RNG.vfxRange(0, r * 0.24);
-        const spd = HB.RNG.vfxRange(14, 30);
+        const dist = HB.RNG.vfxRange(0, r * 0.28);
+        const spd = HB.RNG.vfxRange(16, 36);
         this.spawnParticle({
           x: x + Math.cos(a) * dist,
           y: y + Math.sin(a) * dist,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          drag: 2.1,
-          size: HB.RNG.vfxRange(11.5, 18.0),
-          endSize: HB.RNG.vfxRange(25.0, 38.0),
-          life: HB.RNG.vfxRange(0.65, 1.02),
-          color: i % 2 === 0 ? '#475569' : '#334155',
-          alpha: 0.56,
+          drag: 2.0,
+          size: HB.RNG.vfxRange(14.0, 21.0),
+          endSize: HB.RNG.vfxRange(30.0, 46.0),
+          life: HB.RNG.vfxRange(0.85, 1.25),
+          color: i % 2 === 0 ? '#64748b' : '#475569',
+          alpha: 0.72,
           shape: 'flak_wisp'
         });
       }
@@ -2150,12 +2150,12 @@
         vx: 0,
         vy: 0,
         drag: 1.0,
-        size: r * 0.48,
-        endSize: r * 0.66,
-        life: 0.16,
-        color: '#f59e0b',
-        coreColor: '#fffbeb',
-        alpha: 0.84,
+        size: r * 0.56,
+        endSize: r * 0.78,
+        life: 0.20,
+        color: '#fbbf24',
+        coreColor: '#ffffff',
+        alpha: 0.94,
         shape: 'flak_core'
       });
 

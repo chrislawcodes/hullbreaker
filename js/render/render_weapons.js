@@ -217,10 +217,10 @@
       r._drawTaperedRibbon(ctx, p.trail.slice(-4), p.x, p.y, hw * 0.42, 'rgba(240, 253, 244, 0.78)', rgba(RGB.PLASMA, 0), true);
     },
     rotary: (r, ctx, p, w, vs) => {
-      // Flak Cannon ("Matte Slate Flak"): understated low-glare bronze-to-slate flak shell tail (non-additive so multi-turret walls never white out!)
-      const hw = Math.max(1.65, (w.projectileRadius || 3.2) * 0.56) * vs;
-      r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw, 'rgba(194, 122, 58, 0.44)', 'rgba(100, 116, 139, 0)', false);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-3), p.x, p.y, hw * 0.48, 'rgba(203, 213, 225, 0.58)', 'rgba(148, 163, 184, 0)', false);
+      // Flak Cannon: crisp hot-amber AA tracer streak with slate-smoke wake (high readability from Bomber/Fighter zoom without whiteout)
+      const hw = Math.max(2.35, (w.projectileRadius || 3.2) * 0.82) * vs;
+      r._drawTaperedRibbon(ctx, p.trail.slice(-8), p.x, p.y, hw, 'rgba(245, 158, 11, 0.82)', 'rgba(148, 163, 184, 0)', false);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, hw * 0.52, 'rgba(255, 251, 235, 0.96)', 'rgba(251, 191, 36, 0)', true);
     },
     ballistic: (r, ctx, p, w, vs) => {
       // Autocannon (Small LMB): Hard-Sci-Fi Needle Stitch — razor-long tungsten-orange & incandescent white optical motion-blur streak
@@ -1817,12 +1817,25 @@
       _drawVolatilePlasmaGlobule(ctx, p, w, true);
     },
     rotary: (renderer, ctx, p, w) => {
-      // Flak Cannon ("Matte Slate Flak"): compact matte dark-iron AA shell with muted burnt-copper tracer plug (zero blinding glare!)
-      const halfL = (w.projectileLength || 16) * 0.56;
-      const boltR = (w.projectileRadius || 3.2) * 0.72;
+      // Flak Cannon: high-contrast slate AA shell with glowing hot-amber tracer plug (clearly visible at Bomber/Fighter zoom without whiteout)
+      const halfL = (w.projectileLength || 16) * 0.62;
+      const boltR = (w.projectileRadius || 3.2) * 0.82;
+
+      // Subtle hot-amber tracer halation around the shell
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = ctx.createRadialGradient(-halfL * 0.2, 0, 0.5, 0, 0, halfL * 1.45);
+      glow.addColorStop(0, 'rgba(255, 251, 235, 0.78)');
+      glow.addColorStop(0.45, 'rgba(245, 158, 11, 0.42)');
+      glow.addColorStop(1, 'rgba(217, 119, 6, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, halfL * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       // 2-tone matte slate/gunmetal AA shell ogive
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#cbd5e1';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.1;
       ctx.beginPath();
@@ -1836,16 +1849,16 @@
       ctx.fill();
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = '#475569';
       ctx.fillRect(-halfL - 1, 0, halfL * 2.3, boltR * 1.3);
       ctx.restore();
       ctx.stroke();
 
-      // Subtle muted burnt-amber timed-fuse tracer base plug
-      ctx.fillStyle = '#c25e1a';
-      ctx.fillRect(-halfL * 0.86, -boltR * 0.45, halfL * 0.55, boltR * 0.9);
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(-halfL * 0.84, -boltR * 0.24, halfL * 0.24, boltR * 0.48);
+      // Bright amber-white timed-fuse tracer base plug
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-halfL * 0.90, -boltR * 0.55, halfL * 0.65, boltR * 1.1);
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(-halfL * 0.88, -boltR * 0.30, halfL * 0.34, boltR * 0.60);
     },
     ballistic: (renderer, ctx, p, w) => {
       // Autocannon (Small LMB): Hard-Sci-Fi Needle Stitch — pinpoint incandescent white nose + soft tungsten-orange optical halation

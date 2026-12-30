@@ -45,6 +45,44 @@
     return mount;
   }
 
+  /**
+   * Canonical Side-by-Side Ship Movement Profiles (Single Source of Truth).
+   * Stored in human-readable accelerations (u/s² = F / m) so every hull's speed,
+   * linear inertia, and turn authority can be audited together at a glance without
+   * mass-scaled forces accidentally inverting across ship classes.
+   * Note: Steady-state turn rate is turnAccel / angularDrag (always kept >= maxTurnRate).
+   */
+  const SHIP_MOVEMENT_PROFILES = {
+    // Class          Cruise  Boost  ThrA  RetA  BstA  TurnA  MaxTurn(°/s)    AngD  LinD   OvrD  BstEn  BstBrn
+    fighter_mk1:   { maxCruiseSpeed: 350, maxBoostSpeed: 540, thrustAccel: 235, retroAccel: 175, boostAccel: 500, turnAccel: 17.5, maxTurnRate: 2.55, angularDrag: 6.2, linearDrag: 0.001, overspeedDrag: 0.34, boostEnergyPerSec: 27,  boostBurnPerSec: 32 },
+    corvette_mk1:  { maxCruiseSpeed: 235, maxBoostSpeed: 365, thrustAccel: 145, retroAccel: 105, boostAccel: 290, turnAccel: 4.8,  maxTurnRate: 1.02, angularDrag: 4.4, linearDrag: 0.001, overspeedDrag: 0.31, boostEnergyPerSec: 40,  boostBurnPerSec: 28 },
+    bomber_mk1:    { maxCruiseSpeed: 200, maxBoostSpeed: 305, thrustAccel: 105, retroAccel: 72,  boostAccel: 215, turnAccel: 3.2,  maxTurnRate: 0.68, angularDrag: 4.0, linearDrag: 0.001, overspeedDrag: 0.33, boostEnergyPerSec: 33,  boostBurnPerSec: 32 },
+    destroyer_mk1: { maxCruiseSpeed: 215, maxBoostSpeed: 325, thrustAccel: 115, retroAccel: 62,  boostAccel: 235, turnAccel: 1.45, maxTurnRate: 0.46, angularDrag: 2.5, linearDrag: 0.001, overspeedDrag: 0.30, boostEnergyPerSec: 38,  boostBurnPerSec: 22 },
+    frigate_mk1:   { maxCruiseSpeed: 185, maxBoostSpeed: 285, thrustAccel: 95,  retroAccel: 54,  boostAccel: 195, turnAccel: 0.95, maxTurnRate: 0.32, angularDrag: 2.3, linearDrag: 0.001, overspeedDrag: 0.28, boostEnergyPerSec: 38,  boostBurnPerSec: 24 },
+    cruiser_mk1:   { maxCruiseSpeed: 160, maxBoostSpeed: 245, thrustAccel: 78,  retroAccel: 44,  boostAccel: 165, turnAccel: 0.68, maxTurnRate: 0.22, angularDrag: 1.9, linearDrag: 0.001, overspeedDrag: 0.26, boostEnergyPerSec: 46,  boostBurnPerSec: 20 },
+    freighter_mk1: { maxCruiseSpeed: 68,  maxBoostSpeed: 68,  thrustAccel: 52,  retroAccel: 53,  boostAccel: 52,  turnAccel: 2.4,  maxTurnRate: 0.58, angularDrag: 3.6, linearDrag: 0.34,  overspeedDrag: 3.4,  boostEnergyPerSec: 999, boostBurnPerSec: 0 }
+  };
+
+  function buildMovementProps(shipId, mass) {
+    const p = SHIP_MOVEMENT_PROFILES[shipId];
+    if (!p) return {};
+    const out = {
+      thrustForce: Math.round(mass * p.thrustAccel),
+      retroForce: Math.round(mass * p.retroAccel),
+      boostForce: Math.round(mass * p.boostAccel),
+      boostEnergyPerSec: p.boostEnergyPerSec,
+      linearDrag: p.linearDrag,
+      maxCruiseSpeed: p.maxCruiseSpeed,
+      maxBoostSpeed: p.maxBoostSpeed,
+      overspeedDrag: p.overspeedDrag,
+      turnAccel: p.turnAccel,
+      maxTurnRate: p.maxTurnRate,
+      angularDrag: p.angularDrag
+    };
+    if (p.boostBurnPerSec > 0) out.boostBurnPerSec = p.boostBurnPerSec;
+    return out;
+  }
+
   const SHIPS = {
     fighter_mk1: {
       id: 'fighter_mk1',
@@ -62,21 +100,8 @@
       energyRegenPerSec: 17,
       energyRegenDelay: 0.35, // Brief pause after spending energy
 
-      // Strictly force-based thruster profile (a = F / m) + Deep Newtonian Space Drift
-      thrustForce: 23500, // 235 u/s^2 crisp vector-carving bite with real sideways drift
-      retroForce: 17500, // 175 u/s^2 retro braking
-      boostForce: 50000, // 500 u/s^2 punchy afterburner vector kick
-      boostEnergyPerSec: 27,
-      boostBurnPerSec: 32,
-      linearDrag: 0.001, // Uniform near-vacuum space coasting (~99.9% retained/sec, ~99.5% after 5s)
-      maxCruiseSpeed: 350, // Soft cruise-speed governor onset
-      maxBoostSpeed: 540, // Soft boost-speed governor onset
-      overspeedDrag: 0.34, // Smooth post-boost slingshot glide back to cruise
-
-      // Rotational weight & turn cap
-      turnAccel: 17.5, // rad/s^2
-      maxTurnRate: 2.55, // rad/s
-      angularDrag: 6.2,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('fighter_mk1', 100),
 
       // Shield-Free Fighter Architecture: pure agile dogfighter (no Q shield/ability)
       hasShield: false,
@@ -166,22 +191,9 @@
       energyRegenPerSec: 25,
       energyRegenDelay: 0.36,
 
-      // Heavy strike-jet propulsion (commits to slashing attack runs; slower & heavier than Fighters)
-      thrustForce: 38500, // 138 u/s^2
-      retroForce: 28500, // 102 u/s^2
-      boostForce: 74000, // ~264 u/s^2
-      boostEnergyPerSec: 33,
-      boostBurnPerSec: 32,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above (heavy strike sled)
+      ...buildMovementProps('bomber_mk1', 280),
       flankShear: { arcs: ['left', 'right'], hullRatio: 0.58, damageRatio: 0.34 },
-      linearDrag: 0.001,
-      maxCruiseSpeed: 220,
-      maxBoostSpeed: 335,
-      overspeedDrag: 0.33,
-
-      // Deliberate heavy strike-bomber turn rate (~52 deg/s; Fighters turn >3x tighter & own its tail!)
-      turnAccel: 5.4,
-      maxTurnRate: 0.90,
-      angularDrag: 5.2,
 
       // Shieldless Heavy Armor — Strike Craft use 2 weapon buttons (LMB + RMB); Warships introduce Q-Shields & MMB
       hasShield: false,
@@ -279,21 +291,8 @@
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based thruster profile (a = F / m) + Deep Newtonian Space Drift
-      thrustForce: 64000, // 133 u/s^2
-      retroForce: 48000, // 100 u/s^2 retro braking
-      boostForce: 132000, // 275 u/s^2
-      boostEnergyPerSec: 40,
-      boostBurnPerSec: 28,
-      linearDrag: 0.001, // Uniform near-vacuum space coasting (~99.9% retained/sec, ~99.5% after 5s)
-      maxCruiseSpeed: 225,
-      maxBoostSpeed: 350,
-      overspeedDrag: 0.31,
-
-      // Rotational weight & turn cap
-      turnAccel: 4.5,
-      maxTurnRate: 0.98,
-      angularDrag: 4.4,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('corvette_mk1', 480),
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -440,21 +439,8 @@
         highEnginesSpeedMult: 1.30
       },
 
-      // Strictly force-based capital thruster profile (a = F / m) + Deep Newtonian Space Drift
-      thrustForce: 232000,
-      retroForce: 115000,
-      boostForce: 408000,
-      boostEnergyPerSec: 38,
-      linearDrag: 0.001,
-      boostBurnPerSec: 24,
-      maxCruiseSpeed: 190,
-      maxBoostSpeed: 292,
-      overspeedDrag: 0.28,
-
-      // Deliberate naval warship turning weight (wider, heavier broadside sweep)
-      turnAccel: 1.40,
-      maxTurnRate: 0.38,
-      angularDrag: 2.4,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('frigate_mk1', 1800),
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -636,21 +622,8 @@
         highEnginesSpeedMult: 1.34
       },
 
-      // Fast aggressive hunter-killer propulsion (fastest warship) + Deep Newtonian Space Drift
-      thrustForce: 335000,
-      retroForce: 155000,
-      boostForce: 640000,
-      boostEnergyPerSec: 38,
-      linearDrag: 0.001,
-      boostBurnPerSec: 22,
-      maxCruiseSpeed: 226,
-      maxBoostSpeed: 338,
-      overspeedDrag: 0.30,
-
-      // Agile hunter-killer prow tracking (wider naval arc, still clearly nimbler than Frigates & Cruisers)
-      turnAccel: 1.85,
-      maxTurnRate: 0.52,
-      angularDrag: 2.6,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('destroyer_mk1', 2150),
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -836,21 +809,8 @@
         highEnginesSpeedMult: 1.28
       },
 
-      // Heavy force-based capital thruster profile (slower than Frigates & Destroyers so flanking works!) + Deep Newtonian Drift
-      thrustForce: 350000,
-      retroForce: 190000,
-      boostForce: 755000,
-      boostEnergyPerSec: 46,
-      boostBurnPerSec: 20,
-      linearDrag: 0.001,
-      maxCruiseSpeed: 162,
-      maxBoostSpeed: 246,
-      overspeedDrag: 0.26,
-
-      // Heavy deliberate capital battleship turn authority (SFB shield-dance responsiveness + >=22° Newtonian slip)
-      turnAccel: 0.96,
-      maxTurnRate: 0.255,
-      angularDrag: 2.0,
+      // Movement & rotational dynamics sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('cruiser_mk1', 4100),
 
       // Directional Shield Geometry
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
@@ -1156,19 +1116,8 @@
         highEnginesSpeedMult: 1.0
       },
 
-      // Steady convoy cruise propulsion (~60-68 u/s; drops sharply when rear engines are damaged!)
-      thrustForce: 16500,
-      retroForce: 17000,
-      boostForce: 16500,
-      boostEnergyPerSec: 999,
-      linearDrag: 0.34,
-      maxCruiseSpeed: 68,
-      maxBoostSpeed: 68,
-      overspeedDrag: 3.4,
-
-      turnAccel: 2.4,
-      maxTurnRate: 0.58,
-      angularDrag: 3.6,
+      // Steady convoy cruise propulsion sourced from SHIP_MOVEMENT_PROFILES above
+      ...buildMovementProps('freighter_mk1', 320),
 
       frontArcHalfAngle: 90 * HB.Math.DEG_TO_RAD,
       shieldRadius: 228,
@@ -2574,6 +2523,7 @@
   HB.Data.PLANET_ZOOM_MULT = PLANET_ZOOM_MULT;
   HB.Data.getDefaultShipZoom = getDefaultShipZoom;
   HB.Data.MOUNT_TURN_RATES = MOUNT_TURN_RATES;
+  HB.Data.SHIP_MOVEMENT_PROFILES = SHIP_MOVEMENT_PROFILES;
   HB.Data.ARC_CODES = ARC_CODES;
   HB.Data.applyArcCode = applyArcCode;
   HB.Data.getShipRangeOriginRadius = getShipRangeOriginRadius;

@@ -86,57 +86,57 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.50-weapon-fit-zoom-and-range-chart) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.52-option-c-1-2-3-ranges) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ballistic_stream` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 750u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
-| `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 450u | 1.18× | 31 | 11-Shard Wide Scatter |
-| `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1000u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
-| `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1200u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
+| `ballistic_stream` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 1000u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
+| `shrapnel_cone` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 500u | 1.18× | 31 | 11-Shard Wide Scatter |
+| `dumbfire_rocket` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1500u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
+| `swarm_missile` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1500u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `railgun` | **Railgun** | RAILGUN | 96 | 0.8× / 1× | 0.68s chg + 3.22s CD | 1250 | 1800u | 0.72× | 25 | Line Armor-Cracker · LMB |
-| `plasma_bolt` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1250 | 1500u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
+| `railgun` | **Railgun** | RAILGUN | 96 | 0.8× / 1× | 0.68s chg + 3.22s CD | 1250 | 2000u | 0.72× | 25 | Line Armor-Cracker · LMB |
+| `plasma_bolt` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1250 | 2000u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
 
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `siphon_tether` | **Ion Cannon** | ION | 26 | 0.2× / 0.3× | 1.85s CD | 1120 | 1200u | 0.88× | 14 | System Fry · RMB |
-| `rocket_salvo` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 1200u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
-| `flanker_missiles` | **Pincer Cruise** | ORDNANCE | 8×6 | 1× / 1× | 6.8s CD | 310→425 | 3200u | 1.35× | 7 | Anti-Ship Cruise · 6× · RMB |
+| `siphon_tether` | **Ion Cannon** | ION | 26 | 0.2× / 0.3× | 1.85s CD | 1120 | 2000u | 0.88× | 14 | System Fry · RMB |
+| `rocket_salvo` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 2000u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
+| `flanker_missiles` | **Pincer Cruise** | ORDNANCE | 8×6 | 1× / 1× | 6.8s CD | 310→425 | 3000u | 1.35× | 7 | Anti-Ship Cruise · 6× · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `heavy_rotary` | **Flak Cannon** | BALLISTIC | 5.6×2 | 0.45× / 0.85× | 38%/s cap | 1750 | 900u | 1.8× | 10 | AA Flak PD · 84m AOE · 1.8× Slew |
-| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 900u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
+| `heavy_rotary` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 1000u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
+| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 1000u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `mass_driver` | **Heavy Railgun** | RAILGUN | 168×2 | 0.8× / 1× | 0.16s chg + 3.15s CD | 2450 | 3600u | 0.68× | 102 | Twin Capital Rail Salvo · LMB |
-| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 3000u | 0.74× | 51 | Heavy Torpedo · Twin Salvo · LMB |
+| `mass_driver` | **Heavy Railgun** | RAILGUN | 168×2 | 0.8× / 1× | 0.16s chg + 3.15s CD | 2450 | 4000u | 0.68× | 102 | Twin Capital Rail Salvo · LMB |
+| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 4000u | 0.74× | 51 | Heavy Torpedo · Twin Salvo · LMB |
 
 ### Large — Cruiser RMB Capital Specials (1× Dorsal Tactical Mount)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `spinal_siege` | **Spinal Siege Beam** | EXOTIC | 460 | 1× / 1× | 1.2s chg + 11.5s CD | Instant | 3600u | 1× | 36 | Telegraphed Bow Beam · RMB |
-| `macross_swarm` | **Missile Storm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 360→640 | 6400u | 1.4× | 34 | Capital Pincer Cruise · 32× 360° VLS · RMB |
+| `spinal_siege` | **Spinal Siege Beam** | EXOTIC | 460 | 1× / 1× | 1.2s chg + 11.5s CD | Instant | 4000u | 1× | 36 | Telegraphed Bow Beam · RMB |
+| `macross_swarm` | **Missile Storm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 360→640 | 6000u | 1.4× | 34 | Capital Pincer Cruise · 32× 360° VLS · RMB |
 
 ### Ship Class Combat Envelope & Mount Architecture
 | Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor (F/S/R · `MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost | Breakup Pcs |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Fighter** (`fighter_mk1`) | 1pt | 1× / r=22 | 205 | None | None · AR 0 | 1 / 1 / 0 | — | 350 / 540 | 4 |
-| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 250 | None | None · AR 0 | 1 / 1 / 0 | — | 220 / 335 | 4 |
-| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 2 / 2 / 0 | — | 225 / 350 | 8 |
+| **Bomber** (`bomber_mk1`) | 2pt | 1.51× / r=35 | 250 | None | None · AR 0 | 1 / 1 / 0 | — | 200 / 305 | 4 |
+| **Corvette** (`corvette_mk1`) | 3pt | 3.41× / r=92 | 345 | 48/36/24 | 40/30/21 · AR 6 | 2 / 2 / 0 | — | 235 / 365 | 8 |
 | **Freighter** (`freighter_mk1`) | Convoy | 5.4× / r=146 | 560 | 95/85/70 | 55/50/38 · AR 8 | 2 / 0 / 0 | — | 68 / 68 | 8 |
-| **Frigate** (`frigate_mk1`) | 9pt | 9.36× / r=254 | 1080 | 150/125/85 | 155/155/105 · AR 22 | 2 / 2 / 2 | 2 rad/s | 190 / 292 | 10 |
-| **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2780 | 365/285/175 | 275/220/135 · AR 21 | 3 / 2 / 2 | 2 rad/s | 226 / 338 | 10 |
-| **Cruiser** (`cruiser_mk1`) | 27pt | 22× / r=590 | 4150 | 415/350/230 | 325/280/185 · AR 24 | 4 / 1 / 6 | 2 rad/s | 162 / 246 | 12 |
+| **Frigate** (`frigate_mk1`) | 9pt | 9.36× / r=254 | 1080 | 150/125/85 | 155/155/105 · AR 22 | 2 / 2 / 2 | 2 rad/s | 185 / 285 | 10 |
+| **Destroyer** (`destroyer_mk1`) | 18pt | 11.7× / r=320 | 2780 | 365/285/175 | 275/220/135 · AR 21 | 3 / 2 / 2 | 2 rad/s | 215 / 325 | 10 |
+| **Cruiser** (`cruiser_mk1`) | 27pt | 22× / r=590 | 4150 | 415/350/230 | 325/280/185 · AR 24 | 4 / 1 / 6 | 2 rad/s | 160 / 245 | 12 |
 
 ### Live Combat Breakpoints — Hits to Shield Down / Armor Off / Offline / Shear / Kill
 _Simulated directly through `Ship.applyHit` on unified Base Chassis (`Treaty`, `Farline`, `Concord` share unified hull baselines) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots._
@@ -153,7 +153,7 @@ _Simulated directly through `Ship.applyHit` on unified Base Chassis (`Treaty`, `
 | **Ion Cannon** (M·RMB) | 26 | 26 | 14 | 32 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 2 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 5 | 3 | 6 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 21 | 11 | 25 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 15 | 8 | 18 |
 | **Plasma Battery** (M·MMB) | 22×2 | 6 | 3 | 7 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 2 |
@@ -173,7 +173,7 @@ _Armor 0 → armor-plate shatter · 1 port ordnance pod (`pod_port`) · 6 pcs_
 | **Ion Cannon** (M·RMB) | 26 | 7 | 13 | 12 | 28 | 56 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | 1 | 2 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 1 | 2 | 3 | 5 | 9 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 8 | 13 | 18 | 24 | 47 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 7 | 10 | 14 | 18 | 35 |
 | **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | 5 | 11 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 | 1 | 2 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 | 1 | 2 |
@@ -193,7 +193,7 @@ _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_
 | **Ion Cannon** (M·RMB) | 26 | 17 | 27 | 97 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 3 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 2 | 4 | 16 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 17 | 27 | 83 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 15 | 21 | 61 |
 | **Plasma Battery** (M·MMB) | 22×2 | 2 | 4 | 18 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 3 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 4 |
@@ -213,7 +213,7 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | **Ion Cannon** (M·RMB) | 26 | 25 | 72 | 41 | 118 | 207 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 3 | 4 | 7 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 3 | 11 | 14 | 19 | 33 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 25 | 75 | 92 | 112 | 183 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 22 | 51 | 62 | 77 | 128 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 9 | 13 | 19 | 38 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 2 | 2 | 3 | 5 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 2 | 3 | 3 | 7 |
@@ -233,7 +233,7 @@ _Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 
 | **Ion Cannon** (M·RMB) | 26 | 55 | 120 | 95 | 238 | 467 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 3 | 5 | 8 | 15 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 6 | 17 | 26 | 44 | 75 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 57 | 126 | 167 | 251 | 404 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 49 | 89 | 119 | 179 | 288 |
 | **Plasma Battery** (M·MMB) | 22×2 | 5 | 14 | 25 | 47 | 88 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 2 | 2 | 4 | 7 | 11 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 2 | 3 | 5 | 9 | 15 |
@@ -253,7 +253,7 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | **Ion Cannon** (M·RMB) | 26 | 68 | 157 | 127 / 173 / 206 | 333 / 411 / 489 | 675 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 4 | 6 / 9 / 12 | 10 / 12 / 15 | 21 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 8 | 23 | 35 / 48 / 61 | 52 / 65 / 78 | 109 |
-| **Flak Cannon** (M·MMB) | 5.6×2 | 70 | 166 | 228 / 290 / 353 | 307 / 369 / 431 | 581 |
+| **Flak Cannon** (M·MMB) | 6.5×2 | 60 | 115 | 160 / 204 / 249 | 216 / 260 / 305 | 412 |
 | **Plasma Battery** (M·MMB) | 22×2 | 6 | 18 | 35 / 51 / 68 | 56 / 72 / 88 | 128 |
 | **Heavy Railgun** (L·LMB) | 168×2 | 2 | 3 | 5 / 7 / 9 | 7 / 9 / 11 | 15 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 2 | 3 | 6 / 9 / 12 | 10 / 12 / 15 | 22 |

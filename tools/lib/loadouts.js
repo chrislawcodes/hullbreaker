@@ -41,9 +41,8 @@ function makeControlFrigateMounts(
   return {
     dorsal_fore: { weaponId: secBankWeaponId, group: 'secondary_bank' },
     sec_aft: { weaponId: secBankWeaponId, group: 'secondary_bank' },
-    dorsal_mid: { weaponId: tacticalWeaponId, group: 'secondary' },
-    broad_port: { weaponId: broadsideWeaponId, group: 'primary' },
-    broad_stbd: { weaponId: broadsideWeaponId, group: 'primary' },
+    rmb_port: { weaponId: tacticalWeaponId, group: 'secondary' },
+    rmb_stbd: { weaponId: tacticalWeaponId, group: 'secondary' },
     broad_port_fore: { weaponId: broadsideWeaponId, group: 'primary' },
     broad_stbd_fore: { weaponId: broadsideWeaponId, group: 'primary' }
   };

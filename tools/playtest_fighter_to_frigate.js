@@ -201,11 +201,10 @@ const frigate = (lmb, rmb, mmb) => ({
   hull: 'frigate_mk1',
   preset: 'broadside_brawler',
   overrides: {
-    broad_port: { weaponId: lmb, group: 'primary' },
-    broad_stbd: { weaponId: lmb, group: 'primary' },
     broad_port_fore: { weaponId: lmb, group: 'primary' },
     broad_stbd_fore: { weaponId: lmb, group: 'primary' },
-    dorsal_mid: { weaponId: rmb, group: 'secondary' },
+    rmb_port: { weaponId: rmb, group: 'secondary' },
+    rmb_stbd: { weaponId: rmb, group: 'secondary' },
     dorsal_fore: { weaponId: mmb, group: 'secondary_bank' },
     sec_aft: { weaponId: mmb, group: 'secondary_bank' }
   }

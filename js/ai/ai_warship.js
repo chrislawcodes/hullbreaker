@@ -1364,8 +1364,11 @@
           if (!p || !p.alive || !HB.Targeting.isHostileTeam(s.team, p.team, s._diplomacy)) continue;
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const dmg = (p.weapon && p.weapon.damage) || 24;
-          // During a close warship broadside duel, only divert MMB turrets for heavy anti-capital torpedoes (>=40 dmg)
-          if (targetInBankRange && dmg < 40) continue;
+          const isHeavyOrdnance = Boolean(
+            p.weapon && (p.weapon.id === 'rocket_salvo' || p.weapon.category === 'torpedo' || p.weapon.category === 'ordnance')
+          );
+          // During a close warship broadside duel, always divert MMB PD for Thermite / heavy anti-ship ordnance (>=20 dmg)
+          if (targetInBankRange && !isHeavyOrdnance && dmg < 28) continue;
           const d = HB.Math.dist(s.body.x, s.body.y, p.x, p.y);
           // v0.19.14 PD: engage inbound ordnance where the shells will MEET it, not where it is now.
           if (d > maxRange * pdRangeMult) continue;
