@@ -660,6 +660,17 @@
         const activeObjPass2 = activeIdPass2 ? mounts.find((mm) => mm.id === activeIdPass2) : null;
         const highlightLinkedBankPass2 = Boolean(activeObjPass2 && activeObjPass2.linkedBank);
         const drawnActiveKeys = new Set();
+        const bpQuads = [
+          { key: 'fore', shipCenter: 0, a0: -Math.PI * 0.75, a1: -Math.PI * 0.25, canvasCenter: -Math.PI * 0.5 },
+          { key: 'port', shipCenter: -Math.PI * 0.5, a0: -Math.PI * 1.25, a1: -Math.PI * 0.75, canvasCenter: -Math.PI },
+          { key: 'stbd', shipCenter: Math.PI * 0.5, a0: -Math.PI * 0.25, a1: Math.PI * 0.25, canvasCenter: 0 },
+          { key: 'aft', shipCenter: Math.PI, a0: Math.PI * 0.25, a1: Math.PI * 0.75, canvasCenter: Math.PI * 0.5 }
+        ];
+        const quadCounts = { fore: 0, port: 0, stbd: 0, aft: 0 };
+        const quadGroup = { fore: null, port: null, stbd: null, aft: null };
+        const quadCol = { fore: null, port: null, stbd: null, aft: null };
+        const quadOuterR = { fore: 0, port: 0, stbd: 0, aft: 0 };
+
         for (let i = 0; i < mounts.length; i++) {
           const m = mounts[i];
           const isActive =
@@ -688,12 +699,31 @@
                   : (m.arcWidth || 2.75) * 0.5;
           const a0 = arcCenterCanvas - halfArc;
           const a1 = arcCenterCanvas + halfArc;
+          const radialW = isActive ? 15.5 : 11.5;
+          const outerR = Math.min(maxOuterLimit, innerBase + radialW);
+
+          // Accumulate per-quadrant gun counts across all highlighted turret mounts
+          if (m.kind === 'turret' && !(effW && effW.fixedForwardBow)) {
+            const mCenter = m.arcCenter || 0;
+            const mHalf = effW && effW.vlsOmniLaunch ? Math.PI : (m.arcWidth || 2.75) * 0.5;
+            for (let qi = 0; qi < bpQuads.length; qi++) {
+              const q = bpQuads[qi];
+              const covers =
+                mHalf >= Math.PI * 0.96 ||
+                Math.abs(HB.Math.angleDelta(mCenter, q.shipCenter)) <= mHalf + 0.05;
+              if (covers) {
+                quadCounts[q.key]++;
+                quadGroup[q.key] = cfg.group;
+                quadCol[q.key] = grpCol;
+                if (outerR > quadOuterR[q.key]) quadOuterR[q.key] = outerR;
+              }
+            }
+          }
+
           const dedupKey = `${cfg.group}:${Math.round(a0 * 100)}:${Math.round(a1 * 100)}`;
           if (drawnActiveKeys.has(dedupKey)) continue;
           drawnActiveKeys.add(dedupKey);
 
-          const radialW = isActive ? 15.5 : 11.5;
-          const outerR = Math.min(maxOuterLimit, innerBase + radialW);
           drawConcentricBand(
             a0,
             a1,
@@ -705,6 +735,60 @@
             isActive ? 2.6 : 1.9,
             true
           );
+        }
+
+        // Draw overlap accent rails & crisp ×2 / ×3 quadrant count badges on multi-gun quadrants
+        for (let qi = 0; qi < bpQuads.length; qi++) {
+          const q = bpQuads[qi];
+          let cnt = quadCounts[q.key];
+          if (quadGroup[q.key] === 'secondary_bank' && cnt > 3) cnt = 3;
+          if (cnt < 2) continue;
+
+          const col = quadCol[q.key] || GROUP_COLORS.secondary;
+          const qOuter = quadOuterR[q.key] || Math.min(maxOuterLimit, innerBase + 14);
+          const inset = 0.04;
+
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.78;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(xform.cx, xform.cy, Math.max(innerBase + 2, qOuter - 4.2), q.a0 + inset, q.a1 - inset);
+          ctx.stroke();
+          if (cnt >= 3) {
+            ctx.globalAlpha = 0.62;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.arc(xform.cx, xform.cy, Math.max(innerBase + 1, qOuter - 8.0), q.a0 + inset, q.a1 - inset);
+            ctx.stroke();
+          }
+
+          if (!opts.compact) {
+            const badgeText = `×${cnt}`;
+            const badgeR = Math.min(maxOuterLimit + 10, qOuter + 9.5);
+            const bx = HB.Math.clamp(xform.cx + Math.cos(q.canvasCenter) * badgeR, 20, w - 20);
+            const by = HB.Math.clamp(xform.cy + Math.sin(q.canvasCenter) * badgeR, 18, h - 16);
+            ctx.globalAlpha = 1;
+            ctx.font = HB.Draw.monoFont(800, 9.5);
+            const bw = ctx.measureText(badgeText).width + 10;
+            const bh = 15;
+            ctx.fillStyle = 'rgba(7, 13, 24, 0.94)';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 3.5);
+            } else {
+              ctx.rect(bx - bw * 0.5, by - bh * 0.5, bw, bh);
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badgeText, bx, by + 0.5);
+          }
+          ctx.restore();
         }
       }
     }

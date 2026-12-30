@@ -235,6 +235,61 @@
     return Math.round(sum / items.length);
   }
 
+  function angleInArcSpan(angleRad, a0, a1, fullCircle) {
+    if (fullCircle) return true;
+    const span = a1 - a0;
+    if (span >= Math.PI * 1.92) return true;
+    let d = normAngleRad(angleRad - a0);
+    if (d < -0.05) d += Math.PI * 2;
+    return d >= -0.05 && d <= span + 0.05;
+  }
+
+  function computeQuadrantCounts(slots, controlGroup, a0, a1, fullCircle) {
+    const out = [];
+    if (!Array.isArray(slots) || slots.length === 0) return out;
+    const online = slots.filter(
+      (sl) => sl && sl.mount && !sl.offline && !sl.sheared && (sl.ionFriedTimer || 0) <= 0
+    );
+    const active = online.length > 0 ? online : slots;
+    for (let q = 0; q < SFB_QUADRANTS.length; q++) {
+      const qDef = SFB_QUADRANTS[q];
+      if (!angleInArcSpan(qDef.center, a0, a1, fullCircle)) continue;
+      let cnt = 0;
+      for (let i = 0; i < active.length; i++) {
+        if (active[i] && mountCoversAngle(active[i].mount, qDef.center)) cnt++;
+      }
+      if (controlGroup === 'secondary_bank' && cnt > 3) {
+        cnt = 3; // Cruiser secondary bank caps simultaneous volleys at 3 turrets
+      }
+      if (cnt > 0) {
+        out.push({
+          key: qDef.key,
+          center: qDef.center,
+          a0: qDef.a0,
+          a1: qDef.a1,
+          count: cnt
+        });
+      }
+    }
+    return out;
+  }
+
+  function summarizeQuadCounts(quadCounts) {
+    let maxCount = 0;
+    let minCount = Infinity;
+    for (let i = 0; i < quadCounts.length; i++) {
+      const c = quadCounts[i].count || 0;
+      if (c > maxCount) maxCount = c;
+      if (c < minCount) minCount = c;
+    }
+    if (quadCounts.length === 0) minCount = 0;
+    return {
+      maxQuadCount: maxCount,
+      minQuadCount: minCount,
+      uniformQuadCount: quadCounts.length > 0 && minCount === maxCount ? maxCount : 0
+    };
+  }
+
   function buildDescriptorsFromShip(ship) {
     if (!ship || !Array.isArray(ship.weapons)) return [];
     const hardpointGroups = new Map();
@@ -342,6 +397,8 @@
         for (let m = 0; m < merged.arcs.length; m++) {
           const arc = merged.arcs[m];
           const sideTag = merged.arcs.length > 1 ? sideTagForSector(arc.center, merged.fullCircle, arc.width) : '';
+          const quadCounts = computeQuadrantCounts(slots, entry.controlGroup, arc.a0, arc.a1, merged.fullCircle);
+          const qSummary = summarizeQuadCounts(quadCounts);
           out.push({
             controlGroup: entry.controlGroup,
             isHardpoint: false,
@@ -357,7 +414,11 @@
             sideTag,
             shortLabel: weaponLabelForSlots(slots, entry.controlGroup, sideTag),
             statusLabel: st.tagSuffix,
-            weaponName: slots[0] && slots[0].def ? slots[0].def.name : ''
+            weaponName: slots[0] && slots[0].def ? slots[0].def.name : '',
+            quadCounts,
+            maxQuadCount: qSummary.maxQuadCount,
+            minQuadCount: qSummary.minQuadCount,
+            uniformQuadCount: qSummary.uniformQuadCount
           });
         }
       } else {
@@ -406,6 +467,8 @@
           const span = run.a1 - run.a0;
           const center = normAngleRad((run.a0 + run.a1) * 0.5);
           const sideTag = runs.length > 1 ? sideTagForSector(center, false, span) : '';
+          const quadCounts = computeQuadrantCounts(slots, entry.controlGroup, run.a0, run.a1, false);
+          const qSummary = summarizeQuadCounts(quadCounts);
           out.push({
             controlGroup: entry.controlGroup,
             isHardpoint: false,
@@ -421,7 +484,11 @@
             sideTag,
             shortLabel: weaponLabelForSlots(run.slots, entry.controlGroup, sideTag),
             statusLabel: run.st.tagSuffix,
-            weaponName: run.slots[0] && run.slots[0].def ? run.slots[0].def.name : ''
+            weaponName: run.slots[0] && run.slots[0].def ? run.slots[0].def.name : '',
+            quadCounts,
+            maxQuadCount: qSummary.maxQuadCount,
+            minQuadCount: qSummary.minQuadCount,
+            uniformQuadCount: qSummary.uniformQuadCount
           });
         }
       }
@@ -448,6 +515,8 @@
       const secLabel = weaponLabelForSlots(activeSecSlots, 'secondary_bank', '');
       for (let i = 0; i < merged.arcs.length; i++) {
         const arc = merged.arcs[i];
+        const quadCounts = computeQuadrantCounts(activeSecSlots, 'secondary_bank', arc.a0, arc.a1, merged.fullCircle);
+        const qSummary = summarizeQuadCounts(quadCounts);
         out.push({
           controlGroup: 'secondary_bank',
           isHardpoint: false,
@@ -463,7 +532,11 @@
           sideTag: '',
           shortLabel: secLabel,
           statusLabel: st.tagSuffix,
-          weaponName: activeSecSlots[0] && activeSecSlots[0].def ? activeSecSlots[0].def.name : ''
+          weaponName: activeSecSlots[0] && activeSecSlots[0].def ? activeSecSlots[0].def.name : '',
+          quadCounts,
+          maxQuadCount: qSummary.maxQuadCount,
+          minQuadCount: qSummary.minQuadCount,
+          uniformQuadCount: qSummary.uniformQuadCount
         });
       }
     }
@@ -676,13 +749,107 @@
   }
 
   function formatArcLabelText(d, labelMode) {
+    const countSuffix =
+      d && d.uniformQuadCount >= 2 && d.state !== 'offline' ? ` ×${d.uniformQuadCount}` : '';
+    const baseLabel = `${d.shortLabel}${countSuffix}`;
     if (labelMode === 'name') {
       if (d.state === 'offline' || d.state === 'ion_fried') {
         return `${d.shortLabel} ${d.statusLabel}`;
       }
-      return d.shortLabel;
+      return baseLabel;
     }
-    return `${Math.round(d.range)}m · ${d.shortLabel} ${d.statusLabel}`;
+    return `${Math.round(d.range)}m · ${baseLabel} ${d.statusLabel}`;
+  }
+
+  /**
+   * Draw overlap intensity cues along ×2 / ×3 quadrants:
+   * - Subtle boosted rim glow + 1 inner rail (×2) or 2 inner rails (×3)
+   * - Crisp short radial seam ticks at quadrant transitions where gun count changes (e.g. ×1 <-> ×2)
+   */
+  function drawOverlapRimAccents(ctx, rDraw, d, col, lw, pxUnit) {
+    if (!d || d.state === 'offline' || !Array.isArray(d.quadCounts) || d.quadCounts.length === 0) return;
+    const hasOverlap = d.quadCounts.some((q) => q.count >= 2);
+    if (!hasOverlap) return;
+
+    const countByKey = Object.create(null);
+    for (let i = 0; i < d.quadCounts.length; i++) {
+      countByKey[d.quadCounts[i].key] = d.quadCounts[i].count;
+    }
+    // CCW / CW neighbor lookup around the 4 SFB quadrants (port -> fore -> stbd -> aft -> port)
+    const prevKey = { port: 'aft', fore: 'port', stbd: 'fore', aft: 'stbd' };
+    const nextKey = { port: 'fore', fore: 'stbd', stbd: 'aft', aft: 'port' };
+    const seamAngles = new Set();
+
+    ctx.save();
+    for (let i = 0; i < d.quadCounts.length; i++) {
+      const q = d.quadCounts[i];
+      if (q.count < 2) continue;
+
+      const inset = 0.022;
+      const qa0 = q.a0 + inset;
+      const qa1 = q.a1 - inset;
+      const isTriple = q.count >= 3;
+
+      // Boosted outer glow on overlapping multi-gun quadrants
+      if (d.state === 'ready') {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = `rgba(${col.rgb}, ${isTriple ? 0.24 : 0.16})`;
+        ctx.lineWidth = lw + (isTriple ? 5.6 : 4.2) * pxUnit;
+        ctx.beginPath();
+        ctx.arc(0, 0, rDraw, qa0, qa1);
+        ctx.stroke();
+      }
+
+      // Inner parallel concentric rail(s): 1 inner rail for ×2, 2 inner rails for ×3
+      if (d.state === 'reload') {
+        ctx.setLineDash([5 * pxUnit, 5 * pxUnit]);
+      } else if (d.state === 'ion_fried') {
+        ctx.setLineDash([6 * pxUnit, 6 * pxUnit]);
+      } else {
+        ctx.setLineDash([]);
+      }
+
+      const rInner1 = Math.max(12 * pxUnit, rDraw - 4.4 * pxUnit);
+      ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'ready' ? 0.72 : 0.48})`;
+      ctx.lineWidth = Math.max(1.0 * pxUnit, lw * 0.56);
+      ctx.beginPath();
+      ctx.arc(0, 0, rInner1, qa0, qa1);
+      ctx.stroke();
+
+      if (isTriple) {
+        const rInner2 = Math.max(10 * pxUnit, rDraw - 8.2 * pxUnit);
+        ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'ready' ? 0.58 : 0.36})`;
+        ctx.lineWidth = Math.max(0.95 * pxUnit, lw * 0.48);
+        ctx.beginPath();
+        ctx.arc(0, 0, rInner2, qa0, qa1);
+        ctx.stroke();
+      }
+
+      // Mark seam ticks where an adjacent covered quadrant has a different gun count
+      const pCnt = countByKey[prevKey[q.key]] || 0;
+      const nCnt = countByKey[nextKey[q.key]] || 0;
+      if (pCnt > 0 && pCnt !== q.count) {
+        seamAngles.add(Math.round(normAngleRad(q.a0) * 1000) / 1000);
+      }
+      if (nCnt > 0 && nCnt !== q.count) {
+        seamAngles.add(Math.round(normAngleRad(q.a1) * 1000) / 1000);
+      }
+    }
+
+    if (seamAngles.size > 0) {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = `rgba(${col.rgb}, 0.78)`;
+      ctx.lineWidth = 1.45 * pxUnit;
+      const tIn = Math.max(8 * pxUnit, rDraw - 7.5 * pxUnit);
+      const tOut = rDraw + 3.5 * pxUnit;
+      seamAngles.forEach((ang) => {
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * tIn, Math.sin(ang) * tIn);
+        ctx.lineTo(Math.cos(ang) * tOut, Math.sin(ang) * tOut);
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
   }
 
   function drawOptionAOuterArc(ctx, r, a0, a1, state, frac, lw, invZ, isFullCircle) {
@@ -781,6 +948,7 @@
     const turrets = sorted.filter((d) => !d.isHardpoint);
 
     const pendingLabels = [];
+    const pendingCountBadges = [];
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -867,6 +1035,26 @@
       (t) => t.controlGroup === 'primary' && !t.fullCircle && Math.abs(normAngleRad(t.arcCenter)) < 0.5
     );
 
+    const queueQuadrantBadges = (d, rDraw, col) => {
+      if (!showLabels || d.state === 'offline' || !Array.isArray(d.quadCounts)) return;
+      // Single-quadrant uniform multi-gun arcs (e.g. Frigate/Destroyer LMB) already show ×2 / ×3 inside the main pill
+      if (d.quadCounts.length <= 1) return;
+      for (let qi = 0; qi < d.quadCounts.length; qi++) {
+        const q = d.quadCounts[qi];
+        if (q.count < 2) continue;
+        const insetR = (q.count >= 3 ? 18 : 15) * pxUnit;
+        pendingCountBadges.push({
+          r: Math.max(innerR + 12 * pxUnit, rDraw - insetR),
+          rDraw,
+          prefAngle: q.center,
+          a0: q.a0,
+          a1: q.a1,
+          text: `×${q.count}`,
+          rgb: col.rgb
+        });
+      }
+    };
+
     for (let i = 0; i < turrets.length; i++) {
       const d = turrets[i];
       const col = ARC_STATE_COLORS[d.state] || ARC_STATE_COLORS.ready;
@@ -902,6 +1090,7 @@
 
       if (d.fullCircle) {
         drawOptionAOuterArc(ctx, rDraw, 0, Math.PI * 2, d.state, d.frac, lw, pxUnit, true);
+        drawOverlapRimAccents(ctx, rDraw, d, col, lw, pxUnit);
         // Clean 30-degree perimeter range ticks so the close-in ring reads immediately as a range boundary
         ctx.save();
         ctx.strokeStyle = `rgba(${col.rgb}, 0.52)`;
@@ -928,6 +1117,7 @@
             text: formatArcLabelText(d, labelMode),
             rgb: col.rgb
           });
+          queueQuadrantBadges(d, rDraw, col);
         }
       } else {
         // Side boundary rays (zero interior fill wash -> Far RED never tints Close GREEN!)
@@ -946,6 +1136,7 @@
         ctx.restore();
 
         drawOptionAOuterArc(ctx, rDraw, d.a0, d.a1, d.state, d.frac, lw, pxUnit, false);
+        drawOverlapRimAccents(ctx, rDraw, d, col, lw, pxUnit);
 
         if (showLabels) {
           // Pick a clean non-colliding angle along the outer rim for the weapon pill
@@ -969,6 +1160,7 @@
             text: formatArcLabelText(d, labelMode),
             rgb: col.rgb
           });
+          queueQuadrantBadges(d, rDraw, col);
         }
       }
     }
@@ -977,7 +1169,7 @@
 
     // 3. Draw all firing-arc weapon pills UPRIGHT in screen orientation, keeping them on their arc
     //    (or along a visible boundary ray when zoomed inside a long-range rim) and clear of HUD & each other.
-    if (showLabels && pendingLabels.length > 0) {
+    if (showLabels && (pendingLabels.length > 0 || pendingCountBadges.length > 0)) {
       const cosA = Math.cos(shipAngle);
       const sinA = Math.sin(shipAngle);
       const cam = opts.camera || null;
@@ -994,6 +1186,16 @@
       const pillPadX = Math.max(5.5 * pillScale, baseLabelFontPx * 0.62);
       const pillHpx = baseLabelFontPx + 7 * pillScale;
       const pillWidths = pendingLabels.map((lbl) => ctx.measureText(lbl.text).width + pillPadX * 2);
+
+      const badgeFontBase = Math.max(8.5, baseLabelFontPx - 1.5);
+      const badgeFontPx = badgeFontBase * pxUnit;
+      ctx.font = HB.Draw && HB.Draw.monoFont
+        ? HB.Draw.monoFont(800, badgeFontBase)
+        : `800 ${badgeFontBase}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      const badgeScale = Math.max(0.75, badgeFontBase / 11);
+      const badgePadX = Math.max(4.5 * badgeScale, badgeFontBase * 0.52);
+      const badgeHpx = badgeFontBase + 6 * badgeScale;
+      const badgeWidths = pendingCountBadges.map((b) => ctx.measureText(b.text).width + badgePadX * 2);
       ctx.restore();
 
       const worldToScreen = (wx, wy) => {
@@ -1187,6 +1389,38 @@
         if (wx !== null && wy !== null) {
           recordRect(wx, wy, wPx, pillHpx);
           drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, labelBgAlpha);
+        }
+      }
+
+      // 4. Compact ×2 / ×3 quadrant gun-count badges along overlapping multi-gun quadrants
+      const badgeOffsetsDeg = [0, -12, 12, -24, 24, -34, 34];
+      for (let bi = 0; bi < pendingCountBadges.length; bi++) {
+        const b = pendingCountBadges[bi];
+        const wPx = badgeWidths[bi];
+        let wx = null;
+        let wy = null;
+        for (let oi = 0; oi < badgeOffsetsDeg.length; oi++) {
+          const candA = b.prefAngle + badgeOffsetsDeg[oi] * HB.Math.DEG_TO_RAD;
+          if (candA < b.a0 + 0.08 || candA > b.a1 - 0.08) continue;
+          const lx = Math.cos(candA) * b.r;
+          const ly = Math.sin(candA) * b.r;
+          const twx = cx + lx * cosA - ly * sinA;
+          const twy = cy + lx * sinA + ly * cosA;
+          if (isRectClear(twx, twy, wPx, badgeHpx)) {
+            wx = twx;
+            wy = twy;
+            break;
+          }
+        }
+        if (wx === null && !hasViewport) {
+          const lx = Math.cos(b.prefAngle) * b.r;
+          const ly = Math.sin(b.prefAngle) * b.r;
+          wx = cx + lx * cosA - ly * sinA;
+          wy = cy + lx * sinA + ly * cosA;
+        }
+        if (wx !== null && wy !== null) {
+          recordRect(wx, wy, wPx, badgeHpx);
+          drawStatePill(ctx, wx, wy, b.text, b.rgb, badgeFontPx, Math.min(0.92, labelBgAlpha + 0.06));
         }
       }
     }

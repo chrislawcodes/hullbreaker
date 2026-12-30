@@ -1477,6 +1477,66 @@ function runHeadlessUnitAndRegressionTests() {
     );
   });
 
+  // Regression: Per-quadrant ×2 / ×3 overlap gun counts across Frigate, Destroyer & Cruiser arcs
+  check('Tactical arc descriptors expose accurate ×2 / ×3 quadrant gun counts', () => {
+    const { HB } = loadGame({ seed: 2030 });
+    const countMap = (desc) => {
+      const m = {};
+      for (const q of desc.quadCounts || []) m[q.key] = q.count;
+      return m;
+    };
+
+    const frigate = new HB.Ship({
+      id: 'reg_cnt_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const fDescs = HB.TacticalArcs.buildDescriptorsFromShip(frigate);
+    const fLmb = fDescs.find((d) => d.controlGroup === 'primary');
+    const fRmb = fDescs.find((d) => d.controlGroup === 'secondary');
+    const fMmb = fDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(fLmb.uniformQuadCount, 2, 'Frigate LMB should report uniform ×2 fore');
+    assert.deepStrictEqual(countMap(fRmb), { port: 1, fore: 2, stbd: 1 }, 'Frigate RMB should report ×2 fore, ×1 flanks');
+    assert.deepStrictEqual(countMap(fMmb), { port: 2, fore: 1, stbd: 2, aft: 1 }, 'Frigate MMB should report ×2 flanks, ×1 fore/aft');
+
+    const destroyer = new HB.Ship({
+      id: 'reg_cnt_destroyer',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'destroyer_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
+    });
+    const dDescs = HB.TacticalArcs.buildDescriptorsFromShip(destroyer);
+    const dLmb = dDescs.find((d) => d.controlGroup === 'primary');
+    const dMmb = dDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(dLmb.uniformQuadCount, 3, 'Destroyer LMB should report uniform ×3 fore');
+    assert.deepStrictEqual(countMap(dMmb), { port: 1, fore: 2, stbd: 1, aft: 2 }, 'Destroyer MMB should report ×2 fore/aft, ×1 flanks');
+
+    const cruiser = new HB.Ship({
+      id: 'reg_cnt_cruiser',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'cruiser_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneCruiserPresetMounts('line_breaker')
+    });
+    const cDescs = HB.TacticalArcs.buildDescriptorsFromShip(cruiser);
+    const cLmb = cDescs.find((d) => d.controlGroup === 'primary');
+    const cMmb = cDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(cLmb.uniformQuadCount, 2, 'Cruiser LMB should report uniform ×2 across fore/port/stbd');
+    assert.strictEqual(cMmb.uniformQuadCount, 3, 'Cruiser MMB should cap simultaneous volley count at ×3 per quadrant');
+  });
+
   return `${checks.length} sub-checks`;
 }
 

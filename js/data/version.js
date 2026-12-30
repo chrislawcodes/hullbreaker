@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const VERSION = {
-    semver: '0.19.57',
-    label: '124-range-ladder-80pct-zoom',
+    semver: '0.19.58',
+    label: 'arc-overlap-gun-counts',
     date: '2026-12-30',
-    tag: 'v0.19.57-124-range-ladder-80pct-zoom'
+    tag: 'v0.19.58-arc-overlap-gun-counts'
   };
 
   HB.VERSION = VERSION;
