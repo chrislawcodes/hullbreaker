@@ -298,6 +298,78 @@ def run_stages(page, action_timeout_ms):
     if final_state != "PLAYING":
         raise AssertionError(f"Stage 5 expected state 'PLAYING' after resume, got {final_state!r}")
 
+    # Stage 6: Backslash (\) Visual Bug Capture Overlay, Snapshot, Ticket Save & Clean Resume
+    page.keyboard.press("Backslash")
+    assert_has_class(page, '[data-bc-overlay="1"]', "hidden", False, "Stage 6 bug capture overlay opened")
+    bc_frozen = page.evaluate(
+        "() => ({ open: Boolean(window.Hullbreaker.instance.bugCapture && window.Hullbreaker.instance.bugCapture.isOpen), state: window.Hullbreaker.instance.state })"
+    )
+    if not bc_frozen["open"] or bc_frozen["state"] != "TACTICAL_PAUSE":
+        raise AssertionError(f"Stage 6 expected open bugCapture & frozen state, got {bc_frozen}")
+    assert_canvas_painted(page, ".bc-annot-canvas", "Stage 6 bug capture annotation canvas")
+
+    page.fill(".bc-textarea", "Smoke test bug ticket ")
+    page.keyboard.press("Backslash")
+    assert_has_class(
+        page,
+        '[data-bc-overlay="1"]',
+        "hidden",
+        False,
+        "Stage 6 Backslash inside textarea did not close overlay",
+    )
+    textarea_val = page.input_value(".bc-textarea")
+    if "\\" not in textarea_val:
+        raise AssertionError(f"Stage 6 expected literal backslash in textarea, got {textarea_val!r}")
+    page.click('[data-bc-action="save"]')
+    page.wait_for_function(
+        "() => window.Hullbreaker.instance.bugCapture.getSavedTickets().length >= 1",
+        timeout=min(5000, action_timeout_ms),
+    )
+    saved_ticket = page.evaluate(
+        "() => window.Hullbreaker.instance.bugCapture.getSavedTickets().slice(-1)[0]"
+    )
+    if not saved_ticket or saved_ticket.get("schema") != "bitter_orbit_bug_ticket_v1":
+        raise AssertionError(f"Stage 6 unexpected saved ticket payload: {saved_ticket}")
+
+    page.keyboard.press("Escape")
+    assert_has_class(page, '[data-bc-overlay="1"]', "hidden", True, "Stage 6 bug capture overlay closed")
+    assert_has_class(page, "#overlay-pause", "hidden", True, "Stage 6 Escape did not leak into pause overlay")
+    resumed_state = page.evaluate("() => window.Hullbreaker.instance.state")
+    if resumed_state != "PLAYING":
+        raise AssertionError(f"Stage 6 expected state 'PLAYING' after bug capture close, got {resumed_state!r}")
+    page.evaluate("() => window.Hullbreaker.instance.bugCapture.clearSavedTickets()")
+
+    # Stage 7: Range Finder LIVE VFX Sandbox Tab (real engine render & volley fire)
+    vfx_meta = page.evaluate(
+        """() => {
+            const lab = window.Hullbreaker.vfxLab;
+            if (!lab) return null;
+            lab.openStage({
+                leftId: 'corvette_mk1',
+                rightId: 'frigate_mk1',
+                weaponId: 'plasma_battery',
+                sep: 640,
+                shieldsOn: true,
+                autoFire: true,
+                timeScale: 0,
+                zoomMode: 'fit',
+                seed: 777
+            });
+            lab.fireVolley();
+            return lab.stepFrames(16, 1 / 60);
+        }"""
+    )
+    if (
+        not vfx_meta
+        or vfx_meta.get("weaponId") != "plasma_battery"
+        or vfx_meta.get("leftDefId") != "corvette_mk1"
+        or vfx_meta.get("rightDefId") != "frigate_mk1"
+    ):
+        raise AssertionError(f"Stage 7 LIVE VFX sandbox failed to spawn/step expected hulls: {vfx_meta}")
+    assert_has_class(page, "#rf-vfx-canvas", "hidden", False, "Stage 7 #rf-vfx-canvas visible")
+    assert_canvas_painted(page, "#rf-vfx-canvas", "Stage 7 LIVE VFX canvas")
+    page.evaluate("() => window.Hullbreaker.instance.rangeFinder.close()")
+
 
 def main():
     parser = argparse.ArgumentParser(description="Fast headless Chromium UI & Canvas 2D smoke test.")
@@ -391,7 +463,7 @@ def main():
         sys.exit(1)
 
     elapsed = time.monotonic() - t0
-    print(f"BROWSER_SMOKE_OK (5 stages, {elapsed:.2f}s, 0 errors)")
+    print(f"BROWSER_SMOKE_OK (7 stages, {elapsed:.2f}s, 0 errors)")
 
 
 if __name__ == "__main__":

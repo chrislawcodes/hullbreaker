@@ -93,6 +93,8 @@ function checkJsSyntax() {
     'tools/verify_weapons_spec.js',
     'tools/playtest_fighter_to_frigate.js',
     'tools/analyze_playtest_feedback.js',
+    'tools/triage_bugs.js',
+    'tools/structural_guard.js',
     ...listJsFiles('tools/balance')
   ];
   const seen = new Set();
@@ -263,17 +265,51 @@ function checkDomIdContract() {
   return `${refs.length} refs (${htmlIds.size} HTML + ${dynamicIds.size} dynamic IDs)`;
 }
 
-function checkWeaponsSpec() {
+function checkStructuralGuard() {
+  let stdout = '';
   try {
-    execFileSync(process.execPath, ['tools/verify_weapons_spec.js'], {
+    stdout = execFileSync(process.execPath, ['tools/structural_guard.js'], {
       cwd: ROOT,
-      stdio: 'pipe'
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  } catch (err) {
+    const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
+    throw new Error(`structural_guard.js failed:\n${out}`);
+  }
+  const lines = String(stdout || '')
+    .trim()
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const lastLine = lines[lines.length - 1] || '';
+  assert.strictEqual(
+    lastLine,
+    'VERDICT: PASS',
+    `structural_guard.js exited 0 without explicit "VERDICT: PASS" final line (got: ${JSON.stringify(lastLine)})`
+  );
+  const summaryLine = lines.find((l) => l.startsWith('STRUCTURAL_GUARD_OK')) || '';
+  const m = summaryLine.match(/STRUCTURAL_GUARD_OK\s*\(([^)]+)\)/);
+  return m ? m[1] : 'VERDICT: PASS';
+}
+
+function checkWeaponsSpec() {
+  let stdout = '';
+  try {
+    stdout = execFileSync(process.execPath, ['tools/verify_weapons_spec.js'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
     });
   } catch (err) {
     const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
     throw new Error(`verify_weapons_spec.js failed:\n${out}`);
   }
-  return 'exit 0';
+  assert.ok(
+    String(stdout || '').includes('[WEAPONS SPEC OK]'),
+    'verify_weapons_spec.js exited 0 without printing explicit [WEAPONS SPEC OK] verdict'
+  );
+  return 'VERDICT: [WEAPONS SPEC OK]';
 }
 
 function checkStandaloneBundle() {
@@ -283,15 +319,21 @@ function checkStandaloneBundle() {
     `hullbreaker-standalone-test-${process.pid}-${Date.now()}.html`
   );
   try {
+    let stdout = '';
     try {
-      execFileSync(process.execPath, ['tools/build_standalone.js', tmpPath], {
+      stdout = execFileSync(process.execPath, ['tools/build_standalone.js', tmpPath], {
         cwd: ROOT,
-        stdio: 'pipe'
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
       });
     } catch (err) {
       const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
       throw new Error(`build_standalone.js failed:\n${out}`);
     }
+    assert.ok(
+      String(stdout || '').includes('[CSP VERIFY OK]'),
+      'build_standalone.js exited 0 without printing explicit [CSP VERIFY OK] verdict'
+    );
     assert.ok(fs.existsSync(tmpPath), 'Standalone bundle file was not created');
     const html = fs.readFileSync(tmpPath, 'utf8');
     for (const rel of sheets) {
@@ -1556,15 +1598,17 @@ function checkBrowserSmoke() {
   if (res.status === 0) {
     const out = (res.stdout || '').trim();
     const m = out.match(/BROWSER_SMOKE_OK\s*\(([^)]+)\)/);
-    if (m) {
-      // Strip elapsed time already printed by runSuite, e.g. "5 stages, 4.12s, 0 errors" -> "5 stages, 0 errors"
-      return m[1]
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => !/^\d+(?:\.\d+)?s$/.test(s))
-        .join(', ');
+    if (!m) {
+      throw new Error(
+        `browser_smoke_test.py exited 0 without explicit BROWSER_SMOKE_OK verdict (stdout: ${JSON.stringify(out.slice(-200))})`
+      );
     }
-    return '0 errors';
+    // Strip elapsed time already printed by runSuite, e.g. "6 stages, 4.12s, 0 errors" -> "6 stages, 0 errors"
+    return m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => !/^\d+(?:\.\d+)?s$/.test(s))
+      .join(', ');
   }
   if (res.status === 77 && !REQUIRE_BROWSER) {
     return { skipped: true, reason: 'playwright not installed' };
@@ -1581,6 +1625,7 @@ function main() {
     ['Check 1: JS Syntax', checkJsSyntax],
     ['Check 2: CSS Integrity', checkCssIntegrity],
     ['Check 2b: DOM-ID Contract', checkDomIdContract],
+    ['Check 2c: Structural Guard', checkStructuralGuard],
     ['Check 3: Weapons Spec', checkWeaponsSpec]
   ];
   if (!FAST) {

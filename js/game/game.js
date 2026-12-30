@@ -1670,9 +1670,13 @@
           rawDt = this.fixedDt * 0.5;
         }
         const clampedDt = Math.min(rawDt, 0.067);
+        const perf = HB.perf && HB.perf.enabled ? HB.perf : null;
+        const t0 = perf ? performance.now() : 0;
 
         this._tick(clampedDt);
+        const t1 = perf ? performance.now() : 0;
         this._renderFrame();
+        const t2 = perf ? performance.now() : 0;
         const isMenu =
           this.state === 'LANDING' ||
           this.state === 'CONTRACT' ||
@@ -1688,6 +1692,18 @@
           } else {
             this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
           }
+        }
+        if (perf) {
+          const t3 = performance.now();
+          perf.recordFrame(
+            t3,
+            rawDt * 1000,
+            t1 - t0,
+            t2 - t1,
+            t3 - t2,
+            this._lastTickSteps || 0,
+            this.world
+          );
         }
         requestAnimationFrame(loop);
       };
@@ -1885,6 +1901,7 @@
         this.accumulator -= this.fixedDt;
       }
       if (stepsRun >= maxSteps) this.accumulator = 0;
+      this._lastTickSteps = stepsRun;
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
       if (this.mobileMode && this.state === 'PLAYING') {

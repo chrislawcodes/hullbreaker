@@ -66,6 +66,16 @@
       }
       game.rangeFinder.checkAutoOpenFromUrl();
     }
+
+    if (HB.BugCapture) {
+      game.bugCapture = new HB.BugCapture(game);
+      const pauseBugBtn = document.getElementById('btn-pause-bug-capture');
+      if (pauseBugBtn) {
+        pauseBugBtn.addEventListener('click', () => {
+          game.bugCapture.open();
+        });
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

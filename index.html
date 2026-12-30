@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="css/campaign.css?v=4" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=17" />
   <link rel="stylesheet" href="css/mobile.css?v=16" />
-  <link rel="stylesheet" href="css/range_finder.css?v=6" />
+  <link rel="stylesheet" href="css/range_finder.css?v=9" />
+  <link rel="stylesheet" href="css/bug_capture.css?v=6" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -1394,6 +1395,7 @@
           <span><kbd>Q</kbd> Power Shift</span>
           <span><kbd>Tab</kbd> Mark</span>
           <span><kbd>P</kbd> Tac-Pause</span>
+          <span><kbd>\</kbd> Bug Snap</span>
         </div>
         <p class="pause-tactical-tip">
           <strong>[Q]</strong> HI SHIELDS (brace, slow turn) · BALANCED (+20% regen) · HI ENGINES (fast flank). Firing arcs shift <strong>amber → emerald</strong> when ready. Knocked-out mounts repair passively (45s/60s) only while kept out of fire.
@@ -1440,6 +1442,7 @@
         <div id="desktop-pause-audio" class="desktop-pause-audio" role="group" aria-label="Audio settings">
           <button id="btn-pause-music" class="btn-hud-audio" type="button" title="Toggle Adaptive Music (N)">BGM: ON [N]</button>
           <button id="btn-pause-sfx" class="btn-hud-audio" type="button" title="Toggle Sound Effects (M)">SFX: ON [M]</button>
+          <button id="btn-pause-bug-capture" class="btn-hud-audio" type="button" title="Capture annotated screenshot &amp; game state (\)">BUG SNAP [\]</button>
         </div>
         <div class="overlay-actions">
           <button id="btn-resume-match" class="btn-primary" type="button">RESUME</button>
@@ -1706,6 +1709,7 @@
                 <div class="rf-view-toggle" role="tablist" aria-label="Range Finder View Mode">
                   <button type="button" id="rf-btn-view-ruler" class="rf-btn rf-view-btn active" role="tab" aria-selected="true">1D RULER</button>
                   <button type="button" id="rf-btn-view-arcs" class="rf-btn rf-view-btn" role="tab" aria-selected="false">2D ARCS</button>
+                  <button type="button" id="rf-btn-view-vfx" class="rf-btn rf-view-btn" role="tab" aria-selected="false">LIVE VFX</button>
                 </div>
                 <label id="rf-arc-state-wrap" class="rf-picker-label rf-arc-state-wrap hidden">
                   STATE:
@@ -1719,8 +1723,51 @@
               <span id="rf-gap-readout" class="rf-gap-readout"></span>
             </div>
 
+            <div id="rf-vfx-bar" class="rf-vfx-bar hidden" role="toolbar" aria-label="Live VFX Sandbox Controls">
+              <label class="rf-picker-label">
+                WEAPON:
+                <select id="rf-vfx-weapon" class="rf-select"></select>
+              </label>
+              <label class="rf-picker-label">
+                SPEED:
+                <select id="rf-vfx-timescale" class="rf-select">
+                  <option value="1" selected>1.0×</option>
+                  <option value="0.4">0.4× Slow</option>
+                  <option value="0.2">0.2× Ultra</option>
+                  <option value="0">0× Pause</option>
+                </select>
+              </label>
+              <label class="rf-picker-label">
+                ZOOM:
+                <select id="rf-vfx-zoom" class="rf-select">
+                  <option value="fit" selected>Auto-Fit</option>
+                  <option value="gameplay">Gameplay Zoom</option>
+                  <option value="closeup">Impact Close-Up</option>
+                </select>
+              </label>
+              <label class="rf-picker-label rf-vfx-scale-wrap">
+                SCALE:
+                <input id="rf-vfx-scale" class="rf-slider rf-vfx-slider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" />
+                <span id="rf-vfx-scale-lbl" class="rf-ctrl-val">1.0×</span>
+              </label>
+              <label class="rf-check-row rf-vfx-check">
+                <input id="rf-vfx-shields" type="checkbox" checked />
+                <span>Shields</span>
+              </label>
+              <label class="rf-check-row rf-vfx-check">
+                <input id="rf-vfx-autofire" type="checkbox" checked />
+                <span>Auto</span>
+              </label>
+              <button type="button" id="rf-vfx-fire" class="rf-btn rf-vfx-fire-btn">FIRE</button>
+              <button type="button" id="rf-vfx-step" class="rf-btn">STEP</button>
+              <button type="button" id="rf-vfx-reset-tgt" class="rf-btn">RESET</button>
+              <button type="button" id="rf-vfx-copy" class="rf-btn">COPY JSON</button>
+              <span id="rf-vfx-readout" class="rf-vfx-readout"></span>
+            </div>
+
             <div class="rf-canvas-wrap">
               <canvas id="rf-canvas" class="rf-canvas"></canvas>
+              <canvas id="rf-vfx-canvas" class="rf-canvas rf-vfx-canvas hidden"></canvas>
             </div>
 
             <div class="rf-controls-grid">
@@ -1777,6 +1824,7 @@
   <script src="js/data/version.js?v=101"></script>
   <script src="js/engine/math.js?v=7"></script>
   <script src="js/engine/rng.js?v=2"></script>
+  <script src="js/engine/perf_monitor.js?v=5"></script>
   <script src="js/engine/storage.js?v=1"></script>
   <script src="js/data/palette.js?v=3"></script>
   <script src="js/engine/draw.js?v=3"></script>
@@ -1805,7 +1853,7 @@
   <script src="js/ai/ai_warship.js?v=16"></script>
   <script src="js/game/neural_pilot.js?v=12"></script>
   <script src="js/game/campaign.js?v=23"></script>
-  <script src="js/game/telemetry.js?v=8"></script>
+  <script src="js/game/telemetry.js?v=13"></script>
   <script src="js/game/renderer.js?v=95"></script>
   <script src="js/render/render_damage.js?v=4"></script>
   <script src="js/render/render_world.js?v=6"></script>
@@ -1817,7 +1865,7 @@
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=10"></script>
   <script src="js/ui/hud_campaign.js?v=2"></script>
-  <script src="js/game/game.js?v=84"></script>
+  <script src="js/game/game.js?v=87"></script>
   <script src="js/modes/game_missions.js?v=11"></script>
   <script src="js/modes/game_campaign_events.js?v=5"></script>
   <script src="js/modes/game_diplomacy_targeting.js?v=7"></script>
@@ -1828,7 +1876,9 @@
   <script src="js/data/mobile_playtest_scenarios.js?v=7"></script>
   <script src="js/data/playtest_ai_baseline.js?v=10"></script>
   <script src="js/game/playtest.js?v=24"></script>
-  <script src="js/ui/range_finder.js?v=17"></script>
-  <script src="js/main.js?v=10"></script>
+  <script src="js/ui/vfx_lab.js?v=4"></script>
+  <script src="js/ui/range_finder.js?v=18"></script>
+  <script src="js/ui/bug_capture.js?v=6"></script>
+  <script src="js/main.js?v=15"></script>
 </body>
 </html>

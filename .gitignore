@@ -1,4 +1,7 @@
-# Local personal playtest logs (auto-saved from Chrome via LINK LOG FOLDER)
+# Local personal playtest logs & F8 bug captures (auto-saved from Chrome via LINK LOG FOLDER)
 playtest_logs/
+logs/
+.artifacts/
 *.human_logs*.json
+__pycache__/
 .DS_Store

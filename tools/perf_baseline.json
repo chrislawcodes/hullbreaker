@@ -1,0 +1,1644 @@
+{
+  "version": {
+    "semver": "0.19.55",
+    "label": "sfb-ssd-system-damage-hud",
+    "date": "2026-12-30",
+    "tag": "v0.19.55-sfb-ssd-system-damage-hud"
+  },
+  "scenarios": {
+    "fighter_1v1": {
+      "schema": "bitter_orbit_perf_v1",
+      "label": "Fighter 1v1 (Open)",
+      "enabled": true,
+      "totalFrames": 236,
+      "coldWindowMs": 1500,
+      "cold": {
+        "frames": 51,
+        "elapsedSec": 1.47,
+        "fps": 34.69,
+        "avgStepsPerFrame": 1.29,
+        "rafMs": {
+          "count": 51,
+          "avg": 34.97,
+          "p50": 16.67,
+          "p95": 50,
+          "p99": 266.6,
+          "max": 550,
+          "over20": 8,
+          "over33": 6,
+          "over50": 3
+        },
+        "frameWorkMs": {
+          "count": 51,
+          "avg": 2.3,
+          "p50": 1.6,
+          "p95": 2.6,
+          "p99": 7.8,
+          "max": 26.5,
+          "over20": 1,
+          "over33": 0,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 51,
+          "avg": 1.22,
+          "p50": 0.6,
+          "p95": 1.3,
+          "p99": 5.7,
+          "max": 24.3,
+          "over20": 1,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 51,
+          "avg": 0.99,
+          "p50": 0.9,
+          "p95": 1.5,
+          "p99": 1.5,
+          "max": 1.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 51,
+          "avg": 0.09,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 2,
+          "peakShips": 2,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 0
+        },
+        "worstFrames": [
+          {
+            "tMs": 28,
+            "rafMs": 50,
+            "workMs": 26.5,
+            "tickMs": 24.3,
+            "renderMs": 1.3,
+            "radarMs": 0.9,
+            "steps": 3,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 50,
+            "rafMs": 266.6,
+            "workMs": 7.8,
+            "tickMs": 5.7,
+            "renderMs": 1.9,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 91,
+            "rafMs": 33.4,
+            "workMs": 3,
+            "tickMs": 2.1,
+            "renderMs": 0.9,
+            "radarMs": 0,
+            "steps": 2,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 784,
+            "rafMs": 33.3,
+            "workMs": 2.6,
+            "tickMs": 1.3,
+            "renderMs": 1.2,
+            "radarMs": 0.1,
+            "steps": 2,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 800,
+            "rafMs": 33.4,
+            "workMs": 2.4,
+            "tickMs": 0.9,
+            "renderMs": 1.4,
+            "radarMs": 0.1,
+            "steps": 2,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "steady": {
+        "frames": 185,
+        "elapsedSec": 3.5,
+        "fps": 52.86,
+        "avgStepsPerFrame": 1.04,
+        "rafMs": {
+          "count": 185,
+          "avg": 19.01,
+          "p50": 16.67,
+          "p95": 16.67,
+          "p99": 33.3,
+          "max": 383.4,
+          "over20": 4,
+          "over33": 2,
+          "over50": 1
+        },
+        "frameWorkMs": {
+          "count": 185,
+          "avg": 1.61,
+          "p50": 1.5,
+          "p95": 2.5,
+          "p99": 3.8,
+          "max": 4.1,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 185,
+          "avg": 0.6,
+          "p50": 0.5,
+          "p95": 1,
+          "p99": 1.5,
+          "max": 2.4,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 185,
+          "avg": 0.96,
+          "p50": 0.9,
+          "p95": 1.4,
+          "p99": 2,
+          "max": 2.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 185,
+          "avg": 0.06,
+          "p50": 0.1,
+          "p95": 0.1,
+          "p99": 0.2,
+          "max": 0.3,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 2,
+          "peakShips": 2,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 0
+        },
+        "worstFrames": [
+          {
+            "tMs": 1852,
+            "rafMs": 16.67,
+            "workMs": 4.1,
+            "tickMs": 2.1,
+            "renderMs": 2,
+            "radarMs": 0,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 3585,
+            "rafMs": 16.67,
+            "workMs": 4,
+            "tickMs": 1.1,
+            "renderMs": 2.8,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1523,
+            "rafMs": 16.67,
+            "workMs": 3.8,
+            "tickMs": 2.4,
+            "renderMs": 1.3,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 5001,
+            "rafMs": 16.67,
+            "workMs": 3.7,
+            "tickMs": 0.7,
+            "renderMs": 2.9,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 2251,
+            "rafMs": 16.67,
+            "workMs": 2.7,
+            "tickMs": 1.1,
+            "renderMs": 1.6,
+            "radarMs": 0,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "all": {
+        "frames": 236,
+        "elapsedSec": 4.99,
+        "fps": 47.29,
+        "avgStepsPerFrame": 1.09,
+        "rafMs": {
+          "count": 236,
+          "avg": 22.46,
+          "p50": 16.67,
+          "p95": 16.67,
+          "p99": 66.7,
+          "max": 550,
+          "over20": 12,
+          "over33": 8,
+          "over50": 4
+        },
+        "frameWorkMs": {
+          "count": 236,
+          "avg": 1.76,
+          "p50": 1.5,
+          "p95": 2.5,
+          "p99": 4,
+          "max": 26.5,
+          "over20": 1,
+          "over33": 0,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 236,
+          "avg": 0.73,
+          "p50": 0.5,
+          "p95": 1.1,
+          "p99": 2.1,
+          "max": 24.3,
+          "over20": 1,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 236,
+          "avg": 0.97,
+          "p50": 0.9,
+          "p95": 1.5,
+          "p99": 1.9,
+          "max": 2.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 236,
+          "avg": 0.06,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 2,
+          "peakShips": 2,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 0
+        },
+        "worstFrames": [
+          {
+            "tMs": 28,
+            "rafMs": 50,
+            "workMs": 26.5,
+            "tickMs": 24.3,
+            "renderMs": 1.3,
+            "radarMs": 0.9,
+            "steps": 3,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 50,
+            "rafMs": 266.6,
+            "workMs": 7.8,
+            "tickMs": 5.7,
+            "renderMs": 1.9,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1852,
+            "rafMs": 16.67,
+            "workMs": 4.1,
+            "tickMs": 2.1,
+            "renderMs": 2,
+            "radarMs": 0,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 3585,
+            "rafMs": 16.67,
+            "workMs": 4,
+            "tickMs": 1.1,
+            "renderMs": 2.8,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1523,
+            "rafMs": 16.67,
+            "workMs": 3.8,
+            "tickMs": 2.4,
+            "renderMs": 1.3,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 2,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "simSec": 4.3,
+      "scenarioId": "fighter_1v1",
+      "restarts": 0
+    },
+    "frigate_vs_squadron": {
+      "schema": "bitter_orbit_perf_v1",
+      "label": "Frigate vs Squadron (Asteroids+Arcs)",
+      "enabled": true,
+      "totalFrames": 77,
+      "coldWindowMs": 1500,
+      "cold": {
+        "frames": 22,
+        "elapsedSec": 1.36,
+        "fps": 16.18,
+        "avgStepsPerFrame": 3.55,
+        "rafMs": {
+          "count": 22,
+          "avg": 65.9,
+          "p50": 66.7,
+          "p95": 83.4,
+          "p99": 99.9,
+          "max": 149.9,
+          "over20": 21,
+          "over33": 21,
+          "over50": 14
+        },
+        "frameWorkMs": {
+          "count": 22,
+          "avg": 36.02,
+          "p50": 30.2,
+          "p95": 53.3,
+          "p99": 53.5,
+          "max": 85.6,
+          "over20": 22,
+          "over33": 8,
+          "over50": 3
+        },
+        "tickMs": {
+          "count": 22,
+          "avg": 7.7,
+          "p50": 4.8,
+          "p95": 17.3,
+          "p99": 21.1,
+          "max": 28.2,
+          "over20": 2,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 22,
+          "avg": 28.25,
+          "p50": 25.5,
+          "p95": 28.6,
+          "p99": 49.6,
+          "max": 68.2,
+          "over20": 22,
+          "over33": 2,
+          "over50": 1
+        },
+        "radarMs": {
+          "count": 22,
+          "avg": 0.06,
+          "p50": 0.1,
+          "p95": 0.1,
+          "p99": 0.1,
+          "max": 0.2,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 6,
+          "peakShips": 6,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 70
+        },
+        "worstFrames": [
+          {
+            "tMs": 87,
+            "rafMs": 16.67,
+            "workMs": 85.6,
+            "tickMs": 17.3,
+            "renderMs": 68.2,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1310,
+            "rafMs": 50,
+            "workMs": 53.5,
+            "tickMs": 3.9,
+            "renderMs": 49.6,
+            "radarMs": 0,
+            "steps": 3,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 183,
+            "rafMs": 149.9,
+            "workMs": 53.3,
+            "tickMs": 28.2,
+            "renderMs": 25,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 263,
+            "rafMs": 83.4,
+            "workMs": 49.2,
+            "tickMs": 21.1,
+            "renderMs": 27.9,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 333,
+            "rafMs": 66.7,
+            "workMs": 38.8,
+            "tickMs": 11.4,
+            "renderMs": 27.3,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "steady": {
+        "frames": 55,
+        "elapsedSec": 3.62,
+        "fps": 15.19,
+        "avgStepsPerFrame": 3.75,
+        "rafMs": {
+          "count": 55,
+          "avg": 66.66,
+          "p50": 66.7,
+          "p95": 83.4,
+          "p99": 100,
+          "max": 100,
+          "over20": 55,
+          "over33": 55,
+          "over50": 43
+        },
+        "frameWorkMs": {
+          "count": 55,
+          "avg": 36.14,
+          "p50": 32.7,
+          "p95": 55.5,
+          "p99": 61.2,
+          "max": 62.2,
+          "over20": 55,
+          "over33": 27,
+          "over50": 8
+        },
+        "tickMs": {
+          "count": 55,
+          "avg": 4.43,
+          "p50": 4.2,
+          "p95": 6.1,
+          "p99": 7.7,
+          "max": 7.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 55,
+          "avg": 31.63,
+          "p50": 28.5,
+          "p95": 50.8,
+          "p99": 53.2,
+          "max": 56.9,
+          "over20": 55,
+          "over33": 17,
+          "over50": 4
+        },
+        "radarMs": {
+          "count": 55,
+          "avg": 0.07,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.2,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 6,
+          "peakShips": 6,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 70
+        },
+        "worstFrames": [
+          {
+            "tMs": 4396,
+            "rafMs": 83.3,
+            "workMs": 62.2,
+            "tickMs": 5.3,
+            "renderMs": 56.9,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4774,
+            "rafMs": 66.7,
+            "workMs": 61.2,
+            "tickMs": 7.9,
+            "renderMs": 53.2,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4487,
+            "rafMs": 100,
+            "workMs": 56.1,
+            "tickMs": 5.2,
+            "renderMs": 50.8,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 5051,
+            "rafMs": 66.6,
+            "workMs": 55.5,
+            "tickMs": 3.6,
+            "renderMs": 51.9,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4296,
+            "rafMs": 66.7,
+            "workMs": 54.9,
+            "tickMs": 5.2,
+            "renderMs": 49.6,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "all": {
+        "frames": 77,
+        "elapsedSec": 5.05,
+        "fps": 15.25,
+        "avgStepsPerFrame": 3.69,
+        "rafMs": {
+          "count": 77,
+          "avg": 66.45,
+          "p50": 66.7,
+          "p95": 99.9,
+          "p99": 100,
+          "max": 149.9,
+          "over20": 76,
+          "over33": 76,
+          "over50": 57
+        },
+        "frameWorkMs": {
+          "count": 77,
+          "avg": 36.1,
+          "p50": 31.2,
+          "p95": 55.5,
+          "p99": 62.2,
+          "max": 85.6,
+          "over20": 77,
+          "over33": 35,
+          "over50": 11
+        },
+        "tickMs": {
+          "count": 77,
+          "avg": 5.36,
+          "p50": 4.6,
+          "p95": 9.4,
+          "p99": 21.1,
+          "max": 28.2,
+          "over20": 2,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 77,
+          "avg": 30.67,
+          "p50": 26.5,
+          "p95": 50.8,
+          "p99": 56.9,
+          "max": 68.2,
+          "over20": 77,
+          "over33": 19,
+          "over50": 5
+        },
+        "radarMs": {
+          "count": 77,
+          "avg": 0.07,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.2,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 6,
+          "peakShips": 6,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 70
+        },
+        "worstFrames": [
+          {
+            "tMs": 87,
+            "rafMs": 16.67,
+            "workMs": 85.6,
+            "tickMs": 17.3,
+            "renderMs": 68.2,
+            "radarMs": 0.1,
+            "steps": 1,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4396,
+            "rafMs": 83.3,
+            "workMs": 62.2,
+            "tickMs": 5.3,
+            "renderMs": 56.9,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4774,
+            "rafMs": 66.7,
+            "workMs": 61.2,
+            "tickMs": 7.9,
+            "renderMs": 53.2,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 4487,
+            "rafMs": 100,
+            "workMs": 56.1,
+            "tickMs": 5.2,
+            "renderMs": 50.8,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 5051,
+            "rafMs": 66.6,
+            "workMs": 55.5,
+            "tickMs": 3.6,
+            "renderMs": 51.9,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 6,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "simSec": 4.73,
+      "scenarioId": "frigate_vs_squadron",
+      "restarts": 0
+    },
+    "heavy_fleet_barrage": {
+      "schema": "bitter_orbit_perf_v1",
+      "label": "Heavy Fleet Barrage (12+ Ships)",
+      "enabled": true,
+      "totalFrames": 81,
+      "coldWindowMs": 1500,
+      "cold": {
+        "frames": 22,
+        "elapsedSec": 1.41,
+        "fps": 15.6,
+        "avgStepsPerFrame": 3.82,
+        "rafMs": {
+          "count": 22,
+          "avg": 67.42,
+          "p50": 66.7,
+          "p95": 83.3,
+          "p99": 83.3,
+          "max": 83.3,
+          "over20": 22,
+          "over33": 22,
+          "over50": 18
+        },
+        "frameWorkMs": {
+          "count": 22,
+          "avg": 36.44,
+          "p50": 35.3,
+          "p95": 47,
+          "p99": 48.3,
+          "max": 49.2,
+          "over20": 22,
+          "over33": 15,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 22,
+          "avg": 7.97,
+          "p50": 7.4,
+          "p95": 11.5,
+          "p99": 11.5,
+          "max": 11.9,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 22,
+          "avg": 28.37,
+          "p50": 27.7,
+          "p95": 37,
+          "p99": 37.7,
+          "max": 39,
+          "over20": 21,
+          "over33": 5,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 22,
+          "avg": 0.1,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.3,
+          "max": 0.3,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 14,
+          "peakShips": 14,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 62
+        },
+        "worstFrames": [
+          {
+            "tMs": 724,
+            "rafMs": 83.3,
+            "workMs": 49.2,
+            "tickMs": 11.5,
+            "renderMs": 37.7,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 640,
+            "rafMs": 66.7,
+            "workMs": 48.3,
+            "tickMs": 11.9,
+            "renderMs": 36.3,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 928,
+            "rafMs": 50,
+            "workMs": 47,
+            "tickMs": 7.9,
+            "renderMs": 39,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1068,
+            "rafMs": 66.6,
+            "workMs": 45.1,
+            "tickMs": 10.9,
+            "renderMs": 34.2,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 44,
+            "rafMs": 50,
+            "workMs": 43.2,
+            "tickMs": 6,
+            "renderMs": 37,
+            "radarMs": 0.2,
+            "steps": 3,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "steady": {
+        "frames": 59,
+        "elapsedSec": 3.54,
+        "fps": 16.67,
+        "avgStepsPerFrame": 3.59,
+        "rafMs": {
+          "count": 59,
+          "avg": 61.3,
+          "p50": 66.6,
+          "p95": 83.3,
+          "p99": 83.4,
+          "max": 100,
+          "over20": 59,
+          "over33": 59,
+          "over50": 38
+        },
+        "frameWorkMs": {
+          "count": 59,
+          "avg": 29.45,
+          "p50": 28,
+          "p95": 42.6,
+          "p99": 46.6,
+          "max": 56.6,
+          "over20": 59,
+          "over33": 8,
+          "over50": 1
+        },
+        "tickMs": {
+          "count": 59,
+          "avg": 6.55,
+          "p50": 5.7,
+          "p95": 11.7,
+          "p99": 14.7,
+          "max": 15.5,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 59,
+          "avg": 22.81,
+          "p50": 21.5,
+          "p95": 32.1,
+          "p99": 36.4,
+          "max": 40.9,
+          "over20": 49,
+          "over33": 3,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 59,
+          "avg": 0.09,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.4,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 14,
+          "peakShips": 14,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 62
+        },
+        "worstFrames": [
+          {
+            "tMs": 3484,
+            "rafMs": 66.7,
+            "workMs": 56.6,
+            "tickMs": 15.5,
+            "renderMs": 40.9,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1803,
+            "rafMs": 83.3,
+            "workMs": 46.6,
+            "tickMs": 10.3,
+            "renderMs": 36.1,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 3396,
+            "rafMs": 66.7,
+            "workMs": 46.5,
+            "tickMs": 14.3,
+            "renderMs": 32.1,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1943,
+            "rafMs": 50,
+            "workMs": 42.6,
+            "tickMs": 6,
+            "renderMs": 36.4,
+            "radarMs": 0.2,
+            "steps": 3,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1523,
+            "rafMs": 66.7,
+            "workMs": 37.7,
+            "tickMs": 14.7,
+            "renderMs": 23,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "all": {
+        "frames": 81,
+        "elapsedSec": 5.01,
+        "fps": 16.17,
+        "avgStepsPerFrame": 3.65,
+        "rafMs": {
+          "count": 81,
+          "avg": 62.96,
+          "p50": 66.6,
+          "p95": 83.3,
+          "p99": 83.4,
+          "max": 100,
+          "over20": 81,
+          "over33": 81,
+          "over50": 56
+        },
+        "frameWorkMs": {
+          "count": 81,
+          "avg": 31.35,
+          "p50": 29.3,
+          "p95": 46.6,
+          "p99": 49.2,
+          "max": 56.6,
+          "over20": 81,
+          "over33": 23,
+          "over50": 1
+        },
+        "tickMs": {
+          "count": 81,
+          "avg": 6.93,
+          "p50": 6.2,
+          "p95": 11.7,
+          "p99": 14.7,
+          "max": 15.5,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 81,
+          "avg": 24.32,
+          "p50": 22.2,
+          "p95": 36.4,
+          "p99": 39,
+          "max": 40.9,
+          "over20": 70,
+          "over33": 8,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 81,
+          "avg": 0.1,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.3,
+          "max": 0.4,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 14,
+          "peakShips": 14,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 62
+        },
+        "worstFrames": [
+          {
+            "tMs": 3484,
+            "rafMs": 66.7,
+            "workMs": 56.6,
+            "tickMs": 15.5,
+            "renderMs": 40.9,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 724,
+            "rafMs": 83.3,
+            "workMs": 49.2,
+            "tickMs": 11.5,
+            "renderMs": 37.7,
+            "radarMs": 0,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 640,
+            "rafMs": 66.7,
+            "workMs": 48.3,
+            "tickMs": 11.9,
+            "renderMs": 36.3,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 928,
+            "rafMs": 50,
+            "workMs": 47,
+            "tickMs": 7.9,
+            "renderMs": 39,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 1803,
+            "rafMs": 83.3,
+            "workMs": 46.6,
+            "tickMs": 10.3,
+            "renderMs": 36.1,
+            "radarMs": 0.2,
+            "steps": 4,
+            "ships": 14,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "simSec": 4.93,
+      "scenarioId": "heavy_fleet_barrage",
+      "restarts": 0
+    },
+    "convoy_asteroids": {
+      "schema": "bitter_orbit_perf_v1",
+      "label": "Convoy Escort (Asteroids+Radar+Arcs)",
+      "enabled": true,
+      "totalFrames": 133,
+      "coldWindowMs": 1500,
+      "cold": {
+        "frames": 39,
+        "elapsedSec": 1.43,
+        "fps": 27.27,
+        "avgStepsPerFrame": 2.33,
+        "rafMs": {
+          "count": 39,
+          "avg": 39.31,
+          "p50": 33.4,
+          "p95": 50,
+          "p99": 50,
+          "max": 83.3,
+          "over20": 39,
+          "over33": 22,
+          "over50": 1
+        },
+        "frameWorkMs": {
+          "count": 39,
+          "avg": 18.64,
+          "p50": 16.9,
+          "p95": 29.6,
+          "p99": 32.8,
+          "max": 40.7,
+          "over20": 9,
+          "over33": 1,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 39,
+          "avg": 3.66,
+          "p50": 2.9,
+          "p95": 5.7,
+          "p99": 8.8,
+          "max": 17.3,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 39,
+          "avg": 14.88,
+          "p50": 13.5,
+          "p95": 20.7,
+          "p99": 23.1,
+          "max": 29.1,
+          "over20": 3,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 39,
+          "avg": 0.1,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.2,
+          "max": 0.3,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 5,
+          "peakShips": 5,
+          "avgProjectiles": 0,
+          "peakProjectiles": 0,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 32
+        },
+        "worstFrames": [
+          {
+            "tMs": 41,
+            "rafMs": 50,
+            "workMs": 40.7,
+            "tickMs": 17.3,
+            "renderMs": 23.1,
+            "radarMs": 0.3,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 144,
+            "rafMs": 50,
+            "workMs": 32.8,
+            "tickMs": 3.6,
+            "renderMs": 29.1,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 92,
+            "rafMs": 83.3,
+            "workMs": 29.6,
+            "tickMs": 8.8,
+            "renderMs": 20.7,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 355,
+            "rafMs": 50,
+            "workMs": 23.8,
+            "tickMs": 5.7,
+            "renderMs": 18.1,
+            "radarMs": 0,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 188,
+            "rafMs": 50,
+            "workMs": 23.1,
+            "tickMs": 5.1,
+            "renderMs": 17.8,
+            "radarMs": 0.2,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "steady": {
+        "frames": 94,
+        "elapsedSec": 3.52,
+        "fps": 26.7,
+        "avgStepsPerFrame": 2.27,
+        "rafMs": {
+          "count": 94,
+          "avg": 37.76,
+          "p50": 33.4,
+          "p95": 50,
+          "p99": 50.1,
+          "max": 50.1,
+          "over20": 92,
+          "over33": 51,
+          "over50": 5
+        },
+        "frameWorkMs": {
+          "count": 94,
+          "avg": 16.42,
+          "p50": 15.6,
+          "p95": 22.3,
+          "p99": 23.9,
+          "max": 28.5,
+          "over20": 10,
+          "over33": 0,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 94,
+          "avg": 2.7,
+          "p50": 2.1,
+          "p95": 5.8,
+          "p99": 9.9,
+          "max": 10,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 94,
+          "avg": 13.63,
+          "p50": 13.3,
+          "p95": 17.3,
+          "p99": 18.5,
+          "max": 20.3,
+          "over20": 1,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 94,
+          "avg": 0.09,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.3,
+          "max": 0.4,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 5,
+          "peakShips": 5,
+          "avgProjectiles": 2.81,
+          "peakProjectiles": 16,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 32
+        },
+        "worstFrames": [
+          {
+            "tMs": 3856,
+            "rafMs": 33.3,
+            "workMs": 28.5,
+            "tickMs": 10,
+            "renderMs": 18.5,
+            "radarMs": 0,
+            "steps": 2,
+            "ships": 5,
+            "projectiles": 2,
+            "particles": 0
+          },
+          {
+            "tMs": 4758,
+            "rafMs": 50.1,
+            "workMs": 23.9,
+            "tickMs": 9.9,
+            "renderMs": 13.9,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 11,
+            "particles": 0
+          },
+          {
+            "tMs": 4181,
+            "rafMs": 33.3,
+            "workMs": 23.8,
+            "tickMs": 5.8,
+            "renderMs": 17.9,
+            "radarMs": 0.1,
+            "steps": 2,
+            "ships": 5,
+            "projectiles": 8,
+            "particles": 0
+          },
+          {
+            "tMs": 4713,
+            "rafMs": 49.9,
+            "workMs": 23.7,
+            "tickMs": 3.4,
+            "renderMs": 20.3,
+            "radarMs": 0,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 10,
+            "particles": 0
+          },
+          {
+            "tMs": 3595,
+            "rafMs": 33.3,
+            "workMs": 22.6,
+            "tickMs": 7.4,
+            "renderMs": 15.1,
+            "radarMs": 0.1,
+            "steps": 2,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          }
+        ]
+      },
+      "all": {
+        "frames": 133,
+        "elapsedSec": 4.99,
+        "fps": 26.65,
+        "avgStepsPerFrame": 2.29,
+        "rafMs": {
+          "count": 133,
+          "avg": 38.22,
+          "p50": 33.4,
+          "p95": 50,
+          "p99": 50.1,
+          "max": 83.3,
+          "over20": 131,
+          "over33": 73,
+          "over50": 6
+        },
+        "frameWorkMs": {
+          "count": 133,
+          "avg": 17.07,
+          "p50": 16,
+          "p95": 23.7,
+          "p99": 29.6,
+          "max": 40.7,
+          "over20": 19,
+          "over33": 1,
+          "over50": 0
+        },
+        "tickMs": {
+          "count": 133,
+          "avg": 2.98,
+          "p50": 2.4,
+          "p95": 5.8,
+          "p99": 9.9,
+          "max": 17.3,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "renderMs": {
+          "count": 133,
+          "avg": 13.99,
+          "p50": 13.4,
+          "p95": 17.9,
+          "p99": 20.7,
+          "max": 29.1,
+          "over20": 4,
+          "over33": 0,
+          "over50": 0
+        },
+        "radarMs": {
+          "count": 133,
+          "avg": 0.09,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.3,
+          "max": 0.4,
+          "over20": 0,
+          "over33": 0,
+          "over50": 0
+        },
+        "entities": {
+          "avgShips": 5,
+          "peakShips": 5,
+          "avgProjectiles": 1.98,
+          "peakProjectiles": 16,
+          "avgParticles": 0,
+          "peakParticles": 0,
+          "peakAsteroids": 32
+        },
+        "worstFrames": [
+          {
+            "tMs": 41,
+            "rafMs": 50,
+            "workMs": 40.7,
+            "tickMs": 17.3,
+            "renderMs": 23.1,
+            "radarMs": 0.3,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 144,
+            "rafMs": 50,
+            "workMs": 32.8,
+            "tickMs": 3.6,
+            "renderMs": 29.1,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 92,
+            "rafMs": 83.3,
+            "workMs": 29.6,
+            "tickMs": 8.8,
+            "renderMs": 20.7,
+            "radarMs": 0.1,
+            "steps": 4,
+            "ships": 5,
+            "projectiles": 0,
+            "particles": 0
+          },
+          {
+            "tMs": 3856,
+            "rafMs": 33.3,
+            "workMs": 28.5,
+            "tickMs": 10,
+            "renderMs": 18.5,
+            "radarMs": 0,
+            "steps": 2,
+            "ships": 5,
+            "projectiles": 2,
+            "particles": 0
+          },
+          {
+            "tMs": 4758,
+            "rafMs": 50.1,
+            "workMs": 23.9,
+            "tickMs": 9.9,
+            "renderMs": 13.9,
+            "radarMs": 0.1,
+            "steps": 3,
+            "ships": 5,
+            "projectiles": 11,
+            "particles": 0
+          }
+        ]
+      },
+      "simSec": 5.07,
+      "scenarioId": "convoy_asteroids",
+      "restarts": 0
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "meta": {
+    "capturedAt": "2026-12-30T20:29:34Z",
+    "mode": "full",
+    "durationSec": 5.0,
+    "headless": true,
+    "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "python": "3.12.16"
+  }
+}

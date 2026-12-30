@@ -209,6 +209,7 @@
       this.elGap = document.getElementById('rf-gap-readout');
       this.elBtnViewRuler = document.getElementById('rf-btn-view-ruler');
       this.elBtnViewArcs = document.getElementById('rf-btn-view-arcs');
+      this.elBtnViewVfx = document.getElementById('rf-btn-view-vfx');
       this.elArcStateWrap = document.getElementById('rf-arc-state-wrap');
       this.elSelArcState = document.getElementById('rf-sel-arc-state');
       this.canvas = document.getElementById('rf-canvas');
@@ -232,6 +233,7 @@
 
       this._populateSelects();
       this._bindEvents();
+      this.vfxLab = HB.VfxLab ? new HB.VfxLab(this) : null;
     }
 
     _populateSelects() {
@@ -258,10 +260,19 @@
     }
 
     setViewMode(mode) {
-      const next = mode === 'arcs' ? 'arcs' : 'ruler';
-      if (this.state.viewMode === next) return;
+      const next = mode === 'arcs' ? 'arcs' : mode === 'vfx' ? 'vfx' : 'ruler';
+      if (this.state.viewMode === next) {
+        if (next === 'vfx' && this.vfxLab && !this.vfxLab.active) {
+          this.vfxLab.activate();
+        }
+        return;
+      }
       this.state.viewMode = next;
       this._syncInputs();
+      if (this.vfxLab) {
+        if (next === 'vfx') this.vfxLab.activate();
+        else this.vfxLab.deactivate();
+      }
       this.render();
     }
 
@@ -283,6 +294,9 @@
       }
       if (this.elBtnViewArcs) {
         this.elBtnViewArcs.addEventListener('click', () => this.setViewMode('arcs'));
+      }
+      if (this.elBtnViewVfx) {
+        this.elBtnViewVfx.addEventListener('click', () => this.setViewMode('vfx'));
       }
       if (this.elSelArcState) {
         this.elSelArcState.addEventListener('change', (ev) => {
@@ -491,11 +505,15 @@
       this.state.isolatedWeaponId = null;
       this.root.classList.remove('hidden');
       this._syncInputs();
+      if (this.state.viewMode === 'vfx' && this.vfxLab) {
+        this.vfxLab.activate();
+      }
       this.render();
     }
 
     close() {
       if (!this.root) return;
+      if (this.vfxLab) this.vfxLab.deactivate();
       this.root.classList.add('hidden');
     }
 
@@ -505,6 +523,9 @@
       this.state.targetBearingRad = 0;
       this.state.isolatedWeaponId = null;
       this._syncInputs();
+      if (this.state.viewMode === 'vfx' && this.vfxLab) {
+        this.vfxLab.rebuildScene();
+      }
       this.render();
     }
 
@@ -512,6 +533,11 @@
       try {
         const params = new URLSearchParams(global.location ? global.location.search : '');
         const hash = global.location ? (global.location.hash || '').toLowerCase() : '';
+        if (params.get('vfxlab') === '1' || hash === '#vfxlab') {
+          this.open();
+          this.setViewMode('vfx');
+          return true;
+        }
         if (params.get('rangefinder') === '1' || params.get('range_finder') === '1' || hash === '#range-finder' || hash === '#rangefinder') {
           this.open();
           return true;
@@ -661,13 +687,19 @@
       if (!left || !right) return;
 
       const isArcs = this.state.viewMode === 'arcs';
+      const isVfx = this.state.viewMode === 'vfx';
+      const isRuler = !isArcs && !isVfx;
       if (this.elBtnViewRuler) {
-        this.elBtnViewRuler.classList.toggle('active', !isArcs);
-        this.elBtnViewRuler.setAttribute('aria-selected', isArcs ? 'false' : 'true');
+        this.elBtnViewRuler.classList.toggle('active', isRuler);
+        this.elBtnViewRuler.setAttribute('aria-selected', isRuler ? 'true' : 'false');
       }
       if (this.elBtnViewArcs) {
         this.elBtnViewArcs.classList.toggle('active', isArcs);
         this.elBtnViewArcs.setAttribute('aria-selected', isArcs ? 'true' : 'false');
+      }
+      if (this.elBtnViewVfx) {
+        this.elBtnViewVfx.classList.toggle('active', isVfx);
+        this.elBtnViewVfx.setAttribute('aria-selected', isVfx ? 'true' : 'false');
       }
       if (this.elArcStateWrap) {
         this.elArcStateWrap.classList.toggle('hidden', !isArcs);
@@ -677,6 +709,7 @@
       }
       if (this.canvas) {
         this.canvas.classList.toggle('is-arcs-mode', isArcs);
+        this.canvas.classList.toggle('hidden', isVfx);
       }
 
       const leftList = getShipWeaponEntries(left);
@@ -1454,6 +1487,12 @@
     }
 
     _drawCanvas(left, right, leftEntries, rightEntries) {
+      if (this.state.viewMode === 'vfx') {
+        if (this.vfxLab && this.vfxLab.active) {
+          this.vfxLab.rebuildScene();
+        }
+        return;
+      }
       if (!this.canvas) return;
       const ctx = this.canvas.getContext('2d');
       if (!ctx) return;
