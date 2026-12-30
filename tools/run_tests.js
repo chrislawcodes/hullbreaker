@@ -1353,6 +1353,130 @@ function runHeadlessUnitAndRegressionTests() {
     assert.ok(Number.isInteger(frigate._secCapRippleIdx), 'Expected _secCapRippleIdx to remain an integer');
   });
 
+  // Regression: All slewing turrets (LMB, RMB, MMB tap & rotary) must not fire off-target while mid-slew
+  check('Slewing turrets hold fire until aligned within 0.18 rad (LMB & MMB)', () => {
+    const { HB } = loadGame({ seed: 2027 });
+    const dt = 1 / 60;
+    const frigate = new HB.Ship({
+      id: 'reg_align_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const projectiles = [];
+    // Point LMB front turrets far port (-40 deg) and aim far starboard (+40 deg)
+    for (const sl of frigate.weapons) {
+      if (sl.controlGroup === 'primary') {
+        sl.localAimAngle = -40 * HB.Math.DEG_TO_RAD;
+        sl.worldAimAngle = sl.localAimAngle;
+      }
+    }
+    const aimAng = 40 * HB.Math.DEG_TO_RAD;
+    frigate.controls.aimWorldX = Math.cos(aimAng) * 900;
+    frigate.controls.aimWorldY = Math.sin(aimAng) * 900;
+    frigate.controls.firePrimary = true;
+    frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    const anyPrimaryCharging = frigate.weapons.some((sl) => sl.controlGroup === 'primary' && Boolean(sl.charge));
+    assert.strictEqual(anyPrimaryCharging, false, 'LMB turrets must not start charging while mid-slew > 0.18 rad');
+    assert.strictEqual(projectiles.length, 0, 'LMB turrets must not emit shots while mid-slew');
+
+    // Now test MMB tap-mode Plasma Battery: aim starboard (+90 deg) while fore is at 0 deg and aft is at 180 deg
+    frigate.controls.firePrimary = false;
+    frigate.controls.aimWorldX = 0;
+    frigate.controls.aimWorldY = 900;
+    frigate.controls.fireSecondaryBank = true;
+    const capBefore = frigate.secCap;
+    frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    assert.strictEqual(projectiles.length, 0, 'MMB Plasma Battery must not fire off-target while mid-slew');
+    assert.strictEqual(frigate.secCap, capBefore, 'MMB capacitor must not drain when no turret is aligned');
+
+    // Slew long enough for both fore & aft Plasma Battery turrets to align onto +90 deg and fire
+    for (let f = 0; f < 90; f++) {
+      frigate.update(dt, projectiles, null, null, null, null, null, [frigate]);
+    }
+    assert.ok(projectiles.length > 0, 'MMB Plasma Battery should fire cleanly once turrets finish slewing onto target');
+  });
+
+  // Regression: Blind-spot center parking prevents 270 deg bow-crossing whip & idle convergence aligns close flank targets
+  check('Frigate sec_aft parks astern on bow-cross & converges on close flank while idle', () => {
+    const { HB } = loadGame({ seed: 2028 });
+    const dt = 1 / 60;
+    const frigate = new HB.Ship({
+      id: 'reg_park_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const secAft = frigate.weapons.find((sl) => sl.mount && sl.mount.id === 'sec_aft');
+    assert.ok(secAft, 'Expected sec_aft mount on Frigate');
+
+    // Aim across the bow centerline (+3 deg then -3 deg) without firing: sec_aft must stay parked at stern (PI)
+    for (let f = 0; f < 30; f++) {
+      const a = (f < 15 ? 3 : -3) * HB.Math.DEG_TO_RAD;
+      frigate.controls.aimWorldX = Math.cos(a) * 900;
+      frigate.controls.aimWorldY = Math.sin(a) * 900;
+      frigate.update(dt, [], null, null, null, null, null, [frigate]);
+    }
+    const distFromStern = Math.abs(HB.Math.angleDelta(Math.PI, secAft.localAimAngle));
+    assert.ok(
+      distFromStern < 0.05,
+      `Expected sec_aft to remain parked astern during bow aim, got offset ${(distFromStern * HB.Math.RAD_TO_DEG).toFixed(1)} deg`
+    );
+
+    // Aim at a close starboard-forward flank target (+50 deg, 400u) WITHOUT pressing MMB:
+    // idle convergence gimbal slack must allow sec_aft to align within 0.18 rad before clicking MMB
+    const flankAng = 50 * HB.Math.DEG_TO_RAD;
+    frigate.controls.aimWorldX = Math.cos(flankAng) * 400;
+    frigate.controls.aimWorldY = Math.sin(flankAng) * 400;
+    frigate.controls.fireSecondaryBank = false;
+    for (let f = 0; f < 150; f++) {
+      frigate.update(dt, [], null, null, null, null, null, [frigate]);
+    }
+    assert.ok(
+      secAft.aimErrorRad <= 0.18,
+      `Expected sec_aft to converge on close flank target while idle, got aimErrorRad=${secAft.aimErrorRad.toFixed(3)}`
+    );
+  });
+
+  // Regression: Tactical MMB range ring excludes knocked-out turrets to expose real blind spots
+  check('Tactical MMB range ring reflects offline sec_aft rear dead zone', () => {
+    const { HB } = loadGame({ seed: 2029 });
+    const frigate = new HB.Ship({
+      id: 'reg_ring_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const fullDesc = HB.TacticalArcs.buildDescriptorsFromShip(frigate).find(
+      (d) => d.controlGroup === 'secondary_bank'
+    );
+    assert.ok(fullDesc && fullDesc.fullCircle === true, 'Expected 360 deg combined MMB ring when both turrets are online');
+
+    const secAft = frigate.weapons.find((sl) => sl.mount && sl.mount.id === 'sec_aft');
+    secAft.offline = true;
+    const damagedDesc = HB.TacticalArcs.buildDescriptorsFromShip(frigate).find(
+      (d) => d.controlGroup === 'secondary_bank'
+    );
+    assert.ok(damagedDesc, 'Expected remaining online MMB arc descriptor when sec_aft is offline');
+    assert.strictEqual(damagedDesc.fullCircle, false, 'MMB ring must no longer claim 360 deg when sec_aft is offline');
+    assert.ok(
+      Math.abs(damagedDesc.arcWidth - 1.5 * Math.PI) < 0.1,
+      `Expected 270 deg remaining fore MMB arc, got ${(damagedDesc.arcWidth * HB.Math.RAD_TO_DEG).toFixed(1)} deg`
+    );
+  });
+
   return `${checks.length} sub-checks`;
 }
 

@@ -2946,6 +2946,7 @@
         // Legality is measured strictly from ship center (zero turret parallax); barrels still converge onto cursor.
         let canFireOnAim = true;
         let snappedEdgeLocal = null;
+        let isTurretAligned = true;
         if (slot.mount && slot.mount.kind === 'turret') {
           const mountPos = this.getMountWorldPos(slot);
           const desiredWorld = hasAimPoint
@@ -2971,6 +2972,12 @@
           // Grant barrel convergence gimbal slack when ship-centered bearing is legal so close-range shots converge cleanly
           this._slewMountToward(slot, desiredWorld, dt, canFireOnAim ? 0.45 : 0);
           slot.canBearOnCursor = canFireOnAim;
+          if (hasAimPoint && typeof this.isSlotAlignedToAim === 'function') {
+            isTurretAligned = this.isSlotAlignedToAim(slot);
+            if (!isTurretAligned && snappedEdgeLocal !== null) {
+              isTurretAligned = Math.abs(HB.Math.angleDelta(slot.localAimAngle, snappedEdgeLocal)) <= 0.18;
+            }
+          }
         } else {
           slot.localAimAngle = (slot.mount && slot.mount.arcCenter) || 0;
           slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
@@ -2987,9 +2994,11 @@
             slot.def.vlsOmniLaunch)
         ) {
           canFireOnAim = true;
+          isTurretAligned = true;
         }
         let wantsFire =
           canFireOnAim &&
+          isTurretAligned &&
           (slot.def && slot.def.isCloak
             ? group === 'secondary' && rmbJustPressed
             : group === 'primary'

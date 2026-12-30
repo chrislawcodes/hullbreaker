@@ -291,6 +291,33 @@
       return Math.max(yawOver, timeOver, churnOver);
     },
 
+    /**
+     * True when a weapon slot is aligned closely enough to its aimed bearing to open fire.
+     * Fixed hardpoints and non-slewing / omni / utility mounts always return true.
+     * Slewing turrets require aimErrorRad <= toleranceRad (default 0.18 rad ≈ 10.3°,
+     * matching the HUD cursor reticle's solid ● vs hollow ○ slew indicator).
+     */
+    isSlotAlignedToAim(slot, toleranceRad) {
+      if (!slot || !slot.mount || slot.mount.kind !== 'turret') return true;
+      const w = slot.def;
+      if (
+        w &&
+        (w.fixedForwardBow ||
+          w.vlsOmniLaunch ||
+          w.fixedPodLaunch ||
+          w.isCloak ||
+          w.isEcm ||
+          w.isDecoy ||
+          w.isPpd ||
+          w.isMine)
+      ) {
+        return true;
+      }
+      if (slot.mount.turnRate === 0) return true;
+      const tol = toleranceRad !== undefined ? toleranceRad : 0.18;
+      return (slot.aimErrorRad || 0) <= tol;
+    },
+
     /** Smoothly slew a turret mount toward desiredWorldAngle, clamped inside its firing arc (+ optional convergence gimbal slack) */
     _slewMountToward(slot, desiredWorldAngle, dt, extraGimbalRad) {
       const mount = slot.mount;
@@ -372,7 +399,18 @@
 
       const isFull360 = (mount.arcWidth || Math.PI) >= HB.Math.TWO_PI - 0.02;
       const effHalfArc = Math.min(Math.PI, halfArc + gimbalSlack);
-      const clampedOffset = isFull360 ? relToCenter : HB.Math.clamp(relToCenter, -effHalfArc, effHalfArc);
+      // When aiming deep inside a restricted turret's blind spot (>15° past arc edge, not converging on a legal target),
+      // smoothly park toward arcCenter instead of whipping across the full arc whenever the cursor crosses the opposite seam.
+      const deepInBlindSpot =
+        !isFull360 &&
+        desiredWorldAngle !== null &&
+        gimbalSlack <= 0 &&
+        Math.abs(relToCenter) > halfArc + 0.26;
+      const clampedOffset = isFull360
+        ? relToCenter
+        : deepInBlindSpot
+          ? 0
+          : HB.Math.clamp(relToCenter, -effHalfArc, effHalfArc);
       const curOffset = HB.Math.angleDelta(center, slot.localAimAngle);
       const weaponTraverseMult = slot.def && slot.def.traverseMult ? slot.def.traverseMult : 1.0;
       const shipTraverseMult = this.def && this.def.turretTraverseMult ? this.def.turretTraverseMult : 1.0;
@@ -1467,22 +1505,24 @@
           if (sl.offline || (sl.ionFriedTimer || 0) > 0) continue;
           if (volleySlots.indexOf(sl) !== -1) continue;
           if (sl._secDesiredWorld !== undefined) {
-            this._slewMountToward(sl, sl._secDesiredWorld, dt, 0);
+            const isInArc = inArcSlots.indexOf(sl) !== -1;
+            this._slewMountToward(sl, sl._secDesiredWorld, dt, isInArc ? 0.45 : 0);
           }
         }
 
         const isBeamMode = mode === 'continuous' && bankDef.fireMode === 'beam';
         const isRotaryMode = mode === 'continuous' && bankDef.fireMode === 'rotary';
-        shutDownOtherSlots(volleySlots);
+        const alignedSlots = volleySlots.filter((sl) => this.isSlotAlignedToAim(sl));
+        shutDownOtherSlots(isBeamMode ? alignedSlots : volleySlots);
 
         if (isBeamMode) {
           const igniteCost = bankDef.secCapIgniteCost !== undefined ? bankDef.secCapIgniteCost : 8;
           const drainPerSec = bankDef.secCapDrainPerSec || 32;
-          const anyActive = volleySlots.some((sl) => sl.beamActive);
-          if (!anyActive && this.secCap >= igniteCost) {
+          const anyActive = alignedSlots.some((sl) => sl.beamActive);
+          if (alignedSlots.length > 0 && !anyActive && this.secCap >= igniteCost) {
             this.secCap = Math.max(0, this.secCap - igniteCost);
-            for (let bi = 0; bi < volleySlots.length; bi++) {
-              const bSl = volleySlots[bi];
+            for (let bi = 0; bi < alignedSlots.length; bi++) {
+              const bSl = alignedSlots[bi];
               bSl.beamActive = true;
               bSl.beamHeat = 0;
               bSl.beamOverheated = false;
@@ -1490,36 +1530,37 @@
               bSl.beamCalloutDamage = 0;
             }
             if (HB.activeTelemetry && this.isPlayer) {
-              HB.activeTelemetry.recordShot(this, leadSlot, bankDef);
+              HB.activeTelemetry.recordShot(this, alignedSlots[0], bankDef);
             }
           }
-          // Ensure newly rotated-into-arc Cruiser turrets join the active converging beam array cleanly
+          // Ensure newly rotated-into-arc and aligned turrets join the active converging beam array cleanly
           if (anyActive) {
-            for (let bi = 0; bi < volleySlots.length; bi++) {
-              const bSl = volleySlots[bi];
+            const refRamp = alignedSlots.reduce((m, sl) => Math.max(m, sl.beamRamp || 0), 0);
+            for (let bi = 0; bi < alignedSlots.length; bi++) {
+              const bSl = alignedSlots[bi];
               if (!bSl.beamActive) {
                 bSl.beamActive = true;
-                bSl.beamRamp = leadSlot.beamRamp || 0;
+                bSl.beamRamp = refRamp;
               }
             }
           }
-          if (volleySlots.some((sl) => sl.beamActive)) {
+          if (alignedSlots.some((sl) => sl.beamActive)) {
             this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
             this.secCapFiring = true;
             this.secCapRegenPause = this.secCapRegenDelay;
             const rampUpSec = Math.max(0.4, bankDef.beamRampUpSec || 2.0);
             const heatVal = 1 - this.secCap / Math.max(1, this.secCapMax);
-            for (let bi = 0; bi < volleySlots.length; bi++) {
-              const bSl = volleySlots[bi];
+            for (let bi = 0; bi < alignedSlots.length; bi++) {
+              const bSl = alignedSlots[bi];
               bSl.beamRamp = Math.min(1, (bSl.beamRamp || 0) + dt / rampUpSec);
               bSl.beamHeat = heatVal;
             }
             if (this.secCap <= 0.01) {
               this.secCap = 0;
               this.secCapLocked = true;
-              for (let bi = 0; bi < volleySlots.length; bi++) {
-                volleySlots[bi].beamActive = false;
-                volleySlots[bi].beamData = null;
+              for (let bi = 0; bi < alignedSlots.length; bi++) {
+                alignedSlots[bi].beamActive = false;
+                alignedSlots[bi].beamData = null;
               }
             }
           }
@@ -1546,8 +1587,7 @@
             leadSlot.rotarySpinSoundTimer = 0.55;
           }
           this._secCapRotaryCd = Math.max(0, (this._secCapRotaryCd || 0) - dt);
-          // Only fire turrets that have actually slewed onto the aimed line (<= 18 deg) so slewing mounts don't dump cap into space
-          const alignedSlots = volleySlots.filter((sl) => (sl.aimErrorRad || 0) <= 0.32);
+          // Only fire turrets that have actually slewed onto the aimed line (<= 10.3 deg) so slewing mounts don't dump cap into space
           if (alignedSlots.length > 0) {
             if (!(perShotCost > 0)) {
               this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
@@ -1577,12 +1617,13 @@
           }
         } else {
           // Tap-cadence Secondary Bank (Plasma Battery / Flak Curtain / Interceptor Pods)
-          // Gate-1 gun-is-a-gun: each firing turret pays shotCost so multi-turret hulls don't get free bolts per bar
+          // Gate-1 gun-is-a-gun: only aligned turrets fire and pay shotCost so mid-slew mounts never fire off-target
           const shotCost = bankDef.secCapCost || 20;
           const cadence = bankDef.secCapCadence || 0.55;
-          const fireCount = isMultiVolley
-            ? Math.min(volleySlots.length, Math.floor((this.secCap + 1e-6) / shotCost))
-            : this.secCap + 1e-6 >= shotCost
+          const alignedMulti = alignedSlots.length > 1;
+          const fireCount = alignedMulti
+            ? Math.min(alignedSlots.length, Math.floor((this.secCap + 1e-6) / shotCost))
+            : alignedSlots.length === 1 && this.secCap + 1e-6 >= shotCost
               ? 1
               : 0;
           if (this.secCapCadenceTimer > 0 && fireCount > 0) {
@@ -1596,16 +1637,16 @@
             if (this.cloaked) {
               this.breakCloak('AMBUSH', effects, audio, camera);
             }
-            if (isMultiVolley) {
-              // In-arc turrets open fire in a 45ms staggered wave, capped by affordable fireCount
+            if (alignedMulti) {
+              // Aligned in-arc turrets open fire in a 45ms staggered wave, capped by affordable fireCount
               const shotsPerTurret = bankDef.id === 'flak_curtain' ? 1 : Math.max(1, Math.min(2, bankDef.burstCount || 1));
               const startIdx =
-                fireCount < volleySlots.length ? (this._secCapRippleIdx || 0) % volleySlots.length : 0;
-              if (fireCount < volleySlots.length) {
-                this._secCapRippleIdx = (startIdx + fireCount) % volleySlots.length;
+                fireCount < alignedSlots.length ? (this._secCapRippleIdx || 0) % alignedSlots.length : 0;
+              if (fireCount < alignedSlots.length) {
+                this._secCapRippleIdx = (startIdx + fireCount) % alignedSlots.length;
               }
               for (let vi = 0; vi < fireCount; vi++) {
-                const vSlot = volleySlots[(startIdx + vi) % volleySlots.length];
+                const vSlot = alignedSlots[(startIdx + vi) % alignedSlots.length];
                 const turretDelay = vi * 0.045;
                 for (let b = 0; b < shotsPerTurret; b++) {
                   const totalDelay = turretDelay + b * (bankDef.burstInterval || 0.07);
@@ -1623,11 +1664,12 @@
                 }
               }
             } else {
-              this._spawnWeaponShot(leadSlot, projectiles, effects, audio, camera, targetShip, 0);
+              const singleSlot = alignedSlots[0];
+              this._spawnWeaponShot(singleSlot, projectiles, effects, audio, camera, targetShip, 0);
               const extraShots = (bankDef.burstCount || 1) - 1;
               for (let b = 1; b <= extraShots; b++) {
                 this.burstQueue.push({
-                  slot: leadSlot,
+                  slot: singleSlot,
                   weaponDef: bankDef,
                   targetShip,
                   shotIndex: b,
@@ -1647,7 +1689,8 @@
           const sl = bankSlots[bi];
           if (sl.offline || (sl.ionFriedTimer || 0) > 0) continue;
           if (sl._secDesiredWorld !== undefined) {
-            this._slewMountToward(sl, sl._secDesiredWorld, dt);
+            const isInArc = inArcSlots.indexOf(sl) !== -1;
+            this._slewMountToward(sl, sl._secDesiredWorld, dt, isInArc ? 0.45 : 0);
           }
         }
         this._secRotarySpool = Math.max(0, (this._secRotarySpool || 0) - dt / Math.max(0.1, bankDef.spoolDecayTime || 0.7));

@@ -428,20 +428,24 @@
     });
 
     if (secBankSlots.length > 0) {
+      const onlineSecSlots = secBankSlots.filter(
+        (sl) => !sl.offline && !sl.sheared && (sl.ionFriedTimer || 0) <= 0
+      );
+      const activeSecSlots = onlineSecSlots.length > 0 ? onlineSecSlots : secBankSlots;
       let maxRange = 0;
       const ivs = [];
-      for (let i = 0; i < secBankSlots.length; i++) {
-        const sl = secBankSlots[i];
+      for (let i = 0; i < activeSecSlots.length; i++) {
+        const sl = activeSecSlots[i];
         if (sl.def.range > maxRange) maxRange = sl.def.range;
         ivs.push({
           center: sl.mount.arcCenter || 0,
           width: sl.mount.arcWidth || Math.PI * 1.4
         });
       }
-      const secOff = avgMountOffset(secBankSlots);
+      const secOff = avgMountOffset(activeSecSlots);
       const merged = mergeAngularIntervals(ivs);
-      const st = evaluateSlotGroupState(secBankSlots, ship, 'secondary_bank');
-      const secLabel = weaponLabelForSlots(secBankSlots, 'secondary_bank', '');
+      const st = evaluateSlotGroupState(activeSecSlots, ship, 'secondary_bank');
+      const secLabel = weaponLabelForSlots(activeSecSlots, 'secondary_bank', '');
       for (let i = 0; i < merged.arcs.length; i++) {
         const arc = merged.arcs[i];
         out.push({
@@ -459,7 +463,7 @@
           sideTag: '',
           shortLabel: secLabel,
           statusLabel: st.tagSuffix,
-          weaponName: secBankSlots[0] && secBankSlots[0].def ? secBankSlots[0].def.name : ''
+          weaponName: activeSecSlots[0] && activeSecSlots[0].def ? activeSecSlots[0].def.name : ''
         });
       }
     }
@@ -1688,49 +1692,60 @@
           const aimAng = Math.atan2(ay - player.body.y, ax - player.body.x);
           const localAim = HB.Math.angleDelta(player.body.angle, aimAng);
           const bankSlots = (player.weapons || []).filter(
-            (sl) => sl && sl.controlGroup === 'secondary_bank' && !sl.offline && (sl.ionFriedTimer || 0) <= 0
+            (sl) =>
+              sl &&
+              sl.controlGroup === 'secondary_bank' &&
+              !sl.offline &&
+              !sl.sheared &&
+              (sl.ionFriedTimer || 0) <= 0
           );
-          let canBearSec = bankSlots.length > 0;
-          let restrictedMount = null;
           if (bankSlots.length > 0) {
-            canBearSec = false;
+            const ivs = [];
+            let canBearSec = false;
             for (let i = 0; i < bankSlots.length; i++) {
               const m = bankSlots[i].mount;
               const arcW = (m && m.arcWidth) || Math.PI * 2;
-              if (arcW < Math.PI * 1.92) restrictedMount = m;
+              const arcC = (m && m.arcCenter) || 0;
+              ivs.push({ center: arcC, width: arcW });
               if (arcW >= Math.PI * 1.92) {
                 canBearSec = true;
-                break;
-              }
-              const rel = HB.Math.angleDelta((m && m.arcCenter) || 0, localAim);
-              if (Math.abs(rel) <= arcW * 0.5 + 0.16) {
-                canBearSec = true;
-                break;
+              } else {
+                const rel = HB.Math.angleDelta(arcC, localAim);
+                if (Math.abs(rel) <= arcW * 0.5 + 0.16) {
+                  canBearSec = true;
+                }
               }
             }
+            const merged = mergeAngularIntervals(ivs);
+
+            // Only show a restricted arc guide when the combined online bank actually has a blind spot
+            // (e.g. after losing an aft/fore turret on a Frigate)
+            if (!merged.fullCircle && (canBearSec || player.secCapOutOfArc || firing)) {
+              const guideR = (player.body.radius || 32) + 38;
+              ctx.save();
+              ctx.strokeStyle = player.secCapOutOfArc
+                ? 'rgba(251, 191, 36, 0.52)'
+                : firing
+                  ? 'rgba(56, 189, 248, 0.42)'
+                  : 'rgba(56, 189, 248, 0.18)';
+              ctx.lineWidth = (player.secCapOutOfArc || firing ? 1.7 : 1.1) * invZ;
+              if (player.secCapOutOfArc) ctx.setLineDash([5 * invZ, 4 * invZ]);
+              for (let ai = 0; ai < merged.arcs.length; ai++) {
+                const seg = merged.arcs[ai];
+                ctx.beginPath();
+                ctx.arc(
+                  player.body.x,
+                  player.body.y,
+                  guideR,
+                  player.body.angle + seg.a0,
+                  player.body.angle + seg.a1
+                );
+                ctx.stroke();
+              }
+              ctx.setLineDash([]);
+              ctx.restore();
+            }
           }
-
-          // For restricted-arc secondary banks (e.g. Bomber 165° aft tail turret), show subtle aft firing-arc guide
-          if (restrictedMount && (canBearSec || player.secCapOutOfArc || firing)) {
-            const cA = player.body.angle + (restrictedMount.arcCenter || Math.PI);
-            const hA = (restrictedMount.arcWidth || Math.PI * 0.9) * 0.5;
-            const guideR = (player.body.radius || 32) + 38;
-            ctx.save();
-            ctx.strokeStyle = player.secCapOutOfArc
-              ? 'rgba(251, 191, 36, 0.52)'
-              : firing
-                ? 'rgba(56, 189, 248, 0.42)'
-                : 'rgba(56, 189, 248, 0.18)';
-            ctx.lineWidth = (player.secCapOutOfArc || firing ? 1.7 : 1.1) * invZ;
-            if (player.secCapOutOfArc) ctx.setLineDash([5 * invZ, 4 * invZ]);
-            ctx.beginPath();
-            ctx.arc(player.body.x, player.body.y, guideR, cA - hA, cA + hA);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.restore();
-          }
-
-
         }
         ctx.restore();
       }

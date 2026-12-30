@@ -3003,7 +3003,7 @@
               : locked
                 ? 'LOCK'
                 : player.secCapOutOfArc
-                  ? 'AFT ARC'
+                  ? 'NO ARC'
                   : readyCount >= 1
                     ? 'RDY'
                     : 'CHG';
@@ -3014,7 +3014,7 @@
             : locked
               ? `LOCK ${Math.round(capPct)}%`
               : player.secCapOutOfArc
-                ? 'AFT ARC'
+                ? 'NO ARC'
                 : `${Math.round(capPct)}%`;
         }
       } else {
