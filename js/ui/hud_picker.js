@@ -1494,11 +1494,11 @@
 
       if (this.elFighterPanel) this.elFighterPanel.classList.toggle('hidden', isWarship);
       if (this.elCorvettePanel) this.elCorvettePanel.classList.toggle('hidden', !isWarship);
-
       this._syncForceBuilderUI();
+      this._syncFactionPickersUI();
       this._syncEnemyPresetDropdown();
       this._renderFleetMatchupVisual();
-
+      if (this.redrawSkirmishShipPreview) this.redrawSkirmishShipPreview();
       if (this.elBtnStartMatch) {
         if (isConvoy) {
           const sideTxt = this.convoySide === 'raid' ? 'CONVOY RAID' : 'CONVOY ESCORT';
@@ -1817,10 +1817,9 @@
 
     redrawAllBlueprints() {
       this._renderFleetMatchupVisual();
-      this.redrawReadyHangar();
-      this.redrawFighterBlueprint();
-      this.redrawWarshipBlueprint();
-      this.redrawSubsystemsSchematic();
+      if (this.redrawSkirmishShipPreview) this.redrawSkirmishShipPreview();
+      this.redrawReadyHangar(); this.redrawFighterBlueprint();
+      this.redrawWarshipBlueprint(); this.redrawSubsystemsSchematic();
     },
 
     /** Alias preserved for backward compatibility with Game.openLoadoutScreen */

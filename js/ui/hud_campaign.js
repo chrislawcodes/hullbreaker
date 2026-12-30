@@ -49,20 +49,20 @@
         const facName = prof ? prof.shortName : 'BELLAR TREATY';
         const cloneLbl = this.campaign.getCloneLabel ? this.campaign.getCloneLabel() : 'DECANT · MESH SYNC';
         const actNum = (this.campaign.state && this.campaign.state.act) || 1;
-        if (elPriTitle) elPriTitle.textContent = 'CONTINUE CAMPAIGN';
+        if (elPriTitle) elPriTitle.textContent = '▸ Continue Campaign';
         if (elPriSub) {
-          elPriSub.textContent = `${facName} · ${cloneLbl} · ACT ${actNum}`;
+          elPriSub.textContent = `(${facName} · Act ${actNum})`;
           elPriSub.classList.remove('hidden');
         }
-        if (elCampTitle) elCampTitle.textContent = 'NEW CAMPAIGN';
+        if (elCampTitle) elCampTitle.textContent = '★ New Campaign';
         if (elReplay) elReplay.classList.remove('hidden');
       } else {
-        if (elPriTitle) elPriTitle.textContent = 'START APTITUDE TEST';
+        if (elPriTitle) elPriTitle.textContent = '▸ 45s Flight Warm-Up';
         if (elPriSub) {
           elPriSub.textContent = '';
           elPriSub.classList.add('hidden');
         }
-        if (elCampTitle) elCampTitle.textContent = 'CAMPAIGN';
+        if (elCampTitle) elCampTitle.textContent = '★ Campaign (WIP)';
         if (elReplay) elReplay.classList.add('hidden');
       }
     },
@@ -488,6 +488,8 @@
       if (typeof this._renderMissionReadiness === 'function') this._renderMissionReadiness();
       this._renderLoadoutPresetCards('camp-ready-presets-grid');
       this._renderLoadoutPresetCards('refit-presets-grid');
+      this._renderLoadoutPresetCards('skirmish-presets-grid');
+      if (typeof this.updateSkirmishLaunchSummary === 'function') this.updateSkirmishLaunchSummary();
       this._renderWeaponsReactorLoad();
       this.redrawAllBlueprints();
     },
@@ -495,7 +497,7 @@
     _renderLoadoutPresetCards(containerId) {
       const box = document.getElementById(containerId);
       if (!box) return;
-      const isReadyCompact = containerId === 'camp-ready-presets-grid';
+      const isReadyCompact = containerId === 'camp-ready-presets-grid' || containerId === 'skirmish-presets-grid';
       const hullId = this._getActivePlayerHullId();
       const presets = this._getActivePresetListForHull(hullId);
       let activeId = this.selectedFighterPreset;
@@ -733,6 +735,9 @@
         btnLandingGuide.addEventListener('click', () => {
           guideBox.classList.toggle('hidden');
         });
+      }
+      if (typeof this._bindHangarControls === 'function') {
+        this._bindHangarControls();
       }
 
       // 3-Faction Contract Picker buttons

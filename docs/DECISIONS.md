@@ -21,6 +21,8 @@
   Keep these hotkeys separate so live playtest sessions can also file instant annotated bug tickets without clobbering the playtest modal.
 - **2026-12-30 · DECIDED: Option C `1:2:3` weapon range ladder & class-specific `SHIP_MOVEMENT_PROFILES`.**
   Range scaling and movement profiles are standardized across the Core-15 roster (`v0.19.52`–`v0.19.53`). Do not re-introduce ad-hoc per-weapon range exceptions outside `js/data/weapons.js`.
+- **2026-12-30 · DECIDED: Playtest + Skirmish-first Pre-Battle UX (`1280×720` zero-scroll).**
+  Front Door leads with two equal hero cards (`PLAYTEST` and `SKIRMISH`), with Flight Warm-Up / Controls / Range Finder / Campaign (WIP) as compact links below. Skirmish uses a single zero-scroll Hangar with a visual 6-ship strip on top, Your Ship + live stats + inline Loadout Presets on the left (Hardpoints 1 click away), and tight always-visible side-by-side Allied Escorts & Hostile Ships steppers on the right.
 
 ---
 

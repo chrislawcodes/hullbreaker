@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/mobile.css?v=18" />
   <link rel="stylesheet" href="css/range_finder.css?v=12" />
   <link rel="stylesheet" href="css/bug_capture.css?v=9" />
+  <link rel="stylesheet" href="css/prebattle.css?v=5" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -349,34 +350,46 @@
       </aside>
     </div>
 
-    <!-- FRONT DOOR: Atmospheric 1984 OVA Title Screen -->
+    <!-- FRONT DOOR: Atmospheric 1984 OVA Title Screen (Playtest + Skirmish First) -->
     <section id="overlay-landing" class="overlay-screen landing-screen" role="dialog" aria-labelledby="landing-wordmark">
-      <div class="landing-card">
-        <div class="landing-eyebrow">ARAVEL REACH</div>
+      <div class="landing-card landing-card-v2">
+        <div class="landing-eyebrow">ARAVEL REACH · TACTICAL WARSHIP COMBAT</div>
         <h1 id="landing-wordmark" class="landing-wordmark">BITTER ORBIT</h1>
         <p class="landing-tagline">A fading empire. A rising power. Miners caught in the middle.</p>
 
-        <div class="landing-actions">
-          <button type="button" id="btn-landing-primary" class="btn-primary landing-btn-main">
-            <span id="landing-primary-title" class="lbtn-title">START APTITUDE TEST</span>
-            <span id="landing-primary-sub" class="lbtn-sub hidden"></span>
+        <div class="landing-hero-grid" role="group" aria-label="Primary Modes">
+          <button type="button" id="btn-landing-playtest" class="landing-hero-card hero-playtest">
+            <div class="lhc-top">
+              <span class="lhc-kicker">GUIDED · 6 SHIPS</span>
+              <span id="landing-playtest-badge" class="lhc-badge">3 FIGHTS / SHIP</span>
+            </div>
+            <div class="lhc-title">PLAYTEST</div>
+            <p class="lhc-desc">Curated ship scenarios with live checks and quick feel feedback.</p>
+            <span class="lhc-cta">OPEN PLAYTEST BAY →</span>
           </button>
 
-          <div class="landing-secondary-row">
-            <button type="button" id="btn-landing-campaign" class="btn-secondary landing-btn-sub">
-              <span id="landing-campaign-title" class="lbtn-title-sm">CAMPAIGN</span>
-            </button>
-            <button type="button" id="btn-landing-skirmish" class="btn-secondary landing-btn-sub">
-              <span class="lbtn-title-sm">SKIRMISH</span>
-            </button>
-          </div>
+          <button type="button" id="btn-landing-skirmish" class="landing-hero-card hero-skirmish">
+            <div class="lhc-top">
+              <span class="lhc-kicker">SANDBOX · ALL HULLS</span>
+              <span class="lhc-badge lhc-badge-skirmish">CUSTOM FLEETS</span>
+            </div>
+            <div class="lhc-title">SKIRMISH</div>
+            <p class="lhc-desc">Pick any hull, preset, custom hardpoints, and fleet matchup.</p>
+            <span class="lhc-cta">OPEN HANGAR →</span>
+          </button>
         </div>
 
-        <div class="landing-footer-links">
-          <button type="button" id="btn-landing-replay-test" class="landing-text-link hidden">↺ Replay Aptitude Test</button>
+        <div class="landing-footer-links landing-footer-v2">
+          <button type="button" id="btn-landing-primary" class="landing-text-link landing-link-warmup">
+            <span id="landing-primary-title">▸ 45s Flight Warm-Up</span>
+            <span id="landing-primary-sub" class="lbtn-sub-inline hidden"></span>
+          </button>
+          <button type="button" id="btn-landing-replay-test" class="landing-text-link hidden">↺ Flight Warm-Up</button>
           <button type="button" id="btn-landing-guide" class="landing-text-link">? Controls</button>
-          <button type="button" id="btn-landing-playtest" class="landing-text-link">✦ Playtest Suite</button>
           <button type="button" id="btn-landing-range-finder" class="landing-text-link">⌖ Range Finder</button>
+          <button type="button" id="btn-landing-campaign" class="landing-text-link landing-link-campaign">
+            <span id="landing-campaign-title">★ Campaign (WIP)</span>
+          </button>
         </div>
 
         <div id="landing-guide-box" class="landing-guide-box hidden">
@@ -856,331 +869,316 @@
           </div>
         </section>
 
-        <!-- TAB 1: 1. MISSION (Default Landing Tab — Zero-Scroll Widescreen Layout, ONLY Tab with LAUNCH CTA) -->
+        <!-- TAB 1: SKIRMISH HANGAR (Zero-Scroll 720p Visual Ship Strip + Ship/Presets Left + Battlefield/Fleets Right) -->
         <section id="tab-mission" class="deck-tab-panel" role="tabpanel" aria-labelledby="tab-btn-mission" data-tab-panel="mission">
-          <div class="tab-panel-content mission-layout mission-layout-single">
-            <!-- Top Row: 1. MISSION + 2. SECTOR ENVIRONMENT side by side -->
-            <div class="mission-top-row">
-              <!-- STEP 1: MISSION (Skirmish | Convoy Escort with Defense/Offense toggle) -->
-              <div class="deck-card operation-mode-card">
-                <div class="deck-card-header">
-                  <h2 class="deck-heading">1. MISSION</h2>
-                  <span class="deck-subnote">Select operation</span>
+          <div class="tab-panel-content hangar-shell">
+            <!-- TOP STRIP: Visual 6-Ship Selector (1pt -> 27pt Hull Ladder) -->
+            <div class="hangar-ship-strip-wrap">
+              <div id="picker-player-hull" class="flagship-pills hangar-ship-strip" role="radiogroup" aria-label="Choose Your Ship">
+                <button type="button" class="flagship-pill hangar-ship-card selected" data-hull="fighter_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-fighter" aria-hidden="true"></span>Fighter</span>
+                    <span class="hsc-pts">1pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="fighter_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Dogfighter</span>
+                </button>
+                <button type="button" class="flagship-pill hangar-ship-card" data-hull="bomber_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-bomber" aria-hidden="true"></span>Bomber</span>
+                    <span class="hsc-pts">2pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="bomber_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Strike</span>
+                </button>
+                <button type="button" class="flagship-pill hangar-ship-card" data-hull="corvette_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-corvette" aria-hidden="true"></span>Corvette</span>
+                    <span class="hsc-pts">3pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="corvette_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Escort</span>
+                </button>
+                <button type="button" class="flagship-pill hangar-ship-card" data-hull="frigate_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-frigate" aria-hidden="true"></span>Frigate</span>
+                    <span class="hsc-pts">9pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="frigate_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Line Warship</span>
+                </button>
+                <button type="button" class="flagship-pill hangar-ship-card" data-hull="destroyer_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-destroyer" aria-hidden="true"></span>Destroyer</span>
+                    <span class="hsc-pts">18pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="destroyer_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Heavy Hunter</span>
+                </button>
+                <button type="button" class="flagship-pill hangar-ship-card" data-hull="cruiser_mk1">
+                  <div class="hsc-top">
+                    <span class="hsc-name"><span class="stepper-dot dot-cruiser" aria-hidden="true"></span>Cruiser</span>
+                    <span class="hsc-pts">27pt</span>
+                  </div>
+                  <canvas class="ship-strip-canvas" data-hull="cruiser_mk1" width="128" height="44" aria-hidden="true"></canvas>
+                  <span class="hsc-role">Capital</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- MAIN 2-COLUMN HANGAR STAGE -->
+            <div class="hangar-main-grid">
+              <!-- LEFT COLUMN: YOUR SHIP, FACTION, LIVE STATS & LOADOUT PRESETS -->
+              <div class="deck-card hangar-ship-col">
+                <div class="hangar-col-head">
+                  <div class="hangar-ship-identity">
+                    <span class="force-pip pip-ally" aria-hidden="true"></span>
+                    <span class="hangar-col-title">YOUR SHIP</span>
+                    <span id="piloting-hull-sub" class="flagship-meta">Kestrel · Light · 2 Mounts</span>
+                  </div>
+                  <span id="player-faction-meta" class="hangar-fac-meta hidden">Standard Hull Spec</span>
                 </div>
-                <div id="picker-mission-type" class="mission-type-grid cols-4" role="radiogroup" aria-label="Mission Type">
-                  <button type="button" class="mode-card selected" data-mission="skirmish">
-                    <strong>SKIRMISH</strong>
-                    <span>Open Fleet Combat</span>
+
+                <!-- Player Faction Switcher -->
+                <div id="picker-player-faction" class="faction-pills hangar-fac-pills" role="radiogroup" aria-label="Your Faction">
+                  <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Sleek aerospace fleet">
+                    <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
                   </button>
-                  <button type="button" class="mode-card" data-mission="convoy">
-                    <strong>CONVOY ESCORT</strong>
-                    <span>3 Freighters · Escort / Raid</span>
+                  <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Gilded imperial ironclads">
+                    <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
                   </button>
-                  <button type="button" class="mode-card" data-mission="siege">
-                    <strong>ORBITAL SIEGE</strong>
-                    <span>Bastion · Defend / Assault</span>
-                  </button>
-                  <button type="button" class="mode-card" data-mission="survival">
-                    <strong>LAST STAND</strong>
-                    <span>Escalating Waves · Resupply</span>
+                  <button type="button" class="faction-pill" data-faction="farline" title="Farline: Modular intermodal fleet">
+                    <span class="fac-dot fac-dot-farline"></span><span>FARLINE</span>
                   </button>
                 </div>
 
-                <!-- Compact Convoy Options Strip (only visible in Convoy Escort) -->
-                <div id="convoy-route-strip" class="convoy-route-strip hidden">
-                  <div class="convoy-options-grid">
-                    <div class="convoy-opt-col">
-                      <span class="field-label">SIDE</span>
-                      <div id="picker-convoy-side" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Mission Side">
+                <!-- Live Ship Preview + Live Accurate Stats -->
+                <div class="hangar-preview-row">
+                  <div class="hangar-preview-frame">
+                    <canvas id="skirmish-ship-preview" width="150" height="120" aria-label="Your selected ship schematic"></canvas>
+                  </div>
+                  <div id="skirmish-ship-stats" class="hangar-ship-stats" aria-live="polite"></div>
+                </div>
+
+                <div id="piloting-playstyle-strip" class="piloting-playstyle-strip hangar-playstyle">Agile dogfighter · Anti-Fighter Gun (LMB) · Strike Ordnance (RMB) · No Shields</div>
+
+                <!-- Inline Loadout Presets + 1-Click Hardpoint Editor -->
+                <div class="hangar-presets-section">
+                  <div class="hangar-presets-head">
+                    <span class="field-label">LOADOUT PRESET</span>
+                    <button type="button" id="btn-skirmish-edit-hardpoints" class="camp-refit-link hangar-edit-btn">⚙ EDIT HARDPOINTS →</button>
+                  </div>
+                  <div id="skirmish-presets-grid" class="preset-cards-grid hangar-presets-grid" role="radiogroup" aria-label="Ship Loadout Presets"></div>
+                </div>
+              </div>
+
+              <!-- RIGHT COLUMN: MODE/TERRAIN + MATCHUP BAR + SIDE-BY-SIDE ALLY/ENEMY STEPPERS -->
+              <div class="hangar-battle-col">
+                <!-- Slim Mission + Terrain + Union Strip -->
+                <div class="deck-card hangar-env-card">
+                  <div class="hangar-env-row">
+                    <div id="picker-mission-type" class="hangar-mode-pills" role="radiogroup" aria-label="Mission Type">
+                      <button type="button" class="mode-card selected" data-mission="skirmish"><strong>SKIRMISH</strong></button>
+                      <button type="button" class="mode-card" data-mission="convoy"><strong>CONVOY</strong></button>
+                      <button type="button" class="mode-card" data-mission="siege"><strong>SIEGE</strong></button>
+                      <button type="button" class="mode-card" data-mission="survival"><strong>LAST STAND</strong></button>
+                    </div>
+                  </div>
+                  <div class="hangar-env-row hangar-env-subrow">
+                    <div class="hangar-env-group">
+                      <span class="hangar-mini-lbl">ARENA</span>
+                      <div id="picker-arena" class="segmented-toggle arena-toggle hangar-seg" role="radiogroup" aria-label="Terrain">
+                        <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
+                        <button type="button" class="seg-btn" data-arena="open">OPEN</button>
+                        <button type="button" class="seg-btn" data-arena="planet">ORBIT</button>
+                      </div>
+                    </div>
+                    <div class="hangar-env-group">
+                      <span class="hangar-mini-lbl"><span class="fac-dot fac-dot-union"></span>UNION</span>
+                      <div id="picker-union-presence" class="segmented-toggle union-toggle hangar-seg" role="radiogroup" aria-label="Aravel Union Presence">
+                        <button type="button" class="seg-btn selected" data-union="none" title="Standard 2-faction combat">OFF</button>
+                        <button type="button" class="seg-btn" data-union="neutral" title="Union Defense Platform & Patrol hold perimeter unless provoked">NEUTRAL</button>
+                        <button type="button" class="seg-btn" data-union="hostile" title="Union attacks both fleets on sight">HOSTILE</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Conditional Sub-Options (only shown when Convoy / Siege / Last Stand selected) -->
+                  <div id="convoy-route-strip" class="convoy-route-strip hangar-subopt hidden">
+                    <div class="convoy-options-grid">
+                      <div id="picker-convoy-side" class="segmented-toggle side-toggle hangar-seg" role="radiogroup" aria-label="Mission Side">
                         <button type="button" class="seg-btn selected" data-convoy-side="escort">DEFENSE · ESCORT</button>
                         <button type="button" class="seg-btn" data-convoy-side="raid">OFFENSE · RAID</button>
                       </div>
-                    </div>
-                    <div class="convoy-opt-col">
-                      <span class="field-label">ROUTE</span>
-                      <div id="picker-convoy-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Convoy Route Length">
+                      <div id="picker-convoy-duration" class="segmented-toggle route-toggle hangar-seg" role="radiogroup" aria-label="Convoy Route Length">
                         <button type="button" class="seg-btn selected" data-convoy-duration="3m">3m QUICK</button>
                         <button type="button" class="seg-btn" data-convoy-duration="10m">10m FULL</button>
                       </div>
                     </div>
+                    <div id="convoy-objective-line" class="hidden"></div>
                   </div>
-                  <div id="convoy-objective-line" class="convoy-objective-inline">
-                    Escort 3 Freighters safely to the Starbase through hostile ambush waves
-                  </div>
-                </div>
 
-                <!-- Compact Orbital Siege Options Strip (only visible in Orbital Siege) -->
-                <div id="siege-options-strip" class="convoy-route-strip hidden">
-                  <div class="convoy-options-grid">
-                    <div class="convoy-opt-col">
-                      <span class="field-label">SIDE</span>
-                      <div id="picker-siege-side" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Siege Side">
+                  <div id="siege-options-strip" class="convoy-route-strip hangar-subopt hidden">
+                    <div class="convoy-options-grid">
+                      <div id="picker-siege-side" class="segmented-toggle side-toggle hangar-seg" role="radiogroup" aria-label="Siege Side">
                         <button type="button" class="seg-btn selected" data-siege-side="defense">DEFENSE · HOLD</button>
                         <button type="button" class="seg-btn" data-siege-side="offense">OFFENSE · SIEGE</button>
                       </div>
-                    </div>
-                    <div class="convoy-opt-col">
-                      <span class="field-label">TIMER</span>
-                      <div id="picker-siege-duration" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Siege Timer">
+                      <div id="picker-siege-duration" class="segmented-toggle route-toggle hangar-seg" role="radiogroup" aria-label="Siege Timer">
                         <button type="button" class="seg-btn selected" data-siege-duration="3m">3m BLITZ</button>
                         <button type="button" class="seg-btn" data-siege-duration="5m">5m SIEGE</button>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                <!-- Compact Last Stand Options Strip (only visible in Last Stand) -->
-                <div id="survival-options-strip" class="convoy-route-strip hidden">
-                  <div class="convoy-options-grid">
-                    <div class="convoy-opt-col">
-                      <span class="field-label">MODE</span>
-                      <div id="picker-survival-mode" class="segmented-toggle side-toggle" role="radiogroup" aria-label="Last Stand Mode">
+                  <div id="survival-options-strip" class="convoy-route-strip hangar-subopt hidden">
+                    <div class="convoy-options-grid">
+                      <div id="picker-survival-mode" class="segmented-toggle side-toggle hangar-seg" role="radiogroup" aria-label="Last Stand Mode">
                         <button type="button" class="seg-btn selected" data-survival-mode="gauntlet">5-WAVE GAUNTLET</button>
                         <button type="button" class="seg-btn" data-survival-mode="endless">ENDLESS</button>
                       </div>
-                    </div>
-                    <div class="convoy-opt-col">
-                      <span class="field-label">INTENSITY</span>
-                      <div id="picker-survival-intensity" class="segmented-toggle route-toggle" role="radiogroup" aria-label="Wave Intensity">
+                      <div id="picker-survival-intensity" class="segmented-toggle route-toggle hangar-seg" role="radiogroup" aria-label="Wave Intensity">
                         <button type="button" class="seg-btn selected" data-survival-intensity="standard">STANDARD</button>
                         <button type="button" class="seg-btn" data-survival-intensity="brutal">BRUTAL</button>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- STEP 2: TERRAIN & ARAVEL UNION PRESENCE -->
-              <div class="deck-card sector-ai-card">
-                <div class="sector-only-row">
-                  <div class="deck-card-header sector-header-tight">
-                    <h2 class="deck-heading">2. TERRAIN</h2>
+                <!-- Matchup Stage + Side-by-Side Always-Visible Fleet Steppers -->
+                <div class="deck-card hangar-fleets-card">
+                  <div class="hangar-matchup-top">
+                    <div id="skirmish-quick-matchups" class="hangar-quick-pills" role="group" aria-label="Quick Matchups">
+                      <span class="hangar-mini-lbl">QUICK</span>
+                      <button type="button" class="hq-pill" data-quick-matchup="mirror" title="1v1 against the same ship class">1v1 MIRROR</button>
+                      <button type="button" class="hq-pill" data-quick-matchup="pack" title="Equal-point wolfpack of smaller hulls">EQUAL PACK</button>
+                      <button type="button" class="hq-pill" data-quick-matchup="swarm" title="Strike craft ambush wave">SWARM</button>
+                      <button type="button" class="hq-pill" data-quick-matchup="fleet" title="Mixed fleet clash with allied wingmen">FLEET</button>
+                    </div>
+                    <span id="matchup-balance-pill" class="matchup-balance-pill balance-even">EVEN MATCHUP</span>
                   </div>
-                  <div id="picker-arena" class="segmented-toggle arena-toggle" role="radiogroup" aria-label="Terrain">
-                    <button type="button" class="seg-btn selected" data-arena="asteroids">ASTEROIDS</button>
-                    <button type="button" class="seg-btn" data-arena="open">OPEN SPACE</button>
-                    <button type="button" class="seg-btn" data-arena="planet">PLANET ORBIT</button>
-                  </div>
-                </div>
-                <div class="union-presence-row">
-                  <div class="union-presence-head">
-                    <span class="field-label"><span class="fac-dot fac-dot-union" style="display:inline-block;margin-right:5px;vertical-align:middle;"></span>ARAVEL UNION (AI)</span>
-                    <span class="faction-meta-line">3rd-Team Locals</span>
-                  </div>
-                  <div id="picker-union-presence" class="segmented-toggle union-toggle" role="radiogroup" aria-label="Aravel Union Presence">
-                    <button type="button" class="seg-btn selected" data-union="none" title="Standard 2-faction combat">OFF</button>
-                    <button type="button" class="seg-btn" data-union="neutral" title="Stage 1-2: Union Defense Platform & Patrol hold perimeter unless provoked">NEUTRAL</button>
-                    <button type="button" class="seg-btn" data-union="hostile" title="Stage 3 Snap: Union attacks both outside fleets on sight">HOSTILE</button>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <!-- STEP 3: FULL-WIDTH FLEET MATCHUP (Visual Order-of-Battle + Symmetrical Side-by-Side Rosters) -->
-            <div class="deck-card mission-config-card">
-              <div class="deck-card-header fleet-matchup-head">
-                <h2 class="deck-heading">3. FLEET MATCHUP</h2>
-                <span id="matchup-balance-pill" class="matchup-balance-pill balance-even">EVEN MATCHUP</span>
-              </div>
-
-              <!-- Live Visual Order-of-Battle Strip (Full-Width Scaled Top-Down Silhouettes Facing Off) -->
-              <div class="fleet-visual-stage">
-                <canvas id="fleet-matchup-canvas" width="1040" height="76" aria-label="Visual fleet matchup formation preview"></canvas>
-                <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
-                  <div class="fleet-power-labels">
-                    <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
-                    <span id="power-label-ratio" class="power-label power-center">50% vs 50%</span>
-                    <span id="power-label-enemy" class="power-label power-enemy">1 · ENEMY POWER</span>
-                  </div>
-                  <div class="fleet-power-track">
-                    <div id="fleet-power-fill-ally" class="fleet-power-fill-ally" style="width: 50%;"></div>
-                    <div class="fleet-power-midtick" aria-hidden="true"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="force-builder-grid unified-fleet-grid symmetrical-grid">
-                <!-- Left Roster: YOUR FLEET (Faction + Piloted Flagship + 3 Aligned Escort Steppers + Ally AI Skill) -->
-                <div class="force-card force-ally-card">
-                  <div class="force-card-head">
-                    <span class="force-card-title">
-                      <span class="force-pip pip-ally" aria-hidden="true"></span>
-                      YOUR FLEET
-                    </span>
-                    <div class="force-head-right">
-                      <button type="button" id="btn-reset-allies" class="btn-fleet-reset hidden" title="Clear allied escorts back to Solo">CLEAR</button>
-                      <span id="your-force-count-badge" class="force-count-badge badge-ally">SOLO</span>
+                  <!-- Compact Visual Order-of-Battle + Power Bar -->
+                  <div class="fleet-visual-stage hangar-visual-stage">
+                    <canvas id="fleet-matchup-canvas" width="640" height="44" aria-label="Visual fleet matchup formation preview"></canvas>
+                    <div class="fleet-power-bar-wrap" aria-label="Relative fleet combat strength">
+                      <div class="fleet-power-labels">
+                        <span id="power-label-ally" class="power-label power-ally">YOUR POWER · 1</span>
+                        <span id="power-label-ratio" class="power-label power-center">50% vs 50%</span>
+                        <span id="power-label-enemy" class="power-label power-enemy">1 · ENEMY POWER</span>
+                      </div>
+                      <div class="fleet-power-track">
+                        <div id="fleet-power-fill-ally" class="fleet-power-fill-ally" style="width: 50%;"></div>
+                        <div class="fleet-power-midtick" aria-hidden="true"></div>
+                      </div>
                     </div>
                   </div>
 
-                  <!-- Player Faction Selector (Lead: Bellar Treaty) -->
-                  <div class="faction-picker-row">
-                    <div class="faction-picker-head">
-                      <span class="field-label">FACTION</span>
-                      <span id="player-faction-meta" class="faction-meta-line">Standard Hull Spec · Balanced 4-Quad Grid</span>
-                    </div>
-                    <div id="picker-player-faction" class="faction-pills" role="radiogroup" aria-label="Your Faction">
-                      <button type="button" class="faction-pill selected" data-faction="treaty" title="The Bellar Treaty: Sleek aerospace fleet · Unified hull & shield baseline">
-                        <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
-                      </button>
-                      <button type="button" class="faction-pill" data-faction="concord" title="The Meridian Concord: Gilded imperial ironclads · Unified hull & shield baseline">
-                        <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
-                      </button>
-                      <button type="button" class="faction-pill" data-faction="farline" title="Farline: Modular intermodal fleet · Unified hull & shield baseline">
-                        <span class="fac-dot fac-dot-farline"></span><span>FARLINE</span>
-                      </button>
-                    </div>
-                  </div>
+                  <!-- Side-by-Side Allied Escorts & Enemy Fleet Steppers (Always Visible, Tight 1-Column Alignment) -->
+                  <div class="force-builder-grid hangar-fleets-grid">
+                    <!-- Left: ALLIED ESCORTS -->
+                    <div class="force-card force-ally-card hangar-roster-card">
+                      <div class="force-card-head">
+                        <span class="force-card-title">
+                          <span class="force-pip pip-ally" aria-hidden="true"></span>
+                          <span id="ally-ships-sub-label">ALLIED ESCORTS</span>
+                        </span>
+                        <div class="force-head-right">
+                          <button type="button" id="btn-reset-allies" class="btn-fleet-reset hidden" title="Clear allied escorts back to Solo">CLEAR</button>
+                          <span id="your-force-count-badge" class="force-count-badge badge-ally">SOLO</span>
+                        </div>
+                      </div>
 
-                  <!-- Top Aligned Slot: Piloted Flagship -->
-                  <div class="fleet-top-slot piloted-flagship-box">
-                    <div class="flagship-label-row">
-                      <span class="field-label">PILOTING</span>
-                      <span id="piloting-hull-sub" class="flagship-meta">Kestrel · 2 Mounts</span>
-                    </div>
-                    <div id="picker-player-hull" class="flagship-pills" role="radiogroup" aria-label="Your Piloted Ship">
-                      <button type="button" class="flagship-pill selected" data-hull="fighter_mk1">
-                        <span class="stepper-dot dot-fighter" aria-hidden="true"></span>
-                        <span>Fighter</span>
-                      </button>
-                      <button type="button" class="flagship-pill" data-hull="bomber_mk1">
-                        <span class="stepper-dot dot-bomber" aria-hidden="true"></span>
-                        <span>Bomber</span>
-                      </button>
-                      <button type="button" class="flagship-pill" data-hull="corvette_mk1">
-                        <span class="stepper-dot dot-corvette" aria-hidden="true"></span>
-                        <span>Corvette</span>
-                      </button>
-                      <button type="button" class="flagship-pill" data-hull="frigate_mk1">
-                        <span class="stepper-dot dot-frigate" aria-hidden="true"></span>
-                        <span>Frigate</span>
-                      </button>
-                      <button type="button" class="flagship-pill" data-hull="destroyer_mk1">
-                        <span class="stepper-dot dot-destroyer" aria-hidden="true"></span>
-                        <span>Destroyer</span>
-                      </button>
-                      <button type="button" class="flagship-pill" data-hull="cruiser_mk1">
-                        <span class="stepper-dot dot-cruiser" aria-hidden="true"></span>
-                        <span>Cruiser</span>
-                      </button>
-                    </div>
-                    <div id="piloting-playstyle-strip" class="piloting-playstyle-strip">Agile dogfighter · Anti-Fighter Gun (LMB) · Strike Ordnance (RMB) · No Shields</div>
-                  </div>
+                      <div class="hangar-roster-subbar hangar-ally-hint">
+                        <span>Your faction · <kbd>1</kbd> Escort · <kbd>2</kbd> Attack</span>
+                      </div>
 
-                  <!-- Allied Fleet Escorts (Active in BOTH Skirmish & Convoy Escort!) -->
-                  <div id="skirmish-ally-section" class="escorts-sub-block">
-                    <span id="ally-ships-sub-label" class="field-label escorts-sub-label">ALLIED ESCORTS</span>
-                    <div id="picker-ally-fleet" class="fleet-stepper-list compact-steppers" aria-label="Allied Escort Fleet">
-                      <!-- Populated dynamically by HUD._renderFleetStepperRows() -->
-                    </div>
-                  </div>
+                      <div id="skirmish-ally-section" class="escorts-sub-block">
+                        <div id="picker-ally-fleet" class="fleet-stepper-list hangar-stepper-list" aria-label="Allied Escort Fleet"></div>
+                      </div>
+                      <div id="convoy-ally-roster" class="convoy-roster-box hidden"></div>
 
-                  <!-- Convoy Mission Allied Roster -->
-                  <div id="convoy-ally-roster" class="convoy-roster-box hidden">
-                    <!-- Populated dynamically for Defense vs Offense -->
-                  </div>
-
-                  <!-- Bottom Symmetrical Slot: Allied AI Pilot Skill -->
-                  <div class="fleet-ai-section fleet-ai-ally">
-                    <div class="fleet-ai-head">
-                      <span class="field-label">ALLY AI SKILL</span>
-                      <select id="select-ally-ai-level" class="deck-select ai-level-select" aria-label="Allied AI Pilot Level">
-                        <option value="0" selected>TIER AUTO</option>
-                        <option value="1">LV 1 · Rookie</option>
-                        <option value="2">LV 2 · Rookie</option>
-                        <option value="3">LV 3 · Rookie</option>
-                        <option value="4">LV 4 · Veteran</option>
-                        <option value="5">LV 5 · Veteran</option>
-                        <option value="6">LV 6 · Veteran</option>
-                        <option value="7">LV 7 · Veteran</option>
-                        <option value="8">LV 8 · Ace</option>
-                        <option value="9">LV 9 · Ace</option>
-                        <option value="10">LV 10 · Apex Ace</option>
-                      </select>
+                      <div class="fleet-ai-section fleet-ai-ally hangar-ai-bar">
+                        <div class="hangar-ai-top">
+                          <span class="hangar-mini-lbl">ALLY AI</span>
+                          <select id="select-ally-ai-level" class="deck-select ai-level-select" aria-label="Allied AI Pilot Level">
+                            <option value="0" selected>AUTO</option>
+                            <option value="1">LV 1</option>
+                            <option value="2">LV 2</option>
+                            <option value="3">LV 3</option>
+                            <option value="4">LV 4</option>
+                            <option value="5">LV 5</option>
+                            <option value="6">LV 6</option>
+                            <option value="7">LV 7</option>
+                            <option value="8">LV 8</option>
+                            <option value="9">LV 9</option>
+                            <option value="10">LV 10</option>
+                          </select>
+                        </div>
+                        <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle hangar-seg" role="radiogroup" aria-label="Allied AI Pilot Skill">
+                          <button type="button" class="seg-btn" data-difficulty="rookie">ROOKIE</button>
+                          <button type="button" class="seg-btn selected" data-difficulty="veteran">VETERAN</button>
+                          <button type="button" class="seg-btn" data-difficulty="ace">ACE</button>
+                        </div>
+                      </div>
                     </div>
-                    <div id="picker-ally-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Allied AI Pilot Skill">
-                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving allied escorts (Lv 1–3) with relaxed aim &amp; shield timing">ROOKIE</button>
-                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical allied escorts (Lv 4–7) with smart weapon &amp; shield discipline">VETERAN</button>
-                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite allied escorts (Lv 8–10) with crisp aim, shield timing &amp; fleet obedience">ACE</button>
-                    </div>
-                  </div>
-                </div>
 
-                <!-- Right Roster: ENEMY FLEET (Faction + Loadout Box + Aligned Enemy Steppers + Enemy AI Skill) -->
-                <div class="force-card force-enemy-card">
-                  <div class="force-card-head">
-                    <span class="force-card-title">
-                      <span class="force-pip pip-enemy" aria-hidden="true"></span>
-                      ENEMY FLEET
-                    </span>
-                    <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
-                  </div>
+                    <!-- Right: ENEMY FLEET -->
+                    <div class="force-card force-enemy-card hangar-roster-card">
+                      <div class="force-card-head">
+                        <span class="force-card-title">
+                          <span class="force-pip pip-enemy" aria-hidden="true"></span>
+                          <span id="enemy-ships-sub-label">HOSTILE SHIPS</span>
+                        </span>
+                        <span id="enemy-force-count-badge" class="force-count-badge badge-enemy">1 FIGHTER</span>
+                      </div>
 
-                  <!-- Enemy Faction Selector -->
-                  <div class="faction-picker-row">
-                    <div class="faction-picker-head">
-                      <span class="field-label">ENEMY FACTION</span>
-                      <span id="enemy-faction-meta" class="faction-meta-line">Standard Hull Spec · Balanced 4-Quad Grid</span>
-                    </div>
-                    <div id="picker-enemy-faction" class="faction-pills" role="radiogroup" aria-label="Enemy Faction">
-                      <button type="button" class="faction-pill selected" data-faction="concord" title="The Meridian Concord">
-                        <span class="fac-dot fac-dot-concord"></span><span>CONCORD</span>
-                      </button>
-                      <button type="button" class="faction-pill" data-faction="farline" title="Farline">
-                        <span class="fac-dot fac-dot-farline"></span><span>FARLINE</span>
-                      </button>
-                      <button type="button" class="faction-pill" data-faction="treaty" title="The Bellar Treaty">
-                        <span class="fac-dot fac-dot-treaty"></span><span>TREATY</span>
-                      </button>
-                    </div>
-                  </div>
+                      <!-- Compact Enemy Faction + Preset Bar -->
+                      <div id="enemy-preset-bar" class="hangar-roster-subbar hangar-enemy-bar">
+                        <span id="enemy-faction-meta" class="hidden"></span>
+                        <label id="enemy-preset-label" class="hidden" for="select-enemy-preset">ENEMY FIT</label>
+                        <div id="picker-enemy-faction" class="faction-pills hangar-mini-fac" role="radiogroup" aria-label="Enemy Faction">
+                          <button type="button" class="faction-pill selected" data-faction="concord" title="The Meridian Concord">
+                            <span class="fac-dot fac-dot-concord"></span><span>CON</span>
+                          </button>
+                          <button type="button" class="faction-pill" data-faction="farline" title="Farline">
+                            <span class="fac-dot fac-dot-farline"></span><span>FAR</span>
+                          </button>
+                          <button type="button" class="faction-pill" data-faction="treaty" title="The Bellar Treaty">
+                            <span class="fac-dot fac-dot-treaty"></span><span>TRT</span>
+                          </button>
+                        </div>
+                        <select id="select-enemy-preset" class="deck-select hangar-enemy-select" aria-label="Enemy Loadout Preset"></select>
+                      </div>
 
-                  <!-- Top Aligned Slot: Enemy Doctrine / Loadout (Mirrors Left Piloting Box Height!) -->
-                  <div id="enemy-preset-bar" class="fleet-top-slot enemy-fit-slot">
-                    <div class="flagship-label-row">
-                      <label id="enemy-preset-label" class="field-label" for="select-enemy-preset">ENEMY FIGHTER FIT</label>
-                      <span class="flagship-meta">AI Loadout</span>
-                    </div>
-                    <select id="select-enemy-preset" class="deck-select compact-select" aria-label="Enemy Loadout Preset">
-                      <!-- Dynamically populated for heaviest enemy ship class -->
-                    </select>
-                  </div>
+                      <div id="skirmish-enemy-section" class="escorts-sub-block">
+                        <div id="picker-enemy-fleet" class="fleet-stepper-list hangar-stepper-list" aria-label="Enemy Fleet Composition"></div>
+                      </div>
+                      <div id="convoy-enemy-roster" class="convoy-roster-box hidden"></div>
 
-                  <!-- Enemy Fleet Composition (Active in BOTH Skirmish & Convoy Escort!) -->
-                  <div id="skirmish-enemy-section" class="escorts-sub-block">
-                    <span id="enemy-ships-sub-label" class="field-label escorts-sub-label">HOSTILE SHIPS</span>
-                    <div id="picker-enemy-fleet" class="fleet-stepper-list compact-steppers" aria-label="Enemy Fleet Composition">
-                      <!-- Populated dynamically by HUD._renderFleetStepperRows() -->
-                    </div>
-                  </div>
-
-                  <!-- Convoy Mission Enemy Roster -->
-                  <div id="convoy-enemy-roster" class="convoy-roster-box hidden">
-                    <!-- Populated dynamically for Defense vs Offense -->
-                  </div>
-
-                  <!-- Bottom Symmetrical Slot: Enemy AI Pilot Skill -->
-                  <div class="fleet-ai-section fleet-ai-enemy">
-                    <div class="fleet-ai-head">
-                      <span class="field-label">ENEMY AI SKILL</span>
-                      <select id="select-enemy-ai-level" class="deck-select ai-level-select" aria-label="Enemy AI Pilot Level">
-                        <option value="0" selected>TIER AUTO</option>
-                        <option value="1">LV 1 · Rookie</option>
-                        <option value="2">LV 2 · Rookie</option>
-                        <option value="3">LV 3 · Rookie</option>
-                        <option value="4">LV 4 · Veteran</option>
-                        <option value="5">LV 5 · Veteran</option>
-                        <option value="6">LV 6 · Veteran</option>
-                        <option value="7">LV 7 · Veteran</option>
-                        <option value="8">LV 8 · Ace</option>
-                        <option value="9">LV 9 · Ace</option>
-                        <option value="10">LV 10 · Apex Ace</option>
-                      </select>
-                    </div>
-                    <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle" role="radiogroup" aria-label="Enemy AI Pilot Skill">
-                      <button type="button" class="seg-btn" data-difficulty="rookie" title="Forgiving aim &amp; slower shields (Lv 1–3) — ideal for learning momentum &amp; arcs">ROOKIE</button>
-                      <button type="button" class="seg-btn selected" data-difficulty="veteran" title="Balanced tactical warship AI (Lv 4–7) with smart weapon &amp; shield discipline">VETERAN</button>
-                      <button type="button" class="seg-btn" data-difficulty="ace" title="Elite tactical &amp; Neural Ace pilots (Lv 8–10) across all ship classes">ACE</button>
+                      <div class="fleet-ai-section fleet-ai-enemy hangar-ai-bar">
+                        <div class="hangar-ai-top">
+                          <span class="hangar-mini-lbl">ENEMY AI</span>
+                          <select id="select-enemy-ai-level" class="deck-select ai-level-select" aria-label="Enemy AI Pilot Level">
+                            <option value="0" selected>AUTO</option>
+                            <option value="1">LV 1</option>
+                            <option value="2">LV 2</option>
+                            <option value="3">LV 3</option>
+                            <option value="4">LV 4</option>
+                            <option value="5">LV 5</option>
+                            <option value="6">LV 6</option>
+                            <option value="7">LV 7</option>
+                            <option value="8">LV 8</option>
+                            <option value="9">LV 9</option>
+                            <option value="10">LV 10</option>
+                          </select>
+                        </div>
+                        <div id="picker-enemy-ai-difficulty" class="segmented-toggle skill-toggle fleet-skill-toggle hangar-seg" role="radiogroup" aria-label="Enemy AI Pilot Skill">
+                          <button type="button" class="seg-btn" data-difficulty="rookie">ROOKIE</button>
+                          <button type="button" class="seg-btn selected" data-difficulty="veteran">VETERAN</button>
+                          <button type="button" class="seg-btn" data-difficulty="ace">ACE</button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1188,8 +1186,9 @@
             </div>
           </div>
 
-          <!-- Pinned Bottom Launch Bar (Clean Launch CTA Only) -->
-          <footer class="tab-footer mission-launch-footer">
+          <!-- Pinned Bottom Launch Bar -->
+          <footer class="tab-footer mission-launch-footer hangar-launch-footer">
+            <span id="skirmish-launch-summary" class="hangar-launch-summary">Kestrel Fighter · vs Concord (1 Fighter) · Asteroids</span>
             <button id="btn-start-match" class="btn-primary btn-launch-cta" type="button">
               LAUNCH 1v1 FIGHTER DUEL
             </button>
@@ -1341,8 +1340,9 @@
             </div>
           </div>
 
-          <footer class="tab-footer">
+          <footer class="tab-footer refit-tab-footer">
             <button type="button" id="btn-refit-back" class="btn-nav btn-nav-ready">← DONE · RETURN</button>
+            <button type="button" id="btn-refit-launch" class="btn-primary btn-refit-launch">▶ LAUNCH BATTLE</button>
           </footer>
         </section>
 
@@ -1893,12 +1893,13 @@
   <script src="js/render/render_hulls.js?v=16"></script>
   <script src="js/render/render_weapons.js?v=27"></script>
   <script src="js/render/render_tactical.js?v=26"></script>
-  <script src="js/game/hud_blueprint.js?v=13"></script>
+  <script src="js/game/hud_blueprint.js?v=14"></script>
   <script src="js/game/hud.js?v=100"></script>
   <script src="js/ui/hud_sfb_rail.js?v=2"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
-  <script src="js/ui/hud_picker.js?v=13"></script>
-  <script src="js/ui/hud_campaign.js?v=5"></script>
+  <script src="js/ui/hud_picker.js?v=14"></script>
+  <script src="js/ui/hud_campaign.js?v=6"></script>
+  <script src="js/ui/hud_hangar.js?v=5"></script>
   <script src="js/game/game.js?v=91"></script>
   <script src="js/modes/game_missions.js?v=18"></script>
   <script src="js/modes/game_campaign_events.js?v=8"></script>
@@ -1909,7 +1910,7 @@
   <script src="js/data/playtest_scenarios.js?v=37"></script>
   <script src="js/data/mobile_playtest_scenarios.js?v=10"></script>
   <script src="js/data/playtest_ai_baseline.js?v=13"></script>
-  <script src="js/game/playtest.js?v=27"></script>
+  <script src="js/game/playtest.js?v=28"></script>
   <script src="js/ui/vfx_lab.js?v=7"></script>
   <script src="js/ui/range_finder.js?v=21"></script>
   <script src="js/ui/bug_capture.js?v=9"></script>

@@ -344,7 +344,17 @@
           }
         }
         const total = badgeSuite && badgeSuite.scenarios ? badgeSuite.scenarios.length : 0;
-        if (saved && total > 0) {
+        const badgeEl = document.getElementById('landing-playtest-badge');
+        if (badgeEl) {
+          if (saved && total > 0) {
+            const shipLabel = badgeSuite && badgeSuite.shipClass ? `${badgeSuite.shipClass.toUpperCase()} · ` : '';
+            badgeEl.textContent = `${shipLabel}${saved.results.length}/${total} DONE`;
+            desktopBtn.classList.add('has-progress');
+          } else {
+            badgeEl.textContent = '3 FIGHTS / SHIP';
+            desktopBtn.classList.remove('has-progress');
+          }
+        } else if (saved && total > 0) {
           const shipLabel = badgeSuite && badgeSuite.shipClass ? `${badgeSuite.shipClass} ` : '';
           desktopBtn.textContent = `✦ Playtest Suite (${shipLabel}${saved.results.length}/${total})`;
         } else {
@@ -404,7 +414,32 @@
       this.exitSuite();
     }
 
-    /** Open the ship-specific Playtest Suite launcher overlay */
+    _paintLauncherCanvases(pl) {
+      if (!this._elModal || this._elModal.classList.contains('hidden')) return;
+      const hangar = HB.HudHangar;
+      if (hangar && typeof hangar.drawShipMiniCanvas === 'function') {
+        const selectedHull = (pl && pl.shipDefId) || 'frigate_mk1';
+        this._elModal.querySelectorAll('canvas.ship-strip-canvas').forEach((canvas) => {
+          const hull = canvas.getAttribute('data-hull') || 'fighter_mk1';
+          hangar.drawShipMiniCanvas(canvas, hull, 'treaty', { selected: hull === selectedHull });
+        });
+      }
+      const preview = this._elModal.querySelector('#pt-ship-preview-canvas');
+      if (preview && HB.HudBlueprint && typeof HB.HudBlueprint.drawShipBlueprintCanvas === 'function') {
+        const hullId = (pl && pl.shipDefId) || 'frigate_mk1';
+        HB.HudBlueprint.drawShipBlueprintCanvas(preview, hullId, {
+          mode: 'mission',
+          factionId: 'treaty',
+          showShieldArc: hullId !== 'fighter_mk1' && hullId !== 'bomber_mk1',
+          showMountSockets: false,
+          showMountLabels: false,
+          showTitle: false,
+          showSubsystemVisuals: false
+        });
+      }
+    }
+
+    /** Open the visual ship-specific Playtest Bay launcher overlay */
     openLauncherModal() {
       this.syncPlaylistForMode();
       if (!this._ensureDom()) return;
@@ -418,6 +453,7 @@
       const suites = this._getAvailableSuites();
       const pl = this.playlist;
       const scenarios = pl.scenarios || [];
+      const versionSemver = (HB.VERSION && HB.VERSION.semver) ? `v${HB.VERSION.semver}` : (pl.updatedFor || 'dev');
       const versionTag = (HB.VERSION && HB.VERSION.tag) || pl.updatedFor || 'dev';
       const saved = this._loadSavedProgress(pl.playlistId);
       const lastReport = !saved ? this._loadLastReport(isMob ? null : pl.playlistId) : null;
@@ -431,48 +467,54 @@
       const nextResumeIdx = saved ? this._findNextUncompletedIndex(-1, saved.results) : 0;
       const allDone = saved && doneCount >= scenarios.length && scenarios.length > 0;
       const shipUpper = pl.shipClass ? String(pl.shipClass).toUpperCase() : '';
+      const hangar = HB.HudHangar;
+
+      // Order desktop ships cleanly along the 1pt -> 27pt hull ladder
+      const ladderOrder = ['fighter', 'bomber', 'corvette', 'frigate', 'destroyer', 'cruiser'];
+      const orderedSuites = suites.slice().sort((a, b) => {
+        const ia = ladderOrder.indexOf(a.shipId);
+        const ib = ladderOrder.indexOf(b.shipId);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
 
       let shipPickerHtml = '';
-      if (!isMob && suites.length > 1) {
-        const btnsHtml = suites
+      if (!isMob && orderedSuites.length > 1) {
+        const btnsHtml = orderedSuites
           .map((suite) => {
             const isSelected = suite.playlistId === pl.playlistId;
             const suiteSaved = this._loadSavedProgress(suite.playlistId);
-            const suiteTotal = Array.isArray(suite.scenarios) ? suite.scenarios.length : 0;
+            const suiteTotal = Array.isArray(suite.scenarios) ? suite.scenarios.length : 3;
             const savedCount = suiteSaved && Array.isArray(suiteSaved.results) ? suiteSaved.results.length : 0;
-            const metaText = savedCount > 0
-              ? `<span class="pt-ship-saved">✓ ${savedCount}/${suiteTotal}</span>`
-              : `<span class="pt-ship-badge${suite.featured ? ' pt-badge-featured' : ''}">${escapeHtml(suite.badge || `${suiteTotal} SCENARIOS`)}</span>`;
+            const hullId = suite.shipDefId || 'frigate_mk1';
+            const meta = hangar && hangar.getShipMeta ? hangar.getShipMeta(hullId) : null;
+            const dots = Array.from({ length: suiteTotal }, (_, i) =>
+              `<i class="pt-pip${i < savedCount ? ' is-done' : ''}"></i>`
+            ).join('');
+            const featTag = suite.featured ? '<span class="pt-strip-feat">FOCUS</span>' : '';
             return `
-              <button type="button" class="pt-ship-btn${isSelected ? ' selected' : ''}${suite.featured ? ' pt-ship-featured' : ''}${savedCount > 0 ? ' has-saved' : ''}" data-pt-ship="${escapeHtml(suite.shipId)}" aria-pressed="${isSelected ? 'true' : 'false'}">
-                <span class="pt-ship-btn-top">
+              <button type="button" class="pt-ship-card${isSelected ? ' selected' : ''}${suite.featured ? ' is-featured' : ''}" data-pt-ship="${escapeHtml(suite.shipId)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+                <div class="pt-ship-card-top">
+                  <span class="pt-ship-pts">${escapeHtml(suite.ptsLabel || (meta ? meta.ptsLabel : ''))}</span>
+                  ${featTag}
+                  <span class="pt-ship-pips" aria-label="${savedCount} of ${suiteTotal} completed">${dots}</span>
+                </div>
+                <canvas class="ship-strip-canvas" data-hull="${escapeHtml(hullId)}" width="118" height="44" aria-hidden="true"></canvas>
+                <div class="pt-ship-card-foot">
+                  <span class="stepper-dot ${meta ? meta.dotClass : 'dot-frigate'}" aria-hidden="true"></span>
                   <span class="pt-ship-name">${escapeHtml(suite.shipClass || suite.shipId)}</span>
-                  <span class="pt-ship-pts">${escapeHtml(suite.ptsLabel || '')}</span>
-                </span>
-                <span class="pt-ship-meta">${metaText}</span>
+                </div>
               </button>`;
           })
           .join('');
         shipPickerHtml = `
-          <div class="pt-ship-picker-wrap">
-            <div class="pt-ship-picker-label">CHOOSE SHIP TO PLAYTEST · 3 CURATED SCENARIOS + FEEDBACK PER SHIP</div>
-            <div class="pt-ship-picker" role="group" aria-label="Choose ship class to playtest">${btnsHtml}</div>
+          <div class="pt-ship-strip-wrap">
+            <div class="pt-ship-strip" role="group" aria-label="Choose ship class to playtest">${btnsHtml}</div>
           </div>`;
       }
 
-      const arcBarHtml = !isMob && pl.arcSummary
-        ? `<div class="pt-ship-arc-bar"><span class="pt-arc-badge">FIRING ARCS</span> <span>${escapeHtml(pl.arcSummary)}</span></div>`
-        : '';
-
       const resumeBannerHtml = saved
-        ? `<div class="pt-resume-banner">
-            <div>
-              <strong>SAVED RUN: ${doneCount} / ${scenarios.length} SCENARIOS COMPLETED</strong>
-              <div class="pt-resume-meta">
-                ${allDone ? 'All scenarios rated — open your report to submit, or redo any scenario below.' : `Next up: #${nextResumeIdx + 1} (${escapeHtml((scenarios[nextResumeIdx] && scenarios[nextResumeIdx].title) || '')}). Stop & resume anytime.`}
-                ${saved.buildTag && saved.buildTag !== versionTag ? ` · Started on ${escapeHtml(saved.buildTag)}` : ''}
-              </div>
-            </div>
+        ? `<div class="pt-resume-banner pt-resume-compact">
+            <span><strong>SAVED RUN: ${doneCount}/${scenarios.length} DONE</strong> · ${allDone ? 'All scenarios rated — open report or redo any fight.' : `Next up: #${nextResumeIdx + 1}`}</span>
             <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="discard-saved" title="Clear saved progress">DISCARD</button>
           </div>`
         : '';
@@ -489,10 +531,10 @@
           const lookFirst = Array.isArray(crit.lookFor) && crit.lookFor.length > 0 ? crit.lookFor[0] : '';
           const checkCount = Array.isArray(crit.metricChecks) ? crit.metricChecks.length : 0;
           const critLine = lookFirst
-            ? `<div class="pt-launch-crit"><span class="pt-crit-tag">LOOK FOR</span> ${escapeHtml(lookFirst)}${checkCount > 0 ? ` <span class="pt-crit-count">(${checkCount} checks)</span>` : ''}</div>`
+            ? `<div class="pt-launch-crit pt-crit-clamp"><span class="pt-crit-tag">LOOK FOR</span> ${escapeHtml(lookFirst)}${checkCount > 0 ? ` <span class="pt-crit-count">(${checkCount})</span>` : ''}</div>`
             : '';
           return `
-          <div class="pt-launch-row ${prev ? 'pt-done' : ''}">
+          <div class="pt-launch-row pt-bay-row ${prev ? 'pt-done' : ''}">
             <div class="pt-launch-num">${prev ? '✓' : idx + 1}</div>
             <div class="pt-launch-info">
               <div class="pt-launch-title-row">
@@ -500,10 +542,10 @@
                 <span class="pt-tag-pill">${escapeHtml(sc.tag || '')}</span>
                 ${prevVerdict ? `<span class="pt-done-pill">DONE · ${escapeHtml(prevVerdict)}</span>` : ''}
               </div>
-              <div class="pt-launch-note">${escapeHtml(sc.focusNote || '')}</div>
+              <div class="pt-launch-note pt-note-clamp">${escapeHtml(sc.focusNote || '')}</div>
               ${critLine}
             </div>
-            <button type="button" class="btn-secondary pt-btn-xs" data-pt-jump="${idx}">${prev ? 'REDO' : 'TRY'}</button>
+            <button type="button" class="btn-secondary pt-play-btn" data-pt-jump="${idx}">${prev ? 'REDO' : 'PLAY'}</button>
           </div>`;
         })
         .join('');
@@ -512,8 +554,8 @@
         ? `▶ START ${scenarios.length} ${escapeHtml(shipUpper)} SCENARIOS`
         : `▶ START ALL ${scenarios.length} SCENARIOS`;
       const resumeLabel = shipUpper
-        ? `▶ RESUME ${escapeHtml(shipUpper)} #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)`
-        : `▶ RESUME AT #${nextResumeIdx + 1} (${doneCount}/${scenarios.length} DONE)`;
+        ? `▶ RESUME ${escapeHtml(shipUpper)} #${nextResumeIdx + 1} (${doneCount}/${scenarios.length})`
+        : `▶ RESUME #${nextResumeIdx + 1} (${doneCount}/${scenarios.length})`;
 
       const primaryBtnHtml = saved
         ? allDone
@@ -522,70 +564,103 @@
         : `<button type="button" class="btn-primary pt-btn-main" data-pt-action="start-human">${startLabel}</button>`;
 
       const extraSavedBtnsHtml = saved
-        ? `${!allDone ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-saved-report">📋 REPORT SO FAR (${doneCount}/${scenarios.length})</button>` : ''}
-           <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-fresh">↺ START FRESH</button>`
+        ? `${!allDone ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-saved-report">📋 REPORT (${doneCount}/${scenarios.length})</button>` : ''}
+           <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-fresh">↺ FRESH</button>`
         : lastReport
           ? `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="view-last-report">📋 LAST REPORT</button>`
           : '';
 
       const watchBtnHtml = isMob
         ? ''
-        : `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">🤖 WATCH ON AUTO-PILOT</button>`;
-      const eyebrowLabel = isMob ? 'MOBILE PLAYTEST SUITE' : 'SHIP PLAYTEST SUITE';
+        : `<button type="button" class="btn-secondary pt-btn-sub" data-pt-action="start-watch">🤖 AUTO-PILOT DEMO</button>`;
+      const eyebrowLabel = isMob ? 'MOBILE PLAYTEST BAY' : 'PLAYTEST BAY';
 
+      // Quiet corner utility pill for local dev log folder (doesn't clutter the middle of the screen)
       const tel = this.game && this.game.telemetry;
       const fStat = tel && typeof tel.getFolderStatus === 'function' ? tel.getFolderStatus() : null;
-      let folderBarHtml = '';
+      let folderPillHtml = '';
       if (fStat && fStat.supported) {
         if (fStat.state === 'granted') {
-          folderBarHtml = `
-            <div class="pt-folder-bar pt-fb-ok">
-              <span>🟢 Auto-saving feedback to <strong>${escapeHtml(fStat.dirName || 'logs')}/</strong> after every scenario</span>
-              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="link-folder">CHANGE</button>
-            </div>`;
+          folderPillHtml = `<button type="button" class="pt-util-pill is-ok" data-pt-action="link-folder" title="Auto-saving feedback JSON to ${escapeHtml(fStat.dirName || 'logs')}/">● ${escapeHtml(fStat.dirName || 'logs')}/</button>`;
         } else if (fStat.state === 'prompt') {
-          folderBarHtml = `
-            <div class="pt-folder-bar pt-fb-warn">
-              <span>🟡 Log folder <strong>${escapeHtml(fStat.dirName || 'logs')}/</strong> paused — will auto-reconnect on Start</span>
-              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="reconnect-folder">RECONNECT NOW</button>
-            </div>`;
+          folderPillHtml = `<button type="button" class="pt-util-pill is-warn" data-pt-action="reconnect-folder" title="Reconnect linked log folder">● Reconnect Logs</button>`;
         } else {
-          folderBarHtml = `
-            <div class="pt-folder-bar">
-              <span>📁 Link your log folder once so all playtest feedback auto-saves for the AI</span>
-              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="link-folder">LINK LOG FOLDER</button>
-            </div>`;
+          folderPillHtml = `<button type="button" class="pt-util-pill" data-pt-action="link-folder" title="Optional: link a local folder to auto-save playtest feedback JSON">📁 Dev Log Folder</button>`;
         }
       }
 
+      const activeHullId = pl.shipDefId || 'frigate_mk1';
+      const activeMeta = hangar && hangar.getShipMeta ? hangar.getShipMeta(activeHullId) : null;
+      const arcTokens = String(pl.arcSummary || (activeMeta ? activeMeta.keySummary : '') || '')
+        .split('·')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const arcChipsHtml = arcTokens
+        .map((tok) => `<span class="pt-arc-chip">${escapeHtml(tok)}</span>`)
+        .join('');
+      const focusBlurb = pl.changesSinceLastRun || pl.subtitle || '';
+      const cleanHeading = !isMob && pl.shipClass ? `${pl.shipClass} Playtest` : pl.title;
+
+      const bodyHtml = !isMob
+        ? `
+          <div class="pt-bay-body">
+            <aside class="pt-ship-brief">
+              <div class="pt-brief-head">
+                <span class="pt-brief-class">${escapeHtml(pl.shipClass || 'Ship')}</span>
+                <span class="pt-brief-role">${escapeHtml(activeMeta ? `${activeMeta.shortRole} · ${activeMeta.ptsLabel}` : (pl.ptsLabel || ''))}</span>
+              </div>
+              <div class="pt-brief-canvas-wrap">
+                <canvas id="pt-ship-preview-canvas" width="290" height="156" aria-label="Selected ship preview"></canvas>
+              </div>
+              ${arcChipsHtml ? `<div class="pt-arc-chips">${arcChipsHtml}</div>` : ''}
+              ${focusBlurb ? `<div class="pt-brief-focus"><span class="pt-brief-focus-lbl">WHAT WE'RE TESTING</span><p>${escapeHtml(focusBlurb)}</p></div>` : ''}
+            </aside>
+            <div class="pt-scenarios-col">
+              ${resumeBannerHtml}
+              <div class="pt-launch-list pt-bay-list">${rowsHtml}</div>
+            </div>
+          </div>`
+        : `
+          ${resumeBannerHtml}
+          <div class="pt-launch-list">${rowsHtml}</div>`;
+
       this._modalOpen = true;
       this._elModal.innerHTML = `
-        <div class="pt-modal-card pt-launch-card">
-          <div class="pt-modal-head">
-            <div>
-              <div class="pt-eyebrow">${eyebrowLabel} · ${escapeHtml(versionTag)}</div>
-              <h2 class="pt-modal-title">${escapeHtml(pl.title)}</h2>
-              <p class="pt-modal-sub">${escapeHtml(pl.subtitle)}</p>
-              ${pl.changesSinceLastRun ? `<div class="pt-launch-crit"><span class="pt-crit-tag">WHAT'S NEW</span> ${escapeHtml(pl.changesSinceLastRun)}</div>` : ''}
+        <div class="pt-modal-card pt-launch-card pt-bay-card">
+          <div class="pt-modal-head pt-bay-head">
+            <div class="pt-bay-head-left">
+              <span class="pt-eyebrow">${eyebrowLabel}</span>
+              <h2 class="pt-modal-title pt-bay-title">${escapeHtml(cleanHeading)}</h2>
+              <span class="pt-ver-pill" title="${escapeHtml(versionTag)}">${escapeHtml(versionSemver)}</span>
             </div>
-            <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher">✕</button>
+            <div class="pt-bay-head-right">
+              ${folderPillHtml}
+              <button type="button" class="btn-secondary pt-btn-xs" data-pt-action="close-launcher" aria-label="Close Playtest Bay">✕</button>
+            </div>
           </div>
           ${shipPickerHtml}
-          ${arcBarHtml}
-          ${resumeBannerHtml}
-          ${folderBarHtml}
-          <div class="pt-launch-list">${rowsHtml}</div>
-          <div class="pt-modal-actions">
+          ${bodyHtml}
+          <div class="pt-modal-actions pt-bay-footer">
             ${primaryBtnHtml}
             ${extraSavedBtnsHtml}
             ${watchBtnHtml}
             <button type="button" class="btn-secondary pt-btn-sub" data-pt-action="close-launcher">
-              CANCEL
+              BACK
             </button>
           </div>
         </div>
       `;
       this._elModal.classList.remove('hidden');
+      this._paintLauncherCanvases(pl);
+
+      if (!this._spritesReadyHooked && HB.Sprites && typeof HB.Sprites.onReady === 'function') {
+        this._spritesReadyHooked = true;
+        HB.Sprites.onReady(() => {
+          if (this._modalOpen) {
+            this._paintLauncherCanvases(this.playlist);
+          }
+        });
+      }
 
       const tryReconnect = async () => {
         if (tel && tel.dirPermission === 'prompt' && typeof tel.reconnectFolder === 'function') {

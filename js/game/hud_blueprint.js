@@ -94,8 +94,8 @@
       }
     } else if (hullId === 'frigate_mk1') {
       if (mode === 'subsystems') {
-        cy = h * 0.54;
-        scale = Math.min(w / 1092, h / 984);
+        cy = h * 0.57;
+        scale = Math.min(w / 1180, h / 1110);
       } else if (mode === 'mission') {
         cy = h * 0.54;
         scale = Math.min(w / 906, h / 804);

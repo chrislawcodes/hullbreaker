@@ -1,0 +1,1373 @@
+/* ============================================================================
+   BITTER ORBIT — Pre-Battle UX Overhaul (Front Door, Playtest Bay, Skirmish Hangar)
+   1984 OVA Naval Tactical · Zero-scroll 1280x720 desktop fit
+   ============================================================================ */
+
+/* --- 1. FRONT DOOR: Dual Playtest + Skirmish Hero Title Screen --- */
+.landing-card.landing-card-v2 {
+  width: min(690px, 94vw);
+  padding: 28px 30px 22px 30px;
+  gap: 0;
+  text-align: center;
+  border-color: rgba(var(--accent-player-rgb), 0.34);
+  background: linear-gradient(180deg, rgba(11, 18, 32, 0.96), rgba(7, 12, 22, 0.98));
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.landing-card-v2 .landing-eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  color: var(--accent-sky-light);
+  margin-bottom: 6px;
+}
+
+.landing-card-v2 .landing-wordmark {
+  margin: 0 0 8px 0;
+  font-size: clamp(32px, 4.4vw, 44px);
+  letter-spacing: 0.2em;
+}
+
+.landing-card-v2 .landing-tagline {
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.landing-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.landing-hero-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 16px 18px 14px 18px;
+  border-radius: 7px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.3);
+  background: linear-gradient(180deg, rgba(17, 29, 48, 0.88), rgba(10, 17, 30, 0.94));
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.landing-hero-card.hero-playtest {
+  border-top: 2px solid var(--accent-player);
+  border-color: rgba(var(--accent-player-rgb), 0.45);
+  background: linear-gradient(180deg, rgba(var(--accent-player-rgb), 0.14), rgba(10, 18, 32, 0.95) 56%);
+}
+
+.landing-hero-card.hero-skirmish {
+  border-top: 2px solid var(--accent-secondary);
+  border-color: rgba(var(--accent-secondary-rgb), 0.42);
+  background: linear-gradient(180deg, rgba(var(--accent-secondary-rgb), 0.12), rgba(10, 18, 32, 0.95) 56%);
+}
+
+.landing-hero-card:hover {
+  transform: translateY(-2px);
+}
+
+.landing-hero-card.hero-playtest:hover {
+  border-color: var(--accent-player);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(var(--accent-player-rgb), 0.24);
+}
+
+.landing-hero-card.hero-skirmish:hover {
+  border-color: var(--accent-secondary);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(var(--accent-secondary-rgb), 0.22);
+}
+
+.lhc-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lhc-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.lhc-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 3px;
+  color: #8eeeff;
+  background: rgba(var(--accent-player-rgb), 0.18);
+  border: 1px solid rgba(var(--accent-player-rgb), 0.48);
+  white-space: nowrap;
+}
+
+.lhc-badge.lhc-badge-skirmish {
+  color: #96f7d8;
+  background: rgba(var(--accent-secondary-rgb), 0.16);
+  border-color: rgba(var(--accent-secondary-rgb), 0.46);
+}
+
+.landing-hero-card.has-progress .lhc-badge {
+  color: #fde68a;
+  background: rgba(var(--accent-energy-rgb), 0.2);
+  border-color: rgba(var(--accent-energy-rgb), 0.56);
+}
+
+.lhc-title {
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #f4f9ff;
+  line-height: 1.1;
+}
+
+.lhc-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  min-height: 36px;
+}
+
+.lhc-cta {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  color: var(--accent-player);
+}
+
+.landing-hero-card.hero-skirmish .lhc-cta {
+  color: var(--accent-secondary);
+}
+
+.landing-footer-links.landing-footer-v2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--border-steel-rgb), 0.18);
+}
+
+.landing-footer-v2 .landing-text-link {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.landing-footer-v2 .landing-link-warmup {
+  color: var(--accent-sky-light);
+}
+
+.landing-footer-v2 .landing-link-campaign {
+  color: var(--text-muted);
+}
+
+.landing-footer-v2 .lbtn-sub-inline {
+  margin-left: 4px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* --- 2. COMMAND DECK TOPBAR FIX (Zero Overlap at 1280px & 1440px) --- */
+.overlay-card.command-deck {
+  width: min(1220px, 97vw);
+  height: min(812px, calc(100vh - 14px));
+}
+
+.command-topbar {
+  padding: 7px 14px;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.topbar-brand {
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.deck-wordmark {
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+
+.topbar-hull-tag {
+  flex: 0 1 165px;
+  min-width: 0;
+  max-width: 165px;
+  font-size: 10px;
+  padding: 2px 7px;
+}
+
+.command-tabs {
+  gap: 4px;
+  padding: 2px;
+}
+
+.cmd-tab {
+  padding: 5px 12px;
+  font-size: 11.5px;
+  gap: 6px;
+}
+
+.cmd-tab-num {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.topbar-actions {
+  flex: 1 1 0;
+  gap: 6px;
+}
+
+.btn-guide {
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 5px;
+}
+
+.btn-guide .guide-q {
+  width: 16px;
+  height: 16px;
+  font-size: 10.5px;
+}
+
+@media (max-width: 1366px) {
+  .topbar-hull-tag {
+    display: none;
+  }
+}
+
+/* --- 3. SHARED VISUAL 6-SHIP SELECTOR STRIP --- */
+.ship-strip-canvas {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border-radius: 4px;
+  background: rgba(6, 11, 20, 0.72);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.12);
+}
+
+/* --- 4. RE-IMAGINED PLAYTEST BAY (Zero-Scroll 1280x720) --- */
+.pt-modal-card.pt-bay-card {
+  width: min(1120px, 95vw);
+  max-width: 1120px;
+  height: min(692px, calc(100vh - 20px));
+  max-height: calc(100vh - 20px);
+  padding: 14px 18px 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.pt-bay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--border-steel-rgb), 0.18);
+  flex-shrink: 0;
+}
+
+.pt-bay-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pt-bay-title {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: #f4f9ff;
+}
+
+.pt-ver-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--text-secondary);
+  background: rgba(var(--border-steel-rgb), 0.12);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.24);
+}
+
+.pt-bay-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pt-util-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.26);
+  background: rgba(14, 24, 40, 0.72);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.pt-util-pill:hover {
+  border-color: var(--accent-player);
+  color: var(--text-primary);
+}
+
+.pt-util-pill.is-ok {
+  color: var(--accent-secondary);
+  border-color: rgba(var(--accent-secondary-rgb), 0.45);
+  background: rgba(var(--accent-secondary-rgb), 0.1);
+}
+
+.pt-util-pill.is-warn {
+  color: #fcd34d;
+  border-color: rgba(var(--accent-energy-rgb), 0.5);
+  background: rgba(var(--accent-energy-rgb), 0.12);
+}
+
+.pt-ship-strip-wrap {
+  flex-shrink: 0;
+}
+
+.pt-ship-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pt-ship-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.22);
+  background: linear-gradient(180deg, rgba(16, 26, 44, 0.85), rgba(9, 15, 26, 0.92));
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.13s ease, background 0.13s ease, transform 0.1s ease, box-shadow 0.13s ease;
+}
+
+.pt-ship-card:hover {
+  border-color: rgba(var(--accent-player-rgb), 0.58);
+  transform: translateY(-1px);
+}
+
+.pt-ship-card.selected {
+  border-color: var(--accent-player);
+  background: linear-gradient(180deg, rgba(var(--accent-player-rgb), 0.2), rgba(11, 22, 38, 0.95));
+  box-shadow: 0 0 0 1px rgba(var(--accent-player-rgb), 0.45) inset, 0 0 16px rgba(var(--accent-player-rgb), 0.18);
+}
+
+.pt-ship-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pt-ship-pts {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.pt-ship-card.selected .pt-ship-pts {
+  color: var(--accent-sky-light);
+}
+
+.pt-strip-feat {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 4px;
+  border-radius: 2px;
+  color: #fde68a;
+  background: rgba(var(--accent-energy-rgb), 0.2);
+  border: 1px solid rgba(var(--accent-energy-rgb), 0.5);
+}
+
+.pt-ship-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pt-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--border-steel-rgb), 0.25);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.35);
+}
+
+.pt-pip.is-done {
+  background: var(--accent-secondary);
+  border-color: var(--accent-secondary);
+  box-shadow: 0 0 5px rgba(var(--accent-secondary-rgb), 0.7);
+}
+
+.pt-ship-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pt-ship-card .pt-ship-name {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.pt-bay-body {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pt-ship-brief {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: rgba(11, 19, 33, 0.85);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.2);
+  min-height: 0;
+}
+
+.pt-brief-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pt-brief-class {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4f9ff;
+}
+
+.pt-brief-role {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-sky-light);
+}
+
+.pt-brief-canvas-wrap {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.2);
+  background: #070d18;
+  flex-shrink: 0;
+}
+
+#pt-ship-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 152px;
+}
+
+.pt-arc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pt-arc-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 4px;
+  color: #cfeaff;
+  background: rgba(var(--accent-player-rgb), 0.12);
+  border: 1px solid rgba(var(--accent-player-rgb), 0.3);
+}
+
+.pt-brief-focus {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 9px;
+  border-radius: 5px;
+  background: rgba(7, 13, 24, 0.72);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.16);
+}
+
+.pt-brief-focus-lbl {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--accent-energy);
+  margin-bottom: 4px;
+}
+
+.pt-brief-focus p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pt-scenarios-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.pt-resume-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  margin: 0;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.pt-bay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.pt-launch-row.pt-bay-row {
+  flex: 1;
+  padding: 9px 12px;
+  gap: 11px;
+  align-items: center;
+  background: rgba(13, 22, 37, 0.86);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.2);
+}
+
+.pt-bay-row .pt-launch-title-row {
+  gap: 7px;
+  margin-bottom: 3px;
+}
+
+.pt-bay-row .pt-launch-title-row strong {
+  font-size: 13px;
+}
+
+.pt-note-clamp {
+  font-size: 11.5px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.pt-crit-clamp {
+  font-size: 11px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+
+.pt-play-btn {
+  padding: 7px 14px !important;
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  border-color: rgba(var(--accent-player-rgb), 0.52) !important;
+  color: #dff6ff !important;
+  flex-shrink: 0;
+}
+
+.pt-play-btn:hover {
+  background: rgba(var(--accent-player-rgb), 0.22) !important;
+  border-color: var(--accent-player) !important;
+}
+
+.pt-bay-footer {
+  margin-top: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(var(--border-steel-rgb), 0.18);
+  flex-shrink: 0;
+}
+
+/* --- 5. RE-IMAGINED SKIRMISH HANGAR (Zero-Scroll 1280x720) --- */
+.tab-panel-content.hangar-shell {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.hangar-ship-strip-wrap {
+  flex-shrink: 0;
+}
+
+.flagship-pills.hangar-ship-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.flagship-pill.hangar-ship-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 5px 8px 5px 8px;
+  height: auto;
+  min-height: 76px;
+  border-radius: 6px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.22);
+  background: linear-gradient(180deg, rgba(16, 26, 44, 0.85), rgba(9, 15, 26, 0.92));
+  text-align: left;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.flagship-pill.hangar-ship-card:hover {
+  border-color: rgba(var(--accent-player-rgb), 0.6);
+  transform: translateY(-1px);
+}
+
+.flagship-pill.hangar-ship-card.selected {
+  border-color: var(--accent-player);
+  background: linear-gradient(180deg, rgba(var(--accent-player-rgb), 0.22), rgba(11, 23, 40, 0.96));
+  box-shadow: 0 0 0 1px rgba(var(--accent-player-rgb), 0.5) inset, 0 0 16px rgba(var(--accent-player-rgb), 0.2);
+}
+
+.hsc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.hsc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.hsc-pts {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.hangar-ship-card.selected .hsc-pts {
+  color: var(--accent-sky-light);
+}
+
+.hsc-role {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hangar-ship-card.selected .hsc-role {
+  color: #bceeff;
+}
+
+/* Main 2-Column Hangar Grid */
+.hangar-main-grid {
+  display: grid;
+  grid-template-columns: 0.87fr 1.13fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* LEFT COLUMN: YOUR SHIP & FIT */
+.deck-card.hangar-ship-col {
+  padding: 9px 11px;
+  gap: 7px;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 2px solid rgba(var(--accent-player-rgb), 0.72);
+  background: linear-gradient(180deg, rgba(var(--accent-player-rgb), 0.06), rgba(11, 19, 32, 0.86) 36%);
+}
+
+.hangar-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hangar-ship-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hangar-col-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #f0f6ff;
+  flex-shrink: 0;
+}
+
+.hangar-ship-col .flagship-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent-sky-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.faction-pills.hangar-fac-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hangar-fac-pills .faction-pill {
+  padding: 4px 6px;
+  font-size: 10.5px;
+}
+
+.hangar-preview-row {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.hangar-preview-frame {
+  border-radius: 6px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.24);
+  background: #070d18;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#skirmish-ship-preview {
+  display: block;
+  width: 146px;
+  height: 116px;
+}
+
+.hangar-ship-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hs-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hs-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-mono);
+}
+
+.hs-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.hs-val {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hs-val-muted {
+  font-size: 9.5px;
+  color: var(--accent-energy);
+}
+
+.hs-track {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(6, 12, 22, 0.85);
+  border: 1px solid rgba(var(--border-steel-rgb), 0.16);
+  overflow: hidden;
+}
+
+.hs-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.16s ease;
+}
+
+.hs-fill-hull {
+  background: linear-gradient(90deg, #34d399, #6ee7b7);
+}
+
+.hs-fill-shield {
+  background: linear-gradient(90deg, #38bdf8, #7dd3fc);
+}
+
+.hs-fill-speed {
+  background: linear-gradient(90deg, #4cc9f0, #90e0ef);
+}
+
+.hs-fill-turn {
+  background: linear-gradient(90deg, #a78bfa, #c4b5fd);
+}
+
+.hs-fill-muted {
+  background: rgba(var(--accent-energy-rgb), 0.6);
+}
+
+.piloting-playstyle-strip.hangar-playstyle {
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+  background: rgba(7, 13, 24, 0.65);
+  border-left: 2px solid var(--accent-player);
+  flex-shrink: 0;
+}
+
+.hangar-presets-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+
+.hangar-presets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hangar-presets-head .field-label {
+  margin: 0;
+  font-size: 10.5px;
+}
+
+.hangar-edit-btn {
+  padding: 3px 8px !important;
+  font-size: 10px !important;
+}
+
+.preset-cards-grid.hangar-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.hangar-presets-grid .preset-card-btn {
+  padding: 7px 9px;
+  gap: 3px;
+}
+
+.hangar-presets-grid .pc-name {
+  font-size: 11px;
+}
+
+.hangar-presets-grid .pc-role {
+  font-size: 9px;
+  padding: 1px 5px;
+}
+
+.hangar-presets-grid .pc-summary {
+  font-size: 10.5px;
+  line-height: 1.32;
+}
+
+/* RIGHT COLUMN: MODE/TERRAIN + MATCHUP + SIDE-BY-SIDE ALLY/ENEMY STEPPERS */
+.hangar-battle-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.deck-card.hangar-env-card {
+  padding: 7px 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hangar-env-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hangar-mode-pills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hangar-mode-pills .mode-card {
+  padding: 5px 8px;
+  align-items: center;
+  text-align: center;
+  border-radius: 5px;
+}
+
+.hangar-mode-pills .mode-card strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.hangar-env-subrow {
+  gap: 10px;
+}
+
+.hangar-env-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.hangar-mini-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.segmented-toggle.hangar-seg {
+  gap: 4px;
+  flex: 1;
+}
+
+.hangar-seg .seg-btn {
+  padding: 4px 6px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  flex: 1;
+}
+
+.hangar-subopt {
+  margin-top: 0;
+  padding: 5px 0 0 0;
+  border-top: 1px solid rgba(var(--border-steel-rgb), 0.14);
+  background: transparent;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+.hangar-subopt .convoy-options-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6px;
+}
+
+/* Matchup + Side-by-Side Fleets Card */
+.deck-card.hangar-fleets-card {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 10px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.hangar-matchup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hangar-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.hq-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(var(--border-steel-rgb), 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.hq-pill:hover {
+  border-color: var(--accent-player);
+  background: rgba(var(--accent-player-rgb), 0.16);
+  color: #f0faff;
+}
+
+.hangar-visual-stage {
+  padding: 4px 6px 5px 6px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hangar-visual-stage #fleet-matchup-canvas {
+  height: 40px;
+}
+
+.hangar-visual-stage .fleet-power-labels {
+  font-size: 9.5px;
+}
+
+.hangar-fleets-grid {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.force-card.hangar-roster-card {
+  padding: 7px 9px;
+  gap: 5px;
+  min-height: 0;
+  justify-content: space-between;
+}
+
+.hangar-roster-card .force-card-head {
+  padding-bottom: 4px;
+}
+
+.hangar-roster-card .force-card-title {
+  font-size: 10px;
+}
+
+.hangar-roster-subbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  flex-shrink: 0;
+}
+
+.hangar-ally-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hangar-ally-hint kbd {
+  padding: 0 4px;
+  font-size: 9px;
+  border-radius: 3px;
+  background: rgba(var(--accent-player-rgb), 0.16);
+  border: 1px solid rgba(var(--accent-player-rgb), 0.36);
+  color: var(--accent-sky-light);
+}
+
+.hangar-enemy-bar {
+  justify-content: space-between;
+}
+
+.faction-pills.hangar-mini-fac {
+  display: inline-flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.hangar-mini-fac .faction-pill {
+  padding: 2px 5px;
+  font-size: 9px;
+  gap: 3px;
+}
+
+.hangar-enemy-select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 22px 3px 7px !important;
+  font-size: 10px !important;
+  height: 24px;
+  background-position: calc(100% - 11px) 50%, calc(100% - 6px) 50% !important;
+  background-size: 5px 5px, 5px 5px !important;
+}
+
+/* Single-column tight 6-row steppers: pixel-aligned left & right, zero clipping at 720p */
+.fleet-stepper-list.hangar-stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.hangar-stepper-list .fleet-stepper-row {
+  padding: 2px 5px 2px 7px;
+  border-radius: 4px;
+  min-height: 24px;
+}
+
+.hangar-stepper-list .stepper-name {
+  font-size: 11px;
+}
+
+.hangar-stepper-list .stepper-cap {
+  font-size: 9px;
+}
+
+.hangar-stepper-list .stepper-control {
+  padding: 1px;
+}
+
+.hangar-stepper-list .stepper-btn {
+  width: 21px;
+  height: 19px;
+  font-size: 13px;
+}
+
+.hangar-stepper-list .stepper-val {
+  min-width: 22px;
+  font-size: 11.5px;
+}
+
+.hangar-ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(var(--border-steel-rgb), 0.14);
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.hangar-ai-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hangar-ai-bar .ai-level-select {
+  width: auto;
+  min-width: 58px;
+  padding: 2px 17px 2px 5px;
+  font-size: 9px;
+  height: 22px;
+  background-position: calc(100% - 9px) 50%, calc(100% - 5px) 50%;
+  background-size: 4px 4px, 4px 4px;
+}
+
+.hangar-ai-bar .hangar-seg .seg-btn {
+  padding: 3px 4px;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+/* Launch Footer */
+.tab-footer.hangar-launch-footer {
+  padding: 8px 14px;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hangar-launch-summary {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hangar-launch-footer .btn-launch-cta {
+  padding: 9px 26px;
+  font-size: 13px;
+  letter-spacing: 0.11em;
+  flex-shrink: 0;
+}
+
+/* Refit Footer with Direct Launch */
+.tab-footer.refit-tab-footer {
+  padding: 9px 16px;
+  justify-content: space-between;
+}
+
+.btn-refit-launch {
+  padding: 9px 24px !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.1em;
+}
+
+/* Compact 720p tightening safeguard — guarantees zero clipping even with Convoy sub-strip open */
+@media (max-height: 760px) {
+  .tab-panel-content.hangar-shell {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+
+  .flagship-pill.hangar-ship-card {
+    min-height: 66px;
+    padding: 4px 7px;
+  }
+
+  .ship-strip-canvas {
+    height: 34px;
+  }
+
+  .hangar-preview-row {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+
+  #skirmish-ship-preview {
+    width: 130px;
+    height: 100px;
+  }
+
+  .deck-card.hangar-env-card {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  .deck-card.hangar-fleets-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  .hangar-visual-stage {
+    padding: 3px 5px 4px 5px;
+    gap: 2px;
+  }
+
+  .hangar-visual-stage #fleet-matchup-canvas {
+    height: 30px;
+  }
+
+  .force-card.hangar-roster-card {
+    padding: 5px 7px;
+    gap: 3px;
+  }
+
+  .fleet-stepper-list.hangar-stepper-list {
+    gap: 2px;
+  }
+
+  .hangar-stepper-list .fleet-stepper-row {
+    min-height: 21px;
+    padding: 1px 4px 1px 6px;
+  }
+
+  .hangar-stepper-list .stepper-btn {
+    width: 19px;
+    height: 17px;
+    font-size: 12px;
+  }
+
+  .hangar-ai-bar {
+    padding-top: 3px;
+  }
+
+  .tab-footer.hangar-launch-footer {
+    padding: 6px 12px;
+  }
+
+  .pt-modal-card.pt-bay-card {
+    padding: 11px 14px 10px 14px;
+    gap: 8px;
+  }
+
+  #pt-ship-preview-canvas {
+    height: 134px;
+  }
+}
