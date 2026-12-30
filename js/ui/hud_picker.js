@@ -2185,8 +2185,8 @@
           enemyCorvettePreset: 'random',
           enemyFrigatePreset: 'random',
           subsystems: subsLegacy || null,
-          corvettePreset: 'escort_flak',
-          corvetteMounts: HB.Data.cloneCorvettePresetMounts('escort_flak'),
+          corvettePreset: 'escort_picket',
+          corvetteMounts: HB.Data.cloneCorvettePresetMounts('escort_picket'),
           autoSafetyFloor: 0.25
         };
         cbs = cbsLegacy || {};
@@ -2276,15 +2276,15 @@
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(cfg.subsystems, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
-      this.corvettePreset = cfg.corvettePreset || 'escort_flak';
+      this.corvettePreset = cfg.corvettePreset || 'escort_picket';
       const srcMounts = cfg.corvetteMounts || HB.Data.cloneCorvettePresetMounts(this.corvettePreset);
       this.corvetteMounts = sanitizeMountMap('corvette_mk1', srcMounts);
-      this.frigatePreset = cfg.frigatePreset || 'broadside_brawler';
+      this.frigatePreset = cfg.frigatePreset || 'aegis_line';
       const srcFrigMounts =
         cfg.frigateMounts ||
         (HB.Data.cloneFrigatePresetMounts ? HB.Data.cloneFrigatePresetMounts(this.frigatePreset) : {});
       this.frigateMounts = sanitizeMountMap('frigate_mk1', srcFrigMounts);
-      this.destroyerPreset = cfg.destroyerPreset || 'ghost_sub';
+      this.destroyerPreset = cfg.destroyerPreset || 'pincer_hunter';
       const srcDestMounts =
         cfg.destroyerMounts ||
         (HB.Data.cloneDestroyerPresetMounts ? HB.Data.cloneDestroyerPresetMounts(this.destroyerPreset) : {});
@@ -2294,7 +2294,7 @@
         cfg.cruiserMounts ||
         (HB.Data.cloneCruiserPresetMounts ? HB.Data.cloneCruiserPresetMounts(this.cruiserPreset) : {});
       this.cruiserMounts = sanitizeMountMap('cruiser_mk1', srcCruisMounts);
-      this.bomberPreset = cfg.bomberPreset || 'torpedo_striker';
+      this.bomberPreset = cfg.bomberPreset || 'thermite_striker';
       const srcBomberMounts =
         cfg.bomberMounts ||
         (HB.Data.cloneBomberPresetMounts ? HB.Data.cloneBomberPresetMounts(this.bomberPreset) : {});

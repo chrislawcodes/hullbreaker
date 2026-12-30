@@ -186,10 +186,10 @@ function runMatch(env, job) {
 
 // Helper loadout constructors
 const fighter = (lmb, rmb) => ({ hull: 'fighter_mk1', lmb, rmb });
-const bomber = (preset = 'torpedo_striker', overrides = null) => ({ hull: 'bomber_mk1', preset, overrides });
+const bomber = (preset = 'thermite_striker', overrides = null) => ({ hull: 'bomber_mk1', preset, overrides });
 const corvette = (lmb, rmb) => ({
   hull: 'corvette_mk1',
-  preset: 'escort_flak',
+  preset: 'escort_picket',
   overrides: {
     bow_port: { weaponId: lmb, group: 'primary' },
     bow_stbd: { weaponId: lmb, group: 'primary' },
@@ -199,7 +199,7 @@ const corvette = (lmb, rmb) => ({
 });
 const frigate = (lmb, rmb, mmb) => ({
   hull: 'frigate_mk1',
-  preset: 'broadside_brawler',
+  preset: 'aegis_line',
   overrides: {
     broad_port_fore: { weaponId: lmb, group: 'primary' },
     broad_stbd_fore: { weaponId: lmb, group: 'primary' },
@@ -210,7 +210,7 @@ const frigate = (lmb, rmb, mmb) => ({
   }
 });
 
-const FRIGATE_PRESETS = ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian'];
+const FRIGATE_PRESETS = ['aegis_line', 'ironclad_escort', 'plasma_vanguard', 'ion_guardian'];
 
 /**
  * 31 Automated Fighter-to-Frigate Brackets (covering all Core-15 Small & Medium weapon combinations)
@@ -265,7 +265,7 @@ const BRACKETS = [
     n: 20, sep: 650, maxSec: 95,
     target: { min: 60, max: 100, metric: 'decisive' },
     sideA: [fighter('autocannon', 'interceptor_missiles')],
-    sideB: [bomber('torpedo_striker')]
+    sideB: [bomber('thermite_striker')]
   },
   {
     section: 2,
@@ -274,7 +274,7 @@ const BRACKETS = [
     n: 20, sep: 650, maxSec: 95,
     target: { min: 60, max: 100, metric: 'decisive' },
     sideA: [fighter('shrapnel_cannon', 'interceptor_missiles')],
-    sideB: [bomber('torpedo_striker')]
+    sideB: [bomber('thermite_striker')]
   },
   {
     section: 2,
@@ -283,7 +283,7 @@ const BRACKETS = [
     n: 20, sep: 650, maxSec: 95,
     target: { min: 55, max: 100, metric: 'decisive' },
     sideA: [fighter('autocannon', 'assault_rockets')],
-    sideB: [bomber('torpedo_striker')]
+    sideB: [bomber('thermite_striker')]
   },
   {
     section: 2,
@@ -292,7 +292,7 @@ const BRACKETS = [
     n: 16, sep: 650, maxSec: 95,
     target: { min: 65, max: 100, metric: 'decisive' },
     sideA: [fighter('autocannon', 'interceptor_missiles')],
-    sideB: [bomber('shield_breaker')]
+    sideB: [bomber('ion_disruptor')]
   },
   {
     section: 2,
@@ -301,7 +301,7 @@ const BRACKETS = [
     n: 16, sep: 650, maxSec: 95,
     target: { min: 85, max: 100, metric: 'all' },
     sideA: [fighter('autocannon', 'assault_rockets'), fighter('shrapnel_cannon', 'interceptor_missiles')],
-    sideB: [bomber('torpedo_striker')]
+    sideB: [bomber('thermite_striker')]
   },
 
   // === SECTION 3: BOMBERS vs WARSHIPS (PD CIWS, PINCER EVASION & ION SUPPORT) ===
@@ -312,7 +312,7 @@ const BRACKETS = [
     name: '2x Bombers [Thermite] vs 1x Corvette [Auto+Int Picket]',
     n: 16, sep: 820, maxSec: 100, trackOrdnance: true,
     target: { info: true }, // 4pt Bombers vs 3pt Anti-Fighter Gunboat Corvette
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [corvette('autocannon', 'interceptor_missiles')]
   },
   {
@@ -321,7 +321,7 @@ const BRACKETS = [
     name: '2x Bombers [Thermite] vs 1x Corvette [Shrap+Rkt Brawler]',
     n: 16, sep: 820, maxSec: 100, trackOrdnance: true,
     target: { info: true },
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [corvette('shrapnel_cannon', 'assault_rockets')]
   },
   {
@@ -330,7 +330,7 @@ const BRACKETS = [
     name: '3x Bombers [Thermite] vs 1x Frigate [Rail+Ion+Flak]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 0, max: 35, metric: 'all' }, // 9pt Flak Frigate should hold vs 6pt Bombers
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [frigate('railgun', 'ion_cannon', 'flak_cannon')]
   },
   {
@@ -339,7 +339,7 @@ const BRACKETS = [
     name: '3x Bombers [Thermite] vs 1x Frigate [Plasma+Pincer+Flak]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 0, max: 35, metric: 'all' },
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [frigate('plasma_cannon', 'pincer_cruise', 'flak_cannon')]
   },
   {
@@ -348,7 +348,7 @@ const BRACKETS = [
     name: '3x Bombers [Thermite] vs 1x Frigate [Rail+Pincer+PlasmaMMB]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 30, max: 70, metric: 'all' }, // Non-Flak Frigate should be threatened even by 3 Bombers
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [frigate('railgun', 'pincer_cruise', 'plasma_battery')]
   },
   {
@@ -357,7 +357,7 @@ const BRACKETS = [
     name: '4x Bombers [Thermite] (8pt) vs 1x Frigate [Flak] (9pt)',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 55, max: 95, metric: 'all' }, // 4 Bombers should saturate & sink unescorted Frigate
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [frigate('railgun', 'ion_cannon', 'flak_cannon')]
   },
   {
@@ -366,7 +366,7 @@ const BRACKETS = [
     name: '4x Bombers [Thermite] (8pt) vs 1x Frigate [PlasmaMMB] (9pt)',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { min: 65, max: 100, metric: 'all' },
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('torpedo_striker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker'), bomber('thermite_striker')],
     sideB: [frigate('railgun', 'pincer_cruise', 'plasma_battery')]
   },
   {
@@ -375,7 +375,7 @@ const BRACKETS = [
     name: '3x Bombers [2x Thermite + 1x Ion] vs 1x Frigate [PlasmaMMB]',
     n: 16, sep: 950, maxSec: 120, trackOrdnance: true,
     target: { info: true }, // Compares mixed Ion-support Bomber wing vs pure 3x Thermite
-    sideA: [bomber('torpedo_striker'), bomber('torpedo_striker'), bomber('shield_breaker')],
+    sideA: [bomber('thermite_striker'), bomber('thermite_striker'), bomber('ion_disruptor')],
     sideB: [frigate('railgun', 'pincer_cruise', 'plasma_battery')]
   },
   {
@@ -384,7 +384,7 @@ const BRACKETS = [
     name: '3x Bombers [All Ion Beam] vs 1x Frigate [PlasmaMMB]',
     n: 12, sep: 950, maxSec: 120,
     target: { info: true }, // Checks solo viability of pure Ion Bombers
-    sideA: [bomber('shield_breaker'), bomber('shield_breaker'), bomber('rail_breacher')],
+    sideA: [bomber('ion_disruptor'), bomber('ion_disruptor'), bomber('scorch_disruptor')],
     sideB: [frigate('railgun', 'pincer_cruise', 'plasma_battery')]
   },
 
@@ -517,11 +517,11 @@ const BRACKETS = [
     target: { min: 35, max: 65, metric: 'all' }, // True 9pt tier parity!
     rotateSideBPreset: FRIGATE_PRESETS,
     sideA: [
-      { hull: 'corvette_mk1', preset: 'escort_flak' },
-      { hull: 'corvette_mk1', preset: 'lance_rotary' },
-      { hull: 'corvette_mk1', preset: 'railgun_sniper' }
+      { hull: 'corvette_mk1', preset: 'escort_picket' },
+      { hull: 'corvette_mk1', preset: 'shrapnel_hunter' },
+      { hull: 'corvette_mk1', preset: 'breach_brawler' }
     ],
-    sideB: [{ hull: 'frigate_mk1', preset: 'broadside_brawler' }]
+    sideB: [{ hull: 'frigate_mk1', preset: 'aegis_line' }]
   }
 ];
 

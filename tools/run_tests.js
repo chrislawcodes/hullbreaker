@@ -1309,7 +1309,7 @@ function runHeadlessUnitAndRegressionTests() {
   check('Frigate secondary rotary (Flak) fires cleanly in 1-turret & 2-turret arcs', () => {
     const { HB } = loadGame({ seed: 2026 });
     const dt = 1 / 60;
-    const flakMounts = HB.Data.cloneFrigatePresetMounts('lance_escort');
+    const flakMounts = HB.Data.cloneFrigatePresetMounts('ironclad_escort');
     const frigate = new HB.Ship({
       id: 'reg_frigate_flak',
       team: 'player',

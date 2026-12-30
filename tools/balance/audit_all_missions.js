@@ -42,11 +42,11 @@ function simulateOp(env, seed, sc, playerLevel) {
     game.selectedPrimary = 'autocannon';
     game.selectedSecondary = 'assault_rockets';
   } else if (game.playerShipClass === 'corvette_mk1') {
-    game.corvettePreset = 'escort_flak';
-    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_flak');
+    game.corvettePreset = 'escort_picket';
+    game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_picket');
   } else {
-    game.frigatePreset = 'broadside_brawler';
-    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
+    game.frigatePreset = 'aegis_line';
+    game.frigateMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
   }
   game.selectedSubsystems = defaultSubsystems();
 

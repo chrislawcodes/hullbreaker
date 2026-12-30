@@ -773,12 +773,12 @@ function buildConfigurations(blockFilter, opts) {
   const exploitRuns = opts.exploitRuns;
 
   // Exact live Core-15 presets from js/data/ships.js
-  const F = ['dogfighter', 'swarm_striker', 'close_brawler', 'shield_hunter'];
-  const B = ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'];
-  const C = ['escort_flak', 'siphon_duelist', 'lance_rotary', 'railgun_sniper'];
-  const Fr = ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian'];
-  const DD = ['ghost_sub', 'rail_lancer', 'breach_hound', 'ion_stalker'];
-  const CL = ['line_breaker', 'photon_flagship', 'macross_carrier', 'lance_command'];
+  const F = ['assault_striker', 'interceptor', 'shrapnel_brawler', 'escort_hunter'];
+  const B = ['thermite_striker', 'ion_disruptor', 'assault_bomber', 'scorch_disruptor'];
+  const C = ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter', 'breach_brawler'];
+  const Fr = ['aegis_line', 'ironclad_escort', 'plasma_vanguard', 'ion_guardian'];
+  const DD = ['pincer_hunter', 'rail_lancer', 'plasma_hound', 'ion_stalker'];
+  const CL = ['line_breaker', 'photon_flagship', 'storm_flagship', 'siege_sovereign'];
 
   const ship = (hull, preset) => ({ hull, preset });
   const fleet = (hull, presets) => presets.map((p) => ship(hull, p));
@@ -819,8 +819,8 @@ function buildConfigurations(blockFilter, opts) {
       category: 'Same-Class Squads',
       label: '3v3 Fighters (Auto+Rkt/Auto+Int/Shrap+Rkt vs Shrap+Int/Auto+Rkt/Shrap+Rkt)',
       runs,
-      sideA: fleet('fighter_mk1', ['dogfighter', 'swarm_striker', 'close_brawler']),
-      sideB: fleet('fighter_mk1', ['shield_hunter', 'dogfighter', 'close_brawler'])
+      sideA: fleet('fighter_mk1', ['assault_striker', 'interceptor', 'shrapnel_brawler']),
+      sideB: fleet('fighter_mk1', ['escort_hunter', 'assault_striker', 'shrapnel_brawler'])
     });
     add({
       id: 'same_3v3_bombers',
@@ -828,8 +828,8 @@ function buildConfigurations(blockFilter, opts) {
       category: 'Same-Class Squads',
       label: '3v3 Bombers (Thermite+Ion+Assault vs Scorch+Thermite+Ion)',
       runs,
-      sideA: fleet('bomber_mk1', ['torpedo_striker', 'shield_breaker', 'salvo_carpet']),
-      sideB: fleet('bomber_mk1', ['rail_breacher', 'torpedo_striker', 'shield_breaker'])
+      sideA: fleet('bomber_mk1', ['thermite_striker', 'ion_disruptor', 'assault_bomber']),
+      sideB: fleet('bomber_mk1', ['scorch_disruptor', 'thermite_striker', 'ion_disruptor'])
     });
     add({
       id: 'same_2v2_corvettes',
@@ -837,8 +837,8 @@ function buildConfigurations(blockFilter, opts) {
       category: 'Same-Class Squads',
       label: '2v2 Corvettes (Picket+Brawler vs Gunboat+Hunter)',
       runs,
-      sideA: fleet('corvette_mk1', ['escort_flak', 'railgun_sniper']),
-      sideB: fleet('corvette_mk1', ['siphon_duelist', 'lance_rotary'])
+      sideA: fleet('corvette_mk1', ['escort_picket', 'breach_brawler']),
+      sideB: fleet('corvette_mk1', ['rocket_gunboat', 'shrapnel_hunter'])
     });
     add({
       id: 'same_2v2_frigates',
@@ -846,8 +846,8 @@ function buildConfigurations(blockFilter, opts) {
       category: 'Same-Class Squads',
       label: '2v2 Frigates (Aegis+Escort vs Plasma+Ion)',
       runs,
-      sideA: fleet('frigate_mk1', ['broadside_brawler', 'lance_escort']),
-      sideB: fleet('frigate_mk1', ['tempo_cruiser', 'beam_guardian'])
+      sideA: fleet('frigate_mk1', ['aegis_line', 'ironclad_escort']),
+      sideB: fleet('frigate_mk1', ['plasma_vanguard', 'ion_guardian'])
     });
     add({
       id: 'same_2v2_destroyers',
@@ -855,8 +855,8 @@ function buildConfigurations(blockFilter, opts) {
       category: 'Same-Class Squads',
       label: '2v2 Destroyers (Ghost+Rail vs Breach+Ion)',
       runs,
-      sideA: fleet('destroyer_mk1', ['ghost_sub', 'rail_lancer']),
-      sideB: fleet('destroyer_mk1', ['breach_hound', 'ion_stalker'])
+      sideA: fleet('destroyer_mk1', ['pincer_hunter', 'rail_lancer']),
+      sideB: fleet('destroyer_mk1', ['plasma_hound', 'ion_stalker'])
     });
     add({
       id: 'same_2v2_cruisers',
@@ -865,7 +865,7 @@ function buildConfigurations(blockFilter, opts) {
       label: '2v2 Cruisers (Line+Photon vs Storm+Siege)',
       runs,
       sideA: fleet('cruiser_mk1', ['line_breaker', 'photon_flagship']),
-      sideB: fleet('cruiser_mk1', ['macross_carrier', 'lance_command'])
+      sideB: fleet('cruiser_mk1', ['storm_flagship', 'siege_sovereign'])
     });
   }
 
@@ -875,10 +875,10 @@ function buildConfigurations(blockFilter, opts) {
   if (want('cross_class')) {
     // 2A. 1 Bomber (2pt) vs 2 Fighters (2pt)
     const fighterPairs = [
-      ['dogfighter', 'close_brawler'],
-      ['swarm_striker', 'shield_hunter'],
-      ['dogfighter', 'swarm_striker'],
-      ['close_brawler', 'shield_hunter']
+      ['assault_striker', 'shrapnel_brawler'],
+      ['interceptor', 'escort_hunter'],
+      ['assault_striker', 'interceptor'],
+      ['shrapnel_brawler', 'escort_hunter']
     ];
     for (let i = 0; i < B.length; i++) {
       add({
@@ -907,10 +907,10 @@ function buildConfigurations(blockFilter, opts) {
 
     // 2C. 2 Corvettes (6pt) vs 3 Bombers (6pt)
     const c2vB3 = [
-      [['escort_flak', 'lance_rotary'], ['torpedo_striker', 'shield_breaker', 'salvo_carpet']],
-      [['siphon_duelist', 'railgun_sniper'], ['rail_breacher', 'torpedo_striker', 'salvo_carpet']],
-      [['escort_flak', 'siphon_duelist'], ['torpedo_striker', 'torpedo_striker', 'shield_breaker']],
-      [['lance_rotary', 'railgun_sniper'], ['salvo_carpet', 'rail_breacher', 'torpedo_striker']]
+      [['escort_picket', 'shrapnel_hunter'], ['thermite_striker', 'ion_disruptor', 'assault_bomber']],
+      [['rocket_gunboat', 'breach_brawler'], ['scorch_disruptor', 'thermite_striker', 'assault_bomber']],
+      [['escort_picket', 'rocket_gunboat'], ['thermite_striker', 'thermite_striker', 'ion_disruptor']],
+      [['shrapnel_hunter', 'breach_brawler'], ['assault_bomber', 'scorch_disruptor', 'thermite_striker']]
     ];
     c2vB3.forEach(([cs, bs], i) => {
       add({
@@ -946,7 +946,7 @@ function buildConfigurations(blockFilter, opts) {
         label: `1 Frigate (${fp}) vs 4 Bombers (3 Thermite + 1 Ion)`,
         runs,
         sideA: [ship('frigate_mk1', fp)],
-        sideB: fleet('bomber_mk1', ['torpedo_striker', 'torpedo_striker', 'salvo_carpet', 'shield_breaker'])
+        sideB: fleet('bomber_mk1', ['thermite_striker', 'thermite_striker', 'assault_bomber', 'ion_disruptor'])
       });
     });
 
@@ -1000,10 +1000,10 @@ function buildConfigurations(blockFilter, opts) {
       ['concord', 'farline']
     ];
     const hullSamples = [
-      ['fighter_mk1', 'dogfighter', 'Fighter'],
-      ['corvette_mk1', 'escort_flak', 'Corvette'],
-      ['frigate_mk1', 'broadside_brawler', 'Frigate'],
-      ['destroyer_mk1', 'breach_hound', 'Destroyer'],
+      ['fighter_mk1', 'assault_striker', 'Fighter'],
+      ['corvette_mk1', 'escort_picket', 'Corvette'],
+      ['frigate_mk1', 'aegis_line', 'Frigate'],
+      ['destroyer_mk1', 'plasma_hound', 'Destroyer'],
       ['cruiser_mk1', 'line_breaker', 'Cruiser']
     ];
     for (const [hull, preset, hLabel] of hullSamples) {
@@ -1031,10 +1031,10 @@ function buildConfigurations(blockFilter, opts) {
   // -----------------------------------------------------------------------
   if (want('ai_ladder')) {
     const ladderClasses = [
-      { id: 'fighter', hull: 'fighter_mk1', presets: ['dogfighter', 'swarm_striker', 'close_brawler', 'shield_hunter'], sepX: 520, maxTime: 75 },
-      { id: 'bomber', hull: 'bomber_mk1', presets: ['torpedo_striker', 'shield_breaker', 'salvo_carpet', 'rail_breacher'], sepX: 580, maxTime: 90 },
-      { id: 'corvette', hull: 'corvette_mk1', presets: ['escort_flak', 'siphon_duelist', 'lance_rotary', 'railgun_sniper'], sepX: 680, maxTime: 110 },
-      { id: 'frigate', hull: 'frigate_mk1', presets: ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian'], sepX: 900, maxTime: 165 }
+      { id: 'fighter', hull: 'fighter_mk1', presets: ['assault_striker', 'interceptor', 'shrapnel_brawler', 'escort_hunter'], sepX: 520, maxTime: 75 },
+      { id: 'bomber', hull: 'bomber_mk1', presets: ['thermite_striker', 'ion_disruptor', 'assault_bomber', 'scorch_disruptor'], sepX: 580, maxTime: 90 },
+      { id: 'corvette', hull: 'corvette_mk1', presets: ['escort_picket', 'rocket_gunboat', 'shrapnel_hunter', 'breach_brawler'], sepX: 680, maxTime: 110 },
+      { id: 'frigate', hull: 'frigate_mk1', presets: ['aegis_line', 'ironclad_escort', 'plasma_vanguard', 'ion_guardian'], sepX: 900, maxTime: 165 }
     ];
     for (const lc of ladderClasses) {
       for (let a = 1; a <= 10; a++) {
@@ -1075,8 +1075,8 @@ function buildConfigurations(blockFilter, opts) {
         sepX: 950,
         maxTime: 125,
         runs: Math.max(8, ladderDuels * 4),
-        sideA: fleet('bomber_mk1', ['torpedo_striker', 'torpedo_striker', 'torpedo_striker']),
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: fleet('bomber_mk1', ['thermite_striker', 'thermite_striker', 'thermite_striker']),
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       });
     }
   }
@@ -1094,8 +1094,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 62,
         note: 'Tests if boost/reverse kiting breaks short-range Shrapnel Fighters',
-        sideA: [ship('fighter_mk1', 'swarm_striker')],
-        sideB: [ship('fighter_mk1', 'close_brawler')]
+        sideA: [ship('fighter_mk1', 'interceptor')],
+        sideB: [ship('fighter_mk1', 'shrapnel_brawler')]
       },
       {
         id: 'deg_f_max_kiter_mirror',
@@ -1104,8 +1104,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 55,
         note: 'Tests if kiting beats normal dogfighting on identical hull',
-        sideA: [ship('fighter_mk1', 'swarm_striker')],
-        sideB: [ship('fighter_mk1', 'swarm_striker')]
+        sideA: [ship('fighter_mk1', 'interceptor')],
+        sideB: [ship('fighter_mk1', 'interceptor')]
       },
       {
         id: 'deg_f_reverse_kite',
@@ -1114,8 +1114,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 55,
         note: 'Tests continuous S-key backpedal cheese on Fighters',
-        sideA: [ship('fighter_mk1', 'dogfighter')],
-        sideB: [ship('fighter_mk1', 'dogfighter')]
+        sideA: [ship('fighter_mk1', 'assault_striker')],
+        sideB: [ship('fighter_mk1', 'assault_striker')]
       },
       {
         id: 'deg_f_orbit_spam',
@@ -1124,8 +1124,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 55,
         note: 'Tests constant circle-strafe spam',
-        sideA: [ship('fighter_mk1', 'dogfighter')],
-        sideB: [ship('fighter_mk1', 'dogfighter')]
+        sideA: [ship('fighter_mk1', 'assault_striker')],
+        sideB: [ship('fighter_mk1', 'assault_striker')]
       },
       {
         id: 'deg_f_facetank',
@@ -1134,8 +1134,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 40,
         note: 'Sanity baseline: brain-dead W charge should lose',
-        sideA: [ship('fighter_mk1', 'dogfighter')],
-        sideB: [ship('fighter_mk1', 'dogfighter')]
+        sideA: [ship('fighter_mk1', 'assault_striker')],
+        sideB: [ship('fighter_mk1', 'assault_striker')]
       },
 
       // Bomber degenerate tactics
@@ -1146,8 +1146,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 60,
         note: 'Tests if 1200m Thermite sniping cheeses anti-craft Corvettes',
-        sideA: fleet('bomber_mk1', ['torpedo_striker', 'torpedo_striker']),
-        sideB: [ship('corvette_mk1', 'escort_flak')]
+        sideA: fleet('bomber_mk1', ['thermite_striker', 'thermite_striker']),
+        sideB: [ship('corvette_mk1', 'escort_picket')]
       },
       {
         id: 'deg_b_thermite_sniper_vs_frig',
@@ -1156,8 +1156,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 45,
         note: 'Tests if 1200m Thermite sniping outranges 750m Flak Frigate',
-        sideA: fleet('bomber_mk1', ['torpedo_striker', 'torpedo_striker', 'torpedo_striker']),
-        sideB: [ship('frigate_mk1', 'lance_escort')]
+        sideA: fleet('bomber_mk1', ['thermite_striker', 'thermite_striker', 'thermite_striker']),
+        sideB: [ship('frigate_mk1', 'ironclad_escort')]
       },
       {
         id: 'deg_b_ion_kiter_vs_frig',
@@ -1166,8 +1166,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 45,
         note: 'Tests if 1000m Ion Beam kiting safely strips 750m Flak Frigate',
-        sideA: fleet('bomber_mk1', ['shield_breaker', 'shield_breaker', 'shield_breaker']),
-        sideB: [ship('frigate_mk1', 'lance_escort')]
+        sideA: fleet('bomber_mk1', ['ion_disruptor', 'ion_disruptor', 'ion_disruptor']),
+        sideB: [ship('frigate_mk1', 'ironclad_escort')]
       },
 
       // Corvette degenerate tactics
@@ -1178,8 +1178,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'info',
         gatePct: 75,
         note: 'Measures how strong reverse-kiting is for Gunboat Corvette vs Fighters',
-        sideA: [ship('corvette_mk1', 'escort_flak')],
-        sideB: fleet('fighter_mk1', ['dogfighter', 'close_brawler', 'swarm_striker'])
+        sideA: [ship('corvette_mk1', 'escort_picket')],
+        sideB: fleet('fighter_mk1', ['assault_striker', 'shrapnel_brawler', 'interceptor'])
       },
       {
         id: 'deg_c_max_kiter_vs_shrap',
@@ -1188,8 +1188,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 68,
         note: 'Tests if High Engines kiting invalidates Shrapnel Gunboat Corvettes',
-        sideA: [ship('corvette_mk1', 'escort_flak')],
-        sideB: [ship('corvette_mk1', 'railgun_sniper')]
+        sideA: [ship('corvette_mk1', 'escort_picket')],
+        sideB: [ship('corvette_mk1', 'breach_brawler')]
       },
       {
         id: 'deg_c_spin_shield',
@@ -1198,8 +1198,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 50,
         note: 'Tests 4-quad spin-shield cheese on wide-arc Gunboat Corvette',
-        sideA: [ship('corvette_mk1', 'escort_flak')],
-        sideB: [ship('corvette_mk1', 'escort_flak')]
+        sideA: [ship('corvette_mk1', 'escort_picket')],
+        sideB: [ship('corvette_mk1', 'escort_picket')]
       },
 
       // Frigate degenerate tactics
@@ -1210,8 +1210,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 68,
         note: 'Tests if 1400m Railgun High-Engines kiting breaks 1000m Plasma Broadside',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'tempo_cruiser')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'plasma_vanguard')]
       },
       {
         id: 'deg_fr_backpedal_mirror',
@@ -1220,8 +1220,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 55,
         note: 'Tests reverse broadside backpedal exploit on Frigates',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
       {
         id: 'deg_fr_moving_spin',
@@ -1230,8 +1230,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 50,
         note: 'Tests W+A circle-spin quad-shield spread exploit',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
       {
         id: 'deg_fr_spin_turtle',
@@ -1240,8 +1240,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 38,
         note: 'Tests parked spin-shield exploit',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
       {
         id: 'deg_fr_high_shd_camp',
@@ -1250,8 +1250,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 62,
         note: 'Tests permanent High Shields camping',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
       {
         id: 'deg_fr_q_flicker',
@@ -1260,8 +1260,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'max',
         gatePct: 62,
         note: 'Tests Q-flicker High Engines / High Shields macro',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
       {
         id: 'deg_fr_shield_edge_turner',
@@ -1270,8 +1270,8 @@ function buildConfigurations(blockFilter, opts) {
         gateMode: 'min',
         gatePct: 35,
         note: 'Skilled human tactical baseline should remain viable',
-        sideA: [ship('frigate_mk1', 'broadside_brawler')],
-        sideB: [ship('frigate_mk1', 'broadside_brawler')]
+        sideA: [ship('frigate_mk1', 'aegis_line')],
+        sideB: [ship('frigate_mk1', 'aegis_line')]
       },
 
       // Cruiser degenerate tactics

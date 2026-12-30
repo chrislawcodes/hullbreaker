@@ -17,26 +17,26 @@
   } = HB.Data;
 
   const HULL_BUILD_SPECS = {
-    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', fallbackPreset: 'torpedo_striker' },
+    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', fallbackPreset: 'thermite_striker' },
     corvette_mk1: {
       presetsKey: 'CORVETTE_PRESETS',
       presetProp: 'enemyCorvettePreset',
       mountsProp: 'corvetteMounts',
-      fallbackPreset: 'escort_flak',
+      fallbackPreset: 'escort_picket',
       variantStep: 2
     },
     frigate_mk1: {
       presetsKey: 'FRIGATE_PRESETS',
       presetProp: 'enemyFrigatePreset',
       mountsProp: 'frigateMounts',
-      fallbackPreset: 'broadside_brawler',
+      fallbackPreset: 'aegis_line',
       variantStep: 1
     },
     destroyer_mk1: {
       presetsKey: 'DESTROYER_PRESETS',
       presetProp: 'enemyDestroyerPreset',
       mountsProp: 'destroyerMounts',
-      fallbackPreset: 'ghost_sub',
+      fallbackPreset: 'pincer_hunter',
       variantStep: 1
     },
     cruiser_mk1: {
@@ -161,19 +161,19 @@
   };
 
   const ENEMY_BUILD_PRESETS = {
-    dogfighter: {
+    assault_striker: {
       weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
-    swarm_striker: {
+    interceptor: {
       weapons: ['autocannon', 'interceptor_missiles'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
-    close_brawler: {
+    shrapnel_brawler: {
       weapons: ['shrapnel_cannon', 'assault_rockets'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },
-    shield_hunter: {
+    escort_hunter: {
       weapons: ['shrapnel_cannon', 'interceptor_missiles'],
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     },
@@ -287,21 +287,21 @@
       this.enemyCruiserPreset = 'random';
 
       // Warship & Strike Bomber Blueprint Refit State (Bomber 3, Corvette 6, Frigate 9, Destroyer 9, Cruiser 12 turrets)
-      this.bomberPreset = 'torpedo_striker';
+      this.bomberPreset = 'thermite_striker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
-        ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
+        ? HB.Data.cloneBomberPresetMounts('thermite_striker')
         : {};
-      this.corvettePreset = 'escort_flak';
+      this.corvettePreset = 'escort_picket';
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
-        ? HB.Data.cloneCorvettePresetMounts('escort_flak')
+        ? HB.Data.cloneCorvettePresetMounts('escort_picket')
         : {};
-      this.frigatePreset = 'broadside_brawler';
+      this.frigatePreset = 'aegis_line';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
-        ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        ? HB.Data.cloneFrigatePresetMounts('aegis_line')
         : {};
-      this.destroyerPreset = 'ghost_sub';
+      this.destroyerPreset = 'pincer_hunter';
       this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts
-        ? HB.Data.cloneDestroyerPresetMounts('ghost_sub')
+        ? HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
         : {};
       this.cruiserPreset = 'line_breaker';
       this.cruiserMounts = HB.Data.cloneCruiserPresetMounts
@@ -867,8 +867,12 @@
           subsystems: Object.assign({}, this.selectedSubsystems)
         };
       }
-      if (ENEMY_BUILD_PRESETS[this.enemyPreset]) {
-        const preset = ENEMY_BUILD_PRESETS[this.enemyPreset];
+      const resolvedFighterPreset =
+        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
+          ? HB.Data.resolveLegacyPresetId(this.enemyPreset)
+          : this.enemyPreset;
+      if (ENEMY_BUILD_PRESETS[resolvedFighterPreset]) {
+        const preset = ENEMY_BUILD_PRESETS[resolvedFighterPreset];
         return {
           weapons: preset.weapons.slice(),
           subsystems: Object.assign({}, preset.subsystems)
@@ -904,7 +908,11 @@
         return { mountConfigs: {}, subsystems: HB.Data.normalizeSubsystems() };
       }
       const presets = HB.Data[spec.presetsKey] || {};
-      const presetSel = this[spec.presetProp];
+      const rawPresetSel = this[spec.presetProp];
+      const presetSel =
+        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
+          ? HB.Data.resolveLegacyPresetId(rawPresetSel)
+          : rawPresetSel;
       if (presetSel === 'mirror' && this.playerShipClass === hullId) {
         const srcMounts = this[spec.mountsProp] || {};
         const copy = {};

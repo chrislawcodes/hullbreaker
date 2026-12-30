@@ -1541,8 +1541,8 @@
 
   /** Ready-to-fly Fighter Presets for Preset-First Refit UI (LMB = Anti-Fighter Gun · RMB = Strike Ordnance) */
   const FIGHTER_PRESETS = {
-    dogfighter: {
-      id: 'dogfighter',
+    assault_striker: {
+      id: 'assault_striker',
       label: 'ASSAULT STRIKER',
       role: 'Dual Strike',
       summary: 'Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
@@ -1550,8 +1550,8 @@
       secondary: 'assault_rockets',
       subsystems: { engine: 'balanced', armor: 'standard' }
     },
-    swarm_striker: {
-      id: 'swarm_striker',
+    interceptor: {
+      id: 'interceptor',
       label: 'INTERCEPTOR',
       role: 'Air Superiority',
       summary: 'Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
@@ -1559,8 +1559,8 @@
       secondary: 'interceptor_missiles',
       subsystems: { engine: 'high_speed', armor: 'standard' }
     },
-    close_brawler: {
-      id: 'close_brawler',
+    shrapnel_brawler: {
+      id: 'shrapnel_brawler',
       label: 'SHRAPNEL BRAWLER',
       role: 'Close Assault',
       summary: 'Shrapnel Cannon (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
@@ -1568,8 +1568,8 @@
       secondary: 'assault_rockets',
       subsystems: { engine: 'agile', armor: 'heavy' }
     },
-    shield_hunter: {
-      id: 'shield_hunter',
+    escort_hunter: {
+      id: 'escort_hunter',
       label: 'ESCORT HUNTER',
       role: 'Dogfighter',
       summary: 'Shrapnel Cannon (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
@@ -1581,8 +1581,8 @@
 
   /** Ready-to-fly Strike Bomber Blueprint Presets (2-Mount Strike Craft: LMB = Small Nose Gun · RMB = Medium Strike Bay) */
   const BOMBER_PRESETS = {
-    torpedo_striker: {
-      id: 'torpedo_striker',
+    thermite_striker: {
+      id: 'thermite_striker',
       label: 'THERMITE STRIKER',
       role: 'Anti-Ship Slasher',
       summary: 'Autocannon (LMB) · Thermite Assault Rockets (RMB) · Slashing warship breaker & shield-pinner',
@@ -1592,8 +1592,8 @@
       },
       subsystems: { engine: 'high_speed', armor: 'heavy' }
     },
-    shield_breaker: {
-      id: 'shield_breaker',
+    ion_disruptor: {
+      id: 'ion_disruptor',
       label: 'ION DISRUPTOR',
       role: 'System Fry',
       summary: 'Autocannon (LMB) · Ion Cannon (RMB) · Chips shields & cripples exposed warship turrets & engines',
@@ -1603,8 +1603,8 @@
       },
       subsystems: { engine: 'balanced', armor: 'heavy' }
     },
-    salvo_carpet: {
-      id: 'salvo_carpet',
+    assault_bomber: {
+      id: 'assault_bomber',
       label: 'ASSAULT BOMBER',
       role: 'Close Thermite Strike',
       summary: 'Shrapnel Cannon (LMB) · Thermite Assault Rockets (RMB) · Point-blank defense & heavy rocket run',
@@ -1614,8 +1614,8 @@
       },
       subsystems: { engine: 'high_speed', armor: 'standard' }
     },
-    rail_breacher: {
-      id: 'rail_breacher',
+    scorch_disruptor: {
+      id: 'scorch_disruptor',
       label: 'SCORCH DISRUPTOR',
       role: 'Close System Fry',
       summary: 'Shrapnel Cannon (LMB) · Ion Cannon (RMB) · Point-blank escort killer & subsystem stunner',
@@ -1629,8 +1629,8 @@
 
   /** Ready-to-fly Corvette Blueprint Presets (2-Button Shielded Gunboat: LMB = 2× Small Prow Guns · RMB = 2× Small Ordnance Pods) */
   const CORVETTE_PRESETS = {
-    escort_flak: {
-      id: 'escort_flak',
+    escort_picket: {
+      id: 'escort_picket',
       label: 'ESCORT PICKET',
       role: 'Anti-Fighter AA',
       summary: '2× Autocannon (LMB) · 2× Interceptor Missiles (RMB)',
@@ -1642,8 +1642,8 @@
       },
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    siphon_duelist: {
-      id: 'siphon_duelist',
+    rocket_gunboat: {
+      id: 'rocket_gunboat',
       label: 'ROCKET GUNBOAT',
       role: 'Anti-Ship Skirmisher',
       summary: '2× Autocannon (LMB) · 2× Assault Rockets (RMB)',
@@ -1655,8 +1655,8 @@
       },
       subsystems: { engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
-    lance_rotary: {
-      id: 'lance_rotary',
+    shrapnel_hunter: {
+      id: 'shrapnel_hunter',
       label: 'SHRAPNEL HUNTER',
       role: 'Close Interception',
       summary: '2× Shrapnel Cannon (LMB) · 2× Interceptor Missiles (RMB)',
@@ -1668,8 +1668,8 @@
       },
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
-    railgun_sniper: {
-      id: 'railgun_sniper',
+    breach_brawler: {
+      id: 'breach_brawler',
       label: 'BREACH BRAWLER',
       role: 'Close Assault Raider',
       summary: '2× Shrapnel Cannon (LMB) · 2× Assault Rockets (RMB)',
@@ -1685,8 +1685,8 @@
 
   /** Ready-to-fly Frigate Blueprint Presets (4×90° Quadrants: LMB = 2× Front F · RMB = 2× Paired FP/FS Pods · MMB/Space = 2× Linked 360° Bank) */
   const FRIGATE_PRESETS = {
-    broadside_brawler: {
-      id: 'broadside_brawler',
+    aegis_line: {
+      id: 'aegis_line',
       label: 'AEGIS LINE',
       role: 'Line Escort',
       summary: 'Twin Front Railguns (LMB) · Paired Pincer Cruise (RMB) · Plasma Battery Bank (MMB)',
@@ -1700,8 +1700,8 @@
       },
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    lance_escort: {
-      id: 'lance_escort',
+    ironclad_escort: {
+      id: 'ironclad_escort',
       label: 'IRONCLAD ESCORT',
       role: 'Anti-Strike Screen',
       summary: 'Twin Front Railguns (LMB) · Paired Ion Cannons (RMB) · Flak Cannon (MMB)',
@@ -1715,8 +1715,8 @@
       },
       subsystems: { engine: 'balanced', shield: 'focused', armor: 'heavy' }
     },
-    tempo_cruiser: {
-      id: 'tempo_cruiser',
+    plasma_vanguard: {
+      id: 'plasma_vanguard',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
       summary: 'Twin Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Flak Cannon (MMB)',
@@ -1730,8 +1730,8 @@
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     },
-    beam_guardian: {
-      id: 'beam_guardian',
+    ion_guardian: {
+      id: 'ion_guardian',
       label: 'ION GUARDIAN',
       role: 'System Fry',
       summary: 'Twin Front Plasma Cannons (LMB) · Paired Ion Cannons (RMB) · Plasma Battery Bank (MMB)',
@@ -1749,8 +1749,8 @@
 
   /** Ready-to-fly Destroyer Blueprint Presets (4×90° Quadrants: LMB = 3× Front F · RMB = 2× Paired FP/FS Pods · MMB/Space = 2× Linked 360° Bank) */
   const DESTROYER_PRESETS = {
-    ghost_sub: {
-      id: 'ghost_sub',
+    pincer_hunter: {
+      id: 'pincer_hunter',
       label: 'PINCER HUNTER',
       role: 'Triple-Prow Raider',
       summary: 'Triple Front Railguns (LMB) · Paired Pincer Cruise (RMB) · Flak Cannon (MMB)',
@@ -1781,8 +1781,8 @@
       },
       subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     },
-    breach_hound: {
-      id: 'breach_hound',
+    plasma_hound: {
+      id: 'plasma_hound',
       label: 'PLASMA HOUND',
       role: 'Shield-Breaker',
       summary: 'Triple Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Plasma Battery Bank (MMB)',
@@ -1857,16 +1857,16 @@
       mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'flak_cannon'),
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
-    macross_carrier: {
-      id: 'macross_carrier',
+    storm_flagship: {
+      id: 'storm_flagship',
       label: 'STORM FLAGSHIP',
       role: '32-VLS Missile Battleship',
       summary: '4× Photon Torpedoes (LMB) · 32× Missile Storm (RMB) · 6× Plasma Volley Bank (MMB)',
       mounts: buildCruiserPresetMounts('photon_torpedo', 'missile_storm', 'plasma_battery'),
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
-    lance_command: {
-      id: 'lance_command',
+    siege_sovereign: {
+      id: 'siege_sovereign',
       label: 'SIEGE SOVEREIGN',
       role: 'Rail & VLS Dreadnought',
       summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Flak Cannons (MMB)',
@@ -1902,7 +1902,31 @@
     });
   }
 
-  const LEGACY_PRESET_ID_MAP = Object.freeze({});
+  const LEGACY_PRESET_ID_MAP = Object.freeze({
+    dogfighter: 'assault_striker',
+    swarm_striker: 'interceptor',
+    close_brawler: 'shrapnel_brawler',
+    shield_hunter: 'escort_hunter',
+    swarm: 'interceptor',
+    brawler: 'shrapnel_brawler',
+    hunter: 'escort_hunter',
+    torpedo_striker: 'thermite_striker',
+    shield_breaker: 'ion_disruptor',
+    salvo_carpet: 'assault_bomber',
+    rail_breacher: 'scorch_disruptor',
+    escort_flak: 'escort_picket',
+    siphon_duelist: 'rocket_gunboat',
+    lance_rotary: 'shrapnel_hunter',
+    railgun_sniper: 'breach_brawler',
+    broadside_brawler: 'aegis_line',
+    lance_escort: 'ironclad_escort',
+    tempo_cruiser: 'plasma_vanguard',
+    beam_guardian: 'ion_guardian',
+    ghost_sub: 'pincer_hunter',
+    breach_hound: 'plasma_hound',
+    macross_carrier: 'storm_flagship',
+    lance_command: 'siege_sovereign'
+  });
 
   function resolveLegacyPresetId(presetId) {
     if (typeof presetId !== 'string') return presetId;
@@ -1926,19 +1950,19 @@
   }
 
   function cloneBomberPresetMounts(presetId) {
-    return clonePresetMounts(BOMBER_PRESETS, presetId, 'torpedo_striker');
+    return clonePresetMounts(BOMBER_PRESETS, presetId, 'thermite_striker');
   }
 
   function cloneCorvettePresetMounts(presetId) {
-    return clonePresetMounts(CORVETTE_PRESETS, presetId, 'escort_flak');
+    return clonePresetMounts(CORVETTE_PRESETS, presetId, 'escort_picket');
   }
 
   function cloneFrigatePresetMounts(presetId) {
-    return clonePresetMounts(FRIGATE_PRESETS, presetId, 'broadside_brawler');
+    return clonePresetMounts(FRIGATE_PRESETS, presetId, 'aegis_line');
   }
 
   function cloneDestroyerPresetMounts(presetId) {
-    return clonePresetMounts(DESTROYER_PRESETS, presetId, 'ghost_sub');
+    return clonePresetMounts(DESTROYER_PRESETS, presetId, 'pincer_hunter');
   }
 
   function cloneCruiserPresetMounts(presetId) {

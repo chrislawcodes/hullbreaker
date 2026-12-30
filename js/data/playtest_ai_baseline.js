@@ -261,7 +261,7 @@
         "loadouts": {
           "player": {
             "hull": "bomber_mk1",
-            "preset": "shield_breaker",
+            "preset": "ion_disruptor",
             "weapons": [
               "autocannon",
               "ion_cannon"
@@ -480,7 +480,7 @@
         "loadouts": {
           "player": {
             "hull": "corvette_mk1",
-            "preset": "escort_flak",
+            "preset": "escort_picket",
             "weapons": [
               "railgun",
               "pincer_cruise",
@@ -724,7 +724,7 @@
         "loadouts": {
           "player": {
             "hull": "corvette_mk1",
-            "preset": "siphon_duelist",
+            "preset": "rocket_gunboat",
             "weapons": [
               "plasma_cannon",
               "ion_cannon",
@@ -950,7 +950,7 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "lance_escort",
+            "preset": "ironclad_escort",
             "weapons": [
               "flak_cannon",
               "flak_cannon",
@@ -1191,7 +1191,7 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "broadside_brawler",
+            "preset": "aegis_line",
             "weapons": [
               "plasma_battery",
               "plasma_battery",
@@ -1419,7 +1419,7 @@
         "loadouts": {
           "player": {
             "hull": "frigate_mk1",
-            "preset": "beam_guardian",
+            "preset": "ion_guardian",
             "weapons": [
               "plasma_battery",
               "plasma_battery",

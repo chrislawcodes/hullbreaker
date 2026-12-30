@@ -154,9 +154,9 @@ SIM_JS = r"""
 }
 """
 
-CRUISER_PRESETS = ['line_breaker', 'photon_flagship', 'macross_carrier', 'lance_command']
-DESTROYER_PRESETS = ['ghost_sub', 'rail_lancer', 'breach_hound', 'ion_stalker']
-FRIGATE_PRESETS = ['broadside_brawler', 'lance_escort', 'tempo_cruiser', 'beam_guardian']
+CRUISER_PRESETS = ['line_breaker', 'photon_flagship', 'storm_flagship', 'siege_sovereign']
+DESTROYER_PRESETS = ['pincer_hunter', 'rail_lancer', 'plasma_hound', 'ion_stalker']
+FRIGATE_PRESETS = ['aegis_line', 'ironclad_escort', 'plasma_vanguard', 'ion_guardian']
 
 
 def run_bracket(page, name, matchups):

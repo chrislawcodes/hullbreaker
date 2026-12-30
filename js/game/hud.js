@@ -16,37 +16,37 @@
 
   const ENEMY_FIGHTER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Fighter Build' },
-    { value: 'dogfighter', label: 'Assault Striker (Autocannon + Assault Rockets)' },
-    { value: 'swarm_striker', label: 'Interceptor (Autocannon + Interceptors)' },
-    { value: 'close_brawler', label: 'Shrapnel Brawler (Shrapnel + Assault Rockets)' },
-    { value: 'shield_hunter', label: 'Escort Hunter (Shrapnel + Interceptors)' },
+    { value: 'assault_striker', label: 'Assault Striker (Autocannon + Assault Rockets)' },
+    { value: 'interceptor', label: 'Interceptor (Autocannon + Interceptors)' },
+    { value: 'shrapnel_brawler', label: 'Shrapnel Brawler (Shrapnel + Assault Rockets)' },
+    { value: 'escort_hunter', label: 'Escort Hunter (Shrapnel + Interceptors)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_BOMBER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Bomber Build' },
-    { value: 'torpedo_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
-    { value: 'shield_breaker', label: 'Ion Disruptor (Autocannon + Ion Cannon)' },
-    { value: 'salvo_carpet', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
-    { value: 'rail_breacher', label: 'Scorch Disruptor (Shrapnel + Ion Cannon)' },
+    { value: 'thermite_striker', label: 'Thermite Striker (Autocannon + Thermite Rockets)' },
+    { value: 'ion_disruptor', label: 'Ion Disruptor (Autocannon + Ion Cannon)' },
+    { value: 'assault_bomber', label: 'Assault Bomber (Shrapnel + Thermite Rockets)' },
+    { value: 'scorch_disruptor', label: 'Scorch Disruptor (Shrapnel + Ion Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_CORVETTE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Corvette Build' },
-    { value: 'escort_flak', label: 'Escort Picket (2× Auto + 2× Interceptors)' },
-    { value: 'siphon_duelist', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets)' },
-    { value: 'lance_rotary', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors)' },
-    { value: 'railgun_sniper', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets)' },
+    { value: 'escort_picket', label: 'Escort Picket (2× Auto + 2× Interceptors)' },
+    { value: 'rocket_gunboat', label: 'Rocket Gunboat (2× Auto + 2× Assault Rockets)' },
+    { value: 'shrapnel_hunter', label: 'Shrapnel Hunter (2× Shrapnel + 2× Interceptors)' },
+    { value: 'breach_brawler', label: 'Breach Brawler (2× Shrapnel + 2× Assault Rockets)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_FRIGATE_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Frigate Build' },
-    { value: 'broadside_brawler', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
-    { value: 'lance_escort', label: 'Ironclad Escort (Railguns + Ion + Flak Cannon)' },
-    { value: 'tempo_cruiser', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Flak Cannon)' },
-    { value: 'beam_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
+    { value: 'aegis_line', label: 'Aegis Line (Railguns + Pincer Cruise + Plasma)' },
+    { value: 'ironclad_escort', label: 'Ironclad Escort (Railguns + Ion + Flak Cannon)' },
+    { value: 'plasma_vanguard', label: 'Plasma Vanguard (Plasma Cannons + Pincer Cruise + Flak Cannon)' },
+    { value: 'ion_guardian', label: 'Ion Guardian (Plasma Cannons + Ion + Plasma)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
@@ -54,16 +54,16 @@
     { value: 'random', label: 'Random Cruiser Build' },
     { value: 'line_breaker', label: 'Line Breaker (Heavy Railguns + Spinal Siege + Plasma)' },
     { value: 'photon_flagship', label: 'Photon Flagship (Photon Torps + Spinal Siege + Flak Cannon)' },
-    { value: 'macross_carrier', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
-    { value: 'lance_command', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Flak Cannon)' },
+    { value: 'storm_flagship', label: 'Storm Flagship (Photon Torps + Missile Storm + Plasma)' },
+    { value: 'siege_sovereign', label: 'Siege Sovereign (Heavy Railguns + Missile Storm + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Pincer Hunter (Triple Railguns + Pincer Cruise + Flak Cannon)' },
+    { value: 'pincer_hunter', label: 'Pincer Hunter (Triple Railguns + Pincer Cruise + Flak Cannon)' },
     { value: 'rail_lancer', label: 'Rail Lancer (Triple Railguns + Ion + Plasma)' },
-    { value: 'breach_hound', label: 'Plasma Hound (Triple Plasma Cannons + Pincer Cruise + Plasma)' },
+    { value: 'plasma_hound', label: 'Plasma Hound (Triple Plasma Cannons + Pincer Cruise + Plasma)' },
     { value: 'ion_stalker', label: 'Ion Stalker (Triple Plasma Cannons + Ion + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
@@ -712,7 +712,7 @@
       this.elBtnDeckBackTitle = document.getElementById('btn-deck-back-title');
       this.campaignStep = 'map'; // 'map' | 'ready'
       this.refitMode = 'preset'; // 'preset' | 'hardpoints'
-      this.selectedFighterPreset = 'dogfighter';
+      this.selectedFighterPreset = 'assault_striker';
       this._contractReturnTarget = 'landing';
       this._landingControlsBound = false;
 
@@ -897,25 +897,25 @@
         ? HB.Data.normalizeSubsystems()
         : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
-        ? HB.Data.cloneCorvettePresetMounts('escort_flak')
+        ? HB.Data.cloneCorvettePresetMounts('escort_picket')
         : {};
-      this.corvettePreset = 'escort_flak';
+      this.corvettePreset = 'escort_picket';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
-        ? HB.Data.cloneFrigatePresetMounts('broadside_brawler')
+        ? HB.Data.cloneFrigatePresetMounts('aegis_line')
         : {};
-      this.frigatePreset = 'broadside_brawler';
+      this.frigatePreset = 'aegis_line';
       this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts
-        ? HB.Data.cloneDestroyerPresetMounts('ghost_sub')
+        ? HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
         : {};
-      this.destroyerPreset = 'ghost_sub';
+      this.destroyerPreset = 'pincer_hunter';
       this.cruiserMounts = HB.Data.cloneCruiserPresetMounts
         ? HB.Data.cloneCruiserPresetMounts('line_breaker')
         : {};
       this.cruiserPreset = 'line_breaker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
-        ? HB.Data.cloneBomberPresetMounts('torpedo_striker')
+        ? HB.Data.cloneBomberPresetMounts('thermite_striker')
         : {};
-      this.bomberPreset = 'torpedo_striker';
+      this.bomberPreset = 'thermite_striker';
       this.selectedMountByHull = {
         corvette_mk1: 'bow_port',
         frigate_mk1: 'broad_port',

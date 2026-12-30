@@ -4,10 +4,10 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const PRESET_REGISTRY = {
-    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', cloneFn: 'cloneBomberPresetMounts', defaultPreset: 'torpedo_striker' },
-    corvette_mk1: { presetsKey: 'CORVETTE_PRESETS', cloneFn: 'cloneCorvettePresetMounts', defaultPreset: 'escort_flak' },
-    frigate_mk1: { presetsKey: 'FRIGATE_PRESETS', cloneFn: 'cloneFrigatePresetMounts', defaultPreset: 'broadside_brawler' },
-    destroyer_mk1: { presetsKey: 'DESTROYER_PRESETS', cloneFn: 'cloneDestroyerPresetMounts', defaultPreset: 'ghost_sub' },
+    bomber_mk1: { presetsKey: 'BOMBER_PRESETS', cloneFn: 'cloneBomberPresetMounts', defaultPreset: 'thermite_striker' },
+    corvette_mk1: { presetsKey: 'CORVETTE_PRESETS', cloneFn: 'cloneCorvettePresetMounts', defaultPreset: 'escort_picket' },
+    frigate_mk1: { presetsKey: 'FRIGATE_PRESETS', cloneFn: 'cloneFrigatePresetMounts', defaultPreset: 'aegis_line' },
+    destroyer_mk1: { presetsKey: 'DESTROYER_PRESETS', cloneFn: 'cloneDestroyerPresetMounts', defaultPreset: 'pincer_hunter' },
     cruiser_mk1: { presetsKey: 'CRUISER_PRESETS', cloneFn: 'cloneCruiserPresetMounts', defaultPreset: 'line_breaker' }
   };
 

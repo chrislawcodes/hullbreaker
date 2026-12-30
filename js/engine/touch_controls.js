@@ -82,30 +82,30 @@
 
   const MOBILE_LOADOUTS = [
     {
-      id: 'dogfighter',
-      label: 'DOGFIGHTER',
-      sub: 'Autocannon + Rockets',
+      id: 'assault_striker',
+      label: 'ASSAULT STRIKER',
+      sub: 'Autocannon + Assault Rockets',
       primary: 'autocannon',
       secondary: 'assault_rockets'
     },
     {
-      id: 'swarm',
+      id: 'interceptor',
       label: 'INTERCEPTOR',
-      sub: 'Autocannon + Missiles',
+      sub: 'Autocannon + Interceptors',
       primary: 'autocannon',
       secondary: 'interceptor_missiles'
     },
     {
-      id: 'brawler',
-      label: 'BRAWLER',
-      sub: 'Shrapnel + Rockets',
+      id: 'shrapnel_brawler',
+      label: 'SHRAPNEL BRAWLER',
+      sub: 'Shrapnel + Assault Rockets',
       primary: 'shrapnel_cannon',
       secondary: 'assault_rockets'
     },
     {
-      id: 'hunter',
-      label: 'HUNTER',
-      sub: 'Shrapnel + Missiles',
+      id: 'escort_hunter',
+      label: 'ESCORT HUNTER',
+      sub: 'Shrapnel + Interceptors',
       primary: 'shrapnel_cannon',
       secondary: 'interceptor_missiles'
     }
@@ -114,9 +114,9 @@
   const WEAPON_SHORT_NAMES = {
     autocannon: 'AUTOCANNON',
     shrapnel_cannon: 'SHRAPNEL',
-    assault_rockets: 'ROCKETS',
-    interceptor_missiles: 'MISSILES',
-    light_plasma_cannon: 'PLASMA',
+    assault_rockets: 'ASSAULT RKT',
+    interceptor_missiles: 'INTERCEPTOR',
+    light_plasma_cannon: 'LT PLASMA',
     drift_mine: 'MINES',
     ion_blaster: 'ION',
     energy_orb: 'ORB'
@@ -201,7 +201,11 @@
       this.enabled = detectMobileMode();
 
       this.selectedScenarioId = safeReadPref('hb_mobile_scenario', 'duel');
-      this.selectedLoadoutId = safeReadPref('hb_mobile_loadout', 'dogfighter');
+      const rawLoadout = safeReadPref('hb_mobile_loadout', 'assault_striker');
+      this.selectedLoadoutId =
+        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
+          ? HB.Data.resolveLegacyPresetId(rawLoadout)
+          : rawLoadout;
       this.selectedDifficulty = safeReadPref('hb_mobile_diff', 'veteran');
       if (
         this.selectedDifficulty !== 'rookie' &&
@@ -558,7 +562,7 @@
         const btn = loadBtns[i];
         btn.addEventListener('click', () => {
           this.game.audio.unlock();
-          this.selectedLoadoutId = btn.getAttribute('data-mobile-loadout') || 'dogfighter';
+          this.selectedLoadoutId = btn.getAttribute('data-mobile-loadout') || 'assault_striker';
           safeWritePref('hb_mobile_loadout', this.selectedLoadoutId);
           this._syncLauncherSelections();
           this.applySelectedConfig();

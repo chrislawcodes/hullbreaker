@@ -192,7 +192,7 @@
           playerSecondary: 'assault_rockets',
           allyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
           enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
-          enemyCorvettePreset: 'escort_flak',
+          enemyCorvettePreset: 'escort_picket',
           enemySkill: 'veteran'
         },
         autoTimeoutSec: 36,

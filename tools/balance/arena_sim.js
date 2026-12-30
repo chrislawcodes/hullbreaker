@@ -335,7 +335,7 @@ function main() {
   // -------------------------------------------------------------------------
   const frigTrials = FAST_MODE ? 2 : 2;
   const medFrigSummary = [];
-  const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('broadside_brawler');
+  const controlFrigMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
   for (const wId of mediumWeapons) {
     let wins = 0;
     let totalDur = 0;
