@@ -2492,7 +2492,7 @@
 
   /**
    * Computes camera zoom so the ship's farthest weapon outer reach sits comfortably
-   * near the right edge of the viewport (~94% of half-screen by default).
+   * at 80% from ship center to the right edge of the viewport (marginFactor = 1.25).
    * Shared by game_missions.js (live match spawn zoom) and range_finder.js (SCREEN EDGE).
    *
    * @param {Object} shipOrDef - Live Ship instance or ship definition object
@@ -2533,7 +2533,7 @@
       return typeof fallback === 'number' ? fallback : 0.65;
     }
 
-    const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor > 1 ? o.marginFactor : 1.06;
+    const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor > 1 ? o.marginFactor : 1.25;
     const effMargin = o.planetMode ? baseMargin * 1.08 : baseMargin;
     const halfScreenM = Math.max(originR + 260, maxOuter * effMargin);
     const minZ = typeof o.minZoom === 'number' ? o.minZoom : 0.04;

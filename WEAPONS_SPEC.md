@@ -86,46 +86,46 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.56-large-sfb-ssd-damage-console) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.57-124-range-ladder-80pct-zoom) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `autocannon` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 1000u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
-| `shrapnel_cannon` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 500u | 1.18× | 31 | 11-Shard Wide Scatter |
-| `assault_rockets` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1500u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
-| `interceptor_missiles` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1500u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
+| `autocannon` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 800u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
+| `shrapnel_cannon` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 400u | 1.18× | 31 | 11-Shard Wide Scatter |
+| `assault_rockets` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1600u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
+| `interceptor_missiles` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1600u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `railgun` | **Railgun** | RAILGUN | 96 | 0.8× / 1× | 0.68s chg + 3.22s CD | 1250 | 2000u | 0.72× | 25 | Line Armor-Cracker · LMB |
-| `plasma_cannon` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1250 | 2000u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
+| `railgun` | **Railgun** | RAILGUN | 96 | 0.8× / 1× | 0.68s chg + 3.22s CD | 1250 | 1600u | 0.72× | 25 | Line Armor-Cracker · LMB |
+| `plasma_cannon` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1250 | 1600u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
 
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ion_cannon` | **Ion Cannon** | ION | 26 | 0.2× / 0.3× | 1.85s CD | 1120 | 2000u | 0.88× | 14 | System Fry · RMB |
-| `thermite_rockets` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 2000u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
-| `pincer_cruise` | **Pincer Cruise** | ORDNANCE | 8×6 | 1× / 1× | 6.8s CD | 310→425 | 3000u | 1.35× | 7 | Anti-Ship Cruise · 6× · RMB |
+| `ion_cannon` | **Ion Cannon** | ION | 26 | 0.2× / 0.3× | 1.85s CD | 1120 | 1600u | 0.88× | 14 | System Fry · RMB |
+| `thermite_rockets` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 1600u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
+| `pincer_cruise` | **Pincer Cruise** | ORDNANCE | 8×6 | 1× / 1× | 6.8s CD | 310→425 | 3200u | 1.35× | 7 | Anti-Ship Cruise · 6× · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `flak_cannon` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 1000u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
-| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 1000u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
+| `flak_cannon` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 800u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
+| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 800u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `heavy_railgun` | **Heavy Railgun** | RAILGUN | 168×2 | 0.8× / 1× | 0.16s chg + 3.15s CD | 2450 | 4000u | 0.68× | 102 | Twin Capital Rail Salvo · LMB |
-| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 4000u | 0.74× | 51 | Heavy Torpedo · Twin Salvo · LMB |
+| `heavy_railgun` | **Heavy Railgun** | RAILGUN | 168×2 | 0.8× / 1× | 0.16s chg + 3.15s CD | 2450 | 3200u | 0.68× | 102 | Twin Capital Rail Salvo · LMB |
+| `photon_torpedo` | **Photon Torpedo** | EXOTIC | 114×2 | 1× / 1× | 4.45s CD | 980→1180 | 3200u | 0.74× | 51 | Heavy Torpedo · Twin Salvo · LMB |
 
 ### Large — Cruiser RMB Capital Specials (1× Dorsal Tactical Mount)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `spinal_siege` | **Spinal Siege Beam** | EXOTIC | 460 | 1× / 1× | 1.2s chg + 11.5s CD | Instant | 4000u | 1× | 36 | Telegraphed Bow Beam · RMB |
-| `missile_storm` | **Missile Storm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 360→640 | 6000u | 1.4× | 34 | Capital Pincer Cruise · 32× 360° VLS · RMB |
+| `spinal_siege` | **Spinal Siege Beam** | EXOTIC | 460 | 1× / 1× | 1.2s chg + 11.5s CD | Instant | 3200u | 1× | 36 | Telegraphed Bow Beam · RMB |
+| `missile_storm` | **Missile Storm** | ORDNANCE | 12×32 | 1× / 1× | 11.2s CD | 360→640 | 6400u | 1.4× | 34 | Capital Pincer Cruise · 32× 360° VLS · RMB |
 
 ### Ship Class Combat Envelope & Mount Architecture
 | Class | Pts | Scale / Radius | Max Hull | Quad Shields (F/S/R) | Armor (F/S/R · `MaxAR`) | LMB / RMB / MMB Mounts | MMB Turret TurnRate | Cruise / Boost | Breakup Pcs |

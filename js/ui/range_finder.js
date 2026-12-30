@@ -547,7 +547,7 @@
       const zoom =
         HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function'
           ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, screenPx)
-          : (screenPx * 0.5) / Math.max(originR + 260, (maxOuter || originR + 680) * 1.06);
+          : (screenPx * 0.5) / Math.max(originR + 260, (maxOuter || originR + 680) * 1.25);
       const halfScreenM = Math.round((screenPx * 0.5) / zoom);
       return { zoom, halfScreenM, maxOuter };
     }
@@ -634,7 +634,7 @@
         this._halfScreenMeters(l) + r.shdR + 650,
         reaches.maxBoth + 400
       );
-      const maxSep = Math.min(8800, Math.ceil(rawMax / 50) * 50);
+      const maxSep = Math.min(9800, Math.ceil(rawMax / 50) * 50);
       this.state.sep = Math.max(minSep, Math.min(maxSep, this.state.sep));
 
       if (this.elSep) {
@@ -755,7 +755,7 @@
         reaches.maxLeft + 220,
         1550
       );
-      return Math.min(9200, need);
+      return Math.min(10500, need);
     }
 
     _drawShipOnCanvas(ctx, shipMeta, team, cx, cy, pxPerM, faceLeft, accentColor) {
@@ -877,7 +877,7 @@
         const availRight = cssW - cx - cardW - 44;
         const halfH = cssH * 0.5 - 32;
         const maxOuterRange = leftEdge + maxWeaponRange;
-        const maxFitR = Math.max(maxOuterRange * 1.06, 850);
+        const maxFitR = Math.max(maxOuterRange * 1.28, 850);
         const pxPerM = Math.min(availRight / maxFitR, halfH / (maxFitR * 0.52));
 
         this.lastGeom = {
