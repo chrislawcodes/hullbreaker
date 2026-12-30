@@ -2739,12 +2739,13 @@
 
       // Multi-ship Victory / Defeat evaluation (Convoy vs Orbital Siege vs Last Stand vs Capture vs Skirmish)
       if (this.state === 'PLAYING' && !(this.aptitudeTest && this.aptitudeTest.active)) {
+        const matchEndDelaySec = 3.85;
         if (this.world.convoy && this.world.convoy.active) {
           const c = this.world.convoy;
           const allResolved = c.attackerScore + c.freightersSafe >= c.freightersTotal;
           if (!player.alive || allResolved) {
             this.endDelayTimer += dt;
-            if (this.endDelayTimer >= 0.85) {
+            if (this.endDelayTimer >= matchEndDelaySec) {
               let won = false;
               if (player.alive && allResolved) {
                 won = c.side === 'raid' ? c.attackerScore >= 2 : c.freightersSafe >= 1;
@@ -2783,7 +2784,7 @@
           }
           if (resolved) {
             this.endDelayTimer += dt;
-            if (this.endDelayTimer >= 0.85) {
+            if (this.endDelayTimer >= matchEndDelaySec) {
               this._finishMatch(won, this._buildSiegeOutcome(won), false);
             }
           }
@@ -2793,7 +2794,7 @@
           const resolved = !player.alive || gauntletWon;
           if (resolved) {
             this.endDelayTimer += dt;
-            if (this.endDelayTimer >= 0.85) {
+            if (this.endDelayTimer >= matchEndDelaySec) {
               const won = gauntletWon || (sv.mode === 'endless' && sv.wavesCleared >= 5);
               this._finishMatch(won, this._buildSurvivalOutcome(gauntletWon), false);
             }
@@ -2808,7 +2809,7 @@
           const captured = this.world.capture.state === 'captured';
           if (!player.alive || (captured && aliveEnemyEscorts === 0)) {
             this.endDelayTimer += dt;
-            if (this.endDelayTimer >= 0.85) {
+            if (this.endDelayTimer >= matchEndDelaySec) {
               const won = Boolean(player.alive && captured);
               this._finishMatch(
                 won,
@@ -2830,7 +2831,7 @@
           }
           if (aliveEnemies === 0 || !player.alive) {
             this.endDelayTimer += dt;
-            if (this.endDelayTimer >= 0.85) {
+            if (this.endDelayTimer >= matchEndDelaySec) {
               this._finishMatch(aliveEnemies === 0, null, false);
             }
           }
