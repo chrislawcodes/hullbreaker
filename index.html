@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
   <link rel="stylesheet" href="css/tactical_factions.css?v=8" />
   <link rel="stylesheet" href="css/campaign.css?v=7" />
-  <link rel="stylesheet" href="css/polish_playtest.css?v=20" />
+  <link rel="stylesheet" href="css/polish_playtest.css?v=21" />
+  <link rel="stylesheet" href="css/hud_sfb_rail.css?v=2" />
   <link rel="stylesheet" href="css/mobile.css?v=18" />
   <link rel="stylesheet" href="css/range_finder.css?v=12" />
   <link rel="stylesheet" href="css/bug_capture.css?v=9" />
@@ -118,8 +119,8 @@
         </div>
       </div>
 
-      <!-- Top-Right: Slim Arcade-OVA Enemy Target Telemetry -->
-      <section class="hud-panel hud-top-right hud-top-right-slim" aria-label="Enemy target status">
+      <!-- Top-Right: Unified Right-Edge Crimson Enemy Target Telemetry -->
+      <section id="hud-enemy-panel" class="hud-panel hud-top-right hud-top-right-slim" aria-label="Enemy target status">
         <div id="force-status-row" class="force-status-row hidden">
           <span id="force-hostiles" class="force-badge force-hostile">HOSTILES 3/3</span>
           <span id="force-allies" class="force-badge force-ally">ALLIES 1/1</span>
@@ -130,7 +131,10 @@
             <span class="hostile-pip" aria-hidden="true"></span>
             <span id="enemy-name" class="enemy-name">VANGUARD-01</span>
           </div>
-          <span id="enemy-aspect" class="aspect-tag aspect-front hidden">SHIELDED</span>
+          <div class="enemy-header-actions">
+            <span id="enemy-aspect" class="aspect-tag aspect-front hidden">ARMOR</span>
+            <button id="btn-toggle-enemy-ssd" class="btn-enemy-ssd-toggle hidden" type="button" aria-expanded="false" title="Expand or collapse enemy ship armor &amp; weapon schematic">+ SHIP</button>
+          </div>
         </div>
         <div class="enemy-lock-row slim-lock-row">
           <span id="enemy-lock-tag" class="enemy-lock-tag hidden">LOCKED [TAB]</span>
@@ -150,7 +154,7 @@
             <div id="enemy-hull-fill" class="meter-fill fill-enemy-hull"></div>
           </div>
         </div>
-        <div id="enemy-shield-row" class="meter-group compact">
+        <div id="enemy-shield-row" class="meter-group compact hidden">
           <div class="meter-label-row">
             <span id="enemy-reactor-label" class="meter-label">SHIELDS</span>
             <span id="enemy-energy-text" class="meter-value">100%</span>
@@ -159,23 +163,38 @@
             <div id="enemy-energy-fill" class="meter-fill fill-energy is-shield"></div>
           </div>
         </div>
-        <div id="enemy-armor-row" class="enemy-armor-row hidden" aria-label="Target directional armor and systems">
-          <canvas id="enemy-armor-canvas" width="400" height="400" class="enemy-armor-canvas"></canvas>
+        <!-- Enemy Armor-Only 4-Facing Strip (No shield percentages on enemy!) -->
+        <div id="enemy-armor-strip" class="enemy-armor-strip hidden" aria-label="Target directional armor"></div>
+        <!-- Expandable Enemy Side-Annotated Armor-Only SFB Blueprint -->
+        <div id="enemy-armor-row" class="enemy-armor-row ssd-blueprint-stage hidden" aria-label="Target directional armor and systems">
+          <div id="enemy-ssd-port" class="ssd-callout-col ssd-col-port"></div>
+          <div class="ssd-center-wrap">
+            <canvas id="enemy-armor-canvas" width="360" height="360" class="enemy-armor-canvas"></canvas>
+            <div id="enemy-ssd-stern" class="ssd-stern-tag hidden"></div>
+          </div>
+          <div id="enemy-ssd-stbd" class="ssd-callout-col ssd-col-stbd"></div>
           <div class="enemy-armor-info">
             <div id="enemy-armor-summary" class="enemy-armor-summary hidden"></div>
-            <div id="enemy-sys-alerts" class="enemy-sys-alerts hidden"></div>
           </div>
         </div>
+        <div id="enemy-sys-alerts" class="enemy-sys-alerts hidden"></div>
       </section>
 
-      <!-- Bottom-Right: Tactical Sector Radar -->
+      <!-- Bottom-Right: Docked Tactical Sector Radar -->
       <aside id="sector-radar-panel" class="hud-panel hud-sector-radar hidden" aria-label="Tactical sector radar" title="Sensor Signature · Detection Range: COLD = drifting quietly (hardest to spot), THRUST = maneuvering, HOT = boosting or firing weapons (widest signature)">
         <div class="radar-header">
           <span class="radar-title">RADAR</span>
           <span id="radar-range-label" class="radar-range">2.5km</span>
         </div>
-        <span id="radar-zoom-badge" class="radar-zoom-badge" aria-label="Camera zoom level">1.00×</span>
-        <canvas id="sector-radar" width="168" height="168" aria-label="Tactical sector radar display"></canvas>
+        <div class="radar-meta-col" aria-hidden="true">
+          <span class="radar-meta-title">TACTICAL RADAR</span>
+          <span id="radar-contacts-label" class="radar-meta-sub">SCANNING</span>
+          <span id="radar-zoom-meta" class="radar-meta-range">1.00×</span>
+        </div>
+        <div class="radar-canvas-wrap">
+          <span id="radar-zoom-badge" class="radar-zoom-badge" aria-label="Camera zoom level">1.00×</span>
+          <canvas id="sector-radar" width="168" height="168" aria-label="Tactical sector radar display"></canvas>
+        </div>
       </aside>
 
       <!-- In-Combat Quick Field Guide (toggled via top-left [?] button) -->
@@ -228,8 +247,8 @@
         </div>
       </aside>
 
-      <!-- Bottom-Center: Player Command Strip -->
-      <section class="hud-panel hud-bottom-center" aria-label="Player ship systems">
+      <!-- Unified Right-Edge Own-Ship Deck (Mobile keeps Bottom-Center Command Strip) -->
+      <section id="hud-player-panel" class="hud-panel hud-bottom-center" aria-label="Player ship systems">
         <!-- 3-Mode Allied Fleet Orders Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
         <div id="fleet-orders-bar" class="fleet-orders-bar hidden" role="radiogroup" aria-label="Allied Fleet Orders">
           <button type="button" class="fleet-order-btn selected" data-fleet-order="escort" title="Allies follow your ship in formation and defend you against nearby enemies &amp; missiles (1)">
@@ -244,17 +263,20 @@
         </div>
 
         <div class="systems-grid">
-          <!-- Hull & Dedicated Shields / Afterburner -->
+          <!-- Hull & Dedicated Shields / Afterburner + Integrated Side-Callout Blueprint -->
           <div class="vitals-column">
-            <div class="meter-group">
-              <div class="meter-label-row">
-                <span class="meter-label">HULL</span>
-                <span id="player-hull-text" class="meter-value">160 / 160</span>
+            <div class="own-ship-topbar">
+              <div class="meter-group own-hull-meter">
+                <div class="meter-label-row">
+                  <span id="player-hull-label" class="meter-label">HULL</span>
+                  <span id="player-hull-text" class="meter-value">160 / 160</span>
+                </div>
+                <div class="meter-track tall">
+                  <div id="player-hull-drain" class="meter-fill-drain"></div>
+                  <div id="player-hull-fill" class="meter-fill fill-player-hull"></div>
+                </div>
               </div>
-              <div class="meter-track tall">
-                <div id="player-hull-drain" class="meter-fill-drain"></div>
-                <div id="player-hull-fill" class="meter-fill fill-player-hull"></div>
-              </div>
+              <span id="player-rail-speed" class="rail-speed-pill" aria-label="Ship speed">0<small>m/s</small></span>
             </div>
 
             <div id="player-energy-group" class="meter-group">
@@ -270,12 +292,13 @@
               </div>
             </div>
 
-            <div id="player-quad-row" class="player-quad-row hidden" aria-label="4-Quadrant Shields and Directional Armor">
-              <div class="ssd-panel-head">
-                <span class="ssd-panel-title">DAMAGE CTRL</span>
-                <span class="ssd-panel-badge is-nominal">NOMINAL</span>
+            <div id="player-quad-row" class="player-quad-row ssd-blueprint-stage hidden" aria-label="4-Quadrant Shields, Directional Armor, and Weapon Mounts">
+              <div id="player-ssd-port" class="ssd-callout-col ssd-col-port"></div>
+              <div class="ssd-center-wrap">
+                <canvas id="player-shield-canvas" width="360" height="360" class="enemy-armor-canvas"></canvas>
+                <div id="player-ssd-stern" class="ssd-stern-tag hidden"></div>
               </div>
-              <canvas id="player-shield-canvas" width="400" height="400" class="enemy-armor-canvas"></canvas>
+              <div id="player-ssd-stbd" class="ssd-callout-col ssd-col-stbd"></div>
               <div class="player-quad-info">
                 <div id="player-quad-summary" class="enemy-armor-summary">F100 · A100</div>
                 <div id="player-quad-state" class="enemy-sys-alerts hidden"></div>
@@ -283,7 +306,7 @@
             </div>
           </div>
 
-          <!-- Active Subsystems (Power Shift & Boost) -->
+          <!-- Active Subsystems (Power Shift & Boost — integrated inline into Top Bar on Desktop!) -->
           <div class="tactical-column">
             <div id="status-shield" class="sys-chip">
               <span class="sys-key">Q</span>
@@ -1824,7 +1847,7 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=104"></script>
+  <script src="js/data/version.js?v=105"></script>
   <script src="js/engine/math.js?v=7"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/perf_monitor.js?v=8"></script>
@@ -1871,7 +1894,8 @@
   <script src="js/render/render_weapons.js?v=27"></script>
   <script src="js/render/render_tactical.js?v=26"></script>
   <script src="js/game/hud_blueprint.js?v=13"></script>
-  <script src="js/game/hud.js?v=99"></script>
+  <script src="js/game/hud.js?v=100"></script>
+  <script src="js/ui/hud_sfb_rail.js?v=2"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=13"></script>
   <script src="js/ui/hud_campaign.js?v=5"></script>
