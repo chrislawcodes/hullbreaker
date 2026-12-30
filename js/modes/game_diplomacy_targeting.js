@@ -606,25 +606,40 @@
       const normalized =
         order === 'escort' || order === 'follow'
           ? 'escort'
-          : order === 'attack' || order === 'engage' || order === 'focus'
-            ? 'attack'
-            : null;
+          : order === 'focus'
+            ? 'focus'
+            : order === 'attack' || order === 'engage'
+              ? 'attack'
+              : null;
       if (!normalized) return;
       this.world.fleetOrder = normalized;
+      if (normalized === 'focus' && (!this.world.lockedTarget || !this.world.lockedTarget.alive)) {
+        this._syncPrimaryEnemyRef();
+      }
       const hasAllies = this._hasAlliedCombatShips();
 
       if (hasAllies) {
         this.audio.unlock();
         if (typeof this.audio.playRadioChirp === 'function') {
-          this.audio.playRadioChirp(normalized === 'escort' ? 'follow' : 'engage');
+          this.audio.playRadioChirp(
+            normalized === 'escort' ? 'follow' : normalized === 'focus' ? 'focus' : 'engage'
+          );
         } else {
           this.audio.playWeaponSwitch();
         }
         const player = this.world.player;
         if (player && player.alive && this.effects) {
-          const label =
-            normalized === 'escort' ? 'FLEET: ESCORT ME' : 'FLEET: ATTACK FREELY';
-          const col = normalized === 'escort' ? '#5ce1ff' : '#52e5b7';
+          let label = 'FLEET: ATTACK FREELY';
+          let col = '#52e5b7';
+          if (normalized === 'escort') {
+            label = 'FLEET: ESCORT ME';
+            col = '#5ce1ff';
+          } else if (normalized === 'focus') {
+            const tgt = this.world.lockedTarget;
+            const tgtLabel = tgt && tgt.alive && tgt.name ? String(tgt.name).toUpperCase() : 'TARGET';
+            label = `FLEET: FOCUS ${tgtLabel}`;
+            col = '#ffb25c';
+          }
           this.effects.spawnCallout(
             player.body.x,
             player.body.y - (player.body.radius + 26),

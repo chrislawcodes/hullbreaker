@@ -1245,6 +1245,96 @@
     },
 
     /**
+     * Lightweight [V] Tactical Arcs CAP Debug Overlay (strictly filtered to player's team):
+     * Draws subtle CAP bubble ring, 2-ship/3-ship Vic section tether lines, and peel chevrons.
+     */
+    _drawFriendlyCapOverlay(ctx, world, camera) {
+      if (!world || !world.player || !world.fleetCoordinator || !Array.isArray(world.ships)) return;
+      const fc = world.fleetCoordinator;
+      const team = world.player.team || 'player';
+      if (typeof fc.isTeamEnabled === 'function' && !fc.isTeamEnabled(team)) return;
+
+      const rawZoom =
+        camera && typeof camera.getEffectiveZoom === 'function'
+          ? camera.getEffectiveZoom()
+          : camera
+            ? camera.zoom
+            : 0.4;
+      const invZ = 1 / Math.max(0.15, rawZoom || 0.4);
+      const ships = world.ships;
+      let drewBubble = false;
+
+      ctx.save();
+      for (let i = 0; i < ships.length; i++) {
+        const sh = ships[i];
+        if (!sh || !sh.alive || sh.team !== team) continue;
+        if (!sh.def || sh.def.shipClass !== 'Fighter') continue;
+        const dir = fc.getDirective(sh);
+        if (!dir || dir.posture === 'NONE') continue;
+
+        // Subtle CAP bubble ring (drawn once per defended asset)
+        if (!drewBubble && dir.anchorType !== 'CENTROID' && dir.anchorType !== 'NONE') {
+          drewBubble = true;
+          const ax =
+            dir.anchorShip && dir.anchorShip.alive
+              ? dir.anchorShip.body.x + dir.anchorOffsetX
+              : dir.anchorX;
+          const ay =
+            dir.anchorShip && dir.anchorShip.alive
+              ? dir.anchorShip.body.y + dir.anchorOffsetY
+              : dir.anchorY;
+          ctx.save();
+          ctx.setLineDash([8 * invZ, 6 * invZ]);
+          ctx.strokeStyle = 'rgba(82, 229, 183, 0.22)';
+          ctx.lineWidth = 1.2 * invZ;
+          ctx.beginPath();
+          ctx.arc(ax, ay, dir.innerFreeRadius || 600, 0, HB.Math.TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Section tether line from wingman to element lead
+        if (
+          dir.elementRole !== 'LEAD' &&
+          dir.elementRole !== 'SOLO' &&
+          dir.wingmate &&
+          dir.wingmate.alive
+        ) {
+          ctx.strokeStyle = 'rgba(76, 201, 240, 0.24)';
+          ctx.lineWidth = 1.1 * invZ;
+          ctx.beginPath();
+          ctx.moveTo(sh.body.x, sh.body.y);
+          ctx.lineTo(dir.wingmate.body.x, dir.wingmate.body.y);
+          ctx.stroke();
+        }
+
+        // Peel chevron pointing from peeling Fighter toward active peelTarget
+        if (dir.peelTarget && dir.peelTarget.alive) {
+          const ang = Math.atan2(
+            dir.peelTarget.body.y - sh.body.y,
+            dir.peelTarget.body.x - sh.body.x
+          );
+          const rOff = (sh.body.radius || 22) + 18 * invZ;
+          const px = sh.body.x + Math.cos(ang) * rOff;
+          const py = sh.body.y + Math.sin(ang) * rOff;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(ang);
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+          ctx.lineWidth = 1.6 * invZ;
+          const sz = 6 * invZ;
+          ctx.beginPath();
+          ctx.moveTo(-sz, -sz);
+          ctx.lineTo(sz, 0);
+          ctx.lineTo(-sz, sz);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    },
+
+    /**
      * Fixed-Hardpoint Nose Bore-Sight Guide:
      * Drawn whenever the player's ship has at least one fixed forward hardpoint (Fighter / Corvette bow guns)
      * so nose-gun aim line is immediately readable against the mouse turret reticle.

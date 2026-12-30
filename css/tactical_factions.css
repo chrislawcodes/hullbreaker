@@ -187,14 +187,16 @@
   color: var(--text-primary);
 }
 
-.fleet-order-btn.selected[data-fleet-order="follow"] {
+.fleet-order-btn.selected[data-fleet-order="follow"],
+.fleet-order-btn.selected[data-fleet-order="escort"] {
   background: rgba(var(--accent-player-rgb), 0.22);
   border-color: rgba(92, 225, 255, 0.72);
   color: #8eeeff;
   box-shadow: 0 0 10px rgba(var(--accent-player-rgb), 0.22);
 }
 
-.fleet-order-btn.selected[data-fleet-order="engage"] {
+.fleet-order-btn.selected[data-fleet-order="engage"],
+.fleet-order-btn.selected[data-fleet-order="attack"] {
   background: rgba(var(--accent-secondary-rgb), 0.2);
   border-color: rgba(var(--accent-secondary-rgb), 0.72);
   color: #8cf5d4;

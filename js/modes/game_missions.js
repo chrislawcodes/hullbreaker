@@ -1783,6 +1783,11 @@
       this.world.fleetOrder = 'escort';
       this.world.tacticalPaused = false;
       this.world.showTacticalArcs = this.showTacticalArcs;
+      if (this.world.fleetCoordinator && typeof this.world.fleetCoordinator.reset === 'function') {
+        this.world.fleetCoordinator.reset();
+      } else if (HB.AI && typeof HB.AI.FleetCoordinator === 'function') {
+        this.world.fleetCoordinator = new HB.AI.FleetCoordinator();
+      }
 
       this.world.gameMode = this.gameMode;
       this.world.arenaMode = this.arenaMode;

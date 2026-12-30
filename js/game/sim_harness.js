@@ -169,6 +169,22 @@
       game.world.enemyAlerted = true;
       game.world.launchGraceTimer = 0;
     }
+    if (HB.AI && typeof HB.AI.FleetCoordinator === 'function') {
+      if (!game.world.fleetCoordinator) {
+        game.world.fleetCoordinator = new HB.AI.FleetCoordinator();
+      } else if (typeof game.world.fleetCoordinator.reset === 'function') {
+        game.world.fleetCoordinator.reset();
+      }
+      if (o.capTeams && typeof game.world.fleetCoordinator.setTeamEnabled === 'function') {
+        const teams = ['player', 'enemy', 'union'];
+        for (let i = 0; i < teams.length; i++) {
+          const team = teams[i];
+          if (o.capTeams[team] !== undefined) {
+            game.world.fleetCoordinator.setTeamEnabled(team, Boolean(o.capTeams[team]));
+          }
+        }
+      }
+    }
   }
 
   /** Spawn a side of declarative ship specs into `game.world`, returning the created Ship array. */

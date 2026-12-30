@@ -837,7 +837,7 @@ html.hb-mobile-mode .fleet-orders-bar {
   transform: none;
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 3px;
   border-radius: 6px;
@@ -861,8 +861,14 @@ html.hb-mobile-mode .fleet-order-btn.selected[data-fleet-order="escort"] {
 }
 
 html.hb-mobile-mode .fleet-order-btn.selected[data-fleet-order="attack"] {
-  background: rgba(251, 146, 60, 0.22);
-  border-color: rgba(253, 186, 116, 0.74);
+  background: rgba(82, 229, 183, 0.22);
+  border-color: rgba(110, 231, 183, 0.74);
+  color: #a7f3d0;
+}
+
+html.hb-mobile-mode .fleet-order-btn.selected[data-fleet-order="focus"] {
+  background: rgba(251, 146, 60, 0.24);
+  border-color: rgba(253, 186, 116, 0.78);
   color: #fed7aa;
 }
 

@@ -3198,13 +3198,18 @@
         }
       }
 
-      // 2-Mode Allied Fleet Commands strip: hidden in solo 1v1, visible whenever 1+ allied combat ships exist
+      // 3-Mode Allied Fleet Commands strip: hidden in solo 1v1, visible whenever 1+ allied combat ships exist
       if (this.elFleetOrdersBar) {
         const hasAlliedCombat = aliveAlliedCombat > 0;
         this.elFleetOrdersBar.classList.toggle('hidden', !hasAlliedCombat);
         if (hasAlliedCombat && this.elFleetOrderBtns) {
           const rawOrder = world.fleetOrder || 'escort';
-          const activeOrder = rawOrder === 'escort' || rawOrder === 'follow' ? 'escort' : 'attack';
+          const activeOrder =
+            rawOrder === 'escort' || rawOrder === 'follow'
+              ? 'escort'
+              : rawOrder === 'focus'
+                ? 'focus'
+                : 'attack';
           for (let i = 0; i < this.elFleetOrderBtns.length; i++) {
             const btn = this.elFleetOrderBtns[i];
             const isSel = btn.dataset.fleetOrder === activeOrder;

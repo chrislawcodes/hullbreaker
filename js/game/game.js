@@ -357,7 +357,11 @@
         ppdVolleys: [],
         ppdWaves: [],
         effects: this.effects,
-        gravitySources: []
+        gravitySources: [],
+        fleetCoordinator:
+          HB.AI && typeof HB.AI.FleetCoordinator === 'function'
+            ? new HB.AI.FleetCoordinator()
+            : null
       };
 
       this.missions =
@@ -2552,19 +2556,36 @@
         }
         this._updateSensorDetection(dt);
         this._updateEnemyRadarDetection(dt);
-        const fleetCtx = {
-          fleetOrder: this.world.fleetOrder || 'escort',
-          enemyAlerted: this.world.enemyAlerted !== false,
-          player: this.world.player,
-          lockedTarget: this.world.lockedTarget,
-          missionNavPoint: this.world.missionNavPoint || null,
-          siegeBastion:
-            this.world.siege && this.world.siege.active ? this.world.siege.bastion : null,
-          unionPlatform:
-            this.world.unionPlatform && this.world.unionPlatform.alive
-              ? this.world.unionPlatform
-              : null
-        };
+        const fc = this.world.fleetCoordinator;
+        const projs = this.world.projectiles;
+        let hasActiveMines = false;
+        if (projs && projs.length > 0) {
+          for (let pi = 0; pi < projs.length; pi++) {
+            const pr = projs[pi];
+            if (pr && pr.alive && pr.isMine) {
+              hasActiveMines = true;
+              break;
+            }
+          }
+        }
+        const fleetCtx = this._fleetCtx || (this._fleetCtx = {});
+        fleetCtx.fleetOrder = this.world.fleetOrder || 'escort';
+        fleetCtx.enemyAlerted = this.world.enemyAlerted !== false;
+        fleetCtx.player = this.world.player;
+        fleetCtx.lockedTarget = this.world.lockedTarget;
+        fleetCtx.missionNavPoint = this.world.missionNavPoint || null;
+        fleetCtx.siegeBastion =
+          this.world.siege && this.world.siege.active ? this.world.siege.bastion : null;
+        fleetCtx.unionPlatform =
+          this.world.unionPlatform && this.world.unionPlatform.alive
+            ? this.world.unionPlatform
+            : null;
+        fleetCtx.fleetCoordinator = fc || null;
+        fleetCtx.getDirective = fc ? fc._boundGetDirective || ((ship) => fc.getDirective(ship)) : null;
+        fleetCtx.hasActiveMines = hasActiveMines;
+        if (fc && typeof fc.update === 'function') {
+          fc.update(dt, this.world, fleetCtx);
+        }
         if (usePlaytestAuto) {
           this.playtest.applyAutoPilot(
             dt,
@@ -3063,6 +3084,11 @@
 
           if (e.code === 'Digit2' && !e.repeat) {
             this.setFleetOrder('attack');
+            return;
+          }
+
+          if (e.code === 'Digit3' && !e.repeat) {
+            this.setFleetOrder('focus');
             return;
           }
 

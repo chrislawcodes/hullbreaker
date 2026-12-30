@@ -1353,6 +1353,91 @@ function runHeadlessUnitAndRegressionTests() {
     assert.ok(Number.isInteger(frigate._secCapRippleIdx), 'Expected _secCapRippleIdx to remain an integer');
   });
 
+  // Regression: 3-mode Allied Fleet Orders ([1] ESCORT / [2] ATTACK leash release / [3] FOCUS concentration)
+  check('Allied fleet orders ([1] ESCORT, [2] ATTACK leash release, [3] FOCUS)', () => {
+    const { HB, game } = createHeadlessGame({ seed: 4242, stubVisuals: true });
+    const playerFrig = new HB.Ship({
+      id: 'p_frig',
+      name: 'AEGIS-1',
+      team: 'player',
+      isPlayer: true,
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0
+    });
+    const allyF1 = new HB.Ship({ id: 'af_1', team: 'player', shipDefId: 'fighter_mk1', x: 180, y: -120, angle: 0 });
+    const allyF2 = new HB.Ship({ id: 'af_2', team: 'player', shipDefId: 'fighter_mk1', x: 180, y: 120, angle: 0 });
+    const allyF3 = new HB.Ship({ id: 'af_3', team: 'player', shipDefId: 'fighter_mk1', x: 220, y: 0, angle: 0 });
+    const allyCorv = new HB.Ship({ id: 'ac_1', team: 'player', shipDefId: 'corvette_mk1', x: 120, y: 200, angle: 0 });
+    const enemyNear = new HB.Ship({ id: 'en_near', name: 'SCEPTRE-1', team: 'enemy', shipDefId: 'fighter_mk1', x: 650, y: 0, angle: Math.PI });
+    const enemyFar = new HB.Ship({ id: 'en_far', name: 'REGENT-1', team: 'enemy', shipDefId: 'frigate_mk1', x: 1500, y: 100, angle: Math.PI });
+    const enemyEscort = new HB.Ship({ id: 'en_f2', name: 'SCEPTRE-2', team: 'enemy', shipDefId: 'fighter_mk1', x: 1350, y: -100, angle: Math.PI });
+    const ships = [playerFrig, allyF1, allyF2, allyF3, allyCorv, enemyNear, enemyFar, enemyEscort];
+    for (const sh of ships) {
+      sh.detectedByPlayer = true;
+      sh.detectedByEnemy = true;
+    }
+
+    game.world.ships = ships;
+    game.world.player = playerFrig;
+    game.world.lockedTarget = enemyFar;
+    game.world.diplomacy = { unionHostileToPlayer: false };
+    const fc = new HB.AI.FleetCoordinator();
+    game.world.fleetCoordinator = fc;
+
+    const runOrder = (order) => {
+      game.setFleetOrder(order);
+      assert.strictEqual(game.world.fleetOrder, order, `setFleetOrder('${order}') must persist on world.fleetOrder`);
+      fc.reset();
+      const fleetCtx = {
+        fleetOrder: game.world.fleetOrder,
+        player: playerFrig,
+        lockedTarget: enemyFar,
+        fleetCoordinator: fc,
+        getDirective: (sh) => fc.getDirective(sh)
+      };
+      fc.update(1 / 60, game.world, fleetCtx);
+      return fleetCtx;
+    };
+
+    // 1. [1] ESCORT anchors tightly on player Frigate
+    runOrder('escort');
+    const dEsc1 = fc.getDirective(allyF1);
+    assert.strictEqual(dEsc1.anchorType, 'PLAYER', '[1] ESCORT must anchor CAP on PLAYER');
+    assert.strictEqual(dEsc1.posture, 'ESCORT_CLOSE', '[1] ESCORT must set ESCORT_CLOSE posture');
+    assert.ok(dEsc1.surfLeashRadius > 0, '[1] ESCORT must keep protectee surface leash active');
+
+    // 2. [2] ATTACK releases Frigate warship leash so player's Fighters sweep freely
+    runOrder('attack');
+    const dAtk1 = fc.getDirective(allyF1);
+    assert.strictEqual(dAtk1.anchorType, 'CENTROID', '[2] ATTACK must release player warship anchor to CENTROID');
+    assert.strictEqual(dAtk1.posture, 'FREE_ATTACK', '[2] ATTACK must set FREE_ATTACK posture');
+    assert.strictEqual(dAtk1.surfLeashRadius, 0, '[2] ATTACK must drop protectee surface leash');
+
+    // Autonomous enemy team (non-player Frigate + 2 Fighters) must STILL anchor on its WARSHIP
+    const dEnemy = fc.getDirective(enemyNear);
+    assert.strictEqual(dEnemy.anchorType, 'WARSHIP', 'Autonomous enemy CAP must still anchor on its Frigate');
+    assert.ok(dEnemy.surfLeashRadius > 0, 'Autonomous enemy CAP must retain warship surface leash');
+
+    // 3. [3] FOCUS concentrates ALL allied Fighters (with pincer bracket fan) AND Corvette onto lockedTarget
+    const focusCtx = runOrder('focus');
+    const dFoc1 = fc.getDirective(allyF1);
+    const dFoc2 = fc.getDirective(allyF2);
+    const dFoc3 = fc.getDirective(allyF3);
+    assert.strictEqual(dFoc1.posture, 'FOCUS_STRIKE', '[3] FOCUS must set FOCUS_STRIKE posture');
+    assert.strictEqual(dFoc1.assignedTarget, enemyFar, 'Ally Fighter 1 must focus lockedTarget');
+    assert.strictEqual(dFoc2.assignedTarget, enemyFar, 'Ally Fighter 2 must focus lockedTarget');
+    assert.strictEqual(dFoc3.assignedTarget, enemyFar, 'Ally Fighter 3 must focus lockedTarget');
+    assert.ok(dFoc1.focusWeight >= 1.8, '[3] FOCUS must set elevated focusWeight');
+    assert.ok(
+      Math.abs(dFoc1.bracketAngleRad - dFoc3.bracketAngleRad) > 0.5,
+      '3+ focusing Fighters must fan bracket angles rather than stacking'
+    );
+    const corvTgt = HB.AI.Sensors.acquireTarget(allyCorv, ships, null, focusCtx, { role: 'skirmish' });
+    assert.strictEqual(corvTgt, enemyFar, 'Non-Fighter allied Corvette must also target lockedTarget under [3] FOCUS');
+  });
+
   return `${checks.length} sub-checks`;
 }
 

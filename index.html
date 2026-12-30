@@ -10,10 +10,10 @@
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
   <link rel="stylesheet" href="css/base_hud.css?v=2" />
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
-  <link rel="stylesheet" href="css/tactical_factions.css?v=3" />
+  <link rel="stylesheet" href="css/tactical_factions.css?v=5" />
   <link rel="stylesheet" href="css/campaign.css?v=3" />
   <link rel="stylesheet" href="css/polish_playtest.css?v=14" />
-  <link rel="stylesheet" href="css/mobile.css?v=16" />
+  <link rel="stylesheet" href="css/mobile.css?v=18" />
   <link rel="stylesheet" href="css/range_finder.css?v=6" />
 </head>
 <body>
@@ -229,13 +229,16 @@
 
       <!-- Bottom-Center: Player Command Strip -->
       <section class="hud-panel hud-bottom-center" aria-label="Player ship systems">
-        <!-- 2-Mode Allied Fleet Orders Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
+        <!-- 3-Mode Allied Fleet Orders Strip (hidden in solo 1v1, visible with 1+ allied combat ships) -->
         <div id="fleet-orders-bar" class="fleet-orders-bar hidden" role="radiogroup" aria-label="Allied Fleet Orders">
           <button type="button" class="fleet-order-btn selected" data-fleet-order="escort" title="Allies follow your ship in formation and defend you against nearby enemies &amp; missiles (1)">
             <kbd>1</kbd> ESCORT
           </button>
-          <button type="button" class="fleet-order-btn" data-fleet-order="attack" title="Allies break formation to freely hunt and attack hostile targets (2)">
+          <button type="button" class="fleet-order-btn" data-fleet-order="attack" title="Allies break formation to freely sweep and attack hostile targets (2)">
             <kbd>2</kbd> ATTACK
+          </button>
+          <button type="button" class="fleet-order-btn" data-fleet-order="focus" title="Allies concentrate fire on your [Tab] locked target (3)">
+            <kbd>3</kbd> FOCUS
           </button>
         </div>
 
@@ -1770,7 +1773,7 @@
   </main>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=90"></script>
+  <script src="js/data/version.js?v=91"></script>
   <script src="js/engine/math.js?v=7"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/storage.js?v=1"></script>
@@ -1797,29 +1800,36 @@
   <script src="js/combat/weapon_battery.js?v=23"></script>
   <script src="js/game/asteroid.js?v=12"></script>
   <script src="js/game/planet.js?v=8"></script>
-  <script src="js/game/ai.js?v=49"></script>
-  <script src="js/ai/ai_warship.js?v=12"></script>
-  <script src="js/game/neural_pilot.js?v=11"></script>
+  <script src="js/ai/fleet_director.js?v=4"></script>
+  <script src="js/ai/sensors.js?v=8"></script>
+  <script src="js/ai/gunnery.js?v=8"></script>
+  <script src="js/ai/steering.js?v=6"></script>
+  <script src="js/ai/skill_filter.js?v=8"></script>
+  <script src="js/ai/brains/fighter_brain.js?v=1"></script>
+  <script src="js/game/ai.js?v=57"></script>
+  <script src="js/ai/ai_warship.js?v=20"></script>
+  <script src="js/game/neural_pilot.js?v=14"></script>
+  <script src="js/ai/controller.js?v=4"></script>
   <script src="js/game/campaign.js?v=22"></script>
   <script src="js/game/telemetry.js?v=8"></script>
-  <script src="js/game/renderer.js?v=94"></script>
+  <script src="js/game/renderer.js?v=97"></script>
   <script src="js/render/render_damage.js?v=4"></script>
   <script src="js/render/render_world.js?v=6"></script>
   <script src="js/render/render_hulls.js?v=12"></script>
   <script src="js/render/render_weapons.js?v=20"></script>
-  <script src="js/render/render_tactical.js?v=17"></script>
+  <script src="js/render/render_tactical.js?v=20"></script>
   <script src="js/game/hud_blueprint.js?v=6"></script>
-  <script src="js/game/hud.js?v=90"></script>
+  <script src="js/game/hud.js?v=92"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
   <script src="js/ui/hud_picker.js?v=9"></script>
   <script src="js/ui/hud_campaign.js?v=1"></script>
-  <script src="js/game/game.js?v=82"></script>
-  <script src="js/modes/game_missions.js?v=9"></script>
+  <script src="js/game/game.js?v=85"></script>
+  <script src="js/modes/game_missions.js?v=12"></script>
   <script src="js/modes/game_campaign_events.js?v=4"></script>
-  <script src="js/modes/game_diplomacy_targeting.js?v=4"></script>
+  <script src="js/modes/game_diplomacy_targeting.js?v=6"></script>
   <script src="js/combat/hit_resolver.js?v=21"></script>
   <script src="js/combat/weapon_behaviors.js?v=13"></script>
-  <script src="js/game/sim_harness.js?v=2"></script>
+  <script src="js/game/sim_harness.js?v=5"></script>
   <script src="js/data/playtest_scenarios.js?v=27"></script>
   <script src="js/data/mobile_playtest_scenarios.js?v=6"></script>
   <script src="js/data/playtest_ai_baseline.js?v=8"></script>

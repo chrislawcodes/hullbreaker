@@ -33,12 +33,22 @@
       this.inputs = new Float32Array(N_IN);
       this.hidden = new Float32Array(N_HID);
       this.outputs = new Float32Array(N_OUT);
-      // Lightweight safety, target-acquisition, & level-calibrated tactical delegate
-      this.helper = new HB.FighterAI(ship, {
+      // Lightweight safety, target-acquisition, & CAP-aware Fighter tactical delegate
+      const HelperCtor =
+        ship &&
+        ship.def &&
+        ship.def.shipClass === 'Fighter' &&
+        HB.AI &&
+        HB.AI.ShipAIController
+          ? HB.AI.ShipAIController
+          : HB.FighterAI;
+      this.helper = new HelperCtor(ship, {
         role: this.role,
         difficulty: this.difficulty,
         skillLevel: opts.skillLevel
       });
+      this.currentTarget = null;
+      this._capScratch = { x: 0, y: 0, vx: 0, vy: 0, dBubble: 0, dSurf: 0, stationWeight: 0 };
       this.skillLevel = this.helper.skillLevel;
       this.skill = this.helper.skill;
     }
@@ -89,13 +99,152 @@
         return;
       }
 
-      // Delegate escort formation holding ([1] ESCORT) or missing targets to FighterAI
-      const target = this.helper._acquireTarget(shipsOrTarget, convoy, fleetCtx);
+      // Layer 0 CAP directive handoff (peel > assignedTarget > autonomous sensor target)
+      const directive =
+        fleetCtx && typeof fleetCtx.getDirective === 'function' ? fleetCtx.getDirective(s) : null;
+      const hasCap = Boolean(directive && directive.posture !== 'NONE');
+
+      // Shield-free Ace Fighters: run CAP-aware ShipAIController + FighterBrain first, then apply
+      // neural maneuvering blend ONLY inside the Close Dogfight Regime (dist <= 700m, stationWeight <= 0.35,
+      // clear of Tier 1/2 safety/evade/intercept/CAP-return overrides).
+      if (s.def.shipClass === 'Fighter' && s.def.hasShield === false) {
+        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        this.currentTarget = this.helper.currentTarget || null;
+        const hState = this.helper.state;
+        const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.0;
+
+        let liveStationWeight = 0;
+        if (hasCap && HB.AI && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
+          HB.AI.FleetDirector.computeLiveAnchorAndWeight(s, directive, this._capScratch);
+          liveStationWeight = this._capScratch.stationWeight;
+        } else if (hasCap) {
+          liveStationWeight = directive.stationWeight || 0;
+        }
+
+        const activeTgt = this.currentTarget;
+        const dxF = activeTgt && activeTgt.alive ? activeTgt.body.x - s.body.x : 0;
+        const dyF = activeTgt && activeTgt.alive ? activeTgt.body.y - s.body.y : 0;
+        const distF = activeTgt && activeTgt.alive ? Math.max(1, Math.hypot(dxF, dyF)) : Infinity;
+
+        const escortQuiet = Boolean(
+          hasCap &&
+            directive.posture === 'ESCORT_CLOSE' &&
+            fleetCtx &&
+            fleetCtx.player &&
+            fleetCtx.player.alive &&
+            (!activeTgt ||
+              HB.Math.dist(activeTgt.body.x, activeTgt.body.y, fleetCtx.player.body.x, fleetCtx.player.body.y) > 950)
+        );
+
+        const inCloseDogfight = Boolean(
+          blend > 0 &&
+            activeTgt &&
+            activeTgt.alive &&
+            distF <= 700 &&
+            liveStationWeight <= 0.35 &&
+            !escortQuiet &&
+            hState !== 'EVADE' &&
+            hState !== 'EVADE ORB' &&
+            hState !== 'EVADE MINE' &&
+            hState !== 'INTERCEPT' &&
+            hState !== 'MINE CLEAR' &&
+            hState !== 'ORBIT CLIMB' &&
+            hState !== 'ESCORT' &&
+            hState !== 'CAP RETURN' &&
+            hState !== 'CAP PATROL' &&
+            hState !== 'CAP CRUISE' &&
+            !s.controls.firePrimary &&
+            !s.controls.fireSecondary
+        );
+
+        if (inCloseDogfight) {
+          const angleToTarget = Math.atan2(dyF, dxF);
+          const relBearing = HB.Math.angleDelta(s.body.angle, angleToTarget);
+          const enemyFacingRel = HB.Math.angleDelta(activeTgt.body.angle, Math.atan2(-dyF, -dxF));
+          const cosA = Math.cos(-s.body.angle);
+          const sinA = Math.sin(-s.body.angle);
+          const myLocalVx = s.body.vx * cosA - s.body.vy * sinA;
+          const myLocalVy = s.body.vx * sinA + s.body.vy * cosA;
+          const rvx = activeTgt.body.vx - s.body.vx;
+          const rvy = activeTgt.body.vy - s.body.vy;
+          const ux = dxF / distF;
+          const uy = dyF / distF;
+          const closingSpeed = -(rvx * ux + rvy * uy);
+          const lateralSpeed = -rvx * uy + rvy * ux;
+
+          let priReady = -1;
+          let secReady = -1;
+          for (let i = 0; i < s.weapons.length; i++) {
+            const sl = s.weapons[i];
+            if (sl.offline) continue;
+            const ready = sl.cooldownTimer <= 0.05 ? 1 : -1;
+            if (sl.controlGroup === 'primary') priReady = Math.max(priReady, ready);
+            if (sl.controlGroup === 'secondary') secReady = Math.max(secReady, ready);
+          }
+
+          const x = this.inputs;
+          x[0] = Math.min(1.5, distF / 900);
+          x[1] = Math.sin(relBearing);
+          x[2] = Math.cos(relBearing);
+          x[3] = Math.sin(enemyFacingRel);
+          x[4] = Math.cos(enemyFacingRel);
+          x[5] = Math.max(-1.5, Math.min(1.5, myLocalVx / 350));
+          x[6] = Math.max(-1.5, Math.min(1.5, myLocalVy / 350));
+          x[7] = Math.max(-1.5, Math.min(1.5, closingSpeed / 350));
+          x[8] = Math.max(-1.5, Math.min(1.5, lateralSpeed / 350));
+          x[9] = (s.energy / Math.max(1, s.maxEnergy)) * 2 - 1;
+          x[10] = (activeTgt.energy / Math.max(1, activeTgt.maxEnergy)) * 2 - 1;
+          x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
+          x[12] = (activeTgt.hull / Math.max(1, activeTgt.maxHull)) * 2 - 1;
+          x[13] = activeTgt.shieldActive ? 1 : -1;
+          x[14] = -1;
+          x[15] = -1;
+          x[16] = priReady;
+          x[17] = secReady;
+
+          this._evalNet();
+          const y = this.outputs;
+          const nThrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -0.45 : 0.25;
+          const nTurn = HB.Math.clamp(y[1], -1, 1);
+          const nBoost = y[2] > 0.55 && nThrust > 0 && s.energy > s.maxEnergy * 0.58;
+
+          s.controls.turn = HB.Math.clamp(s.controls.turn * (1 - blend) + nTurn * blend, -1, 1);
+          s.controls.thrust = HB.Math.clamp(s.controls.thrust * (1 - blend * 0.65) + nThrust * (blend * 0.65), -1, 1);
+          if (nBoost && Math.abs(relBearing) > 0.35) {
+            s.controls.boost = true;
+          }
+        }
+        this.state = this.skillLevel ? `NEURAL ACE LV ${this.skillLevel}` : 'NEURAL ACE';
+        return;
+      }
+
+      // Delegate escort formation holding ([1] ESCORT) or missing targets to helper
+      let target = null;
+      if (hasCap) {
+        const dirTgt = directive.peelTarget || directive.assignedTarget;
+        if (
+          dirTgt &&
+          dirTgt.alive &&
+          HB.Targeting.isTargetable(s.team, dirTgt, s._diplomacy, {
+            requireDetected: true,
+            checkCloak: true,
+            skipNeutralBases: true
+          })
+        ) {
+          target = dirTgt;
+        }
+      }
+      if (!target) {
+        target = this.helper._acquireTarget(shipsOrTarget, convoy, fleetCtx);
+      }
+      this.currentTarget = target;
+
       const isAlliedFollow =
         this.helper._isAlliedCombatShip(fleetCtx) &&
         (fleetCtx.fleetOrder === 'escort' || fleetCtx.fleetOrder === 'follow');
       if (!target || !target.alive) {
         this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+        this.currentTarget = this.helper.currentTarget || null;
         this.state = this.helper.state;
         return;
       }
@@ -103,6 +252,7 @@
         const esc = this.helper._computeEscortContext(fleetCtx.player, target, null, true);
         if (esc.distToPlayer > 420 || esc.distTargetToPlayer > 950) {
           this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+          this.currentTarget = this.helper.currentTarget || null;
           this.state = this.helper.state || 'ESCORT';
           return;
         }
@@ -206,39 +356,6 @@
       this._evalNet();
       const y = this.outputs;
 
-      // Shield-free Fighters (Lv 8-10 Aces): fuse evolved neural flight instincts with level-calibrated
-      // shieldless evasion, missile interception, and lead-precision gunnery from this.helper!
-      if (s.def.shipClass === 'Fighter' && s.def.hasShield === false) {
-        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
-        const hState = this.helper.state;
-        const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.18;
-        const nThrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -0.45 : 0.25;
-        const nTurn = HB.Math.clamp(y[1], -1, 1);
-        const nBoost = y[2] > 0.55 && nThrust > 0 && s.energy > s.maxEnergy * 0.58;
-
-        // Only blend neural maneuvering during open dogfighting (never override evasion, intercepts, or safety rails)
-        if (
-          blend > 0 &&
-          dist < 900 &&
-          hState !== 'EVADE' &&
-          hState !== 'EVADE ORB' &&
-          hState !== 'INTERCEPT' &&
-          hState !== 'MINE CLEAR' &&
-          hState !== 'ORBIT CLIMB' &&
-          hState !== 'ESCORT' &&
-          !s.controls.firePrimary &&
-          !s.controls.fireSecondary
-        ) {
-          s.controls.turn = HB.Math.clamp(s.controls.turn * (1 - blend) + nTurn * blend, -1, 1);
-          s.controls.thrust = HB.Math.clamp(s.controls.thrust * (1 - blend * 0.65) + nThrust * (blend * 0.65), -1, 1);
-          if (nBoost && Math.abs(relBearing) > 0.35) {
-            s.controls.boost = true;
-          }
-        }
-        this.state = this.skillLevel ? `NEURAL ACE LV ${this.skillLevel}` : 'NEURAL ACE';
-        return;
-      }
-
       let thrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -1 : 0;
       let turn = HB.Math.clamp(y[1], -1, 1);
       let boost = y[2] > 0.42 && thrust > 0;
@@ -326,50 +443,6 @@
     return null;
   }
 
-  /**
-   * Unified Ship AI Factory:
-   * - Assigns a 10-level skill rating (Rookie 1–3, Veteran 4–7, Ace 8–10) across all combat ship classes
-   *   (Fighter, Bomber, Corvette, Frigate, Destroyer, Cruiser) unless an explicit opts.skillLevel is passed.
-   * - Automatically uses HB.NeuralPilot (hybrid tactical-neural Ace with hard safety rails)
-   *   when trained weights exist for Ace Fighter skirmishers.
-   * - Otherwise cleanly returns HB.FighterAI configured with the resolved skill level / tier.
-   */
-  function createShipAI(ship, options) {
-    const opts = options ? Object.assign({}, options) : {};
-    let diff = opts.difficulty || 'veteran';
-    const isLeveled = HB.isLeveledCombatClass
-      ? HB.isLeveledCombatClass(ship)
-      : Boolean(ship && ship.def && ship.def.shipClass === 'Fighter');
-    if (isLeveled) {
-      if (!(typeof opts.skillLevel === 'number' && opts.skillLevel >= 1 && opts.skillLevel <= 10)) {
-        if (Array.isArray(opts.levelRange) && opts.levelRange.length === 2) {
-          const lo = HB.Math.clamp(Math.round(opts.levelRange[0]), 1, 10);
-          const hi = HB.Math.clamp(Math.round(opts.levelRange[1]), lo, 10);
-          opts.skillLevel = lo + Math.floor(HB.RNG.sim() * (hi - lo + 1));
-        } else {
-          opts.skillLevel = HB.rollPilotSkillLevel
-            ? HB.rollPilotSkillLevel(diff)
-            : HB.rollFighterPilotLevel
-              ? HB.rollFighterPilotLevel(diff)
-              : 5;
-        }
-      }
-      if (HB.getPilotSkillProfile) {
-        diff = HB.getPilotSkillProfile(opts.skillLevel).id || diff;
-        opts.difficulty = diff;
-      }
-    }
-    const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));
-    const allowNeural = wantNeural && (!opts.role || opts.role === 'skirmish');
-    if (allowNeural) {
-      const genome = findTrainedGenome(ship, diff);
-      if (genome) {
-        return new NeuralPilot(ship, genome, opts);
-      }
-    }
-    return new HB.FighterAI(ship, opts);
-  }
-
+  NeuralPilot.findTrainedGenome = findTrainedGenome;
   HB.NeuralPilot = NeuralPilot;
-  HB.createShipAI = createShipAI;
 })(window);
