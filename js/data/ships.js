@@ -2491,20 +2491,25 @@
   }
 
   /**
-   * Computes camera zoom so the ship's farthest weapon outer reach sits comfortably
-   * at 80% from ship center to the right edge of the viewport (marginFactor = 1.25).
+   * Computes camera zoom so the ship's farthest weapon outer reach fills the vertical axis
+   * (~96% of vertical half-height, marginFactor = 1.04) — keeping the full 360° Long Range
+   * circle visible top-to-bottom while giving generous horizontal buffer on widescreen monitors.
    * Shared by game_missions.js (live match spawn zoom) and range_finder.js (SCREEN EDGE).
    *
    * @param {Object} shipOrDef - Live Ship instance or ship definition object
    * @param {Array|number|null} weaponsOrMaxOuter - Optional weapon list, explicit max outer reach (m), or null to inspect ship.weapons
    * @param {number} [viewWidthPx=1440] - Viewport width in CSS pixels
-   * @param {Object} [opts] - { marginFactor?: number, planetMode?: boolean, minZoom?: number, maxZoom?: number }
+   * @param {Object} [opts] - { viewHeightPx?: number, marginFactor?: number, planetMode?: boolean, minZoom?: number, maxZoom?: number }
    * @returns {number}
    */
   function computeWeaponFitZoom(shipOrDef, weaponsOrMaxOuter, viewWidthPx, opts) {
     const o = opts || {};
     const viewW = typeof viewWidthPx === 'number' && viewWidthPx > 320 ? viewWidthPx : 1440;
-    const halfW = viewW * 0.5;
+    const viewH =
+      typeof o.viewHeightPx === 'number' && o.viewHeightPx > 240
+        ? o.viewHeightPx
+        : Math.round(viewW * 0.625); // 16:10 fallback when height not supplied
+    const halfVertPx = Math.min(viewW, viewH) * 0.5;
     const originR = getShipRangeOriginRadius(shipOrDef);
     let maxOuter = 0;
 
@@ -2533,12 +2538,12 @@
       return typeof fallback === 'number' ? fallback : 0.65;
     }
 
-    const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor > 1 ? o.marginFactor : 1.25;
+    const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor >= 1 ? o.marginFactor : 1.04;
     const effMargin = o.planetMode ? baseMargin * 1.08 : baseMargin;
-    const halfScreenM = Math.max(originR + 260, maxOuter * effMargin);
-    const minZ = typeof o.minZoom === 'number' ? o.minZoom : 0.04;
+    const vertHalfM = Math.max(originR + 260, maxOuter * effMargin);
+    const minZ = typeof o.minZoom === 'number' ? o.minZoom : 0.035;
     const maxZ = typeof o.maxZoom === 'number' ? o.maxZoom : 1.45;
-    const rawZoom = halfW / halfScreenM;
+    const rawZoom = halfVertPx / vertHalfM;
     return Math.max(minZ, Math.min(maxZ, rawZoom));
   }
 

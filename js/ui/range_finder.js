@@ -522,16 +522,23 @@
       return false;
     }
 
-    _getScreenWidthPx() {
+    _getScreenDimsPx() {
       if (this.state.screenMode === 'live') {
         const w = typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440;
-        return Math.round(w);
+        const h = typeof global.innerHeight === 'number' && global.innerHeight > 240 ? global.innerHeight : Math.round(w * 0.625);
+        return { w: Math.round(w), h: Math.round(h) };
       }
-      return Number(this.state.screenMode) || 1440;
+      const w = Number(this.state.screenMode) || 1440;
+      const h = w === 1280 ? 720 : w === 1920 ? 1080 : 900;
+      return { w, h };
+    }
+
+    _getScreenWidthPx() {
+      return this._getScreenDimsPx().w;
     }
 
     _getShipFitMetrics(shipMeta, entries) {
-      const screenPx = this._getScreenWidthPx();
+      const dims = this._getScreenDimsPx();
       const list = entries || getShipWeaponEntries(shipMeta);
       const originR = shipMeta ? (shipMeta.shdR > 0 ? shipMeta.shdR : shipMeta.r) : 22;
       let maxOuter = 0;
@@ -544,12 +551,16 @@
           if (outer > maxOuter) maxOuter = outer;
         }
       }
+      const halfVertPx = Math.min(dims.w, dims.h) * 0.5;
       const zoom =
         HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function'
-          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, screenPx)
-          : (screenPx * 0.5) / Math.max(originR + 260, (maxOuter || originR + 680) * 1.25);
-      const halfScreenM = Math.round((screenPx * 0.5) / zoom);
-      return { zoom, halfScreenM, maxOuter };
+          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, dims.w, {
+              viewHeightPx: dims.h
+            })
+          : halfVertPx / Math.max(originR + 260, (maxOuter || originR + 680) * 1.04);
+      const halfScreenM = Math.round((dims.w * 0.5) / zoom);
+      const vertHalfM = Math.round(halfVertPx / zoom);
+      return { zoom, halfScreenM, vertHalfM, maxOuter, screenW: dims.w, screenH: dims.h };
     }
 
     _halfScreenMeters(shipMeta, entries) {
@@ -634,7 +645,7 @@
         this._halfScreenMeters(l) + r.shdR + 650,
         reaches.maxBoth + 400
       );
-      const maxSep = Math.min(9800, Math.ceil(rawMax / 50) * 50);
+      const maxSep = Math.min(12000, Math.ceil(rawMax / 50) * 50);
       this.state.sep = Math.max(minSep, Math.min(maxSep, this.state.sep));
 
       if (this.elSep) {
@@ -755,7 +766,7 @@
         reaches.maxLeft + 220,
         1550
       );
-      return Math.min(10500, need);
+      return Math.min(14500, need);
     }
 
     _drawShipOnCanvas(ctx, shipMeta, team, cx, cy, pxPerM, faceLeft, accentColor) {
@@ -1085,8 +1096,9 @@
       ctx.fill();
       ctx.restore();
 
-      // 2. Concentric meter rings + dashed SCREEN EDGE ring + crisp +-45 / +-135 SFB Quadrant Diagonals
-      const screenHalfM = this._halfScreenMeters(left);
+      // 2. Concentric meter rings + dashed VERT SCREEN EDGE ring + crisp +-45 / +-135 SFB Quadrant Diagonals
+      const leftFit2d = this._getShipFitMetrics(left);
+      const vertHalfM = leftFit2d.vertHalfM;
       const ringStep = maxOuterRange > 2600 ? 1000 : maxOuterRange > 1200 ? 500 : 250;
       ctx.save();
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -1103,7 +1115,7 @@
         ctx.fillText(`${rM}m`, cx - rPx * 0.94 - 3, cy - rPx * 0.34);
       }
 
-      const screenRingPx = screenHalfM * pxPerM;
+      const screenRingPx = vertHalfM * pxPerM;
       if (screenRingPx > 28 && screenRingPx <= maxRpx * 1.12) {
         ctx.strokeStyle = 'rgba(244, 185, 66, 0.45)';
         ctx.lineWidth = 1.4;
@@ -1115,7 +1127,7 @@
         ctx.fillStyle = 'rgba(244, 185, 66, 0.82)';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(`SCREEN (${screenHalfM}m)`, cx + screenRingPx * 0.707 + 4, cy + screenRingPx * 0.707 + 2);
+        ctx.fillText(`VERT SCREEN (${vertHalfM}m)`, cx + screenRingPx * 0.707 + 4, cy + screenRingPx * 0.707 + 2);
       }
 
       ctx.strokeStyle = 'rgba(120, 175, 235, 0.25)';
@@ -1466,7 +1478,6 @@
       const cy = 216;
       const leftX = leftPad;
       const rightX = leftX + this.state.sep * pxPerM;
-      const screenPx = this._getScreenWidthPx();
       const leftFit = this._getShipFitMetrics(left, leftEntries);
       const screenHalfM = leftFit.halfScreenM;
       const screenEdgeX = leftX + screenHalfM * pxPerM;
@@ -1522,10 +1533,10 @@
         const lx = labelRightSide ? screenEdgeX + 7 : screenEdgeX - 7;
         ctx.font = 'bold 11px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillStyle = '#f4b942';
-        ctx.fillText(`SCREEN EDGE (${screenHalfM}m)`, lx, 40);
+        ctx.fillText(`SCREEN EDGE (${screenHalfM}m H · ${leftFit.vertHalfM}m V)`, lx, 40);
         ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#d4a64a';
-        ctx.fillText(`${left.name} fit ${leftFit.zoom.toFixed(2)}× @ ${screenPx}px`, lx, 55);
+        ctx.fillText(`${left.name} v-fit ${leftFit.zoom.toFixed(2)}× @ ${leftFit.screenW}×${leftFit.screenH}`, lx, 55);
         ctx.restore();
       }
 

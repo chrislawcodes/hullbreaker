@@ -86,13 +86,13 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.58-arc-overlap-gun-counts) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.59-125-2-4-ranges-vertical-zoom) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `autocannon` | **Autocannon** | BALLISTIC | 6.6×3 | 0.75× / 1× | 0.42s CD | 1260 | 800u | 1.18× | 47 | 3× Rapid Gunpod · Anti-Craft |
-| `shrapnel_cannon` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 400u | 1.18× | 31 | 11-Shard Wide Scatter |
+| `shrapnel_cannon` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 500u | 1.18× | 31 | 11-Shard Wide Scatter |
 | `assault_rockets` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 1600u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
 | `interceptor_missiles` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 1600u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
 
@@ -112,8 +112,8 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.58-arc-ove
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `flak_cannon` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 800u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
-| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 800u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
+| `flak_cannon` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 1000u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
+| `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 1000u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
