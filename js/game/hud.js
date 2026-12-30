@@ -61,10 +61,10 @@
 
   const ENEMY_DESTROYER_PRESET_OPTIONS = [
     { value: 'random', label: 'Random Destroyer Fit' },
-    { value: 'ghost_sub', label: 'Pincer Hunter (Twin Railguns + Pincer Cruise + Flak Cannon)' },
-    { value: 'rail_lancer', label: 'Rail Lancer (Twin Railguns + Ion + Plasma)' },
-    { value: 'breach_hound', label: 'Plasma Hound (Twin Plasma Cannons + Pincer Cruise + Plasma)' },
-    { value: 'ion_stalker', label: 'Ion Stalker (Twin Plasma Cannons + Ion + Flak Cannon)' },
+    { value: 'ghost_sub', label: 'Pincer Hunter (Triple Railguns + Pincer Cruise + Flak Cannon)' },
+    { value: 'rail_lancer', label: 'Rail Lancer (Triple Railguns + Ion + Plasma)' },
+    { value: 'breach_hound', label: 'Plasma Hound (Triple Plasma Cannons + Pincer Cruise + Plasma)' },
+    { value: 'ion_stalker', label: 'Ion Stalker (Triple Plasma Cannons + Ion + Flak Cannon)' },
     { value: 'mirror', label: 'Mirror Mine' }
   ];
 

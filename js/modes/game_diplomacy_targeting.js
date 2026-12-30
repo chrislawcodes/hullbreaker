@@ -45,9 +45,7 @@
         }
         if (!pushed) break;
       }
-      const baseDefId = HB.Data && HB.Data.SHIPS && HB.Data.SHIPS.orbital_base_mk1
-        ? 'orbital_base_mk1'
-        : 'orbital_bastion_mk1';
+      const baseDefId = 'orbital_bastion_mk1';
       const platform = new HB.Ship({
         id: 'union_platform',
         name: 'UNION DEFENSE PLATFORM',

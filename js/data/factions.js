@@ -79,7 +79,7 @@
         destroyer_mk1: 'Valkyrie',
         cruiser_mk1: 'Sovereign',
         freighter_mk1: 'Osteron Skimmer',
-        orbital_base_mk1: 'Treaty Relay Bastion'
+        orbital_bastion_mk1: 'Treaty Relay Bastion'
       },
       hullMods: Object.assign({}, UNIFIED_HULL_MODS),
       quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
@@ -162,7 +162,7 @@
         destroyer_mk1: 'Vindicator',
         cruiser_mk1: 'Imperator',
         freighter_mk1: 'Concord Bulk Ore',
-        orbital_base_mk1: 'Cinder Bastion'
+        orbital_bastion_mk1: 'Cinder Bastion'
       },
       hullMods: Object.assign({}, UNIFIED_HULL_MODS),
       quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
@@ -245,7 +245,7 @@
         destroyer_mk1: 'Corsair',
         cruiser_mk1: 'Foundry',
         freighter_mk1: 'Stillwater Hauler',
-        orbital_base_mk1: 'Pier Zero Redoubt'
+        orbital_bastion_mk1: 'Pier Zero Redoubt'
       },
       hullMods: Object.assign({}, UNIFIED_HULL_MODS),
       quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
@@ -328,7 +328,7 @@
         destroyer_mk1: 'Tempest',
         cruiser_mk1: 'Bulwark',
         freighter_mk1: 'Hearth Grain Tender',
-        orbital_base_mk1: 'Union Defense Platform'
+        orbital_bastion_mk1: 'Union Defense Platform'
       },
       hullMods: Object.assign({}, UNIFIED_HULL_MODS),
       quadShieldMods: Object.assign({}, UNIFIED_QUAD_SHIELD_MODS),
@@ -384,8 +384,18 @@
     }
   };
 
+  const LEGACY_FACTION_ID_MAP = Object.freeze({});
+
+  function resolveLegacyFactionId(id) {
+    if (typeof id !== 'string') return id;
+    return Object.prototype.hasOwnProperty.call(LEGACY_FACTION_ID_MAP, id)
+      ? LEGACY_FACTION_ID_MAP[id]
+      : id;
+  }
+
   function getFaction(id) {
-    return FACTIONS[id] || FACTIONS.treaty;
+    const resolved = resolveLegacyFactionId(id);
+    return FACTIONS[resolved] || FACTIONS.treaty;
   }
 
   function isWeaponAllowedForFaction(factionId, weaponId, mountSize) {
@@ -398,7 +408,11 @@
           ? f.weapons.medium
           : f.weapons.small;
     if (!Array.isArray(pool) || pool.length === 0) return true;
-    return pool.indexOf(weaponId) !== -1;
+    const resolvedWeaponId =
+      HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
+        ? HB.Data.resolveLegacyWeaponId(weaponId)
+        : weaponId;
+    return pool.indexOf(resolvedWeaponId) !== -1;
   }
 
   function isSubsystemAllowedForFaction(factionId, slotId, optionId) {
@@ -500,6 +514,8 @@
     PLAYABLE_ORDER,
     ALL_FACTION_ORDER,
     FACTIONS,
+    LEGACY_FACTION_ID_MAP,
+    resolveLegacyFactionId,
     getFaction,
     isWeaponAllowedForFaction,
     isSubsystemAllowedForFaction,

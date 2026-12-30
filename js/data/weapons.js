@@ -610,7 +610,7 @@
       name: "Flak Curtain",
       shortName: "FLAK",
       roleLabel: "Retired · Legacy Flak",
-      summary: "Retired legacy airburst cannon (superseded by Heavy Autocannon & Interceptor Pods).",
+      summary: "Retired legacy airburst cannon (superseded by Flak Cannon & Interceptor Pods).",
       category: "flak",
       damageType: "explosive",
       mountSize: "medium",
@@ -1242,9 +1242,10 @@
       navalRole: "PLASMA TORCH"
     }),
     flanker_missiles: defineWeapon("flanker_missiles", "ordnance", {
-      name: "Pincer Cruise Missiles",
+      name: "Pincer Cruise",
       shortName: "PINCER 6×",
       roleLabel: "Anti-Ship Cruise · 6× · RMB",
+      navalRole: "PINCER CRUISE",
       summary: "6 two-stage anti-ship cruise missiles per pod (3 left, 3 right; 7 HP each, 3200m post-stage reach; 12× combined bow salvo from paired FP/FS pods) carving wide Macross smoke arcs before dropping boosters for a snap-locked crimson ramjet dash.",
       category: "mlrs",
       damageType: "explosive",
@@ -1980,13 +1981,26 @@
     'heavy_rotary'
   ]);
 
+  const LEGACY_WEAPON_ID_MAP = Object.freeze({
+    swarm_missiles: 'swarm_missile'
+  });
+
+  function resolveLegacyWeaponId(weaponId) {
+    if (typeof weaponId !== 'string') return weaponId;
+    return Object.prototype.hasOwnProperty.call(LEGACY_WEAPON_ID_MAP, weaponId)
+      ? LEGACY_WEAPON_ID_MAP[weaponId]
+      : weaponId;
+  }
+
   function getWeapon(weaponId) {
-    return WEAPONS[weaponId] || WEAPONS.ballistic_stream;
+    const resolved = resolveLegacyWeaponId(weaponId);
+    return WEAPONS[resolved] || WEAPONS.ballistic_stream;
   }
 
   /** Sanitize any legacy/vaulted weapon ID (e.g. from saved localStorage) into an active Core weapon for its slot */
   function sanitizeWeaponForSlot(weaponId, mountSize, group, mountOrTag) {
-    const w = WEAPONS[weaponId];
+    const resolvedId = resolveLegacyWeaponId(weaponId);
+    const w = WEAPONS[resolvedId];
     const mountTag =
       typeof mountOrTag === 'string'
         ? mountOrTag
@@ -1998,40 +2012,40 @@
       ((!w.requiredMountTag || w.requiredMountTag === mountTag) &&
         (!w.excludedMountTag || w.excludedMountTag !== mountTag));
     if (w && !w.hiddenInPicker && mountTagOk && (!mountSize || w.mountSize === mountSize)) {
-      if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(weaponId) === -1) {
+      if (group === 'secondary_bank' && SECONDARY_BANK_IDS.indexOf(resolvedId) === -1) {
         // Fall through to MMB mapping below
       } else {
-        return weaponId;
+        return resolvedId;
       }
     }
     if (group === 'secondary_bank') {
-      if (weaponId === 'channeled_laser' || weaponId === 'plasma_battery') return 'plasma_battery';
+      if (resolvedId === 'channeled_laser' || resolvedId === 'plasma_battery') return 'plasma_battery';
       return 'heavy_rotary';
     }
     const sz = mountSize || (w && w.mountSize) || 'small';
     if (sz === 'small') {
-      if (group === 'secondary' || weaponId === 'drift_mine' || weaponId === 'swarm_missile') {
-        return weaponId === 'dumbfire_rocket' ? 'dumbfire_rocket' : 'swarm_missile';
+      if (group === 'secondary' || resolvedId === 'drift_mine' || resolvedId === 'swarm_missile') {
+        return resolvedId === 'dumbfire_rocket' ? 'dumbfire_rocket' : 'swarm_missile';
       }
-      if (weaponId === 'shrapnel_cone') return 'shrapnel_cone';
+      if (resolvedId === 'shrapnel_cone') return 'shrapnel_cone';
       return 'ballistic_stream';
     }
     if (sz === 'large') {
       if (group === 'secondary') {
-        if (weaponId === 'plasma_torpedo' || weaponId === 'macross_swarm') return 'macross_swarm';
+        if (resolvedId === 'plasma_torpedo' || resolvedId === 'macross_swarm') return 'macross_swarm';
         return 'spinal_siege';
       }
-      if (weaponId === 'mass_driver' || weaponId === 'heavy_lance') return 'mass_driver';
+      if (resolvedId === 'mass_driver' || resolvedId === 'heavy_lance') return 'mass_driver';
       return 'photon_torpedo';
     }
     // Medium
     if (group === 'secondary') {
-      if (weaponId === 'siphon_tether' || weaponId === 'shield_disruptor' || weaponId === 'cloak_field') {
+      if (resolvedId === 'siphon_tether' || resolvedId === 'shield_disruptor' || resolvedId === 'cloak_field') {
         return 'siphon_tether';
       }
       return mountTag === 'strike_bay' ? 'rocket_salvo' : 'flanker_missiles';
     }
-    if (weaponId === 'plasma_bolt' || weaponId === 'plasma_jet' || weaponId === 'particle_lance') {
+    if (resolvedId === 'plasma_bolt' || resolvedId === 'plasma_jet' || resolvedId === 'particle_lance') {
       return 'plasma_bolt';
     }
     return 'railgun';
@@ -2051,7 +2065,7 @@
   }
 
   function isPDWeapon(weaponId) {
-    return PD_WEAPON_IDS.has(weaponId);
+    return PD_WEAPON_IDS.has(resolveLegacyWeaponId(weaponId));
   }
 
   HB.Data = HB.Data || {};
@@ -2060,6 +2074,8 @@
   HB.Data.WEAPON_FAMILIES = WEAPON_FAMILIES;
   HB.Data.CORE_ACTIVE_WEAPON_IDS = CORE_ACTIVE_WEAPON_IDS;
   HB.Data.SECONDARY_BANK_IDS = SECONDARY_BANK_IDS;
+  HB.Data.LEGACY_WEAPON_ID_MAP = LEGACY_WEAPON_ID_MAP;
+  HB.Data.resolveLegacyWeaponId = resolveLegacyWeaponId;
   HB.Data.getWeapon = getWeapon;
   HB.Data.sanitizeWeaponForSlot = sanitizeWeaponForSlot;
   HB.Data.getWeaponList = getWeaponList;

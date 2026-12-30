@@ -49,7 +49,7 @@ const SCENARIOS = [
     evoSeed: 1001,
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['arc_lightning', 'dumbfire_rocket'] },
+      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
       { weapons: ['repulsor_cone', 'shrapnel_cone'] }
     ]
   },
@@ -67,7 +67,7 @@ const SCENARIOS = [
     evoSeed: 1002,
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['arc_lightning', 'dumbfire_rocket'] },
+      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
       { weapons: ['energy_orb', 'swarm_missile'] }
     ]
   },
@@ -85,7 +85,7 @@ const SCENARIOS = [
     evoSeed: 1003,
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['arc_lightning', 'dumbfire_rocket'] },
+      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
       { weapons: ['repulsor_cone', 'shrapnel_cone'] }
     ]
   },
@@ -103,18 +103,18 @@ const SCENARIOS = [
     evoSeed: 1004,
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['arc_lightning', 'dumbfire_rocket'] },
+      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
       { weapons: ['repulsor_cone', 'shrapnel_cone'] }
     ]
   },
   {
     id: 'small_arc_lightning',
-    weaponId: 'arc_lightning',
+    weaponId: 'multi_arc_cannon',
     tier: 'small_energy',
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Arc Emitter (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['arc_lightning', 'ballistic_stream'],
+    weapons: ['multi_arc_cannon', 'ballistic_stream'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
@@ -142,7 +142,7 @@ const SCENARIOS = [
     opponents: [
       { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
       { weapons: ['plasma_cannon', 'shrapnel_cone'] },
-      { weapons: ['arc_lightning', 'swarm_missile'] }
+      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
     ]
   },
   {
@@ -160,7 +160,7 @@ const SCENARIOS = [
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
       { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-      { weapons: ['arc_lightning', 'swarm_missile'] }
+      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
     ]
   },
   {
@@ -178,7 +178,7 @@ const SCENARIOS = [
     opponents: [
       { weapons: ['plasma_cannon', 'ballistic_stream'] },
       { weapons: ['plasma_cannon', 'shrapnel_cone'] },
-      { weapons: ['arc_lightning', 'swarm_missile'] }
+      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
     ]
   },
   {

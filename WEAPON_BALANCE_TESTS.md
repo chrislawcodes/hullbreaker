@@ -70,7 +70,7 @@ Check breakpoints against `AR 0` (Fighter/Bomber), `AR 6` (Corvette), `AR 15` (F
 - [ ] **Light AA & anti-craft weapons** (`Autocannon`, `Shrapnel`, `Interceptors`, `Flak`) glance off heavy warship armor and do **not** out-damage primary LMB cannons on bare warship hull.
 - [ ] **Shield-breakers** (`Plasma Cannon`, `Plasma Battery`) clearly beat kinetics vs. raised shields (`1.3–1.4×`).
 - [ ] **Armor-crackers** (`Railgun`, `Heavy Railgun`) punch high AR with big single hits while taking a shield tax (`0.8×`).
-- [ ] **Tactical disruptors** (`Ion Beam`, `Thermite`) create clear tactical openings (mount fries, shield-regen pinning) without replacing raw LMB kill weapons.
+- [ ] **Tactical disruptors** (`Ion Cannon`, `Thermite`) create clear tactical openings (mount fries, shield-regen pinning) without replacing raw LMB kill weapons.
 
 ### Gate 6 — Counter-Triangle Spatial Boundaries
 Check how the weapon's range and tracking affect cross-class matchups **with zero ship-class rules**:
@@ -92,7 +92,7 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 ## Permanent First-Principles Range Rules (`v0.19.47`)
 
-1. **A Gun Is a Gun (Zero Ship Multipliers):** Every weapon has one fixed range regardless of hull (`750m` Autocannon on Fighter & Corvette; `1200m` Ion Beam on Bomber & Frigate).
+1. **A Gun Is a Gun (Zero Ship Multipliers):** Every weapon has one fixed range regardless of hull (`750m` Autocannon on Fighter & Corvette; `1200m` Ion Cannon on Bomber & Frigate).
 2. **True Clearance, Never Swallowed by the Hull:**
    - Ranges measure open travel distance **past the turret/muzzle** — 2D tactical rings draw at `mountOffset + range` so big hulls never swallow `254–590m` of their own range ring.
    - Curved cruise missiles (`Pincer Cruise`, `Missile Storm`) do **not** burn range during their sideways Stage-1 launch dogleg — stated range = real post-staging straight-line reach.
@@ -102,7 +102,7 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
    - **Standoff Cruise / Homing RMB (owns long range at `1.6–1.8×` Line):** `1200m` (Small) → `3200m` (Medium) → `6400m` (Large)
 4. **Screen-Edge Visibility Cap:** All aimed guns sit inside their primary hull's half-screen (`1800m` Railgun = `75%` of Frigate's `2400m` half-screen; `3600m` Heavy Rail = `75%` of Cruiser's `4800m` half-screen). Only radar-locked missiles reach past screen edge.
 5. **Time-of-Flight + Turret Slew Lock Target Roles:** Short bands (`TOF ≤ 0.5–1.0s`, fast slew) catch agile Fighters/Bombers; long bands (`1.4–1.5s` line windup, `7–10s` cruise) punish warships while staying dodgeable by strike craft.
-6. **Mid-Band Exceptions Exist Only for Cross-Class Boundaries:** `1000m` Assault Rockets (between `750m` Auto and `1200m` Interceptors) and `1200m` Thermite / Ion Beam (`+300m` outside Frigate `900m` Flak PD, well inside Frigate `1500–1800m` main guns).
+6. **Mid-Band Exceptions Exist Only for Cross-Class Boundaries:** `1000m` Assault Rockets (between `750m` Auto and `1200m` Interceptors) and `1200m` Thermite / Ion Cannon (`+300m` outside Frigate `900m` Flak PD, well inside Frigate `1500–1800m` main guns).
 
 ## Standardized Fleet-Scale Range Ladder (`v0.19.47`)
 
@@ -113,10 +113,10 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 | **Small** | **`1000m`** | Mid-Band Strike (Rule 6) | **Assault Rockets** (`dumbfire_rocket`) |
 | **Small** | **`1200m`** | Band 3: Homing (`1.60×` Auto, `3.8s` life) | **Interceptor Missiles** (`swarm_missile`) |
 | **Medium** | **`900m`** | Band 1: Close / PD (`2×` Small) | **Flak Cannon** (`900m`, `1750 u/s`), **Plasma Battery** (`900m`) |
-| **Medium** | **`1200m`** | Mid-Band Strike / EW (Rule 6) | **Thermite Assault Rockets** (`1200m`), **Ion Beam** (`1200m` edge-to-edge) |
+| **Medium** | **`1200m`** | Mid-Band Strike / EW (Rule 6) | **Thermite Assault Rockets** (`1200m`), **Ion Cannon** (`1200m` shield-edge) |
 | **Medium** | **`1500m`** | Band 2A: Line Shield-Melter (`2×` Auto) | **Plasma Cannon** (`plasma_bolt`, `1250 u/s`) |
 | **Medium** | **`1800m`** | Band 2B: Line Armor-Cracker (`+20%` reach) | **Railgun** (`railgun`, `1250 u/s`, `96 dmg`) |
-| **Medium** | **`3200m`** | Band 3: Standoff Cruise (`1.78×` Rail, post-stage) | **Pincer Cruise Missiles** (`flanker_missiles`, `9.2s` life) |
+| **Medium** | **`3200m`** | Band 3: Standoff Cruise (`1.78×` Rail, post-stage) | **Pincer Cruise** (`flanker_missiles`, `9.2s` life) |
 | **Large** | **`3000m`** | Band 2A: Cruiser Line Brawl (`4×` Auto / `2×` Med) | **Photon Torpedo** (`photon_torpedo`, `4.0s` life) |
 | **Large** | **`3600m`** | Band 2B: Cruiser Heavy Line (`2×` Railgun) | **Heavy Railgun** (`mass_driver`), **Spinal Siege Beam** (`spinal_siege`) |
 | **Large** | **`6400m`** | Band 3: Fleet Cruise (`2×` Pincer / `1.78×` Heavy Rail, post-stage) | **Missile Storm** (`macross_swarm`, `12.6s` life) |
@@ -136,8 +136,8 @@ Track our systematic walk through all 15 active core weapons:
 | **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `1500m` · `1250 u/s` | **Playtest Pending** | Band 2A Line Shield-Melter (`2×` Auto, `1.3×` shields, `29.3` raw DPS, zero charge). |
 | **Medium** | LMB | **Railgun** (`railgun`) | `1800m` · `1250 u/s` | **Playtest Pending** | `v0.19.47`: Option-2 Line Armor-Cracker (`1800m`, `1250 u/s`, `96 dmg`, `0.8×` shields, `81%` pen vs Frigate `AR 22`) — paired with `1500m` Plasma Cannon; missiles own standoff. |
 | **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `1200m` · `200→740 u/s` | **Playtest Pending** | `1200m` (`300m` outside `900m` Flak); Bomber AI closes inside `680m` edge (`v0.19.39`). |
-| **Medium** | RMB | **Ion Beam** (`siphon_tether`) | `1200m` edge · Instant | **Playtest Pending** | `1200m` edge-to-edge; blocked by shields, fries exposed arc mounts cleanly. |
-| **Medium** | RMB | **Pincer Cruise Missiles** (`flanker_missiles`) | `3200m` · `310→465 u/s` | **Playtest Pending** | `v0.19.47`: `3200m` honest post-staging reach (`1.78×` Railgun, Stage-1 dogleg doesn't burn range, `9.2s` life, `0.04` straight-dart dash). |
+| **Medium** | RMB | **Ion Cannon** (`siphon_tether`) | `1200m` edge · `1120 u/s` | **Playtest Pending** | `1200m` shield-edge helix bolt; blocked by shields, fries exposed arc mounts cleanly. |
+| **Medium** | RMB | **Pincer Cruise** (`flanker_missiles`) | `3200m` · `310→465 u/s` | **Playtest Pending** | `v0.19.47`: `3200m` honest post-staging reach (`1.78×` Railgun, Stage-1 dogleg doesn't burn range, `9.2s` life, `0.04` straight-dart dash). |
 | **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `900m` · `1750 u/s` | **Playtest Pending** | `v0.19.44`: full-range `68m` proximity / `84m` airburst, tight `0.014–0.028` spread, alignment-gated turrets, MMB lead pip. |
 | **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `900m` · `960 u/s` | **Playtest Pending** | `900m` (`2×` Shrapnel, `1.4×` shields, `16%` cap/turret). |
 | **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `3600m` · `2450 u/s` | **Cruiser Pass** | Band 2B Cruiser Heavy Line (`2×` Railgun, `75%` Cruiser half-screen). |

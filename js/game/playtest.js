@@ -1176,7 +1176,7 @@
         attacker &&
         attacker.team === 'enemy' &&
         weapon &&
-        (weapon.interceptable || wId === 'flanker_missiles' || wId === 'rocket_salvo' || wId === 'swarm_missiles' || wId === 'missile_storm')
+        (weapon.interceptable || wId === 'flanker_missiles' || wId === 'rocket_salvo' || wId === 'swarm_missile' || wId === 'macross_swarm')
       ) {
         tr.enemyOrdnanceHitsOnAllies[wId] = (tr.enemyOrdnanceHitsOnAllies[wId] || 0) + 1;
       }

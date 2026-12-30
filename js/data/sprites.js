@@ -42,7 +42,7 @@
     frigate_mk1: 768,       // radius 254 -> 9.36x Fighter (2.76x Corvette) imposing line frigate
     cruiser_mk1: 1800,      // radius 590 -> 22.0x Fighter (482x area!) colossal capital battleship
     freighter_mk1: 440,     // radius 146 -> massive bulk convoy freighter
-    orbital_base_mk1: 1720  // radius 520-680 -> monumental Aravel Union Orbital Defense Fortress
+    orbital_bastion_mk1: 1720  // radius 520-680 -> monumental Aravel Union Orbital Defense Fortress
   };
 
   const images = {};
@@ -276,7 +276,7 @@
 
   /**
    * Returns { img, drawSize, key } for UI preview & blueprint canvases.
-   * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1' | 'orbital_base_mk1'
+   * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1' | 'orbital_bastion_mk1'
    * and variant: 'ally' | 'wing' | 'enemy' | 'treaty' | 'concord' | 'freehold' | 'union'.
    */
   function getPreviewSprite(hullId, variant, targetDevicePx) {
@@ -295,7 +295,7 @@
     let key = null;
     if (hullId === 'freighter_mk1') {
       key = 'freighter';
-    } else if (hullId === 'orbital_base_mk1') {
+    } else if (hullId === 'orbital_bastion_mk1') {
       key = v === 'union' ? 'platform_union' : null;
     } else if (hullId === 'fighter_mk1') {
       key = `fighter_${v}_0`;
@@ -329,7 +329,7 @@
     let bankStage = 0; // 0 | 20 | 30 degrees baked into sprite art
     if (defId === 'freighter_mk1') {
       key = 'freighter';
-    } else if (defId === 'orbital_base_mk1') {
+    } else if (defId === 'orbital_bastion_mk1') {
       const fid = ship.factionId || (ship.team === 'union' ? 'union' : null);
       if (fid === 'union') {
         key = 'platform_union';

@@ -1740,7 +1740,7 @@
       id: 'broadside_brawler',
       label: 'AEGIS LINE',
       role: 'Line Escort',
-      summary: 'Twin Front Railguns (LMB) · Paired Pincer Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Twin Front Railguns (LMB) · Paired Pincer Cruise (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
@@ -1770,7 +1770,7 @@
       id: 'tempo_cruiser',
       label: 'PLASMA VANGUARD',
       role: 'Shield-Breaker',
-      summary: 'Twin Front Plasma Cannons (LMB) · Paired Pincer Missiles (RMB) · Flak Cannon (MMB)',
+      summary: 'Twin Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Flak Cannon (MMB)',
       mounts: {
         dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
         sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
@@ -1804,7 +1804,7 @@
       id: 'ghost_sub',
       label: 'PINCER HUNTER',
       role: 'Triple-Prow Raider',
-      summary: 'Triple Front Railguns (LMB) · Paired Pincer Missiles (RMB) · Flak Cannon (MMB)',
+      summary: 'Triple Front Railguns (LMB) · Paired Pincer Cruise (RMB) · Flak Cannon (MMB)',
       mounts: {
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
@@ -1836,7 +1836,7 @@
       id: 'breach_hound',
       label: 'PLASMA HOUND',
       role: 'Shield-Breaker',
-      summary: 'Triple Front Plasma Cannons (LMB) · Paired Pincer Missiles (RMB) · Plasma Battery Bank (MMB)',
+      summary: 'Triple Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
         prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
         prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
@@ -1953,9 +1953,19 @@
     });
   }
 
+  const LEGACY_PRESET_ID_MAP = Object.freeze({});
+
+  function resolveLegacyPresetId(presetId) {
+    if (typeof presetId !== 'string') return presetId;
+    return Object.prototype.hasOwnProperty.call(LEGACY_PRESET_ID_MAP, presetId)
+      ? LEGACY_PRESET_ID_MAP[presetId]
+      : presetId;
+  }
+
   function clonePresetMounts(registry, presetId, fallbackId) {
     const map = registry || {};
-    const preset = map[presetId] || map[fallbackId];
+    const resolvedId = resolveLegacyPresetId(presetId);
+    const preset = map[resolvedId] || map[presetId] || map[fallbackId];
     const out = {};
     if (!preset || !preset.mounts) return out;
     const keys = Object.keys(preset.mounts);
@@ -2592,6 +2602,8 @@
   HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
   HB.Data.getShipDef = getShipDef;
   HB.Data.resolveShipMounts = resolveShipMounts;
+  HB.Data.LEGACY_PRESET_ID_MAP = LEGACY_PRESET_ID_MAP;
+  HB.Data.resolveLegacyPresetId = resolveLegacyPresetId;
   HB.Data.clonePresetMounts = clonePresetMounts;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;

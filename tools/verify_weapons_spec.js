@@ -414,7 +414,7 @@ function generateBreakpointTables(HB, orderedWeapons) {
   const out = [];
   out.push('### Live Combat Breakpoints — Hits to Shield Down / Armor Off / Offline / Shear / Kill');
   out.push(
-    '_Simulated directly through `Ship.applyHit` on unscaled Base Chassis (`Treaty ~0.86×`, `Freehold ~1.05×`, `Concord ~1.28×` hull) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots (continuous beams like **Ion Beam** are in seconds)._'
+    '_Simulated directly through `Ship.applyHit` on unified Base Chassis (`Treaty`, `Farline`, `Concord` share unified hull baselines) hitting the **Port flank** from 100% fresh shields with no shield regen between volleys. Counts are cumulative full volleys/shots._'
   );
   out.push('');
 
