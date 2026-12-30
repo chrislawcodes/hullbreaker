@@ -717,15 +717,29 @@
     return descriptors;
   }
 
-  function drawStatePill(ctx, x, y, text, rgb, fontSize, bgAlpha) {
+  const _pillTextWidthCache = new Map();
+
+  function measureCachedTextWidth(ctx, fontStr, text) {
+    const key = `${fontStr}|${text}`;
+    let w = _pillTextWidthCache.get(key);
+    if (w !== undefined) return w;
+    if (_pillTextWidthCache.size > 512) _pillTextWidthCache.clear();
+    ctx.font = fontStr;
+    w = ctx.measureText(text).width;
+    _pillTextWidthCache.set(key, w);
+    return w;
+  }
+
+  function drawStatePill(ctx, x, y, text, rgb, fontSize, bgAlpha, knownWidth) {
     ctx.save();
-    ctx.font = HB.Draw && HB.Draw.monoFont
+    const fontStr = HB.Draw && HB.Draw.monoFont
       ? HB.Draw.monoFont(700, fontSize)
       : `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.font = fontStr;
     const scale = Math.max(0.75, fontSize / 11);
     const padX = Math.max(5.5 * scale, fontSize * 0.62);
     const h = fontSize + 7 * scale;
-    const w = ctx.measureText(text).width + padX * 2;
+    const w = typeof knownWidth === 'number' ? knownWidth : measureCachedTextWidth(ctx, fontStr, text) + padX * 2;
     const rx = x - w * 0.5;
     const ry = y - h * 0.5;
 
@@ -745,6 +759,18 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x, y + 0.5 * scale);
+    ctx.restore();
+  }
+
+  function drawScaledStatePill(ctx, x, y, text, rgb, baseFontPx, pxUnit, bgAlpha, knownWidth) {
+    if (pxUnit === 1) {
+      drawStatePill(ctx, x, y, text, rgb, baseFontPx, bgAlpha, knownWidth);
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pxUnit, pxUnit);
+    drawStatePill(ctx, 0, 0, text, rgb, baseFontPx, bgAlpha, knownWidth);
     ctx.restore();
   }
 
@@ -842,12 +868,12 @@
       ctx.lineWidth = 1.45 * pxUnit;
       const tIn = Math.max(8 * pxUnit, rDraw - 7.5 * pxUnit);
       const tOut = rDraw + 3.5 * pxUnit;
+      ctx.beginPath();
       seamAngles.forEach((ang) => {
-        ctx.beginPath();
         ctx.moveTo(Math.cos(ang) * tIn, Math.sin(ang) * tIn);
         ctx.lineTo(Math.cos(ang) * tOut, Math.sin(ang) * tOut);
-        ctx.stroke();
       });
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -935,7 +961,6 @@
     const showLabels = opts.showLabels !== false;
     const labelMode = opts.labelMode === 'name' ? 'name' : 'full';
     const baseLabelFontPx = opts.labelFontPx || 11;
-    const labelFontPx = baseLabelFontPx * pxUnit;
     const labelBgAlpha = typeof opts.labelBgAlpha === 'number' ? opts.labelBgAlpha : 0.84;
 
     // Sort: inner range first, then MMB -> LMB -> RMB -> PD
@@ -1096,13 +1121,13 @@
         ctx.strokeStyle = `rgba(${col.rgb}, 0.52)`;
         ctx.lineWidth = 1.3 * pxUnit;
         const tickHalf = 4.5 * pxUnit;
+        ctx.beginPath();
         for (let deg = 0; deg < 360; deg += 30) {
           const rad = deg * HB.Math.DEG_TO_RAD;
-          ctx.beginPath();
           ctx.moveTo(Math.cos(rad) * (rDraw - tickHalf), Math.sin(rad) * (rDraw - tickHalf));
           ctx.lineTo(Math.cos(rad) * (rDraw + tickHalf), Math.sin(rad) * (rDraw + tickHalf));
-          ctx.stroke();
         }
+        ctx.stroke();
         ctx.restore();
 
         if (showLabels) {
@@ -1178,25 +1203,22 @@
       const hasViewport = Boolean(cam && viewW && viewH);
       const placedRects = [];
 
-      ctx.save();
-      ctx.font = HB.Draw && HB.Draw.monoFont
+      const pillFontStr = HB.Draw && HB.Draw.monoFont
         ? HB.Draw.monoFont(700, baseLabelFontPx)
         : `700 ${baseLabelFontPx}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       const pillScale = Math.max(0.75, baseLabelFontPx / 11);
       const pillPadX = Math.max(5.5 * pillScale, baseLabelFontPx * 0.62);
       const pillHpx = baseLabelFontPx + 7 * pillScale;
-      const pillWidths = pendingLabels.map((lbl) => ctx.measureText(lbl.text).width + pillPadX * 2);
+      const pillWidths = pendingLabels.map((lbl) => measureCachedTextWidth(ctx, pillFontStr, lbl.text) + pillPadX * 2);
 
       const badgeFontBase = Math.max(8.5, baseLabelFontPx - 1.5);
-      const badgeFontPx = badgeFontBase * pxUnit;
-      ctx.font = HB.Draw && HB.Draw.monoFont
+      const badgeFontStr = HB.Draw && HB.Draw.monoFont
         ? HB.Draw.monoFont(800, badgeFontBase)
         : `800 ${badgeFontBase}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       const badgeScale = Math.max(0.75, badgeFontBase / 11);
       const badgePadX = Math.max(4.5 * badgeScale, badgeFontBase * 0.52);
       const badgeHpx = badgeFontBase + 6 * badgeScale;
-      const badgeWidths = pendingCountBadges.map((b) => ctx.measureText(b.text).width + badgePadX * 2);
-      ctx.restore();
+      const badgeWidths = pendingCountBadges.map((b) => measureCachedTextWidth(ctx, badgeFontStr, b.text) + badgePadX * 2);
 
       const worldToScreen = (wx, wy) => {
         if (!hasViewport) return { sx: wx, sy: wy };
@@ -1388,7 +1410,7 @@
 
         if (wx !== null && wy !== null) {
           recordRect(wx, wy, wPx, pillHpx);
-          drawStatePill(ctx, wx, wy, lbl.text, lbl.rgb, labelFontPx, labelBgAlpha);
+          drawScaledStatePill(ctx, wx, wy, lbl.text, lbl.rgb, baseLabelFontPx, pxUnit, labelBgAlpha, wPx);
         }
       }
 
@@ -1420,7 +1442,7 @@
         }
         if (wx !== null && wy !== null) {
           recordRect(wx, wy, wPx, badgeHpx);
-          drawStatePill(ctx, wx, wy, b.text, b.rgb, badgeFontPx, Math.min(0.92, labelBgAlpha + 0.06));
+          drawScaledStatePill(ctx, wx, wy, b.text, b.rgb, badgeFontBase, pxUnit, Math.min(0.92, labelBgAlpha + 0.06));
         }
       }
     }
