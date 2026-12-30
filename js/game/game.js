@@ -1370,6 +1370,9 @@
     _finishMatch(won, customOutcome, disengaged) {
       this.state = won ? 'VICTORY' : 'DEFEAT';
       this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(Boolean(won));
+      }
       this.audio.playMatchResult(Boolean(won));
 
       let outcome = customOutcome ? Object.assign({}, customOutcome) : null;
@@ -1471,6 +1474,9 @@
 
     startNewMatch() {
       this.audio.unlock();
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(false);
+      }
       this.aptitudeTest = null;
       if (this.hud && typeof this.hud.updateAptitudeHUD === 'function') {
         this.hud.updateAptitudeHUD(null);
@@ -1508,6 +1514,9 @@
     }
 
     openLoadoutScreen() {
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(false);
+      }
       const wasAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
       if (wasAptitude) {
         this.aptitudeTest = null;
