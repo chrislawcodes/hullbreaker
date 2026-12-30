@@ -132,21 +132,20 @@
       };
     }
 
-    // Secondary capacitor bank uses ship.secCap / ship.secCapLocked
+    // Secondary capacitor bank uses single-source-of-truth readiness (lockout, shot/ignite cost & tap cadence)
     if (controlGroup === 'secondary_bank' && ship && typeof ship.secCapMax === 'number' && ship.secCapMax > 0) {
-      const wDef = online[0] && online[0].def;
-      const cap = typeof ship.secCap === 'number' ? ship.secCap : ship.secCapMax;
-      const frac = HB.Math.clamp(cap / Math.max(1, ship.secCapMax), 0, 1);
-      const costPerShot = wDef && wDef.secCapCostPerShot ? wDef.secCapCostPerShot : 0;
-      const locked = Boolean(ship.secCapLocked) || (costPerShot > 0 && cap + 0.01 < costPerShot) || cap <= 0.5;
-      if (locked) {
-        return {
-          state: 'reload',
-          frac,
-          tagSuffix: `${Math.round(frac * 100)}%`
-        };
+      const evalSec = HB.WeaponBattery && HB.WeaponBattery.evaluateSecondaryBankReadiness;
+      const r =
+        typeof ship.getSecondaryBankReadiness === 'function'
+          ? ship.getSecondaryBankReadiness(online)
+          : evalSec
+            ? evalSec(ship, online)
+            : null;
+      if (r) {
+        return r.ready
+          ? { state: 'ready', frac: 1, tagSuffix: 'RDY' }
+          : { state: 'reload', frac: r.frac, tagSuffix: `${Math.round(r.frac * 100)}%` };
       }
-      return { state: 'ready', frac: 1, tagSuffix: 'RDY' };
     }
 
     // Standard primary / secondary / auto slots
@@ -671,8 +670,13 @@
           shortName: baseDef.shortName,
           range: effRange,
           isMine: baseDef.isMine,
+          fireMode: baseDef.fireMode,
           cooldown: baseDef.cooldown,
           reloadTime: baseDef.reloadTime,
+          secCapMode: baseDef.secCapMode,
+          secCapCost: baseDef.secCapCost,
+          secCapIgniteCost: baseDef.secCapIgniteCost,
+          secCapCadence: baseDef.secCapCadence,
           secCapCostPerShot: baseDef.secCapCostPerShot
         },
         offline: false,
@@ -2024,12 +2028,9 @@
 
       if (player.usesSecondaryCapacitor) {
         ctx.save();
-        const capFrac = HB.Math.clamp(
-          (player.secCap || 0) / Math.max(1, player.secCapMax || 100),
-          0,
-          1
-        );
-        const locked = Boolean(player.secCapLocked);
+        const secR = typeof player.getSecondaryBankReadiness === 'function' ? player.getSecondaryBankReadiness() : null;
+        const capFrac = secR ? secR.capFrac : HB.Math.clamp((player.secCap || 0) / Math.max(1, player.secCapMax || 100), 0, 1);
+        const uncharged = secR ? secR.locked || secR.lowCap : Boolean(player.secCapLocked);
         const firing = Boolean(player.secCapFiring);
         const arcR = 23 * invZ;
         const span = Math.PI * 0.72;
@@ -2044,9 +2045,9 @@
         ctx.arc(ax, ay, arcR, startA, endA);
         ctx.stroke();
 
-        // Live charge fill (cyan when ready, bright cyan when firing, amber during 0->25% lockout)
+        // Live charge fill (cyan when charged to fire, bright cyan when firing, amber during lockout or sub-shot charge)
         if (capFrac > 0.005) {
-          ctx.strokeStyle = locked
+          ctx.strokeStyle = uncharged
             ? 'rgba(251, 191, 36, 0.88)'
             : firing
               ? 'rgba(125, 211, 252, 0.96)'

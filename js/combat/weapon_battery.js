@@ -1710,8 +1710,93 @@
           }
         }
       }
+    },
+
+    /** Return exact Secondary Capacitor Bank (MMB) firing readiness for arcs, reticle, and HUD */
+    getSecondaryBankReadiness(slotsOverride) {
+      return evaluateSecondaryBankReadiness(this, slotsOverride);
     }
   };
+
+  /**
+   * Single source of truth for Secondary Capacitor Bank (MMB) firing readiness.
+   * Mirrors the exact gating rules in _updateSecondaryCapacitorBank so tactical arcs,
+   * cursor reticle, SFB SSD callouts, and weapon cards never show green/RDY when MMB cannot fire.
+   */
+  function evaluateSecondaryBankReadiness(ship, slotsOverride) {
+    const secCapMax = ship && typeof ship.secCapMax === 'number' && ship.secCapMax > 0 ? ship.secCapMax : 100;
+    const cap = ship && typeof ship.secCap === 'number' ? ship.secCap : secCapMax;
+    const capFrac = HB.Math.clamp(cap / Math.max(1, secCapMax), 0, 1);
+
+    let bankSlots = slotsOverride;
+    if (!Array.isArray(bankSlots)) {
+      bankSlots = [];
+      const weapons = ship && Array.isArray(ship.weapons) ? ship.weapons : [];
+      for (let i = 0; i < weapons.length; i++) {
+        const sl = weapons[i];
+        if (sl && sl.controlGroup === 'secondary_bank') bankSlots.push(sl);
+      }
+    }
+
+    let wDef = null;
+    let anyBeamActive = false;
+    for (let i = 0; i < bankSlots.length; i++) {
+      const sl = bankSlots[i];
+      if (!sl) continue;
+      if (!wDef && sl.def) wDef = sl.def;
+      if (!sl.offline && (sl.ionFriedTimer || 0) <= 0 && sl.beamActive) {
+        anyBeamActive = true;
+      }
+    }
+    if (!wDef && ship && typeof ship.getSecondaryBankWeaponDef === 'function') {
+      wDef = ship.getSecondaryBankWeaponDef();
+    }
+
+    const mode = (wDef && wDef.secCapMode) || 'tap';
+    const isContinuous = mode === 'continuous';
+    const isBeamMode = isContinuous && Boolean(wDef && wDef.fireMode === 'beam');
+    const lockThreshold = (ship && ship.secCapEmptyLockThreshold) || 25;
+    const locked = Boolean(ship && ship.secCapLocked);
+
+    let minShotCap = 0.5;
+    if (!isContinuous) {
+      minShotCap = (wDef && wDef.secCapCost) || 20;
+    } else if (isBeamMode) {
+      minShotCap = anyBeamActive
+        ? 0.01
+        : wDef && wDef.secCapIgniteCost !== undefined
+          ? wDef.secCapIgniteCost
+          : 8;
+    } else if (wDef && wDef.secCapCostPerShot > 0) {
+      minShotCap = ship && ship.secCapFiring ? 0.01 : wDef.secCapCostPerShot;
+    }
+
+    const lowCap = !locked && cap + 1e-4 < minShotCap;
+    const cadence = !isContinuous ? (wDef && wDef.secCapCadence) || 0.55 : 0;
+    const cadenceTimer = !isContinuous ? Math.max(0, (ship && ship.secCapCadenceTimer) || 0) : 0;
+    const onCadence = !isContinuous && cadenceTimer > 0.001;
+
+    const requiredCap = locked ? Math.max(lockThreshold, minShotCap) : minShotCap;
+    const capReadyFrac =
+      locked || lowCap ? HB.Math.clamp(cap / Math.max(1, requiredCap), 0, 1) : 1;
+    const cadenceFrac = onCadence ? HB.Math.clamp(1 - cadenceTimer / Math.max(0.05, cadence), 0, 1) : 1;
+
+    const ready = !locked && !lowCap && !onCadence;
+    const frac = ready ? 1 : Math.min(capReadyFrac, cadenceFrac);
+    const reason = locked ? 'locked' : lowCap ? 'charging' : onCadence ? 'cadence' : 'ready';
+
+    return {
+      ready,
+      locked,
+      lowCap,
+      onCadence,
+      cadenceTimer,
+      frac,
+      capFrac,
+      requiredCap,
+      reason
+    };
+  }
 
   Object.assign(HB.Ship.prototype, weaponMethods);
 
@@ -1744,6 +1829,7 @@
       getActiveSlot() { return ship.getActiveWeaponSlot(); },
       selectWeapon(index) { return ship.selectWeapon(index); },
       getSecondaryBankWeaponDef() { return ship.getSecondaryBankWeaponDef(); },
+      getSecondaryBankReadiness(slotsOverride) { return ship.getSecondaryBankReadiness(slotsOverride); },
       hasTurrets() { return ship.hasTurrets(); },
       hasAutoMounts() { return ship.hasAutoMounts(); },
       isFiringBeam() { return ship.isFiringBeam(); },
@@ -1757,6 +1843,7 @@
   HB.WeaponBattery = {
     PRE_CLOAK_QUEUED_MODES,
     POST_CLOAK_QUEUED_MODES,
+    evaluateSecondaryBankReadiness,
     methods: weaponMethods,
     createController
   };

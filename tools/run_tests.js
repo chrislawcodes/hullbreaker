@@ -1664,6 +1664,119 @@ function runHeadlessUnitAndRegressionTests() {
     assert.strictEqual(cMmb.uniformQuadCount, 3, 'Cruiser MMB should cap simultaneous volley count at ×3 per quadrant');
   });
 
+  // Regression: MMB tactical firing arcs must never turn green/ready when uncharged, on cadence, or locked
+  check('MMB tactical arc state matches true firing readiness (tap cost, cadence, lockout, rotary, beam)', () => {
+    const { HB } = loadGame({ seed: 2031 });
+    const getMmbArc = (ship) =>
+      HB.TacticalArcs.buildDescriptorsFromShip(ship).find((d) => d.controlGroup === 'secondary_bank');
+
+    // 1. Tap-cadence MMB (Plasma Battery: secCapCost=16, secCapCadence=0.55)
+    const plasmaMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
+    plasmaMounts.dorsal_fore = { weaponId: 'plasma_battery', group: 'secondary_bank' };
+    plasmaMounts.sec_aft = { weaponId: 'plasma_battery', group: 'secondary_bank' };
+    const plasmaFrigate = new HB.Ship({
+      id: 'reg_mmb_plasma',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: plasmaMounts
+    });
+    plasmaFrigate.controls = { aimWorldX: 600, aimWorldY: 0, fireSecondaryBank: true };
+    assert.strictEqual(getMmbArc(plasmaFrigate).state, 'ready', 'Full-cap Plasma MMB arc should be ready');
+
+    // Depleted to 4% (unlocked because > 1.5, but < 16 shotCost -> CANNOT fire!)
+    plasmaFrigate.secCap = 4;
+    plasmaFrigate.secCapLocked = false;
+    plasmaFrigate.secCapCadenceTimer = 0;
+    const lowPlasma = getMmbArc(plasmaFrigate);
+    assert.strictEqual(lowPlasma.state, 'reload', 'Sub-shot Plasma MMB (4% < 16%) must show reload/amber, not green');
+    assert.ok(Math.abs(lowPlasma.frac - 0.25) < 0.02, `Expected 25% progress toward 16% shot cost, got ${lowPlasma.frac}`);
+
+    // Stepping real weapon battery while at 4% must spawn 0 projectiles
+    const projectiles = [];
+    plasmaFrigate._updateSecondaryCapacitorBank(1 / 60, [plasmaFrigate], projectiles, null, null, null, null);
+    assert.strictEqual(projectiles.length, 0, 'Sub-shot Plasma MMB at 4% must not spawn shots');
+
+    // Recharge to 16% -> arc turns ready AND real weapon battery fires immediately
+    plasmaFrigate.secCap = 16;
+    plasmaFrigate.secCapCadenceTimer = 0;
+    // Align fore turret directly onto aim point (angle 0)
+    const foreSlot = plasmaFrigate.weapons.find((sl) => sl.mount && sl.mount.id === 'dorsal_fore');
+    foreSlot.worldAimAngle = 0;
+    foreSlot.localAimAngle = 0;
+    assert.strictEqual(getMmbArc(plasmaFrigate).state, 'ready', 'Plasma MMB at 16% with 0 cadence must be ready');
+    plasmaFrigate._updateSecondaryCapacitorBank(1 / 60, [plasmaFrigate], projectiles, null, null, null, null);
+    assert.ok(projectiles.length > 0, 'Plasma MMB at 16% must fire when arc reports ready');
+
+    // Tap cadence cooldown while still having plenty of cap (68%) -> must show reload/amber until timer expires
+    plasmaFrigate.secCap = 68;
+    plasmaFrigate.secCapLocked = false;
+    plasmaFrigate.secCapCadenceTimer = 0.275;
+    const cadPlasma = getMmbArc(plasmaFrigate);
+    assert.strictEqual(cadPlasma.state, 'reload', 'Plasma MMB during tap cadence cooldown must show reload/amber');
+    assert.ok(Math.abs(cadPlasma.frac - 0.5) < 0.04, `Expected ~50% cadence sweep, got ${cadPlasma.frac}`);
+
+    // 2. Continuous Rotary MMB (Flak Cannon: secCapCostPerShot=7.0, emptyLockThreshold=25)
+    const flakMounts = HB.Data.cloneFrigatePresetMounts('aegis_line');
+    flakMounts.dorsal_fore = { weaponId: 'flak_cannon', group: 'secondary_bank' };
+    flakMounts.sec_aft = { weaponId: 'flak_cannon', group: 'secondary_bank' };
+    const flakFrigate = new HB.Ship({
+      id: 'reg_mmb_flak',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: flakMounts
+    });
+    flakFrigate.secCap = 12.5;
+    flakFrigate.secCapLocked = true;
+    const lockedFlak = getMmbArc(flakFrigate);
+    assert.strictEqual(lockedFlak.state, 'reload', 'Locked Flak MMB must show reload/amber');
+    assert.ok(
+      Math.abs(lockedFlak.frac - 0.5) < 0.02,
+      `Locked Flak MMB frac should track progress toward 25% unlock (0.5), got ${lockedFlak.frac}`
+    );
+    flakFrigate.secCap = 3.5;
+    flakFrigate.secCapLocked = false;
+    flakFrigate.secCapFiring = false;
+    const lowFlak = getMmbArc(flakFrigate);
+    assert.strictEqual(lowFlak.state, 'reload', 'Sub-shell Flak MMB (3.5 < 7) when idle must show reload/amber');
+    assert.ok(Math.abs(lowFlak.frac - 0.5) < 0.02, `Expected 50% progress toward 7% shell cost, got ${lowFlak.frac}`);
+    flakFrigate.secCapFiring = true;
+    assert.strictEqual(getMmbArc(flakFrigate).state, 'ready', 'Actively firing Flak MMB stays ready until lock');
+
+    // 3. Continuous Beam MMB (Cutting Laser: secCapIgniteCost=8)
+    const beamShip = {
+      secCapMax: 100,
+      secCap: 4,
+      secCapLocked: false,
+      secCapEmptyLockThreshold: 25,
+      weapons: [
+        {
+          controlGroup: 'secondary_bank',
+          offline: false,
+          ionFriedTimer: 0,
+          beamActive: false,
+          mount: { arcCenter: 0, arcWidth: Math.PI * 2, x: 0, y: 0 },
+          def: HB.Data.WEAPONS.channeled_laser
+        }
+      ]
+    };
+    const lowBeam = getMmbArc(beamShip);
+    assert.strictEqual(lowBeam.state, 'reload', 'Cutting Laser below ignite cost (4 < 8) must show reload/amber');
+    assert.ok(Math.abs(lowBeam.frac - 0.5) < 0.02, `Expected 50% progress toward 8% ignite cost, got ${lowBeam.frac}`);
+    beamShip.weapons[0].beamActive = true;
+    assert.strictEqual(getMmbArc(beamShip).state, 'ready', 'Active Cutting Laser stays ready while draining');
+    beamShip.weapons[0].beamActive = false;
+    beamShip.secCap = 8;
+    assert.strictEqual(getMmbArc(beamShip).state, 'ready', 'Cutting Laser at ignite cost (8) must be ready');
+  });
+
   return `${checks.length} sub-checks`;
 }
 

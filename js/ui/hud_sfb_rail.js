@@ -425,11 +425,16 @@
           ? target.getCooldownMultiplier()
           : 1;
       const attachStatus = (entries) => {
+        const secBankReadiness =
+          isPlayer && target && typeof target.getSecondaryBankReadiness === 'function'
+            ? target.getSecondaryBankReadiness()
+            : null;
         for (let i = 0; i < entries.length; i++) {
           entries[i].cdMult = cdMult;
           entries[i].secCapPct = target && target.secCapMax ? (target.secCap || 0) / Math.max(1, target.secCapMax) : 1;
           entries[i].secCapLocked = Boolean(target && target.secCapLocked);
           entries[i].secCapOutOfArc = Boolean(target && target.secCapOutOfArc);
+          entries[i].secBankReadiness = secBankReadiness;
           entries[i].pdEnabled = target ? target.pdEnabled !== false : true;
         }
         return entries;
@@ -480,7 +485,20 @@
             statusTxt = `ION ${sl.ionFriedTimer.toFixed(1)}s`;
           } else if (isPlayer) {
             const cdMult = entry.cdMult || 1;
-            if (sl.charge) {
+            const secR = entry.grpKey === 'MMB' ? entry.secBankReadiness : null;
+            if (entry.grpKey === 'MMB' && entry.secCapOutOfArc) {
+              stateCls = 'st-cd';
+              statusTxt = 'NO ARC';
+            } else if (secR && !secR.ready) {
+              stateCls = 'st-cd';
+              const p = Math.round(HB.Math.clamp(secR.frac, 0, 1) * 100);
+              statusTxt = secR.locked
+                ? 'LOCK'
+                : secR.lowCap
+                  ? 'CHG'
+                  : `${secR.cadenceTimer.toFixed(1)}s`;
+              barHtml = `<span class="ssd-progress-bar is-cd" style="width:${p}%"></span>`;
+            } else if (sl.charge) {
               stateCls = 'st-cd';
               const p = Math.round(HB.Math.clamp(sl.charge.elapsed / Math.max(sl.charge.duration, 0.01), 0, 1) * 100);
               statusTxt = 'CHG';
@@ -537,28 +555,39 @@
         const allLost = lostCnt >= total;
         const allBad = brokenCnt >= total;
         let stateCls = allLost ? 'st-lost' : allBad ? 'st-off' : brokenCnt > 0 ? 'st-partial' : 'st-ok';
-        const statusTxt = allLost
-          ? 'LOST ✕'
-          : allBad
-            ? maxRb > 0.03
-              ? `OFF ${Math.round(maxRb * 100)}%`
-              : 'OFF'
-            : brokenCnt > 0
-              ? `${okCnt}/${total}`
-              : isPlayer && entry.grpKey === 'MMB' && entry.secCapOutOfArc
-                ? 'NO ARC'
-                : isPlayer && entry.grpKey === 'MMB' && entry.secCapLocked
-                  ? 'LOCK'
-                  : isPlayer && entry.grpKey === 'PD' && !entry.pdEnabled
-                    ? 'HOLD'
-                    : isPlayer
-                      ? 'RDY'
-                      : 'OK';
-        if (statusTxt === 'NO ARC' || statusTxt === 'LOCK' || statusTxt === 'HOLD') {
+        const secR = isPlayer && entry.grpKey === 'MMB' ? entry.secBankReadiness : null;
+        let secCdBarHtml = '';
+        let statusTxt;
+        if (allLost) {
+          statusTxt = 'LOST ✕';
+        } else if (allBad) {
+          statusTxt = maxRb > 0.03 ? `OFF ${Math.round(maxRb * 100)}%` : 'OFF';
+        } else if (brokenCnt > 0) {
+          statusTxt = `${okCnt}/${total}`;
+        } else if (isPlayer && entry.grpKey === 'MMB' && entry.secCapOutOfArc) {
+          statusTxt = 'NO ARC';
           stateCls = 'st-cd';
+        } else if (secR && !secR.ready) {
+          statusTxt = secR.locked
+            ? 'LOCK'
+            : secR.lowCap
+              ? 'CHG'
+              : `${secR.cadenceTimer.toFixed(1)}s`;
+          stateCls = 'st-cd';
+          secCdBarHtml = `<span class="ssd-progress-bar is-cd" style="width:${Math.round(HB.Math.clamp(secR.frac, 0, 1) * 100)}%"></span>`;
+        } else if (isPlayer && entry.grpKey === 'MMB' && entry.secCapLocked) {
+          statusTxt = 'LOCK';
+          stateCls = 'st-cd';
+        } else if (isPlayer && entry.grpKey === 'PD' && !entry.pdEnabled) {
+          statusTxt = 'HOLD';
+          stateCls = 'st-cd';
+        } else {
+          statusTxt = isPlayer ? 'RDY' : 'OK';
         }
         const barHtml =
-          maxRb > 0.03 ? `<span class="ssd-progress-bar is-reboot" style="width:${Math.round(maxRb * 100)}%"></span>` : '';
+          maxRb > 0.03
+            ? `<span class="ssd-progress-bar is-reboot" style="width:${Math.round(maxRb * 100)}%"></span>`
+            : secCdBarHtml;
         parts.push(
           `<div class="ssd-callout ${dirCls} ${stateCls}">${barHtml}` +
             `<div class="ssd-callout-top">${keyBadge}<span class="ssd-callout-name ${allLost ? 'is-sheared' : ''}">${entry.name}</span></div>` +

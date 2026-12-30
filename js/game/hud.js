@@ -3027,7 +3027,12 @@
           0,
           100
         );
+        const secReadiness =
+          typeof player.getSecondaryBankReadiness === 'function'
+            ? player.getSecondaryBankReadiness(autoGroup.slots)
+            : null;
         const locked = Boolean(player.secCapLocked);
+        const lowCap = Boolean(secReadiness && secReadiness.lowCap);
         const firing = Boolean(player.secCapFiring);
         let bankOff = 0;
         let bankSheared = 0;
@@ -3047,7 +3052,7 @@
         if (aRef.mountPips) {
           this._updateMountPips(aRef.mountPips, autoGroup.slots);
         }
-        aRef.card.classList.toggle('sec-cap-locked', locked);
+        aRef.card.classList.toggle('sec-cap-locked', locked || lowCap);
         aRef.card.classList.toggle('sec-cap-firing', firing);
         aRef.card.classList.toggle('slot-offline', allOffline);
         aRef.card.classList.toggle('mount-offline', allOffline);
@@ -3061,6 +3066,7 @@
           this._updatePipStrip(aRef.pipFills, exactCharges);
           if (aRef.costEl) {
             const readyCount = Math.floor(exactCharges + 1e-6);
+            const hasCharge = secReadiness ? !secReadiness.locked && !secReadiness.lowCap : readyCount >= 1;
             aRef.costEl.textContent = allOffline
               ? offText
               : locked
@@ -3069,7 +3075,7 @@
                   ? 'NO ARC'
                   : partialOffline
                     ? `${totalBank - bankOff}/${totalBank}`
-                    : readyCount >= 1
+                    : hasCharge
                       ? 'RDY'
                       : 'CHG';
           }
@@ -3078,11 +3084,13 @@
             ? offText
             : locked
               ? `LOCK ${Math.round(capPct)}%`
-              : player.secCapOutOfArc
-                ? 'NO ARC'
-                : partialOffline
-                  ? `${totalBank - bankOff}/${totalBank}`
-                  : `${Math.round(capPct)}%`;
+              : lowCap
+                ? `CHG ${Math.round(capPct)}%`
+                : player.secCapOutOfArc
+                  ? 'NO ARC'
+                  : partialOffline
+                    ? `${totalBank - bankOff}/${totalBank}`
+                    : `${Math.round(capPct)}%`;
         }
       } else {
         this._updateWarshipWeaponGroup(
