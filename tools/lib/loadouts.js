@@ -24,7 +24,7 @@ function cloneMounts(m) {
   return out;
 }
 
-function makeControlCorvetteMounts(primaryWeaponId = 'ballistic_stream', secondaryWeaponId = 'swarm_missile') {
+function makeControlCorvetteMounts(primaryWeaponId = 'autocannon', secondaryWeaponId = 'interceptor_missiles') {
   return {
     bow_port: { weaponId: primaryWeaponId, group: 'primary' },
     bow_stbd: { weaponId: primaryWeaponId, group: 'primary' },
@@ -35,7 +35,7 @@ function makeControlCorvetteMounts(primaryWeaponId = 'ballistic_stream', seconda
 
 function makeControlFrigateMounts(
   broadsideWeaponId = 'railgun',
-  tacticalWeaponId = 'flanker_missiles',
+  tacticalWeaponId = 'pincer_cruise',
   secBankWeaponId = 'plasma_battery'
 ) {
   return {

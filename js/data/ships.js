@@ -130,7 +130,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_stbd',
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -145,7 +145,7 @@
           arcWidth: 0,
           turnRate: 0,
           pairId: 'wing_port',
-          defaultWeapon: 'dumbfire_rocket',
+          defaultWeapon: 'assault_rockets',
           defaultGroup: 'secondary'
         }
       ],
@@ -169,7 +169,7 @@
         }
       },
       // Default 2-slot Core loadout (LMB = Anti-Fighter Autocannon · RMB = Assault Rockets); overridden by Refit
-      weaponLoadout: ['ballistic_stream', 'dumbfire_rocket'],
+      weaponLoadout: ['autocannon', 'assault_rockets'],
 
       // Reserved for Phase 5 multi-part Dreadnoughts (turrets, shield gens, engines)
       subParts: []
@@ -222,7 +222,7 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -237,7 +237,7 @@
           arcCenter: 0,
           arcWidth: 0,
           turnRate: 0,
-          defaultWeapon: 'rocket_salvo',
+          defaultWeapon: 'thermite_rockets',
           defaultGroup: 'secondary'
         }
       ],
@@ -248,7 +248,7 @@
           strike_bay: { x: 46, y: 0 }
         }
       },
-      weaponLoadout: ['ballistic_stream', 'rocket_salvo'],
+      weaponLoadout: ['autocannon', 'thermite_rockets'],
       subParts: []
     },
 
@@ -329,7 +329,7 @@
           arc: 'FP',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'bow_stbd',
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -344,7 +344,7 @@
           arc: 'FS',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'bow_port',
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -359,7 +359,7 @@
           arc: 'FP',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'pod_stbd',
-          defaultWeapon: 'swarm_missile',
+          defaultWeapon: 'interceptor_missiles',
           defaultGroup: 'secondary'
         },
         {
@@ -374,7 +374,7 @@
           arc: 'FS',
           turnRate: MOUNT_TURN_RATES.small,
           pairId: 'pod_port',
-          defaultWeapon: 'swarm_missile',
+          defaultWeapon: 'interceptor_missiles',
           defaultGroup: 'secondary'
         }
       ],
@@ -388,10 +388,10 @@
         }
       },
       weaponLoadout: [
-        'ballistic_stream',
-        'ballistic_stream',
-        'swarm_missile',
-        'swarm_missile'
+        'autocannon',
+        'autocannon',
+        'interceptor_missiles',
+        'interceptor_missiles'
       ],
 
       // Reserved for Phase 5 multi-part Dreadnoughts
@@ -500,7 +500,7 @@
           arc: 'FP',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'rmb_stbd',
-          defaultWeapon: 'flanker_missiles',
+          defaultWeapon: 'pincer_cruise',
           defaultGroup: 'secondary'
         },
         {
@@ -515,7 +515,7 @@
           arc: 'FS',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'rmb_port',
-          defaultWeapon: 'flanker_missiles',
+          defaultWeapon: 'pincer_cruise',
           defaultGroup: 'secondary'
         },
         {
@@ -573,8 +573,8 @@
       weaponLoadout: [
         'plasma_battery',
         'plasma_battery',
-        'flanker_missiles',
-        'flanker_missiles',
+        'pincer_cruise',
+        'pincer_cruise',
         'railgun',
         'railgun'
       ],
@@ -704,7 +704,7 @@
           arc: 'FP',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'rmb_stbd',
-          defaultWeapon: 'flanker_missiles',
+          defaultWeapon: 'pincer_cruise',
           defaultGroup: 'secondary'
         },
         {
@@ -719,7 +719,7 @@
           arc: 'FS',
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'rmb_port',
-          defaultWeapon: 'flanker_missiles',
+          defaultWeapon: 'pincer_cruise',
           defaultGroup: 'secondary'
         },
         {
@@ -735,7 +735,7 @@
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_stbd',
           linkedBank: true,
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'flak_cannon',
           defaultGroup: 'secondary_bank'
         },
         {
@@ -751,7 +751,7 @@
           turnRate: MOUNT_TURN_RATES.medium,
           pairId: 'steady_port',
           linkedBank: true,
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'flak_cannon',
           defaultGroup: 'secondary_bank'
         }
       ],
@@ -759,10 +759,10 @@
         'railgun',
         'railgun',
         'railgun',
-        'flanker_missiles',
-        'flanker_missiles',
-        'heavy_rotary',
-        'heavy_rotary'
+        'pincer_cruise',
+        'pincer_cruise',
+        'flak_cannon',
+        'flak_cannon'
       ],
 
       subParts: []
@@ -838,7 +838,7 @@
           arc: 'P',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd',
-          defaultWeapon: 'mass_driver',
+          defaultWeapon: 'heavy_railgun',
           defaultGroup: 'primary'
         },
         {
@@ -853,7 +853,7 @@
           arc: 'S',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port',
-          defaultWeapon: 'mass_driver',
+          defaultWeapon: 'heavy_railgun',
           defaultGroup: 'primary'
         },
         {
@@ -869,7 +869,7 @@
           arc: 'FP',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_stbd_fore',
-          defaultWeapon: 'mass_driver',
+          defaultWeapon: 'heavy_railgun',
           defaultGroup: 'primary'
         },
         {
@@ -885,7 +885,7 @@
           arc: 'FS',
           turnRate: MOUNT_TURN_RATES.large,
           pairId: 'broad_port_fore',
-          defaultWeapon: 'mass_driver',
+          defaultWeapon: 'heavy_railgun',
           defaultGroup: 'primary'
         },
         {
@@ -1055,10 +1055,10 @@
         }
       },
       weaponLoadout: [
-        'mass_driver',
-        'mass_driver',
-        'mass_driver',
-        'mass_driver',
+        'heavy_railgun',
+        'heavy_railgun',
+        'heavy_railgun',
+        'heavy_railgun',
         'spinal_siege',
         'plasma_battery',
         'plasma_battery',
@@ -1138,7 +1138,7 @@
           armorArc: 'front',
           arc: 'FPS',
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -1152,11 +1152,11 @@
           armorArc: 'rear',
           arc: 'RPS',
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         }
       ],
-      weaponLoadout: ['ballistic_stream', 'ballistic_stream'],
+      weaponLoadout: ['autocannon', 'autocannon'],
       subParts: []
     },
 
@@ -1212,11 +1212,11 @@
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         }
       ],
-      weaponLoadout: ['ballistic_stream'],
+      weaponLoadout: ['autocannon'],
       subParts: []
     },
 
@@ -1272,7 +1272,7 @@
           arcCenter: 0,
           arcWidth: HB.Math.TWO_PI,
           turnRate: MOUNT_TURN_RATES.medium,
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'flak_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1285,7 +1285,7 @@
           arcCenter: 0,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         },
         {
@@ -1298,11 +1298,11 @@
           arcCenter: Math.PI,
           arcWidth: 200 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'shrapnel_cone',
+          defaultWeapon: 'shrapnel_cannon',
           defaultGroup: 'primary'
         }
       ],
-      weaponLoadout: ['heavy_rotary', 'ballistic_stream', 'shrapnel_cone'],
+      weaponLoadout: ['flak_cannon', 'autocannon', 'shrapnel_cannon'],
       subParts: []
     },
 
@@ -1358,7 +1358,7 @@
           arcCenter: -Math.PI * 0.5,
           arcWidth: 230 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'flak_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1384,7 +1384,7 @@
           arcCenter: 0,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'shrapnel_cone',
+          defaultWeapon: 'shrapnel_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1397,11 +1397,11 @@
           arcCenter: Math.PI,
           arcWidth: 210 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         }
       ],
-      weaponLoadout: ['heavy_rotary', 'plasma_battery', 'shrapnel_cone', 'ballistic_stream'],
+      weaponLoadout: ['flak_cannon', 'plasma_battery', 'shrapnel_cannon', 'autocannon'],
       subParts: []
     },
 
@@ -1458,7 +1458,7 @@
           arcCenter: -Math.PI * 0.5,
           arcWidth: 250 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
-          defaultWeapon: 'heavy_rotary',
+          defaultWeapon: 'flak_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1497,7 +1497,7 @@
           arcCenter: Math.PI * 0.75,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.medium,
-          defaultWeapon: 'plasma_bolt',
+          defaultWeapon: 'plasma_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1510,7 +1510,7 @@
           arcCenter: 0,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'shrapnel_cone',
+          defaultWeapon: 'shrapnel_cannon',
           defaultGroup: 'primary'
         },
         {
@@ -1523,17 +1523,17 @@
           arcCenter: Math.PI,
           arcWidth: 240 * HB.Math.DEG_TO_RAD,
           turnRate: MOUNT_TURN_RATES.small,
-          defaultWeapon: 'ballistic_stream',
+          defaultWeapon: 'autocannon',
           defaultGroup: 'primary'
         }
       ],
       weaponLoadout: [
-        'heavy_rotary',
+        'flak_cannon',
         'plasma_battery',
         'railgun',
-        'plasma_bolt',
-        'shrapnel_cone',
-        'ballistic_stream'
+        'plasma_cannon',
+        'shrapnel_cannon',
+        'autocannon'
       ],
       subParts: []
     }
@@ -1546,8 +1546,8 @@
       label: 'ASSAULT STRIKER',
       role: 'Dual Strike',
       summary: 'Autocannon (LMB) · Assault Rockets (RMB) · Balanced frontline & anti-bomber striker',
-      primary: 'ballistic_stream',
-      secondary: 'dumbfire_rocket',
+      primary: 'autocannon',
+      secondary: 'assault_rockets',
       subsystems: { engine: 'balanced', armor: 'standard' }
     },
     swarm_striker: {
@@ -1555,8 +1555,8 @@
       label: 'INTERCEPTOR',
       role: 'Air Superiority',
       summary: 'Autocannon (LMB) · Interceptor Missiles (RMB) · Agile homing fighter & bomber hunter',
-      primary: 'ballistic_stream',
-      secondary: 'swarm_missile',
+      primary: 'autocannon',
+      secondary: 'interceptor_missiles',
       subsystems: { engine: 'high_speed', armor: 'standard' }
     },
     close_brawler: {
@@ -1564,8 +1564,8 @@
       label: 'SHRAPNEL BRAWLER',
       role: 'Close Assault',
       summary: 'Shrapnel Cannon (LMB) · Assault Rockets (RMB) · Point-blank dogfighter & heavy HE striker',
-      primary: 'shrapnel_cone',
-      secondary: 'dumbfire_rocket',
+      primary: 'shrapnel_cannon',
+      secondary: 'assault_rockets',
       subsystems: { engine: 'agile', armor: 'heavy' }
     },
     shield_hunter: {
@@ -1573,8 +1573,8 @@
       label: 'ESCORT HUNTER',
       role: 'Dogfighter',
       summary: 'Shrapnel Cannon (LMB) · Interceptor Missiles (RMB) · High-agility close dogfighter',
-      primary: 'shrapnel_cone',
-      secondary: 'swarm_missile',
+      primary: 'shrapnel_cannon',
+      secondary: 'interceptor_missiles',
       subsystems: { engine: 'high_speed', armor: 'standard' }
     }
   };
@@ -1587,8 +1587,8 @@
       role: 'Anti-Ship Slasher',
       summary: 'Autocannon (LMB) · Thermite Assault Rockets (RMB) · Slashing warship breaker & shield-pinner',
       mounts: {
-        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
-        strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
+        nose_gun: { weaponId: 'autocannon', group: 'primary' },
+        strike_bay: { weaponId: 'thermite_rockets', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', armor: 'heavy' }
     },
@@ -1598,8 +1598,8 @@
       role: 'System Fry',
       summary: 'Autocannon (LMB) · Ion Cannon (RMB) · Chips shields & cripples exposed warship turrets & engines',
       mounts: {
-        nose_gun: { weaponId: 'ballistic_stream', group: 'primary' },
-        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
+        nose_gun: { weaponId: 'autocannon', group: 'primary' },
+        strike_bay: { weaponId: 'ion_cannon', group: 'secondary' }
       },
       subsystems: { engine: 'balanced', armor: 'heavy' }
     },
@@ -1609,8 +1609,8 @@
       role: 'Close Thermite Strike',
       summary: 'Shrapnel Cannon (LMB) · Thermite Assault Rockets (RMB) · Point-blank defense & heavy rocket run',
       mounts: {
-        nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
-        strike_bay: { weaponId: 'rocket_salvo', group: 'secondary' }
+        nose_gun: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        strike_bay: { weaponId: 'thermite_rockets', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', armor: 'standard' }
     },
@@ -1620,8 +1620,8 @@
       role: 'Close System Fry',
       summary: 'Shrapnel Cannon (LMB) · Ion Cannon (RMB) · Point-blank escort killer & subsystem stunner',
       mounts: {
-        nose_gun: { weaponId: 'shrapnel_cone', group: 'primary' },
-        strike_bay: { weaponId: 'siphon_tether', group: 'secondary' }
+        nose_gun: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        strike_bay: { weaponId: 'ion_cannon', group: 'secondary' }
       },
       subsystems: { engine: 'agile', armor: 'standard' }
     }
@@ -1635,10 +1635,10 @@
       role: 'Anti-Fighter AA',
       summary: '2× Autocannon (LMB) · 2× Interceptor Missiles (RMB)',
       mounts: {
-        bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
-        bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
-        pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
-        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' }
+        bow_port: { weaponId: 'autocannon', group: 'primary' },
+        bow_stbd: { weaponId: 'autocannon', group: 'primary' },
+        pod_port: { weaponId: 'interceptor_missiles', group: 'secondary' },
+        pod_stbd: { weaponId: 'interceptor_missiles', group: 'secondary' }
       },
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
@@ -1648,10 +1648,10 @@
       role: 'Anti-Ship Skirmisher',
       summary: '2× Autocannon (LMB) · 2× Assault Rockets (RMB)',
       mounts: {
-        bow_port: { weaponId: 'ballistic_stream', group: 'primary' },
-        bow_stbd: { weaponId: 'ballistic_stream', group: 'primary' },
-        pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' }
+        bow_port: { weaponId: 'autocannon', group: 'primary' },
+        bow_stbd: { weaponId: 'autocannon', group: 'primary' },
+        pod_port: { weaponId: 'assault_rockets', group: 'secondary' },
+        pod_stbd: { weaponId: 'assault_rockets', group: 'secondary' }
       },
       subsystems: { engine: 'agile', shield: 'focused', armor: 'heavy' }
     },
@@ -1661,10 +1661,10 @@
       role: 'Close Interception',
       summary: '2× Shrapnel Cannon (LMB) · 2× Interceptor Missiles (RMB)',
       mounts: {
-        bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
-        bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
-        pod_port: { weaponId: 'swarm_missile', group: 'secondary' },
-        pod_stbd: { weaponId: 'swarm_missile', group: 'secondary' }
+        bow_port: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        bow_stbd: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        pod_port: { weaponId: 'interceptor_missiles', group: 'secondary' },
+        pod_stbd: { weaponId: 'interceptor_missiles', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
@@ -1674,10 +1674,10 @@
       role: 'Close Assault Raider',
       summary: '2× Shrapnel Cannon (LMB) · 2× Assault Rockets (RMB)',
       mounts: {
-        bow_port: { weaponId: 'shrapnel_cone', group: 'primary' },
-        bow_stbd: { weaponId: 'shrapnel_cone', group: 'primary' },
-        pod_port: { weaponId: 'dumbfire_rocket', group: 'secondary' },
-        pod_stbd: { weaponId: 'dumbfire_rocket', group: 'secondary' }
+        bow_port: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        bow_stbd: { weaponId: 'shrapnel_cannon', group: 'primary' },
+        pod_port: { weaponId: 'assault_rockets', group: 'secondary' },
+        pod_stbd: { weaponId: 'assault_rockets', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     }
@@ -1693,8 +1693,8 @@
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
-        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+        rmb_port: { weaponId: 'pincer_cruise', group: 'secondary' },
+        rmb_stbd: { weaponId: 'pincer_cruise', group: 'secondary' },
         broad_port_fore: { weaponId: 'railgun', group: 'primary' },
         broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
@@ -1706,10 +1706,10 @@
       role: 'Anti-Strike Screen',
       summary: 'Twin Front Railguns (LMB) · Paired Ion Cannons (RMB) · Flak Cannon (MMB)',
       mounts: {
-        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
-        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        dorsal_fore: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        rmb_port: { weaponId: 'ion_cannon', group: 'secondary' },
+        rmb_stbd: { weaponId: 'ion_cannon', group: 'secondary' },
         broad_port_fore: { weaponId: 'railgun', group: 'primary' },
         broad_stbd_fore: { weaponId: 'railgun', group: 'primary' }
       },
@@ -1721,12 +1721,12 @@
       role: 'Shield-Breaker',
       summary: 'Twin Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Flak Cannon (MMB)',
       mounts: {
-        dorsal_fore: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        sec_aft: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
-        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
-        broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
+        dorsal_fore: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        rmb_port: { weaponId: 'pincer_cruise', group: 'secondary' },
+        rmb_stbd: { weaponId: 'pincer_cruise', group: 'secondary' },
+        broad_port_fore: { weaponId: 'plasma_cannon', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'plasma_cannon', group: 'primary' }
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     },
@@ -1738,10 +1738,10 @@
       mounts: {
         dorsal_fore: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         sec_aft: { weaponId: 'plasma_battery', group: 'secondary_bank' },
-        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
-        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
-        broad_port_fore: { weaponId: 'plasma_bolt', group: 'primary' },
-        broad_stbd_fore: { weaponId: 'plasma_bolt', group: 'primary' }
+        rmb_port: { weaponId: 'ion_cannon', group: 'secondary' },
+        rmb_stbd: { weaponId: 'ion_cannon', group: 'secondary' },
+        broad_port_fore: { weaponId: 'plasma_cannon', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'plasma_cannon', group: 'primary' }
       },
       subsystems: { engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
     }
@@ -1758,10 +1758,10 @@
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
         prow_center: { weaponId: 'railgun', group: 'primary' },
-        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
-        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
-        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        rmb_port: { weaponId: 'pincer_cruise', group: 'secondary' },
+        rmb_stbd: { weaponId: 'pincer_cruise', group: 'secondary' },
+        steady_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
       },
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'standard' }
     },
@@ -1774,8 +1774,8 @@
         prow_port: { weaponId: 'railgun', group: 'primary' },
         prow_stbd: { weaponId: 'railgun', group: 'primary' },
         prow_center: { weaponId: 'railgun', group: 'primary' },
-        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
-        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
+        rmb_port: { weaponId: 'ion_cannon', group: 'secondary' },
+        rmb_stbd: { weaponId: 'ion_cannon', group: 'secondary' },
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -1787,11 +1787,11 @@
       role: 'Shield-Breaker',
       summary: 'Triple Front Plasma Cannons (LMB) · Paired Pincer Cruise (RMB) · Plasma Battery Bank (MMB)',
       mounts: {
-        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
-        prow_center: { weaponId: 'plasma_bolt', group: 'primary' },
-        rmb_port: { weaponId: 'flanker_missiles', group: 'secondary' },
-        rmb_stbd: { weaponId: 'flanker_missiles', group: 'secondary' },
+        prow_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        prow_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
+        prow_center: { weaponId: 'plasma_cannon', group: 'primary' },
+        rmb_port: { weaponId: 'pincer_cruise', group: 'secondary' },
+        rmb_stbd: { weaponId: 'pincer_cruise', group: 'secondary' },
         steady_port: { weaponId: 'plasma_battery', group: 'secondary_bank' },
         steady_stbd: { weaponId: 'plasma_battery', group: 'secondary_bank' }
       },
@@ -1803,13 +1803,13 @@
       role: 'System-Fry Hunter',
       summary: 'Triple Front Plasma Cannons (LMB) · Paired Ion Cannons (RMB) · Flak Cannon (MMB)',
       mounts: {
-        prow_port: { weaponId: 'plasma_bolt', group: 'primary' },
-        prow_stbd: { weaponId: 'plasma_bolt', group: 'primary' },
-        prow_center: { weaponId: 'plasma_bolt', group: 'primary' },
-        rmb_port: { weaponId: 'siphon_tether', group: 'secondary' },
-        rmb_stbd: { weaponId: 'siphon_tether', group: 'secondary' },
-        steady_port: { weaponId: 'heavy_rotary', group: 'secondary_bank' },
-        steady_stbd: { weaponId: 'heavy_rotary', group: 'secondary_bank' }
+        prow_port: { weaponId: 'plasma_cannon', group: 'primary' },
+        prow_stbd: { weaponId: 'plasma_cannon', group: 'primary' },
+        prow_center: { weaponId: 'plasma_cannon', group: 'primary' },
+        rmb_port: { weaponId: 'ion_cannon', group: 'secondary' },
+        rmb_stbd: { weaponId: 'ion_cannon', group: 'secondary' },
+        steady_port: { weaponId: 'flak_cannon', group: 'secondary_bank' },
+        steady_stbd: { weaponId: 'flak_cannon', group: 'secondary_bank' }
       },
       subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     }
@@ -1846,7 +1846,7 @@
       label: 'LINE BREAKER',
       role: 'Spinal Dreadnought',
       summary: '4× Heavy Railguns (LMB) · Spinal Siege Beam (RMB) · 6× Plasma Volley Bank (MMB)',
-      mounts: buildCruiserPresetMounts('mass_driver', 'spinal_siege', 'plasma_battery'),
+      mounts: buildCruiserPresetMounts('heavy_railgun', 'spinal_siege', 'plasma_battery'),
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     photon_flagship: {
@@ -1854,7 +1854,7 @@
       label: 'PHOTON FLAGSHIP',
       role: 'Heavy Torpedo Cruiser',
       summary: '4× Photon Torpedoes (LMB) · Spinal Siege Beam (RMB) · 6× Flak Cannons (MMB)',
-      mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'heavy_rotary'),
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'spinal_siege', 'flak_cannon'),
       subsystems: { engine: 'high_speed', shield: 'standard', armor: 'heavy' }
     },
     macross_carrier: {
@@ -1862,7 +1862,7 @@
       label: 'STORM FLAGSHIP',
       role: '32-VLS Missile Battleship',
       summary: '4× Photon Torpedoes (LMB) · 32× Missile Storm (RMB) · 6× Plasma Volley Bank (MMB)',
-      mounts: buildCruiserPresetMounts('photon_torpedo', 'macross_swarm', 'plasma_battery'),
+      mounts: buildCruiserPresetMounts('photon_torpedo', 'missile_storm', 'plasma_battery'),
       subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
     },
     lance_command: {
@@ -1870,7 +1870,7 @@
       label: 'SIEGE SOVEREIGN',
       role: 'Rail & VLS Dreadnought',
       summary: '4× Heavy Railguns (LMB) · 32× Missile Storm (RMB) · 6× Flak Cannons (MMB)',
-      mounts: buildCruiserPresetMounts('mass_driver', 'macross_swarm', 'heavy_rotary'),
+      mounts: buildCruiserPresetMounts('heavy_railgun', 'missile_storm', 'flak_cannon'),
       subsystems: { engine: 'agile', shield: 'standard', armor: 'standard' }
     }
   };

@@ -108,14 +108,14 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 | Mount Size | Range | Role / Rule Band | Active Core Weapons |
 |---|---:|---|---|
-| **Small** | **`500m`** | Short (`1/3` screen) | **Shrapnel Cannon** (`shrapnel_cone`) |
-| **Small** | **`1000m`** | Mid (`2/3` screen · `2×`) | **Autocannon** (`ballistic_stream`) |
-| **Small** | **`1500m`** | Long (`3/3` screen edge · `3×`) | **Assault Rockets** (`dumbfire_rocket`), **Interceptor Missiles** (`swarm_missile`, `4.6s` life) |
+| **Small** | **`500m`** | Short (`1/3` screen) | **Shrapnel Cannon** (`shrapnel_cannon`) |
+| **Small** | **`1000m`** | Mid (`2/3` screen · `2×`) | **Autocannon** (`autocannon`) |
+| **Small** | **`1500m`** | Long (`3/3` screen edge · `3×`) | **Assault Rockets** (`assault_rockets`), **Interceptor Missiles** (`interceptor_missiles`, `4.6s` life) |
 | **Medium** | **`1000m`** | Short / PD (`1/3` screen · `2×` Small) | **Flak Cannon** (`1000m`, `1750 u/s`), **Plasma Battery** (`1000m`) |
 | **Medium** | **`2000m`** | Mid Direct-Fire (`2/3` screen · `2×`) | **Plasma Cannon** (`2000m`), **Railgun** (`2000m`), **Ion Cannon** (`2000m`), **Thermite Assault Rockets** (`2000m`) |
-| **Medium** | **`3000m`** | Long Standoff (`3/3` screen edge · `3×`) | **Pincer Cruise** (`flanker_missiles`, `9.2s` life) |
-| **Large** | **`4000m`** | Mid Capital (`2/3` screen · `2×` Med) | **Photon Torpedo** (`4000m`, `4.5s` life), **Heavy Railgun** (`mass_driver`), **Spinal Siege Beam** (`spinal_siege`) |
-| **Large** | **`6000m`** | Long Fleet Cruise (`3/3` screen edge · `3×`) | **Missile Storm** (`macross_swarm`, `12.0s` life) |
+| **Medium** | **`3000m`** | Long Standoff (`3/3` screen edge · `3×`) | **Pincer Cruise** (`pincer_cruise`, `9.2s` life) |
+| **Large** | **`4000m`** | Mid Capital (`2/3` screen · `2×` Med) | **Photon Torpedo** (`4000m`, `4.5s` life), **Heavy Railgun** (`heavy_railgun`), **Spinal Siege Beam** (`spinal_siege`) |
+| **Large** | **`6000m`** | Long Fleet Cruise (`3/3` screen edge · `3×`) | **Missile Storm** (`missile_storm`, `12.0s` life) |
 
 ---
 
@@ -125,21 +125,21 @@ Track our systematic walk through all 15 active core weapons:
 
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
-| **Small** | LMB | **Autocannon** (`ballistic_stream`) | `1000m` · `1260 u/s` | **Balanced ✓** | `1000m` Small Mid (`2/3` screen · `0.79s` max TOF): no-mag `0.42s` 3-round burst (`47.1` raw DPS). |
-| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cone`) | `500m` · `1120 u/s` | **Balanced ✓** | `500m` Small Short (`1/3` screen · `11 × 3`, `±16.5°`). |
-| **Small** | RMB | **Assault Rockets** (`dumbfire_rocket`) | `1500m` · `240→980 u/s` | **Balanced ✓** | `1500m` Small Long (`3/3` screen edge · `3.2s` life). |
-| **Small** | RMB | **Interceptor Missiles** (`swarm_missile`) | `1500m` · `260→400 u/s` | **Balanced ✓** | `1500m` Small Long (`3/3` screen edge · `4.6s` life, `1.30 rad` break-turn cone). |
-| **Medium** | LMB | **Plasma Cannon** (`plasma_bolt`) | `2000m` · `1250 u/s` | **Playtest Pending** | `2000m` Medium Mid (`2/3` screen · `1.3×` shields, zero charge, twin salvo). |
+| **Small** | LMB | **Autocannon** (`autocannon`) | `1000m` · `1260 u/s` | **Balanced ✓** | `1000m` Small Mid (`2/3` screen · `0.79s` max TOF): no-mag `0.42s` 3-round burst (`47.1` raw DPS). |
+| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cannon`) | `500m` · `1120 u/s` | **Balanced ✓** | `500m` Small Short (`1/3` screen · `11 × 3`, `±16.5°`). |
+| **Small** | RMB | **Assault Rockets** (`assault_rockets`) | `1500m` · `240→980 u/s` | **Balanced ✓** | `1500m` Small Long (`3/3` screen edge · `3.2s` life). |
+| **Small** | RMB | **Interceptor Missiles** (`interceptor_missiles`) | `1500m` · `260→400 u/s` | **Balanced ✓** | `1500m` Small Long (`3/3` screen edge · `4.6s` life, `1.30 rad` break-turn cone). |
+| **Medium** | LMB | **Plasma Cannon** (`plasma_cannon`) | `2000m` · `1250 u/s` | **Playtest Pending** | `2000m` Medium Mid (`2/3` screen · `1.3×` shields, zero charge, twin salvo). |
 | **Medium** | LMB | **Railgun** (`railgun`) | `2000m` · `1250 u/s` | **Playtest Pending** | `2000m` Medium Mid (`2/3` screen · `96 dmg` armor-cracker, `0.68s` telegraph, `0.8×` shields). |
-| **Medium** | RMB | **Thermite Assault Rockets** (`rocket_salvo`) | `2000m` · `200→740 u/s` | **Playtest Pending** | `2000m` Medium Mid (`2×` Frigate `1000m` Flak, `4.4s` life); rated **GREAT** in human Bomber test! |
-| **Medium** | RMB | **Ion Cannon** (`siphon_tether`) | `2000m` · `1120 u/s` | **Playtest Pending** | `2000m` Medium Mid aimed double-helix bolt; blocked by shields, fries exposed arc mounts for `3.8s`. |
-| **Medium** | RMB | **Pincer Cruise** (`flanker_missiles`) | `3000m` · `310→465 u/s` | **Playtest Pending** | `3000m` Medium Long (`3/3` screen edge, post-staging reach, `9.2s` life). |
-| **Medium** | MMB | **Flak Cannon** (`heavy_rotary`) | `1000m` · `1750 u/s` | **Playtest Pending** | `1000m` Medium Short (`1/3` screen · `6.5×2`, `1.0×` hull, brightened tracers/airbursts + AI PD fix). |
+| **Medium** | RMB | **Thermite Assault Rockets** (`thermite_rockets`) | `2000m` · `200→740 u/s` | **Playtest Pending** | `2000m` Medium Mid (`2×` Frigate `1000m` Flak, `4.4s` life); rated **GREAT** in human Bomber test! |
+| **Medium** | RMB | **Ion Cannon** (`ion_cannon`) | `2000m` · `1120 u/s` | **Playtest Pending** | `2000m` Medium Mid aimed double-helix bolt; blocked by shields, fries exposed arc mounts for `3.8s`. |
+| **Medium** | RMB | **Pincer Cruise** (`pincer_cruise`) | `3000m` · `310→465 u/s` | **Playtest Pending** | `3000m` Medium Long (`3/3` screen edge, post-staging reach, `9.2s` life). |
+| **Medium** | MMB | **Flak Cannon** (`flak_cannon`) | `1000m` · `1750 u/s` | **Playtest Pending** | `1000m` Medium Short (`1/3` screen · `6.5×2`, `1.0×` hull, brightened tracers/airbursts + AI PD fix). |
 | **Medium** | MMB | **Plasma Battery** (`plasma_battery`) | `1000m` · `960 u/s` | **Playtest Pending** | `1000m` Medium Short (`1/3` screen · `1.4×` shields, `16%` cap/turret). |
-| **Large** | LMB | **Heavy Railgun** (`mass_driver`) | `4000m` · `2450 u/s` | **Cruiser Pass** | `4000m` Large Mid (`2/3` screen · `2.15s` life). |
+| **Large** | LMB | **Heavy Railgun** (`heavy_railgun`) | `4000m` · `2450 u/s` | **Cruiser Pass** | `4000m` Large Mid (`2/3` screen · `2.15s` life). |
 | **Large** | LMB | **Photon Torpedo** (`photon_torpedo`) | `4000m` · `980→1180 u/s` | **Cruiser Pass** | `4000m` Large Mid (`2/3` screen · `4.5s` life). |
 | **Large** | RMB | **Spinal Siege Beam** (`spinal_siege`) | `4000m` · Instant | **Cruiser Pass** | `4000m` Large Mid (`2/3` screen). |
-| **Large** | RMB | **Missile Storm** (`macross_swarm`) | `6000m` · `360→640 u/s` | **Cruiser Pass** | `6000m` Large Long (`3/3` screen edge · `12.0s` life). |
+| **Large** | RMB | **Missile Storm** (`missile_storm`) | `6000m` · `360→640 u/s` | **Cruiser Pass** | `6000m` Large Long (`3/3` screen edge · `12.0s` life). |
 
 ---
 

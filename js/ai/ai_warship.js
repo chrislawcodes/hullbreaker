@@ -192,7 +192,7 @@
       let hasSiphonPrimary = false;
       for (let i = 0; i < s.weapons.length; i++) {
         const sl = s.weapons[i];
-        if (sl.def.id === 'siphon_tether' && sl.controlGroup !== 'auto') hasSiphonPrimary = true;
+        if (sl.def.id === 'ion_cannon' && sl.controlGroup !== 'auto') hasSiphonPrimary = true;
         if (sl.controlGroup === 'primary') {
           if (sl.def.projectileSpeed > 0 && sl.def.projectileSpeed < 5000) {
             primarySpeed = sl.def.projectileSpeed;
@@ -618,13 +618,13 @@
                     ? 0.19
                     : w.id === 'railgun' || w.id === 'particle_lance'
                       ? 0.19
-                      : w.id === 'swarm_missile' || w.id === 'flanker_missiles'
+                      : w.id === 'interceptor_missiles' || w.id === 'pincer_cruise'
                         ? 0.40
-                        : w.id === 'dumbfire_rocket' || w.id === 'rocket_salvo'
+                        : w.id === 'assault_rockets' || w.id === 'thermite_rockets'
                           ? 0.34
-                          : w.id === 'shrapnel_cone'
+                          : w.id === 'shrapnel_cannon'
                             ? 0.32
-                            : w.id === 'ballistic_stream'
+                            : w.id === 'autocannon'
                               ? 0.28
                               : 0.24;
           const tol = baseTol * tolScale;
@@ -1186,7 +1186,7 @@
             continue;
           }
 
-          if (w.isMacrossSwarm) {
+          if (w.isMissileStorm) {
             if (!target.cloaked && distance <= (ownRangeOrigin + (w.range || 2850) + targetSurfaceR) * 0.94) {
               if (sl.controlGroup === 'secondary') fireSecondary = true;
               else firePrimary = true;
@@ -1228,14 +1228,14 @@
                   ? 0.52
                   : w.fireMode === 'flash_lance' ||
                       w.id === 'railgun' ||
-                      w.id === 'mass_driver' ||
+                      w.id === 'heavy_railgun' ||
                       w.id === 'heavy_lance'
                     ? 0.185
                     : w.fireMode === 'beam'
                       ? 0.19
-                      : w.id === 'flanker_missiles' || w.id === 'macross_swarm'
+                      : w.id === 'pincer_cruise' || w.id === 'missile_storm'
                         ? 0.38
-                        : w.fireMode === 'rotary' || w.id === 'flak_cannon' || w.id === 'mlrs_barrage'
+                        : w.fireMode === 'rotary' || w.id === 'flak_curtain' || w.id === 'mlrs_barrage'
                           ? 0.28
                           : 0.24;
           const tol = baseTol * tolScale;
@@ -1365,7 +1365,7 @@
           if (typeof p.isInterceptable !== 'function' || !p.isInterceptable()) continue;
           const dmg = (p.weapon && p.weapon.damage) || 24;
           const isHeavyOrdnance = Boolean(
-            p.weapon && (p.weapon.id === 'rocket_salvo' || p.weapon.category === 'torpedo' || p.weapon.category === 'ordnance')
+            p.weapon && (p.weapon.id === 'thermite_rockets' || p.weapon.category === 'torpedo' || p.weapon.category === 'ordnance')
           );
           // During a close warship broadside duel, always divert MMB PD for Thermite / heavy anti-ship ordnance (>=20 dmg)
           if (targetInBankRange && !isHeavyOrdnance && dmg < 28) continue;

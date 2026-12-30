@@ -171,7 +171,7 @@
 
       const style = m.mountStyle || '';
       const isChargeGun = Boolean(
-        w && (w.chargeTime > 0 || w.fireMode === 'flash_lance' || w.id === 'railgun' || w.id === 'mass_driver')
+        w && (w.chargeTime > 0 || w.fireMode === 'flash_lance' || w.id === 'railgun' || w.id === 'heavy_railgun')
       );
       const isMissilePod = Boolean(w && (w.category === 'ordnance' || w.category === 'torpedo' || w.category === 'mlrs'));
       const isIonWep = Boolean(w && w.isIon);
@@ -231,8 +231,8 @@
         const prowFwd = (this.body ? this.body.radius : 120) * 0.88;
         return HB.Math.localToWorld(this.body.x, this.body.y, this.body.angle, prowFwd, 0);
       }
-      // Macross 32-VLS Swarm ripples out of twin staggered dorsal VLS bays along the hull spine!
-      if (w && w.isMacrossSwarm) {
+      // Missile Storm 32-VLS ripples out of twin staggered dorsal VLS bays along the hull spine!
+      if (w && w.isMissileStorm) {
         const idx = shotIndex !== undefined ? shotIndex : slot._barrelToggle || 0;
         const side = idx % 2 === 0 ? -1 : 1;
         const row = Math.floor(idx / 2) % 8; // 8 rows × 2 flanks = 16 dorsal VLS cells
@@ -414,7 +414,7 @@
       const isRapid = weaponDef.category === 'ballistic' || weaponDef.category === 'rotary';
       const isHeavy =
         weaponDef.id === 'railgun' ||
-        weaponDef.id === 'mass_driver' ||
+        weaponDef.id === 'heavy_railgun' ||
         weaponDef.id === 'twin_cannon' ||
         weaponDef.id === 'airburst_howitzer' ||
         weaponDef.id === 'particle_lance' ||
@@ -457,15 +457,15 @@
         weaponDef.mountSize !== 'small' &&
         Boolean(
           weaponDef.id === 'railgun' ||
-            weaponDef.id === 'mass_driver' ||
+            weaponDef.id === 'heavy_railgun' ||
             weaponDef.id === 'twin_cannon' ||
             weaponDef.id === 'airburst_howitzer' ||
             weaponDef.id === 'siege_torpedo' ||
             weaponDef.id === 'photon_torpedo' ||
-            weaponDef.id === 'rocket_salvo' ||
+            weaponDef.id === 'thermite_rockets' ||
             weaponDef.id === 'plasma_mortar' ||
             weaponDef.id === 'mlrs_barrage' ||
-            weaponDef.id === 'flanker_missiles' ||
+            weaponDef.id === 'pincer_cruise' ||
             weaponDef.id === 'shield_disruptor' ||
             weaponDef.id === 'breacher_pod' ||
             weaponDef.mountSize === 'large' ||
@@ -596,7 +596,7 @@
       effSpread *= (this.def && this.def.weaponSpreadMult) || 1.0;
       let spread = HB.RNG.simRange(-effSpread, effSpread);
       let launchBaseAngle = baseAngle;
-      if (weaponDef.isMacrossSwarm) {
+      if (weaponDef.isMissileStorm) {
         // 360° all-aspect Capital Pincer Cruise: dorsal VLS launches twin layered port/starboard pincer curtains toward target bearing (or cursor if unlocked)
         if (targetShip && targetShip.alive) {
           const tx = targetShip.body ? targetShip.body.x : targetShip.x;
@@ -609,7 +609,7 @@
       } else if (weaponDef.launchFanAngles && weaponDef.launchFanAngles.length > 0) {
         spread += weaponDef.launchFanAngles[idx % weaponDef.launchFanAngles.length];
       } else if ((weaponDef.category === 'mlrs' || weaponDef.launchFanHalfRad > 0) && (weaponDef.burstCount || 1) > 1) {
-        // Fan MLRS / Assault Rockets / Pincer Cruise Missiles cleanly out of the pod in an alternating outward wave
+        // Fan MLRS / Assault Rockets / Pincer Cruise cleanly out of the pod in an alternating outward wave
         const count = weaponDef.burstCount || 8;
         const halfIdx = Math.floor(idx / 2);
         const halfSpan = Math.max(1, Math.ceil(count / 2) - 1);
@@ -660,7 +660,7 @@
         maxRangeOverride = HB.Math.clamp(aimDist, Math.max(85, minDet), effMaxRange);
       }
 
-      // Pincer Cruise Missiles & Capital Missile Storm: crisp symmetric twin-wing pincer alternation (left/right)
+      // Pincer Cruise & Capital Missile Storm: crisp symmetric twin-wing pincer alternation (left/right)
       // with layered outward sweep angles, durations & lateral cell spacing so the pincer curtains read cleanly!
       const doglegSign = idx % 2 === 0 ? -1 : 1;
       let doglegAngleOverride;
@@ -673,7 +673,7 @@
         const baseDur = weaponDef.doglegDuration || 0.44;
         doglegAngleOverride = baseAng * (0.72 + pairFrac * 0.48);
         doglegDurationOverride = baseDur * (0.78 + pairFrac * 0.40);
-        spawnLatOffset = weaponDef.isMacrossSwarm ? 0 : doglegSign * (7 + pairFrac * 11);
+        spawnLatOffset = weaponDef.isMissileStorm ? 0 : doglegSign * (7 + pairFrac * 11);
       }
 
       let homingTarget = weaponDef.homingTurnRate > 0 ? targetShip : null;
@@ -743,7 +743,7 @@
         }
       }
 
-      if (weaponDef.id === 'ballistic_stream') {
+      if (weaponDef.id === 'autocannon') {
         slot._barrelToggle = slot._barrelToggle === 1 ? -1 : 1;
         const bLat = slot._barrelToggle * 4.2;
         spawnX += -Math.sin(finalFireAngle) * bLat;
@@ -802,21 +802,21 @@
           typeof HB.getWeaponVisualScale === 'function' ? HB.getWeaponVisualScale(this, weaponDef) : 1.0;
         if (
           typeof effects.spawnHeavyMuzzle === 'function' &&
-          !weaponDef.isMacrossSwarm &&
+          !weaponDef.isMissileStorm &&
           weaponDef.mountSize !== 'small' &&
           (weaponDef.id === 'railgun' ||
-            weaponDef.id === 'mass_driver' ||
+            weaponDef.id === 'heavy_railgun' ||
             weaponDef.id === 'twin_cannon' ||
             weaponDef.id === 'airburst_howitzer' ||
             weaponDef.id === 'siege_torpedo' ||
             weaponDef.id === 'photon_torpedo' ||
-            weaponDef.id === 'rocket_salvo' ||
+            weaponDef.id === 'thermite_rockets' ||
             weaponDef.id === 'plasma_mortar' ||
-            weaponDef.id === 'plasma_bolt' ||
+            weaponDef.id === 'plasma_cannon' ||
             weaponDef.id === 'plasma_jet' ||
             weaponDef.id === 'plasma_battery' ||
             weaponDef.id === 'mlrs_barrage' ||
-            weaponDef.id === 'flanker_missiles' ||
+            weaponDef.id === 'pincer_cruise' ||
             weaponDef.id === 'shield_disruptor' ||
             weaponDef.id === 'breacher_pod' ||
             weaponDef.mountSize === 'large' ||
@@ -846,12 +846,12 @@
           typeof effects.spawnBallisticMuzzle === 'function'
         ) {
           effects.spawnBallisticMuzzle(
-            weaponDef.id === 'ballistic_stream' ? spawnX : worldPos.x,
-            weaponDef.id === 'ballistic_stream' ? spawnY : worldPos.y,
+            weaponDef.id === 'autocannon' ? spawnX : worldPos.x,
+            weaponDef.id === 'autocannon' ? spawnY : worldPos.y,
             fireAngle,
             this.body.vx,
             this.body.vy,
-            weaponDef.id === 'ballistic_stream' ? slot._barrelToggle : sideSignForMount,
+            weaponDef.id === 'autocannon' ? slot._barrelToggle : sideSignForMount,
             isPD
           );
         } else {
@@ -866,7 +866,7 @@
         }
       }
 
-      if (audio && (!weaponDef.isMacrossSwarm || idx % 4 === 0)) {
+      if (audio && (!weaponDef.isMissileStorm || idx % 4 === 0)) {
         audio.playWeaponFire(
           weaponDef,
           this.def.scale,
@@ -1018,7 +1018,7 @@
       }
     },
 
-    /** Manage hold-to-fire MK-II Ion Beam (tether) slot state (0 EN self-contained 2.8s heat/cool cycle) */
+    /** Manage hold-to-fire Ion Cannon (tether) slot state (0 EN self-contained 2.8s heat/cool cycle) */
     _updateTetherSlot(slot, wantsFire, dt) {
       const w = slot.def;
       const maxDur = Math.max(0.8, w.beamMaxDuration || 2.8);
@@ -1072,7 +1072,7 @@
       }
     },
 
-    /** Manage hold-to-spool MK-II Heavy Rotary Cannon (0.24s -> 0.072s over 0.65s; decays over 0.7s; 0 EN burst magazine) */
+    /** Manage hold-to-spool Flak Cannon (0.24s -> 0.072s over 0.65s; decays over 0.7s; 0 EN burst magazine) */
     _updateRotarySlot(slot, wantsFire, dt, projectiles, effects, audio, camera, targetShip) {
       const w = slot.def;
       const upTime = Math.max(0.05, w.spoolUpTime || 0.65);
@@ -1598,7 +1598,7 @@
             }
             if (isMultiVolley) {
               // In-arc turrets open fire in a 45ms staggered wave, capped by affordable fireCount
-              const shotsPerTurret = bankDef.id === 'flak_cannon' ? 1 : Math.max(1, Math.min(2, bankDef.burstCount || 1));
+              const shotsPerTurret = bankDef.id === 'flak_curtain' ? 1 : Math.max(1, Math.min(2, bankDef.burstCount || 1));
               const startIdx =
                 fireCount < volleySlots.length ? (this._secCapRippleIdx || 0) % volleySlots.length : 0;
               if (fireCount < volleySlots.length) {

@@ -90,7 +90,7 @@
 
     if (hull === 'fighter_mk1') {
       if (spec.lmb || spec.rmb) {
-        weaponLoadout = [spec.lmb || 'ballistic_stream', spec.rmb || 'dumbfire_rocket'];
+        weaponLoadout = [spec.lmb || 'autocannon', spec.rmb || 'assault_rockets'];
       } else if (HB.Data && HB.Data.FIGHTER_PRESETS) {
         const p = HB.Data.FIGHTER_PRESETS[preset] || HB.Data.FIGHTER_PRESETS.dogfighter;
         weaponLoadout = [p.primary, p.secondary];

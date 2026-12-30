@@ -2179,8 +2179,8 @@
       } else {
         cfg = {
           matchupMode: 'fighter_1v1',
-          primary: initialConfigOrPrimary || 'ballistic_stream',
-          secondary: secondaryOrCallbacks || 'dumbfire_rocket',
+          primary: initialConfigOrPrimary || 'autocannon',
+          secondary: secondaryOrCallbacks || 'assault_rockets',
           enemyPreset: enemyPresetLegacy || 'random',
           enemyCorvettePreset: 'random',
           enemyFrigatePreset: 'random',
@@ -2263,8 +2263,8 @@
       };
 
       this.matchupMode = this._resolveMatchingPresetId(false) || 'custom';
-      this.selectedPrimary = sanitizeWeapon(cfg.primary || 'ballistic_stream', 'small', 'primary');
-      this.selectedSecondary = sanitizeWeapon(cfg.secondary || 'dumbfire_rocket', 'small', 'secondary');
+      this.selectedPrimary = sanitizeWeapon(cfg.primary || 'autocannon', 'small', 'primary');
+      this.selectedSecondary = sanitizeWeapon(cfg.secondary || 'assault_rockets', 'small', 'secondary');
       this.inspectedFighterWeaponId = this.selectedPrimary;
 
       this.enemyPreset = cfg.enemyPreset || 'random';

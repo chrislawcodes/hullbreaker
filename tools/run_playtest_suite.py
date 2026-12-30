@@ -151,12 +151,12 @@ def predict_human_assessment(r, human_history=None):
     pd_pct = _num(ordn.get("thermitePdInterceptPct"))
     pincer_pct = _num(ordn.get("enemyPincerHitPct"))
     ion_fries = int(specials.get("ionMountsDisabled") or 0)
-    ion_dmg = _num((dealt.get("siphon_tether") or {}).get("totalDmg"), 0)
-    thermite_dmg = _num((dealt.get("rocket_salvo") or {}).get("totalDmg"), 0)
-    plasma_dmg = _num((dealt.get("plasma_bolt") or {}).get("totalDmg"), 0)
-    own_rotary_hull = _num((dealt.get("heavy_rotary") or {}).get("hullDmg"), 0)
+    ion_dmg = _num((dealt.get("ion_cannon") or {}).get("totalDmg"), 0)
+    thermite_dmg = _num((dealt.get("thermite_rockets") or {}).get("totalDmg"), 0)
+    plasma_dmg = _num((dealt.get("plasma_cannon") or {}).get("totalDmg"), 0)
+    own_rotary_hull = _num((dealt.get("flak_cannon") or {}).get("hullDmg"), 0)
     lockouts = int(controls.get("secCapLockouts") or 0)
-    enemy_rotary_share = top_share if top_wid == "heavy_rotary" else 0.0
+    enemy_rotary_share = top_share if top_wid == "flak_cannon" else 0.0
 
     answers = {}
     if sc_id == "pt_frigate_manual_pd_vs_bombers":

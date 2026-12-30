@@ -98,8 +98,8 @@
     },
     mlrs: _drawMlrsOrBreacherTrail,
     breacher: _drawMlrsOrBreacherTrail,
-    flanker: (r, ctx, p, w, vs) => {
-      // Class 3 — Two-Stage Pincer Cruise Missiles:
+    pincer: (r, ctx, p, w, vs) => {
+      // Class 3 — Two-Stage Pincer Cruise:
       // Stage 1: 1984 Macross sculpted 2-tone cel-shaded smoke ribbon (dark ink edge + slate shadow + ivory sunlit rim + golden solid-booster tail)
       // Stage 2: Razor backlit crimson-rose ramjet spear + fading hairline snap-lock sightline!
       const fSc = Math.min(vs, 1.65);
@@ -171,7 +171,7 @@
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
       r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', rgba(RGB.SKY, 0), true);
     },
-    macross: (r, ctx, p) => {
+    missile_storm: (r, ctx, p) => {
       // Capital Pincer Cruise (Missile Storm — 32× 360° VLS)
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 9.4, rgba(RGB.SLATE, 0.36), rgba(RGB.SLATE, 0), false);
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 5.4, 'rgba(248, 250, 252, 0.88)', 'rgba(226, 232, 240, 0)', false);
@@ -210,7 +210,7 @@
       r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, hw, 'rgba(251, 176, 48, 0.74)', 'rgba(249, 115, 22, 0)', true);
       r._drawTaperedRibbon(ctx, p.trail.slice(-6), p.x, p.y, hw * 0.46, 'rgba(255, 248, 214, 0.94)', rgba(RGB.AMBER, 0), true);
     },
-    plasma_bolt: (r, ctx, p, w, vs) => {
+    plasma_cannon: (r, ctx, p, w, vs) => {
       // Short luminous Reactor Viridian vapor wake behind volatile LMB plasma globule (no rigid laser stick!)
       const hw = Math.max(4.4, (w.projectileRadius || 6.4) * 1.15) * vs;
       r._drawTaperedRibbon(ctx, p.trail.slice(-7), p.x, p.y, hw, rgba(RGB.PLASMA, 0.52), rgba(RGB.EMERALD, 0), true);
@@ -1332,8 +1332,8 @@
         ctx.restore();
       }
     },
-    flanker: (renderer, ctx, p, w) => {
-      // Class 3 — Two-Stage Pincer Cruise Missiles:
+    pincer: (renderer, ctx, p, w) => {
+      // Class 3 — Two-Stage Pincer Cruise:
       // Stage 1 (!boosterStaged): Longer cruise airframe with attached slate/amber solid booster + golden plume
       // Stage 2 (boosterStaged): Sleek shortened pearl-white & crimson-rose ramjet dart + blazing crimson plume & separation lock-glint!
       const isRamjet = Boolean(p.boosterStaged);
@@ -1512,7 +1512,7 @@
     },
     mlrs: _drawMlrsOrBreacherBody,
     breacher: _drawMlrsOrBreacherBody,
-    macross: (renderer, ctx, p, w) => {
+    missile_storm: (renderer, ctx, p, w) => {
       // Capital Pincer Cruise (Missile Storm — 32× 360° VLS): oversized pearl-white & crimson-orange cruise frame matching Medium Pincer Cruise family!
       const halfL = (w.projectileLength || 38) * 0.56;
       const bodyW = 5.2;
@@ -1812,7 +1812,7 @@
       // Roaring superheated Reactor Viridian Plasma Torch globule
       _drawVolatilePlasmaGlobule(ctx, p, w, false);
     },
-    plasma_bolt: (renderer, ctx, p, w) => {
+    plasma_cannon: (renderer, ctx, p, w) => {
       // Heavy LMB Plasma Cannon: menacing Reactor Viridian Volatile Spitting Globule with crackling flank filament
       _drawVolatilePlasmaGlobule(ctx, p, w, true);
     },
@@ -3033,7 +3033,7 @@
       ctx.restore();
     },
 
-    /** Render Airbrushed Nebula-Braid Helix Ion Beam + smooth crawling branching hull electricity (with v0.19.14 Ion Jam & fry-charge cues) */
+    /** Render Airbrushed Nebula-Braid Helix Ion Cannon + smooth crawling branching hull electricity (with v0.19.14 Ion Jam & fry-charge cues) */
     _drawActiveTethers(ctx, ships) {
       const nowSec = performance.now() * 0.001;
       const sprites = this._getIonGlowSprites();

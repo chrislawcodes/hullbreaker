@@ -229,13 +229,13 @@
     if (
       w.id === 'cloak_field' ||
       w.id === 'mlrs_barrage' ||
-      w.id === 'flanker_missiles' ||
-      w.id === 'rocket_salvo' ||
+      w.id === 'pincer_cruise' ||
+      w.id === 'thermite_rockets' ||
       w.id === 'shield_disruptor' ||
       w.id === 'breacher_pod' ||
       w.id === 'mine_launcher' ||
       w.id === 'flechette_cannon' ||
-      w.id === 'swarm_missile' ||
+      w.id === 'interceptor_missiles' ||
       w.id === 'gravity_vortex' ||
       w.id === 'repulsor_cone' ||
       w.id === 'wild_weasel' ||
@@ -244,7 +244,7 @@
       w.id === 'plasma_torpedo' ||
       w.id === 'hellbore' ||
       w.id === 'ppd_pulsar' ||
-      w.id === 'macross_swarm' ||
+      w.id === 'missile_storm' ||
       w.id === 'drift_mine' ||
       w.isCloak ||
       w.isMine ||
@@ -254,16 +254,16 @@
       w.isPlasmaTorpedo ||
       w.isHellbore ||
       w.isPpd ||
-      w.isMacrossSwarm ||
+      w.isMissileStorm ||
       w.isVortexLauncher ||
       w.fireMode === 'cone_wave'
     ) {
       return 'tactical';
     }
     if (
-      w.id === 'ballistic_stream' ||
-      w.id === 'shrapnel_cone' ||
-      w.id === 'flak_cannon' ||
+      w.id === 'autocannon' ||
+      w.id === 'shrapnel_cannon' ||
+      w.id === 'flak_curtain' ||
       w.category === 'flak' ||
       w.category === 'shrapnel'
     ) {
@@ -271,17 +271,17 @@
     }
     if (
       w.id === 'railgun' ||
-      w.id === 'mass_driver' ||
+      w.id === 'heavy_railgun' ||
       w.id === 'photon_torpedo' ||
       w.id === 'heavy_lance' ||
       w.id === 'twin_cannon' ||
       w.id === 'airburst_howitzer' ||
       w.id === 'siege_torpedo' ||
       w.id === 'particle_lance' ||
-      w.id === 'plasma_bolt' ||
+      w.id === 'plasma_cannon' ||
       w.id === 'plasma_jet' ||
       w.id === 'plasma_mortar' ||
-      w.id === 'dumbfire_rocket' ||
+      w.id === 'assault_rockets' ||
       w.id === 'energy_orb'
     ) {
       return 'heavy';
@@ -349,7 +349,7 @@
                     ? 'EXOTIC · ENVELOPING · HITS WEAKEST / DOWN SHIELD'
                     : w.isPpd
                       ? 'EXOTIC · 650–3400m · 1.35× SHD · 4 WAVES'
-                      : w.isMacrossSwarm
+                      : w.isMissileStorm
                         ? 'ORDNANCE · 360° VLS · 32× SWARM · PD-SHOOTABLE'
                         : w.isShieldDisruptor
                           ? 'EXOTIC · SHIELD STRIPPER · 0.1× HULL'
@@ -420,7 +420,7 @@
       dmgText = `${Math.round(d)}×${cnt}`;
       dps = (d * cnt) / Math.max(w.cooldown || 10.2, 0.1);
       cycleText = `${(w.cooldown || 10.2).toFixed(1)}s CD`;
-    } else if (w.isMacrossSwarm) {
+    } else if (w.isMissileStorm) {
       const cnt = w.burstCount || 32;
       const d = w.damage || 12;
       dmgText = `${Math.round(d)}×${cnt}`;
@@ -880,11 +880,11 @@
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
       this.matchupMode = 'fighter_1v1';
-      this.selectedPrimary = 'ballistic_stream';
-      this.selectedSecondary = 'dumbfire_rocket';
+      this.selectedPrimary = 'autocannon';
+      this.selectedSecondary = 'assault_rockets';
       this.selectedFighterMountId = 'wing_port';
       this.hoveredFighterMountId = null;
-      this.inspectedFighterWeaponId = 'ballistic_stream';
+      this.inspectedFighterWeaponId = 'autocannon';
       this.inspectedWarshipWeaponId = null;
 
       this.enemyPreset = 'random';

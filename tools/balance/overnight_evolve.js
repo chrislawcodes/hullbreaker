@@ -34,23 +34,23 @@ const POP = 24;
 
 // All 20 Weapons: 10 Small Fighter + 10 Medium Corvette
 const SCENARIOS = [
-  // --- 5 Small Energy (paired with controlled ballistic_stream) ---
+  // --- 5 Small Energy (paired with controlled autocannon) ---
   {
     id: 'small_plasma_cannon',
-    weaponId: 'plasma_cannon',
+    weaponId: 'light_plasma_cannon',
     tier: 'small_energy',
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Plasma Cannon (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'ballistic_stream'],
+    weapons: ['light_plasma_cannon', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 1001,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
-      { weapons: ['repulsor_cone', 'shrapnel_cone'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['multi_arc_cannon', 'assault_rockets'] },
+      { weapons: ['repulsor_cone', 'shrapnel_cannon'] }
     ]
   },
   {
@@ -60,15 +60,15 @@ const SCENARIOS = [
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Repulsor Wave (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['repulsor_cone', 'ballistic_stream'],
+    weapons: ['repulsor_cone', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 1002,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
-      { weapons: ['energy_orb', 'swarm_missile'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['multi_arc_cannon', 'assault_rockets'] },
+      { weapons: ['energy_orb', 'interceptor_missiles'] }
     ]
   },
   {
@@ -78,15 +78,15 @@ const SCENARIOS = [
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Focus Laser (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['channeled_laser', 'ballistic_stream'],
+    weapons: ['channeled_laser', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 1003,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
-      { weapons: ['repulsor_cone', 'shrapnel_cone'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['multi_arc_cannon', 'assault_rockets'] },
+      { weapons: ['repulsor_cone', 'shrapnel_cannon'] }
     ]
   },
   {
@@ -96,15 +96,15 @@ const SCENARIOS = [
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Plasma Orb (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['energy_orb', 'ballistic_stream'],
+    weapons: ['energy_orb', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 1004,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['multi_arc_cannon', 'dumbfire_rocket'] },
-      { weapons: ['repulsor_cone', 'shrapnel_cone'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['multi_arc_cannon', 'assault_rockets'] },
+      { weapons: ['repulsor_cone', 'shrapnel_cannon'] }
     ]
   },
   {
@@ -114,89 +114,89 @@ const SCENARIOS = [
     role: 'ANTI-SHIELD',
     label: 'Small Energy: Arc Emitter (+ Autocannon)',
     shipClass: 'fighter_mk1',
-    weapons: ['multi_arc_cannon', 'ballistic_stream'],
+    weapons: ['multi_arc_cannon', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 1005,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['repulsor_cone', 'shrapnel_cone'] },
-      { weapons: ['energy_orb', 'swarm_missile'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['repulsor_cone', 'shrapnel_cannon'] },
+      { weapons: ['energy_orb', 'interceptor_missiles'] }
     ]
   },
 
-  // --- 5 Small Kinetic/Explosive (paired with controlled plasma_cannon) ---
+  // --- 5 Small Kinetic/Explosive (paired with controlled light_plasma_cannon) ---
   {
     id: 'small_ballistic_stream',
-    weaponId: 'ballistic_stream',
+    weaponId: 'autocannon',
     tier: 'small_hull',
     role: 'ANTI-HULL',
     label: 'Small Hull: Autocannon (+ Plasma)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'ballistic_stream'],
+    weapons: ['light_plasma_cannon', 'autocannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 2001,
     opponents: [
-      { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-      { weapons: ['plasma_cannon', 'shrapnel_cone'] },
-      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
+      { weapons: ['light_plasma_cannon', 'assault_rockets'] },
+      { weapons: ['light_plasma_cannon', 'shrapnel_cannon'] },
+      { weapons: ['multi_arc_cannon', 'interceptor_missiles'] }
     ]
   },
   {
     id: 'small_shrapnel_cone',
-    weaponId: 'shrapnel_cone',
+    weaponId: 'shrapnel_cannon',
     tier: 'small_hull',
     role: 'ANTI-HULL',
     label: 'Small Hull: Shrapnel Cone (+ Plasma)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'shrapnel_cone'],
+    weapons: ['light_plasma_cannon', 'shrapnel_cannon'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 2002,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['light_plasma_cannon', 'assault_rockets'] },
+      { weapons: ['multi_arc_cannon', 'interceptor_missiles'] }
     ]
   },
   {
     id: 'small_dumbfire_rocket',
-    weaponId: 'dumbfire_rocket',
+    weaponId: 'assault_rockets',
     tier: 'small_hull',
     role: 'ANTI-HULL',
     label: 'Small Hull: Salvo Rockets (+ Plasma)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'dumbfire_rocket'],
+    weapons: ['light_plasma_cannon', 'assault_rockets'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 2003,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['plasma_cannon', 'shrapnel_cone'] },
-      { weapons: ['multi_arc_cannon', 'swarm_missile'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['light_plasma_cannon', 'shrapnel_cannon'] },
+      { weapons: ['multi_arc_cannon', 'interceptor_missiles'] }
     ]
   },
   {
     id: 'small_swarm_missile',
-    weaponId: 'swarm_missile',
+    weaponId: 'interceptor_missiles',
     tier: 'small_hull',
     role: 'ANTI-HULL',
     label: 'Small Hull: Swarm Missiles (+ Plasma)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'swarm_missile'],
+    weapons: ['light_plasma_cannon', 'interceptor_missiles'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 2004,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-      { weapons: ['repulsor_cone', 'shrapnel_cone'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['light_plasma_cannon', 'assault_rockets'] },
+      { weapons: ['repulsor_cone', 'shrapnel_cannon'] }
     ]
   },
   {
@@ -206,15 +206,15 @@ const SCENARIOS = [
     role: 'ANTI-HULL',
     label: 'Small Hull: Drift Mines (+ Plasma)',
     shipClass: 'fighter_mk1',
-    weapons: ['plasma_cannon', 'drift_mine'],
+    weapons: ['light_plasma_cannon', 'drift_mine'],
     maxSeconds: 45,
     gens: GENS,
     pop: POP,
     evoSeed: 2005,
     opponents: [
-      { weapons: ['plasma_cannon', 'ballistic_stream'] },
-      { weapons: ['plasma_cannon', 'dumbfire_rocket'] },
-      { weapons: ['plasma_cannon', 'shrapnel_cone'] }
+      { weapons: ['light_plasma_cannon', 'autocannon'] },
+      { weapons: ['light_plasma_cannon', 'assault_rockets'] },
+      { weapons: ['light_plasma_cannon', 'shrapnel_cannon'] }
     ]
   },
 
@@ -224,10 +224,10 @@ const SCENARIOS = [
     ['gravity_vortex', 'ANTI-SHIELD', 'Gravity Vortex'],
     ['multi_arc_cannon', 'ANTI-SHIELD', 'Multi-Arc Cannon'],
     ['plasma_mortar', 'ANTI-SHIELD', 'Plasma Mortar'],
-    ['siphon_tether', 'ANTI-SHIELD', 'Siphon Tether'],
+    ['ion_cannon', 'ANTI-SHIELD', 'Siphon Tether'],
     ['railgun', 'ANTI-HULL', 'Railgun'],
-    ['flak_cannon', 'ANTI-HULL', 'Flak Cannon'],
-    ['heavy_rotary', 'ANTI-HULL', 'Heavy Rotary'],
+    ['flak_curtain', 'ANTI-HULL', 'Flak Cannon'],
+    ['flak_cannon', 'ANTI-HULL', 'Heavy Rotary'],
     ['siege_torpedo', 'ANTI-HULL', 'Siege Torpedo'],
     ['mlrs_barrage', 'ANTI-HULL', 'MLRS Barrage']
   ].map(([wId, role, name], idx) => ({
@@ -243,7 +243,7 @@ const SCENARIOS = [
     pop: POP,
     evoSeed: 3001 + idx,
     opponents: [
-      { mediumWeapon: 'flak_cannon' },
+      { mediumWeapon: 'flak_curtain' },
       { mediumWeapon: 'gravity_vortex' },
       { mediumWeapon: 'railgun' }
     ]

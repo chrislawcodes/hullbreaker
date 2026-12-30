@@ -86,8 +86,8 @@ Every ship from `1pt` Fighter to `54+pt` Dreadnought composes out of **4 physica
 ### 4. Modular Data Registries
 - [x] `js/data/ships.js` — Data-driven ship registry starting with `fighter_mk1` (and enemy variant tint/loadout) with scale, mass, hull, unified energy, thruster forces, turn dynamics, shield/flank arc angles, hardpoints, and future-ready `subParts` hook.
 - [x] `js/data/weapons.js` — Data-driven weapon registry with 2 starter weapons:
-  - [x] `plasma_cannon` (MK-I Plasma Cannon — steady readable energy bolts, reliable shield pressure).
-  - [x] `dumbfire_rocket` (MK-I Dumbfire Rockets — twin heavy warheads with rocket thrust, smoke trail, splash radius, and knockback impulse).
+  - [x] `light_plasma_cannon` (MK-I Plasma Cannon — steady readable energy bolts, reliable shield pressure).
+  - [x] `assault_rockets` (MK-I Dumbfire Rockets — twin heavy warheads with rocket thrust, smoke trail, splash radius, and knockback impulse).
 
 ### 5. Combat Entities & Mechanics
 - [x] `js/game/ship.js` — Ship entity built on force-based physics:
@@ -122,9 +122,9 @@ Every ship from `1pt` Fighter to `54+pt` Dreadnought composes out of **4 physica
 **Target Milestone:** 4 distinct modular weapons (`Plasma`, `Two-Stage Salvo Rockets`, `Railgun`, `Robotech 4-Missile Swarm`), Pre-Round Loadout Picker, and direct `LMB` Primary + `RMB` Secondary firing (Flak deferred to Phase 3).
 
 ### 1. Data-Driven 4-Weapon Arsenal (`js/data/weapons.js`, `js/data/ships.js`)
-- [x] Rework `dumbfire_rocket` with two-stage propulsion (slow cold-launch pod drop -> fiery booster ignition acceleration) and bold finned silhouette.
+- [x] Rework `assault_rockets` with two-stage propulsion (slow cold-launch pod drop -> fiery booster ignition acceleration) and bold finned silhouette.
 - [x] Keep `railgun` (`0.38s` charge telegraph sightline, hypervelocity lance, heavy recoil & shield breaker).
-- [x] Replace generic homing/flak with `swarm_missile` (4 staggered Robotech-style swirling micro-missiles with wide fan launch, sinusoidal weave + bounded homing, long contrails, and shootable mid-flight interception).
+- [x] Replace generic homing/flak with `interceptor_missiles` (4 staggered Robotech-style swirling micro-missiles with wide fan launch, sinusoidal weave + bounded homing, long contrails, and shootable mid-flight interception).
 - [x] Keep `fighter_mk1` at 2 simultaneous weapon slots (Primary + Secondary) configurable per match.
 
 ### 2. Dual-Trigger Combat & Simulation (`js/game/ship.js`, `js/game/projectile.js`, `js/game/game.js`)
@@ -150,7 +150,7 @@ Every ship from `1pt` Fighter to `54+pt` Dreadnought composes out of **4 physica
 
 ### Batch A — Strict `1.5x / 0.75x` Pipeline + First 3 New Weapons (6 Fighter Weapons Live: 3 Energy / 3 Hull)
 - [x] Add `hullDamageMult` alongside `shieldDamageMult` (`1.5 / 0.75` Energy, `0.75 / 1.5` Kinetic & Explosive) in `js/data/weapons.js` and `js/game/ship.js`.
-- [x] Retune existing Fighter weapons (`plasma_cannon`, `dumbfire_rocket`, `swarm_missile`) around strict `1.5x / 0.75x` and tag `railgun` as `mountSize: 'medium'` (filtered out of Tier 1 Fighter picker, preserved for Phase 3 Corvettes/Frigates).
+- [x] Retune existing Fighter weapons (`light_plasma_cannon`, `assault_rockets`, `interceptor_missiles`) around strict `1.5x / 0.75x` and tag `railgun` as `mountSize: 'medium'` (filtered out of Tier 1 Fighter picker, preserved for Phase 3 Corvettes/Frigates).
 - [x] Add `RESISTED` combat callout, visual spark cue, and distinct dull-thud shield SFX when Anti-Hull hits a raised Front Shield (and `SHIELD` / `HULL` role pills on Pre-Round Picker & HUD).
 - [x] Implement **Rapid Ballistic Stream** (Kinetic mid-close spray & sustained missile sweeper).
 - [x] Implement **Channeled Laser** (Mid-close continuous tracking beam while trigger is held, steady reactor drain, shield-melter).

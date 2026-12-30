@@ -1066,8 +1066,8 @@
     if (showMountSockets) {
       const compact = mode === 'mission';
       const fighterWeapons = opts.fighterWeapons || {
-        primary: 'ballistic_stream',
-        secondary: 'dumbfire_rocket'
+        primary: 'autocannon',
+        secondary: 'assault_rockets'
       };
 
       const activeMountObj = !compact
@@ -1125,7 +1125,7 @@
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Live weapon-specific preview geometry (Spinal bow beam / Macross 360° VLS starburst / PPD waves / Plasma orb)
+        // Live weapon-specific preview geometry (Spinal bow beam / Missile Storm 360° VLS starburst / PPD waves / Plasma orb)
         if (!compact && isSelected && wDef) {
           if (wDef.isSpinalSiege) {
             ctx.save();
@@ -1144,7 +1144,7 @@
             ctx.lineTo(0, -132);
             ctx.stroke();
             ctx.restore();
-          } else if (wDef.isMacrossSwarm) {
+          } else if (wDef.isMissileStorm) {
             ctx.save();
             ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
             ctx.lineWidth = 1.6;

@@ -516,7 +516,7 @@
     }
   }
 
-  function _muzzleFlankerMissiles(fx, ctx) {
+  function _muzzlePincerCruise(fx, ctx) {
     const { x, y, angle, svx, svy, dx, dy, sc } = ctx;
     // Two-stage Pincer Cruise Stage-1 golden solid-booster VLS flash + cel-inked Macross launch smoke puffs
     fx.spawnLightFlash(x, y, 66 * sc, '#fbbf24', 0.10, 0.46);
@@ -568,7 +568,7 @@
     }
   }
 
-  function _muzzleRocketSalvo(fx, ctx) {
+  function _muzzleThermiteRockets(fx, ctx) {
     const { x, y, dx, dy, angle, svx, svy, sc } = ctx;
     // Bomber Thermite Assault Rocket bay launch: pressurized lateral bay vent smoke + sizzling vermilion thermite flash
     fx.spawnLightFlash(x, y, 56 * sc, '#ff6428', 0.095, 0.42);
@@ -599,20 +599,20 @@
 
   const HEAVY_MUZZLE_HANDLERS = {
     railgun: _muzzleRailgun,
-    mass_driver: _muzzleRailgun,
+    heavy_railgun: _muzzleRailgun,
     photon_torpedo: _muzzlePhotonTorpedo,
     twin_cannon: _muzzleArtillery,
     airburst_howitzer: _muzzleArtillery,
     plasma_torpedo: _muzzlePlasma,
     hellbore: _muzzlePlasma,
     shield_disruptor: _muzzlePlasma,
-    plasma_bolt: _muzzlePlasma,
+    plasma_cannon: _muzzlePlasma,
     plasma_jet: _muzzlePlasma,
     plasma_battery: _muzzlePlasma,
     siege_torpedo: _muzzleSiegeTorpedo,
     plasma_mortar: _muzzlePlasmaMortar,
-    flanker_missiles: _muzzleFlankerMissiles,
-    rocket_salvo: _muzzleRocketSalvo,
+    pincer_cruise: _muzzlePincerCruise,
+    thermite_rockets: _muzzleThermiteRockets,
     mlrs_barrage: _muzzleMlrsBarrage
   };
 

@@ -616,7 +616,7 @@
       }
       this._drawCampaign2WorldOverlays(ctx, world, camera);
 
-      // Continuous Channeled Laser beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning
+      // Continuous Channeled Laser beams, Particle Lances, Ion Tethers, Repulsor cones & Arc lightning
       this._drawActiveBeams(ctx, world.ships);
       this._drawFlashLances(ctx, world.effects.flashLances);
       this._drawActiveTethers(ctx, world.ships);

@@ -88,7 +88,7 @@
           diplomacy: this.world.diplomacy,
           isPlayer: false,
           shipDefId: 'fighter_mk1',
-          weaponLoadout: (uLoadouts.fighter_mk1 || ['ballistic_stream', 'dumbfire_rocket']).slice(),
+          weaponLoadout: (uLoadouts.fighter_mk1 || ['autocannon', 'assault_rockets']).slice(),
           subsystems: Object.assign({}, uSubs),
           x: st.x,
           y: st.y,

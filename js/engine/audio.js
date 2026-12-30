@@ -386,7 +386,7 @@
       sizzleGain.connect(dest);
       sizzleSrc.start(now);
 
-      // MK-II Siphon Tether — Opt 1 (Warm Drain): 120–155 Hz bass siphon + rhythmic warm 160–280 Hz drain pulse
+      // Ion Cannon Tether — Opt 1 (Warm Drain): 120–155 Hz bass siphon + rhythmic warm 160–280 Hz drain pulse
       const tetherOsc1 = this.ctx.createOscillator();
       tetherOsc1.type = 'sine';
       tetherOsc1.frequency.setValueAtTime(132, now);
@@ -815,7 +815,7 @@
       }
     }
 
-    /** Smoothly update continuous player thruster, boost, shield hum, Focus Laser (Thermal Hum) & Siphon Tether (Warm Drain) */
+    /** Smoothly update continuous player thruster, boost, shield hum, Focus Laser (Thermal Hum) & Ion Cannon (Warm Drain) */
     updateContinuous(player, isPlaying, world) {
       if (!this.engineNodes || !this.ctx) return;
       const now = this.ctx.currentTime;
@@ -876,7 +876,7 @@
       this.engineNodes.laserFilter.frequency.setTargetAtTime(targetLaserFreq, now, 0.035);
       this.engineNodes.sizzleGain.gain.setTargetAtTime(targetSizzleGain, now, 0.025);
 
-      // MK-II Siphon Tether (Opt 1 — Warm Drain) deep rhythmic bass siphon
+      // Ion Cannon Tether (Opt 1 — Warm Drain) deep rhythmic bass siphon
       let tetherStrength = 0;
       let tetherLeeching = false;
       if (isPlaying && !this.muted && this.engineNodes.tetherGain) {
@@ -920,7 +920,7 @@
       this.updateMusic(player, isPlaying, world, Math.max(laserStrength, tetherStrength));
     }
 
-    /** MK-II Railgun (Opt 1 — Mass Driver) low magnetic coil hum charge */
+    /** Railgun (Opt 1 — Heavy Railgun) low magnetic coil hum charge */
     playRailgunCharge(scale, worldX, worldY, camera, duration) {
       this._playRecipe('railgunCharge', { scale, worldX, worldY, camera, duration });
     }
@@ -964,19 +964,19 @@
           weaponDef.id === 'twin_cannon' ||
           weaponDef.id === 'airburst_howitzer' ||
           weaponDef.id === 'siege_torpedo' ||
-          weaponDef.id === 'rocket_salvo' ||
-          weaponDef.id === 'dumbfire_rocket' ||
+          weaponDef.id === 'thermite_rockets' ||
+          weaponDef.id === 'assault_rockets' ||
           weaponDef.id === 'plasma_mortar' ||
-          weaponDef.id === 'plasma_bolt' ||
+          weaponDef.id === 'plasma_cannon' ||
           weaponDef.id === 'plasma_jet' ||
           weaponDef.id === 'shield_disruptor' ||
           weaponDef.id === 'breacher_pod' ||
-          weaponDef.id === 'flanker_missiles' ||
+          weaponDef.id === 'pincer_cruise' ||
           weaponDef.id === 'mlrs_barrage');
       const isRapidWpn =
         weaponDef &&
-        (weaponDef.id === 'ballistic_stream' ||
-          weaponDef.id === 'heavy_rotary' ||
+        (weaponDef.id === 'autocannon' ||
+          weaponDef.id === 'flak_cannon' ||
           weaponDef.category === 'ballistic' ||
           weaponDef.category === 'rotary');
 
@@ -1053,7 +1053,7 @@
         this._tone(out, 'sine', 145 * pitch, 42 * pitch, 0.12, 0.90, 0, null, 0.004);
         this._clack(out, [320 * pitch, 560 * pitch, 1450 * pitch], 0.042, 0.58, 0);
         this._noise(out, 720 * pitch, 280 * pitch, 0.9, 'bandpass', 0.15, 0.78, 0.01, 0.006, true);
-      } else if (weaponDef.id === 'plasma_bolt') {
+      } else if (weaponDef.id === 'plasma_cannon') {
         // Plasma Bolt — crisp high-tempo snap-shot carved cleanly above orchestral cellos
         const out = this._createOutNode(spatial.pan, 0.36 * distGain, outOpts);
         this._tone(out, 'sine', 320 * pitch, 125 * pitch, 0.13, 0.88, 0, null, 0.003);
@@ -1063,8 +1063,8 @@
         const out = this._createOutNode(spatial.pan, 0.48 * distGain, outOpts);
         this._tone(out, 'sine', 130 * pitch, 32 * pitch, 0.32, 0.95, 0, null, 0.005);
         this._formant(out, 'triangle', 200 * pitch, 76 * pitch, 260 * pitch, 480 * pitch, 2.8, 0.24, 0.72, 0);
-      } else if (weaponDef.id === 'heavy_rotary' || weaponDef.category === 'rotary') {
-        // MK-II Heavy Rotary — crisp mechanical BRRRT carved cleanly above orchestral bass
+      } else if (weaponDef.id === 'flak_cannon' || weaponDef.category === 'rotary') {
+        // Flak Cannon — crisp mechanical BRRRT carved cleanly above orchestral bass
         const sp = HB.Math.clamp(spoolLevel || 0, 0, 1);
         const out = this._createOutNode(spatial.pan, (0.26 + sp * 0.08) * distGain * burstMul, outOpts);
         this._clack(out, [(1320 + sp * 320) * pitch, (2300 + sp * 450) * pitch], 0.018, 0.36, 0);
@@ -1092,7 +1092,7 @@
         this._clack(out, [1280 * pitch, 2100 * pitch], 0.022, 0.34, 0);
         this._tone(out, 'sine', 165 * pitch, 54 * pitch, 0.085, 0.82, 0, null, 0.004);
         this._noise(out, 480 * pitch, 1320 * pitch, 0.9, 'bandpass', 0.16, 0.80, 0, 0.012, true);
-      } else if (weaponDef.id === 'flak_cannon' || weaponDef.category === 'flak') {
+      } else if (weaponDef.id === 'flak_curtain' || weaponDef.category === 'flak') {
         // MK-II Flak Cannon — Opt 1 (POM-POM Burst breech launch)
         const out = this._createOutNode(spatial.pan, 0.44 * distGain, outOpts);
         this._tone(out, 'sine', 150 * pitch, 38 * pitch, 0.17, 0.94, 0, null, 0.004);
@@ -1103,7 +1103,7 @@
         this._tone(out, 'sine', 55 * pitch, 165 * pitch, 0.24, 0.78, 0, null, 0.12);
         this._tone(out, 'sine', 165 * pitch, 38 * pitch, 0.44, 0.88, 0.22, null, 0.01);
         this._warmFM(out, 'triangle', 120 * pitch, 74 * pitch, 9, 36, 480, 0.62, 0.56, 0.12);
-      } else if (weaponDef.id === 'shrapnel_cone' || weaponDef.category === 'shrapnel') {
+      } else if (weaponDef.id === 'shrapnel_cannon' || weaponDef.category === 'shrapnel') {
         // Shrapnel Cannon — punchy flak canister scatter with crisp upper metallic crack
         const out = this._createOutNode(spatial.pan, 0.44 * distGain, outOpts);
         this._clack(out, [1450 * pitch, 2450 * pitch], 0.025, 0.42, 0);
@@ -1122,7 +1122,7 @@
         const out = this._createOutNode(spatial.pan, 0.42 * distGain, outOpts);
         this._tone(out, 'sine', 135 * pitch, 42 * pitch, 0.18, 0.92, 0, null, 0.004);
         this._clack(out, [240 * pitch, 420 * pitch, 960 * pitch], 0.055, 0.65, 0.01);
-      } else if (weaponDef.id === 'ballistic_stream' || weaponDef.category === 'ballistic') {
+      } else if (weaponDef.id === 'autocannon' || weaponDef.category === 'ballistic') {
         // Fighter Autocannon — crisp tactile kinetic breech-snap carved cleanly ABOVE orchestral cellos & timpani
         const out = this._createOutNode(spatial.pan, 0.25 * distGain * burstMul, outOpts);
         // Mechanical bolt/breech transient (cuts transparently over strings without low-end mud)
@@ -1144,19 +1144,19 @@
       } else if (weaponDef.id === 'multi_arc_cannon' || weaponDef.category === 'arc') {
         this.playArcDischarge(scale, worldX, worldY, camera, false, weaponDef.id === 'multi_arc_cannon');
       } else if (weaponDef.id === 'railgun' || weaponDef.category === 'kinetic') {
-        // MK-II Railgun — Opt 1 (Mass Driver seismic double-punch thunder)
+        // Railgun — Opt 1 (Heavy Railgun seismic double-punch thunder)
         const out = this._createOutNode(spatial.pan, 0.54 * distGain, outOpts);
         this._clack(out, [1850 * pitch, 3100 * pitch], 0.026, 0.48, 0);
         this._tone(out, 'sine', 140 * pitch, 22 * pitch, 0.38, 0.98, 0, null, 0.003);
         this._noise(out, 1280 * pitch, 240 * pitch, 0.65, 'lowpass', 0.28, 0.88, 0, 0.002, true);
         this._tone(out, 'sine', 110 * pitch, 26 * pitch, 0.26, 0.65, 0.08, null, 0.005);
-      } else if (weaponDef.category === 'missile' || weaponDef.id === 'swarm_missile') {
+      } else if (weaponDef.category === 'missile' || weaponDef.id === 'interceptor_missiles') {
         // Swarm Missiles — crisp micro-pod metallic pop + agile thruster ripple (carved cleanly above sub-bass)
         const out = this._createOutNode(spatial.pan, 0.29 * distGain, outOpts);
         this._clack(out, [1380 * pitch, 2240 * pitch], 0.020, 0.40, 0);
         this._tone(out, 'sine', 215 * pitch, 108 * pitch, 0.065, 0.72, 0, null, 0.003);
         this._noise(out, 1180 * pitch, 460 * pitch, 1.0, 'bandpass', 0.11, 0.72, 0.004, 0.006, true);
-      } else if (weaponDef.category === 'ordnance' || weaponDef.id === 'dumbfire_rocket') {
+      } else if (weaponDef.category === 'ordnance' || weaponDef.id === 'assault_rockets') {
         // Assault Rockets — crisp metallic rail-release clack into deep sub-bass solid-fuel kick
         const out = this._createOutNode(spatial.pan, 0.40 * distGain, outOpts);
         this._clack(out, [1480 * pitch, 2460 * pitch], 0.026, 0.44, 0);
@@ -1219,7 +1219,7 @@
       this._playRecipe('vortexBloom', { scale, worldX, worldY, camera });
     }
 
-    /** Low warm magnetic snap when Siphon Tether leash breaks */
+    /** Low warm magnetic snap when Ion Cannon leash breaks */
     playTetherSnap(worldX, worldY, camera) {
       this._playRecipe('tetherSnap', { worldX, worldY, camera });
     }
@@ -1234,7 +1234,7 @@
       this._playRecipe('particleLanceFire', { scale, worldX, worldY, camera });
     }
 
-    /** MK-II Heavy Rotary (Opt 1 — Low BRRRT) deep mechanical motor spin-up */
+    /** Flak Cannon (Opt 1 — Low BRRRT) deep mechanical motor spin-up */
     playRotarySpinUp(scale, worldX, worldY, camera) {
       this._playRecipe('rotarySpinUp', { scale, worldX, worldY, camera });
     }

@@ -930,12 +930,12 @@
     _findBestInterceptSlot(threatDist) {
       const priority = [
         { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
-        { id: 'shrapnel_cone', maxRange: 425, buffer: 10 },
+        { id: 'shrapnel_cannon', maxRange: 425, buffer: 10 },
         { id: 'multi_arc_cannon', maxRange: 430, buffer: 12 },
-        { id: 'flak_cannon', maxRange: 700, buffer: 12 },
-        { id: 'ballistic_stream', maxRange: 440, buffer: 8 },
+        { id: 'flak_curtain', maxRange: 700, buffer: 12 },
+        { id: 'autocannon', maxRange: 440, buffer: 8 },
         { id: 'channeled_laser', maxRange: 620, buffer: 14 },
-        { id: 'plasma_cannon', maxRange: 420, buffer: 10 }
+        { id: 'light_plasma_cannon', maxRange: 420, buffer: 10 }
       ];
 
       for (let p = 0; p < priority.length; p++) {
@@ -966,25 +966,25 @@
         if (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
         if (sl.def && sl.def.isCloak) continue;
         const id = sl.weaponId;
-        if (id === 'shrapnel_cone') sum += 270;
-        else if (id === 'siphon_tether') sum += 920;
+        if (id === 'shrapnel_cannon') sum += 270;
+        else if (id === 'ion_cannon') sum += 920;
         else if (id === 'repulsor_cone') sum += 380;
         else if (id === 'flechette_cannon') sum += 380;
         else if (id === 'plasma_jet') sum += 410;
         else if (id === 'twin_cannon') sum += 420;
         else if (id === 'mine_launcher') sum += 450;
         else if (id === 'drift_mine') sum += 520;
-        else if (id === 'ballistic_stream') sum += 460;
-        else if (id === 'dumbfire_rocket') sum += 380;
+        else if (id === 'autocannon') sum += 460;
+        else if (id === 'assault_rockets') sum += 380;
         else if (id === 'multi_arc_cannon') sum += 410;
         else if (id === 'energy_orb') sum += 430;
-        else if (id === 'plasma_cannon') sum += 460;
+        else if (id === 'light_plasma_cannon') sum += 460;
         else if (id === 'plasma_battery') sum += 620;
         else if (id === 'interceptor_pods') sum += 520;
-        else if (id === 'swarm_missile') sum += 470;
-        else if (id === 'heavy_rotary') sum += 460;
+        else if (id === 'interceptor_missiles') sum += 470;
+        else if (id === 'flak_cannon') sum += 460;
         else if (id === 'channeled_laser') sum += 500;
-        else if (id === 'rocket_salvo') sum += 510;
+        else if (id === 'thermite_rockets') sum += 510;
         else if (id === 'gravity_vortex') sum += 580;
         else if (id === 'wild_weasel') sum += 600;
         else if (id === 'capital_ion') sum += 580;
@@ -993,21 +993,21 @@
         else if (id === 'plasma_torpedo') sum += 560;
         else if (id === 'hellbore') sum += 620;
         else if (id === 'ppd_pulsar') sum += 680;
-        else if (id === 'macross_swarm') sum += 720;
+        else if (id === 'missile_storm') sum += 720;
         else if (id === 'breacher_pod') sum += 520;
-        else if (id === 'flak_cannon') sum += 530;
+        else if (id === 'flak_curtain') sum += 530;
         else if (id === 'plasma_mortar') sum += 660;
-        else if (id === 'plasma_bolt') sum += 820;
+        else if (id === 'plasma_cannon') sum += 820;
         else if (id === 'shield_disruptor') sum += 580;
         else if (id === 'mlrs_barrage') sum += 580;
         else if (id === 'siege_torpedo') sum += 600;
         else if (id === 'airburst_howitzer') sum += 620;
-        else if (id === 'flanker_missiles') sum += 1000;
+        else if (id === 'pincer_cruise') sum += 1000;
         else if (id === 'particle_lance') sum += 630;
         else if (id === 'railgun') sum += 1050;
         else if (id === 'photon_torpedo') sum += 580;
         else if (id === 'heavy_lance') sum += 600;
-        else if (id === 'mass_driver') sum += 720;
+        else if (id === 'heavy_railgun') sum += 720;
         else sum += 460;
         count++;
       }
@@ -1017,7 +1017,7 @@
       if (isFrigate) return HB.Math.clamp(base * 1.38, 880, 1520);
       if (isCorvette) {
         const hasShrapnelProw = s.weapons.some(
-          (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cone'
+          (sl) => sl.controlGroup === 'primary' && sl.weaponId === 'shrapnel_cannon'
         );
         return hasShrapnelProw ? HB.Math.clamp(base, 275, 325) : Math.max(330, base);
       }
@@ -1599,7 +1599,7 @@
         const w = slot.def;
         let score = 0;
 
-        if (w.id === 'plasma_cannon') score = distance <= 820 ? 54 : 22;
+        if (w.id === 'light_plasma_cannon') score = distance <= 820 ? 54 : 22;
         else if (w.id === 'plasma_battery') {
           score = distance <= 740 ? (hittingFrontShield ? 92 : 66) : 22;
         } else if (w.id === 'ion_blaster') {
@@ -1609,7 +1609,7 @@
           if (hittingFrontShield && distance <= 435) score += 14 * smartW;
         } else if (w.id === 'channeled_laser') {
           score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
-        } else if (w.id === 'siphon_tether') {
+        } else if (w.id === 'ion_cannon') {
           const ownEdge =
             HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
               ? HB.Data.getShipRangeOriginRadius(s)
@@ -1618,20 +1618,20 @@
           score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
         } else if (w.id === 'gravity_vortex') {
           score = distance >= 120 && distance <= 820 ? 82 : 20;
-        } else if (w.id === 'flak_cannon') {
+        } else if (w.id === 'flak_curtain') {
           score = distance <= 840 ? 76 : 18;
         } else if (w.id === 'energy_orb') {
           score = distance >= 140 && distance <= 780 ? 72 : 20;
         } else if (w.id === 'multi_arc_cannon') {
           score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
-        } else if (w.id === 'ballistic_stream') {
+        } else if (w.id === 'autocannon') {
           score = distance <= 730 ? 82 : 18;
-        } else if (w.id === 'shrapnel_cone') {
+        } else if (w.id === 'shrapnel_cannon') {
           score = distance <= 430 ? 86 : 8;
-        } else if (w.id === 'dumbfire_rocket') {
+        } else if (w.id === 'assault_rockets') {
           score = distance >= 140 && distance <= 600 ? 88 : 16;
           if (bypassingShieldArc) score += 10 * smartW;
-        } else if (w.id === 'swarm_missile') {
+        } else if (w.id === 'interceptor_missiles') {
           score = distance > 220 && distance < 980 ? 72 : 22;
           if (hittingFrontShield) score += 12 * smartW;
         } else if (w.id === 'drift_mine') {
@@ -1660,7 +1660,7 @@
         } else if (w.id === 'mlrs_barrage') {
           score = distance >= 220 && distance <= 980 ? 88 : 18;
           if (bypassingShieldArc) score += 14 * smartW;
-        } else if (w.id === 'heavy_rotary') {
+        } else if (w.id === 'flak_cannon') {
           score = distance <= 740 ? 78 : 16;
         } else if (w.id === 'airburst_howitzer') {
           score = distance >= 180 && distance <= 900 ? 86 : 18;
@@ -2087,7 +2087,7 @@
             ? 0.64
             : iDef.fireMode === 'arc'
               ? 0.48
-              : iDef.id === 'shrapnel_cone'
+              : iDef.id === 'shrapnel_cannon'
                 ? 0.28
                 : iDef.fireMode === 'beam'
                   ? 0.16
@@ -2106,7 +2106,7 @@
             ? 0.64
             : mDef.fireMode === 'arc'
               ? 0.48
-              : mDef.id === 'shrapnel_cone'
+              : mDef.id === 'shrapnel_cannon'
                 ? 0.28
                 : 0.2;
         if (aimErr <= clearTol) {
@@ -2286,7 +2286,7 @@
             desiredAngle = aimAngle;
             const aimErr = Math.abs(HB.Math.angleDelta(s.body.angle, desiredAngle));
             const baseTol =
-              activeWeapon.id === 'swarm_missile'
+              activeWeapon.id === 'interceptor_missiles'
                 ? 0.38
                 : activeWeapon.aiAimTolerance || 0.20;
             const tol = baseTol * (this.skill && this.skill.aimTolScale ? this.skill.aimTolScale : 1.0);
@@ -2312,7 +2312,7 @@
                 ? effActiveRange - 10
                 : activeWeapon.fireMode === 'cone'
                   ? effActiveRange - 12
-                  : activeWeapon.id === 'shrapnel_cone'
+                  : activeWeapon.id === 'shrapnel_cannon'
                     ? effActiveRange - 15
                     : activeWeapon.isMine
                       ? 450
@@ -2452,7 +2452,7 @@
                 const isRocketPair = Boolean(
                   otherSlot &&
                     otherSlot.def &&
-                    otherSlot.def.id === 'dumbfire_rocket' &&
+                    otherSlot.def.id === 'assault_rockets' &&
                     distance >= 140 &&
                     distance <= 560
                 );

@@ -39,8 +39,8 @@ function simulateOp(env, seed, sc, playerLevel) {
 
   game.playerShipClass = sc.act === 3 ? 'frigate_mk1' : sc.act === 2 ? 'corvette_mk1' : 'fighter_mk1';
   if (game.playerShipClass === 'fighter_mk1') {
-    game.selectedPrimary = 'ballistic_stream';
-    game.selectedSecondary = 'dumbfire_rocket';
+    game.selectedPrimary = 'autocannon';
+    game.selectedSecondary = 'assault_rockets';
   } else if (game.playerShipClass === 'corvette_mk1') {
     game.corvettePreset = 'escort_flak';
     game.corvetteMounts = HB.Data.cloneCorvettePresetMounts('escort_flak');

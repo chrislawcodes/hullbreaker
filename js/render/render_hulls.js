@@ -902,7 +902,7 @@
         flags: { isMissilePod, isIonWep },
         isReady
       } = t;
-      // Harrier Bomber heavy centerline recessed ordnance bay (Thermite Assault Rockets vs Ion Beam)
+      // Harrier Bomber heavy centerline recessed ordnance bay (Thermite Assault Rockets vs Ion Cannon)
       const bKick = recEase * 3.2;
       ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
@@ -1074,7 +1074,7 @@
       ctx.strokeStyle = isFlashing ? '#ffffff' : pal.ink;
       ctx.lineWidth = 0.9;
 
-      if (wId === 'swarm_missile' || (isMissilePod && sl.def && sl.def.trailStyle === 'swarm')) {
+      if (wId === 'interceptor_missiles' || (isMissilePod && sl.def && sl.def.trailStyle === 'swarm')) {
         // Sleek twin-rail Interceptor Missile rack with pale ice-cyan seeker dart peeking forward
         ctx.fillStyle = isFlashing ? '#ffffff' : pal.shade;
         ctx.fillRect(-4.2 - bKick * 0.35, -2.0, 7.6, 4.0);
@@ -1287,7 +1287,7 @@
             (def.chargeTime > 0 ||
               def.fireMode === 'flash_lance' ||
               def.id === 'railgun' ||
-              def.id === 'mass_driver')
+              def.id === 'heavy_railgun')
         ),
         isMissilePod: Boolean(
           def &&
@@ -1314,11 +1314,11 @@
           def && (def.fireMode === 'flash_lance' || def.id === 'particle_lance' || def.id === 'heavy_lance')
         ),
         isMortarWep: Boolean(def && def.id === 'plasma_mortar'),
-        isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'heavy_rotary')),
+        isRotaryWep: Boolean(def && (def.fireMode === 'rotary' || def.id === 'flak_cannon')),
         isBeamWep: Boolean(def && (def.fireMode === 'beam' || def.id === 'channeled_laser')),
-        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cone' || (def.pelletCount || 0) > 1)),
+        isShrapnelWep: Boolean(def && (def.id === 'shrapnel_cannon' || (def.pelletCount || 0) > 1)),
         isPlasmaBoltWep: Boolean(
-          def && (def.id === 'plasma_bolt' || def.id === 'plasma_jet' || def.weaponFamily === 'plasma')
+          def && (def.id === 'plasma_cannon' || def.id === 'plasma_jet' || def.weaponFamily === 'plasma')
         )
       };
     },
@@ -1647,10 +1647,10 @@
         chargePct > 0.03 &&
         !isFlashing &&
         sl.def &&
-        (sl.def.id === 'railgun' || sl.def.id === 'mass_driver')
+        (sl.def.id === 'railgun' || sl.def.id === 'heavy_railgun')
       ) {
         const isCommit = chargePct >= (sl.def.chargeLockFrac || 0.62);
-        const laserLen = sl.def.id === 'mass_driver' ? 520 : 380;
+        const laserLen = sl.def.id === 'heavy_railgun' ? 520 : 380;
         const startX = m.size === 'large' ? 28 : 20;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';

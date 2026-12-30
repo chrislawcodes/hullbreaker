@@ -409,10 +409,10 @@
       }
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       const spawnConvoyFleetGroup = (fleetMap, opts) => {
@@ -806,10 +806,10 @@
 
       const playerRad = player.body.radius || 24;
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       for (let i = 0; i < allyFleet.frigate_mk1; i++) {
@@ -1270,10 +1270,10 @@
       this.world.ships.push(player);
 
       const allyFighterTemplates = [
-        { weapons: ['ballistic_stream', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
-        { weapons: ['ballistic_stream', 'dumbfire_rocket'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
-        { weapons: ['shrapnel_cone', 'dumbfire_rocket'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
-        { weapons: ['shrapnel_cone', 'swarm_missile'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
+        { weapons: ['autocannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' } },
+        { weapons: ['autocannon', 'assault_rockets'], subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' } },
+        { weapons: ['shrapnel_cannon', 'assault_rockets'], subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' } },
+        { weapons: ['shrapnel_cannon', 'interceptor_missiles'], subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' } }
       ];
 
       const spawnSiegeFleet = (fleetMap, opts) => {
@@ -1673,7 +1673,7 @@
 
       // 2. Automated Starbase Defense Turrets (2 turrets, 520m range vs Raiders near the Starbase!)
       if (sb && sb.turrets) {
-        const baseWeapon = HB.Data.getWeapon('ballistic_stream');
+        const baseWeapon = HB.Data.getWeapon('autocannon');
         for (let tIdx = 0; tIdx < sb.turrets.length; tIdx++) {
           const tur = sb.turrets[tIdx];
           tur.cooldown = Math.max(0, tur.cooldown - dt);
@@ -2128,19 +2128,19 @@
       // 2c. Allied Fighters (0..4) in crisp staggered wingman echelon
       const allyFighterTemplates = [
         {
-          weapons: ['ballistic_stream', 'swarm_missile'],
+          weapons: ['autocannon', 'interceptor_missiles'],
           subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
         },
         {
-          weapons: ['ballistic_stream', 'dumbfire_rocket'],
+          weapons: ['autocannon', 'assault_rockets'],
           subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'standard' }
         },
         {
-          weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+          weapons: ['shrapnel_cannon', 'assault_rockets'],
           subsystems: { reactor: 'high_capacity', engine: 'agile', armor: 'heavy' }
         },
         {
-          weapons: ['shrapnel_cone', 'swarm_missile'],
+          weapons: ['shrapnel_cannon', 'interceptor_missiles'],
           subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
         }
       ];

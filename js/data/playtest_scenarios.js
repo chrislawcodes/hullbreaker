@@ -190,7 +190,7 @@
               '3× Corvettes delete your Frigate in <18s before you can finish even one Corvette.'
             ],
             metricChecks: [
-              { id: 'frigate_corv_plasma', label: 'Front Plasma Cannons land >= 100 dmg', metric: 'weaponsDealt.plasma_bolt.totalDmg', op: '>=', value: 100, optionalIfNull: true },
+              { id: 'frigate_corv_plasma', label: 'Front Plasma Cannons land >= 100 dmg', metric: 'weaponsDealt.plasma_cannon.totalDmg', op: '>=', value: 100, optionalIfNull: true },
               { id: 'frigate_corv_pressure', label: 'Destroy or cripple at least 1 Corvette (<= 50% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
               { id: 'frigate_corv_survive', label: 'Frigate survives >= 20s against 3 Corvettes', metric: 'elapsedSec', op: '>=', value: 20 }
             ]
@@ -264,7 +264,7 @@
               'Missiles feel impossible to shake or completely useless.'
             ],
             metricChecks: [
-              { id: 'fighter_shrapnel_dmg', label: 'Shrapnel Cannon lands >= 55 dmg', metric: 'weaponsDealt.shrapnel_cone.totalDmg', op: '>=', value: 55, optionalIfNull: true },
+              { id: 'fighter_shrapnel_dmg', label: 'Shrapnel Cannon lands >= 55 dmg', metric: 'weaponsDealt.shrapnel_cannon.totalDmg', op: '>=', value: 55, optionalIfNull: true },
               { id: 'fighter_dogfight_pace', label: 'Dogfight lasts >= 12s', metric: 'elapsedSec', op: '>=', value: 12 }
             ]
           },
@@ -274,8 +274,8 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'shrapnel_cone',
-            playerSecondary: 'swarm_missile',
+            playerPrimary: 'shrapnel_cannon',
+            playerSecondary: 'interceptor_missiles',
             allyFleet: HB.Data.makeFleet({ fighter_mk1: 1 }),
             enemyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
             enemySkill: 'veteran'
@@ -316,7 +316,7 @@
               'Killing a Bomber with Autocannon + Rockets takes too long (>35s).'
             ],
             metricChecks: [
-              { id: 'fighter_bomber_hit', label: 'Autocannon lands >= 80 dmg on the Bomber', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 80, optionalIfNull: true },
+              { id: 'fighter_bomber_hit', label: 'Autocannon lands >= 80 dmg on the Bomber', metric: 'weaponsDealt.autocannon.totalDmg', op: '>=', value: 80, optionalIfNull: true },
               { id: 'fighter_bomber_kill', label: 'Destroy or cripple the Bomber (<= 40% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 40 }
             ]
           },
@@ -326,8 +326,8 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'ballistic_stream',
-            playerSecondary: 'dumbfire_rocket',
+            playerPrimary: 'autocannon',
+            playerSecondary: 'assault_rockets',
             allyFleet: HB.Data.makeFleet(),
             enemyFleet: HB.Data.makeFleet({ bomber_mk1: 1 }),
             enemyBomberPreset: 'torpedo_striker',
@@ -379,8 +379,8 @@
             playerFaction: 'treaty',
             enemyFaction: 'concord',
             playerHull: 'fighter_mk1',
-            playerPrimary: 'ballistic_stream',
-            playerSecondary: 'dumbfire_rocket',
+            playerPrimary: 'autocannon',
+            playerSecondary: 'assault_rockets',
             allyFleet: HB.Data.makeFleet({ fighter_mk1: 2 }),
             enemyFleet: HB.Data.makeFleet({ corvette_mk1: 1 }),
             enemyCorvettePreset: 'escort_flak',
@@ -443,7 +443,7 @@
               'Thermite salvos feel too weak to dent a Frigate shield.'
             ],
             metricChecks: [
-              { id: 'bomber_thermite_dmg', label: 'Thermite salvo lands >= 100 dmg on Frigate', metric: 'weaponsDealt.rocket_salvo.totalDmg', op: '>=', value: 100, optionalIfNull: true },
+              { id: 'bomber_thermite_dmg', label: 'Thermite salvo lands >= 100 dmg on Frigate', metric: 'weaponsDealt.thermite_rockets.totalDmg', op: '>=', value: 100, optionalIfNull: true },
               { id: 'bomber_pincer_dodge', label: 'Enemy Pincer hit rate <= 35%', metric: 'ordnance.enemyPincerHitPct', op: '<=', value: 35, optionalIfNull: true },
               { id: 'bomber_frigate_hurt', label: 'Frigate brought <= 80% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 80 }
             ]
@@ -496,7 +496,7 @@
               'Flak Frigate wipes the entire 4-Bomber wing effortlessly.'
             ],
             metricChecks: [
-              { id: 'bomber_ion_dmg', label: 'Player Ion Cannon deals >= 15 dmg', metric: 'weaponsDealt.siphon_tether.totalDmg', op: '>=', value: 15, optionalIfNull: true },
+              { id: 'bomber_ion_dmg', label: 'Player Ion Cannon deals >= 15 dmg', metric: 'weaponsDealt.ion_cannon.totalDmg', op: '>=', value: 15, optionalIfNull: true },
               { id: 'bomber_ion_fry', label: 'Ion Cannon fries >= 1 Frigate mount', metric: 'specials.ionMountsDisabled', op: '>=', value: 1, optionalIfNull: true },
               { id: 'bomber_wing_dmg', label: 'Frigate brought <= 75% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 75 }
             ]
@@ -549,7 +549,7 @@
               'Bomber feels too sluggish to line up a shot on a moving Corvette.'
             ],
             metricChecks: [
-              { id: 'bomber_corv_thermite', label: 'Thermite lands >= 50 dmg on Corvette', metric: 'weaponsDealt.rocket_salvo.totalDmg', op: '>=', value: 50, optionalIfNull: true },
+              { id: 'bomber_corv_thermite', label: 'Thermite lands >= 50 dmg on Corvette', metric: 'weaponsDealt.thermite_rockets.totalDmg', op: '>=', value: 50, optionalIfNull: true },
               { id: 'bomber_corv_hurt', label: 'Corvette brought <= 65% hull', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 65 }
             ]
           },
@@ -622,7 +622,7 @@
               'OR Corvette stomps all 3 Fighters with zero shield/hull threat.'
             ],
             metricChecks: [
-              { id: 'corv_auto_dmg', label: 'Autocannons land >= 110 dmg on Fighters', metric: 'weaponsDealt.ballistic_stream.totalDmg', op: '>=', value: 110 },
+              { id: 'corv_auto_dmg', label: 'Autocannons land >= 110 dmg on Fighters', metric: 'weaponsDealt.autocannon.totalDmg', op: '>=', value: 110 },
               { id: 'corv_fighter_hurt', label: 'Destroy or cripple >= 1 Fighter (<= 50% hull)', metric: 'fleetEnd.enemyMinHullPct', op: '<=', value: 50 },
               { id: 'corv_survive_fighters', label: 'Corvette holds out >= 20s', metric: 'elapsedSec', op: '>=', value: 20 }
             ]
@@ -676,7 +676,7 @@
             ],
             metricChecks: [
               { id: 'corv_duel_pace', label: 'Corvette 1v1 lasts >= 12s', metric: 'elapsedSec', op: '>=', value: 12 },
-              { id: 'corv_duel_rockets', label: 'Assault Rockets land >= 50 dmg', metric: 'weaponsDealt.dumbfire_rocket.totalDmg', op: '>=', value: 50, optionalIfNull: true }
+              { id: 'corv_duel_rockets', label: 'Assault Rockets land >= 50 dmg', metric: 'weaponsDealt.assault_rockets.totalDmg', op: '>=', value: 50, optionalIfNull: true }
             ]
           },
           launch: {
@@ -978,7 +978,7 @@
               'Cruiser feels either impossibly sluggish or way too nimble for a 27pt battleship.'
             ],
             metricChecks: [
-              { id: 'cruiser_duel_lmb', label: 'Heavy Railguns land >= 300 dmg', metric: 'weaponsDealt.mass_driver.totalDmg', op: '>=', value: 300, optionalIfNull: true },
+              { id: 'cruiser_duel_lmb', label: 'Heavy Railguns land >= 300 dmg', metric: 'weaponsDealt.heavy_railgun.totalDmg', op: '>=', value: 300, optionalIfNull: true },
               { id: 'cruiser_duel_shield', label: 'Break an enemy Cruiser 90° shield', metric: 'counts.shieldBreaks', op: '>=', value: 1 },
               { id: 'cruiser_duel_pace', label: 'Capital duel lasts >= 28s', metric: 'elapsedSec', op: '>=', value: 28 }
             ]
@@ -1083,7 +1083,7 @@
               '6× MMB turrets feel sluggish or fail to cover your 90° stern.'
             ],
             metricChecks: [
-              { id: 'cruiser_2d_vls', label: 'Missile Storm VLS deals >= 120 dmg', metric: 'weaponsDealt.macross_swarm.totalDmg', op: '>=', value: 120, optionalIfNull: true },
+              { id: 'cruiser_2d_vls', label: 'Missile Storm VLS deals >= 120 dmg', metric: 'weaponsDealt.missile_storm.totalDmg', op: '>=', value: 120, optionalIfNull: true },
               { id: 'cruiser_2d_survive', label: 'Cruiser survives >= 24s against 2 Destroyers', metric: 'elapsedSec', op: '>=', value: 24 }
             ]
           },

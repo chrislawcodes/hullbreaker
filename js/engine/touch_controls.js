@@ -85,38 +85,38 @@
       id: 'dogfighter',
       label: 'DOGFIGHTER',
       sub: 'Autocannon + Rockets',
-      primary: 'ballistic_stream',
-      secondary: 'dumbfire_rocket'
+      primary: 'autocannon',
+      secondary: 'assault_rockets'
     },
     {
       id: 'swarm',
       label: 'INTERCEPTOR',
       sub: 'Autocannon + Missiles',
-      primary: 'ballistic_stream',
-      secondary: 'swarm_missile'
+      primary: 'autocannon',
+      secondary: 'interceptor_missiles'
     },
     {
       id: 'brawler',
       label: 'BRAWLER',
       sub: 'Shrapnel + Rockets',
-      primary: 'shrapnel_cone',
-      secondary: 'dumbfire_rocket'
+      primary: 'shrapnel_cannon',
+      secondary: 'assault_rockets'
     },
     {
       id: 'hunter',
       label: 'HUNTER',
       sub: 'Shrapnel + Missiles',
-      primary: 'shrapnel_cone',
-      secondary: 'swarm_missile'
+      primary: 'shrapnel_cannon',
+      secondary: 'interceptor_missiles'
     }
   ];
 
   const WEAPON_SHORT_NAMES = {
-    ballistic_stream: 'AUTOCANNON',
-    shrapnel_cone: 'SHRAPNEL',
-    dumbfire_rocket: 'ROCKETS',
-    swarm_missile: 'MISSILES',
-    plasma_cannon: 'PLASMA',
+    autocannon: 'AUTOCANNON',
+    shrapnel_cannon: 'SHRAPNEL',
+    assault_rockets: 'ROCKETS',
+    interceptor_missiles: 'MISSILES',
+    light_plasma_cannon: 'PLASMA',
     drift_mine: 'MINES',
     ion_blaster: 'ION',
     energy_orb: 'ORB'

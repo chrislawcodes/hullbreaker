@@ -1195,7 +1195,7 @@
 
       if (result.blocked) {
         const isPlasmaHit = Boolean(w && w.weaponFamily === 'plasma');
-        const isHeavyPlasma = Boolean(isPlasmaHit && (w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35));
+        const isHeavyPlasma = Boolean(isPlasmaHit && (w.id === 'plasma_cannon' || w.mountSize === 'large' || (w.damage || 0) >= 35));
         const shdFxScale = HB.Math.clamp((target.def && target.def.radius ? target.def.radius : 40) / 145, 1.0, 2.3);
         const ringR =
           (w.isShieldDisruptor ? 44 : w.splashRadius > 0 ? 36 : isPlasmaHit ? 30 : w.category === 'ballistic' ? 18 : 26) *
@@ -1234,7 +1234,7 @@
         } else if (!result.hellboreEnveloping) {
           this.effects.spawnCallout(result.x, result.y, 'SHIELD', '#5ce1ff', 0.92);
         }
-        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+        if (w && (w.id === 'railgun' || w.id === 'heavy_railgun') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
           this.effects.spawnRailgunSpallBurst(
             result.x,
             result.y,
@@ -1359,14 +1359,14 @@
           w.category === 'lance' ||
           w.mountSize === 'large' ||
           w.id === 'railgun' ||
-          w.id === 'mass_driver' ||
+          w.id === 'heavy_railgun' ||
           w.id === 'twin_cannon' ||
           w.id === 'airburst_howitzer' ||
-          w.id === 'rocket_salvo' ||
+          w.id === 'thermite_rockets' ||
           w.id === 'breacher_pod';
         const isUltraHeavy =
           w.id === 'railgun' ||
-          w.id === 'mass_driver' ||
+          w.id === 'heavy_railgun' ||
           w.id === 'twin_cannon' ||
           w.id === 'particle_lance' ||
           w.id === 'heavy_lance' ||
@@ -1384,7 +1384,7 @@
         const ringR =
           (isShieldDownKnockout
             ? 68
-            : w.id === 'mass_driver' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
+            : w.id === 'heavy_railgun' || w.id === 'heavy_lance' || w.id === 'photon_torpedo' || w.id === 'hellbore'
               ? 64
               : w.id === 'railgun' || w.id === 'particle_lance'
                 ? 48
@@ -1427,7 +1427,7 @@
           this.effects.spawnHitBurst(fxX, fxY, sparkNormal, hitColor, burstCount, ringR);
         }
         if (w && w.weaponFamily === 'plasma' && typeof this.effects.spawnPlasmaSplatter === 'function') {
-          const isHeavyPlasmaHull = Boolean(w.id === 'plasma_bolt' || w.mountSize === 'large' || (w.damage || 0) >= 35);
+          const isHeavyPlasmaHull = Boolean(w.id === 'plasma_cannon' || w.mountSize === 'large' || (w.damage || 0) >= 35);
           this.effects.spawnPlasmaSplatter(
             fxX,
             fxY,
@@ -1438,7 +1438,7 @@
             target.body ? target.body.vy : 0
           );
         }
-        if (w && (w.id === 'railgun' || w.id === 'mass_driver') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
+        if (w && (w.id === 'railgun' || w.id === 'heavy_railgun') && typeof this.effects.spawnRailgunSpallBurst === 'function') {
           this.effects.spawnRailgunSpallBurst(
             fxX,
             fxY,
@@ -1448,13 +1448,13 @@
             target.body ? target.body.vy : 0
           );
         }
-        if (w && w.id === 'swarm_missile' && typeof this.effects.spawnInterceptorStarburst === 'function') {
+        if (w && w.id === 'interceptor_missiles' && typeof this.effects.spawnInterceptorStarburst === 'function') {
           this.effects.spawnInterceptorStarburst(fxX, fxY);
         }
-        if (w && w.id === 'ballistic_stream' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
+        if (w && w.id === 'autocannon' && typeof this.effects.spawnNeedleStitchImpact === 'function') {
           this.effects.spawnNeedleStitchImpact(fxX, fxY, sparkNormal, result.armorAbsorbed > 0);
         }
-        if (w && w.id === 'shrapnel_cone' && typeof this.effects.spawnShrapnelImpact === 'function') {
+        if (w && w.id === 'shrapnel_cannon' && typeof this.effects.spawnShrapnelImpact === 'function') {
           this.effects.spawnShrapnelImpact(fxX, fxY, sparkNormal);
         }
         if (w && w.isBreacher && result.armorAbsorbed > 0) {

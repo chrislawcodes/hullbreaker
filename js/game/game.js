@@ -162,40 +162,40 @@
 
   const ENEMY_BUILD_PRESETS = {
     dogfighter: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     swarm_striker: {
-      weapons: ['ballistic_stream', 'swarm_missile'],
+      weapons: ['autocannon', 'interceptor_missiles'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
     },
     close_brawler: {
-      weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+      weapons: ['shrapnel_cannon', 'assault_rockets'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
     },
     shield_hunter: {
-      weapons: ['shrapnel_cone', 'swarm_missile'],
+      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
       subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
     },
     // Back-compat aliases for legacy preset keys
     ion_disruptor: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
     },
     skirmisher: {
-      weapons: ['ballistic_stream', 'dumbfire_rocket'],
+      weapons: ['autocannon', 'assault_rockets'],
       subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
     },
     zoner: {
-      weapons: ['shrapnel_cone', 'dumbfire_rocket'],
+      weapons: ['shrapnel_cannon', 'assault_rockets'],
       subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'light' }
     },
     sweeper: {
-      weapons: ['ballistic_stream', 'swarm_missile'],
+      weapons: ['autocannon', 'interceptor_missiles'],
       subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'standard' }
     },
     flanker: {
-      weapons: ['shrapnel_cone', 'swarm_missile'],
+      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
       subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'light' }
     }
   };
@@ -275,8 +275,8 @@
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'bomber_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'destroyer_mk1' | 'cruiser_mk1'
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
-      this.selectedPrimary = 'ballistic_stream';
-      this.selectedSecondary = 'dumbfire_rocket';
+      this.selectedPrimary = 'autocannon';
+      this.selectedSecondary = 'assault_rockets';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(null, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
@@ -881,10 +881,10 @@
         this.gameMode === 'siege';
 
       const combos = [
-        ['ballistic_stream', 'dumbfire_rocket'],
-        ['ballistic_stream', 'swarm_missile'],
-        ['shrapnel_cone', 'dumbfire_rocket'],
-        ['shrapnel_cone', 'swarm_missile']
+        ['autocannon', 'assault_rockets'],
+        ['autocannon', 'interceptor_missiles'],
+        ['shrapnel_cannon', 'assault_rockets'],
+        ['shrapnel_cannon', 'interceptor_missiles']
       ];
       const idx =
         variantIndex !== undefined
@@ -2686,7 +2686,7 @@
       // Resolve physical collisions & impact damage from broken drifting ship hull parts
       this._resolveHullDebrisCollisions(dt);
 
-      // Resolve continuous beams, Particle Lances, Guarded Siphon Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
+      // Resolve continuous beams, Particle Lances, Ion Tethers, Repulsor cones & Arc lightning (with Asteroid + Planet occlusion!)
       this._tickWeaponBehaviors('postCollision', dt);
 
       // Update projectiles, Flak airbursts, Gravity Vortex blooms, missile shootdowns, asteroid & ship hits

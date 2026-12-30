@@ -653,7 +653,7 @@ function runHeadlessUnitAndRegressionTests() {
         vx: 500,
         vy: 0,
         team: 'player',
-        weapon: HB.Data.WEAPONS.railgun || HB.Data.WEAPONS.ballistic_stream,
+        weapon: HB.Data.WEAPONS.railgun || HB.Data.WEAPONS.autocannon,
         owner: shooter
       });
       proj.prevX = 240;
@@ -1304,7 +1304,7 @@ function runHeadlessUnitAndRegressionTests() {
     assert.ok(maxDist > 6000, `Expected 2x expanded asteroid field reach > 6000m, got ${maxDist.toFixed(0)}m`);
   });
 
-  // Regression: Frigate Flak Cannon (heavy_rotary) secondary bank firing with only 1 turret in arc (bow/stern)
+  // Regression: Frigate Flak Cannon (flak_cannon) secondary bank firing with only 1 turret in arc (bow/stern)
   // Previously crashed with TypeError in _spawnWeaponShot when _secCapRippleIdx was undefined.
   check('Frigate secondary rotary (Flak) fires cleanly in 1-turret & 2-turret arcs', () => {
     const { HB } = loadGame({ seed: 2026 });

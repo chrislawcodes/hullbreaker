@@ -90,27 +90,27 @@
         armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
-        large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
+        small: ['autocannon', 'shrapnel_cannon', 'assault_rockets', 'interceptor_missiles'],
+        medium: ['plasma_cannon', 'railgun', 'pincer_cruise', 'thermite_rockets', 'ion_cannon', 'flak_cannon', 'plasma_battery'],
+        large: ['photon_torpedo', 'heavy_railgun', 'spinal_siege', 'missile_storm']
       },
       defaultLoadouts: {
-        fighter_mk1: ['ballistic_stream', 'swarm_missile'],
+        fighter_mk1: ['autocannon', 'interceptor_missiles'],
         bomber_mk1: {
-          nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
+          nose_gun: { weapon: 'autocannon', group: 'primary' },
+          strike_bay: { weapon: 'thermite_rockets', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
-          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
-          pod_port: { weapon: 'swarm_missile', group: 'secondary' },
-          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' }
+          bow_port: { weapon: 'autocannon', group: 'primary' },
+          bow_stbd: { weapon: 'autocannon', group: 'primary' },
+          pod_port: { weapon: 'interceptor_missiles', group: 'secondary' },
+          pod_stbd: { weapon: 'interceptor_missiles', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
-          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
+          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
+          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
           broad_port_fore: { weapon: 'railgun', group: 'primary' },
           broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
@@ -118,14 +118,14 @@
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
           prow_center: { weapon: 'railgun', group: 'primary' },
-          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
-          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
+          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' }
         },
         cruiser_mk1: {
-          broad_port: { weapon: 'mass_driver', group: 'primary' },
-          broad_stbd: { weapon: 'mass_driver', group: 'primary' },
+          broad_port: { weapon: 'heavy_railgun', group: 'primary' },
+          broad_stbd: { weapon: 'heavy_railgun', group: 'primary' },
           dorsal_mid: { weapon: 'spinal_siege', group: 'secondary' },
           steady_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
           steady_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' },
@@ -173,36 +173,36 @@
         armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
-        large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
+        small: ['autocannon', 'shrapnel_cannon', 'assault_rockets', 'interceptor_missiles'],
+        medium: ['plasma_cannon', 'railgun', 'pincer_cruise', 'thermite_rockets', 'ion_cannon', 'flak_cannon', 'plasma_battery'],
+        large: ['photon_torpedo', 'heavy_railgun', 'spinal_siege', 'missile_storm']
       },
       defaultLoadouts: {
-        fighter_mk1: ['ballistic_stream', 'dumbfire_rocket'],
+        fighter_mk1: ['autocannon', 'assault_rockets'],
         bomber_mk1: {
-          nose_gun: { weapon: 'shrapnel_cone', group: 'primary' },
-          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
+          nose_gun: { weapon: 'shrapnel_cannon', group: 'primary' },
+          strike_bay: { weapon: 'thermite_rockets', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
-          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
-          pod_port: { weapon: 'swarm_missile', group: 'secondary' },
-          pod_stbd: { weapon: 'swarm_missile', group: 'secondary' }
+          bow_port: { weapon: 'autocannon', group: 'primary' },
+          bow_stbd: { weapon: 'autocannon', group: 'primary' },
+          pod_port: { weapon: 'interceptor_missiles', group: 'secondary' },
+          pod_stbd: { weapon: 'interceptor_missiles', group: 'secondary' }
         },
         frigate_mk1: {
           dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
           sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
-          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
-          broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
+          rmb_port: { weapon: 'ion_cannon', group: 'secondary' },
+          rmb_stbd: { weapon: 'ion_cannon', group: 'secondary' },
+          broad_port_fore: { weapon: 'plasma_cannon', group: 'primary' },
+          broad_stbd_fore: { weapon: 'plasma_cannon', group: 'primary' }
         },
         destroyer_mk1: {
-          prow_port: { weapon: 'plasma_bolt', group: 'primary' },
-          prow_stbd: { weapon: 'plasma_bolt', group: 'primary' },
-          prow_center: { weapon: 'plasma_bolt', group: 'primary' },
-          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
-          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
+          prow_port: { weapon: 'plasma_cannon', group: 'primary' },
+          prow_stbd: { weapon: 'plasma_cannon', group: 'primary' },
+          prow_center: { weapon: 'plasma_cannon', group: 'primary' },
+          rmb_port: { weapon: 'ion_cannon', group: 'secondary' },
+          rmb_stbd: { weapon: 'ion_cannon', group: 'secondary' },
           steady_port: { weapon: 'plasma_battery', group: 'secondary_bank' },
           steady_stbd: { weapon: 'plasma_battery', group: 'secondary_bank' }
         },
@@ -256,27 +256,27 @@
         armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
-        large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
+        small: ['autocannon', 'shrapnel_cannon', 'assault_rockets', 'interceptor_missiles'],
+        medium: ['plasma_cannon', 'railgun', 'pincer_cruise', 'thermite_rockets', 'ion_cannon', 'flak_cannon', 'plasma_battery'],
+        large: ['photon_torpedo', 'heavy_railgun', 'spinal_siege', 'missile_storm']
       },
       defaultLoadouts: {
-        fighter_mk1: ['shrapnel_cone', 'dumbfire_rocket'],
+        fighter_mk1: ['shrapnel_cannon', 'assault_rockets'],
         bomber_mk1: {
-          nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
+          nose_gun: { weapon: 'autocannon', group: 'primary' },
+          strike_bay: { weapon: 'thermite_rockets', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'shrapnel_cone', group: 'primary' },
-          bow_stbd: { weapon: 'shrapnel_cone', group: 'primary' },
-          pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' }
+          bow_port: { weapon: 'shrapnel_cannon', group: 'primary' },
+          bow_stbd: { weapon: 'shrapnel_cannon', group: 'primary' },
+          pod_port: { weapon: 'assault_rockets', group: 'secondary' },
+          pod_stbd: { weapon: 'assault_rockets', group: 'secondary' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
-          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
+          dorsal_fore: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
+          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
           broad_port_fore: { weapon: 'railgun', group: 'primary' },
           broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
         },
@@ -284,18 +284,18 @@
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
           prow_center: { weapon: 'railgun', group: 'primary' },
-          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
-          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
+          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' }
         },
         cruiser_mk1: {
           broad_port: { weapon: 'photon_torpedo', group: 'primary' },
           broad_stbd: { weapon: 'photon_torpedo', group: 'primary' },
-          dorsal_mid: { weapon: 'macross_swarm', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          dorsal_mid: { weapon: 'missile_storm', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' }
         }
       }
     },
@@ -339,46 +339,46 @@
         armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
-        small: ['ballistic_stream', 'shrapnel_cone', 'dumbfire_rocket', 'swarm_missile'],
-        medium: ['plasma_bolt', 'railgun', 'flanker_missiles', 'rocket_salvo', 'siphon_tether', 'heavy_rotary', 'plasma_battery'],
-        large: ['photon_torpedo', 'mass_driver', 'spinal_siege', 'macross_swarm']
+        small: ['autocannon', 'shrapnel_cannon', 'assault_rockets', 'interceptor_missiles'],
+        medium: ['plasma_cannon', 'railgun', 'pincer_cruise', 'thermite_rockets', 'ion_cannon', 'flak_cannon', 'plasma_battery'],
+        large: ['photon_torpedo', 'heavy_railgun', 'spinal_siege', 'missile_storm']
       },
       defaultLoadouts: {
-        fighter_mk1: ['shrapnel_cone', 'swarm_missile'],
+        fighter_mk1: ['shrapnel_cannon', 'interceptor_missiles'],
         bomber_mk1: {
-          nose_gun: { weapon: 'ballistic_stream', group: 'primary' },
-          strike_bay: { weapon: 'rocket_salvo', group: 'secondary' }
+          nose_gun: { weapon: 'autocannon', group: 'primary' },
+          strike_bay: { weapon: 'thermite_rockets', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'ballistic_stream', group: 'primary' },
-          bow_stbd: { weapon: 'ballistic_stream', group: 'primary' },
-          pod_port: { weapon: 'dumbfire_rocket', group: 'secondary' },
-          pod_stbd: { weapon: 'dumbfire_rocket', group: 'secondary' }
+          bow_port: { weapon: 'autocannon', group: 'primary' },
+          bow_stbd: { weapon: 'autocannon', group: 'primary' },
+          pod_port: { weapon: 'assault_rockets', group: 'secondary' },
+          pod_stbd: { weapon: 'assault_rockets', group: 'secondary' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          rmb_port: { weapon: 'flanker_missiles', group: 'secondary' },
-          rmb_stbd: { weapon: 'flanker_missiles', group: 'secondary' },
-          broad_port_fore: { weapon: 'plasma_bolt', group: 'primary' },
-          broad_stbd_fore: { weapon: 'plasma_bolt', group: 'primary' }
+          dorsal_fore: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
+          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
+          broad_port_fore: { weapon: 'plasma_cannon', group: 'primary' },
+          broad_stbd_fore: { weapon: 'plasma_cannon', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
           prow_stbd: { weapon: 'railgun', group: 'primary' },
           prow_center: { weapon: 'railgun', group: 'primary' },
-          rmb_port: { weapon: 'siphon_tether', group: 'secondary' },
-          rmb_stbd: { weapon: 'siphon_tether', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          rmb_port: { weapon: 'ion_cannon', group: 'secondary' },
+          rmb_stbd: { weapon: 'ion_cannon', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' }
         },
         cruiser_mk1: {
-          broad_port: { weapon: 'mass_driver', group: 'primary' },
-          broad_stbd: { weapon: 'mass_driver', group: 'primary' },
-          dorsal_mid: { weapon: 'macross_swarm', group: 'secondary' },
-          steady_port: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          steady_stbd: { weapon: 'heavy_rotary', group: 'secondary_bank' },
-          sec_aft: { weapon: 'heavy_rotary', group: 'secondary_bank' }
+          broad_port: { weapon: 'heavy_railgun', group: 'primary' },
+          broad_stbd: { weapon: 'heavy_railgun', group: 'primary' },
+          dorsal_mid: { weapon: 'missile_storm', group: 'secondary' },
+          steady_port: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          steady_stbd: { weapon: 'flak_cannon', group: 'secondary_bank' },
+          sec_aft: { weapon: 'flak_cannon', group: 'secondary_bank' }
         }
       }
     }

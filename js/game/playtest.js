@@ -1062,7 +1062,7 @@
               run.counts.shotsFired++;
             }
           } else if (tr && s.team === 'enemy' && Array.isArray(s.weapons)) {
-            // Track Ion Beam subsystem fries (rising edge per ship/mount)
+            // Track Ion Cannon subsystem fries (rising edge per ship/mount)
             for (let si = 0; si < s.weapons.length; si++) {
               const sl = s.weapons[si];
               if (!sl) continue;
@@ -1176,12 +1176,12 @@
         attacker &&
         attacker.team === 'enemy' &&
         weapon &&
-        (weapon.interceptable || wId === 'flanker_missiles' || wId === 'rocket_salvo' || wId === 'swarm_missile' || wId === 'macross_swarm')
+        (weapon.interceptable || wId === 'pincer_cruise' || wId === 'thermite_rockets' || wId === 'interceptor_missiles' || wId === 'missile_storm')
       ) {
         tr.enemyOrdnanceHitsOnAllies[wId] = (tr.enemyOrdnanceHitsOnAllies[wId] || 0) + 1;
       }
 
-      if (result.mountDisabled && target.team === 'enemy' && weapon && (weapon.isIon || wId === 'siphon_tether')) {
+      if (result.mountDisabled && target.team === 'enemy' && weapon && (weapon.isIon || wId === 'ion_cannon')) {
         tr.ionMountsDisabled += 1;
       }
     }
@@ -1380,12 +1380,12 @@
       const enemyFired = tr.enemyOrdnanceFired || {};
       const enemyInt = tr.enemyOrdnanceIntercepted || {};
       const enemyHits = tr.enemyOrdnanceHitsOnAllies || {};
-      const thermiteFired = allyFired.rocket_salvo || 0;
-      const thermitePdKills = allyInt.rocket_salvo || 0;
-      const enemyThermiteFired = enemyFired.rocket_salvo || 0;
-      const enemyThermitePdKills = enemyInt.rocket_salvo || 0;
-      const enemyPincerFired = enemyFired.flanker_missiles || 0;
-      const enemyPincerHits = enemyHits.flanker_missiles || 0;
+      const thermiteFired = allyFired.thermite_rockets || 0;
+      const thermitePdKills = allyInt.thermite_rockets || 0;
+      const enemyThermiteFired = enemyFired.thermite_rockets || 0;
+      const enemyThermitePdKills = enemyInt.thermite_rockets || 0;
+      const enemyPincerFired = enemyFired.pincer_cruise || 0;
+      const enemyPincerHits = enemyHits.pincer_cruise || 0;
       const playerMissilesShotDown =
         (g.matchStats && g.matchStats.playerMissilesShotDown) ||
         (src && src.playerControls && src.playerControls.missilesShotDown) ||
@@ -1472,10 +1472,10 @@
       }
 
       // Derived balance ratios used by scenario metricChecks
-      const enemyRotaryHullDmg = (weaponsTaken.heavy_rotary && weaponsTaken.heavy_rotary.hullDmg) || 0;
-      const playerRotaryHullDmg = (weaponsDealt.heavy_rotary && weaponsDealt.heavy_rotary.hullDmg) || 0;
-      const playerPlasmaTotalDmg = (weaponsDealt.plasma_bolt && weaponsDealt.plasma_bolt.totalDmg) || 0;
-      const playerSiphonDmg = (weaponsDealt.siphon_tether && weaponsDealt.siphon_tether.totalDmg) || 0;
+      const enemyRotaryHullDmg = (weaponsTaken.flak_cannon && weaponsTaken.flak_cannon.hullDmg) || 0;
+      const playerRotaryHullDmg = (weaponsDealt.flak_cannon && weaponsDealt.flak_cannon.hullDmg) || 0;
+      const playerPlasmaTotalDmg = (weaponsDealt.plasma_cannon && weaponsDealt.plasma_cannon.totalDmg) || 0;
+      const playerSiphonDmg = (weaponsDealt.ion_cannon && weaponsDealt.ion_cannon.totalDmg) || 0;
 
       const derived = {
         enemyRotaryHullSharePct: totalHullTaken >= 10 ? round1((enemyRotaryHullDmg / totalHullTaken) * 100) : null,

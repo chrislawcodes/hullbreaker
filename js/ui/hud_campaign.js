@@ -376,8 +376,8 @@
         if (!p) return;
         const w1 = HB.Data.getWeapon ? HB.Data.getWeapon(p.primary) : null;
         const w2 = HB.Data.getWeapon ? HB.Data.getWeapon(p.secondary) : null;
-        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters && !w1.hiddenInPicker ? p.primary : 'ballistic_stream';
-        const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters && !w2.hiddenInPicker ? p.secondary : 'dumbfire_rocket';
+        const safePrimary = w1 && w1.mountSize === 'small' && !w1.excludeFromFighters && !w1.hiddenInPicker ? p.primary : 'autocannon';
+        const safeSecondary = w2 && w2.mountSize === 'small' && !w2.excludeFromFighters && !w2.hiddenInPicker ? p.secondary : 'assault_rockets';
         this.selectedFighterPreset = p.id;
         this.selectedPrimary = safePrimary;
         this.selectedSecondary = safeSecondary;

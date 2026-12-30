@@ -32,7 +32,7 @@ const {
   printRankTable
 } = require('../lib/ladder');
 
-const makeControlFrigateMounts = (mediumWeaponId) => _makeControlFrigateMounts(mediumWeaponId, 'shrapnel_cone');
+const makeControlFrigateMounts = (mediumWeaponId) => _makeControlFrigateMounts(mediumWeaponId, 'shrapnel_cannon');
 const summarizeTracker = (tracker, matches) => _summarizeTracker(tracker, matches, { passes: 14, highKPasses: 7 });
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -89,7 +89,7 @@ function runSkirmishMatch(env, seed, config) {
 
   // Team A flagship loadout
   if (config.teamA.shipClass === 'fighter_mk1') {
-    const w = config.teamA.weapons || ['plasma_cannon', 'ballistic_stream'];
+    const w = config.teamA.weapons || ['light_plasma_cannon', 'autocannon'];
     game.selectedPrimary = w[0];
     game.selectedSecondary = w[1];
   } else if (config.teamA.shipClass === 'corvette_mk1') {
@@ -280,8 +280,8 @@ function runMissionMatch(env, seed, config) {
   } else if (game.playerShipClass === 'frigate_mk1') {
     game.frigateMounts = HB.Data.cloneFrigatePresetMounts(config.frigatePreset || 'broadside_brawler');
   } else {
-    game.selectedPrimary = 'plasma_cannon';
-    game.selectedSecondary = 'ballistic_stream';
+    game.selectedPrimary = 'light_plasma_cannon';
+    game.selectedSecondary = 'autocannon';
   }
   game.selectedSubsystems = defaultSubsystems();
 
@@ -369,7 +369,7 @@ function main() {
     // A1: Small Energy (3 weapons)
     const sEnergyTracker = makeTracker(smallEnergy);
     const sEnergyMatches = [];
-    const hullPartners = FAST_MODE ? ['ballistic_stream'] : ['ballistic_stream', 'dumbfire_rocket'];
+    const hullPartners = FAST_MODE ? ['autocannon'] : ['autocannon', 'assault_rockets'];
     for (const partner of hullPartners) {
       for (const arena of arenas) {
         for (let i = 0; i < smallEnergy.length; i++) {
@@ -396,7 +396,7 @@ function main() {
     // A2: Small Hull (5 weapons)
     const sHullTracker = makeTracker(smallHull);
     const sHullMatches = [];
-    const energyPartners = FAST_MODE ? ['plasma_cannon'] : ['plasma_cannon', 'energy_orb'];
+    const energyPartners = FAST_MODE ? ['light_plasma_cannon'] : ['light_plasma_cannon', 'energy_orb'];
     for (const partner of energyPartners) {
       for (const arena of arenas) {
         for (let i = 0; i < smallHull.length; i++) {
