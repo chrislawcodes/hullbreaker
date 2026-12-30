@@ -293,13 +293,22 @@
         lastEngageStingTime: -99,
         lastStingerPlayTime: -99,
         wasInCombat: false,
-        // 4-Suite 7-Movement Adaptive Score State + Beat-Quantized Transition Stingers
-        suites: ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir', 'nocturne_orbit'],
+        // 6-Suite 7-Movement Adaptive Score State + Beat-Quantized Stingers + Parallel-Major Victory Songs
+        suites: [
+          'sovereign_fleet',
+          'starlight_vanguard',
+          'aegis_choir',
+          'nocturne_orbit',
+          'iron_afterburner',
+          'valkyrie_requiem'
+        ],
         suiteBpm: {
           sovereign_fleet: 104,
           starlight_vanguard: 112,
           aegis_choir: 108,
-          nocturne_orbit: 112
+          nocturne_orbit: 112,
+          iron_afterburner: 114,
+          valkyrie_requiem: 112
         },
         suiteTierBpm: {
           aegis_choir: {
@@ -319,16 +328,38 @@
             skirmish_climax: 120,
             capital: 116,
             capital_climax: 126
+          },
+          iron_afterburner: {
+            approach: 96,
+            duel: 108,
+            duel_climax: 114,
+            skirmish: 114,
+            skirmish_climax: 120,
+            capital: 118,
+            capital_climax: 124
+          },
+          valkyrie_requiem: {
+            approach: 94,
+            duel: 106,
+            duel_climax: 114,
+            skirmish: 112,
+            skirmish_climax: 120,
+            capital: 116,
+            capital_climax: 124
           }
         },
         tiers: ['approach', 'duel', 'duel_climax', 'skirmish', 'skirmish_climax', 'capital', 'capital_climax'],
         stingers: ['ignite', 'climax_hit'],
         suiteCache: {},
         stingerCache: {},
+        victoryCache: {},
         suitePromises: {},
         activeSuiteId: null,
         suiteStreak: 0,
         suiteLoadToken: 0,
+        victoryMode: false,
+        victoryNode: null,
+        victoryToken: 0,
         stemStartTime: now,
         stemNodes: null,
         stemsActive: false,
@@ -351,7 +382,16 @@
     _pickRandomSuite(prevSuite) {
       const m = this.music;
       const list =
-        m && m.suites ? m.suites : ['sovereign_fleet', 'starlight_vanguard', 'aegis_choir', 'nocturne_orbit'];
+        m && m.suites
+          ? m.suites
+          : [
+              'sovereign_fleet',
+              'starlight_vanguard',
+              'aegis_choir',
+              'nocturne_orbit',
+              'iron_afterburner',
+              'valkyrie_requiem'
+            ];
       if (!prevSuite || list.length < 2) {
         const picked = list[Math.floor(HB.RNG.vfx() * list.length)];
         if (m) m.suiteStreak = 1;
@@ -435,6 +475,17 @@
             });
           }
 
+          // Preload key-matched Victory Screen song non-blockingly so win transitions are instant
+          if (m.victoryCache && !m.victoryCache[suiteId]) {
+            this._fetchAndDecodeMovement(suiteId, 'victory')
+              .then((buf) => {
+                if (this.music && this.music.victoryCache) {
+                  this.music.victoryCache[suiteId] = buf;
+                }
+              })
+              .catch(() => {});
+          }
+
           return decoded;
         })
         .catch((err) => {
@@ -444,6 +495,88 @@
 
       m.suitePromises[suiteId] = p;
       return p;
+    },
+
+    /** Fade out and stop currently running Victory Screen song */
+    _stopVictoryTrack(fadeTau) {
+      const m = this.music;
+      if (!m || !m.victoryNode || !this.ctx) return;
+      const old = m.victoryNode;
+      m.victoryNode = null;
+      const now = this.ctx.currentTime;
+      const tau = fadeTau || 0.36;
+      try {
+        if (old.gain) old.gain.gain.setTargetAtTime(0.0001, now, tau);
+        if (old.src) old.src.stop(now + tau * 4.5);
+      } catch (_) {}
+    },
+
+    /** Enter or exit dedicated Victory Screen music for the active suite */
+    setVictoryMusicActive(active) {
+      const m = this.music;
+      if (!m || !this.ctx) return;
+      const want = Boolean(active);
+
+      if (!want) {
+        const wasVictory = Boolean(m.victoryMode || m.victoryNode);
+        m.victoryMode = false;
+        m.victoryToken = (m.victoryToken || 0) + 1;
+        this._stopVictoryTrack(0.42);
+        // Smoothly restore ambient approach loop when returning to menus after victory
+        if (wasVictory && !m.stemNodes && m.activeSuiteId && m.suiteCache[m.activeSuiteId]) {
+          m.activeMovement = 'approach';
+          this._startMusicSuiteStems(m.activeSuiteId, m.suiteCache[m.activeSuiteId]);
+        }
+        return;
+      }
+
+      m.victoryMode = true;
+      const token = (m.victoryToken = (m.victoryToken || 0) + 1);
+      const suiteId = m.activeSuiteId || (m.suites && m.suites[0]) || 'sovereign_fleet';
+      this._stopMusicSuiteStems(0.55);
+
+      const startVictoryBuf = (buf) => {
+        if (!this.music || !this.music.victoryMode || this.music.victoryToken !== token || !this.ctx || !buf) {
+          return;
+        }
+        this._stopVictoryTrack(0.22);
+        const now = this.ctx.currentTime + 0.04;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.loopStart = 0;
+        src.loopEnd = buf.duration;
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.setTargetAtTime(1.0, now, 0.38);
+
+        src.connect(g);
+        g.connect(m.stemBus);
+        src.start(now, 0);
+
+        m.victoryNode = { suiteId, src, gain: g };
+        m.stemsActive = true;
+        if (m.procBus) m.procBus.gain.setTargetAtTime(0.0001, now, 0.22);
+        if (m.stemBus) m.stemBus.gain.setTargetAtTime(1.0, now, 0.28);
+        if (m.masterGain && !this.muted && !this.musicMuted) {
+          m.masterGain.gain.setTargetAtTime(this.musicVolume * 0.86, now, 0.24);
+        }
+      };
+
+      const cached = m.victoryCache && m.victoryCache[suiteId];
+      if (cached) {
+        startVictoryBuf(cached);
+        return;
+      }
+      this._fetchAndDecodeMovement(suiteId, 'victory')
+        .then((buf) => {
+          if (this.music && this.music.victoryCache) {
+            this.music.victoryCache[suiteId] = buf;
+          }
+          startVictoryBuf(buf);
+        })
+        .catch(() => {});
     },
 
     /** Fade out and stop currently running orchestral stem AudioBufferSourceNodes */
@@ -1627,8 +1760,13 @@
       const dt = HB.Math.clamp(now - (m.lastUpdateTime || now), 0, 0.12);
       m.lastUpdateTime = now;
 
-      // Reset musical state cleanly when entering a mission & randomly select between both suites for variety
+      // Reset musical state cleanly when entering a mission & randomly select between suites for variety
       if (isPlaying && !m.wasPlaying) {
+        if (m.victoryMode || m.victoryNode) {
+          m.victoryMode = false;
+          m.victoryToken = (m.victoryToken || 0) + 1;
+          this._stopVictoryTrack(0.42);
+        }
         m.stepIndex = 0;
         m.intensity = 0.08;
         m.targetIntensity = 0.08;
@@ -1652,7 +1790,11 @@
           }
         } else {
           m.hasPlayedFirstBattle = true;
-          this._applyStemMovementGains('approach', now, 0.45);
+          if (!m.stemNodes && m.activeSuiteId && m.suiteCache[m.activeSuiteId]) {
+            this._startMusicSuiteStems(m.activeSuiteId, m.suiteCache[m.activeSuiteId]);
+          } else {
+            this._applyStemMovementGains('approach', now, 0.45);
+          }
         }
       }
       m.wasPlaying = Boolean(isPlaying);
@@ -1672,6 +1814,12 @@
       const silent = this.muted || this.musicMuted;
       if (silent) {
         m.masterGain.gain.setTargetAtTime(0, now, 0.12);
+        return;
+      }
+
+      // While on the Victory screen, keep the suite's dedicated Victory Song playing cleanly
+      if (m.victoryMode && !isPlaying) {
+        m.masterGain.gain.setTargetAtTime(this.musicVolume * 0.86, now, 0.22);
         return;
       }
 

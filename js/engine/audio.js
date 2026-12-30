@@ -587,6 +587,12 @@
       if (suiteId === 'nocturne_orbit') {
         return { root: 174.61, minorThird: 207.65, majorThird: 220.0, fifth: 261.63, oct: 349.23 };
       }
+      if (suiteId === 'iron_afterburner') {
+        return { root: 220.0, minorThird: 261.63, majorThird: 277.18, fifth: 329.63, oct: 440.0 };
+      }
+      if (suiteId === 'valkyrie_requiem') {
+        return { root: 196.0, minorThird: 233.08, majorThird: 246.94, fifth: 293.66, oct: 392.0 };
+      }
       return { root: 293.66, minorThird: 349.23, majorThird: 369.99, fifth: 440.0, oct: 587.33 };
     }
 
@@ -2047,26 +2053,29 @@
     playMatchResult(isVictory) {
       if (!this._canPlay()) return;
       const now = this.ctx.currentTime;
-      const key = this._getSuiteKey();
-      const out = this._createOutNode(0, 0.2);
-      const notes = isVictory
-        ? [key.root, key.majorThird, key.fifth, key.oct]
-        : [key.minorThird, key.root, key.fifth * 0.5];
+      const hasRealVictorySong = Boolean(isVictory && this.music && this.music.victoryMode && !this.musicMuted && this.music.stemsActive);
+      if (!hasRealVictorySong) {
+        const key = this._getSuiteKey();
+        const out = this._createOutNode(0, 0.2);
+        const notes = isVictory
+          ? [key.root, key.majorThird, key.fifth, key.oct]
+          : [key.minorThird, key.root, key.fifth * 0.5];
 
-      notes.forEach((freq, idx) => {
-        const t = now + idx * 0.12;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.55, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-        osc.connect(g);
-        g.connect(out);
-        osc.start(t);
-        osc.stop(t + 0.36);
-      });
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.12;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.55, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+          osc.connect(g);
+          g.connect(out);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
 
       // Grounded Orchestral Resolution: wind down real stems cleanly, or play procedural D-minor chord fallback
       if (this.music && !this.musicMuted) {

@@ -93,6 +93,8 @@ function checkJsSyntax() {
     'tools/verify_weapons_spec.js',
     'tools/playtest_fighter_to_frigate.js',
     'tools/analyze_playtest_feedback.js',
+    'tools/triage_bugs.js',
+    'tools/structural_guard.js',
     ...listJsFiles('tools/balance')
   ];
   const seen = new Set();
@@ -263,17 +265,51 @@ function checkDomIdContract() {
   return `${refs.length} refs (${htmlIds.size} HTML + ${dynamicIds.size} dynamic IDs)`;
 }
 
-function checkWeaponsSpec() {
+function checkStructuralGuard() {
+  let stdout = '';
   try {
-    execFileSync(process.execPath, ['tools/verify_weapons_spec.js'], {
+    stdout = execFileSync(process.execPath, ['tools/structural_guard.js'], {
       cwd: ROOT,
-      stdio: 'pipe'
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  } catch (err) {
+    const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
+    throw new Error(`structural_guard.js failed:\n${out}`);
+  }
+  const lines = String(stdout || '')
+    .trim()
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const lastLine = lines[lines.length - 1] || '';
+  assert.strictEqual(
+    lastLine,
+    'VERDICT: PASS',
+    `structural_guard.js exited 0 without explicit "VERDICT: PASS" final line (got: ${JSON.stringify(lastLine)})`
+  );
+  const summaryLine = lines.find((l) => l.startsWith('STRUCTURAL_GUARD_OK')) || '';
+  const m = summaryLine.match(/STRUCTURAL_GUARD_OK\s*\(([^)]+)\)/);
+  return m ? m[1] : 'VERDICT: PASS';
+}
+
+function checkWeaponsSpec() {
+  let stdout = '';
+  try {
+    stdout = execFileSync(process.execPath, ['tools/verify_weapons_spec.js'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
     });
   } catch (err) {
     const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
     throw new Error(`verify_weapons_spec.js failed:\n${out}`);
   }
-  return 'exit 0';
+  assert.ok(
+    String(stdout || '').includes('[WEAPONS SPEC OK]'),
+    'verify_weapons_spec.js exited 0 without printing explicit [WEAPONS SPEC OK] verdict'
+  );
+  return 'VERDICT: [WEAPONS SPEC OK]';
 }
 
 function checkStandaloneBundle() {
@@ -283,15 +319,21 @@ function checkStandaloneBundle() {
     `hullbreaker-standalone-test-${process.pid}-${Date.now()}.html`
   );
   try {
+    let stdout = '';
     try {
-      execFileSync(process.execPath, ['tools/build_standalone.js', tmpPath], {
+      stdout = execFileSync(process.execPath, ['tools/build_standalone.js', tmpPath], {
         cwd: ROOT,
-        stdio: 'pipe'
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
       });
     } catch (err) {
       const out = [err.stdout, err.stderr].filter(Boolean).map(String).join('\n').trim();
       throw new Error(`build_standalone.js failed:\n${out}`);
     }
+    assert.ok(
+      String(stdout || '').includes('[CSP VERIFY OK]'),
+      'build_standalone.js exited 0 without printing explicit [CSP VERIFY OK] verdict'
+    );
     assert.ok(fs.existsSync(tmpPath), 'Standalone bundle file was not created');
     const html = fs.readFileSync(tmpPath, 'utf8');
     for (const rel of sheets) {
@@ -1562,6 +1604,66 @@ function runHeadlessUnitAndRegressionTests() {
     );
   });
 
+  // Regression: Per-quadrant ×2 / ×3 overlap gun counts across Frigate, Destroyer & Cruiser arcs
+  check('Tactical arc descriptors expose accurate ×2 / ×3 quadrant gun counts', () => {
+    const { HB } = loadGame({ seed: 2030 });
+    const countMap = (desc) => {
+      const m = {};
+      for (const q of desc.quadCounts || []) m[q.key] = q.count;
+      return m;
+    };
+
+    const frigate = new HB.Ship({
+      id: 'reg_cnt_frigate',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'frigate_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneFrigatePresetMounts('aegis_line')
+    });
+    const fDescs = HB.TacticalArcs.buildDescriptorsFromShip(frigate);
+    const fLmb = fDescs.find((d) => d.controlGroup === 'primary');
+    const fRmb = fDescs.find((d) => d.controlGroup === 'secondary');
+    const fMmb = fDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(fLmb.uniformQuadCount, 2, 'Frigate LMB should report uniform ×2 fore');
+    assert.deepStrictEqual(countMap(fRmb), { port: 1, fore: 2, stbd: 1 }, 'Frigate RMB should report ×2 fore, ×1 flanks');
+    assert.deepStrictEqual(countMap(fMmb), { port: 2, fore: 1, stbd: 2, aft: 1 }, 'Frigate MMB should report ×2 flanks, ×1 fore/aft');
+
+    const destroyer = new HB.Ship({
+      id: 'reg_cnt_destroyer',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'destroyer_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneDestroyerPresetMounts('pincer_hunter')
+    });
+    const dDescs = HB.TacticalArcs.buildDescriptorsFromShip(destroyer);
+    const dLmb = dDescs.find((d) => d.controlGroup === 'primary');
+    const dMmb = dDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(dLmb.uniformQuadCount, 3, 'Destroyer LMB should report uniform ×3 fore');
+    assert.deepStrictEqual(countMap(dMmb), { port: 1, fore: 2, stbd: 1, aft: 2 }, 'Destroyer MMB should report ×2 fore/aft, ×1 flanks');
+
+    const cruiser = new HB.Ship({
+      id: 'reg_cnt_cruiser',
+      team: 'player',
+      factionId: 'treaty',
+      shipDefId: 'cruiser_mk1',
+      x: 0,
+      y: 0,
+      angle: 0,
+      mountConfigs: HB.Data.cloneCruiserPresetMounts('line_breaker')
+    });
+    const cDescs = HB.TacticalArcs.buildDescriptorsFromShip(cruiser);
+    const cLmb = cDescs.find((d) => d.controlGroup === 'primary');
+    const cMmb = cDescs.find((d) => d.controlGroup === 'secondary_bank');
+    assert.strictEqual(cLmb.uniformQuadCount, 2, 'Cruiser LMB should report uniform ×2 across fore/port/stbd');
+    assert.strictEqual(cMmb.uniformQuadCount, 3, 'Cruiser MMB should cap simultaneous volley count at ×3 per quadrant');
+  });
+
   return `${checks.length} sub-checks`;
 }
 
@@ -1581,15 +1683,17 @@ function checkBrowserSmoke() {
   if (res.status === 0) {
     const out = (res.stdout || '').trim();
     const m = out.match(/BROWSER_SMOKE_OK\s*\(([^)]+)\)/);
-    if (m) {
-      // Strip elapsed time already printed by runSuite, e.g. "5 stages, 4.12s, 0 errors" -> "5 stages, 0 errors"
-      return m[1]
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => !/^\d+(?:\.\d+)?s$/.test(s))
-        .join(', ');
+    if (!m) {
+      throw new Error(
+        `browser_smoke_test.py exited 0 without explicit BROWSER_SMOKE_OK verdict (stdout: ${JSON.stringify(out.slice(-200))})`
+      );
     }
-    return '0 errors';
+    // Strip elapsed time already printed by runSuite, e.g. "6 stages, 4.12s, 0 errors" -> "6 stages, 0 errors"
+    return m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => !/^\d+(?:\.\d+)?s$/.test(s))
+      .join(', ');
   }
   if (res.status === 77 && !REQUIRE_BROWSER) {
     return { skipped: true, reason: 'playwright not installed' };
@@ -1606,6 +1710,7 @@ function main() {
     ['Check 1: JS Syntax', checkJsSyntax],
     ['Check 2: CSS Integrity', checkCssIntegrity],
     ['Check 2b: DOM-ID Contract', checkDomIdContract],
+    ['Check 2c: Structural Guard', checkStructuralGuard],
     ['Check 3: Weapons Spec', checkWeaponsSpec]
   ];
   if (!FAST) {

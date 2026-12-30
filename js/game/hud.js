@@ -3341,13 +3341,8 @@
         const hasAlliedCombat = aliveAlliedCombat > 0;
         this.elFleetOrdersBar.classList.toggle('hidden', !hasAlliedCombat);
         if (hasAlliedCombat && this.elFleetOrderBtns) {
-          const rawOrder = world.fleetOrder || 'escort';
-          const activeOrder =
-            rawOrder === 'escort' || rawOrder === 'follow'
-              ? 'escort'
-              : rawOrder === 'focus'
-                ? 'focus'
-                : 'attack';
+          const raw = world.fleetOrder || 'escort';
+          const activeOrder = raw === 'escort' || raw === 'follow' ? 'escort' : raw === 'focus' ? 'focus' : 'attack';
           for (let i = 0; i < this.elFleetOrderBtns.length; i++) {
             const btn = this.elFleetOrderBtns[i];
             const isSel = btn.dataset.fleetOrder === activeOrder;

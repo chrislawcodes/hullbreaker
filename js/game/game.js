@@ -16,6 +16,8 @@
     getDefaultShipZoom
   } = HB.Data;
 
+  const FLEET_ORDER_KEYS = { Digit1: 'escort', Digit2: 'attack', Digit3: 'focus' };
+
   const HULL_BUILD_SPECS = {
     bomber_mk1: { presetsKey: 'BOMBER_PRESETS', fallbackPreset: 'thermite_striker' },
     corvette_mk1: {
@@ -358,20 +360,11 @@
         ppdWaves: [],
         effects: this.effects,
         gravitySources: [],
-        fleetCoordinator:
-          HB.AI && typeof HB.AI.FleetCoordinator === 'function'
-            ? new HB.AI.FleetCoordinator()
-            : null
+        fleetCoordinator: HB.AI && HB.AI.FleetCoordinator ? new HB.AI.FleetCoordinator() : null
       };
 
-      this.missions =
-        HB.GameMissions && HB.GameMissions.createController
-          ? HB.GameMissions.createController(this)
-          : null;
-      this.diplomacy =
-        HB.GameDiplomacyTargeting && HB.GameDiplomacyTargeting.createController
-          ? HB.GameDiplomacyTargeting.createController(this)
-          : null;
+      this.missions = HB.GameMissions && HB.GameMissions.createController ? HB.GameMissions.createController(this) : null;
+      this.diplomacy = HB.GameDiplomacyTargeting && HB.GameDiplomacyTargeting.createController ? HB.GameDiplomacyTargeting.createController(this) : null;
 
       this.matchStats = this._createEmptyStats();
 
@@ -1374,6 +1367,9 @@
     _finishMatch(won, customOutcome, disengaged) {
       this.state = won ? 'VICTORY' : 'DEFEAT';
       this.matchStats.fleetSurvivorsText = this._computeFleetSurvivorsSummary();
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(Boolean(won));
+      }
       this.audio.playMatchResult(Boolean(won));
 
       let outcome = customOutcome ? Object.assign({}, customOutcome) : null;
@@ -1475,6 +1471,9 @@
 
     startNewMatch() {
       this.audio.unlock();
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(false);
+      }
       this.aptitudeTest = null;
       if (this.hud && typeof this.hud.updateAptitudeHUD === 'function') {
         this.hud.updateAptitudeHUD(null);
@@ -1512,6 +1511,9 @@
     }
 
     openLoadoutScreen() {
+      if (this.audio && typeof this.audio.setVictoryMusicActive === 'function') {
+        this.audio.setVictoryMusicActive(false);
+      }
       const wasAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
       if (wasAptitude) {
         this.aptitudeTest = null;
@@ -1665,9 +1667,13 @@
           rawDt = this.fixedDt * 0.5;
         }
         const clampedDt = Math.min(rawDt, 0.067);
+        const perf = HB.perf && HB.perf.enabled ? HB.perf : null;
+        const t0 = perf ? performance.now() : 0;
 
         this._tick(clampedDt);
+        const t1 = perf ? performance.now() : 0;
         this._renderFrame();
+        const t2 = perf ? performance.now() : 0;
         const isMenu =
           this.state === 'LANDING' ||
           this.state === 'CONTRACT' ||
@@ -1683,6 +1689,18 @@
           } else {
             this.renderer.renderSectorRadar(this.hud.elRadarCanvas, this.world);
           }
+        }
+        if (perf) {
+          const t3 = performance.now();
+          perf.recordFrame(
+            t3,
+            rawDt * 1000,
+            t1 - t0,
+            t2 - t1,
+            t3 - t2,
+            this._lastTickSteps || 0,
+            this.world
+          );
         }
         requestAnimationFrame(loop);
       };
@@ -1880,6 +1898,7 @@
         this.accumulator -= this.fixedDt;
       }
       if (stepsRun >= maxSteps) this.accumulator = 0;
+      this._lastTickSteps = stepsRun;
 
       this.audio.updateContinuous(this.world.player, this.state === 'PLAYING', this.world);
       if (this.mobileMode && this.state === 'PLAYING') {
@@ -2567,35 +2586,17 @@
         this._updateSensorDetection(dt);
         this._updateEnemyRadarDetection(dt);
         const fc = this.world.fleetCoordinator;
-        const projs = this.world.projectiles;
-        let hasActiveMines = false;
-        if (projs && projs.length > 0) {
-          for (let pi = 0; pi < projs.length; pi++) {
-            const pr = projs[pi];
-            if (pr && pr.alive && pr.isMine) {
-              hasActiveMines = true;
-              break;
-            }
-          }
-        }
-        const fleetCtx = this._fleetCtx || (this._fleetCtx = {});
-        fleetCtx.fleetOrder = this.world.fleetOrder || 'escort';
-        fleetCtx.enemyAlerted = this.world.enemyAlerted !== false;
-        fleetCtx.player = this.world.player;
-        fleetCtx.lockedTarget = this.world.lockedTarget;
-        fleetCtx.missionNavPoint = this.world.missionNavPoint || null;
-        fleetCtx.siegeBastion =
-          this.world.siege && this.world.siege.active ? this.world.siege.bastion : null;
-        fleetCtx.unionPlatform =
-          this.world.unionPlatform && this.world.unionPlatform.alive
-            ? this.world.unionPlatform
-            : null;
-        fleetCtx.fleetCoordinator = fc || null;
-        fleetCtx.getDirective = fc ? fc._boundGetDirective || ((ship) => fc.getDirective(ship)) : null;
-        fleetCtx.hasActiveMines = hasActiveMines;
-        if (fc && typeof fc.update === 'function') {
-          fc.update(dt, this.world, fleetCtx);
-        }
+        const fleetCtx = fc
+          ? fc.stepAndBuildCtx(dt, this.world, this._fleetCtx || (this._fleetCtx = {}))
+          : {
+              fleetOrder: this.world.fleetOrder || 'escort',
+              enemyAlerted: this.world.enemyAlerted !== false,
+              player: this.world.player,
+              lockedTarget: this.world.lockedTarget,
+              missionNavPoint: this.world.missionNavPoint || null,
+              siegeBastion: this.world.siege && this.world.siege.active ? this.world.siege.bastion : null,
+              unionPlatform: this.world.unionPlatform && this.world.unionPlatform.alive ? this.world.unionPlatform : null
+            };
         if (usePlaytestAuto) {
           this.playtest.applyAutoPilot(
             dt,
@@ -3087,18 +3088,9 @@
             return;
           }
 
-          if (e.code === 'Digit1' && !e.repeat) {
-            this.setFleetOrder('escort');
-            return;
-          }
-
-          if (e.code === 'Digit2' && !e.repeat) {
-            this.setFleetOrder('attack');
-            return;
-          }
-
-          if (e.code === 'Digit3' && !e.repeat) {
-            this.setFleetOrder('focus');
+          const fleetOrderKey = FLEET_ORDER_KEYS[e.code];
+          if (fleetOrderKey && !e.repeat) {
+            this.setFleetOrder(fleetOrderKey);
             return;
           }
 

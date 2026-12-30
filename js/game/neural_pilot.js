@@ -81,6 +81,121 @@
       }
     }
 
+    _fillNetworkInputs(s, target, dx, dy, dist, selfShieldFlag, threatVal, priReady, secReady) {
+      const angleToTarget = Math.atan2(dy, dx);
+      const relBearing = HB.Math.angleDelta(s.body.angle, angleToTarget);
+      const enemyFacingRel = HB.Math.angleDelta(target.body.angle, Math.atan2(-dy, -dx));
+      const cosA = Math.cos(-s.body.angle);
+      const sinA = Math.sin(-s.body.angle);
+      const myLocalVx = s.body.vx * cosA - s.body.vy * sinA;
+      const myLocalVy = s.body.vx * sinA + s.body.vy * cosA;
+      const rvx = target.body.vx - s.body.vx;
+      const rvy = target.body.vy - s.body.vy;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const closingSpeed = -(rvx * ux + rvy * uy);
+      const lateralSpeed = -rvx * uy + rvy * ux;
+
+      const x = this.inputs;
+      x[0] = Math.min(1.5, dist / 900);
+      x[1] = Math.sin(relBearing);
+      x[2] = Math.cos(relBearing);
+      x[3] = Math.sin(enemyFacingRel);
+      x[4] = Math.cos(enemyFacingRel);
+      x[5] = Math.max(-1.5, Math.min(1.5, myLocalVx / 350));
+      x[6] = Math.max(-1.5, Math.min(1.5, myLocalVy / 350));
+      x[7] = Math.max(-1.5, Math.min(1.5, closingSpeed / 350));
+      x[8] = Math.max(-1.5, Math.min(1.5, lateralSpeed / 350));
+      x[9] = (s.energy / Math.max(1, s.maxEnergy)) * 2 - 1;
+      x[10] = (target.energy / Math.max(1, target.maxEnergy)) * 2 - 1;
+      x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
+      x[12] = (target.hull / Math.max(1, target.maxHull)) * 2 - 1;
+      x[13] = target.shieldActive ? 1 : -1;
+      x[14] = selfShieldFlag;
+      x[15] = threatVal;
+      x[16] = priReady;
+      x[17] = secReady;
+      return relBearing;
+    }
+
+    _updateShieldlessFighterCapBlend(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx, directive, hasCap) {
+      const s = this.ship;
+      this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
+      this.currentTarget = this.helper.currentTarget || null;
+      const hState = this.helper.state;
+      const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.0;
+
+      let liveStationWeight = 0;
+      if (hasCap && HB.AI && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
+        HB.AI.FleetDirector.computeLiveAnchorAndWeight(s, directive, this._capScratch);
+        liveStationWeight = this._capScratch.stationWeight;
+      } else if (hasCap) {
+        liveStationWeight = directive.stationWeight || 0;
+      }
+
+      const activeTgt = this.currentTarget;
+      const dxF = activeTgt && activeTgt.alive ? activeTgt.body.x - s.body.x : 0;
+      const dyF = activeTgt && activeTgt.alive ? activeTgt.body.y - s.body.y : 0;
+      const distF = activeTgt && activeTgt.alive ? Math.max(1, Math.hypot(dxF, dyF)) : Infinity;
+
+      const escortQuiet = Boolean(
+        hasCap &&
+          directive.posture === 'ESCORT_CLOSE' &&
+          fleetCtx &&
+          fleetCtx.player &&
+          fleetCtx.player.alive &&
+          (!activeTgt ||
+            HB.Math.dist(activeTgt.body.x, activeTgt.body.y, fleetCtx.player.body.x, fleetCtx.player.body.y) > 950)
+      );
+
+      const inCloseDogfight = Boolean(
+        blend > 0 &&
+          activeTgt &&
+          activeTgt.alive &&
+          distF <= 700 &&
+          liveStationWeight <= 0.35 &&
+          !escortQuiet &&
+          hState !== 'EVADE' &&
+          hState !== 'EVADE ORB' &&
+          hState !== 'EVADE MINE' &&
+          hState !== 'INTERCEPT' &&
+          hState !== 'MINE CLEAR' &&
+          hState !== 'ORBIT CLIMB' &&
+          hState !== 'ESCORT' &&
+          hState !== 'CAP RETURN' &&
+          hState !== 'CAP PATROL' &&
+          hState !== 'CAP CRUISE' &&
+          !s.controls.firePrimary &&
+          !s.controls.fireSecondary
+      );
+
+      if (inCloseDogfight) {
+        let priReady = -1;
+        let secReady = -1;
+        for (let i = 0; i < s.weapons.length; i++) {
+          const sl = s.weapons[i];
+          if (sl.offline) continue;
+          const ready = sl.cooldownTimer <= 0.05 ? 1 : -1;
+          if (sl.controlGroup === 'primary') priReady = Math.max(priReady, ready);
+          if (sl.controlGroup === 'secondary') secReady = Math.max(secReady, ready);
+        }
+
+        const relBearing = this._fillNetworkInputs(s, activeTgt, dxF, dyF, distF, -1, -1, priReady, secReady);
+        this._evalNet();
+        const y = this.outputs;
+        const nThrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -0.45 : 0.25;
+        const nTurn = HB.Math.clamp(y[1], -1, 1);
+        const nBoost = y[2] > 0.55 && nThrust > 0 && s.energy > s.maxEnergy * 0.58;
+
+        s.controls.turn = HB.Math.clamp(s.controls.turn * (1 - blend) + nTurn * blend, -1, 1);
+        s.controls.thrust = HB.Math.clamp(s.controls.thrust * (1 - blend * 0.65) + nThrust * (blend * 0.65), -1, 1);
+        if (nBoost && Math.abs(relBearing) > 0.35) {
+          s.controls.boost = true;
+        }
+      }
+      this.state = this.skillLevel ? `NEURAL ACE LV ${this.skillLevel}` : 'NEURAL ACE';
+    }
+
     update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx) {
       const s = this.ship;
       if (!s || !s.alive) {
@@ -108,113 +223,9 @@
       // neural maneuvering blend ONLY inside the Close Dogfight Regime (dist <= 700m, stationWeight <= 0.35,
       // clear of Tier 1/2 safety/evade/intercept/CAP-return overrides).
       if (s.def.shipClass === 'Fighter' && s.def.hasShield === false) {
-        this.helper.update(dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx);
-        this.currentTarget = this.helper.currentTarget || null;
-        const hState = this.helper.state;
-        const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.0;
-
-        let liveStationWeight = 0;
-        if (hasCap && HB.AI && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
-          HB.AI.FleetDirector.computeLiveAnchorAndWeight(s, directive, this._capScratch);
-          liveStationWeight = this._capScratch.stationWeight;
-        } else if (hasCap) {
-          liveStationWeight = directive.stationWeight || 0;
-        }
-
-        const activeTgt = this.currentTarget;
-        const dxF = activeTgt && activeTgt.alive ? activeTgt.body.x - s.body.x : 0;
-        const dyF = activeTgt && activeTgt.alive ? activeTgt.body.y - s.body.y : 0;
-        const distF = activeTgt && activeTgt.alive ? Math.max(1, Math.hypot(dxF, dyF)) : Infinity;
-
-        const escortQuiet = Boolean(
-          hasCap &&
-            directive.posture === 'ESCORT_CLOSE' &&
-            fleetCtx &&
-            fleetCtx.player &&
-            fleetCtx.player.alive &&
-            (!activeTgt ||
-              HB.Math.dist(activeTgt.body.x, activeTgt.body.y, fleetCtx.player.body.x, fleetCtx.player.body.y) > 950)
+        this._updateShieldlessFighterCapBlend(
+          dt, shipsOrTarget, projectiles, asteroids, convoy, planets, fleetCtx, directive, hasCap
         );
-
-        const inCloseDogfight = Boolean(
-          blend > 0 &&
-            activeTgt &&
-            activeTgt.alive &&
-            distF <= 700 &&
-            liveStationWeight <= 0.35 &&
-            !escortQuiet &&
-            hState !== 'EVADE' &&
-            hState !== 'EVADE ORB' &&
-            hState !== 'EVADE MINE' &&
-            hState !== 'INTERCEPT' &&
-            hState !== 'MINE CLEAR' &&
-            hState !== 'ORBIT CLIMB' &&
-            hState !== 'ESCORT' &&
-            hState !== 'CAP RETURN' &&
-            hState !== 'CAP PATROL' &&
-            hState !== 'CAP CRUISE' &&
-            !s.controls.firePrimary &&
-            !s.controls.fireSecondary
-        );
-
-        if (inCloseDogfight) {
-          const angleToTarget = Math.atan2(dyF, dxF);
-          const relBearing = HB.Math.angleDelta(s.body.angle, angleToTarget);
-          const enemyFacingRel = HB.Math.angleDelta(activeTgt.body.angle, Math.atan2(-dyF, -dxF));
-          const cosA = Math.cos(-s.body.angle);
-          const sinA = Math.sin(-s.body.angle);
-          const myLocalVx = s.body.vx * cosA - s.body.vy * sinA;
-          const myLocalVy = s.body.vx * sinA + s.body.vy * cosA;
-          const rvx = activeTgt.body.vx - s.body.vx;
-          const rvy = activeTgt.body.vy - s.body.vy;
-          const ux = dxF / distF;
-          const uy = dyF / distF;
-          const closingSpeed = -(rvx * ux + rvy * uy);
-          const lateralSpeed = -rvx * uy + rvy * ux;
-
-          let priReady = -1;
-          let secReady = -1;
-          for (let i = 0; i < s.weapons.length; i++) {
-            const sl = s.weapons[i];
-            if (sl.offline) continue;
-            const ready = sl.cooldownTimer <= 0.05 ? 1 : -1;
-            if (sl.controlGroup === 'primary') priReady = Math.max(priReady, ready);
-            if (sl.controlGroup === 'secondary') secReady = Math.max(secReady, ready);
-          }
-
-          const x = this.inputs;
-          x[0] = Math.min(1.5, distF / 900);
-          x[1] = Math.sin(relBearing);
-          x[2] = Math.cos(relBearing);
-          x[3] = Math.sin(enemyFacingRel);
-          x[4] = Math.cos(enemyFacingRel);
-          x[5] = Math.max(-1.5, Math.min(1.5, myLocalVx / 350));
-          x[6] = Math.max(-1.5, Math.min(1.5, myLocalVy / 350));
-          x[7] = Math.max(-1.5, Math.min(1.5, closingSpeed / 350));
-          x[8] = Math.max(-1.5, Math.min(1.5, lateralSpeed / 350));
-          x[9] = (s.energy / Math.max(1, s.maxEnergy)) * 2 - 1;
-          x[10] = (activeTgt.energy / Math.max(1, activeTgt.maxEnergy)) * 2 - 1;
-          x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
-          x[12] = (activeTgt.hull / Math.max(1, activeTgt.maxHull)) * 2 - 1;
-          x[13] = activeTgt.shieldActive ? 1 : -1;
-          x[14] = -1;
-          x[15] = -1;
-          x[16] = priReady;
-          x[17] = secReady;
-
-          this._evalNet();
-          const y = this.outputs;
-          const nThrust = y[0] > 0.15 ? 1 : y[0] < -0.35 ? -0.45 : 0.25;
-          const nTurn = HB.Math.clamp(y[1], -1, 1);
-          const nBoost = y[2] > 0.55 && nThrust > 0 && s.energy > s.maxEnergy * 0.58;
-
-          s.controls.turn = HB.Math.clamp(s.controls.turn * (1 - blend) + nTurn * blend, -1, 1);
-          s.controls.thrust = HB.Math.clamp(s.controls.thrust * (1 - blend * 0.65) + nThrust * (blend * 0.65), -1, 1);
-          if (nBoost && Math.abs(relBearing) > 0.35) {
-            s.controls.boost = true;
-          }
-        }
-        this.state = this.skillLevel ? `NEURAL ACE LV ${this.skillLevel}` : 'NEURAL ACE';
         return;
       }
 
@@ -274,22 +285,6 @@
       const dx = target.body.x - s.body.x;
       const dy = target.body.y - s.body.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
-      const angleToTarget = Math.atan2(dy, dx);
-      const relBearing = HB.Math.angleDelta(s.body.angle, angleToTarget);
-      const enemyToMe = Math.atan2(-dy, -dx);
-      const enemyFacingRel = HB.Math.angleDelta(target.body.angle, enemyToMe);
-
-      const cosA = Math.cos(-s.body.angle);
-      const sinA = Math.sin(-s.body.angle);
-      const myLocalVx = s.body.vx * cosA - s.body.vy * sinA;
-      const myLocalVy = s.body.vx * sinA + s.body.vy * cosA;
-
-      const rvx = target.body.vx - s.body.vx;
-      const rvy = target.body.vy - s.body.vy;
-      const ux = dx / dist;
-      const uy = dy / dist;
-      const closingSpeed = -(rvx * ux + rvy * uy);
-      const lateralSpeed = -rvx * uy + rvy * ux;
 
       let threat = 0;
       const projs = projectiles || [];
@@ -333,26 +328,8 @@
         return;
       }
 
-      const x = this.inputs;
-      x[0] = Math.min(1.5, dist / 900);
-      x[1] = Math.sin(relBearing);
-      x[2] = Math.cos(relBearing);
-      x[3] = Math.sin(enemyFacingRel);
-      x[4] = Math.cos(enemyFacingRel);
-      x[5] = Math.max(-1.5, Math.min(1.5, myLocalVx / 350));
-      x[6] = Math.max(-1.5, Math.min(1.5, myLocalVy / 350));
-      x[7] = Math.max(-1.5, Math.min(1.5, closingSpeed / 350));
-      x[8] = Math.max(-1.5, Math.min(1.5, lateralSpeed / 350));
-      x[9] = (s.energy / Math.max(1, s.maxEnergy)) * 2 - 1;
-      x[10] = (target.energy / Math.max(1, target.maxEnergy)) * 2 - 1;
-      x[11] = (s.hull / Math.max(1, s.maxHull)) * 2 - 1;
-      x[12] = (target.hull / Math.max(1, target.maxHull)) * 2 - 1;
-      x[13] = target.shieldActive ? 1 : -1;
-      x[14] = s.def.hasShield !== false && s.shieldActive ? 1 : -1;
-      x[15] = threat * 2 - 1;
-      x[16] = priReady;
-      x[17] = secReady;
-
+      const selfShieldFlag = s.def.hasShield !== false && s.shieldActive ? 1 : -1;
+      this._fillNetworkInputs(s, target, dx, dy, dist, selfShieldFlag, threat * 2 - 1, priReady, secReady);
       this._evalNet();
       const y = this.outputs;
 

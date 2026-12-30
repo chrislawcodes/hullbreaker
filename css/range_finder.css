@@ -574,6 +574,58 @@
   font-weight: 700;
 }
 
+.rf-vfx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: rgba(7, 13, 26, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 6px;
+}
+
+.rf-vfx-bar.hidden,
+.rf-vfx-canvas.hidden,
+.rf-canvas.hidden {
+  display: none;
+}
+
+.rf-vfx-scale-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rf-vfx-slider {
+  width: 78px;
+}
+
+.rf-vfx-check {
+  margin: 0;
+  font-size: 11px;
+}
+
+.rf-vfx-fire-btn {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fef3c7;
+  font-weight: 700;
+}
+
+.rf-vfx-readout {
+  margin-left: auto;
+  font-size: 11px;
+  color: #7dd3fc;
+  letter-spacing: 0.03em;
+}
+
+.rf-vfx-canvas {
+  height: 436px;
+  background: #090d16;
+}
+
 @media (max-width: 960px) {
   .rf-controls-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

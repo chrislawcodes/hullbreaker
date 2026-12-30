@@ -1042,8 +1042,11 @@
             (1 - aimErr / 0.55) * 0.35 +
             (onSix ? 0.30 : 0.0) +
             hullStress;
-          // Dispatch peels on genuine six-o'clock tails or wounded wingmen (responsive latency <= 0.45s without head-on joust spam)
-          const genuineTail = (onSix && score >= 0.48) || (fHullFrac < 0.48 && score >= 0.56);
+          // Dispatch peels on genuine six-o'clock tails, wounded wingmen, or close-in furball pressure (latency <= 0.45s)
+          const genuineTail =
+            (onSix && score >= 0.42) ||
+            (fHullFrac < 0.48 && score >= 0.56) ||
+            (a.type === 'CENTROID' && score >= 0.58);
           if (genuineTail && score > bestScore) {
             bestScore = score;
             bestH = h;
@@ -1216,7 +1219,7 @@
         const victim = this._peelQueue[i];
         const threatH = this._tailThreatHostile.get(victim.id);
         const vScore = this._tailThreatScore.get(victim.id) || 0;
-        if (!threatH || vScore < 0.48) continue;
+        if (!threatH || vScore < 0.42) continue;
         if (strictSingleMark && this._peeledHostiles.has(threatH.id)) continue;
 
         const vDir = this._getOrCreateDirective(victim.id);
@@ -1264,18 +1267,20 @@
     }
 
     _pickSectionPeeler(victim, vDir, threatH, vScore) {
+      const isFurball = this._anchor && this._anchor.type === 'CENTROID';
+      const secReach = isFurball ? 760 : 700;
       let best = null;
-      let bestD = 700;
+      let bestD = secReach;
       const m1 = vDir.wingmate;
       const m2 = vDir.wingmate2;
-      if (m1 && this._canPeelFor(m1, victim, threatH, vScore, 700)) {
+      if (m1 && this._canPeelFor(m1, victim, threatH, vScore, secReach)) {
         const d = Math.hypot(m1.body.x - threatH.body.x, m1.body.y - threatH.body.y);
         if (d < bestD) {
           bestD = d;
           best = m1;
         }
       }
-      if (m2 && this._canPeelFor(m2, victim, threatH, vScore, 700)) {
+      if (m2 && this._canPeelFor(m2, victim, threatH, vScore, secReach)) {
         const d = Math.hypot(m2.body.x - threatH.body.x, m2.body.y - threatH.body.y);
         if (d < bestD) {
           bestD = d;
@@ -1289,7 +1294,7 @@
           for (let i = 0; i < members.length; i++) {
             const m = members[i];
             if (m === victim || m === m1 || m === m2) continue;
-            if (this._canPeelFor(m, victim, threatH, vScore, 700)) {
+            if (this._canPeelFor(m, victim, threatH, vScore, secReach)) {
               const d = Math.hypot(m.body.x - threatH.body.x, m.body.y - threatH.body.y);
               if (d < bestD) {
                 bestD = d;
@@ -1299,10 +1304,10 @@
           }
         }
       }
-      // Cross-section snap-peel: if wingmate is busy/far, allow any nearby friendly Fighter (< 560m)
+      // Cross-section snap-peel: if wingmate is busy/far, allow any nearby friendly Fighter
       // already roughly facing the tail threat to immediately punish the tunnel-visioned attacker!
       if (!best) {
-        let oppD = 560;
+        let oppD = isFurball ? 600 : 560;
         const fighters = this._fighters;
         for (let i = 0; i < fighters.length; i++) {
           const cand = fighters[i];
@@ -1890,6 +1895,34 @@
       if (this.enabledTeams.union) {
         this.directors.union.update(dt, world, fleetCtx);
       }
+    }
+
+    stepAndBuildCtx(dt, world, outCtx) {
+      const ctx = outCtx || {};
+      const projs = world && world.projectiles;
+      let hasActiveMines = false;
+      if (projs && projs.length > 0) {
+        for (let pi = 0; pi < projs.length; pi++) {
+          const pr = projs[pi];
+          if (pr && pr.alive && pr.isMine) {
+            hasActiveMines = true;
+            break;
+          }
+        }
+      }
+      ctx.fleetOrder = world.fleetOrder || 'escort';
+      ctx.enemyAlerted = world.enemyAlerted !== false;
+      ctx.player = world.player;
+      ctx.lockedTarget = world.lockedTarget;
+      ctx.missionNavPoint = world.missionNavPoint || null;
+      ctx.siegeBastion = world.siege && world.siege.active ? world.siege.bastion : null;
+      ctx.unionPlatform =
+        world.unionPlatform && world.unionPlatform.alive ? world.unionPlatform : null;
+      ctx.fleetCoordinator = this;
+      ctx.getDirective = this._boundGetDirective;
+      ctx.hasActiveMines = hasActiveMines;
+      this.update(dt, world, ctx);
+      return ctx;
     }
 
     getDirective(ship) {

@@ -213,6 +213,7 @@
         recommendedThrust: 0,
         thrust: 0
       };
+      this._combatCtx = {};
     }
 
     /** Check whether a hostile stays inside the defended protectee's live anti-kite leash. */
@@ -719,16 +720,9 @@
       this._finishResolve(steering, sensors, rawIntent, rawIntent.fireCandidateCount > 0, 0.82, true);
     }
 
-    /**
-     * Layer 2 entry point: populate `rawIntent` at pure Ace capability (zero skill conditionals).
-     */
-    think(dt, sensors, directive, gunnery, steering, rawIntent) {
+    /** Refresh live CAP anchor, orbit/shield timers, and active target (peel > CAP > sensor). */
+    _refreshCapAndResolveTarget(dt, sensors, directive, rawIntent) {
       const s = this.ship;
-      const gun = gunnery || Gunnery;
-      resetRawIntent(rawIntent);
-      steering.reset();
-
-      // Update autonomous timers (orbit swap gated by cadence signal)
       this.orbitSwapTimer -= dt;
       if (this.orbitSwapTimer <= 0 && sensors.canDecide) {
         this.orbitDir *= -1;
@@ -738,7 +732,6 @@
         this.shieldHoldTimer = Math.max(0, this.shieldHoldTimer - dt);
       }
 
-      // 1. Live 60 Hz CAP anchor & stationWeight refresh (zero lag against moving protectees)
       const hasCap = Boolean(directive && directive.posture !== 'NONE');
       const liveAnchor = this._liveAnchor;
       if (hasCap && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
@@ -752,10 +745,8 @@
         liveAnchor.dSurf = 0;
         liveAnchor.stationWeight = 0;
       }
-      const stationWeight = liveAnchor.stationWeight;
-      rawIntent.stationWeight = stationWeight;
+      rawIntent.stationWeight = liveAnchor.stationWeight;
 
-      // 2. Resolve active target (Peel > CAP Sorted Target > Autonomous Sensor Target within leash)
       let target = null;
       if (hasCap) {
         const dirTgt = directive.peelTarget || directive.assignedTarget;
@@ -777,148 +768,56 @@
         target = sensors.target && sensors.target.alive ? sensors.target : null;
       }
       rawIntent.target = target;
+      return hasCap;
+    }
 
-      if (!target) {
-        this._thinkNoTarget(dt, sensors, directive, hasCap, liveAnchor, steering, rawIntent);
-        return;
+    /** Active Newtonian drift-canceling return vector radially back onto CAP screen. */
+    _executeCapReturn(s, sensors, directive, liveAnchor, planetSafe, energyRatio, steering, rawIntent) {
+      let retX = liveAnchor.x;
+      let retY = liveAnchor.y;
+      if (directive.anchorShip && directive.anchorShip.alive) {
+        retX = directive.anchorShip.body.x + directive.anchorOffsetX * 0.45;
+        retY = directive.anchorShip.body.y + directive.anchorOffsetY * 0.45;
       }
-
-      // Refresh last-known contact position
-      this.lastKnownX = target.body.x;
-      this.lastKnownY = target.body.y;
-      this.lastKnownAge = 0;
-
-      // =========================================================================
-      // TIER 1: PLANET EMERGENCY SURVIVAL (Hard Mask — Always Beats Combat & CAP)
-      // =========================================================================
-      const planetSafe = sensors.planetSafety;
-      if (planetSafe && planetSafe.emergency) {
-        rawIntent.state = 'ORBIT CLIMB';
-        rawIntent.safetyBypass = true;
-        rawIntent.thrust = 1.0;
-        rawIntent.boost = Boolean(planetSafe.forceBoost);
-        this._finishResolve(steering, sensors, rawIntent, false, 0.88, true);
-        return;
-      }
-
-      // Anti-capital slashing run sub-tactic when engaging Warships/Bastions
-      if (isCapitalTarget(target) && !s.weaponCharge) {
-        this._thinkCapitalRaider(dt, target, sensors, directive, hasCap, liveAnchor, steering, rawIntent);
-        return;
-      }
-
-      const dx = target.body.x - s.body.x;
-      const dy = target.body.y - s.body.y;
-      const distance = Math.max(1, Math.hypot(dx, dy));
-      const angleToTarget = Math.atan2(dy, dx);
-      const targetExposedArc = target.classifyHitArc(s.body.x, s.body.y);
-      const preferredRange = gun.getPreferredRange(s) + getTargetClassPad(target);
-      const kite = Sensors.updateKiteTelemetry(sensors.kiteState, dt, s, target, preferredRange);
-      const clearLOS = Sensors.hasClearLOS(s, target, sensors.asteroids, sensors.planets);
-      rawIntent.distance = distance;
-      rawIntent.clearLOS = clearLOS;
-
-      // Weapon charge hold (e.g. Railgun)
-      if (s.weaponCharge) {
-        const chargeDef = s.weaponCharge.weaponDef;
-        const pt = computeExactLead(s, target, chargeDef, this._leadScratch);
-        const leadAng = Math.atan2(pt.y - s.body.y, pt.x - s.body.x);
-        rawIntent.state = 'RAIL LOCK';
-        rawIntent.desiredAngle = leadAng;
-        rawIntent.thrust = 0.20;
-        rawIntent.hasGunAim = true;
-        rawIntent.gunAimWeight = 1.0;
-        rawIntent.aimMode = 'charge';
-        rawIntent.exactAimX = pt.x;
-        rawIntent.exactAimY = pt.y;
-        rawIntent.aimNoLead = pt.noLead;
-        rawIntent.rawAimAngle = angleToTarget;
-        this.state = rawIntent.state;
-        return;
-      }
-
-      const inPeel = Boolean(hasCap && directive.peelTarget && target === directive.peelTarget);
-      const defendShip = hasCap
-        ? directive.anchorShip || (directive.peelProtectee && directive.peelProtectee.def && directive.peelProtectee.def.shipClass !== 'Fighter' ? directive.peelProtectee : null)
-        : sensors.isAlliedFollow && sensors.fleetCtx && sensors.fleetCtx.player
-          ? sensors.fleetCtx.player
-          : null;
-      const threat = Sensors.findIncomingThreat(s, sensors.projectiles, defendShip, this._threatScratch);
-      const hasMines = !sensors.fleetCtx || sensors.fleetCtx.hasActiveMines !== false;
-      const mineHazard = hasMines ? Sensors.findMineHazard(s, sensors.projectiles, this._mineScratch) : null;
-      const hasShield = s.def.hasShield !== false;
-      const energyRatio = s.energy / Math.max(1, s.maxEnergy);
-      const canShield = hasShield && energyRatio > 0.26;
-      const mineSlotIdx = findMineSlotIndex(s);
-      const hasMineKiter = mineSlotIdx >= 0;
-
-      const angleFromTargetToUs = Math.atan2(-dy, -dx);
-      const enemyFacingErr = Math.abs(HB.Math.angleDelta(target.body.angle, angleFromTargetToUs));
-      const targetAimedAtUs = enemyFacingErr < 0.34;
-      const targetChargingRail = Boolean(target.weaponCharge && targetAimedAtUs);
-      const targetBeamingUs = Boolean(
-        target.isFiringBeam && target.isFiringBeam() && distance < 470 && targetAimedAtUs
+      const rdx = retX - s.body.x;
+      const rdy = retY - s.body.y;
+      const rDist = Math.max(1, Math.hypot(rdx, rdy));
+      const retSpd = (s.def && s.def.maxCruiseSpeed) || 350;
+      steering.addVelocityMatch(
+        s,
+        liveAnchor.vx + (rdx / rDist) * retSpd,
+        liveAnchor.vy + (rdy / rDist) * retSpd,
+        2.40
       );
-
-      // =========================================================================
-      // HARD OUTER CAP LEASH GUARD (prevents sideways Tier 2 evades from blowing past 2km!)
-      // =========================================================================
-      const hasDefendAnchor = Boolean(
-        hasCap && directive.anchorType !== 'CENTROID' && directive.anchorType !== 'NONE'
-      );
-      let liveOutSpd = 0;
-      if (hasDefendAnchor) {
-        const ax = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.x : directive.anchorX - directive.anchorOffsetX;
-        const ay = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.y : directive.anchorY - directive.anchorOffsetY;
-        const odx = s.body.x - ax;
-        const ody = s.body.y - ay;
-        const od = Math.hypot(odx, ody);
-        if (od > 1) {
-          liveOutSpd = (((s.body.vx || 0) - liveAnchor.vx) * odx + ((s.body.vy || 0) - liveAnchor.vy) * ody) / od;
+      steering.addEscortTether(s, retX, retY, 0, 1.55);
+      rawIntent.state = 'CAP RETURN';
+      rawIntent.thrust = 1.0;
+      rawIntent.boost = energyRatio > 0.30;
+      this._finishResolve(steering, sensors, rawIntent, false, 0.72, false);
+      if (!(planetSafe && planetSafe.active) && rawIntent.obstacleUrgency <= 0.14) {
+        const retAlign = Math.cos(HB.Math.angleDelta(s.body.angle, rawIntent.desiredAngle));
+        if (retAlign < -0.15) {
+          rawIntent.thrust = -1.0;
+        } else if (retAlign < 0.25) {
+          rawIntent.thrust = 0.15;
         }
       }
-      const hardLeashBreak = Boolean(
-        hasDefendAnchor &&
-          ((stationWeight >= 0.84 && liveAnchor.dSurf > directive.surfFreeRadius + 140) ||
-            liveAnchor.dSurf > directive.surfLeashRadius - 40 ||
-            (liveOutSpd > 80 && liveAnchor.dSurf + liveOutSpd * 1.15 > directive.surfLeashRadius + 40))
-      );
-      if (hardLeashBreak) {
-        let retX = liveAnchor.x;
-        let retY = liveAnchor.y;
-        if (directive.anchorShip && directive.anchorShip.alive) {
-          retX = directive.anchorShip.body.x + directive.anchorOffsetX * 0.45;
-          retY = directive.anchorShip.body.y + directive.anchorOffsetY * 0.45;
-        }
-        const rdx = retX - s.body.x;
-        const rdy = retY - s.body.y;
-        const rDist = Math.max(1, Math.hypot(rdx, rdy));
-        const retSpd = (s.def && s.def.maxCruiseSpeed) || 350;
-        steering.addVelocityMatch(
-          s,
-          liveAnchor.vx + (rdx / rDist) * retSpd,
-          liveAnchor.vy + (rdy / rDist) * retSpd,
-          2.40
-        );
-        steering.addEscortTether(s, retX, retY, 0, 1.55);
-        rawIntent.state = 'CAP RETURN';
-        rawIntent.thrust = 1.0;
-        rawIntent.boost = energyRatio > 0.30;
-        this._finishResolve(steering, sensors, rawIntent, false, 0.72, false);
-        if (!(planetSafe && planetSafe.active) && rawIntent.obstacleUrgency <= 0.14) {
-          const retAlign = Math.cos(HB.Math.angleDelta(s.body.angle, rawIntent.desiredAngle));
-          if (retAlign < -0.15) {
-            rawIntent.thrust = -1.0;
-          } else if (retAlign < 0.25) {
-            rawIntent.thrust = 0.15;
-          }
-        }
-        return;
-      }
+    }
 
-      // =========================================================================
-      // TIER 2: LETHAL EVADE & MISSILE / MINE INTERCEPT
-      // =========================================================================
+    /** Tier 2: lethal evade, missile/mine intercept, rail/beam/orb dodge, and shield defend. */
+    _evaluateTier2Defenses(s, sensors, gun, steering, rawIntent, c) {
+      const {
+        threat,
+        mineHazard,
+        defendShip,
+        hasShield,
+        canShield,
+        energyRatio,
+        angleToTarget,
+        targetChargingRail,
+        targetBeamingUs
+      } = c;
+
       const threatIsHomingOrHeavy = Boolean(
         threat &&
           threat.projectile &&
@@ -957,7 +856,7 @@
         rawIntent.interceptAngle = threat.threatAngle;
         rawIntent.interceptTol = getInterceptTol(iSlot.def);
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (mineHazard && mineClearSlotIdx >= 0) {
@@ -969,9 +868,16 @@
         rawIntent.interceptSlotIndex = mineClearSlotIdx;
         rawIntent.interceptGroup = mSlot.controlGroup === 'secondary' ? 'secondary' : 'primary';
         rawIntent.interceptAngle = mineHazard.threatAngle;
-        rawIntent.interceptTol = mSlot.def && mSlot.def.fireMode === 'cone' ? 0.64 : mSlot.def && mSlot.def.fireMode === 'arc' ? 0.48 : mSlot.def && mSlot.def.id === 'shrapnel_cannon' ? 0.28 : 0.20;
+        rawIntent.interceptTol =
+          mSlot.def && mSlot.def.fireMode === 'cone'
+            ? 0.64
+            : mSlot.def && mSlot.def.fireMode === 'arc'
+              ? 0.48
+              : mSlot.def && mSlot.def.id === 'shrapnel_cannon'
+                ? 0.28
+                : 0.20;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (mineHazard && mineHazard.distance < 120) {
@@ -980,7 +886,7 @@
         rawIntent.thrust = 1.0;
         rawIntent.boost = energyRatio > 0.50;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (targetChargingRail && canShield) {
@@ -992,10 +898,8 @@
         }
         rawIntent.thrust = 0.50;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
-
-      const isLeashBreak = hardLeashBreak;
 
       if (targetChargingRail && !hasShield) {
         rawIntent.state = 'EVADE';
@@ -1003,7 +907,7 @@
         rawIntent.thrust = 1.0;
         rawIntent.boost = energyRatio > 0.50;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (
@@ -1016,7 +920,7 @@
         rawIntent.thrust = 1.0;
         rawIntent.boost = energyRatio > 0.50;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (
@@ -1041,19 +945,22 @@
         rawIntent.thrust = 1.0;
         rawIntent.boost = threat.distance < 340 && energyRatio > 0.26;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (hasShield && threat && canShield && threat.timeToHit < 0.41) {
         rawIntent.state = 'DEFEND';
         steering.addSeek(threat.threatAngle, 2.0, 1.5);
-        if (Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle)) <= s.def.frontArcHalfAngle * 0.92 && threat.timeToHit < 0.29) {
+        if (
+          Math.abs(HB.Math.angleDelta(s.body.angle, threat.threatAngle)) <= s.def.frontArcHalfAngle * 0.92 &&
+          threat.timeToHit < 0.29
+        ) {
           rawIntent.shield = true;
           this.shieldHoldTimer = 0.16;
         }
         rawIntent.thrust = 0.45;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
-        return;
+        return true;
       }
 
       if (hasShield && this.shieldHoldTimer > 0 && canShield) {
@@ -1062,12 +969,548 @@
         steering.addSeek(angleToTarget, 1.8, 1.5);
         rawIntent.thrust = 0.35;
         this._finishResolve(steering, sensors, rawIntent, false, 0.72, true);
+        return true;
+      }
+
+      return false;
+    }
+
+    /** Tier 3 APPROACH combat phase: anti-kite pursuit, intercept, and opportunistic approach pokes. */
+    _thinkApproachCombat(s, target, directive, gun, steering, rawIntent, c) {
+      const {
+        hasCap,
+        hasDefendAnchor,
+        stationWeight,
+        combatScale,
+        wantCruiseFormation,
+        inPeel,
+        distance,
+        angleToTarget,
+        preferredRange,
+        kite,
+        energyRatio,
+        targetAimedAtUs,
+        chosenSlotIdx,
+        chosenSlot,
+        activeWeapon,
+        chosenExactX,
+        chosenExactY,
+        chosenNoLead,
+        exactAimAngle,
+        canFireThroughLOS,
+        cruiseSpd,
+        targetIsBomber,
+        kitingTarget,
+        bracketOff,
+        effOrbitDir,
+        ownRangeOrigin,
+        effActiveRange
+      } = c;
+
+      if (kitingTarget && (!hasDefendAnchor || stationWeight < 0.60)) {
+        rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
+        const kctx = this._kiterCtx;
+        kctx.target = target;
+        kctx.isBackpedaling = kite.isBackpedaling;
+        kctx.isKiting = kite.isKiting;
+        kctx.orbitDir = effOrbitDir;
+        kctx.obliqueOffset = bracketOff !== 0 ? bracketOff * 0.40 : effOrbitDir * (kite.isBackpedaling ? 0.40 : 0.14);
+        steering.addAntiKitePursuit(s, kctx, preferredRange, 1.60 * combatScale);
+      } else {
+        const oblique =
+          bracketOff !== 0
+            ? bracketOff * 0.36
+            : targetIsBomber
+              ? effOrbitDir * 0.34
+              : hasCap
+                ? 0.0
+                : effOrbitDir * 0.10;
+        const closeSpd = inPeel ? cruiseSpd * 1.08 : cruiseSpd * 0.98;
+        steering.addIntercept(s, target, oblique, closeSpd, 1.60 * combatScale, 1.25);
+        rawIntent.state = inPeel
+          ? 'PEEL'
+          : wantCruiseFormation
+            ? directive.posture === 'ESCORT_CLOSE'
+              ? 'ESCORT'
+              : 'CAP CRUISE'
+            : bracketOff !== 0
+              ? 'BRACKET'
+              : 'APPROACH';
+      }
+      rawIntent.thrust = 1.0;
+      if (distance > preferredRange + 60 && energyRatio > (inPeel ? 0.24 : kitingTarget ? 0.28 : 0.42)) {
+        rawIntent.boost = true;
+      }
+
+      if (
+        canFireThroughLOS &&
+        !activeWeapon.isMine &&
+        !(activeWeapon.id === 'assault_rockets' && (distance < 75 || distance > 680)) &&
+        !(kite && kite.isBackpedaling && distance > 340) &&
+        distance <= effActiveRange * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
+        gun.isSlotReady(s, chosenSlotIdx, activeWeapon.aiApproachPoke ? 18 : 14) &&
+        !(targetIsBomber && targetAimedAtUs && distance < 720 && !activeWeapon.aiApproachPoke)
+      ) {
+        steering.reset();
+        steering.addSeek(exactAimAngle, 2.0, 2.0);
+        rawIntent.hasGunAim = true;
+        rawIntent.gunAimWeight = 1.0;
+        rawIntent.aimMode = 'combat';
+        rawIntent.exactAimX = chosenExactX;
+        rawIntent.exactAimY = chosenExactY;
+        rawIntent.aimNoLead = chosenNoLead;
+        rawIntent.rawAimAngle = angleToTarget;
+        const tol = activeWeapon.id === 'interceptor_missiles' ? 0.38 : activeWeapon.aiAimTolerance || 0.20;
+        this._pushFireCandidate(rawIntent, chosenSlotIdx, chosenSlot, chosenExactX, chosenExactY, chosenNoLead, tol);
+        if (hasCap) {
+          for (let si = 0; si < s.weapons.length; si++) {
+            if (si === chosenSlotIdx) continue;
+            const sl = s.weapons[si];
+            if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
+            const sw = sl.def;
+            if (!sw || sw.isMine) continue;
+            if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
+            const slMax = ownRangeOrigin + (sw.range || 680) * 0.86 + target.body.radius;
+            if (distance > slMax || !gun.isSlotReady(s, si, 14)) continue;
+            const sPt = computeExactLead(s, target, sw, this._leadScratch);
+            this._pushFireCandidate(
+              rawIntent,
+              si,
+              sl,
+              sPt.x,
+              sPt.y,
+              sPt.noLead,
+              sw.id === 'interceptor_missiles' ? 0.38 : sw.aiAimTolerance || 0.20
+            );
+          }
+        }
+      }
+    }
+
+    /** Populate hardware-ready combat firing candidates for Layer 3 SkillFilter evaluation. */
+    _collectCombatFireCandidates(s, target, gun, rawIntent, c) {
+      const { canFireThroughLOS, distance, ownRangeOrigin, chosenSlotIdx, chosenExactX, chosenExactY, chosenNoLead } = c;
+      if (!canFireThroughLOS) return;
+
+      for (let si = 0; si < s.weapons.length; si++) {
+        const sl = s.weapons[si];
+        if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
+        const sw = sl.def;
+        if (!sw || sw.isMine) continue;
+        if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
+        const slEffRange = ownRangeOrigin + (sw.range || 680);
+        const slMaxFire =
+          sw.fireMode === 'beam'
+            ? slEffRange - 15
+            : sw.fireMode === 'arc'
+              ? slEffRange - 10
+              : sw.fireMode === 'cone' || sw.id === 'shrapnel_cannon'
+                ? slEffRange - 15
+                : slEffRange * 0.88;
+        if (distance > slMaxFire + target.body.radius) continue;
+        if (!gun.isSlotReady(s, si, sw.fireMode === 'beam' ? 12 : 14)) continue;
+
+        let slX = chosenExactX;
+        let slY = chosenExactY;
+        let slNoLead = chosenNoLead;
+        if (si !== chosenSlotIdx) {
+          const sPt = computeExactLead(s, target, sw, this._leadScratch);
+          slX = sPt.x;
+          slY = sPt.y;
+          slNoLead = sPt.noLead;
+        }
+
+        const slBaseTol = sw.aiAimTolerance || 0.20;
+        const slPrecision = Boolean(
+          sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
+        );
+        const slAngTol = Math.max(
+          0.125,
+          Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4
+        );
+        const slTol = slPrecision ? Math.min(slBaseTol, slAngTol) : slBaseTol;
+        this._pushFireCandidate(rawIntent, si, sl, slX, slY, slNoLead, slTol);
+      }
+    }
+
+    /** Tier 3 close dogfight / peel / bracket / anti-kite steering & firing candidate dispatch. */
+    _thinkCloseDogfight(s, target, sensors, gun, steering, rawIntent, c) {
+      const {
+        hasCap,
+        hasDefendAnchor,
+        stationWeight,
+        combatScale,
+        inPeel,
+        distance,
+        angleToTarget,
+        targetExposedArc,
+        preferredRange,
+        kite,
+        energyRatio,
+        mineSlotIdx,
+        hasMineKiter,
+        targetAimedAtUs,
+        chosenSlotIdx,
+        chosenSlot,
+        activeWeapon,
+        chosenExactX,
+        chosenExactY,
+        chosenNoLead,
+        exactAimAngle,
+        canFireThroughLOS,
+        radSpd,
+        cruiseSpd,
+        targetIsBomber,
+        kitingTarget,
+        bracketOff,
+        effOrbitDir,
+        ownRangeOrigin,
+        effActiveRange
+      } = c;
+
+      const closeDist = Math.max(145, preferredRange * 0.62);
+      const farDist = preferredRange + 80;
+      const maxFireDist =
+        activeWeapon.fireMode === 'beam'
+          ? effActiveRange - 15
+          : activeWeapon.fireMode === 'arc'
+            ? effActiveRange - 10
+            : activeWeapon.fireMode === 'cone' || activeWeapon.id === 'shrapnel_cannon'
+              ? effActiveRange - 15
+              : activeWeapon.isMine
+                ? 450
+                : effActiveRange * 0.88;
+
+      const readyToAim = gun.isSlotReady(s, chosenSlotIdx, activeWeapon.fireMode === 'beam' ? 12 : 14);
+      const burstActive = Boolean(s.burstQueue && s.burstQueue.length > 0);
+
+      let anyDirectReady = false;
+      let rapidSlotIdx = -1;
+      for (let ri = 0; ri < s.weapons.length; ri++) {
+        const rsl = s.weapons[ri];
+        if (!rsl || rsl.offline || rsl.controlGroup === 'auto' || rsl.controlGroup === 'secondary_bank') continue;
+        const rw = rsl.def;
+        if (!rw || rw.isMine) continue;
+        const rMax = ownRangeOrigin + (rw.range || 680) * 0.88 + target.body.radius;
+        if (distance <= rMax && gun.isSlotReady(s, ri, rw.fireMode === 'beam' ? 12 : 14)) {
+          anyDirectReady = true;
+        }
+        if (rw.fireMode !== 'projectile' || (rw.cooldown || 9) > 0.65) continue;
+        if ((rsl.reloadTimer || 0) > 0.05) continue;
+        if (distance <= rMax && rapidSlotIdx < 0) {
+          rapidSlotIdx = ri;
+        }
+      }
+
+      const rapidTracking = Boolean(
+        canFireThroughLOS &&
+          (burstActive ||
+            (rapidSlotIdx >= 0 &&
+              distance >= 105 &&
+              !(targetIsBomber && targetAimedAtUs && distance < 640)))
+      );
+
+      let trackExactX = chosenExactX;
+      let trackExactY = chosenExactY;
+      let trackNoLead = chosenNoLead;
+      let trackAimAng = exactAimAngle;
+      if (!readyToAim && rapidSlotIdx >= 0 && rapidSlotIdx !== chosenSlotIdx) {
+        const rPt = computeExactLead(s, target, s.weapons[rapidSlotIdx].def, this._leadScratch);
+        trackExactX = rPt.x;
+        trackExactY = rPt.y;
+        trackNoLead = rPt.noLead;
+        trackAimAng = Math.atan2(trackExactY - s.body.y, trackExactX - s.body.x);
+      }
+
+      if (
+        hasMineKiter &&
+        distance < 385 &&
+        (activeWeapon.isMine || gun.shouldDropMine(s, mineSlotIdx, distance, target, sensors.projectiles))
+      ) {
+        rawIntent.state = 'KITE';
+        steering.addSeek(HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.45), 1.55 * combatScale, 1.5);
+        rawIntent.thrust = 1.0;
+        rawIntent.boost = distance < 250 && energyRatio > 0.50;
+        if (gun.shouldDropMine(s, mineSlotIdx, distance, target, sensors.projectiles)) {
+          rawIntent.mineDropSlotIndex = mineSlotIdx;
+          rawIntent.mineDropGroup = s.weapons[mineSlotIdx].controlGroup === 'secondary' ? 'secondary' : 'primary';
+        }
+      } else if (activeWeapon.isMine) {
+        rawIntent.state = 'FLANK';
+        if (distance < 460) {
+          steering.addSeek(HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.65), 1.45 * combatScale, 1.5);
+        } else {
+          steering.addOrbit(s, target, preferredRange, effOrbitDir, 1.35 * combatScale);
+        }
+        rawIntent.thrust = 0.92;
+        if (gun.shouldDropMine(s, chosenSlotIdx, distance, target, sensors.projectiles)) {
+          rawIntent.mineDropSlotIndex = chosenSlotIdx;
+          rawIntent.mineDropGroup = chosenSlot.controlGroup === 'secondary' ? 'secondary' : 'primary';
+        }
+      } else if (
+        activeWeapon.fireMode === 'beam' &&
+        chosenSlot.beamActive &&
+        canFireThroughLOS &&
+        distance <= maxFireDist + target.body.radius
+      ) {
+        rawIntent.state = 'BEAM LOCK';
+        steering.addSeek(angleToTarget, 2.4, 2.0);
+        rawIntent.thrust = distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.20;
+        rawIntent.hasGunAim = true;
+        rawIntent.gunAimWeight = 1.0;
+        rawIntent.aimMode = 'combat';
+        rawIntent.exactAimX = target.body.x;
+        rawIntent.exactAimY = target.body.y;
+        rawIntent.aimNoLead = true;
+        rawIntent.rawAimAngle = angleToTarget;
+      } else if (
+        kitingTarget &&
+        (!hasDefendAnchor || stationWeight < 0.60) &&
+        !readyToAim &&
+        (!rapidTracking || distance > preferredRange * 1.15)
+      ) {
+        rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
+        const kctx = this._kiterCtx;
+        kctx.target = target;
+        kctx.isBackpedaling = kite.isBackpedaling;
+        kctx.isKiting = kite.isKiting;
+        kctx.orbitDir = effOrbitDir;
+        kctx.obliqueOffset = bracketOff !== 0 ? bracketOff * 0.44 : effOrbitDir * (kite.isBackpedaling ? 0.36 : 0.14);
+        steering.addAntiKitePursuit(s, kctx, preferredRange, 1.60 * combatScale);
+        rawIntent.thrust = 1.0;
+        rawIntent.boost = energyRatio > 0.26;
+      } else if (
+        (anyDirectReady || readyToAim || rapidTracking) &&
+        canFireThroughLOS &&
+        (burstActive || distance <= maxFireDist + target.body.radius || rapidSlotIdx >= 0)
+      ) {
+        // Unobstructed fixed-forward gun lead alignment (never distorted by tether/orbit while firing!)
+        steering.addSeek(trackAimAng, 2.40, 2.0);
+        rawIntent.hasGunAim = true;
+        rawIntent.gunAimWeight = 1.0;
+        rawIntent.aimMode = 'combat';
+        rawIntent.exactAimX = trackExactX;
+        rawIntent.exactAimY = trackExactY;
+        rawIntent.aimNoLead = trackNoLead;
+        rawIntent.rawAimAngle = angleToTarget;
+
+        if (kitingTarget) {
+          rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
+          rawIntent.thrust = 1.0;
+          if (distance > preferredRange * 0.55 && energyRatio > 0.24 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
+            rawIntent.boost = true;
+          }
+        } else if (radSpd < -25 && distance > closeDist * 0.85) {
+          rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
+          rawIntent.thrust = 1.0;
+          if (distance > preferredRange * 0.88 && energyRatio > 0.42 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
+            rawIntent.boost = true;
+          }
+        } else if (distance < closeDist * 0.72) {
+          rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
+          steering.addOrbit(s, target, closeDist, effOrbitDir, 0.45);
+          rawIntent.thrust = 0.85;
+        } else if (distance > preferredRange * 0.92) {
+          rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
+          rawIntent.thrust = 0.95;
+          if (radSpd < 40 && energyRatio > 0.44 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
+            rawIntent.boost = true;
+          }
+        } else {
+          rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
+          rawIntent.thrust = inPeel ? 0.82 : 0.62;
+        }
+      } else if (distance > farDist) {
+        rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'APPROACH';
+        const oblique =
+          bracketOff !== 0
+            ? bracketOff * 0.42
+            : targetIsBomber
+              ? effOrbitDir * 0.34
+              : hasCap
+                ? 0.0
+                : effOrbitDir * 0.10;
+        steering.addIntercept(s, target, oblique, cruiseSpd * 0.98, 1.60 * combatScale, 1.25);
+        rawIntent.thrust = 1.0;
+        rawIntent.boost = energyRatio > 0.42;
+      } else {
+        rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
+        steering.addOrbit(s, target, preferredRange * 0.84, effOrbitDir, 1.45 * combatScale);
+        rawIntent.thrust = 0.95;
+        if (
+          targetExposedArc === 'FRONT' &&
+          distance > 200 &&
+          distance < 560 &&
+          energyRatio > 0.50 &&
+          Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) < 0.72
+        ) {
+          rawIntent.boost = true;
+        }
+      }
+
+      // Anti-kiter boost closure inside CAP leash
+      if (
+        (kitingTarget || radSpd < -25) &&
+        (!hasDefendAnchor || stationWeight < 0.55) &&
+        distance > preferredRange * 0.72 &&
+        distance > 170 &&
+        energyRatio > 0.24
+      ) {
+        rawIntent.thrust = 1.0;
+        if (Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) < 0.72) {
+          rawIntent.boost = true;
+        }
+      }
+
+      this._collectCombatFireCandidates(s, target, gun, rawIntent, c);
+    }
+
+    /**
+     * Layer 2 entry point: populate `rawIntent` at pure Ace capability (zero skill conditionals).
+     */
+    think(dt, sensors, directive, gunnery, steering, rawIntent) {
+      const s = this.ship;
+      const gun = gunnery || Gunnery;
+      resetRawIntent(rawIntent);
+      steering.reset();
+
+      // 1. Live 60 Hz CAP anchor refresh & target resolution (Peel > CAP > Sensor)
+      const hasCap = this._refreshCapAndResolveTarget(dt, sensors, directive, rawIntent);
+      const liveAnchor = this._liveAnchor;
+      const stationWeight = liveAnchor.stationWeight;
+      const target = rawIntent.target;
+
+      if (!target) {
+        this._thinkNoTarget(dt, sensors, directive, hasCap, liveAnchor, steering, rawIntent);
         return;
       }
 
-      // =========================================================================
+      this.lastKnownX = target.body.x;
+      this.lastKnownY = target.body.y;
+      this.lastKnownAge = 0;
+
+      // TIER 1: PLANET EMERGENCY SURVIVAL (Hard Mask — Always Beats Combat & CAP)
+      const planetSafe = sensors.planetSafety;
+      if (planetSafe && planetSafe.emergency) {
+        rawIntent.state = 'ORBIT CLIMB';
+        rawIntent.safetyBypass = true;
+        rawIntent.thrust = 1.0;
+        rawIntent.boost = Boolean(planetSafe.forceBoost);
+        this._finishResolve(steering, sensors, rawIntent, false, 0.88, true);
+        return;
+      }
+
+      // Anti-capital slashing run sub-tactic when engaging Warships/Bastions
+      if (isCapitalTarget(target) && !s.weaponCharge) {
+        this._thinkCapitalRaider(dt, target, sensors, directive, hasCap, liveAnchor, steering, rawIntent);
+        return;
+      }
+
+      const dx = target.body.x - s.body.x;
+      const dy = target.body.y - s.body.y;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const angleToTarget = Math.atan2(dy, dx);
+      const targetExposedArc = target.classifyHitArc(s.body.x, s.body.y);
+      const preferredRange = gun.getPreferredRange(s) + getTargetClassPad(target);
+      const kite = Sensors.updateKiteTelemetry(sensors.kiteState, dt, s, target, preferredRange);
+      const clearLOS = Sensors.hasClearLOS(s, target, sensors.asteroids, sensors.planets);
+      rawIntent.distance = distance;
+      rawIntent.clearLOS = clearLOS;
+
+      // Weapon charge hold (e.g. Railgun)
+      if (s.weaponCharge) {
+        const pt = computeExactLead(s, target, s.weaponCharge.weaponDef, this._leadScratch);
+        rawIntent.state = 'RAIL LOCK';
+        rawIntent.desiredAngle = Math.atan2(pt.y - s.body.y, pt.x - s.body.x);
+        rawIntent.thrust = 0.20;
+        rawIntent.hasGunAim = true;
+        rawIntent.gunAimWeight = 1.0;
+        rawIntent.aimMode = 'charge';
+        rawIntent.exactAimX = pt.x;
+        rawIntent.exactAimY = pt.y;
+        rawIntent.aimNoLead = pt.noLead;
+        rawIntent.rawAimAngle = angleToTarget;
+        this.state = rawIntent.state;
+        return;
+      }
+
+      const inPeel = Boolean(hasCap && directive.peelTarget && target === directive.peelTarget);
+      const defendShip = hasCap
+        ? directive.anchorShip ||
+          (directive.peelProtectee && directive.peelProtectee.def && directive.peelProtectee.def.shipClass !== 'Fighter'
+            ? directive.peelProtectee
+            : null)
+        : sensors.isAlliedFollow && sensors.fleetCtx && sensors.fleetCtx.player
+          ? sensors.fleetCtx.player
+          : null;
+      const threat = Sensors.findIncomingThreat(s, sensors.projectiles, defendShip, this._threatScratch);
+      const hasMines = !sensors.fleetCtx || sensors.fleetCtx.hasActiveMines !== false;
+      const mineHazard = hasMines ? Sensors.findMineHazard(s, sensors.projectiles, this._mineScratch) : null;
+      const hasShield = s.def.hasShield !== false;
+      const energyRatio = s.energy / Math.max(1, s.maxEnergy);
+      const mineSlotIdx = findMineSlotIndex(s);
+      const targetAimedAtUs = Math.abs(HB.Math.angleDelta(target.body.angle, Math.atan2(-dy, -dx))) < 0.34;
+
+      // HARD OUTER CAP LEASH GUARD (prevents sideways Tier 2 evades from blowing past 2km!)
+      const hasDefendAnchor = Boolean(
+        hasCap && directive.anchorType !== 'CENTROID' && directive.anchorType !== 'NONE'
+      );
+      let liveOutSpd = 0;
+      if (hasDefendAnchor) {
+        const ax = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.x : directive.anchorX - directive.anchorOffsetX;
+        const ay = directive.anchorShip && directive.anchorShip.alive ? directive.anchorShip.body.y : directive.anchorY - directive.anchorOffsetY;
+        const odx = s.body.x - ax;
+        const ody = s.body.y - ay;
+        const od = Math.hypot(odx, ody);
+        if (od > 1) {
+          liveOutSpd = (((s.body.vx || 0) - liveAnchor.vx) * odx + ((s.body.vy || 0) - liveAnchor.vy) * ody) / od;
+        }
+      }
+      const hardLeashBreak = Boolean(
+        hasDefendAnchor &&
+          liveAnchor.dSurf > directive.surfFreeRadius &&
+          ((stationWeight >= 0.84 && liveAnchor.dSurf > directive.surfFreeRadius + 140) ||
+            liveAnchor.dSurf > directive.surfLeashRadius - 40 ||
+            (liveOutSpd > 80 && liveAnchor.dSurf + liveOutSpd * 1.15 > directive.surfLeashRadius + 40))
+      );
+
+      const c = this._combatCtx;
+      c.hasCap = hasCap;
+      c.hasDefendAnchor = hasDefendAnchor;
+      c.stationWeight = stationWeight;
+      c.inPeel = inPeel;
+      c.defendShip = defendShip;
+      c.threat = threat;
+      c.mineHazard = mineHazard;
+      c.hasShield = hasShield;
+      c.canShield = hasShield && energyRatio > 0.26;
+      c.energyRatio = energyRatio;
+      c.mineSlotIdx = mineSlotIdx;
+      c.hasMineKiter = mineSlotIdx >= 0;
+      c.distance = distance;
+      c.angleToTarget = angleToTarget;
+      c.targetExposedArc = targetExposedArc;
+      c.preferredRange = preferredRange;
+      c.kite = kite;
+      c.targetAimedAtUs = targetAimedAtUs;
+      c.targetChargingRail = Boolean(target.weaponCharge && targetAimedAtUs);
+      c.targetBeamingUs = Boolean(target.isFiringBeam && target.isFiringBeam() && distance < 470 && targetAimedAtUs);
+
+      // Hard outer leash return beats Tier 2 once past outer rim; inside rim, still dodge lethal rockets/orbs
+      if (hardLeashBreak && liveAnchor.dSurf > directive.surfLeashRadius + 20) {
+        this._executeCapReturn(s, sensors, directive, liveAnchor, planetSafe, energyRatio, steering, rawIntent);
+        return;
+      }
+
+      // TIER 2: LETHAL EVADE & MISSILE / MINE INTERCEPT
+      if (this._evaluateTier2Defenses(s, sensors, gun, steering, rawIntent, c)) return;
+
+      if (hardLeashBreak) {
+        this._executeCapReturn(s, sensors, directive, liveAnchor, planetSafe, energyRatio, steering, rawIntent);
+        return;
+      }
+
       // TIER 3 & TIER 4: UNIFIED CONTEXT STEERING COMPOSITION
-      // =========================================================================
       const combatScale = hasDefendAnchor
         ? stationWeight > 0.45
           ? 1.0 - 0.85 * ((stationWeight - 0.45) / 0.55)
@@ -1076,7 +1519,6 @@
       const wantCruiseFormation = Boolean(
         hasCap &&
           !inPeel &&
-          !isLeashBreak &&
           directive.elementRole !== 'LEAD' &&
           directive.elementRole !== 'SOLO' &&
           directive.wingmate &&
@@ -1085,12 +1527,13 @@
           (hasDefendAnchor ||
             Math.hypot(directive.wingmate.body.x - s.body.x, directive.wingmate.body.y - s.body.y) < 1200)
       );
+      c.combatScale = combatScale;
+      c.wantCruiseFormation = wantCruiseFormation;
 
       // Tier 4B: Long-range transit 2-Ship / 3-Ship Vic Wingman Formation Cruise
       if (wantCruiseFormation) {
         const lead = directive.wingmate;
-        const lSpd = lead.body.getSpeed();
-        const refAng = lSpd >= 60 ? Math.atan2(lead.body.vy, lead.body.vx) : lead.body.angle;
+        const refAng = lead.body.getSpeed() >= 60 ? Math.atan2(lead.body.vy, lead.body.vx) : lead.body.angle;
         const cosR = Math.cos(refAng);
         const sinR = Math.sin(refAng);
         const slotX = lead.body.x + directive.formationLocalX * cosR - directive.formationLocalY * sinR;
@@ -1102,40 +1545,7 @@
         steering.addVelocityMatch(s, lead.body.vx || 0, lead.body.vy || 0, 0.85);
       }
 
-      // Tier 3: Combat Dogfight / Peel / Anti-Kite / 2v1 Bracketing
-      if (isLeashBreak) {
-        // Active Newtonian drift-canceling return vector radially back onto CAP screen
-        let retX = liveAnchor.x;
-        let retY = liveAnchor.y;
-        if (directive.anchorShip && directive.anchorShip.alive && liveAnchor.dSurf > directive.surfFreeRadius) {
-          retX = directive.anchorShip.body.x + directive.anchorOffsetX * 0.45;
-          retY = directive.anchorShip.body.y + directive.anchorOffsetY * 0.45;
-        }
-        const rdx = retX - s.body.x;
-        const rdy = retY - s.body.y;
-        const rDist = Math.max(1, Math.hypot(rdx, rdy));
-        const retSpd = (s.def && s.def.maxCruiseSpeed) || 350;
-        steering.addVelocityMatch(
-          s,
-          liveAnchor.vx + (rdx / rDist) * retSpd,
-          liveAnchor.vy + (rdy / rDist) * retSpd,
-          2.40
-        );
-        steering.addEscortTether(s, retX, retY, 0, 1.55);
-        rawIntent.state = 'CAP RETURN';
-        rawIntent.thrust = 1.0;
-        rawIntent.boost = energyRatio > 0.30;
-        this._finishResolve(steering, sensors, rawIntent, false, 0.72, false);
-        if (!(planetSafe && planetSafe.active) && rawIntent.obstacleUrgency <= 0.14) {
-          const retAlign = Math.cos(HB.Math.angleDelta(s.body.angle, rawIntent.desiredAngle));
-          if (retAlign < -0.15) {
-            rawIntent.thrust = -1.0;
-          } else if (retAlign < 0.25) {
-            rawIntent.thrust = 0.15;
-          }
-        }
-        return;
-      } else if (!s.weapons || s.weapons.length === 0) {
+      if (!s.weapons || s.weapons.length === 0) {
         rawIntent.state = 'EVADE';
         steering.addSeek(HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.45), 1.35 * combatScale, 1.5);
         rawIntent.thrust = 0.42;
@@ -1148,7 +1558,6 @@
             break;
           }
         }
-
         let phase = this.state;
         if (needsWeaponEnergy && s.energy < Math.max(12, s.maxEnergy * 0.16) && !(s.isFiringBeam && s.isFiringBeam())) {
           phase = 'RECHARGE';
@@ -1169,315 +1578,39 @@
         }
 
         const chosenLead = computeExactLead(s, target, activeWeapon, this._leadScratch);
-        const chosenExactX = chosenLead.x;
-        const chosenExactY = chosenLead.y;
-        const chosenNoLead = chosenLead.noLead;
-        const exactAimAngle = Math.atan2(chosenExactY - s.body.y, chosenExactX - s.body.x);
-
-        const canFireThroughLOS =
+        const invD = 1 / distance;
+        const bracketOff = hasCap && distance > 220 ? directive.bracketAngleRad || 0 : 0;
+        const ownRangeOrigin = getOwnRangeOrigin(s);
+        c.chosenSlotIdx = chosenSlotIdx;
+        c.chosenSlot = chosenSlot;
+        c.activeWeapon = activeWeapon;
+        c.chosenExactX = chosenLead.x;
+        c.chosenExactY = chosenLead.y;
+        c.chosenNoLead = chosenLead.noLead;
+        c.exactAimAngle = Math.atan2(chosenLead.y - s.body.y, chosenLead.x - s.body.x);
+        c.canFireThroughLOS =
           clearLOS ||
           (!activeWeapon.isMine &&
             activeWeapon.fireMode !== 'beam' &&
             activeWeapon.fireMode !== 'tether' &&
             (activeWeapon.energyCost || 0) < 14);
-
-        const invD = 1 / distance;
-        const rX = dx * invD;
-        const rY = dy * invD;
-        const rvx = (s.body.vx || 0) - (target.body.vx || 0);
-        const rvy = (s.body.vy || 0) - (target.body.vy || 0);
-        const radSpd = rvx * rX + rvy * rY;
-        const cruiseSpd = (s.def && s.def.maxCruiseSpeed) || 350;
-        const targetIsBomber = Boolean(target.def && target.def.shipClass === 'Bomber');
-        const kitingTarget = Boolean(kite && (kite.isBackpedaling || kite.isKiting));
-        const bracketOff = hasCap && distance > 220 ? directive.bracketAngleRad || 0 : 0;
-        const effOrbitDir = bracketOff !== 0 ? (bracketOff > 0 ? 1 : -1) : this.orbitDir;
-        const ownRangeOrigin = getOwnRangeOrigin(s);
-        const effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
+        c.radSpd = ((s.body.vx || 0) - (target.body.vx || 0)) * (dx * invD) + ((s.body.vy || 0) - (target.body.vy || 0)) * (dy * invD);
+        c.cruiseSpd = (s.def && s.def.maxCruiseSpeed) || 350;
+        c.targetIsBomber = Boolean(target.def && target.def.shipClass === 'Bomber');
+        c.kitingTarget = Boolean(kite && (kite.isBackpedaling || kite.isKiting));
+        c.bracketOff = bracketOff;
+        c.effOrbitDir = bracketOff !== 0 ? (bracketOff > 0 ? 1 : -1) : this.orbitDir;
+        c.ownRangeOrigin = ownRangeOrigin;
+        c.effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
 
         if (phase === 'RECHARGE') {
           rawIntent.state = 'RECHARGE';
           steering.addSeek(angleToTarget, 1.35 * combatScale, 1.5);
           rawIntent.thrust = distance < 300 ? -0.60 : distance > 620 ? 0.50 : 0.25;
         } else if (phase === 'APPROACH') {
-          if (kitingTarget && (!hasDefendAnchor || stationWeight < 0.60)) {
-            rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
-            const kctx = this._kiterCtx;
-            kctx.target = target;
-            kctx.isBackpedaling = kite.isBackpedaling;
-            kctx.isKiting = kite.isKiting;
-            kctx.orbitDir = effOrbitDir;
-            kctx.obliqueOffset = bracketOff !== 0 ? bracketOff * 0.40 : effOrbitDir * (kite.isBackpedaling ? 0.40 : 0.14);
-            steering.addAntiKitePursuit(s, kctx, preferredRange, 1.60 * combatScale);
-          } else {
-            const oblique =
-              bracketOff !== 0
-                ? bracketOff * 0.36
-                : targetIsBomber
-                  ? effOrbitDir * 0.34
-                  : hasCap
-                    ? 0.0
-                    : effOrbitDir * 0.10;
-            const closeSpd = inPeel ? cruiseSpd * 1.08 : cruiseSpd * 0.98;
-            steering.addIntercept(s, target, oblique, closeSpd, 1.60 * combatScale, 1.25);
-            rawIntent.state = inPeel ? 'PEEL' : wantCruiseFormation ? (directive.posture === 'ESCORT_CLOSE' ? 'ESCORT' : 'CAP CRUISE') : bracketOff !== 0 ? 'BRACKET' : 'APPROACH';
-          }
-          rawIntent.thrust = 1.0;
-          if (distance > preferredRange + 60 && energyRatio > (inPeel ? 0.24 : kitingTarget ? 0.28 : 0.42)) {
-            rawIntent.boost = true;
-          }
-
-          if (
-            canFireThroughLOS &&
-            !activeWeapon.isMine &&
-            !(activeWeapon.id === 'assault_rockets' && (distance < 75 || distance > 680)) &&
-            !(kite && kite.isBackpedaling && distance > 340) &&
-            distance <= effActiveRange * (activeWeapon.aiApproachPoke ? 0.84 : 0.88) &&
-            gun.isSlotReady(s, chosenSlotIdx, activeWeapon.aiApproachPoke ? 18 : 14) &&
-            !(targetIsBomber && targetAimedAtUs && distance < 720 && !activeWeapon.aiApproachPoke)
-          ) {
-            steering.reset();
-            steering.addSeek(exactAimAngle, 2.0, 2.0);
-            rawIntent.hasGunAim = true;
-            rawIntent.gunAimWeight = 1.0;
-            rawIntent.aimMode = 'combat';
-            rawIntent.exactAimX = chosenExactX;
-            rawIntent.exactAimY = chosenExactY;
-            rawIntent.aimNoLead = chosenNoLead;
-            rawIntent.rawAimAngle = angleToTarget;
-            const tol = activeWeapon.id === 'interceptor_missiles' ? 0.38 : activeWeapon.aiAimTolerance || 0.20;
-            this._pushFireCandidate(rawIntent, chosenSlotIdx, chosenSlot, chosenExactX, chosenExactY, chosenNoLead, tol);
-            if (hasCap) {
-              for (let si = 0; si < s.weapons.length; si++) {
-                if (si === chosenSlotIdx) continue;
-                const sl = s.weapons[si];
-                if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
-                const sw = sl.def;
-                if (!sw || sw.isMine) continue;
-                if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
-                const slMax = ownRangeOrigin + (sw.range || 680) * 0.86 + target.body.radius;
-                if (distance > slMax || !gun.isSlotReady(s, si, 14)) continue;
-                const sPt = computeExactLead(s, target, sw, this._leadScratch);
-                this._pushFireCandidate(rawIntent, si, sl, sPt.x, sPt.y, sPt.noLead, sw.id === 'interceptor_missiles' ? 0.38 : sw.aiAimTolerance || 0.20);
-              }
-            }
-          }
+          this._thinkApproachCombat(s, target, directive, gun, steering, rawIntent, c);
         } else {
-          // Close Dogfight / Peel / Bracket / Anti-Kite
-          const closeDist = Math.max(145, preferredRange * 0.62);
-          const farDist = preferredRange + 80;
-          const maxFireDist =
-            activeWeapon.fireMode === 'beam'
-              ? effActiveRange - 15
-              : activeWeapon.fireMode === 'arc'
-                ? effActiveRange - 10
-                : activeWeapon.fireMode === 'cone' || activeWeapon.id === 'shrapnel_cannon'
-                  ? effActiveRange - 15
-                  : activeWeapon.isMine
-                    ? 450
-                    : effActiveRange * 0.88;
-
-          const readyToAim = gun.isSlotReady(s, chosenSlotIdx, activeWeapon.fireMode === 'beam' ? 12 : 14);
-          const burstActive = Boolean(s.burstQueue && s.burstQueue.length > 0);
-
-          let anyDirectReady = false;
-          let rapidSlotIdx = -1;
-          for (let ri = 0; ri < s.weapons.length; ri++) {
-            const rsl = s.weapons[ri];
-            if (!rsl || rsl.offline || rsl.controlGroup === 'auto' || rsl.controlGroup === 'secondary_bank') continue;
-            const rw = rsl.def;
-            if (!rw || rw.isMine) continue;
-            const rMax = ownRangeOrigin + (rw.range || 680) * 0.88 + target.body.radius;
-            if (distance <= rMax && gun.isSlotReady(s, ri, rw.fireMode === 'beam' ? 12 : 14)) {
-              anyDirectReady = true;
-            }
-            if (rw.fireMode !== 'projectile' || (rw.cooldown || 9) > 0.65) continue;
-            if ((rsl.reloadTimer || 0) > 0.05) continue;
-            if (distance <= rMax && rapidSlotIdx < 0) {
-              rapidSlotIdx = ri;
-            }
-          }
-
-          const rapidTracking = Boolean(
-            canFireThroughLOS &&
-              (burstActive ||
-                (rapidSlotIdx >= 0 &&
-                  distance >= 105 &&
-                  !(targetIsBomber && targetAimedAtUs && distance < 640)))
-          );
-
-          let trackExactX = chosenExactX;
-          let trackExactY = chosenExactY;
-          let trackNoLead = chosenNoLead;
-          let trackAimAng = exactAimAngle;
-          if (!readyToAim && rapidSlotIdx >= 0 && rapidSlotIdx !== chosenSlotIdx) {
-            const rPt = computeExactLead(s, target, s.weapons[rapidSlotIdx].def, this._leadScratch);
-            trackExactX = rPt.x;
-            trackExactY = rPt.y;
-            trackNoLead = rPt.noLead;
-            trackAimAng = Math.atan2(trackExactY - s.body.y, trackExactX - s.body.x);
-          }
-
-          if (hasMineKiter && distance < 385 && (activeWeapon.isMine || gun.shouldDropMine(s, mineSlotIdx, distance, target, sensors.projectiles))) {
-            rawIntent.state = 'KITE';
-            steering.addSeek(HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.45), 1.55 * combatScale, 1.5);
-            rawIntent.thrust = 1.0;
-            rawIntent.boost = distance < 250 && energyRatio > 0.50;
-            if (gun.shouldDropMine(s, mineSlotIdx, distance, target, sensors.projectiles)) {
-              rawIntent.mineDropSlotIndex = mineSlotIdx;
-              rawIntent.mineDropGroup = s.weapons[mineSlotIdx].controlGroup === 'secondary' ? 'secondary' : 'primary';
-            }
-          } else if (activeWeapon.isMine) {
-            rawIntent.state = 'FLANK';
-            if (distance < 460) {
-              steering.addSeek(HB.Math.normalizeAngle(angleToTarget + Math.PI + this.orbitDir * 0.65), 1.45 * combatScale, 1.5);
-            } else {
-              steering.addOrbit(s, target, preferredRange, effOrbitDir, 1.35 * combatScale);
-            }
-            rawIntent.thrust = 0.92;
-            if (gun.shouldDropMine(s, chosenSlotIdx, distance, target, sensors.projectiles)) {
-              rawIntent.mineDropSlotIndex = chosenSlotIdx;
-              rawIntent.mineDropGroup = chosenSlot.controlGroup === 'secondary' ? 'secondary' : 'primary';
-            }
-          } else if (activeWeapon.fireMode === 'beam' && chosenSlot.beamActive && canFireThroughLOS && distance <= maxFireDist + target.body.radius) {
-            rawIntent.state = 'BEAM LOCK';
-            steering.addSeek(angleToTarget, 2.4, 2.0);
-            rawIntent.thrust = distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.20;
-            rawIntent.hasGunAim = true;
-            rawIntent.gunAimWeight = 1.0;
-            rawIntent.aimMode = 'combat';
-            rawIntent.exactAimX = target.body.x;
-            rawIntent.exactAimY = target.body.y;
-            rawIntent.aimNoLead = true;
-            rawIntent.rawAimAngle = angleToTarget;
-          } else if (kitingTarget && (!hasDefendAnchor || stationWeight < 0.60) && !readyToAim && (!rapidTracking || distance > preferredRange * 1.15)) {
-            rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
-            const kctx = this._kiterCtx;
-            kctx.target = target;
-            kctx.isBackpedaling = kite.isBackpedaling;
-            kctx.isKiting = kite.isKiting;
-            kctx.orbitDir = effOrbitDir;
-            kctx.obliqueOffset = bracketOff !== 0 ? bracketOff * 0.44 : effOrbitDir * (kite.isBackpedaling ? 0.36 : 0.14);
-            steering.addAntiKitePursuit(s, kctx, preferredRange, 1.60 * combatScale);
-            rawIntent.thrust = 1.0;
-            rawIntent.boost = energyRatio > 0.26;
-          } else if ((anyDirectReady || readyToAim || rapidTracking) && canFireThroughLOS && (burstActive || distance <= maxFireDist + target.body.radius || rapidSlotIdx >= 0)) {
-            // Unobstructed fixed-forward gun lead alignment (never distorted by tether/orbit while firing!)
-            steering.addSeek(trackAimAng, 2.40, 2.0);
-            rawIntent.hasGunAim = true;
-            rawIntent.gunAimWeight = 1.0;
-            rawIntent.aimMode = 'combat';
-            rawIntent.exactAimX = trackExactX;
-            rawIntent.exactAimY = trackExactY;
-            rawIntent.aimNoLead = trackNoLead;
-            rawIntent.rawAimAngle = angleToTarget;
-
-            if (kitingTarget) {
-              rawIntent.state = inPeel ? 'PEEL' : 'PURSUIT';
-              rawIntent.thrust = 1.0;
-              if (distance > preferredRange * 0.55 && energyRatio > 0.24 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
-                rawIntent.boost = true;
-              }
-            } else if (radSpd < -25 && distance > closeDist * 0.85) {
-              rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
-              rawIntent.thrust = 1.0;
-              if (distance > preferredRange * 0.88 && energyRatio > 0.42 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
-                rawIntent.boost = true;
-              }
-            } else if (distance < closeDist * 0.72) {
-              rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
-              steering.addOrbit(s, target, closeDist, effOrbitDir, 0.45);
-              rawIntent.thrust = 0.85;
-            } else if (distance > preferredRange * 0.92) {
-              rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
-              rawIntent.thrust = 0.95;
-              if (radSpd < 40 && energyRatio > 0.44 && Math.abs(HB.Math.angleDelta(s.body.angle, trackAimAng)) < 0.65) {
-                rawIntent.boost = true;
-              }
-            } else {
-              rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
-              rawIntent.thrust = inPeel ? 0.82 : 0.62;
-            }
-          } else if (distance > farDist) {
-            rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'APPROACH';
-            const oblique =
-              bracketOff !== 0
-                ? bracketOff * 0.42
-                : targetIsBomber
-                  ? effOrbitDir * 0.34
-                  : hasCap
-                    ? 0.0
-                    : effOrbitDir * 0.10;
-            steering.addIntercept(s, target, oblique, cruiseSpd * 0.98, 1.60 * combatScale, 1.25);
-            rawIntent.thrust = 1.0;
-            rawIntent.boost = energyRatio > 0.42;
-          } else {
-            rawIntent.state = inPeel ? 'PEEL' : bracketOff !== 0 ? 'BRACKET' : 'FLANK';
-            steering.addOrbit(s, target, preferredRange * 0.84, effOrbitDir, 1.45 * combatScale);
-            rawIntent.thrust = 0.95;
-            if (
-              targetExposedArc === 'FRONT' &&
-              distance > 200 &&
-              distance < 560 &&
-              energyRatio > 0.50 &&
-              Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) < 0.72
-            ) {
-              rawIntent.boost = true;
-            }
-          }
-
-          // Anti-kiter boost closure inside CAP leash
-          if ((kitingTarget || radSpd < -25) && (!hasDefendAnchor || stationWeight < 0.55) && distance > preferredRange * 0.72 && distance > 170) {
-            if (energyRatio > 0.24) {
-              rawIntent.thrust = 1.0;
-              if (Math.abs(HB.Math.angleDelta(s.body.angle, angleToTarget)) < 0.72) {
-                rawIntent.boost = true;
-              }
-            }
-          }
-
-          // Populate hardware-ready firing candidates for Layer 3 SkillFilter evaluation
-          if (canFireThroughLOS) {
-            for (let si = 0; si < s.weapons.length; si++) {
-              const sl = s.weapons[si];
-              if (!sl || sl.offline || sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
-              const sw = sl.def;
-              if (!sw || sw.isMine) continue;
-              if (sw.id === 'assault_rockets' && (distance < 75 || distance > 680)) continue;
-              const slEffRange = ownRangeOrigin + (sw.range || 680);
-              const slMaxFire =
-                sw.fireMode === 'beam'
-                  ? slEffRange - 15
-                  : sw.fireMode === 'arc'
-                    ? slEffRange - 10
-                    : sw.fireMode === 'cone' || sw.id === 'shrapnel_cannon'
-                      ? slEffRange - 15
-                      : slEffRange * 0.88;
-              if (distance > slMaxFire + target.body.radius) continue;
-              if (!gun.isSlotReady(s, si, sw.fireMode === 'beam' ? 12 : 14)) continue;
-
-              let slX = chosenExactX;
-              let slY = chosenExactY;
-              let slNoLead = chosenNoLead;
-              if (si !== chosenSlotIdx) {
-                const sPt = computeExactLead(s, target, sw, this._leadScratch);
-                slX = sPt.x;
-                slY = sPt.y;
-                slNoLead = sPt.noLead;
-              }
-
-              const slBaseTol = sw.aiAimTolerance || 0.20;
-              const slPrecision = Boolean(
-                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
-              );
-              const slAngTol = Math.max(
-                0.125,
-                Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4
-              );
-              const slTol = slPrecision ? Math.min(slBaseTol, slAngTol) : slBaseTol;
-              this._pushFireCandidate(rawIntent, si, sl, slX, slY, slNoLead, slTol);
-            }
-          }
+          this._thinkCloseDogfight(s, target, sensors, gun, steering, rawIntent, c);
         }
 
         // Tier 4A: Soft CAP Elastic Return Spring when NOT actively bore-sighting a ready weapon inside leash!
@@ -1492,8 +1625,7 @@
         const esc = Sensors.computeEscortContext(s, sensors.fleetCtx.player, target, sensors.allShips, this.orbitDir, false);
         if (esc.distTargetToPlayer > 950 || esc.distToPlayer > 460) {
           steering.reset();
-          const wantAng = esc.distToAnchor > 95 ? esc.angleToAnchor : esc.fp.body.angle;
-          steering.addSeek(wantAng, 1.45, 1.5);
+          steering.addSeek(esc.distToAnchor > 95 ? esc.angleToAnchor : esc.fp.body.angle, 1.45, 1.5);
           rawIntent.state = 'ESCORT';
           rawIntent.thrust = esc.distToPlayer > 460 ? 0.98 : esc.distToAnchor > 220 ? 0.98 : Math.max(0.50, esc.matchCruise);
           rawIntent.boost = esc.distToPlayer > 500 && energyRatio > 0.48;
@@ -1520,15 +1652,12 @@
       }
 
       // Leash-rim boost discipline: never ignite outward afterburner past the free-combat rim
-      if (hasDefendAnchor && stationWeight > 0.20 && !isLeashBreak && rawIntent.boost) {
+      if (hasDefendAnchor && stationWeight > 0.20 && rawIntent.boost) {
         const toAx = liveAnchor.x - s.body.x;
         const toAy = liveAnchor.y - s.body.y;
         const toAD = Math.hypot(toAx, toAy);
-        if (toAD > 1) {
-          const fwdDot = (Math.cos(s.body.angle) * toAx + Math.sin(s.body.angle) * toAy) / toAD;
-          if (fwdDot < 0.25) {
-            rawIntent.boost = false;
-          }
+        if (toAD > 1 && (Math.cos(s.body.angle) * toAx + Math.sin(s.body.angle) * toAy) / toAD < 0.25) {
+          rawIntent.boost = false;
         }
       }
 

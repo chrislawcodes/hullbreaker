@@ -7,6 +7,147 @@
   const RGB = HB.Palette.RGB;
   const rgba = HB.Color.rgba;
 
+  const AST_SHADE_ANGLE_EPS = 0.085; // ~4.9 deg before re-baking world-space sun/planetshine gradient
+  const AST_SHADE_BOUNCE_EPS = 0.03;
+  const AST_MAX_REBAKES_PER_FRAME = 4;
+
+  function pickAsteroidShadeSize(approxDevPx, prevSize) {
+    const raw = Math.max(64, Math.min(384, approxDevPx));
+    // Hysteresis around bucket edges prevents thrashing during smooth camera zoom easing
+    if (prevSize) {
+      if (prevSize === 64 && raw <= 78) return 64;
+      if (prevSize === 128 && raw >= 54 && raw <= 148) return 128;
+      if (prevSize === 192 && raw >= 112 && raw <= 216) return 192;
+      if (prevSize === 256 && raw >= 172 && raw <= 292) return 256;
+      if (prevSize === 384 && raw >= 232) return 384;
+    }
+    if (raw <= 68) return 64;
+    if (raw <= 132) return 128;
+    if (raw <= 196) return 192;
+    if (raw <= 264) return 256;
+    return 384;
+  }
+
+  function angleDeltaAbs(a, b) {
+    let d = (a - b) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    else if (d < -Math.PI) d += Math.PI * 2;
+    return Math.abs(d);
+  }
+
+  /**
+   * Returns a cached per-asteroid offscreen canvas holding the unrotated asteroid sprite
+   * composited with its silhouette-masked NW sun & optional planetshine gradient in asteroid-local space.
+   * Re-bakes only on mip/bucket change or when tumble rotation drifts > ~5 deg (every 40–300 frames);
+   * main draw still applies exact live ast.body.angle rotation every frame for 100% smooth motion.
+   */
+  function getOrBakeShadedAsteroid(
+    ast,
+    astSpr,
+    approxDevPx,
+    isMonolith,
+    sunAngleWorld,
+    bounceAngle,
+    bounceAlpha,
+    budget
+  ) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+    let cache = ast._shadeCache;
+    const bufPx = pickAsteroidShadeSize(approxDevPx, cache ? cache.size : 0);
+    const curAngle = ast.body.angle || 0;
+    const needsBake =
+      !cache ||
+      cache.size !== bufPx ||
+      cache.img !== astSpr.img ||
+      cache.flipX !== astSpr.flipX ||
+      cache.isMonolith !== isMonolith ||
+      angleDeltaAbs(curAngle, cache.angle) > AST_SHADE_ANGLE_EPS ||
+      Math.abs(bounceAlpha - cache.bounceAlpha) > AST_SHADE_BOUNCE_EPS ||
+      (bounceAlpha > 0.01 && angleDeltaAbs(bounceAngle, cache.bounceAngle) > AST_SHADE_ANGLE_EPS);
+
+    if (!needsBake) return cache.canvas;
+
+    // Spread steady-state re-bakes across frames so smooth zooming never spikes worst-frame time
+    if (cache && budget) {
+      if (budget.remaining <= 0) return cache.canvas;
+      budget.remaining--;
+    }
+
+    if (!cache) {
+      const canvas = document.createElement('canvas');
+      const sctx = canvas.getContext && canvas.getContext('2d');
+      if (!sctx) return null;
+      cache = {
+        canvas,
+        ctx: sctx,
+        size: 0,
+        img: null,
+        flipX: 1,
+        isMonolith: false,
+        angle: 0,
+        bounceAngle: 0,
+        bounceAlpha: 0
+      };
+      ast._shadeCache = cache;
+    }
+
+    const sc = cache.canvas;
+    const sctx = cache.ctx;
+    if (sc.width !== bufPx || sc.height !== bufPx) {
+      sc.width = bufPx;
+      sc.height = bufPx;
+    }
+
+    const sHalf = bufPx * 0.5;
+    const diag = bufPx * 0.75; // Covers all corners at any local sun rotation
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalCompositeOperation = 'source-over';
+    sctx.clearRect(0, 0, bufPx, bufPx);
+
+    // 1. Draw axis-aligned asteroid sprite (single rotation pass happens on main ctx)
+    sctx.save();
+    sctx.translate(sHalf, sHalf);
+    if (astSpr.flipX < 0) sctx.scale(-1, 1);
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(astSpr.img, -sHalf, -sHalf, bufPx, bufPx);
+    sctx.restore();
+
+    // 2. Apply world-space NW sun glaze & SE terminator shadow in asteroid-local coordinates
+    sctx.save();
+    sctx.globalCompositeOperation = 'source-atop';
+    sctx.translate(sHalf, sHalf);
+    sctx.rotate(sunAngleWorld - curAngle);
+
+    const shadowGrad = sctx.createLinearGradient(sHalf * 0.55, 0, -sHalf * 0.92, 0);
+    shadowGrad.addColorStop(0, isMonolith ? 'rgba(208, 226, 245, 0.13)' : 'rgba(255, 228, 178, 0.11)');
+    shadowGrad.addColorStop(0.35, 'rgba(0, 0, 0, 0)');
+    shadowGrad.addColorStop(0.68, 'rgba(5, 11, 24, 0.18)');
+    shadowGrad.addColorStop(1, 'rgba(4, 9, 20, 0.44)');
+    sctx.fillStyle = shadowGrad;
+    sctx.fillRect(-diag, -diag, diag * 2, diag * 2);
+
+    // Silhouette-masked orbital planetshine bounce strictly on rock pixels (zero empty-space halo!)
+    if (bounceAlpha > 0.01) {
+      sctx.rotate(-sunAngleWorld + bounceAngle);
+      const bounceGrad = sctx.createLinearGradient(sHalf * 0.92, 0, sHalf * 0.12, 0);
+      bounceGrad.addColorStop(0, `rgba(96, 214, 255, ${bounceAlpha.toFixed(3)})`);
+      bounceGrad.addColorStop(1, 'rgba(96, 214, 255, 0)');
+      sctx.fillStyle = bounceGrad;
+      sctx.fillRect(-diag, -diag, diag * 2, diag * 2);
+    }
+    sctx.restore();
+
+    cache.size = bufPx;
+    cache.img = astSpr.img;
+    cache.flipX = astSpr.flipX;
+    cache.isMonolith = isMonolith;
+    cache.angle = curAngle;
+    cache.bounceAngle = bounceAngle;
+    cache.bounceAlpha = bounceAlpha;
+    return sc;
+  }
+
   const mixinMethods = {
     _createStarLayer(count, parallax, minSize, maxSize, color, glintChance) {
       const tileSize = 1400;
@@ -932,6 +1073,9 @@
       const invZoom = 1 / Math.max(camera.zoom, 0.25);
       const sunAngleWorld = -2.25; // Consistent NW key-light matching planets & ships
       const hasPlanets = Boolean(planets && planets.length > 0);
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+      const devPxMult = (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+      const rebakeBudget = { remaining: AST_MAX_REBAKES_PER_FRAME };
 
       for (let i = 0; i < asteroids.length; i++) {
         const ast = asteroids[i];
@@ -952,10 +1096,9 @@
         const isMonolith = ast.indestructible;
         const isFlashing = ast.hitFlashTimer > 0;
         const dmgFrac = ast.getDamageFraction();
-        const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
 
         // Try crisp mipmapped oil-impasto asteroid sprite first
-        const approxDevPx = r * (ast.drawScale || 2.5) * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
+        const approxDevPx = r * (ast.drawScale || 2.5) * devPxMult;
         const astSpr =
           HB.Sprites && typeof HB.Sprites.getAsteroidSprite === 'function'
             ? HB.Sprites.getAsteroidSprite(ast, approxDevPx)
@@ -982,69 +1125,28 @@
           ctx.save();
           ctx.translate(ax, ay);
 
-          // 1 & 2. Oil-Impasto Asteroid Sprite + exact silhouette-masked world-space NW sun & planetshine shading
-          // Using a reusable scratch canvas with 'source-atop' ensures zero glow/shadow bleeds into empty space!
-          // In mobilePerfMode, draw the sprite directly to avoid per-asteroid offscreen canvas resizes & GPU stalls.
+          // 1 & 2. Oil-Impasto Asteroid Sprite + cached silhouette-masked world-space NW sun & planetshine shading.
+          // Cached per asteroid and re-baked only when rotation drifts >~5 deg or zoom crosses a mip bucket;
+          // live rotation is applied directly on main ctx so motion stays 100% smooth at 60 FPS.
           let drawnShaded = false;
-          if (
-            !this.mobilePerfMode &&
-            typeof document !== 'undefined' &&
-            typeof document.createElement === 'function'
-          ) {
-            const bufPx = Math.max(64, Math.min(384, Math.round(approxDevPx)));
-            if (!this._astShadeCanvas) {
-              this._astShadeCanvas = document.createElement('canvas');
-            }
-            const sc = this._astShadeCanvas;
-            if (sc.width !== bufPx || sc.height !== bufPx) {
-              sc.width = bufPx;
-              sc.height = bufPx;
-            }
-            const sctx = sc.getContext && sc.getContext('2d');
-            if (sctx) {
-              const sHalf = bufPx * 0.5;
-              sctx.setTransform(1, 0, 0, 1, 0, 0);
-              sctx.globalCompositeOperation = 'source-over';
-              sctx.clearRect(0, 0, bufPx, bufPx);
-
-              // Draw rock sprite rotated into its current tumble angle
-              sctx.save();
-              sctx.translate(sHalf, sHalf);
-              sctx.rotate(ast.body.angle);
-              if (astSpr.flipX < 0) sctx.scale(-1, 1);
-              sctx.imageSmoothingEnabled = true;
-              sctx.imageSmoothingQuality = 'high';
-              sctx.drawImage(astSpr.img, -sHalf, -sHalf, bufPx, bufPx);
-              sctx.restore();
-
-              // Apply subtle world-space NW sun glaze & SE terminator shadow strictly ON rock pixels only
-              sctx.save();
-              sctx.globalCompositeOperation = 'source-atop';
-              sctx.translate(sHalf, sHalf);
-              sctx.rotate(sunAngleWorld);
-
-              const shadowGrad = sctx.createLinearGradient(sHalf * 0.55, 0, -sHalf * 0.92, 0);
-              shadowGrad.addColorStop(0, isMonolith ? 'rgba(208, 226, 245, 0.13)' : 'rgba(255, 228, 178, 0.11)');
-              shadowGrad.addColorStop(0.35, 'rgba(0, 0, 0, 0)');
-              shadowGrad.addColorStop(0.68, 'rgba(5, 11, 24, 0.18)');
-              shadowGrad.addColorStop(1, 'rgba(4, 9, 20, 0.44)');
-              sctx.fillStyle = shadowGrad;
-              sctx.fillRect(-sHalf, -sHalf, bufPx, bufPx);
-
-              // Silhouette-masked orbital planetshine bounce strictly on rock pixels (zero empty-space halo!)
-              if (bounceAlpha > 0.01) {
-                sctx.rotate(-sunAngleWorld + bounceAngle);
-                const bounceGrad = sctx.createLinearGradient(sHalf * 0.92, 0, sHalf * 0.12, 0);
-                bounceGrad.addColorStop(0, `rgba(96, 214, 255, ${bounceAlpha.toFixed(3)})`);
-                bounceGrad.addColorStop(1, 'rgba(96, 214, 255, 0)');
-                sctx.fillStyle = bounceGrad;
-                sctx.fillRect(-sHalf, -sHalf, bufPx, bufPx);
-              }
-              sctx.restore();
-
+          if (!this.mobilePerfMode) {
+            const shadedCanvas = getOrBakeShadedAsteroid(
+              ast,
+              astSpr,
+              approxDevPx,
+              isMonolith,
+              sunAngleWorld,
+              bounceAngle,
+              bounceAlpha,
+              rebakeBudget
+            );
+            if (shadedCanvas) {
+              ctx.save();
+              ctx.rotate(ast.body.angle);
               ctx.imageSmoothingEnabled = true;
-              ctx.imageSmoothingQuality = 'high';
-              ctx.drawImage(sc, -half, -half, drawSize, drawSize);
+              ctx.imageSmoothingQuality = 'medium';
+              ctx.drawImage(shadedCanvas, -half, -half, drawSize, drawSize);
+              ctx.restore();
               drawnShaded = true;
             }
           }
@@ -1054,7 +1156,7 @@
             ctx.rotate(ast.body.angle);
             if (astSpr.flipX < 0) ctx.scale(-1, 1);
             ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
+            ctx.imageSmoothingQuality = 'medium';
             ctx.drawImage(astSpr.img, -half, -half, drawSize, drawSize);
             ctx.restore();
           }

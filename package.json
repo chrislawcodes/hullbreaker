@@ -11,6 +11,11 @@
     "balance": "python3 tools/run_balance_check.py",
     "balance:quick": "python3 tools/run_balance_check.py --quick",
     "lint": "eslint js/ tools/",
+    "guard": "node tools/structural_guard.js",
+    "perf": "python3 tools/perf_benchmark.py",
+    "perf:quick": "python3 tools/perf_benchmark.py --quick",
+    "visual-audit": "python3 tools/visual_audit.py",
+    "bugs": "node tools/triage_bugs.js",
     "bump-versions": "node tools/bump_versions.js",
     "check-versions": "node tools/bump_versions.js --check"
   }

@@ -63,24 +63,24 @@
       playlistId: 'ship_frigate_v0_19_48_range_rules',
       title: 'Frigate Playtest · Standardized Range Rules, 2.76× Hull & 4×90° Quadrants',
       subtitle:
-        '3 focused Frigate sorties testing the exact 1:2:3 screen-thirds range ladder & 4×90° quadrants: 1000m Short MMB · 2000m Mid Line (Plasma / Railgun / Ion) · 3000m Long Pincer Cruise.',
+        '3 focused Frigate sorties testing the 1.25:2:4 range ladder & vertical-axis fit zoom: 1000m Short MMB · 1600m Mid Line (Plasma / Railgun / Ion) · 3200m Long Pincer Cruise.',
       changesSinceLastRun:
-        'Standardized to Option C exact 1:2:3 screen thirds: 1000m Flak/Plasma MMB (1/3) · 2000m Plasma/Railgun/Ion/Thermite (2/3) · 3000m Pincer Cruise (3/3 screen edge), plus centralized SHIP_MOVEMENT_PROFILES and brightened Flak AA.',
+        'Lifted Short range +25% (1.25:2:4 — 1000m Flak/Plasma MMB · 1600m Plasma/Railgun/Ion/Thermite · 3200m Pincer Cruise) and anchored default zoom to the vertical axis so Long range fits 360° top-to-bottom.',
       scenarios: [
         {
           id: 'pt_frigate_quadrant_duel',
-          title: 'Imposing Frigate 1v1: 1:2:3 Screen Thirds (1000m MMB · 2000m Line · 3000m Pincer)',
+          title: 'Imposing Frigate 1v1: 1.25:2:4 Ranges (1000m MMB · 1600m Line · 3200m Pincer)',
           tag: '9pt vs 9pt · FRIGATE 1v1',
           focusNote:
-            'Fly the Aegis Line Frigate (r=254m, 2× Front 2000m Railguns F 90° LMB · 2× Paired 3000m Pincer 6× Pods FP/FS 180° RMB · 360° 1000m Plasma Battery MMB) vs. Ion Guardian Frigate (2000m Front Plasma + Paired 2000m Ion Cannons) in open space. Test the even 1k/2k/3k thirds, Shield-vs-Armor duel at 2000m, and 4×90° shield-dancing!',
+            'Fly the Aegis Line Frigate (r=254m, 2× Front 1600m Railguns F 90° LMB · 2× Paired 3200m Pincer 6× Pods FP/FS 180° RMB · 360° 1000m Plasma Battery MMB) vs. Ion Guardian Frigate (1600m Front Plasma + Paired 1600m Ion Cannons) in open space. Test the 1.25:2:4 bands (1000 / 1600 / 3200m), vertical-fit framing, and 4×90° shield-dancing!',
           criteria: {
             lookFor: [
-              '2D tactical range rings divide the open screen into exact equal thirds past the Frigate’s 342m shield: 1000m MMB (1/3) → 2000m Line/Ion (2/3) → 3000m Pincer (3/3).',
-              'Railgun (armor-cracker) and Plasma Cannon (shield-melter) fight cleanly on the same 2000m Mid ring while Pincer Cruise (3000m) owns standoff.',
+              '2D tactical range rings space cleanly past the Frigate’s 342m shield: 1000m MMB (Short) → 1600m Line/Ion (Mid) → 3200m Pincer (Long, 2× Mid, filling vertical axis).',
+              'Railgun (armor-cracker) and Plasma Cannon (shield-melter) fight cleanly on the 1600m Mid ring while Pincer Cruise (3200m, 2× Line) owns standoff.',
               'Pointing nose inside ±45° brings full firepower; turning past ±45° protects a cracked Front Shield while flank RMB + 360° MMB stay active.'
             ],
             redFlags: [
-              '2000m guns feel too slow/floaty to lead at max range, OR 3000m Pincer feels too short/too oppressive.',
+              '1600m guns feel too short/long to lead at max range, OR 3200m Pincer feels too oppressive.',
               'Turret-clearance 2D rings feel inaccurate or cluttered.'
             ],
             metricChecks: [
@@ -103,15 +103,15 @@
           },
           autoTimeoutSec: 48,
           milestones: [
-            { id: 'fired', label: 'Fire 2000m Front Railguns, 3000m FP/FS Pincers, and 1000m 360° MMB', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 1600m Front Railguns, 3200m FP/FS Pincers, and 1000m 360° MMB', requiredInAuto: true },
             { id: 'shield_break', label: 'Break an enemy Frigate 90° shield quadrant', requiredInAuto: true },
             { id: 'armor_strip', label: 'Strip armor on a cracked quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'frigate_scale_and_ranges',
-              prompt: 'How did the Option C 1:2:3 Frigate range ladder (1000m MMB · 2000m Line/Ion · 3000m Pincer) feel on screen?',
-              options: ['Super clean & well-spaced!', 'Rings look even, tweak projectile speed/feel', 'Still felt too zoomed out / slow to close']
+              prompt: 'How did the 1.25:2:4 Frigate range ladder (1000m MMB · 1600m Line/Ion · 3200m Pincer @ vertical-fit zoom) feel on screen?',
+              options: ['Super clean & well-spaced!', 'Good spacing, tweak projectile speed/feel', 'Still felt too zoomed out / slow to close']
             },
             {
               id: 'frigate_4x90_clarity',
@@ -419,23 +419,23 @@
       badge: 'STRIKE',
       featured: false,
       arcSummary: 'Small Nose Gun · Medium Strike Bay (Thermite / Ion)',
-      playlistId: 'ship_bomber_v0_19_52_option_c',
-      title: 'Bomber Playtest · Anti-Frigate Runs & 2000m Ion Cannon Support',
+      playlistId: 'ship_bomber_v0_19_59_125_2_4_ranges',
+      title: 'Bomber Playtest · Anti-Frigate Runs & 1600m Ion Cannon Support',
       subtitle:
-        '3 Harrier Bomber strike sorties testing 2000m Thermite runs against the 4×90° Frigate (2× Frigate 1000m Flak), 2000m aimed Ion Cannon mount-frying, and breaking past Escort Corvettes.',
+        '3 Harrier Bomber strike sorties testing 1600m Thermite runs against the 4×90° Frigate (1.6× Frigate 1000m Flak), 1600m aimed Ion Cannon mount-frying, and breaking past Escort Corvettes.',
       changesSinceLastRun:
-        'Synced Bomber strike bay to Option C 1:2:3 Range Ladder: Thermite Assault Rockets (2000m, 2× Frigate 1000m Flak) and aimed double-helix Ion Cannon bolts (2000m from shield edge; blocked by raised shields, fries exposed arc mounts for 3.8s), plus heavier Bomber handling.',
+        'Synced Bomber strike bay to 1.25:2:4 Range Ladder & vertical-axis fit zoom: Thermite Assault Rockets (1600m, +600m outside Frigate 1000m Flak) and aimed double-helix Ion Cannon bolts (1600m from shield edge; blocked by raised shields, fries exposed arc mounts for 3.8s).',
       scenarios: [
         {
           id: 'pt_bomber_thermite_strike_frigate',
           title: '3× Thermite Bombers vs. 4×90° Aegis Frigate',
           tag: '6pt vs 9pt · THERMITE STRIKE',
           focusNote:
-            'Lead 2 Thermite Bomber wingmen against an Aegis Line Frigate (2000m Front Railguns + Paired 3000m FP/FS Pincer 6× + 1000m Plasma MMB) in Asteroids. Dodge its Front 90° Railguns & Pincer darts, launch 2000m Thermite salvos from outside MMB reach or dive in to crack a 90° shield with Thermite burn!',
+            'Lead 2 Thermite Bomber wingmen against an Aegis Line Frigate (1600m Front Railguns + Paired 3200m FP/FS Pincer 6× + 1000m Plasma MMB) in Asteroids. Dodge its Front 90° Railguns & Pincer darts, launch 1600m Thermite salvos from outside MMB reach or dive in to crack a 90° shield with Thermite burn!',
           criteria: {
             lookFor: [
               'Banking out of the Frigate’s Front 90° cone avoids its Twin Railguns; clean perpendicular breaks dodge its Pincer 6× darts.',
-              '2000m Thermite salvos crack a 90° shield quadrant and leave searing burn damage on armor.',
+              '1600m Thermite salvos crack a 90° shield quadrant and leave searing burn damage on armor.',
               'Feels like a classic high-stakes torpedo bombing run.'
             ],
             redFlags: [
@@ -462,14 +462,14 @@
           },
           autoTimeoutSec: 44,
           milestones: [
-            { id: 'fired', label: 'Deliver a 2000m Thermite salvo on the Frigate', requiredInAuto: true },
+            { id: 'fired', label: 'Deliver a 1600m Thermite salvo on the Frigate', requiredInAuto: true },
             { id: 'shield_break', label: 'Crack a Frigate 90° shield quadrant', requiredInAuto: false },
             { id: 'armor_strip', label: 'Burn through Frigate directional armor', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'bomber_thermite_feel',
-              prompt: 'How did running 2000m Thermite attack passes against the 4×90° Frigate feel?',
+              prompt: 'How did running 1600m Thermite attack passes against the 4×90° Frigate feel?',
               options: ['Thrilling & punchy!', 'Felt too fragile / died too fast', 'Thermite felt too weak vs shields']
             },
             {
@@ -484,11 +484,11 @@
           title: '4× Bombers (Ion Lead + 3× Thermite) vs. Flak Frigate',
           tag: '8pt vs 9pt · ION DISRUPTION',
           focusNote:
-            'Fly Ion Disruptor Bomber (2000m aimed Ion Cannon helix bolt) leading 3 Thermite wingmen against an Ironclad Flak Frigate (1000m Flak MMB). Raised shields strictly block Ion (ION BLOCKED — zero frying); once your wingmen crack a 90° shield face, land Ion Cannon bolts on the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
+            'Fly Ion Disruptor Bomber (1600m aimed Ion Cannon helix bolt) leading 3 Thermite wingmen against an Ironclad Flak Frigate (1000m Flak MMB). Raised shields strictly block Ion (ION BLOCKED — zero frying); once your wingmen crack a 90° shield face, land Ion Cannon bolts on the exposed hull for ⚡ MOUNT FRIED bursts on that arc!',
           criteria: {
             lookFor: [
               'Hitting a raised 90° shield shows ONLY clean cyan shield deflection (ION BLOCKED) — zero mount frying.',
-              'Once wingmen drop a 90° shield face, landing 2000m Ion Cannon helix bolts on the exposed hull triggers bold ⚡ MOUNT FRIED bursts on that arc.',
+              'Once wingmen drop a 90° shield face, landing 1600m Ion Cannon helix bolts on the exposed hull triggers bold ⚡ MOUNT FRIED bursts on that arc.',
               'Ion lead + 3× Thermite wingmen feels like true combined-arms strike warfare.'
             ],
             redFlags: [
@@ -516,14 +516,14 @@
           autoTimeoutSec: 44,
           autoMinObserveSec: 28,
           milestones: [
-            { id: 'fired', label: 'Fire 2000m Ion Cannon bolts at the Flak Frigate', requiredInAuto: true },
+            { id: 'fired', label: 'Fire 1600m Ion Cannon bolts at the Flak Frigate', requiredInAuto: true },
             { id: 'shield_break', label: 'Help wingmen crack a Frigate shield quadrant', requiredInAuto: false },
             { id: 'hit', label: 'Trigger ⚡ MOUNT FRIED on an exposed quadrant', requiredInAuto: false }
           ],
           questions: [
             {
               id: 'bomber_ion_feel',
-              prompt: 'How did the 2000m aimed Ion Cannon feel as a support lead for 3 Thermite wingmen?',
+              prompt: 'How did the 1600m aimed Ion Cannon feel as a support lead for 3 Thermite wingmen?',
               options: ['Awesome tactical support role!', 'Felt a bit weak / slow to fry mounts', 'Hard to aim or read on exposed arcs']
             },
             {

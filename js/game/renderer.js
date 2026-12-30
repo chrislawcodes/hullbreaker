@@ -470,10 +470,7 @@
       );
       this._defaultWarshipArcsDrawn = false;
       if (this._tacticalArcsOverlayActive) {
-        this._drawPlayerTacticalArcs(ctx, world.player, camera);
-        if (typeof this._drawFriendlyCapOverlay === 'function') {
-          this._drawFriendlyCapOverlay(ctx, world, camera);
-        }
+        this._drawPlayerTacticalArcs(ctx, world.player, camera, { world });
       } else if (
         world.player &&
         world.player.alive &&

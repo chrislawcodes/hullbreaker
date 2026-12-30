@@ -922,6 +922,69 @@
       }
     }
 
+    async writeBugTicketToFolder(ticket, jpegBlob) {
+      if (!ticket || !this.dirHandle || this.dirPermission !== 'granted') {
+        return { ok: false, reason: 'not_linked' };
+      }
+      try {
+        if (typeof this.dirHandle.queryPermission === 'function') {
+          const perm = await this.dirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') {
+            this.dirPermission = 'prompt';
+            this._notifyFolderState();
+            return { ok: false, reason: 'prompt' };
+          }
+        }
+        const bugsDir =
+          typeof this.dirHandle.getDirectoryHandle === 'function'
+            ? await this.dirHandle.getDirectoryHandle('bugs', { create: true })
+            : this.dirHandle;
+        const safeId = String(ticket.id || 'BUG-0000').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+        const safeStamp = String(ticket.createdAt || '')
+          .replace(/[:.]/g, '-')
+          .replace(/[^a-zA-Z0-9_-]/g, '')
+          .slice(0, 19) || 'snap';
+        const baseName = `${safeId}_${safeStamp}`;
+        const jsonName = `${baseName}.json`;
+        const jpgName = jpegBlob ? `${baseName}.jpg` : null;
+
+        const diskPayload = Object.assign({}, ticket, {
+          screenshotFile: jpgName ? `bugs/${jpgName}` : null
+        });
+        delete diskPayload.screenshotDataUrl;
+
+        const writeOne = async (fname, content) => {
+          const fh = await bugsDir.getFileHandle(fname, { create: true });
+          const w = await fh.createWritable();
+          await w.write(content);
+          await w.close();
+        };
+
+        const jsonText = JSON.stringify(diskPayload, null, 2);
+        await writeOne(jsonName, jsonText);
+        await writeOne('bugs_latest.json', jsonText);
+        if (jpegBlob && jpgName) {
+          await writeOne(jpgName, jpegBlob);
+        }
+
+        this.lastDiskWrite = {
+          ok: true,
+          matchId: ticket.id,
+          filename: `bugs/${jsonName}`,
+          dirName: this.dirName
+        };
+        this._notifyFolderState();
+        return {
+          ok: true,
+          filename: `bugs/${jsonName}`,
+          screenshotFile: jpgName ? `bugs/${jpgName}` : null,
+          dirName: this.dirName
+        };
+      } catch (err) {
+        return { ok: false, reason: (err && err.message) || 'write_failed' };
+      }
+    }
+
     async syncPlaytestReportsToFolder(overwriteExisting) {
       if (!this.dirHandle || this.dirPermission !== 'granted') {
         return { ok: false, written: 0, skipped: 0 };

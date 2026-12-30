@@ -1951,7 +1951,11 @@
         const viewW =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientWidth) ||
           (typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440);
+        const viewH =
+          (this.renderer && this.renderer.canvas && this.renderer.canvas.clientHeight) ||
+          (typeof global.innerHeight === 'number' && global.innerHeight > 240 ? global.innerHeight : 900);
         const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
+          viewHeightPx: viewH,
           planetMode: this.arenaMode === 'planet'
         });
         if (fitZoom > 0) defaultZoom = fitZoom;

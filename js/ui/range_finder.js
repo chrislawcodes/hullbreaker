@@ -209,6 +209,7 @@
       this.elGap = document.getElementById('rf-gap-readout');
       this.elBtnViewRuler = document.getElementById('rf-btn-view-ruler');
       this.elBtnViewArcs = document.getElementById('rf-btn-view-arcs');
+      this.elBtnViewVfx = document.getElementById('rf-btn-view-vfx');
       this.elArcStateWrap = document.getElementById('rf-arc-state-wrap');
       this.elSelArcState = document.getElementById('rf-sel-arc-state');
       this.canvas = document.getElementById('rf-canvas');
@@ -232,6 +233,7 @@
 
       this._populateSelects();
       this._bindEvents();
+      this.vfxLab = HB.VfxLab ? new HB.VfxLab(this) : null;
     }
 
     _populateSelects() {
@@ -258,10 +260,19 @@
     }
 
     setViewMode(mode) {
-      const next = mode === 'arcs' ? 'arcs' : 'ruler';
-      if (this.state.viewMode === next) return;
+      const next = mode === 'arcs' ? 'arcs' : mode === 'vfx' ? 'vfx' : 'ruler';
+      if (this.state.viewMode === next) {
+        if (next === 'vfx' && this.vfxLab && !this.vfxLab.active) {
+          this.vfxLab.activate();
+        }
+        return;
+      }
       this.state.viewMode = next;
       this._syncInputs();
+      if (this.vfxLab) {
+        if (next === 'vfx') this.vfxLab.activate();
+        else this.vfxLab.deactivate();
+      }
       this.render();
     }
 
@@ -283,6 +294,9 @@
       }
       if (this.elBtnViewArcs) {
         this.elBtnViewArcs.addEventListener('click', () => this.setViewMode('arcs'));
+      }
+      if (this.elBtnViewVfx) {
+        this.elBtnViewVfx.addEventListener('click', () => this.setViewMode('vfx'));
       }
       if (this.elSelArcState) {
         this.elSelArcState.addEventListener('change', (ev) => {
@@ -491,11 +505,15 @@
       this.state.isolatedWeaponId = null;
       this.root.classList.remove('hidden');
       this._syncInputs();
+      if (this.state.viewMode === 'vfx' && this.vfxLab) {
+        this.vfxLab.activate();
+      }
       this.render();
     }
 
     close() {
       if (!this.root) return;
+      if (this.vfxLab) this.vfxLab.deactivate();
       this.root.classList.add('hidden');
     }
 
@@ -505,6 +523,9 @@
       this.state.targetBearingRad = 0;
       this.state.isolatedWeaponId = null;
       this._syncInputs();
+      if (this.state.viewMode === 'vfx' && this.vfxLab) {
+        this.vfxLab.rebuildScene();
+      }
       this.render();
     }
 
@@ -512,6 +533,11 @@
       try {
         const params = new URLSearchParams(global.location ? global.location.search : '');
         const hash = global.location ? (global.location.hash || '').toLowerCase() : '';
+        if (params.get('vfxlab') === '1' || hash === '#vfxlab') {
+          this.open();
+          this.setViewMode('vfx');
+          return true;
+        }
         if (params.get('rangefinder') === '1' || params.get('range_finder') === '1' || hash === '#range-finder' || hash === '#rangefinder') {
           this.open();
           return true;
@@ -522,16 +548,23 @@
       return false;
     }
 
-    _getScreenWidthPx() {
+    _getScreenDimsPx() {
       if (this.state.screenMode === 'live') {
         const w = typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440;
-        return Math.round(w);
+        const h = typeof global.innerHeight === 'number' && global.innerHeight > 240 ? global.innerHeight : Math.round(w * 0.625);
+        return { w: Math.round(w), h: Math.round(h) };
       }
-      return Number(this.state.screenMode) || 1440;
+      const w = Number(this.state.screenMode) || 1440;
+      const h = w === 1280 ? 720 : w === 1920 ? 1080 : 900;
+      return { w, h };
+    }
+
+    _getScreenWidthPx() {
+      return this._getScreenDimsPx().w;
     }
 
     _getShipFitMetrics(shipMeta, entries) {
-      const screenPx = this._getScreenWidthPx();
+      const dims = this._getScreenDimsPx();
       const list = entries || getShipWeaponEntries(shipMeta);
       const originR = shipMeta ? (shipMeta.shdR > 0 ? shipMeta.shdR : shipMeta.r) : 22;
       let maxOuter = 0;
@@ -544,12 +577,16 @@
           if (outer > maxOuter) maxOuter = outer;
         }
       }
+      const halfVertPx = Math.min(dims.w, dims.h) * 0.5;
       const zoom =
         HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function'
-          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, screenPx)
-          : (screenPx * 0.5) / Math.max(originR + 260, (maxOuter || originR + 680) * 1.06);
-      const halfScreenM = Math.round((screenPx * 0.5) / zoom);
-      return { zoom, halfScreenM, maxOuter };
+          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, dims.w, {
+              viewHeightPx: dims.h
+            })
+          : halfVertPx / Math.max(originR + 260, (maxOuter || originR + 680) * 1.04);
+      const halfScreenM = Math.round((dims.w * 0.5) / zoom);
+      const vertHalfM = Math.round(halfVertPx / zoom);
+      return { zoom, halfScreenM, vertHalfM, maxOuter, screenW: dims.w, screenH: dims.h };
     }
 
     _halfScreenMeters(shipMeta, entries) {
@@ -634,7 +671,7 @@
         this._halfScreenMeters(l) + r.shdR + 650,
         reaches.maxBoth + 400
       );
-      const maxSep = Math.min(8800, Math.ceil(rawMax / 50) * 50);
+      const maxSep = Math.min(12000, Math.ceil(rawMax / 50) * 50);
       this.state.sep = Math.max(minSep, Math.min(maxSep, this.state.sep));
 
       if (this.elSep) {
@@ -650,13 +687,19 @@
       if (!left || !right) return;
 
       const isArcs = this.state.viewMode === 'arcs';
+      const isVfx = this.state.viewMode === 'vfx';
+      const isRuler = !isArcs && !isVfx;
       if (this.elBtnViewRuler) {
-        this.elBtnViewRuler.classList.toggle('active', !isArcs);
-        this.elBtnViewRuler.setAttribute('aria-selected', isArcs ? 'false' : 'true');
+        this.elBtnViewRuler.classList.toggle('active', isRuler);
+        this.elBtnViewRuler.setAttribute('aria-selected', isRuler ? 'true' : 'false');
       }
       if (this.elBtnViewArcs) {
         this.elBtnViewArcs.classList.toggle('active', isArcs);
         this.elBtnViewArcs.setAttribute('aria-selected', isArcs ? 'true' : 'false');
+      }
+      if (this.elBtnViewVfx) {
+        this.elBtnViewVfx.classList.toggle('active', isVfx);
+        this.elBtnViewVfx.setAttribute('aria-selected', isVfx ? 'true' : 'false');
       }
       if (this.elArcStateWrap) {
         this.elArcStateWrap.classList.toggle('hidden', !isArcs);
@@ -666,6 +709,7 @@
       }
       if (this.canvas) {
         this.canvas.classList.toggle('is-arcs-mode', isArcs);
+        this.canvas.classList.toggle('hidden', isVfx);
       }
 
       const leftList = getShipWeaponEntries(left);
@@ -755,7 +799,7 @@
         reaches.maxLeft + 220,
         1550
       );
-      return Math.min(9200, need);
+      return Math.min(14500, need);
     }
 
     _drawShipOnCanvas(ctx, shipMeta, team, cx, cy, pxPerM, faceLeft, accentColor) {
@@ -877,7 +921,7 @@
         const availRight = cssW - cx - cardW - 44;
         const halfH = cssH * 0.5 - 32;
         const maxOuterRange = leftEdge + maxWeaponRange;
-        const maxFitR = Math.max(maxOuterRange * 1.06, 850);
+        const maxFitR = Math.max(maxOuterRange * 1.28, 850);
         const pxPerM = Math.min(availRight / maxFitR, halfH / (maxFitR * 0.52));
 
         this.lastGeom = {
@@ -1085,8 +1129,9 @@
       ctx.fill();
       ctx.restore();
 
-      // 2. Concentric meter rings + dashed SCREEN EDGE ring + crisp +-45 / +-135 SFB Quadrant Diagonals
-      const screenHalfM = this._halfScreenMeters(left);
+      // 2. Concentric meter rings + dashed VERT SCREEN EDGE ring + crisp +-45 / +-135 SFB Quadrant Diagonals
+      const leftFit2d = this._getShipFitMetrics(left);
+      const vertHalfM = leftFit2d.vertHalfM;
       const ringStep = maxOuterRange > 2600 ? 1000 : maxOuterRange > 1200 ? 500 : 250;
       ctx.save();
       ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -1103,7 +1148,7 @@
         ctx.fillText(`${rM}m`, cx - rPx * 0.94 - 3, cy - rPx * 0.34);
       }
 
-      const screenRingPx = screenHalfM * pxPerM;
+      const screenRingPx = vertHalfM * pxPerM;
       if (screenRingPx > 28 && screenRingPx <= maxRpx * 1.12) {
         ctx.strokeStyle = 'rgba(244, 185, 66, 0.45)';
         ctx.lineWidth = 1.4;
@@ -1115,7 +1160,7 @@
         ctx.fillStyle = 'rgba(244, 185, 66, 0.82)';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(`SCREEN (${screenHalfM}m)`, cx + screenRingPx * 0.707 + 4, cy + screenRingPx * 0.707 + 2);
+        ctx.fillText(`VERT SCREEN (${vertHalfM}m)`, cx + screenRingPx * 0.707 + 4, cy + screenRingPx * 0.707 + 2);
       }
 
       ctx.strokeStyle = 'rgba(120, 175, 235, 0.25)';
@@ -1442,6 +1487,12 @@
     }
 
     _drawCanvas(left, right, leftEntries, rightEntries) {
+      if (this.state.viewMode === 'vfx') {
+        if (this.vfxLab && this.vfxLab.active) {
+          this.vfxLab.rebuildScene();
+        }
+        return;
+      }
       if (!this.canvas) return;
       const ctx = this.canvas.getContext('2d');
       if (!ctx) return;
@@ -1466,7 +1517,6 @@
       const cy = 216;
       const leftX = leftPad;
       const rightX = leftX + this.state.sep * pxPerM;
-      const screenPx = this._getScreenWidthPx();
       const leftFit = this._getShipFitMetrics(left, leftEntries);
       const screenHalfM = leftFit.halfScreenM;
       const screenEdgeX = leftX + screenHalfM * pxPerM;
@@ -1522,10 +1572,10 @@
         const lx = labelRightSide ? screenEdgeX + 7 : screenEdgeX - 7;
         ctx.font = 'bold 11px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillStyle = '#f4b942';
-        ctx.fillText(`SCREEN EDGE (${screenHalfM}m)`, lx, 40);
+        ctx.fillText(`SCREEN EDGE (${screenHalfM}m H · ${leftFit.vertHalfM}m V)`, lx, 40);
         ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#d4a64a';
-        ctx.fillText(`${left.name} fit ${leftFit.zoom.toFixed(2)}× @ ${screenPx}px`, lx, 55);
+        ctx.fillText(`${left.name} v-fit ${leftFit.zoom.toFixed(2)}× @ ${leftFit.screenW}×${leftFit.screenH}`, lx, 55);
         ctx.restore();
       }
 
