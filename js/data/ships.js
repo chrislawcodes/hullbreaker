@@ -2507,6 +2507,58 @@
     return Math.max(80, -b + Math.sqrt(disc));
   }
 
+  /**
+   * Computes camera zoom so the ship's farthest weapon outer reach sits comfortably
+   * near the right edge of the viewport (~94% of half-screen by default).
+   * Shared by game_missions.js (live match spawn zoom) and range_finder.js (SCREEN EDGE).
+   *
+   * @param {Object} shipOrDef - Live Ship instance or ship definition object
+   * @param {Array|number|null} weaponsOrMaxOuter - Optional weapon list, explicit max outer reach (m), or null to inspect ship.weapons
+   * @param {number} [viewWidthPx=1440] - Viewport width in CSS pixels
+   * @param {Object} [opts] - { marginFactor?: number, planetMode?: boolean, minZoom?: number, maxZoom?: number }
+   * @returns {number}
+   */
+  function computeWeaponFitZoom(shipOrDef, weaponsOrMaxOuter, viewWidthPx, opts) {
+    const o = opts || {};
+    const viewW = typeof viewWidthPx === 'number' && viewWidthPx > 320 ? viewWidthPx : 1440;
+    const halfW = viewW * 0.5;
+    const originR = getShipRangeOriginRadius(shipOrDef);
+    let maxOuter = 0;
+
+    if (typeof weaponsOrMaxOuter === 'number' && isFinite(weaponsOrMaxOuter) && weaponsOrMaxOuter > 0) {
+      maxOuter = weaponsOrMaxOuter;
+    } else {
+      const list = Array.isArray(weaponsOrMaxOuter)
+        ? weaponsOrMaxOuter
+        : shipOrDef && Array.isArray(shipOrDef.weapons)
+          ? shipOrDef.weapons
+          : [];
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const wDef = item && (item.def || item.w || item);
+        const rng = wDef && typeof wDef.range === 'number' ? wDef.range : 0;
+        if (rng > 0 && rng < 90000) {
+          const outer = originR + rng;
+          if (outer > maxOuter) maxOuter = outer;
+        }
+      }
+    }
+
+    if (!(maxOuter > 0)) {
+      const def = (shipOrDef && shipOrDef.def) || shipOrDef;
+      const fallback = def && def.id && DEFAULT_SHIP_ZOOM[def.id];
+      return typeof fallback === 'number' ? fallback : 0.65;
+    }
+
+    const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor > 1 ? o.marginFactor : 1.06;
+    const effMargin = o.planetMode ? baseMargin * 1.08 : baseMargin;
+    const halfScreenM = Math.max(originR + 260, maxOuter * effMargin);
+    const minZ = typeof o.minZoom === 'number' ? o.minZoom : 0.04;
+    const maxZ = typeof o.maxZoom === 'number' ? o.maxZoom : 1.45;
+    const rawZoom = halfW / halfScreenM;
+    return Math.max(minZ, Math.min(maxZ, rawZoom));
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
   HB.Data.PLANET_ZOOM_MULT = PLANET_ZOOM_MULT;
@@ -2517,6 +2569,7 @@
   HB.Data.getShipRangeOriginRadius = getShipRangeOriginRadius;
   HB.Data.getWeaponOuterRange = getWeaponOuterRange;
   HB.Data.getMuzzleRangeToOuterCircle = getMuzzleRangeToOuterCircle;
+  HB.Data.computeWeaponFitZoom = computeWeaponFitZoom;
   HB.Data.SHIPS = SHIPS;
   HB.Data.CLASS_VISUALS = CLASS_VISUALS;
   HB.Data.getClassVisuals = getClassVisuals;

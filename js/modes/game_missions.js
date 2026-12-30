@@ -1942,6 +1942,16 @@
       this._updateSensorDetection(0, true);
       this._syncPrimaryEnemyRef();
 
+      if (player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
+        const viewW =
+          (this.renderer && this.renderer.canvas && this.renderer.canvas.clientWidth) ||
+          (typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440);
+        const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
+          planetMode: this.arenaMode === 'planet'
+        });
+        if (fitZoom > 0) defaultZoom = fitZoom;
+      }
+
       this.camera.defaultZoom = defaultZoom;
       this.camera.snapTo(player.body.x, player.body.y, defaultZoom);
       this.hud.bindPlayerWeapons(player);

@@ -12,18 +12,6 @@
     'cruiser_mk1'
   ];
 
-  const MATCHUP_PRESETS = [
-    { id: 'f_vs_f', label: 'Fighter vs Fighter', left: 'fighter_mk1', right: 'fighter_mk1', sep: 520 },
-    { id: 'b_vs_fr', label: 'Bomber vs Frigate', left: 'bomber_mk1', right: 'frigate_mk1', sep: 1150 },
-    { id: 'c_vs_f', label: 'Corvette vs Fighter', left: 'corvette_mk1', right: 'fighter_mk1', sep: 720 },
-    { id: 'c_vs_c', label: 'Corvette vs Corvette', left: 'corvette_mk1', right: 'corvette_mk1', sep: 950 },
-    { id: 'c_vs_fr', label: 'Corvette vs Frigate', left: 'corvette_mk1', right: 'frigate_mk1', sep: 1550 },
-    { id: 'fr_vs_fr', label: 'Frigate vs Frigate', left: 'frigate_mk1', right: 'frigate_mk1', sep: 1950 },
-    { id: 'fr_vs_b', label: 'Frigate vs Bomber', left: 'frigate_mk1', right: 'bomber_mk1', sep: 1250 },
-    { id: 'fr_vs_cr', label: 'Frigate vs Cruiser', left: 'frigate_mk1', right: 'cruiser_mk1', sep: 2600 },
-    { id: 'cr_vs_cr', label: 'Cruiser vs Cruiser', left: 'cruiser_mk1', right: 'cruiser_mk1', sep: 3800 }
-  ];
-
   const TACTICAL_CATEGORIES = new Set(['ordnance', 'missile', 'mlrs', 'tether', 'beam', 'mine', 'decoy', 'cloak', 'tractor']);
 
   function isWeaponTacticalRmb(w) {
@@ -186,15 +174,14 @@
       this.boundResize = null;
 
       this.state = {
-        presetId: 'b_vs_fr',
-        leftId: 'bomber_mk1',
+        leftId: 'frigate_mk1',
         rightId: 'frigate_mk1',
         screenMode: 'live', // 'live' | '1280' | '1440' | '1920'
         viewMode: 'ruler', // 'ruler' | 'arcs'
         arcStatePreset: 'ready', // 'ready' | 'mixed' | 'far_offline'
         targetBearingRad: 0,
         isolatedWeaponId: null,
-        sep: 1150,
+        sep: 1950,
         ionEdgeOverride: null, // null = follow live weapon flag; boolean = sandbox override
         selectedWeaponId: 'siphon_tether',
         overrides: {} // weaponId -> { range?: number, speed?: number }
@@ -215,7 +202,6 @@
 
       this.elVersion = document.getElementById('rf-version-pill');
       this.elLiveBadge = document.getElementById('rf-live-badge');
-      this.elPresetRow = document.getElementById('rf-preset-row');
       this.elSelLeft = document.getElementById('rf-sel-left');
       this.elSelRight = document.getElementById('rf-sel-right');
       this.elSelScreen = document.getElementById('rf-sel-screen');
@@ -308,7 +294,7 @@
       if (this.elSelLeft) {
         this.elSelLeft.addEventListener('change', (ev) => {
           this.state.leftId = ev.target.value;
-          this.state.presetId = '';
+          this.state.sep = this._defaultSepForPair(this.state.leftId, this.state.rightId);
           this._syncInputs();
           this.render();
         });
@@ -316,7 +302,7 @@
       if (this.elSelRight) {
         this.elSelRight.addEventListener('change', (ev) => {
           this.state.rightId = ev.target.value;
-          this.state.presetId = '';
+          this.state.sep = this._defaultSepForPair(this.state.leftId, this.state.rightId);
           this._syncInputs();
           this.render();
         });
@@ -479,19 +465,28 @@
       return !!(this.root && !this.root.classList.contains('hidden'));
     }
 
+    _defaultSepForPair(leftId, rightId) {
+      const l = getShipMeta(leftId);
+      const r = getShipMeta(rightId);
+      if (!l || !r) return 1200;
+      const minSep = Math.max(160, Math.round(l.r + r.r + 90));
+      const largerHalf = Math.max(this._halfScreenMeters(l), this._halfScreenMeters(r));
+      const target = Math.round((largerHalf * 0.78) / 50) * 50;
+      return Math.max(minSep, Math.min(4600, target));
+    }
+
     open(opts) {
       if (!this.root) return;
-      if (opts && opts.presetId) {
-        const preset = MATCHUP_PRESETS.find((p) => p.id === opts.presetId);
-        if (preset) {
-          this.state.presetId = preset.id;
-          this.state.leftId = preset.left;
-          this.state.rightId = preset.right;
-          this.state.sep = preset.sep;
-        }
-      } else if (opts && opts.leftId) {
+      if (opts && opts.leftId) {
         this.state.leftId = opts.leftId;
-        if (opts.rightId) this.state.rightId = opts.rightId;
+      }
+      if (opts && opts.rightId) {
+        this.state.rightId = opts.rightId;
+      }
+      if (opts && typeof opts.sep === 'number') {
+        this.state.sep = opts.sep;
+      } else if (opts && (opts.leftId || opts.rightId)) {
+        this.state.sep = this._defaultSepForPair(this.state.leftId, this.state.rightId);
       }
       this.state.isolatedWeaponId = null;
       this.root.classList.remove('hidden');
@@ -535,8 +530,30 @@
       return Number(this.state.screenMode) || 1440;
     }
 
-    _halfScreenMeters(shipMeta) {
-      return Math.round((this._getScreenWidthPx() * 0.5) / (shipMeta ? shipMeta.zoom : 1.0));
+    _getShipFitMetrics(shipMeta, entries) {
+      const screenPx = this._getScreenWidthPx();
+      const list = entries || getShipWeaponEntries(shipMeta);
+      const originR = shipMeta ? (shipMeta.shdR > 0 ? shipMeta.shdR : shipMeta.r) : 22;
+      let maxOuter = 0;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        const ov = this.state.overrides[e.id];
+        const rng = ov && typeof ov.range === 'number' ? ov.range : (e.w && e.w.range) || 0;
+        if (rng > 0 && rng < 90000) {
+          const outer = originR + rng;
+          if (outer > maxOuter) maxOuter = outer;
+        }
+      }
+      const zoom =
+        HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function'
+          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, screenPx)
+          : (screenPx * 0.5) / Math.max(originR + 260, (maxOuter || originR + 680) * 1.06);
+      const halfScreenM = Math.round((screenPx * 0.5) / zoom);
+      return { zoom, halfScreenM, maxOuter };
+    }
+
+    _halfScreenMeters(shipMeta, entries) {
+      return this._getShipFitMetrics(shipMeta, entries).halfScreenM;
     }
 
     _isSandboxModified() {
@@ -565,7 +582,8 @@
       const edgeIon = this._isIonEdgeActive(w);
 
       // All weapon ranges are measured outward from where the shooter's shield ends (or hull edge if shieldless)
-      const maxCenterToCenter = shooterEdge + travelRng + tgtSurface;
+      const outerReach = shooterEdge + travelRng;
+      const maxCenterToCenter = outerReach + tgtSurface;
 
       const splashR = w.splashRadius ? Math.round(w.splashRadius) : 0;
 
@@ -580,6 +598,8 @@
         isTether,
         isBeam,
         edgeIon,
+        shooterEdge,
+        outerReach,
         maxCenterToCenter,
         splashR,
         edited
@@ -723,27 +743,6 @@
         this.elSlWepSpd.max = String(Math.max(2600, Math.ceil((liveSpd * 1.6) / 100) * 100));
         this.elSlWepSpd.step = '20';
         this.elSlWepSpd.value = String(Math.min(Number(this.elSlWepSpd.max), curSpd));
-      }
-    }
-
-    _renderPresets() {
-      if (!this.elPresetRow) return;
-      this.elPresetRow.innerHTML = '';
-      for (let i = 0; i < MATCHUP_PRESETS.length; i++) {
-        const p = MATCHUP_PRESETS[i];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'rf-btn' + (this.state.presetId === p.id ? ' active' : '');
-        btn.textContent = p.label;
-        btn.addEventListener('click', () => {
-          this.state.presetId = p.id;
-          this.state.leftId = p.left;
-          this.state.rightId = p.right;
-          this.state.sep = p.sep;
-          this._syncInputs();
-          this.render();
-        });
-        this.elPresetRow.appendChild(btn);
       }
     }
 
@@ -1468,7 +1467,8 @@
       const leftX = leftPad;
       const rightX = leftX + this.state.sep * pxPerM;
       const screenPx = this._getScreenWidthPx();
-      const screenHalfM = this._halfScreenMeters(left);
+      const leftFit = this._getShipFitMetrics(left, leftEntries);
+      const screenHalfM = leftFit.halfScreenM;
       const screenEdgeX = leftX + screenHalfM * pxPerM;
 
       this.lastGeom = { leftX, pxPerM, rightX, cy };
@@ -1525,7 +1525,7 @@
         ctx.fillText(`SCREEN EDGE (${screenHalfM}m)`, lx, 40);
         ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#d4a64a';
-        ctx.fillText(`${left.name} zoom ${left.zoom}× @ ${screenPx}px`, lx, 55);
+        ctx.fillText(`${left.name} fit ${leftFit.zoom.toFixed(2)}× @ ${screenPx}px`, lx, 55);
         ctx.restore();
       }
 
@@ -1568,15 +1568,15 @@
         ctx.restore();
       }
 
-      // --- TOP HALF: LEFT SHIP WEAPONS (firing Left -> Right) ---
+      // --- TOP HALF: LEFT SHIP WEAPONS (firing Left -> Right, shield-edge to physical tip) ---
       const topList = leftEntries.slice(0, 6);
       const topStartY = 74;
       const topStep = topList.length > 4 ? 22 : 26;
       for (let i = 0; i < topList.length; i++) {
         const info = this._getWeaponReach(left, right, topList[i]);
         const y = topStartY + i * topStep;
-        const startX = leftX + left.r * pxPerM;
-        const rawEndX = leftX + info.maxCenterToCenter * pxPerM;
+        const startX = leftX + info.shooterEdge * pxPerM;
+        const rawEndX = leftX + info.outerReach * pxPerM;
         const clippedRight = rawEndX > cssW - 12;
         const endX = Math.min(cssW - 12, rawEndX);
         const inRange = this.state.sep <= info.maxCenterToCenter;
@@ -1625,15 +1625,15 @@
         );
       }
 
-      // --- BOTTOM HALF: RIGHT SHIP WEAPONS (firing Right -> Left) ---
+      // --- BOTTOM HALF: RIGHT SHIP WEAPONS (firing Right -> Left, shield-edge to physical tip) ---
       const botList = rightEntries.slice(0, 6);
       const botStartY = 282;
       const botStep = botList.length > 4 ? 22 : 26;
       for (let i = 0; i < botList.length; i++) {
         const info = this._getWeaponReach(right, left, botList[i]);
         const y = botStartY + i * botStep;
-        const startX = Math.min(cssW - 10, rightX - right.r * pxPerM);
-        const rawEndX = rightX - info.maxCenterToCenter * pxPerM;
+        const startX = Math.min(cssW - 10, rightX - info.shooterEdge * pxPerM);
+        const rawEndX = rightX - info.outerReach * pxPerM;
         const clippedLeft = rawEndX < 12;
         const endX = Math.max(12, rawEndX);
         const inRange = this.state.sep <= info.maxCenterToCenter;
@@ -1671,7 +1671,7 @@
         }
         ctx.restore();
 
-        const overM = Math.max(0, Math.round(info.maxCenterToCenter - this.state.sep));
+        const overM = Math.max(0, Math.round(info.outerReach - this.state.sep));
         const clipTag = clippedLeft && overM > 0 ? `◂+${overM}m past ` : '';
         drawPillLabel(
           `${clipTag}${inRange ? '✓' : '·'} (${info.travelRng}m) ${info.w.name} ←`,
@@ -1707,6 +1707,7 @@
       const team = isRight ? 'enemy' : 'player';
       const dirLabel = isRight ? '← FIRING LEFT' : 'FIRING RIGHT →';
       const sideCls = isRight ? 'is-right' : 'is-left';
+      const shooterFit = this._getShipFitMetrics(shooter, entries);
 
       headEl.innerHTML =
         `<div class="rf-ship-thumb"><canvas width="52" height="52"></canvas></div>` +
@@ -1715,7 +1716,7 @@
             `<span class="rf-ship-name">${shooter.name}</span>` +
             `<span class="rf-dir-tag ${sideCls}">${dirLabel}</span>` +
           `</div>` +
-          `<div class="rf-ship-stats">Hull r=${shooter.r}m · Shd=${shooter.shdR ? shooter.shdR + 'm' : 'None'} · AR=${shooter.ar} · Zoom=${shooter.zoom}×</div>` +
+          `<div class="rf-ship-stats">Hull r=${shooter.r}m · Shd=${shooter.shdR ? shooter.shdR + 'm' : 'None'} · AR=${shooter.ar} · Fit Zoom=${shooterFit.zoom.toFixed(2)}×</div>` +
         `</div>`;
 
       // Paint real OVA ship sprite into thumbnail canvas (supports both PNGs & standalone inline data URIs)
@@ -1743,8 +1744,8 @@
       for (let i = 0; i < entries.length; i++) {
         const info = this._getWeaponReach(shooter, target, entries[i]);
         const inRange = this.state.sep <= info.maxCenterToCenter;
-        const pctBar = Math.min(100, Math.max(4, Math.round((info.maxCenterToCenter / maxBarM) * 100)));
-        const pctScr = Math.round((info.maxCenterToCenter / Math.max(1, screenHalf)) * 100);
+        const pctBar = Math.min(100, Math.max(4, Math.round((info.outerReach / maxBarM) * 100)));
+        const pctScr = Math.round((info.outerReach / Math.max(1, screenHalf)) * 100);
         const isSel = entries[i].id === this.state.selectedWeaponId;
 
         const flightGap = Math.max(0, this.state.sep - shooter.r - (target.shdR || target.r));
@@ -1804,8 +1805,6 @@
       const leftEntries = getShipWeaponEntries(left);
       const rightEntries = getShipWeaponEntries(right);
 
-      this._renderPresets();
-
       const screenHalf = this._halfScreenMeters(left);
       const edgeGap = Math.max(0, this.state.sep - left.r - (right.shdR || right.r));
       const offScreen = this.state.sep - (right.shdR || right.r) > screenHalf;
@@ -1850,7 +1849,6 @@
   HB.RangeFinder = RangeFinder;
   HB.RangeFinderHelpers = {
     PLAYABLE_HULL_IDS,
-    MATCHUP_PRESETS,
     getShipMeta,
     getShipWeaponEntries
   };

@@ -158,19 +158,13 @@
   gap: 12px;
 }
 
-/* Preset & Selector Strip */
+/* Ship & Screen Selector Strip */
 .rf-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-}
-
-.rf-preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .rf-pickers {

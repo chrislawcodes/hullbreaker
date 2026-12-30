@@ -137,7 +137,7 @@ function buildRangeChartHtml() {
       `      HB.Sprites.preload();\n` +
       `    }\n` +
       `    var rf = new HB.RangeFinder(null);\n` +
-      `    rf.open({ presetId: 'fr_vs_fr' });\n` +
+      `    rf.open({ leftId: 'frigate_mk1', rightId: 'frigate_mk1' });\n` +
       `    g.__bitterOrbitRangeFinder = rf;\n` +
       `  }\n` +
       `  if (document.readyState === 'loading') {\n` +
