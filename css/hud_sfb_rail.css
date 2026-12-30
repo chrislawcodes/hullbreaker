@@ -1,0 +1,832 @@
+/* ============================================================
+   Unified Right-Edge SFB Command Rail (UX Option 2)
+   - Top-Right: Crimson Armor-Only Target Card (+ Expandable Blueprint)
+   - Bottom-Right: Unified Own-Ship Deck (Hull + Speed + [Q] + [SHIFT] + Side-Callout Blueprint)
+   - Docked Tactical Radar directly below Own-Ship Deck
+   - Left & Bottom Arena 100% Clear on Desktop
+   ============================================================ */
+
+/* Mobile Mode Guards: keep existing mobile layout untouched */
+html.hb-mobile-mode .rail-speed-pill,
+html.hb-mobile-mode .radar-meta-col,
+html.hb-mobile-mode .btn-enemy-ssd-toggle,
+html.hb-mobile-mode .enemy-armor-strip,
+html.hb-mobile-mode .ssd-callout-col,
+html.hb-mobile-mode .ssd-stern-tag {
+  display: none !important;
+}
+
+html.hb-mobile-mode .own-ship-topbar,
+html.hb-mobile-mode .own-hull-meter {
+  display: contents;
+}
+
+/* 1. Top-Right Crimson Enemy Target Card (Armor-Only + Expandable Ship Schematic) */
+html:not(.hb-mobile-mode) .hud-top-right,
+html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
+  top: 12px !important;
+  right: 14px !important;
+  width: 316px !important;
+  padding: 8px 10px !important;
+  border-radius: 11px !important;
+  background: rgba(18, 9, 14, 0.80) !important;
+  border: 1px solid rgba(251, 113, 133, 0.42) !important;
+  border-top-color: rgba(254, 205, 211, 0.48) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.50) !important;
+  backdrop-filter: blur(8px);
+  transition: width 0.16s ease;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right.is-enemy-expanded {
+  width: 416px !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  color: #fecdd3;
+  background: rgba(136, 19, 55, 0.52);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  transition: background 0.14s ease, border-color 0.14s ease;
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle:hover,
+html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle.is-open {
+  background: rgba(190, 18, 60, 0.78);
+  border-color: rgba(254, 205, 211, 0.85);
+  color: #ffffff;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right #enemy-shield-row {
+  display: none !important;
+}
+
+/* Enemy Armor-Only 4-Facing Strip */
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-strip.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(10, 18, 32, 0.72);
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell b {
+  opacity: 0.78;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-warn {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.50);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-open {
+  color: #fecaca;
+  background: rgba(136, 19, 55, 0.68);
+  border-color: rgba(244, 63, 94, 0.80);
+}
+
+/* Enemy Damaged Systems Rows (explicit, compact, clean) */
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+  width: 100%;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-lost {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.78);
+  border-color: rgba(239, 68, 68, 0.80);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-off {
+  color: #fda4af;
+  background: rgba(136, 19, 55, 0.68);
+  border-color: rgba(244, 63, 94, 0.75);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-ion {
+  color: #e9d5ff;
+  background: rgba(88, 28, 135, 0.68);
+  border-color: rgba(192, 132, 252, 0.75);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-warn {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.60);
+  border-color: rgba(251, 191, 36, 0.72);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-more {
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+/* Expandable Enemy Side-Annotated Armor-Only Blueprint */
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
+  display: grid !important;
+  grid-template-columns: 112px 1fr 112px;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(251, 113, 133, 0.24);
+  width: 100%;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row .enemy-armor-info {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
+  width: 152px !important;
+  height: 152px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* 2. Unified Bottom-Right Own-Ship Deck (UX Option 2) */
+html:not(.hb-mobile-mode) .hud-bottom-center,
+html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
+  right: 14px !important;
+  bottom: 106px !important;
+  width: 288px !important;
+  max-width: 424px !important;
+  padding: 8px 10px !important;
+  border-radius: 12px !important;
+  background: rgba(6, 13, 25, 0.84) !important;
+  border: 1px solid rgba(56, 189, 248, 0.36) !important;
+  border-top-color: rgba(125, 211, 252, 0.44) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
+  backdrop-filter: blur(8px);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd,
+html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd:has(.slot-sec-cap-hud) {
+  width: 416px !important;
+  max-width: 416px !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center.ssd-alert {
+  background: rgba(16, 8, 16, 0.88) !important;
+  border-color: rgba(244, 63, 94, 0.65) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.62), 0 0 18px rgba(244, 63, 94, 0.16) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center.ssd-warn {
+  border-color: rgba(251, 191, 36, 0.58) !important;
+}
+
+/* Integrated Own-Ship Deck Top Bar (Hull + Speed + [Q] + [SHIFT] on ONE unified row!) */
+html:not(.hb-mobile-mode) .hud-bottom-center .systems-grid,
+html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) .systems-grid {
+  display: grid !important;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 5px;
+  row-gap: 6px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column {
+  display: contents !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-ship-topbar {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 22px;
+  align-items: center;
+  margin: 0 !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-track.tall {
+  grid-area: 1 / 1;
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(6, 12, 24, 0.72);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  overflow: hidden;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull {
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.68), rgba(16, 185, 129, 0.56)) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull.warn {
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.72), rgba(234, 179, 8, 0.58)) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull.critical {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.78), rgba(220, 38, 38, 0.68)) !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-label-row {
+  grid-area: 1 / 1;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 0 7px;
+  box-sizing: border-box;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-label,
+html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-value {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .rail-speed-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(100, 116, 139, 0.50);
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .rail-speed-pill small {
+  font-size: 8px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 4px;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-chip {
+  height: 22px;
+  padding: 0 5px;
+  gap: 3px;
+  border-radius: 5px;
+  background: rgba(12, 24, 44, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-name {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-key {
+  font-size: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-key::before {
+  content: '[';
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-key::after {
+  content: ']';
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-state {
+  font-size: 8px;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #status-boost .sys-state {
+  color: #6ee7b7;
+}
+
+/* Keep Top-Center alert stack cleanly clear of Expanded Enemy Target Card on 1280px screens */
+@media (max-width: 1360px) {
+  html:not(.hb-mobile-mode) #hud-top-stack {
+    max-width: 440px !important;
+  }
+  html:not(.hb-mobile-mode) #hud-top-stack .combat-radio-toast {
+    max-width: 430px !important;
+  }
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-energy-group {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* Own-Ship Side-Annotated SFB Blueprint (IN-FLOW inside Right-Edge Deck — Left Arena 100% Clear!) */
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row {
+  position: static !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: auto !important;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: 118px 1fr 118px;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  padding: 2px 0 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
+  width: 152px !important;
+  height: 152px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center #player-quad-row .player-quad-info {
+  display: none !important;
+}
+
+/* Hide redundant bottom weapon stack on desktop when Side-Callout Blueprint is active (Warships) */
+html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd .weapons-col-wrap {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) .hud-bottom-center:not(.has-side-ssd) .weapons-col-wrap {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* Shared 3-Column Blueprint Components (Player & Expanded Enemy) */
+html:not(.hb-mobile-mode) .ssd-center-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3.5px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  border: 1px solid rgba(100, 116, 139, 0.42);
+  background: rgba(10, 18, 34, 0.78);
+  color: #e2e8f0;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-cd {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(30, 22, 12, 0.76);
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-partial {
+  border-color: rgba(251, 191, 36, 0.75);
+  background: rgba(66, 32, 6, 0.72);
+  color: #fef3c7;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-off {
+  border-color: rgba(244, 63, 94, 0.85);
+  background: rgba(76, 10, 28, 0.86);
+  color: #fecdd3;
+  animation: hb-sfb-off-pulse 1.4s ease-in-out infinite;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-ion {
+  border-color: rgba(192, 132, 252, 0.85);
+  background: rgba(59, 7, 100, 0.86);
+  color: #f3e8ff;
+  animation: hb-sfb-off-pulse 1.2s ease-in-out infinite;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-lost {
+  border-color: rgba(239, 68, 68, 0.82);
+  background: rgba(69, 10, 10, 0.88);
+  color: #fecaca;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.is-port .ssd-callout-top {
+  flex-direction: row-reverse;
+}
+
+html:not(.hb-mobile-mode) .ssd-key-pill {
+  flex-shrink: 0;
+  padding: 0.5px 4px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+html:not(.hb-mobile-mode) .ssd-key-pill.grp-lmb {
+  background: rgba(12, 74, 110, 0.85);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+}
+
+html:not(.hb-mobile-mode) .ssd-key-pill.grp-rmb {
+  background: rgba(120, 53, 15, 0.82);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+
+html:not(.hb-mobile-mode) .ssd-key-pill.grp-mmb {
+  background: rgba(112, 26, 117, 0.82);
+  border-color: rgba(232, 121, 249, 0.55);
+  color: #f5d0fe;
+}
+
+html:not(.hb-mobile-mode) .ssd-key-pill.grp-pd {
+  background: rgba(6, 78, 59, 0.82);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-name {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-name.is-sheared {
+  text-decoration: line-through;
+  color: #fca5a5;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-sub {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  font-size: 8.5px;
+  font-weight: 800;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.is-port .ssd-callout-sub {
+  justify-content: flex-end;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout-sub.is-group {
+  justify-content: space-between !important;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.is-port .ssd-callout-sub.is-group {
+  flex-direction: row-reverse;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-ok .ssd-callout-status {
+  color: #6ee7b7;
+}
+
+html:not(.hb-mobile-mode) .ssd-callout.st-cd .ssd-callout-status {
+  color: #fde68a;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  font-size: 6.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pip.mp-ok {
+  background: rgba(16, 185, 129, 0.85);
+  border-color: #6ee7b7;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pip.mp-off {
+  background: rgba(136, 19, 55, 0.90);
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pip.mp-fried {
+  background: rgba(88, 28, 135, 0.90);
+  border-color: #c084fc;
+  color: #f3e8ff;
+}
+
+html:not(.hb-mobile-mode) .ssd-mini-pip.mp-lost {
+  background: rgba(69, 10, 10, 0.95);
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+html:not(.hb-mobile-mode) .ssd-progress-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  pointer-events: none;
+}
+
+html:not(.hb-mobile-mode) .ssd-progress-bar.is-reboot {
+  background: #38bdf8;
+}
+
+html:not(.hb-mobile-mode) .ssd-progress-bar.is-cd {
+  background: rgba(251, 191, 36, 0.78);
+}
+
+/* Stern Engine Damage Tag docked directly under the ship tail */
+html:not(.hb-mobile-mode) .ssd-stern-tag {
+  position: relative;
+  margin-top: -10px;
+  padding: 1.5px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.75);
+  background: rgba(69, 26, 3, 0.90);
+  color: #fde68a;
+}
+
+html:not(.hb-mobile-mode) .ssd-stern-tag.is-crit {
+  border-color: rgba(244, 63, 94, 0.85);
+  background: rgba(76, 10, 28, 0.92);
+  color: #fecdd3;
+  animation: hb-sfb-off-pulse 1.3s ease-in-out infinite;
+}
+
+html:not(.hb-mobile-mode) .ssd-stern-tag.hidden {
+  display: none !important;
+}
+
+/* 3. Bottom-Right Docked Tactical Radar Pill */
+html:not(.hb-mobile-mode) #sector-radar-panel {
+  right: 14px !important;
+  bottom: 12px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 7px 5px 12px !important;
+  border-radius: 12px !important;
+  background: rgba(6, 13, 25, 0.82) !important;
+  border: 1px solid rgba(56, 189, 248, 0.34) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.50) !important;
+  backdrop-filter: blur(8px);
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel.hidden {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-header {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: var(--font-mono);
+  line-height: 1.2;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-title {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #bae6fd;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-sub {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-sub.has-hostiles {
+  color: #fda4af;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-range {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-canvas-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel .radar-zoom-badge {
+  display: none !important;
+}
+
+html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
+  width: 78px !important;
+  height: 78px !important;
+  opacity: 0.90;
+}
+
+html:not(.hb-mobile-mode) .fleet-orders-bar {
+  right: 222px !important;
+  bottom: 18px !important;
+}
+
+/* Compact Laptop Viewports (e.g. 1024x700 & 1280x720): zero overlap even with Enemy Expanded */
+@media (max-width: 1180px), (max-height: 760px) {
+  html:not(.hb-mobile-mode) .hud-top-right,
+  html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
+    width: 292px !important;
+    padding: 7px 9px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-top-right.is-enemy-expanded {
+    width: 378px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-row {
+    grid-template-columns: 102px 1fr 102px;
+  }
+
+  html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
+    width: 132px !important;
+    height: 132px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center,
+  html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
+    bottom: 94px !important;
+    padding: 6px 8px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd,
+  html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd:has(.slot-sec-cap-hud) {
+    width: 378px !important;
+    max-width: 378px !important;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center .vitals-column > #player-quad-row {
+    grid-template-columns: 104px 1fr 104px;
+    gap: 4px;
+  }
+
+  html:not(.hb-mobile-mode) .hud-bottom-center #player-shield-canvas {
+    width: 134px !important;
+    height: 134px !important;
+  }
+
+  html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
+    width: 68px !important;
+    height: 68px !important;
+  }
+
+  html:not(.hb-mobile-mode) .fleet-orders-bar {
+    right: 204px !important;
+    bottom: 14px !important;
+  }
+}
+
+
+
+
+
