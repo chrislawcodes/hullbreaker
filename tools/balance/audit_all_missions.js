@@ -181,7 +181,7 @@ function main(argv = process.argv.slice(2)) {
     const op = game.campaign._buildOpFromTemplate(
       tpl,
       arenaOverride || tpl.arenas[0],
-      ['concord', 'freehold'],
+      ['concord', 'farline'],
       isHard ? 2 : 0,
       turn
     );

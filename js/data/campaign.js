@@ -9,7 +9,7 @@
    * - Slow turn-based Keplerian orbits (inner worlds orbit faster than outer rim)
    * - Massive Cinder Belt with 2 Public Crossings (Cinder Crossing & Lantern Cut),
    *   1 Public Drydock (Dusk Yard), 1 Hidden Repulsor Cut (The Quiet), and
-   *   1 Secret Freehold Hub (The Scrapyard — starts hidden under Fog of War)
+   *   1 Secret Farline Hub (The Scrapyard — starts hidden under Fog of War)
    * - 5-Resource Behind-the-Scenes Living Economy & 4 Dynamic Freighter Lanes
    * - Act 1 Vertical Slice: 8 escalating Bellar Treaty "Cold Peace" missions
    */
@@ -28,7 +28,7 @@
         hearth: { owner: 'union', weight: 5 },
         osteron: { owner: 'treaty', weight: 4 },
         sarn: { owner: 'concord', weight: 2 },
-        scrapyard: { owner: 'freehold', weight: 2 }
+        scrapyard: { owner: 'farline', weight: 2 }
       }
     },
     fuel: {
@@ -42,7 +42,7 @@
         osteron: { owner: 'treaty', weight: 6 },
         sarn: { owner: 'concord', weight: 3 },
         gate: { owner: 'concord', weight: 3 },
-        wake: { owner: 'freehold', weight: 2 }
+        wake: { owner: 'farline', weight: 2 }
       }
     },
     metals: {
@@ -55,7 +55,7 @@
       producers: {
         rost: { owner: 'concord', weight: 6 },
         pell: { owner: 'union', weight: 3 },
-        scrapyard: { owner: 'freehold', weight: 3 }
+        scrapyard: { owner: 'farline', weight: 3 }
       }
     },
     parts: {
@@ -83,7 +83,7 @@
         gate: { owner: 'concord', weight: 5 },
         pell: { owner: 'union', weight: 4 },
         umber: { owner: 'concord', weight: 3 },
-        scrapyard: { owner: 'freehold', weight: 2 }
+        scrapyard: { owner: 'farline', weight: 2 }
       }
     }
   };
@@ -238,7 +238,7 @@
       orbitDegPerTurn: 2.6,
       size: 8.5,
       color: '#f59e0b',
-      initialOwner: 'freehold',
+      initialOwner: 'farline',
       initialRevealed: false, // Secret! Hidden under Fog of War until uncovered in Act 1
       arena: 'asteroids',
       primaryResource: 'parts',
@@ -342,7 +342,7 @@
       orbitDegPerTurn: 0.85,
       size: 7.5,
       color: '#64748b',
-      initialOwner: 'freehold',
+      initialOwner: 'farline',
       initialRevealed: false,
       arena: 'asteroids',
       primaryResource: 'fuel',
@@ -420,7 +420,7 @@
       id: 'shadow_lane',
       name: 'The Shadow Lane',
       resource: 'cores',
-      ownerFaction: 'freehold',
+      ownerFaction: 'farline',
       color: '#c084fc',
       dashed: true,
       nodes: ['umber', 'quiet', 'osteron'],
@@ -441,7 +441,7 @@
       sectorId: 'osteron',
       mode: 'skirmish',
       arena: 'planet',
-      enemyFaction: 'freehold',
+      enemyFaction: 'farline',
       unionPresence: 'none',
       recommendedHull: 'fighter_mk1',
       forcePlayerHull: 'fighter_mk1',
@@ -470,7 +470,7 @@
       mode: 'skirmish',
       arena: 'asteroids',
       beltCrossing: 'quiet_repulsor',
-      enemyFaction: 'freehold',
+      enemyFaction: 'farline',
       unionPresence: 'none',
       recommendedHull: 'fighter_mk1',
       forcePlayerHull: null,
@@ -499,7 +499,7 @@
       mode: 'skirmish',
       arena: 'asteroids',
       beltCrossing: 'lantern_cut',
-      enemyFaction: 'freehold',
+      enemyFaction: 'farline',
       unionPresence: 'neutral',
       recommendedHull: 'corvette_mk1',
       forcePlayerHull: null,
@@ -515,7 +515,7 @@
         unionTrustDelta: 10,
         unlockHull: null,
         flipSector: null,
-        disruptResource: { resource: 'cores', faction: 'freehold', turns: 2 },
+        disruptResource: { resource: 'cores', faction: 'farline', turns: 2 },
         revealSectors: ['scrapyard']
       }
     },
@@ -562,7 +562,7 @@
       sectorId: 'scrapyard',
       mode: 'skirmish',
       arena: 'asteroids',
-      enemyFaction: 'freehold',
+      enemyFaction: 'farline',
       unionPresence: 'none',
       recommendedHull: 'corvette_mk1',
       forcePlayerHull: null,
@@ -578,7 +578,7 @@
         unionTrustDelta: 0,
         unlockHull: null,
         flipSector: null,
-        disruptResource: { resource: 'parts', faction: 'freehold', turns: 3 },
+        disruptResource: { resource: 'parts', faction: 'farline', turns: 3 },
         revealSectors: ['wake']
       }
     },
@@ -942,7 +942,7 @@
       handlerName: 'BRAM / AUDIT-1',
       handlerRole: 'FLEET AUDITOR',
       handlerNote: 'Monitors power routing & draws aggro on Low Prestige (0–2)',
-      rivals: ['concord', 'freehold'],
+      rivals: ['concord', 'farline'],
       startingRevealed: ['osteron', 'sarn', 'umber', 'gate', 'cinder_crossing', 'lantern_cut', 'dusk_yard', 'quiet', 'rost', 'hearth', 'pell_grit'],
       act3Goal: 'Stop Union demolition teams and capture the Aravel Gate intact to link it into the Treaty network.',
       epilogueVictory:
@@ -967,14 +967,14 @@
       handlerName: 'CENSOR VAELOR',
       handlerRole: 'CONCORD COMPLIANCE',
       handlerNote: 'Monitors institutional compliance & screens your flank on Low Prestige (0–2)',
-      rivals: ['treaty', 'freehold'],
+      rivals: ['treaty', 'farline'],
       startingRevealed: ['sarn', 'gate', 'cinder_crossing', 'rost', 'umber', 'osteron', 'lantern_cut', 'dusk_yard', 'hearth', 'pell_grit'],
       act3Goal: 'Hold the ancient Aravel Gate against rival powers and Union demolition barges until the Core Relief Fleet transits.',
       epilogueVictory:
         'Against impossible odds and stretched logistics, the Aravel Gate blazed open and an imperial Core Relief Fleet surged through in burgundy and gold. Imperial stewardship endures across Aravel—at a bitter cost to local trust.'
     },
-    freehold: {
-      id: 'freehold',
+    farline: {
+      id: 'farline',
       name: 'Farline',
       shortName: 'FARLINE',
       accent: '#f97316',
@@ -1552,7 +1552,7 @@
   function buildPivotOp(act, playerFaction, pivotOutcomes) {
     const prof = FACTION_CAMPAIGN_PROFILES[playerFaction] || FACTION_CAMPAIGN_PROFILES.treaty;
     const rival1 = prof.rivals[0] || 'concord';
-    const rival2 = prof.rivals[1] || 'freehold';
+    const rival2 = prof.rivals[1] || 'farline';
     const flags = pivotOutcomes || {};
 
     if (act === 1) {
@@ -1688,7 +1688,7 @@
             text: `"Static inside ${lagSource} severed your final upload, Warden. Ten minutes of memory are lost to the void. Your hull is gone."`
           };
         }
-        if (facId === 'freehold') {
+        if (facId === 'farline') {
           return {
             speaker: prof.chiefSpeaker,
             role: `${prof.bayName.toUpperCase()} · STATIC PRINT`,
@@ -1714,7 +1714,7 @@
             text: `"Another hull lost to the void, Warden. Nadir Foundry has little Rost iron left to indulge pride—recover your Field Mod pod next turn."`
           };
         }
-        if (facId === 'freehold') {
+        if (facId === 'farline') {
           return {
             speaker: 'UNDERWRITER · CORP',
             role: 'KEDRA · PRINT TAB NOTICE',
@@ -1739,7 +1739,7 @@
           text: `"Rise again, Warden. Your Mantle endures unbroken; your old hull cools near ${secName}. Return to the line."`
         };
       }
-      if (facId === 'freehold') {
+      if (facId === 'farline') {
         return {
           speaker: prof.chiefSpeaker,
           role: prof.chiefRole,
@@ -1813,7 +1813,7 @@
     // Natural short lore snippet weaving in what happened last turn (no robotic skipped-ops logs!)
     const sk = c.skippedEvent || null;
     const facTitle = (fid) =>
-      fid === 'concord' ? 'Concord' : fid === 'freehold' ? 'Farline' : fid === 'treaty' ? 'Treaty' : 'rival';
+      fid === 'concord' ? 'Concord' : fid === 'farline' ? 'Farline' : fid === 'treaty' ? 'Treaty' : 'rival';
     const turnIdx = (c.turn || 1) + (c.victories || 0);
 
     if (sk && sk.lostWreck) {
@@ -1829,7 +1829,7 @@
       const lossLines = {
         treaty: `"Tough break out there, ${prof.commanderTitle}. Hull's patched and the board is already moving — regroup and hit them where they're thin."`,
         concord: `"A setback, nothing more, ${prof.commanderTitle}. The line endures while you endure. Prepare for the next engagement."`,
-        freehold: `"Rough scrape, ${prof.commanderTitle}, but you brought the frame home. Patch the dents and take the next payday."`
+        farline: `"Rough scrape, ${prof.commanderTitle}, but you brought the frame home. Patch the dents and take the next payday."`
       };
       return {
         speaker: prof.cmdSpeaker,
@@ -1853,7 +1853,7 @@
           `"Well executed. Scouts report ${enemyNm} moved ${resNm} during the engagement, yet the sector still answers to Concord steel."`,
           `"Order holds, ${prof.commanderTitle}. Let ${enemyNm} celebrate a single ${resNm} run — we control the high orbits."`
         ],
-        freehold: [
+        farline: [
           `"Nice flying, ${prof.commanderTitle}! ${enemyNm} brass snuck a ${resNm} barge past while we were busy, but our bays are fuller than theirs tonight."`,
           `"Clean haul! Heard ${enemyNm} moved some ${resNm} unopposed on the far side of the belt — plenty more where that came from."`,
           `"That's how we earn our keep, ${prof.commanderTitle}. ${enemyNm} got one ${resNm} shipment through, and they're already paying double for escorts."`
@@ -1871,7 +1871,7 @@
     const cleanPool = {
       treaty: `"Good work, ${prof.commanderTitle}. The belt miners are watching closely — every clean sortie buys us more breathing room in Aravel."`,
       concord: `"Well executed, ${prof.commanderTitle}. Order returns to the sector one engagement at a time."`,
-      freehold: `"Sweet flying, ${prof.commanderTitle}. Salvage is stacked high and the crews are already talking about your run."`
+      farline: `"Sweet flying, ${prof.commanderTitle}. Salvage is stacked high and the crews are already talking about your run."`
     };
     return {
       speaker: prof.cmdSpeaker,

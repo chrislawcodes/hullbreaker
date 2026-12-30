@@ -197,7 +197,7 @@
           id: 'scrap_baffle',
           name: 'Overdrive Baffle',
           shortName: 'BAFFLE SHD',
-          factionId: 'freehold',
+          factionId: 'farline',
           factionBadge: 'FARLINE',
           proText: '+15% Fore Shield · +10% HI-ENG Speed',
           conText: '-15% Flank & Aft Shields',

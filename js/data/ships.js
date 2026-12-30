@@ -134,7 +134,7 @@
           wing_port: { x: -4, y: -10 },
           wing_stbd: { x: -4, y: 10 }
         },
-        freehold: {
+        farline: {
           wing_port: { x: 20, y: -22 },
           wing_stbd: { x: 20, y: 22 }
         },
@@ -231,7 +231,7 @@
       ],
       // Pixel-measured hardpoint alignment for faction-specific Bomber hulls (124-unit draw size)
       factionMounts: {
-        freehold: {
+        farline: {
           nose_gun: { x: 36, y: -50 },
           strike_bay: { x: 46, y: 0 }
         }
@@ -381,7 +381,7 @@
       ],
       // Pixel-measured barbette alignment for faction-specific Corvette hulls (280-unit draw size)
       factionMounts: {
-        freehold: {
+        farline: {
           bow_port: { x: 102, y: -57 },
           bow_stbd: { x: 102, y: 57 },
           pod_port: { x: 26, y: 0 },
@@ -575,7 +575,7 @@
           rmb_stbd: { x: -161, y: 71 },
           sec_aft: { x: -221, y: 70 }
         },
-        freehold: {
+        farline: {
           dorsal_fore: { x: -67, y: 0 },
           sec_aft: { x: -222, y: 0 },
           rmb_port: { x: -67, y: -116 },
@@ -1067,7 +1067,7 @@
           sec_aft_port: { x: -232, y: -96 },
           sec_aft_stbd: { x: -232, y: 96 }
         },
-        freehold: {
+        farline: {
           broad_port: { x: -255, y: -268 },
           broad_stbd: { x: -255, y: 268 },
           broad_port_fore: { x: 186, y: -268 },
@@ -1998,7 +1998,7 @@
 
   /**
    * Pure helper: returns a fresh computed ShipDef combining SHIPS[baseDefId],
-   * optional Aravel faction identity (treaty | concord | freehold | union),
+   * optional Aravel faction identity (treaty | concord | farline | union),
    * and Layer 1 Subsystems ({ reactor, engine, shield, armor }).
    * Never mutates the base SHIPS registry entry.
    */

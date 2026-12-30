@@ -101,7 +101,7 @@
       const facNames = {
         treaty: 'BELLAR TREATY',
         concord: 'MERIDIAN CONCORD',
-        freehold: 'FARLINE',
+        farline: 'FARLINE',
         union: 'ARAVEL UNION'
       };
       const enemyFac = (mission.enemyFaction || 'concord').toLowerCase();
@@ -1186,7 +1186,7 @@
       const ownerLabels = {
         treaty: 'BELLAR TREATY',
         concord: 'MERIDIAN CONCORD',
-        freehold: 'FARLINE',
+        farline: 'FARLINE',
         union: 'ARAVEL UNION',
         unclaimed: 'UNCHARTED'
       };
@@ -1559,7 +1559,7 @@
       const facNames = {
         treaty: { fighter_mk1: 'Kestrel Fighter', bomber_mk1: 'Harrier Bomber', corvette_mk1: 'Vanguard Corvette', frigate_mk1: 'Aegis Frigate', destroyer_mk1: 'Valkyrie Destroyer', cruiser_mk1: 'Sovereign Cruiser' },
         concord: { fighter_mk1: 'Sceptre Fighter', bomber_mk1: 'Halberd Bomber', corvette_mk1: 'Signet Corvette', frigate_mk1: 'Regent Frigate', destroyer_mk1: 'Vindicator Destroyer', cruiser_mk1: 'Imperator Cruiser' },
-        freehold: { fighter_mk1: 'Scrapper Fighter', bomber_mk1: 'Brimstone Bomber', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate', destroyer_mk1: 'Corsair Destroyer', cruiser_mk1: 'Foundry Cruiser' }
+        farline: { fighter_mk1: 'Scrapper Fighter', bomber_mk1: 'Brimstone Bomber', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate', destroyer_mk1: 'Corsair Destroyer', cruiser_mk1: 'Foundry Cruiser' }
       };
       const names = facNames[st.playerFaction || 'treaty'] || facNames.treaty;
       const curName = names[this.playerShipClass || 'fighter_mk1'] || 'Fighter';
@@ -1634,7 +1634,7 @@
       const FACTION_COLS = {
         treaty: '#38bdf8',
         concord: '#fb7185',
-        freehold: '#fbbf24',
+        farline: '#fbbf24',
         union: '#34d399',
         unclaimed: '#64748b'
       };
@@ -1901,7 +1901,7 @@
       };
 
       // 7. Animated Expanse Curved Burn Trajectory from Faction Homeworld -> Selected Mission
-      const homeByFac = { treaty: 'osteron', concord: 'sarn', freehold: 'scrapyard' };
+      const homeByFac = { treaty: 'osteron', concord: 'sarn', farline: 'scrapyard' };
       const homeId = homeByFac[st.playerFaction] || 'osteron';
       const targetSecId = (selectedOp && selectedOp.sectorId) || this.campaignSelectedSectorId;
       const homeSec = cd.getSector(homeId);

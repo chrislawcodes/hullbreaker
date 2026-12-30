@@ -5,14 +5,14 @@
 
   /**
    * Aravel System — 4-Faction Registry (Universe & Faction Bible Phase 1).
-   * - 3 Playable Interstellar Navies: Bellar Treaty (lead), Meridian Concord, The Freehold
+   * - 3 Playable Interstellar Navies: Bellar Treaty (lead), Meridian Concord, Farline
    * - 1 Neutral / Territorial AI-Only Local Militia: The Aravel Union
    *
    * Defines asymmetric hull modifiers, Universal Reactor Heat/Overheat profiles,
    * faction-exclusive Reactor & Shield tech access, weapon arsenals, and 3-team diplomacy.
    */
-  const PLAYABLE_ORDER = ['treaty', 'concord', 'freehold'];
-  const ALL_FACTION_ORDER = ['treaty', 'concord', 'freehold', 'union'];
+  const PLAYABLE_ORDER = ['treaty', 'concord', 'farline'];
+  const ALL_FACTION_ORDER = ['treaty', 'concord', 'farline', 'union'];
 
   const UNIFIED_HULL_MODS = {
     maxHullMult: 1.0,
@@ -217,8 +217,8 @@
       }
     },
 
-    freehold: {
-      id: 'freehold',
+    farline: {
+      id: 'farline',
       name: 'Farline',
       shortName: 'FARLINE',
       callsignPrefix: 'FARLINE',
@@ -384,7 +384,9 @@
     }
   };
 
-  const LEGACY_FACTION_ID_MAP = Object.freeze({});
+  const LEGACY_FACTION_ID_MAP = Object.freeze({
+    freehold: 'farline'
+  });
 
   function resolveLegacyFactionId(id) {
     if (typeof id !== 'string') return id;

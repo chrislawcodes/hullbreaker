@@ -16,11 +16,11 @@
     'fighter_ally_r30', 'fighter_wing_0', 'fighter_wing_l20', 'fighter_wing_r20',
     'fighter_wing_l30', 'fighter_wing_r30', 'fighter_enemy_0', 'fighter_enemy_l20',
     'fighter_enemy_r20', 'bomber_ally', 'bomber_wing', 'bomber_enemy',
-    'bomber_concord', 'bomber_freehold', 'bomber_union', 'corvette_ally',
+    'bomber_concord', 'bomber_farline', 'bomber_union', 'corvette_ally',
     'corvette_wing', 'corvette_enemy', 'frigate_ally', 'frigate_wing',
     'frigate_enemy', 'cruiser_ally', 'cruiser_wing', 'cruiser_enemy',
     'fighter_concord_0', 'corvette_concord', 'frigate_concord', 'cruiser_concord',
-    'fighter_freehold_0', 'corvette_freehold', 'frigate_freehold', 'cruiser_freehold',
+    'fighter_farline_0', 'corvette_farline', 'frigate_farline', 'cruiser_farline',
     'fighter_union_0', 'corvette_union', 'frigate_union', 'cruiser_union',
     'platform_union', 'freighter',
     'asteroid_monolith_1', 'asteroid_monolith_2', 'asteroid_monolith_3', 'asteroid_monolith_4', 'asteroid_monolith_5',
@@ -262,7 +262,7 @@
   function resolveTeamVariant(ship) {
     if (!ship) return 'ally';
     const fid = ship.factionId || (ship.def && ship.def.factionId) || null;
-    if (fid === 'concord' || fid === 'freehold' || fid === 'union') {
+    if (fid === 'concord' || fid === 'farline' || fid === 'union') {
       return fid;
     }
     if (fid === 'treaty') {
@@ -277,13 +277,13 @@
   /**
    * Returns { img, drawSize, key } for UI preview & blueprint canvases.
    * Supports hullId: 'fighter_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'freighter_mk1' | 'orbital_bastion_mk1'
-   * and variant: 'ally' | 'wing' | 'enemy' | 'treaty' | 'concord' | 'freehold' | 'union'.
+   * and variant: 'ally' | 'wing' | 'enemy' | 'treaty' | 'concord' | 'farline' | 'union'.
    */
   function getPreviewSprite(hullId, variant, targetDevicePx) {
     const drawSize = HULL_DRAW_SIZE[hullId];
     if (!drawSize) return null;
     let v = 'ally';
-    if (variant === 'concord' || variant === 'freehold' || variant === 'union') {
+    if (variant === 'concord' || variant === 'farline' || variant === 'union') {
       v = variant;
     } else if (variant === 'treaty') {
       v = 'ally';

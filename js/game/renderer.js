@@ -1472,13 +1472,13 @@
           const half = ovaSpr.size * 0.5;
           const fid = ship.factionId || (ship.team === 'union' ? 'union' : ship.team === 'enemy' ? 'concord' : 'treaty');
           const bNozzles =
-            fid === 'freehold' && isBomber
+            fid === 'farline' && isBomber
               ? [
                   { x: -55, y: -13, mult: portMult, ph: 0, wScale: 1.0 },
                   { x: -53, y: 0, mult: 0.9, ph: 0.95, wScale: 0.78 },
                   { x: -55, y: 13, mult: stbdMult, ph: 1.9, wScale: 1.0 }
                 ]
-              : fid === 'freehold'
+              : fid === 'farline'
                 ? [
                     { x: -35, y: -8, mult: portMult, ph: 0, wScale: 0.95 },
                     { x: -34, y: 0, mult: 0.88, ph: 0.95, wScale: 0.76 },

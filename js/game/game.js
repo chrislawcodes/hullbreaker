@@ -259,9 +259,9 @@
       this.allyAiSkillLevel = null; // null (tier auto) | 1..10
       this.enemyAiSkillLevel = null; // null (tier auto) | 1..10
 
-      // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, The Freehold, Aravel Union AI)
-      this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'freehold'
-      this.enemyFaction = 'concord'; // 'treaty' | 'concord' | 'freehold'
+      // Aravel System 4-Faction State (Phase 1: Bellar Treaty lead, Meridian Concord, Farline, Aravel Union AI)
+      this.playerFaction = 'treaty'; // 'treaty' | 'concord' | 'farline'
+      this.enemyFaction = 'concord'; // 'treaty' | 'concord' | 'farline'
       this.unionPresence = 'none'; // 'none' | 'neutral' | 'hostile'
       this.unlockAllWeapons = false;
 
@@ -434,7 +434,8 @@
           },
           onPickEnemyFaction: (fid) => {
             this.audio.unlock();
-            const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'concord';
+            const resolved = HB.Factions && HB.Factions.resolveLegacyFactionId ? HB.Factions.resolveLegacyFactionId(fid) : fid;
+            const valid = resolved === 'treaty' || resolved === 'concord' || resolved === 'farline' ? resolved : 'concord';
             this.enemyFaction = valid;
             this.world.enemyFaction = valid;
             this.audio.playWeaponSwitch();
@@ -956,7 +957,8 @@
 
     /** Switch player faction and cleanly snap subsystems & non-sandbox weapons to that faction's tech */
     _applyPlayerFactionSelection(fid) {
-      const valid = fid === 'treaty' || fid === 'concord' || fid === 'freehold' ? fid : 'treaty';
+      const resolved = HB.Factions && HB.Factions.resolveLegacyFactionId ? HB.Factions.resolveLegacyFactionId(fid) : fid;
+      const valid = resolved === 'treaty' || resolved === 'concord' || resolved === 'farline' ? resolved : 'treaty';
       this.playerFaction = valid;
       this.world.playerFaction = valid;
       const f = HB.Factions ? HB.Factions.getFaction(valid) : null;

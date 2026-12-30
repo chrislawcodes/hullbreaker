@@ -7,7 +7,7 @@
 
   /**
    * Persistent Campaign 2.0 ("Living Aravel") & Behind-the-Scenes 5-Resource Economy Controller.
-   * - 3 Playable Factions (Bellar Treaty, Meridian Concord, The Freehold) with authentic Cloning Lore (Tour/Vessel/Print).
+   * - 3 Playable Factions (Bellar Treaty, Meridian Concord, Farline) with authentic Cloning Lore (Tour/Vessel/Print).
    * - Pick 1 of 3 Procedural Live Ops each turn (enforcing 3 unique Modes, >=2 Environments, 2-step Follow-Ups, Wreck Recovery).
    * - Visible 3-Act Story Clocks -> Pivot 1 (Belt Breakpoint) -> Pivot 2 (Union Snaps) -> Pivot 3 (Aravel Gate Race).
    * - Prestige (0..10) driving Low-Prestige Handler Wingman & High-Prestige Prototype Gear.
@@ -27,7 +27,8 @@
 
     _createFreshState(factionId) {
       const cd = HB.CampaignData;
-      const fid = factionId === 'concord' || factionId === 'freehold' ? factionId : 'treaty';
+      const resolved = HB.Factions && HB.Factions.resolveLegacyFactionId ? HB.Factions.resolveLegacyFactionId(factionId) : factionId;
+      const fid = resolved === 'concord' || resolved === 'farline' ? resolved : 'treaty';
       const prof = cd && cd.getFactionProfile ? cd.getFactionProfile(fid) : null;
       const sectorOwners = {};
       const revealedSectors = {};
@@ -55,7 +56,7 @@
         unionTrust: 74, // 50-100 = Stage 1 Open Doors, 25-49 = Stage 2 Cracks & Paranoia, 0-24 = Stage 3 The Snap
         disruptions: {
           concord: {},
-          freehold: {},
+          farline: {},
           treaty: {}
         },
         lanternCutCollapsedTurns: 0,
@@ -237,13 +238,29 @@
       if (!parsed) return;
       try {
         if (parsed && parsed.version >= 1 && parsed.sectorOwners) {
+          const resolveFac = (id) =>
+            HB.Factions && typeof HB.Factions.resolveLegacyFactionId === 'function'
+              ? HB.Factions.resolveLegacyFactionId(id)
+              : id;
           this.hasSavedRun = true;
-          const fresh = this._createFreshState(parsed.playerFaction || 'treaty');
+          const playerFac = resolveFac(parsed.playerFaction || 'treaty');
+          const fresh = this._createFreshState(playerFac);
           this.state = Object.assign(fresh, parsed);
+          this.state.playerFaction = playerFac;
           this.state.version = 2;
-          this.state.sectorOwners = Object.assign(fresh.sectorOwners, parsed.sectorOwners || {});
+          const migratedOwners = Object.assign({}, fresh.sectorOwners);
+          const rawOwners = parsed.sectorOwners || {};
+          Object.keys(rawOwners).forEach((sid) => {
+            migratedOwners[sid] = resolveFac(rawOwners[sid]);
+          });
+          this.state.sectorOwners = migratedOwners;
           this.state.revealedSectors = Object.assign(fresh.revealedSectors, parsed.revealedSectors || {});
-          this.state.disruptions = Object.assign(fresh.disruptions, parsed.disruptions || {});
+          const rawDis = parsed.disruptions || {};
+          this.state.disruptions = Object.assign({}, fresh.disruptions, rawDis);
+          if (rawDis.freehold) {
+            this.state.disruptions.farline = Object.assign({}, this.state.disruptions.farline, rawDis.freehold);
+            delete this.state.disruptions.freehold;
+          }
           this.state.drydockLevels = Object.assign(fresh.drydockLevels, parsed.drydockLevels || {});
           this.state.stats = Object.assign(fresh.stats, parsed.stats || {});
           if (parsed.cloneCount === undefined && parsed.cloneDraft !== undefined) {
@@ -264,6 +281,10 @@
           }
           if (!Array.isArray(this.state.turnOps)) {
             this.state.turnOps = [];
+          } else {
+            this.state.turnOps.forEach((op) => {
+              if (op && op.enemyFaction) op.enemyFaction = resolveFac(op.enemyFaction);
+            });
           }
         }
       } catch (_err) {
@@ -295,7 +316,7 @@
       const ops = [];
       const usedModes = new Set();
       const usedArenas = new Set();
-      const rivals = (prof && prof.rivals) || ['concord', 'freehold'];
+      const rivals = (prof && prof.rivals) || ['concord', 'farline'];
       const turn = st.turn || 1;
 
       // Slot 0 override: Optional Wreck Recovery card if player lost a Field Mod last turn
@@ -812,7 +833,7 @@
     }
 
     /**
-     * Phase 3: Compute behind-the-scenes 5-resource health for a faction ('concord' | 'freehold' | 'treaty').
+     * Phase 3: Compute behind-the-scenes 5-resource health for a faction ('concord' | 'farline' | 'treaty').
      * Combines controlled hubs + active convoy/raid disruptions -> clean combat modifiers.
      */
     getFactionSupplyState(factionId) {
@@ -906,7 +927,7 @@
       const lane = cd ? cd.getTradeLane(laneId) : null;
       if (!lane) return null;
       const unlockedCorvette = this.isHullUnlocked('corvette_mk1');
-      const enemyFac = lane.ownerFaction === 'freehold' ? 'freehold' : 'concord';
+      const enemyFac = lane.ownerFaction === 'farline' ? 'farline' : 'concord';
       const sectorId = lane.nodes[Math.min(1, lane.nodes.length - 1)] || 'cinder_crossing';
       return {
         id: `raid_${lane.id}_t${this.state.turn}`,
@@ -1068,7 +1089,7 @@
           text: 'LANTERN CUT COLLAPSED — Drifting rocks sealed the channel for 2 turns.'
         });
       }
-      ['concord', 'freehold', 'treaty'].forEach((fac) => {
+      ['concord', 'farline', 'treaty'].forEach((fac) => {
         const map = this.state.disruptions[fac];
         if (!map) return;
         Object.keys(map).forEach((r) => {

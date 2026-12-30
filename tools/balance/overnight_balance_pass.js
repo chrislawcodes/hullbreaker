@@ -10,7 +10,7 @@
  *
  *   - Block 1 (same_class):  Live Core-15 1v1 preset round-robins (all 6 classes) + Squads
  *   - Block 2 (cross_class): Equal-point multi-ship parity (1/2/3/9/18/27pt)
- *   - Block 3 (factions):    Faction base-hull parity (Treaty / Concord / Freehold)
+ *   - Block 3 (factions):    Faction base-hull parity (Treaty / Concord / Farline)
  *   - Block 4 (ai_ladder):   10-Level AI Skill Ladder (Lv 1..10) across Fighter, Bomber,
  *                            Corvette, and Frigate + Bomber anti-Frigate strike ladder
  *   - Block 5 (degenerate):  Adversarial / Degenerate Strategy Stress-Test Matrix (kiting,
@@ -996,8 +996,8 @@ function buildConfigurations(blockFilter, opts) {
   if (want('factions')) {
     const facPairs = [
       ['treaty', 'concord'],
-      ['treaty', 'freehold'],
-      ['concord', 'freehold']
+      ['treaty', 'farline'],
+      ['concord', 'farline']
     ];
     const hullSamples = [
       ['fighter_mk1', 'dogfighter', 'Fighter'],
@@ -1597,7 +1597,7 @@ function summarizeResults(results, elapsedSec) {
   if (facRows.length > 0) {
     console.log('\n--- FACTION BASE-HULL PARITY ---');
     md.push('## 5. Faction Base-Hull Parity');
-    for (const f of ['treaty', 'concord', 'freehold']) {
+    for (const f of ['treaty', 'concord', 'farline']) {
       facAgg[f] = { wins: 0, losses: 0, draws: 0, total: 0 };
     }
     for (const r of facRows) {
@@ -1606,7 +1606,7 @@ function summarizeResults(results, elapsedSec) {
     }
     md.push('| Faction | W-L-D | Win % | 95% CI | Status |');
     md.push('|---|---:|---:|---|---|');
-    for (const f of ['treaty', 'concord', 'freehold']) {
+    for (const f of ['treaty', 'concord', 'farline']) {
       const s = facAgg[f];
       const ci = wilsonCI(s.wins, s.total);
       const flag = ci.pct < 40 || ci.pct > 60 ? 'SKEW' : 'OK';
