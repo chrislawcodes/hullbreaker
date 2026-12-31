@@ -18,11 +18,11 @@ Companion to [`WEAPONS_SPEC.md`](WEAPONS_SPEC.md) (which holds the live stat tab
 
 | Hull | Radius / Shield | Armor (AR) | Cruise / Boost | Max Weapon Reach | Vert-Fit Zoom | Vert Half-Screen | Horiz Half-Screen | Center → Horiz Edge |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Fighter** | `22m` / `None` | `0` | `350 / 540 m/s` | `1622m` (`1600m` RMB) | `0.27×` | `1687m` | `2699m` | `7.7s` (`5.0s` boost) |
-| **Bomber** | `35m` / `None` | `0` | `220 / 335 m/s` | `1635m` (`1600m` RMB) | `0.26×` | `1700m` | `2721m` | `12.4s` |
-| **Corvette** | `92m` / `132m` | `6` | `225 / 350 m/s` | `1732m` (`1600m` RMB) | `0.25×` | `1801m` | `2882m` | `12.8s` |
-| **Frigate** | `254m` / `342m` | `22` | `190 / 292 m/s` | `3542m` (`3200m` Pincer) | `0.12×` | `3684m` | `5894m` | `31.0s` |
-| **Cruiser** | `590m` / `895m` | `24` | `162 / 246 m/s` | `7295m` (`6400m` Storm) | `0.06×` | `7587m` | `12139m` | `74.9s` |
+| **Fighter** | `22m` / `None` | `0` | `350 / 540 m/s` | `822m` (`800m` RMB) | `0.53×` | `855m` | `1368m` | `3.9s` (`2.5s` boost) |
+| **Bomber** | `35m` / `None` | `0` | `200 / 305 m/s` | `1635m` (`1600m` RMB) | `0.26×` | `1700m` | `2721m` | `13.6s` |
+| **Corvette** | `92m` / `132m` | `6` | `235 / 365 m/s` | `932m` (`800m` RMB) | `0.46×` | `969m` | `1551m` | `6.6s` |
+| **Frigate** | `254m` / `342m` | `22` | `185 / 285 m/s` | `3542m` (`3200m` Pincer) | `0.12×` | `3684m` | `5894m` | `31.9s` |
+| **Cruiser** | `590m` / `895m` | `24` | `160 / 245 m/s` | `7295m` (`6400m` Storm) | `0.06×` | `7587m` | `12139m` | `75.9s` |
 
 ---
 
@@ -37,19 +37,19 @@ Walk each weapon (and its slot-mate on the same mouse button) through all 8 gate
 
 ### Gate 2 — Screen-Fraction & Sightline Check (`range_finder.html`)
 Inspect the weapon in [`range_finder.html`](range_finder.html) under the **Vertical `1.0×` Auto-Fit Zoom Rule** (`computeWeaponFitZoom` fills `~96%` of the vertical half-height with the ship's farthest weapon, keeping the full 360° Long Range ring visible top-to-bottom while leaving wide horizontal buffer on 16:10 / 16:9 monitors):
-- **Small (`500 / 800 / 1600m` — `1.25 : 2 : 4`):** `500m` Short (`Shrapnel`), `800m` Mid (`Autocannon`), `1600m` Long (`Assault Rockets`, `Interceptor Missiles`).
-- **Medium (`1000 / 1600 / 3200m` — `1.25 : 2 : 4`):** `1000m` Short/PD (`Flak`, `Plasma Battery`), `1600m` Mid (`Plasma Cannon`, `Railgun`, `Ion Cannon`, `Thermite`), `3200m` Long (`Pincer Cruise`).
+- **Small (`250 / 400 / 800m` — exact `1.25 : 2 : 4`, `1/4` of Medium):** `250m` Short (`Shrapnel`), `400m` Mid (`Autocannon`), `800m` Long (`Assault Rockets`, `Interceptor Missiles`).
+- **Medium (`1000 / 1600 / 3200m` — exact `1.25 : 2 : 4`):** `1000m` Short/PD (`Flak`, `Plasma Battery`), `1600m` Mid (`Plasma Cannon`, `Railgun`, `Ion Cannon`, `Thermite`), `3200m` Long (`Pincer Cruise`).
 - **Large (`3200 / 6400m` — `2 : 4`):** `3200m` Mid (`Heavy Railgun`, `Photon Torpedo`, `Spinal Siege`), `6400m` Long (`Missile Storm`).
 - [ ] **No unfair off-screen sniping:** Long-range standoff weapons fit completely inside the vertical viewport ring and carry dodgeable flight times (`>= 1.2s`) with clear laser/paint telegraphs or PD counters.
 
 ### Gate 3 — The 3-Clock Engagement Window Test
 Verify all three clocks against the weapon's primary targets:
 1. **Pass Window (`Range ÷ Head-On Closing Speed`):**
-   - Point-Blank / Snap: **`>= 0.5s`** head-on (`~1.0s` pursuit)
-   - Brawl / Dogfight Gun: **`>= 1.0–1.2s`** head-on (`~2.0s` pursuit)
-   - Strike / Standoff: **`>= 1.5–2.0s`** head-on
+   - Point-Blank / Snap: **`>= 0.35s`** head-on (`~0.7s` pursuit)
+   - Brawl / Dogfight Gun: **`>= 0.55–1.2s`** head-on (`~1.1–2.0s` pursuit)
+   - Strike / Standoff: **`>= 1.1–2.0s`** head-on
 2. **Projectile Flight Time (`Range ÷ Projectile Speed`):**
-   - Anti-Fighter direct guns: **`<= 0.65s`** at max range (beyond `0.65s`, a `350–540 m/s` Fighter displaces `230–350m` off the lead point).
+   - Anti-Fighter direct guns: **`<= 0.35s`** at max range (`400 / 1260 = 0.32s` Autocannon, `250 / 1120 = 0.22s` Shrapnel).
    - Dodgeable Warship Line (`Railgun`, `Plasma`, `Ion`): **`~1.2–1.5s`** at max range so a skilled defender can react and juke.
 3. **Homing Fuel & Escape Speed (Missiles):**
    - Range represents curved flight fuel, not sniper range.
@@ -57,7 +57,7 @@ Verify all three clocks against the weapon's primary targets:
 - [ ] All 3 clocks sit cleanly in their target band.
 
 ### Gate 4 — Easiness-to-Hit vs. Expected Damage Crossover (Slot-Mate Pair Test)
-Compare the weapon directly against the **other weapon on the same mouse button & mount size** across realistic distances (`120m`, `200m`, `300m`, `500m`, `800m`, `1000m`, `1600m`, `3200m`):
+Compare the weapon directly against the **other weapon on the same mouse button & mount size** across realistic distances (`120m`, `200m`, `250m`, `400m`, `800m`, `1000m`, `1600m`, `3200m`):
 - Compute **actual hit geometry** (cone width vs. target diameter `2 × r`, proximity fuse radius, spread, lead difficulty) × **real sustained & burst DPS** (including reloads and cooldowns).
 - [ ] **Clear crossover curve:** Weapon A wins in its intended distance/situation; Weapon B wins in its own. Neither strictly dominates at every range.
 - [ ] **Risk pays reward:** Shorter range, narrower timing window, or harder aim MUST pay noticeably higher burst or effective DPS; wider/easier/homing/longer-range weapons MUST deal lower raw DPS or offer clear counterplay.
@@ -71,9 +71,9 @@ Check breakpoints against `AR 0` (Fighter/Bomber), `AR 6` (Corvette), `AR 22` (F
 
 ### Gate 6 — Counter-Triangle Spatial Boundaries
 Check how the weapon's range and tracking affect cross-class matchups **with zero ship-class rules**:
-- [ ] **Fighter Guns vs. Corvette:** Fighters trying to gun down a Corvette enter its `800m` Twin `3.5 rad/s` Autocannon / `1600m` Twin Interceptor envelope.
+- [ ] **Fighter Guns vs. Corvette:** Fighters trying to gun down a Corvette enter its `400m` Twin `3.5 rad/s` Autocannon / `800m` Twin Interceptor envelope.
 - [ ] **Bomber Strike Ordnance vs. Frigate Flak:** Bomber `Thermite Rockets` (`1600m`) outrange Frigate `Flak Cannon` (`1000m`) by `+600m` (`1.6×`), preserving a standoff launch-and-peel window against slower Frigates while faster Corvettes intercept Bombers.
-- [ ] **Frigate vs. Corvette:** Imposing `254m` Frigate (`AR 22`, Twin Broadsides `1600m`, Pincer `3200m`) decisively commands the battlefield against Corvettes.
+- [ ] **Frigate vs. Corvette:** Imposing `254m` Frigate (`AR 22`, Twin Broadsides `1600m`, Pincer `3200m`) decisively commands the battlefield against Corvettes (`4×` Small range!).
 
 ### Gate 7 — Telegraph, Counterplay & Readability
 - [ ] **Telegraph before big hits:** Standoff or burst weapons announce themselves clearly (Railgun laser sightline + commit flash, Pincer booster-drop snap, Ion fry-charge ring + `⚡ MOUNT FRIED` burst, Flak bright amber-steel airburst).
@@ -87,32 +87,32 @@ Verify in the in-game **Playtest Suite** (`✦ Playtest Suite`) across the relev
 
 ---
 
-## Permanent First-Principles Range Rules (`v0.19.59`)
+## Permanent First-Principles Range Rules (`v0.19.62`)
 
-1. **A Gun Is a Gun (Zero Ship Multipliers):** Every weapon has one fixed range regardless of hull (`800m` Autocannon on Fighter & Corvette; `1600m` Ion Cannon on Bomber & Frigate).
+1. **A Gun Is a Gun (Zero Ship Multipliers):** Every weapon has one fixed range regardless of hull (`400m` Autocannon on Fighter & Corvette; `1600m` Ion Cannon on Bomber & Frigate).
 2. **True Clearance, Never Swallowed by the Hull:**
    - Ranges measure open travel distance **outward from the shield perimeter** (or hull edge if shieldless) so big hulls never swallow `254–590m` of their own range ring.
    - Curved cruise missiles (`Pincer Cruise`, `Missile Storm`) do **not** burn range during their sideways Stage-1 launch dogleg — stated range = real post-staging straight-line reach.
-3. **`1.25 : 2 : 4` Range Bands × `2×` Caliber Scaling (`Small → Medium → Large`):**
-   - Short → Mid is a comfortable `1.6×` step (so Short doesn't hug the hull) while Mid → Long stays a decisive **`2.0×`** doubling:
-     - **Small:** `500m` Short → `800m` Mid (`1.6×`) → `1600m` Long (`2×`)
+3. **Exact `1.25 : 2 : 4` Range Bands (`Small 1× → Medium 4× → Large 8×`):**
+   - Short → Mid is an exact `1.6×` step while Mid → Long stays a decisive **`2.0×`** doubling, with Small sized for `22m` Fighters (`250 / 400 / 800m`) and Medium exactly `4×` Small (`1000 / 1600 / 3200m`):
+     - **Small:** `250m` Short → `400m` Mid (`1.6×`) → `800m` Long (`2×`)
      - **Medium:** `1000m` Short/PD → `1600m` Mid (`1.6×`) → `3200m` Long (`2×`)
      - **Large:** `3200m` Mid → `6400m` Long (`2×`)
 4. **Vertical `1.0×` Auto-Fit Default Zoom Rule (`computeWeaponFitZoom`):** Default spawn zoom automatically fits each ship's farthest equipped weapon to the full vertical axis (`~96%` of vertical half-height, `marginFactor = 1.04`), so the entire 360° Long Range ring is visible top-to-bottom with wide horizontal spotting buffer on widescreen displays.
-5. **Time-of-Flight + Turret Slew Lock Target Roles:** Short/Small Mid bands (`TOF ≤ 0.65s`, fast slew) catch agile Fighters/Bombers; Medium/Large Mid bands (`1.3–1.4s` flight) duel warships while staying dodgeable by strike craft; Long bands (`4–11s` cruise/homing) punish slow line ships and can be countered by PD or break-turns.
+5. **Time-of-Flight + Turret Slew Lock Target Roles:** Small direct guns (`TOF ≤ 0.35s`, fast slew) catch agile Fighters/Bombers; Medium/Large Mid bands (`1.3–1.4s` flight) duel warships while staying dodgeable by strike craft; Long bands (`2.5–11s` cruise/homing) punish slow line ships and can be countered by PD or break-turns.
 
-## Standardized Fleet-Scale Range Ladder (`1.25 : 2 : 4` · `1.6×` Short→Mid · `2×` Mid→Long)
+## Standardized Fleet-Scale Range Ladder (`v0.19.62` · Exact `1.25 : 2 : 4` · `1.6×` Short→Mid · `2×` Mid→Long)
 
 | Mount Size | Range | Band (Vert-Fit Frame) | Active Core Weapons |
 |---|---:|---|---|
-| **Small** | **`500m`** | Short (`1.25×` · `~30%` vert) | **Shrapnel Cannon** (`shrapnel_cannon`) |
-| **Small** | **`800m`** | Mid (`2×` · `~48%` vert) | **Autocannon** (`autocannon`) |
-| **Small** | **`1600m`** | Long (`4×` · `~96%` vert) | **Assault Rockets** (`assault_rockets`), **Interceptor Missiles** (`interceptor_missiles`, `4.9s` life) |
-| **Medium** | **`1000m`** | Short / PD (`2×` Small · `~36%` vert) | **Flak Cannon** (`1000m`, `1750 u/s`), **Plasma Battery** (`1000m`) |
-| **Medium** | **`1600m`** | Mid Direct-Fire (`2×` · `~53%` vert) | **Plasma Cannon** (`1600m`), **Railgun** (`1600m`), **Ion Cannon** (`1600m`), **Thermite Assault Rockets** (`1600m`) |
-| **Medium** | **`3200m`** | Long Standoff (`4×` · `~96%` vert) | **Pincer Cruise** (`pincer_cruise`, `9.6s` life) |
+| **Small** | **`250m`** | Short (`1.25×` · `~31%` vert) | **Shrapnel Cannon** (`shrapnel_cannon`) |
+| **Small** | **`400m`** | Mid (`2×` · `~49%` vert) | **Autocannon** (`autocannon`) |
+| **Small** | **`800m`** | Long (`4×` · `~96%` vert) | **Assault Rockets** (`assault_rockets`, `2.3s` life), **Interceptor Missiles** (`interceptor_missiles`, `2.8s` life) |
+| **Medium** | **`1000m`** | Short / PD (`4×` Small · `~36%` vert) | **Flak Cannon** (`1000m`, `1750 u/s`), **Plasma Battery** (`1000m`) |
+| **Medium** | **`1600m`** | Mid Direct-Fire (`4×` Small · `~53%` vert) | **Plasma Cannon** (`1600m`), **Railgun** (`1600m`), **Ion Cannon** (`1600m`), **Thermite Assault Rockets** (`1600m`) |
+| **Medium** | **`3200m`** | Long Standoff (`2×` Mid · `~96%` vert) | **Pincer Cruise** (`pincer_cruise`, `9.6s` life) |
 | **Large** | **`3200m`** | Mid Capital (`2×` Med · `~54%` vert) | **Photon Torpedo** (`3200m`, `3.8s` life), **Heavy Railgun** (`heavy_railgun`), **Spinal Siege Beam** (`spinal_siege`) |
-| **Large** | **`6400m`** | Long Fleet Cruise (`4×` · `~96%` vert) | **Missile Storm** (`missile_storm`, `12.6s` life) |
+| **Large** | **`6400m`** | Long Fleet Cruise (`2×` Mid · `~96%` vert) | **Missile Storm** (`missile_storm`, `12.6s` life) |
 
 ---
 
@@ -122,10 +122,10 @@ Track our systematic walk through all 15 active core weapons:
 
 | Mount | Slot | Weapon (`id`) | Live Range / Speed | Status | Key Findings / Next Action |
 |---|---|---|---|---|---|
-| **Small** | LMB | **Autocannon** (`autocannon`) | `800m` · `1260 u/s` | **Balanced ✓** | `800m` Small Mid (`0.63s` max TOF): no-mag `0.42s` 3-round burst (`47.1` raw DPS). |
-| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cannon`) | `500m` · `1120 u/s` | **Balanced ✓** | `500m` Small Short (`1.25×` lifted Short · `11 × 3`, `±16.5°`). |
-| **Small** | RMB | **Assault Rockets** (`assault_rockets`) | `1600m` · `240→980 u/s` | **Balanced ✓** | `1600m` Small Long (`3.4s` life, exact `2×` Autocannon). |
-| **Small** | RMB | **Interceptor Missiles** (`interceptor_missiles`) | `1600m` · `260→400 u/s` | **Balanced ✓** | `1600m` Small Long (`4.9s` life, `1.30 rad` break-turn cone). |
+| **Small** | LMB | **Autocannon** (`autocannon`) | `400m` · `1260 u/s` | **Balanced ✓** | `400m` Small Mid (`0.32s` max TOF): no-mag `0.42s` 3-round burst (`47.1` raw DPS). |
+| **Small** | LMB | **Shrapnel Cannon** (`shrapnel_cannon`) | `250m` · `1120 u/s` | **Balanced ✓** | `250m` Small Short (`0.22s` max TOF · `11 × 3`, `±16.5°`). |
+| **Small** | RMB | **Assault Rockets** (`assault_rockets`) | `800m` · `240→980 u/s` | **Balanced ✓** | `800m` Small Long (`2.3s` life, exact `2×` Autocannon). |
+| **Small** | RMB | **Interceptor Missiles** (`interceptor_missiles`) | `800m` · `260→400 u/s` | **Balanced ✓** | `800m` Small Long (`2.8s` life, `1.30 rad` break-turn cone). |
 | **Medium** | LMB | **Plasma Cannon** (`plasma_cannon`) | `1600m` · `1250 u/s` | **Playtest Pending** | `1600m` Medium Mid (`1.3×` shields, zero charge, twin salvo). |
 | **Medium** | LMB | **Railgun** (`railgun`) | `1600m` · `1250 u/s` | **Playtest Pending** | `1600m` Medium Mid (`96 dmg` armor-cracker, `0.68s` telegraph, `0.8×` shields). |
 | **Medium** | RMB | **Thermite Assault Rockets** (`thermite_rockets`) | `1600m` · `200→740 u/s` | **Playtest Pending** | `1600m` Medium Mid (`+600m` outside Frigate `1000m` Flak, `3.8s` life). |

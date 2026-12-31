@@ -11,7 +11,7 @@ Every ship from `1pt` Fighter to `54+pt` Dreadnought composes out of **4 physica
 
 | Mount Caliber | Main Range Band (`1.25 : 2 : 4`) | Ships Using It | Role in the Pecking Order |
 | :--- | :---: | :--- | :--- |
-| **`Small`** | `500m` Short · `800m` Mid · `1600m` Long (`1.25:2:4`) | **Fighter** (`1×` fixed) · **Bomber** (nose) · **Corvette** (`2×` LMB + `2×` RMB 180° turrets) | Close dogfight & anti-strike screen. Low per-shot `D` shreds `AR 0` craft and naturally glances off heavy warship armor (`AR 21–30`). |
+| **`Small`** | `250m` Short · `400m` Mid · `800m` Long (`1.25:2:4`) | **Fighter** (`1×` fixed) · **Bomber** (nose) · **Corvette** (`2×` LMB + `2×` RMB 180° turrets) | Close dogfight & anti-strike screen. Low per-shot `D` shreds `AR 0` craft and naturally glances off heavy warship armor (`AR 21–30`). |
 | **`Medium`** | `1000m` Short/PD · `1600m` Mid · `3200m` Long (`1.25:2:4`) | **Bomber** (Strike Bay) · **Frigate** (line + MMB PD) · **Destroyer** (cloaked sub) · **Cruiser** (MMB PD) | Anti-warship punch (`Thermite` / `Ion`), line broadsides (`Plasma` / `Railgun`), and warship point-defense (`Flak` / `Plasma Battery`). |
 | **`Large`** | `3200m` Mid · `6400m` Long (`+ 1000m` M-PD) | **Cruiser** (`4×` broadsides + `1×` special) · **Dreadnought** (`6–8×` broadsides) | Heavy capital broadsides & long-range fleet ordnance; slow turret slew demands escorts. |
 | **`XL`** *(Stage 4)* | `~6400m` Spinal · `~9600m` Cruise | **Dreadnought** (`1–2×` spinal / super-mounts) | Only 2 iconic telegraphed super-weapons on tapered range headroom so Cruisers and Bombers can still close and contest. |
