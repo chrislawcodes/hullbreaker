@@ -882,60 +882,46 @@
     ctx.restore();
   }
 
-  function drawOptionAOuterArc(ctx, r, a0, a1, state, frac, lw, invZ, isFullCircle) {
+  function drawOptionAOuterArc(ctx, r, a0, a1, state, frac, lw, invZ, isFullCircle, muted) {
     const col = ARC_STATE_COLORS[state] || ARC_STATE_COLORS.ready;
     ctx.save();
     if (state === 'ready') {
-      ctx.strokeStyle = `rgba(${col.rgb}, 0.22)`;
-      ctx.lineWidth = lw + 3.4 * invZ;
       ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a0, a1);
-      ctx.stroke();
-
-      ctx.strokeStyle = `rgba(${col.rgb}, 0.90)`;
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a0, a1);
-      ctx.stroke();
+      if (!muted) {
+        ctx.strokeStyle = `rgba(${col.rgb}, 0.22)`;
+        ctx.lineWidth = lw + 3.4 * invZ;
+        ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
+      }
+      ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.64 : 0.90})`;
+      ctx.lineWidth = muted ? lw * 0.8 : lw;
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
     } else if (state === 'reload') {
-      ctx.strokeStyle = `rgba(${col.rgb}, 0.30)`;
-      ctx.lineWidth = lw * 0.82;
+      ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.22 : 0.30})`;
+      ctx.lineWidth = lw * (muted ? 0.72 : 0.82);
       ctx.setLineDash([6 * invZ, 5 * invZ]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a0, a1);
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
       if (frac > 0.01) {
         const span = (a1 - a0) * frac;
         const mid = (a0 + a1) * 0.5;
         const s0 = isFullCircle ? -Math.PI * 0.5 : mid - span * 0.5;
         const s1 = isFullCircle ? s0 + span : mid + span * 0.5;
         ctx.setLineDash([]);
-        ctx.strokeStyle = `rgba(${col.rgb}, 0.95)`;
-        ctx.lineWidth = lw + 1.0 * invZ;
+        ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.76 : 0.95})`;
+        ctx.lineWidth = muted ? lw * 0.92 : lw + 1.0 * invZ;
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(0, 0, r, s0, s1);
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r, s0, s1); ctx.stroke();
       }
     } else if (state === 'ion_fried') {
-      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
-      const pulse = 0.5 + 0.5 * Math.sin(nowSec * 9.5);
-      ctx.strokeStyle = `rgba(${col.rgb}, ${(0.45 + pulse * 0.35).toFixed(3)})`;
-      ctx.lineWidth = lw;
+      const pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() * 0.001 : 0) * 9.5);
+      ctx.strokeStyle = `rgba(${col.rgb}, ${((muted ? 0.34 : 0.45) + pulse * (muted ? 0.26 : 0.35)).toFixed(3)})`;
+      ctx.lineWidth = muted ? lw * 0.85 : lw;
       ctx.setLineDash([7 * invZ, 6 * invZ]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a0, a1);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
     } else {
-      // OFFLINE: unmistakable dashed crimson red arc (zero interior fill bleed)
-      ctx.strokeStyle = `rgba(${col.rgb}, 0.86)`;
-      ctx.lineWidth = lw;
+      ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.62 : 0.86})`;
+      ctx.lineWidth = muted ? lw * 0.85 : lw;
       ctx.setLineDash([9 * invZ, 7 * invZ]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, a0, a1);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.stroke();
     }
     ctx.restore();
   }
@@ -966,7 +952,7 @@
     const labelMode = opts.labelMode === 'name' ? 'name' : 'full';
     const baseLabelFontPx = opts.labelFontPx || 11;
     const labelBgAlpha = typeof opts.labelBgAlpha === 'number' ? opts.labelBgAlpha : 0.84;
-
+    const muted = Boolean(opts.muted);
     // Sort: inner range first, then MMB -> LMB -> RMB -> PD
     const sorted = descriptors.slice().sort((a, b) => {
       if (Math.abs(a.range - b.range) > 20) return a.range - b.range;
@@ -994,8 +980,8 @@
 
       // Subtle dashed centerline spine out to farthest forward weapon
       ctx.save();
-      ctx.strokeStyle = 'rgba(148, 197, 240, 0.28)';
-      ctx.lineWidth = 1.2 * pxUnit;
+      ctx.strokeStyle = muted ? 'rgba(148, 197, 240, 0.16)' : 'rgba(148, 197, 240, 0.28)';
+      ctx.lineWidth = (muted ? 0.9 : 1.2) * pxUnit;
       ctx.setLineDash([6 * pxUnit, 6 * pxUnit]);
       ctx.beginPath();
       ctx.moveTo(innerR, 0);
@@ -1013,8 +999,9 @@
         }
         // Subtle forward lane rails framing the narrow bore-sight cone
         ctx.save();
-        ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'offline' ? 0.36 : 0.32})`;
-        ctx.lineWidth = 1.15 * pxUnit;
+        const railAlpha = muted ? (d.state === 'offline' ? 0.24 : 0.14) : d.state === 'offline' ? 0.36 : 0.32;
+        ctx.strokeStyle = `rgba(${col.rgb}, ${railAlpha})`;
+        ctx.lineWidth = (muted ? 0.85 : 1.15) * pxUnit;
         if (d.state === 'offline' || d.state === 'ion_fried') {
           ctx.setLineDash([6 * pxUnit, 6 * pxUnit]);
         }
@@ -1027,15 +1014,16 @@
         ctx.restore();
 
         // Crisp state-colored nose range bracket at exact weapon range
-        drawOptionAOuterArc(ctx, rDraw, -bracketHalf, bracketHalf, d.state, d.frac, 2.35 * pxUnit, pxUnit, false);
+        drawOptionAOuterArc(ctx, rDraw, -bracketHalf, bracketHalf, d.state, d.frac, (muted ? 1.85 : 2.35) * pxUnit, pxUnit, false, muted);
 
         // Center range crossbar tick right on the spine
         ctx.save();
-        ctx.strokeStyle = `rgba(${col.rgb}, 0.92)`;
-        ctx.lineWidth = 1.8 * pxUnit;
+        ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.52 : 0.92})`;
+        ctx.lineWidth = (muted ? 1.2 : 1.8) * pxUnit;
+        const hpTick = (muted ? 4.5 : 7) * pxUnit;
         ctx.beginPath();
-        ctx.moveTo(rDraw, -7 * pxUnit);
-        ctx.lineTo(rDraw, 7 * pxUnit);
+        ctx.moveTo(rDraw, -hpTick);
+        ctx.lineTo(rDraw, hpTick);
         ctx.stroke();
         ctx.restore();
 
@@ -1118,12 +1106,12 @@
       const lw = (d.controlGroup === 'primary' ? 2.4 : d.controlGroup === 'secondary' ? 2.1 : 1.95) * pxUnit;
 
       if (d.fullCircle) {
-        drawOptionAOuterArc(ctx, rDraw, 0, Math.PI * 2, d.state, d.frac, lw, pxUnit, true);
+        drawOptionAOuterArc(ctx, rDraw, 0, Math.PI * 2, d.state, d.frac, lw, pxUnit, true, muted);
         drawOverlapRimAccents(ctx, rDraw, d, col, lw, pxUnit);
         // Clean 30-degree perimeter range ticks so the close-in ring reads immediately as a range boundary
         ctx.save();
-        ctx.strokeStyle = `rgba(${col.rgb}, 0.52)`;
-        ctx.lineWidth = 1.3 * pxUnit;
+        ctx.strokeStyle = `rgba(${col.rgb}, ${muted ? 0.28 : 0.52})`;
+        ctx.lineWidth = (muted ? 0.95 : 1.3) * pxUnit;
         const tickHalf = 4.5 * pxUnit;
         ctx.beginPath();
         for (let deg = 0; deg < 360; deg += 30) {
@@ -1151,8 +1139,9 @@
       } else {
         // Side boundary rays (zero interior fill wash -> Far RED never tints Close GREEN!)
         ctx.save();
-        ctx.strokeStyle = `rgba(${col.rgb}, ${d.state === 'ready' ? 0.52 : d.state === 'reload' ? 0.45 : 0.40})`;
-        ctx.lineWidth = (d.controlGroup === 'primary' ? 1.4 : 1.2) * pxUnit;
+        const rayAlpha = muted ? (d.state === 'ready' ? 0.26 : d.state === 'reload' ? 0.22 : 0.20) : d.state === 'ready' ? 0.52 : d.state === 'reload' ? 0.45 : 0.40;
+        ctx.strokeStyle = `rgba(${col.rgb}, ${rayAlpha})`;
+        ctx.lineWidth = (muted ? 0.95 : d.controlGroup === 'primary' ? 1.4 : 1.2) * pxUnit;
         if (d.state === 'offline' || d.state === 'ion_fried') {
           ctx.setLineDash([7 * pxUnit, 7 * pxUnit]);
         }
@@ -1164,7 +1153,7 @@
         ctx.stroke();
         ctx.restore();
 
-        drawOptionAOuterArc(ctx, rDraw, d.a0, d.a1, d.state, d.frac, lw, pxUnit, false);
+        drawOptionAOuterArc(ctx, rDraw, d.a0, d.a1, d.state, d.frac, lw, pxUnit, false, muted);
         drawOverlapRimAccents(ctx, rDraw, d, col, lw, pxUnit);
 
         if (showLabels) {
@@ -1479,6 +1468,9 @@
       const zoom = Math.max(rawZoom || 0.3, 0.10);
       const descriptors = buildDescriptorsFromShip(player);
       const compact = Boolean(opts && opts.compact);
+      const tacticalPaused = Boolean(opts && opts.world && opts.world.tacticalPaused);
+      const shipClass = player.def && player.def.shipClass;
+      const isFighterCraft = shipClass === 'Fighter' || shipClass === 'Bomber';
       if (descriptors.length > 0) {
         const innerRadius =
           player.def && player.def.shieldRadius ? player.def.shieldRadius : b.radius + 10;
@@ -1488,7 +1480,7 @@
             : innerRadius;
 
         ctx.save();
-        if (compact) ctx.globalAlpha = 0.78;
+        ctx.globalAlpha = tacticalPaused ? 0.72 : compact ? 0.52 : isFighterCraft ? 0.58 : 0.62;
         drawOptionAArcs(ctx, {
           cx: b.x,
           cy: b.y,
@@ -1499,10 +1491,11 @@
           unitScale: 1,
           screenZoom: zoom,
           camera,
-          showLabels: true,
+          muted: !tacticalPaused,
+          showLabels: !isFighterCraft,
           labelMode: compact ? 'name' : 'full',
           labelFontPx: compact ? 10.5 : 11.5,
-          labelBgAlpha: compact ? 0.78 : 0.86
+          labelBgAlpha: compact ? 0.62 : 0.72
         });
         ctx.restore();
       }

@@ -908,7 +908,7 @@
                 : shieldR;
             const zoom = Math.max(camera.zoom || 0.3, 0.10);
             ctx.save();
-            ctx.globalAlpha = 0.72;
+            ctx.globalAlpha = 0.52;
             HB.TacticalArcs.drawOptionAArcs(ctx, {
               cx: 0,
               cy: 0,
@@ -918,6 +918,7 @@
               descriptors,
               unitScale: 1,
               screenZoom: zoom,
+              muted: true,
               showLabels: false
             });
             ctx.restore();
