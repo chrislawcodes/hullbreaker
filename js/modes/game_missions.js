@@ -1947,18 +1947,23 @@
       this._updateSensorDetection(0, true);
       this._syncPrimaryEnemyRef();
 
-      if (player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
+      // Desktop vertical-fit weapon zoom (skip on mobile touch / phone-height screens where
+      // 360-430px height + TouchControls 0.78x auto-zoom would shrink Fighters to a ~14px speck)
+      const isMobileTouch = !!(this.touchControls && this.touchControls.enabled);
+      if (!isMobileTouch && player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
         const viewW =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientWidth) ||
           (typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440);
         const viewH =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientHeight) ||
           (typeof global.innerHeight === 'number' && global.innerHeight > 240 ? global.innerHeight : 900);
-        const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
-          viewHeightPx: viewH,
-          planetMode: this.arenaMode === 'planet'
-        });
-        if (fitZoom > 0) defaultZoom = fitZoom;
+        if (Math.min(viewW, viewH) >= 520) {
+          const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
+            viewHeightPx: viewH,
+            planetMode: this.arenaMode === 'planet'
+          });
+          if (fitZoom > 0) defaultZoom = fitZoom;
+        }
       }
 
       this.camera.defaultZoom = defaultZoom;
