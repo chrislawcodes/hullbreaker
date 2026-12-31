@@ -2165,8 +2165,11 @@
       ctx.restore();
     },
 
-    /** Screen-edge directional chevron whenever an enemy, Siege Bastion, or allied wingman leaves the viewport */
+    /** Screen-edge directional chevron whenever a radar- or visually-visible ship leaves the viewport */
     _drawOffscreenTargetIndicator(ctx, player, targetShip, camera, world, placedIndicators) {
+      if (!targetShip || (targetShip.detectedByPlayer === false && !targetShip.visualVisibleToPlayer)) {
+        return;
+      }
       if (
         player &&
         typeof targetShip.isCloakedFrom === 'function' &&
@@ -2178,8 +2181,18 @@
       if (targetShip.isOrbitalBase && !isSiegeBastion && (!world || world.lockedTarget !== targetShip)) {
         return;
       }
-      const screenPos = camera.worldToScreen(targetShip.body.x, targetShip.body.y);
+      const distance = Math.round(
+        HB.Math.dist(player.body.x, player.body.y, targetShip.body.x, targetShip.body.y)
+      );
       const isFreighter = Boolean(targetShip.isFreighter);
+      const isPinnedRadarObj = Boolean(
+        isFreighter || isSiegeBastion || (targetShip.team === 'union' && targetShip.isOrbitalBase)
+      );
+      const radarMax = (world && world.radarRange) || 14000;
+      if (!targetShip.visualVisibleToPlayer && !isPinnedRadarObj && distance > radarMax) {
+        return;
+      }
+      const screenPos = camera.worldToScreen(targetShip.body.x, targetShip.body.y);
       const isRaidObjective = Boolean(
         isFreighter && world && world.convoy && world.convoy.active && world.convoy.side === 'raid'
       );
@@ -2233,9 +2246,6 @@
         }
         placedIndicators.push({ x: ix, y: iy });
       }
-      const distance = Math.round(
-        HB.Math.dist(player.body.x, player.body.y, targetShip.body.x, targetShip.body.y)
-      );
 
       // Orbital Siege: prominent faction-colored Bastion objective indicator
       if (isSiegeBastion) {
@@ -2414,10 +2424,12 @@
     },
 
     /** Mobile-only compact screen-edge threat pips for off-screen incoming hostile missiles/torpedoes */
-    _drawMobileMissileEdgeAlerts(ctx, player, projectiles, camera) {
+    _drawMobileMissileEdgeAlerts(ctx, player, projectiles, camera, world) {
       if (!this.mobilePerfMode || !player || !player.alive || !projectiles || projectiles.length === 0) {
         return;
       }
+      const maxRange = world && world.radarRange ? Math.min(1600, world.radarRange) : 1600;
+      const checkTerrain = world && HB.RadarSensors && typeof HB.RadarSensors.isTerrainBlocked === 'function';
       const threats = [];
       for (let i = 0; i < projectiles.length; i++) {
         const pr = projectiles[i];
@@ -2425,7 +2437,10 @@
         const w = pr.weaponDef;
         if (!w || (!w.homing && !w.interceptable && !w.isPlasmaTorpedo)) continue;
         const d = HB.Math.dist(player.body.x, player.body.y, pr.x, pr.y);
-        if (d > 1600) continue;
+        if (d > maxRange) continue;
+        if (checkTerrain && HB.RadarSensors.isTerrainBlocked(player.body.x, player.body.y, pr.x, pr.y, world)) {
+          continue;
+        }
         const sp = camera.worldToScreen(pr.x, pr.y);
         const margin = 26;
         if (sp.x >= margin && sp.x <= this.width - margin && sp.y >= margin && sp.y <= this.height - margin) {
