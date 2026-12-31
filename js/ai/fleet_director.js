@@ -93,6 +93,10 @@
       bracketSide: 0,
       bracketAngleRad: 0,
 
+      holdFireUntilSync: false,
+      hasPreferredBearing: false,
+      preferredBearing: 0,
+
       assignedAttackerCount: 0,
       lastUpdatedTime: 0
     };
@@ -138,6 +142,10 @@
 
     d.bracketSide = 0;
     d.bracketAngleRad = 0;
+
+    d.holdFireUntilSync = false;
+    d.hasPreferredBearing = false;
+    d.preferredBearing = 0;
 
     d.assignedAttackerCount = 0;
     d.lastUpdatedTime = simTime || 0;
@@ -283,6 +291,8 @@
       // Pre-allocated scratch arrays & maps (never recreated per tick)
       this._allies = [];
       this._fighters = [];
+      this._bombers = [];
+      this._bomberWave = { phase: 'STAGING', timer: 0, targetId: null };
       this._hostiles = [];
       this._eligibleHostiles = [];
       this._unattached = [];
@@ -354,6 +364,10 @@
       this._lastTickTime = 0;
       this._allies.length = 0;
       this._fighters.length = 0;
+      this._bombers.length = 0;
+      this._bomberWave.phase = 'STAGING';
+      this._bomberWave.timer = 0;
+      this._bomberWave.targetId = null;
       this._hostiles.length = 0;
       this._eligibleHostiles.length = 0;
       this._unattached.length = 0;
@@ -438,6 +452,7 @@
     _refreshContacts(world) {
       this._allies.length = 0;
       this._fighters.length = 0;
+      this._bombers.length = 0;
       this._hostiles.length = 0;
       this._shipById.clear();
 
@@ -452,13 +467,17 @@
         this._shipById.set(sh.id, sh);
         if (sh.team === this.team) {
           this._allies.push(sh);
-          if (sh.def && sh.def.shipClass === 'Fighter' && !sh.isPlayer) {
-            this._fighters.push(sh);
+          if (sh.def && !sh.isPlayer) {
+            if (sh.def.shipClass === 'Fighter') {
+              this._fighters.push(sh);
+            } else if (sh.def.shipClass === 'Bomber') {
+              this._bombers.push(sh);
+            }
           }
         }
       }
 
-      if (this._fighters.length === 0) return;
+      if (this._fighters.length === 0 && this._bombers.length === 0) return;
 
       // Pass 2: collect strictly sensor-detected, uncloaked hostiles
       for (let i = 0; i < ships.length; i++) {
@@ -474,6 +493,7 @@
       }
 
       if (this._fighters.length > 1) this._fighters.sort(compareShipId);
+      if (this._bombers.length > 1) this._bombers.sort(compareShipId);
       if (this._hostiles.length > 1) this._hostiles.sort(compareShipId);
     }
 
@@ -1737,12 +1757,123 @@
       }
     }
 
+    /**
+     * Slice 5B — Synchronized Multi-Bomber Anti-Capital Strike Waves (`STRIKE_STAGE` -> `STRIKE_GO`).
+     * Groups >= 2 alive Bombers against a primary hostile Warship/Bastion, assigns spread pincer
+     * bearings to saturate Flak/PD simultaneously, and enforces a strict 3.5s max staging hold.
+     */
+    _updateBomberStrikeSync(dtElapsed, world, fleetCtx) {
+      const bombers = this._bombers;
+      if (bombers.length === 0) return;
+
+      // Solo Bomber fast-path: zero wave-sync interference (Bomber 1v1 & 1v1 vs Frigate)
+      if (bombers.length === 1) {
+        const dir = this._getOrCreateDirective(bombers[0].id);
+        resetDirectiveInPlace(dir, this._simTime);
+        return;
+      }
+
+      // Pick primary capital / bastion strike target (respects player [3] FOCUS order)
+      const rawOrder = (fleetCtx && fleetCtx.fleetOrder) || (world && world.fleetOrder) || 'engage';
+      const locked = fleetCtx && fleetCtx.lockedTarget && fleetCtx.lockedTarget.alive ? fleetCtx.lockedTarget : null;
+      const isFocus = this.team === 'player' && rawOrder === 'focus' && locked;
+
+      let strikeTarget = null;
+      let bestScore = -Infinity;
+      for (let i = 0; i < this._hostiles.length; i++) {
+        const h = this._hostiles[i];
+        const cls = h.def ? h.def.shipClass : '';
+        const isCap = h.isSiegeBastion || cls === 'Cruiser' || cls === 'Destroyer' || cls === 'Frigate' || cls === 'Corvette';
+        if (!isCap) continue;
+        let sc = h.isSiegeBastion ? 500 : (WARSHIP_CLASS_RANK[cls] || 1) * 120;
+        const hullFrac = h.hull / Math.max(1, h.maxHull);
+        sc += (1 - hullFrac) * 90;
+        if (isFocus && h === locked) sc += 2000;
+        if (h.id === this._bomberWave.targetId) sc += 60; // hysteresis
+        if (sc > bestScore) {
+          bestScore = sc;
+          strikeTarget = h;
+        }
+      }
+
+      if (!strikeTarget) {
+        this._bomberWave.phase = 'STAGING';
+        this._bomberWave.timer = 0;
+        this._bomberWave.targetId = null;
+        for (let i = 0; i < bombers.length; i++) {
+          resetDirectiveInPlace(this._getOrCreateDirective(bombers[i].id), this._simTime);
+        }
+        return;
+      }
+
+      const wave = this._bomberWave;
+      if (wave.targetId !== strikeTarget.id) {
+        wave.targetId = strikeTarget.id;
+        wave.phase = 'STAGING';
+        wave.timer = 0;
+      }
+      wave.timer += dtElapsed;
+
+      const targetRad = strikeTarget.body.radius || 64;
+      const stageMaxDist = targetRad + 1500;
+      let cx = 0;
+      let cy = 0;
+      let stagedReadyCount = 0;
+
+      for (let i = 0; i < bombers.length; i++) {
+        const bm = bombers[i];
+        cx += bm.body.x;
+        cy += bm.body.y;
+        const d = Math.hypot(bm.body.x - strikeTarget.body.x, bm.body.y - strikeTarget.body.y);
+        const boostRatio = bm.maxBoostFuel > 0 ? (bm.boostFuel || 0) / bm.maxBoostFuel : 1;
+        let strikeCd = 0;
+        for (let w = 0; w < bm.weapons.length; w++) {
+          const sl = bm.weapons[w];
+          if (sl && sl.controlGroup !== 'auto' && sl.mount && sl.mount.size === 'medium') {
+            strikeCd = sl.cooldownTimer || 0;
+            break;
+          }
+        }
+        if (d <= stageMaxDist && boostRatio >= 0.38 && strikeCd <= 0.85) {
+          stagedReadyCount++;
+        }
+      }
+      cx /= bombers.length;
+      cy /= bombers.length;
+
+      if (wave.phase === 'STAGING') {
+        if (stagedReadyCount >= 2 || wave.timer >= 2.5) {
+          wave.phase = 'GO';
+          wave.timer = 0;
+        }
+      } else if (wave.timer >= 7.5) {
+        wave.phase = 'STAGING';
+        wave.timer = 0;
+      }
+
+      const baseAxis = Math.atan2(cy - strikeTarget.body.y, cx - strikeTarget.body.x);
+      const maxSpread = bombers.length === 2 ? 0.66 : 1.12; // +/-38 deg (2) or +/-64 deg (3+)
+      for (let i = 0; i < bombers.length; i++) {
+        const bm = bombers[i];
+        const dir = this._getOrCreateDirective(bm.id);
+        resetDirectiveInPlace(dir, this._simTime);
+        const frac = bombers.length > 1 ? (i / (bombers.length - 1)) * 2 - 1 : 0;
+        dir.posture = wave.phase === 'GO' ? 'STRIKE_GO' : 'STRIKE_STAGE';
+        dir.assignedTarget = strikeTarget;
+        dir.holdFireUntilSync = wave.phase === 'STAGING';
+        dir.hasPreferredBearing = true;
+        dir.preferredBearing = HB.Math.normalizeAngle(baseAxis + frac * maxSpread);
+        dir.lastUpdatedTime = this._simTime;
+      }
+    }
+
     /** Execute a single 4 Hz team coordination pass. */
     _runDirectorTick(world, fleetCtx) {
       const dtElapsed = Math.max(0.016, this._simTime - this._lastTickTime);
       this._lastTickTime = this._simTime;
 
       this._refreshContacts(world);
+      this._updateBomberStrikeSync(dtElapsed, world, fleetCtx);
       const fighters = this._fighters;
       if (fighters.length === 0) return;
 

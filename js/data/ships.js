@@ -2547,6 +2547,72 @@
     return Math.max(minZ, Math.min(maxZ, rawZoom));
   }
 
+  const CLASS_PRESET_REGISTRY = {
+    fighter_mk1: { map: FIGHTER_PRESETS, randomLabel: 'Random Fighter Build' },
+    bomber_mk1: { map: BOMBER_PRESETS, randomLabel: 'Random Bomber Build' },
+    corvette_mk1: { map: CORVETTE_PRESETS, randomLabel: 'Random Corvette Build' },
+    frigate_mk1: { map: FRIGATE_PRESETS, randomLabel: 'Random Frigate Build' },
+    destroyer_mk1: { map: DESTROYER_PRESETS, randomLabel: 'Random Destroyer Fit' },
+    cruiser_mk1: { map: CRUISER_PRESETS, randomLabel: 'Random Cruiser Build' }
+  };
+
+  const LEGACY_ENEMY_FIGHTER_BUILD_MAP = Object.freeze({
+    ion_disruptor: 'assault_striker',
+    skirmisher: 'assault_striker',
+    zoner: 'shrapnel_brawler',
+    sweeper: 'interceptor',
+    flanker: 'escort_hunter'
+  });
+
+  function titleCasePresetLabel(raw) {
+    return String(raw || '')
+      .toLowerCase()
+      .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  }
+
+  function compactPresetSummary(summary) {
+    const parts = String(summary || '')
+      .split('·')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const wepParts = parts.filter((p) => /\((?:LMB|RMB|MMB)\)/i.test(p));
+    const chosen = wepParts.length > 0 ? wepParts : parts.slice(0, 2);
+    return chosen.map((p) => p.replace(/\s*\((?:LMB|RMB|MMB)\)/gi, '').trim()).join(' + ');
+  }
+
+  function buildEnemyPresetDropdownOptions(shipClass) {
+    const entry = CLASS_PRESET_REGISTRY[shipClass] || CLASS_PRESET_REGISTRY.fighter_mk1;
+    const opts = [{ value: 'random', label: entry.randomLabel }];
+    const presets = entry.map ? Object.values(entry.map) : [];
+    for (let i = 0; i < presets.length; i++) {
+      const p = presets[i];
+      if (!p || !p.id) continue;
+      const title = titleCasePresetLabel(p.label || p.id.replace(/_/g, ' '));
+      const detail = compactPresetSummary(p.summary);
+      opts.push({
+        value: p.id,
+        label: detail ? `${title} (${detail})` : title
+      });
+    }
+    opts.push({ value: 'mirror', label: 'Mirror Mine' });
+    return opts;
+  }
+
+  function getFighterEnemyBuildPreset(presetId) {
+    if (!presetId) return null;
+    const norm = resolveLegacyPresetId(presetId);
+    const canonical = Object.prototype.hasOwnProperty.call(LEGACY_ENEMY_FIGHTER_BUILD_MAP, norm)
+      ? LEGACY_ENEMY_FIGHTER_BUILD_MAP[norm]
+      : norm;
+    const p = FIGHTER_PRESETS[canonical];
+    if (!p) return null;
+    return {
+      id: p.id,
+      weapons: [p.primary, p.secondary],
+      subsystems: Object.assign({ reactor: 'balanced', engine: 'balanced', armor: 'standard' }, p.subsystems || {})
+    };
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.DEFAULT_SHIP_ZOOM = DEFAULT_SHIP_ZOOM;
   HB.Data.PLANET_ZOOM_MULT = PLANET_ZOOM_MULT;
@@ -2579,6 +2645,8 @@
   HB.Data.FRIGATE_PRESETS = FRIGATE_PRESETS;
   HB.Data.DESTROYER_PRESETS = DESTROYER_PRESETS;
   HB.Data.CRUISER_PRESETS = CRUISER_PRESETS;
+  HB.Data.buildEnemyPresetDropdownOptions = buildEnemyPresetDropdownOptions;
+  HB.Data.getFighterEnemyBuildPreset = getFighterEnemyBuildPreset;
   HB.Data.getShipDef = getShipDef;
   HB.Data.resolveShipMounts = resolveShipMounts;
   HB.Data.LEGACY_PRESET_ID_MAP = LEGACY_PRESET_ID_MAP;

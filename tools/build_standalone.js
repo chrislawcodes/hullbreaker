@@ -151,7 +151,7 @@ function verifyStrictCSP(htmlContent) {
   game.gameMode = 'skirmish';
   game.arenaMode = 'planet';
   game.aiDifficulty = 'ace';
-  game.enemyPreset = 'skirmisher';
+  game.enemyPreset = 'assault_striker';
   game.startNewMatch();
   if (!game.world.enemyAI || !game.world.enemyAI.isNeural) {
     throw new Error('Expected ACE skirmish opponent to instantiate NeuralPilot!');

@@ -2079,6 +2079,69 @@
     return PD_WEAPON_IDS.has(resolveLegacyWeaponId(weaponId));
   }
 
+  /** Canonical per-weapon AI preferred engagement range (single source of truth for HB.AI.Gunnery). */
+  const AI_PREFERRED_WEAPON_RANGE = Object.freeze({
+    shrapnel_cannon: 270,
+    ion_cannon: 920,
+    repulsor_cone: 380,
+    flechette_cannon: 380,
+    plasma_jet: 410,
+    twin_cannon: 420,
+    mine_launcher: 450,
+    drift_mine: 520,
+    autocannon: 460,
+    assault_rockets: 380,
+    multi_arc_cannon: 410,
+    energy_orb: 430,
+    light_plasma_cannon: 460,
+    plasma_battery: 620,
+    interceptor_pods: 520,
+    interceptor_missiles: 470,
+    flak_cannon: 460,
+    channeled_laser: 500,
+    thermite_rockets: 510,
+    gravity_vortex: 580,
+    wild_weasel: 600,
+    capital_ion: 580,
+    tractor_beam: 540,
+    spinal_siege: 680,
+    plasma_torpedo: 560,
+    hellbore: 620,
+    ppd_pulsar: 680,
+    missile_storm: 720,
+    breacher_pod: 520,
+    flak_curtain: 530,
+    plasma_mortar: 660,
+    plasma_cannon: 820,
+    shield_disruptor: 580,
+    mlrs_barrage: 580,
+    siege_torpedo: 600,
+    airburst_howitzer: 620,
+    pincer_cruise: 1000,
+    particle_lance: 630,
+    railgun: 1050,
+    photon_torpedo: 580,
+    heavy_lance: 600,
+    heavy_railgun: 720
+  });
+
+  Object.keys(AI_PREFERRED_WEAPON_RANGE).forEach((id) => {
+    if (WEAPONS[id] && typeof WEAPONS[id].aiPreferredRange !== 'number') {
+      WEAPONS[id].aiPreferredRange = AI_PREFERRED_WEAPON_RANGE[id];
+    }
+  });
+
+  function getWeaponPreferredRange(weaponIdOrDef) {
+    if (!weaponIdOrDef) return 460;
+    const def = typeof weaponIdOrDef === 'string' ? getWeapon(weaponIdOrDef) : weaponIdOrDef;
+    if (def && typeof def.aiPreferredRange === 'number') return def.aiPreferredRange;
+    const id = typeof weaponIdOrDef === 'string' ? resolveLegacyWeaponId(weaponIdOrDef) : def && def.id;
+    if (id && Object.prototype.hasOwnProperty.call(AI_PREFERRED_WEAPON_RANGE, id)) {
+      return AI_PREFERRED_WEAPON_RANGE[id];
+    }
+    return 460;
+  }
+
   HB.Data = HB.Data || {};
   HB.Data.WEAPONS = WEAPONS;
   HB.Data.WEAPON_ORDER = WEAPON_ORDER;
@@ -2088,6 +2151,8 @@
   HB.Data.LEGACY_WEAPON_ID_MAP = LEGACY_WEAPON_ID_MAP;
   HB.Data.resolveLegacyWeaponId = resolveLegacyWeaponId;
   HB.Data.getWeapon = getWeapon;
+  HB.Data.AI_PREFERRED_WEAPON_RANGE = AI_PREFERRED_WEAPON_RANGE;
+  HB.Data.getWeaponPreferredRange = getWeaponPreferredRange;
   HB.Data.sanitizeWeaponForSlot = sanitizeWeaponForSlot;
   HB.Data.getWeaponList = getWeaponList;
   HB.Data.getWeaponsForMountSize = getWeaponsForMountSize;

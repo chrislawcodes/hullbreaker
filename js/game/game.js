@@ -162,46 +162,6 @@
     }
   };
 
-  const ENEMY_BUILD_PRESETS = {
-    assault_striker: {
-      weapons: ['autocannon', 'assault_rockets'],
-      subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
-    },
-    interceptor: {
-      weapons: ['autocannon', 'interceptor_missiles'],
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'standard' }
-    },
-    shrapnel_brawler: {
-      weapons: ['shrapnel_cannon', 'assault_rockets'],
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'heavy' }
-    },
-    escort_hunter: {
-      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
-      subsystems: { reactor: 'fast_recharge', engine: 'high_speed', armor: 'standard' }
-    },
-    // Back-compat aliases for legacy preset keys
-    ion_disruptor: {
-      weapons: ['autocannon', 'assault_rockets'],
-      subsystems: { reactor: 'fast_recharge', engine: 'agile', armor: 'standard' }
-    },
-    skirmisher: {
-      weapons: ['autocannon', 'assault_rockets'],
-      subsystems: { reactor: 'balanced', engine: 'balanced', armor: 'standard' }
-    },
-    zoner: {
-      weapons: ['shrapnel_cannon', 'assault_rockets'],
-      subsystems: { reactor: 'high_capacity', engine: 'high_speed', armor: 'light' }
-    },
-    sweeper: {
-      weapons: ['autocannon', 'interceptor_missiles'],
-      subsystems: { reactor: 'fast_recharge', engine: 'balanced', armor: 'standard' }
-    },
-    flanker: {
-      weapons: ['shrapnel_cannon', 'interceptor_missiles'],
-      subsystems: { reactor: 'balanced', engine: 'high_speed', armor: 'light' }
-    }
-  };
-
   /**
    * Main Game Controller for BITTER ORBIT:
    * - 1x Fighter, 3x Corvette (6 Mounts), 6x Frigate (9 Rotating Medium & Small Turrets + Broadsides)
@@ -864,12 +824,11 @@
           subsystems: Object.assign({}, this.selectedSubsystems)
         };
       }
-      const resolvedFighterPreset =
-        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
-          ? HB.Data.resolveLegacyPresetId(this.enemyPreset)
-          : this.enemyPreset;
-      if (ENEMY_BUILD_PRESETS[resolvedFighterPreset]) {
-        const preset = ENEMY_BUILD_PRESETS[resolvedFighterPreset];
+      const preset =
+        HB.Data && typeof HB.Data.getFighterEnemyBuildPreset === 'function'
+          ? HB.Data.getFighterEnemyBuildPreset(this.enemyPreset)
+          : null;
+      if (preset) {
         return {
           weapons: preset.weapons.slice(),
           subsystems: Object.assign({}, preset.subsystems)

@@ -9,6 +9,7 @@
   const Steering = HB.AI.Steering;
   const SkillFilter = HB.AI.SkillFilter;
   const FighterBrain = HB.AI.Brains && HB.AI.Brains.FighterBrain;
+  const BomberBrain = HB.AI.Brains && HB.AI.Brains.BomberBrain;
 
   const NO_PLANET_SAFETY = Object.freeze({
     active: false,
@@ -36,7 +37,7 @@
   /**
    * Thin 4-Layer AI Orchestrator (`FleetDirective` -> `Sensors` -> Role `Brain` -> `SkillFilter`).
    * Owns pre-allocated per-ship perception, steering, intent, and Layer 3 humanizer buffers.
-   * Slice 4A/5A routes Fighters through FighterBrain; non-Fighter classes delegate to legacy controllers.
+   * Slices 4A/5A + 4B/5B route Fighters (FighterBrain) and Bombers (BomberBrain) through the 4-layer stack.
    */
   class ShipAIController {
     constructor(ship, options) {
@@ -53,7 +54,14 @@
       this.currentTarget = null;
       this.broadsideSide = 1;
 
-      this.brain = opts.brain || (FighterBrain ? new FighterBrain(ship, opts) : null);
+      const cls = ship && ship.def ? ship.def.shipClass : '';
+      this.brain =
+        opts.brain ||
+        (cls === 'Bomber' && BomberBrain
+          ? new BomberBrain(ship, opts)
+          : FighterBrain
+            ? new FighterBrain(ship, opts)
+            : null);
       this._steering = Steering ? Steering.createSolver(ship) : null;
       this._rawIntent = FighterBrain ? FighterBrain.createRawIntent() : null;
       this._kiteState = Sensors.createKiteState();
@@ -374,7 +382,7 @@
       }
     }
 
-    if (shipClass === 'Fighter' && FighterBrain) {
+    if ((shipClass === 'Fighter' && FighterBrain) || (shipClass === 'Bomber' && BomberBrain)) {
       return new ShipAIController(ship, opts);
     }
 

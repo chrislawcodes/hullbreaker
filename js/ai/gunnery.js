@@ -4,51 +4,6 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
   HB.AI = HB.AI || {};
 
-  const PREFERRED_WEAPON_RANGE = {
-    shrapnel_cannon: 270,
-    ion_cannon: 920,
-    repulsor_cone: 380,
-    flechette_cannon: 380,
-    plasma_jet: 410,
-    twin_cannon: 420,
-    mine_launcher: 450,
-    drift_mine: 520,
-    autocannon: 460,
-    assault_rockets: 380,
-    multi_arc_cannon: 410,
-    energy_orb: 430,
-    light_plasma_cannon: 460,
-    plasma_battery: 620,
-    interceptor_pods: 520,
-    interceptor_missiles: 470,
-    flak_cannon: 460,
-    channeled_laser: 500,
-    thermite_rockets: 510,
-    gravity_vortex: 580,
-    wild_weasel: 600,
-    capital_ion: 580,
-    tractor_beam: 540,
-    spinal_siege: 680,
-    plasma_torpedo: 560,
-    hellbore: 620,
-    ppd_pulsar: 680,
-    missile_storm: 720,
-    breacher_pod: 520,
-    flak_curtain: 530,
-    plasma_mortar: 660,
-    plasma_cannon: 820,
-    shield_disruptor: 580,
-    mlrs_barrage: 580,
-    siege_torpedo: 600,
-    airburst_howitzer: 620,
-    pincer_cruise: 1000,
-    particle_lance: 630,
-    railgun: 1050,
-    photon_torpedo: 580,
-    heavy_lance: 600,
-    heavy_railgun: 720
-  };
-
   const INTERCEPT_PRIORITY = [
     { id: 'repulsor_cone', maxRange: 425, buffer: 14 },
     { id: 'shrapnel_cannon', maxRange: 425, buffer: 10 },
@@ -113,14 +68,14 @@
     const cls = s.def.shipClass;
     let sum = 0;
     let count = 0;
+    const getPref = HB.Data && typeof HB.Data.getWeaponPreferredRange === 'function'
+      ? HB.Data.getWeaponPreferredRange
+      : null;
     for (let i = 0; i < s.weapons.length; i++) {
       const sl = s.weapons[i];
       if (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
       if (sl.def && sl.def.isCloak) continue;
-      const id = sl.weaponId;
-      sum += Object.prototype.hasOwnProperty.call(PREFERRED_WEAPON_RANGE, id)
-        ? PREFERRED_WEAPON_RANGE[id]
-        : 460;
+      sum += getPref ? getPref(sl.def || sl.weaponId) : 460;
       count++;
     }
     const base = count > 0 ? sum / count : 460;
@@ -892,7 +847,7 @@
   }
 
   HB.AI.Gunnery = {
-    PREFERRED_WEAPON_RANGE,
+    PREFERRED_WEAPON_RANGE: (HB.Data && HB.Data.AI_PREFERRED_WEAPON_RANGE) || {},
     INTERCEPT_PRIORITY,
     isInstantBeamWeapon,
     findSlotByPredicate,

@@ -50,8 +50,10 @@
     const entry = PRESET_REGISTRY[hull];
     if (!entry || !HB.Data) return null;
     const map = HB.Data[entry.presetsKey];
-    const preset = (map && map[presetId]) || (map && map[entry.defaultPreset]);
-    const id = preset ? preset.id : presetId || entry.defaultPreset;
+    const resolved =
+      typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+    const preset = (map && map[resolved]) || (map && map[entry.defaultPreset]);
+    const id = preset ? preset.id : resolved || entry.defaultPreset;
     const cloner = HB.Data[entry.cloneFn];
     return typeof cloner === 'function' ? cloner(id) : null;
   }

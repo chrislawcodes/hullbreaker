@@ -515,8 +515,8 @@ function main() {
   // SUITE C: SHIP CLASS RATIO MATRIX (3F=1C, 3C=1Fr, 9F=1Fr + Brackets)
   // =========================================================================
   if (ONLY_ARG === 'all' || ONLY_ARG === 'ratios') {
-    const corvPresets = Object.keys(HB.Data.CORVETTE_PRESETS || { escort_flak: 1 });
-    const frigPresets = Object.keys(HB.Data.FRIGATE_PRESETS || { broadside_brawler: 1 });
+    const corvPresets = Object.keys(HB.Data.CORVETTE_PRESETS || { escort_picket: 1 });
+    const frigPresets = Object.keys(HB.Data.FRIGATE_PRESETS || { aegis_line: 1 });
     const ratioArenas = FAST_MODE ? ['open', 'asteroids'] : ['open', 'asteroids', 'planet'];
     const trialsPerRatio = FAST_MODE ? 6 : 12; // half TeamA=Capital, half TeamA=Swarm (side-swapped!)
 

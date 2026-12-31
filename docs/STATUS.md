@@ -2,20 +2,24 @@
 
 > **Keep this short (last ~10 items).** Update on significant changes and drop old completed items once shipped so fresh sessions get immediate situational awareness without token bloat.
 
-**Current Build:** `v0.19.59` (`js/data/version.js`)
+**Current Build:** `v0.19.61` (`js/data/version.js`)
 
 ## Recently Completed
-- Pre-Battle UX Overhaul (Playtest + Skirmish First) — Redesigned Front Door into equal PLAYTEST + SKIRMISH hero cards (`index.html`, `css/prebattle.css`), built a shared visual 6-ship horizontal strip (`js/ui/hud_hangar.js`), rebuilt Playtest Bay and Skirmish Hangar for zero-scroll `1280×720` fit with inline Loadout Presets, accurate live ship stats, tight side-by-side Ally/Enemy steppers, direct Refit Launch button, and fixed topbar/schematic overlaps.
-- Canvas 2D Asteroids & Tactical Arcs Optimization (`ef69782`, pushed to `origin/main`) — Per-asteroid unrotated shaded-sprite cache with 4/frame re-bake budget (`js/render/render_world.js`) + glyph-stable scaled tactical pills, text-width cache, and batched tick strokes (`js/render/render_tactical.js`). Cut `frigate_vs_squadron` Render Avg `31.63 → 3.16 ms` (-90%) and eliminated all 35 `>33ms` hitches across benchmark scenarios with 0.09% mean pixel diff.
-- Workflow Upgrades Phases 1–5 (`d16b670`, pushed to `origin/main`) — Lean `AGENTS.md`/`CLAUDE.md` handover + `docs/` routing, `\` visual bug capture (`js/ui/bug_capture.js`, `npm run bugs`), Range Finder `LIVE VFX` lab (`js/ui/vfx_lab.js`) + `npm run visual-audit`, `HB.PerfMonitor` + `tools/perf_benchmark.py` (`npm run perf`), and ratcheted `tools/structural_guard.js` (`npm run guard`).
-- `v0.19.59` — Lift Short range +25% (`1.25:2:4`) & vertical-axis `1.0x` fit zoom (`f3eeaec`).
-- `v0.19.58` — Add `×2`/`×3` quadrant gun-count badges & overlap rails to combat & refit firing arcs (`c6b2597`).
-- `v0.19.57` — Geometric `1:2:4` range ladder & 80% auto-fit default zoom (`a218b5c`).
-- `v0.19.56` — 4x high-visibility Bottom-Left Player SSD & enlarged Enemy SSD paper-doll (`59a7cf0`).
+- Post-Refactor Cleanup, Modular Splits, Vaulted Weapon Quarantine & Slice 4B/5B (`BomberBrain`):
+  1. Standardization leftovers fixed (`clonePresetMounts` legacy preset resolution in `js/game/sim_harness.js`, canonical fallback IDs in `tools/balance/balance_v3_suite.js` & `tools/build_standalone.js`).
+  2. Single-source-of-truth registries (`HB.Data.buildEnemyPresetDropdownOptions` & `getFighterEnemyBuildPreset` in `js/data/ships.js` replacing duplicated tables in `hud.js`/`game.js`; canonical `HB.Data.AI_PREFERRED_WEAPON_RANGE` in `js/data/weapons.js` feeding `js/ai/gunnery.js`).
+  3. Oversized file & mega-function splits: extracted `js/game/effects_breakup.js`, `js/combat/ship_damage.js`, `js/ui/hud_weapons.js`, and `css/playtest.css`; decomposed `1,608`-line `drawShipBlueprintCanvas` in `js/game/hud_blueprint.js` into 10 `<290`-line helpers (cutting `tools/structural_limits.json` oversized-file exemptions in half: `10 → 5`).
+  4. Vaulted weapon quarantine: moved 29 non-Core-15 weapon renderers/behaviors losslessly into `js/render/render_weapons_vault.js` and `js/combat/weapon_behaviors_vault.js` (dropping `render_weapons.js` to `2,228` lines and `weapon_behaviors.js` to `634` lines).
+  5. AI Modularity Slice 4B/5B (Strike Package): implemented pure Layer 2 `js/ai/brains/bomber_brain.js` + `FleetDirector._updateBomberStrikeSync` (`STRIKE_STAGE -> STRIKE_GO` pincer waves) and routed Bombers through `ShipAIController`.
+- MMB Firing Arc Readiness Fix (`17b1a7a`) — Fixed MMB firing arc readiness & low-cap feedback for uncharged and cadence-gated secondary weapons (`weapon_battery.js`, `render_tactical.js`, `hud_sfb_rail.js`, `hud_weapons.js`).
+- Pre-Battle UX Overhaul (`7d11309`) — Redesigned Front Door into equal PLAYTEST + SKIRMISH hero cards (`index.html`, `css/prebattle.css`), built a shared visual 6-ship horizontal strip (`js/ui/hud_hangar.js`), rebuilt Playtest Bay and Skirmish Hangar for zero-scroll `1280×720` fit with inline Loadout Presets and accurate live ship stats.
+- `v0.19.61` — Unified Right-Edge SFB Blueprint HUD (`js/ui/hud_sfb_rail.js`), Modular AI Phases 1–3 + Fighter CAP (`Slice 4A/5A`), & `[3] FOCUS` Fleet Order (`d3c0828`).
+- Canvas 2D Asteroids & Tactical Arcs Optimization (`ef69782`) — Cut `frigate_vs_squadron` Render Avg `31.63 → 3.16 ms` (-90%) and eliminated all 35 `>33ms` hitches.
+- Workflow Upgrades Phases 1–5 (`d16b670`) — Handover docs, `\` visual bug snap, Range Finder `LIVE VFX` lab + visual audit, real-browser perf profiler, and ratcheted structural guards.
 
 ## Upcoming / Planned (Do Not Start Without Owner Go-Ahead)
-- AI Modularity Refactor (`docs/AI_MODULARITY_PLAN.md`) — 4-layer modular AI migration to eliminate remaining ladder inversions and exploit-bot gaps.
-- Optional real-GPU (`--headed`) local perf baseline pass on owner's Mac/PC and next-tier `_drawShip` / sim-tick profiling if needed.
+- AI Modularity remaining slices (`docs/AI_MODULARITY_PLAN.md`): Slice `4C/5C` (`corvette_brain.js` + Layered Screen), Slice `4D/5D` (`capital_brain.js` + `support_brains.js`), Slice `5E` (Flagships & Doctrines), Phase `6` (`neural_brain.js` + legacy AI retirement).
+- Optional real-GPU (`--headed`) local perf baseline pass on owner's Mac/PC.
 
 ## Waiting on Owner / Open Questions
-- Live human playtest feedback on the new Front Door, Playtest Bay, and Skirmish Hangar UX.
+- Live human playtest feedback on the new Front Door, Playtest Bay, Skirmish Hangar UX, and Bomber Strike Package behavior.

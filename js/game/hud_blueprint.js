@@ -127,63 +127,9 @@
     };
   }
 
-  /**
-   * Shared Blueprint / Schematic Renderer for ALL Ship Classes
-   * (`fighter_mk1`, `bomber_mk1`, `corvette_mk1`, `frigate_mk1`, `destroyer_mk1`, `cruiser_mk1`) across all Command Deck tabs:
-   */
-  function drawShipBlueprintCanvas(canvas, hullId, options) {
-    if (!canvas) return;
-    const hi = ensureHiDPICanvas(canvas, 400, 320);
-    const ctx = hi.ctx;
-    if (!ctx) return;
 
-    const opts = options || {};
-    const mode = opts.mode || 'weapons';
-    const id =
-      hullId === 'fighter_mk1' ||
-      hullId === 'frigate_mk1' ||
-      hullId === 'destroyer_mk1' ||
-      hullId === 'cruiser_mk1' ||
-      hullId === 'bomber_mk1'
-        ? hullId
-        : 'corvette_mk1';
-    const isFighter = id === 'fighter_mk1';
-    const isCruiser = id === 'cruiser_mk1';
-    const isDestroyer = id === 'destroyer_mk1';
-    const isFrigate = id === 'frigate_mk1';
-    const isBomber = id === 'bomber_mk1';
-    const facId = opts.factionId || 'treaty';
-    const subsystems = HB.Data.normalizeSubsystems
-      ? HB.Data.normalizeSubsystems(opts.subsystems, facId)
-      : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
-    const shipDef = HB.Data.buildEffectiveShipDef
-      ? HB.Data.buildEffectiveShipDef(id, subsystems, facId)
-      : HB.Data.getShipDef(id);
-    const mounts = shipDef.mounts || [];
-    const xform = computeBlueprintTransform(canvas, id, mode);
-    const w = hi.w;
-    const h = hi.h;
-
-    const showSubsystemVisuals = Boolean(opts.showSubsystemVisuals || mode === 'subsystems');
-    const showShieldArc = opts.showShieldArc !== undefined ? opts.showShieldArc : true;
-    const showMountLabels =
-      opts.showMountLabels !== undefined ? opts.showMountLabels : mode === 'weapons';
-    const showMountSockets =
-      opts.showMountSockets !== undefined ? opts.showMountSockets : mode !== 'subsystems';
-
-    const pt = (lx, ly) => localToCanvasPt(xform, lx, ly);
-    const tracePoly = (pts) => {
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const p = pt(pts[i][0], pts[i][1]);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.closePath();
-    };
-
-    ctx.clearRect(0, 0, w, h);
-
+  function _drawBlueprintGrid(bp) {
+    const { ctx, w, h, xform } = bp;
     // 1. 1984 OVA Mecha Technical Manual (Settei) Grid, Centerline & Corner Registration Ticks
     ctx.save();
     const bgGrad = ctx.createLinearGradient(0, 0, w, h);
@@ -235,7 +181,10 @@
     ctx.lineTo(cPad, h - cPad - cLen);
     ctx.stroke();
     ctx.restore();
+  }
 
+  function _drawBlueprintShieldPreview(bp) {
+    const { ctx, xform, shipDef, subsystems, showShieldArc, showSubsystemVisuals, isFrigate, isDestroyer, isCruiser } = bp;
     // 2. 4-Quadrant Shield Preview (Warships only; Fighters/Bombers are shield-free)
     if (showShieldArc && shipDef.hasShield !== false) {
       const sr = (shipDef.shieldRadius || 60) * xform.scale;
@@ -331,7 +280,10 @@
       }
       ctx.restore();
     }
+  }
 
+  function _drawBlueprintEnginePlumes(bp) {
+    const { ctx, pt, xform, facId, subsystems, ovaSpr, mode, showSubsystemVisuals, isFighter, isBomber, isFrigate, isDestroyer, isCruiser } = bp;
     // 3. 1984 OVA Additive Engine Thruster Plumes & Agile Vernier Jets (Under Hull)
     const engineId = subsystems.engine || 'balanced';
     const drawPlume = (lx, ly, halfW, len, isHighSpeed) => {
@@ -385,12 +337,6 @@
       ctx.closePath();
       ctx.fill();
     };
-
-    const sprVariant = (options && options.factionId) || 'ally';
-    const ovaSpr = HB.Sprites && HB.Sprites.getPreviewSprite
-      ? HB.Sprites.getPreviewSprite(id, sprVariant)
-      : null;
-
     if (showSubsystemVisuals || mode === 'mission' || ovaSpr) {
       ctx.save();
       const isHi = engineId === 'high_speed';
@@ -512,33 +458,10 @@
       }
       ctx.restore();
     }
+  }
 
-    // 4. Concentric Firing Arcs Aligned Directly with the 4-Quadrant Shield Ring
-    const mountsMap = opts.mountsMap || {};
-    const selMount = mounts.find((m) => m.id === opts.selectedMountId) || mounts[0];
-    const pairHighlightId =
-      opts.mirrorPairs && selMount && selMount.pairId ? selMount.pairId : null;
-    const activeMountSet = new Set(
-      Array.isArray(opts.activeMountIds) && opts.activeMountIds.length > 0
-        ? opts.activeMountIds
-        : selMount
-          ? [selMount.id]
-          : []
-    );
-    // Only show hover preview highlights & banner when the hovered weapon differs from at least one active mount
-    let activePreviewWeaponId = null;
-    if (!opts.compact && mode === 'weapons' && opts.previewWeaponId && !opts.hoveredMountId) {
-      for (let i = 0; i < mounts.length; i++) {
-        const m = mounts[i];
-        if (!activeMountSet.has(m.id)) continue;
-        const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
-        if (cfg.weaponId !== opts.previewWeaponId) {
-          activePreviewWeaponId = opts.previewWeaponId;
-          break;
-        }
-      }
-    }
-
+  function _drawBlueprintFiringArcs(bp) {
+    const { ctx, opts, mode, w, h, xform, shipDef, mounts, mountsMap, pairHighlightId, activeMountSet, activePreviewWeaponId, showSubsystemVisuals, isFighter, isFrigate, isDestroyer, isCruiser } = bp;
     if (!isFighter && (mode === 'weapons' || showSubsystemVisuals)) {
       const hasShipShield = shipDef.hasShield !== false;
       const baseShieldR = hasShipShield
@@ -792,60 +715,11 @@
         }
       }
     }
+  }
 
-    // 5. Upward-Pointing 1984 OVA HD Ship Sprite (with Vector Blueprint Fallback) + Armor Preview
-    const armorId = subsystems.armor || 'standard';
-    const armorStrokeBoost = showSubsystemVisuals
-      ? armorId === 'heavy'
-        ? 1.5
-        : armorId === 'light'
-          ? -0.6
-          : 0
-      : 0;
-    const hullStrokeCol =
-      showSubsystemVisuals && armorId === 'heavy'
-        ? '#e4eefc'
-        : showSubsystemVisuals && armorId === 'light'
-          ? '#7ed8f8'
-          : '#9bb6d6';
-
-    ctx.save();
-    if (ovaSpr) {
-      const drawPx = ovaSpr.drawSize * xform.scale;
-      const dpr = hi.dpr;
-      const mipImg =
-        (HB.Sprites && HB.Sprites.getMipImage && HB.Sprites.getMipImage(ovaSpr.key, drawPx * dpr)) ||
-        ovaSpr.img;
-      ctx.save();
-      ctx.translate(xform.cx, xform.cy);
-      ctx.rotate(-Math.PI * 0.5); // Rotate nose (+X in sprite) cleanly UP (-Y on blueprint canvas)
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(mipImg, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
-      ctx.restore();
-
-      // Clean Subsystem Armor Overlay Ring / Brackets on top of OVA sprite
-      if (showSubsystemVisuals && armorId === 'heavy') {
-        const rArm = (shipDef.radius || 28) * xform.scale * 1.12;
-        ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
-        ctx.lineWidth = 3.0;
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, rArm, -Math.PI * 0.85, -Math.PI * 0.15);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, rArm, Math.PI * 0.15, Math.PI * 0.85);
-        ctx.stroke();
-      } else if (showSubsystemVisuals && armorId === 'light') {
-        const rArm = (shipDef.radius || 28) * xform.scale * 1.06;
-        ctx.strokeStyle = 'rgba(82, 229, 183, 0.72)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.arc(xform.cx, xform.cy, rArm, 0, HB.Math.TWO_PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    } else if (isFighter) {
+  function _drawBlueprintLightVectorHull(bp, armorId, armorStrokeBoost, hullStrokeCol) {
+    const { ctx, opts, pt, tracePoly, xform, showSubsystemVisuals, isFighter, isBomber } = bp;
+    if (isFighter) {
       const fighterHull = [
         [26, 0],
         [10, 8],
@@ -936,7 +810,12 @@
       tracePoly([[18, 0], [8, 4.5], [0, 0], [8, -4.5]]);
       ctx.fill();
       ctx.stroke();
-    } else if (isCruiser) {
+    }
+  }
+
+  function _drawBlueprintWarshipVectorHull(bp, armorId, armorStrokeBoost, hullStrokeCol) {
+    const { ctx, opts, pt, tracePoly, xform, showSubsystemVisuals, isCruiser, isDestroyer, isFrigate } = bp;
+    if (isCruiser) {
       const cruiserHull = [
         [168, -10], [168, 10], [134, 34], [78, 56], [44, 60],
         [24, 86], [-56, 92], [-82, 74], [-82, 60], [-142, 40],
@@ -1142,70 +1021,73 @@
       tracePoly([[65, 0], [46, 8], [51, 0], [46, -8]]);
       ctx.fill();
     }
-    ctx.restore();
+  }
 
-    // 6. (Legacy Reactor Core orb removed — 4-Quadrant Shield Generator previews directly on outer ring)
+  function _drawBlueprintHull(bp) {
+    const { ctx, hi, xform, shipDef, subsystems, ovaSpr, showSubsystemVisuals, isFighter, isBomber } = bp;
+    // 5. Upward-Pointing 1984 OVA HD Ship Sprite (with Vector Blueprint Fallback) + Armor Preview
+    const armorId = subsystems.armor || 'standard';
+    const armorStrokeBoost = showSubsystemVisuals
+      ? armorId === 'heavy'
+        ? 1.5
+        : armorId === 'light'
+          ? -0.6
+          : 0
+      : 0;
+    const hullStrokeCol =
+      showSubsystemVisuals && armorId === 'heavy'
+        ? '#e4eefc'
+        : showSubsystemVisuals && armorId === 'light'
+          ? '#7ed8f8'
+          : '#9bb6d6';
 
-    // 7. Weapon Mount Sockets & Crisp Labels
-    if (showMountSockets) {
-      const compact = mode === 'mission';
-      const fighterWeapons = opts.fighterWeapons || {
-        primary: 'autocannon',
-        secondary: 'assault_rockets'
-      };
+    ctx.save();
+    if (ovaSpr) {
+      const drawPx = ovaSpr.drawSize * xform.scale;
+      const dpr = hi.dpr;
+      const mipImg =
+        (HB.Sprites && HB.Sprites.getMipImage && HB.Sprites.getMipImage(ovaSpr.key, drawPx * dpr)) ||
+        ovaSpr.img;
+      ctx.save();
+      ctx.translate(xform.cx, xform.cy);
+      ctx.rotate(-Math.PI * 0.5); // Rotate nose (+X in sprite) cleanly UP (-Y on blueprint canvas)
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(mipImg, -drawPx * 0.5, -drawPx * 0.5, drawPx, drawPx);
+      ctx.restore();
 
-      const activeMountObj = !compact
-        ? mounts.find((m) => m.id === (opts.hoveredMountId || opts.selectedMountId))
-        : null;
-      const highlightLinkedBank = Boolean(activeMountObj && activeMountObj.linkedBank);
-      if (!compact && shipDef && shipDef.usesSecondaryCapacitor) {
-        const linkedMounts = mounts.filter((m) => m.linkedBank);
-        if (linkedMounts.length >= 2) {
-          ctx.save();
-          ctx.strokeStyle = highlightLinkedBank ? 'rgba(125, 211, 252, 0.72)' : 'rgba(56, 189, 248, 0.24)';
-          ctx.lineWidth = highlightLinkedBank ? 1.8 : 1.1;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          for (let li = 0; li < linkedMounts.length; li++) {
-            const lp = pt(linkedMounts[li].x, linkedMounts[li].y);
-            if (li === 0) ctx.moveTo(lp.x, lp.y);
-            else ctx.lineTo(lp.x, lp.y);
-          }
-          if (linkedMounts.length >= 3) ctx.closePath();
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
-        }
+      // Clean Subsystem Armor Overlay Ring / Brackets on top of OVA sprite
+      if (showSubsystemVisuals && armorId === 'heavy') {
+        const rArm = (shipDef.radius || 28) * xform.scale * 1.12;
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      } else if (showSubsystemVisuals && armorId === 'light') {
+        const rArm = (shipDef.radius || 28) * xform.scale * 1.06;
+        ctx.strokeStyle = 'rgba(82, 229, 183, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(xform.cx, xform.cy, rArm, 0, HB.Math.TWO_PI);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
+    } else if (isFighter || isBomber) {
+      _drawBlueprintLightVectorHull(bp, armorId, armorStrokeBoost, hullStrokeCol);
+    } else {
+      _drawBlueprintWarshipVectorHull(bp, armorId, armorStrokeBoost, hullStrokeCol);
+    }
+    ctx.restore();
+  }
 
-      for (let i = 0; i < mounts.length; i++) {
-        const m = mounts[i];
-        const pos = pt(m.x, m.y);
-        let cfg;
-        if (isFighter) {
-          const isPort = m.id === 'wing_port' || m.y < 0;
-          cfg = {
-            weaponId: isPort ? fighterWeapons.primary : fighterWeapons.secondary,
-            group: isPort ? 'primary' : 'secondary'
-          };
-        } else {
-          cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
-        }
-        const isPreviewTarget =
-          Boolean(activePreviewWeaponId) && activeMountSet.has(m.id);
-        const effWeaponId = isPreviewTarget ? activePreviewWeaponId : cfg.weaponId;
-        const wDef = HB.Data.getWeapon(effWeaponId);
-        const grpCol =
-          isFighter && cfg.group === 'primary'
-            ? '#4cc9f0'
-            : GROUP_COLORS[cfg.group] || GROUP_COLORS.primary;
-        const isSelected = !compact && (m.id === opts.selectedMountId || activeMountSet.has(m.id));
-        const isHovered = !compact && m.id === opts.hoveredMountId;
-        const isLinkedSibling = !compact && highlightLinkedBank && Boolean(m.linkedBank) && !isSelected;
-        const isPair = !compact && (m.id === pairHighlightId || isLinkedSibling);
-        const isLarge = m.size === 'large';
-        const isMed = m.size === 'medium';
-
+  function _drawBlueprintMountSocketGlyph(bp, m, st) {
+    const { ctx, isFighter, isFrigate, isCruiser } = bp;
+    const { pos, wDef, grpCol, compact, isSelected, isHovered, isLinkedSibling, isPair, isPreviewTarget, isLarge, isMed } = st;
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
@@ -1490,7 +1372,11 @@
           ctx.fill();
         }
         ctx.restore();
+  }
 
+  function _drawBlueprintMountLabelPill(bp, m, st) {
+    const { ctx, w, h, xform, mounts, showMountLabels, isFighter, isBomber, isFrigate, isDestroyer, isCruiser } = bp;
+    const { pos, cfg, wDef, grpCol, isSelected, isPreviewTarget, isMed } = st;
         // Crisp leader-line station + role callout pills in Weapons mode
         // On Cruisers with 8 spread-out linked MMB turrets, collapse all 8 into one clean 'MMB BANK (8x)' pill on steady_port
         const skipDuplicateCruiserSecLabel = isCruiser && m.linkedBank && m.id !== 'steady_port';
@@ -1670,9 +1556,79 @@
           }
           ctx.restore();
         }
+  }
+
+  function _drawBlueprintMounts(bp) {
+    const { ctx, opts, mode, pt, shipDef, mounts, mountsMap, pairHighlightId, activeMountSet, activePreviewWeaponId, showMountSockets, isFighter } = bp;
+    // 7. Weapon Mount Sockets & Crisp Labels
+    if (showMountSockets) {
+      const compact = mode === 'mission';
+      const fighterWeapons = opts.fighterWeapons || {
+        primary: 'autocannon',
+        secondary: 'assault_rockets'
+      };
+
+      const activeMountObj = !compact
+        ? mounts.find((m) => m.id === (opts.hoveredMountId || opts.selectedMountId))
+        : null;
+      const highlightLinkedBank = Boolean(activeMountObj && activeMountObj.linkedBank);
+      if (!compact && shipDef && shipDef.usesSecondaryCapacitor) {
+        const linkedMounts = mounts.filter((m) => m.linkedBank);
+        if (linkedMounts.length >= 2) {
+          ctx.save();
+          ctx.strokeStyle = highlightLinkedBank ? 'rgba(125, 211, 252, 0.72)' : 'rgba(56, 189, 248, 0.24)';
+          ctx.lineWidth = highlightLinkedBank ? 1.8 : 1.1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          for (let li = 0; li < linkedMounts.length; li++) {
+            const lp = pt(linkedMounts[li].x, linkedMounts[li].y);
+            if (li === 0) ctx.moveTo(lp.x, lp.y);
+            else ctx.lineTo(lp.x, lp.y);
+          }
+          if (linkedMounts.length >= 3) ctx.closePath();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
+
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        const pos = pt(m.x, m.y);
+        let cfg;
+        if (isFighter) {
+          const isPort = m.id === 'wing_port' || m.y < 0;
+          cfg = {
+            weaponId: isPort ? fighterWeapons.primary : fighterWeapons.secondary,
+            group: isPort ? 'primary' : 'secondary'
+          };
+        } else {
+          cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+        }
+        const isPreviewTarget =
+          Boolean(activePreviewWeaponId) && activeMountSet.has(m.id);
+        const effWeaponId = isPreviewTarget ? activePreviewWeaponId : cfg.weaponId;
+        const wDef = HB.Data.getWeapon(effWeaponId);
+        const grpCol =
+          isFighter && cfg.group === 'primary'
+            ? '#4cc9f0'
+            : GROUP_COLORS[cfg.group] || GROUP_COLORS.primary;
+        const isSelected = !compact && (m.id === opts.selectedMountId || activeMountSet.has(m.id));
+        const isHovered = !compact && m.id === opts.hoveredMountId;
+        const isLinkedSibling = !compact && highlightLinkedBank && Boolean(m.linkedBank) && !isSelected;
+        const isPair = !compact && (m.id === pairHighlightId || isLinkedSibling);
+        const isLarge = m.size === 'large';
+        const isMed = m.size === 'medium';
+
+        const st = { pos, cfg, wDef, grpCol, compact, isSelected, isHovered, isLinkedSibling, isPair, isPreviewTarget, isLarge, isMed };
+        _drawBlueprintMountSocketGlyph(bp, m, st);
+        _drawBlueprintMountLabelPill(bp, m, st);
       }
     }
+  }
 
+  function _drawBlueprintTitleAndBanner(bp) {
+    const { ctx, opts, mode, id, h, xform, shipDef, mounts, activeMountSet, activePreviewWeaponId, isFighter, isBomber, isFrigate, isDestroyer, isCruiser } = bp;
     // 8. Subtle Top Blueprint Title Watermark (Weapons mode)
     if (opts.showTitle !== false && mode === 'weapons') {
       ctx.save();
@@ -1738,6 +1694,109 @@
         ctx.restore();
       }
     }
+  }
+
+  /**
+   * Shared Blueprint / Schematic Renderer for ALL Ship Classes
+   * (`fighter_mk1`, `bomber_mk1`, `corvette_mk1`, `frigate_mk1`, `destroyer_mk1`, `cruiser_mk1`) across all Command Deck tabs:
+   */
+  function drawShipBlueprintCanvas(canvas, hullId, options) {
+    if (!canvas) return;
+    const hi = ensureHiDPICanvas(canvas, 400, 320);
+    const ctx = hi.ctx;
+    if (!ctx) return;
+
+    const opts = options || {};
+    const mode = opts.mode || 'weapons';
+    const id =
+      hullId === 'fighter_mk1' ||
+      hullId === 'frigate_mk1' ||
+      hullId === 'destroyer_mk1' ||
+      hullId === 'cruiser_mk1' ||
+      hullId === 'bomber_mk1'
+        ? hullId
+        : 'corvette_mk1';
+    const isFighter = id === 'fighter_mk1';
+    const isCruiser = id === 'cruiser_mk1';
+    const isDestroyer = id === 'destroyer_mk1';
+    const isFrigate = id === 'frigate_mk1';
+    const isBomber = id === 'bomber_mk1';
+    const facId = opts.factionId || 'treaty';
+    const subsystems = HB.Data.normalizeSubsystems
+      ? HB.Data.normalizeSubsystems(opts.subsystems, facId)
+      : { reactor: 'balanced', engine: 'balanced', shield: 'standard', armor: 'standard' };
+    const shipDef = HB.Data.buildEffectiveShipDef
+      ? HB.Data.buildEffectiveShipDef(id, subsystems, facId)
+      : HB.Data.getShipDef(id);
+    const mounts = shipDef.mounts || [];
+    const xform = computeBlueprintTransform(canvas, id, mode);
+    const w = hi.w;
+    const h = hi.h;
+
+    const showSubsystemVisuals = Boolean(opts.showSubsystemVisuals || mode === 'subsystems');
+    const showShieldArc = opts.showShieldArc !== undefined ? opts.showShieldArc : true;
+    const showMountLabels =
+      opts.showMountLabels !== undefined ? opts.showMountLabels : mode === 'weapons';
+    const showMountSockets =
+      opts.showMountSockets !== undefined ? opts.showMountSockets : mode !== 'subsystems';
+
+    const pt = (lx, ly) => localToCanvasPt(xform, lx, ly);
+    const tracePoly = (pts) => {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const p = pt(pts[i][0], pts[i][1]);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+    };
+
+    ctx.clearRect(0, 0, w, h);
+
+    const sprVariant = (options && options.factionId) || 'ally';
+    const ovaSpr = HB.Sprites && HB.Sprites.getPreviewSprite
+      ? HB.Sprites.getPreviewSprite(id, sprVariant)
+      : null;
+    const mountsMap = opts.mountsMap || {};
+    const selMount = mounts.find((m) => m.id === opts.selectedMountId) || mounts[0];
+    const pairHighlightId =
+      opts.mirrorPairs && selMount && selMount.pairId ? selMount.pairId : null;
+    const activeMountSet = new Set(
+      Array.isArray(opts.activeMountIds) && opts.activeMountIds.length > 0
+        ? opts.activeMountIds
+        : selMount
+          ? [selMount.id]
+          : []
+    );
+    // Only show hover preview highlights & banner when the hovered weapon differs from at least one active mount
+    let activePreviewWeaponId = null;
+    if (!opts.compact && mode === 'weapons' && opts.previewWeaponId && !opts.hoveredMountId) {
+      for (let i = 0; i < mounts.length; i++) {
+        const m = mounts[i];
+        if (!activeMountSet.has(m.id)) continue;
+        const cfg = mountsMap[m.id] || { weaponId: m.defaultWeapon, group: m.defaultGroup };
+        if (cfg.weaponId !== opts.previewWeaponId) {
+          activePreviewWeaponId = opts.previewWeaponId;
+          break;
+        }
+      }
+    }
+
+    const bp = {
+      hi, ctx, opts, mode, id, facId, subsystems, shipDef, mounts, mountsMap,
+      xform, w, h, pt, tracePoly, ovaSpr,
+      isFighter, isBomber, isFrigate, isDestroyer, isCruiser,
+      showSubsystemVisuals, showShieldArc, showMountLabels, showMountSockets,
+      pairHighlightId, activeMountSet, activePreviewWeaponId
+    };
+
+    _drawBlueprintGrid(bp);
+    _drawBlueprintShieldPreview(bp);
+    _drawBlueprintEnginePlumes(bp);
+    _drawBlueprintFiringArcs(bp);
+    _drawBlueprintHull(bp);
+    _drawBlueprintMounts(bp);
+    _drawBlueprintTitleAndBanner(bp);
   }
 
   HB.HudBlueprint = {

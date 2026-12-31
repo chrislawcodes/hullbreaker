@@ -41,7 +41,9 @@ function loadGameData() {
     'js/data/sprites.js',
     'js/game/hull_parts.js',
     'js/game/particles.js',
+    'js/game/effects_breakup.js',
     'js/game/ship.js',
+    'js/combat/ship_damage.js',
     'js/combat/weapon_battery.js'
   ];
   return loadGame({ realm: 'global', files }).HB;
