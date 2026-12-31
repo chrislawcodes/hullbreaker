@@ -2973,10 +2973,11 @@
       const isFreighter = Boolean(ship.isFreighter);
       const isSiege = Boolean(ship.isSiegeBastion);
       const isBase = Boolean(ship.isOrbitalBase);
+      const hasArmorCross = Boolean(!isFreighter && ship.hasDirectionalArmor && ship.armor);
       const barW = cv.barW * invZoom;
       const barH = cv.barH * invZoom;
       const yOffset = -((ship.def.shieldRadius || ship.body.radius + 8) + cv.barPadY * invZoom);
-      const x = ship.body.x - barW * 0.5;
+      const x = ship.body.x - barW * 0.5 - (hasArmorCross ? 7 * invZoom : 0);
       const y = ship.body.y + yOffset;
 
       ctx.save();
@@ -3036,8 +3037,9 @@
         ctx.fillText(uTag, ship.body.x, y - 7 * Math.min(invZoom, 1.8));
       }
 
-      ctx.fillStyle = 'rgba(7, 11, 18, 0.84)';
-      ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (isFreighter ? 2 : 5) * invZoom);
+      const showEnergyBar = !isFreighter && !hasArmorCross && !ship.hasQuadShields;
+      ctx.fillStyle = 'rgba(7, 11, 18, 0.76)';
+      ctx.fillRect(x - 1 * invZoom, y - 1 * invZoom, barW + 2 * invZoom, barH + (showEnergyBar ? 5 : 2) * invZoom);
 
       const hullPct = HB.Math.clamp(ship.hull / ship.maxHull, 0, 1);
       const drainPct = HB.Math.clamp(
@@ -3073,17 +3075,13 @@
         }
       }
 
-      if (!isFreighter) {
+      if (hasArmorCross && typeof this._drawWorldArmorCross === 'function') {
+        this._drawWorldArmorCross(ctx, ship, x + barW + 17 * invZoom, y + barH * 0.5, invZoom);
+      } else if (showEnergyBar) {
         const energyPct = HB.Math.clamp(ship.energy / ship.maxEnergy, 0, 1);
         ctx.fillStyle = isSiege
-          ? ship.team === 'player'
-            ? '#4cc9f0'
-            : '#ff9442'
-          : isUnion
-            ? '#6ee7b7'
-            : isBase
-              ? '#c084fc'
-              : '#f4b942';
+          ? ship.team === 'player' ? '#4cc9f0' : '#ff9442'
+          : isUnion ? '#6ee7b7' : isBase ? '#c084fc' : '#f4b942';
         ctx.fillRect(x, y + barH + 1 * invZoom, barW * energyPct, 2 * invZoom);
       }
 

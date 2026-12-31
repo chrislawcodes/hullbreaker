@@ -21,7 +21,7 @@ html.hb-mobile-mode .own-hull-meter {
   display: contents;
 }
 
-/* 1. Top-Right Crimson Enemy Target Card (Armor-Only + Expandable Ship Schematic) */
+/* 1. Top-Right Crimson Enemy Target Card (Translucent Glass + Armor-Only Cross + Expandable Schematic) */
 html:not(.hb-mobile-mode) .hud-top-right,
 html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
   top: 12px !important;
@@ -29,11 +29,12 @@ html:not(.hb-mobile-mode) .hud-top-right.hud-top-right-slim {
   width: 316px !important;
   padding: 8px 10px !important;
   border-radius: 11px !important;
-  background: rgba(18, 9, 14, 0.80) !important;
-  border: 1px solid rgba(251, 113, 133, 0.42) !important;
-  border-top-color: rgba(254, 205, 211, 0.48) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.50) !important;
-  backdrop-filter: blur(8px);
+  background: rgba(16, 8, 13, 0.30) !important;
+  border: 1px solid rgba(251, 113, 133, 0.44) !important;
+  border-top-color: rgba(254, 205, 211, 0.50) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: blur(1.5px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 0 5px rgba(0, 0, 0, 0.85);
   transition: width 0.16s ease;
 }
 
@@ -66,16 +67,16 @@ html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle {
   padding: 2px 7px;
   border-radius: 4px;
   color: #fecdd3;
-  background: rgba(136, 19, 55, 0.52);
-  border: 1px solid rgba(251, 113, 133, 0.55);
+  background: rgba(136, 19, 55, 0.42);
+  border: 1px solid rgba(251, 113, 133, 0.62);
   transition: background 0.14s ease, border-color 0.14s ease;
   white-space: nowrap;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle:hover,
 html:not(.hb-mobile-mode) .hud-top-right .btn-enemy-ssd-toggle.is-open {
-  background: rgba(190, 18, 60, 0.78);
-  border-color: rgba(254, 205, 211, 0.85);
+  background: rgba(190, 18, 60, 0.68);
+  border-color: rgba(254, 205, 211, 0.88);
   color: #ffffff;
 }
 
@@ -87,51 +88,124 @@ html:not(.hb-mobile-mode) .hud-top-right #enemy-shield-row {
   display: none !important;
 }
 
-/* Enemy Armor-Only 4-Facing Strip */
+/* Enemy Armor-Only Directional Cross (+) Display */
 html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 4px;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas:
+    ". fore ."
+    "port core stbd"
+    ". aft .";
+  align-items: center;
+  justify-items: center;
+  gap: 3px 5px;
+  margin: 6px auto 2px;
+  max-width: 236px;
 }
 
-html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-strip.hidden {
+html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-strip.hidden,
+html:not(.hb-mobile-mode) .hud-top-right.is-enemy-expanded .enemy-armor-strip {
   display: none !important;
 }
 
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-core {
+  grid-area: core;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 22px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: rgba(254, 205, 211, 0.85);
+  background: rgba(24, 12, 20, 0.34);
+  border: 1px solid rgba(251, 113, 133, 0.30);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-core i {
+  font-style: normal;
+  font-size: 8px;
+  line-height: 0.9;
+  color: #fda4af;
+}
+
 html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 2px 4px;
+  gap: 4px;
+  width: 100%;
+  min-width: 68px;
+  padding: 2.5px 6px 3.5px;
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 800;
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  background: rgba(10, 18, 32, 0.72);
+  border: 1px solid rgba(82, 229, 183, 0.45);
+  background: rgba(8, 22, 24, 0.38);
   color: #6ee7b7;
   white-space: nowrap;
 }
 
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-fore {
+  grid-area: fore;
+  min-width: 76px;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-port {
+  grid-area: port;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-stbd {
+  grid-area: stbd;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-aft {
+  grid-area: aft;
+  min-width: 76px;
+}
+
 html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell b {
-  opacity: 0.78;
+  opacity: 0.85;
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: #52e5b7;
+  pointer-events: none;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-warn {
   color: #fde68a;
-  background: rgba(120, 53, 15, 0.50);
-  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(120, 53, 15, 0.42);
+  border-color: rgba(251, 191, 36, 0.72);
+}
+
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-warn .enemy-arm-bar {
+  background: #fbbf24;
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-open {
   color: #fecaca;
-  background: rgba(136, 19, 55, 0.68);
-  border-color: rgba(244, 63, 94, 0.80);
+  background: rgba(136, 19, 55, 0.50);
+  border-color: rgba(244, 63, 94, 0.85);
 }
 
-/* Enemy Damaged Systems Rows (explicit, compact, clean) */
+html:not(.hb-mobile-mode) .hud-top-right .enemy-arm-cell.arm-open .enemy-arm-bar {
+  background: #f43f5e;
+}
+
+/* Enemy Damaged Systems Rows (explicit, compact, translucent) */
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-alerts {
   display: flex;
   flex-direction: column;
@@ -155,32 +229,32 @@ html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row {
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-lost {
   color: #fecaca;
-  background: rgba(127, 29, 29, 0.78);
-  border-color: rgba(239, 68, 68, 0.80);
+  background: rgba(127, 29, 29, 0.54);
+  border-color: rgba(239, 68, 68, 0.85);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-off {
   color: #fda4af;
-  background: rgba(136, 19, 55, 0.68);
-  border-color: rgba(244, 63, 94, 0.75);
+  background: rgba(136, 19, 55, 0.48);
+  border-color: rgba(244, 63, 94, 0.78);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-ion {
   color: #e9d5ff;
-  background: rgba(88, 28, 135, 0.68);
-  border-color: rgba(192, 132, 252, 0.75);
+  background: rgba(88, 28, 135, 0.48);
+  border-color: rgba(192, 132, 252, 0.78);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-warn {
   color: #fde68a;
-  background: rgba(120, 53, 15, 0.60);
-  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(120, 53, 15, 0.44);
+  border-color: rgba(251, 191, 36, 0.76);
 }
 
 html:not(.hb-mobile-mode) .hud-top-right .enemy-sys-row.is-more {
   color: #cbd5e1;
-  background: rgba(30, 41, 59, 0.65);
-  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.44);
+  border-color: rgba(148, 163, 184, 0.48);
 }
 
 /* Expandable Enemy Side-Annotated Armor-Only Blueprint */
@@ -211,7 +285,7 @@ html:not(.hb-mobile-mode) .hud-top-right .enemy-armor-canvas {
   border-radius: 0 !important;
 }
 
-/* 2. Unified Bottom-Right Own-Ship Deck (UX Option 2) */
+/* 2. Unified Bottom-Right Own-Ship Deck (Translucent Glass — ships clearly visible behind) */
 html:not(.hb-mobile-mode) .hud-bottom-center,
 html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
   right: 14px !important;
@@ -220,11 +294,12 @@ html:not(.hb-mobile-mode) .hud-bottom-center:has(.slot-sec-cap-hud) {
   max-width: 424px !important;
   padding: 8px 10px !important;
   border-radius: 12px !important;
-  background: rgba(6, 13, 25, 0.84) !important;
-  border: 1px solid rgba(56, 189, 248, 0.36) !important;
-  border-top-color: rgba(125, 211, 252, 0.44) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
-  backdrop-filter: blur(8px);
+  background: rgba(6, 13, 24, 0.28) !important;
+  border: 1px solid rgba(56, 189, 248, 0.40) !important;
+  border-top-color: rgba(125, 211, 252, 0.48) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
+  backdrop-filter: blur(1.5px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 0 5px rgba(0, 0, 0, 0.85);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd,
@@ -234,13 +309,13 @@ html:not(.hb-mobile-mode) .hud-bottom-center.has-side-ssd:has(.slot-sec-cap-hud)
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center.ssd-alert {
-  background: rgba(16, 8, 16, 0.88) !important;
-  border-color: rgba(244, 63, 94, 0.65) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.62), 0 0 18px rgba(244, 63, 94, 0.16) !important;
+  background: rgba(24, 8, 16, 0.30) !important;
+  border-color: rgba(244, 63, 94, 0.78) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.30), 0 0 16px rgba(244, 63, 94, 0.22) !important;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center.ssd-warn {
-  border-color: rgba(251, 191, 36, 0.58) !important;
+  border-color: rgba(251, 191, 36, 0.65) !important;
 }
 
 /* Integrated Own-Ship Deck Top Bar (Hull + Speed + [Q] + [SHIFT] on ONE unified row!) */
@@ -283,21 +358,21 @@ html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-track.tall {
   grid-area: 1 / 1;
   height: 22px;
   border-radius: 5px;
-  background: rgba(6, 12, 24, 0.72);
-  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(6, 12, 24, 0.36);
+  border: 1px solid rgba(52, 211, 153, 0.50);
   overflow: hidden;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull {
-  background: linear-gradient(90deg, rgba(6, 95, 70, 0.68), rgba(16, 185, 129, 0.56)) !important;
+  background: linear-gradient(90deg, rgba(6, 95, 70, 0.52), rgba(16, 185, 129, 0.44)) !important;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull.warn {
-  background: linear-gradient(90deg, rgba(161, 98, 7, 0.72), rgba(234, 179, 8, 0.58)) !important;
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.58), rgba(234, 179, 8, 0.48)) !important;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .fill-player-hull.critical {
-  background: linear-gradient(90deg, rgba(153, 27, 27, 0.78), rgba(220, 38, 38, 0.68)) !important;
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.64), rgba(220, 38, 38, 0.54)) !important;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-label-row {
@@ -318,7 +393,7 @@ html:not(.hb-mobile-mode) .hud-bottom-center .own-hull-meter .meter-value {
   font-weight: 800;
   color: #ffffff;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 0 4px rgba(0, 0, 0, 0.90);
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .rail-speed-pill {
@@ -334,15 +409,15 @@ html:not(.hb-mobile-mode) .hud-bottom-center .rail-speed-pill {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 22px;
-  color: #e2e8f0;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(100, 116, 139, 0.50);
+  color: #f1f5f9;
+  background: rgba(10, 18, 34, 0.42);
+  border: 1px solid rgba(100, 116, 139, 0.52);
   white-space: nowrap;
 }
 
 html:not(.hb-mobile-mode) .hud-bottom-center .rail-speed-pill small {
   font-size: 8px;
-  color: #94a3b8;
+  color: #cbd5e1;
   font-weight: 700;
 }
 
@@ -360,8 +435,8 @@ html:not(.hb-mobile-mode) .hud-bottom-center .tactical-column .sys-chip {
   padding: 0 5px;
   gap: 3px;
   border-radius: 5px;
-  background: rgba(12, 24, 44, 0.82);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(10, 20, 38, 0.42);
+  border: 1px solid rgba(56, 189, 248, 0.42);
   white-space: nowrap;
 }
 
@@ -483,39 +558,40 @@ html:not(.hb-mobile-mode) .ssd-callout {
   border-radius: 5px;
   font-family: var(--font-mono);
   overflow: hidden;
-  border: 1px solid rgba(100, 116, 139, 0.42);
-  background: rgba(10, 18, 34, 0.78);
-  color: #e2e8f0;
+  border: 1px solid rgba(100, 116, 139, 0.45);
+  background: rgba(8, 16, 30, 0.36);
+  color: #f1f5f9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 0 4px rgba(0, 0, 0, 0.85);
 }
 
 html:not(.hb-mobile-mode) .ssd-callout.st-cd {
-  border-color: rgba(251, 191, 36, 0.45);
-  background: rgba(30, 22, 12, 0.76);
+  border-color: rgba(251, 191, 36, 0.50);
+  background: rgba(34, 24, 10, 0.40);
 }
 
 html:not(.hb-mobile-mode) .ssd-callout.st-partial {
-  border-color: rgba(251, 191, 36, 0.75);
-  background: rgba(66, 32, 6, 0.72);
+  border-color: rgba(251, 191, 36, 0.78);
+  background: rgba(66, 32, 6, 0.46);
   color: #fef3c7;
 }
 
 html:not(.hb-mobile-mode) .ssd-callout.st-off {
-  border-color: rgba(244, 63, 94, 0.85);
-  background: rgba(76, 10, 28, 0.86);
+  border-color: rgba(244, 63, 94, 0.88);
+  background: rgba(88, 12, 32, 0.54);
   color: #fecdd3;
   animation: hb-sfb-off-pulse 1.4s ease-in-out infinite;
 }
 
 html:not(.hb-mobile-mode) .ssd-callout.st-ion {
-  border-color: rgba(192, 132, 252, 0.85);
-  background: rgba(59, 7, 100, 0.86);
+  border-color: rgba(192, 132, 252, 0.88);
+  background: rgba(64, 10, 110, 0.54);
   color: #f3e8ff;
   animation: hb-sfb-off-pulse 1.2s ease-in-out infinite;
 }
 
 html:not(.hb-mobile-mode) .ssd-callout.st-lost {
-  border-color: rgba(239, 68, 68, 0.82);
-  background: rgba(69, 10, 10, 0.88);
+  border-color: rgba(239, 68, 68, 0.85);
+  background: rgba(74, 12, 12, 0.56);
   color: #fecaca;
 }
 
@@ -542,26 +618,26 @@ html:not(.hb-mobile-mode) .ssd-key-pill {
 }
 
 html:not(.hb-mobile-mode) .ssd-key-pill.grp-lmb {
-  background: rgba(12, 74, 110, 0.85);
-  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(12, 74, 110, 0.62);
+  border-color: rgba(56, 189, 248, 0.65);
   color: #bae6fd;
 }
 
 html:not(.hb-mobile-mode) .ssd-key-pill.grp-rmb {
-  background: rgba(120, 53, 15, 0.82);
-  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(120, 53, 15, 0.60);
+  border-color: rgba(251, 191, 36, 0.65);
   color: #fde68a;
 }
 
 html:not(.hb-mobile-mode) .ssd-key-pill.grp-mmb {
-  background: rgba(112, 26, 117, 0.82);
-  border-color: rgba(232, 121, 249, 0.55);
+  background: rgba(112, 26, 117, 0.60);
+  border-color: rgba(232, 121, 249, 0.65);
   color: #f5d0fe;
 }
 
 html:not(.hb-mobile-mode) .ssd-key-pill.grp-pd {
-  background: rgba(6, 78, 59, 0.82);
-  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(6, 78, 59, 0.60);
+  border-color: rgba(52, 211, 153, 0.65);
   color: #a7f3d0;
 }
 
@@ -628,24 +704,24 @@ html:not(.hb-mobile-mode) .ssd-mini-pip {
 }
 
 html:not(.hb-mobile-mode) .ssd-mini-pip.mp-ok {
-  background: rgba(16, 185, 129, 0.85);
+  background: rgba(16, 185, 129, 0.78);
   border-color: #6ee7b7;
 }
 
 html:not(.hb-mobile-mode) .ssd-mini-pip.mp-off {
-  background: rgba(136, 19, 55, 0.90);
+  background: rgba(136, 19, 55, 0.80);
   border-color: #fb7185;
   color: #fecdd3;
 }
 
 html:not(.hb-mobile-mode) .ssd-mini-pip.mp-fried {
-  background: rgba(88, 28, 135, 0.90);
+  background: rgba(88, 28, 135, 0.80);
   border-color: #c084fc;
   color: #f3e8ff;
 }
 
 html:not(.hb-mobile-mode) .ssd-mini-pip.mp-lost {
-  background: rgba(69, 10, 10, 0.95);
+  background: rgba(69, 10, 10, 0.85);
   border-color: #ef4444;
   color: #fca5a5;
 }
@@ -677,14 +753,15 @@ html:not(.hb-mobile-mode) .ssd-stern-tag {
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
-  border: 1px solid rgba(251, 191, 36, 0.75);
-  background: rgba(69, 26, 3, 0.90);
+  border: 1px solid rgba(251, 191, 36, 0.80);
+  background: rgba(69, 26, 3, 0.58);
   color: #fde68a;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96);
 }
 
 html:not(.hb-mobile-mode) .ssd-stern-tag.is-crit {
-  border-color: rgba(244, 63, 94, 0.85);
-  background: rgba(76, 10, 28, 0.92);
+  border-color: rgba(244, 63, 94, 0.88);
+  background: rgba(76, 10, 28, 0.62);
   color: #fecdd3;
   animation: hb-sfb-off-pulse 1.3s ease-in-out infinite;
 }
@@ -693,7 +770,7 @@ html:not(.hb-mobile-mode) .ssd-stern-tag.hidden {
   display: none !important;
 }
 
-/* 3. Bottom-Right Docked Tactical Radar Pill */
+/* 3. Bottom-Right Docked Tactical Radar Pill (Translucent Glass) */
 html:not(.hb-mobile-mode) #sector-radar-panel {
   right: 14px !important;
   bottom: 12px !important;
@@ -703,10 +780,11 @@ html:not(.hb-mobile-mode) #sector-radar-panel {
   gap: 10px;
   padding: 5px 7px 5px 12px !important;
   border-radius: 12px !important;
-  background: rgba(6, 13, 25, 0.82) !important;
-  border: 1px solid rgba(56, 189, 248, 0.34) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.50) !important;
-  backdrop-filter: blur(8px);
+  background: rgba(6, 13, 24, 0.28) !important;
+  border: 1px solid rgba(56, 189, 248, 0.38) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.26) !important;
+  backdrop-filter: blur(1.5px);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 0 4px rgba(0, 0, 0, 0.85);
 }
 
 html:not(.hb-mobile-mode) #sector-radar-panel.hidden {
@@ -736,7 +814,7 @@ html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-title {
 html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-sub {
   font-size: 8.5px;
   font-weight: 800;
-  color: #94a3b8;
+  color: #cbd5e1;
 }
 
 html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-sub.has-hostiles {
@@ -746,7 +824,7 @@ html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-sub.has-hostiles {
 html:not(.hb-mobile-mode) #sector-radar-panel .radar-meta-range {
   font-size: 8.5px;
   font-weight: 700;
-  color: #64748b;
+  color: #94a3b8;
   font-variant-numeric: tabular-nums;
 }
 
@@ -764,7 +842,7 @@ html:not(.hb-mobile-mode) #sector-radar-panel .radar-zoom-badge {
 html:not(.hb-mobile-mode) #sector-radar-panel #sector-radar {
   width: 78px !important;
   height: 78px !important;
-  opacity: 0.90;
+  opacity: 0.78;
 }
 
 html:not(.hb-mobile-mode) .fleet-orders-bar {

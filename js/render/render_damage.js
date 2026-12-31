@@ -752,6 +752,63 @@
           ctx.restore();
         }
       }
+    },
+
+    /** Compact world-space directional Armor Cross (+) beside warship hull bar (replaces redundant shield bar) */
+    _drawWorldArmorCross(ctx, ship, cx, cy, invZoom) {
+      const a = ship && ship.armor;
+      if (!a) return;
+      const s = invZoom;
+      const hub = 2.8 * s;
+      const armL = 9.5 * s;
+      const armT = 3.8 * s;
+      const halfT = armT * 0.5;
+      const pad = 1.1 * s;
+      const arms = [
+        { val: a.front, max: a.maxFront, dx: 0, dy: -1, vert: true },
+        { val: a.right, max: a.maxRight, dx: 1, dy: 0, vert: false },
+        { val: a.rear, max: a.maxRear, dx: 0, dy: 1, vert: true },
+        { val: a.left, max: a.maxLeft, dx: -1, dy: 0, vert: false }
+      ];
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 11, 18, 0.78)';
+      ctx.fillRect(cx - halfT - pad, cy - hub - armL - pad, armT + pad * 2, (hub + armL + pad) * 2);
+      ctx.fillRect(cx - hub - armL - pad, cy - halfT - pad, (hub + armL + pad) * 2, armT + pad * 2);
+
+      for (let i = 0; i < arms.length; i++) {
+        const ar = arms[i];
+        const pct = ar.max > 0 ? HB.Math.clamp((ar.val || 0) / ar.max, 0, 1) : 0;
+        const bx = ar.vert ? cx - halfT : ar.dx > 0 ? cx + hub : cx - hub - armL;
+        const by = ar.vert ? (ar.dy < 0 ? cy - hub - armL : cy + hub) : cy - halfT;
+        const bw = ar.vert ? armT : armL;
+        const bh = ar.vert ? armL : armT;
+
+        if (pct <= 0) {
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.96)';
+          ctx.lineWidth = Math.max(1.0, 1.15 * s);
+          ctx.strokeRect(bx, by, bw, bh);
+        } else {
+          ctx.fillStyle = pct > 0.6 ? '#52e5b7' : '#fbbf24';
+          const fillLen = Math.max(1.6 * s, armL * pct);
+          if (ar.vert) {
+            const fy = ar.dy < 0 ? cy - hub - fillLen : cy + hub;
+            ctx.fillRect(bx, fy, armT, fillLen);
+          } else {
+            const fx = ar.dx > 0 ? cx + hub : cx - hub - fillLen;
+            ctx.fillRect(fx, by, fillLen, armT);
+          }
+        }
+      }
+
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 2.0 * s);
+      ctx.lineTo(cx + 1.8 * s, cy + 1.4 * s);
+      ctx.lineTo(cx - 1.8 * s, cy + 1.4 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   };
 

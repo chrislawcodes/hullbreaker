@@ -226,18 +226,20 @@
         this.elEnemyArmorStrip.classList.toggle('hidden', !showArmor);
         if (showArmor) {
           const arcDefs = [
-            { k: 'front', l: 'F' },
-            { k: 'left', l: 'P' },
-            { k: 'right', l: 'S' },
-            { k: 'rear', l: 'A' }
+            { k: 'front', l: 'F', pos: 'arm-fore' },
+            { k: 'left', l: 'P', pos: 'arm-port' },
+            { k: 'right', l: 'S', pos: 'arm-stbd' },
+            { k: 'rear', l: 'A', pos: 'arm-aft' }
           ];
-          const stripHtml = arcDefs
+          const cellsHtml = arcDefs
             .map((d) => {
               const pct = getArcArmorPct(d.k);
               const cls = pct <= 0 ? 'arm-open' : pct <= 60 ? 'arm-warn' : 'arm-ok';
-              return `<span class="enemy-arm-cell ${cls}"><b>${d.l}</b> <span>${pct <= 0 ? 'OPEN' : `${pct}%`}</span></span>`;
+              const barW = pct <= 0 ? 100 : pct;
+              return `<span class="enemy-arm-cell ${d.pos} ${cls}"><b>${d.l}</b> <span>${pct <= 0 ? 'OPEN' : `${pct}%`}</span><span class="enemy-arm-bar" style="width:${barW}%"></span></span>`;
             })
             .join('');
+          const stripHtml = `${cellsHtml}<span class="enemy-arm-core" aria-hidden="true"><i>▲</i>ARM</span>`;
           if (this._lastEnemyArmorStripHtml !== stripHtml) {
             this._lastEnemyArmorStripHtml = stripHtml;
             this.elEnemyArmorStrip.innerHTML = stripHtml;
