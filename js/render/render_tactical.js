@@ -2474,64 +2474,11 @@
       }
     },
 
-    /** Mobile-only diegetic Hull (left arc), Boost (right arc), prograde drift tick & planetary gravity-pull cue */
+    /** Mobile-only prograde drift tick & planetary gravity-pull cue (no hull/boost ring clutter around ship) */
     _drawMobileDiegeticArcs(ctx, player, camera, planets) {
       if (!this.mobilePerfMode || !player || !player.alive) return;
-      const hullFrac = HB.Math.clamp(player.hull / Math.max(1, player.maxHull || 1), 0, 1);
-      const boostFrac = HB.Math.clamp(
-        (player.boostFuel || 0) / Math.max(1, player.maxBoostFuel || 100),
-        0,
-        1
-      );
       const effZoom = Math.max(camera && camera.getEffectiveZoom ? camera.getEffectiveZoom() : 0.4, 0.25);
-      // Keep arc visually consistent (~26px screen radius) even in WIDE zoom
       const arcR = Math.max((player.body.radius || 22) * 1.45, 27 / effZoom);
-      const lw = HB.Math.clamp(2.8 / effZoom, 3.0, 9.5);
-      const span = 1.12; // ~64 deg sweep per side
-
-      const hullAlpha = hullFrac < 0.99 ? 0.86 : 0.22;
-      const boostAlpha = player.boosting || boostFrac < 0.98 ? 0.84 : 0.20;
-      const hullColor =
-        hullFrac <= 0.30 ? '#ff5252' : hullFrac <= 0.60 ? '#ffb84d' : '#3ee6a8';
-      const boostColor = boostFrac < 0.14 ? '#ff7043' : '#5ce1ff';
-
-      ctx.save();
-      ctx.translate(player.body.x, player.body.y);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = lw;
-
-      // Left arc: Hull (centered at PI, filling bottom-to-top)
-      const hStart = Math.PI - span * 0.5;
-      const hEnd = Math.PI + span * 0.5;
-      ctx.strokeStyle = `rgba(10, 18, 30, ${(hullAlpha * 0.55).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(0, 0, arcR, hStart, hEnd);
-      ctx.stroke();
-
-      if (hullFrac > 0.01) {
-        ctx.strokeStyle = hullColor;
-        ctx.globalAlpha = hullAlpha;
-        ctx.beginPath();
-        ctx.arc(0, 0, arcR, hStart, hStart + span * hullFrac);
-        ctx.stroke();
-      }
-
-      // Right arc: Boost fuel (centered at 0, filling bottom-to-top)
-      ctx.globalAlpha = 1;
-      const bBottom = span * 0.5;
-      const bTop = -span * 0.5;
-      ctx.strokeStyle = `rgba(10, 18, 30, ${(boostAlpha * 0.55).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(0, 0, arcR, bTop, bBottom);
-      ctx.stroke();
-
-      if (boostFrac > 0.01) {
-        ctx.strokeStyle = boostColor;
-        ctx.globalAlpha = boostAlpha;
-        ctx.beginPath();
-        ctx.arc(0, 0, arcR, bBottom - span * boostFrac, bBottom);
-        ctx.stroke();
-      }
 
       // Compute strongest active planetary gravity pull (if orbiting a planet)
       let strongGrav = null;
@@ -2550,6 +2497,10 @@
           }
         }
       }
+
+      ctx.save();
+      ctx.translate(player.body.x, player.body.y);
+      ctx.lineCap = 'round';
 
       // Prograde drift chevron (brightest in planetary gravity or during off-nose drift slides)
       const vx = player.body.vx || 0;

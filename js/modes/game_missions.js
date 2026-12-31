@@ -1947,23 +1947,23 @@
       this._updateSensorDetection(0, true);
       this._syncPrimaryEnemyRef();
 
-      // Desktop vertical-fit weapon zoom (skip on mobile touch / phone-height screens where
-      // 360-430px height + TouchControls 0.78x auto-zoom would shrink Fighters to a ~14px speck)
-      const isMobileTouch = !!(this.touchControls && this.touchControls.enabled);
-      if (!isMobileTouch && player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
+      // Weapon-fit camera zoom: desktop fits longest weapon vertically (~96% of half-height);
+      // mobile fits longest weapon horizontally (~90% of half-width, independent of Safari bar height).
+      if (player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
         const viewW =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientWidth) ||
           (typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440);
         const viewH =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientHeight) ||
           (typeof global.innerHeight === 'number' && global.innerHeight > 240 ? global.innerHeight : 900);
-        if (Math.min(viewW, viewH) >= 520) {
-          const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
-            viewHeightPx: viewH,
-            planetMode: this.arenaMode === 'planet'
-          });
-          if (fitZoom > 0) defaultZoom = fitZoom;
-        }
+        const isMobileFit = !!(this.touchControls && this.touchControls.enabled) || Math.min(viewW, viewH) < 520;
+        const fitZoom = HB.Data.computeWeaponFitZoom(player, null, viewW, {
+          viewHeightPx: viewH,
+          axis: isMobileFit ? 'horizontal' : 'vertical',
+          marginFactor: isMobileFit ? 1 / 0.9 : 1.04,
+          planetMode: this.arenaMode === 'planet'
+        });
+        if (fitZoom > 0) defaultZoom = fitZoom;
       }
 
       this.camera.defaultZoom = defaultZoom;

@@ -242,9 +242,9 @@
       const savedSize = safeReadPref('hb_mobile_size', 'm');
       this.controlSize = savedSize === 's' || savedSize === 'l' ? savedSize : 'm';
 
-      // Automatic smooth mobile zoom: WIDE (0.78x) at long range -> MID (0.90x) in mid-range combat
-      this.autoZoomWideMult = 0.78;
-      this.autoZoomMidMult = 0.90;
+      // Automatic smooth mobile zoom: WIDE (1.00x = 90% horizontal weapon-fit) -> MID (1.15x) in close combat
+      this.autoZoomWideMult = 1.00;
+      this.autoZoomMidMult = 1.15;
       this.autoZoomFarDist = 950;
       this.autoZoomMidDist = 520;
       this._autoZoomMult = this.autoZoomWideMult;
@@ -462,14 +462,15 @@
       const cam = this.game.camera;
       const base = cam.defaultZoom || 1.0;
       this._autoZoomMult = this.autoZoomWideMult;
-      const desired = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, base);
+      const maxZ = Math.min(cam.maxZoom || 2.0, base * Math.max(this.autoZoomWideMult, this.autoZoomMidMult));
+      const desired = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, maxZ);
       cam.targetZoom = desired;
       if (snap) {
         cam.zoom = desired;
       }
     }
 
-    /** Smoothly glide between WIDE (0.78x) and MID (0.90x) as the nearest detected enemy enters mid-range */
+    /** Smoothly glide between WIDE (1.00x = 80% horizontal weapon-fit) and MID (1.15x) as nearest enemy closes */
     updateAutoZoom(world, dt) {
       if (!this.enabled || !this.game || !this.game.camera || !world || !world.player || !world.player.alive) {
         return;
@@ -512,7 +513,8 @@
       );
       const cam = this.game.camera;
       const base = cam.defaultZoom || 1.0;
-      cam.targetZoom = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, base * this.autoZoomMidMult);
+      const maxZ = Math.min(cam.maxZoom || 2.0, base * this.autoZoomMidMult);
+      cam.targetZoom = HB.Math.clamp(base * this._autoZoomMult, cam.minZoom, maxZ);
     }
 
     /** Block accidental iOS Safari pinch-zoom and double-tap page zoom while mobile mode is active */

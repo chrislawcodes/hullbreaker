@@ -2895,13 +2895,26 @@
       }
       this.camera.setViewport(this.renderer.width, this.renderer.height);
       if (typeof this.camera.setViewportZoomScale === 'function') {
-        if (this.mobileMode) {
-          const wScale = this.renderer.width / 1180;
-          const hScale = this.renderer.height / 640;
-          const mobileScale = HB.Math.clamp(Math.min(wScale, hScale) * 0.68, 0.34, 0.72);
-          this.camera.setViewportZoomScale(mobileScale);
-        } else {
-          this.camera.setViewportZoomScale(1.0);
+        this.camera.setViewportZoomScale(1.0);
+      }
+      if (
+        this.mobileMode &&
+        this.world &&
+        this.world.player &&
+        HB.Data &&
+        typeof HB.Data.computeWeaponFitZoom === 'function'
+      ) {
+        const fitZoom = HB.Data.computeWeaponFitZoom(this.world.player, null, this.renderer.width, {
+          viewHeightPx: this.renderer.height,
+          axis: 'horizontal',
+          marginFactor: 1 / 0.9,
+          planetMode: this.arenaMode === 'planet'
+        });
+        if (fitZoom > 0) {
+          this.camera.defaultZoom = fitZoom;
+          if (this.touchControls && typeof this.touchControls.applyZoomPreset === 'function') {
+            this.touchControls.applyZoomPreset(false);
+          }
         }
       }
     }

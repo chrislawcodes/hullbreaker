@@ -2509,7 +2509,7 @@
       typeof o.viewHeightPx === 'number' && o.viewHeightPx > 240
         ? o.viewHeightPx
         : Math.round(viewW * 0.625); // 16:10 fallback when height not supplied
-    const halfVertPx = Math.min(viewW, viewH) * 0.5;
+    const halfSpanPx = o.axis === 'horizontal' ? viewW * 0.5 : Math.min(viewW, viewH) * 0.5;
     const originR = getShipRangeOriginRadius(shipOrDef);
     let maxOuter = 0;
 
@@ -2540,10 +2540,10 @@
 
     const baseMargin = typeof o.marginFactor === 'number' && o.marginFactor >= 1 ? o.marginFactor : 1.04;
     const effMargin = o.planetMode ? baseMargin * 1.08 : baseMargin;
-    const vertHalfM = Math.max(originR + 260, maxOuter * effMargin);
+    const spanHalfM = Math.max(originR + 260, maxOuter * effMargin);
     const minZ = typeof o.minZoom === 'number' ? o.minZoom : 0.035;
     const maxZ = typeof o.maxZoom === 'number' ? o.maxZoom : 1.45;
-    const rawZoom = halfVertPx / vertHalfM;
+    const rawZoom = halfSpanPx / spanHalfM;
     return Math.max(minZ, Math.min(maxZ, rawZoom));
   }
 
