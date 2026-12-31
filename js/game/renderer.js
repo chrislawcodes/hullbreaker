@@ -495,7 +495,12 @@
       for (let i = 0; i < world.ships.length; i++) {
         const ship = world.ships[i];
         if (!ship.alive) continue;
-        const baseAlpha = ship.sensorAlpha !== undefined ? ship.sensorAlpha : 1;
+        const baseAlpha =
+          ship.visualAlpha !== undefined
+            ? ship.visualAlpha
+            : ship.sensorAlpha !== undefined
+              ? ship.sensorAlpha
+              : 1;
         const isAllyView = world.player && ship.team === world.player.team;
         let cloakVis = 1.0;
         if (ship.cloaked || (ship.cloakAlpha !== undefined && ship.cloakAlpha < 0.99)) {
@@ -573,32 +578,9 @@
             this._drawRaidFreighterObjectiveRing(ctx, ship, camera);
           }
         }
-        // Fading 4-second ghost contact marker at last-known position when an enemy goes cold or behind cover
-        if (ship.detectedByPlayer === false && ship.lastKnownPlayerPos && ship.lastKnownPlayerPos.age < 4.0) {
-          const gp = ship.lastKnownPlayerPos;
-          const fade = HB.Math.clamp(1 - gp.age / 4.0, 0, 1);
-          const invZ = 1 / Math.max(camera.zoom || 1, 0.25);
-          const rG = Math.max(16, (ship.body.radius || 22) * 0.95);
-          ctx.save();
-          ctx.translate(gp.x, gp.y);
-          ctx.strokeStyle = rgba(RGB.ORANGE, 0.55 * fade);
-          ctx.lineWidth = Math.max(1.4, 1.6 * invZ);
-          ctx.setLineDash([6 * invZ, 5 * invZ]);
-          ctx.beginPath();
-          ctx.moveTo(0, -rG);
-          ctx.lineTo(rG, 0);
-          ctx.lineTo(0, rG);
-          ctx.lineTo(-rG, 0);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.setLineDash([]);
-          const fp = HB.Math.clamp(9.5 * invZ, 9.5, 22);
-          ctx.font = HB.Draw.monoFont(700, fp);
-          ctx.fillStyle = `rgba(253, 186, 116, ${(0.62 * fade).toFixed(3)})`;
-          ctx.textAlign = 'center';
-          ctx.fillText('LAST CONTACT', 0, -rG - Math.max(8, 5 * invZ));
-          ctx.restore();
-        }
+      }
+      if (typeof this._drawInWorldRadarMarkers === 'function') {
+        this._drawInWorldRadarMarkers(ctx, world, camera);
       }
 
       // Shattered Q-Shield arc fragments & dynamic 2-6 frame muzzle/explosion light washes
@@ -1806,11 +1788,11 @@
           ? HB.Math.clamp(s.ghostRatios[k], ratio, 1)
           : ratio;
 
-      // While Cloaked, shields are DROPPED (recharging silently) — faint violet ghost outline for player only
-      if (isCloakedOff) {
+      // While Cloaked or in HI ENGINES, shields are DROPPED — faint dashed outline for player only
+      if (isCloakedOff || ship.shieldMode === 'high_engines') {
         if (ship.isPlayer) {
           ctx.save();
-          ctx.strokeStyle = 'rgba(167, 139, 250, 0.28)';
+          ctx.strokeStyle = isCloakedOff ? 'rgba(167, 139, 250, 0.28)' : 'rgba(255, 209, 102, 0.28)';
           ctx.lineWidth = Math.max(1.8, strokeUnit * 1.6);
           ctx.setLineDash([Math.max(5, strokeUnit * 5), Math.max(8, strokeUnit * 8)]);
           ctx.beginPath();

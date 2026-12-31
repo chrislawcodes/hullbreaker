@@ -75,6 +75,7 @@
 | `WEAPONS_SPEC.md` & `WEAPON_VAULT.md` | Weapon roles, ranges, damage laws, retired/vaulted concepts |
 | `WEAPON_BALANCE_TESTS.md` | Balance invariants, parity targets, exploit-bot gates |
 | `MOBILE_PLAN.md` | Touch controls, mobile HUD, mobile perf mode |
+| `docs/RADAR_AND_SENSORS.md` | Radar, Signal Points, terrain visual LOS, cloak, scouting, or `HI ENGINES` shields |
 | `docs/AI_MODULARITY_PLAN.md` | Combat AI architecture, skill ladders, fleet coordination |
 
 ## 6. Codebase Map (Key Entry Points)

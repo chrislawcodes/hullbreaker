@@ -428,22 +428,13 @@
       return this._directives.get(ship.id) || null;
     }
 
-    /** 3rd-team Aravel Union sensor parity: require close visual (550m) or unoccluded sensor range. */
+    /** 3rd-team Aravel Union sensor parity: use canonical HB.RadarSensors rules. */
     _canUnionDetect(target, world) {
+      if (HB.RadarSensors && typeof HB.RadarSensors.evaluateTeamDetection === 'function') {
+        return HB.RadarSensors.evaluateTeamDetection(this._allies, target, world, false) >= 2;
+      }
       if (target.isOrbitalBase || target.isCaptureTarget || target.isSiegeBastion || target.isGateDemolisher) {
         return true;
-      }
-      const sigRange = target.sensorDetectRange || 2200;
-      const allies = this._allies;
-      for (let i = 0; i < allies.length; i++) {
-        const obs = allies[i];
-        const d = Math.hypot(obs.body.x - target.body.x, obs.body.y - target.body.y);
-        if (d <= 550) return true;
-        if (d <= sigRange) {
-          if (HB.Targeting.segmentClear(obs.body.x, obs.body.y, target.body.x, target.body.y, world)) {
-            return true;
-          }
-        }
       }
       return false;
     }

@@ -2132,7 +2132,7 @@
           let shieldUpOnArc = false;
           if (ship.hasQuadShields && ship.shields && typeof ship.classifyArmorArc === 'function') {
             const q = ship.classifyArmorArc(h.x, h.y);
-            shieldUpOnArc = (ship.shields[q] || 0) > 0.01 && (ship.shields.downTimers[q] || 0) <= 0;
+            shieldUpOnArc = typeof ship.isShieldUpOnArc === 'function' ? ship.isShieldUpOnArc(q) : (ship.shields[q] || 0) > 0.01 && (ship.shields.downTimers[q] || 0) <= 0;
           } else if (
             ship.def &&
             ship.def.hasShield !== false &&

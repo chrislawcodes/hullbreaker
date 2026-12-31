@@ -484,9 +484,8 @@
       const worldPos = this.getMountMuzzleWorldPos(slot, idx);
 
       this.weaponFiredTimer = 0.25;
-      if (this.def.hardpoints && this.def.hardpoints.length > 0) {
-        this.hardpointCursor = (this.hardpointCursor + 1) % this.def.hardpoints.length;
-      }
+      if (this.def.hardpoints && this.def.hardpoints.length > 0) this.hardpointCursor = (this.hardpointCursor + 1) % this.def.hardpoints.length;
+      if (typeof this.recordWeaponSignal === 'function') this.recordWeaponSignal(weaponDef);
 
       const baseAngle = slot.worldAimAngle;
       const sideSignForMount = slot.mount && slot.mount.y < 0 ? -1 : 1;
@@ -1149,6 +1148,7 @@
     /** Fire a specific weapon slot (all weapons cost 0 Reactor EN) */
     _dispatchQueuedFireMode(cfg, slot, slotIndex, weaponDef, targetShip, cdMult, camera) {
       slot.cooldownTimer = weaponDef.cooldown * cdMult;
+      if (typeof this.recordWeaponSignal === 'function') this.recordWeaponSignal(weaponDef);
       if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
       if (cfg.recoil) {
         if (weaponDef.recoilImpulse > 0) {
@@ -1249,6 +1249,7 @@
 
       if (weaponDef.fireMode === 'mine' || weaponDef.isMine) {
         slot.cooldownTimer = weaponDef.cooldown * cdMult;
+        if (typeof this.recordWeaponSignal === 'function') this.recordWeaponSignal(weaponDef);
         if (HB.activeTelemetry && this.isPlayer) HB.activeTelemetry.recordShot(this, slot, weaponDef);
         this._spawnDriftMine(slot, projectiles, effects, audio, camera);
         return true;
@@ -1546,7 +1547,7 @@
           }
           if (alignedSlots.some((sl) => sl.beamActive)) {
             this.secCap = Math.max(0, this.secCap - drainPerSec * dt);
-            this.secCapFiring = true;
+            this.secCapFiring = true; if (typeof this.recordWeaponSignal === 'function') this.recordWeaponSignal(bankDef);
             this.secCapRegenPause = this.secCapRegenDelay;
             const rampUpSec = Math.max(0.4, bankDef.beamRampUpSec || 2.0);
             const heatVal = 1 - this.secCap / Math.max(1, this.secCapMax);

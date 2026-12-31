@@ -59,14 +59,22 @@
             ? Math.min(560, Math.max(245, pref * 0.88))
             : Math.min(620, Math.max(340, pref * 0.85));
 
+        const underRecentFire = facingHitTimer < 2.6 || (s.hitFlashTimer || 0) > 0.01;
+        const safeSprintDist = Math.max(
+          farEngDist,
+          pref * 1.45,
+          isCruiserHull ? 3600 : isCorvetteHull ? 1650 : 2100
+        );
         let desired = 'balanced';
-        if (forceOff || distance > farEngDist) {
+        if (forceOff) {
           desired = 'high_engines';
-        } else if (targetReceding && distance > pursuitDist) {
-          // Actively pursuing a kiting/receding target -> stay in HIGH ENGINES until inside weapon range
+        } else if (!underRecentFire && distance > safeSprintDist) {
+          desired = 'high_engines';
+        } else if (!underRecentFire && targetReceding && distance > Math.max(pursuitDist, pref * 1.25)) {
+          // Actively pursuing a kiting/receding target out of fire -> HIGH ENGINES sprint to close distance
           desired = 'high_engines';
         } else if (!isCorvetteHull && facingDown && anyOtherHealthy && (this.flipCommitTimer || 0) > 1.0) {
-          // Broadside facing shield is DOWN mid-flip -> brief HIGH ENGINES burst to finish 180° swing!
+          // Broadside facing shield is ALREADY DOWN mid-flip -> brief HIGH ENGINES burst to finish 180° swing!
           desired = 'high_engines';
         } else if (
           !isApproaching &&
@@ -78,10 +86,8 @@
         ) {
           // Truly disengaged (not pursuing) with depleted quadrants -> brief HIGH SHIELDS recharge
           desired = 'high_shields';
-        } else if (minRatio > 0.80 && distance > 860 && !broadsideActive) {
-          desired = 'high_engines';
         } else {
-          // BALANCED gives full turn authority, 1.0x shield integrity, and steady regen
+          // BALANCED gives active shields, full turn authority, and steady regen
           desired = 'balanced';
         }
 

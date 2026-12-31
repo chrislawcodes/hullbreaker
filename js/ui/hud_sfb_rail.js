@@ -58,26 +58,41 @@
         this.elPlayerRailSpeed.innerHTML = `${spdStr}<small>m/s</small>`;
       }
       if (this.elRadarZoomMeta) {
-        const metaTxt = `ZOOM · ${badgeTxt}`;
+        const rngStr =
+          world && typeof world.radarRange === 'number' && world.radarRange > 0
+            ? `${(world.radarRange / 1000).toFixed(1)}km`
+            : '3.5km';
+        const metaTxt = `${rngStr} · ${badgeTxt}`;
         if (metaTxt !== this._lastRadarZoomMetaText) {
           this._lastRadarZoomMetaText = metaTxt;
           this.elRadarZoomMeta.textContent = metaTxt;
         }
       }
       if (this.elRadarContactsLabel && world && Array.isArray(world.ships)) {
-        let hostilesAlive = 0;
+        const playerTeam = (world.player && world.player.team) || 'player';
+        let tracked = 0;
+        let faint = 0;
         for (let i = 0; i < world.ships.length; i++) {
           const s = world.ships[i];
-          if (s && s.alive && s.team === 'enemy') hostilesAlive++;
+          if (!s || !s.alive || s.team !== 'enemy') continue;
+          if (typeof s.isCloakedFrom === 'function' && s.isCloakedFrom(playerTeam)) continue;
+          const st = s.radarStatePlayer || (s.detectedByPlayer === false ? 'dark' : 'tracked');
+          if (st === 'tracked') tracked++;
+          else if (st === 'faint') faint++;
         }
+        const totalDetected = tracked + faint;
         const contactsTxt =
-          hostilesAlive > 0
-            ? `${hostilesAlive} HOSTILE${hostilesAlive === 1 ? '' : 'S'}`
-            : 'SECTOR CLEAR';
+          tracked > 0 && faint > 0
+            ? `${tracked} LOCK · ${faint} ?`
+            : tracked > 0
+              ? `${tracked} CONTACT${tracked === 1 ? '' : 'S'}`
+              : faint > 0
+                ? `${faint} FAINT ?`
+                : 'NO CONTACTS';
         if (contactsTxt !== this._lastRadarContactsText) {
           this._lastRadarContactsText = contactsTxt;
           this.elRadarContactsLabel.textContent = contactsTxt;
-          this.elRadarContactsLabel.classList.toggle('has-hostiles', hostilesAlive > 0);
+          this.elRadarContactsLabel.classList.toggle('has-hostiles', totalDetected > 0);
         }
       }
     },
@@ -702,8 +717,8 @@
           ctx.arc(cx, cy, shieldR, sp.start, sp.end);
           ctx.stroke();
 
-          if (isCloakedOff) {
-            ctx.strokeStyle = 'rgba(167, 139, 250, 0.50)';
+          if (isCloakedOff || target.shieldMode === 'high_engines') {
+            ctx.strokeStyle = isCloakedOff ? 'rgba(167, 139, 250, 0.50)' : 'rgba(255, 209, 102, 0.55)';
             ctx.lineWidth = 3.5;
             ctx.setLineDash([6, 6]);
             ctx.beginPath();

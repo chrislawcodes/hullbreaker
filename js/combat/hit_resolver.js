@@ -1059,7 +1059,7 @@
     _isTargetShieldUpAt(target, x, y) {
       if (!target || !target.def || target.def.hasShield === false || !(target.def.shieldRadius > 0)) return false;
       if (target.hasQuadShields && target.shields) {
-        if (target.cloaked || (target.cloakShieldLockTimer || 0) > 0) return false;
+        if (target.cloaked || target.shieldMode === 'high_engines' || (target.cloakShieldLockTimer || 0) > 0) return false;
         const q = typeof target.classifyArmorArc === 'function' ? target.classifyArmorArc(x, y) : 'front';
         return (target.shields[q] || 0) > 0 && (target.shields.downTimers[q] || 0) <= 0;
       }

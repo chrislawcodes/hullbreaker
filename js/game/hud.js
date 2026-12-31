@@ -1943,22 +1943,17 @@
         }
       }
 
-      // Sector Radar visibility (always on in mobile combat, plus Convoy, Siege, Survival, Asteroids, Planet Orbit, or Union Presence)
-      const isMobileDom =
-        typeof document !== 'undefined' &&
-        document.documentElement &&
-        document.documentElement.classList &&
-        document.documentElement.classList.contains('hb-mobile-mode');
-      const showRadar =
-        isMobileDom ||
-        hasConvoy ||
-        hasSiege ||
-        hasSurvival ||
-        hasPlanets ||
-        Boolean(world.unionPlatform) ||
-        Boolean(world.asteroids && world.asteroids.length > 0);
+      // Sector Radar visibility (always on in combat across Skirmish, Playtest, and Campaign)
+      const showRadar = Boolean(world && world.player);
       if (this.elRadarPanel) {
         this.elRadarPanel.classList.toggle('hidden', !showRadar);
+      }
+      if (this.elRadarRangeLabel && world && typeof world.radarRange === 'number' && world.radarRange > 0) {
+        const rngTxt = `${(world.radarRange / 1000).toFixed(1)}km`;
+        if (rngTxt !== this._lastRadarRangeText) {
+          this._lastRadarRangeText = rngTxt;
+          this.elRadarRangeLabel.textContent = rngTxt;
+        }
       }
     }
 

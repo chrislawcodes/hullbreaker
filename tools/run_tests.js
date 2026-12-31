@@ -1777,6 +1777,103 @@ function runHeadlessUnitAndRegressionTests() {
     assert.strictEqual(getMmbArc(beamShip).state, 'ready', 'Cutting Laser at ignite cost (8) must be ready');
   });
 
+  // Regression: Signal Points radar, two-tier FAINT/TRACKED, uniform asteroid cover, player visual LOS & HI ENGINES shield drop
+  check('Radar Signal Points, uniform asteroid cover, two-tier detection, visual LOS & HI ENGINES shield drop', () => {
+    const { HB } = loadGame({ seed: 2042 });
+    const mkShip = (id, team, hull, x, y) =>
+      new HB.Ship({ id, team, factionId: 'treaty', shipDefId: hull, x, y, angle: 0 });
+    const player = mkShip('p1', 'player', 'fighter_mk1', 0, 0);
+    const enemyF = mkShip('e_f', 'enemy', 'fighter_mk1', 1200, 0);
+    const enemyFrig = mkShip('e_frig', 'enemy', 'frigate_mk1', 2000, 0);
+    const world = { player, ships: [player, enemyF, enemyFrig], asteroids: [], planets: [], matchTime: 10 };
+
+    // 1. HI ENGINES drops shields completely (protection + 0 shield signal points)
+    enemyFrig.setShieldMode('balanced', null, null, null, true);
+    assert.strictEqual(enemyFrig.isShieldUpOnArc('front'), true, 'BALANCED warship must have active shields');
+    const balPts = HB.RadarSensors.computeShipSignalBreakdown(enemyFrig).total;
+    enemyFrig.setShieldMode('high_engines', null, null, null, true);
+    assert.strictEqual(enemyFrig.isShieldUpOnArc('front'), false, 'HI ENGINES must drop quad shields');
+    assert.strictEqual(enemyFrig.shieldActive, false, 'HI ENGINES must set shieldActive = false');
+    const hiEngPts = HB.RadarSensors.computeShipSignalBreakdown(enemyFrig).total;
+    assert.ok(hiEngPts < balPts, `HI ENGINES (${hiEngPts}) must have lower signal than BALANCED (${balPts})`);
+    const hullBefore = enemyFrig.hull;
+    const hitRes = enemyFrig.applyHit({
+      x: enemyFrig.body.x + enemyFrig.body.radius,
+      y: enemyFrig.body.y,
+      damage: 25,
+      weapon: HB.Data.WEAPONS.railgun,
+      suppressRipple: true
+    });
+    assert.strictEqual(hitRes.blocked, false, 'Damage while in HI ENGINES must bypass dropped shields');
+    assert.ok(enemyFrig.hull < hullBefore || enemyFrig.armor.front < enemyFrig.armor.maxFront, 'HI ENGINES hit must strike armor/hull directly');
+
+    // 2. Velocity Doppler & weapon-specific signal points
+    const parkedPts = HB.RadarSensors.computeShipSignalBreakdown(enemyF).total;
+    assert.strictEqual(parkedPts, 6, `Cold parked Fighter should be 6 pts, got ${parkedPts}`);
+    enemyF.body.vx = 350;
+    const fastPts = HB.RadarSensors.computeShipSignalBreakdown(enemyF).total;
+    assert.ok(fastPts >= 16, `Fast Fighter at 350 m/s should include Doppler velocity pts (got ${fastPts})`);
+    enemyF.body.vx = 0;
+    enemyF.recordWeaponSignal(HB.Data.WEAPONS.autocannon);
+    const acPts = HB.RadarSensors.computeShipSignalBreakdown(enemyF).total;
+    enemyF.sensorWeaponTimer = 0;
+    enemyF.recordWeaponSignal(HB.Data.WEAPONS.light_plasma_cannon);
+    const plPts = HB.RadarSensors.computeShipSignalBreakdown(enemyF).total;
+    assert.ok(plPts > acPts && acPts > parkedPts, `Weapon signals should differentiate: parked=${parkedPts} < AC=${acPts} < Plasma=${plPts}`);
+    enemyF.sensorWeaponTimer = 0;
+    enemyF.sensorWeaponPoints = 0;
+
+    // 3. Two-tier detection (DARK / FAINT / TRACKED) + anti-zoom-out Optical Sight Range
+    enemyF.sensorDetectRange = 600;
+    enemyF.body.x = 1200; // > 960m faint & > 900m Fighter optical sight
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    assert.strictEqual(enemyF.radarStatePlayer, 'dark', 'Cold Fighter at 1200m must be DARK');
+    assert.strictEqual(enemyF.visualVisibleToPlayer, false, 'Cold Fighter beyond 900m optical sight must not be visually revealed by zooming out');
+    assert.strictEqual(enemyF.canEmitVisibleVfx(), false, 'Hidden enemy must suppress leaking spark/smoke/plume VFX');
+
+    enemyF.body.x = 800; // between 600m tracked and 960m faint, inside 900m optical sight
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    assert.strictEqual(enemyF.radarStatePlayer, 'faint', 'Cold Fighter at 800m must be FAINT');
+    assert.strictEqual(enemyF.detectedByPlayer, false, 'FAINT contact must not grant full lock');
+    assert.ok(enemyF.faintRadarPos, 'FAINT contact must carry deterministic faintRadarPos');
+    assert.strictEqual(enemyF.visualVisibleToPlayer, true, 'Unobstructed ship inside optical sight range must be visually visible');
+
+    enemyF.body.x = 560; // inside 600m full track
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    assert.strictEqual(enemyF.radarStatePlayer, 'tracked', 'Cold Fighter at 560m must be TRACKED');
+    assert.strictEqual(enemyF.detectedByPlayer, true, 'TRACKED contact sets detectedByPlayer = true');
+
+    // 4. Uniform asteroid cover: small chunk & monolith apply identical -35 pts cover + block visual LOS
+    const smallChunk = new HB.Asteroid({ tier: 'chunk', radius: 55, x: 1000, y: 0, seed: 7 });
+    const giantMono = new HB.Asteroid({ tier: 'monolith', radius: 550, x: 1000, y: 0, seed: 8 });
+    enemyFrig.body.x = 2000;
+    enemyFrig.sensorDetectRange = 2400; // 24 pts (HI ENGINES cold Frigate)
+    world.asteroids = [smallChunk];
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    assert.strictEqual(enemyFrig.radarStatePlayer, 'dark', 'Cold Frigate (24 pts) behind small chunk (-35 pts) must be DARK');
+    assert.strictEqual(enemyFrig.visualVisibleToPlayer, false, 'Asteroid must block player visual LOS');
+
+    // Hot Frigate (65 pts = 6500m) behind small chunk OR monolith -> identical net 30 pts (3000m) -> TRACKED at 2000m, still visually occluded!
+    enemyFrig.sensorDetectRange = 6500;
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    const stateBehindChunk = enemyFrig.radarStatePlayer;
+    assert.strictEqual(stateBehindChunk, 'tracked', 'Hot 65pt Frigate behind asteroid bleeds onto radar at 2000m');
+    assert.strictEqual(enemyFrig.visualVisibleToPlayer, false, 'Radar bleed through asteroid must NOT reveal hull visually');
+    world.asteroids = [giantMono];
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    assert.strictEqual(enemyFrig.radarStatePlayer, stateBehindChunk, 'Small chunk and giant monolith must treat radar cover identically');
+
+    // 5. Player boost/fire must NOT stretch radar scope range
+    world.asteroids = [];
+    enemyF.body.x = 1500;
+    enemyF.sensorDetectRange = 600; // dark
+    enemyFrig.sensorDetectRange = 600; // dark
+    HB.RadarSensors.updateWorldSensors(world, 1 / 60, { instant: true });
+    player.sensorDetectRange = 12000;
+    const scopeR = HB.RenderRadar.computeTargetRadarRange(world, player, false, false);
+    assert.strictEqual(scopeR, 3500, `Player own hot signature must not stretch radar range (got ${scopeR})`);
+  });
+
   return `${checks.length} sub-checks`;
 }
 

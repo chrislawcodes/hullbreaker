@@ -2,9 +2,10 @@
 
 > **Keep this short (last ~10 items).** Update on significant changes and drop old completed items once shipped so fresh sessions get immediate situational awareness without token bloat.
 
-**Current Build:** `v0.19.61` (`js/data/version.js`)
+**Current Build:** `v0.19.69` (`js/data/version.js`)
 
 ## Recently Completed
+- `v0.19.69` — Signal-Points Radar, Terrain Visual LOS, Two-Tier Detection & `HI ENGINES` Shield Drop (`docs/RADAR_AND_SENSORS.md`, `js/data/sensors.js`, `js/engine/radar_sensors.js`, `js/render/render_radar.js`): unified Signal Points detection (hull + velocity Doppler + thrust/boost + shields + weapon fire − uniform `-35 pt` asteroid cover), `DARK`/`FAINT ?`/`TRACKED` two-tier contacts, separate player terrain visual LOS + Optical Sight Range (blocks zoom-out spotting), suppressed hidden-ship spark/smoke/plume VFX leaks, in-world behind-cover radar markers, always-on combat radar with live range & detected-only contact counts, and `[Q]` `HI ENGINES` dropping warship shields.
 - Post-Refactor Cleanup, Modular Splits, Vaulted Weapon Quarantine & Slice 4B/5B (`BomberBrain`):
   1. Standardization leftovers fixed (`clonePresetMounts` legacy preset resolution in `js/game/sim_harness.js`, canonical fallback IDs in `tools/balance/balance_v3_suite.js` & `tools/build_standalone.js`).
   2. Single-source-of-truth registries (`HB.Data.buildEnemyPresetDropdownOptions` & `getFighterEnemyBuildPreset` in `js/data/ships.js` replacing duplicated tables in `hud.js`/`game.js`; canonical `HB.Data.AI_PREFERRED_WEAPON_RANGE` in `js/data/weapons.js` feeding `js/ai/gunnery.js`).

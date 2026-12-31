@@ -921,6 +921,7 @@
       const curQuad = s[quadKey] || 0;
       const isQuadUp =
         !this.cloaked &&
+        this.shieldMode !== 'high_engines' &&
         (this.cloakShieldLockTimer || 0) <= 0 &&
         curQuad > 0 &&
         (s.downTimers[quadKey] || 0) <= 0;

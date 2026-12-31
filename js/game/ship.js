@@ -176,17 +176,8 @@
       this.planetSurfaceCooldown = 0;
       this.reentryParticleTimer = 0;
 
-      // Thermal / EM Scanner Signature state (Cold Drift vs Active Thrust vs Afterburner/Weapons Hot)
-      const sigRanges = this._getSensorSignatureRanges();
-      this.sensorHotTimer = 0;
-      this.sensorThrustTimer = 0;
-      this.sensorState = 'cold'; // 'cold' | 'thrust' | 'hot'
-      this.sensorDetectRange = sigRanges.cold;
-      this.detectedByPlayer = true;
-      this.detectedByEnemy = true;
-      this.sensorAlpha = 1;
-      this.lastKnownPlayerPos = null;
-      this.radarPingFlash = 0;
+      // Signal Points Radar & Visual LOS state (docs/RADAR_AND_SENSORS.md)
+      this._initSensorState();
 
       // AUTO Turret state
       this.autoEnabled = config.autoEnabled !== undefined ? Boolean(config.autoEnabled) : true;
@@ -521,6 +512,7 @@
       if (this.def.hasShield === false) return false;
       if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) return false;
       if (this.hasQuadShields && this.shields) {
+        if (this.shieldMode === 'high_engines') return false;
         return Boolean((this.shields[arcKey] || 0) > 0 && (this.shields.downTimers[arcKey] || 0) <= 0);
       }
       return Boolean(this.shieldActive && this.energy > 0);
@@ -530,6 +522,7 @@
       if (this.def.hasShield === false) return false;
       if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) return false;
       if (this.hasQuadShields && this.shields) {
+        if (this.shieldMode === 'high_engines') return false;
         const k = this.classifyArmorArc(worldX, worldY);
         return this.isShieldUpOnArc(k);
       }
@@ -541,7 +534,7 @@
       const s = this.shields;
       this.maxEnergy = s.maxFront + s.maxLeft + s.maxRight + s.maxRear;
       this.energy = s.front + s.left + s.right + s.rear;
-      if (this.cloaked || (this.cloakShieldLockTimer || 0) > 0) {
+      if (this.cloaked || this.shieldMode === 'high_engines' || (this.cloakShieldLockTimer || 0) > 0) {
         this.shieldActive = false;
         return;
       }
@@ -694,18 +687,19 @@
         if (mode === 'high_engines' || mode === 'off') {
           return {
             id: 'high_engines',
-            label: `HIGH ENGINES (+${highEngPct}% SPD)`,
+            label: `HIGH ENGINES (SHIELDS DOWN · +${highEngPct}% SPD)`,
             short: 'HI ENGINES',
             deg: 360,
             halfRad: Math.PI,
-            drainMult: 1.08,
-            shieldDmgMult: 1.08,
+            shieldsDropped: true,
+            drainMult: 1.0,
+            shieldDmgMult: 1.0,
             upkeepMult: 0,
             speedMult: highEngSpd,
             turnMult: 1.28,
             regenMult: 0.45,
             hitDelay: 6.8,
-            visualThickness: 0.36
+            visualThickness: 0.0
           };
         }
         return {
@@ -782,6 +776,7 @@
 
         const rapidShift = (this.shieldModeRapidWindow || 0) > 0;
         this.shieldMode = valid;
+        this._syncQuadShieldEnergy();
         this.shieldModeShiftCooldown = 1.5;
         this.highShieldWarmup = valid === 'high_shields' ? 1.5 : 0;
         this.shieldModeReroutePause = rapidShift ? 1.8 : 0;
@@ -1888,7 +1883,7 @@
         this.runningHot = !this.overheated && enRatio <= (this.reactorHot.hotThreshold || 0.35);
 
         // Amber radiator vent wisps ONLY on "Run Hot" reactors when running hot or venting overheat
-        if (effects && (this.overheated || this.runningHot)) {
+        if (effects && (this.overheated || this.runningHot) && this.canEmitVisibleVfx()) {
           this.heatVentParticleTimer += dt;
           const ventInt = this.overheated ? 0.055 : 0.14;
           if (this.heatVentParticleTimer >= ventInt) {
@@ -1925,7 +1920,7 @@
     _updateDamageAndThrusterVfx(dt, effects, gravitySources, dynamics) {
       const { postureSpeedMult, boostModeMult, postureTurnMult, rudderTurnMult, disruptTurnMult } = dynamics;
       // Diegetic crackling sparks, arcing bolts & smoke wisps for offline / ion-fried mounts, Core Strain & damaged engines
-      if (effects && !this.cloaked) {
+      if (effects && this.canEmitVisibleVfx()) {
         this.sparkParticleTimer = (this.sparkParticleTimer || 0) + dt;
         if (this.sparkParticleTimer >= 0.12) {
           this.sparkParticleTimer = 0;
@@ -2095,7 +2090,7 @@
             }
           }
         }
-        if (activeDamaged.length > 0 && effects && !this.cloaked) {
+        if (activeDamaged.length > 0 && effects && this.canEmitVisibleVfx()) {
           this._detachedVentTimer = (this._detachedVentTimer || 0) - dt;
           if (this._detachedVentTimer <= 0) {
             this._detachedVentTimer = this.def.shipClass === 'Cruiser' ? 0.14 : 0.20;
@@ -2225,8 +2220,8 @@
         slot.worldAimAngle = HB.Math.normalizeAngle(this.body.angle + slot.localAimAngle);
       }
 
-      // Thruster plumes (suppressed while silent-running under Cloak Field!)
-      if (effects && (this.thrustingForward || this.boosting) && !(this.cloaked && this.cloakRevealTimer <= 0)) {
+      // Thruster plumes (suppressed when visually hidden behind terrain, out of visual sight, or cloaked)
+      if (effects && (this.thrustingForward || this.boosting) && this.canEmitVisibleVfx()) {
         this.thrusterParticleTimer += dt;
         const interval = this.boosting
           ? 0.024
@@ -2270,90 +2265,164 @@
       }
     }
 
-    /** Detection range brackets (meters) scaled by hull size: Cold Drift vs Active Thrust vs Afterburner/Weapons Hot */
-    _getSensorSignatureRanges() {
-      if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion) {
-        return { cold: 18000, thrust: 18000, hot: 18000 };
-      }
-      if (this.def && this.def.sensorSignature) {
-        return this.def.sensorSignature;
-      }
-      const sc = (this.def && this.def.scale) || 1;
-      if (sc > 6) {
-        return { cold: 5000, thrust: 9500, hot: 16000 };
-      }
-      if (sc >= 4.5) {
-        return { cold: 3500, thrust: 7200, hot: 13000 };
-      }
-      if (sc >= 2.2) {
-        return { cold: 2500, thrust: 5500, hot: 11000 };
-      }
-      if (sc >= 1.35) {
-        return { cold: 2250, thrust: 5250, hot: 11200 };
-      }
-      return { cold: 1800, thrust: 4200, hot: 9500 };
+    _initSensorState() {
+      const basePts =
+        HB.Data && typeof HB.Data.getHullBaseSignalPoints === 'function'
+          ? HB.Data.getHullBaseSignalPoints(this)
+          : 10;
+      const mPerPt = (HB.Data && HB.Data.SENSORS && HB.Data.SENSORS.metersPerPoint) || 100;
+      this.sensorHotTimer = 0;
+      this.sensorBoostTimer = 0;
+      this.sensorThrustTimer = 0;
+      this.sensorWeaponTimer = 0;
+      this.sensorWeaponPoints = 0;
+      this.sensorState = 'cold';
+      this.signalPoints = basePts;
+      this.signalBreakdown = { hull: basePts, velocity: 0, thrust: 0, shields: 0, weapons: 0, total: basePts };
+      this.sensorDetectRange = basePts * mPerPt;
+      this.radarStatePlayer = 'tracked';
+      this.radarStateEnemy = 'tracked';
+      this.detectedByPlayer = true;
+      this.detectedByEnemy = true;
+      this.faintByPlayer = false;
+      this.faintByEnemy = false;
+      this.faintRadarPos = null;
+      this.visualVisibleToPlayer = true;
+      this.visualAlpha = 1;
+      this.sensorAlpha = 1;
+      this.lastKnownPlayerPos = null;
+      this.radarPingFlash = 0;
     }
 
-    /** Advance thermal/EM signature timers & smoothly damp live scanner detectability radius */
-    _updateSensorSignature(dt) {
-      const ranges = this._getSensorSignatureRanges();
+    /** Record weapon-specific radar signal spike when firing a mount */
+    recordWeaponSignal(weaponDef) {
+      const cfg = HB.Data && HB.Data.SENSORS;
+      const pts =
+        HB.Data && typeof HB.Data.getWeaponFireSignalPoints === 'function'
+          ? HB.Data.getWeaponFireSignalPoints(weaponDef)
+          : 28;
+      if (pts <= 0) return;
+      const holdSec = (cfg && cfg.weaponFireHoldSec) || 2.5;
+      if ((this.sensorWeaponTimer || 0) > 0) {
+        this.sensorWeaponPoints = Math.max(this.sensorWeaponPoints || 0, pts);
+      } else {
+        this.sensorWeaponPoints = pts;
+      }
+      this.sensorWeaponTimer = Math.max(this.sensorWeaponTimer || 0, holdSec);
+    }
+
+    /** True when world-space damage sparks/smoke/plumes should be emitted visibly (zero fog/terrain/cloak leakage) */
+    canEmitVisibleVfx() {
+      if (this.cloaked && (this.cloakRevealTimer || 0) <= 0) return false;
+      if (this.isPlayer) return true;
+      if (this.visualVisibleToPlayer === false) return false;
+      if (this.visualAlpha !== undefined && this.visualAlpha < 0.08) return false;
+      return true;
+    }
+
+    /** Compatibility helper exposing cold / thrust / hot range estimates (meters) from Signal Points */
+    _getSensorSignatureRanges() {
+      const cfg = (HB.Data && HB.Data.SENSORS) || { metersPerPoint: 100, thrustMultOfHull: 0.8, boostMultOfThrust: 2.5 };
+      const mPerPt = cfg.metersPerPoint || 100;
+      const basePts =
+        HB.Data && typeof HB.Data.getHullBaseSignalPoints === 'function'
+          ? HB.Data.getHullBaseSignalPoints(this)
+          : 10;
       if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion) {
+        return { cold: basePts * mPerPt, thrust: basePts * mPerPt, hot: basePts * mPerPt };
+      }
+      const thrustPts = basePts * (cfg.thrustMultOfHull || 0.8);
+      return {
+        cold: Math.round(basePts * mPerPt),
+        thrust: Math.round((basePts + thrustPts + 12) * mPerPt),
+        hot: Math.round((basePts + thrustPts * (cfg.boostMultOfThrust || 2.5) + 45) * mPerPt)
+      };
+    }
+
+    /** Advance Signal Points timers & smoothly damp live scanner detectability radius */
+    _updateSensorSignature(dt) {
+      const cfg = (HB.Data && HB.Data.SENSORS) || {
+        metersPerPoint: 100,
+        rampUpRate: 7.5,
+        coolDownRate: 2.3,
+        weaponFireHoldSec: 2.5,
+        thrustHoldSec: 1.6,
+        boostHoldSec: 2.2
+      };
+      const mPerPt = cfg.metersPerPoint || 100;
+
+      if (this.isOrbitalBase || this.isCaptureTarget || this.isSiegeBastion || this.isGateDemolisher) {
+        const basePts =
+          HB.Data && typeof HB.Data.getHullBaseSignalPoints === 'function'
+            ? HB.Data.getHullBaseSignalPoints(this)
+            : 180;
         this.sensorState = 'hot';
-        this.sensorDetectRange = ranges.hot;
+        this.signalPoints = basePts;
+        this.sensorDetectRange = basePts * mPerPt;
         return;
       }
 
       if (this.weaponFiredTimer > 0) {
         this.weaponFiredTimer = Math.max(0, this.weaponFiredTimer - dt);
       }
-      const firingWeapon =
-        Boolean((this.weaponFiredTimer || 0) > 0) ||
-        Boolean(this.recoilVisual > 0.05) ||
-        Boolean(this.secCapFiring) ||
+      if (this.sensorWeaponTimer > 0) {
+        this.sensorWeaponTimer = Math.max(0, this.sensorWeaponTimer - dt);
+        if (this.sensorWeaponTimer <= 0) this.sensorWeaponPoints = 0;
+      }
+
+      // Continuous beam / tether channels refresh weapon signal points while active
+      if (
         (typeof this.isFiringBeam === 'function' && this.isFiringBeam()) ||
-        (typeof this.isFiringTether === 'function' && this.isFiringTether()) ||
-        Boolean(
-          this.controls &&
-            (this.controls.firePrimary || this.controls.fireSecondary || this.controls.fireSecondaryBank)
-        );
+        (typeof this.isFiringTether === 'function' && this.isFiringTether())
+      ) {
+        for (let i = 0; i < this.weapons.length; i++) {
+          const sl = this.weapons[i];
+          if (sl && sl.def && (sl.beamActive || sl.tetherActive)) {
+            this.recordWeaponSignal(sl.def);
+          }
+        }
+      }
+
       const activeBurn =
         Boolean(this.thrustingForward || this.thrustingReverse) ||
-        Math.abs((this.controls && this.controls.strafe) || 0) > 0.12 ||
-        Boolean(this.shieldActive);
+        Math.abs((this.controls && this.controls.strafe) || 0) > 0.12;
 
-      if (this.boosting || firingWeapon) {
-        this.sensorHotTimer = 2.6;
-        this.sensorThrustTimer = Math.max(this.sensorThrustTimer || 0, 1.0);
+      if (this.boosting) {
+        this.sensorBoostTimer = cfg.boostHoldSec || 2.2;
+        this.sensorThrustTimer = Math.max(this.sensorThrustTimer || 0, cfg.thrustHoldSec || 1.6);
       } else {
-        this.sensorHotTimer = Math.max(0, (this.sensorHotTimer || 0) - dt);
+        this.sensorBoostTimer = Math.max(0, (this.sensorBoostTimer || 0) - dt);
       }
 
       if (activeBurn) {
-        this.sensorThrustTimer = 0.65;
+        this.sensorThrustTimer = Math.max(this.sensorThrustTimer || 0, cfg.thrustHoldSec || 1.6);
       } else {
         this.sensorThrustTimer = Math.max(0, (this.sensorThrustTimer || 0) - dt);
       }
 
-      let targetRange = ranges.cold;
-      if (this.sensorHotTimer > 0) {
+      if (this.sensorBoostTimer > 0 || this.sensorWeaponTimer > 0) {
+        this.sensorHotTimer = Math.max(this.sensorBoostTimer, this.sensorWeaponTimer);
         this.sensorState = 'hot';
-        targetRange = ranges.hot;
-      } else if (this.sensorThrustTimer > 0) {
+      } else if (this.sensorThrustTimer > 0 || (this.shieldActive && !this.cloaked)) {
+        this.sensorHotTimer = 0;
         this.sensorState = 'thrust';
-        targetRange = ranges.thrust;
       } else {
+        this.sensorHotTimer = 0;
         this.sensorState = 'cold';
-        targetRange = ranges.cold;
       }
 
-      // Flare fast when boosting/firing; cool smoothly when cutting engines to drift cold
-      const dampRate = targetRange > (this.sensorDetectRange || ranges.cold) ? 7.5 : 2.3;
-      this.sensorDetectRange = HB.Math.damp(
-        this.sensorDetectRange || ranges.cold,
-        targetRange,
-        dampRate,
-        dt
-      );
+      const bd =
+        HB.RadarSensors && typeof HB.RadarSensors.computeShipSignalBreakdown === 'function'
+          ? HB.RadarSensors.computeShipSignalBreakdown(this, this.signalBreakdown)
+          : this.signalBreakdown;
+      this.signalBreakdown = bd;
+      const targetPts = bd ? bd.total : 10;
+      const targetRange = targetPts * mPerPt;
+      const curRange = typeof this.sensorDetectRange === 'number' ? this.sensorDetectRange : targetRange;
+      const dampRate = targetRange > curRange ? cfg.rampUpRate || 7.5 : cfg.coolDownRate || 2.3;
+      this.sensorDetectRange = HB.Math.damp(curRange, targetRange, dampRate, dt);
+      this.signalPoints = this.sensorDetectRange / mPerPt;
+
       if (this.radarPingFlash > 0) {
         this.radarPingFlash = Math.max(0, this.radarPingFlash - dt * 1.4);
       }

@@ -1346,138 +1346,29 @@
       }
     },
 
-    /** Check whether a sensor line-of-sight segment is blocked by a planet horizon or giant monolith asteroid */
+    /** Check whether a sightline is blocked by any planet or asteroid (uniform terrain rule) */
     _isSensorLineOccluded(ax, ay, bx, by) {
-      const planets = this.world.planets;
-      if (planets && planets.length > 0 && HB.PlanetUtils && HB.PlanetUtils.segmentBlockedByPlanet) {
-        if (HB.PlanetUtils.segmentBlockedByPlanet(ax, ay, bx, by, planets, 0)) {
-          return true;
-        }
-      }
-      const asts = this.world.asteroids;
-      if (asts && asts.length > 0) {
-        const dx = bx - ax;
-        const dy = by - ay;
-        const lenSq = dx * dx + dy * dy;
-        if (lenSq > 1) {
-          for (let i = 0; i < asts.length; i++) {
-            const a = asts[i];
-            if (!a || !a.alive || !a.indestructible || (a.radius || 0) < 110) continue;
-            const t = HB.Math.clamp(((a.body.x - ax) * dx + (a.body.y - ay) * dy) / lenSq, 0.04, 0.96);
-            const cx = ax + dx * t;
-            const cy = ay + dy * t;
-            const occR = a.radius * 0.88;
-            if (HB.Math.distSq(cx, cy, a.body.x, a.body.y) < occR * occR) {
-              return true;
-            }
-          }
-        }
+      if (HB.RadarSensors && typeof HB.RadarSensors.isTerrainBlocked === 'function') {
+        return HB.RadarSensors.isTerrainBlocked(ax, ay, bx, by, this.world);
       }
       return false;
     },
 
     /**
-     * Thermal / EM Scanner System:
-     * - Ships drifting cold are only detected close-up (~1.8km Fighter), thrusting at medium (~4.2km),
-     *   and boosting/firing weapons flare bright out to ~9.5km+.
-     * - Shared allied datalink reveals contacts spotted by any friendly ship.
-     * - Planets & giant monoliths block sensor sightlines beyond close visual range (550m).
-     * - Contacts going dark leave a 4-second fading ghost blip at their last-known position.
+     * Unified Signal-Points Radar, Two-Tier Detection, and Player Visual LOS update
+     * (docs/RADAR_AND_SENSORS.md).
      */
     _updateSensorDetection(dt, instant) {
-      const ships = this.world.ships || [];
-      const player = this.world.player;
-      if (!player || ships.length === 0) return;
-
-      const isAptitude = Boolean(this.aptitudeTest && this.aptitudeTest.active);
-      const playerTeam = player.team || 'player';
-      const playerObservers = [];
-      const enemyObservers = [];
-      for (let i = 0; i < ships.length; i++) {
-        const s = ships[i];
-        if (!s || !s.alive) continue;
-        if (s.team === playerTeam) playerObservers.push(s);
-        else if (s.team === 'enemy' && !s.isFreighter) enemyObservers.push(s);
+      if (!this.world || !this.world.player) return;
+      if (HB.RadarSensors && typeof HB.RadarSensors.updateWorldSensors === 'function') {
+        HB.RadarSensors.updateWorldSensors(this.world, dt, {
+          instant: Boolean(instant),
+          isAptitude: Boolean(this.aptitudeTest && this.aptitudeTest.active),
+          audio: this.audio
+        });
       }
 
-      const canTeamDetect = (observers, target) => {
-        if (isAptitude) return true;
-        if (target.isOrbitalBase || target.isCaptureTarget || target.isSiegeBastion || target.isGateDemolisher) {
-          return true;
-        }
-        const sigRange = target.sensorDetectRange || 2200;
-        for (let o = 0; o < observers.length; o++) {
-          const obs = observers[o];
-          const d = HB.Math.dist(obs.body.x, obs.body.y, target.body.x, target.body.y);
-          if (d <= 550) return true; // Direct close visual contact
-          if (d <= sigRange) {
-            if (!this._isSensorLineOccluded(obs.body.x, obs.body.y, target.body.x, target.body.y)) {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
-
-      for (let i = 0; i < ships.length; i++) {
-        const sh = ships[i];
-        if (!sh || !sh.alive) continue;
-
-        if (sh.team === playerTeam) {
-          sh.detectedByPlayer = true;
-          sh.sensorAlpha = 1;
-          sh.detectedByEnemy = canTeamDetect(enemyObservers, sh);
-        } else {
-          const wasDet = Boolean(sh.detectedByPlayer);
-          const nowDet = canTeamDetect(playerObservers, sh);
-          sh.detectedByPlayer = nowDet;
-          sh.detectedByEnemy = true;
-
-          // Sensor edge "hint of contact" sting when an unseen enemy first approaches 1.48x sensor range
-          if (!nowDet && !instant && !sh._sensorHintTriggered && !sh.isFreighter && playerObservers.length > 0) {
-            const sigRange = sh.sensorDetectRange || 2200;
-            const hintRange = sigRange * 1.48;
-            for (let o = 0; o < playerObservers.length; o++) {
-              const obs = playerObservers[o];
-              const d = HB.Math.dist(obs.body.x, obs.body.y, sh.body.x, sh.body.y);
-              if (d <= hintRange) {
-                sh._sensorHintTriggered = true;
-                if (this.audio && typeof this.audio.triggerSensorContactSting === 'function') {
-                  this.audio.triggerSensorContactSting(sh.def ? sh.def.shipClass : 'Fighter', true);
-                }
-                break;
-              }
-            }
-          }
-
-          if (nowDet && !wasDet && !instant) {
-            sh.radarPingFlash = 1.0;
-            sh._sensorHintTriggered = true;
-            if (!sh.isFreighter && this.audio && typeof this.audio.triggerSensorContactSting === 'function') {
-              this.audio.triggerSensorContactSting(sh.def ? sh.def.shipClass : 'Fighter', false);
-            }
-          }
-          if (nowDet) {
-            sh.lastKnownPlayerPos = {
-              x: sh.body.x,
-              y: sh.body.y,
-              angle: sh.body.angle,
-              age: 0
-            };
-          } else if (sh.lastKnownPlayerPos) {
-            sh.lastKnownPlayerPos.age += dt;
-            if (sh.lastKnownPlayerPos.age >= 4.0) {
-              sh.lastKnownPlayerPos = null;
-            }
-          }
-          const targetAlpha = nowDet ? 1 : 0;
-          sh.sensorAlpha = instant
-            ? targetAlpha
-            : HB.Math.damp(sh.sensorAlpha !== undefined ? sh.sensorAlpha : targetAlpha, targetAlpha, 7.5, dt);
-        }
-      }
-
-      // Drop manual/auto lock cleanly if locked enemy went cold or slipped behind a planet/monolith
+      // Drop manual/auto lock cleanly if locked enemy went dark, dropped to FAINT, or cloaked
       if (this.world.lockedTarget && this.world.lockedTarget.detectedByPlayer === false) {
         this.lockedTargetId = null;
         this._syncPrimaryEnemyRef();

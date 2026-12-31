@@ -23,6 +23,8 @@
   Range scaling and movement profiles are standardized across the Core-15 roster (`v0.19.52`–`v0.19.53`). Do not re-introduce ad-hoc per-weapon range exceptions outside `js/data/weapons.js`.
 - **2026-12-30 · DECIDED: Playtest + Skirmish-first Pre-Battle UX (`1280×720` zero-scroll).**
   Front Door leads with two equal hero cards (`PLAYTEST` and `SKIRMISH`), with Flight Warm-Up / Controls / Range Finder / Campaign (WIP) as compact links below. Skirmish uses a single zero-scroll Hangar with a visual 6-ship strip on top, Your Ship + live stats + inline Loadout Presets on the left (Hardpoints 1 click away), and tight always-visible side-by-side Allied Escorts & Hostile Ships steppers on the right.
+- **2026-12-31 · DECIDED: Unified Signal-Points Radar, Terrain Visual LOS, Two-Tier Detection, and `HI ENGINES` Shield Drop (`docs/RADAR_AND_SENSORS.md`).**
+  Same radar/sensor rules everywhere (Skirmish, Playtest, Campaign). Radar visibility uses composable Signal Points (hull + velocity Doppler + hull-scaled thrust/afterburners + shields + weapon fire − uniform asteroid cover) with two detection tiers (`FAINT ?` "something's out there" → `TRACKED` full lock), shared via allied datalink. Visual sight on screen is separate: strictly player terrain LOS + Optical Sight Range (so players cannot zoom out to visually spot hidden ships), with in-world radar markers behind cover and zero VFX leakage from hidden ships. All asteroids are treated identically for radar blocking. Warship `[Q]` keeps 3 states with `HI ENGINES` dropping shields completely (`+0` shield signal).
 
 ---
 
@@ -38,3 +40,5 @@
   *Why:* Bloats repository history rapidly. Bug captures use compact JPEGs in the gitignored linked `logs/` folder (`playtest_logs/`), and automated visual audits write to gitignored `.artifacts/`.
 - **2026-12-30 · REJECTED: Unprompted feature additions ("while I'm here" mechanics).**
   *Why:* Adding systems is cheap with AI, which creates shallow bloat. Deepen existing mechanics first; log speculative ideas in `docs/STATUS.md` instead of building them unasked.
+- **2026-12-31 · REJECTED: Ordnance on radar, per-asteroid-size radar blocking tiers, a 4th warship `[Q]` shield-off state, and zoom-out visual spotting.**
+  *Why:* Ordnance clutters the scope; all asteroids must block radar identically for readability; `HI ENGINES` already serves as the shields-down state; zooming out must never bypass scouting (`docs/RADAR_AND_SENSORS.md`).
