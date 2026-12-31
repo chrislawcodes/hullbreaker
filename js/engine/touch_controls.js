@@ -235,6 +235,7 @@
       this.rotateDismissed = false;
 
       // Phase 2 persisted mobile control preferences (Heading Stick only)
+      this.weaponArcsEnabled = safeReadPref('hb_mobile_weapon_arcs', 'on') !== 'off';
       this.aimAssistEnabled = safeReadPref('hb_mobile_aim_assist', 'on') !== 'off';
       const savedHand = safeReadPref('hb_mobile_hand', 'right');
       this.handedness = savedHand === 'left' ? 'left' : 'right';
@@ -274,6 +275,7 @@
 
       if (this.enabled) {
         this._activateDom();
+        this._syncWeaponArcsToGame();
       }
     }
 
@@ -390,8 +392,20 @@
       }
     }
 
+    _syncWeaponArcsToGame() {
+      if (!this.enabled || !this.game) return;
+      this.game.showTacticalArcs = this.weaponArcsEnabled;
+      if (this.game.world) {
+        this.game.world.showTacticalArcs = this.weaponArcsEnabled;
+      }
+    }
+
     setOption(opt, val) {
-      if (opt === 'aimAssist') {
+      if (opt === 'weaponArcs') {
+        this.weaponArcsEnabled = val !== 'off';
+        safeWritePref('hb_mobile_weapon_arcs', this.weaponArcsEnabled ? 'on' : 'off');
+        this._syncWeaponArcsToGame();
+      } else if (opt === 'aimAssist') {
         this.aimAssistEnabled = val !== 'off';
         safeWritePref('hb_mobile_aim_assist', this.aimAssistEnabled ? 'on' : 'off');
       } else if (opt === 'hand') {
@@ -421,15 +435,19 @@
         const opt = pill.getAttribute('data-mob-opt');
         const val = pill.getAttribute('data-mob-val');
         const cur =
-          opt === 'aimAssist'
-            ? this.aimAssistEnabled
+          opt === 'weaponArcs'
+            ? this.weaponArcsEnabled
               ? 'on'
               : 'off'
-            : opt === 'hand'
-              ? this.handedness
-              : opt === 'size'
-                ? this.controlSize
-                : '';
+            : opt === 'aimAssist'
+              ? this.aimAssistEnabled
+                ? 'on'
+                : 'off'
+              : opt === 'hand'
+                ? this.handedness
+                : opt === 'size'
+                  ? this.controlSize
+                  : '';
         const active = cur === val;
         pill.classList.toggle('selected', active);
         pill.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -440,6 +458,7 @@
     /** Snap camera to default WIDE mobile zoom at match launch */
     applyZoomPreset(snap) {
       if (!this.enabled || !this.game || !this.game.camera) return;
+      this._syncWeaponArcsToGame();
       const cam = this.game.camera;
       const base = cam.defaultZoom || 1.0;
       this._autoZoomMult = this.autoZoomWideMult;
@@ -618,6 +637,10 @@
       this.enabled = false;
       if (this.game) {
         this.game.mobileMode = false;
+        this.game.showTacticalArcs = false;
+        if (this.game.world) {
+          this.game.world.showTacticalArcs = false;
+        }
       }
       if (typeof document !== 'undefined') {
         if (document.documentElement && document.documentElement.classList) {
