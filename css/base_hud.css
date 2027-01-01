@@ -683,3 +683,107 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 3px;
 }
+
+/* ---------------------------------------------------------------------------
+ * SYSTEM FAULT banner (js/ui/fault_banner.js) — uncaught runtime error notice.
+ * Sits above every overlay (bug capture tops out at 9600) and stays clickable.
+ * ------------------------------------------------------------------------- */
+.fault-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 14px 12px;
+  background: var(--surface-elevated);
+  border: 1px solid rgba(var(--accent-hostile-rgb), 0.72);
+  border-left: 4px solid var(--accent-hostile);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), 0 0 18px rgba(var(--accent-hostile-rgb), 0.22);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  pointer-events: auto;
+  user-select: text;
+}
+
+.fault-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-hostile);
+}
+
+.fault-banner-icon {
+  font-size: 15px;
+}
+
+.fault-banner-count {
+  margin-left: auto;
+  padding: 1px 6px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.fault-banner-body {
+  margin: 6px 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.fault-banner-detail {
+  max-height: 140px;
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-primary);
+  background: rgba(var(--accent-hostile-rgb), 0.08);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.fault-banner-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.fault-banner-btn {
+  padding: 5px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.fault-banner-btn:hover {
+  background: rgba(var(--accent-sky-rgb), 0.18);
+}
+
+.fault-banner-btn-primary {
+  color: #fff;
+  background: rgba(var(--accent-hostile-rgb), 0.78);
+  border-color: var(--accent-hostile);
+}
+
+.fault-banner-btn-primary:hover {
+  background: var(--accent-hostile);
+}

@@ -4,10 +4,10 @@ BITTER ORBIT — Fast Headless Browser UI & Canvas 2D Smoke Test
 
 Boots an ephemeral local HTTP server, launches the real HTML5 Canvas game in
 headless Chromium via Playwright, exercises core UI flows and Canvas 2D render
-paths across 5 stages, and asserts zero runtime/console/network errors.
+paths across 8 stages, and asserts zero runtime/console/network errors.
 
 Exit codes:
-  0  — all 5 stages passed with 0 errors
+  0  — all 8 stages passed with 0 errors
   1  — test failure, runtime/console/network error, or missing playwright with --strict
   77 — skipped because python playwright is not installed (without --strict)
 
@@ -370,6 +370,35 @@ def run_stages(page, action_timeout_ms):
     assert_canvas_painted(page, "#rf-vfx-canvas", "Stage 7 LIVE VFX canvas")
     page.evaluate("() => window.Hullbreaker.instance.rangeFinder.close()")
 
+    # Stage 8: SYSTEM FAULT banner (synthetic ErrorEvent -> no real console error is logged)
+    assert_has_class(page, "#fault-banner", "hidden", True, "Stage 8 fault banner hidden on a clean boot")
+    page.evaluate(
+        """() => {
+            const err = new Error('smoke-test synthetic fault');
+            window.dispatchEvent(new ErrorEvent('error', {
+                message: err.message, filename: location.origin + '/js/game/game.js?v=1', lineno: 42, error: err
+            }));
+        }"""
+    )
+    assert_has_class(page, "#fault-banner", "hidden", False, "Stage 8 fault banner shown on uncaught error")
+    detail = page.evaluate("() => document.getElementById('fault-banner-detail').textContent")
+    if "smoke-test synthetic fault" not in detail or "js/game/game.js:42" not in detail:
+        raise AssertionError(f"Stage 8 fault banner detail missing message/location: {detail!r}")
+    assert_has_class(page, "#btn-fault-report", "hidden", False, "Stage 8 REPORT BUG offered when bug capture exists")
+    assert_has_class(page, "#fault-banner-count", "hidden", True, "Stage 8 no follow-up count for a single fault")
+    page.evaluate(
+        """() => window.dispatchEvent(new ErrorEvent('error', { message: 'smoke-test follow-up', error: new Error('x') }))"""
+    )
+    count_text = page.evaluate("() => document.getElementById('fault-banner-count').textContent")
+    if count_text != "+1 more":
+        raise AssertionError(f"Stage 8 expected follow-up count '+1 more', got {count_text!r}")
+    detail_after = page.evaluate("() => document.getElementById('fault-banner-detail').textContent")
+    if "smoke-test synthetic fault" not in detail_after:
+        raise AssertionError("Stage 8 banner must keep the FIRST (root-cause) fault")
+    page.click("#btn-fault-dismiss")
+    assert_has_class(page, "#fault-banner", "hidden", True, "Stage 8 DISMISS hides the banner")
+    page.evaluate("() => window.Hullbreaker.FaultBanner.reset()")
+
 
 def main():
     parser = argparse.ArgumentParser(description="Fast headless Chromium UI & Canvas 2D smoke test.")
@@ -463,7 +492,7 @@ def main():
         sys.exit(1)
 
     elapsed = time.monotonic() - t0
-    print(f"BROWSER_SMOKE_OK (7 stages, {elapsed:.2f}s, 0 errors)")
+    print(f"BROWSER_SMOKE_OK (8 stages, {elapsed:.2f}s, 0 errors)")
 
 
 if __name__ == "__main__":

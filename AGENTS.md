@@ -86,6 +86,6 @@
 - `js/ai/` & `js/game/ai.js`, `js/game/neural_pilot.js` — Ship AI & warship behaviors.
 - `js/game/` — `game.js` (main loop & fixed-step sim), `ship.js`, `projectile.js`, `particles.js`, `renderer.js`, `hud.js`, `campaign.js`, `telemetry.js`, `playtest.js`.
 - `js/render/` — Split Canvas 2D renderers (`render_world.js`, `render_hulls.js`, `render_weapons.js`, `render_damage.js`, `render_tactical.js`).
-- `js/ui/` — Overlays & tools (`hud_picker.js`, `hud_campaign.js`, `hud_telemetry.js`, `range_finder.js`, `vfx_lab.js`, `bug_capture.js`).
+- `js/ui/` — Overlays & tools (`fault_banner.js`, `hud_picker.js`, `hud_campaign.js`, `hud_telemetry.js`, `range_finder.js`, `vfx_lab.js`, `bug_capture.js`).
 - `js/modes/` — Mission directors, campaign events, diplomacy/targeting.
 - `tools/` — Automated tests, structural guards, visual audit, perf profiler, balance sims, standalone bundler, version bumper, playtest/bug triage scripts.

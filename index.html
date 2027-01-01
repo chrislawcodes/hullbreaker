@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BITTER ORBIT — Tactical 2D Warship Combat</title>
   <meta name="description" content="BITTER ORBIT is a tactical 2D arcade warship combat game set in the Aravel System — three outsider powers, modular warships, living sector operations, and one ancient gate." />
-  <link rel="stylesheet" href="css/base_hud.css?v=2" />
+  <link rel="stylesheet" href="css/base_hud.css?v=4" />
   <link rel="stylesheet" href="css/command_deck.css?v=3" />
   <link rel="stylesheet" href="css/tactical_factions.css?v=8" />
   <link rel="stylesheet" href="css/campaign.css?v=7" />
@@ -1861,8 +1861,25 @@
     <div id="global-version-stamp" class="global-version-stamp" aria-label="Game version">v0.19.22</div>
   </main>
 
+  <!-- SYSTEM FAULT banner: revealed by js/ui/fault_banner.js on any uncaught runtime error -->
+  <div id="fault-banner" class="fault-banner hidden" role="alert" aria-live="assertive">
+    <div class="fault-banner-head">
+      <span class="fault-banner-icon" aria-hidden="true">&#9888;</span>
+      <span class="fault-banner-title">SYSTEM FAULT</span>
+      <span id="fault-banner-count" class="fault-banner-count hidden"></span>
+    </div>
+    <p class="fault-banner-body">The game hit an error and may have stopped. Reload to recover, or report the bug with the details below.</p>
+    <pre id="fault-banner-detail" class="fault-banner-detail"></pre>
+    <div class="fault-banner-actions">
+      <button id="btn-fault-reload" class="fault-banner-btn fault-banner-btn-primary" type="button">RELOAD</button>
+      <button id="btn-fault-report" class="fault-banner-btn hidden" type="button">REPORT BUG</button>
+      <button id="btn-fault-dismiss" class="fault-banner-btn" type="button">DISMISS</button>
+    </div>
+  </div>
+
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=114"></script>
+  <script src="js/data/version.js?v=115"></script>
+  <script src="js/ui/fault_banner.js?v=3"></script>
   <script src="js/engine/math.js?v=8"></script>
   <script src="js/engine/rng.js?v=2"></script>
   <script src="js/engine/perf_monitor.js?v=9"></script>
