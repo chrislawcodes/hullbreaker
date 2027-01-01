@@ -123,12 +123,10 @@
     getShipSpriteSnapshot(ship) {
       if (!ship || !ship.def) return null;
       const drawSize = HB.Sprites.getHullDrawSize(ship.def, ship.body && ship.body.radius);
-      if (HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
-        const targetDevPx = Math.max(96, drawSize * (this._currentZoom || 1) * (this.dpr || 1));
-        const snap = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
-        if (snap && snap.img) {
-          return { img: snap.img, size: drawSize, key: snap.key };
-        }
+      const targetDevPx = Math.max(96, drawSize * (this._currentZoom || 1) * (this.dpr || 1));
+      const snap = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
+      if (snap && snap.img) {
+        return { img: snap.img, size: drawSize, key: snap.key };
       }
       return this._getProceduralHullSnapshot(ship);
     }
@@ -821,10 +819,7 @@
           const descriptors = HB.TacticalArcs.buildDescriptorsFromShip(ship);
           if (descriptors.length > 0) {
             const shieldR = (ship.def && ship.def.shieldRadius) || b.radius + 16;
-            const rangeOrigin =
-              HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-                ? HB.Data.getShipRangeOriginRadius(ship)
-                : shieldR;
+            const rangeOrigin = HB.Data.getShipRangeOriginRadius(ship);
             const zoom = Math.max(camera.zoom || 0.3, 0.10);
             ctx.save();
             ctx.globalAlpha = 0.52;

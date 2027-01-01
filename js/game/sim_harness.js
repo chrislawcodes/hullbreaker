@@ -26,21 +26,17 @@
   /** Execute fn() with HB.RNG sim stream (and Math.random) temporarily seeded by Mulberry32, always restoring afterward. */
   function withSeededRandom(seed, fn) {
     const origRandom = Math.random;
-    const prevSimSeed = HB.RNG && typeof HB.RNG.getSimSeed === 'function' ? HB.RNG.getSimSeed() : null;
+    const prevSimSeed = HB.RNG.getSimSeed();
     Math.random = mulberry32(seed);
-    if (HB.RNG && typeof HB.RNG.seedSim === 'function') {
-      HB.RNG.seedSim(seed);
-    }
+    HB.RNG.seedSim(seed);
     try {
       return fn();
     } finally {
       Math.random = origRandom;
-      if (HB.RNG) {
-        if (prevSimSeed !== null && typeof HB.RNG.seedSim === 'function') {
-          HB.RNG.seedSim(prevSimSeed);
-        } else if (typeof HB.RNG.resetSim === 'function') {
-          HB.RNG.resetSim();
-        }
+      if (prevSimSeed !== null) {
+        HB.RNG.seedSim(prevSimSeed);
+      } else {
+        HB.RNG.resetSim();
       }
     }
   }
@@ -50,8 +46,7 @@
     const entry = PRESET_REGISTRY[hull];
     if (!entry || !HB.Data) return null;
     const map = HB.Data[entry.presetsKey];
-    const resolved =
-      typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+    const resolved = HB.Data.resolveLegacyPresetId(presetId);
     const preset = (map && map[resolved]) || (map && map[entry.defaultPreset]);
     const id = preset ? preset.id : resolved || entry.defaultPreset;
     const cloner = HB.Data[entry.cloneFn];
@@ -64,20 +59,18 @@
     if (HB.Data) {
       if (hull === 'fighter_mk1') {
         const fMap = HB.Data.FIGHTER_PRESETS;
-        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+        const resolved = HB.Data.resolveLegacyPresetId(presetId);
         const p = (fMap && fMap[resolved]) || (fMap && fMap.assault_striker);
         presetSubs = p && p.subsystems ? p.subsystems : null;
       } else {
         const entry = PRESET_REGISTRY[hull];
         const map = entry && HB.Data[entry.presetsKey];
-        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(presetId) : presetId;
+        const resolved = HB.Data.resolveLegacyPresetId(presetId);
         const p = (map && map[resolved]) || (map && entry && map[entry.defaultPreset]);
         presetSubs = p && p.subsystems ? p.subsystems : null;
       }
     }
-    return HB.Data && typeof HB.Data.normalizeSubsystems === 'function'
-      ? HB.Data.normalizeSubsystems(presetSubs ? Object.assign({}, presetSubs) : null, factionId)
-      : presetSubs || {};
+    return HB.Data.normalizeSubsystems(presetSubs ? Object.assign({}, presetSubs) : null, factionId);
   }
 
   /**
@@ -96,7 +89,7 @@
       if (spec.lmb || spec.rmb) {
         weaponLoadout = [spec.lmb || 'autocannon', spec.rmb || 'assault_rockets'];
       } else if (HB.Data && HB.Data.FIGHTER_PRESETS) {
-        const resolved = typeof HB.Data.resolveLegacyPresetId === 'function' ? HB.Data.resolveLegacyPresetId(preset) : preset;
+        const resolved = HB.Data.resolveLegacyPresetId(preset);
         const p = HB.Data.FIGHTER_PRESETS[resolved] || HB.Data.FIGHTER_PRESETS.assault_striker;
         weaponLoadout = [p.primary, p.secondary];
       }
@@ -174,19 +167,17 @@
       game.world.enemyAlerted = true;
       game.world.launchGraceTimer = 0;
     }
-    if (HB.AI && typeof HB.AI.FleetCoordinator === 'function') {
-      if (!game.world.fleetCoordinator) {
-        game.world.fleetCoordinator = new HB.AI.FleetCoordinator();
-      } else if (typeof game.world.fleetCoordinator.reset === 'function') {
-        game.world.fleetCoordinator.reset();
-      }
-      if (o.capTeams && typeof game.world.fleetCoordinator.setTeamEnabled === 'function') {
-        const teams = ['player', 'enemy', 'union'];
-        for (let i = 0; i < teams.length; i++) {
-          const team = teams[i];
-          if (o.capTeams[team] !== undefined) {
-            game.world.fleetCoordinator.setTeamEnabled(team, Boolean(o.capTeams[team]));
-          }
+    if (!game.world.fleetCoordinator) {
+      game.world.fleetCoordinator = new HB.AI.FleetCoordinator();
+    } else if (typeof game.world.fleetCoordinator.reset === 'function') {
+      game.world.fleetCoordinator.reset();
+    }
+    if (o.capTeams && typeof game.world.fleetCoordinator.setTeamEnabled === 'function') {
+      const teams = ['player', 'enemy', 'union'];
+      for (let i = 0; i < teams.length; i++) {
+        const team = teams[i];
+        if (o.capTeams[team] !== undefined) {
+          game.world.fleetCoordinator.setTeamEnabled(team, Boolean(o.capTeams[team]));
         }
       }
     }

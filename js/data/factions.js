@@ -410,10 +410,7 @@
           ? f.weapons.medium
           : f.weapons.small;
     if (!Array.isArray(pool) || pool.length === 0) return true;
-    const resolvedWeaponId =
-      HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
-        ? HB.Data.resolveLegacyWeaponId(weaponId)
-        : weaponId;
+    const resolvedWeaponId = HB.Data.resolveLegacyWeaponId(weaponId);
     return pool.indexOf(resolvedWeaponId) !== -1;
   }
 

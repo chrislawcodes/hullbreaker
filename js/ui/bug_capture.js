@@ -380,7 +380,7 @@
               ? g.playtest.currentScenario.id || null
               : null,
           elapsedSec: g.matchStats ? round2(g.matchStats.duration || 0) : 0,
-          simSeed: HB.RNG && typeof HB.RNG.getSimSeed === 'function' ? HB.RNG.getSimSeed() : null,
+          simSeed: HB.RNG.getSimSeed(),
           camera: {
             x: round1(cam.x),
             y: round1(cam.y),

@@ -103,10 +103,7 @@
       if (cfg.flipX === -1 || cfg.flipX === 1) this.flipX = cfg.flipX;
 
       // Resolve deterministic sprite variant & exact alpha-extracted collision polygon hull
-      const variantInfo =
-        HB.Sprites && typeof HB.Sprites.getAsteroidVariantInfo === 'function'
-          ? HB.Sprites.getAsteroidVariantInfo(this)
-          : null;
+      const variantInfo = HB.Sprites.getAsteroidVariantInfo(this);
 
       this.variant = variantInfo ? variantInfo.variant : (Math.abs(Math.floor(this.seed || 1)) % 5) + 1;
       this.flipX = variantInfo ? variantInfo.flipX : ((Math.abs(Math.floor(this.seed || 1)) >> 3) & 1) === 1 ? -1 : 1;

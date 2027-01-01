@@ -1099,10 +1099,7 @@
 
         // Try crisp mipmapped oil-impasto asteroid sprite first
         const approxDevPx = r * (ast.drawScale || 2.5) * devPxMult;
-        const astSpr =
-          HB.Sprites && typeof HB.Sprites.getAsteroidSprite === 'function'
-            ? HB.Sprites.getAsteroidSprite(ast, approxDevPx)
-            : null;
+        const astSpr = HB.Sprites.getAsteroidSprite(ast, approxDevPx);
 
         if (astSpr) {
           const drawSize = r * astSpr.drawScale;

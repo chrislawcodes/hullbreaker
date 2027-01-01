@@ -139,10 +139,7 @@
                   ? HB.instance.renderer.getShipSpriteSnapshot(this)
                   : null;
               effects.spawnDetachedHullPart(this, hitRes.partDetached, snap, bx, by);
-              const lbl =
-                HB.HullParts && typeof HB.HullParts.getDetachCallout === 'function'
-                  ? HB.HullParts.getDetachCallout(this.def.id, this.def.shipClass, hitRes.partDetached)
-                  : `${String(hitRes.partDetached).toUpperCase()} SHEARED!`;
+              const lbl = HB.HullParts.getDetachCallout(this.def.id, this.def.shipClass, hitRes.partDetached);
               effects.spawnCallout(bx, by - 22, lbl, '#ffb84d', 1.14);
             }
             if (hitRes.partShattered && typeof effects.spawnShatteredProwDebris === 'function') {
@@ -151,10 +148,7 @@
                   ? HB.instance.renderer.getShipSpriteSnapshot(this)
                   : null;
               effects.spawnShatteredProwDebris(this, hitRes.partShattered, snap, bx, by);
-              const lbl =
-                HB.HullParts && typeof HB.HullParts.getShatterCallout === 'function'
-                  ? HB.HullParts.getShatterCallout(this.def.id, this.def.shipClass, hitRes.partShattered)
-                  : 'PROW SHATTERED!';
+              const lbl = HB.HullParts.getShatterCallout(this.def.id, this.def.shipClass, hitRes.partShattered);
               effects.spawnCallout(bx, by - 22, lbl, '#ff8b38', 1.14);
             }
           }

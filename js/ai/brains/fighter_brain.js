@@ -114,10 +114,7 @@
   }
 
   function getOwnRangeOrigin(ship) {
-    if (HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function') {
-      return HB.Data.getShipRangeOriginRadius(ship);
-    }
-    return (ship.def && ship.def.shieldRadius) || (ship.body && ship.body.radius) || 0;
+    return HB.Data.getShipRangeOriginRadius(ship);
   }
 
   function getInterceptTol(def) {
@@ -711,7 +708,7 @@
 
       const hasCap = Boolean(directive && directive.posture !== 'NONE');
       const liveAnchor = this._liveAnchor;
-      if (hasCap && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
+      if (hasCap) {
         HB.AI.FleetDirector.computeLiveAnchorAndWeight(s, directive, liveAnchor);
       } else {
         liveAnchor.x = 0;

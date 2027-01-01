@@ -7,6 +7,135 @@
   const RGB = HB.Palette.RGB;
   const rgba = HB.Color.rgba;
 
+  /**
+   * Per-hull paint specs for the shared Corvette / Frigate painters
+   * (`_drawOvaWarshipSprite` + `_drawProceduralMainPlumes`). Sprite-space coordinates, bow = +X.
+   * Nozzle sets are keyed by faction id with a `default` fallback.
+   */
+  const WARSHIP_PAINT = {
+    corvette: {
+      half: 82,
+      seamX: -0.44,
+      phaseStep: 1.3,
+      outerNozzleY: 10,
+      leverOuter: 0.30,
+      leverInner: 0.16,
+      diffMin: 0.70,
+      diffMax: 1.32,
+      plumeLen: 27.5,
+      nozzles: {
+        treaty: [
+          { x: -73, y: -14.5, w: 3.6 },
+          { x: -73, y: -4.8, w: 4.1 },
+          { x: -73, y: 4.8, w: 4.1 },
+          { x: -73, y: 14.5, w: 3.6 }
+        ],
+        farline: [
+          { x: -73.8, y: -43.3, w: 4.5 },
+          { x: -73.8, y: -27.5, w: 4.5 },
+          { x: -73.8, y: 27.5, w: 4.5 },
+          { x: -73.8, y: 43.3, w: 4.5 }
+        ],
+        union: [
+          { x: -74, y: -12.2, w: 4.6 },
+          { x: -74, y: 12.2, w: 4.6 }
+        ],
+        default: [
+          { x: -74, y: -15.6, w: 5.0 },
+          { x: -74, y: 15.6, w: 5.0 }
+        ]
+      },
+      boostFx: { nozzleX: -78, ringR: 24, wingX: -14, wingY: 42, streakLen: 38 },
+      rcs: () => ({ bowX: 52, bowY: 16, sternX: -58, sternY: 25, retroX: 54, retroY: 18, len: 22, halfW: 3.0, retroLen: 23 }),
+      thermal: [32, -44, 15],
+      flashAlpha: 0.84,
+      fallback: {
+        nozzles: [
+          { x: -53, y: -16, w: 6.5, lenScale: 0.85 },
+          { x: -56, y: 0, w: 9.0, lenScale: 1.15 },
+          { x: -53, y: 16, w: 6.5, lenScale: 0.85 }
+        ],
+        boostLen: 42,
+        idleLen: 24,
+        lenJitter: 9,
+        boostWidth: 1.25,
+        idleWidth: 0.92,
+        reverseFill: 'rgba(230, 240, 255, 0.68)',
+        reverseLamps: [
+          [46, -26, 9, 3.5],
+          [46, 22.5, 9, 3.5]
+        ]
+      }
+    },
+    frigate: {
+      half: 156,
+      seamX: -0.46,
+      phaseStep: 1.1,
+      outerNozzleY: 22,
+      leverOuter: 0.28,
+      leverInner: 0.14,
+      diffMin: 0.72,
+      diffMax: 1.30,
+      plumeLen: 45,
+      nozzles: {
+        treaty: [
+          { x: -143, y: -37.5, w: 6.8 },
+          { x: -143, y: -17.5, w: 7.4 },
+          { x: -143, y: 20.0, w: 7.4 },
+          { x: -143, y: 40.0, w: 6.8 }
+        ],
+        concord: [
+          { x: -141, y: -25, w: 7.8 },
+          { x: -141, y: 0, w: 8.8 },
+          { x: -141, y: 25, w: 7.8 }
+        ],
+        farline: [
+          { x: -141.5, y: -47.0, w: 6.8 },
+          { x: -143.0, y: -24.4, w: 7.4 },
+          { x: -144.0, y: 0.0, w: 8.0 },
+          { x: -143.0, y: 24.4, w: 7.4 },
+          { x: -141.5, y: 47.0, w: 6.8 }
+        ],
+        default: [
+          { x: -141, y: -35, w: 9.2 },
+          { x: -141, y: 35, w: 9.2 }
+        ]
+      },
+      boostFx: { nozzleX: -148, ringR: 46, wingX: -24, wingY: 82, streakLen: 68 },
+      rcs: (fid) => ({
+        bowX: fid === 'treaty' ? 60 : fid === 'farline' ? 124 : 108,
+        bowY: fid === 'treaty' ? 38 : fid === 'farline' ? 54 : 31,
+        sternX: -112,
+        sternY: fid === 'farline' ? 54 : 44,
+        retroX: fid === 'treaty' ? 62 : fid === 'farline' ? 126 : 110,
+        retroY: fid === 'treaty' ? 36 : fid === 'farline' ? 46 : 33,
+        len: 36,
+        halfW: 4.8,
+        retroLen: 38
+      }),
+      thermal: [56, -88, 30],
+      flashAlpha: 0.80,
+      fallback: {
+        nozzles: [
+          { x: -100, y: -32, w: 9.5, lenScale: 0.92 },
+          { x: -104, y: -12, w: 11.5, lenScale: 1.18 },
+          { x: -104, y: 12, w: 11.5, lenScale: 1.18 },
+          { x: -100, y: 32, w: 9.5, lenScale: 0.92 }
+        ],
+        boostLen: 68,
+        idleLen: 38,
+        lenJitter: 14,
+        boostWidth: 1.28,
+        idleWidth: 0.94,
+        reverseFill: 'rgba(230, 240, 255, 0.72)',
+        reverseLamps: [
+          [92, -40, 14, 5.5],
+          [92, 34.5, 14, 5.5]
+        ]
+      }
+    }
+  };
+
 
   function _drawPdOrTailTurretBody(renderer, ctx, t) {
     const { mStyle, pal, heat, recEase, isFlashing, flags: { isShrapnelWep } } = t;
@@ -1279,6 +1408,104 @@
       };
     },
 
+    /**
+     * Shared OVA-sprite warship painter (Corvette / Frigate): damage-aware main engine plumes,
+     * boost Mach ring, RCS verniers, clipped sprite blit, thermal glow and hit flash.
+     * `hc` is the `_hullDrawCtx` result; `spec` is a `WARSHIP_PAINT` entry.
+     */
+    _drawOvaWarshipSprite(ctx, ship, hc, spec) {
+      const { isFlashing, sprScale, ovaSpr, fid, turnV, thrustV, isHiEng, exhaustCol, plumeLenScale, plumeWScale } = hc;
+      const half = spec.half;
+      const size = spec.half * 2;
+      ctx.save();
+      ctx.scale(sprScale, sprScale);
+      const nozzles = spec.nozzles[fid] || spec.nozzles.default;
+      for (let i = 0; i < nozzles.length; i++) {
+        const nz = nozzles[i];
+        const phase = (ship.animPhase || 0) + i * spec.phaseStep;
+        const nSt = this._getPointHullDamageState(ship, nz.x / half, nz.y / half, true);
+        if (nSt.detached) {
+          this._drawSeveredThrusterLeak(ctx, (nSt.seamX !== null ? nSt.seamX : spec.seamX) * half, nz.y, nz.w, exhaustCol, phase);
+          continue;
+        }
+        // Outer-turn nozzles brighten slightly to visually drive yaw torque without bending fixed bells
+        const sideBias = nz.y < 0 ? 1 : -1;
+        const lever = Math.abs(nz.y) > spec.outerNozzleY ? spec.leverOuter : spec.leverInner;
+        const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, spec.diffMin, spec.diffMax);
+        const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
+        this._drawOVAThrusterPlume(
+          ctx,
+          nz.x,
+          nz.y,
+          spec.plumeLen * thrustV * diffMult * plumeLenScale * dmgMult,
+          nz.w * plumeWScale,
+          exhaustCol,
+          0,
+          ship.boosting || isHiEng,
+          phase
+        );
+      }
+
+      // Crisp boost Mach ring + slender sponson / broadside speed streaks
+      this._drawBoostAndBankFX(ctx, ship, Object.assign({ color: exhaustCol, half }, spec.boostFx));
+
+      // Crisp opposing bow & stern RCS maneuvering jets + twin forward retro-braking jets
+      this._drawShipVernierRCS(ctx, ship, Object.assign({ half }, spec.rcs(fid)));
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
+      if (hasCut) {
+        ctx.save();
+        this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
+      }
+      ctx.drawImage(ovaSpr.img, -half, -half, size, size);
+      this._drawThermalGlow(ctx, ship, spec.thermal[0], spec.thermal[1], spec.thermal[2]);
+      if (isFlashing) {
+        const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
+        this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, size, flashAlpha * spec.flashAlpha, '#fffaf0');
+      }
+      if (hasCut) {
+        ctx.restore();
+        this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
+      }
+      ctx.restore();
+    },
+
+    /** Vector-fallback main engine flame wedges (or reverse-thrust lamps) for the Corvette / Frigate painters. */
+    _drawProceduralMainPlumes(ctx, ship, fb) {
+      if (ship.thrustingForward || ship.boosting) {
+        ctx.save();
+        for (let i = 0; i < fb.nozzles.length; i++) {
+          const n = fb.nozzles[i];
+          const fLen = (ship.boosting ? fb.boostLen : fb.idleLen) * n.lenScale + HB.RNG.vfx() * fb.lenJitter;
+          const fW = n.w * (ship.boosting ? fb.boostWidth : fb.idleWidth);
+          ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y - fW);
+          ctx.lineTo(n.x - fLen, n.y);
+          ctx.lineTo(n.x, n.y + fW);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y - fW * 0.45);
+          ctx.lineTo(n.x - fLen * 0.56, n.y);
+          ctx.lineTo(n.x, n.y + fW * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (ship.thrustingReverse) {
+        ctx.fillStyle = fb.reverseFill;
+        for (let i = 0; i < fb.reverseLamps.length; i++) {
+          const r = fb.reverseLamps[i];
+          ctx.fillRect(r[0], r[1], r[2], r[3]);
+        }
+      }
+    },
+
     /** Classify a turret weapon definition into visual silhouette flags */
     _classifyTurretWeapon(def) {
       return {
@@ -1688,127 +1915,14 @@
 
     /** Crisp 3x Corvette warship hull (80s OVA HD Sprite + live rotating turrets, with vector fallback) */
     _drawCorvetteHull(ctx, ship) {
-      const {
-        isFlashing,
-        sprScale,
-        ovaSpr,
-        fid,
-        turnV,
-        thrustV,
-        recoilX,
-        isHiEng,
-        isHiShd,
-        exhaustCol,
-        plumeLenScale,
-        plumeWScale
-      } = this._hullDrawCtx(ship, 164, { boostThrust: 1.52, idleThrust: 0.3, recoilMult: 3.0 });
+      const hc = this._hullDrawCtx(ship, 164, { boostThrust: 1.52, idleThrust: 0.3, recoilMult: 3.0 });
+      const { isFlashing, ovaSpr, recoilX } = hc;
       ctx.save();
       // Rigid armored warship hull: rotates cleanly in-plane via RCS thrusters (no shear or Y-squash warping!)
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
-        ctx.save();
-        ctx.scale(sprScale, sprScale);
-        const nozzles =
-          fid === 'treaty'
-            ? [
-                { x: -73, y: -14.5, w: 3.6 },
-                { x: -73, y: -4.8, w: 4.1 },
-                { x: -73, y: 4.8, w: 4.1 },
-                { x: -73, y: 14.5, w: 3.6 }
-              ]
-            : fid === 'farline'
-              ? [
-                  { x: -73.8, y: -43.3, w: 4.5 },
-                  { x: -73.8, y: -27.5, w: 4.5 },
-                  { x: -73.8, y: 27.5, w: 4.5 },
-                  { x: -73.8, y: 43.3, w: 4.5 }
-                ]
-              : fid === 'union'
-                ? [
-                    { x: -74, y: -12.2, w: 4.6 },
-                    { x: -74, y: 12.2, w: 4.6 }
-                  ]
-                : [
-                    { x: -74, y: -15.6, w: 5.0 },
-                    { x: -74, y: 15.6, w: 5.0 }
-                  ];
-        const half = 82;
-        for (let i = 0; i < nozzles.length; i++) {
-          const nz = nozzles[i];
-          const nSt = this._getPointHullDamageState(ship, nz.x / half, nz.y / half, true);
-          if (nSt.detached) {
-            this._drawSeveredThrusterLeak(
-              ctx,
-              (nSt.seamX !== null ? nSt.seamX : -0.44) * half,
-              nz.y,
-              nz.w,
-              exhaustCol,
-              (ship.animPhase || 0) + i * 1.3
-            );
-            continue;
-          }
-          // Outer-turn nozzles brighten slightly to visually drive Corvette yaw torque without bending fixed bells
-          const sideBias = nz.y < 0 ? 1 : -1;
-          const lever = Math.abs(nz.y) > 10 ? 0.30 : 0.16;
-          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.70, 1.32);
-          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
-          this._drawOVAThrusterPlume(
-            ctx,
-            nz.x,
-            nz.y,
-            27.5 * thrustV * diffMult * plumeLenScale * dmgMult,
-            nz.w * plumeWScale,
-            exhaustCol,
-            0,
-            ship.boosting || isHiEng,
-            (ship.animPhase || 0) + i * 1.3
-          );
-        }
-
-        // Crisp boost Mach ring + slender sponson speed streaks
-        this._drawBoostAndBankFX(ctx, ship, {
-          nozzleX: -78,
-          ringR: 24,
-          wingX: -14,
-          wingY: 42,
-          streakLen: 38,
-          color: exhaustCol,
-          half
-        });
-
-        // Crisp opposing bow & stern RCS maneuvering vernier jets + twin forward retro-braking jets
-        this._drawShipVernierRCS(ctx, ship, {
-          bowX: 52,
-          bowY: 16,
-          sternX: -58,
-          sternY: 25,
-          retroX: 54,
-          retroY: 18,
-          len: 22,
-          halfW: 3.0,
-          retroLen: 23,
-          half
-        });
-
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
-        if (hasCut) {
-          ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
-        }
-        ctx.drawImage(ovaSpr.img, -half, -half, 164, 164);
-        this._drawThermalGlow(ctx, ship, 32, -44, 15);
-        if (isFlashing) {
-          const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 164, flashAlpha * 0.84, '#fffaf0');
-        }
-        if (hasCut) {
-          ctx.restore();
-          this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
-        }
-        ctx.restore();
+        this._drawOvaWarshipSprite(ctx, ship, hc, WARSHIP_PAINT.corvette);
       } else {
         const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
         const hullFill = isFlashing ? '#ffffff' : '#182334';
@@ -1817,39 +1931,7 @@
         const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
 
         // Triple Main Thruster Plumes
-        if (ship.thrustingForward || ship.boosting) {
-          const nozzles = [
-            { x: -53, y: -16, w: 6.5, lenScale: 0.85 },
-            { x: -56, y: 0, w: 9.0, lenScale: 1.15 },
-            { x: -53, y: 16, w: 6.5, lenScale: 0.85 }
-          ];
-          ctx.save();
-          for (let i = 0; i < nozzles.length; i++) {
-            const n = nozzles[i];
-            const fLen = (ship.boosting ? 42 : 24) * n.lenScale + HB.RNG.vfx() * 9;
-            const fW = n.w * (ship.boosting ? 1.25 : 0.92);
-            ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
-            ctx.beginPath();
-            ctx.moveTo(n.x, n.y - fW);
-            ctx.lineTo(n.x - fLen, n.y);
-            ctx.lineTo(n.x, n.y + fW);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.moveTo(n.x, n.y - fW * 0.45);
-            ctx.lineTo(n.x - fLen * 0.56, n.y);
-            ctx.lineTo(n.x, n.y + fW * 0.45);
-            ctx.closePath();
-            ctx.fill();
-          }
-          ctx.restore();
-        } else if (ship.thrustingReverse) {
-          ctx.fillStyle = 'rgba(230, 240, 255, 0.68)';
-          ctx.fillRect(46, -26, 9, 3.5);
-          ctx.fillRect(46, 22.5, 9, 3.5);
-        }
+        this._drawProceduralMainPlumes(ctx, ship, WARSHIP_PAINT.corvette.fallback);
 
         // Main Armored Corvette Hull Silhouette (length ~126, span ~104)
         ctx.fillStyle = hullFill;
@@ -1959,128 +2041,14 @@
 
     /** Epic 6x Frigate capital hull (80s OVA HD Sprite + 9 live rotating turrets, with vector fallback) */
     _drawFrigateHull(ctx, ship) {
-      const {
-        isFlashing,
-        sprScale,
-        ovaSpr,
-        fid,
-        turnV,
-        thrustV,
-        recoilX,
-        isHiEng,
-        isHiShd,
-        exhaustCol,
-        plumeLenScale,
-        plumeWScale
-      } = this._hullDrawCtx(ship, 312, { boostThrust: 1.56, idleThrust: 0.34, recoilMult: 3.6 });
+      const hc = this._hullDrawCtx(ship, 312, { boostThrust: 1.56, idleThrust: 0.34, recoilMult: 3.6 });
+      const { isFlashing, ovaSpr, recoilX } = hc;
       ctx.save();
       // Rigid capital battleship hull: rotates cleanly in-plane via heavy RCS clusters (no shear or Y-squash warping!)
       ctx.translate(recoilX, 0);
 
       if (ovaSpr) {
-        ctx.save();
-        ctx.scale(sprScale, sprScale);
-        const nozzles =
-          fid === 'treaty'
-            ? [
-                { x: -143, y: -37.5, w: 6.8 },
-                { x: -143, y: -17.5, w: 7.4 },
-                { x: -143, y: 20.0, w: 7.4 },
-                { x: -143, y: 40.0, w: 6.8 }
-              ]
-            : fid === 'concord'
-              ? [
-                  { x: -141, y: -25, w: 7.8 },
-                  { x: -141, y: 0, w: 8.8 },
-                  { x: -141, y: 25, w: 7.8 }
-                ]
-              : fid === 'farline'
-                ? [
-                    { x: -141.5, y: -47.0, w: 6.8 },
-                    { x: -143.0, y: -24.4, w: 7.4 },
-                    { x: -144.0, y: 0.0, w: 8.0 },
-                    { x: -143.0, y: 24.4, w: 7.4 },
-                    { x: -141.5, y: 47.0, w: 6.8 }
-                  ]
-                : [
-                    { x: -141, y: -35, w: 9.2 },
-                    { x: -141, y: 35, w: 9.2 }
-                  ];
-        const half = 156;
-        for (let i = 0; i < nozzles.length; i++) {
-          const nz = nozzles[i];
-          const nSt = this._getPointHullDamageState(ship, nz.x / half, nz.y / half, true);
-          if (nSt.detached) {
-            this._drawSeveredThrusterLeak(
-              ctx,
-              (nSt.seamX !== null ? nSt.seamX : -0.46) * half,
-              nz.y,
-              nz.w,
-              exhaustCol,
-              (ship.animPhase || 0) + i * 1.1
-            );
-            continue;
-          }
-          const sideBias = nz.y < 0 ? 1 : -1;
-          const lever = Math.abs(nz.y) > 22 ? 0.28 : 0.14;
-          const diffMult = HB.Math.clamp(1 + turnV * sideBias * lever, 0.72, 1.30);
-          const dmgMult = nSt.shattered ? 0.76 + 0.14 * Math.sin(performance.now() * 0.031 + i) : 1.0;
-          this._drawOVAThrusterPlume(
-            ctx,
-            nz.x,
-            nz.y,
-            45 * thrustV * diffMult * plumeLenScale * dmgMult,
-            nz.w * plumeWScale,
-            exhaustCol,
-            0,
-            ship.boosting || isHiEng,
-            (ship.animPhase || 0) + i * 1.1
-          );
-        }
-
-        // Crisp capital afterburner Mach ring + slender broadside speed streaks
-        this._drawBoostAndBankFX(ctx, ship, {
-          nozzleX: -148,
-          ringR: 46,
-          wingX: -24,
-          wingY: 82,
-          streakLen: 68,
-          color: exhaustCol,
-          half
-        });
-
-        // Crisp opposing capital bow & stern RCS maneuvering thruster clusters + twin retro-braking cones
-        this._drawShipVernierRCS(ctx, ship, {
-          bowX: fid === 'treaty' ? 60 : fid === 'farline' ? 124 : 108,
-          bowY: fid === 'treaty' ? 38 : fid === 'farline' ? 54 : 31,
-          sternX: -112,
-          sternY: fid === 'farline' ? 54 : 44,
-          retroX: fid === 'treaty' ? 62 : fid === 'farline' ? 126 : 110,
-          retroY: fid === 'treaty' ? 36 : fid === 'farline' ? 46 : 33,
-          len: 36,
-          halfW: 4.8,
-          retroLen: 38,
-          half
-        });
-
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        const hasCut = Boolean((ship.hasDetachedParts || ship.hasShatteredParts) && !ship._isBlueprint);
-        if (hasCut) {
-          ctx.save();
-          this._applyDetachedPartsClip(ctx, ship.getHullPartLayout(), ship.detachedParts, half, ship.shatteredParts);
-        }
-        ctx.drawImage(ovaSpr.img, -half, -half, 312, 312);
-        this._drawThermalGlow(ctx, ship, 56, -88, 30);
-        if (isFlashing) {
-          const flashAlpha = HB.Math.clamp(ship.hitFlashTimer / 0.085, 0, 1);
-          this._drawWhiteSilhouetteFlash(ctx, ovaSpr.img, half, 312, flashAlpha * 0.80, '#fffaf0');
-        }
-        if (hasCut) {
-          ctx.restore();
-          this._drawLiveDetachedCutaways(ctx, ship, half, ovaSpr.img);
-        }
-        ctx.restore();
+        this._drawOvaWarshipSprite(ctx, ship, hc, WARSHIP_PAINT.frigate);
       } else {
       const armorId = ship.subsystems && ship.subsystems.ids ? ship.subsystems.ids.armor : 'standard';
       const hullFill = isFlashing ? '#ffffff' : '#141e2e';
@@ -2090,40 +2058,7 @@
       const trimColor = isFlashing ? '#ffffff' : ship.colors.trim;
 
       // 1. Quad Heavy Main Thruster Plumes
-      if (ship.thrustingForward || ship.boosting) {
-        const nozzles = [
-          { x: -100, y: -32, w: 9.5, lenScale: 0.92 },
-          { x: -104, y: -12, w: 11.5, lenScale: 1.18 },
-          { x: -104, y: 12, w: 11.5, lenScale: 1.18 },
-          { x: -100, y: 32, w: 9.5, lenScale: 0.92 }
-        ];
-        ctx.save();
-        for (let i = 0; i < nozzles.length; i++) {
-          const n = nozzles[i];
-          const fLen = (ship.boosting ? 68 : 38) * n.lenScale + HB.RNG.vfx() * 14;
-          const fW = n.w * (ship.boosting ? 1.28 : 0.94);
-          ctx.fillStyle = ship.boosting ? 'rgba(255, 209, 102, 0.88)' : ship.colors.engine;
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - fW);
-          ctx.lineTo(n.x - fLen, n.y);
-          ctx.lineTo(n.x, n.y + fW);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y - fW * 0.45);
-          ctx.lineTo(n.x - fLen * 0.56, n.y);
-          ctx.lineTo(n.x, n.y + fW * 0.45);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-      } else if (ship.thrustingReverse) {
-        ctx.fillStyle = 'rgba(230, 240, 255, 0.72)';
-        ctx.fillRect(92, -40, 14, 5.5);
-        ctx.fillRect(92, 34.5, 14, 5.5);
-      }
+      this._drawProceduralMainPlumes(ctx, ship, WARSHIP_PAINT.frigate.fallback);
 
       // 2. Main Armored 6x Twin-Prow Capital Hull Silhouette (length ~224, beam ~158)
       ctx.fillStyle = hullFill;
@@ -3287,7 +3222,7 @@
       const blink = Math.floor(tNow / 520) % 2 === 0;
 
       // Hand-inked 1984 OVA Octagonal Aravel Union Orbital Defense Platform
-      if (isUnionPlatform && HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
+      if (isUnionPlatform) {
         const baseDrawSize = Math.round((ship.body.radius || 180) * 2.55);
         const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
         const uSpr = HB.Sprites.getShipSprite(ship, 0, targetDevPx);

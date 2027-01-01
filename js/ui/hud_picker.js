@@ -1829,10 +1829,7 @@
 
     _getBlueprintMountAt(canvas, hullId, canvasX, canvasY) {
       const shipDef = HB.Data.getShipDef(hullId);
-      const mounts =
-        HB.Data && typeof HB.Data.resolveShipMounts === 'function'
-          ? HB.Data.resolveShipMounts(shipDef, this.selectedFaction || 'treaty')
-          : shipDef.mounts || [];
+      const mounts = HB.Data.resolveShipMounts(shipDef, this.selectedFaction || 'treaty');
       const xform = computeBlueprintTransform(canvas, hullId, 'weapons');
       let bestId = null;
       let bestDist = hullId === 'cruiser_mk1' ? 18 : hullId === 'frigate_mk1' ? 22 : hullId === 'fighter_mk1' ? 28 : 26;
@@ -1976,7 +1973,7 @@
       }
 
       if (this.elInspectorWeapons) {
-        const rawCompat = (isLinkedSecBank && typeof HB.Data.getSecondaryBankWeapons === 'function'
+        const rawCompat = (isLinkedSecBank
           ? HB.Data.getSecondaryBankWeapons()
           : HB.Data.getWeaponsForMountSize(mount.size)
         ).filter((w) => !w.hiddenInPicker);
@@ -2238,9 +2235,7 @@
         this.enemyFleet = normalizeFleetMap(presetFallback.enemyFleet, ENEMY_FLEET_MAX, true, 'fighter_mk1');
       }
 
-      const sanitizeWeapon = HB.Data && typeof HB.Data.sanitizeWeaponForSlot === 'function'
-        ? HB.Data.sanitizeWeaponForSlot
-        : (wId) => wId;
+      const sanitizeWeapon = HB.Data.sanitizeWeaponForSlot;
       const sanitizeMountMap = (hullId, srcMap) => {
         const def = HB.Data && HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
         const mountDefs = (def && def.mounts) || [];
@@ -3142,7 +3137,7 @@
       if (this.elPlayerFactionMeta && pFac) {
         const activeHullId = this._getActivePlayerHullId();
         const isStrikeHull = activeHullId === 'fighter_mk1' || activeHullId === 'bomber_mk1';
-        if (isStrikeHull && HB.Data && typeof HB.Data.getShipDef === 'function') {
+        if (isStrikeHull) {
           const sDef = HB.Data.getShipDef(activeHullId);
           const hm = pFac.hullMods || {};
           const hp = Math.round((sDef.maxHull || 205) * (hm.maxHullMult || 1));

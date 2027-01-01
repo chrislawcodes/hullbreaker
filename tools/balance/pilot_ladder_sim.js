@@ -22,7 +22,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const { createHeadlessGame, loadScriptSources } = require('../lib/headless');
+const { createBatchSimGame, loadScriptSources } = require('../lib/headless');
 const { defaultSubsystems } = require('../lib/loadouts');
 
 const CLASS_CONFIGS = {
@@ -61,15 +61,7 @@ const CLASS_CONFIGS = {
 };
 
 function createEnv(scriptSources, seed) {
-  return createHeadlessGame({
-    seed: seed || 42,
-    sources: scriptSources,
-    realm: 'global',
-    localStorage: true,
-    mockImage: true,
-    stubVisuals: true,
-    gameStubs: ['_applyPlayerInputs', '_finishMatch']
-  });
+  return createBatchSimGame(scriptSources, seed || 42);
 }
 
 function runMirrorLevelDuel(env, job) {

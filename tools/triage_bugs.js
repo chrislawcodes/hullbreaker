@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { walkFiles } = require('./lib/fs_walk');
 
 const ROOT = path.resolve(__dirname, '..');
 const PRIO_RANK = { P1: 0, P2: 1, P3: 2 };
@@ -69,24 +70,13 @@ function collectJsonFiles(targetPath) {
   const st = fs.statSync(abs);
   if (st.isFile()) return [abs];
 
-  const found = [];
-  const walk = (dir) => {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walk(full);
-      } else if (
-        ent.isFile() &&
-        ent.name.endsWith('.json') &&
-        ent.name !== 'bugs_latest.json' &&
-        (ent.name.startsWith('bug_') || ent.name.startsWith('bug-') || ent.name.startsWith('bitter_orbit_bugs_'))
-      ) {
-        found.push(full);
-      }
-    }
-  };
-  walk(abs);
-  return found.sort();
+  return walkFiles(
+    abs,
+    (name) =>
+      name.endsWith('.json') &&
+      name !== 'bugs_latest.json' &&
+      (name.startsWith('bug_') || name.startsWith('bug-') || name.startsWith('bitter_orbit_bugs_'))
+  ).sort();
 }
 
 function resolveScreenshotPath(jsonFile, ticket) {

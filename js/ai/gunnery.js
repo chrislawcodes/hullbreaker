@@ -78,9 +78,7 @@
     const cls = s.def.shipClass;
     let sum = 0;
     let count = 0;
-    const getPref = HB.Data && typeof HB.Data.getWeaponPreferredRange === 'function'
-      ? HB.Data.getWeaponPreferredRange
-      : null;
+    const getPref = HB.Data.getWeaponPreferredRange;
     for (let i = 0; i < s.weapons.length; i++) {
       const sl = s.weapons[i];
       if (sl.controlGroup === 'auto' || sl.controlGroup === 'secondary_bank') continue;
@@ -282,10 +280,7 @@
       } else if (w.id === 'channeled_laser') {
         score = distance <= 650 ? (slot.beamActive ? 94 : hittingFrontShield ? 42 : 84) : 10;
       } else if (w.id === 'ion_cannon') {
-        const ownEdge =
-          HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-            ? HB.Data.getShipRangeOriginRadius(s)
-            : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+        const ownEdge = HB.Data.getShipRangeOriginRadius(s);
         const ionEff = ownEdge + (w.range || 1200) + (target && target.body ? target.body.radius || 0 : 0);
         score = distance <= ionEff ? (hittingFrontShield ? (w.ionFiresThroughShields ? 68 : 10) : 88) : 10;
       } else if (w.id === 'gravity_vortex') {
@@ -382,10 +377,7 @@
     const s = ship;
     const isFrigate = mode === 'frigate';
     const w = sl.def;
-    const ownRangeOrigin =
-      HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-        ? HB.Data.getShipRangeOriginRadius(s)
-        : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+    const ownRangeOrigin = HB.Data.getShipRangeOriginRadius(s);
     const targetSurfaceR =
       (target.def && target.def.hasShield !== false && target.def.shieldRadius > 0
         ? target.def.shieldRadius
@@ -596,10 +588,7 @@
       aiState._secCapCharging = true;
     }
 
-    const maxRange =
-      HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
-        ? HB.Data.getWeaponOuterRange(s, bankDef, bankDef.range || 680)
-        : bankDef.range || 680;
+    const maxRange = HB.Data.getWeaponOuterRange(s, bankDef, bankDef.range || 680);
 
     let hasBestThreat = false;
     let bestScore = -1;

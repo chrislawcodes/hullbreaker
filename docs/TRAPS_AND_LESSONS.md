@@ -27,6 +27,11 @@
 - **Mocking outcomes in tests hides real downstream side effects.**
   *Lesson:* Play out real engine ticks through `tools/lib/headless.js` rather than directly mutating HP/flags to fake a combat result.
 
+- **Fail-silent `typeof` guards around always-loaded modules hid real bugs.**
+  *Lesson:* If a module is always loaded earlier in `index.html` (and by every subset loader that includes the caller), call it directly (`HB.Storage.removeItem(key)`), never `typeof HB.X.fn === 'function' ? … : fallback`. A guard around a misspelled or missing method (`HB.Storage.remove`) silently runs the fallback forever. Keep a guard only where a real loader legitimately omits the module (e.g. `tools/verify_weapons_spec.js` loads no sensors).
+- **`assert.deepStrictEqual` fails on identical-looking engine values.**
+  *Lesson:* Headless engine objects/arrays are created inside a separate `vm` context, so their prototypes differ from the test realm's. Compare via a JSON round-trip (`deepEq` in `tools/run_tests.js` / `tools/test_combat_resolution.js`) or compare object references/labels, never raw `deepStrictEqual` on engine output.
+
 ## UI, Input & Verification Traps
 - **Modal overlays leaking keyboard events to `window`'s `keydown` listener in `js/game/game.js`.**
   *Lesson:* Any full-screen overlay modal (Playtest, Range Finder, Bug Capture) must intercept `Escape` and combat hotkeys in capture phase (or check modal-open state) so typing or dismissing an overlay never triggers Pause (`Esc`), Tactical Pause (`P`), or Mute (`M`/`N`).

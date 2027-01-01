@@ -1474,10 +1474,7 @@
       if (descriptors.length > 0) {
         const innerRadius =
           player.def && player.def.shieldRadius ? player.def.shieldRadius : b.radius + 10;
-        const rangeOrigin =
-          HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-            ? HB.Data.getShipRangeOriginRadius(player)
-            : innerRadius;
+        const rangeOrigin = HB.Data.getShipRangeOriginRadius(player);
 
         ctx.save();
         ctx.globalAlpha = tacticalPaused ? 0.72 : compact ? 0.52 : isFighterCraft ? 0.58 : 0.62;
@@ -2429,7 +2426,7 @@
         return;
       }
       const maxRange = world && world.radarRange ? Math.min(1600, world.radarRange) : 1600;
-      const checkTerrain = world && HB.RadarSensors && typeof HB.RadarSensors.isTerrainBlocked === 'function';
+      const checkTerrain = Boolean(world);
       const threats = [];
       for (let i = 0; i < projectiles.length; i++) {
         const pr = projectiles[i];

@@ -820,10 +820,7 @@
           subsystems: Object.assign({}, this.selectedSubsystems)
         };
       }
-      const preset =
-        HB.Data && typeof HB.Data.getFighterEnemyBuildPreset === 'function'
-          ? HB.Data.getFighterEnemyBuildPreset(this.enemyPreset)
-          : null;
+      const preset = HB.Data.getFighterEnemyBuildPreset(this.enemyPreset);
       if (preset) {
         return {
           weapons: preset.weapons.slice(),
@@ -861,10 +858,7 @@
       }
       const presets = HB.Data[spec.presetsKey] || {};
       const rawPresetSel = this[spec.presetProp];
-      const presetSel =
-        HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
-          ? HB.Data.resolveLegacyPresetId(rawPresetSel)
-          : rawPresetSel;
+      const presetSel = HB.Data.resolveLegacyPresetId(rawPresetSel);
       if (presetSel === 'mirror' && this.playerShipClass === hullId) {
         const srcMounts = this[spec.mountsProp] || {};
         const copy = {};
@@ -2876,9 +2870,7 @@
       if (
         this.mobileMode &&
         this.world &&
-        this.world.player &&
-        HB.Data &&
-        typeof HB.Data.computeWeaponFitZoom === 'function'
+        this.world.player
       ) {
         const fitZoom = HB.Data.computeWeaponFitZoom(this.world.player, null, this.renderer.width, {
           viewHeightPx: this.renderer.height,

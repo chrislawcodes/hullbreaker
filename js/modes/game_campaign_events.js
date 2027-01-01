@@ -1348,10 +1348,7 @@
 
     /** Check whether a sightline is blocked by any planet or asteroid (uniform terrain rule) */
     _isSensorLineOccluded(ax, ay, bx, by) {
-      if (HB.RadarSensors && typeof HB.RadarSensors.isTerrainBlocked === 'function') {
-        return HB.RadarSensors.isTerrainBlocked(ax, ay, bx, by, this.world);
-      }
-      return false;
+      return HB.RadarSensors.isTerrainBlocked(ax, ay, bx, by, this.world);
     },
 
     /**
@@ -1360,13 +1357,11 @@
      */
     _updateSensorDetection(dt, instant) {
       if (!this.world || !this.world.player) return;
-      if (HB.RadarSensors && typeof HB.RadarSensors.updateWorldSensors === 'function') {
-        HB.RadarSensors.updateWorldSensors(this.world, dt, {
-          instant: Boolean(instant),
-          isAptitude: Boolean(this.aptitudeTest && this.aptitudeTest.active),
-          audio: this.audio
-        });
-      }
+      HB.RadarSensors.updateWorldSensors(this.world, dt, {
+        instant: Boolean(instant),
+        isAptitude: Boolean(this.aptitudeTest && this.aptitudeTest.active),
+        audio: this.audio
+      });
 
       // Drop manual/auto lock cleanly if locked enemy went dark, dropped to FAINT, or cloaked
       if (this.world.lockedTarget && this.world.lockedTarget.detectedByPlayer === false) {

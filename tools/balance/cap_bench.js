@@ -34,7 +34,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { createHeadlessGame, loadScriptSources } = require('../lib/headless');
+const { createBatchSimGame, loadScriptSources } = require('../lib/headless');
 const { wilsonCI, avg, pct, fmtNum } = require('../lib/stats');
 const { defaultSubsystems } = require('../lib/loadouts');
 
@@ -54,15 +54,7 @@ const LEFT_COLORS = { hull: '#58b8ff', trim: '#7dd3fc', glow: '#38bdf8' };
 const RIGHT_COLORS = { hull: '#ff6b6b', trim: '#fca5a5', glow: '#ef4444' };
 
 function createEnv(scriptSources, seed, realm) {
-  return createHeadlessGame({
-    seed: seed || 42,
-    sources: scriptSources,
-    realm: realm || 'global',
-    localStorage: true,
-    mockImage: true,
-    stubVisuals: true,
-    gameStubs: ['_applyPlayerInputs', '_finishMatch']
-  });
+  return createBatchSimGame(scriptSources, seed || 42, realm);
 }
 
 function hasFleetCoordinator(HB) {

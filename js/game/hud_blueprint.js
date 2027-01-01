@@ -858,27 +858,12 @@
       ctx.fill();
       ctx.stroke();
     } else if (isDestroyer) {
-      if (HB.Renderer && typeof HB.Renderer.drawProceduralDestroyerHull === 'function') {
-        ctx.save();
-        ctx.translate(xform.cx, xform.cy);
-        ctx.rotate(-Math.PI * 0.5);
-        ctx.scale(xform.scale, xform.scale);
-        HB.Renderer.drawProceduralDestroyerHull(ctx, opts.factionId || 'treaty');
-        ctx.restore();
-      } else {
-        const destHull = [
-          [136, -8], [136, 8], [108, 26], [62, 42], [28, 56],
-          [-14, 62], [-66, 52], [-102, 44], [-116, 32], [-112, 16],
-          [-118, 12], [-118, -12], [-112, -16], [-116, -32], [-102, -44],
-          [-66, -52], [-14, -62], [28, -56], [62, -42], [108, -26]
-        ];
-        ctx.fillStyle = 'rgba(20, 32, 52, 0.96)';
-        ctx.strokeStyle = hullStrokeCol;
-        ctx.lineWidth = Math.max(1.35, 2.15 + armorStrokeBoost);
-        tracePoly(destHull);
-        ctx.fill();
-        ctx.stroke();
-      }
+      ctx.save();
+      ctx.translate(xform.cx, xform.cy);
+      ctx.rotate(-Math.PI * 0.5);
+      ctx.scale(xform.scale, xform.scale);
+      HB.Renderer.drawProceduralDestroyerHull(ctx, opts.factionId || 'treaty');
+      ctx.restore();
     } else if (isFrigate) {
       const frigHull = [
         [116, -24], [100, -10], [94, 0], [100, 10], [116, 24],

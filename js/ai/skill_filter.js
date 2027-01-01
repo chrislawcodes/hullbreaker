@@ -591,7 +591,7 @@
         s.controls.fireSecondaryBank = false;
         s.controls.secondaryAimWorldX = null;
         s.controls.secondaryAimWorldY = null;
-      } else if (HB.AI && HB.AI.Gunnery && typeof HB.AI.Gunnery.solveSecondaryBank === 'function') {
+      } else {
         const allShipsList =
           opts && Array.isArray(opts.allShips) ? opts.allShips : opts && opts.target ? [opts.target] : [];
         const scratch = ai._secBankScratch || (ai._secBankScratch = {});

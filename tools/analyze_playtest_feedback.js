@@ -17,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame } = require('./lib/headless');
+const { walkFiles } = require('./lib/fs_walk');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -35,19 +36,10 @@ function collectJsonFiles(targetPath) {
   }
   const st = fs.statSync(abs);
   if (st.isFile()) return [abs];
-  const found = [];
-  const walk = (dir) => {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walk(full);
-      } else if (ent.isFile() && ent.name.startsWith('playtest_') && ent.name.endsWith('.json') && ent.name !== 'playtest_latest.json') {
-        found.push(full);
-      }
-    }
-  };
-  walk(abs);
-  return found.sort();
+  return walkFiles(
+    abs,
+    (name) => name.startsWith('playtest_') && name.endsWith('.json') && name !== 'playtest_latest.json'
+  ).sort();
 }
 
 function findDefaultLogFolder() {

@@ -269,11 +269,8 @@
         ctx.playtest = null;
         ctx.campaign = null;
         ctx.campaignActive = false;
-        ctx.matchStats = typeof HB.Game.prototype._createEmptyStats === 'function' ? ctx._createEmptyStats() : { duration: 0 };
-        ctx.diplomacy =
-          HB.GameDiplomacyTargeting && typeof HB.GameDiplomacyTargeting.createController === 'function'
-            ? HB.GameDiplomacyTargeting.createController(ctx)
-            : null;
+        ctx.matchStats = ctx._createEmptyStats();
+        ctx.diplomacy = HB.GameDiplomacyTargeting.createController(ctx);
         this.simCtx = ctx;
       }
       return true;
@@ -351,10 +348,7 @@
         hullId === 'fighter_mk1'
           ? { hull: hullId, lmb: weaponId || 'autocannon', rmb: 'assault_rockets' }
           : { hull: hullId };
-      const opts =
-        HB.Sim && typeof HB.Sim.buildShipOpts === 'function'
-          ? HB.Sim.buildShipOpts(spec, { team, factionId, x, y, angle, isPlayer: team === 'player' })
-          : { shipDefId: hullId, team, factionId, x, y, angle, isPlayer: team === 'player' };
+      const opts = HB.Sim.buildShipOpts(spec, { team, factionId, x, y, angle, isPlayer: team === 'player' });
       const ship = new HB.Ship(opts);
       ship.body.vx = 0;
       ship.body.vy = 0;

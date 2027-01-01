@@ -375,7 +375,7 @@
     const shipClass = ship && ship.def ? ship.def.shipClass : '';
     const wantNeural = Boolean(opts.forceNeural || (diff === 'ace' && opts.useNeural !== false));
     const allowNeural = wantNeural && (!opts.role || opts.role === 'skirmish');
-    if (allowNeural && HB.NeuralPilot && typeof HB.NeuralPilot.findTrainedGenome === 'function') {
+    if (allowNeural) {
       const genome = HB.NeuralPilot.findTrainedGenome(ship, diff);
       if (genome) {
         return new HB.NeuralPilot(ship, genome, opts);

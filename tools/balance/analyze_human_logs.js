@@ -25,6 +25,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pct: rawPct, avg: rawAvg, fmtNum: rawFmtNum } = require('../lib/stats');
+const { walkFiles } = require('../lib/fs_walk');
 
 function pct(num, den) {
   if (!den) return '0.0%';
@@ -89,13 +90,7 @@ function collectJsonFiles(targetPath, outFiles) {
     return;
   }
   if (stat.isDirectory()) {
-    const entries = fs.readdirSync(resolved, { withFileTypes: true });
-    for (const ent of entries) {
-      if (ent.name.startsWith('.')) continue;
-      const full = path.join(resolved, ent.name);
-      if (ent.isDirectory()) collectJsonFiles(full, outFiles);
-      else if (ent.isFile() && ent.name.toLowerCase().endsWith('.json')) outFiles.push(full);
-    }
+    outFiles.push(...walkFiles(resolved, (name) => name.toLowerCase().endsWith('.json'), { skipDotEntries: true }));
   }
 }
 

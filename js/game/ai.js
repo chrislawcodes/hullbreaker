@@ -967,10 +967,7 @@
             boost = true;
           }
 
-          const ownRangeOrigin =
-            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-              ? HB.Data.getShipRangeOriginRadius(s)
-              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const ownRangeOrigin = HB.Data.getShipRangeOriginRadius(s);
           const effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
 
           if (
@@ -996,10 +993,7 @@
         } else {
           const closeDist = Math.max(145, preferredRange * 0.62);
           const farDist = preferredRange + 80;
-          const ownRangeOrigin =
-            HB.Data && typeof HB.Data.getShipRangeOriginRadius === 'function'
-              ? HB.Data.getShipRangeOriginRadius(s)
-              : (s.def && s.def.shieldRadius) || (s.body && s.body.radius) || 0;
+          const ownRangeOrigin = HB.Data.getShipRangeOriginRadius(s);
           const effActiveRange = ownRangeOrigin + (activeWeapon.range || 680);
 
           const maxFireDist =

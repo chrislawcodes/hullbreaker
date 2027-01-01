@@ -7,10 +7,10 @@
     "agentsMdMaxLines": 200
   },
   "fileLineCaps": {
-    "js/game/game.js": 3231,
-    "js/game/renderer.js": 3278,
-    "js/render/render_hulls.js": 3745,
-    "js/ui/hud_picker.js": 3236,
+    "js/game/game.js": 3223,
+    "js/game/renderer.js": 3273,
+    "js/render/render_hulls.js": 3680,
+    "js/ui/hud_picker.js": 3231,
     "css/campaign.css": 3512
   },
   "functionLineCaps": {
@@ -20,11 +20,11 @@
     "js/combat/hit_resolver.js::_resolveDirectHit": 365,
     "js/combat/hit_resolver.js::_resolveDirectHit>anon#1": 349,
     "js/combat/hit_resolver.js::_updateProjectiles": 330,
-    "js/combat/weapon_battery.js::_spawnWeaponShot": 441,
+    "js/combat/weapon_battery.js::_spawnWeaponShot": 435,
     "js/combat/weapon_battery.js::_updateSecondaryCapacitorBank": 332,
     "js/engine/audio_music.js::_initMusicEngine": 337,
     "js/engine/audio_music.js::updateMusic": 319,
-    "js/game/ai.js::update": 774,
+    "js/game/ai.js::update": 768,
     "js/game/game.js::_bindEvents": 309,
     "js/game/game.js::_fixedUpdate": 307,
     "js/game/game.js::_resolveHullDebrisCollisions": 327,
@@ -32,26 +32,25 @@
     "js/game/hud.js::constructor": 373,
     "js/game/hull_parts.js::buildLayout": 682,
     "js/game/renderer.js::_drawQuadShieldQuadrant": 307,
-    "js/game/ship.js::_updateDamageAndThrusterVfx": 347,
-    "js/game/ship.js::constructor": 424,
+    "js/game/ship.js::_updateDamageAndThrusterVfx": 344,
+    "js/game/ship.js::constructor": 415,
     "js/modes/game_campaign_events.js::_triggerLivingSectorEvent": 387,
     "js/modes/game_missions.js::_initConvoyMission": 321,
     "js/modes/game_missions.js::_initSiegeMission": 349,
     "js/render/render_hulls.js::_drawCruiserHull": 599,
-    "js/render/render_hulls.js::_drawFrigateHull": 325,
     "js/render/render_hulls.js::_drawOrbitalBaseHull": 459,
     "js/render/render_tactical.js::drawOptionAArcs": 507,
-    "js/render/render_world.js::_drawAsteroids": 327,
+    "js/render/render_world.js::_drawAsteroids": 324,
     "js/render/render_world.js::_drawPlanets": 351,
     "js/ui/hud_campaign.js::redrawCampaignMap": 527,
-    "js/ui/hud_campaign.js::syncCampaignUI": 532,
+    "js/ui/hud_campaign.js::syncCampaignUI": 529,
     "js/ui/hud_picker.js::_renderFleetMatchupVisual": 488,
     "js/ui/range_finder.js::_draw2DArcsCanvas": 600
   },
   "duplicates": {
     "exactFunctionMinLines": 6,
     "cloneWindowTokens": 80,
-    "logicClonePctMax": 15.7,
+    "logicClonePctMax": 15.5,
     "exactFunctionAllowlist": []
   }
 }

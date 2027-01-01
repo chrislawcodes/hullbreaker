@@ -51,9 +51,25 @@ function makeMockCtx() {
   );
 }
 
+/** Set-backed `Element.classList` mock (add/remove/toggle/contains). */
+function makeMockClassList(initial) {
+  const classes = new Set(initial || []);
+  return {
+    add: (...c) => c.forEach((x) => classes.add(x)),
+    remove: (...c) => c.forEach((x) => classes.delete(x)),
+    toggle: (c, f) => {
+      if (f === undefined) {
+        if (classes.has(c)) classes.delete(c);
+        else classes.add(c);
+      } else if (f) classes.add(c);
+      else classes.delete(c);
+    },
+    contains: (c) => classes.has(c)
+  };
+}
+
 /** Minimal DOM element mock (1280x800) with a working classList. */
 function makeMockEl(id) {
-  const classes = new Set();
   return {
     id,
     dataset: {},
@@ -67,18 +83,7 @@ function makeMockEl(id) {
     clientWidth: 1280,
     clientHeight: 800,
     className: '',
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      toggle: (c, f) => {
-        if (f === undefined) {
-          if (classes.has(c)) classes.delete(c);
-          else classes.add(c);
-        } else if (f) classes.add(c);
-        else classes.delete(c);
-      },
-      contains: (c) => classes.has(c)
-    },
+    classList: makeMockClassList(),
     appendChild: (c) => c,
     querySelector: () => makeMockEl('q'),
     querySelectorAll: () => [],
@@ -290,14 +295,33 @@ function createHeadlessGame(opts = {}) {
   return env;
 }
 
+/**
+ * Standard batch-simulation game used by the balance / playtest suites: global realm,
+ * mocked storage + images, visuals stubbed, and player input / match-finish disabled so
+ * AI-vs-AI duels run unattended.
+ */
+function createBatchSimGame(sources, seed, realm) {
+  return createHeadlessGame({
+    seed,
+    sources,
+    realm: realm || 'global',
+    localStorage: true,
+    mockImage: true,
+    stubVisuals: true,
+    gameStubs: ['_applyPlayerInputs', '_finishMatch']
+  });
+}
+
 module.exports = {
   REPO_ROOT,
   mulberry32,
   makeMockCtx,
+  makeMockClassList,
   makeMockEl,
   makeMockStorage,
   getIndexScripts,
   loadScriptSources,
   loadGame,
-  createHeadlessGame
+  createHeadlessGame,
+  createBatchSimGame
 };

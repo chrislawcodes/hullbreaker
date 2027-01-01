@@ -430,13 +430,7 @@
 
     /** 3rd-team Aravel Union sensor parity: use canonical HB.RadarSensors rules. */
     _canUnionDetect(target, world) {
-      if (HB.RadarSensors && typeof HB.RadarSensors.evaluateTeamDetection === 'function') {
-        return HB.RadarSensors.evaluateTeamDetection(this._allies, target, world, false) >= 2;
-      }
-      if (target.isOrbitalBase || target.isCaptureTarget || target.isSiegeBastion || target.isGateDemolisher) {
-        return true;
-      }
-      return false;
+      return HB.RadarSensors.evaluateTeamDetection(this._allies, target, world, false) >= 2;
     }
 
     /** Strict team-filtered contact refresh (zero cloak / sensor-fog leakage). */

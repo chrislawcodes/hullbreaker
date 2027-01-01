@@ -5,9 +5,7 @@
   const _gravScratch = { ax: 0, ay: 0 };
 
   function _isHostileTeam(teamA, teamB, diplomacy) {
-    return HB.Targeting && typeof HB.Targeting.isHostileTeam === 'function'
-      ? HB.Targeting.isHostileTeam(teamA, teamB, diplomacy)
-      : teamA !== teamB;
+    return HB.Targeting.isHostileTeam(teamA, teamB, diplomacy);
   }
 
   /**

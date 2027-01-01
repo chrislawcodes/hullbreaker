@@ -521,10 +521,7 @@
         const inheritVx = this.body.vx * weaponDef.inheritVelocityFactor;
         const inheritVy = this.body.vy * weaponDef.inheritVelocityFactor;
         const baseWeaponRange = Math.round(weaponDef.range || 450);
-        const outerRange =
-          HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
-            ? HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange)
-            : baseWeaponRange;
+        const outerRange = HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange);
         const isCloakAmbush = (this.cloakAmbushTimer || 0) > 0 && slot.controlGroup === 'primary';
 
         for (let pIdx = 0; pIdx < count; pIdx++) {
@@ -536,7 +533,7 @@
             weaponDef.projectileSpeed + (jitter > 0 ? HB.RNG.simRange(-jitter, jitter) : 0);
 
           const muzzleOuterRange =
-            HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function' && outerRange < 90000
+            outerRange < 90000
               ? HB.Data.getMuzzleRangeToOuterCircle(this, worldPos.x, worldPos.y, pelletAngle, outerRange)
               : outerRange;
           const maxRangeOverride = outerRange < 90000 ? muzzleOuterRange : undefined;
@@ -662,12 +659,9 @@
       // All weapon ranges are measured outward from where the ship's shield ends (or hull edge if shieldless).
       // (AA Flak flies full shield-edge range and detonates via proximity fuze on Fighters/Bombers/missiles, or airbursts at max range)
       const baseWeaponRange = Math.round(weaponDef.range || 680);
-      const outerRange =
-        HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
-          ? HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange)
-          : baseWeaponRange;
+      const outerRange = HB.Data.getWeaponOuterRange(this, weaponDef, baseWeaponRange);
       const muzzleOuterRange =
-        HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function' && outerRange < 90000
+        outerRange < 90000
           ? HB.Data.getMuzzleRangeToOuterCircle(this, worldPos.x, worldPos.y, fireAngle, outerRange)
           : outerRange;
       const effMaxRange = Math.round(muzzleOuterRange);

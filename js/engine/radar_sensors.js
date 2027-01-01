@@ -83,10 +83,7 @@
       res.hull = res.velocity = res.thrust = res.shields = res.weapons = res.total = 0;
       return res;
     }
-    const hullPts =
-      HB.Data && typeof HB.Data.getHullBaseSignalPoints === 'function'
-        ? HB.Data.getHullBaseSignalPoints(ship)
-        : 10;
+    const hullPts = HB.Data.getHullBaseSignalPoints(ship);
     if (isAlwaysTrackedEntity(ship)) {
       res.hull = hullPts;
       res.velocity = 0;
@@ -102,10 +99,7 @@
     const speed = ship.body && typeof ship.body.getSpeed === 'function' ? ship.body.getSpeed() : 0;
     if (speed > (cfg.velocityMinSpeed || 3.0)) {
       const cruiseSpd = Math.max(40, (ship.def && ship.def.maxCruiseSpeed) || 200);
-      const cruisePts =
-        HB.Data && typeof HB.Data.getVelocityCruisePoints === 'function'
-          ? HB.Data.getVelocityCruisePoints(ship)
-          : 10;
+      const cruisePts = HB.Data.getVelocityCruisePoints(ship);
       const ratio = Math.min(cfg.velocityMaxMult || 1.65, speed / cruiseSpd);
       velPts = cruisePts * ratio;
     }
@@ -222,10 +216,7 @@
     if (target.detectedByPlayer) {
       return true;
     }
-    const opticalRange =
-      HB.Data && typeof HB.Data.getOpticalSightRange === 'function'
-        ? HB.Data.getOpticalSightRange(target)
-        : 1200;
+    const opticalRange = HB.Data.getOpticalSightRange(target);
     const d = HB.Math.dist(player.body.x, player.body.y, target.body.x, target.body.y);
     return d <= opticalRange;
   }

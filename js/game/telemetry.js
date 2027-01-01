@@ -988,13 +988,7 @@
       try {
         const keys = ['bitter_orbit_playtest_sessions_v1', 'bitter_orbit_mobile_playtest_sessions_v1'];
         for (let ki = 0; ki < keys.length; ki++) {
-          let parsed = [];
-          if (HB.Storage && typeof HB.Storage.getJSON === 'function') {
-            parsed = HB.Storage.getJSON(keys[ki], []);
-          } else if (typeof global.localStorage !== 'undefined') {
-            const raw = global.localStorage.getItem(keys[ki]);
-            parsed = raw ? JSON.parse(raw) : [];
-          }
+          const parsed = HB.Storage.getJSON(keys[ki], []);
           if (Array.isArray(parsed)) reports = reports.concat(parsed);
         }
       } catch (_) {

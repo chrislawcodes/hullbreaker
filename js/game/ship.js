@@ -19,10 +19,7 @@
       this.factionId =
         config.factionId ||
         (this.team === 'union' ? 'union' : this.team === 'enemy' ? 'concord' : 'treaty');
-      this.faction =
-        HB.Factions && typeof HB.Factions.getFaction === 'function'
-          ? HB.Factions.getFaction(this.factionId)
-          : null;
+      this.faction = HB.Factions.getFaction(this.factionId);
       this.def = HB.Data.buildEffectiveShipDef(
         config.shipDefId || 'fighter_mk1',
         config.subsystems,
@@ -185,10 +182,7 @@
         config.autoSafetyFloor !== undefined ? HB.Math.clamp(config.autoSafetyFloor, 0, 0.9) : 0.25;
 
       // Unified Mounts -> Weapon Slots (primary / secondary / steady / auto)
-      const resolvedMounts =
-        HB.Data && typeof HB.Data.resolveShipMounts === 'function'
-          ? HB.Data.resolveShipMounts(this.def, this.factionId)
-          : this.def.mounts;
+      const resolvedMounts = HB.Data.resolveShipMounts(this.def, this.factionId);
       const baseMounts =
         Array.isArray(resolvedMounts) && resolvedMounts.length > 0
           ? resolvedMounts
@@ -207,10 +201,7 @@
               defaultGroup: idx === 1 ? 'secondary' : 'primary'
             }));
 
-      const resolveWep = (id) =>
-        HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
-          ? HB.Data.resolveLegacyWeaponId(id)
-          : id;
+      const resolveWep = (id) => HB.Data.resolveLegacyWeaponId(id);
       const mountConfigs = config.mountConfigs || null;
       const loadoutIds =
         Array.isArray(config.weaponLoadout) && config.weaponLoadout.length > 0
@@ -2232,10 +2223,7 @@
               : 0.048;
         if (this.thrusterParticleTimer >= interval) {
           this.thrusterParticleTimer = 0;
-          const vis =
-            HB.Data && typeof HB.Data.getClassVisuals === 'function'
-              ? HB.Data.getClassVisuals(this.isFreighter ? 'Freighter' : this.def.shipClass)
-              : null;
+          const vis = HB.Data.getClassVisuals(this.isFreighter ? 'Freighter' : this.def.shipClass);
           const offsets =
             vis && Array.isArray(vis.nozzleOffsets)
               ? vis.nozzleOffsets

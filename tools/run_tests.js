@@ -11,6 +11,7 @@
  *   3. Weapons Spec    — `node tools/verify_weapons_spec.js`
  *   4. Standalone CSP  — `node tools/build_standalone.js <tmp>` + inline stylesheet check (skipped with --fast)
  *   5. Headless Tests  — unit & W1/W2/W3 regression tests via `tools/lib/headless.js`
+ *   5b. Combat Resolution — hit resolver + ship damage layers (`tools/test_combat_resolution.js`)
  *   6. Browser Smoke   — real Chromium Canvas/UI smoke via `tools/browser_smoke_test.py` (skipped with --fast)
  *
  * Usage:
@@ -28,6 +29,7 @@ const {
   createHeadlessGame,
   loadGame,
   getIndexScripts,
+  makeMockClassList,
   makeMockEl,
   makeMockStorage
 } = require('./lib/headless');
@@ -402,21 +404,9 @@ function makeEmptyContainer() {
 }
 
 function makeToggleEl() {
-  const classes = new Set(['hidden']);
   const attrs = new Map();
   return {
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      toggle: (c, f) => {
-        if (f === undefined) {
-          if (classes.has(c)) classes.delete(c);
-          else classes.add(c);
-        } else if (f) classes.add(c);
-        else classes.delete(c);
-      },
-      contains: (c) => classes.has(c)
-    },
+    classList: makeMockClassList(['hidden']),
     setAttribute: (k, v) => attrs.set(k, String(v)),
     getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null)
   };
@@ -1928,6 +1918,7 @@ function main() {
     suites.push(['Check 4: Standalone CSP Bundle', checkStandaloneBundle]);
   }
   suites.push(['Check 5: Headless Unit & Regress', runHeadlessUnitAndRegressionTests]);
+  suites.push(['Check 5b: Combat Resolution', () => require('./test_combat_resolution').runCombatResolutionTests()]);
   if (!FAST) {
     suites.push(['Check 6: Browser UI & Canvas Smoke', checkBrowserSmoke]);
   }

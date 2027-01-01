@@ -90,13 +90,7 @@
   }
 
   function ensureCanvas(canvas, fallbackW, fallbackH) {
-    if (HB.HudBlueprint && typeof HB.HudBlueprint.ensureHiDPICanvas === 'function') {
-      return HB.HudBlueprint.ensureHiDPICanvas(canvas, fallbackW, fallbackH);
-    }
-    const w = Number(canvas.width) || fallbackW || 120;
-    const h = Number(canvas.height) || fallbackH || 48;
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    return { ctx, w, h, dpr: 1 };
+    return HB.HudBlueprint.ensureHiDPICanvas(canvas, fallbackW, fallbackH);
   }
 
   /**
@@ -152,32 +146,13 @@
       const ddBeam = ddLen * 0.44;
       const scale = Math.min(maxDrawW / ddLen, maxDrawH / ddBeam);
       ctx.scale(scale, scale);
-      if (HB.Renderer && typeof HB.Renderer.drawProceduralDestroyerHull === 'function') {
-        HB.Renderer.drawProceduralDestroyerHull(ctx, fid);
-      } else {
-        ctx.fillStyle = '#334e70';
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(130, 0);
-        ctx.lineTo(50, -40);
-        ctx.lineTo(-110, -50);
-        ctx.lineTo(-120, 0);
-        ctx.lineTo(-110, 50);
-        ctx.lineTo(50, 40);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
+      HB.Renderer.drawProceduralDestroyerHull(ctx, fid);
       ctx.restore();
       return;
     }
 
     const targetPx = Math.max(maxDrawW, maxDrawH) * (hi.dpr || 1) * 1.4;
-    const spr =
-      HB.Sprites && typeof HB.Sprites.getPreviewSprite === 'function'
-        ? HB.Sprites.getPreviewSprite(hullId, fid, targetPx)
-        : null;
+    const spr = HB.Sprites.getPreviewSprite(hullId, fid, targetPx);
     const sprImg = spr && spr.img ? spr.img : null;
     const iw = sprImg ? (sprImg.naturalWidth || sprImg.width || 0) : 0;
     const ih = sprImg ? (sprImg.naturalHeight || sprImg.height || 0) : 0;
@@ -224,10 +199,7 @@
     if (!container || !HB.Data) return;
     const fid = factionId || 'treaty';
     const base = HB.Data.getShipDef ? HB.Data.getShipDef(hullId) : null;
-    const eff =
-      typeof HB.Data.buildEffectiveShipDef === 'function'
-        ? HB.Data.buildEffectiveShipDef(hullId, subsystems, fid)
-        : base;
+    const eff = HB.Data.buildEffectiveShipDef(hullId, subsystems, fid);
     if (!eff) return;
 
     const isShieldFree = (base && base.hasShield === false) || !eff.quadShields;
@@ -359,7 +331,7 @@
       const hullId = this._getActivePlayerHullId();
       const fid = this.playerFaction || 'treaty';
       const previewCanvas = document.getElementById('skirmish-ship-preview');
-      if (previewCanvas && HB.HudBlueprint && typeof HB.HudBlueprint.drawShipBlueprintCanvas === 'function') {
+      if (previewCanvas) {
         HB.HudBlueprint.drawShipBlueprintCanvas(previewCanvas, hullId, {
           mode: 'mission',
           factionId: fid,
@@ -459,12 +431,10 @@
         });
       }
 
-      if (HB.Sprites && typeof HB.Sprites.onReady === 'function') {
-        HB.Sprites.onReady(() => {
-          this.redrawSkirmishShipStrip();
-          this.redrawSkirmishShipPreview();
-        });
-      }
+      HB.Sprites.onReady(() => {
+        this.redrawSkirmishShipStrip();
+        this.redrawSkirmishShipPreview();
+      });
     }
   };
 

@@ -131,10 +131,7 @@
       if (elEnemy) elEnemy.textContent = `VS ${enemyLabel}`;
       if (elTitle) elTitle.textContent = (mission.title || 'ACTIVE SORTIE').toUpperCase();
 
-      const story =
-        HB.StoryData && typeof HB.StoryData.getMissionStory === 'function'
-          ? HB.StoryData.getMissionStory(mission, st.playerFaction || 'treaty', sec)
-          : null;
+      const story = HB.StoryData.getMissionStory(mission, st.playerFaction || 'treaty', sec);
 
       if (story && story.commander) {
         if (elCmdBar) elCmdBar.style.borderLeftColor = story.commander.color || '#38bdf8';
@@ -146,10 +143,7 @@
       }
 
       if (elMileBox && elMileHead && elMileTxt) {
-        const milestone =
-          HB.StoryData && typeof HB.StoryData.getMilestoneNote === 'function'
-            ? HB.StoryData.getMilestoneNote(st)
-            : null;
+        const milestone = HB.StoryData.getMilestoneNote(st);
         if (milestone) {
           elMileBox.classList.remove('hidden');
           elMileHead.textContent = milestone.head;
@@ -1260,10 +1254,7 @@
                 ? `<span class="op-tag t-stake">WEAKENS RIVAL ${resDef.shortName}</span>`
                 : '';
             const opSec = cd.getSector ? cd.getSector(op.sectorId) : null;
-            const opStory =
-              HB.StoryData && typeof HB.StoryData.getMissionStory === 'function'
-                ? HB.StoryData.getMissionStory(op, st.playerFaction || 'treaty', opSec)
-                : null;
+            const opStory = HB.StoryData.getMissionStory(op, st.playerFaction || 'treaty', opSec);
             const storyHookHtml =
               opStory && opStory.cardHook
                 ? `<div class="op-card-story">${opStory.cardHook}</div>`

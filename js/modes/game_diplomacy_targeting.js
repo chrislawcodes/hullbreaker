@@ -763,9 +763,7 @@
         );
       },
       isHostile(teamA, teamB) {
-        return HB.Targeting && typeof HB.Targeting.isHostileTeam === 'function'
-          ? HB.Targeting.isHostileTeam(teamA, teamB, game.world && game.world.diplomacy)
-          : Boolean(teamA && teamB && teamA !== teamB);
+        return HB.Targeting.isHostileTeam(teamA, teamB, game.world && game.world.diplomacy);
       },
       notifyProvocation(attacker, target) {
         return game._notifyUnionProvocation(attacker, target);

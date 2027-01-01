@@ -126,11 +126,9 @@
       const blend = this.skill && typeof this.skill.neuralBlend === 'number' ? this.skill.neuralBlend : 0.0;
 
       let liveStationWeight = 0;
-      if (hasCap && HB.AI && HB.AI.FleetDirector && typeof HB.AI.FleetDirector.computeLiveAnchorAndWeight === 'function') {
+      if (hasCap) {
         HB.AI.FleetDirector.computeLiveAnchorAndWeight(s, directive, this._capScratch);
         liveStationWeight = this._capScratch.stationWeight;
-      } else if (hasCap) {
-        liveStationWeight = directive.stationWeight || 0;
       }
 
       const activeTgt = this.currentTarget;
@@ -412,10 +410,7 @@
     for (let i = 0; i < ship.weapons.length; i++) {
       const sl = ship.weapons[i];
       if (sl.controlGroup === 'auto') continue;
-      const wid =
-        HB.Data && typeof HB.Data.resolveLegacyWeaponId === 'function'
-          ? HB.Data.resolveLegacyWeaponId(sl.weaponId)
-          : sl.weaponId;
+      const wid = HB.Data.resolveLegacyWeaponId(sl.weaponId);
       const entry = bank[wid];
       if (entry && entry[tier] && entry[tier].length === GENOME_LEN) {
         return new Float32Array(entry[tier]);

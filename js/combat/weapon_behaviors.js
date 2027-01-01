@@ -51,18 +51,18 @@
   }
 
   // Preserves exact pre-Phase-2 _fixedUpdate execution order (vaulted handlers supplied by weapon_behaviors_vault.js)
-  register('vortex', 'prePhysics', (g, dt) => g._updateVortices && g._updateVortices(dt));
-  register('tractor', 'prePhysics', (g, dt) => g._updateTractorBeams && g._updateTractorBeams(dt));
+  register('vortex', 'prePhysics', (g, dt) => g._updateVortices(dt));
+  register('tractor', 'prePhysics', (g, dt) => g._updateTractorBeams(dt));
 
-  register('beam', 'postCollision', (g, dt) => g._updateActiveBeams && g._updateActiveBeams(dt));
-  register('lance', 'postCollision', (g) => g._updateLanceDischarges && g._updateLanceDischarges());
+  register('beam', 'postCollision', (g, dt) => g._updateActiveBeams(dt));
+  register('lance', 'postCollision', (g) => g._updateLanceDischarges());
   register('spinal', 'postCollision', (g) => g._updateSpinalDischarges());
-  register('ppd', 'postCollision', (g, dt) => g._updatePpdVolleys && g._updatePpdVolleys(dt));
-  register('tether', 'postCollision', (g, dt) => g._updateActiveTethers && g._updateActiveTethers(dt));
-  register('cone', 'postCollision', (g) => g._updateConeDischarges && g._updateConeDischarges());
-  register('ecm', 'postCollision', (g) => g._updateEcmDischarges && g._updateEcmDischarges());
-  register('decoy', 'postCollision', (g, dt) => g._updateWildWeaselDecoys && g._updateWildWeaselDecoys(dt));
-  register('capital_ion', 'postCollision', (g) => g._updateCapitalIonDischarges && g._updateCapitalIonDischarges());
+  register('ppd', 'postCollision', (g, dt) => g._updatePpdVolleys(dt));
+  register('tether', 'postCollision', (g, dt) => g._updateActiveTethers(dt));
+  register('cone', 'postCollision', (g) => g._updateConeDischarges());
+  register('ecm', 'postCollision', (g) => g._updateEcmDischarges());
+  register('decoy', 'postCollision', (g, dt) => g._updateWildWeaselDecoys(dt));
+  register('capital_ion', 'postCollision', (g) => g._updateCapitalIonDischarges());
   register('cloak', 'postCollision', (g, dt) => g._updateCloakStealth(dt));
   register('arc', 'postCollision', (g) => g._updateArcDischarges());
 
@@ -426,14 +426,8 @@
         const aimAngle = ship.body.angle;
         const dx = Math.cos(aimAngle);
         const dy = Math.sin(aimAngle);
-        const outerSpinalR =
-          HB.Data && typeof HB.Data.getWeaponOuterRange === 'function'
-            ? HB.Data.getWeaponOuterRange(ship, w, w.range || 3400)
-            : w.range || 3400;
-        const maxDist =
-          HB.Data && typeof HB.Data.getMuzzleRangeToOuterCircle === 'function'
-            ? HB.Data.getMuzzleRangeToOuterCircle(ship, origin.x, origin.y, aimAngle, outerSpinalR)
-            : outerSpinalR;
+        const outerSpinalR = HB.Data.getWeaponOuterRange(ship, w, w.range || 3400);
+        const maxDist = HB.Data.getMuzzleRangeToOuterCircle(ship, origin.x, origin.y, aimAngle, outerSpinalR);
 
         const beamHalfW = (w.beamWidth || 68) * 0.35;
         const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship, {

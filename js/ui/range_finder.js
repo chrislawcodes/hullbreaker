@@ -57,9 +57,7 @@
    */
   function getShipWeaponEntries(shipMeta) {
     if (!shipMeta || !shipMeta.def || !HB.Data) return [];
-    const mounts = typeof HB.Data.resolveShipMounts === 'function'
-      ? HB.Data.resolveShipMounts(shipMeta.def)
-      : [];
+    const mounts = HB.Data.resolveShipMounts(shipMeta.def);
     const seen = new Map();
 
     for (let i = 0; i < mounts.length; i++) {
@@ -70,13 +68,9 @@
 
       let candidates;
       if (group === 'secondary_bank') {
-        candidates = typeof HB.Data.getSecondaryBankWeapons === 'function'
-          ? HB.Data.getSecondaryBankWeapons()
-          : [];
+        candidates = HB.Data.getSecondaryBankWeapons();
       } else {
-        const allSize = typeof HB.Data.getWeaponsForMountSize === 'function'
-          ? HB.Data.getWeaponsForMountSize(size)
-          : [];
+        const allSize = HB.Data.getWeaponsForMountSize(size);
         candidates = allSize.filter((w) => {
           if (!w || w.isSecondaryBank) return false;
           if (w.requiredMountTag && w.requiredMountTag !== mountTag) return false;
@@ -171,11 +165,9 @@
       };
 
       this._initDom();
-      if (HB.Sprites && typeof HB.Sprites.onReady === 'function') {
-        HB.Sprites.onReady(() => {
-          if (this.isOpen()) this.render();
-        });
-      }
+      HB.Sprites.onReady(() => {
+        if (this.isOpen()) this.render();
+      });
     }
 
     _initDom() {
@@ -561,12 +553,9 @@
         }
       }
       const halfVertPx = Math.min(dims.w, dims.h) * 0.5;
-      const zoom =
-        HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function'
-          ? HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, dims.w, {
+      const zoom = HB.Data.computeWeaponFitZoom(shipMeta ? shipMeta.def || shipMeta : null, maxOuter || null, dims.w, {
               viewHeightPx: dims.h
-            })
-          : halfVertPx / Math.max(originR + 260, (maxOuter || originR + 680) * 1.04);
+            });
       const halfScreenM = Math.round((dims.w * 0.5) / zoom);
       const vertHalfM = Math.round(halfVertPx / zoom);
       return { zoom, halfScreenM, vertHalfM, maxOuter, screenW: dims.w, screenH: dims.h };
@@ -814,9 +803,7 @@
       }
 
       const dpr = global.devicePixelRatio || 1;
-      const sprite = HB.Sprites && typeof HB.Sprites.getPreviewSprite === 'function'
-        ? HB.Sprites.getPreviewSprite(shipMeta.id, team, drawPx * dpr)
-        : null;
+      const sprite = HB.Sprites.getPreviewSprite(shipMeta.id, team, drawPx * dpr);
 
       if (sprite && sprite.img) {
         ctx.save();
@@ -1756,9 +1743,7 @@
       const thumbCanvas = headEl.querySelector('canvas');
       if (thumbCanvas) {
         const tctx = thumbCanvas.getContext('2d');
-        const spr = HB.Sprites && typeof HB.Sprites.getPreviewSprite === 'function'
-          ? HB.Sprites.getPreviewSprite(shooter.id, team, 104)
-          : null;
+        const spr = HB.Sprites.getPreviewSprite(shooter.id, team, 104);
         if (tctx && spr && spr.img) {
           tctx.clearRect(0, 0, 52, 52);
           tctx.save();

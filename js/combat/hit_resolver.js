@@ -864,10 +864,7 @@
         } else if (this.audio && typeof this.audio.playExplosion === 'function') {
           this.audio.playExplosion(Math.max(0.7, target.def.scale * 0.45), result.x, result.y, this.camera);
         }
-        const label =
-          HB.HullParts && typeof HB.HullParts.getDetachCallout === 'function'
-            ? HB.HullParts.getDetachCallout(target.def.id, target.def.shipClass, result.partDetached)
-            : `${String(result.partDetached).toUpperCase()} SHEARED!`;
+        const label = HB.HullParts.getDetachCallout(target.def.id, target.def.shipClass, result.partDetached);
         this.effects.spawnCallout(result.x, result.y - 22, label, target.isPlayer ? '#ff5a5f' : '#ffb84d', 1.18);
         if (this.camera && typeof this.camera.addShake === 'function') {
           const isBig = ((target.def && target.def.scale) || 1) >= 6;
@@ -912,10 +909,7 @@
         if (this.audio && typeof this.audio.playHullShear === 'function') {
           this.audio.playHullShear(target.def.scale * 0.68, result.x, result.y, this.camera);
         }
-        const label =
-          HB.HullParts && typeof HB.HullParts.getShatterCallout === 'function'
-            ? HB.HullParts.getShatterCallout(target.def.id, target.def.shipClass, result.partShattered)
-            : 'PROW SHATTERED!';
+        const label = HB.HullParts.getShatterCallout(target.def.id, target.def.shipClass, result.partShattered);
         this.effects.spawnCallout(result.x, result.y - 22, label, target.isPlayer ? '#ff5a5f' : '#ff8b38', 1.18);
         if (this.camera && typeof this.camera.addShake === 'function') {
           const isBig = ((target.def && target.def.scale) || 1) >= 6;

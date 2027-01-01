@@ -28,22 +28,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const { createHeadlessGame, loadScriptSources } = require('../lib/headless');
+const { createBatchSimGame, loadScriptSources } = require('../lib/headless');
 const { wilsonCI } = require('../lib/stats');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-
-function createHeadlessEngine(scriptSources, initialSeed) {
-  return createHeadlessGame({
-    seed: initialSeed,
-    sources: scriptSources,
-    realm: 'global',
-    localStorage: true,
-    mockImage: true,
-    stubVisuals: true,
-    gameStubs: ['_applyPlayerInputs', '_finishMatch']
-  });
-}
 
 function getSepX(sideA, sideB) {
   const all = sideA.concat(sideB);
@@ -685,7 +673,7 @@ function runSingleMatch(env, cfg, seed, swapSides) {
 if (!isMainThread) {
   const { configs, workerId } = workerData;
   const scriptSources = loadScriptSources();
-  const env = createHeadlessEngine(scriptSources, 100001 + workerId * 7919);
+  const env = createBatchSimGame(scriptSources, 100001 + workerId * 7919);
 
   const results = [];
   for (let ci = 0; ci < configs.length; ci++) {

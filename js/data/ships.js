@@ -2008,10 +2008,7 @@
         ? HB.Factions.applyFactionToDef(rawBase, factionId)
         : rawBase;
     const hasShield = base.hasShield !== false;
-    const hasTurrets =
-      HB.Data && typeof HB.Data.shipHasTurrets === 'function'
-        ? HB.Data.shipHasTurrets(base)
-        : Boolean(Array.isArray(base.mounts) && base.mounts.some((m) => m.kind === 'turret'));
+    const hasTurrets = HB.Data.shipHasTurrets(base);
     const hasSubsystems = Boolean(HB.Data && HB.Data.SUBSYSTEMS && HB.Data.normalizeSubsystems);
     const norm = hasSubsystems
       ? HB.Data.normalizeSubsystems(subsystemSelection, factionId)

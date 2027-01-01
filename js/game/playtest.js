@@ -297,11 +297,7 @@
         }
         const remainingKeys = Object.keys(byPlaylist);
         if (remainingKeys.length === 0) {
-          if (typeof HB.Storage.remove === 'function') {
-            HB.Storage.remove(key);
-          } else {
-            HB.Storage.setJSON(key, null);
-          }
+          HB.Storage.removeItem(key);
         } else {
           HB.Storage.setJSON(key, {
             schema: 'bitter_orbit_playtest_progress_v2',
@@ -413,7 +409,7 @@
         });
       }
       const preview = this._elModal.querySelector('#pt-ship-preview-canvas');
-      if (preview && HB.HudBlueprint && typeof HB.HudBlueprint.drawShipBlueprintCanvas === 'function') {
+      if (preview) {
         const hullId = (pl && pl.shipDefId) || 'frigate_mk1';
         HB.HudBlueprint.drawShipBlueprintCanvas(preview, hullId, {
           mode: 'mission',
@@ -641,7 +637,7 @@
       this._elModal.classList.remove('hidden');
       this._paintLauncherCanvases(pl);
 
-      if (!this._spritesReadyHooked && HB.Sprites && typeof HB.Sprites.onReady === 'function') {
+      if (!this._spritesReadyHooked) {
         this._spritesReadyHooked = true;
         HB.Sprites.onReady(() => {
           if (this._modalOpen) {
@@ -916,10 +912,7 @@
       if (g.keys && typeof g.keys.clear === 'function') g.keys.clear();
 
       if (cfg.kind === 'campaign') {
-        const m =
-          HB.CampaignData && typeof HB.CampaignData.getMission === 'function'
-            ? HB.CampaignData.getMission(cfg.missionId || 'm1_skimmer_defense')
-            : null;
+        const m = HB.CampaignData.getMission(cfg.missionId || 'm1_skimmer_defense');
         if (m && typeof g.launchCampaignSortie === 'function') {
           g.launchCampaignSortie(m, true);
         } else {

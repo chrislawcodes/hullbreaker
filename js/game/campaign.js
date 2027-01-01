@@ -238,10 +238,7 @@
       if (!parsed) return;
       try {
         if (parsed && parsed.version >= 1 && parsed.sectorOwners) {
-          const resolveFac = (id) =>
-            HB.Factions && typeof HB.Factions.resolveLegacyFactionId === 'function'
-              ? HB.Factions.resolveLegacyFactionId(id)
-              : id;
+          const resolveFac = (id) => HB.Factions.resolveLegacyFactionId(id);
           this.hasSavedRun = true;
           const playerFac = resolveFac(parsed.playerFaction || 'treaty');
           const fresh = this._createFreshState(playerFac);

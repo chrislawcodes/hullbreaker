@@ -25,23 +25,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const { createHeadlessGame, loadScriptSources } = require('./lib/headless');
+const { createBatchSimGame, loadScriptSources } = require('./lib/headless');
 const { defaultSubsystems } = require('./lib/loadouts');
 const { wilsonCI } = require('./lib/stats');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-function createHeadlessEngine(scriptSources, initialSeed) {
-  return createHeadlessGame({
-    seed: initialSeed,
-    sources: scriptSources,
-    realm: 'global',
-    localStorage: true,
-    mockImage: true,
-    stubVisuals: true,
-    gameStubs: ['_applyPlayerInputs', '_finishMatch']
-  });
-}
 
 function buildShipOpts(HB, spec, team, diplomacy, id, name, x, y, angle, colors) {
   const subsystems = HB.Data.normalizeSubsystems(defaultSubsystems(), 'treaty');
@@ -543,7 +531,7 @@ function evaluateTarget(target, aW, bW, n) {
 
 if (!isMainThread) {
   const { scriptSources, jobs } = workerData;
-  const env = createHeadlessEngine(scriptSources, 404);
+  const env = createBatchSimGame(scriptSources, 404);
   const out = jobs.map((j) => ({
     bracketIdx: j.bracketIdx,
     ...runMatch(env, j)

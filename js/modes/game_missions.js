@@ -1785,7 +1785,7 @@
       this.world.showTacticalArcs = this.showTacticalArcs;
       if (this.world.fleetCoordinator && typeof this.world.fleetCoordinator.reset === 'function') {
         this.world.fleetCoordinator.reset();
-      } else if (HB.AI && typeof HB.AI.FleetCoordinator === 'function') {
+      } else {
         this.world.fleetCoordinator = new HB.AI.FleetCoordinator();
       }
 
@@ -1949,7 +1949,7 @@
 
       // Weapon-fit camera zoom: desktop fits longest weapon vertically (~96% of half-height);
       // mobile fits longest weapon horizontally (~90% of half-width, independent of Safari bar height).
-      if (player && HB.Data && typeof HB.Data.computeWeaponFitZoom === 'function') {
+      if (player) {
         const viewW =
           (this.renderer && this.renderer.canvas && this.renderer.canvas.clientWidth) ||
           (typeof global.innerWidth === 'number' && global.innerWidth > 320 ? global.innerWidth : 1440);
@@ -2643,10 +2643,7 @@
         this.world.inFlightArrivalSent = false;
         const beatSec = cm && HB.CampaignData ? HB.CampaignData.getSector(cm.sectorId) : null;
         const beatEFac = cm && HB.Factions ? HB.Factions.getFaction(cm.enemyFaction) : null;
-        this.world.inFlightBeats =
-          HB.StoryData && typeof HB.StoryData.getInFlightBeats === 'function'
-            ? HB.StoryData.getInFlightBeats(cm, this.playerFaction, beatSec, beatEFac)
-            : null;
+        this.world.inFlightBeats = HB.StoryData.getInFlightBeats(cm, this.playerFaction, beatSec, beatEFac);
         this._initCampaignTieredObjective(cm);
         this._initLivingSectorEvents(this.activeCampaignSortie.livingEvents || [], cm);
       } else {
