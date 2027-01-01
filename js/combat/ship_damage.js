@@ -324,14 +324,7 @@
 
     /** Exact world-space square draw size matching the renderer's hull sprite/canvas */
     getHullDrawSize() {
-      if (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[this.def.id]) {
-        return HB.Sprites.HULL_DRAW_SIZE[this.def.id];
-      }
-      if (this.def.shipClass === 'Destroyer') {
-        const r = (this.def && this.def.radius) || (this.body && this.body.radius) || 320;
-        return Math.round(r * 2.3);
-      }
-      return Math.round(((this.body && this.body.radius) || 60) * 2.8);
+      return HB.Sprites.getHullDrawSize(this.def, this.body && this.body.radius);
     },
 
     /** Universal exposed-damage threshold before a battered ship side's gun-bearing section shears/shatters (34% maxHull = ~66% hull) */

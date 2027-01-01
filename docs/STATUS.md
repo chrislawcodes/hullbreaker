@@ -5,6 +5,7 @@
 **Current Build:** `v0.19.69` (`js/data/version.js`)
 
 ## Recently Completed
+- Token-Accurate Structural Guard + Duplicate-Code Ratchet (engineering only, no gameplay change): `tools/lib/js_scan.js` (dependency-free tokenizer + function extractor, 100% parity with espree on all `js/` brace-bodied functions) now drives `tools/structural_guard.js`. New check 6 fails on any exact duplicate function ≥6 lines (allowlist empty) and on logic copy-paste coverage above `duplicates.logicClonePctMax` (15.7%). `--update-ratchet` is tighten-only (never grandfathers new oversized code). Consolidated 6 duplicate groups into single owners (`HB.Data.matchPresetId`, `Gunnery.computeExactLead`/`findMineSlotIndex`, `Sensors.isCapitalTarget`, `HB.Math.round1/round2`, `HB.Text.escapeHtml`, `Game._pickEnemyAiDifficulty`) and 7 diverged hull-draw-size fallbacks into `HB.Sprites.getHullDrawSize`. Regression tests: `tools/test_js_scan.js` (Check 2d).
 - `v0.19.69` — Signal-Points Radar, Terrain Visual LOS, Two-Tier Detection & `HI ENGINES` Shield Drop (`docs/RADAR_AND_SENSORS.md`, `js/data/sensors.js`, `js/engine/radar_sensors.js`, `js/render/render_radar.js`): unified Signal Points detection (hull + velocity Doppler + thrust/boost + shields + weapon fire − uniform `-35 pt` asteroid cover), `DARK`/`FAINT ?`/`TRACKED` two-tier contacts, separate player terrain visual LOS + Optical Sight Range (blocks zoom-out spotting), suppressed hidden-ship spark/smoke/plume VFX leaks, in-world behind-cover radar markers, always-on combat radar with live range & detected-only contact counts, and `[Q]` `HI ENGINES` dropping warship shields.
 - Post-Refactor Cleanup, Modular Splits, Vaulted Weapon Quarantine & Slice 4B/5B (`BomberBrain`):
   1. Standardization leftovers fixed (`clonePresetMounts` legacy preset resolution in `js/game/sim_harness.js`, canonical fallback IDs in `tools/balance/balance_v3_suite.js` & `tools/build_standalone.js`).
@@ -21,6 +22,7 @@
 ## Upcoming / Planned (Do Not Start Without Owner Go-Ahead)
 - AI Modularity remaining slices (`docs/AI_MODULARITY_PLAN.md`): Slice `4C/5C` (`corvette_brain.js` + Layered Screen), Slice `4D/5D` (`capital_brain.js` + `support_brains.js`), Slice `5E` (Flagships & Doctrines), Phase `6` (`neural_brain.js` + legacy AI retirement).
 - Optional real-GPU (`--headed`) local perf baseline pass on owner's Mac/PC.
+- Next balance pass (owner deferred): `npm run balance:quick` flags `QFlickerCheese (Cruiser)` as an exploit (6/8 wins > 62%) and `ShieldEdgeTurner (Cruiser)` as weak — present on `v0.19.70` before any refactor; likely tied to the `v0.19.69` `HI ENGINES` shield drop.
 
 ## Waiting on Owner / Open Questions
 - Live human playtest feedback on the new Front Door, Playtest Bay, Skirmish Hangar UX, and Bomber Strike Package behavior.

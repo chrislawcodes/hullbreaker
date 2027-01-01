@@ -27,21 +27,9 @@
     { id: 'P3', label: 'P3 Low', cls: 'prio-p3' }
   ];
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function round1(v) {
-    return Math.round((Number(v) || 0) * 10) / 10;
-  }
-
-  function round2(v) {
-    return Math.round((Number(v) || 0) * 100) / 100;
-  }
+  const escapeHtml = HB.Text.escapeHtml;
+  const round1 = HB.Math.round1;
+  const round2 = HB.Math.round2;
 
   function pad4(n) {
     const s = String(Math.max(1, Math.floor(Number(n) || 1)));

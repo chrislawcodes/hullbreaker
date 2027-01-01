@@ -4,14 +4,6 @@
   const HB = (global.Hullbreaker = global.Hullbreaker || {});
 
   const FIXED_DT = 1 / 60;
-  const DEFAULT_ZOOM_MAP = {
-    fighter_mk1: 1.0,
-    bomber_mk1: 0.71,
-    corvette_mk1: 0.35,
-    frigate_mk1: 0.17,
-    destroyer_mk1: 0.16,
-    cruiser_mk1: 0.07
-  };
 
   function makeSilentAudioProxy() {
     const noop = () => {};
@@ -45,10 +37,7 @@
   }
 
   function getDefaultShipZoom(shipId) {
-    if (HB.Data && typeof HB.Data.getDefaultShipZoom === 'function') {
-      return HB.Data.getDefaultShipZoom(shipId);
-    }
-    return DEFAULT_ZOOM_MAP[shipId] || 0.35;
+    return HB.Data.getDefaultShipZoom(shipId);
   }
 
   function cloneWeaponWithOverrides(weaponId, rfOverrides, vfxScale) {

@@ -1949,6 +1949,32 @@
     return out;
   }
 
+  /**
+   * Id of the preset in `presetsMap` whose mounts exactly match `mountsObj`
+   * (same weaponId + group on every mount key), or 'custom' when none match.
+   */
+  function matchPresetId(presetsMap, mountsObj) {
+    if (!presetsMap || !mountsObj) return 'custom';
+    const pKeys = Object.keys(presetsMap);
+    const mKeys = Object.keys(mountsObj);
+    for (let pi = 0; pi < pKeys.length; pi++) {
+      const p = presetsMap[pKeys[pi]];
+      if (!p || !p.mounts) continue;
+      let exact = true;
+      for (let mi = 0; mi < mKeys.length; mi++) {
+        const mk = mKeys[mi];
+        const a = mountsObj[mk];
+        const b = p.mounts[mk];
+        if (!a || !b || a.weaponId !== b.weaponId || a.group !== b.group) {
+          exact = false;
+          break;
+        }
+      }
+      if (exact) return p.id;
+    }
+    return 'custom';
+  }
+
   function cloneBomberPresetMounts(presetId) {
     return clonePresetMounts(BOMBER_PRESETS, presetId, 'thermite_striker');
   }
@@ -2652,6 +2678,7 @@
   HB.Data.LEGACY_PRESET_ID_MAP = LEGACY_PRESET_ID_MAP;
   HB.Data.resolveLegacyPresetId = resolveLegacyPresetId;
   HB.Data.clonePresetMounts = clonePresetMounts;
+  HB.Data.matchPresetId = matchPresetId;
   HB.Data.cloneBomberPresetMounts = cloneBomberPresetMounts;
   HB.Data.cloneCorvettePresetMounts = cloneCorvettePresetMounts;
   HB.Data.cloneFrigatePresetMounts = cloneFrigatePresetMounts;

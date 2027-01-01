@@ -7,6 +7,24 @@
   const DEG_TO_RAD = Math.PI / 180;
   const RAD_TO_DEG = 180 / Math.PI;
 
+  /** Round to 1 / 2 decimals, coercing non-numbers to 0 (telemetry, perf & bug reports). */
+  function round1(v) {
+    return Math.round((Number(v) || 0) * 10) / 10;
+  }
+
+  function round2(v) {
+    return Math.round((Number(v) || 0) * 100) / 100;
+  }
+
+  /** Escape &, <, > and " for safe innerHTML interpolation (null/undefined -> ''). */
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
   }
@@ -305,6 +323,13 @@
     raySegmentIntersect,
     rayCapsuleIntersect,
     rayPolygonIntersect,
-    segmentIntersectsPolygon
+    segmentIntersectsPolygon,
+    round1,
+    round2
+  };
+
+  // Tiny shared string helpers (kept here so every script can use them without another <script> tag).
+  HB.Text = {
+    escapeHtml
   };
 })(window);

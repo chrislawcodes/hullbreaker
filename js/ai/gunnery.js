@@ -25,6 +25,16 @@
     return -1;
   }
 
+  /** Index of the ship's first drift-mine slot, or -1. */
+  function findMineSlotIndex(ship) {
+    const weps = ship && ship.weapons;
+    if (!weps) return -1;
+    for (let i = 0; i < weps.length; i++) {
+      if (weps[i] && weps[i].weaponId === 'drift_mine') return i;
+    }
+    return -1;
+  }
+
   /** Pure hardware weapon-slot readiness check (no skill reaction holds). */
   function isSlotReady(ship, index, energyBuffer) {
     if (index < 0 || index >= ship.weapons.length) return false;
@@ -89,6 +99,23 @@
       return hasShrapnelProw ? HB.Math.clamp(base, 275, 325) : Math.max(330, base);
     }
     return base;
+  }
+
+  /**
+   * Exact lead point for a weapon def: instant beams / aiNoLead aim straight at the
+   * target (outPt.noLead = true); everything else leads via computeLeadPoint.
+   */
+  function computeExactLead(ship, target, weaponDef, outPt) {
+    if (!weaponDef || weaponDef.aiNoLead || isInstantBeamWeapon(weaponDef)) {
+      outPt.x = target.body.x;
+      outPt.y = target.body.y;
+      outPt.noLead = true;
+      return outPt;
+    }
+    const inheritFactor =
+      typeof weaponDef.inheritVelocityFactor === 'number' ? weaponDef.inheritVelocityFactor : 0.25;
+    const spd = weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750;
+    return computeLeadPoint(ship, target, spd, inheritFactor, weaponDef, outPt);
   }
 
   /**
@@ -851,10 +878,12 @@
     INTERCEPT_PRIORITY,
     isInstantBeamWeapon,
     findSlotByPredicate,
+    findMineSlotIndex,
     isSlotReady,
     findBestInterceptSlot,
     getPreferredRange,
     computeLeadPoint,
+    computeExactLead,
     computeTurretAimPoint,
     computeLeadAngle,
     aimAngleForWeapon,

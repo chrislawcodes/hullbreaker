@@ -32,5 +32,7 @@
   *Lesson:* Any full-screen overlay modal (Playtest, Range Finder, Bug Capture) must intercept `Escape` and combat hotkeys in capture phase (or check modal-open state) so typing or dismissing an overlay never triggers Pause (`Esc`), Tactical Pause (`P`), or Mute (`M`/`N`).
 - **Passing exit code `0` on silent early failure.**
   *Lesson:* Always check the explicit summary/verdict output (`PASS`, `BROWSER_SMOKE_OK`, `0 errors`) — never assume exit code `0` alone means every stage ran.
+- **Regex-based function measurement missed arrow callbacks and miscounted braces inside strings/templates/regex literals.**
+  *Lesson:* `tools/structural_guard.js` measures with the token-based `tools/lib/js_scan.js`. Anonymous callbacks get keys like `file::owner>anon#N` (ordinal within the nearest named function) and are measured inclusively, so a long callback inside a long function is capped separately. `--update-ratchet` only tightens/prunes — new oversized files/functions or duplicate functions must be fixed or added to `tools/structural_limits.json` explicitly in a reviewed change. Copy a helper ≥6 lines into a second file and the guard fails with `[DupFunc]`: move it to its owning module instead.
 - **Large monolithic files slow agents down and increase accidental regressions.**
   *Lesson:* Avoid adding new subsystems into already-large files (`hud.js`, `game.js`, `ship.js`, `renderer.js`, `particles.js`, `playtest.js`). Extract new features into focused modules under `js/ui/`, `js/render/`, `js/combat/`, `js/ai/`, or `js/modes/`.

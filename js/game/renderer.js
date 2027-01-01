@@ -65,7 +65,7 @@
         (ship.team === 'player' ? 'treaty' : ship.team === 'union' ? 'union' : 'concord');
       const cacheKey = `${defId}_${fid}`;
       if (!this._procHullCache) this._procHullCache = {};
-      const drawSize = typeof ship.getHullDrawSize === 'function' ? ship.getHullDrawSize() : Math.round((ship.body.radius || 120) * 2.3);
+      const drawSize = HB.Sprites.getHullDrawSize(ship.def, ship.body && ship.body.radius);
       if (this._procHullCache[cacheKey]) {
         return { img: this._procHullCache[cacheKey], size: drawSize, key: cacheKey };
       }
@@ -122,11 +122,7 @@
     /** Capture active ship sprite (or baked procedural hull) + true world draw size for chunky breakup & detached parts */
     getShipSpriteSnapshot(ship) {
       if (!ship || !ship.def) return null;
-      const drawSize =
-        typeof ship.getHullDrawSize === 'function'
-          ? ship.getHullDrawSize()
-          : (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) ||
-            Math.round(((ship.body && ship.body.radius) || 60) * 2.8);
+      const drawSize = HB.Sprites.getHullDrawSize(ship.def, ship.body && ship.body.radius);
       if (HB.Sprites && typeof HB.Sprites.getShipSprite === 'function') {
         const targetDevPx = Math.max(96, drawSize * (this._currentZoom || 1) * (this.dpr || 1));
         const snap = HB.Sprites.getShipSprite(ship, 0, targetDevPx);
@@ -1357,8 +1353,7 @@
       } else if (ship.isFreighter) {
         this._drawFreighterHull(ctx, ship);
       } else {
-        const baseDrawSize =
-          (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) || 68;
+        const baseDrawSize = HB.Sprites.getHullDrawSize(ship.def, ship.body && ship.body.radius);
         const targetDevPx = baseDrawSize * (this._currentZoom || 1) * (this.scaleX || this.dpr || 1);
         const ovaSpr = HB.Sprites && HB.Sprites.getShipSprite(ship, ship.bankVisual || 0, targetDevPx);
         if (ovaSpr) {

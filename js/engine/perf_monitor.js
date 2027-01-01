@@ -5,9 +5,7 @@
 
   const MAX_SAMPLES = 3600; // 60 seconds at 60 Hz, pre-allocated zero-GC ring buffer
 
-  function round2(v) {
-    return Math.round((Number(v) || 0) * 100) / 100;
-  }
+  const round2 = HB.Math.round2;
 
   function computeStats(arr) {
     const n = arr.length;

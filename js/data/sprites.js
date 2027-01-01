@@ -45,6 +45,22 @@
     orbital_bastion_mk1: 1720  // radius 520-680 -> monumental Aravel Union Orbital Defense Fortress
   };
 
+  /**
+   * Canonical world-space square draw size for a hull (single source of truth).
+   * Hulls without a HULL_DRAW_SIZE entry derive it from radius: Destroyers at 2.3x
+   * their def radius, everything else at 2.8x the live body radius.
+   * @param {object} def Ship def (needs id / shipClass / radius) or `{ id, shipClass }`.
+   * @param {number} [bodyRadius] Live physics body radius, when known.
+   */
+  function getHullDrawSize(def, bodyRadius) {
+    const id = def && def.id;
+    if (id && HULL_DRAW_SIZE[id]) return HULL_DRAW_SIZE[id];
+    if (def && def.shipClass === 'Destroyer') {
+      return Math.round((def.radius || bodyRadius || 320) * 2.3);
+    }
+    return Math.round((bodyRadius || 60) * 2.8);
+  }
+
   const images = {};
   const mipPyramids = {};
   const readyListeners = [];
@@ -462,6 +478,7 @@
     ASSET_VERSION,
     MANIFEST: SPRITE_MANIFEST,
     HULL_DRAW_SIZE,
+    getHullDrawSize,
     ASTEROID_VARIANT_COUNTS,
     ASTEROID_HULLS,
     init,

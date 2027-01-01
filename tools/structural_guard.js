@@ -7,21 +7,26 @@
  * Zero external dependencies. Enforces:
  *   1. File-size ratchet       — 3,000-line cap for js/ & css/ (2,000 for tools/),
  *                                with strict no-growth high-water marks for grandfathered files.
- *   2. Function-length ratchet — 300-line cap for JS functions/methods in js/,
+ *   2. Function-length ratchet — 300-line cap for every brace-bodied JS function in js/
+ *                                (declarations, methods, function expressions, arrow callbacks),
+ *                                measured by the token-accurate scanner in tools/lib/js_scan.js,
  *                                with strict no-growth caps for grandfathered functions.
  *   3. Simulation determinism  — bans raw Math.random() in gameplay simulation modules
  *                                (must use seeded HB.RNG.sim*).
  *   4. Strict-CSP hygiene      — bans eval(), new Function() in js/, and inline on*= in index.html.
  *   5. Handover doc integrity  — keeps AGENTS.md <= 200 lines and verifies all doc file links exist.
+ *   6. Duplicate-code ratchet  — no exact duplicate functions (>= 6 lines) in js/ unless allowlisted,
+ *                                and copy-paste clone coverage of logic files may only go down.
  *
  * Usage:
  *   node tools/structural_guard.js                 # run all guards (exit 0 + VERDICT: PASS)
  *   node tools/structural_guard.js --init-ratchet  # generate tools/structural_limits.json
- *   node tools/structural_guard.js --update-ratchet # tighten caps downward as files/functions shrink
+ *   node tools/structural_guard.js --update-ratchet # tighten caps downward as files/functions/clones shrink
  */
 
 const fs = require('fs');
 const path = require('path');
+const JsScan = require('./lib/js_scan');
 
 const ROOT = path.resolve(__dirname, '..');
 const LIMITS_PATH = path.join(__dirname, 'structural_limits.json');
@@ -30,6 +35,11 @@ const DEFAULT_JS_CSS_MAX_LINES = 3000;
 const DEFAULT_TOOLS_MAX_LINES = 2000;
 const DEFAULT_FUNC_MAX_LINES = 300;
 const AGENTS_MD_MAX_LINES = 200;
+const DUP_EXACT_MIN_LINES = 6;
+const DUP_WINDOW_TOKENS = 80;
+
+/** Per-run cache of scanned js/ files (tokens + functions) shared by size & duplicate checks. */
+const SCAN_CACHE = new Map();
 
 const DETERMINISM_EXEMPT = new Set([
   'js/game/particles.js',
@@ -45,27 +55,6 @@ const HANDOVER_DOCS = [
   'docs/routines/pre_flight_new_system.md',
   'docs/routines/finish_change.md'
 ];
-
-const NON_FUNC_KEYWORDS = new Set([
-  'if',
-  'for',
-  'while',
-  'switch',
-  'catch',
-  'with',
-  'else',
-  'do',
-  'try',
-  'finally',
-  'return',
-  'throw',
-  'new',
-  'case',
-  'class',
-  'typeof',
-  'delete',
-  'void'
-]);
 
 function walkFiles(relDir, exts, out = []) {
   const abs = path.join(ROOT, relDir);
@@ -220,74 +209,55 @@ function stripCommentsAndStrings(src) {
 }
 
 /**
- * Measure named functions and class methods in a JS file.
- * Ignores outer IIFE wrappers like `(function (global) { ... })` so module wrappers
- * don't get flagged as giant functions.
+ * Measure every brace-bodied function in a JS file (declarations, class/object methods,
+ * function expressions and arrow callbacks) using the token-accurate scanner in
+ * tools/lib/js_scan.js. Outer module IIFE wrappers are ignored so they don't get flagged
+ * as giant functions. Anonymous callbacks are keyed `owner>anon#N` so a long closure can't
+ * hide inside a short named wrapper.
  */
 function measureFunctions(relPath, rawSrc) {
-  const clean = stripCommentsAndStrings(rawSrc);
-  const lines = clean.split('\n');
-  const results = [];
+  const scan = JsScan.scanFile(relPath, rawSrc);
+  scan.rel = relPath;
+  SCAN_CACHE.set(relPath, scan);
+  return scan.functions.map((f) => ({
+    key: f.key,
+    file: relPath,
+    name: f.name,
+    startLine: f.startLine,
+    lines: f.lines
+  }));
+}
 
-  const fnDeclRe = /^\s*(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)\s*\{/;
-  const methodRe = /^\s*(?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\([^)]*\)\s*\{/;
-  const arrowAssignRe = /^\s*(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s+)?(?:\([^)]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>\s*\{/;
-
-  let depth = 0;
-  const openFns = [];
-
-  for (let ln = 0; ln < lines.length; ln++) {
-    const line = lines[ln];
-    const prevDepth = depth;
-    let matchedName = null;
-
-    const mFn = line.match(fnDeclRe);
-    if (mFn) {
-      matchedName = mFn[1];
-    } else {
-      const mArr = line.match(arrowAssignRe);
-      if (mArr) {
-        matchedName = mArr[1];
-      } else if (prevDepth >= 1 && prevDepth <= 2) {
-        // Class method or object method inside module IIFE
-        const mMeth = line.match(methodRe);
-        if (mMeth && !NON_FUNC_KEYWORDS.has(mMeth[1])) {
-          matchedName = mMeth[1];
-        }
-      }
-    }
-
-    let opens = 0;
-    let closes = 0;
-    for (let k = 0; k < line.length; k++) {
-      if (line[k] === '{') opens++;
-      else if (line[k] === '}') closes++;
-    }
-
-    if (matchedName && opens > closes) {
-      openFns.push({
-        name: matchedName,
-        startLine: ln + 1,
-        targetDepth: prevDepth
-      });
-    }
-
-    depth += opens - closes;
-
-    while (openFns.length > 0 && depth <= openFns[openFns.length - 1].targetDepth) {
-      const fin = openFns.pop();
-      const span = ln + 1 - fin.startLine + 1;
-      results.push({
-        key: `${relPath}::${fin.name}`,
-        file: relPath,
-        name: fin.name,
-        startLine: fin.startLine,
-        lines: span
-      });
-    }
+/**
+ * Duplicate-code metrics over js/:
+ *  - exact duplicate functions (identical token bodies, >= DUP_EXACT_MIN_LINES lines)
+ *  - copy-paste clone coverage of logic files (js/ minus js/data/ tuning tables), i.e. the
+ *    share of code lines inside a >= DUP_WINDOW_TOKENS structurally identical token run.
+ */
+function measureDuplication(jsFiles) {
+  const scans = jsFiles.map((rel) => SCAN_CACHE.get(rel)).filter(Boolean);
+  const exactGroups = JsScan.findExactDuplicateFunctions(scans, DUP_EXACT_MIN_LINES);
+  const logicScans = scans.filter((s) => !s.rel.startsWith('js/data/'));
+  const coverage = JsScan.measureCloneCoverage(logicScans, DUP_WINDOW_TOKENS);
+  let lines = 0;
+  let dupLines = 0;
+  for (const c of coverage) {
+    lines += c.lines;
+    dupLines += c.dupLines;
   }
+  const pct = lines > 0 ? Math.round((1000 * dupLines) / lines) / 10 : 0;
+  const topFiles = coverage
+    .filter((c) => c.dupLines > 0)
+    .sort((a, b) => b.dupLines - a.dupLines)
+    .slice(0, 8);
+  return { exactGroups, logicLines: lines, logicDupLines: dupLines, logicClonePct: pct, topFiles };
+}
 
-  return results;
+function exactGroupId(group) {
+  return group.members
+    .map((m) => m.key)
+    .sort()
+    .join(' | ');
 }
 
 function scanCodebaseMetrics() {
@@ -318,7 +288,9 @@ function scanCodebaseMetrics() {
     }
   }
 
-  return { jsFiles, cssFiles, toolFiles, fileMetrics, fnMaxByKey };
+  const duplication = measureDuplication(jsFiles);
+
+  return { jsFiles, cssFiles, toolFiles, fileMetrics, fnMaxByKey, duplication };
 }
 
 function buildRatchetManifest(metrics) {
@@ -346,7 +318,13 @@ function buildRatchetManifest(metrics) {
       agentsMdMaxLines: AGENTS_MD_MAX_LINES
     },
     fileLineCaps,
-    functionLineCaps
+    functionLineCaps,
+    duplicates: {
+      exactFunctionMinLines: DUP_EXACT_MIN_LINES,
+      cloneWindowTokens: DUP_WINDOW_TOKENS,
+      logicClonePctMax: metrics.duplication.logicClonePct,
+      exactFunctionAllowlist: metrics.duplication.exactGroups.map(exactGroupId).sort()
+    }
   };
 }
 
@@ -464,37 +442,72 @@ function main() {
   const limits = JSON.parse(fs.readFileSync(LIMITS_PATH, 'utf8'));
   const fileCaps = limits.fileLineCaps || {};
   const fnCaps = limits.functionLineCaps || {};
+  const dupLimits = limits.duplicates || {};
+  const dup = metrics.duplication;
+  const allowlist = new Set(dupLimits.exactFunctionAllowlist || []);
 
   if (updateRatchet) {
+    // Tighten-only: caps move down to current measurements and stale entries are pruned.
+    // New violations are NEVER auto-grandfathered here — they must be fixed (or explicitly
+    // added to structural_limits.json in a reviewed change).
     let tightened = 0;
+    const untracked = [];
     const nextFileCaps = {};
     for (const fm of metrics.fileMetrics) {
+      const prev = fileCaps[fm.rel];
       if (fm.lines <= fm.defaultCap) {
-        if (fileCaps[fm.rel] !== undefined) tightened++;
+        if (prev !== undefined) tightened++;
         continue;
       }
-      const prev = fileCaps[fm.rel];
-      const cap = prev !== undefined ? Math.min(prev, fm.lines) : fm.lines;
-      if (prev !== undefined && cap < prev) tightened++;
+      if (prev === undefined) {
+        untracked.push(`${fm.rel} (${fm.lines} lines)`);
+        continue;
+      }
+      const cap = Math.min(prev, fm.lines);
+      if (cap < prev) tightened++;
       nextFileCaps[fm.rel] = cap;
     }
 
     const nextFnCaps = {};
     for (const [key, info] of [...metrics.fnMaxByKey.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const prev = fnCaps[key];
       if (info.lines <= DEFAULT_FUNC_MAX_LINES) {
-        if (fnCaps[key] !== undefined) tightened++;
+        if (prev !== undefined) tightened++;
         continue;
       }
-      const prev = fnCaps[key];
-      const cap = prev !== undefined ? Math.min(prev, info.lines) : info.lines;
-      if (prev !== undefined && cap < prev) tightened++;
+      if (prev === undefined) {
+        untracked.push(`${key} (${info.lines} lines)`);
+        continue;
+      }
+      const cap = Math.min(prev, info.lines);
+      if (cap < prev) tightened++;
       nextFnCaps[key] = cap;
     }
+    for (const key of Object.keys(fnCaps)) {
+      if (!metrics.fnMaxByKey.has(key)) tightened++; // stale key pruned
+    }
+
+    const currentGroups = new Set(dup.exactGroups.map(exactGroupId));
+    const nextAllow = [...allowlist].filter((id) => currentGroups.has(id)).sort();
+    tightened += allowlist.size - nextAllow.length;
+    const prevPct = typeof dupLimits.logicClonePctMax === 'number' ? dupLimits.logicClonePctMax : dup.logicClonePct;
+    const nextPct = Math.min(prevPct, dup.logicClonePct);
+    if (nextPct < prevPct) tightened++;
 
     limits.fileLineCaps = nextFileCaps;
     limits.functionLineCaps = nextFnCaps;
+    limits.duplicates = {
+      exactFunctionMinLines: DUP_EXACT_MIN_LINES,
+      cloneWindowTokens: DUP_WINDOW_TOKENS,
+      logicClonePctMax: nextPct,
+      exactFunctionAllowlist: nextAllow
+    };
     fs.writeFileSync(LIMITS_PATH, JSON.stringify(limits, null, 2) + '\n', 'utf8');
-    console.log(`Updated ratchet (${tightened} cap(s) tightened).`);
+    console.log(`Updated ratchet (${tightened} cap(s) tightened or pruned).`);
+    if (untracked.length) {
+      console.log(`NOTE: ${untracked.length} over-cap item(s) are NOT grandfathered (fix them, or add explicitly in a reviewed change):`);
+      for (const u of untracked) console.log(`  - ${u}`);
+    }
     console.log('VERDICT: PASS');
     return;
   }
@@ -511,13 +524,18 @@ function main() {
     }
   }
 
-  // 2. Function-length ratchet
+  // 2. Function-length ratchet (+ stale grandfathered keys, so the manifest stays truthful)
   for (const [key, info] of metrics.fnMaxByKey.entries()) {
     const cap = fnCaps[key] !== undefined ? fnCaps[key] : DEFAULT_FUNC_MAX_LINES;
     if (info.lines > cap) {
       failures.push(
         `[FuncSize] ${key} (L${info.startLine}): ${info.lines} lines exceeds cap ${cap}`
       );
+    }
+  }
+  for (const key of Object.keys(fnCaps)) {
+    if (!metrics.fnMaxByKey.has(key)) {
+      failures.push(`[StaleCap] ${key} no longer exists — run: node tools/structural_guard.js --update-ratchet`);
     }
   }
 
@@ -533,6 +551,25 @@ function main() {
   const docs = checkHandoverDocs();
   for (const v of docs.violations) failures.push(`[HandoverDocs] ${v}`);
 
+  // 6. Duplicate-code ratchet
+  for (const g of dup.exactGroups) {
+    if (allowlist.has(exactGroupId(g))) continue;
+    const where = g.members.map((m) => `${m.file}:${m.startLine} ${m.name}`).join('  ==  ');
+    failures.push(
+      `[DupFunc] ${g.members.length}x identical ${g.lines}-line function: ${where} (extract one shared helper into the owning module)`
+    );
+  }
+  if (typeof dupLimits.logicClonePctMax !== 'number') {
+    failures.push(
+      `[DupCode] ${path.relative(ROOT, LIMITS_PATH)} has no duplicates.logicClonePctMax (current ${dup.logicClonePct}%) — run: node tools/structural_guard.js --update-ratchet`
+    );
+  } else if (dup.logicClonePct > dupLimits.logicClonePctMax) {
+    const top = dup.topFiles.map((f) => `${f.rel} ${f.dupLines}`).join(', ');
+    failures.push(
+      `[DupCode] logic copy-paste coverage ${dup.logicClonePct}% exceeds ratchet ${dupLimits.logicClonePctMax}% (${dup.logicDupLines}/${dup.logicLines} lines in >=${DUP_WINDOW_TOKENS}-token clones; top: ${top})`
+    );
+  }
+
   if (failures.length > 0) {
     console.error(`STRUCTURAL_GUARD_FAIL (${failures.length} violation(s)):`);
     for (const f of failures) {
@@ -543,7 +580,7 @@ function main() {
   }
 
   console.log(
-    `STRUCTURAL_GUARD_OK (${metrics.fileMetrics.length} files, ${metrics.fnMaxByKey.size} functions, ${det.checked} sim files deterministic, ${csp.checked} CSP-clean, ${docs.refsChecked} handover refs valid)`
+    `STRUCTURAL_GUARD_OK (${metrics.fileMetrics.length} files, ${metrics.fnMaxByKey.size} functions, ${dup.exactGroups.length} exact dup fns, ${dup.logicClonePct}% logic clones, ${det.checked} sim files deterministic, ${csp.checked} CSP-clean, ${docs.refsChecked} handover refs valid)`
   );
   console.log('VERDICT: PASS');
 }

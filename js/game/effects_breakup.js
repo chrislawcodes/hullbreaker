@@ -16,9 +16,7 @@
       const isFrigate = isCruiser || isDestroyer || ship.def.shipClass === 'Frigate' || ship.def.shipClass === 'Bastion';
       const duration = isCruiser ? 1.62 : isDestroyer ? 1.32 : isFrigate ? 1.18 : isFreighter ? 1.05 : 0.82;
       const drawSize =
-        (spriteSnap && spriteSnap.size) ||
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[ship.def.id]) ||
-        Math.round((ship.body.radius || 90) * 2.9);
+        (spriteSnap && spriteSnap.size) || HB.Sprites.getHullDrawSize(ship.def, ship.body.radius);
 
       const detachedMap = {};
       if (ship.detachedParts) {
@@ -268,8 +266,10 @@
       const drawSize =
         (spriteSnap && spriteSnap.size) ||
         source.spriteSize ||
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[defId]) ||
-        Math.round(radius * 2.8);
+        HB.Sprites.getHullDrawSize(
+          isShip ? source.def : (HB.Data.SHIPS && HB.Data.SHIPS[defId]) || { id: defId, shipClass },
+          radius
+        );
       const half = drawSize * 0.5;
       const spriteImg = (spriteSnap && spriteSnap.img) || source.spriteImg || null;
 
@@ -433,8 +433,7 @@
       if (!partDef) return;
 
       const drawSize =
-        (spriteSnap && spriteSnap.size) ||
-        (typeof ship.getHullDrawSize === 'function' ? ship.getHullDrawSize() : Math.round((ship.body.radius || 60) * 2.8));
+        (spriteSnap && spriteSnap.size) || HB.Sprites.getHullDrawSize(ship.def, ship.body.radius);
       const half = drawSize * 0.5;
       const spriteImg = (spriteSnap && spriteSnap.img) || null;
       const radius = ship.body.radius || 60;
@@ -619,9 +618,7 @@
       if (!layout || !layout.parts) return;
 
       const drawSize =
-        (spriteSnap && spriteSnap.size) ||
-        (HB.Sprites && HB.Sprites.HULL_DRAW_SIZE && HB.Sprites.HULL_DRAW_SIZE[defId]) ||
-        Math.round((ship.body.radius || 24) * 3.4);
+        (spriteSnap && spriteSnap.size) || HB.Sprites.getHullDrawSize(ship.def, ship.body.radius);
       const half = drawSize * 0.5;
       const spriteImg = (spriteSnap && spriteSnap.img) || null;
       const sourceShipId = ship.id || null;

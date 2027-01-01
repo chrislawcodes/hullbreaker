@@ -38,6 +38,14 @@
     return { x: sx / count, y: sy / count };
   }
 
+  /** True for capital-class strike targets (Corvette and up, plus Siege Bastions). */
+  function isCapitalTarget(target) {
+    if (!target) return false;
+    if (target.isSiegeBastion) return true;
+    const cls = target.def ? target.def.shipClass : '';
+    return cls === 'Cruiser' || cls === 'Destroyer' || cls === 'Frigate' || cls === 'Corvette';
+  }
+
   /** True when this ship is a friendly combat escort/wingman obeying player fleet orders. */
   function isAlliedCombatShip(ship, fleetCtx) {
     return Boolean(
@@ -793,6 +801,7 @@
     getOwnMineStats,
     getConvoyCentroid,
     isAlliedCombatShip,
+    isCapitalTarget,
     computeFollowFormationAnchor,
     computeEscortContext,
     acquireTarget,

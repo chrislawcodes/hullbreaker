@@ -474,27 +474,13 @@
             this.allyAiSkillLevel = typeof lvl === 'number' && lvl >= 1 && lvl <= 10 ? Math.round(lvl) : null;
             this.audio.playWeaponSwitch();
           },
-          onPickEnemyAiDifficulty: (diff) => {
-            this.audio.unlock();
-            this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
-            this.aiDifficulty = this.enemyAiDifficulty;
-            this.world.enemyAiDifficulty = this.enemyAiDifficulty;
-            this.world.aiDifficulty = this.enemyAiDifficulty;
-            this.audio.playWeaponSwitch();
-          },
+          onPickEnemyAiDifficulty: (diff) => this._pickEnemyAiDifficulty(diff),
           onPickEnemyAiLevel: (lvl) => {
             this.audio.unlock();
             this.enemyAiSkillLevel = typeof lvl === 'number' && lvl >= 1 && lvl <= 10 ? Math.round(lvl) : null;
             this.audio.playWeaponSwitch();
           },
-          onPickAiDifficulty: (diff) => {
-            this.audio.unlock();
-            this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
-            this.aiDifficulty = this.enemyAiDifficulty;
-            this.world.enemyAiDifficulty = this.enemyAiDifficulty;
-            this.world.aiDifficulty = this.enemyAiDifficulty;
-            this.audio.playWeaponSwitch();
-          },
+          onPickAiDifficulty: (diff) => this._pickEnemyAiDifficulty(diff),
           onUpdateForceConfig: (forceCfg) => {
             this.audio.unlock();
             this.setForceConfig(forceCfg, false);
@@ -805,6 +791,16 @@
       return true;
     }
 
+    /** HUD difficulty pick (enemy AI); shared by onPickEnemyAiDifficulty and legacy onPickAiDifficulty */
+    _pickEnemyAiDifficulty(diff) {
+      this.audio.unlock();
+      this.enemyAiDifficulty = diff === 'rookie' || diff === 'ace' ? diff : 'veteran';
+      this.aiDifficulty = this.enemyAiDifficulty;
+      this.world.enemyAiDifficulty = this.enemyAiDifficulty;
+      this.world.aiDifficulty = this.enemyAiDifficulty;
+      this.audio.playWeaponSwitch();
+    }
+
     _createEmptyStats() {
       return {
         duration: 0,
@@ -950,27 +946,7 @@
           }
           this.bomberMounts = outB;
         }
-        const matchPresetId = (presetsMap, mountsObj) => {
-          if (!presetsMap || !mountsObj) return 'custom';
-          const pKeys = Object.keys(presetsMap);
-          const mKeys = Object.keys(mountsObj);
-          for (let pi = 0; pi < pKeys.length; pi++) {
-            const p = presetsMap[pKeys[pi]];
-            if (!p || !p.mounts) continue;
-            let exact = true;
-            for (let mi = 0; mi < mKeys.length; mi++) {
-              const mk = mKeys[mi];
-              const a = mountsObj[mk];
-              const b = p.mounts[mk];
-              if (!a || !b || a.weaponId !== b.weaponId || a.group !== b.group) {
-                exact = false;
-                break;
-              }
-            }
-            if (exact) return p.id;
-          }
-          return 'custom';
-        };
+        const matchPresetId = HB.Data.matchPresetId;
         if (f.defaultLoadouts.corvette_mk1) {
           const outC = {};
           const keys = Object.keys(f.defaultLoadouts.corvette_mk1);

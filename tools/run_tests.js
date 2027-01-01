@@ -1921,6 +1921,7 @@ function main() {
     ['Check 2: CSS Integrity', checkCssIntegrity],
     ['Check 2b: DOM-ID Contract', checkDomIdContract],
     ['Check 2c: Structural Guard', checkStructuralGuard],
+    ['Check 2d: Guard JS Scanner', () => require('./test_js_scan').runJsScanTests()],
     ['Check 3: Weapons Spec', checkWeaponsSpec]
   ];
   if (!FAST) {

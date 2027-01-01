@@ -15,14 +15,7 @@
     skipNeutralBases: true
   });
 
-  function findMineSlotIndex(ship) {
-    const weps = ship && ship.weapons;
-    if (!weps) return -1;
-    for (let i = 0; i < weps.length; i++) {
-      if (weps[i] && weps[i].weaponId === 'drift_mine') return i;
-    }
-    return -1;
-  }
+  const findMineSlotIndex = Gunnery.findMineSlotIndex;
 
   /** Pre-allocated Layer 2 -> Layer 3 intent buffer (zero hot-path allocations). */
   function createRawIntent() {
@@ -110,12 +103,7 @@
     intent.mineDropGroup = 'secondary';
   }
 
-  function isCapitalTarget(target) {
-    if (!target) return false;
-    if (target.isSiegeBastion) return true;
-    const cls = target.def ? target.def.shipClass : '';
-    return cls === 'Cruiser' || cls === 'Destroyer' || cls === 'Frigate' || cls === 'Corvette';
-  }
+  const isCapitalTarget = Sensors.isCapitalTarget;
 
   function getTargetClassPad(target) {
     const cls = target && target.def ? target.def.shipClass : '';
@@ -141,18 +129,7 @@
     return 0.24;
   }
 
-  function computeExactLead(ship, target, weaponDef, outPt) {
-    if (!weaponDef || weaponDef.aiNoLead || Gunnery.isInstantBeamWeapon(weaponDef)) {
-      outPt.x = target.body.x;
-      outPt.y = target.body.y;
-      outPt.noLead = true;
-      return outPt;
-    }
-    const inheritFactor =
-      typeof weaponDef.inheritVelocityFactor === 'number' ? weaponDef.inheritVelocityFactor : 0.25;
-    const spd = weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750;
-    return Gunnery.computeLeadPoint(ship, target, spd, inheritFactor, weaponDef, outPt);
-  }
+  const computeExactLead = Gunnery.computeExactLead;
 
   /**
    * Pure Layer 2 Ace-level Fighter Brain (Slice 4A/5A).

@@ -3014,27 +3014,7 @@
                   ? HB.Data.normalizeSubsystems(f.defaultSubsystems, fid)
                   : Object.assign({}, f.defaultSubsystems);
                 if (!this.unlockAllWeapons && f.defaultLoadouts) {
-                  const matchPreset = (presetsMap, mountsObj) => {
-                    if (!presetsMap || !mountsObj) return 'custom';
-                    const pKeys = Object.keys(presetsMap);
-                    const mKeys = Object.keys(mountsObj);
-                    for (let pi = 0; pi < pKeys.length; pi++) {
-                      const p = presetsMap[pKeys[pi]];
-                      if (!p || !p.mounts) continue;
-                      let exact = true;
-                      for (let mi = 0; mi < mKeys.length; mi++) {
-                        const mk = mKeys[mi];
-                        const a = mountsObj[mk];
-                        const b = p.mounts[mk];
-                        if (!a || !b || a.weaponId !== b.weaponId || a.group !== b.group) {
-                          exact = false;
-                          break;
-                        }
-                      }
-                      if (exact) return p.id;
-                    }
-                    return 'custom';
-                  };
+                  const matchPreset = HB.Data.matchPresetId;
                   if (Array.isArray(f.defaultLoadouts.fighter_mk1)) {
                     this.selectedPrimary = f.defaultLoadouts.fighter_mk1[0];
                     this.selectedSecondary = f.defaultLoadouts.fighter_mk1[1];

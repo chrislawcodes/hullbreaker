@@ -9,12 +9,7 @@
   const Gunnery = HB.AI.Gunnery;
   const FighterBrain = HB.AI.Brains.FighterBrain;
 
-  function isCapitalTarget(target) {
-    if (!target) return false;
-    if (target.isSiegeBastion) return true;
-    const cls = target.def ? target.def.shipClass : '';
-    return cls === 'Cruiser' || cls === 'Destroyer' || cls === 'Frigate' || cls === 'Corvette';
-  }
+  const isCapitalTarget = Sensors.isCapitalTarget;
 
   function findStrikeSlotIndex(ship) {
     const weps = ship && ship.weapons;
@@ -28,27 +23,9 @@
     return -1;
   }
 
-  function findMineSlotIndex(ship) {
-    const weps = ship && ship.weapons;
-    if (!weps) return -1;
-    for (let i = 0; i < weps.length; i++) {
-      if (weps[i] && weps[i].weaponId === 'drift_mine') return i;
-    }
-    return -1;
-  }
+  const findMineSlotIndex = Gunnery.findMineSlotIndex;
 
-  function computeExactLead(ship, target, weaponDef, outPt) {
-    if (!weaponDef || weaponDef.aiNoLead || Gunnery.isInstantBeamWeapon(weaponDef)) {
-      outPt.x = target.body.x;
-      outPt.y = target.body.y;
-      outPt.noLead = true;
-      return outPt;
-    }
-    const inheritFactor =
-      typeof weaponDef.inheritVelocityFactor === 'number' ? weaponDef.inheritVelocityFactor : 0.25;
-    const spd = weaponDef.aiLeadSpeed || weaponDef.projectileSpeed || 750;
-    return Gunnery.computeLeadPoint(ship, target, spd, inheritFactor, weaponDef, outPt);
-  }
+  const computeExactLead = Gunnery.computeExactLead;
 
   function pushFireCandidate(outIntent, slotIndex, group, exactPt, tol) {
     const idx = outIntent.fireCandidateCount;

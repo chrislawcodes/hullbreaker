@@ -25,28 +25,11 @@
   }
 
   function getShipZoom(shipId) {
-    if (HB.Data && typeof HB.Data.getDefaultShipZoom === 'function') {
-      return HB.Data.getDefaultShipZoom(shipId);
-    }
-    const map = HB.Data && HB.Data.DEFAULT_SHIP_ZOOM;
-    if (map && typeof map[shipId] === 'number') return map[shipId];
-    return shipId === 'cruiser_mk1'
-      ? 0.07
-      : shipId === 'destroyer_mk1'
-        ? 0.16
-        : shipId === 'frigate_mk1'
-          ? 0.17
-          : shipId === 'corvette_mk1'
-            ? 0.35
-            : shipId === 'bomber_mk1'
-              ? 0.71
-              : 1.00;
+    return HB.Data.getDefaultShipZoom(shipId);
   }
 
   function getHullDrawSize(shipId, shipDef) {
-    const map = HB.Sprites && HB.Sprites.HULL_DRAW_SIZE;
-    if (map && typeof map[shipId] === 'number') return map[shipId];
-    return Math.round(((shipDef && shipDef.radius) || 24) * 3.1);
+    return HB.Sprites.getHullDrawSize(shipDef || { id: shipId }, shipDef && shipDef.radius);
   }
 
   function getShipMeta(shipId) {

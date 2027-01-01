@@ -18,13 +18,8 @@
     };
   }
 
-  function round1(v) {
-    return Math.round((Number(v) || 0) * 10) / 10;
-  }
-
-  function round2(v) {
-    return Math.round((Number(v) || 0) * 100) / 100;
-  }
+  const round1 = HB.Math.round1;
+  const round2 = HB.Math.round2;
 
   function safeStorageGet() {
     const parsed = HB.Storage ? HB.Storage.getJSON(STORAGE_KEY, null) : null;
