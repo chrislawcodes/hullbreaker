@@ -12,6 +12,7 @@
  *   4. Standalone CSP  — `node tools/build_standalone.js <tmp>` + inline stylesheet check (skipped with --fast)
  *   5. Headless Tests  — unit & W1/W2/W3 regression tests via `tools/lib/headless.js`
  *   5b. Combat Resolution — hit resolver + ship damage layers (`tools/test_combat_resolution.js`)
+ *   5c. Weapon Battery — turret slew/arcs, fire gating, bursts, charge, mines, magazines, rotary, stagger, MMB bank (`tools/test_weapon_battery.js`)
  *   6. Browser Smoke   — real Chromium Canvas/UI smoke via `tools/browser_smoke_test.py` (skipped with --fast)
  *
  * Usage:
@@ -1919,6 +1920,7 @@ function main() {
   }
   suites.push(['Check 5: Headless Unit & Regress', runHeadlessUnitAndRegressionTests]);
   suites.push(['Check 5b: Combat Resolution', () => require('./test_combat_resolution').runCombatResolutionTests()]);
+  suites.push(['Check 5c: Weapon Battery', () => require('./test_weapon_battery').runWeaponBatteryTests()]);
   if (!FAST) {
     suites.push(['Check 6: Browser UI & Canvas Smoke', checkBrowserSmoke]);
   }
