@@ -11,10 +11,11 @@
 - **No generic gloss:** Avoid overly saturated neon gradients, plastic bevels, or rounded SaaS admin cards in game overlays.
 
 ## 2. Color Has a Job (Check Against Backdrop & Color-Blindness)
-Canonical RGB tokens live in `js/data/palette.js` (`HB.Palette.RGB`). Never invent random hex codes when a semantic token exists:
-- **Cool Tones (Cyan / Electric Blue / Violet):** Energy weapons (`1.5x` vs. Shields / `0.75x` vs. Hull), active Front/Quad Shields, player telemetry accents (`PLAYER`, `SKY`, `ION`).
-- **Warm Tones (Amber / Orange / White-Hot Steel):** Kinetic & Explosive weapons (`0.75x` vs. Shields / `1.5x` vs. Hull), hull sparks, reactor/armor warnings (`ENERGY`, `AMBER`, `ORANGE`, `CRIT`).
-- **Emerald / Mint (`SECONDARY`, `UNION_OK`, `EMERALD`):** Ready weapon arcs, friendly/neutral tactical indicators, safe zones.
+Canonical RGB tokens live in `js/data/palette.js` (`HB.Palette.RGB`). Never invent random hex codes when a semantic token exists. **Color = What Defense Layer It Attacks** across all factions; **Shape = Delivery / Faction Style**:
+- **Ice-Cyan (`#5ce1ff` · `PLAYER`, `SKY`):** Good All-Around (`1.0×` Shields / `1.0×` Hull — `Pulse Repeater`, `Pulse Lance`, `Pulse Laser`, `Interceptor Missiles`), active shields, player telemetry.
+- **Viridian Emerald (`#4ade80` · `PLASMA`, `SECONDARY`, `UNION_OK`):** Anti-Shield (`1.3×–1.5×` Shields or shield-collapse — `Plasma Cannon`, `Plasma Battery`, `Plasma Torch`, `Shield Disruptor`), ready weapon arcs, friendly/neutral indicators.
+- **Molten Amber / Orange-Red (`#fb923c` → `#ff5a26` · `AMBER`, `ORANGE`, `CRIT`):** Anti-Armor / Anti-Hull (cracks `AR` steel & shreds bare hull — `Autocannon`, `Shrapnel`, `Assault Rockets`, `Thermite Rockets`, `Focus Beam`, `Cutting Laser`), hull sparks, reactor/armor warnings.
+- **Electric Violet (`#a855f7` · `ION`):** Subsystem Fry (`≤ 0.20×` Shields / `2.4×` mount & engine disable, warships only — `Ion Cannon`).
 - **Crimson (`HOSTILE`, `HOSTILE_SOFT`):** Hostile ships, incoming threats, out-of-arc / offline / critical damage states.
 - **Shape First, Color Second:** Ship classes, friend/foe markers, fixed hardpoints (`▲`) vs. turrets (`●`), and weapon projectile profiles must stay distinguishable by **shape and silhouette** even without color.
 

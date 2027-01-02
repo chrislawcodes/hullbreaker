@@ -534,19 +534,26 @@ function auditInvariants(HB) {
     }
   }
 
-  // Rule 5: Core Roster (exact 2 choices per Mouse Button x Mount Role: Bomber Strike Bay uses thermite_rockets vs ion_cannon; Warship RMB uses pincer_cruise vs ion_cannon)
+  // Rule 5: Active Roster (Core + Bellar Treaty Fighter-to-Frigate Energy arsenal)
   const expectedCore = [
     'autocannon',
     'shrapnel_cannon',
     'assault_rockets',
     'interceptor_missiles',
+    'pulse_repeater',
+    'pulse_lance',
+    'focus_beam',
     'plasma_cannon',
+    'particle_lance',
     'railgun',
     'pincer_cruise',
+    'shield_disruptor',
     'thermite_rockets',
+    'plasma_jet',
     'ion_cannon',
     'flak_cannon',
     'plasma_battery',
+    'channeled_laser',
     'photon_torpedo',
     'heavy_railgun',
     'spinal_siege',
@@ -558,10 +565,10 @@ function auditInvariants(HB) {
     .sort();
   if (JSON.stringify(actualActive) !== JSON.stringify(expectedCore.slice().sort())) {
     errors.push(
-      `[Rule 5] Active Core-14 roster mismatch: expected ${JSON.stringify(expectedCore.slice().sort())}, got ${JSON.stringify(actualActive)}`
+      `[Rule 5] Active roster mismatch: expected ${JSON.stringify(expectedCore.slice().sort())}, got ${JSON.stringify(actualActive)}`
     );
   }
-  const expectedMmb = ['flak_cannon', 'plasma_battery'];
+  const expectedMmb = ['flak_cannon', 'plasma_battery', 'channeled_laser'];
   const actualMmb = HB.Data.SECONDARY_BANK_IDS || [];
   if (JSON.stringify(actualMmb) !== JSON.stringify(expectedMmb)) {
     errors.push(`[Rule 5] SECONDARY_BANK_IDS mismatch: expected ${JSON.stringify(expectedMmb)}, got ${JSON.stringify(actualMmb)}`);
@@ -587,6 +594,9 @@ function auditInvariants(HB) {
   }
   if (WEAPONS.plasma_battery && !(WEAPONS.plasma_battery.traverseMult < 1.0 && WEAPONS.plasma_battery.shieldDamageMult >= 1.30)) {
     errors.push(`[Rule 7] plasma_battery must be moderate-slew anti-shield support (traverseMult<1.0, shd>=1.30)`);
+  }
+  if (WEAPONS.channeled_laser && !(WEAPONS.channeled_laser.traverseMult < 1.0 && WEAPONS.channeled_laser.fireMode === 'beam' && WEAPONS.channeled_laser.hullDamageMult >= 1.0)) {
+    errors.push(`[Rule 7] channeled_laser must be deliberate-slew anti-armor beam bank (traverseMult<1.0, fireMode==='beam', hull>=1.0)`);
   }
 
   // Rule 8 & 9: Family consistency (Plasma anti-shield, Ion shield-blocked)

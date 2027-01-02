@@ -324,43 +324,25 @@
 
     _getActivePresetListForHull(hullId) {
       const hid = hullId || this._getActivePlayerHullId();
-      if (hid === 'cruiser_mk1' && HB.Data && HB.Data.CRUISER_PRESETS) {
-        return Object.keys(HB.Data.CRUISER_PRESETS).map((k) => {
-          const p = HB.Data.CRUISER_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Cruiser', summary: p.summary, raw: p };
-        });
-      }
-      if (hid === 'destroyer_mk1' && HB.Data && HB.Data.DESTROYER_PRESETS) {
-        return Object.keys(HB.Data.DESTROYER_PRESETS).map((k) => {
-          const p = HB.Data.DESTROYER_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Destroyer', summary: p.summary, raw: p };
-        });
-      }
-      if (hid === 'frigate_mk1' && HB.Data && HB.Data.FRIGATE_PRESETS) {
-        return Object.keys(HB.Data.FRIGATE_PRESETS).map((k) => {
-          const p = HB.Data.FRIGATE_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Frigate', summary: p.summary, raw: p };
-        });
-      }
-      if (hid === 'bomber_mk1' && HB.Data && HB.Data.BOMBER_PRESETS) {
-        return Object.keys(HB.Data.BOMBER_PRESETS).map((k) => {
-          const p = HB.Data.BOMBER_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Bomber', summary: p.summary, raw: p };
-        });
-      }
-      if (hid === 'corvette_mk1' && HB.Data && HB.Data.CORVETTE_PRESETS) {
-        return Object.keys(HB.Data.CORVETTE_PRESETS).map((k) => {
-          const p = HB.Data.CORVETTE_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Corvette', summary: p.summary, raw: p };
-        });
-      }
-      if (HB.Data && HB.Data.FIGHTER_PRESETS) {
-        return Object.keys(HB.Data.FIGHTER_PRESETS).map((k) => {
-          const p = HB.Data.FIGHTER_PRESETS[k];
-          return { id: p.id, label: p.label, role: p.role || 'Fighter', summary: p.summary, raw: p };
-        });
-      }
-      return [];
+      const mapByHull = {
+        cruiser_mk1: { map: HB.Data.CRUISER_PRESETS, role: 'Cruiser' },
+        destroyer_mk1: { map: HB.Data.DESTROYER_PRESETS, role: 'Destroyer' },
+        frigate_mk1: { map: HB.Data.FRIGATE_PRESETS, role: 'Frigate' },
+        bomber_mk1: { map: HB.Data.BOMBER_PRESETS, role: 'Bomber' },
+        corvette_mk1: { map: HB.Data.CORVETTE_PRESETS, role: 'Corvette' },
+        fighter_mk1: { map: HB.Data.FIGHTER_PRESETS, role: 'Fighter' }
+      };
+      const entry = mapByHull[hid] || mapByHull.fighter_mk1;
+      if (!entry || !entry.map) return [];
+      const all = Object.keys(entry.map).map((k) => {
+        const p = entry.map[k];
+        return { id: p.id, label: p.label, role: p.role || entry.role, summary: p.summary, raw: p };
+      });
+      if (this.unlockAllWeapons) return all;
+      const fid = this.playerFaction || 'treaty';
+      const shipDef = HB.Data.getShipDef(hid);
+      const filtered = all.filter((item) => HB.Factions.isPresetAllowedForFaction(fid, item.raw, shipDef));
+      return filtered.length > 0 ? filtered : all;
     },
 
     _applyLoadoutPreset(presetId) {
@@ -1555,7 +1537,7 @@
       const facNames = {
         treaty: { fighter_mk1: 'Kestrel Fighter', bomber_mk1: 'Harrier Bomber', corvette_mk1: 'Vanguard Corvette', frigate_mk1: 'Aegis Frigate', destroyer_mk1: 'Valkyrie Destroyer', cruiser_mk1: 'Sovereign Cruiser' },
         concord: { fighter_mk1: 'Sceptre Fighter', bomber_mk1: 'Halberd Bomber', corvette_mk1: 'Signet Corvette', frigate_mk1: 'Regent Frigate', destroyer_mk1: 'Vindicator Destroyer', cruiser_mk1: 'Imperator Cruiser' },
-        farline: { fighter_mk1: 'Scrapper Fighter', bomber_mk1: 'Brimstone Bomber', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate', destroyer_mk1: 'Corsair Destroyer', cruiser_mk1: 'Foundry Cruiser' }
+        farline: { fighter_mk1: 'Farline Fighter', bomber_mk1: 'Brimstone Bomber', corvette_mk1: 'Mule-Rig Corvette', frigate_mk1: 'Ironclad Frigate', destroyer_mk1: 'Corsair Destroyer', cruiser_mk1: 'Foundry Cruiser' }
       };
       const names = facNames[st.playerFaction || 'treaty'] || facNames.treaty;
       const curName = names[this.playerShipClass || 'fighter_mk1'] || 'Fighter';

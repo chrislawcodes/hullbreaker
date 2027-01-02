@@ -34,7 +34,7 @@
           const sheathColor = w.color || '#5ce1ff';
           const hotGlow =
             ramp > 0.55
-              ? 'rgba(165, 243, 252, 0.84)'
+              ? w.rampGlowColor || 'rgba(165, 243, 252, 0.84)'
               : w.glowColor || 'rgba(92, 225, 255, 0.58)';
 
           ctx.save();

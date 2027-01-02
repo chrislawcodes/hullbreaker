@@ -614,7 +614,7 @@
     _renderWarshipPresetSelects(hullId) {
       const presetsMap = this._getWarshipPresetsMap(hullId);
       const activePresetId = this._getWarshipPresetId(hullId);
-      const presetIds = presetsMap ? Object.keys(presetsMap) : [];
+      const presetIds = HB.Factions.filterPresetIdsForFaction(this.playerFaction, presetsMap, hullId, this.unlockAllWeapons);
 
       const populate = (selectEl) => {
         if (!selectEl) return;
@@ -1987,14 +1987,13 @@
                 (!w.excludedMountTag || w.excludedMountTag !== mountTag)
             );
         const fid = this.playerFaction || 'treaty';
-        const compat =
-          isLinkedSecBank || this.unlockAllWeapons
-            ? hullCompat
-            : hullCompat.filter(
-                (w) =>
-                  !HB.Factions ||
-                  HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
-              );
+        const compat = this.unlockAllWeapons
+          ? hullCompat
+          : hullCompat.filter(
+              (w) =>
+                !HB.Factions ||
+                HB.Factions.isWeaponAllowedForFaction(fid, w.id, mount.size)
+            );
 
         this.elInspectorWeapons.innerHTML = '';
         this.elInspectorWeapons.classList.toggle('secbank-fullwidth', isLinkedSecBank || isRoleLockedMount);

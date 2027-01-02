@@ -237,8 +237,8 @@
       this.playerShipClass = 'fighter_mk1'; // 'fighter_mk1' | 'bomber_mk1' | 'corvette_mk1' | 'frigate_mk1' | 'destroyer_mk1' | 'cruiser_mk1'
       this.allyFleet = makeFleet();
       this.enemyFleet = makeFleet({ fighter_mk1: 1 });
-      this.selectedPrimary = 'autocannon';
-      this.selectedSecondary = 'assault_rockets';
+      this.selectedPrimary = 'pulse_repeater';
+      this.selectedSecondary = 'pulse_lance';
       this.selectedSubsystems = HB.Data.normalizeSubsystems
         ? HB.Data.normalizeSubsystems(null, this.playerFaction)
         : { shield: 'standard', engine: 'balanced', armor: 'standard', targeting: 'standard' };
@@ -249,17 +249,17 @@
       this.enemyCruiserPreset = 'random';
 
       // Warship & Strike Bomber Blueprint Refit State (Bomber 3, Corvette 6, Frigate 9, Destroyer 9, Cruiser 12 turrets)
-      this.bomberPreset = 'thermite_striker';
+      this.bomberPreset = 'treaty_torch_striker';
       this.bomberMounts = HB.Data.cloneBomberPresetMounts
-        ? HB.Data.cloneBomberPresetMounts('thermite_striker')
+        ? HB.Data.cloneBomberPresetMounts('treaty_torch_striker')
         : {};
-      this.corvettePreset = 'escort_picket';
+      this.corvettePreset = 'treaty_vanguard_picket';
       this.corvetteMounts = HB.Data.cloneCorvettePresetMounts
-        ? HB.Data.cloneCorvettePresetMounts('escort_picket')
+        ? HB.Data.cloneCorvettePresetMounts('treaty_vanguard_picket')
         : {};
-      this.frigatePreset = 'aegis_line';
+      this.frigatePreset = 'treaty_aegis_plasma';
       this.frigateMounts = HB.Data.cloneFrigatePresetMounts
-        ? HB.Data.cloneFrigatePresetMounts('aegis_line')
+        ? HB.Data.cloneFrigatePresetMounts('treaty_aegis_plasma')
         : {};
       this.destroyerPreset = 'pincer_hunter';
       this.destroyerMounts = HB.Data.cloneDestroyerPresetMounts

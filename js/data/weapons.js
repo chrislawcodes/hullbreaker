@@ -62,19 +62,26 @@
    * All other weapon definitions remain intact in WEAPONS (see WEAPON_VAULT.md).
    */
   const CORE_ACTIVE_WEAPON_IDS = new Set([
-    // Small (2 LMB Direct Guns + 2 RMB Strike Ordnance)
+    // Small (Direct LMB Guns + Strike RMB Ordnance/Energy)
     'autocannon',
     'shrapnel_cannon',
     'assault_rockets',
     'interceptor_missiles',
-    // Medium (2 LMB Primary + 2 Warship RMB + 2 Bomber Strike RMB + 2 MMB Secondary Bank)
+    'pulse_repeater',
+    'pulse_lance',
+    'focus_beam',
+    // Medium (LMB Primary + Warship RMB + Bomber Strike RMB + MMB Secondary Bank)
     'plasma_cannon',
+    'particle_lance',
     'railgun',
     'pincer_cruise',
+    'shield_disruptor',
     'thermite_rockets',
+    'plasma_jet',
     'ion_cannon',
     'flak_cannon',
     'plasma_battery',
+    'channeled_laser',
     // Large (2 LMB Broadside + 2 RMB Capital Special)
     'photon_torpedo',
     'heavy_railgun',
@@ -92,32 +99,43 @@
     assault_rockets: 0.15,
     interceptor_missiles: 0.38,
     energy_orb: 0.2,
-    autocannon: 0.22
+    autocannon: 0.22,
+    pulse_repeater: 0.20,
+    pulse_lance: 0.12,
+    focus_beam: 0.16
   };
   const AI_RAIDER_AIM_TOLERANCE_OVERRIDES = {
     siege_torpedo: 0.30,
     mlrs_barrage: 0.30,
     interceptor_missiles: 0.30,
     plasma_mortar: 0.24,
+    plasma_jet: 0.24,
     shrapnel_cannon: 0.36
   };
   const AI_RAIDER_MAX_RANGE_OVERRIDES = {
     siege_torpedo: 740,
     plasma_mortar: 680,
     mlrs_barrage: 680,
-    thermite_rockets: 680
+    thermite_rockets: 680,
+    plasma_jet: 720
   };
   const AI_APPROACH_POKE_IDS = new Set([
     'interceptor_missiles',
+    'pulse_lance',
     'light_plasma_cannon',
     'energy_orb',
-    'railgun'
+    'railgun',
+    'particle_lance'
   ]);
   const AI_RAIDER_THREAT_IDS = new Set([
     'flak_curtain',
     'flak_cannon',
     'light_plasma_cannon',
+    'pulse_repeater',
+    'pulse_lance',
+    'focus_beam',
     'railgun',
+    'particle_lance',
     'plasma_mortar',
     'assault_rockets',
     'siege_torpedo',
@@ -125,7 +143,10 @@
   ]);
   const AI_EVADE_THREAT_IDS = new Set([
     'assault_rockets',
+    'pulse_lance',
     'railgun',
+    'particle_lance',
+    'shield_disruptor',
     'siege_torpedo',
     'plasma_mortar',
     'mlrs_barrage'
@@ -143,10 +164,10 @@
     const fam = WEAPON_FAMILIES[family];
     w.weaponFamily = family;
     w.familyLabel = fam.label;
-    w.familyColor = family === 'exotic' ? w.color || fam.color : fam.color;
+    w.familyColor = family === 'exotic' || w.preserveColors ? w.color || fam.color : fam.color;
 
     if (family === 'plasma') {
-      if (id !== 'plasma_torpedo') {
+      if (id !== 'plasma_torpedo' && !w.preserveColors) {
         w.color = '#4ade80';
         w.coreColor = '#f0fdf4';
         w.glowColor = 'rgba(74, 222, 128, 0.78)';
@@ -157,9 +178,11 @@
         w.armorDamageMult = 1.0;
       }
     } else if (family === 'laser') {
-      w.color = '#5ce1ff';
-      w.coreColor = '#ffffff';
-      w.glowColor = 'rgba(92, 225, 255, 0.78)';
+      if (!w.preserveColors) {
+        w.color = '#5ce1ff';
+        w.coreColor = '#ffffff';
+        w.glowColor = 'rgba(92, 225, 255, 0.78)';
+      }
       if (!w.preserveDamageMults) {
         w.shieldDamageMult = 1.0;
         w.hullDamageMult = 1.0;
@@ -194,6 +217,7 @@
     // Data-driven AI weapon behavior metadata
     w.aiIsHitscan = Boolean(
       w.fireMode === 'beam' ||
+        w.fireMode === 'flash_lance' ||
         w.fireMode === 'arc' ||
         w.fireMode === 'cone' ||
         w.fireMode === 'tether'
@@ -303,7 +327,7 @@
       name: "Cutting Laser",
       shortName: "CUT LASER",
       roleLabel: "Anti-Armor · 0.7× Slew · Ramp AP",
-      summary: "Deliberate surgical beam (0.7× slew, ~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing (16→56) on big hulls.",
+      summary: "Deliberate surgical thermal beam (0.7× slew, 1000m). Slices ordnance in its line and ramps 0.85×→1.7× + armor-piercing (16→56) on big hulls.",
       category: "beam",
       damageType: "energy",
       fireMode: "beam",
@@ -313,9 +337,9 @@
       cooldown: 0.25,
       burstInterval: 0,
       projectileSpeed: 9999,
-      range: 700,
-      damage: 44,
-      damagePerSec: 40,
+      range: 1000,
+      damage: 64,
+      damagePerSec: 64,
       shieldDamageMult: 0.9,
       hullDamageMult: 1.15,
       beamWidth: 6.5,
@@ -328,15 +352,21 @@
       weaponSystem: "Laser",
       isSecondaryBank: true,
       preserveDamageMults: true,
+      preserveColors: true,
+      color: "#ff5a26",
+      coreColor: "#fffbeb",
+      glowColor: "rgba(255, 90, 38, 0.72)",
+      rampGlowColor: "rgba(251, 191, 36, 0.88)",
+      slicesMissiles: true,
       secCapMode: "continuous",
       secCapIgniteCost: 8,
-      secCapDrainPerSec: 32,
+      secCapDrainPerSec: 26,
       secCapTicks: 0,
       beamMaxDuration: 6.5,
       beamCoolRate: 1.35,
-      beamRampUpSec: 2.6,
+      beamRampUpSec: 1.4,
       beamDecaySec: 2,
-      beamRampMin: 0.7,
+      beamRampMin: 0.85,
       beamRampMax: 1.7,
       beamArmorDMin: 16,
       beamArmorDMax: 56,
@@ -530,6 +560,118 @@
       traverseMult: 0.85,
       energyPerSec: 0,
       navalRole: "INTERCEPTOR"
+    }),
+    pulse_repeater: defineWeapon("pulse_repeater", "laser", {
+      name: "Pulse Repeater",
+      shortName: "PULSE REP",
+      roleLabel: "2× A2 Laser Rods · Anti-Craft",
+      summary: "Alternating L/R wingtip 2-rod laser burst (1380 u/s, 400m, 1.0× shd / 1.0× hull). Fast surgical anti-craft energy gun; light bolts glance off capital steel.",
+      category: "energy",
+      damageType: "energy",
+      mountSize: "small",
+      cooldown: 0.36,
+      burstCount: 2,
+      burstInterval: 0.085,
+      alternateWingtipOffset: 8,
+      wingtipConvergeDist: 260,
+      projectileSpeed: 1380,
+      ignitionDelay: 0,
+      projectileAccel: 0,
+      maxProjectileSpeed: 1380,
+      inheritVelocityFactor: 0.85,
+      range: 400,
+      maxLifetime: 0.42,
+      spreadRad: 0.012,
+      damage: 8.5,
+      recoilImpulse: 180,
+      impactImpulse: 520,
+      projectileRadius: 2.6,
+      projectileLength: 26,
+      trailStyle: "laser_rod",
+      muzzleFlashSize: 7.5,
+      traverseMult: 1.18,
+      energyPerSec: 0,
+      navalRole: "PULSE REPEATER"
+    }),
+    pulse_lance: defineWeapon("pulse_lance", "laser", {
+      name: "Pulse Lance",
+      shortName: "PULSE LANCE",
+      roleLabel: "Anti-Fighter · 3× Instant Snap",
+      summary: "0.25s lock-in optical glint → 3 rapid instant laser snaps (800m, 16×3, 1.0× shd / 1.0× hull). Precision anti-fighter finisher; lateral boost slips the glint, and light ticks glance off warship plate.",
+      category: "lance",
+      damageType: "energy",
+      fireMode: "flash_lance",
+      mountSize: "small",
+      centerlineMount: false,
+      piercesMissiles: false,
+      cooldown: 2.75,
+      chargeTime: 0.25,
+      chargeLockFrac: 0.68,
+      burstInterval: 0,
+      projectileSpeed: 9999,
+      ignitionDelay: 0,
+      projectileAccel: 0,
+      maxProjectileSpeed: 9999,
+      inheritVelocityFactor: 0,
+      range: 800,
+      damage: 16,
+      lanceTrailDuration: 0.12,
+      beamWidth: 4.8,
+      recoilImpulse: 520,
+      impactImpulse: 950,
+      projectileRadius: 4,
+      trailStyle: "lance",
+      muzzleFlashSize: 12,
+      traverseMult: 1.0,
+      energyPerSec: 0,
+      lanceTicks: 3,
+      lanceBurstInterval: 0.085,
+      shieldBreakExtendSec: 0,
+      navalRole: "PULSE LANCE"
+    }),
+    focus_beam: defineWeapon("focus_beam", "laser", {
+      name: "Focus Beam",
+      shortName: "FOCUS BEAM",
+      roleLabel: "Anti-Ship · 1.8s Thermal Cutter",
+      summary: "Close-orbit continuous thermal cutting laser (400m, 1.8s burn). Ramps damage (0.65×→1.55×) and armor-piercing (14→38) while held steady on a warship flank; hard to keep locked on dodging Fighters.",
+      category: "beam",
+      damageType: "energy",
+      fireMode: "beam",
+      mountSize: "small",
+      centerlineMount: false,
+      energyPerSec: 0,
+      cooldown: 0.25,
+      burstInterval: 0,
+      projectileSpeed: 9999,
+      range: 400,
+      damage: 56,
+      damagePerSec: 56,
+      preserveDamageMults: true,
+      shieldDamageMult: 0.85,
+      hullDamageMult: 1.0,
+      armorDamageMult: 1.0,
+      preserveColors: true,
+      color: "#ff5a26",
+      coreColor: "#fffbeb",
+      glowColor: "rgba(255, 90, 38, 0.72)",
+      rampGlowColor: "rgba(251, 191, 36, 0.88)",
+      slicesMissiles: false,
+      beamWidth: 3.8,
+      recoilForce: 450,
+      impactImpulsePerSec: 650,
+      projectileRadius: 3.5,
+      trailStyle: "beam",
+      muzzleFlashSize: 10,
+      traverseMult: 0.70,
+      beamMaxDuration: 1.8,
+      beamCoolRate: 0.50,
+      beamRampUpSec: 1.6,
+      beamDecaySec: 1.2,
+      beamRampMin: 0.65,
+      beamRampMax: 1.55,
+      beamArmorDMin: 14,
+      beamArmorDMax: 38,
+      navalRole: "FOCUS BEAM"
     }),
     drift_mine: defineWeapon("drift_mine", "ordnance", {
       name: "Drift Mines",
@@ -738,13 +880,13 @@
       name: "Pulse Laser",
       shortName: "PULSE LASER",
       roleLabel: "Instant Hitscan · LMB",
-      summary: "Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; steady beam precision.",
+      summary: "Instant 0.6s focusing laser pulsing 4 rapid hits (1600m, 1.0× shd / 1.0× hull). Catches agile Corvettes & evasive warships with zero travel time.",
       category: "lance",
       damageType: "energy",
       fireMode: "flash_lance",
       mountSize: "medium",
       centerlineMount: false,
-      piercesMissiles: true,
+      piercesMissiles: false,
       cooldown: 3.05,
       chargeTime: 0.22,
       burstInterval: 0,
@@ -753,7 +895,7 @@
       projectileAccel: 0,
       maxProjectileSpeed: 9999,
       inheritVelocityFactor: 0,
-      range: 860,
+      range: 1600,
       damage: 24,
       lanceTrailDuration: 0.18,
       beamWidth: 7.4,
@@ -1211,27 +1353,28 @@
     plasma_jet: defineWeapon("plasma_jet", "plasma", {
       name: "Plasma Torch",
       shortName: "PLASMA TORCH",
-      roleLabel: "Close Burn Stream · LMB",
-      summary: "Close-range emerald plasma stream (1.3× vs shields) with 3.2s scorch burn DoT. Melts close shields & delays quadrant recovery.",
+      roleLabel: "Anti-Shield Strike · RMB",
+      summary: "4-bolt superheated emerald plasma stream (1600m, 1.3× vs shields) with 3.2s scorch burn DoT. Melts warship shields & delays quadrant recovery from outside Flak range.",
       category: "energy",
       damageType: "energy",
       mountSize: "medium",
+      requiredMountTag: "strike_bay",
       centerlineMount: false,
-      cooldown: 3.75,
+      cooldown: 4.4,
       burstCount: 4,
-      burstInterval: 0.15,
-      projectileSpeed: 720,
+      burstInterval: 0.12,
+      projectileSpeed: 960,
       ignitionDelay: 0,
       projectileAccel: 0,
-      maxProjectileSpeed: 720,
+      maxProjectileSpeed: 960,
       inheritVelocityFactor: 0.25,
-      range: 680,
-      maxLifetime: 1.15,
-      spreadRad: 0.036,
+      range: 1600,
+      maxLifetime: 1.9,
+      spreadRad: 0.028,
       damage: 30,
       quadBurnDamage: 48,
       quadBurnDuration: 3.2,
-      quadBurnColor: "#2be4c8",
+      quadBurnColor: "#4ade80",
       recoilImpulse: 540,
       impactImpulse: 1600,
       projectileRadius: 7.4,
@@ -1299,22 +1442,23 @@
     shield_disruptor: defineWeapon("shield_disruptor", "exotic", {
       name: "Shield Disruptor",
       shortName: "SHD DISRUPT",
-      roleLabel: "Shield Stripper · RMB",
-      summary: "Resonant phase pulse tuned to collapse a standing shield quadrant. Minimal effect on bare hull.",
+      roleLabel: "Anti-Shield Pulse · RMB",
+      summary: "Resonant emerald phase pulse tuned to collapse a standing shield quadrant (1600m). Minimal effect on bare hull.",
       category: "energy",
       damageType: "energy",
       mountSize: "medium",
+      excludedMountTag: "strike_bay",
       centerlineMount: false,
       isShieldDisruptor: true,
       cooldown: 7.2,
       chargeTime: 0.18,
-      projectileSpeed: 940,
+      projectileSpeed: 1150,
       ignitionDelay: 0,
       projectileAccel: 0,
-      maxProjectileSpeed: 940,
+      maxProjectileSpeed: 1150,
       inheritVelocityFactor: 0.12,
-      range: 840,
-      maxLifetime: 1.1,
+      range: 1600,
+      maxLifetime: 1.6,
       spreadRad: 0.008,
       damage: 66,
       hullDamageMult: 0.1,
@@ -1323,12 +1467,13 @@
       impactImpulse: 2200,
       projectileRadius: 7.5,
       projectileLength: 34,
-      color: "#22d3ee",
-      coreColor: "#ecfeff",
-      glowColor: "rgba(34, 211, 238, 0.85)",
+      color: "#4ade80",
+      coreColor: "#f0fdf4",
+      glowColor: "rgba(74, 222, 128, 0.85)",
       trailStyle: "shield_disruptor",
       muzzleFlashSize: 22,
-      traverseMult: 0.92
+      traverseMult: 0.92,
+      navalRole: "SHIELD DISRUPTOR"
     }),
     breacher_pod: defineWeapon("breacher_pod", "ordnance", {
       name: "Breacher Pod",
@@ -1917,13 +2062,16 @@
   };
 
   const WEAPON_ORDER = [
-    // 7 Small Weapons (Fighters, Bombers, Warship PD & Corvette Wing Steady)
+    // Small Weapons (Fighters, Bombers, Warship PD & Corvette Wing Steady)
     'light_plasma_cannon',
     'energy_orb',
     'autocannon',
     'shrapnel_cannon',
+    'pulse_repeater',
     'assault_rockets',
     'interceptor_missiles',
+    'pulse_lance',
+    'focus_beam',
     'drift_mine',
     // 8 Medium LMB Main Weapons (3 Kinetic · 2 Ordnance · 1 Laser · 2 Plasma)
     'railgun',
@@ -1971,14 +2119,17 @@
 
   const SECONDARY_BANK_IDS = [
     'flak_cannon',
-    'plasma_battery'
+    'plasma_battery',
+    'channeled_laser'
   ];
 
   // PD-capable weapons prioritized by AUTO turrets against incoming Missiles, Torpedoes & Mines
   const PD_WEAPON_IDS = new Set([
     'autocannon',
     'shrapnel_cannon',
-    'flak_cannon'
+    'pulse_repeater',
+    'flak_cannon',
+    'channeled_laser'
   ]);
 
   const LEGACY_WEAPON_ID_MAP = Object.freeze({
@@ -2030,7 +2181,8 @@
       }
     }
     if (group === 'secondary_bank') {
-      if (resolvedId === 'channeled_laser' || resolvedId === 'plasma_battery') return 'plasma_battery';
+      if (resolvedId === 'channeled_laser') return 'channeled_laser';
+      if (resolvedId === 'plasma_battery') return 'plasma_battery';
       return 'flak_cannon';
     }
     const sz = mountSize || (w && w.mountSize) || 'small';
@@ -2051,12 +2203,12 @@
     }
     // Medium
     if (group === 'secondary') {
-      if (resolvedId === 'ion_cannon' || resolvedId === 'shield_disruptor' || resolvedId === 'cloak_field') {
+      if (resolvedId === 'ion_cannon' || resolvedId === 'cloak_field') {
         return 'ion_cannon';
       }
       return mountTag === 'strike_bay' ? 'thermite_rockets' : 'pincer_cruise';
     }
-    if (resolvedId === 'plasma_cannon' || resolvedId === 'plasma_jet' || resolvedId === 'particle_lance') {
+    if (resolvedId === 'plasma_cannon') {
       return 'plasma_cannon';
     }
     return 'railgun';
@@ -2085,11 +2237,14 @@
     ion_cannon: 920,
     repulsor_cone: 380,
     flechette_cannon: 380,
-    plasma_jet: 410,
+    plasma_jet: 760,
     twin_cannon: 420,
     mine_launcher: 450,
     drift_mine: 520,
     autocannon: 460,
+    pulse_repeater: 420,
+    pulse_lance: 540,
+    focus_beam: 320,
     assault_rockets: 380,
     multi_arc_cannon: 410,
     energy_orb: 430,
@@ -2098,7 +2253,7 @@
     interceptor_pods: 520,
     interceptor_missiles: 470,
     flak_cannon: 460,
-    channeled_laser: 500,
+    channeled_laser: 680,
     thermite_rockets: 510,
     gravity_vortex: 580,
     wild_weasel: 600,
@@ -2113,12 +2268,12 @@
     flak_curtain: 530,
     plasma_mortar: 660,
     plasma_cannon: 820,
-    shield_disruptor: 580,
+    shield_disruptor: 920,
     mlrs_barrage: 580,
     siege_torpedo: 600,
     airburst_howitzer: 620,
     pincer_cruise: 1000,
-    particle_lance: 630,
+    particle_lance: 920,
     railgun: 1050,
     photon_torpedo: 580,
     heavy_lance: 600,

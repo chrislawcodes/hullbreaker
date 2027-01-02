@@ -571,6 +571,89 @@ function runWeaponBatteryTests() {
     assert.ok(fr._secRotarySpool < spool, 'spool decays on release');
   });
 
+  check('Treaty pulse_repeater: alternates port/stbd wingtip spawn positions on fighter hardpoint', () => {
+    const f = ship('fighter_mk1', { weaponLoadout: ['pulse_repeater', 'pulse_lance'] });
+    const projectiles = [];
+    assert.ok(f.tryFireSlot(0, projectiles, FX, AU, CAM, null), 'first pulse_repeater burst fires');
+    assert.strictEqual(projectiles.length, 1, 'first wingtip laser rod spawned immediately');
+    for (let i = 0; i < 6; i++) f.update(1 / 60, projectiles, FX, [], AU, CAM, null, [f]); // 0.10s -> fires 2nd burst rod
+    assert.strictEqual(projectiles.length, 2, 'second wingtip laser rod spawned from burst queue');
+    assert.strictEqual(projectiles[0].weapon.trailStyle, 'laser_rod');
+    assert.ok(projectiles[0].y * projectiles[1].y < 0, `wingtip alternation flips sign (${projectiles[0].y} vs ${projectiles[1].y})`);
+    near(Math.abs(projectiles[0].y), 8, 1e-6, 'wingtip offset matches alternateWingtipOffset');
+  });
+
+  check('Treaty pulse_lance & focus_beam: lock-in 3-tick lance and 1.8s thermal cutter without missile-slicing', () => {
+    const f = ship('fighter_mk1', { weaponLoadout: ['pulse_repeater', 'pulse_lance'] });
+    const projectiles = [];
+    assert.ok(f.tryFireSlot(1, projectiles, FX, AU, CAM, null), 'pulse_lance begins charge');
+    assert.ok(f.weapons[1].charge, 'charge state created');
+    assert.strictEqual(f.weapons[1].def.piercesMissiles, false, 'pulse_lance does not slice missiles');
+    const dt = 1 / 60;
+    for (let i = 0; i < 11; i++) f.update(dt, projectiles, FX, [], AU, CAM, null, [f]); // 0.183s -> past 0.68 lock commit
+    assert.strictEqual(typeof f.weapons[1].charge.lockedWorldAngle, 'number', 'aim angle locks before snap fire');
+    for (let i = 0; i < 5; i++) f.update(dt, projectiles, FX, [], AU, CAM, null, [f]); // crosses 0.25s charge completion
+    assert.strictEqual(f.weapons[1].charge, null, 'charge completed and fired');
+    const fired = [];
+    f.drainDischarges('lance', (r) => fired.push(r));
+    assert.strictEqual(fired.length, 1, 'first instant snap queued immediately');
+    assert.strictEqual(f.lanceBurstQueue.length, 2, 'two follow-up snaps queued');
+    for (let i = 0; i < 14; i++) f.update(dt, projectiles, FX, [], AU, CAM, null, [f]); // 0.23s -> fires remaining 2 snaps
+    f.drainDischarges('lance', (r) => fired.push(r));
+    assert.strictEqual(fired.length, 3, 'all three staggered pulse_lance snaps discharged');
+    assert.strictEqual(f.lanceBurstQueue.length, 0, 'lance burst queue drained');
+
+    const fc = ship('fighter_mk1', { weaponLoadout: ['pulse_repeater', 'focus_beam'] });
+    const bSlot = fc.weapons[1];
+    assert.strictEqual(bSlot.def.slicesMissiles, false, 'focus_beam does not slice missiles');
+    assert.strictEqual(bSlot.def.color, '#ff5a26', 'focus_beam uses Molten Orange-Red anti-armor color');
+    fc._updateBeamSlot(bSlot, true, 0.5);
+    assert.ok(bSlot.beamActive && bSlot.beamHeat > 0.25, 'focus_beam activates and heats');
+    fc._updateBeamSlot(bSlot, true, 1.5);
+    assert.ok(bSlot.beamOverheated && !bSlot.beamActive, 'focus_beam overheats cleanly at 1.8s');
+  });
+
+  check('_updateSecondaryCapacitorBank: continuous beam bank (channeled_laser) ignites, drains, and stops on release', () => {
+    const fr = ship('frigate_mk1', {
+      mountConfigs: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' }
+      }
+    });
+    const def = fr.getSecondaryBankWeaponDef();
+    assert.strictEqual(def.id, 'channeled_laser');
+    assert.strictEqual(def.slicesMissiles, true, 'Cutting Laser MMB retains missile-slicing');
+    assert.strictEqual(def.color, '#ff5a26', 'Cutting Laser uses Molten Orange-Red anti-armor color');
+    fr.controls.aimWorldX = 600;
+    fr.controls.aimWorldY = 0;
+    fr.controls.fireSecondaryBank = true;
+    const projectiles = [];
+    const dt = 1 / 60;
+    for (let i = 0; i < 20; i++) fr._updateSecondaryCapacitorBank(dt, [fr], projectiles, FX, AU, CAM, null);
+    assert.ok(fr.secCapFiring, 'beam secondary bank firing');
+    assert.ok(fr.secCap < fr.secCapMax - def.secCapIgniteCost, `beam bank paid ignite + continuous drain (${fr.secCap})`);
+    assert.ok(fr.weapons.some((s) => s.controlGroup === 'secondary_bank' && s.beamActive), 'at least one MMB laser turret active');
+
+    fr.controls.fireSecondaryBank = false;
+    fr._updateSecondaryCapacitorBank(dt, [fr], projectiles, FX, AU, CAM, null);
+    assert.ok(!fr.weapons.some((s) => s.controlGroup === 'secondary_bank' && s.beamActive), 'MMB beam shuts off on release');
+  });
+
+  check('HB.Factions: Treaty Energy weapon and preset gating stays isolated from Concord/Farline', () => {
+    assert.ok(HB.Factions.isWeaponAllowedForFaction('treaty', 'pulse_repeater', 'small'));
+    assert.ok(HB.Factions.isWeaponAllowedForFaction('treaty', 'focus_beam', 'small'));
+    assert.ok(!HB.Factions.isWeaponAllowedForFaction('treaty', 'autocannon', 'small'));
+    assert.ok(HB.Factions.isWeaponAllowedForFaction('treaty', 'channeled_laser', 'medium'));
+    assert.ok(HB.Factions.isWeaponAllowedForFaction('treaty', 'shield_disruptor', 'medium'));
+    assert.ok(!HB.Factions.isWeaponAllowedForFaction('concord', 'pulse_repeater', 'small'));
+    assert.ok(HB.Factions.isWeaponAllowedForFaction('concord', 'autocannon', 'small'));
+    assert.ok(HB.Factions.isPresetAllowedForFaction('treaty', HB.Data.FIGHTER_PRESETS.treaty_interceptor, HB.Data.SHIPS.fighter_mk1));
+    assert.ok(!HB.Factions.isPresetAllowedForFaction('treaty', HB.Data.FIGHTER_PRESETS.assault_striker, HB.Data.SHIPS.fighter_mk1));
+    assert.ok(HB.Factions.isPresetAllowedForFaction('treaty', HB.Data.FRIGATE_PRESETS.treaty_aegis_plasma, HB.Data.SHIPS.frigate_mk1));
+    assert.ok(!HB.Factions.isPresetAllowedForFaction('treaty', HB.Data.FRIGATE_PRESETS.aegis_line, HB.Data.SHIPS.frigate_mk1));
+    assert.ok(HB.Factions.isPresetAllowedForFaction('concord', HB.Data.FIGHTER_PRESETS.assault_striker, HB.Data.SHIPS.fighter_mk1));
+  });
+
   return `${checks} checks`;
 }
 

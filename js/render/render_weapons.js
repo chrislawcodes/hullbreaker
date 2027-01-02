@@ -167,9 +167,12 @@
       r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 1.9 * vs, 'rgba(236, 255, 251, 0.94)', rgba(RGB.PLASMA, 0), true);
     },
     shield_disruptor: (r, ctx, p, w, vs) => {
-      // Electric resonant cyan-white phase pulse wake
-      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, 'rgba(34, 211, 238, 0.66)', 'rgba(34, 211, 238, 0)', true);
-      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(236, 254, 255, 0.92)', rgba(RGB.SKY, 0), true);
+      // Viridian Emerald resonant phase-pulse wake (4-Color Job Law: Anti-Shield = Emerald)
+      r._drawTaperedRibbon(ctx, p.trail, p.x, p.y, 4.2 * vs, rgba(RGB.PLASMA, 0.70), rgba(RGB.EMERALD, 0), true);
+      r._drawTaperedRibbon(ctx, p.trail.slice(-5), p.x, p.y, 2.0 * vs, 'rgba(240, 253, 244, 0.94)', rgba(RGB.PLASMA, 0), true);
+    },
+    laser_rod: () => {
+      // A2 Uniform Laser Rods: intentionally zero tapered comet tail so silhouette never reads like Autocannon needle-stitch
     },
     missile_storm: (r, ctx, p) => {
       // Capital Pincer Cruise (Missile Storm — 32× 360° VLS)
@@ -1762,16 +1765,16 @@
       ctx.fillRect(-halfL * 0.92, -1.7, halfL * 0.56, 3.4);
     },
     shield_disruptor: (renderer, ctx, p, w) => {
-      // Resonant electric-aqua phase capacitor with live counter-rotating rings + 4-point OVA glint
+      // Resonant Viridian Emerald phase capacitor with counter-rotating rings + 4-point OVA glint (Anti-Shield = Emerald)
       const r = Math.max(6.5, w.projectileRadius * 1.15);
       const pulse = 1 + 0.12 * Math.sin(p.age * 32);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const sg = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.35);
-      sg.addColorStop(0, '#ffffff');
-      sg.addColorStop(0.38, '#22d3ee');
-      sg.addColorStop(0.76, 'rgba(56, 189, 248, 0.38)');
-      sg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      sg.addColorStop(0, '#f0fdf4');
+      sg.addColorStop(0.38, '#4ade80');
+      sg.addColorStop(0.76, 'rgba(74, 222, 128, 0.38)');
+      sg.addColorStop(1, 'rgba(22, 163, 74, 0)');
       ctx.fillStyle = sg;
       ctx.beginPath();
       ctx.arc(0, 0, r * 2.35, 0, HB.Math.TWO_PI);
@@ -1780,7 +1783,7 @@
       // Counter-rotating gyroscopic phase rings
       ctx.save();
       ctx.rotate(p.age * 7.5);
-      ctx.strokeStyle = '#ecfeff';
+      ctx.strokeStyle = '#f0fdf4';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 1.52 * pulse, r * 0.86 * pulse, 0, 0, HB.Math.TWO_PI);
@@ -1789,24 +1792,46 @@
 
       ctx.save();
       ctx.rotate(-p.age * 5.8);
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 0.86 * pulse, r * 1.52 * pulse, 0, 0, HB.Math.TWO_PI);
       ctx.stroke();
       ctx.restore();
 
-      renderer._drawOVAOpticalGlint(ctx, 0, 0, r * 2.2, r * 0.34, '#22d3ee', '#ffffff', p.age * 2.4);
+      renderer._drawOVAOpticalGlint(ctx, 0, 0, r * 2.2, r * 0.34, '#4ade80', '#f0fdf4', p.age * 2.4);
       ctx.restore();
 
       // Cel-inked inner capacitor bead for crisp silhouette readability
-      ctx.fillStyle = '#ecfeff';
+      ctx.fillStyle = '#f0fdf4';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.54, 0, HB.Math.TWO_PI);
       ctx.fill();
       ctx.stroke();
+    },
+    laser_rod: (renderer, ctx, p, w) => {
+      // Treaty Pulse Repeater (A2 Uniform Laser Rods): rigid, non-tapered cyan-white laser bar with rounded caps
+      const len = w.projectileLength || 26;
+      const halfL = len * 0.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      ctx.lineWidth = 5.4;
+      ctx.beginPath();
+      ctx.moveTo(-halfL, 0);
+      ctx.lineTo(halfL, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = w.coreColor || '#ffffff';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-halfL + 1.2, 0);
+      ctx.lineTo(halfL - 1.2, 0);
+      ctx.stroke();
+      ctx.restore();
     },
     plasma_jet: (renderer, ctx, p, w) => {
       // Roaring superheated Reactor Viridian Plasma Torch globule

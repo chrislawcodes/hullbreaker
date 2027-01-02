@@ -982,6 +982,7 @@
       const isRapidWpn =
         weaponDef &&
         (weaponDef.id === 'autocannon' ||
+          weaponDef.id === 'pulse_repeater' ||
           weaponDef.id === 'flak_cannon' ||
           weaponDef.category === 'ballistic' ||
           weaponDef.category === 'rotary');
@@ -1032,7 +1033,12 @@
       const rrStep = [0.965, 1.0, 1.035][this._shotRoundRobin++ % 3];
       const pitch = this._scalePitch(scale) * rrStep * HB.RNG.vfxRange(0.97, 1.03);
 
-      if (weaponDef.id === 'twin_cannon') {
+      if (weaponDef.id === 'pulse_repeater') {
+        // Treaty Pulse Repeater (A2 Uniform Laser Rods) — crisp high-tech harmonic laser chirp (zero ballistic thump)
+        const out = this._createOutNode(spatial.pan, 0.28 * distGain * burstMul, outOpts);
+        this._tone(out, 'triangle', 980 * pitch, 290 * pitch, 0.082, 0.76, 0, { type: 'bandpass', f0: 1450 * pitch, Q: 1.3 }, 0.002);
+        this._tone(out, 'sine', 1620 * pitch, 480 * pitch, 0.058, 0.44, 0, null, 0.002);
+      } else if (weaponDef.id === 'twin_cannon') {
         // Heavy Twin Cannon — punchy naval dual-breech shell thump
         const out = this._createOutNode(spatial.pan, 0.44 * distGain, outOpts);
         this._tone(out, 'sawtooth', 165 * pitch, 34 * pitch, 0.16, 0.92, 0, { type: 'lowpass', f0: 760 * pitch, Q: 1.4 }, 0.003);

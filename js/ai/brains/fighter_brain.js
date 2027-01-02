@@ -539,13 +539,15 @@
       }
 
       const targetRad = target.body.radius || 64;
-      const setupDist = targetRad + 610;
-      const egressDist = targetRad + 570;
-      const breakDist = targetRad + 185;
+      const hasShortBeam = s.weapons.some((sl) => sl && !sl.offline && sl.def && sl.def.fireMode === 'beam' && (sl.def.range || 600) <= 450);
+      const setupDist = targetRad + (hasShortBeam ? 410 : 610);
+      const egressDist = targetRad + (hasShortBeam ? 380 : 570);
+      const breakDist = targetRad + (hasShortBeam ? 135 : 185);
       const energyRatio = s.energy / Math.max(1, s.maxEnergy);
       const boostRatio =
         typeof s.boostFuel === 'number' && s.maxBoostFuel > 0 ? s.boostFuel / s.maxBoostFuel : energyRatio;
 
+      const activeBeamHold = s.weapons.some((sl) => sl && sl.beamActive && sl.def && sl.def.fireMode === 'beam');
       if (this.passPhase === 'SETUP') {
         if ((boostRatio >= 0.40 && distance >= breakDist + 180 && distance <= setupDist + 360 && this.passTimer >= 0.85) || this.passTimer >= 3.8) {
           this.passPhase = 'STRIKE';
@@ -553,7 +555,9 @@
         }
       } else if (this.passPhase === 'STRIKE') {
         const tookCloseHits = s.hitFlashTimer > 0.08 && distance < targetRad + 420 && this.passTimer > 0.65;
-        if (distance < breakDist || boostRatio < 0.16 || this.passTimer >= 2.65 || tookCloseHits) {
+        const effBreakDist = activeBeamHold ? targetRad + 115 : breakDist;
+        const effMaxTime = activeBeamHold ? 3.5 : 2.65;
+        if (distance < effBreakDist || boostRatio < 0.14 || this.passTimer >= effMaxTime || (!activeBeamHold && tookCloseHits)) {
           this.passPhase = 'EGRESS';
           this.passTimer = 0;
           this.orbitDir = HB.RNG.sim() < 0.5 ? 1 : -1;
@@ -625,13 +629,17 @@
           }
         } else {
           // STRIKE
-          rawIntent.state = 'ATTACK RUN';
+          rawIntent.state = activeBeamHold ? 'BEAM CUT' : 'ATTACK RUN';
           const chosenSlotIdx = Gunnery.pickBestSlot(s, distance, targetExposedArc, target, sensors.projectiles);
           const chosenSlot = s.weapons[chosenSlotIdx] || s.weapons[0];
           const activeWeapon = chosenSlot ? chosenSlot.def : null;
           const leadPt = computeExactLead(s, target, activeWeapon, this._leadScratch);
           const exactAimAng = Math.atan2(leadPt.y - s.body.y, leadPt.x - s.body.x);
-          const maxFireDist = activeWeapon ? activeWeapon.aiRaiderMaxRange || activeWeapon.range * 0.86 : 520;
+          const maxFireDist = activeWeapon
+            ? activeWeapon.fireMode === 'beam'
+              ? activeWeapon.range * 0.96
+              : activeWeapon.aiRaiderMaxRange || activeWeapon.range * 0.86
+            : 520;
           const closeWindow = maxFireDist + targetRad;
 
           let wantAng;
@@ -642,27 +650,33 @@
             rawIntent.boost = boostRatio > 0.50 && Math.abs(HB.Math.angleDelta(s.body.angle, wantAng)) < 0.65;
           } else {
             const readyToSnap = Boolean(activeWeapon && Gunnery.isSlotReady(s, chosenSlotIdx, 12));
-            const jinkBias =
-              this.jinkTimer > 0 && distance > targetRad + 290
+            const jinkBias = activeBeamHold
+              ? 0
+              : this.jinkTimer > 0 && distance > targetRad + 290
                 ? this.jinkDir * 0.28
                 : readyToSnap
                   ? this.orbitDir * 0.08
                   : this.orbitDir * 0.14;
             wantAng = HB.Math.normalizeAngle(exactAimAng + jinkBias);
-            rawIntent.thrust = 1.0;
-            rawIntent.boost = Boolean(hotThreat && boostRatio > 0.25);
+            rawIntent.thrust = activeBeamHold ? (distance < targetRad + 230 ? 0.32 : 0.68) : 1.0;
+            rawIntent.boost = !activeBeamHold && Boolean(hotThreat && boostRatio > 0.25);
             rawIntent.hasGunAim = true;
-            rawIntent.gunAimWeight = 0.85 * combatScale;
+            rawIntent.gunAimWeight = (activeBeamHold ? 1.0 : 0.85) * combatScale;
             rawIntent.aimMode = 'combat';
             rawIntent.exactAimX = leadPt.x;
             rawIntent.exactAimY = leadPt.y;
             rawIntent.aimNoLead = leadPt.noLead;
             rawIntent.rawAimAngle = angleToTarget;
           }
-          steering.addSeek(wantAng, 1.75 * combatScale, 1.8);
+          steering.addSeek(wantAng, (activeBeamHold ? 2.2 : 1.75) * combatScale, 1.8);
 
           if (activeWeapon && !activeWeapon.isMine && clearLOS && distance <= closeWindow) {
+            const rayTol = Math.max(0.14, Math.atan2(targetRad + 14, Math.max(80, distance)) * 1.35);
             if (Gunnery.isSlotReady(s, chosenSlotIdx, 12)) {
+              const cIsRay = activeWeapon.fireMode === 'beam' || activeWeapon.fireMode === 'flash_lance';
+              const cTol = cIsRay
+                ? Math.min(activeWeapon.aiRaiderAimTolerance || 0.22, rayTol)
+                : activeWeapon.aiRaiderAimTolerance || 0.22;
               this._pushFireCandidate(
                 rawIntent,
                 chosenSlotIdx,
@@ -670,7 +684,7 @@
                 leadPt.x,
                 leadPt.y,
                 leadPt.noLead,
-                activeWeapon.aiRaiderAimTolerance || 0.22
+                cTol
               );
             }
             for (let i = 0; i < s.weapons.length; i++) {
@@ -679,10 +693,14 @@
               if (!other || other.controlGroup === 'auto' || other.controlGroup === 'secondary_bank' || other.offline || !other.def || other.def.isMine) {
                 continue;
               }
-              const otherMax = other.def.aiRaiderMaxRange || other.def.range * 0.82;
+              const otherMax =
+                other.def.fireMode === 'beam'
+                  ? other.def.range * 0.96
+                  : other.def.aiRaiderMaxRange || other.def.range * 0.82;
               if (distance <= otherMax + targetRad && Gunnery.isSlotReady(s, i, 14)) {
                 const oPt = computeExactLead(s, target, other.def, this._leadScratch);
-                this._pushFireCandidate(rawIntent, i, other, oPt.x, oPt.y, oPt.noLead, 0.28);
+                const oIsRay = other.def.fireMode === 'beam' || other.def.fireMode === 'flash_lance';
+                this._pushFireCandidate(rawIntent, i, other, oPt.x, oPt.y, oPt.noLead, oIsRay ? Math.min(0.24, rayTol) : 0.28);
               }
             }
           }
@@ -1034,7 +1052,13 @@
         rawIntent.exactAimY = chosenExactY;
         rawIntent.aimNoLead = chosenNoLead;
         rawIntent.rawAimAngle = angleToTarget;
-        const tol = activeWeapon.id === 'interceptor_missiles' ? 0.38 : activeWeapon.aiAimTolerance || 0.20;
+        const activeIsRay = activeWeapon.fireMode === 'beam' || activeWeapon.fireMode === 'flash_lance';
+        const rayTol = Math.max(0.14, Math.atan2((target.body.radius || 18) + 14, Math.max(80, distance)) * 1.35);
+        const tol = activeWeapon.id === 'interceptor_missiles'
+          ? 0.38
+          : activeIsRay
+            ? Math.min(activeWeapon.aiAimTolerance || 0.20, rayTol)
+            : activeWeapon.aiAimTolerance || 0.20;
         this._pushFireCandidate(rawIntent, chosenSlotIdx, chosenSlot, chosenExactX, chosenExactY, chosenNoLead, tol);
         if (hasCap) {
           for (let si = 0; si < s.weapons.length; si++) {
@@ -1047,6 +1071,7 @@
             const slMax = ownRangeOrigin + (sw.range || 680) * 0.86 + target.body.radius;
             if (distance > slMax || !gun.isSlotReady(s, si, 14)) continue;
             const sPt = computeExactLead(s, target, sw, this._leadScratch);
+            const swIsRay = sw.fireMode === 'beam' || sw.fireMode === 'flash_lance';
             this._pushFireCandidate(
               rawIntent,
               si,
@@ -1054,7 +1079,11 @@
               sPt.x,
               sPt.y,
               sPt.noLead,
-              sw.id === 'interceptor_missiles' ? 0.38 : sw.aiAimTolerance || 0.20
+              sw.id === 'interceptor_missiles'
+                ? 0.38
+                : swIsRay
+                  ? Math.min(sw.aiAimTolerance || 0.20, rayTol)
+                  : sw.aiAimTolerance || 0.20
             );
           }
         }
@@ -1095,13 +1124,13 @@
         }
 
         const slBaseTol = sw.aiAimTolerance || 0.20;
+        const slIsRay = sw.fireMode === 'beam' || sw.fireMode === 'flash_lance';
         const slPrecision = Boolean(
-          sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
+          slIsRay || (sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon')
         );
-        const slAngTol = Math.max(
-          0.125,
-          Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4
-        );
+        const slAngTol = slIsRay
+          ? Math.max(0.14, Math.atan2((target.body.radius || 18) + 14, Math.max(80, distance)) * 1.35)
+          : Math.max(0.125, Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4);
         const slTol = slPrecision ? Math.min(slBaseTol, slAngTol) : slBaseTol;
         this._pushFireCandidate(rawIntent, si, sl, slX, slY, slNoLead, slTol);
       }
@@ -1229,7 +1258,7 @@
       ) {
         rawIntent.state = 'BEAM LOCK';
         steering.addSeek(angleToTarget, 2.4, 2.0);
-        rawIntent.thrust = distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.20;
+        rawIntent.thrust = distance < 170 ? 0.35 : 0.85;
         rawIntent.hasGunAim = true;
         rawIntent.gunAimWeight = 1.0;
         rawIntent.aimMode = 'combat';

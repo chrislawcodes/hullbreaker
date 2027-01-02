@@ -90,29 +90,29 @@
         armor: UNIFIED_ALLOWED_SUBSYSTEMS.armor.slice()
       },
       weapons: {
-        small: ['autocannon', 'shrapnel_cannon', 'assault_rockets', 'interceptor_missiles'],
-        medium: ['plasma_cannon', 'railgun', 'pincer_cruise', 'thermite_rockets', 'ion_cannon', 'flak_cannon', 'plasma_battery'],
+        small: ['pulse_repeater', 'pulse_lance', 'focus_beam'],
+        medium: ['plasma_cannon', 'particle_lance', 'shield_disruptor', 'plasma_jet', 'ion_cannon', 'plasma_battery', 'channeled_laser'],
         large: ['photon_torpedo', 'heavy_railgun', 'spinal_siege', 'missile_storm']
       },
       defaultLoadouts: {
-        fighter_mk1: ['autocannon', 'interceptor_missiles'],
+        fighter_mk1: ['pulse_repeater', 'pulse_lance'],
         bomber_mk1: {
-          nose_gun: { weapon: 'autocannon', group: 'primary' },
-          strike_bay: { weapon: 'thermite_rockets', group: 'secondary' }
+          nose_gun: { weapon: 'pulse_repeater', group: 'primary' },
+          strike_bay: { weapon: 'plasma_jet', group: 'secondary' }
         },
         corvette_mk1: {
-          bow_port: { weapon: 'autocannon', group: 'primary' },
-          bow_stbd: { weapon: 'autocannon', group: 'primary' },
-          pod_port: { weapon: 'interceptor_missiles', group: 'secondary' },
-          pod_stbd: { weapon: 'interceptor_missiles', group: 'secondary' }
+          bow_port: { weapon: 'pulse_repeater', group: 'primary' },
+          bow_stbd: { weapon: 'pulse_repeater', group: 'primary' },
+          pod_port: { weapon: 'pulse_lance', group: 'secondary' },
+          pod_stbd: { weapon: 'pulse_lance', group: 'secondary' }
         },
         frigate_mk1: {
-          dorsal_fore: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          sec_aft: { weapon: 'plasma_battery', group: 'secondary_bank' },
-          rmb_port: { weapon: 'pincer_cruise', group: 'secondary' },
-          rmb_stbd: { weapon: 'pincer_cruise', group: 'secondary' },
-          broad_port_fore: { weapon: 'railgun', group: 'primary' },
-          broad_stbd_fore: { weapon: 'railgun', group: 'primary' }
+          dorsal_fore: { weapon: 'channeled_laser', group: 'secondary_bank' },
+          sec_aft: { weapon: 'channeled_laser', group: 'secondary_bank' },
+          rmb_port: { weapon: 'shield_disruptor', group: 'secondary' },
+          rmb_stbd: { weapon: 'shield_disruptor', group: 'secondary' },
+          broad_port_fore: { weapon: 'plasma_cannon', group: 'primary' },
+          broad_stbd_fore: { weapon: 'plasma_cannon', group: 'primary' }
         },
         destroyer_mk1: {
           prow_port: { weapon: 'railgun', group: 'primary' },
@@ -238,7 +238,7 @@
         radar: '#f59e0b'
       },
       shipNames: {
-        fighter_mk1: 'Scrapper',
+        fighter_mk1: 'Farline',
         bomber_mk1: 'Brimstone',
         corvette_mk1: 'Mule-Rig',
         frigate_mk1: 'Ironclad',
@@ -414,6 +414,39 @@
     return pool.indexOf(resolvedWeaponId) !== -1;
   }
 
+  function isPresetAllowedForFaction(factionId, preset, shipDef) {
+    if (!preset) return false;
+    if (preset.primary || preset.secondary) {
+      if (preset.primary && !isWeaponAllowedForFaction(factionId, preset.primary, 'small')) return false;
+      if (preset.secondary && !isWeaponAllowedForFaction(factionId, preset.secondary, 'small')) return false;
+      return true;
+    }
+    if (preset.mounts && shipDef && Array.isArray(shipDef.mounts)) {
+      const mountSizeById = {};
+      for (let i = 0; i < shipDef.mounts.length; i++) {
+        mountSizeById[shipDef.mounts[i].id] = shipDef.mounts[i].size || 'medium';
+      }
+      const keys = Object.keys(preset.mounts);
+      for (let i = 0; i < keys.length; i++) {
+        const cfg = preset.mounts[keys[i]];
+        const wid = cfg && (cfg.weaponId || cfg.weapon);
+        if (!wid) continue;
+        const sz = mountSizeById[keys[i]] || 'medium';
+        if (!isWeaponAllowedForFaction(factionId, wid, sz)) return false;
+      }
+      return true;
+    }
+    return true;
+  }
+
+  function filterPresetIdsForFaction(factionId, presetsMap, hullId, unlockAll) {
+    const allIds = presetsMap ? Object.keys(presetsMap) : [];
+    if (unlockAll || allIds.length === 0) return allIds;
+    const shipDef = HB.Data.getShipDef(hullId);
+    const allowed = allIds.filter((pId) => isPresetAllowedForFaction(factionId || 'treaty', presetsMap[pId], shipDef));
+    return allowed.length > 0 ? allowed : allIds;
+  }
+
   function isSubsystemAllowedForFaction(factionId, slotId, optionId) {
     const f = getFaction(factionId);
     if (!f || !f.allowedSubsystems || !f.allowedSubsystems[slotId]) return true;
@@ -517,6 +550,8 @@
     resolveLegacyFactionId,
     getFaction,
     isWeaponAllowedForFaction,
+    isPresetAllowedForFaction,
+    filterPresetIdsForFaction,
     isSubsystemAllowedForFaction,
     areTeamsHostile,
     applyFactionToDef

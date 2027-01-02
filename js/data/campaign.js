@@ -451,7 +451,7 @@
       allySkill: 'veteran',
       teachingTag: 'FLIGHT · BANKING · WEAPON POLARITY',
       briefing:
-        'Unmarked Farline Scrapper fighters are harassing our Osteron storm skimmers. Launch in a Kestrel Fighter—Fighters carry zero shields, so keep moving, use space glide, and hammer bare hulls with Amber Kinetic fire.',
+        'Unmarked Farline fighters are harassing our Osteron storm skimmers. Launch in a Kestrel Fighter—Fighters carry zero shields, so keep moving, use space glide, and hammer bare hulls with Amber Kinetic fire.',
       commsQuote: '"VELD / OSTERON-1: Transponders dark on two inbound bogeys. Keep them off our skimmers, Commander."',
       rewards: {
         unionTrustDelta: 6,

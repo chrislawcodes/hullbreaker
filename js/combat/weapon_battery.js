@@ -774,12 +774,9 @@
         }
       }
 
-      if (weaponDef.id === 'autocannon') {
-        slot._barrelToggle = slot._barrelToggle === 1 ? -1 : 1;
-        const bLat = slot._barrelToggle * 4.2;
-        spawnX += -Math.sin(finalFireAngle) * bLat;
-        spawnY += Math.cos(finalFireAngle) * bLat;
-      }
+      const altPos = this._resolveAlternatingSpawnPos(slot, weaponDef, finalFireAngle, spawnX, spawnY);
+      spawnX = altPos.x;
+      spawnY = altPos.y;
 
       const proj = new HB.Projectile({
         owner: this,
@@ -788,7 +785,7 @@
         target: homingTarget,
         x: spawnX,
         y: spawnY,
-        angle: finalFireAngle,
+        angle: finalFireAngle + (altPos.angleOffset || 0),
         maxRangeOverride,
         maxLifetimeOverride,
         doglegSign,
@@ -886,9 +883,10 @@
             isPD
           );
         } else {
+          const useAltMuzzle = weaponDef.alternateWingtipOffset > 0 && slot.mount && slot.mount.kind === 'hardpoint';
           effects.spawnMuzzleFlash(
-            worldPos.x,
-            worldPos.y,
+            useAltMuzzle ? spawnX : worldPos.x,
+            useAltMuzzle ? spawnY : worldPos.y,
             fireAngle,
             weaponDef.color,
             (weaponDef.muzzleFlashSize || 10) * Math.min(visScale, 2.2),
@@ -908,6 +906,28 @@
           Boolean(this.isPlayer)
         );
       }
+    },
+
+    _resolveAlternatingSpawnPos(slot, weaponDef, fireAngle, spawnX, spawnY) {
+      if (weaponDef.id === 'autocannon') {
+        slot._barrelToggle = slot._barrelToggle === 1 ? -1 : 1;
+        const bLat = slot._barrelToggle * 4.2;
+        return { x: spawnX - Math.sin(fireAngle) * bLat, y: spawnY + Math.cos(fireAngle) * bLat, angleOffset: 0 };
+      }
+      if (weaponDef.alternateWingtipOffset > 0 && slot.mount && slot.mount.kind === 'hardpoint') {
+        slot._barrelToggle = slot._barrelToggle === 1 ? -1 : 1;
+        const latOff = slot._barrelToggle * weaponDef.alternateWingtipOffset;
+        const pos = HB.Math.localToWorld(
+          this.body.x,
+          this.body.y,
+          this.body.angle,
+          typeof slot.mount.x === 'number' ? slot.mount.x : 6,
+          latOff
+        );
+        pos.angleOffset = Math.atan2(-latOff, weaponDef.wingtipConvergeDist || 260);
+        return pos;
+      }
+      return { x: spawnX, y: spawnY, angleOffset: 0 };
     },
 
     /**

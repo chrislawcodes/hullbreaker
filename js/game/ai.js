@@ -1069,10 +1069,10 @@
               triggerSlot(chosenSlotIdx);
             }
           } else if (activeWeapon.fireMode === 'beam' && chosenSlot.beamActive && canFireThroughLOS && distance <= maxFireDist + target.body.radius) {
-            // Smooth beam commitment: hold nose locked steadily while Channeled Laser is burning
+            // Smooth beam commitment: hold nose locked steadily while Channeled Laser is burning (Fighters stay agile)
             this.state = 'BEAM LOCK';
             desiredAngle = angleToTarget;
-            thrust = distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.2;
+            thrust = isAgileInterceptor ? (distance < 170 ? 0.35 : 0.85) : distance < 230 ? -0.45 : distance > 395 ? 0.85 : 0.2;
           } else if (kitingTarget && !readyToAim && (!rapidTracking || distance > preferredRange * 1.15)) {
             // Against a kiter when not rapid-firing (e.g. Shrapnel cooldown or outside range):
             // hard oblique Newtonian pursuit + boost to close fast!
@@ -1181,13 +1181,13 @@
               const slAim = si === chosenSlotIdx ? aimAngle : this._aimAngleForWeapon(sw, target, angleToTarget);
               const slErr = Math.abs(HB.Math.angleDelta(s.body.angle, slAim));
               const slBaseTol = sw.aiAimTolerance || 0.2;
+              const slIsRay = sw.fireMode === 'beam' || sw.fireMode === 'flash_lance';
               const slPrecision = Boolean(
-                sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon'
+                slIsRay || (sw.fireMode === 'projectile' && !(sw.homingTurnRate > 0) && sw.id !== 'shrapnel_cannon')
               );
-              const slAngTol = Math.max(
-                0.125,
-                Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4
-              );
+              const slAngTol = slIsRay
+                ? Math.max(0.14, Math.atan2((target.body.radius || 18) + 14, Math.max(80, distance)) * 1.35)
+                : Math.max(0.125, Math.atan2((target.body.radius || 22) + 18, Math.max(80, distance)) * 1.4);
               const slTol = slPrecision ? Math.min(slBaseTol, slAngTol) : slBaseTol;
               if (slErr <= slTol) {
                 triggerSlot(si);

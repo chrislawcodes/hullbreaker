@@ -10,7 +10,8 @@
     { id: 'multi_arc_cannon', maxRange: 430, buffer: 12 },
     { id: 'flak_curtain', maxRange: 700, buffer: 12 },
     { id: 'autocannon', maxRange: 440, buffer: 8 },
-    { id: 'channeled_laser', maxRange: 620, buffer: 14 },
+    { id: 'pulse_repeater', maxRange: 420, buffer: 8 },
+    { id: 'channeled_laser', maxRange: 960, buffer: 14 },
     { id: 'light_plasma_cannon', maxRange: 420, buffer: 10 }
   ];
 
@@ -293,6 +294,13 @@
         score = distance <= 500 ? (hittingFrontShield ? 10 : 84) : 8;
       } else if (w.id === 'autocannon') {
         score = distance <= 730 ? 82 : 18;
+      } else if (w.id === 'pulse_repeater') {
+        score = distance <= 730 ? 82 : 18;
+      } else if (w.id === 'pulse_lance') {
+        score = distance > 220 && distance <= 840 ? 74 : 22;
+      } else if (w.id === 'focus_beam') {
+        const bigShip = Boolean(target && target.def && target.def.shipClass !== 'Fighter');
+        score = distance <= 440 && !slot.beamOverheated ? (slot.beamActive ? 94 : bigShip ? 88 : 68) : 8;
       } else if (w.id === 'shrapnel_cannon') {
         score = distance <= 500 ? 86 : 8;
       } else if (w.id === 'assault_rockets') {
@@ -352,11 +360,12 @@
 
       if (w.fireMode === 'beam' || w.fireMode === 'tether') {
         const active = w.fireMode === 'beam' ? slot.beamActive : slot.tetherActive;
-        if (!active && (slot.cooldownTimer > 0.1 || s.energy < 22)) score -= 65;
-        else if (active && s.energy < 12) score -= 80;
+        if (slot.beamOverheated) score -= 85;
+        else if (!active && (slot.cooldownTimer > 0.1 || (!w.zeroEnergy && s.energy < 22))) score -= 65;
+        else if (active && !w.zeroEnergy && s.energy < 12) score -= 80;
       } else {
         if (slot.cooldownTimer > 0.18) score -= 52;
-        if (s.energy < w.energyCost + 14) score -= 60;
+        if (!w.zeroEnergy && s.energy < w.energyCost + 14) score -= 60;
       }
 
       if (score > bestScore) {

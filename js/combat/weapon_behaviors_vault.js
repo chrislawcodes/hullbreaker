@@ -605,31 +605,33 @@
             bd.ramp = ramp;
           }
 
-          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
-            const missile = projectiles[mIdx];
-            if (!missile.alive || !HB.Targeting.isHostileTeam(ship.team, missile.team, this.world.diplomacy) || !missile.isInterceptable()) continue;
-            const sliceR = (missile.weapon.interceptRadius || 15) + 5;
-            const dSq = HB.Math.pointToSegmentDistSq(
-              missile.x,
-              missile.y,
-              origin.x,
-              origin.y,
-              endX,
-              endY
-            );
-            if (dSq <= sliceR * sliceR) {
-              const sliceDmg =
-                missile.maxInterceptHp > 1
-                  ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * dt
-                  : 99;
-              this._damageInterceptable(
-                missile,
-                sliceDmg,
-                ship,
-                missile.isMine ? '#ff9f43' : w.color,
-                missile.isMine ? 'MINE CLEAR' : 'BEAM SLICE',
-                missile.maxInterceptHp > 1
+          if (w.slicesMissiles !== false) {
+            for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+              const missile = projectiles[mIdx];
+              if (!missile.alive || !HB.Targeting.isHostileTeam(ship.team, missile.team, this.world.diplomacy) || !missile.isInterceptable()) continue;
+              const sliceR = (missile.weapon.interceptRadius || 15) + 5;
+              const dSq = HB.Math.pointToSegmentDistSq(
+                missile.x,
+                missile.y,
+                origin.x,
+                origin.y,
+                endX,
+                endY
               );
+              if (dSq <= sliceR * sliceR) {
+                const sliceDmg =
+                  missile.maxInterceptHp > 1
+                    ? (w.antiOrdnanceDamage || w.damagePerSec || 34) * 1.65 * dt
+                    : 99;
+                this._damageInterceptable(
+                  missile,
+                  sliceDmg,
+                  ship,
+                  missile.isMine ? '#ff9f43' : w.color,
+                  missile.isMine ? 'MINE CLEAR' : 'BEAM SLICE',
+                  missile.maxInterceptHp > 1
+                );
+              }
             }
           }
 
@@ -763,21 +765,23 @@
         const ray = this._castWeaponRay(origin.x, origin.y, dx, dy, maxDist, ship);
         const { endX, endY, hitType, hitTarget, hitAsteroid, hitPlanet } = ray;
 
-        // 3. Slice through every hostile Swarm Missile, Drift Mine & Siege Torpedo along the flash ray!
-        for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
-          const m = projectiles[mIdx];
-          if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
-          const sliceR = (m.weapon.interceptRadius || 15) + 8;
-          const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
-          if (dSq <= sliceR * sliceR) {
-            this._damageInterceptable(
-              m,
-              w.damage || 32,
-              ship,
-              w.color,
-              m.isMine ? 'MINE CLEAR' : 'LANCE PD',
-              false
-            );
+        // 3. Slice through hostile interceptables only when weapon explicitly enables piercesMissiles
+        if (w.piercesMissiles) {
+          for (let mIdx = 0; mIdx < projectiles.length; mIdx++) {
+            const m = projectiles[mIdx];
+            if (!m.alive || !HB.Targeting.isHostileTeam(ship.team, m.team, this.world.diplomacy) || !m.isInterceptable()) continue;
+            const sliceR = (m.weapon.interceptRadius || 15) + 8;
+            const dSq = HB.Math.pointToSegmentDistSq(m.x, m.y, origin.x, origin.y, endX, endY);
+            if (dSq <= sliceR * sliceR) {
+              this._damageInterceptable(
+                m,
+                w.damage || 32,
+                ship,
+                w.color,
+                m.isMine ? 'MINE CLEAR' : 'LANCE PD',
+                false
+              );
+            }
           }
         }
 

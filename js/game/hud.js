@@ -184,11 +184,14 @@
       w.id === 'mlrs_barrage' ||
       w.id === 'pincer_cruise' ||
       w.id === 'thermite_rockets' ||
+      w.id === 'plasma_jet' ||
       w.id === 'shield_disruptor' ||
       w.id === 'breacher_pod' ||
       w.id === 'mine_launcher' ||
       w.id === 'flechette_cannon' ||
       w.id === 'interceptor_missiles' ||
+      w.id === 'pulse_lance' ||
+      w.id === 'focus_beam' ||
       w.id === 'gravity_vortex' ||
       w.id === 'repulsor_cone' ||
       w.id === 'wild_weasel' ||
@@ -232,7 +235,6 @@
       w.id === 'siege_torpedo' ||
       w.id === 'particle_lance' ||
       w.id === 'plasma_cannon' ||
-      w.id === 'plasma_jet' ||
       w.id === 'plasma_mortar' ||
       w.id === 'assault_rockets' ||
       w.id === 'energy_orb'

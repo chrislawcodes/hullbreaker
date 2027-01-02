@@ -1576,6 +1576,24 @@
       primary: 'shrapnel_cannon',
       secondary: 'interceptor_missiles',
       subsystems: { engine: 'high_speed', armor: 'standard' }
+    },
+    treaty_interceptor: {
+      id: 'treaty_interceptor',
+      label: 'KESTREL INTERCEPTOR',
+      role: 'Anti-Fighter Energy',
+      summary: 'Pulse Repeater (LMB) · Pulse Lance (RMB) · Fast alternating laser rods & instant precision snaps',
+      primary: 'pulse_repeater',
+      secondary: 'pulse_lance',
+      subsystems: { engine: 'high_speed', armor: 'standard' }
+    },
+    treaty_cutter: {
+      id: 'treaty_cutter',
+      label: 'KESTREL CUTTER',
+      role: 'Anti-Ship Thermal',
+      summary: 'Pulse Repeater (LMB) · Focus Beam (RMB) · Close-orbit thermal cutting laser that ramps through capital armor',
+      primary: 'pulse_repeater',
+      secondary: 'focus_beam',
+      subsystems: { engine: 'agile', armor: 'heavy' }
     }
   };
 
@@ -1624,6 +1642,28 @@
         strike_bay: { weaponId: 'ion_cannon', group: 'secondary' }
       },
       subsystems: { engine: 'agile', armor: 'standard' }
+    },
+    treaty_torch_striker: {
+      id: 'treaty_torch_striker',
+      label: 'HARRIER TORCH',
+      role: 'Anti-Shield Slasher',
+      summary: 'Pulse Repeater (LMB) · Plasma Torch (RMB) · Melts warship shields & pins quadrant regen from standoff',
+      mounts: {
+        nose_gun: { weaponId: 'pulse_repeater', group: 'primary' },
+        strike_bay: { weaponId: 'plasma_jet', group: 'secondary' }
+      },
+      subsystems: { engine: 'high_speed', armor: 'heavy' }
+    },
+    treaty_ion_harrier: {
+      id: 'treaty_ion_harrier',
+      label: 'HARRIER DISRUPTOR',
+      role: 'System Fry',
+      summary: 'Pulse Repeater (LMB) · Ion Cannon (RMB) · Surgical laser escort defense & warship subsystem fry',
+      mounts: {
+        nose_gun: { weaponId: 'pulse_repeater', group: 'primary' },
+        strike_bay: { weaponId: 'ion_cannon', group: 'secondary' }
+      },
+      subsystems: { engine: 'balanced', armor: 'heavy' }
     }
   };
 
@@ -1680,6 +1720,32 @@
         pod_stbd: { weaponId: 'assault_rockets', group: 'secondary' }
       },
       subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
+    },
+    treaty_vanguard_picket: {
+      id: 'treaty_vanguard_picket',
+      label: 'VANGUARD PICKET',
+      role: 'Anti-Fighter Laser',
+      summary: '2× Pulse Repeater (LMB) · 2× Pulse Lance (RMB)',
+      mounts: {
+        bow_port: { weaponId: 'pulse_repeater', group: 'primary' },
+        bow_stbd: { weaponId: 'pulse_repeater', group: 'primary' },
+        pod_port: { weaponId: 'pulse_lance', group: 'secondary' },
+        pod_stbd: { weaponId: 'pulse_lance', group: 'secondary' }
+      },
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    treaty_vanguard_cutter: {
+      id: 'treaty_vanguard_cutter',
+      label: 'VANGUARD CUTTER',
+      role: 'Anti-Ship Beam',
+      summary: '2× Pulse Repeater (LMB) · 2× Focus Beam (RMB)',
+      mounts: {
+        bow_port: { weaponId: 'pulse_repeater', group: 'primary' },
+        bow_stbd: { weaponId: 'pulse_repeater', group: 'primary' },
+        pod_port: { weaponId: 'focus_beam', group: 'secondary' },
+        pod_stbd: { weaponId: 'focus_beam', group: 'secondary' }
+      },
+      subsystems: { engine: 'agile', shield: 'focused', armor: 'heavy' }
     }
   };
 
@@ -1744,6 +1810,36 @@
         broad_stbd_fore: { weaponId: 'plasma_cannon', group: 'primary' }
       },
       subsystems: { engine: 'agile', shield: 'wide_arc', armor: 'heavy' }
+    },
+    treaty_aegis_plasma: {
+      id: 'treaty_aegis_plasma',
+      label: 'AEGIS SHIELD-BREAKER',
+      role: 'Anti-Shield / Cutter',
+      summary: 'Twin Plasma Cannons (LMB) · Paired Shield Disruptors (RMB) · Cutting Laser Bank (MMB)',
+      mounts: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        rmb_port: { weaponId: 'shield_disruptor', group: 'secondary' },
+        rmb_stbd: { weaponId: 'shield_disruptor', group: 'secondary' },
+        broad_port_fore: { weaponId: 'plasma_cannon', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'plasma_cannon', group: 'primary' }
+      },
+      subsystems: { engine: 'balanced', shield: 'standard', armor: 'standard' }
+    },
+    treaty_aegis_beam: {
+      id: 'treaty_aegis_beam',
+      label: 'AEGIS PULSE LANCE',
+      role: 'Precision / Ion',
+      summary: 'Twin Pulse Lasers (LMB) · Paired Ion Cannons (RMB) · Cutting Laser Bank (MMB)',
+      mounts: {
+        dorsal_fore: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        sec_aft: { weaponId: 'channeled_laser', group: 'secondary_bank' },
+        rmb_port: { weaponId: 'ion_cannon', group: 'secondary' },
+        rmb_stbd: { weaponId: 'ion_cannon', group: 'secondary' },
+        broad_port_fore: { weaponId: 'particle_lance', group: 'primary' },
+        broad_stbd_fore: { weaponId: 'particle_lance', group: 'primary' }
+      },
+      subsystems: { engine: 'high_speed', shield: 'focused', armor: 'standard' }
     }
   };
 

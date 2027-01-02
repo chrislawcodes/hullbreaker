@@ -86,7 +86,7 @@ To keep combat readable, crisp, and provably balanced before expanding, every mo
 ## 2. Live Weapon & Ship Specification Tables
 
 <!-- BEGIN GENERATED WEAPONS SPEC -->
-_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.71-system-fault-banner) by `node tools/verify_weapons_spec.js --write`._
+_Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.72-treaty-energy-arsenal) by `node tools/verify_weapons_spec.js --write`._
 
 ### Small Weapons (Fighter LMB/RMB · Bomber Nose Gun)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -95,11 +95,15 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.71-system-
 | `shrapnel_cannon` | **Shrapnel Cannon** | BALLISTIC | 3×11 | 0.75× / 1× | 1.06s CD | 1120 | 250u | 1.18× | 31 | 11-Shard Wide Scatter |
 | `assault_rockets` | **Assault Rockets** | ORDNANCE | 20×4 | 1× / 1× | 3s CD | 240→980 | 800u | 0.96× | 27 | Dual Strike · 4× 2-Stage HE Pod |
 | `interceptor_missiles` | **Interceptor Missiles** | ORDNANCE | 7.5×4 | 1× / 1× | 3.95s CD | 260→400 | 800u | 0.85× | 8 | Anti-Fighter · 4× Agile Homing |
+| `pulse_repeater` | **Pulse Repeater** | LASER | 8.5×2 | 1× / 1× | 0.36s CD | 1380 | 400u | 1.18× | 47 | 2× A2 Laser Rods · Anti-Craft |
+| `pulse_lance` | **Pulse Lance** | LASER | 16×3 | 1× / 1× | 0.25s chg + 2.75s CD | Instant | 800u | 1× | 15 | Anti-Fighter · 3× Instant Snap |
+| `focus_beam` | **Focus Beam** | LASER | 56/s | 0.85× / 1× | 0.25s CD | Instant | 400u | 0.7× | 56 | Anti-Ship · 1.8s Thermal Cutter |
 
 ### Medium — LMB Primary Weapons (Corvette Prow · Frigate Broadside · Destroyer Twin-Prow)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `railgun` | **Railgun** | RAILGUN | 96 | 0.8× / 1× | 0.68s chg + 3.22s CD | 1250 | 1600u | 0.72× | 25 | Line Armor-Cracker · LMB |
+| `particle_lance` | **Pulse Laser** | LASER | 24×4 | 1× / 1× | 0.22s chg + 3.05s CD | Instant | 1600u | 0.82× | 26 | Instant Hitscan · LMB |
 | `plasma_cannon` | **Plasma Cannon** | PLASMA | 44×2 | 1.3× / 1× | 3s CD | 1250 | 1600u | 0.98× | 29 | Twin Anti-Shield Salvo · LMB |
 
 ### Medium — RMB Tactical & Strike Weapons (Bomber Strike Bay · Corvette/Frigate/Destroyer Dorsal Bay)
@@ -107,13 +111,16 @@ _Auto-generated from `js/data/weapons.js` & `js/data/ships.js` (v0.19.71-system-
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `ion_cannon` | **Ion Cannon** | ION | 26 | 0.2× / 0.3× | 1.85s CD | 1120 | 1600u | 0.88× | 14 | System Fry · RMB |
 | `thermite_rockets` | **Thermite Assault Rockets** | ORDNANCE | 34×6+34 burn | 1× / 1× | 5.6s CD | 200→740 | 1600u | 0.88× | 43 | Anti-Ship · 6× 2-Stage Thermite · RMB |
+| `plasma_jet` | **Plasma Torch** | PLASMA | 30×4+48 burn | 1.3× / 1× | 4.4s CD | 960 | 1600u | 0.94× | 38 | Anti-Shield Strike · RMB |
 | `pincer_cruise` | **Pincer Cruise** | ORDNANCE | 8×6 | 1× / 1× | 6.8s CD | 310→425 | 3200u | 1.35× | 7 | Anti-Ship Cruise · 6× · RMB |
+| `shield_disruptor` | **Shield Disruptor** | EXOTIC | 66 | 1× / 0.1× | 0.18s chg + 7.2s CD | 1150 | 1600u | 0.92× | 9 | Anti-Shield Pulse · RMB |
 
 ### Medium — MMB / Space Secondary Capacitor Bank (Core 2-Weapon Roster)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `flak_cannon` | **Flak Cannon** | BALLISTIC | 6.5×2 | 0.45× / 1× | 38%/s cap | 1750 | 1000u | 1.8× | 12 | AA Flak PD · 84m AOE · 1.8× Slew |
 | `plasma_battery` | **Plasma Battery** | PLASMA | 22×2 | 1.4× / 0.85× | 16% cap · 0.55s | 960 | 1000u | 0.85× | 28 | Anti-Shield · 1.4× Shd · 16% Cap/Turret |
+| `channeled_laser` | **Cutting Laser** | LASER | 64/s | 0.9× / 1.15× | 26%/s cap | Instant | 1000u | 0.7× | 24 | Anti-Armor · 0.7× Slew · Ramp AP |
 
 ### Large — Cruiser LMB Primary Batteries (4× Broadside Mounts)
 | ID | Name | Family | Base Damage | Shd / Hull | Cadence / Cap | Speed | Range | Slew | Base DPS | Role |
@@ -148,13 +155,20 @@ _Simulated directly through `Ship.applyHit` on unified Base Chassis (`Treaty`, `
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 7 | 4 | 8 |
 | **Assault Rockets** (S·RMB) | 20×4 | 3 | 2 | 4 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 7 | 4 | 8 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 12 | 6 | 14 |
+| **Pulse Lance** (S·LMB) | 16×3 | 5 | 3 | 6 |
+| **Focus Beam** (S·LMB) | 56/s | 3.8s | 2s | 4.5s |
 | **Railgun** (M·LMB) | 96 | 3 | 2 | 3 |
+| **Pulse Laser** (M·LMB) | 24×4 | 3 | 2 | 3 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 3 | 2 | 3 |
 | **Ion Cannon** (M·RMB) | 26 | 26 | 14 | 32 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 2 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 2 | 1 | 2 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 5 | 3 | 6 |
+| **Shield Disruptor** (M·RMB) | 66 | 30 | 15 | 36 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 15 | 8 | 18 |
 | **Plasma Battery** (M·MMB) | 22×2 | 6 | 3 | 7 |
+| **Cutting Laser** (M·MMB) | 64/s | 3s | 1.5s | 3.5s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 2 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | — | 1 |
@@ -168,13 +182,20 @@ _Armor 0 → armor-plate shatter · 1 port ordnance pod (`pod_port`) · 6 pcs_
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 2 | 4 | 5 | 7 | 14 |
 | **Assault Rockets** (S·RMB) | 20×4 | 1 | 1 | 2 | 3 | 6 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 2 | 3 | 5 | 7 | 14 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 3 | 5 | 8 | 11 | 24 |
+| **Pulse Lance** (S·LMB) | 16×3 | 1 | 2 | 3 | 4 | 9 |
+| **Focus Beam** (S·LMB) | 56/s | 1s | 1.5s | 2.5s | 3.8s | 7.8s |
 | **Railgun** (M·LMB) | 96 | 1 | 1 | 2 | 3 | 5 |
+| **Pulse Laser** (M·LMB) | 24×4 | 1 | 1 | 2 | 2 | 5 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 1 | 1 | 2 | 3 | 5 |
 | **Ion Cannon** (M·RMB) | 26 | 7 | 13 | 12 | 28 | 56 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 1 | 1 | 2 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 1 | 1 | 1 | 2 | 3 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 1 | 2 | 3 | 5 | 9 |
+| **Shield Disruptor** (M·RMB) | 66 | 1 | 8 | 15 | 24 | 57 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 7 | 10 | 14 | 18 | 35 |
 | **Plasma Battery** (M·MMB) | 22×2 | 1 | 2 | 3 | 5 | 11 |
+| **Cutting Laser** (M·MMB) | 64/s | 0.8s | 1.3s | 2s | 2.8s | 6s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 1 | 1 | 2 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 1 | 1 | 2 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 1 | 1 | — | 1 |
@@ -188,13 +209,20 @@ _Armor 0 → `left` cargo pods shear immediately · no port mounts · 6 pcs_
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 4 | 8 | 25 |
 | **Assault Rockets** (S·RMB) | 20×4 | 2 | 2 | 9 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 3 | 6 | 23 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 5 | 10 | 41 |
+| **Pulse Lance** (S·LMB) | 16×3 | 2 | 4 | 15 |
+| **Focus Beam** (S·LMB) | 56/s | 2s | 3s | 13s |
 | **Railgun** (M·LMB) | 96 | 2 | 2 | 8 |
+| **Pulse Laser** (M·LMB) | 24×4 | 1 | 2 | 8 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 1 | 2 | 8 |
 | **Ion Cannon** (M·RMB) | 26 | 17 | 27 | 97 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 1 | 3 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 1 | 1 | 5 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 2 | 4 | 16 |
+| **Shield Disruptor** (M·RMB) | 66 | 2 | 13 | 93 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 15 | 21 | 61 |
 | **Plasma Battery** (M·MMB) | 22×2 | 2 | 4 | 18 |
+| **Cutting Laser** (M·MMB) | 64/s | 1.5s | 2.5s | 10s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 1 | 3 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 1 | 4 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 1 | 2 |
@@ -208,13 +236,20 @@ _Armor 0 → unarmed `left_fore` slab shears · 1 port gun sponson (`left_aft`) 
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 6 | 28 | 33 | 39 | 60 |
 | **Assault Rockets** (S·RMB) | 20×4 | 2 | 5 | 7 | 10 | 19 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 5 | 16 | 21 | 28 | 50 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 8 | 27 | 36 | 48 | 87 |
+| **Pulse Lance** (S·LMB) | 16×3 | 3 | 9 | 12 | 16 | 31 |
+| **Focus Beam** (S·LMB) | 56/s | 2.8s | 7.8s | 10.8s | 14.3s | 27s |
 | **Railgun** (M·LMB) | 96 | 2 | 4 | 6 | 8 | 15 |
+| **Pulse Laser** (M·LMB) | 24×4 | 2 | 4 | 6 | 8 | 16 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 2 | 4 | 6 | 8 | 16 |
 | **Ion Cannon** (M·RMB) | 26 | 25 | 72 | 41 | 118 | 207 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 1 | 2 | 3 | 4 | 7 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 1 | 3 | 4 | 5 | 9 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 3 | 11 | 14 | 19 | 33 |
+| **Shield Disruptor** (M·RMB) | 66 | 2 | 60 | 83 | 113 | 214 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 22 | 51 | 62 | 77 | 128 |
 | **Plasma Battery** (M·MMB) | 22×2 | 3 | 9 | 13 | 19 | 38 |
+| **Cutting Laser** (M·MMB) | 64/s | 2.3s | 6s | 8.3s | 11s | 20.5s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 1 | 2 | 2 | 3 | 5 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 1 | 2 | 3 | 3 | 7 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 1 | 1 | 2 | 3 |
@@ -228,13 +263,20 @@ _Armor 0 → unarmed `left_aft` wing shears · 1 port gun wing (`left_fore`) · 
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 12 | 42 | 55 | 80 | 126 |
 | **Assault Rockets** (S·RMB) | 20×4 | 4 | 8 | 14 | 24 | 43 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 10 | 26 | 39 | 66 | 113 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 17 | 44 | 67 | 114 | 199 |
+| **Pulse Lance** (S·LMB) | 16×3 | 6 | 14 | 23 | 41 | 72 |
+| **Focus Beam** (S·LMB) | 56/s | 6s | 13s | 20.5s | 35.5s | 62.8s |
 | **Railgun** (M·LMB) | 96 | 4 | 7 | 11 | 21 | 36 |
+| **Pulse Laser** (M·LMB) | 24×4 | 3 | 7 | 11 | 20 | 36 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 3 | 6 | 11 | 21 | 38 |
 | **Ion Cannon** (M·RMB) | 26 | 55 | 120 | 95 | 238 | 467 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 3 | 5 | 8 | 15 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 2 | 4 | 6 | 12 | 20 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 6 | 17 | 26 | 44 | 75 |
+| **Shield Disruptor** (M·RMB) | 66 | 5 | 84 | 144 | 264 | 481 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 49 | 89 | 119 | 179 | 288 |
 | **Plasma Battery** (M·MMB) | 22×2 | 5 | 14 | 25 | 47 | 88 |
+| **Cutting Laser** (M·MMB) | 64/s | 5s | 10.3s | 15.8s | 27.3s | 48s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 2 | 2 | 4 | 7 | 11 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 2 | 3 | 5 | 9 | 15 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 2 | 3 | 5 | 8 |
@@ -248,13 +290,20 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | **Shrapnel Cannon** (S·LMB) | 3×11 | 15 | 57 | 76 / 95 / 114 | 100 / 119 / 138 | 183 |
 | **Assault Rockets** (S·RMB) | 20×4 | 5 | 11 | 18 / 26 / 34 | 28 / 36 / 44 | 62 |
 | **Interceptor Missiles** (S·RMB) | 7.5×4 | 12 | 34 | 54 / 73 / 93 | 78 / 98 / 117 | 164 |
+| **Pulse Repeater** (S·LMB) | 8.5×2 | 21 | 58 | 92 / 127 / 162 | 136 / 171 / 205 | 288 |
+| **Pulse Lance** (S·LMB) | 16×3 | 8 | 18 | 31 / 44 / 57 | 48 / 61 / 74 | 105 |
+| **Focus Beam** (S·LMB) | 56/s | 7.5s | 17s | 28s / 39.3s / 50.5s | 42s / 53.3s / 64.3s | 91s |
 | **Railgun** (M·LMB) | 96 | 5 | 9 | 15 / 22 / 29 | 23 / 30 / 36 | 52 |
+| **Pulse Laser** (M·LMB) | 24×4 | 4 | 9 | 15 / 22 / 28 | 23 / 30 / 36 | 52 |
 | **Plasma Cannon** (M·LMB) | 44×2 | 4 | 8 | 15 / 22 / 30 | 24 / 31 / 38 | 55 |
 | **Ion Cannon** (M·RMB) | 26 | 68 | 157 | 127 / 173 / 206 | 333 / 411 / 489 | 675 |
 | **Thermite Assault Rockets** (M·RMB) | 34×6+34 burn | 2 | 4 | 6 / 9 / 12 | 10 / 12 / 15 | 21 |
+| **Plasma Torch** (M·RMB) | 30×4+48 burn | 2 | 5 | 9 / 12 / 16 | 13 / 17 / 21 | 30 |
 | **Pincer Cruise** (M·RMB) | 8×6 | 8 | 23 | 35 / 48 / 61 | 52 / 65 / 78 | 109 |
+| **Shield Disruptor** (M·RMB) | 66 | 6 | 115 | 204 / 293 / 382 | 317 / 406 / 495 | 708 |
 | **Flak Cannon** (M·MMB) | 6.5×2 | 60 | 115 | 160 / 204 / 249 | 216 / 260 / 305 | 412 |
 | **Plasma Battery** (M·MMB) | 22×2 | 6 | 18 | 35 / 51 / 68 | 56 / 72 / 88 | 128 |
+| **Cutting Laser** (M·MMB) | 64/s | 6.3s | 13s | 21.5s / 30s / 38.5s | 32.3s / 40.5s / 49s | 69.3s |
 | **Heavy Railgun** (L·LMB) | 168×2 | 2 | 3 | 5 / 7 / 9 | 7 / 9 / 11 | 15 |
 | **Photon Torpedo** (L·LMB) | 114×2 | 2 | 3 | 6 / 9 / 12 | 10 / 12 / 15 | 22 |
 | **Spinal Siege Beam** (L·RMB) | 460 | 1 | 2 | 3 / 5 / 7 | 5 / 6 / 8 | 11 |
@@ -265,12 +314,10 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | :--- | :--- | :---: | :--- |
 | `light_plasma_cannon` | Light Plasma Cannon | small | Steady 3-round plasma burst (1.3× vs shields, 740 u/s). Strips Corvette & Freighter shields and pins Frigate regen; glances off thick armor. |
 | `repulsor_cone` | Repulsor Wave | large | Legacy shockwave emitter. |
-| `channeled_laser` | Cutting Laser | medium | Deliberate surgical beam (0.7× slew, ~2.9s burn). Slices ordnance in its line and ramps 0.7×→1.7× + armor-piercing (16→56) on big hulls. |
 | `energy_orb` | Plasma Orb | small | PD-proof plasma sphere (1.3× vs shields, 290 u/s, 95m burst). Punishes slow Bombers, Freighters & clustered shields. |
 | `drift_mine` | Drift Mines | small | Floating fighter sea-mine (max 3, 52 dmg, 115m blast + knockback). Punishes close pursuers & convoy lanes. |
 | `flak_curtain` | Flak Curtain | medium | Retired legacy airburst cannon (superseded by Flak Cannon & Interceptor Pods). |
 | `gravity_vortex` | Gravity Vortex | large | Legacy gravity well launcher. |
-| `particle_lance` | Pulse Laser | medium | Instant 0.6s focusing laser pulsing 4 rapid hits. Catches agile Corvettes & slices missiles; steady beam precision. |
 | `multi_arc_cannon` | Chain Arc | medium | Legacy chain Ion emitter. |
 | `plasma_mortar` | Plasma Mortar | large | Twin capital plasma shells (1.3× vs shields, 4 per broadside) leaving 290m burning plasma clouds (22 DPS for 3.2s) that punish line ships. |
 | `siege_torpedo` | Thermite Torpedo | medium | Armored homing warhead (62 HP — screen with MLRS!). Breaching blast + 4.5s thermite burn delaying that quadrant's shield recovery. |
@@ -278,8 +325,6 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 | `ion_blaster` | Ion Blaster | small | Electric-violet Ion bolt (760m). BLOCKED BY SHIELDS; slows Bombers & unshielded hulls (-35%) and rapidly fries exposed turrets & engines. |
 | `twin_cannon` | Twin Cannon | medium | Close-range dual naval barrels firing twin heavy brass AP shells. Brutal close armor punch. |
 | `airburst_howitzer` | Airburst Howitzer | medium | Naval timed-fuse shell detonating at cursor distance into a 96m heavy tungsten ring. Catches dodgers & cracks flank plate. |
-| `plasma_jet` | Plasma Torch | medium | Close-range emerald plasma stream (1.3× vs shields) with 3.2s scorch burn DoT. Melts close shields & delays quadrant recovery. |
-| `shield_disruptor` | Shield Disruptor | medium | Resonant phase pulse tuned to collapse a standing shield quadrant. Minimal effect on bare hull. |
 | `breacher_pod` | Breacher Pod | medium | 3 shaped-charge breaching rounds that peel bare armor plating 2.4× faster, dropping Live AR to 0 for all guns. |
 | `mine_launcher` | Mine Launcher | medium | Projects 2 armored proximity sea-mines (112m blast, 14 HP, max 4 active). Seals asteroid lanes & punishes chasers. |
 | `flechette_cannon` | Flechette Cannon | medium | Close ±11° 7-dart tungsten scatter cone (940 u/s). Shreds diving craft & bare hulls; light darts glance off thick steel. |
@@ -302,3 +347,30 @@ _Armor 0 → armor-plate shatter · 3 port broadside guns peel sequentially (`85
 3. Run `node tools/verify_weapons_spec.js --write` and confirm `[WEAPONS SPEC OK]`.
 4. Bump `js/data/version.js` and `?v=` query strings in `index.html`.
 5. Rebuild standalone bundle (`node tools/build_standalone.js ...`) and verify `[CSP VERIFY OK]` + 0 browser errors.
+
+---
+
+## 4. Weapon VFX & Animation Reference Bank
+
+> **Purpose:** Catalogs owner-approved and explored Canvas 2D weapon animation archetypes so future beam, laser, and energy weapons stay visually distinct from existing weapons (especially `Autocannon`'s 9-point additive tapered needle-stitch in `js/render/render_weapons.js`) — **"Shape First, Color Second"** (`docs/ART_DIRECTION.md`).
+
+### Approved — Bellar Treaty Fighter LMB (`Pulse Repeater`)
+- **Uniform Laser Rods (`Star Wars` / X-Wing style):** Rigid, **non-tapered** glowing cyan-white laser bars (`~30px` uniform width, rounded ends, zero needle-taper tail) alternating smoothly between port and starboard wingtip pylons (`L → R → L → R`), with 4-point `_drawOVAOpticalGlint` muzzle flashes and crisp expanding concentric cyan impact rings.
+
+### Saved Bank for Future Beam & Energy Weapons
+| Archetype | Touchstone | Silhouette & Motion | Canvas Implementation Notes |
+| :--- | :--- | :--- | :--- |
+| **Continuous Sweeping Laser** | *Homeworld / Freespace* | Smooth `~0.60s` sustained razor beam with brief cool breath; tracks across target hull | Dual-pass additive stroke (wide pulsing cyan halo + crisp white core) + live radial contact flare & directional welding spark spray |
+| **Twin Converging V-Beams** | *1984 OVA / Gundam* | Dual port + starboard wing emitters angle inward into one blazing focal point on target (`~0.24s` burn) | Two additive beam lines meeting at impact + oversized `_drawOVAOpticalGlint` focal star where beams cross |
+| **Strobe Micro-Beam** | *Star Trek* phaser snap | Steady `~0.30s` metronome instant laser line (`~0.095s` flash decay), zero flying projectiles | Additive cyan/white single-frame snap fading smoothly + muzzle optical glint + concentric impact ring |
+| **Traveling Beam Segment** | *LOGH / Space Battleship Yamato* | Brief collapsing muzzle charge ring → finite-length (`~75m`) thick glowing beam bar gliding across space | Projectile motion (manual lead, non-hitscan) drawn as 3-layer uniform rounded bar (outer glow / mid cyan / white spine) + OVA cross-glint on muzzle & hit |
+| **Beam-Bolt + Residual Ion Line** | *Gundam 0083* Beam Rifle | Thick cylindrical beam bolt leaving a ghostly straight ionized vapor line lingering `~0.30s` behind its path | Track `startX/startY` on projectile; draw faint additive wake line back to origin while alive and fade out after impact + large 4-point muzzle flare |
+| **Pulse Phaser Dashes** | *DS9 Defiant* | Rapid 4-shot alternating bursts of short, thick, blunt-capped energy pills (zero tail) | Thick short rounded stroke (`~14px` long, heavy outer glow + bright white core) + bright radial phaser bloom on muzzle & impact |
+| **Ringed Pulse Capsules** | *Babylon 5* Starfury | Blunt glowing energy capsules with a luminous containment ring around the waist, alternating pods | Radial elliptical glow + white inner capsule + crisp perpendicular cyan-white ellipse ring wrapped around the waist |
+| **Alternating Plasma Beads** | *Macross* / *Starsector* | Compact circular glowing energy pearls firing `L → R` with tiny detached ion motes (zero comet tail) | Circular additive radial glow + bright pinpoint core + short-lived fading pixel motes spawned behind each bead |
+| **Particle Mach-Ring Bolts** | Hard-Sci-Fi Accelerator | Fast diamond particle dart leaving stationary expanding elliptical Mach-shock rings floating in space | Spawn vertical-ellipse expanding cyan rings every `~45m` along flight path (fading over `~0.28s`) behind a crisp diamond energy head |
+| **Braided Helix Bolts** | *BITTER ORBIT* Ion-braid tech | Twin phase-shifted corkscrewing plasma strands spiraling together behind a focal point | Two `Math.sin` strands (`0` and `π` phase offset, animated phase) in cyan/mint behind an incandescent white focal head |
+| **Jagged Arc Lightning** | Tesla / Arc Emitter | `~0.14s` branching electric-cyan jagged polyline snap with secondary fork | Envelope-jittered polyline (`sin(t*π)` displacement) + 1 mid-point fork, dual-pass additive stroke (wide cyan + crisp white core) |
+| **Phase Wave Pulses** | Sci-Fi Energy Wave | Wide geometric double-crescent wave arcs expanding gently in flight (zero needle tail) | Forward-facing additive arc (`±0.9 rad`) with white leading edge + smaller trailing echo arc |
+| **Sputtering Plasma Teardrops** | *Stargate* / *Halo* | Bulbous bright teardrop heads shedding detached glowing plasma droplets in flight & splatter on hit | Rounded bright nose tapered to short point + tiny drifting glowing droplet particles shed every `~0.018s` and burst on impact |
+
