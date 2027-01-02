@@ -82,36 +82,61 @@
 
   const MOBILE_LOADOUTS = [
     {
-      id: 'assault_striker',
-      label: 'ASSAULT STRIKER',
-      sub: 'Autocannon + Assault Rockets',
-      primary: 'autocannon',
-      secondary: 'assault_rockets'
+      id: 'treaty_interceptor',
+      faction: 'treaty',
+      label: 'KESTREL INTERCEPTOR',
+      sub: 'Pulse Repeater · Pulse Lance (3× Snap)',
+      primary: 'pulse_repeater',
+      secondary: 'pulse_lance'
+    },
+    {
+      id: 'treaty_cutter',
+      faction: 'treaty',
+      label: 'KESTREL CUTTER',
+      sub: 'Pulse Repeater · Focus Beam (Hold Cut)',
+      primary: 'pulse_repeater',
+      secondary: 'focus_beam'
     },
     {
       id: 'interceptor',
+      faction: 'concord',
       label: 'INTERCEPTOR',
-      sub: 'Autocannon + Interceptors',
+      sub: 'Autocannon · Interceptor Missiles',
       primary: 'autocannon',
       secondary: 'interceptor_missiles'
     },
     {
-      id: 'shrapnel_brawler',
-      label: 'SHRAPNEL BRAWLER',
-      sub: 'Shrapnel + Assault Rockets',
-      primary: 'shrapnel_cannon',
+      id: 'assault_striker',
+      faction: 'concord',
+      label: 'ASSAULT STRIKER',
+      sub: 'Autocannon · Assault Rockets',
+      primary: 'autocannon',
       secondary: 'assault_rockets'
     },
     {
       id: 'escort_hunter',
+      faction: 'farline',
       label: 'ESCORT HUNTER',
-      sub: 'Shrapnel + Interceptors',
+      sub: 'Shrapnel Cannon · Interceptors',
       primary: 'shrapnel_cannon',
       secondary: 'interceptor_missiles'
+    },
+    {
+      id: 'shrapnel_brawler',
+      faction: 'farline',
+      label: 'SHRAPNEL BRAWLER',
+      sub: 'Shrapnel Cannon · Assault Rockets',
+      primary: 'shrapnel_cannon',
+      secondary: 'assault_rockets'
     }
   ];
 
   const WEAPON_SHORT_NAMES = {
+    pulse_repeater: 'PULSE REP',
+    pulse_lance: 'PULSE LANCE',
+    focus_beam: 'FOCUS BEAM',
+    plasma_jet: 'PLASMA TORCH',
+    ion_cannon: 'ION CANNON',
     autocannon: 'AUTOCANNON',
     shrapnel_cannon: 'SHRAPNEL',
     assault_rockets: 'ASSAULT RKT',
@@ -121,6 +146,15 @@
     ion_blaster: 'ION',
     energy_orb: 'ORB'
   };
+
+  function getWeaponJobColor(def) {
+    if (!def) return 'molten';
+    if (def.isIon || def.weaponFamily === 'ion') return 'violet';
+    if (def.isShieldDisruptor || def.weaponFamily === 'plasma') return 'emerald';
+    if (def.id === 'focus_beam' || def.id === 'channeled_laser' || def.preserveColors) return 'molten';
+    if (def.weaponFamily === 'laser') return 'cyan';
+    return 'molten';
+  }
 
   function detectMobileMode() {
     if (typeof window === 'undefined') return false;
@@ -201,11 +235,25 @@
       this.enabled = detectMobileMode();
 
       this.selectedScenarioId = safeReadPref('hb_mobile_scenario', 'duel');
-      const rawLoadout = safeReadPref('hb_mobile_loadout', 'assault_striker');
-      this.selectedLoadoutId =
+      const rawFaction = safeReadPref('hb_mobile_faction', '');
+      const rawLoadout = safeReadPref('hb_mobile_loadout', 'treaty_interceptor');
+      const resolvedLoadoutId =
         HB.Data && typeof HB.Data.resolveLegacyPresetId === 'function'
           ? HB.Data.resolveLegacyPresetId(rawLoadout)
           : rawLoadout;
+      const matchedLoadout = MOBILE_LOADOUTS.find((l) => l.id === resolvedLoadoutId);
+      if (rawFaction === 'treaty' || rawFaction === 'concord' || rawFaction === 'farline') {
+        this.selectedFactionId = rawFaction;
+      } else if (matchedLoadout && matchedLoadout.faction) {
+        this.selectedFactionId = matchedLoadout.faction;
+      } else {
+        this.selectedFactionId = 'treaty';
+      }
+      const factionLoadout =
+        matchedLoadout && matchedLoadout.faction === this.selectedFactionId
+          ? matchedLoadout
+          : MOBILE_LOADOUTS.find((l) => l.faction === this.selectedFactionId) || MOBILE_LOADOUTS[0];
+      this.selectedLoadoutId = factionLoadout.id;
       this.selectedDifficulty = safeReadPref('hb_mobile_diff', 'veteran');
       if (
         this.selectedDifficulty !== 'rookie' &&
@@ -578,12 +626,39 @@
         });
       }
 
+      const facBtns = this.elLauncher.querySelectorAll('[data-mobile-faction]');
+      for (let i = 0; i < facBtns.length; i++) {
+        const btn = facBtns[i];
+        btn.addEventListener('click', () => {
+          this.game.audio.unlock();
+          const fid = btn.getAttribute('data-mobile-faction');
+          this.selectedFactionId = fid === 'concord' || fid === 'farline' ? fid : 'treaty';
+          safeWritePref('hb_mobile_faction', this.selectedFactionId);
+          const cur = MOBILE_LOADOUTS.find((l) => l.id === this.selectedLoadoutId);
+          if (!cur || cur.faction !== this.selectedFactionId) {
+            const next = MOBILE_LOADOUTS.find((l) => l.faction === this.selectedFactionId) || MOBILE_LOADOUTS[0];
+            this.selectedLoadoutId = next.id;
+            safeWritePref('hb_mobile_loadout', this.selectedLoadoutId);
+          }
+          this._syncLauncherSelections();
+          this.applySelectedConfig();
+          if (typeof this.game.audio.playWeaponSwitch === 'function') {
+            this.game.audio.playWeaponSwitch();
+          }
+        });
+      }
+
       const loadBtns = this.elLauncher.querySelectorAll('[data-mobile-loadout]');
       for (let i = 0; i < loadBtns.length; i++) {
         const btn = loadBtns[i];
         btn.addEventListener('click', () => {
           this.game.audio.unlock();
-          this.selectedLoadoutId = btn.getAttribute('data-mobile-loadout') || 'assault_striker';
+          this.selectedLoadoutId = btn.getAttribute('data-mobile-loadout') || 'treaty_interceptor';
+          const chosen = MOBILE_LOADOUTS.find((l) => l.id === this.selectedLoadoutId);
+          if (chosen && chosen.faction) {
+            this.selectedFactionId = chosen.faction;
+            safeWritePref('hb_mobile_faction', this.selectedFactionId);
+          }
           safeWritePref('hb_mobile_loadout', this.selectedLoadoutId);
           this._syncLauncherSelections();
           this.applySelectedConfig();
@@ -679,11 +754,22 @@
         scenBtns[i].classList.toggle('selected', active);
         scenBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
       }
+      const facBtns = this.elLauncher.querySelectorAll('[data-mobile-faction]');
+      for (let i = 0; i < facBtns.length; i++) {
+        const active = facBtns[i].getAttribute('data-mobile-faction') === this.selectedFactionId;
+        facBtns[i].classList.toggle('selected', active);
+        facBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
       const loadBtns = this.elLauncher.querySelectorAll('[data-mobile-loadout]');
       for (let i = 0; i < loadBtns.length; i++) {
-        const active = loadBtns[i].getAttribute('data-mobile-loadout') === this.selectedLoadoutId;
-        loadBtns[i].classList.toggle('selected', active);
-        loadBtns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+        const btn = loadBtns[i];
+        const optFac = btn.getAttribute('data-mobile-faction-opt');
+        if (optFac) {
+          btn.classList.toggle('hidden', optFac !== this.selectedFactionId);
+        }
+        const active = btn.getAttribute('data-mobile-loadout') === this.selectedLoadoutId;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
       const diffBtns = this.elLauncher.querySelectorAll('[data-mobile-diff]');
       for (let i = 0; i < diffBtns.length; i++) {
@@ -699,12 +785,22 @@
         MOBILE_SCENARIOS.find((s) => s.id === this.selectedScenarioId) || MOBILE_SCENARIOS[0];
       const loadout =
         MOBILE_LOADOUTS.find((l) => l.id === this.selectedLoadoutId) || MOBILE_LOADOUTS[0];
+      const playerFac = loadout.faction || this.selectedFactionId || 'treaty';
+      const enemyFac = playerFac === 'concord' ? 'treaty' : 'concord';
 
       this.game.campaignActive = false;
+      if (typeof this.game.setPlayerFaction === 'function') {
+        this.game.setPlayerFaction(playerFac);
+      } else {
+        this.game.playerFaction = playerFac;
+        if (this.game.world) this.game.world.playerFaction = playerFac;
+      }
+      this.game.enemyFaction = enemyFac;
+      if (this.game.world) this.game.world.enemyFaction = enemyFac;
       this.game.selectedPrimary = loadout.primary;
       this.game.selectedSecondary = loadout.secondary;
       this.game.selectedSubsystems = HB.Data.normalizeSubsystems
-        ? HB.Data.normalizeSubsystems({ engine: 'balanced', armor: 'standard', targeting: 'standard' }, this.game.playerFaction)
+        ? HB.Data.normalizeSubsystems({ engine: 'balanced', armor: 'standard', targeting: 'standard' }, playerFac)
         : { engine: 'balanced', armor: 'standard', targeting: 'standard' };
       this.game.enemyAiDifficulty = this.selectedDifficulty;
       this.game.allyAiDifficulty = this.selectedDifficulty;
@@ -971,7 +1067,7 @@
      * Touch nose-magnet (±18 deg forward cone) + subtle ±6 deg fixed-hardpoint micro-gimbal while firing.
      * Computes first-order intercept lead so Autocannon & Shrapnel feel crisp on glass without bypassing turn physics.
      */
-    _computeAimAssist(player) {
+    _computeAimAssist(player, primaryDown, secondaryDown) {
       if (!this.aimAssistEnabled || !this.game || !this.game.world) {
         return { turn: 0, gimbalOffset: 0 };
       }
@@ -986,14 +1082,23 @@
           ? world.lockedTarget
           : null;
 
-      // Determine primary projectile speed for first-order intercept lead
+      // Determine active firing weapon speed (zero lead when holding hitscan beam/lance secondary)
       let projSpeed = 860;
+      let useNoLead = false;
       const slots = player.weapons || [];
+      let priDef = null;
+      let secDef = null;
       for (let i = 0; i < slots.length; i++) {
-        if (slots[i] && slots[i].controlGroup === 'primary' && slots[i].def && slots[i].def.projectileSpeed) {
-          projSpeed = slots[i].def.projectileSpeed;
-          break;
-        }
+        if (!priDef && slots[i] && slots[i].controlGroup === 'primary') priDef = slots[i].def;
+        else if (!secDef && slots[i] && slots[i].controlGroup === 'secondary') secDef = slots[i].def;
+      }
+      const secIsHitscan = Boolean(
+        secDef && (secDef.aiIsHitscan || secDef.fireMode === 'beam' || secDef.fireMode === 'flash_lance')
+      );
+      if (secondaryDown && !primaryDown && secIsHitscan) {
+        useNoLead = true;
+      } else if (priDef && priDef.projectileSpeed) {
+        projSpeed = priDef.projectileSpeed;
       }
 
       const maxRange = 1250;
@@ -1008,7 +1113,7 @@
         if (dist < 16 || dist > maxRange) return null;
         const rvx = (sh.body.vx || 0) - (player.body.vx || 0);
         const rvy = (sh.body.vy || 0) - (player.body.vy || 0);
-        const tLead = HB.Math.clamp(dist / Math.max(projSpeed, 300), 0, 1.15);
+        const tLead = useNoLead ? 0 : HB.Math.clamp(dist / Math.max(projSpeed, 300), 0, 1.15);
         const leadAngle = Math.atan2(dy + rvy * tLead, dx + rvx * tLead);
         const err = HB.Math.angleDelta(player.body.angle, leadAngle);
         if (Math.abs(err) > coneHalfRad) return null;
@@ -1091,7 +1196,7 @@
 
       // Apply forward-cone nose tracking & ±6 deg micro-gimbal while firing (unless pulling a full-lock hard turn)
       if ((primaryDown || secondaryDown) && Math.abs(manualTurn) < 0.88) {
-        const assist = this._computeAimAssist(player);
+        const assist = this._computeAimAssist(player, primaryDown, secondaryDown);
         if (assist.turn !== 0) {
           player.controls.turn = HB.Math.clamp((player.controls.turn || 0) * 0.45 + assist.turn, -1, 1);
         }
@@ -1159,6 +1264,10 @@
       }
 
       if (this.elBtnPrimary && priSlot) {
+        const priJob = getWeaponJobColor(priSlot.def);
+        if (this.elBtnPrimary.getAttribute('data-job-color') !== priJob) {
+          this.elBtnPrimary.setAttribute('data-job-color', priJob);
+        }
         const label =
           WEAPON_SHORT_NAMES[priSlot.weaponId] ||
           (priSlot.def && priSlot.def.name ? priSlot.def.name.split(' ')[0].toUpperCase() : 'PRIMARY');
@@ -1198,30 +1307,61 @@
       }
 
       if (this.elBtnSecondary && secSlot) {
+        const secDef = secSlot.def;
+        const secJob = getWeaponJobColor(secDef);
+        if (this.elBtnSecondary.getAttribute('data-job-color') !== secJob) {
+          this.elBtnSecondary.setAttribute('data-job-color', secJob);
+        }
         const label =
           WEAPON_SHORT_NAMES[secSlot.weaponId] ||
-          (secSlot.def && secSlot.def.name ? secSlot.def.name.split(' ')[0].toUpperCase() : 'SECONDARY');
+          (secDef && secDef.name ? secDef.name.split(' ')[0].toUpperCase() : 'SECONDARY');
         if (label !== this._lastSecondaryLabel && this.elSecondaryName) {
           this.elSecondaryName.textContent = label;
           this._lastSecondaryLabel = label;
         }
-        const secRem = (secSlot.reloadTimer || 0) > 0.04 ? secSlot.reloadTimer : secSlot.cooldownTimer || 0;
-        const maxCd =
-          (secSlot.reloadTimer || 0) > 0.04
-            ? Math.max(0.15, (secSlot.def && secSlot.def.reloadTime) || 1.5)
-            : Math.max(0.15, (secSlot.def && secSlot.def.cooldown) || 1.2);
-        const cdInt = Math.round(HB.Math.clamp(secRem / maxCd, 0, 1) * 20) * 5;
+        const isBeam = Boolean(secDef && secDef.fireMode === 'beam');
+        const isCharging = Boolean(secSlot.charge);
+        let cdInt = 0;
+        let secSub = 'RDY';
+        if (isBeam) {
+          cdInt = Math.round(HB.Math.clamp(secSlot.beamHeat || 0, 0, 1) * 20) * 5;
+          secSub = secSlot.beamOverheated
+            ? 'HOT'
+            : secSlot.beamActive
+              ? 'CUTTING'
+              : cdInt > 5
+                ? `${cdInt}%`
+                : 'HOLD';
+        } else if (isCharging) {
+          const pct = HB.Math.clamp(
+            (secSlot.charge.elapsed || 0) / Math.max(0.05, secSlot.charge.duration || 0.25),
+            0,
+            1
+          );
+          cdInt = Math.round(pct * 20) * 5;
+          secSub = 'LOCK';
+        } else {
+          const secRem = (secSlot.reloadTimer || 0) > 0.04 ? secSlot.reloadTimer : secSlot.cooldownTimer || 0;
+          const maxCd =
+            (secSlot.reloadTimer || 0) > 0.04
+              ? Math.max(0.15, (secDef && secDef.reloadTime) || 1.5)
+              : Math.max(0.15, (secDef && secDef.cooldown) || 1.2);
+          cdInt = Math.round(HB.Math.clamp(secRem / maxCd, 0, 1) * 20) * 5;
+          secSub = secRem > 0.08 ? `${secRem.toFixed(1)}s` : 'RDY';
+        }
         if (cdInt !== this._lastSecondaryCd) {
           this._lastSecondaryCd = cdInt;
           this.elBtnSecondary.style.setProperty('--cd-pct', `${cdInt}%`);
-          this.elBtnSecondary.classList.toggle('is-cooling', cdInt > 5);
         }
-        if (this.elSecondarySub) {
-          const secSub = secRem > 0.08 ? `${secRem.toFixed(1)}s` : 'RDY';
-          if (secSub !== this._lastSecondarySub) {
-            this._lastSecondarySub = secSub;
-            this.elSecondarySub.textContent = secSub;
-          }
+        this.elBtnSecondary.classList.toggle('is-beaming', Boolean(isBeam && secSlot.beamActive));
+        this.elBtnSecondary.classList.toggle('is-charging', isCharging);
+        this.elBtnSecondary.classList.toggle(
+          'is-cooling',
+          isBeam ? Boolean(secSlot.beamOverheated) : !isCharging && cdInt > 5
+        );
+        if (this.elSecondarySub && secSub !== this._lastSecondarySub) {
+          this._lastSecondarySub = secSub;
+          this.elSecondarySub.textContent = secSub;
         }
       }
 

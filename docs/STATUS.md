@@ -2,9 +2,10 @@
 
 > **Keep this short (last ~10 items).** Update on significant changes and drop old completed items once shipped so fresh sessions get immediate situational awareness without token bloat.
 
-**Current Build:** `v0.19.72` (`js/data/version.js`)
+**Current Build:** `v0.19.73` (`js/data/version.js`)
 
 ## Recently Completed
+- `v0.19.73` — **Mobile Treaty Energy Update & Title Screens Refresh** (`index.html`, `css/mobile.css`, `css/prebattle.css`, `js/engine/touch_controls.js`, `js/data/mobile_playtest_scenarios.js`): upgraded Mobile Launcher with a 3-Faction switcher (`TREATY` default / `CONCORD` / `FARLINE`) and AF/AS Fighter loadouts, added 4-Color Tactical Job Law tints + live `Focus Beam` heat (`HOLD → CUTTING → HOT`) and `Pulse Lance` `LOCK` states + zero-lead hitscan aim-assist on touch, updated Front Door / Faction Contract Picker / Field Guides with the 3-Faction doctrines & 4-Color Job Law + narrow-viewport responsive rules, fixed portrait mobile header stacking, and updated Mobile Playtest to Round 3.
 - `v0.19.72` — **Bellar Treaty Energy Arsenal (Fighter → Frigate), Universal 4-Color Tactical Job Law & Farline Rename** (`docs/DECISIONS.md`, `docs/ART_DIRECTION.md`, `WEAPONS_SPEC.md` §4, `js/data/weapons.js`, `js/data/factions.js`, `js/data/ships.js`, `js/combat/weapon_battery.js`, `js/render/render_weapons.js`, `js/ui/hud_picker.js`, `js/ui/hud_campaign.js`, `js/game/game.js`):
   1. Renamed all Farline fighter/copy references from `"Scrapper"` → `"Farline"` (Spacing-Guild shipping syndicate identity).
   2. Implemented the Universal 4-Color Tactical Job Law (`#5ce1ff` Ice-Cyan All-Around, `#4ade80` Viridian Emerald Anti-Shield incl. recolored `shield_disruptor`, `#fb923c`→`#ff5a26` Molten Anti-Armor/Hull, `#a855f7` Electric Violet Subsystem Fry) and archived 13 sci-fi energy animation archetypes + approved **A2 Uniform Laser Rods** in `WEAPONS_SPEC.md` §4.

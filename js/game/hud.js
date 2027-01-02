@@ -697,16 +697,16 @@
       this.elTopbarVersionTag = document.getElementById('topbar-version-tag');
       if (this.elTopbarVersionTag && HB.VERSION) {
         this.elTopbarVersionTag.textContent = `v${HB.VERSION.semver}`;
-        this.elTopbarVersionTag.title = `Build ${HB.VERSION.tag} (${HB.VERSION.date})`;
+        this.elTopbarVersionTag.title = `v${HB.VERSION.semver}${HB.VERSION.summary ? ` · ${HB.VERSION.summary}` : ''} (${HB.VERSION.date})`;
       }
       this.elPauseVersionTag = document.getElementById('pause-version-tag');
       if (this.elPauseVersionTag && HB.VERSION) {
-        this.elPauseVersionTag.textContent = `BUILD ${HB.VERSION.tag}`;
-        this.elPauseVersionTag.title = `Released ${HB.VERSION.date}`;
+        this.elPauseVersionTag.textContent = `BUILD v${HB.VERSION.semver}${HB.VERSION.summary ? ` · ${HB.VERSION.summary}` : ''}`;
+        this.elPauseVersionTag.title = `${HB.VERSION.tag} (${HB.VERSION.date})`;
       }
       this.elGlobalVersionStamp = document.getElementById('global-version-stamp');
       if (this.elGlobalVersionStamp && HB.VERSION) {
-        this.elGlobalVersionStamp.textContent = `v${HB.VERSION.semver}`;
+        this.elGlobalVersionStamp.textContent = `v${HB.VERSION.semver}${HB.VERSION.summary ? ` · ${HB.VERSION.summary}` : ''}`;
         this.elGlobalVersionStamp.title = `Build ${HB.VERSION.tag} (${HB.VERSION.date})`;
       }
       this.elTopbarLogsDirDot = document.getElementById('topbar-logs-dir-dot');

@@ -151,10 +151,58 @@ html.hb-mobile-mode #hud-layer:not(.hidden) ~ #global-version-stamp {
   gap: 6px;
 }
 
+.ml-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ml-faction-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-fac-pill {
+  background: rgba(14, 24, 40, 0.9);
+  border: 1px solid rgba(130, 165, 200, 0.28);
+  color: #8ea9c4;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.ml-fac-pill.ml-fac-treaty.selected {
+  background: rgba(92, 225, 255, 0.2);
+  border-color: #5ce1ff;
+  color: #e4f9ff;
+}
+
+.ml-fac-pill.ml-fac-concord.selected {
+  background: rgba(251, 146, 60, 0.22);
+  border-color: #fb923c;
+  color: #ffedd5;
+}
+
+.ml-fac-pill.ml-fac-farline.selected {
+  background: rgba(74, 222, 128, 0.2);
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+
 .ml-loadout-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+.ml-loadout-grid.ml-loadout-stack {
+  grid-template-columns: 1fr;
 }
 
 .ml-tile {
@@ -171,6 +219,10 @@ html.hb-mobile-mode #hud-layer:not(.hidden) ~ #global-version-stamp {
   transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease;
 }
 
+.ml-tile.hidden {
+  display: none !important;
+}
+
 .ml-tile:active {
   transform: scale(0.98);
 }
@@ -179,6 +231,34 @@ html.hb-mobile-mode #hud-layer:not(.hidden) ~ #global-version-stamp {
   background: rgba(24, 56, 82, 0.92);
   border-color: #5ce1ff;
   box-shadow: 0 0 0 1px rgba(92, 225, 255, 0.35), inset 0 0 14px rgba(92, 225, 255, 0.14);
+}
+
+.ml-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ml-role-tag {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.ml-role-cyan {
+  background: rgba(92, 225, 255, 0.16);
+  border: 1px solid rgba(92, 225, 255, 0.45);
+  color: #93ecff;
+}
+
+.ml-role-molten {
+  background: rgba(255, 90, 38, 0.18);
+  border: 1px solid rgba(255, 90, 38, 0.52);
+  color: #ffb899;
 }
 
 .ml-tile-name {
@@ -446,6 +526,62 @@ html.hb-mobile-mode #hud-layer:not(.hidden) ~ #global-version-stamp {
   border-color: #ff9c7a;
   background: radial-gradient(circle at 40% 30%, rgba(255, 108, 66, 0.42), rgba(44, 20, 14, 0.52));
   box-shadow: 0 0 18px rgba(255, 104, 62, 0.38);
+}
+
+/* 4-Color Tactical Job Law tints on Primary & Secondary touch pads */
+.mobile-act-btn[data-job-color="cyan"] {
+  border-color: rgba(92, 225, 255, 0.72);
+  background: radial-gradient(circle at 40% 30%, rgba(92, 225, 255, 0.2), rgba(10, 22, 36, 0.32));
+}
+
+.mobile-act-btn[data-job-color="cyan"].is-pressed,
+.mobile-act-btn[data-job-color="cyan"].is-charging {
+  border-color: #a5f3fc;
+  background: radial-gradient(circle at 40% 30%, rgba(92, 225, 255, 0.44), rgba(12, 38, 56, 0.56));
+  box-shadow: 0 0 20px rgba(92, 225, 255, 0.48);
+}
+
+.mobile-act-btn[data-job-color="cyan"] .mobile-act-sub {
+  color: #a5f3fc;
+}
+
+.mobile-act-btn[data-job-color="emerald"] {
+  border-color: rgba(74, 222, 128, 0.72);
+  background: radial-gradient(circle at 40% 30%, rgba(74, 222, 128, 0.2), rgba(10, 28, 22, 0.32));
+}
+
+.mobile-act-btn[data-job-color="emerald"].is-pressed {
+  border-color: #bbf7d0;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.46);
+}
+
+.mobile-act-btn[data-job-color="emerald"] .mobile-act-sub {
+  color: #86efac;
+}
+
+.mobile-act-btn[data-job-color="molten"] {
+  border-color: rgba(255, 90, 38, 0.74);
+  background: radial-gradient(circle at 40% 30%, rgba(255, 90, 38, 0.2), rgba(28, 14, 14, 0.32));
+}
+
+.mobile-act-btn[data-job-color="molten"].is-pressed,
+.mobile-act-btn[data-job-color="molten"].is-beaming {
+  border-color: #fde68a;
+  background: radial-gradient(circle at 40% 30%, rgba(255, 118, 42, 0.48), rgba(54, 18, 12, 0.58));
+  box-shadow: 0 0 22px rgba(255, 90, 38, 0.56);
+}
+
+.mobile-act-btn[data-job-color="molten"].is-beaming::before {
+  background: linear-gradient(to top, rgba(255, 90, 38, 0.52), rgba(251, 191, 36, 0.28));
+}
+
+.mobile-act-btn[data-job-color="violet"] {
+  border-color: rgba(168, 85, 247, 0.74);
+  background: radial-gradient(circle at 40% 30%, rgba(168, 85, 247, 0.22), rgba(24, 14, 36, 0.34));
+}
+
+.mobile-act-btn[data-job-color="violet"] .mobile-act-sub {
+  color: #d8b4fe;
 }
 
 /* Afterburner Boost — cleanly at the top of the right-thumb cluster */
@@ -902,8 +1038,9 @@ html.hb-mobile-mode .mobile-act-name {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.84);
 }
 
-html.hb-mobile-mode .mobile-btn-primary .mobile-act-name {
-  font-size: 0.49rem;
+html.hb-mobile-mode .mobile-btn-primary .mobile-act-name,
+html.hb-mobile-mode .mobile-btn-secondary .mobile-act-name {
+  font-size: 0.48rem;
   letter-spacing: 0.01em;
 }
 
@@ -1410,6 +1547,22 @@ html.hb-mobile-mode #playtest-hud.pt-hud-mobile {
 
 /* Narrow / portrait viewports: zero overlap across pause, stacked bars, and top-right radar */
 @media (max-width: 560px) {
+  html.hb-mobile-mode .ml-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  html.hb-mobile-mode .ml-title-wrap {
+    align-items: center;
+    justify-content: space-between;
+  }
+  html.hb-mobile-mode .ml-badge {
+    white-space: nowrap;
+  }
+  html.hb-mobile-mode .ml-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
   html.hb-mobile-mode .hud-top-right,
   html.hb-mobile-mode .hud-top-right.hud-top-right-slim,
   html.hb-mobile-mode .hud-bottom-center,

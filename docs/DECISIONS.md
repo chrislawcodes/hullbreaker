@@ -37,6 +37,8 @@
   - **Treaty Frigate (`Aegis`)**: `plasma_cannon` / `particle_lance` (`1600m`, `piercesMissiles: false`) (LMB); Emerald `shield_disruptor` (`1600m`, `excludedMountTag: 'strike_bay'`) / `ion_cannon` (RMB); `plasma_battery` / `channeled_laser` (`Cutting Laser`, `1000m`, Molten Orange-Red, `slicesMissiles: true`) (MMB).
   - **Weapon/Preset Gating**: Faction-gated across Fighter, Bomber, Corvette, Frigate, and MMB Secondary Bank unless `MIX ALL FACTIONS` is checked (`HB.Factions.filterPresetIdsForFaction`).
   - **VFX Reference Bank**: 13 explored sci-fi beam/energy animation archetypes + A2 Uniform Laser Rods are cataloged in `WEAPONS_SPEC.md` §4 for future beam weapons.
+- **2027-01-02 · DECIDED: Every production release/version must carry a version number and the major change introduced.**
+  Whenever shipping to production, bump `js/data/version.js` (`semver`, `label`, human-readable `summary`, and `tag`) so `#global-version-stamp` on title screens and `#pause-version-tag` display `vX.Y.Z · <major change>`, record it in `docs/STATUS.md`, sync `WEAPONS_SPEC.md`, and lead the commit message with `vX.Y.Z: <major change introduced>`.
 
 ---
 

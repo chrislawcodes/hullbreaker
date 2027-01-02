@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="css/polish_playtest.css?v=24" />
   <link rel="stylesheet" href="css/playtest.css?v=4" />
   <link rel="stylesheet" href="css/hud_sfb_rail.css?v=3" />
-  <link rel="stylesheet" href="css/mobile.css?v=19" />
+  <link rel="stylesheet" href="css/mobile.css?v=22" />
   <link rel="stylesheet" href="css/range_finder.css?v=12" />
   <link rel="stylesheet" href="css/bug_capture.css?v=9" />
-  <link rel="stylesheet" href="css/prebattle.css?v=5" />
+  <link rel="stylesheet" href="css/prebattle.css?v=8" />
 </head>
 <body>
   <main id="game-shell" class="game-shell">
@@ -208,7 +208,7 @@
         <div id="hcg-body-warship" class="hcg-body">
           <div><strong>[Q] POWER SHIFT:</strong> <em>HI SHIELDS</em> (+22% regen, -76% turn, -45% boost, loud radar sig) · <em>BALANCED</em> (shields up, 100% turn &amp; regen) · <em>HI ENGINES</em> (shields dropped, +30%/38% spd, +28% turn, 0 shield sig).</div>
           <div><strong>FIRING ARCS:</strong> Static <em>amber</em> = recharging (outer &amp; hull rim sweep) · <em>emerald</em> = ready · <em>dashed red</em> = offline (45s/60s passive repair, resets if hit) · <em>dashed violet</em> = Ion-fried.</div>
-          <div><strong>DAMAGE LAWS:</strong> All non-Ion guns hit shields at <strong>1.0×</strong>. Heavy <strong>LMB</strong> hits punch thick bare armor; <strong>Ion</strong> is blocked by shields and cripples open hull/mounts.</div>
+          <div><strong>4-COLOR JOB LAW:</strong> <em>Cyan</em> = All-Around (1.0×/1.0×) · <em>Emerald</em> = Anti-Shield (1.3×+) · <em>Molten</em> = Anti-Armor/Hull · <em>Violet</em> = Ion Subsystem Fry (blocked by shields).</div>
           <div class="hcg-keys">
             <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
             <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
@@ -223,7 +223,7 @@
         </div>
         <div id="hcg-body-bomber" class="hcg-body hidden">
           <div><strong>SHIELDLESS STRIKE BOMBER:</strong> Heavy armored 2-mount strike craft (no shields, no MMB) — line up slashing runs on warships with <kbd>Shift</kbd> Afterburner, then rely on escorts against fast Fighters.</div>
-          <div><strong>WEAPONS:</strong> <kbd>LMB</kbd> fires your Small Nose Gun; <kbd>RMB</kbd>/<kbd>F</kbd> launches 6× 2-stage <strong>Thermite Assault Rockets</strong> (pins enemy shield recovery!) or <strong>Ion Cannon</strong> (blocked by shields; fries exposed systems).</div>
+          <div><strong>WEAPONS:</strong> <kbd>LMB</kbd> fires your Small Nose Gun (<strong>Pulse Repeater</strong> or <strong>Autocannon</strong>); <kbd>RMB</kbd>/<kbd>F</kbd> fires <strong>Plasma Torch</strong> (Emerald anti-shield), <strong>Thermite Rockets</strong> (pins shield recovery), or <strong>Ion Cannon</strong> (Violet subsystem fry).</div>
           <div class="hcg-keys">
             <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
             <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
@@ -236,7 +236,7 @@
         </div>
         <div id="hcg-body-strike" class="hcg-body hidden">
           <div><strong>SHIELDLESS STRIKE CRAFT:</strong> No shields (<kbd>Q</kbd> unused) — survive via speed, drift, and <kbd>Shift</kbd> Afterburner. Attack warships from flanks or exposed <strong>SHIELDS DOWN</strong> facings.</div>
-          <div><strong>WEAPONS:</strong> Nose <kbd>LMB</kbd>/<kbd>Space</kbd> fires Anti-Fighter guns (<strong>Autocannon</strong> shreds fighters &amp; missiles; <strong>Shrapnel Cannon</strong> blasts close-range agile targets); <kbd>RMB</kbd>/<kbd>F</kbd> fires 2-stage <strong>Assault Rockets</strong> or homing <strong>Interceptor Missiles</strong>.</div>
+          <div><strong>WEAPONS:</strong> <kbd>LMB</kbd> fires faction Anti-Craft guns (Treaty <strong>Pulse Repeater</strong> · Concord <strong>Autocannon</strong> · Farline <strong>Shrapnel</strong>); <kbd>RMB</kbd>/<kbd>F</kbd> fires Anti-Fighter (<strong>Pulse Lance</strong> / <strong>Interceptors</strong>) or Anti-Ship (<strong>Focus Beam</strong> cutter / <strong>Assault Rockets</strong>).</div>
           <div class="hcg-keys">
             <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
             <span><kbd>W</kbd><kbd>S</kbd> Thrust</span>
@@ -395,12 +395,12 @@
 
         <div id="landing-guide-box" class="landing-guide-box hidden">
           <div class="lgb-row">
-            <span class="guide-badge guide-hull">LMB · HEAVY</span>
-            <span><strong>1.0×</strong> Shields · Big single hits punch thick armor</span>
+            <span class="guide-badge guide-hull">4-COLOR LAW</span>
+            <span><strong>Cyan</strong> All-Around · <strong>Emerald</strong> Anti-Shield · <strong>Molten</strong> Anti-Armor/Hull · <strong>Violet</strong> Subsystem Fry</span>
           </div>
           <div class="lgb-row">
-            <span class="guide-badge guide-energy">RMB · TACTICAL</span>
-            <span>Missiles, Ion (blocked by shields), Traps &amp; Mines</span>
+            <span class="guide-badge guide-energy">LMB / RMB</span>
+            <span><strong>LMB</strong> Primary Guns · <strong>RMB</strong> Anti-Fighter or Anti-Ship Special (hold for Focus Beam)</span>
           </div>
           <div class="lgb-keys">
             <span><kbd>A</kbd><kbd>D</kbd> Turn</span>
@@ -428,7 +428,7 @@
           <button type="button" class="contract-faction-card cfc-treaty" data-contract-faction="treaty">
             <div class="cfc-top">
               <span class="cfc-role-tag">THE RISING NEIGHBOR</span>
-              <span class="cfc-style-tag">SPEED · BEAMS</span>
+              <span class="cfc-style-tag">ENERGY · BEAMS</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
               <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_ally.png" data-sprite-src="assets/sprites/frigate_ally.png" alt="" />
@@ -436,7 +436,7 @@
               <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_ally_0.png" data-sprite-src="assets/sprites/fighter_ally_0.png" alt="" />
             </div>
             <h3 class="cfc-name">THE BELLAR TREATY</h3>
-            <p class="cfc-blurb">Fast, agile ships with precision beams and rapid-cooling shields.</p>
+            <p class="cfc-blurb">Tech-forward fleet fielding precision laser rods, thermal cutters, and rapid-cooling shields.</p>
             <div class="cfc-stat-bars">
               <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-treaty" style="width:92%"></div></div></div>
               <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-treaty" style="width:48%"></div></div></div>
@@ -448,7 +448,7 @@
           <button type="button" class="contract-faction-card cfc-concord" data-contract-faction="concord">
             <div class="cfc-top">
               <span class="cfc-role-tag">THE CRUMBLING EMPIRE</span>
-              <span class="cfc-style-tag">ARMOR · CANNONS</span>
+              <span class="cfc-style-tag">MISSILES · ARMOR</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
               <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_concord.png" data-sprite-src="assets/sprites/frigate_concord.png" alt="" />
@@ -456,7 +456,7 @@
               <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_concord_0.png" data-sprite-src="assets/sprites/fighter_concord_0.png" alt="" />
             </div>
             <h3 class="cfc-name">MERIDIAN CONCORD</h3>
-            <p class="cfc-blurb">Heavily armored imperial warships built to outlast any brawl.</p>
+            <p class="cfc-blurb">Heavily armored imperial fleet built around missile salvos, rockets, and heavy line guns.</p>
             <div class="cfc-stat-bars">
               <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-concord" style="width:44%"></div></div></div>
               <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-concord" style="width:96%"></div></div></div>
@@ -467,8 +467,8 @@
 
           <button type="button" class="contract-faction-card cfc-farline" data-contract-faction="farline">
             <div class="cfc-top">
-              <span class="cfc-role-tag">MERCHANT SYNDICATE</span>
-              <span class="cfc-style-tag">BOOST · ORDNANCE</span>
+              <span class="cfc-role-tag">SPACING SYNDICATE</span>
+              <span class="cfc-style-tag">AREA DENIAL</span>
             </div>
             <div class="cfc-fleet-preview" aria-hidden="true">
               <img class="cfc-ship cfc-frigate" src="assets/sprites/frigate_farline.png" data-sprite-src="assets/sprites/frigate_farline.png" alt="" />
@@ -476,7 +476,7 @@
               <img class="cfc-ship cfc-fighter" src="assets/sprites/fighter_farline_0.png" data-sprite-src="assets/sprites/fighter_farline_0.png" alt="" />
             </div>
             <h3 class="cfc-name">FARLINE</h3>
-            <p class="cfc-blurb">Fast burst-speed Q-ship brawlers packed with shrapnel, flak, and rockets.</p>
+            <p class="cfc-blurb">Sophisticated interstellar shipping syndicate controlling corridors with shrapnel, flak, and area denial.</p>
             <div class="cfc-stat-bars">
               <div class="cfc-stat-row"><span>SPEED</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-farline" style="width:86%"></div></div></div>
               <div class="cfc-stat-row"><span>ARMOR</span><div class="cfc-bar-track"><div class="cfc-bar-fill fill-farline" style="width:70%"></div></div></div>
@@ -578,18 +578,18 @@
           </div>
           <div class="guide-pop-body">
             <div class="guide-pop-section">
-              <div class="guide-sec-label">COMBAT LAWS (PURE 1.0× SHIELDS)</div>
+              <div class="guide-sec-label">4-COLOR TACTICAL JOB LAW</div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-hull">MAIN · LMB</span>
-                <span><strong>Core Main Guns:</strong> Kinetic &amp; Railgun single hits punch thick armor once a shield quadrant drops; Plasma Cannons &amp; Photon Torpedoes melt active shields at <strong>1.3×</strong>.</span>
+                <span><strong>Core Main Guns:</strong> <em>Cyan</em> Laser Rods &amp; Pulse Lasers (1.0×/1.0× all-around); <em>Emerald</em> Plasma Cannons melt shields (1.3×); <em>Molten</em> Kinetic &amp; Railguns crack bare armor once shields drop.</span>
               </div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-energy">MMB / SPACE · SECONDARY BANK</span>
-                <span><strong>Manual Capacitor &amp; Point Defense:</strong> All warships share one <strong>100% capacitor</strong> (18%/s regen, 0.7s pause, 25% lockout) — fire <strong>Flak Cannons</strong> against fighters &amp; missiles or <strong>Plasma Batteries</strong> to break shields.</span>
+                <span><strong>Manual Capacitor &amp; Point Defense:</strong> Warships share a <strong>100% capacitor</strong> — fire <strong>Cutting Laser</strong> (Molten anti-armor beam + missile slice), <strong>Plasma Batteries</strong> (Emerald anti-shield), or <strong>Flak</strong>.</span>
               </div>
               <div class="guide-law-row">
                 <span class="guide-badge guide-energy">RMB · TACTICAL &amp; SPECIAL</span>
-                <span><strong>Playmakers &amp; Capital Specials:</strong> Assault Rockets, Interceptor Missiles, Thermite Assault Rockets, Pincer Cruise, Ion Cannon, Spinal Siege Beam &amp; 32× Missile Storm. <strong>Ion</strong> is blocked by shields (0.2×) and cripples exposed subsystems.</span>
+                <span><strong>Anti-Fighter &amp; Anti-Ship Specials:</strong> Pulse Lance, Focus Beam, Plasma Torch, Shield Disruptor (Emerald), Assault Rockets, Interceptors, Pincer Cruise &amp; Ion Cannon (<em>Violet</em>, blocked by shields, fries systems).</span>
               </div>
             </div>
             <div class="guide-pop-section">
@@ -1553,7 +1553,7 @@
         <header class="ml-header">
           <div class="ml-title-wrap">
             <h1 class="ml-title">BITTER ORBIT</h1>
-            <span class="ml-badge">MOBILE FIGHTER · PHASE 2</span>
+            <span class="ml-badge">MOBILE · FIGHTER EDITION</span>
           </div>
           <div class="ml-header-actions">
             <button id="btn-mobile-playtest" class="ml-playtest-btn" type="button">✦ PLAYTEST</button>
@@ -1618,23 +1618,38 @@
           </div>
 
           <div class="ml-section">
-            <div class="ml-section-label">2. KESTREL LOADOUT</div>
-            <div class="ml-loadout-grid" role="group" aria-label="Fighter loadout preset">
-              <button type="button" class="ml-tile selected" data-mobile-loadout="assault_striker" aria-pressed="true">
-                <span class="ml-tile-name">ASSAULT STRIKER</span>
-                <span class="ml-tile-sub">Autocannon + Assault Rockets</span>
+            <div class="ml-section-head">
+              <div class="ml-section-label">2. FACTION &amp; LOADOUT</div>
+              <div class="ml-faction-row" role="group" aria-label="Fighter faction">
+                <button type="button" class="ml-fac-pill ml-fac-treaty selected" data-mobile-faction="treaty" aria-pressed="true">TREATY</button>
+                <button type="button" class="ml-fac-pill ml-fac-concord" data-mobile-faction="concord" aria-pressed="false">CONCORD</button>
+                <button type="button" class="ml-fac-pill ml-fac-farline" data-mobile-faction="farline" aria-pressed="false">FARLINE</button>
+              </div>
+            </div>
+            <div class="ml-loadout-grid ml-loadout-stack" role="group" aria-label="Fighter loadout preset">
+              <button type="button" class="ml-tile selected" data-mobile-loadout="treaty_interceptor" data-mobile-faction-opt="treaty" aria-pressed="true">
+                <span class="ml-tile-top"><span class="ml-tile-name">KESTREL INTERCEPTOR</span><span class="ml-role-tag ml-role-cyan">ANTI-FIGHTER</span></span>
+                <span class="ml-tile-sub">Pulse Repeater · Pulse Lance (3× Snap)</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="interceptor" aria-pressed="false">
-                <span class="ml-tile-name">INTERCEPTOR</span>
-                <span class="ml-tile-sub">Autocannon + Interceptors</span>
+              <button type="button" class="ml-tile" data-mobile-loadout="treaty_cutter" data-mobile-faction-opt="treaty" aria-pressed="false">
+                <span class="ml-tile-top"><span class="ml-tile-name">KESTREL CUTTER</span><span class="ml-role-tag ml-role-molten">ANTI-SHIP</span></span>
+                <span class="ml-tile-sub">Pulse Repeater · Focus Beam (Hold Cut)</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="shrapnel_brawler" aria-pressed="false">
-                <span class="ml-tile-name">SHRAPNEL BRAWLER</span>
-                <span class="ml-tile-sub">Shrapnel + Assault Rockets</span>
+              <button type="button" class="ml-tile hidden" data-mobile-loadout="interceptor" data-mobile-faction-opt="concord" aria-pressed="false">
+                <span class="ml-tile-top"><span class="ml-tile-name">INTERCEPTOR</span><span class="ml-role-tag ml-role-cyan">ANTI-FIGHTER</span></span>
+                <span class="ml-tile-sub">Autocannon · Interceptor Missiles</span>
               </button>
-              <button type="button" class="ml-tile" data-mobile-loadout="escort_hunter" aria-pressed="false">
-                <span class="ml-tile-name">ESCORT HUNTER</span>
-                <span class="ml-tile-sub">Shrapnel + Interceptors</span>
+              <button type="button" class="ml-tile hidden" data-mobile-loadout="assault_striker" data-mobile-faction-opt="concord" aria-pressed="false">
+                <span class="ml-tile-top"><span class="ml-tile-name">ASSAULT STRIKER</span><span class="ml-role-tag ml-role-molten">ANTI-SHIP</span></span>
+                <span class="ml-tile-sub">Autocannon · Assault Rockets</span>
+              </button>
+              <button type="button" class="ml-tile hidden" data-mobile-loadout="escort_hunter" data-mobile-faction-opt="farline" aria-pressed="false">
+                <span class="ml-tile-top"><span class="ml-tile-name">ESCORT HUNTER</span><span class="ml-role-tag ml-role-cyan">ANTI-FIGHTER</span></span>
+                <span class="ml-tile-sub">Shrapnel Cannon · Interceptors</span>
+              </button>
+              <button type="button" class="ml-tile hidden" data-mobile-loadout="shrapnel_brawler" data-mobile-faction-opt="farline" aria-pressed="false">
+                <span class="ml-tile-top"><span class="ml-tile-name">SHRAPNEL BRAWLER</span><span class="ml-role-tag ml-role-molten">ANTI-SHIP</span></span>
+                <span class="ml-tile-sub">Shrapnel Cannon · Assault Rockets</span>
               </button>
             </div>
           </div>
@@ -1649,7 +1664,7 @@
           <button id="btn-mobile-launch" class="btn-primary ml-launch-btn" type="button">LAUNCH FIGHTER</button>
         </footer>
 
-        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: primary, missiles, boost &amp; target cycle</div>
+        <div class="ml-tip">LEFT THUMB: inner ring aims mid-drift, outer ring thrusts · RIGHT THUMB: primary, secondary (hold for Focus Beam), boost &amp; target cycle</div>
       </div>
     </section>
 
@@ -1677,7 +1692,7 @@
         </button>
         <button id="mobile-btn-secondary" class="mobile-act-btn mobile-btn-secondary" type="button" aria-label="Fire secondary weapon">
           <span class="mobile-act-tag">SEC</span>
-          <span id="mobile-secondary-name" class="mobile-act-name">ROCKETS</span>
+          <span id="mobile-secondary-name" class="mobile-act-name">PULSE LANCE</span>
           <span id="mobile-secondary-sub" class="mobile-act-sub">RDY</span>
         </button>
         <button id="mobile-btn-boost" class="mobile-act-btn mobile-btn-boost" type="button" aria-label="Afterburner boost">
@@ -1686,8 +1701,8 @@
         </button>
         <button id="mobile-btn-primary" class="mobile-act-btn mobile-btn-primary" type="button" aria-label="Fire primary weapon">
           <span class="mobile-act-tag">PRI</span>
-          <span id="mobile-primary-name" class="mobile-act-name">AUTOCANNON</span>
-          <span id="mobile-primary-sub" class="mobile-act-sub">●●●●●●●●</span>
+          <span id="mobile-primary-name" class="mobile-act-name">PULSE REP</span>
+          <span id="mobile-primary-sub" class="mobile-act-sub">RDY</span>
         </button>
       </div>
     </div>
@@ -1878,7 +1893,7 @@
   </div>
 
   <!-- Ordered Classic Modules (zero bundler, works over both file:// and HTTP) -->
-  <script src="js/data/version.js?v=116"></script>
+  <script src="js/data/version.js?v=117"></script>
   <script src="js/ui/fault_banner.js?v=3"></script>
   <script src="js/engine/math.js?v=8"></script>
   <script src="js/engine/rng.js?v=2"></script>
@@ -1889,7 +1904,7 @@
   <script src="js/engine/physics.js?v=10"></script>
   <script src="js/engine/targeting.js?v=1"></script>
   <script src="js/engine/camera.js?v=13"></script>
-  <script src="js/engine/touch_controls.js?v=19"></script>
+  <script src="js/engine/touch_controls.js?v=22"></script>
   <script src="js/engine/audio.js?v=44"></script>
   <script src="js/engine/audio_music.js?v=9"></script>
   <script src="js/data/weapons.js?v=107"></script>
@@ -1933,7 +1948,7 @@
   <script src="js/render/render_tactical.js?v=33"></script>
   <script src="js/render/render_radar.js?v=3"></script>
   <script src="js/game/hud_blueprint.js?v=19"></script>
-  <script src="js/game/hud.js?v=117"></script>
+  <script src="js/game/hud.js?v=118"></script>
   <script src="js/ui/hud_weapons.js?v=6"></script>
   <script src="js/ui/hud_sfb_rail.js?v=6"></script>
   <script src="js/ui/hud_telemetry.js?v=1"></script>
@@ -1949,7 +1964,7 @@
   <script src="js/combat/weapon_behaviors_vault.js?v=14"></script>
   <script src="js/game/sim_harness.js?v=16"></script>
   <script src="js/data/playtest_scenarios.js?v=37"></script>
-  <script src="js/data/mobile_playtest_scenarios.js?v=10"></script>
+  <script src="js/data/mobile_playtest_scenarios.js?v=13"></script>
   <script src="js/data/playtest_ai_baseline.js?v=13"></script>
   <script src="js/game/playtest.js?v=31"></script>
   <script src="js/ui/vfx_lab.js?v=10"></script>
